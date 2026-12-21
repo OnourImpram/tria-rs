@@ -154,7 +154,7 @@ impl Imported {
         Self::from_asset(&crate::assets::load_obj(source)?)
     }
     /// Instantiate a parsed asset. Static primitives share geometry. Animated shapes have per-instance destinations.
-    /// Limits total decoded image memory to [`DEFAULT_MAX_STAGE_TEXTURE_BYTES`] (512 MiB), deduplicating by image, wrap modes, color space, and alpha policy.
+    /// Limits total decoded image memory to `DEFAULT_MAX_STAGE_TEXTURE_BYTES` (512 MiB), deduplicating by image, wrap modes, color space, and alpha policy.
     pub fn from_asset(asset: &Asset) -> Result<Self, ImportError> {
         Self::from_asset_with_texture_budget(asset, DEFAULT_MAX_STAGE_TEXTURE_BYTES)
     }

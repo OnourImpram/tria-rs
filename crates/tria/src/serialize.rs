@@ -24,7 +24,7 @@ const MAX_JSON_DEPTH: usize = 64;
 /// Errors returned while serializing or deserializing a [`SceneDocument`].
 #[derive(Clone, Debug, PartialEq)]
 pub enum SerializeError {
-    /// Input JSON exceeded [`MAX_JSON_BYTES`] or [`MAX_JSON_DEPTH`].
+    /// Input JSON exceeded [`MAX_JSON_BYTES`] or the maximum JSON nesting depth (`64`).
     LimitExceeded(&'static str),
     /// Malformed JSON syntax at byte offset.
     Parse {

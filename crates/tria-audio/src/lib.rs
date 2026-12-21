@@ -604,8 +604,10 @@ mod tests {
 
         let clip = AudioClip::sine(440.0, 0.25, 48_000, 0.9);
         let build = || {
-            let mut eng = SpatialAudioEngine::default();
-            eng.master_gain = 3.0; // exercises soft limiter
+            let mut eng = SpatialAudioEngine {
+                master_gain: 3.0, // exercises soft limiter
+                ..Default::default()
+            };
             let src = AudioSource::new(SpatialSource::default(), clip.clone())
                 .with_looping(true)
                 .with_node(bell);

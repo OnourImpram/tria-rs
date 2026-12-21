@@ -269,9 +269,9 @@ impl Add for Mat3 {
     type Output = Self;
     fn add(self, rhs: Self) -> Self {
         let mut out = self.cols;
-        for c in 0..3 {
-            for r in 0..3 {
-                out[c][r] += rhs.cols[c][r];
+        for (dst_col, rhs_col) in out.iter_mut().zip(rhs.cols) {
+            for (dst, src) in dst_col.iter_mut().zip(rhs_col) {
+                *dst += src;
             }
         }
         Self { cols: out }
@@ -281,9 +281,9 @@ impl Sub for Mat3 {
     type Output = Self;
     fn sub(self, rhs: Self) -> Self {
         let mut out = self.cols;
-        for c in 0..3 {
-            for r in 0..3 {
-                out[c][r] -= rhs.cols[c][r];
+        for (dst_col, rhs_col) in out.iter_mut().zip(rhs.cols) {
+            for (dst, src) in dst_col.iter_mut().zip(rhs_col) {
+                *dst -= src;
             }
         }
         Self { cols: out }

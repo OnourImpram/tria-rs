@@ -540,7 +540,7 @@ pub fn compute_smooth_normals(mesh: &MeshData) -> Result<MeshData, MeshError> {
         accum[i2] += face_normal;
     }
 
-    for (v, n) in vertices.iter_mut().zip(accum.into_iter()) {
+    for (v, n) in vertices.iter_mut().zip(accum) {
         v.normal = n.try_normalize().unwrap_or(v.normal);
     }
 

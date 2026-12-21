@@ -318,39 +318,39 @@ where
                 let s0 = field[idx3(x, y, z)] <= 0.0;
                 // X-edge -> quad in YZ
                 let sx = field[idx3(x + 1, y, z)] <= 0.0;
-                if s0 != sx {
-                    if let (Some(&a), Some(&b), Some(&c), Some(&d)) = (
+                if s0 != sx
+                    && let (Some(&a), Some(&b), Some(&c), Some(&d)) = (
                         cell_vertex.get(&(x, y - 1, z - 1)),
                         cell_vertex.get(&(x, y, z - 1)),
                         cell_vertex.get(&(x, y, z)),
                         cell_vertex.get(&(x, y - 1, z)),
-                    ) {
-                        emit_quad(a, b, c, d, sx);
-                    }
+                    )
+                {
+                    emit_quad(a, b, c, d, sx);
                 }
                 // Y-edge -> quad in XZ
                 let sy = field[idx3(x, y + 1, z)] <= 0.0;
-                if s0 != sy {
-                    if let (Some(&a), Some(&b), Some(&c), Some(&d)) = (
+                if s0 != sy
+                    && let (Some(&a), Some(&b), Some(&c), Some(&d)) = (
                         cell_vertex.get(&(x - 1, y, z - 1)),
                         cell_vertex.get(&(x - 1, y, z)),
                         cell_vertex.get(&(x, y, z)),
                         cell_vertex.get(&(x, y, z - 1)),
-                    ) {
-                        emit_quad(a, b, c, d, sy);
-                    }
+                    )
+                {
+                    emit_quad(a, b, c, d, sy);
                 }
                 // Z-edge -> quad in XY
                 let sz = field[idx3(x, y, z + 1)] <= 0.0;
-                if s0 != sz {
-                    if let (Some(&a), Some(&b), Some(&c), Some(&d)) = (
+                if s0 != sz
+                    && let (Some(&a), Some(&b), Some(&c), Some(&d)) = (
                         cell_vertex.get(&(x - 1, y - 1, z)),
                         cell_vertex.get(&(x, y - 1, z)),
                         cell_vertex.get(&(x, y, z)),
                         cell_vertex.get(&(x - 1, y, z)),
-                    ) {
-                        emit_quad(a, b, c, d, sz);
-                    }
+                    )
+                {
+                    emit_quad(a, b, c, d, sz);
                 }
             }
         }
