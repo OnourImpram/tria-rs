@@ -38,6 +38,8 @@ pub(super) struct Document {
     pub animations: Vec<Animation>,
     #[serde(default)]
     pub skins: Vec<Skin>,
+    #[serde(default)]
+    pub extensions: BTreeMap<String, Value>,
 }
 
 #[derive(Deserialize)]
@@ -52,6 +54,20 @@ pub(super) struct Header {
 pub(super) struct Buffer {
     pub byte_length: usize,
     pub uri: Option<String>,
+    #[serde(default)]
+    pub extensions: BufferExtensions,
+}
+
+#[derive(Default, Deserialize)]
+pub(super) struct BufferExtensions {
+    #[serde(rename = "EXT_meshopt_compression")]
+    pub meshopt: Option<BufferMeshopt>,
+}
+
+#[derive(Deserialize)]
+pub(super) struct BufferMeshopt {
+    #[serde(default)]
+    pub fallback: bool,
 }
 
 #[derive(Deserialize)]
@@ -63,6 +79,27 @@ pub(super) struct View {
     pub byte_length: usize,
     pub byte_stride: Option<usize>,
     pub target: Option<u32>,
+    #[serde(default)]
+    pub extensions: ViewExtensions,
+}
+
+#[derive(Default, Deserialize)]
+pub(super) struct ViewExtensions {
+    #[serde(rename = "EXT_meshopt_compression")]
+    pub meshopt: Option<ViewMeshopt>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct ViewMeshopt {
+    pub buffer: usize,
+    #[serde(default)]
+    pub byte_offset: usize,
+    pub byte_length: usize,
+    pub byte_stride: usize,
+    pub mode: String,
+    pub filter: Option<String>,
+    pub count: usize,
 }
 
 #[derive(Deserialize)]
@@ -136,6 +173,15 @@ pub(super) struct Mesh {
     pub primitives: Vec<Primitive>,
     #[serde(default)]
     pub weights: Vec<f32>,
+    #[serde(default)]
+    pub extras: MeshExtras,
+}
+
+#[derive(Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct MeshExtras {
+    #[serde(default)]
+    pub target_names: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -146,6 +192,21 @@ pub(super) struct Primitive {
     pub mode: Option<u32>,
     #[serde(default)]
     pub targets: Vec<BTreeMap<String, usize>>,
+    #[serde(default)]
+    pub extensions: PrimitiveExtensions,
+}
+
+#[derive(Default, Deserialize)]
+pub(super) struct PrimitiveExtensions {
+    #[serde(rename = "KHR_draco_mesh_compression")]
+    pub draco: Option<DracoExt>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct DracoExt {
+    pub buffer_view: usize,
+    pub attributes: BTreeMap<String, u32>,
 }
 
 #[derive(Deserialize)]
@@ -206,6 +267,8 @@ pub(super) struct TextureInfo {
     pub index: usize,
     #[serde(default)]
     pub tex_coord: usize,
+    pub scale: Option<f32>,
+    pub strength: Option<f32>,
     #[serde(default)]
     pub extensions: BTreeMap<String, Value>,
 }
@@ -248,6 +311,13 @@ pub(super) struct Target {
 pub(super) struct NodeExtensions {
     #[serde(rename = "EXT_mesh_gpu_instancing")]
     pub instances: Option<InstanceGroup>,
+    #[serde(rename = "KHR_lights_punctual")]
+    pub light: Option<NodeLight>,
+}
+
+#[derive(Deserialize)]
+pub(super) struct NodeLight {
+    pub light: usize,
 }
 
 #[derive(Deserialize)]

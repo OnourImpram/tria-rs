@@ -234,4 +234,228 @@ mod tests {
 
         assert!(!framebuffer.draw_triangle(vertex, vertex, vertex));
     }
+
+    #[test]
+    fn cpu_reference_renders_multilight_physical_csm_splats_particles_lines_and_tonemap() {
+        use std::sync::Arc;
+        use tria_geometry::{MeshData, Vertex};
+        use tria_math::{Mat4, Vec3};
+        use tria_scene::{Node, Scene};
+
+        use crate::{
+            ColorSpace, CsmSettings, DebugLineBatch, Draw, Fog, Frame, IblData, Material,
+            ParticleBatch, ParticleInstance, PointLight, PostProcessConfig, ShadingModel,
+            SplatBatch, SplatRecord, SpotLight, Texture, ToneMapMode,
+        };
+
+        let view = Mat4::look_at_rh(Vec3::new(0.0, 2.5, 5.0), Vec3::ZERO, Vec3::Y).unwrap();
+        let proj = Mat4::perspective_rh_zo(0.9, 1.0, 0.1, 50.0).unwrap();
+        let mut frame = Frame::new_with_camera(view, proj, Vec3::new(0.0, 2.5, 5.0));
+        frame.clear = [0.01, 0.01, 0.02, 1.0];
+        frame.ambient = [0.05; 3];
+        frame.sun.direction = Vec3::new(0.3, 1.0, 0.2).try_normalize().unwrap();
+        frame.sun.color = [3.5, 3.3, 3.0];
+        frame.csm = Some(CsmSettings {
+            cascade_count: 2,
+            resolution: 128,
+            ..Default::default()
+        });
+        frame.environment = Some(IblData::procedural_studio(0.4));
+        frame.lights.points.push(PointLight {
+            position: Vec3::new(-1.2, 1.2, 1.2),
+            color: [1.0, 0.3, 0.1],
+            intensity: 8.0,
+            range: 8.0,
+        });
+        frame.lights.spots.push(SpotLight {
+            position: Vec3::new(1.2, 2.5, 1.2),
+            direction: Vec3::new(-0.3, -1.0, -0.3),
+            color: [0.2, 0.7, 1.0],
+            intensity: 8.0,
+            range: 10.0,
+            inner_angle: 0.25,
+            outer_angle: 0.75,
+        });
+        frame.lights.fog = Fog::Exp2 {
+            color: [0.02, 0.03, 0.05],
+            density: 0.04,
+        };
+
+        let mut scene = Scene::new();
+        let n_floor = scene.add_root(Node::new("floor")).unwrap();
+        let n_sphere = scene.add_root(Node::new("sphere")).unwrap();
+        let n_line = scene.add_root(Node::new("line")).unwrap();
+        let n_pts = scene.add_root(Node::new("pts")).unwrap();
+
+        let normal_tex = Arc::new(
+            Texture::new(1, 1, vec![160, 128, 255, 255])
+                .unwrap()
+                .with_color_space(ColorSpace::Linear),
+        );
+        let mr_tex = Arc::new(
+            Texture::new(1, 1, vec![255, 180, 64, 255])
+                .unwrap()
+                .with_color_space(ColorSpace::Linear),
+        );
+        let ao_tex = Arc::new(
+            Texture::new(1, 1, vec![200, 200, 200, 255])
+                .unwrap()
+                .with_color_space(ColorSpace::Linear),
+        );
+        let em_tex = Arc::new(Texture::new(1, 1, vec![255, 200, 100, 255]).unwrap());
+
+        let floor_mesh = Arc::new(MeshData::cuboid(6.0, 0.2, 6.0).unwrap());
+        let sphere_mesh = Arc::new(MeshData::uv_sphere(0.8, 16, 12).unwrap());
+        let line_mesh = Arc::new(
+            MeshData::from_lines(
+                vec![
+                    Vertex {
+                        position: Vec3::new(-2.0, 0.5, 0.0),
+                        normal: Vec3::Y,
+                        uv: [0.0, 0.0],
+                    },
+                    Vertex {
+                        position: Vec3::new(2.0, 0.5, 0.0),
+                        normal: Vec3::Y,
+                        uv: [1.0, 0.0],
+                    },
+                ],
+                vec![0, 1],
+            )
+            .unwrap(),
+        );
+        let pt_mesh = Arc::new(
+            MeshData::from_points(
+                vec![Vertex {
+                    position: Vec3::new(0.0, 1.8, 0.0),
+                    normal: Vec3::Y,
+                    uv: [0.0, 0.0],
+                }],
+                vec![0],
+            )
+            .unwrap(),
+        );
+
+        frame.draws.push(
+            Draw::new(
+                n_floor,
+                floor_mesh,
+                Arc::new(Material {
+                    base_color: [0.7, 0.7, 0.72, 1.0],
+                    roughness: 0.7,
+                    shading_model: ShadingModel::Physical,
+                    ..Default::default()
+                }),
+                Mat4::from_translation(Vec3::new(0.0, -0.6, 0.0)),
+            )
+            .unwrap(),
+        );
+        frame.draws.push(
+            Draw::new(
+                n_sphere,
+                sphere_mesh,
+                Arc::new(Material {
+                    base_color: [0.9, 0.5, 0.3, 1.0],
+                    metallic: 0.4,
+                    roughness: 0.35,
+                    clearcoat: 0.6,
+                    clearcoat_roughness: 0.1,
+                    sheen_color: [0.4, 0.3, 0.6],
+                    sheen_roughness: 0.5,
+                    iridescence: 0.5,
+                    normal_texture: Some(normal_tex),
+                    metallic_roughness_texture: Some(mr_tex),
+                    occlusion_texture: Some(ao_tex),
+                    emissive: [0.2, 0.1, 0.0],
+                    emissive_texture: Some(em_tex),
+                    emissive_strength: 1.5,
+                    shading_model: ShadingModel::Physical,
+                    ..Default::default()
+                }),
+                Mat4::from_translation(Vec3::new(0.0, 0.6, 0.0)),
+            )
+            .unwrap(),
+        );
+        frame.draws.push(
+            Draw::new(
+                n_line,
+                line_mesh,
+                Arc::new(Material {
+                    base_color: [0.0, 1.0, 0.4, 1.0],
+                    unlit: true,
+                    ..Default::default()
+                }),
+                Mat4::IDENTITY,
+            )
+            .unwrap(),
+        );
+        frame.draws.push(
+            Draw::new(
+                n_pts,
+                pt_mesh,
+                Arc::new(Material {
+                    base_color: [1.0, 1.0, 0.0, 1.0],
+                    unlit: true,
+                    ..Default::default()
+                }),
+                Mat4::IDENTITY,
+            )
+            .unwrap(),
+        );
+
+        frame.splat_batches.push(SplatBatch {
+            splats: vec![SplatRecord {
+                position: [-1.4, 0.8, 0.5],
+                opacity: 0.85,
+                scale_or_conic: [0.25, 0.25, 0.25],
+                radius_px: 10.0,
+                rotation: [0.0, 0.0, 0.0, 1.0],
+                color: [0.1, 0.9, 1.0, 0.85],
+            }],
+            projected: false,
+            model: Mat4::IDENTITY,
+        });
+        frame.particle_batches.push(ParticleBatch {
+            instances: vec![ParticleInstance {
+                position_size: [1.4, 0.8, 0.5, 0.3],
+                color: [1.0, 0.6, 0.1, 0.9],
+            }],
+            additive: true,
+            texture: None,
+        });
+        let mut dbg = DebugLineBatch {
+            vertices: Vec::new(),
+            depth_test: false,
+        };
+        dbg.push_line(
+            Vec3::new(-1.5, -0.4, 1.5),
+            Vec3::new(1.5, -0.4, 1.5),
+            [1.0, 0.2, 0.8, 1.0],
+        );
+        frame.debug_lines.push(dbg);
+
+        for mode in [ToneMapMode::Aces, ToneMapMode::AgX, ToneMapMode::Reinhard] {
+            frame.post_process = PostProcessConfig {
+                bloom_enabled: true,
+                bloom_threshold: 0.8,
+                bloom_intensity: 0.3,
+                ssao_enabled: true,
+                vignette: 0.15,
+                tone_map: mode,
+                fxaa_enabled: true,
+                ..PostProcessConfig::default()
+            };
+            let mut fb = SoftwareFramebuffer::new(64, 64).unwrap();
+            fb.render(&frame).unwrap();
+            let non_bg = fb
+                .pixels()
+                .iter()
+                .filter(|p| p[0] > 30 || p[1] > 30 || p[2] > 30)
+                .count();
+            assert!(
+                non_bg > 400,
+                "mode {mode:?} rendered too few lit pixels: {non_bg}"
+            );
+        }
+    }
 }

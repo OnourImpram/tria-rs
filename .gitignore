@@ -1,5 +1,7 @@
 /target
 target*/
+scratch/
+**/scratch/
 **/*.rs.bk
 .DS_Store
 **/target/

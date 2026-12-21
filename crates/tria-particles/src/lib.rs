@@ -211,9 +211,42 @@ impl ParticleSystem {
         self.particles.len()
     }
 
+    /// Elapsed simulation time in seconds.
+    #[must_use]
+    pub const fn elapsed(&self) -> f32 {
+        self.elapsed
+    }
+
+    /// Read-only configuration snapshot.
+    #[must_use]
+    pub const fn config(&self) -> &ParticleConfig {
+        &self.config
+    }
+
+    /// Moves the emitter origin for subsequent spawns.
+    pub fn set_origin(&mut self, origin: Vec3) {
+        if origin.is_finite() {
+            self.config.origin = origin;
+        }
+    }
+
+    /// Clears live particles and resets PRNG and accumulators with `seed`.
+    pub fn reset(&mut self, seed: u64) {
+        self.particles.clear();
+        self.rng = DeterministicRng::from_seed(seed);
+        self.emit_accumulator = 0.0;
+        self.elapsed = 0.0;
+    }
+
     /// Returns a slice of GPU-ready render instances.
     #[must_use]
     pub fn render_instances(&self) -> Vec<ParticleRenderInstance> {
+        self.to_gpu_instances()
+    }
+
+    /// Packs live particles into compact GPU-ready billboard instances `(position_size, color)`.
+    #[must_use]
+    pub fn to_gpu_instances(&self) -> Vec<ParticleRenderInstance> {
         self.particles
             .iter()
             .map(|p| ParticleRenderInstance {
@@ -480,6 +513,104 @@ pub mod presets {
             seed,
         )
     }
+
+    /// Parabolic water fountain jet with upward cone emission and gravity.
+    #[must_use]
+    pub fn fountain(origin: Vec3, seed: u64) -> ParticleSystem {
+        ParticleSystem::new(
+            ParticleConfig {
+                max_particles: 640,
+                emission_rate: 180.0,
+                shape: EmitterShape::Cone {
+                    angle: 0.22,
+                    radius: 0.12,
+                },
+                origin,
+                initial_speed: [4.2, 6.2],
+                lifetime: [1.2, 1.9],
+                size_over_life: [0.09, 0.04],
+                color_start: [0.35, 0.78, 1.0, 0.9],
+                color_end: [0.85, 0.95, 1.0, 0.0],
+                forces: vec![
+                    ForceField::Gravity(Vec3::new(0.0, -9.81, 0.0)),
+                    ForceField::Drag(0.18),
+                ],
+            },
+            seed,
+        )
+    }
+
+    /// Swirling galactic spiral combining a ring emitter, central attractor, and vortex force.
+    #[must_use]
+    pub fn galaxy(origin: Vec3, seed: u64) -> ParticleSystem {
+        ParticleSystem::new(
+            ParticleConfig {
+                max_particles: 2_048,
+                emission_rate: 420.0,
+                shape: EmitterShape::Ring { radius: 2.2 },
+                origin,
+                initial_speed: [0.15, 0.65],
+                lifetime: [3.5, 6.5],
+                size_over_life: [0.06, 0.02],
+                color_start: [0.42, 0.72, 1.0, 0.92],
+                color_end: [0.98, 0.54, 0.22, 0.0],
+                forces: vec![
+                    ForceField::Attractor {
+                        position: origin,
+                        strength: 3.2,
+                        softening: 0.6,
+                    },
+                    ForceField::Vortex {
+                        center: origin,
+                        strength: 4.5,
+                    },
+                    ForceField::Drag(0.28),
+                ],
+            },
+            seed,
+        )
+    }
+}
+
+/// Builds a bounded stress-test emitter capped at `100_000` live particles.
+#[must_use]
+pub fn create_stress_system(seed: u64, count: usize) -> ParticleSystem {
+    let cap = count.clamp(1, 100_000);
+    let mut sys = ParticleSystem::new(
+        ParticleConfig {
+            max_particles: cap,
+            emission_rate: 0.0,
+            shape: EmitterShape::Sphere { radius: 2.0 },
+            origin: Vec3::ZERO,
+            initial_speed: [0.5, 3.0],
+            lifetime: [10.0, 20.0],
+            size_over_life: [0.04, 0.02],
+            color_start: [0.9, 0.6, 0.2, 0.9],
+            color_end: [0.2, 0.6, 1.0, 0.0],
+            forces: vec![
+                ForceField::Vortex {
+                    center: Vec3::ZERO,
+                    strength: 1.5,
+                },
+                ForceField::Drag(0.1),
+            ],
+        },
+        seed,
+    );
+    sys.burst(cap);
+    sys
+}
+
+/// Steps a bounded particle system (up to `100_000`) and returns `(active_count, elapsed_ms)`.
+#[cfg(not(target_arch = "wasm32"))]
+#[must_use]
+pub fn benchmark_step_ms(seed: u64, count: usize, steps: usize, dt: f32) -> (usize, f64) {
+    let mut sys = create_stress_system(seed, count);
+    let start = std::time::Instant::now();
+    for _ in 0..steps {
+        sys.step(dt);
+    }
+    (sys.active_count(), start.elapsed().as_secs_f64() * 1000.0)
 }
 
 #[cfg(test)]
@@ -509,5 +640,26 @@ mod tests {
         let mut sys = presets::sparks(Vec3::ZERO, 7);
         sys.burst(1000);
         assert_eq!(sys.active_count(), 320);
+    }
+
+    #[test]
+    fn fountain_galaxy_and_gpu_instances_work() {
+        let mut fountain = presets::fountain(Vec3::ZERO, 11);
+        let mut galaxy = presets::galaxy(Vec3::ZERO, 17);
+        for _ in 0..60 {
+            fountain.step(1.0 / 60.0);
+            galaxy.step(1.0 / 60.0);
+        }
+        assert!(fountain.active_count() > 50);
+        assert!(galaxy.active_count() > 100);
+        assert_eq!(galaxy.to_gpu_instances().len(), galaxy.active_count());
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn stress_100k_benchmark_runs_within_cap() {
+        let (alive, ms) = benchmark_step_ms(99, 100_000, 1, 1.0 / 60.0);
+        assert_eq!(alive, 100_000);
+        assert!(ms.is_finite() && ms >= 0.0);
     }
 }

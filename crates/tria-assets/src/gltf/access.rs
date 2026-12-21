@@ -1,8 +1,8 @@
 //! Validate every byte range before allocating output arrays. A sparse overlay
 //! obeys separate tightly packed view rules and cannot escape its own view.
 
-use super::raw;
-use crate::{AssetError, Result};
+use super::{meshopt, raw};
+use crate::{AssetError, Limits, Result, charge};
 use std::borrow::Cow;
 
 pub(super) const BYTE: u32 = 5120;
@@ -54,18 +54,20 @@ fn scalar(bytes: &[u8], component: u32, normalized: bool) -> Result<f32> {
 pub(super) enum Usage {
     Position,
     Normal,
+    Tangent,
     Uv,
     Color,
     Joints,
     Weights,
     Floats,
+    AnimationNormalized,
     InstanceRotation,
     InstanceVector,
 }
 
 struct View<'a> {
     raw: &'a raw::View,
-    bytes: &'a [u8],
+    bytes: Cow<'a, [u8]>,
 }
 
 pub(super) struct Reader<'a> {
@@ -97,7 +99,11 @@ enum Layout {
 }
 
 impl<'a> Reader<'a> {
-    pub fn new(document: &'a raw::Document, buffers: &'a [Cow<'_, [u8]>]) -> Result<Self> {
+    pub fn new(
+        document: &'a raw::Document,
+        buffers: &'a [Cow<'_, [u8]>],
+        limits: &mut Limits,
+    ) -> Result<Self> {
         let mut views = Vec::with_capacity(document.buffer_views.len());
         for raw in &document.buffer_views {
             if raw.byte_length == 0
@@ -107,11 +113,59 @@ impl<'a> Reader<'a> {
             {
                 return Err(AssetError::Invalid("bufferView length or stride"));
             }
-            let bytes = buffers
-                .get(raw.buffer)
-                .and_then(|b| b.get(raw.byte_offset..))
-                .and_then(|tail| tail.get(..raw.byte_length))
-                .ok_or(AssetError::Invalid("bufferView outside buffer"))?;
+            let bytes = if let Some(ext) = &raw.extensions.meshopt {
+                let src_buf = document
+                    .buffers
+                    .get(ext.buffer)
+                    .ok_or(AssetError::Invalid("meshopt source buffer index"))?;
+                if src_buf
+                    .extensions
+                    .meshopt
+                    .as_ref()
+                    .is_some_and(|m| m.fallback)
+                {
+                    return Err(AssetError::Invalid("meshopt source is fallback buffer"));
+                }
+                let expected = ext
+                    .count
+                    .checked_mul(ext.byte_stride)
+                    .ok_or(AssetError::Limit("meshopt output size overflow"))?;
+                if expected != raw.byte_length {
+                    return Err(AssetError::Invalid("meshopt output byteLength mismatch"));
+                }
+                charge(&mut limits.max_buffer_bytes, expected, "meshopt decoded bytes")?;
+                let compressed = buffers
+                    .get(ext.buffer)
+                    .and_then(|b| b.get(ext.byte_offset..))
+                    .and_then(|tail| tail.get(..ext.byte_length))
+                    .ok_or(AssetError::Invalid("meshopt bufferView outside buffer"))?;
+                let mode = meshopt::Mode::parse(&ext.mode)?;
+                let filter = meshopt::Filter::parse(ext.filter.as_deref())?;
+                Cow::Owned(meshopt::decode_buffer(
+                    compressed,
+                    ext.count,
+                    ext.byte_stride,
+                    mode,
+                    filter,
+                )?)
+            } else {
+                let dst_is_fallback = document
+                    .buffers
+                    .get(raw.buffer)
+                    .and_then(|b| b.extensions.meshopt.as_ref())
+                    .is_some_and(|m| m.fallback);
+                if dst_is_fallback {
+                    return Err(AssetError::Invalid(
+                        "fallback bufferView missing EXT_meshopt_compression",
+                    ));
+                }
+                let slice = buffers
+                    .get(raw.buffer)
+                    .and_then(|b| b.get(raw.byte_offset..))
+                    .and_then(|tail| tail.get(..raw.byte_length))
+                    .ok_or(AssetError::Invalid("bufferView outside buffer"))?;
+                Cow::Borrowed(slice)
+            };
             views.push(View { raw, bytes });
         }
         let quantized = document
@@ -136,7 +190,21 @@ impl<'a> Reader<'a> {
                 "image bufferView with stride or target",
             ));
         }
-        Ok(view.bytes)
+        Ok(&view.bytes)
+    }
+
+    #[cfg(feature = "draco")]
+    pub fn raw_view(&self, index: usize) -> Result<&[u8]> {
+        let view = self
+            .views
+            .get(index)
+            .ok_or(AssetError::Invalid("Draco bufferView index"))?;
+        if view.raw.byte_stride.is_some() || view.raw.target.is_some() {
+            return Err(AssetError::Invalid(
+                "Draco bufferView with stride or target",
+            ));
+        }
+        Ok(&view.bytes)
     }
 
     pub fn at(&self, index: usize) -> Result<&raw::Accessor> {
@@ -161,13 +229,13 @@ impl<'a> Reader<'a> {
         let stride = view.raw.byte_stride.unwrap_or(width);
         if count == 0
             || stride < width
-            || offset % component != 0
-            || view.raw.byte_offset % component != 0
+            || !offset.is_multiple_of(component)
+            || !view.raw.byte_offset.is_multiple_of(component)
         {
             return Err(AssetError::Invalid("accessor alignment, stride or count"));
         }
         match layout {
-            Layout::Vertex if offset % 4 != 0 || stride % 4 != 0 => {
+            Layout::Vertex if !offset.is_multiple_of(4) || !stride.is_multiple_of(4) => {
                 return Err(AssetError::Invalid("unaligned vertex attribute"));
             }
             // Some older exporters emit a redundant packed stride for
@@ -317,13 +385,17 @@ impl<'a> Reader<'a> {
         let quantized = self.quantized && matches!(a.component_type, BYTE | SHORT | U8 | U16);
         let valid = match usage {
             Usage::Position => float || quantized,
-            Usage::Normal => {
+            Usage::Normal | Usage::Tangent => {
                 float || (quantized && a.normalized && matches!(a.component_type, BYTE | SHORT))
             }
             Usage::Uv => float || unorm || quantized,
             Usage::Color | Usage::Weights => float || unorm,
             Usage::Joints => matches!(a.component_type, U8 | U16) && !a.normalized,
             Usage::Floats | Usage::InstanceVector => float,
+            // glTF 2.0 §5.8 allows normalized integer accessors for animation rotation & morph weight outputs.
+            Usage::AnimationNormalized => {
+                float || (a.normalized && matches!(a.component_type, BYTE | U8 | SHORT | U16))
+            }
             Usage::InstanceRotation => {
                 float || (a.normalized && matches!(a.component_type, BYTE | SHORT))
             }
@@ -333,7 +405,7 @@ impl<'a> Reader<'a> {
                 "invalid attribute component or normalization",
             ));
         }
-        let layout = if matches!(usage, Usage::Floats) {
+        let layout = if matches!(usage, Usage::Floats | Usage::AnimationNormalized) {
             Layout::Animation
         } else {
             Layout::Vertex

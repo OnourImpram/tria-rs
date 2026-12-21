@@ -1,14 +1,34 @@
-//! Deterministic, `unsafe`-free 3D rigid-body physics, spatial hash broadphase,
-//! narrowphase contact manifolds, and impulse-based collision resolution for Tria.rs.
+//! Deterministic, `unsafe`-free 6-DOF 3D rigid-body physics, spatial hash broadphase,
+//! narrowphase contact manifolds (Sphere, OBB, Capsule, Plane with OBB-OBB SAT),
+//! accumulated sequential impulse resolution with angular impulses, raycasting,
+//! fixed-timestep stepping, and [`tria_scene::Scene`] synchronization.
+
+mod bridge;
+mod collision;
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use tria_geometry::Aabb;
-use tria_math::{Quat, Vec3};
+use tria_math::{Mat3, Quat, Vec3};
+
+pub use bridge::PhysicsBridge;
 
 /// Unique identifier for a [`RigidBody`] in a [`PhysicsWorld`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct BodyId(pub usize);
+
+/// Result of a raycast query against a [`PhysicsWorld`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RaycastHit {
+    /// Body struck by the ray.
+    pub body: BodyId,
+    /// Distance along the unit ray direction from `origin`.
+    pub distance: f32,
+    /// World-space hit position.
+    pub point: Vec3,
+    /// Outward unit surface normal at the hit point.
+    pub normal: Vec3,
+}
 
 /// Collision primitive attached to a [`RigidBody`].
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -18,10 +38,17 @@ pub enum ColliderShape {
         /// Sphere radius.
         radius: f32,
     },
-    /// Axis-aligned box with half-extents.
+    /// Oriented box with local half-extents (rotated by `RigidBody::rotation`).
     Box {
-        /// Half-extents along X, Y, Z.
+        /// Half-extents along local X, Y, Z.
         half_extents: Vec3,
+    },
+    /// Capsule aligned along local `+Y` with hemisphere `radius` and cylinder `half_height`.
+    Capsule {
+        /// Hemisphere / cylinder radius.
+        radius: f32,
+        /// Half-length of the central cylindrical segment.
+        half_height: f32,
     },
     /// Infinite half-space plane `dot(normal, x) = d` (static only).
     Plane {
@@ -55,57 +82,179 @@ impl Default for PhysicsMaterial {
 pub struct RigidBody {
     /// World-space center of mass.
     pub position: Vec3,
-    /// Orientation quaternion.
+    /// Orientation quaternion (scalar-first unit quaternion).
     pub rotation: Quat,
     /// Linear velocity in world units per second.
     pub velocity: Vec3,
+    /// Angular velocity in world radians per second.
+    pub angular_velocity: Vec3,
+    /// Accumulated external force cleared after each integration step.
+    pub force: Vec3,
+    /// Accumulated external torque cleared after each integration step.
+    pub torque: Vec3,
     /// Inverse mass (`0.0` = static / immovable body).
     pub inv_mass: f32,
+    /// Diagonal local-space inverse inertia tensor (`Vec3::ZERO` locks rotation).
+    pub inv_inertia_local: Vec3,
     /// Linear damping factor in `[0, 1]`.
     pub linear_damping: f32,
+    /// Angular damping factor in `[0, 1]`.
+    pub angular_damping: f32,
+    /// Whether the body is currently sleeping (skipped during integration).
+    pub is_sleeping: bool,
+    /// Accumulated seconds spent below linear and angular sleep thresholds.
+    pub sleep_timer: f32,
     /// Collision shape.
     pub shape: ColliderShape,
     /// Surface restitution and friction.
     pub material: PhysicsMaterial,
 }
 
+fn box_inv_inertia(half: Vec3, mass: f32) -> Vec3 {
+    if !(mass > 0.0 && mass.is_finite()) {
+        return Vec3::ZERO;
+    }
+    let hx2 = half.x * half.x;
+    let hy2 = half.y * half.y;
+    let hz2 = half.z * half.z;
+    let k = mass / 3.0;
+    let inv = |i: f32| if i > 1e-8 && i.is_finite() { 1.0 / i } else { 0.0 };
+    Vec3::new(inv(k * (hy2 + hz2)), inv(k * (hx2 + hz2)), inv(k * (hx2 + hy2)))
+}
+
+fn sphere_inv_inertia(radius: f32, mass: f32) -> Vec3 {
+    if !(mass > 0.0 && mass.is_finite()) {
+        return Vec3::ZERO;
+    }
+    let i = 0.4 * mass * radius * radius;
+    let inv = if i > 1e-8 && i.is_finite() { 1.0 / i } else { 0.0 };
+    Vec3::new(inv, inv, inv)
+}
+
+fn capsule_inv_inertia(radius: f32, half_height: f32, mass: f32) -> Vec3 {
+    if !(mass > 0.0 && mass.is_finite()) {
+        return Vec3::ZERO;
+    }
+    let h = half_height.max(0.0);
+    let r = radius.max(1e-3);
+    let vol_cyl = core::f32::consts::PI * r * r * (2.0 * h);
+    let vol_sph = (4.0 / 3.0) * core::f32::consts::PI * r * r * r;
+    let total = (vol_cyl + vol_sph).max(1e-8);
+    let m_cyl = mass * (vol_cyl / total);
+    let m_sph = mass - m_cyl;
+    let i_y = 0.5 * m_cyl * r * r + 0.4 * m_sph * r * r;
+    let offset = h + 0.375 * r;
+    let i_xz = m_cyl * (h * h / 3.0 + 0.25 * r * r) + m_sph * (0.4 * r * r + offset * offset);
+    let inv = |i: f32| if i > 1e-8 && i.is_finite() { 1.0 / i } else { 0.0 };
+    Vec3::new(inv(i_xz), inv(i_y), inv(i_xz))
+}
+
 impl RigidBody {
     /// Creates a dynamic sphere body.
     #[must_use]
     pub fn dynamic_sphere(position: Vec3, radius: f32, mass: f32) -> Self {
+        let r = radius.max(1e-3);
+        let inv_mass = if mass > 0.0 && mass.is_finite() {
+            1.0 / mass
+        } else {
+            0.0
+        };
         Self {
             position,
             rotation: Quat::IDENTITY,
             velocity: Vec3::ZERO,
-            inv_mass: if mass > 0.0 && mass.is_finite() {
-                1.0 / mass
-            } else {
-                0.0
-            },
+            angular_velocity: Vec3::ZERO,
+            force: Vec3::ZERO,
+            torque: Vec3::ZERO,
+            inv_mass,
+            inv_inertia_local: sphere_inv_inertia(r, mass),
             linear_damping: 0.02,
-            shape: ColliderShape::Sphere {
-                radius: radius.max(1e-3),
+            angular_damping: 0.05,
+            is_sleeping: false,
+            sleep_timer: 0.0,
+            shape: ColliderShape::Sphere { radius: r },
+            material: PhysicsMaterial::default(),
+        }
+    }
+
+    /// Creates a dynamic oriented box body.
+    #[must_use]
+    pub fn dynamic_box(position: Vec3, half_extents: Vec3, mass: f32) -> Self {
+        let h = Vec3::new(
+            half_extents.x.max(1e-3),
+            half_extents.y.max(1e-3),
+            half_extents.z.max(1e-3),
+        );
+        let inv_mass = if mass > 0.0 && mass.is_finite() {
+            1.0 / mass
+        } else {
+            0.0
+        };
+        Self {
+            position,
+            rotation: Quat::IDENTITY,
+            velocity: Vec3::ZERO,
+            angular_velocity: Vec3::ZERO,
+            force: Vec3::ZERO,
+            torque: Vec3::ZERO,
+            inv_mass,
+            inv_inertia_local: box_inv_inertia(h, mass),
+            linear_damping: 0.02,
+            angular_damping: 0.05,
+            is_sleeping: false,
+            sleep_timer: 0.0,
+            shape: ColliderShape::Box { half_extents: h },
+            material: PhysicsMaterial::default(),
+        }
+    }
+
+    /// Creates a dynamic capsule body aligned along local `+Y`.
+    #[must_use]
+    pub fn dynamic_capsule(position: Vec3, radius: f32, half_height: f32, mass: f32) -> Self {
+        let r = radius.max(1e-3);
+        let hh = half_height.max(0.0);
+        let inv_mass = if mass > 0.0 && mass.is_finite() {
+            1.0 / mass
+        } else {
+            0.0
+        };
+        Self {
+            position,
+            rotation: Quat::IDENTITY,
+            velocity: Vec3::ZERO,
+            angular_velocity: Vec3::ZERO,
+            force: Vec3::ZERO,
+            torque: Vec3::ZERO,
+            inv_mass,
+            inv_inertia_local: capsule_inv_inertia(r, hh, mass),
+            linear_damping: 0.02,
+            angular_damping: 0.05,
+            is_sleeping: false,
+            sleep_timer: 0.0,
+            shape: ColliderShape::Capsule {
+                radius: r,
+                half_height: hh,
             },
             material: PhysicsMaterial::default(),
         }
     }
 
-    /// Creates a dynamic box body.
+    /// Creates a static (immovable) oriented box collider.
     #[must_use]
-    pub fn dynamic_box(position: Vec3, half_extents: Vec3, mass: f32) -> Self {
-        Self {
-            position,
-            rotation: Quat::IDENTITY,
-            velocity: Vec3::ZERO,
-            inv_mass: if mass > 0.0 && mass.is_finite() {
-                1.0 / mass
-            } else {
-                0.0
-            },
-            linear_damping: 0.02,
-            shape: ColliderShape::Box { half_extents },
-            material: PhysicsMaterial::default(),
-        }
+    pub fn static_box(position: Vec3, half_extents: Vec3) -> Self {
+        let mut b = Self::dynamic_box(position, half_extents, 0.0);
+        b.linear_damping = 0.0;
+        b.angular_damping = 0.0;
+        b
+    }
+
+    /// Creates a static (immovable) sphere collider.
+    #[must_use]
+    pub fn static_sphere(position: Vec3, radius: f32) -> Self {
+        let mut b = Self::dynamic_sphere(position, radius, 0.0);
+        b.linear_damping = 0.0;
+        b.angular_damping = 0.0;
+        b
     }
 
     /// Creates an immovable static ground plane.
@@ -115,8 +264,15 @@ impl RigidBody {
             position: Vec3::ZERO,
             rotation: Quat::IDENTITY,
             velocity: Vec3::ZERO,
+            angular_velocity: Vec3::ZERO,
+            force: Vec3::ZERO,
+            torque: Vec3::ZERO,
             inv_mass: 0.0,
+            inv_inertia_local: Vec3::ZERO,
             linear_damping: 0.0,
+            angular_damping: 0.0,
+            is_sleeping: false,
+            sleep_timer: 0.0,
             shape: ColliderShape::Plane {
                 normal: normal.try_normalize().unwrap_or(Vec3::Y),
                 offset,
@@ -125,7 +281,73 @@ impl RigidBody {
         }
     }
 
-    /// Computes a conservative world-space AABB for finite colliders (`None` for infinite planes).
+    /// Wakes a sleeping dynamic body.
+    pub fn wake(&mut self) {
+        self.is_sleeping = false;
+        self.sleep_timer = 0.0;
+    }
+
+    /// Accumulates a world-space force at the center of mass.
+    pub fn apply_force(&mut self, force: Vec3) {
+        if self.inv_mass > 0.0 && force.is_finite() {
+            self.force += force;
+            self.wake();
+        }
+    }
+
+    /// Accumulates a world-space force applied at `world_point`, generating torque `r x F`.
+    pub fn apply_force_at_point(&mut self, force: Vec3, world_point: Vec3) {
+        if self.inv_mass > 0.0 && force.is_finite() && world_point.is_finite() {
+            let r = world_point - self.position;
+            self.force += force;
+            self.torque += r.cross(force);
+            self.wake();
+        }
+    }
+
+    /// Accumulates a world-space torque.
+    pub fn apply_torque(&mut self, torque: Vec3) {
+        if self.inv_mass > 0.0 && torque.is_finite() {
+            self.torque += torque;
+            self.wake();
+        }
+    }
+
+    /// Applies an instantaneous linear impulse at the center of mass.
+    pub fn apply_impulse(&mut self, impulse: Vec3) {
+        if self.inv_mass > 0.0 && impulse.is_finite() {
+            self.velocity += impulse * self.inv_mass;
+            self.wake();
+        }
+    }
+
+    /// Applies an instantaneous impulse at `world_point`, affecting linear and angular velocity.
+    pub fn apply_impulse_at_point(&mut self, impulse: Vec3, world_point: Vec3) {
+        if self.inv_mass > 0.0 && impulse.is_finite() && world_point.is_finite() {
+            let r = world_point - self.position;
+            self.velocity += impulse * self.inv_mass;
+            let inv_i = self.world_inv_inertia();
+            self.angular_velocity += inv_i.mul_vec3(r.cross(impulse));
+            self.wake();
+        }
+    }
+
+    /// Computes the world-space inverse inertia tensor `R * diag(inv_inertia_local) * R^T`.
+    #[must_use]
+    pub fn world_inv_inertia(&self) -> Mat3 {
+        if self.inv_mass == 0.0 {
+            return Mat3::ZERO;
+        }
+        let r = Mat3::from_quat(self.rotation).unwrap_or(Mat3::IDENTITY);
+        let d = Mat3::from_scale(
+            self.inv_inertia_local.x,
+            self.inv_inertia_local.y,
+            self.inv_inertia_local.z,
+        );
+        r.mul_mat3(&d).mul_mat3(&r.transpose())
+    }
+
+    /// Computes a tight world-space AABB for finite colliders (`None` for infinite planes).
     #[must_use]
     pub fn world_aabb(&self) -> Option<Aabb> {
         match self.shape {
@@ -134,7 +356,26 @@ impl RigidBody {
                 Aabb::new(self.position - r, self.position + r)
             }
             ColliderShape::Box { half_extents } => {
-                Aabb::new(self.position - half_extents, self.position + half_extents)
+                let axes = collision::body_axes(self);
+                let ex = axes[0].x.abs() * half_extents.x
+                    + axes[1].x.abs() * half_extents.y
+                    + axes[2].x.abs() * half_extents.z;
+                let ey = axes[0].y.abs() * half_extents.x
+                    + axes[1].y.abs() * half_extents.y
+                    + axes[2].y.abs() * half_extents.z;
+                let ez = axes[0].z.abs() * half_extents.x
+                    + axes[1].z.abs() * half_extents.y
+                    + axes[2].z.abs() * half_extents.z;
+                let e = Vec3::new(ex, ey, ez);
+                Aabb::new(self.position - e, self.position + e)
+            }
+            ColliderShape::Capsule {
+                radius,
+                half_height,
+            } => {
+                let (p0, p1) = collision::capsule_segment(self, half_height);
+                let r = Vec3::new(radius, radius, radius);
+                Aabb::new(p0.min(p1) - r, p0.max(p1) + r)
             }
             ColliderShape::Plane { .. } => None,
         }
@@ -221,13 +462,22 @@ impl SpatialHash3D {
     }
 }
 
-/// Deterministic 3D rigid-body physics world.
+/// Deterministic 6-DOF 3D rigid-body physics world.
 #[derive(Clone, Debug)]
 pub struct PhysicsWorld {
     /// Constant gravity acceleration (default `(0, -9.81, 0)`).
     pub gravity: Vec3,
     /// Solver velocity iterations per step.
     pub solver_iterations: usize,
+    /// Enable velocity/angular sleeping for resting bodies.
+    pub sleep_enabled: bool,
+    /// Linear speed threshold below which a body accumulates sleep time.
+    pub sleep_linear_threshold: f32,
+    /// Angular speed threshold below which a body accumulates sleep time.
+    pub sleep_angular_threshold: f32,
+    /// Seconds spent below thresholds before entering sleep.
+    pub sleep_time_threshold: f32,
+    accumulator: f32,
     bodies: Vec<RigidBody>,
     broadphase: SpatialHash3D,
     last_contacts: Vec<ContactManifold>,
@@ -245,7 +495,12 @@ impl PhysicsWorld {
     pub fn new(gravity: Vec3, cell_size: f32) -> Self {
         Self {
             gravity,
-            solver_iterations: 6,
+            solver_iterations: 10,
+            sleep_enabled: true,
+            sleep_linear_threshold: 0.08,
+            sleep_angular_threshold: 0.12,
+            sleep_time_threshold: 0.5,
+            accumulator: 0.0,
             bodies: Vec::new(),
             broadphase: SpatialHash3D::new(cell_size),
             last_contacts: Vec::new(),
@@ -282,23 +537,106 @@ impl PhysicsWorld {
         &self.last_contacts
     }
 
+    /// Remaining sub-frame time held by the fixed-timestep accumulator.
+    #[must_use]
+    pub const fn accumulator(&self) -> f32 {
+        self.accumulator
+    }
+
+    /// Advances the simulation using a deterministic fixed-timestep accumulator.
+    ///
+    /// Returns the number of fixed substeps executed (bounded by `max_substeps`).
+    pub fn step_fixed(&mut self, frame_dt: f32, fixed_dt: f32, max_substeps: usize) -> usize {
+        if !frame_dt.is_finite()
+            || !fixed_dt.is_finite()
+            || frame_dt <= 0.0
+            || fixed_dt <= 0.0
+            || max_substeps == 0
+        {
+            return 0;
+        }
+        let max_accum = fixed_dt * max_substeps as f32;
+        self.accumulator = (self.accumulator + frame_dt).min(max_accum);
+        let mut steps = 0;
+        while self.accumulator + 1e-7 >= fixed_dt && steps < max_substeps {
+            self.step(fixed_dt);
+            self.accumulator = (self.accumulator - fixed_dt).max(0.0);
+            steps += 1;
+        }
+        steps
+    }
+
+    /// Casts a ray against all colliders in deterministic [`BodyId`] order, returning the closest hit.
+    #[must_use]
+    pub fn raycast(&self, origin: Vec3, dir: Vec3, max_dist: f32) -> Option<RaycastHit> {
+        if !origin.is_finite() || !max_dist.is_finite() || max_dist < 0.0 {
+            return None;
+        }
+        let unit_dir = dir.try_normalize()?;
+        let mut best: Option<RaycastHit> = None;
+        for (i, body) in self.bodies.iter().enumerate() {
+            let limit = best.map_or(max_dist, |h| h.distance);
+            if let Some(hit) = collision::raycast_body(BodyId(i), body, origin, unit_dir, limit)
+                && best.is_none_or(|b| hit.distance < b.distance)
+            {
+                best = Some(hit);
+            }
+        }
+        best
+    }
+
     /// Advances the simulation deterministically by `dt` seconds.
     pub fn step(&mut self, dt: f32) {
         if !dt.is_finite() || dt <= 0.0 {
             return;
         }
 
-        // 1. Integrate forces & velocities (semi-implicit Euler)
+        // 1. Integrate forces, torques, linear/angular velocities, positions, and quaternions.
         for b in &mut self.bodies {
-            if b.inv_mass > 0.0 {
-                b.velocity += self.gravity * dt;
-                let damp = (1.0 - b.linear_damping * dt).clamp(0.0, 1.0);
-                b.velocity = b.velocity * damp;
-                b.position += b.velocity * dt;
+            if b.inv_mass <= 0.0 {
+                continue;
             }
+            if b.is_sleeping {
+                b.force = Vec3::ZERO;
+                b.torque = Vec3::ZERO;
+                continue;
+            }
+            let inv_i = b.world_inv_inertia();
+            let linear_accel = self.gravity + b.force * b.inv_mass;
+            let angular_accel = inv_i.mul_vec3(b.torque);
+            b.velocity += linear_accel * dt;
+            b.angular_velocity += angular_accel * dt;
+
+            let lin_damp = (1.0 - b.linear_damping * dt).clamp(0.0, 1.0);
+            let ang_damp = (1.0 - b.angular_damping * dt).clamp(0.0, 1.0);
+            b.velocity = b.velocity * lin_damp;
+            b.angular_velocity = b.angular_velocity * ang_damp;
+
+            b.position += b.velocity * dt;
+            if b.angular_velocity.length_squared() > 1e-12 && b.angular_velocity.is_finite() {
+                let omega = Quat::new(
+                    0.0,
+                    b.angular_velocity.x,
+                    b.angular_velocity.y,
+                    b.angular_velocity.z,
+                );
+                let dq = omega * b.rotation;
+                let half_dt = 0.5 * dt;
+                let next_q = Quat::new(
+                    b.rotation.w + dq.w * half_dt,
+                    b.rotation.x + dq.x * half_dt,
+                    b.rotation.y + dq.y * half_dt,
+                    b.rotation.z + dq.z * half_dt,
+                );
+                if let Some(unit) = next_q.try_normalize() {
+                    b.rotation = unit;
+                }
+            }
+            b.force = Vec3::ZERO;
+            b.torque = Vec3::ZERO;
         }
 
-        // 2. Broadphase
+        // 2. Broadphase.
         self.broadphase.clear();
         let mut planes = Vec::new();
         for (i, b) in self.bodies.iter().enumerate() {
@@ -320,67 +658,182 @@ impl PhysicsWorld {
             }
         }
 
-        // 3. Narrowphase
+        // 3. Narrowphase (skip static-static and sleeping-sleeping/static pairs).
         self.last_contacts.clear();
         for (a, b) in pairs {
-            if self.bodies[a.0].inv_mass == 0.0 && self.bodies[b.0].inv_mass == 0.0 {
+            let ba = &self.bodies[a.0];
+            let bb = &self.bodies[b.0];
+            let a_inactive = ba.inv_mass == 0.0 || ba.is_sleeping;
+            let b_inactive = bb.inv_mass == 0.0 || bb.is_sleeping;
+            if a_inactive && b_inactive {
                 continue;
             }
-            if let Some(manifold) = collide_pair(a, &self.bodies[a.0], b, &self.bodies[b.0]) {
-                self.last_contacts.push(manifold);
-            }
+            collision::collide_pair(a, ba, b, bb, &mut self.last_contacts);
         }
 
-        // 4. Iterative sequential impulse solver
-        for _ in 0..self.solver_iterations.max(1) {
-            for c in &self.last_contacts {
-                let ba = self.bodies[c.body_a.0];
-                let bb = self.bodies[c.body_b.0];
-                let inv_mass_sum = ba.inv_mass + bb.inv_mass;
-                if inv_mass_sum <= 0.0 {
-                    continue;
-                }
-
-                let rv = bb.velocity - ba.velocity;
-                let vel_along_normal = rv.dot(c.normal);
-                if vel_along_normal > 0.0 {
-                    continue;
-                }
-
-                let e = ba.material.restitution.min(bb.material.restitution);
-                let j = -(1.0 + e) * vel_along_normal / inv_mass_sum;
-                let impulse = c.normal * j;
-
-                if ba.inv_mass > 0.0 {
-                    self.bodies[c.body_a.0].velocity -= impulse * ba.inv_mass;
-                }
-                if bb.inv_mass > 0.0 {
-                    self.bodies[c.body_b.0].velocity += impulse * bb.inv_mass;
-                }
-
-                // Coulomb friction impulse
-                let rv2 = self.bodies[c.body_b.0].velocity - self.bodies[c.body_a.0].velocity;
-                let tangent_raw = rv2 - c.normal * rv2.dot(c.normal);
-                if let Some(tangent) = tangent_raw.try_normalize() {
-                    let mu = (ba.material.friction * bb.material.friction).sqrt();
-                    let jt = (-rv2.dot(tangent) / inv_mass_sum).clamp(-j * mu, j * mu);
-                    let f_imp = tangent * jt;
-                    if ba.inv_mass > 0.0 {
-                        self.bodies[c.body_a.0].velocity -= f_imp * ba.inv_mass;
-                    }
-                    if bb.inv_mass > 0.0 {
-                        self.bodies[c.body_b.0].velocity += f_imp * bb.inv_mass;
-                    }
-                }
-            }
-        }
-
-        // 5. Baumgarte positional correction (prevents sinking)
-        const SLOP: f32 = 0.002;
-        const PERCENT: f32 = 0.6;
+        // Wake sleeping dynamic bodies hit by sufficiently energetic awake bodies.
+        let wake_lin_sq = self.sleep_linear_threshold * self.sleep_linear_threshold * 4.0;
+        let wake_ang_sq = self.sleep_angular_threshold * self.sleep_angular_threshold * 4.0;
         for c in &self.last_contacts {
-            let inv_a = self.bodies[c.body_a.0].inv_mass;
-            let inv_b = self.bodies[c.body_b.0].inv_mass;
+            let a_active = self.bodies[c.body_a.0].inv_mass > 0.0
+                && !self.bodies[c.body_a.0].is_sleeping
+                && (self.bodies[c.body_a.0].velocity.length_squared() > wake_lin_sq
+                    || self.bodies[c.body_a.0].angular_velocity.length_squared() > wake_ang_sq);
+            let b_active = self.bodies[c.body_b.0].inv_mass > 0.0
+                && !self.bodies[c.body_b.0].is_sleeping
+                && (self.bodies[c.body_b.0].velocity.length_squared() > wake_lin_sq
+                    || self.bodies[c.body_b.0].angular_velocity.length_squared() > wake_ang_sq);
+            if a_active
+                && self.bodies[c.body_b.0].inv_mass > 0.0
+                && self.bodies[c.body_b.0].is_sleeping
+            {
+                self.bodies[c.body_b.0].wake();
+            }
+            if b_active
+                && self.bodies[c.body_a.0].inv_mass > 0.0
+                && self.bodies[c.body_a.0].is_sleeping
+            {
+                self.bodies[c.body_a.0].wake();
+            }
+        }
+
+        // Precompute inverse inertia tensors, tangent bases, and restitution biases per contact
+        // (Box2D sequential-impulse rule: evaluate restitution target velocity once before iterating).
+        let inv_inertias: Vec<Mat3> = self.bodies.iter().map(RigidBody::world_inv_inertia).collect();
+        let mut accum_normal = vec![0.0_f32; self.last_contacts.len()];
+        let mut accum_t1 = vec![0.0_f32; self.last_contacts.len()];
+        let mut accum_t2 = vec![0.0_f32; self.last_contacts.len()];
+        let tangents: Vec<(Vec3, Vec3)> = self
+            .last_contacts
+            .iter()
+            .map(|c| orthonormal_basis(c.normal))
+            .collect();
+        let rest_bias: Vec<f32> = self
+            .last_contacts
+            .iter()
+            .map(|c| {
+                let ia = c.body_a.0;
+                let ib = c.body_b.0;
+                let ra = c.point - self.bodies[ia].position;
+                let rb = c.point - self.bodies[ib].position;
+                let va = self.bodies[ia].velocity + self.bodies[ia].angular_velocity.cross(ra);
+                let vb = self.bodies[ib].velocity + self.bodies[ib].angular_velocity.cross(rb);
+                let vn = (vb - va).dot(c.normal);
+                if -vn > 1.0 {
+                    let e = self.bodies[ia]
+                        .material
+                        .restitution
+                        .min(self.bodies[ib].material.restitution);
+                    -e * vn
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+
+        // 4. Accumulated sequential impulse solver with angular impulses (r x J).
+        for _ in 0..self.solver_iterations.max(1) {
+            for (ci, c) in self.last_contacts.iter().enumerate() {
+                let ia = c.body_a.0;
+                let ib = c.body_b.0;
+                let inv_ma = if self.bodies[ia].is_sleeping {
+                    0.0
+                } else {
+                    self.bodies[ia].inv_mass
+                };
+                let inv_mb = if self.bodies[ib].is_sleeping {
+                    0.0
+                } else {
+                    self.bodies[ib].inv_mass
+                };
+                if inv_ma + inv_mb <= 0.0 {
+                    continue;
+                }
+                let inv_ia = if self.bodies[ia].is_sleeping {
+                    Mat3::ZERO
+                } else {
+                    inv_inertias[ia]
+                };
+                let inv_ib = if self.bodies[ib].is_sleeping {
+                    Mat3::ZERO
+                } else {
+                    inv_inertias[ib]
+                };
+
+                let ra = c.point - self.bodies[ia].position;
+                let rb = c.point - self.bodies[ib].position;
+                let va = self.bodies[ia].velocity + self.bodies[ia].angular_velocity.cross(ra);
+                let vb = self.bodies[ib].velocity + self.bodies[ib].angular_velocity.cross(rb);
+                let rv = vb - va;
+
+                let vel_n = rv.dot(c.normal);
+                let rn_a = ra.cross(c.normal);
+                let rn_b = rb.cross(c.normal);
+                let k_n = inv_ma
+                    + inv_mb
+                    + inv_ia.mul_vec3(rn_a).cross(ra).dot(c.normal)
+                    + inv_ib.mul_vec3(rn_b).cross(rb).dot(c.normal);
+                if k_n > 1e-8 {
+                    let delta_j = (rest_bias[ci] - vel_n) / k_n;
+                    let new_j = (accum_normal[ci] + delta_j).max(0.0);
+                    let applied_j = new_j - accum_normal[ci];
+                    accum_normal[ci] = new_j;
+                    let impulse = c.normal * applied_j;
+
+                    self.bodies[ia].velocity -= impulse * inv_ma;
+                    self.bodies[ia].angular_velocity -= inv_ia.mul_vec3(ra.cross(impulse));
+                    self.bodies[ib].velocity += impulse * inv_mb;
+                    self.bodies[ib].angular_velocity += inv_ib.mul_vec3(rb.cross(impulse));
+                }
+
+                // Isotropic 2-axis Coulomb friction impulse.
+                let mu = (self.bodies[ia].material.friction * self.bodies[ib].material.friction)
+                    .sqrt();
+                let max_f = accum_normal[ci] * mu;
+                let (t1, t2) = tangents[ci];
+                for (tangent, acc) in [(t1, &mut accum_t1[ci]), (t2, &mut accum_t2[ci])] {
+                    let va_f =
+                        self.bodies[ia].velocity + self.bodies[ia].angular_velocity.cross(ra);
+                    let vb_f =
+                        self.bodies[ib].velocity + self.bodies[ib].angular_velocity.cross(rb);
+                    let rv_f = vb_f - va_f;
+                    let rt_a = ra.cross(tangent);
+                    let rt_b = rb.cross(tangent);
+                    let k_t = inv_ma
+                        + inv_mb
+                        + inv_ia.mul_vec3(rt_a).cross(ra).dot(tangent)
+                        + inv_ib.mul_vec3(rt_b).cross(rb).dot(tangent);
+                    if k_t <= 1e-8 {
+                        continue;
+                    }
+                    let delta_jt = -rv_f.dot(tangent) / k_t;
+                    let new_jt = (*acc + delta_jt).clamp(-max_f, max_f);
+                    let applied_jt = new_jt - *acc;
+                    *acc = new_jt;
+                    let f_imp = tangent * applied_jt;
+
+                    self.bodies[ia].velocity -= f_imp * inv_ma;
+                    self.bodies[ia].angular_velocity -= inv_ia.mul_vec3(ra.cross(f_imp));
+                    self.bodies[ib].velocity += f_imp * inv_mb;
+                    self.bodies[ib].angular_velocity += inv_ib.mul_vec3(rb.cross(f_imp));
+                }
+            }
+        }
+
+        // 5. Baumgarte positional correction (gentle relaxation avoids stack ejection jitter).
+        const SLOP: f32 = 0.005;
+        const PERCENT: f32 = 0.2;
+        for c in &self.last_contacts {
+            let inv_a = if self.bodies[c.body_a.0].is_sleeping {
+                0.0
+            } else {
+                self.bodies[c.body_a.0].inv_mass
+            };
+            let inv_b = if self.bodies[c.body_b.0].is_sleeping {
+                0.0
+            } else {
+                self.bodies[c.body_b.0].inv_mass
+            };
             let inv_sum = inv_a + inv_b;
             if inv_sum <= 0.0 {
                 continue;
@@ -393,118 +846,57 @@ impl PhysicsWorld {
                 self.bodies[c.body_b.0].position += corr * inv_b;
             }
         }
+
+        // 6. Sleep evaluation.
+        if self.sleep_enabled {
+            let lin_sq = self.sleep_linear_threshold * self.sleep_linear_threshold;
+            let ang_sq = self.sleep_angular_threshold * self.sleep_angular_threshold;
+            for b in &mut self.bodies {
+                if b.inv_mass <= 0.0 || b.is_sleeping {
+                    continue;
+                }
+                if b.velocity.length_squared() < lin_sq
+                    && b.angular_velocity.length_squared() < ang_sq
+                {
+                    b.sleep_timer += dt;
+                    if b.sleep_timer >= self.sleep_time_threshold {
+                        b.is_sleeping = true;
+                        b.velocity = Vec3::ZERO;
+                        b.angular_velocity = Vec3::ZERO;
+                    }
+                } else {
+                    b.sleep_timer = 0.0;
+                }
+            }
+        }
     }
 }
 
-fn collide_pair(a: BodyId, ba: &RigidBody, b: BodyId, bb: &RigidBody) -> Option<ContactManifold> {
-    match (ba.shape, bb.shape) {
-        (ColliderShape::Sphere { radius: ra }, ColliderShape::Sphere { radius: rb }) => {
-            let delta = bb.position - ba.position;
-            let dist = delta.length();
-            let min_d = ra + rb;
-            if dist < min_d {
-                let normal = delta.try_normalize().unwrap_or(Vec3::Y);
-                Some(ContactManifold {
-                    body_a: a,
-                    body_b: b,
-                    normal,
-                    penetration: min_d - dist,
-                    point: ba.position + normal * ra,
-                })
-            } else {
-                None
-            }
-        }
-        (ColliderShape::Sphere { radius }, ColliderShape::Plane { normal, offset }) => {
-            let dist = ba.position.dot(normal) - offset;
-            if dist < radius {
-                Some(ContactManifold {
-                    body_a: a,
-                    body_b: b,
-                    normal: -normal,
-                    penetration: radius - dist,
-                    point: ba.position - normal * dist,
-                })
-            } else {
-                None
-            }
-        }
-        (ColliderShape::Box { half_extents }, ColliderShape::Plane { normal, offset }) => {
-            let proj_r = half_extents.x * normal.x.abs()
-                + half_extents.y * normal.y.abs()
-                + half_extents.z * normal.z.abs();
-            let dist = ba.position.dot(normal) - offset;
-            if dist < proj_r {
-                Some(ContactManifold {
-                    body_a: a,
-                    body_b: b,
-                    normal: -normal,
-                    penetration: proj_r - dist,
-                    point: ba.position - normal * dist,
-                })
-            } else {
-                None
-            }
-        }
-        (ColliderShape::Sphere { radius }, ColliderShape::Box { half_extents }) => {
-            let rel = ba.position - bb.position;
-            let closest = Vec3::new(
-                rel.x.clamp(-half_extents.x, half_extents.x),
-                rel.y.clamp(-half_extents.y, half_extents.y),
-                rel.z.clamp(-half_extents.z, half_extents.z),
-            );
-            let diff = rel - closest;
-            let dist = diff.length();
-            if dist < radius {
-                let normal = (-diff).try_normalize().unwrap_or(-Vec3::Y);
-                Some(ContactManifold {
-                    body_a: a,
-                    body_b: b,
-                    normal,
-                    penetration: radius - dist,
-                    point: bb.position + closest,
-                })
-            } else {
-                None
-            }
-        }
-        (ColliderShape::Box { half_extents: ha }, ColliderShape::Box { half_extents: hb }) => {
-            let d = bb.position - ba.position;
-            let ox = (ha.x + hb.x) - d.x.abs();
-            let oy = (ha.y + hb.y) - d.y.abs();
-            let oz = (ha.z + hb.z) - d.z.abs();
-            if ox > 0.0 && oy > 0.0 && oz > 0.0 {
-                let (normal, penetration) = if ox <= oy && ox <= oz {
-                    (Vec3::new(if d.x < 0.0 { -1.0 } else { 1.0 }, 0.0, 0.0), ox)
-                } else if oy <= oz {
-                    (Vec3::new(0.0, if d.y < 0.0 { -1.0 } else { 1.0 }, 0.0), oy)
-                } else {
-                    (Vec3::new(0.0, 0.0, if d.z < 0.0 { -1.0 } else { 1.0 }), oz)
-                };
-                Some(ContactManifold {
-                    body_a: a,
-                    body_b: b,
-                    normal,
-                    penetration,
-                    point: (ba.position + bb.position) * 0.5,
-                })
-            } else {
-                None
-            }
-        }
-        _ => None,
-    }
+fn orthonormal_basis(normal: Vec3) -> (Vec3, Vec3) {
+    let ref_v = if normal.x.abs() < 0.7 {
+        Vec3::X
+    } else {
+        Vec3::Y
+    };
+    let t1 = normal.cross(ref_v).try_normalize().unwrap_or(Vec3::Z);
+    let t2 = normal.cross(t1).try_normalize().unwrap_or(Vec3::X);
+    (t1, t2)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tria_scene::{Node, Scene};
 
     #[test]
     fn falling_sphere_bounces_and_settles_on_ground_plane() {
         let mut world = PhysicsWorld::default();
         let _ground = world.add_body(RigidBody::static_plane(Vec3::Y, 0.0));
-        let ball = world.add_body(RigidBody::dynamic_sphere(Vec3::new(0.0, 3.0, 0.0), 0.5, 1.0));
+        let ball = world.add_body(RigidBody::dynamic_sphere(
+            Vec3::new(0.0, 3.0, 0.0),
+            0.5,
+            1.0,
+        ));
 
         for _ in 0..240 {
             world.step(1.0 / 60.0);
@@ -516,6 +908,7 @@ mod tests {
     #[test]
     fn elastic_sphere_collision_conserves_momentum() {
         let mut world = PhysicsWorld::new(Vec3::ZERO, 2.0);
+        world.sleep_enabled = false;
         let mut a = RigidBody::dynamic_sphere(Vec3::new(-1.0, 0.0, 0.0), 0.6, 1.0);
         a.velocity = Vec3::new(4.0, 0.0, 0.0);
         a.linear_damping = 0.0;
@@ -533,5 +926,168 @@ mod tests {
         let vb = world.body(id_b).unwrap().velocity.x;
         assert!((va + vb - 4.0).abs() < 0.05);
         assert!(vb > 3.5);
+    }
+
+    #[test]
+    fn bitwise_determinism_across_6dof_world() {
+        let build = || {
+            let mut w = PhysicsWorld::default();
+            w.add_body(RigidBody::static_plane(Vec3::Y, 0.0));
+            let mut b1 = RigidBody::dynamic_box(
+                Vec3::new(0.0, 1.5, 0.0),
+                Vec3::new(0.5, 0.5, 0.5),
+                1.0,
+            );
+            b1.rotation = Quat::from_axis_angle(Vec3::new(1.0, 0.5, 0.2), 0.6).unwrap();
+            let b2 = RigidBody::dynamic_box(
+                Vec3::new(0.15, 3.2, -0.05),
+                Vec3::new(0.4, 0.4, 0.4),
+                1.5,
+            );
+            let cap = RigidBody::dynamic_capsule(Vec3::new(1.2, 2.5, 0.0), 0.3, 0.6, 1.0);
+            w.add_body(b1);
+            w.add_body(b2);
+            w.add_body(cap);
+            w
+        };
+        let mut w1 = build();
+        let mut w2 = build();
+        for _ in 0..180 {
+            w1.step_fixed(1.0 / 60.0, 1.0 / 120.0, 4);
+            w2.step_fixed(1.0 / 60.0, 1.0 / 120.0, 4);
+        }
+        for (a, b) in w1.bodies().iter().zip(w2.bodies().iter()) {
+            assert_eq!(a.position.x.to_bits(), b.position.x.to_bits());
+            assert_eq!(a.position.y.to_bits(), b.position.y.to_bits());
+            assert_eq!(a.position.z.to_bits(), b.position.z.to_bits());
+            assert_eq!(a.rotation.w.to_bits(), b.rotation.w.to_bits());
+            assert_eq!(a.rotation.x.to_bits(), b.rotation.x.to_bits());
+            assert_eq!(a.rotation.y.to_bits(), b.rotation.y.to_bits());
+            assert_eq!(a.rotation.z.to_bits(), b.rotation.z.to_bits());
+        }
+    }
+
+    #[test]
+    fn box_stack_rests_and_sleeps() {
+        let mut world = PhysicsWorld::default();
+        world.add_body(RigidBody::static_plane(Vec3::Y, 0.0));
+        let mut b0 =
+            RigidBody::dynamic_box(Vec3::new(0.0, 0.5, 0.0), Vec3::new(0.5, 0.5, 0.5), 1.0);
+        b0.material.restitution = 0.05;
+        let mut b1 =
+            RigidBody::dynamic_box(Vec3::new(0.0, 1.55, 0.0), Vec3::new(0.5, 0.5, 0.5), 1.0);
+        b1.material.restitution = 0.05;
+        let id0 = world.add_body(b0);
+        let id1 = world.add_body(b1);
+
+        for _ in 0..300 {
+            world.step(1.0 / 60.0);
+        }
+        let p0 = world.body(id0).unwrap();
+        let p1 = world.body(id1).unwrap();
+        assert!((p0.position.y - 0.5).abs() < 0.08, "b0 y={}", p0.position.y);
+        assert!((p1.position.y - 1.5).abs() < 0.12, "b1 y={}", p1.position.y);
+        assert!(
+            p0.is_sleeping && p1.is_sleeping,
+            "expected stack to sleep: p0=(y={:.4}, v={:?}, w={:?}, sleep={}, t={:.3}) p1=(y={:.4}, v={:?}, w={:?}, sleep={}, t={:.3}) contacts={}",
+            p0.position.y, p0.velocity, p0.angular_velocity, p0.is_sleeping, p0.sleep_timer,
+            p1.position.y, p1.velocity, p1.angular_velocity, p1.is_sleeping, p1.sleep_timer,
+            world.last_contacts().len()
+        );
+    }
+
+    #[test]
+    fn angular_spin_and_off_center_impulse() {
+        let mut world = PhysicsWorld::new(Vec3::ZERO, 2.0);
+        world.sleep_enabled = false;
+        let b = RigidBody::dynamic_box(Vec3::ZERO, Vec3::new(1.0, 0.5, 0.5), 2.0);
+        let id = world.add_body(b);
+        world
+            .body_mut(id)
+            .unwrap()
+            .apply_impulse_at_point(Vec3::new(0.0, 5.0, 0.0), Vec3::new(1.0, 0.0, 0.0));
+        let start_q = world.body(id).unwrap().rotation;
+        for _ in 0..30 {
+            world.step(1.0 / 60.0);
+        }
+        let body = world.body(id).unwrap();
+        assert!(body.angular_velocity.z.abs() > 0.5);
+        assert_ne!(body.rotation, start_q);
+    }
+
+    #[test]
+    fn obb_sat_rotated_collision_and_capsule_drop() {
+        let mut world = PhysicsWorld::default();
+        world.add_body(RigidBody::static_plane(Vec3::Y, 0.0));
+        let mut tilted = RigidBody::dynamic_box(
+            Vec3::new(0.0, 1.5, 0.0),
+            Vec3::new(0.6, 0.3, 0.4),
+            1.0,
+        );
+        tilted.rotation = Quat::from_axis_angle(Vec3::Z, 0.7).unwrap();
+        let tid = world.add_body(tilted);
+
+        let mut upper = RigidBody::dynamic_box(
+            Vec3::new(0.0, 2.6, 0.0),
+            Vec3::new(0.4, 0.4, 0.4),
+            1.0,
+        );
+        upper.rotation = Quat::from_axis_angle(Vec3::Y, 0.6).unwrap();
+        let _uid = world.add_body(upper);
+
+        let cap = RigidBody::dynamic_capsule(Vec3::new(3.0, 2.0, 0.0), 0.3, 0.5, 1.0);
+        let cid = world.add_body(cap);
+
+        for _ in 0..180 {
+            world.step(1.0 / 60.0);
+        }
+        assert!(world.body(tid).unwrap().position.y > 0.25);
+        let cap_y = world.body(cid).unwrap().position.y;
+        assert!(cap_y > 0.25 && cap_y < 1.0, "capsule settled at y={cap_y}");
+    }
+
+    #[test]
+    fn wake_on_collision_and_raycast_and_scene_bridge() {
+        let mut world = PhysicsWorld::default();
+        let _g = world.add_body(RigidBody::static_plane(Vec3::Y, 0.0));
+        let mut sleeping = RigidBody::dynamic_sphere(Vec3::new(0.0, 0.5, 0.0), 0.5, 1.0);
+        sleeping.is_sleeping = true;
+        let sid = world.add_body(sleeping);
+
+        let mut hitter = RigidBody::dynamic_sphere(Vec3::new(-2.0, 0.5, 0.0), 0.5, 1.0);
+        hitter.velocity = Vec3::new(6.0, 0.0, 0.0);
+        let _hid = world.add_body(hitter);
+
+        for _ in 0..25 {
+            world.step(1.0 / 60.0);
+        }
+        assert!(!world.body(sid).unwrap().is_sleeping);
+        assert!(world.body(sid).unwrap().position.x > 0.05);
+
+        let hit_ground = world
+            .raycast(Vec3::new(5.0, 5.0, 0.0), -Vec3::Y, 10.0)
+            .unwrap();
+        assert_eq!(hit_ground.body, BodyId(0));
+        assert!((hit_ground.distance - 5.0).abs() < 1e-4);
+
+        let sp = world.body(sid).unwrap().position;
+        let hit_ball = world
+            .raycast(Vec3::new(sp.x, 5.0, sp.z), -Vec3::Y, 10.0)
+            .unwrap();
+        assert_eq!(hit_ball.body, sid);
+
+        let mut scene = Scene::new();
+        let node = scene.add_root(Node::new("ball")).unwrap();
+        scene
+            .node_mut(node)
+            .unwrap()
+            .transform_mut()
+            .set_scale(Vec3::new(2.0, 2.0, 2.0));
+        let mut bridge = PhysicsBridge::new();
+        bridge.bind(sid, node);
+        assert_eq!(bridge.sync_to_scene(&world, &mut scene), 1);
+        let tr = *scene.node(node).unwrap().transform();
+        assert_eq!(tr.translation(), world.body(sid).unwrap().position);
+        assert_eq!(tr.scale(), Vec3::new(2.0, 2.0, 2.0));
     }
 }

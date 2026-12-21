@@ -8,11 +8,13 @@ use tria::geometry::{
 use tria::math::{
     CatmullRomCurve3, CatmullRomType, Color, Euler, EulerOrder, Mat3, Quat, Vec3,
 };
+#[cfg(feature = "particles")]
 use tria::particles::presets as particle_presets;
 use tria::render::{
     Fog, LightingRig, PbrSurface, PointLight, SpotLight, shade_pbr_surface,
 };
 use tria::scene::{LayerMask, Node, Scene, SceneQueryIndex, SceneSnapshot, Transform};
+#[cfg(feature = "shader")]
 use tria::shader::{PbrSurfaceOutput, ShaderError, ShaderGraph, ShaderNode, presets as shader_presets};
 
 #[test]
@@ -70,6 +72,7 @@ fn advanced_primitives_and_tbn_orthogonality() {
     }
 }
 
+#[cfg(feature = "shader")]
 #[test]
 fn shader_graph_compiles_presets_and_rejects_type_errors() {
     for (graph, out) in [
@@ -97,6 +100,7 @@ fn shader_graph_compiles_presets_and_rejects_type_errors() {
     ));
 }
 
+#[cfg(feature = "particles")]
 #[test]
 fn particle_system_is_bitwise_deterministic() {
     let mut a = particle_presets::sparks(Vec3::ZERO, 2026);

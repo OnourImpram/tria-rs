@@ -82,4 +82,7 @@ impl std::error::Error for AnimationError {
 }
 
 mod ik;
-pub use ik::{BlendTree1D, SpringDamper3, TwoBoneIkResult, solve_fabrik, solve_two_bone_ik};
+pub use ik::{
+    BlendTree1D, SpringDamper3, TwoBoneIkResult, apply_fabrik_to_scene,
+    apply_two_bone_ik_to_scene, solve_fabrik, solve_two_bone_ik,
+};

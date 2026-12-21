@@ -3,7 +3,7 @@ use crate::{
     Asset, AssetError, Limits, Mesh, MorphTarget, Primitive, Result, SkinWeights, charge,
     finite_normal,
 };
-use tria_geometry::{MeshData, Vertex};
+use tria_geometry::{MeshData, MorphTarget as GeoMorphTarget, Topology, Vertex};
 use tria_math::Vec3;
 
 pub(super) fn load(
@@ -40,7 +40,14 @@ pub(super) fn load(
                 .material
                 .map(|i| asset.materials[i].uv.base_color)
                 .unwrap_or_default();
-            primitives.push(primitive(p, reader, limits, base_uv)?);
+            #[cfg(feature = "draco")]
+            if let Some(draco) = &p.extensions.draco {
+                primitives.push(super::draco::decode_primitive(
+                    p, draco, reader, limits, base_uv,
+                )?);
+                continue;
+            }
+            primitives.push(primitive(p, &mesh.extras.target_names, reader, limits, base_uv)?);
         }
         asset.meshes.push(Mesh {
             name: mesh.name.clone(),
@@ -56,37 +63,98 @@ pub(super) fn load(
     Ok(())
 }
 
-fn triangles(mut input: Vec<u32>, mode: u32, budget: &mut usize) -> Result<Vec<u32>> {
-    if !matches!(mode, 4..=6) {
-        return Err(AssetError::Unsupported(format!("primitive mode {mode}")));
-    }
-    if input.len() < 3 || (mode == 4 && input.len() % 3 != 0) {
-        return Err(AssetError::Invalid("index count for topology"));
-    }
-    if mode == 4 {
-        charge(budget, input.len(), "indices")?;
-        return Ok(input);
-    }
-    let n = (input.len() - 2)
-        .checked_mul(3)
-        .ok_or(AssetError::Limit("triangle count"))?;
-    charge(budget, n, "expanded indices")?;
-    let mut out = Vec::with_capacity(n);
-    if mode == 5 {
-        for (i, face) in input.windows(3).enumerate() {
-            if i % 2 == 0 {
-                out.extend_from_slice(face);
-            } else {
-                out.extend([face[1], face[0], face[2]]);
+fn assemble_indices(
+    mut input: Vec<u32>,
+    mode: u32,
+    budget: &mut usize,
+) -> Result<(Topology, Vec<u32>)> {
+    match mode {
+        0 => {
+            if input.is_empty() {
+                return Err(AssetError::Invalid("index count for topology"));
             }
+            charge(budget, input.len(), "indices")?;
+            Ok((Topology::PointList, input))
         }
-    } else {
-        let first = input.remove(0);
-        for pair in input.windows(2) {
-            out.extend([first, pair[0], pair[1]]);
+        1 => {
+            if input.len() < 2 || !input.len().is_multiple_of(2) {
+                return Err(AssetError::Invalid("index count for topology"));
+            }
+            charge(budget, input.len(), "indices")?;
+            Ok((Topology::LineList, input))
         }
+        2 => {
+            if input.len() < 2 {
+                return Err(AssetError::Invalid("index count for topology"));
+            }
+            let n = input
+                .len()
+                .checked_mul(2)
+                .ok_or(AssetError::Limit("line count"))?;
+            charge(budget, n, "expanded indices")?;
+            let mut out = Vec::with_capacity(n);
+            for pair in input.windows(2) {
+                out.extend([pair[0], pair[1]]);
+            }
+            out.extend([input[input.len() - 1], input[0]]);
+            Ok((Topology::LineList, out))
+        }
+        3 => {
+            if input.len() < 2 {
+                return Err(AssetError::Invalid("index count for topology"));
+            }
+            let n = (input.len() - 1)
+                .checked_mul(2)
+                .ok_or(AssetError::Limit("line count"))?;
+            charge(budget, n, "expanded indices")?;
+            let mut out = Vec::with_capacity(n);
+            for pair in input.windows(2) {
+                out.extend([pair[0], pair[1]]);
+            }
+            Ok((Topology::LineList, out))
+        }
+        4 => {
+            if input.len() < 3 || !input.len().is_multiple_of(3) {
+                return Err(AssetError::Invalid("index count for topology"));
+            }
+            charge(budget, input.len(), "indices")?;
+            Ok((Topology::TriangleList, input))
+        }
+        5 => {
+            if input.len() < 3 {
+                return Err(AssetError::Invalid("index count for topology"));
+            }
+            let n = (input.len() - 2)
+                .checked_mul(3)
+                .ok_or(AssetError::Limit("triangle count"))?;
+            charge(budget, n, "expanded indices")?;
+            let mut out = Vec::with_capacity(n);
+            for (i, face) in input.windows(3).enumerate() {
+                if i % 2 == 0 {
+                    out.extend_from_slice(face);
+                } else {
+                    out.extend([face[1], face[0], face[2]]);
+                }
+            }
+            Ok((Topology::TriangleList, out))
+        }
+        6 => {
+            if input.len() < 3 {
+                return Err(AssetError::Invalid("index count for topology"));
+            }
+            let n = (input.len() - 2)
+                .checked_mul(3)
+                .ok_or(AssetError::Limit("triangle count"))?;
+            charge(budget, n, "expanded indices")?;
+            let mut out = Vec::with_capacity(n);
+            let first = input.remove(0);
+            for pair in input.windows(2) {
+                out.extend([first, pair[0], pair[1]]);
+            }
+            Ok((Topology::TriangleList, out))
+        }
+        _ => Err(AssetError::Unsupported(format!("primitive mode {mode}"))),
     }
-    Ok(out)
 }
 
 // Expansion of an indexed primitive without normals must duplicate every
@@ -100,6 +168,7 @@ fn remap<T: Copy>(source: Vec<T>, order: Option<&[u32]>) -> Vec<T> {
 
 fn primitive(
     p: &raw::Primitive,
+    target_names: &[String],
     reader: &Reader<'_>,
     limits: &mut Limits,
     base_uv: crate::UvTransform,
@@ -123,11 +192,12 @@ fn primitive(
         }
         (0..count as u32).collect()
     };
-    let mut indices = triangles(raw_indices, p.mode.unwrap_or(4), &mut limits.max_indices)?;
+    let (topology, mut indices) =
+        assemble_indices(raw_indices, p.mode.unwrap_or(4), &mut limits.max_indices)?;
     if indices.iter().any(|&i| i as usize >= count) {
         return Err(AssetError::Invalid("index outside vertex array"));
     }
-    let flat_normals = attr("NORMAL").is_none();
+    let flat_normals = topology == Topology::TriangleList && attr("NORMAL").is_none();
     let order = flat_normals.then_some(indices.as_slice());
     let n = if flat_normals { indices.len() } else { count };
     if n > u32::MAX as usize {
@@ -217,8 +287,13 @@ fn primitive(
         _ => return Err(AssetError::Invalid("incomplete skin attributes")),
     };
 
+    let tangents = attr("TANGENT")
+        .map(|id| reader.values::<4>(id, Usage::Tangent, count))
+        .transpose()?
+        .map(|data| remap(data, order));
     let mut morph_targets = Vec::with_capacity(p.targets.len());
-    for target in &p.targets {
+    let mut geo_morphs = Vec::with_capacity(p.targets.len());
+    for (ti, target) in p.targets.iter().enumerate() {
         charge(&mut limits.max_samples, n.max(count), "morph samples")?;
         let offset = |key: &str| -> Result<Option<Vec<Vec3>>> {
             target
@@ -229,18 +304,55 @@ fn primitive(
                 })
                 .transpose()
         };
-        morph_targets.push(MorphTarget {
-            positions: offset("POSITION")?,
-            normals: offset("NORMAL")?,
+        let positions = offset("POSITION")?;
+        let normals = offset("NORMAL")?;
+        let tangent_deltas = offset("TANGENT")?;
+        geo_morphs.push(GeoMorphTarget {
+            name: target_names.get(ti).cloned(),
+            position_deltas: positions
+                .as_ref()
+                .map(|v| v.iter().map(|p| p.to_array()).collect())
+                .unwrap_or_default(),
+            normal_deltas: normals
+                .as_ref()
+                .map(|v| v.iter().map(|p| p.to_array()).collect())
+                .unwrap_or_default(),
+            tangent_deltas: tangent_deltas
+                .as_ref()
+                .map(|v| v.iter().map(|p| p.to_array()).collect())
+                .unwrap_or_default(),
         });
+        morph_targets.push(MorphTarget { positions, normals });
     }
     if flat_normals {
         for (i, index) in indices.iter_mut().enumerate() {
             *index = i as u32;
         }
     }
-    let mesh = MeshData::from_vertices(vertices, indices)
-        .map_err(|_| AssetError::Invalid("triangle mesh"))?;
+    let mut mesh = MeshData::from_vertices_with_topology(vertices, indices, topology)
+        .map_err(|_| AssetError::Invalid("primitive mesh"))?;
+    if let Some(t) = tangents {
+        mesh.set_tangents(Some(t))
+            .map_err(|_| AssetError::Invalid("mesh tangents"))?;
+    }
+    if let Some(uv1) = uv_sets.get(&1) {
+        mesh.set_uv1(Some(uv1.clone()))
+            .map_err(|_| AssetError::Invalid("mesh uv1"))?;
+    }
+    if let Some(ref c) = colors {
+        mesh.set_colors(Some(c.clone()))
+            .map_err(|_| AssetError::Invalid("mesh colors"))?;
+    }
+    if let Some(ref inf) = influences {
+        mesh.set_joints(Some(inf.iter().map(|sw| sw.joints).collect()))
+            .map_err(|_| AssetError::Invalid("mesh joints"))?;
+        mesh.set_weights(Some(inf.iter().map(|sw| sw.weights).collect()))
+            .map_err(|_| AssetError::Invalid("mesh weights"))?;
+    }
+    if !geo_morphs.is_empty() {
+        mesh.set_morph_targets(geo_morphs)
+            .map_err(|_| AssetError::Invalid("mesh morph targets"))?;
+    }
     Ok(Primitive {
         mesh,
         material: p.material,
@@ -252,7 +364,7 @@ fn primitive(
     })
 }
 
-fn flat(vertices: &mut [Vertex]) -> Result<()> {
+pub(super) fn flat(vertices: &mut [Vertex]) -> Result<()> {
     for face in vertices.chunks_exact_mut(3) {
         let normal = finite_normal(face[0].position, face[1].position, face[2].position)?
             .try_normalize()

@@ -1,7 +1,11 @@
 //! Inverse Kinematics (Two-Bone Analytical IK & FABRIK), 1D Blend Trees,
 //! and Spring-Damper secondary motion for Tria.rs animation rigs.
 
-use tria_math::Vec3;
+use std::collections::HashMap;
+use tria_math::{Mat4, Quat, Vec3};
+use tria_scene::{NodeId, Scene, Transform};
+
+use crate::{AnimationError, Clip, Layer, Mixer, Playback};
 
 /// Result of an analytical two-bone IK solve (`root -> mid -> end`).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -52,6 +56,162 @@ pub fn solve_two_bone_ik(
         end_pos,
         reached,
     }
+}
+
+/// Applies analytical two-bone IK directly to three scene nodes (`root -> mid -> end`).
+///
+/// Updates each node's local rotation (for parent-child bone chains) or local translation
+/// (for unparented joint rigs) so the world positions of `mid` and `end` match the solved chain.
+pub fn apply_two_bone_ik_to_scene(
+    scene: &mut Scene,
+    root: NodeId,
+    mid: NodeId,
+    end: NodeId,
+    target: Vec3,
+    pole: Vec3,
+) -> Result<TwoBoneIkResult, AnimationError> {
+    let world = scene.world_nodes().map_err(AnimationError::Scene)?;
+    let map: HashMap<NodeId, Mat4> = world.into_iter().map(|w| (w.id, w.world)).collect();
+    let get_pos = |id: NodeId| -> Result<Vec3, AnimationError> {
+        map.get(&id)
+            .ok_or(AnimationError::MissingTarget(id))?
+            .transform_point(Vec3::ZERO)
+            .ok_or(AnimationError::InvalidPose)
+    };
+    let p_root = get_pos(root)?;
+    let p_mid = get_pos(mid)?;
+    let p_end = get_pos(end)?;
+    let res = solve_two_bone_ik(
+        p_root,
+        (p_mid - p_root).length(),
+        (p_end - p_mid).length(),
+        target,
+        pole,
+    );
+    apply_solved_chain(scene, &[root, mid, end], &[p_root, res.mid_pos, res.end_pos])?;
+    Ok(res)
+}
+
+/// Solves multi-joint FABRIK directly on a sequence of scene nodes (`chain[0]` is anchored).
+pub fn apply_fabrik_to_scene(
+    scene: &mut Scene,
+    chain: &[NodeId],
+    target: Vec3,
+    iterations: usize,
+    tolerance: f32,
+) -> Result<Vec<Vec3>, AnimationError> {
+    if chain.len() < 2 {
+        return Err(AnimationError::InvalidSkin);
+    }
+    let world = scene.world_nodes().map_err(AnimationError::Scene)?;
+    let map: HashMap<NodeId, Mat4> = world.into_iter().map(|w| (w.id, w.world)).collect();
+    let mut positions = Vec::with_capacity(chain.len());
+    for &id in chain {
+        let pos = map
+            .get(&id)
+            .ok_or(AnimationError::MissingTarget(id))?
+            .transform_point(Vec3::ZERO)
+            .ok_or(AnimationError::InvalidPose)?;
+        positions.push(pos);
+    }
+    solve_fabrik(&mut positions, target, iterations, tolerance);
+    apply_solved_chain(scene, chain, &positions)?;
+    Ok(positions)
+}
+
+fn quat_from_to(from: Vec3, to: Vec3) -> Quat {
+    let f = from.try_normalize().unwrap_or(Vec3::Y);
+    let t = to.try_normalize().unwrap_or(Vec3::Y);
+    let dot = f.dot(t).clamp(-1.0, 1.0);
+    if dot > 0.999_999 {
+        return Quat::IDENTITY;
+    }
+    if dot < -0.999_999 {
+        let ortho = if f.x.abs() < 0.9 { Vec3::X } else { Vec3::Z };
+        let axis = f.cross(ortho).try_normalize().unwrap_or(Vec3::X);
+        return Quat::from_axis_angle(axis, std::f32::consts::PI).unwrap_or(Quat::IDENTITY);
+    }
+    let axis = f.cross(t);
+    Quat::new(1.0 + dot, axis.x, axis.y, axis.z)
+        .try_normalize()
+        .unwrap_or(Quat::IDENTITY)
+}
+
+fn apply_solved_chain(
+    scene: &mut Scene,
+    chain: &[NodeId],
+    solved: &[Vec3],
+) -> Result<(), AnimationError> {
+    for i in 0..chain.len() {
+        let id = chain[i];
+        let parent = scene
+            .node(id)
+            .ok_or(AnimationError::MissingTarget(id))?
+            .parent();
+        let is_hierarchical_next = chain
+            .get(i + 1)
+            .and_then(|&next| scene.node(next)?.parent())
+            == Some(id);
+
+        if is_hierarchical_next {
+            let next_id = chain[i + 1];
+            let world = scene.world_nodes().map_err(AnimationError::Scene)?;
+            let map: HashMap<NodeId, Mat4> =
+                world.into_iter().map(|w| (w.id, w.world)).collect();
+            let cur_pos = map[&id]
+                .transform_point(Vec3::ZERO)
+                .ok_or(AnimationError::InvalidPose)?;
+            let cur_next = map[&next_id]
+                .transform_point(Vec3::ZERO)
+                .ok_or(AnimationError::InvalidPose)?;
+            let cur_dir = cur_next - cur_pos;
+            let des_dir = solved[i + 1] - solved[i];
+            if cur_dir.length() > 1e-6 && des_dir.length() > 1e-6 {
+                let delta_world = quat_from_to(cur_dir, des_dir);
+                let parent_world = parent
+                    .and_then(|p| map.get(&p).copied())
+                    .unwrap_or(Mat4::IDENTITY);
+                let parent_rot = Transform::from_matrix(parent_world)
+                    .map(|t| t.rotation())
+                    .unwrap_or(Quat::IDENTITY);
+                let node_world_rot = Transform::from_matrix(map[&id])
+                    .map(|t| t.rotation())
+                    .unwrap_or(Quat::IDENTITY);
+                let new_world_rot = delta_world * node_world_rot;
+                let parent_conj =
+                    Quat::new(parent_rot.w, -parent_rot.x, -parent_rot.y, -parent_rot.z);
+                let new_local_rot = (parent_conj * new_world_rot)
+                    .try_normalize()
+                    .ok_or(AnimationError::InvalidPose)?;
+                scene
+                    .node_mut(id)
+                    .ok_or(AnimationError::MissingTarget(id))?
+                    .transform_mut()
+                    .set_rotation(new_local_rot);
+            }
+        } else if i > 0 {
+            let is_hierarchical_prev = parent == Some(chain[i - 1]);
+            if !is_hierarchical_prev {
+                let world = scene.world_nodes().map_err(AnimationError::Scene)?;
+                let map: HashMap<NodeId, Mat4> =
+                    world.into_iter().map(|w| (w.id, w.world)).collect();
+                let parent_inv = parent
+                    .and_then(|p| map.get(&p).copied())
+                    .unwrap_or(Mat4::IDENTITY)
+                    .inverse()
+                    .ok_or(AnimationError::SingularTransform)?;
+                let local_pos = parent_inv
+                    .transform_point(solved[i])
+                    .ok_or(AnimationError::InvalidPose)?;
+                scene
+                    .node_mut(id)
+                    .ok_or(AnimationError::MissingTarget(id))?
+                    .transform_mut()
+                    .set_translation(local_pos);
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Solves multi-joint inverse kinematics in place using FABRIK (Forward And Backward Reaching IK).
@@ -135,6 +295,31 @@ impl BlendTree1D {
         }
         vec![(self.entries[last].1, 1.0)]
     }
+
+    /// Evaluates the blend tree at `parameter` and applies the blended clips
+    /// transactionally onto `scene` through `mixer`.
+    pub fn sample_scene(
+        &self,
+        scene: &mut Scene,
+        mixer: &Mixer,
+        clips: &[&Clip],
+        parameter: f32,
+        time: f32,
+        playback: Playback,
+    ) -> Result<(), AnimationError> {
+        let weights = self.evaluate(parameter);
+        let mut layers = Vec::with_capacity(weights.len());
+        for (clip_index, weight) in weights {
+            let clip = clips.get(clip_index).ok_or(AnimationError::InvalidWeight)?;
+            layers.push(Layer {
+                clip,
+                time,
+                playback,
+                weight,
+            });
+        }
+        mixer.apply(scene, &layers)
+    }
 }
 
 /// Critically-damped or underdamped 3D spring-damper for secondary motion (tails, capes, antennas).
@@ -171,6 +356,40 @@ impl SpringDamper3 {
         self.velocity += accel * dt;
         self.position += self.velocity * dt;
         self.position
+    }
+
+    /// Steps the spring toward `target_world` over `dt` seconds and writes the
+    /// resulting position into `node`'s local translation (accounting for its parent transform).
+    pub fn step_node(
+        &mut self,
+        scene: &mut Scene,
+        node: NodeId,
+        target_world: Vec3,
+        dt: f32,
+    ) -> Result<Vec3, AnimationError> {
+        let parent = scene
+            .node(node)
+            .ok_or(AnimationError::MissingTarget(node))?
+            .parent();
+        let next_world = self.step(target_world, dt);
+        let local_pos = if let Some(parent_id) = parent {
+            let parent_inv = scene
+                .world_matrix(parent_id)
+                .map_err(AnimationError::Scene)?
+                .inverse()
+                .ok_or(AnimationError::SingularTransform)?;
+            parent_inv
+                .transform_point(next_world)
+                .ok_or(AnimationError::InvalidPose)?
+        } else {
+            next_world
+        };
+        scene
+            .node_mut(node)
+            .ok_or(AnimationError::MissingTarget(node))?
+            .transform_mut()
+            .set_translation(local_pos);
+        Ok(next_world)
     }
 }
 
@@ -215,5 +434,83 @@ mod tests {
             sp.step(Vec3::new(2.0, 0.0, 0.0), 1.0 / 60.0);
         }
         assert!((sp.position.x - 2.0).abs() < 0.05);
+    }
+
+    #[test]
+    fn scene_wired_ik_fabrik_blend_tree_and_spring_work() {
+        use tria_scene::Node;
+        use crate::{Interpolation, Track};
+
+        // Hierarchical 2-bone arm (shoulder -> elbow -> hand).
+        let mut scene = Scene::new();
+        let root = scene.add_root(Node::new("shoulder")).unwrap();
+        let mut elbow_node = Node::new("elbow");
+        elbow_node.transform_mut().set_translation(Vec3::Y);
+        let elbow = scene.add_child(root, elbow_node).unwrap();
+        let mut hand_node = Node::new("hand");
+        hand_node.transform_mut().set_translation(Vec3::Y);
+        let hand = scene.add_child(elbow, hand_node).unwrap();
+
+        let target = Vec3::new(1.0, 1.0, 0.0);
+        let res =
+            apply_two_bone_ik_to_scene(&mut scene, root, elbow, hand, target, Vec3::new(2.0, 0.0, 0.0))
+                .unwrap();
+        assert!(res.reached);
+        let hand_world = scene
+            .world_matrix(hand)
+            .unwrap()
+            .transform_point(Vec3::ZERO)
+            .unwrap();
+        assert!((hand_world - target).length() < 0.05, "hand_world={hand_world:?}");
+
+        // 4-joint unparented FABRIK chain.
+        let mut fscene = Scene::new();
+        let mut chain = Vec::new();
+        for i in 0..4 {
+            let mut n = Node::new(format!("j{i}"));
+            n.transform_mut().set_translation(Vec3::new(0.0, i as f32, 0.0));
+            chain.push(fscene.add_root(n).unwrap());
+        }
+        let ftarget = Vec3::new(1.5, 1.5, 0.5);
+        apply_fabrik_to_scene(&mut fscene, &chain, ftarget, 16, 1e-3).unwrap();
+        let tip = fscene
+            .world_matrix(chain[3])
+            .unwrap()
+            .transform_point(Vec3::ZERO)
+            .unwrap();
+        assert!((tip - ftarget).length() < 0.02);
+
+        // BlendTree1D driving Mixer on a scene node.
+        let mut bscene = Scene::new();
+        let mover = bscene.add_root(Node::new("mover")).unwrap();
+        let c0 = Clip::new(
+            "idle",
+            vec![Track::translation(mover, vec![0.0], vec![Vec3::ZERO], Interpolation::Linear).unwrap()],
+        )
+        .unwrap();
+        let c1 = Clip::new(
+            "run",
+            vec![Track::translation(mover, vec![0.0], vec![Vec3::new(4.0, 0.0, 0.0)], Interpolation::Linear).unwrap()],
+        )
+        .unwrap();
+        let mixer = Mixer::new(&bscene, &[&c0, &c1]).unwrap();
+        let tree = BlendTree1D::new(vec![(0.0, 0), (2.0, 1)]);
+        tree.sample_scene(&mut bscene, &mixer, &[&c0, &c1], 1.0, 0.0, Playback::Once)
+            .unwrap();
+        assert!((bscene.node(mover).unwrap().transform().translation().x - 2.0).abs() < 1e-4);
+
+        // SpringDamper3 attached beneath a translated parent.
+        let mut sscene = Scene::new();
+        let mut pnode = Node::new("parent");
+        pnode.transform_mut().set_translation(Vec3::new(10.0, 0.0, 0.0));
+        let pid = sscene.add_root(pnode).unwrap();
+        let child = sscene.add_child(pid, Node::new("tail")).unwrap();
+        let mut spring = SpringDamper3::new(Vec3::new(10.0, 0.0, 0.0), 40.0, 12.0);
+        for _ in 0..120 {
+            spring
+                .step_node(&mut sscene, child, Vec3::new(12.0, 0.0, 0.0), 1.0 / 60.0)
+                .unwrap();
+        }
+        assert!((sscene.node(child).unwrap().transform().translation().x - 2.0).abs() < 0.05);
     }
 }

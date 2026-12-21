@@ -5,7 +5,7 @@ use std::f32::consts::PI;
 
 use tria_math::{Mat4, Vec3};
 
-use crate::PointLight;
+use crate::{PointLight, SpotLight};
 
 /// 3D froxel grid subdividing the camera frustum into `(tiles_x, tiles_y, slices_z)` clusters
 /// for Clustered Forward+ light assignment.
@@ -60,52 +60,109 @@ impl ClusterGrid {
 
     /// Assigns `lights` to every intersecting 3D froxel given `view` and `proj` matrices.
     pub fn assign_point_lights(&mut self, view: Mat4, proj: Mat4, lights: &[PointLight]) {
+        self.assign_lights(view, proj, lights, &[]);
+    }
+
+    /// Assigns both point lights (`0..points.len()`) and spot lights
+    /// (`points.len()..points.len() + spots.len()`) to every intersecting 3D froxel.
+    pub fn assign_lights(
+        &mut self,
+        view: Mat4,
+        proj: Mat4,
+        points: &[PointLight],
+        spots: &[SpotLight],
+    ) {
         for c in &mut self.clusters {
             c.clear();
         }
         let vp = proj.mul_mat4(view);
+        let focal_x = proj.elements[0].abs().max(0.5);
+        let focal_y = proj.elements[5].abs().max(0.5);
 
-        for (li, light) in lights.iter().enumerate() {
-            let Some(vpos) = view.transform_point(light.position) else {
-                continue;
+        let mut assign_sphere = |li: u32, pos: Vec3, range: f32| {
+            if !range.is_finite() || range <= 0.0 {
+                return;
+            }
+            let Some(vpos) = view.transform_point(pos) else {
+                return;
             };
             let depth = -vpos.z;
-            let z_min = (depth - light.range).max(self.near);
-            let z_max = (depth + light.range).min(self.far);
+            let z_min = (depth - range).max(self.near);
+            let z_max = (depth + range).min(self.far);
             if z_max < self.near || z_min > self.far {
-                continue;
+                return;
             }
             let s0 = self.depth_slice(z_min);
             let s1 = self.depth_slice(z_max);
 
-            // Project light sphere conservatively to NDC
-            let ndc = vp.transform_point(light.position).unwrap_or(Vec3::ZERO);
-            let approx_r_ndc = (light.range / depth.max(self.near)).min(2.0);
-            let x0 = (((ndc.x - approx_r_ndc) * 0.5 + 0.5) * self.tiles_x as f32)
-                .floor()
-                .clamp(0.0, (self.tiles_x - 1) as f32) as u32;
-            let x1 = (((ndc.x + approx_r_ndc) * 0.5 + 0.5) * self.tiles_x as f32)
-                .floor()
-                .clamp(0.0, (self.tiles_x - 1) as f32) as u32;
-            let y0 = ((0.5 - (ndc.y + approx_r_ndc) * 0.5) * self.tiles_y as f32)
-                .floor()
-                .clamp(0.0, (self.tiles_y - 1) as f32) as u32;
-            let y1 = ((0.5 - (ndc.y - approx_r_ndc) * 0.5) * self.tiles_y as f32)
-                .floor()
-                .clamp(0.0, (self.tiles_y - 1) as f32) as u32;
+            // When the camera sits inside the light's bounding sphere (depth <= range),
+            // conservatively cover the whole screen so near lights never clip out.
+            let (x0, x1, y0, y1) = if depth <= range + self.near {
+                (0, self.tiles_x - 1, 0, self.tiles_y - 1)
+            } else {
+                let ndc = vp.transform_point(pos).unwrap_or(Vec3::ZERO);
+                let rx_ndc = ((range * focal_x) / (depth - range).max(self.near)).min(2.0);
+                let ry_ndc = ((range * focal_y) / (depth - range).max(self.near)).min(2.0);
+                if ndc.x + rx_ndc < -1.0
+                    || ndc.x - rx_ndc > 1.0
+                    || ndc.y + ry_ndc < -1.0
+                    || ndc.y - ry_ndc > 1.0
+                {
+                    return;
+                }
+                let x0 = (((ndc.x - rx_ndc) * 0.5 + 0.5) * self.tiles_x as f32)
+                    .floor()
+                    .clamp(0.0, (self.tiles_x - 1) as f32) as u32;
+                let x1 = (((ndc.x + rx_ndc) * 0.5 + 0.5) * self.tiles_x as f32)
+                    .floor()
+                    .clamp(0.0, (self.tiles_x - 1) as f32) as u32;
+                let y0 = ((0.5 - (ndc.y + ry_ndc) * 0.5) * self.tiles_y as f32)
+                    .floor()
+                    .clamp(0.0, (self.tiles_y - 1) as f32) as u32;
+                let y1 = ((0.5 - (ndc.y - ry_ndc) * 0.5) * self.tiles_y as f32)
+                    .floor()
+                    .clamp(0.0, (self.tiles_y - 1) as f32) as u32;
+                (x0, x1, y0, y1)
+            };
 
             for z in s0..=s1 {
                 for y in y0..=y1 {
                     for x in x0..=x1 {
                         let idx = ((z * self.tiles_y + y) * self.tiles_x + x) as usize;
-                        self.clusters[idx].push(li as u32);
+                        self.clusters[idx].push(li);
                     }
                 }
             }
+        };
+
+        for (i, light) in points.iter().enumerate() {
+            assign_sphere(i as u32, light.position, light.range);
+        }
+        let base = points.len();
+        for (i, spot) in spots.iter().enumerate() {
+            assign_sphere((base + i) as u32, spot.position, spot.range);
         }
     }
 
-    /// Returns the slice of point-light indices assigned to cluster `(x, y, z)`.
+    /// Packs cluster cell descriptors (`[offset, count]`) and flat light-index list for GPU upload.
+    #[must_use]
+    pub fn pack_gpu_clusters(&self) -> (Vec<[u32; 2]>, Vec<u32>) {
+        let mut cells = Vec::with_capacity(self.clusters.len());
+        let total_indices: usize = self.clusters.iter().map(Vec::len).sum();
+        let mut indices = Vec::with_capacity(total_indices.max(1));
+        for cluster in &self.clusters {
+            let offset = indices.len() as u32;
+            let count = cluster.len() as u32;
+            cells.push([offset, count]);
+            indices.extend_from_slice(cluster);
+        }
+        if indices.is_empty() {
+            indices.push(0);
+        }
+        (cells, indices)
+    }
+
+    /// Returns the slice of light indices assigned to cluster `(x, y, z)`.
     #[must_use]
     pub fn lights_in_cluster(&self, x: u32, y: u32, z: u32) -> &[u32] {
         if x >= self.tiles_x || y >= self.tiles_y || z >= self.slices_z {

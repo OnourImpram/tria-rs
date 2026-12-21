@@ -39,6 +39,10 @@ pub use tria_shader as shader;
 pub use tria_shadows as shadows;
 #[cfg(feature = "splats")]
 pub use tria_splats as splats;
+
+pub mod app;
+pub mod serialize;
+
 #[cfg(feature = "assets")]
 mod import;
 #[cfg(feature = "assets")]
@@ -50,6 +54,27 @@ pub use motion::Motion;
 
 /// Common types for applications. Format-specific APIs remain under `tria::assets`.
 pub mod prelude {
+    #[cfg(feature = "shader")]
+    pub use crate::app::custom_shader_source;
+    pub use crate::app::{AppConfig, AppError, BuiltScene, SceneBuilder};
+    #[cfg(feature = "lod")]
+    pub use crate::lod::{InstancedBatch, LodGroup, LodLevel, Octree};
+    #[cfg(feature = "particles")]
+    pub use crate::particles::{EmitterShape, ForceField, ParticleSystem};
+    #[cfg(feature = "physics")]
+    pub use crate::physics::{PhysicsWorld, RigidBody};
+    pub use crate::serialize::{
+        SceneDocument, SerializeError, SerializedCamera, SerializedMaterial, SerializedNode,
+        SerializedSun,
+    };
+    #[cfg(feature = "shader")]
+    pub use crate::shader::{
+        CompiledShader, PbrSurfaceOutput, ShaderError, ShaderGraph, ShaderNode, ShaderNodeId,
+    };
+    #[cfg(feature = "shadows")]
+    pub use crate::shadows::{CsmConfig, ShadowMap};
+    #[cfg(feature = "splats")]
+    pub use crate::splats::{GaussianSplat, SplatCloud};
     #[cfg(feature = "assets")]
     pub use crate::{Imported, Motion};
     pub use crate::{
@@ -62,10 +87,10 @@ pub mod prelude {
         math::{Color, Euler, EulerOrder, Mat3, Mat4, Quat, Vec2, Vec3, Vec4},
         render::{
             AddressMode, ColorSpace, CsmSettings, CustomShaderSource, DebugLineBatch,
-            DebugLineVertex, Draw, Effect, EffectChain, EnvironmentMap, Frame, FrameError, IblData,
-            Material, ParticleBatch, ParticleInstance, PostProcessConfig, ShaderHandle,
-            ShadingModel, SkinPalette, SoftwareFramebuffer, SplatBatch, SplatRecord, Stage, Sun,
-            Texture, render_batch,
+            DebugLineVertex, Draw, Effect, EffectChain, EnvironmentMap, Fog, Frame, FrameError,
+            IblData, LightingRig, Material, ParticleBatch, ParticleInstance, PointLight,
+            PostProcessConfig, ShaderHandle, ShadingModel, SkinPalette, SoftwareFramebuffer,
+            SplatBatch, SplatRecord, SpotLight, Stage, Sun, Texture, ToneMapMode, render_batch,
         },
         scene::{Node, NodeId, Scene, Transform},
     };

@@ -128,25 +128,29 @@ pub fn compute_cascades(
         for wc in &world_corners {
             radius = radius.max((*wc - center).length());
         }
-        // Round radius up slightly for rotation invariance
+        // Round radius up slightly for rotation invariance and reserve margin for texel snapping.
         radius = (radius * 16.0).ceil() / 16.0;
-        let texel_size = (radius * 2.0) / res;
+        let half = radius * (1.0 + 2.0 / res);
+        let texel_size = (half * 2.0) / res;
 
         let raw_light_view =
             Mat4::look_at_rh(center - l_dir * (radius * 2.5), center, up).unwrap_or(Mat4::IDENTITY);
 
-        // Snap center in light space to texel grid
-        let center_ls = raw_light_view.transform_point(center).unwrap_or(Vec3::ZERO);
-        let snapped_x = (center_ls.x / texel_size).floor() * texel_size;
-        let snapped_y = (center_ls.y / texel_size).floor() * texel_size;
-        let dx = snapped_x - center_ls.x;
-        let dy = snapped_y - center_ls.y;
+        // Snap the world origin in light space to exact shadow-map texel increments so
+        // world-space texels remain locked under camera translation (zero shimmer).
+        let origin_ls = raw_light_view
+            .transform_point(Vec3::ZERO)
+            .unwrap_or(Vec3::ZERO);
+        let snapped_origin_x = (origin_ls.x / texel_size).round() * texel_size;
+        let snapped_origin_y = (origin_ls.y / texel_size).round() * texel_size;
+        let offset_x = snapped_origin_x - origin_ls.x;
+        let offset_y = snapped_origin_y - origin_ls.y;
 
         let ortho = Mat4::orthographic_rh_zo(
-            -radius + dx,
-            radius + dx,
-            -radius + dy,
-            radius + dy,
+            -half - offset_x,
+            half - offset_x,
+            -half - offset_y,
+            half - offset_y,
             0.1,
             radius * 6.0,
         )
@@ -156,12 +160,60 @@ pub fn compute_cascades(
             split_near: zn,
             split_far: zf,
             light_view_proj: ortho.mul_mat4(raw_light_view),
-            bounding_radius: radius,
+            bounding_radius: half,
             texel_size,
         });
     }
 
     cascades
+}
+
+/// Extracts `(fov_y, aspect, near, far)` from a right-handed WebGPU (`[0, 1]` Z) perspective matrix.
+///
+/// Returns `None` for orthographic or non-perspective matrices.
+#[must_use]
+pub fn extract_perspective_params(projection: Mat4) -> Option<(f32, f32, f32, f32)> {
+    let e = projection.elements;
+    if (e[11] + 1.0).abs() > 1e-4 || e[15].abs() > 1e-4 || e[0] <= 1e-6 || e[5] <= 1e-6 {
+        return None;
+    }
+    let m22 = e[10];
+    let m32 = e[14];
+    if m22.abs() < 1e-6 || (m22 + 1.0).abs() < 1e-6 {
+        return None;
+    }
+    let near = m32 / m22;
+    let far = m32 / (m22 + 1.0);
+    let fov_y = 2.0 * (1.0 / e[5]).atan();
+    let aspect = e[5] / e[0];
+    if near.is_finite()
+        && far.is_finite()
+        && fov_y.is_finite()
+        && aspect.is_finite()
+        && near > 0.0
+        && far > near
+        && fov_y > 0.0
+        && aspect > 0.0
+    {
+        Some((fov_y, aspect, near, far))
+    } else {
+        None
+    }
+}
+
+/// Computes cascades directly from a camera's `view` and perspective `projection` matrices.
+///
+/// Falls back to a default perspective frustum when `projection` is not a perspective matrix.
+#[must_use]
+pub fn compute_cascades_for_camera(
+    camera_view: Mat4,
+    camera_projection: Mat4,
+    light_direction: Vec3,
+    config: CsmConfig,
+) -> Vec<ShadowCascade> {
+    let (fov_y, aspect, near, far) =
+        extract_perspective_params(camera_projection).unwrap_or((1.0, 1.0, 0.1, config.max_distance));
+    compute_cascades(camera_view, fov_y, aspect, near, far, light_direction, config)
 }
 
 /// Deterministic CPU depth-only shadow map with 3x3 PCF sampling for reference rendering and testing.
@@ -310,5 +362,37 @@ mod tests {
         let sunlit = sm.sample_pcf(Vec3::new(3.0, 0.0, 3.0), 0.005);
         assert!(shadowed < 0.2, "expected shadowed point, got {shadowed}");
         assert!(sunlit > 0.9, "expected sunlit point, got {sunlit}");
+    }
+
+    #[test]
+    fn texel_snapping_locks_world_point_to_integer_texel_shifts() {
+        let proj = Mat4::perspective_rh_zo(1.0, 16.0 / 9.0, 0.1, 100.0).unwrap();
+        let (fov, aspect, near, far) = extract_perspective_params(proj).unwrap();
+        assert!((fov - 1.0).abs() < 1e-4);
+        assert!((aspect - 16.0 / 9.0).abs() < 1e-4);
+        assert!((near - 0.1).abs() < 1e-4);
+        assert!((far - 100.0).abs() < 1e-2);
+
+        let cfg = CsmConfig {
+            resolution: 512,
+            ..Default::default()
+        };
+        let sun = Vec3::new(-0.3, -0.9, 0.2).try_normalize().unwrap();
+        let v1 = Mat4::look_at_rh(Vec3::new(0.0, 4.0, 8.0), Vec3::ZERO, Vec3::Y).unwrap();
+        let shift = Vec3::new(0.137, 0.0, -0.291);
+        let v2 = Mat4::look_at_rh(Vec3::new(0.0, 4.0, 8.0) + shift, shift, Vec3::Y).unwrap();
+        let c1 = compute_cascades_for_camera(v1, proj, sun, cfg);
+        let c2 = compute_cascades_for_camera(v2, proj, sun, cfg);
+        let probe = Vec3::new(1.25, 0.5, -0.75);
+        for (a, b) in c1.iter().zip(c2.iter()) {
+            let p1 = a.light_view_proj.transform_point(probe).unwrap();
+            let p2 = b.light_view_proj.transform_point(probe).unwrap();
+            let du = (p2.x - p1.x) * 0.5 * cfg.resolution as f32;
+            let dv = (p2.y - p1.y) * 0.5 * cfg.resolution as f32;
+            assert!(
+                (du - du.round()).abs() < 1e-3 && (dv - dv.round()).abs() < 1e-3,
+                "shadow texel drift must be integer: du={du}, dv={dv}"
+            );
+        }
     }
 }

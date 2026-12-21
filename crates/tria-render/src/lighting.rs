@@ -351,10 +351,10 @@ pub fn shade_pbr_surface(
         }
     };
 
-    if let Some(sun) = &rig.sun {
-        if let Some(l_dir) = (-sun.direction).try_normalize() {
-            accumulate_light(l_dir, sun.color);
-        }
+    if let Some(sun) = &rig.sun
+        && let Some(l_dir) = (-sun.direction).try_normalize()
+    {
+        accumulate_light(l_dir, sun.color);
     }
     for pt in &rig.points {
         let to_light = pt.position - world_pos;

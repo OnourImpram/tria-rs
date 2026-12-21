@@ -272,15 +272,35 @@ pub(super) fn load(
             };
             let n = reader.at(sampler.input)?.count;
             charge(&mut limits.max_samples, n, "animation times")?;
-            let times: Vec<_> = reader
+            let mut times: Vec<_> = reader
                 .values::<1>(sampler.input, Usage::Floats, n)?
                 .into_iter()
                 .map(|x| x[0])
                 .collect();
-            if times.is_empty() || times[0] < 0. || times.windows(2).any(|v| v[0] >= v[1]) {
+            if times.is_empty() || times[0] < 0. || times.iter().any(|t| !t.is_finite()) {
                 return Err(AssetError::Invalid("animation key times"));
             }
-            duration = duration.max(times[n - 1]);
+            let keep_indices: Option<Vec<usize>> = if times.windows(2).any(|v| v[0] >= v[1]) {
+                if !limits.allow_duplicate_key_times || times.windows(2).any(|v| v[0] > v[1]) {
+                    return Err(AssetError::Invalid("animation key times"));
+                }
+                let mut keep = Vec::with_capacity(times.len());
+                for i in 0..times.len() {
+                    if i + 1 == times.len() || times[i] < times[i + 1] {
+                        keep.push(i);
+                    }
+                }
+                let removed = times.len() - keep.len();
+                times = keep.iter().map(|&i| times[i]).collect();
+                asset.warnings.push(format!(
+                    "collapsed {removed} duplicate animation timestamp(s) on sampler {}",
+                    channel.sampler
+                ));
+                Some(keep)
+            } else {
+                None
+            };
+            duration = duration.max(*times.last().unwrap());
             let cubic = mode == Interpolation::CubicSpline;
             let samples = n
                 .checked_mul(if cubic { 3 } else { 1 })
@@ -288,13 +308,17 @@ pub(super) fn load(
             let id = sampler.output;
             let outputs = reader.at(id)?.count;
             charge(&mut limits.max_samples, outputs, "animation samples")?;
+            let stride = if cubic { 3 } else { 1 };
             let values = match path {
                 "translation" | "scale" => {
-                    let data = reader
+                    let mut data: Vec<_> = reader
                         .values::<3>(id, Usage::Floats, samples)?
                         .into_iter()
                         .map(vec3)
                         .collect();
+                    if let Some(keep) = &keep_indices {
+                        data = filter_keys(&data, keep, stride);
+                    }
                     if path == "translation" {
                         Values::Translation(data)
                     } else {
@@ -302,11 +326,14 @@ pub(super) fn load(
                     }
                 }
                 "rotation" => {
-                    let data: Vec<_> = reader
-                        .values::<4>(id, Usage::Floats, samples)?
+                    let mut data: Vec<_> = reader
+                        .values::<4>(id, Usage::AnimationNormalized, samples)?
                         .into_iter()
                         .map(|[x, y, z, w]| Quat::new(w, x, y, z))
                         .collect();
+                    if let Some(keep) = &keep_indices {
+                        data = filter_keys(&data, keep, stride);
+                    }
                     if data
                         .iter()
                         .enumerate()
@@ -324,11 +351,14 @@ pub(super) fn load(
                     if count == 0 || samples.checked_mul(count) != Some(outputs) {
                         return Err(AssetError::Invalid("animation morph target count"));
                     }
-                    let weights = reader
-                        .values::<1>(id, Usage::Floats, outputs)?
+                    let mut weights: Vec<_> = reader
+                        .values::<1>(id, Usage::AnimationNormalized, outputs)?
                         .into_iter()
                         .map(|x| x[0])
                         .collect();
+                    if let Some(keep) = &keep_indices {
+                        weights = filter_keys(&weights, keep, stride * count);
+                    }
                     Values::Morph { count, weights }
                 }
                 _ => return Err(AssetError::Invalid("animation target path")),
@@ -347,4 +377,13 @@ pub(super) fn load(
         });
     }
     Ok(())
+}
+
+fn filter_keys<T: Copy>(data: &[T], keep: &[usize], stride: usize) -> Vec<T> {
+    let mut out = Vec::with_capacity(keep.len() * stride);
+    for &idx in keep {
+        let start = idx * stride;
+        out.extend_from_slice(&data[start..start + stride]);
+    }
+    out
 }

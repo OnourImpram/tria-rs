@@ -2,18 +2,31 @@
 //! 3D Gaussian Splatting, LOD/Octree/Instancing, Clustered Forward+ + EON PBR,
 //! IK solvers, and Surface Nets SDF + Terrain generation.
 
+#[cfg(feature = "lod")]
 use tria::animation::{BlendTree1D, SpringDamper3, solve_fabrik, solve_two_bone_ik};
+#[cfg(feature = "lod")]
 use tria::geometry::{
     Aabb, Frustum, extrude_polygon, fbm_heightmap, icosahedron, surface_nets_sdf,
     terrain_from_heightmap,
 };
+#[cfg(feature = "lod")]
 use tria::lod::{InstancedBatch, LodGroup, LodLevel, Octree, simplify_mesh_grid};
-use tria::math::{Mat4, Quat, Vec3};
+#[cfg(any(feature = "shadows", feature = "physics", feature = "splats", feature = "lod"))]
+use tria::math::Vec3;
+#[cfg(any(feature = "shadows", feature = "splats", feature = "lod"))]
+use tria::math::Mat4;
+#[cfg(feature = "splats")]
+use tria::math::Quat;
+#[cfg(feature = "physics")]
 use tria::physics::{PhysicsWorld, RigidBody};
+#[cfg(feature = "lod")]
 use tria::render::{ClusterGrid, PhysicalMaterialV5, PointLight, evaluate_physical_brdf};
+#[cfg(feature = "shadows")]
 use tria::shadows::{CsmConfig, ShadowMap, compute_cascades};
+#[cfg(feature = "splats")]
 use tria::splats::{GaussianSplat, SplatCloud};
 
+#[cfg(feature = "shadows")]
 #[test]
 fn csm_cascades_and_pcf_shadow_pipeline_work() {
     let view = Mat4::look_at_rh(Vec3::new(0.0, 5.0, 10.0), Vec3::ZERO, Vec3::Y).unwrap();
@@ -40,6 +53,7 @@ fn csm_cascades_and_pcf_shadow_pipeline_work() {
     assert!(sm.sample_pcf(Vec3::new(4.0, 0.0, 4.0), 0.005) > 0.9);
 }
 
+#[cfg(feature = "physics")]
 #[test]
 fn physics_world_simulates_deterministic_stack_and_bounce() {
     let mut w1 = PhysicsWorld::default();
@@ -64,6 +78,7 @@ fn physics_world_simulates_deterministic_stack_and_bounce() {
     }
 }
 
+#[cfg(feature = "splats")]
 #[test]
 fn gaussian_splats_project_sort_and_parse_ply() {
     let cloud = SplatCloud::from_splats(vec![
@@ -89,6 +104,7 @@ fn gaussian_splats_project_sort_and_parse_ply() {
     assert_eq!(sorted[0].source_index, 1);
 }
 
+#[cfg(feature = "lod")]
 #[test]
 fn lod_octree_instancing_clustered_eon_ik_and_sdf_work_together() {
     let hi = icosahedron(1.0, 3).unwrap();

@@ -1,5 +1,5 @@
-#![cfg(feature = "assets")]
 //! glTF to animated vertices to retained frame to display.
+#![cfg(feature = "assets")]
 use tria::prelude::*;
 const RIBBON: &[u8] = include_bytes!("../../tria-assets/fixtures/ribbon.glb");
 fn snapshot(m: &Imported) -> Frame {

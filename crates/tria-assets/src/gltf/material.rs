@@ -1,6 +1,7 @@
 use super::{Reader, data_uri, raw};
 use crate::{
-    AlphaMode, Asset, AssetError, Image, Limits, Material, Result, Texture, WrapMode, charge,
+    AlphaMode, Asset, AssetError, GltfPunctualLight, Image, Limits, Material,
+    MaterialPbrExtensions, Result, Texture, WrapMode, charge,
 };
 use crate::{MaterialUv, UvTransform};
 
@@ -56,6 +57,10 @@ pub(super) fn load<'a>(
             ext.get("source")
                 .and_then(|s| s.as_u64())
                 .and_then(|i| usize::try_from(i).ok())
+        } else if let Some(ext) = texture.extensions.get("KHR_texture_basisu") {
+            ext.get("source")
+                .and_then(|s| s.as_u64())
+                .and_then(|i| usize::try_from(i).ok())
         } else {
             texture.source
         }
@@ -77,6 +82,9 @@ pub(super) fn load<'a>(
         });
     }
 
+    asset.lights =
+        GltfPunctualLight::parse_document_lights(doc.extensions.get("KHR_lights_punctual"))?;
+
     for raw in &doc.materials {
         let slot = |info: &Option<raw::TextureInfo>| -> Result<Option<usize>> {
             let Some(info) = info else {
@@ -88,6 +96,23 @@ pub(super) fn load<'a>(
             Ok(Some(info.index))
         };
         let pbr = &raw.pbr_metallic_roughness;
+        let pbr_extensions = MaterialPbrExtensions::from_raw(&raw.extensions, asset.textures.len())?;
+        let normal_scale = raw
+            .normal_texture
+            .as_ref()
+            .and_then(|t| t.scale)
+            .unwrap_or(1.0);
+        let occlusion_strength = raw
+            .occlusion_texture
+            .as_ref()
+            .and_then(|t| t.strength)
+            .unwrap_or(1.0);
+        if !normal_scale.is_finite()
+            || normal_scale < 0.0
+            || !(0.0..=1.0).contains(&occlusion_strength)
+        {
+            return Err(AssetError::Invalid("material texture scale out of range"));
+        }
         let material = Material {
             name: raw.name.clone(),
             uv: MaterialUv {
@@ -109,12 +134,15 @@ pub(super) fn load<'a>(
             },
             alpha_cutoff: raw.alpha_cutoff.unwrap_or(0.5),
             double_sided: raw.double_sided,
-            unlit: raw.extensions.contains_key("KHR_materials_unlit"),
+            unlit: pbr_extensions.unlit,
             base_color_texture: slot(&pbr.base_color_texture)?,
             metallic_roughness_texture: slot(&pbr.metallic_roughness_texture)?,
             normal_texture: slot(&raw.normal_texture)?,
             occlusion_texture: slot(&raw.occlusion_texture)?,
             emissive_texture: slot(&raw.emissive_texture)?,
+            normal_scale,
+            occlusion_strength,
+            pbr_extensions,
         };
         if material
             .base_color

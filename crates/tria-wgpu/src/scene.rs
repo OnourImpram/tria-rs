@@ -1,193 +1,1021 @@
-//! CPU-side validation and packing. No command is submitted until preparation succeeds.
+//! CPU-side frame validation, Clustered Forward+ assignment, 4-cascade CSM setup,
+//! instancing batching, splat EWA projection, and GPU buffer packing.
 use std::{collections::HashMap, ops::Range, sync::Arc};
 
 use bytemuck::{Pod, Zeroable};
-use tria_geometry::Aabb;
-use tria_math::{Mat4, Vec3};
-use tria_render::{Draw, Frame};
+use tria_geometry::{Aabb, Topology};
+use tria_math::{Mat4, Quat, Vec3};
+use tria_render::{
+    ClusterGrid, ColorSpace, CustomShaderSource, Draw, Fog, Frame, LightingRig, Material,
+    PostProcessConfig, ShadingModel, TextureTransform, ToneMapMode,
+};
+use tria_shadows::{CsmConfig, compute_cascades_for_camera, extract_perspective_params};
+use tria_splats::{GaussianSplat, SplatCloud};
 
-use crate::{GpuError, Stats};
+use crate::{
+    GpuError, Stats,
+    gpu_types_v4::{GpuLightV4, ParticleCameraV4, PostUniformV4, SsaoUniformV4},
+    gpu_types_v5::{
+        CsmUniformV5, CustomFrameUniformV5, CustomParamsUniformV5, DrawRecordV5, GlobalsV5,
+        IblUniformV5, PhysicalMaterialUniformV5, SplatViewportV5,
+    },
+    ibl::ENV_MIP_COUNT,
+};
 
-#[derive(Clone, Copy, Pod, Zeroable)]
-#[repr(C)]
-pub(crate) struct Globals {
-    view_projection: [f32; 16],
-    sun_projection: [f32; 16],
-    eye: [f32; 4],
-    sun: [f32; 4],
-    radiance: [f32; 4],
-    ambient: [f32; 4],
-    settings: [f32; 4],
-}
+pub(crate) const CLUSTER_TILES_X: u32 = 16;
+pub(crate) const CLUSTER_TILES_Y: u32 = 9;
+pub(crate) const CLUSTER_SLICES_Z: u32 = 16;
 
-fn padded([x, y, z]: [f32; 3]) -> [f32; 4] {
-    [x, y, z, 0.0]
-}
+/// 5-slot texture identity key for PBR material bind-group caching (`0` = fallback).
+pub(crate) type MaterialTexKey = [usize; 5];
 
-// Ten vec4 attributes fit in a single instance stream, without a uniform
-// alignment gap or one bind group per node. Keep locations in sync with WGSL.
-#[derive(Clone, Copy, Pod, Zeroable)]
-#[repr(C)]
-pub(crate) struct Instance {
-    model: [f32; 16],
-    normal: [f32; 12],
-    base: [f32; 4],
-    parameters: [f32; 4],
-    emission: [f32; 4],
-}
-
-impl From<&Draw> for Instance {
-    fn from(draw: &Draw) -> Self {
-        let material = &draw.material;
-        let mut normal = [0.0; 12];
-        normal.copy_from_slice(&draw.normal.elements[..12]);
-        Self {
-            model: draw.model.elements,
-            normal,
-            base: material.base_color,
-            parameters: [
-                material.metallic,
-                material.roughness,
-                u8::from(material.unlit) as f32,
-                material.alpha_cutoff.unwrap_or(-1.0),
-            ],
-            emission: padded(material.emissive),
-        }
-    }
-}
-
-/// A weak cache entry keeps the allocation identity alive even after all of its
-/// strong references die. Texture key zero names the permanent white fallback.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-pub(crate) struct Key {
+pub(crate) struct BatchKey {
     pub mesh: usize,
-    pub texture: usize,
+    pub textures: MaterialTexKey,
+    pub double_sided: bool,
+    pub topology: Topology,
 }
 
-impl From<&Draw> for Key {
-    fn from(draw: &Draw) -> Self {
+impl BatchKey {
+    fn from_draw(draw: &Draw) -> Self {
+        let m = &draw.material;
+        let ptr = |opt: &Option<Arc<tria_render::Texture>>| {
+            opt.as_ref().map_or(0, |t| Arc::as_ptr(t) as usize)
+        };
         Self {
             mesh: Arc::as_ptr(&draw.mesh) as usize,
-            texture: draw
-                .material
-                .texture
-                .as_ref()
-                .map_or(0, |t| Arc::as_ptr(t) as usize),
+            textures: [
+                ptr(&m.texture),
+                ptr(&m.normal_texture),
+                ptr(&m.metallic_roughness_texture),
+                ptr(&m.occlusion_texture),
+                ptr(&m.emissive_texture),
+            ],
+            double_sided: m.double_sided || upper3_det(draw.model) < 0.0,
+            topology: draw.mesh.topology(),
         }
     }
 }
 
 pub(crate) struct Batch {
-    pub key: Key,
+    pub key: BatchKey,
     pub range: Range<u32>,
     pub transparent: bool,
 }
 
+#[derive(Clone, Copy, Pod, Zeroable)]
+#[repr(C)]
+pub(crate) struct CustomInstance {
+    pub model: [f32; 16],
+    pub normal: [f32; 12],
+}
+
+pub(crate) struct CustomDrawItem {
+    pub mesh_key: usize,
+    pub base_tex_key: usize,
+    pub shader: Arc<CustomShaderSource>,
+    pub transparent: bool,
+    pub double_sided: bool,
+    pub instance_index: u32,
+    pub params_index: u32,
+}
+
+#[derive(Clone, Copy, Pod, Zeroable)]
+#[repr(C)]
+pub(crate) struct SplatInstanceGpu {
+    pub ndc_center_radius: [f32; 4],
+    pub conic_opacity: [f32; 4],
+    pub color: [f32; 4],
+}
+
+#[derive(Clone, Copy, Pod, Zeroable)]
+#[repr(C)]
+pub(crate) struct ParticleInstanceGpu {
+    pub position_size: [f32; 4],
+    pub color: [f32; 4],
+}
+
+pub(crate) struct ParticleBatchDraw {
+    pub range: Range<u32>,
+    pub additive: bool,
+    pub texture_key: usize,
+}
+
+#[derive(Clone, Copy, Pod, Zeroable)]
+#[repr(C)]
+pub(crate) struct DebugLineVertexGpu {
+    pub position: [f32; 3],
+    pub color: [f32; 4],
+}
+
+pub(crate) struct DebugLineDraw {
+    pub range: Range<u32>,
+    pub depth_test: bool,
+}
+
 pub(crate) struct Prepared {
-    pub globals: Globals,
-    pub instances: Vec<Instance>,
+    pub globals: GlobalsV5,
+    pub csm: CsmUniformV5,
+    pub cascade_count: u32,
+    pub shadow_res: u32,
+    pub ibl: IblUniformV5,
+    pub custom_frame: CustomFrameUniformV5,
+    pub post_uniform: PostUniformV4,
+    pub ssao_uniform: SsaoUniformV4,
+    pub splat_viewport: SplatViewportV5,
+    pub particle_camera_plain: ParticleCameraV4,
+    pub particle_camera_textured: ParticleCameraV4,
+    // PBR / Line / Point draws
+    pub draw_records: Vec<DrawRecordV5>,
+    pub materials: Vec<PhysicalMaterialUniformV5>,
     pub batches: Vec<Batch>,
+    pub line_batches: Vec<Batch>,
+    pub point_batches: Vec<Batch>,
+    // Animation storage streams
+    pub skin_matrices: Vec<[[f32; 4]; 4]>,
+    pub morph_weights: Vec<f32>,
+    // Clustered Forward+ light buffers
+    pub lights: Vec<GpuLightV4>,
+    pub cluster_cells: Vec<[u32; 2]>,
+    pub cluster_indices: Vec<u32>,
+    // Custom shader draws
+    pub custom_instances: Vec<CustomInstance>,
+    pub custom_params: Vec<CustomParamsUniformV5>,
+    pub custom_draws: Vec<CustomDrawItem>,
+    // Splats, particles, debug lines
+    pub splat_instances: Vec<SplatInstanceGpu>,
+    pub particle_instances: Vec<ParticleInstanceGpu>,
+    pub particle_batches: Vec<ParticleBatchDraw>,
+    pub debug_line_vertices: Vec<DebugLineVertexGpu>,
+    pub debug_line_batches: Vec<DebugLineDraw>,
     pub stats: Stats,
 }
 
+fn mat4_cols(m: Mat4) -> [[f32; 4]; 4] {
+    let e = m.elements;
+    [
+        [e[0], e[1], e[2], e[3]],
+        [e[4], e[5], e[6], e[7]],
+        [e[8], e[9], e[10], e[11]],
+        [e[12], e[13], e[14], e[15]],
+    ]
+}
+
+fn upper3_det(m: Mat4) -> f32 {
+    let e = m.elements;
+    e[0] * (e[5] * e[10] - e[9] * e[6])
+        - e[4] * (e[1] * e[10] - e[9] * e[2])
+        + e[8] * (e[1] * e[6] - e[5] * e[2])
+}
+
+fn uv_pair(t: TextureTransform) -> [f32; 4] {
+    [t.offset[0], t.offset[1], t.scale[0], t.scale[1]]
+}
+
+fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
+    let has_sheen = m.sheen_color[0] > 0.0 || m.sheen_color[1] > 0.0 || m.sheen_color[2] > 0.0;
+    let mut flags = 0u32;
+    if m.is_unlit() {
+        flags |= 1;
+    }
+    if matches!(m.effective_shading_model(), ShadingModel::Physical) {
+        flags |= 2;
+    }
+    if m.normal_texture.is_some() {
+        flags |= 4;
+    }
+    if has_sheen {
+        flags |= 8;
+    }
+    if m.double_sided {
+        flags |= 16;
+    }
+    PhysicalMaterialUniformV5 {
+        base_color: m.base_color,
+        emissive_cutoff: [
+            m.emissive[0] * m.emissive_strength,
+            m.emissive[1] * m.emissive_strength,
+            m.emissive[2] * m.emissive_strength,
+            m.alpha_cutoff.unwrap_or(-1.0),
+        ],
+        pbr_params: [
+            m.metallic,
+            m.roughness,
+            m.normal_scale,
+            m.occlusion_strength,
+        ],
+        clearcoat_ior_trans: [m.clearcoat, m.clearcoat_roughness, m.ior, m.transmission],
+        sheen_color_rough: [
+            m.sheen_color[0],
+            m.sheen_color[1],
+            m.sheen_color[2],
+            m.sheen_roughness,
+        ],
+        iridescence_params: [
+            m.iridescence,
+            m.iridescence_ior,
+            m.iridescence_thickness,
+            0.0,
+        ],
+        flags: [flags, 0, 0, 0],
+        uv_base: uv_pair(m.base_color_uv),
+        uv_normal: uv_pair(m.normal_uv),
+        uv_mr: uv_pair(m.metallic_roughness_uv),
+        uv_ao: uv_pair(m.occlusion_uv),
+        uv_emissive: uv_pair(m.emissive_uv),
+        uv_rot0: [
+            m.base_color_uv.rotation,
+            m.normal_uv.rotation,
+            m.metallic_roughness_uv.rotation,
+            m.occlusion_uv.rotation,
+        ],
+        uv_rot1: [m.emissive_uv.rotation, 0.0, 0.0, 0.0],
+    }
+}
+
+pub(crate) fn is_neutral_post(p: &PostProcessConfig) -> bool {
+    !p.bloom_enabled
+        && !p.ssao_enabled
+        && (p.exposure - 1.0).abs() <= 1e-6
+        && p.vignette == 0.0
+        && p.chromatic_aberration == 0.0
+        && p.tone_map == ToneMapMode::Reinhard
+        && !p.fxaa_enabled
+}
+
 impl Prepared {
-    pub fn new(frame: &Frame, shadow_size: u32) -> Result<Self, GpuError> {
+    pub fn new(
+        frame: &Frame,
+        default_shadow_size: u32,
+        width: u32,
+        height: u32,
+        output_is_srgb: bool,
+    ) -> Result<Self, GpuError> {
         frame.validate().map_err(GpuError::Frame)?;
         let sun = frame
             .sun
             .direction
             .try_normalize()
             .ok_or(GpuError::InvalidFrame("invalid sun direction"))?;
-        let mut bounds: Option<Aabb> = None;
-        let mut opaque = Vec::<(Key, Vec<Instance>)>::new();
-        let mut groups = HashMap::<Key, usize>::new();
-        let mut alpha = Vec::new();
-        let mut stats = Stats::default();
+
         u32::try_from(frame.draws.len())
             .map_err(|_| GpuError::InvalidFrame("instance count exceeds u32"))?;
+
+        // Flatten skin palettes into one contiguous GPU storage array
+        let mut skin_offsets = Vec::with_capacity(frame.skin_palettes.len());
+        let mut skin_matrices: Vec<[[f32; 4]; 4]> = Vec::new();
+        for pal in &frame.skin_palettes {
+            let offset = skin_matrices.len() as u32;
+            let count = pal.matrices.len() as u32;
+            skin_offsets.push((offset, count));
+            for &m in &pal.matrices {
+                skin_matrices.push(mat4_cols(m));
+            }
+        }
+        if skin_matrices.is_empty() {
+            skin_matrices.push(mat4_cols(Mat4::IDENTITY));
+        }
+
+        let mut morph_weights = Vec::<f32>::new();
+        let mut bounds: Option<Aabb> = None;
+
+        // Opaque triangle batches keyed by BatchKey (supports instancing across distinct materials!)
+        let mut opaque_groups = Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
+        let mut opaque_map = HashMap::<BatchKey, usize>::new();
+        let mut alpha_tris = Vec::<(f32, BatchKey, DrawRecordV5, PhysicalMaterialUniformV5)>::new();
+        let mut line_groups = Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
+        let mut line_map = HashMap::<BatchKey, usize>::new();
+        let mut point_groups = Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
+        let mut point_map = HashMap::<BatchKey, usize>::new();
+
+        let mut custom_instances = Vec::<CustomInstance>::new();
+        let mut custom_params = Vec::<CustomParamsUniformV5>::new();
+        let mut custom_draws = Vec::<CustomDrawItem>::new();
+
+        let mut stats = Stats::default();
+
         for draw in &frame.draws {
-            if draw.mesh.indices().is_empty() {
+            if (draw.layer_mask & frame.layer_mask) == 0 || draw.mesh.indices().is_empty() {
                 continue;
             }
-            let material = &draw.material;
             let world = draw
                 .mesh
                 .bounds()
                 .and_then(|b| b.transformed(draw.model))
                 .ok_or(GpuError::InvalidFrame("invalid world bounds"))?;
-            let key = Key::from(draw);
-            if material.transparent() {
-                // Stable sort preserves extraction order at equal distances.
-                alpha.push((
-                    (world.center() - frame.eye).length(),
-                    key,
-                    Instance::from(draw),
-                ));
-            } else {
-                bounds = Some(bounds.map_or(world, |b| b.union(world)));
-                let group = groups.entry(key).or_insert_with(|| {
-                    opaque.push((key, Vec::new()));
-                    opaque.len() - 1
+
+            if let ShadingModel::CustomShader(handle) = draw.material.effective_shading_model() {
+                let shader = frame
+                    .custom_shaders
+                    .get(&handle)
+                    .ok_or(GpuError::InvalidFrame("missing custom shader source"))?
+                    .clone();
+                let mut normal12 = [0.0_f32; 12];
+                normal12.copy_from_slice(&draw.normal.elements[..12]);
+                let instance_index = custom_instances.len() as u32;
+                custom_instances.push(CustomInstance {
+                    model: draw.model.elements,
+                    normal: normal12,
                 });
-                opaque[*group].1.push(Instance::from(draw));
+                let p = shader.uniform_params;
+                let params_index = custom_params.len() as u32;
+                custom_params.push(CustomParamsUniformV5 {
+                    params: [
+                        [p[0], p[1], p[2], p[3]],
+                        [p[4], p[5], p[6], p[7]],
+                        [p[8], p[9], p[10], p[11]],
+                        [p[12], p[13], p[14], p[15]],
+                    ],
+                });
+                let base_tex_key = draw
+                    .material
+                    .texture
+                    .as_ref()
+                    .map_or(0, |t| Arc::as_ptr(t) as usize);
+                custom_draws.push(CustomDrawItem {
+                    mesh_key: Arc::as_ptr(&draw.mesh) as usize,
+                    base_tex_key,
+                    shader,
+                    transparent: draw.material.transparent(),
+                    double_sided: draw.material.double_sided || upper3_det(draw.model) < 0.0,
+                    instance_index,
+                    params_index,
+                });
+                stats.instances += 1;
+                stats.triangles += draw.mesh.triangle_count() as u64;
+                continue;
             }
+
+            let (skin_offset, skin_count) = draw
+                .skin_index
+                .and_then(|idx| skin_offsets.get(idx as usize).copied())
+                .unwrap_or((0, 0));
+            let morph_avail = draw.mesh.morph_targets().len();
+            let active_morphs = draw.morph_weights.len().min(morph_avail);
+            let morph_weight_offset = morph_weights.len() as u32;
+            if active_morphs > 0 {
+                morph_weights.extend_from_slice(&draw.morph_weights[..active_morphs]);
+            }
+
+            let rec = DrawRecordV5 {
+                model: mat4_cols(draw.model),
+                normal: mat4_cols(draw.normal),
+                meta: [0, skin_offset, skin_count, morph_weight_offset],
+                morph_meta: [
+                    active_morphs as u32,
+                    draw.mesh.vertices().len() as u32,
+                    0,
+                    0,
+                ],
+            };
+            let mat_gpu = pack_material(&draw.material);
+            let key = BatchKey::from_draw(draw);
+
+            match draw.mesh.topology() {
+                Topology::TriangleList => {
+                    if draw.material.transparent() {
+                        alpha_tris.push(((world.center() - frame.eye).length(), key, rec, mat_gpu));
+                    } else {
+                        bounds = Some(bounds.map_or(world, |b| b.union(world)));
+                        let g = opaque_map.entry(key).or_insert_with(|| {
+                            opaque_groups.push((key, Vec::new()));
+                            opaque_groups.len() - 1
+                        });
+                        opaque_groups[*g].1.push((rec, mat_gpu));
+                    }
+                }
+                Topology::LineList => {
+                    let g = line_map.entry(key).or_insert_with(|| {
+                        line_groups.push((key, Vec::new()));
+                        line_groups.len() - 1
+                    });
+                    line_groups[*g].1.push((rec, mat_gpu));
+                }
+                Topology::PointList => {
+                    let g = point_map.entry(key).or_insert_with(|| {
+                        point_groups.push((key, Vec::new()));
+                        point_groups.len() - 1
+                    });
+                    point_groups[*g].1.push((rec, mat_gpu));
+                }
+            }
+
             stats.instances += 1;
             stats.triangles += draw.mesh.triangle_count() as u64;
         }
-        let mut instances = Vec::with_capacity(stats.instances as usize);
-        let mut batches = Vec::with_capacity(opaque.len() + alpha.len());
-        for (key, group) in opaque {
-            let start = instances.len() as u32;
-            instances.extend(group);
+        if morph_weights.is_empty() {
+            morph_weights.push(0.0);
+        }
+
+        // Pack draw_records & materials linearly so draw_id == material_index!
+        let mut draw_records = Vec::with_capacity(stats.instances as usize + 1);
+        let mut materials = Vec::with_capacity(stats.instances as usize + 1);
+        let mut batches = Vec::with_capacity(opaque_groups.len() + alpha_tris.len());
+        fn push_item(
+            draw_records: &mut Vec<DrawRecordV5>,
+            materials: &mut Vec<PhysicalMaterialUniformV5>,
+            mut rec: DrawRecordV5,
+            mat: PhysicalMaterialUniformV5,
+        ) {
+            let idx = materials.len() as u32;
+            rec.meta[0] = idx;
+            draw_records.push(rec);
+            materials.push(mat);
+        }
+
+        for (key, items) in opaque_groups {
+            let start = draw_records.len() as u32;
+            for (rec, mat) in items {
+                push_item(&mut draw_records, &mut materials, rec, mat);
+            }
             batches.push(Batch {
                 key,
-                range: start..instances.len() as u32,
+                range: start..draw_records.len() as u32,
                 transparent: false,
             });
         }
-        stats.shadow_draws = if shadow_size > 0 {
-            batches.len() as u32
-        } else {
-            0
-        };
-        alpha.sort_by(|a, b| b.0.total_cmp(&a.0));
-        for (_, key, instance) in alpha {
-            let start = instances.len() as u32;
-            instances.push(instance);
+        let opaque_batch_count = batches.len() as u32;
+
+        // Sort transparent triangle draws back-to-front (stable for equal distances)
+        alpha_tris.sort_by(|a, b| b.0.total_cmp(&a.0));
+        for (_, key, rec, mat) in alpha_tris {
+            let start = draw_records.len() as u32;
+            push_item(&mut draw_records, &mut materials, rec, mat);
             batches.push(Batch {
                 key,
                 range: start..start + 1,
                 transparent: true,
             });
         }
-        stats.color_draws = batches.len() as u32;
 
-        let (sun_projection, step) = match (bounds, shadow_size) {
-            (Some(b), size) if size > 0 => (shadow_projection(b, sun)?, 1.0 / size as f32),
-            _ => (Mat4::IDENTITY, 0.0),
+        let mut line_batches = Vec::with_capacity(line_groups.len());
+        for (key, items) in line_groups {
+            let start = draw_records.len() as u32;
+            for (rec, mat) in items {
+                push_item(&mut draw_records, &mut materials, rec, mat);
+            }
+            line_batches.push(Batch {
+                key,
+                range: start..draw_records.len() as u32,
+                transparent: false,
+            });
+        }
+
+        let mut point_batches = Vec::with_capacity(point_groups.len());
+        for (key, items) in point_groups {
+            let start = draw_records.len() as u32;
+            for (rec, mat) in items {
+                push_item(&mut draw_records, &mut materials, rec, mat);
+            }
+            point_batches.push(Batch {
+                key,
+                range: start..draw_records.len() as u32,
+                transparent: false,
+            });
+        }
+
+        if draw_records.is_empty() {
+            draw_records.push(DrawRecordV5::zeroed());
+            materials.push(PhysicalMaterialUniformV5::zeroed());
+        }
+
+        // --- Pass 1: 4-Cascade CSM or single tight directional shadow ---
+        let (csm, cascade_count, shadow_res) =
+            build_csm(frame, sun, bounds, default_shadow_size)?;
+        stats.shadow_draws = if cascade_count > 0 {
+            opaque_batch_count * cascade_count
+        } else {
+            0
         };
-        let globals = Globals {
-            view_projection: frame.view_projection.elements,
-            sun_projection: sun_projection.elements,
-            eye: padded(frame.eye.to_array()),
-            sun: padded(sun.to_array()),
-            radiance: padded(frame.sun.color),
-            ambient: padded(frame.ambient),
-            settings: [step, 0.0, 0.0, 0.0],
+        stats.color_draws = (batches.len()
+            + line_batches.len()
+            + point_batches.len()
+            + custom_draws.len()) as u32;
+
+        // --- Pass 2: Clustered Forward+ Dynamic Lights ---
+        let mut lights = Vec::with_capacity(frame.lights.points.len() + frame.lights.spots.len() + 1);
+        for pt in &frame.lights.points {
+            lights.push(GpuLightV4 {
+                position_or_dir: [pt.position.x, pt.position.y, pt.position.z, 1.0],
+                color_intensity: [pt.color[0], pt.color[1], pt.color[2], pt.intensity],
+                spot_dir_range: [0.0, -1.0, 0.0, pt.range],
+                spot_angles: [1.0, 0.0, 0.0, 0.0],
+            });
+        }
+        for sp in &frame.lights.spots {
+            let dir = sp.direction.try_normalize().unwrap_or(-Vec3::Y);
+            let cos_outer = sp.outer_angle.cos();
+            let cos_inner = sp.inner_angle.cos().max(cos_outer + 1e-4);
+            lights.push(GpuLightV4 {
+                position_or_dir: [sp.position.x, sp.position.y, sp.position.z, 2.0],
+                color_intensity: [sp.color[0], sp.color[1], sp.color[2], sp.intensity],
+                spot_dir_range: [dir.x, dir.y, dir.z, sp.range],
+                spot_angles: [cos_inner, cos_outer, 0.0, 0.0],
+            });
+        }
+        let total_dynamic_lights = lights.len() as u32;
+        if lights.is_empty() {
+            lights.push(GpuLightV4::zeroed());
+        }
+
+        let persp = extract_perspective_params(frame.projection);
+        let (cluster_cells, cluster_indices, cluster_params, cluster_depth) =
+            if let Some((_, _, near, far)) = persp
+                && total_dynamic_lights > 0
+            {
+                let mut grid = ClusterGrid::new(
+                    CLUSTER_TILES_X,
+                    CLUSTER_TILES_Y,
+                    CLUSTER_SLICES_Z,
+                    near,
+                    far,
+                );
+                grid.assign_lights(
+                    frame.view,
+                    frame.projection,
+                    &frame.lights.points,
+                    &frame.lights.spots,
+                );
+                let (cells, indices) = grid.pack_gpu_clusters();
+                (
+                    cells,
+                    indices,
+                    [CLUSTER_TILES_X, CLUSTER_TILES_Y, CLUSTER_SLICES_Z, 1],
+                    [near, far, width as f32, height as f32],
+                )
+            } else {
+                (
+                    vec![[0, 0]],
+                    vec![0],
+                    [1, 1, 1, 0],
+                    [0.1, 100.0, width as f32, height as f32],
+                )
+            };
+
+        // --- IBL / Hemisphere / Fog ---
+        let default_rig = LightingRig::default();
+        let ibl = build_ibl_uniform(frame, &default_rig);
+        let (fog_color, fog_mode, fog_near, fog_far, fog_density) = match frame.lights.fog {
+            Fog::None => ([0.0; 3], 0.0, 0.0, 1.0, 0.0),
+            Fog::Linear { color, near, far } => (color, 1.0, near, far, 0.0),
+            Fog::Exp { color, density } => (color, 2.0, 0.0, 1.0, density),
+            Fog::Exp2 { color, density } => (color, 3.0, 0.0, 1.0, density),
         };
+        let neutral_post = is_neutral_post(&frame.post_process);
+
+        let globals = GlobalsV5 {
+            view_proj: mat4_cols(frame.view_projection),
+            view: mat4_cols(frame.view),
+            eye_time: [frame.eye.x, frame.eye.y, frame.eye.z, frame.time],
+            sun_dir: [
+                sun.x,
+                sun.y,
+                sun.z,
+                if frame.lights.sun.is_some() { 1.0 } else { 0.0 },
+            ],
+            sun_color: [
+                frame.sun.color[0],
+                frame.sun.color[1],
+                frame.sun.color[2],
+                if neutral_post { 1.0 } else { 0.0 },
+            ],
+            ambient: [
+                frame.ambient[0],
+                frame.ambient[1],
+                frame.ambient[2],
+                if frame.environment.is_some() { 1.0 } else { 0.0 },
+            ],
+            fog_color: [fog_color[0], fog_color[1], fog_color[2], fog_mode],
+            fog_params: [
+                fog_near,
+                fog_far,
+                fog_density,
+                (ENV_MIP_COUNT - 1) as f32,
+            ],
+            cluster_params,
+            cluster_depth,
+            light_counts: [total_dynamic_lights, 0, 0, 0],
+        };
+
+        // Custom shader locked ABI FrameUniforms (`sun_dir` = light propagation dir, i.e., `-sun`)
+        let custom_frame = CustomFrameUniformV5 {
+            view_proj: mat4_cols(frame.view_projection),
+            camera_pos: frame.eye.to_array(),
+            time: frame.time,
+            sun_dir: [-sun.x, -sun.y, -sun.z],
+            _pad0: 0.0,
+            sun_color: frame.sun.color,
+            _pad1: 0.0,
+        };
+
+        // Post-process & SSAO uniforms
+        let pp = &frame.post_process;
+        let tone_map_mode = if neutral_post {
+            3u32 // Linear passthrough (PBR already applied per-fragment Reinhard; unlit/clear stay exact!)
+        } else {
+            match pp.tone_map {
+                ToneMapMode::Aces => 0,
+                ToneMapMode::AgX => 1,
+                ToneMapMode::Reinhard => 2,
+                ToneMapMode::Linear => 3,
+            }
+        };
+        let mut post_flags = 0u32;
+        if !output_is_srgb && !pp.fxaa_enabled {
+            post_flags |= 1; // Final pass encodes linear -> sRGB
+        }
+        if pp.bloom_enabled {
+            post_flags |= 2;
+        }
+        if pp.ssao_enabled {
+            post_flags |= 4;
+        }
+        let post_uniform = PostUniformV4 {
+            exposure: pp.exposure,
+            vignette: pp.vignette,
+            chromatic_aberration: pp.chromatic_aberration,
+            tone_map_mode,
+            bloom_threshold: pp.bloom_threshold,
+            bloom_intensity: pp.bloom_intensity,
+            texel_x: 1.0 / width.max(1) as f32,
+            texel_y: 1.0 / height.max(1) as f32,
+            flags: post_flags,
+            _pad0: 0,
+            _pad1: 0,
+            _pad2: 0,
+        };
+
+        let inv_proj = frame.projection.inverse().unwrap_or(Mat4::IDENTITY);
+        let ssao_uniform = SsaoUniformV4 {
+            projection: mat4_cols(frame.projection),
+            inv_projection: mat4_cols(inv_proj),
+            params: [pp.ssao_radius, pp.ssao_bias, pp.ssao_intensity, 0.0],
+            resolution: [
+                width as f32,
+                height as f32,
+                1.0 / width.max(1) as f32,
+                1.0 / height.max(1) as f32,
+            ],
+        };
+
+        // --- Pass 5: 3D Gaussian Splatting (wire `tria-splats` for raw 3D projection + sort) ---
+        let splat_instances = build_splats(frame, width, height, persp.is_some());
+        let splat_viewport = SplatViewportV5 {
+            resolution: [width as f32, height as f32],
+            _pad0: [0.0, 0.0],
+        };
+
+        // --- Pass 6: Instanced Billboard Particles ---
+        let ve = frame.view.elements;
+        let has_view = frame.view != Mat4::IDENTITY;
+        let cam_right = if has_view {
+            Vec3::new(ve[0], ve[4], ve[8])
+                .try_normalize()
+                .unwrap_or(Vec3::X)
+        } else {
+            Vec3::X
+        };
+        let cam_up = if has_view {
+            Vec3::new(ve[1], ve[5], ve[9])
+                .try_normalize()
+                .unwrap_or(Vec3::Y)
+        } else {
+            Vec3::Y
+        };
+        let particle_camera_plain = ParticleCameraV4 {
+            view_proj: mat4_cols(frame.view_projection),
+            camera_right: cam_right.to_array(),
+            has_texture: 0,
+            camera_up: cam_up.to_array(),
+            _pad0: 0,
+        };
+        let particle_camera_textured = ParticleCameraV4 {
+            has_texture: 1,
+            ..particle_camera_plain
+        };
+        let mut particle_instances = Vec::new();
+        let mut particle_batches = Vec::new();
+        for batch in &frame.particle_batches {
+            if batch.instances.is_empty() {
+                continue;
+            }
+            let start = particle_instances.len() as u32;
+            for p in &batch.instances {
+                particle_instances.push(ParticleInstanceGpu {
+                    position_size: p.position_size,
+                    color: p.color,
+                });
+            }
+            let end = particle_instances.len() as u32;
+            particle_batches.push(ParticleBatchDraw {
+                range: start..end,
+                additive: batch.additive,
+                texture_key: batch
+                    .texture
+                    .as_ref()
+                    .map_or(0, |t| Arc::as_ptr(t) as usize),
+            });
+        }
+
+        // --- Debug wireframe lines ---
+        let mut debug_line_vertices = Vec::new();
+        let mut debug_line_batches = Vec::new();
+        for batch in &frame.debug_lines {
+            if batch.vertices.len() < 2 {
+                continue;
+            }
+            let start = debug_line_vertices.len() as u32;
+            for v in &batch.vertices {
+                debug_line_vertices.push(DebugLineVertexGpu {
+                    position: v.position,
+                    color: v.color,
+                });
+            }
+            debug_line_batches.push(DebugLineDraw {
+                range: start..debug_line_vertices.len() as u32,
+                depth_test: batch.depth_test,
+            });
+        }
+
         Ok(Self {
             globals,
-            instances,
+            csm,
+            cascade_count,
+            shadow_res,
+            ibl,
+            custom_frame,
+            post_uniform,
+            ssao_uniform,
+            splat_viewport,
+            particle_camera_plain,
+            particle_camera_textured,
+            draw_records,
+            materials,
             batches,
+            line_batches,
+            point_batches,
+            skin_matrices,
+            morph_weights,
+            lights,
+            cluster_cells,
+            cluster_indices,
+            custom_instances,
+            custom_params,
+            custom_draws,
+            splat_instances,
+            particle_instances,
+            particle_batches,
+            debug_line_vertices,
+            debug_line_batches,
             stats,
         })
     }
 }
 
+fn build_csm(
+    frame: &Frame,
+    sun_to_light: Vec3,
+    opaque_bounds: Option<Aabb>,
+    default_shadow_size: u32,
+) -> Result<(CsmUniformV5, u32, u32), GpuError> {
+    let mut light_vp = [mat4_cols(Mat4::IDENTITY); 4];
+    let mut split_depths = [1e9_f32; 4];
+    let mut texel_sizes = [0.01_f32; 4];
+
+    if let Some(cfg) = frame.csm {
+        let res = cfg.resolution.max(16);
+        let count = cfg.cascade_count.clamp(1, 4);
+        if extract_perspective_params(frame.projection).is_some() {
+            let shadow_cfg = CsmConfig {
+                cascade_count: count,
+                lambda: cfg.lambda,
+                resolution: res,
+                max_distance: cfg.max_distance,
+                depth_bias: cfg.depth_bias,
+                normal_bias: cfg.normal_bias,
+            };
+            // `tria-shadows` expects light propagation direction (from sun toward surface = `-sun_to_light`).
+            let cascades =
+                compute_cascades_for_camera(frame.view, frame.projection, -sun_to_light, shadow_cfg);
+            let actual = cascades.len().min(4);
+            for (i, c) in cascades.iter().take(4).enumerate() {
+                light_vp[i] = mat4_cols(c.light_view_proj);
+                split_depths[i] = c.split_far;
+                texel_sizes[i] = c.texel_size;
+            }
+            return Ok((
+                CsmUniformV5 {
+                    light_vp,
+                    split_depths,
+                    bias_params: [cfg.depth_bias, cfg.normal_bias, 1.0 / res as f32, actual as f32],
+                    texel_sizes,
+                },
+                actual as u32,
+                res,
+            ));
+        } else if let Some(b) = opaque_bounds {
+            let m = shadow_projection(b, sun_to_light)?;
+            light_vp[0] = mat4_cols(m);
+            let radius = (b.half_extents().length() * 1.04).max(0.001);
+            texel_sizes[0] = (radius * 2.0) / res as f32;
+            return Ok((
+                CsmUniformV5 {
+                    light_vp,
+                    split_depths,
+                    bias_params: [cfg.depth_bias, cfg.normal_bias, 1.0 / res as f32, 1.0],
+                    texel_sizes,
+                },
+                1,
+                res,
+            ));
+        }
+        return Ok((CsmUniformV5::zeroed(), 0, res));
+    }
+
+    // Legacy single directional shadow when `frame.csm` is None and `options.shadow_size > 0`
+    if default_shadow_size > 0
+        && let Some(b) = opaque_bounds
+    {
+        let m = shadow_projection(b, sun_to_light)?;
+        light_vp[0] = mat4_cols(m);
+        let radius = (b.half_extents().length() * 1.04).max(0.001);
+        texel_sizes[0] = (radius * 2.0) / default_shadow_size as f32;
+        return Ok((
+            CsmUniformV5 {
+                light_vp,
+                split_depths,
+                bias_params: [0.0, 0.0, 1.0 / default_shadow_size as f32, 1.0],
+                texel_sizes,
+            },
+            1,
+            default_shadow_size,
+        ));
+    }
+
+    Ok((CsmUniformV5::zeroed(), 0, default_shadow_size.max(16)))
+}
+
+fn build_ibl_uniform(frame: &Frame, default_rig: &LightingRig) -> IblUniformV5 {
+    let mut out = IblUniformV5::zeroed();
+    if let Some(ibl) = &frame.environment {
+        for (dst, src) in out.sh.iter_mut().zip(ibl.sh9.sh_coefficients.iter()) {
+            *dst = [src[0], src[1], src[2], 0.0];
+        }
+        out.hemi_ground[3] = ibl.intensity;
+        out.flags[0] = 1;
+        return out;
+    }
+    if frame.lights.hemisphere != default_rig.hemisphere
+        && let Some(hemi) = &frame.lights.hemisphere
+    {
+        out.hemi_sky = [
+            hemi.sky_color[0],
+            hemi.sky_color[1],
+            hemi.sky_color[2],
+            hemi.intensity,
+        ];
+        out.hemi_ground = [
+            hemi.ground_color[0],
+            hemi.ground_color[1],
+            hemi.ground_color[2],
+            0.0,
+        ];
+        out.flags[1] = 1;
+    }
+    if frame.lights.environment != default_rig.environment
+        && let Some(env) = &frame.lights.environment
+    {
+        for (dst, src) in out.sh.iter_mut().zip(env.sh_coefficients.iter()) {
+            *dst = [src[0], src[1], src[2], 0.0];
+        }
+        out.hemi_ground[3] = env.intensity;
+        out.flags[2] = 1;
+    }
+    out
+}
+
+fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<SplatInstanceGpu> {
+    let mut combined: Vec<(f32, SplatInstanceGpu)> = Vec::new();
+    let w = width.max(1) as f32;
+    let h = height.max(1) as f32;
+
+    for batch in &frame.splat_batches {
+        if batch.splats.is_empty() {
+            continue;
+        }
+        if batch.projected {
+            for s in &batch.splats {
+                if s.opacity < 0.004 {
+                    continue;
+                }
+                let ndc_z = if is_persp && s.position[2] > 1e-4 {
+                    let d = s.position[2];
+                    ((-d * frame.projection.elements[10] + frame.projection.elements[14]) / d)
+                        .clamp(0.0, 1.0)
+                } else {
+                    s.position[2].clamp(0.0, 1.0)
+                };
+                combined.push((
+                    s.position[2],
+                    SplatInstanceGpu {
+                        ndc_center_radius: [
+                            s.position[0],
+                            s.position[1],
+                            ndc_z,
+                            s.radius_px.clamp(1.0, w.max(h)),
+                        ],
+                        conic_opacity: [
+                            s.scale_or_conic[0],
+                            s.scale_or_conic[1],
+                            s.scale_or_conic[2],
+                            s.opacity,
+                        ],
+                        color: [s.color[0], s.color[1], s.color[2], 1.0],
+                    },
+                ));
+            }
+        } else if is_persp {
+            let mut raw = Vec::with_capacity(batch.splats.len());
+            let mut world_positions = Vec::with_capacity(batch.splats.len());
+            for s in &batch.splats {
+                let local = Vec3::new(s.position[0], s.position[1], s.position[2]);
+                let world = batch.model.transform_point(local).unwrap_or(local);
+                world_positions.push(world);
+                raw.push(GaussianSplat {
+                    position: world,
+                    scale: Vec3::new(
+                        s.scale_or_conic[0].max(1e-4),
+                        s.scale_or_conic[1].max(1e-4),
+                        s.scale_or_conic[2].max(1e-4),
+                    ),
+                    rotation: Quat::new(s.rotation[0], s.rotation[1], s.rotation[2], s.rotation[3]),
+                    opacity: s.opacity,
+                    color: [s.color[0], s.color[1], s.color[2]],
+                });
+            }
+            let cloud = SplatCloud::from_splats(raw);
+            let projected = cloud.project_and_sort(frame.view, frame.projection, width, height, 0.004);
+            for ps in projected {
+                let world = world_positions
+                    .get(ps.source_index)
+                    .copied()
+                    .unwrap_or(Vec3::ZERO);
+                let ndc_z = frame
+                    .view_projection
+                    .transform_point(world)
+                    .map_or(0.5, |p| p.z.clamp(0.0, 1.0));
+                combined.push((
+                    ps.ndc_pos[2],
+                    SplatInstanceGpu {
+                        ndc_center_radius: [ps.ndc_pos[0], ps.ndc_pos[1], ndc_z, ps.radius_px],
+                        conic_opacity: [ps.conic[0], ps.conic[1], ps.conic[2], ps.rgba[3]],
+                        color: [ps.rgba[0], ps.rgba[1], ps.rgba[2], 1.0],
+                    },
+                ));
+            }
+        } else {
+            // Raw clip-space fallback when projection is IDENTITY
+            for s in &batch.splats {
+                if s.opacity < 0.004 {
+                    continue;
+                }
+                let local = Vec3::new(s.position[0], s.position[1], s.position[2]);
+                let world = batch.model.transform_point(local).unwrap_or(local);
+                let Some(ndc) = frame.view_projection.transform_point(world) else {
+                    continue;
+                };
+                if ndc.x.abs() > 1.3 || ndc.y.abs() > 1.3 || !(0.0..=1.0).contains(&ndc.z) {
+                    continue;
+                }
+                let max_s = s.scale_or_conic[0]
+                    .max(s.scale_or_conic[1])
+                    .max(s.scale_or_conic[2])
+                    .max(1e-4);
+                let vx = (max_s * w * 0.5).powi(2) + 0.3;
+                let vy = (max_s * h * 0.5).powi(2) + 0.3;
+                let det = (vx * vy).max(1e-6);
+                let radius = (3.0 * vx.max(vy).sqrt()).clamp(1.0, w.max(h));
+                combined.push((
+                    ndc.z,
+                    SplatInstanceGpu {
+                        ndc_center_radius: [ndc.x, ndc.y, ndc.z, radius],
+                        conic_opacity: [vy / det, 0.0, vx / det, s.opacity],
+                        color: [s.color[0], s.color[1], s.color[2], 1.0],
+                    },
+                ));
+            }
+        }
+    }
+
+    // Back-to-front sort (largest depth first)
+    combined.sort_by(|a, b| b.0.total_cmp(&a.0));
+    combined.into_iter().map(|(_, s)| s).collect()
+}
+
 fn shadow_projection(bounds: Aabb, sun: Vec3) -> Result<Mat4, GpuError> {
     let center = bounds.center();
     let radius = (bounds.half_extents().length() * 1.04).max(0.001);
-    // Avoid a parallel up vector when the sun is overhead.
     let up = if sun.y.abs() > 0.98 { Vec3::X } else { Vec3::Y };
     let error = || GpuError::InvalidFrame("cannot fit the directional shadow camera");
     let view = Mat4::look_at_rh(center + sun * (2.0 * radius), center, up).ok_or_else(error)?;
@@ -195,6 +1023,13 @@ fn shadow_projection(bounds: Aabb, sun: Vec3) -> Result<Mat4, GpuError> {
         .ok_or_else(error)?;
     let matrix = projection.mul_mat4(view);
     matrix.is_finite().then_some(matrix).ok_or_else(error)
+}
+
+pub(crate) fn texture_wgpu_format(cs: ColorSpace) -> wgpu::TextureFormat {
+    match cs {
+        ColorSpace::Srgb => wgpu::TextureFormat::Rgba8UnormSrgb,
+        ColorSpace::Linear => wgpu::TextureFormat::Rgba8Unorm,
+    }
 }
 
 #[cfg(test)]
@@ -210,7 +1045,9 @@ mod tests {
                 for y in [-3.0, 4.0] {
                     for z in [-1.0, 2.0] {
                         let p = camera.transform_point(Vec3::new(x, y, z)).unwrap();
-                        assert!(p.x.abs() <= 1.0 && p.y.abs() <= 1.0 && (0.0..=1.0).contains(&p.z));
+                        assert!(
+                            p.x.abs() <= 1.0 && p.y.abs() <= 1.0 && (0.0..=1.0).contains(&p.z)
+                        );
                     }
                 }
             }
@@ -218,8 +1055,10 @@ mod tests {
     }
 
     #[test]
-    fn packed_sizes_match_shader() {
-        assert_eq!(size_of::<Globals>(), 208);
-        assert_eq!(size_of::<Instance>(), 160);
+    fn custom_and_splat_vertex_records_match_expected_sizes() {
+        assert_eq!(size_of::<CustomInstance>(), 112);
+        assert_eq!(size_of::<SplatInstanceGpu>(), 48);
+        assert_eq!(size_of::<ParticleInstanceGpu>(), 32);
+        assert_eq!(size_of::<DebugLineVertexGpu>(), 28);
     }
 }

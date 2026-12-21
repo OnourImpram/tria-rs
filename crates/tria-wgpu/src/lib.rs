@@ -2,9 +2,11 @@
 
 mod cache;
 mod gpu;
+mod ibl;
 mod pipeline;
 mod presenter;
 mod scene;
+mod transient;
 
 #[cfg(feature = "demo")]
 pub mod demo;

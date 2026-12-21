@@ -12,6 +12,11 @@ tria-geometry = { path = "../tria-geometry" }
 tria-camera = { path = "../tria-camera" }
 tria-scene = { path = "../tria-scene" }
 tria-render = { path = "../tria-render" }
+tria-physics = { path = "../tria-physics" }
+tria-splats = { path = "../tria-splats" }
+tria-lod = { path = "../tria-lod" }
+tria-particles = { path = "../tria-particles" }
+tria-audio = { path = "../tria-audio" }
 
 [lints]
 workspace = true

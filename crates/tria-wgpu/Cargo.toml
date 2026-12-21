@@ -29,6 +29,8 @@ tria-geometry = { path = "../tria-geometry" }
 tria-math = { path = "../tria-math" }
 tria-render = { path = "../tria-render" }
 tria-scene = { path = "../tria-scene" }
+tria-shadows = { path = "../tria-shadows" }
+tria-splats = { path = "../tria-splats" }
 wgpu = "=24.0.5"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

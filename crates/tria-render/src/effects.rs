@@ -1,8 +1,57 @@
 //! Configurable display-space effects. All RGB math uses decoded linear values.
 use crate::{
-    FrameError, SoftwareFramebuffer,
+    FrameError, SoftwareFramebuffer, ToneMapMode,
     raster::{decode, encode},
 };
+
+/// Narkowicz ACES filmic tone-mapping operator matching `post_v4.wgsl`.
+#[must_use]
+pub fn tonemap_aces(rgb: [f32; 3]) -> [f32; 3] {
+    const A: f32 = 2.51;
+    const B: f32 = 0.03;
+    const C: f32 = 2.43;
+    const D: f32 = 0.59;
+    const E: f32 = 0.14;
+    rgb.map(|x| {
+        let x = x.max(0.0);
+        ((x * (A * x + B)) / (x * (C * x + D) + E)).clamp(0.0, 1.0)
+    })
+}
+
+/// AgX filmic tone-mapping curve matching `post_v4.wgsl`.
+#[must_use]
+pub fn tonemap_agx(rgb: [f32; 3]) -> [f32; 3] {
+    let x = rgb.map(|c| c.max(0.0));
+    let v = [
+        (0.842_479 * x[0] + 0.078_434 * x[1] + 0.079_224 * x[2]).max(1e-6),
+        (0.042_328 * x[0] + 0.878_469 * x[1] + 0.079_166 * x[2]).max(1e-6),
+        (0.042_376 * x[0] + 0.078_434 * x[1] + 0.879_143 * x[2]).max(1e-6),
+    ];
+    v.map(|c| {
+        let logged = ((c.log2() + 12.473_93) / 16.5).clamp(0.0, 1.0);
+        (logged * logged * (3.0 - 2.0 * logged)).clamp(0.0, 1.0)
+    })
+}
+
+/// Global Reinhard tone-mapping operator `x / (x + 1)`.
+#[must_use]
+pub fn tonemap_reinhard(rgb: [f32; 3]) -> [f32; 3] {
+    rgb.map(|x| {
+        let x = x.max(0.0);
+        x / (1.0 + x)
+    })
+}
+
+/// Applies the selected [`ToneMapMode`] to linear HDR RGB.
+#[must_use]
+pub fn apply_tone_map(rgb: [f32; 3], mode: ToneMapMode) -> [f32; 3] {
+    match mode {
+        ToneMapMode::Aces => tonemap_aces(rgb),
+        ToneMapMode::AgX => tonemap_agx(rgb),
+        ToneMapMode::Reinhard => tonemap_reinhard(rgb),
+        ToneMapMode::Linear => rgb.map(|c| c.clamp(0.0, 1.0)),
+    }
+}
 
 /// A display transform applied after rendering.
 #[derive(Clone, Copy, Debug)]
@@ -22,6 +71,8 @@ pub enum Effect {
         /// Radius in pixels (1–32).
         radius: u8,
     },
+    /// Filmic or global tone-mapping curve applied in linear RGB space.
+    ToneMap(ToneMapMode),
 }
 /// Ordered chain of validated effects. Scratch surfaces are reused between frames.
 #[derive(Default)]
@@ -46,6 +97,7 @@ impl EffectChain {
                         && (0.0..=1.).contains(strength)
                         && (1..=32).contains(radius)
                 }
+                Effect::ToneMap(_) => true,
             };
             if !valid {
                 return Err(FrameError::InvalidEffect);
@@ -89,6 +141,7 @@ impl EffectChain {
                     Effect::Bloom { strength, .. } => {
                         std::array::from_fn(|k| rgb[k] + strength * self.tmp[i][k])
                     }
+                    Effect::ToneMap(mode) => apply_tone_map(rgb, mode),
                 };
                 p[..3].copy_from_slice(&c.map(encode))
             }
@@ -96,8 +149,18 @@ impl EffectChain {
         Ok(())
     }
 }
-fn luma(c: [f32; 3]) -> f32 {
+pub(crate) fn luma(c: [f32; 3]) -> f32 {
     c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722
+}
+pub(crate) fn box_blur_rgb(
+    src: &[[f32; 3]],
+    dst: &mut [[f32; 3]],
+    w: usize,
+    h: usize,
+    r: usize,
+    vertical: bool,
+) {
+    blur(src, dst, w, h, r, vertical);
 }
 fn blur(src: &[[f32; 3]], dst: &mut [[f32; 3]], w: usize, h: usize, r: usize, vertical: bool) {
     let (rows, cols, stride, inc) = if vertical { (w, h, 1, w) } else { (h, w, w, 1) };

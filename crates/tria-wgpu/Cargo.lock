@@ -1670,6 +1670,22 @@ name = "tria-shader"
 version = "0.5.0"
 
 [[package]]
+name = "tria-shadows"
+version = "0.5.0"
+dependencies = [
+ "tria-geometry",
+ "tria-math",
+]
+
+[[package]]
+name = "tria-splats"
+version = "0.5.0"
+dependencies = [
+ "tria-geometry",
+ "tria-math",
+]
+
+[[package]]
 name = "tria-wgpu"
 version = "0.5.0"
 dependencies = [
@@ -1681,6 +1697,8 @@ dependencies = [
  "tria-render",
  "tria-scene",
  "tria-shader",
+ "tria-shadows",
+ "tria-splats",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",

@@ -24,6 +24,8 @@ pub struct Asset {
     pub animations: Vec<crate::Animation>,
     /// Joint references and inverse bind matrices.
     pub skins: Vec<crate::AssetSkin>,
+    /// Punctual lights imported from `KHR_lights_punctual`.
+    pub lights: Vec<crate::GltfPunctualLight>,
     /// Features encountered but omitted from this import.
     pub warnings: Vec<String>,
 }
@@ -80,6 +82,8 @@ pub struct AssetNode {
     pub transform: Transform,
     /// Optional index into [`Asset::meshes`].
     pub mesh: Option<usize>,
+    /// Optional index into [`Asset::lights`] (`KHR_lights_punctual`).
+    pub light: Option<usize>,
     /// Optional skin index.
     pub skin: Option<usize>,
     /// Per-instance morph weights override.
@@ -153,6 +157,12 @@ pub struct Material {
     pub occlusion_texture: Option<usize>,
     /// sRGB emissive texture index.
     pub emissive_texture: Option<usize>,
+    /// Normal map XY scale (`>= 0.0`, default `1.0`).
+    pub normal_scale: f32,
+    /// Ambient occlusion blend strength in `[0.0, 1.0]` (default `1.0`).
+    pub occlusion_strength: f32,
+    /// Typed `KHR_materials_*` physical PBR extension parameters.
+    pub pbr_extensions: crate::MaterialPbrExtensions,
 }
 
 impl Default for Material {
@@ -173,7 +183,19 @@ impl Default for Material {
             normal_texture: None,
             occlusion_texture: None,
             emissive_texture: None,
+            normal_scale: 1.0,
+            occlusion_strength: 1.0,
+            pbr_extensions: crate::MaterialPbrExtensions::default(),
         }
+    }
+}
+
+impl Material {
+    /// Returns `emissive * pbr_extensions.emissive_strength` without clamping values above `1.0`.
+    #[must_use]
+    pub fn effective_emissive(&self) -> [f32; 3] {
+        let s = self.pbr_extensions.emissive_strength;
+        [self.emissive[0] * s, self.emissive[1] * s, self.emissive[2] * s]
     }
 }
 
@@ -189,7 +211,7 @@ pub struct Texture {
 }
 
 /// Address mode outside normalized UV coordinates.
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Default, Hash)]
 pub enum WrapMode {
     /// Periodic repetition.
     #[default]
@@ -292,12 +314,19 @@ impl Asset {
         if bytes.len() > limits.max_buffer_bytes {
             return Err(AssetError::Limit("encoded image bytes"));
         }
+        #[cfg(feature = "ktx2")]
+        if bytes.starts_with(crate::image_decoders::KTX2_MAGIC) {
+            return crate::image_decoders::decode_ktx2(bytes, limits);
+        }
         let mut reader = image::ImageReader::new(Cursor::new(bytes))
             .with_guessed_format()
             .map_err(|e| AssetError::Decode(e.to_string()))?;
         if reader.format().is_none() {
+            if crate::image_decoders::looks_like_tga(bytes) {
+                return crate::image_decoders::decode_tga(bytes, limits);
+            }
             return Err(AssetError::Unsupported(
-                "unrecognized image encoding (expected PNG, JPEG or WebP)".into(),
+                "unrecognized image encoding (expected PNG, JPEG, WebP or TGA)".into(),
             ));
         }
         let mut bounds = image::Limits::default();
@@ -324,6 +353,27 @@ impl Asset {
             height,
             pixels,
         })
+    }
+
+    /// Decode a Radiance RGBE (`.hdr`) texture into linear RGB `f32` pixels under `limits`.
+    pub fn decode_hdr_texture(
+        &self,
+        texture: usize,
+        limits: Limits,
+    ) -> Result<crate::HdrImage> {
+        let tex = self
+            .textures
+            .get(texture)
+            .ok_or(AssetError::Invalid("texture index"))?;
+        let image = self
+            .images
+            .get(tex.image)
+            .ok_or(AssetError::Invalid("image index"))?;
+        let bytes = match image {
+            Image::External(uri) => return Err(AssetError::MissingResource(uri.clone())),
+            Image::Encoded(bytes) => bytes,
+        };
+        crate::image_decoders::decode_hdr(bytes, limits)
     }
 }
 

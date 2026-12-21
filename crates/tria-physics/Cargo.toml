@@ -9,6 +9,7 @@ description = "Deterministic, zero-dependency 3D rigid-body physics and collisio
 [dependencies]
 tria-math = { path = "../tria-math" }
 tria-geometry = { path = "../tria-geometry" }
+tria-scene = { path = "../tria-scene" }
 
 [lints]
 workspace = true

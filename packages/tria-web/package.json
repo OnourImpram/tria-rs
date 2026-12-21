@@ -1,0 +1,30 @@
+{
+  "name": "@tria-rs/web",
+  "version": "1.0.0",
+  "description": "TypeScript SDK and packed-batch WebAssembly bridge for Tria.rs v1.0.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./wasm": {
+      "types": "./wasm/tria_wasm.d.ts",
+      "import": "./wasm/tria_wasm.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "wasm",
+    "bench_runner.mjs",
+    "README.md"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc"
+  },
+  "license": "MIT OR Apache-2.0"
+}

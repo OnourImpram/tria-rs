@@ -95,13 +95,15 @@ fn inspect(asset: Asset, exercise: bool) -> Result<(), Box<dyn Error>> {
 
 fn run() -> Result<(), Box<dyn Error>> {
     let mut exercise = false;
-    let limits = Limits::default();
+    let mut limits = Limits::default();
     let mut selected = None;
     let mut resources = HashMap::new();
     let mut remaining = limits.max_buffer_bytes;
     for arg in std::env::args().skip(1) {
         if arg == "--exercise" {
             exercise = true;
+        } else if arg == "--allow-dup-ts" {
+            limits.allow_duplicate_key_times = true;
         } else if selected.is_none() {
             selected = Some(arg);
         } else {

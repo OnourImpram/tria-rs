@@ -1,6 +1,7 @@
 use crate::{
-    assets::{AlphaMode, Asset, AssetError},
+    assets::{AlphaMode, Asset, AssetError, PunctualLightKind, UvTransform, WrapMode},
     prelude::*,
+    render::TextureTransform,
 };
 use std::{collections::HashMap, sync::Arc};
 
@@ -39,6 +40,7 @@ impl std::fmt::Display for ImportError {
     }
 }
 impl std::error::Error for ImportError {}
+
 /// Scene and rendering resources for a selected asset scene.
 pub struct Imported {
     /// Ready to extract, animate and render.
@@ -50,23 +52,128 @@ pub struct Imported {
     /// Unsupported render features encountered during import.
     pub warnings: Vec<String>,
 }
+
+fn wrap_mode(w: WrapMode) -> AddressMode {
+    match w {
+        WrapMode::Repeat => AddressMode::Repeat,
+        WrapMode::MirroredRepeat => AddressMode::MirrorRepeat,
+        WrapMode::ClampToEdge => AddressMode::ClampToEdge,
+    }
+}
+
+fn uv_transform(uv: UvTransform) -> TextureTransform {
+    TextureTransform {
+        offset: uv.offset,
+        scale: uv.scale,
+        rotation: uv.rotation,
+    }
+}
+
+/// Default aggregate decoded RGBA8 texture budget for [`Imported::from_asset`] (`512 MiB`).
+///
+/// Accommodates full 5-map PBR assets such as `dungeon_warkarma.glb` (25x 2048x2048 = 400 MiB)
+/// while still rejecting hostile oversized texture sets.
+pub const DEFAULT_MAX_STAGE_TEXTURE_BYTES: usize = 512 << 20;
+
+type TextureCacheKey = (usize, WrapMode, WrapMode, ColorSpace, bool);
+
+struct TextureDecoder<'a, 'b> {
+    asset: &'a Asset,
+    textures: HashMap<TextureCacheKey, Arc<Texture>>,
+    stage: &'b mut Stage,
+    bytes: usize,
+    max_bytes: usize,
+}
+
+impl TextureDecoder<'_, '_> {
+    fn decode_slot(
+        &mut self,
+        slot: Option<usize>,
+        color_space: ColorSpace,
+        force_opaque: bool,
+    ) -> Result<Option<Arc<Texture>>, ImportError> {
+        let Some(t) = slot else {
+            return Ok(None);
+        };
+        let sampler = self
+            .asset
+            .textures
+            .get(t)
+            .copied()
+            .ok_or(AssetError::Invalid("texture index"))?;
+        let key = (
+            sampler.image,
+            sampler.wrap_s,
+            sampler.wrap_t,
+            color_space,
+            force_opaque,
+        );
+        if let std::collections::hash_map::Entry::Vacant(e) = self.textures.entry(key) {
+            let mut image = self.asset.decode_texture(t)?;
+            self.bytes = self
+                .bytes
+                .checked_add(image.pixels.len())
+                .filter(|n| *n <= self.max_bytes)
+                .ok_or(AssetError::Limit("decoded stage textures"))?;
+            if force_opaque {
+                for a in image.pixels[3..].iter_mut().step_by(4) {
+                    *a = 255;
+                }
+            }
+            let tex = Arc::new(
+                Texture::new(image.width, image.height, image.pixels)?
+                    .with_address_modes(wrap_mode(sampler.wrap_s), wrap_mode(sampler.wrap_t))
+                    .with_color_space(color_space),
+            );
+            self.stage.textures.share(tex.clone());
+            e.insert(tex);
+        }
+        Ok(self.textures.get(&key).cloned())
+    }
+}
+
 impl Imported {
     /// Load a standalone binary glTF document with embedded resources.
     pub fn glb(bytes: &[u8]) -> Result<Self, ImportError> {
         Self::from_asset(&crate::assets::load_glb(bytes)?)
+    }
+    /// Load a standalone binary glTF document with explicit import limits and decoded texture budget.
+    pub fn glb_with_limits(
+        bytes: &[u8],
+        limits: crate::assets::Limits,
+        max_stage_texture_bytes: usize,
+    ) -> Result<Self, ImportError> {
+        if !bytes.starts_with(b"glTF") {
+            return Err(AssetError::Invalid("GLB magic").into());
+        }
+        let asset = crate::assets::load_gltf_with(bytes, limits, |_| None)?;
+        Self::from_asset_with_texture_budget(&asset, max_stage_texture_bytes)
     }
     /// Load Wavefront geometry from memory.
     pub fn obj(source: &str) -> Result<Self, ImportError> {
         Self::from_asset(&crate::assets::load_obj(source)?)
     }
     /// Instantiate a parsed asset. Static primitives share geometry. Animated shapes have per-instance destinations.
-    /// Limits total decoded image memory to 256 MiB, including repeated texture indices.
+    /// Limits total decoded image memory to [`DEFAULT_MAX_STAGE_TEXTURE_BYTES`] (512 MiB), deduplicating by image, wrap modes, color space, and alpha policy.
     pub fn from_asset(asset: &Asset) -> Result<Self, ImportError> {
+        Self::from_asset_with_texture_budget(asset, DEFAULT_MAX_STAGE_TEXTURE_BYTES)
+    }
+    /// Instantiate a parsed asset with an explicit aggregate decoded RGBA8 texture memory budget in bytes.
+    pub fn from_asset_with_texture_budget(
+        asset: &Asset,
+        max_stage_texture_bytes: usize,
+    ) -> Result<Self, ImportError> {
         let instance = asset.instantiate()?;
         let mut stage = Stage::new(instance.scene);
-        let mut warnings = asset.warnings.clone();
+        let warnings = asset.warnings.clone();
         let mut materials = HashMap::new();
-        let mut textures = HashMap::new();
+        let mut tex_decoder = TextureDecoder {
+            asset,
+            textures: HashMap::new(),
+            stage: &mut stage,
+            bytes: 0,
+            max_bytes: max_stage_texture_bytes,
+        };
         let mut geometry = HashMap::new();
         let lookup: HashMap<_, _> = instance
             .nodes
@@ -90,11 +197,68 @@ impl Imported {
             }
             motion.animations.push((animation.clone(), clip));
         }
+
+        // Import `KHR_lights_punctual` lights onto `stage.lights` using world transforms.
+        if !asset.lights.is_empty() {
+            let world_nodes = tex_decoder
+                .stage
+                .scene
+                .world_nodes()
+                .map_err(crate::animation::AnimationError::Scene)?;
+            let world_map: HashMap<NodeId, Mat4> =
+                world_nodes.into_iter().map(|n| (n.id, n.world)).collect();
+            for (src_idx, src_node) in asset.nodes.iter().enumerate() {
+                let (Some(light_idx), Some(node_id)) =
+                    (src_node.light, instance.nodes.get(src_idx).copied().flatten())
+                else {
+                    continue;
+                };
+                let Some(light) = asset.lights.get(light_idx) else {
+                    continue;
+                };
+                let Some(world) = world_map.get(&node_id).copied() else {
+                    continue;
+                };
+                let position = world.transform_point(Vec3::ZERO).unwrap_or(Vec3::ZERO);
+                // Per KHR_lights_punctual spec, lights emit along local -Z.
+                let forward = world
+                    .transform_vector(-Vec3::Z)
+                    .try_normalize()
+                    .unwrap_or(-Vec3::Z);
+                match light.kind {
+                    PunctualLightKind::Directional => {
+                        tex_decoder.stage.lights.sun = Some(Sun {
+                            direction: -forward,
+                            color: light.color.map(|c| c * light.intensity),
+                        });
+                    }
+                    PunctualLightKind::Point => {
+                        tex_decoder.stage.lights.points.push(PointLight {
+                            position,
+                            color: light.color,
+                            intensity: light.intensity,
+                            range: light.range.unwrap_or(100.0),
+                        });
+                    }
+                    PunctualLightKind::Spot => {
+                        tex_decoder.stage.lights.spots.push(SpotLight {
+                            position,
+                            direction: forward,
+                            color: light.color,
+                            intensity: light.intensity,
+                            range: light.range.unwrap_or(100.0),
+                            inner_angle: light.inner_cone_angle,
+                            outer_angle: light.outer_cone_angle,
+                        });
+                    }
+                }
+            }
+        }
+
         let mut originals = HashMap::new();
         let mut skins = HashMap::new();
         let mut vertices = 0usize;
         let mut bindings = 0usize;
-        let mut bytes = 0usize;
         for (node, idx) in instance.bindings {
             let mesh = asset
                 .meshes
@@ -125,29 +289,6 @@ impl Imported {
                 if bindings > 500_000 {
                     return Err(AssetError::Limit("primitive instances").into());
                 }
-                let handle = if skin.is_some() || !p.morph_targets.is_empty() {
-                    vertices = vertices.saturating_add(p.mesh.vertices().len());
-                    if vertices > 2_000_000 {
-                        return Err(AssetError::Limit("deformed vertices").into());
-                    }
-                    let original = originals
-                        .entry((idx, primitive))
-                        .or_insert_with(|| Arc::new(p.clone()));
-                    let handle = stage.meshes.insert(p.mesh.clone());
-                    motion.shapes.push(crate::motion::Deform {
-                        source,
-                        node,
-                        primitive: original.clone(),
-                        weights: weights.clone(),
-                        skin: skin.clone(),
-                        handle,
-                    });
-                    handle
-                } else {
-                    *geometry
-                        .entry((idx, primitive))
-                        .or_insert_with(|| stage.meshes.insert(p.mesh.clone()))
-                };
                 let material = if let Some(key) = materials.get(&p.material) {
                     *key
                 } else {
@@ -157,77 +298,92 @@ impl Imported {
                             .materials
                             .get(i)
                             .ok_or(AssetError::Invalid("missing material"))?;
+                        let ext = &m.pbr_extensions;
                         material.base_color = m.base_color;
                         material.metallic = m.metallic;
                         material.roughness = m.roughness;
                         material.emissive = m.emissive;
+                        material.emissive_strength = ext.emissive_strength;
+                        material.normal_scale = m.normal_scale;
+                        material.occlusion_strength = m.occlusion_strength;
+                        material.clearcoat = ext.clearcoat_factor;
+                        material.clearcoat_roughness = ext.clearcoat_roughness_factor;
+                        material.sheen_color = ext.sheen_color_factor;
+                        material.sheen_roughness = ext.sheen_roughness_factor;
+                        material.ior = ext.ior;
+                        material.iridescence = ext.iridescence_factor;
+                        material.iridescence_ior = ext.iridescence_ior;
+                        material.iridescence_thickness = ext.iridescence_thickness_max;
+                        material.transmission = ext.transmission_factor;
+                        material.double_sided = m.double_sided;
                         material.unlit = m.unlit;
+                        material.shading_model = if m.unlit {
+                            ShadingModel::Unlit
+                        } else if ext.has_physical_features() {
+                            ShadingModel::Physical
+                        } else {
+                            ShadingModel::Standard
+                        };
                         match m.alpha_mode {
                             AlphaMode::Opaque => material.base_color[3] = 1.,
                             AlphaMode::Blend => material.blend = true,
                             AlphaMode::Mask => material.alpha_cutoff = Some(m.alpha_cutoff),
                         }
-                        if let Some(t) = m.base_color_texture {
-                            let key = (t, m.alpha_mode == AlphaMode::Opaque);
-                            if let std::collections::hash_map::Entry::Vacant(e) =
-                                textures.entry(key)
-                            {
-                                let mut image = asset.decode_texture(t)?;
-                                bytes = bytes
-                                    .checked_add(image.pixels.len())
-                                    .filter(|n| *n <= 256 << 20)
-                                    .ok_or(AssetError::Limit("decoded stage textures"))?;
-                                if key.1 {
-                                    for a in image.pixels[3..].iter_mut().step_by(4) {
-                                        *a = 255
-                                    }
-                                }
-                                let sampler = asset.textures[t];
-                                let wrap = |w| match w {
-                                    crate::assets::WrapMode::Repeat => AddressMode::Repeat,
-                                    crate::assets::WrapMode::MirroredRepeat => {
-                                        AddressMode::MirrorRepeat
-                                    }
-                                    crate::assets::WrapMode::ClampToEdge => {
-                                        AddressMode::ClampToEdge
-                                    }
-                                };
-                                let tex = Arc::new(
-                                    Texture::new(image.width, image.height, image.pixels)?
-                                        .with_address_modes(
-                                            wrap(sampler.wrap_s),
-                                            wrap(sampler.wrap_t),
-                                        ),
-                                );
-                                stage.textures.share(tex.clone());
-                                e.insert(tex);
-                            }
-                            material.texture = textures.get(&key).cloned();
-                        }
-                        if m.metallic_roughness_texture.is_some()
-                            || m.normal_texture.is_some()
-                            || m.occlusion_texture.is_some()
-                            || m.emissive_texture.is_some()
-                        {
-                            warnings.push(format!("Material {i}: only the base color map and scalar factors are rendered"));
-                        }
+                        // `base_color_uv` is already baked into `MeshData` vertex UVs by `tria-assets`;
+                        // leave `material.base_color_uv` as identity to avoid double-transforming.
+                        material.normal_uv = uv_transform(m.uv.normal);
+                        material.metallic_roughness_uv = uv_transform(m.uv.metallic_roughness);
+                        material.occlusion_uv = uv_transform(m.uv.occlusion);
+                        material.emissive_uv = uv_transform(m.uv.emissive);
+
+                        let force_opaque = m.alpha_mode == AlphaMode::Opaque;
+                        material.texture =
+                            tex_decoder.decode_slot(m.base_color_texture, ColorSpace::Srgb, force_opaque)?;
+                        material.normal_texture =
+                            tex_decoder.decode_slot(m.normal_texture, ColorSpace::Linear, false)?;
+                        material.metallic_roughness_texture = tex_decoder.decode_slot(
+                            m.metallic_roughness_texture,
+                            ColorSpace::Linear,
+                            false,
+                        )?;
+                        material.occlusion_texture =
+                            tex_decoder.decode_slot(m.occlusion_texture, ColorSpace::Linear, false)?;
+                        material.emissive_texture =
+                            tex_decoder.decode_slot(m.emissive_texture, ColorSpace::Srgb, false)?;
                     }
                     material.validate()?;
-                    let key = stage.materials.insert(material);
+                    let key = tex_decoder.stage.materials.insert(material);
                     materials.insert(p.material, key);
                     key
                 };
-                stage.attach(node, handle, material)?;
+                let handle = if skin.is_some() || !p.morph_targets.is_empty() {
+                    vertices = vertices.saturating_add(p.mesh.vertices().len());
+                    if vertices > 2_000_000 {
+                        return Err(AssetError::Limit("deformed vertices").into());
+                    }
+                    let original = originals
+                        .entry((idx, primitive))
+                        .or_insert_with(|| Arc::new(p.clone()));
+                    let handle = tex_decoder.stage.meshes.insert(p.mesh.clone());
+                    motion.shapes.push(crate::motion::Deform {
+                        source,
+                        node,
+                        primitive: original.clone(),
+                        weights: weights.clone(),
+                        skin: skin.clone(),
+                        handle,
+                        material,
+                    });
+                    handle
+                } else {
+                    *geometry
+                        .entry((idx, primitive))
+                        .or_insert_with(|| tex_decoder.stage.meshes.insert(p.mesh.clone()))
+                };
+                tex_decoder.stage.attach(node, handle, material)?;
             }
         }
-        if asset
-            .meshes
-            .iter()
-            .flat_map(|m| &m.primitives)
-            .any(|p| p.colors.is_some())
-        {
-            warnings.push("Vertex colors retained in the source asset only".into())
-        }
+        drop(tex_decoder);
         motion.refresh(&mut stage)?;
         Ok(Self {
             motion,

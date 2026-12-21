@@ -1,10 +1,17 @@
-//! Mesh LOD simplification, hysteresis LOD switching, hierarchical Octree spatial
+//! Mesh LOD simplification (Garland-Heckbert QEM edge collapse and fast uniform
+//! grid clustering), hysteresis LOD switching, hierarchical Octree spatial
 //! indexing, and frustum-culled instanced batching for Tria.rs.
+
+mod controller;
+mod qem;
 
 use std::collections::BTreeMap;
 
 use tria_geometry::{Aabb, Frustum, MeshData, MeshError, Vertex};
 use tria_math::{Mat4, Vec3};
+
+pub use controller::{LodController, OctreeCullingIndex};
+pub use qem::simplify_mesh_qem;
 
 /// Simplifies a mesh by quantizing vertices into a uniform 3D cell grid of size `cell_size`
 /// and removing degenerate collapsed triangles.
@@ -13,7 +20,8 @@ pub fn simplify_mesh_grid(mesh: &MeshData, cell_size: f32) -> Result<MeshData, M
         return Err(MeshError::InvalidPrimitive);
     }
     let inv = 1.0 / cell_size;
-    let mut cell_accum: BTreeMap<(i32, i32, i32), (Vec3, Vec3, [f32; 2], u32)> = BTreeMap::new();
+    type CellAccum = (Vec3, Vec3, [f32; 2], u32);
+    let mut cell_accum: BTreeMap<(i32, i32, i32), CellAccum> = BTreeMap::new();
     let mut vertex_keys = Vec::with_capacity(mesh.vertices().len());
 
     for v in mesh.vertices() {
@@ -120,7 +128,7 @@ impl<T> LodGroup<T> {
     }
 }
 
-/// Hierarchical 3D Octree for fast spatial queries over bounded items.
+/// Hierarchical 3D Octree for O(log N) spatial queries over bounded items.
 #[derive(Clone, Debug)]
 pub struct Octree<T> {
     bounds: Aabb,
@@ -143,6 +151,32 @@ impl<T: Copy> Octree<T> {
         }
     }
 
+    /// Clears all items from the tree.
+    pub fn clear(&mut self) {
+        self.items.clear();
+        self.children = None;
+    }
+
+    /// Total number of stored items across the tree.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.items.len()
+            + self
+                .children
+                .as_ref()
+                .map_or(0, |c| c.iter().map(Self::len).sum())
+    }
+
+    /// Returns `true` when the tree stores no items.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
+            && self
+                .children
+                .as_ref()
+                .is_none_or(|c| c.iter().all(Self::is_empty))
+    }
+
     /// Inserts an item with its world-space `item_bounds`. Returns `true` if accepted.
     pub fn insert(&mut self, item_bounds: Aabb, item: T) -> bool {
         if self.bounds.intersection(item_bounds).is_none() {
@@ -156,19 +190,15 @@ impl<T: Copy> Octree<T> {
             self.subdivide();
         }
         if let Some(children) = &mut self.children {
-            let mut inserted_child = false;
             for child in children.iter_mut() {
                 if child.bounds.contains(item_bounds.min())
                     && child.bounds.contains(item_bounds.max())
                 {
-                    inserted_child = child.insert(item_bounds, item);
-                    break;
+                    return child.insert(item_bounds, item);
                 }
             }
-            if !inserted_child {
-                self.items.push((item_bounds, item));
-            }
         }
+        self.items.push((item_bounds, item));
         true
     }
 
@@ -185,6 +215,23 @@ impl<T: Copy> Octree<T> {
         if let Some(children) = &self.children {
             for child in children.iter() {
                 child.query_aabb(query_bounds, out);
+            }
+        }
+    }
+
+    /// Queries all items whose bounds intersect `frustum`.
+    pub fn query_frustum(&self, frustum: &Frustum, out: &mut Vec<T>) {
+        if !frustum.intersects_aabb(self.bounds) {
+            return;
+        }
+        for (b, item) in &self.items {
+            if frustum.intersects_aabb(*b) {
+                out.push(*item);
+            }
+        }
+        if let Some(children) = &self.children {
+            for child in children.iter() {
+                child.query_frustum(frustum, out);
             }
         }
     }
@@ -210,7 +257,25 @@ impl<T: Copy> Octree<T> {
                 }
             }
         }
-        if let Ok(arr) = octants.try_into() {
+        if let Ok(mut arr) = octants.try_into() {
+            let old = core::mem::take(&mut self.items);
+            let mut kept = Vec::new();
+            for (item_bounds, item) in old {
+                let mut placed = false;
+                let children: &mut [Octree<T>; 8] = &mut arr;
+                for child in children.iter_mut() {
+                    if child.bounds.contains(item_bounds.min())
+                        && child.bounds.contains(item_bounds.max())
+                    {
+                        placed = child.insert(item_bounds, item);
+                        break;
+                    }
+                }
+                if !placed {
+                    kept.push((item_bounds, item));
+                }
+            }
+            self.items = kept;
             self.children = Some(Box::new(arr));
         }
     }
@@ -262,6 +327,33 @@ mod tests {
     use super::*;
     use tria_geometry::icosahedron;
 
+    fn make_open_grid(w: f32, d: f32, nx: usize, nz: usize) -> MeshData {
+        let mut verts = Vec::with_capacity((nx + 1) * (nz + 1));
+        for z in 0..=nz {
+            let v = z as f32 / nz as f32;
+            for x in 0..=nx {
+                let u = x as f32 / nx as f32;
+                verts.push(Vertex {
+                    position: Vec3::new((u - 0.5) * w, 0.0, (v - 0.5) * d),
+                    normal: Vec3::Y,
+                    uv: [u, v],
+                });
+            }
+        }
+        let mut indices = Vec::with_capacity(nx * nz * 6);
+        let row = (nx + 1) as u32;
+        for z in 0..nz as u32 {
+            for x in 0..nx as u32 {
+                let i0 = z * row + x;
+                let i1 = i0 + 1;
+                let i2 = i0 + row;
+                let i3 = i2 + 1;
+                indices.extend_from_slice(&[i0, i2, i1, i1, i2, i3]);
+            }
+        }
+        MeshData::from_vertices(verts, indices).unwrap()
+    }
+
     #[test]
     fn grid_simplification_reduces_triangle_count() {
         let hi = icosahedron(1.0, 3).unwrap();
@@ -271,34 +363,86 @@ mod tests {
     }
 
     #[test]
-    fn lod_hysteresis_and_octree_query_work() {
+    fn qem_simplification_reduces_sphere_and_preserves_shape() {
+        let hi = icosahedron(1.0, 3).unwrap();
+        let target = hi.triangle_count() / 4;
+        let lo = simplify_mesh_qem(&hi, target).unwrap();
+        assert!(lo.triangle_count() <= target);
+        assert!(lo.triangle_count() > 0);
+        let max_radial_err = lo
+            .vertices()
+            .iter()
+            .map(|v| (v.position.length() - 1.0).abs())
+            .fold(0.0_f32, f32::max);
+        assert!(
+            max_radial_err < 0.15,
+            "expected tight QEM surface approximation, max_radial_err={max_radial_err}"
+        );
+    }
+
+    #[test]
+    fn qem_preserves_open_plane_boundary_corners() {
+        let plane = make_open_grid(4.0, 4.0, 6, 6);
+        let lo = simplify_mesh_qem(&plane, 16).unwrap();
+        assert!(lo.triangle_count() <= 16);
+        let b = lo.bounds().unwrap();
+        assert!((b.min().x + 2.0).abs() < 0.05 && (b.max().x - 2.0).abs() < 0.05);
+        assert!((b.min().z + 2.0).abs() < 0.05 && (b.max().z - 2.0).abs() < 0.05);
+    }
+
+    #[test]
+    fn lod_hysteresis_and_octree_10k_equivalence() {
         let mut lod = LodGroup::new(
             vec![
-                LodLevel { max_distance: 10.0, payload: "high" },
-                LodLevel { max_distance: 30.0, payload: "mid" },
-                LodLevel { max_distance: 100.0, payload: "low" },
+                LodLevel {
+                    max_distance: 10.0,
+                    payload: "high",
+                },
+                LodLevel {
+                    max_distance: 30.0,
+                    payload: "mid",
+                },
+                LodLevel {
+                    max_distance: 100.0,
+                    payload: "low",
+                },
             ],
             1.5,
         );
         assert_eq!(lod.select(5.0).unwrap().0, 0);
-        // Within hysteresis band (10.0..11.5): stays at level 0
         assert_eq!(lod.select(11.0).unwrap().0, 0);
-        // Beyond hysteresis band: switches to level 1
         assert_eq!(lod.select(12.5).unwrap().0, 1);
 
-        let world = Aabb::new(Vec3::new(-50.0, -50.0, -50.0), Vec3::new(50.0, 50.0, 50.0)).unwrap();
-        let mut oct = Octree::new(world, 2, 4);
-        for i in 0..10 {
-            let p = Vec3::new(i as f32 * 3.0, 0.0, 0.0);
-            oct.insert(Aabb::new(p - Vec3::ONE, p + Vec3::ONE).unwrap(), i);
+        let world = Aabb::new(
+            Vec3::new(-120.0, -40.0, -120.0),
+            Vec3::new(120.0, 40.0, 120.0),
+        )
+        .unwrap();
+        let mut idx = OctreeCullingIndex::new(world, 16, 6);
+        let mut seed = 0x1234_5678_u64;
+        let mut next = || {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            ((seed >> 40) as f32) / ((1_u32 << 24) as f32)
+        };
+        for i in 0..10_000_u64 {
+            let p = Vec3::new(
+                next() * 200.0 - 100.0,
+                next() * 40.0 - 20.0,
+                next() * 200.0 - 100.0,
+            );
+            let h = Vec3::new(0.5 + next(), 0.5 + next(), 0.5 + next());
+            assert!(idx.insert(i, Aabb::new(p - h, p + h).unwrap()));
         }
-        let mut hits = Vec::new();
-        oct.query_aabb(
-            Aabb::new(Vec3::new(-2.0, -2.0, -2.0), Vec3::new(4.0, 2.0, 2.0)).unwrap(),
-            &mut hits,
-        );
-        assert!(hits.contains(&0));
-        assert!(hits.contains(&1));
-        assert!(!hits.contains(&9));
+        assert_eq!(idx.len(), 10_000);
+
+        let view = Mat4::look_at_rh(Vec3::new(0.0, 10.0, 50.0), Vec3::ZERO, Vec3::Y).unwrap();
+        let proj = Mat4::perspective_rh_zo(0.9, 16.0 / 9.0, 0.5, 90.0).unwrap();
+        let frustum = Frustum::from_view_projection(proj.mul_mat4(view)).unwrap();
+        let oct_hits = idx.query_frustum(&frustum);
+        let brute_hits = idx.query_frustum_brute_force(&frustum);
+        assert_eq!(oct_hits, brute_hits);
+        assert!(!oct_hits.is_empty() && oct_hits.len() < 10_000);
     }
 }

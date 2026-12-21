@@ -1,21 +1,37 @@
-//! Six-plane homogeneous clipping, half-open coverage and perspective interpolation.
-use crate::{Draw, Frame, FrameError, Material, SoftwareFramebuffer};
-use tria_math::Vec3;
+//! Six-plane homogeneous clipping, half-open coverage, perspective interpolation,
+//! full multi-light physical PBR, TBN normal mapping, CSM shadows, IBL, fog,
+//! line/point/splat/particle reference drawing, and HDR post-processing.
+use std::f32::consts::PI;
+
+use tria_geometry::Topology;
+use tria_math::{Mat4, Quat, Vec3};
+
+use crate::{
+    CsmSettings, Draw, EnvironmentMap, Frame, FrameError, IblData, LightingRig, Material,
+    PostProcessConfig, ShadingModel, SoftwareFramebuffer, ToneMapMode,
+    clustered::evaluate_eon_diffuse,
+    effects::{apply_tone_map, box_blur_rgb, luma},
+};
 
 #[derive(Clone, Copy, Default)]
 struct Corner {
     clip: [f32; 4],
     world: Vec3,
     normal: Vec3,
+    tangent: [f32; 4],
     uv: [f32; 2],
+    color: [f32; 4],
 }
+
 impl Corner {
     fn mix(self, b: Self, t: f32) -> Self {
         Self {
             clip: std::array::from_fn(|i| self.clip[i] * (1. - t) + b.clip[i] * t),
             world: self.world.lerp(b.world, t),
             normal: self.normal.lerp(b.normal, t),
+            tangent: std::array::from_fn(|i| self.tangent[i] * (1. - t) + b.tangent[i] * t),
             uv: std::array::from_fn(|i| self.uv[i] * (1. - t) + b.uv[i] * t),
+            color: std::array::from_fn(|i| self.color[i] * (1. - t) + b.color[i] * t),
         }
     }
     fn distances(self) -> [f32; 6] {
@@ -23,7 +39,8 @@ impl Corner {
         [w + x, w - x, w + y, w - y, z, w - z]
     }
 }
-fn clip(tri: [Corner; 3], mut emit: impl FnMut([Corner; 3])) {
+
+fn clip_triangle(tri: [Corner; 3], mut emit: impl FnMut([Corner; 3])) {
     let mut poly = [Corner::default(); 12];
     poly[..3].copy_from_slice(&tri);
     let mut scratch = poly;
@@ -46,7 +63,7 @@ fn clip(tri: [Corner; 3], mut emit: impl FnMut([Corner; 3])) {
                     return;
                 }
                 scratch[next] = p;
-                next += 1
+                next += 1;
             }
             prev = p;
             d0 = d;
@@ -58,45 +75,559 @@ fn clip(tri: [Corner; 3], mut emit: impl FnMut([Corner; 3])) {
         std::mem::swap(&mut poly, &mut scratch);
     }
     for i in 2..n {
-        emit([poly[0], poly[i - 1], poly[i]])
+        emit([poly[0], poly[i - 1], poly[i]]);
     }
 }
+
+fn clip_segment(mut a: Corner, mut b: Corner) -> Option<(Corner, Corner)> {
+    for plane in 0..6 {
+        let da = a.distances()[plane];
+        let db = b.distances()[plane];
+        if da < 0.0 && db < 0.0 {
+            return None;
+        }
+        if da < 0.0 {
+            let t = da / (da - db);
+            a = a.mix(b, t);
+        } else if db < 0.0 {
+            let t = da / (da - db);
+            b = a.mix(b, t);
+        }
+    }
+    if a.clip[3] <= 0.0 || b.clip[3] <= 0.0 {
+        return None;
+    }
+    Some((a, b))
+}
+
 pub(crate) fn encode(c: f32) -> u8 {
-    let v = if c <= 0.0031308 {
+    let v = if c <= 0.003_130_8 {
         12.92 * c
     } else {
-        1.055 * c.powf(1. / 2.4) - 0.055
+        1.055 * c.powf(1.0 / 2.4) - 0.055
     };
-    (v.clamp(0., 1.) * 255.).round() as u8
+    (v.clamp(0.0, 1.0) * 255.0).round() as u8
 }
+
 pub(crate) fn decode(c: u8) -> f32 {
-    let v = c as f32 / 255.;
+    let v = c as f32 / 255.0;
     if v <= 0.04045 {
         v / 12.92
     } else {
         ((v + 0.055) / 1.055).powf(2.4)
     }
 }
+
 fn rgba(c: [f32; 4]) -> [u8; 4] {
     [
         encode(c[0]),
         encode(c[1]),
         encode(c[2]),
-        (c[3].clamp(0., 1.) * 255.).round() as u8,
+        (c[3].clamp(0.0, 1.0) * 255.0).round() as u8,
     ]
 }
+
+fn is_neutral_post(p: &PostProcessConfig) -> bool {
+    !p.bloom_enabled
+        && !p.ssao_enabled
+        && (p.exposure - 1.0).abs() <= 1e-6
+        && p.vignette == 0.0
+        && p.chromatic_aberration == 0.0
+        && p.tone_map == ToneMapMode::Reinhard
+        && !p.fxaa_enabled
+}
+
+fn extract_perspective(proj: Mat4) -> Option<(f32, f32, f32, f32)> {
+    let e = proj.elements;
+    if (e[11] + 1.0).abs() > 1e-4 || e[15].abs() > 1e-4 || e[0] <= 1e-6 || e[5] <= 1e-6 {
+        return None;
+    }
+    let m22 = e[10];
+    let m32 = e[14];
+    if m22.abs() < 1e-6 || (m22 + 1.0).abs() < 1e-6 {
+        return None;
+    }
+    let near = m32 / m22;
+    let far = m32 / (m22 + 1.0);
+    let fov_y = 2.0 * (1.0 / e[5]).atan();
+    let aspect = e[5] / e[0];
+    if near.is_finite()
+        && far.is_finite()
+        && near > 0.0
+        && far > near
+        && fov_y.is_finite()
+        && aspect.is_finite()
+    {
+        Some((fov_y, aspect, near, far))
+    } else {
+        None
+    }
+}
+
+struct CpuCascade {
+    split_far: f32,
+    light_vp: Mat4,
+    texel_size: f32,
+    resolution: u32,
+    depth: Vec<f32>,
+}
+
+struct CpuCsm {
+    cascades: Vec<CpuCascade>,
+    depth_bias: f32,
+    normal_bias: f32,
+}
+
+impl CpuCsm {
+    fn build(frame: &Frame, cfg: CsmSettings, sun_to_light: Vec3) -> Self {
+        let res = cfg.resolution.clamp(16, 512);
+        let n = cfg.cascade_count.clamp(1, 4);
+        let l_dir = (-sun_to_light)
+            .try_normalize()
+            .unwrap_or(Vec3::new(0.0, -1.0, 0.0));
+        let up = if l_dir.y.abs() > 0.98 {
+            Vec3::Z
+        } else {
+            Vec3::Y
+        };
+
+        let mut cascades = Vec::with_capacity(n);
+        if let Some((fov_y, aspect, near, far)) = extract_perspective(frame.projection) {
+            let clamped_far = far.min(cfg.max_distance.max(near + 1.0));
+            let inv_view = frame.view.inverse().unwrap_or(Mat4::IDENTITY);
+            let lambda = cfg.lambda.clamp(0.0, 1.0);
+            let mut splits = Vec::with_capacity(n + 1);
+            splits.push(near);
+            for i in 1..=n {
+                let p = i as f32 / n as f32;
+                let log_s = near * (clamped_far / near).powf(p);
+                let uni_s = near + (clamped_far - near) * p;
+                splits.push(lambda * log_s + (1.0 - lambda) * uni_s);
+            }
+            let tan_y = (fov_y * 0.5).tan();
+            let tan_x = tan_y * aspect.max(0.1);
+            for pair in splits.windows(2) {
+                let (zn, zf) = (pair[0], pair[1]);
+                let (xn, yn) = (zn * tan_x, zn * tan_y);
+                let (xf, yf) = (zf * tan_x, zf * tan_y);
+                let view_corners = [
+                    Vec3::new(-xn, -yn, -zn),
+                    Vec3::new(xn, -yn, -zn),
+                    Vec3::new(xn, yn, -zn),
+                    Vec3::new(-xn, yn, -zn),
+                    Vec3::new(-xf, -yf, -zf),
+                    Vec3::new(xf, -yf, -zf),
+                    Vec3::new(xf, yf, -zf),
+                    Vec3::new(-xf, yf, -zf),
+                ];
+                let mut world_corners = [Vec3::ZERO; 8];
+                let mut center = Vec3::ZERO;
+                for (i, c) in view_corners.iter().enumerate() {
+                    let wc = inv_view.transform_point(*c).unwrap_or(*c);
+                    world_corners[i] = wc;
+                    center += wc;
+                }
+                center = center / 8.0;
+                let mut radius = 0.0_f32;
+                for wc in &world_corners {
+                    radius = radius.max((*wc - center).length());
+                }
+                radius = (radius * 16.0).ceil() / 16.0;
+                let half = radius * (1.0 + 2.0 / res as f32);
+                let texel_size = (half * 2.0) / res as f32;
+                let raw_lv = Mat4::look_at_rh(center - l_dir * (radius * 2.5), center, up)
+                    .unwrap_or(Mat4::IDENTITY);
+                let origin_ls = raw_lv.transform_point(Vec3::ZERO).unwrap_or(Vec3::ZERO);
+                let ox = (origin_ls.x / texel_size).round() * texel_size - origin_ls.x;
+                let oy = (origin_ls.y / texel_size).round() * texel_size - origin_ls.y;
+                let ortho = Mat4::orthographic_rh_zo(
+                    -half - ox,
+                    half - ox,
+                    -half - oy,
+                    half - oy,
+                    0.1,
+                    radius * 6.0,
+                )
+                .unwrap_or(Mat4::IDENTITY);
+                cascades.push(CpuCascade {
+                    split_far: zf,
+                    light_vp: ortho.mul_mat4(raw_lv),
+                    texel_size,
+                    resolution: res,
+                    depth: vec![1.0; (res as usize) * (res as usize)],
+                });
+            }
+        } else {
+            // Scene-bounds fallback for non-perspective cameras
+            let mut min = Vec3::new(f32::INFINITY, f32::INFINITY, f32::INFINITY);
+            let mut max = Vec3::new(f32::NEG_INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY);
+            for d in &frame.draws {
+                if d.material.transparent() || d.mesh.topology() != Topology::TriangleList {
+                    continue;
+                }
+                if let Some(b) = d.mesh.bounds().and_then(|b| b.transformed(d.model)) {
+                    min = min.min(b.min());
+                    max = max.max(b.max());
+                }
+            }
+            let (center, radius) = if min.x.is_finite() {
+                let c = (min + max) * 0.5;
+                let r = ((max - min).length() * 0.52).max(0.5);
+                (c, r)
+            } else {
+                (Vec3::ZERO, 5.0)
+            };
+            let lv = Mat4::look_at_rh(center - l_dir * (radius * 2.0), center, up)
+                .unwrap_or(Mat4::IDENTITY);
+            let ortho =
+                Mat4::orthographic_rh_zo(-radius, radius, -radius, radius, 0.0, radius * 4.0)
+                    .unwrap_or(Mat4::IDENTITY);
+            cascades.push(CpuCascade {
+                split_far: 1e9,
+                light_vp: ortho.mul_mat4(lv),
+                texel_size: (radius * 2.0) / res as f32,
+                resolution: res,
+                depth: vec![1.0; (res as usize) * (res as usize)],
+            });
+        }
+
+        // Rasterize all opaque/masked triangles into each cascade
+        for draw in &frame.draws {
+            if draw.material.transparent()
+                || draw.mesh.topology() != Topology::TriangleList
+                || draw.mesh.indices().is_empty()
+            {
+                continue;
+            }
+            let deformed = deform_vertices(frame, draw);
+            let world_verts: Vec<Vec3> = deformed
+                .iter()
+                .map(|(p, _, _)| draw.model.transform_point(*p).unwrap_or(*p))
+                .collect();
+            for cascade in &mut cascades {
+                let w = cascade.resolution as f32;
+                let h = cascade.resolution as f32;
+                let res_u = cascade.resolution;
+                for tri in draw.mesh.indices().chunks_exact(3) {
+                    let Some(p0) = cascade.light_vp.transform_point(world_verts[tri[0] as usize])
+                    else {
+                        continue;
+                    };
+                    let Some(p1) = cascade.light_vp.transform_point(world_verts[tri[1] as usize])
+                    else {
+                        continue;
+                    };
+                    let Some(p2) = cascade.light_vp.transform_point(world_verts[tri[2] as usize])
+                    else {
+                        continue;
+                    };
+                    let s0 = [(p0.x * 0.5 + 0.5) * w, (0.5 - p0.y * 0.5) * h, p0.z];
+                    let s1 = [(p1.x * 0.5 + 0.5) * w, (0.5 - p1.y * 0.5) * h, p1.z];
+                    let s2 = [(p2.x * 0.5 + 0.5) * w, (0.5 - p2.y * 0.5) * h, p2.z];
+                    let min_x = s0[0].min(s1[0]).min(s2[0]).floor().max(0.0) as u32;
+                    let max_x = s0[0].max(s1[0]).max(s2[0]).ceil().min(w - 1.0) as u32;
+                    let min_y = s0[1].min(s1[1]).min(s2[1]).floor().max(0.0) as u32;
+                    let max_y = s0[1].max(s1[1]).max(s2[1]).ceil().min(h - 1.0) as u32;
+                    if min_x > max_x || min_y > max_y {
+                        continue;
+                    }
+                    let area =
+                        (s1[0] - s0[0]) * (s2[1] - s0[1]) - (s2[0] - s0[0]) * (s1[1] - s0[1]);
+                    if area.abs() < 1e-6 {
+                        continue;
+                    }
+                    let inv_area = 1.0 / area;
+                    let uvs = [
+                        draw.mesh.vertices()[tri[0] as usize].uv,
+                        draw.mesh.vertices()[tri[1] as usize].uv,
+                        draw.mesh.vertices()[tri[2] as usize].uv,
+                    ];
+                    for y in min_y..=max_y {
+                        for x in min_x..=max_x {
+                            let px = x as f32 + 0.5;
+                            let py = y as f32 + 0.5;
+                            let w0 = ((s1[0] - px) * (s2[1] - py) - (s2[0] - px) * (s1[1] - py))
+                                * inv_area;
+                            let w1 = ((s2[0] - px) * (s0[1] - py) - (s0[0] - px) * (s2[1] - py))
+                                * inv_area;
+                            let w2 = 1.0 - w0 - w1;
+                            if w0 >= 0.0 && w1 >= 0.0 && w2 >= 0.0 {
+                                let z = w0 * s0[2] + w1 * s1[2] + w2 * s2[2];
+                                if !(0.0..=1.0).contains(&z) {
+                                    continue;
+                                }
+                                if let Some(cutoff) = draw.material.alpha_cutoff {
+                                    let uv = [
+                                        w0 * uvs[0][0] + w1 * uvs[1][0] + w2 * uvs[2][0],
+                                        w0 * uvs[0][1] + w1 * uvs[1][1] + w2 * uvs[2][1],
+                                    ];
+                                    let uv = draw.material.base_color_uv.apply(uv);
+                                    let tex_a = draw
+                                        .material
+                                        .texture
+                                        .as_ref()
+                                        .map_or(1.0, |t| t.sample(uv)[3]);
+                                    if tex_a * draw.material.base_color[3] < cutoff {
+                                        continue;
+                                    }
+                                }
+                                let idx = (y as usize) * (res_u as usize) + (x as usize);
+                                if z < cascade.depth[idx] {
+                                    cascade.depth[idx] = z;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Self {
+            cascades,
+            depth_bias: cfg.depth_bias,
+            normal_bias: cfg.normal_bias,
+        }
+    }
+
+    fn sample_cascade(
+        &self,
+        cascade_idx: usize,
+        world_pos: Vec3,
+        normal: Vec3,
+        n_dot_l: f32,
+    ) -> f32 {
+        let c = &self.cascades[cascade_idx];
+        let biased = world_pos + normal * (self.normal_bias * (1.0 - n_dot_l).max(0.25));
+        let Some(ndc) = c.light_vp.transform_point(biased) else {
+            return 1.0;
+        };
+        if ndc.x < -1.0
+            || ndc.x > 1.0
+            || ndc.y < -1.0
+            || ndc.y > 1.0
+            || ndc.z < 0.0
+            || ndc.z > 1.0
+        {
+            return 1.0;
+        }
+        let cx = ((ndc.x * 0.5 + 0.5) * c.resolution as f32) as i32;
+        let cy = ((0.5 - ndc.y * 0.5) * c.resolution as f32) as i32;
+        let bias = self.depth_bias + (1.0 - n_dot_l) * (c.texel_size * 0.05).min(0.004);
+        let mut lit = 0.0_f32;
+        for oy in -1..=1 {
+            for ox in -1..=1 {
+                let sx = (cx + ox).clamp(0, c.resolution as i32 - 1) as usize;
+                let sy = (cy + oy).clamp(0, c.resolution as i32 - 1) as usize;
+                if ndc.z - bias <= c.depth[sy * c.resolution as usize + sx] {
+                    lit += 1.0;
+                }
+            }
+        }
+        lit / 9.0
+    }
+
+    fn visibility(&self, frame: &Frame, world_pos: Vec3, normal: Vec3, n_dot_l: f32) -> f32 {
+        if self.cascades.is_empty() {
+            return 1.0;
+        }
+        let view_depth = frame
+            .view
+            .transform_point(world_pos)
+            .map_or(0.0, |v| (-v.z).max(0.0));
+        let mut idx = self.cascades.len() - 1;
+        for (i, c) in self.cascades.iter().enumerate() {
+            if view_depth <= c.split_far {
+                idx = i;
+                break;
+            }
+        }
+        let v0 = self.sample_cascade(idx, world_pos, normal, n_dot_l);
+        if idx + 1 < self.cascades.len() {
+            let far = self.cascades[idx].split_far;
+            let blend_zone = (far * 0.1).max(0.05);
+            if view_depth > far - blend_zone {
+                let t = ((view_depth - (far - blend_zone)) / blend_zone).clamp(0.0, 1.0);
+                let v1 = self.sample_cascade(idx + 1, world_pos, normal, n_dot_l);
+                return v0 * (1.0 - t) + v1 * t;
+            }
+        }
+        v0
+    }
+}
+
+fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f32; 4])> {
+    let verts = draw.mesh.vertices();
+    let tangents = draw.mesh.tangents();
+    let joints = draw.mesh.joints();
+    let weights = draw.mesh.weights();
+    let morphs = draw.mesh.morph_targets();
+    let skin = draw
+        .skin_index
+        .and_then(|idx| frame.skin_palettes.get(idx as usize));
+
+    let mut out = Vec::with_capacity(verts.len());
+    for (vi, v) in verts.iter().enumerate() {
+        let mut pos = v.position;
+        let mut norm = v.normal;
+        let mut tang = tangents.map_or([0.0, 0.0, 0.0, 0.0], |ts| ts[vi]);
+
+        // Morph target blending
+        for (ti, &w) in draw.morph_weights.iter().enumerate() {
+            if w.abs() <= 1e-6 {
+                continue;
+            }
+            let Some(mt) = morphs.get(ti) else { break };
+            if let Some(&dp) = mt.position_deltas.get(vi) {
+                pos += Vec3::new(dp[0], dp[1], dp[2]) * w;
+            }
+            if let Some(&dn) = mt.normal_deltas.get(vi) {
+                norm += Vec3::new(dn[0], dn[1], dn[2]) * w;
+            }
+            if let Some(&dt) = mt.tangent_deltas.get(vi) {
+                tang[0] += dt[0] * w;
+                tang[1] += dt[1] * w;
+                tang[2] += dt[2] * w;
+            }
+        }
+
+        // Skeletal linear blend skinning
+        if let (Some(pal), Some(js), Some(ws)) = (skin, joints, weights)
+            && !pal.matrices.is_empty()
+        {
+            let j = js[vi];
+            let w = ws[vi];
+            let w_sum = w[0] + w[1] + w[2] + w[3];
+            if w_sum > 1e-5 {
+                let mut m = [0.0_f32; 16];
+                let max_j = pal.matrices.len() - 1;
+                for k in 0..4 {
+                    let wk = w[k] / w_sum;
+                    if wk == 0.0 {
+                        continue;
+                    }
+                    let jm = pal.matrices[(j[k] as usize).min(max_j)].elements;
+                    for e in 0..16 {
+                        m[e] += jm[e] * wk;
+                    }
+                }
+                let skin_mat = Mat4::from_cols(m);
+                pos = skin_mat.transform_point(pos).unwrap_or(pos);
+                norm = skin_mat.transform_vector(norm);
+                let tv = Vec3::new(tang[0], tang[1], tang[2]);
+                if tv.length_squared() > 0.25 {
+                    let st = skin_mat.transform_vector(tv);
+                    tang = [st.x, st.y, st.z, tang[3]];
+                }
+            }
+        }
+
+        out.push((pos, norm, tang));
+    }
+    out
+}
+
+fn sample_env_map(map: &EnvironmentMap, dir: Vec3) -> [f32; 3] {
+    let d = dir.try_normalize().unwrap_or(Vec3::Y);
+    match map {
+        EnvironmentMap::ProceduralSky {
+            zenith,
+            horizon,
+            ground,
+        } => {
+            if d.y >= 0.0 {
+                let t = d.y.powf(0.6);
+                std::array::from_fn(|k| horizon[k] * (1.0 - t) + zenith[k] * t)
+            } else {
+                let t = (-d.y).powf(0.6);
+                std::array::from_fn(|k| horizon[k] * (1.0 - t) + ground[k] * t)
+            }
+        }
+        EnvironmentMap::EquirectangularHdr {
+            width,
+            height,
+            data,
+        } => {
+            let u = (d.z.atan2(d.x) / std::f32::consts::TAU).rem_euclid(1.0);
+            let v = (d.y.clamp(-1.0, 1.0).acos() / PI).clamp(0.0, 1.0);
+            let x = ((u * *width as f32).floor() as u32).min(width.saturating_sub(1)) as usize;
+            let y = ((v * *height as f32).floor() as u32).min(height.saturating_sub(1)) as usize;
+            let off = 3 * (y * (*width as usize) + x);
+            if off + 2 < data.len() {
+                [data[off], data[off + 1], data[off + 2]]
+            } else {
+                [0.0; 3]
+            }
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn evaluate_ibl(
+    ibl: &IblData,
+    albedo: [f32; 3],
+    metallic: f32,
+    roughness: f32,
+    f0: [f32; 3],
+    n: Vec3,
+    v: Vec3,
+    clearcoat: f32,
+    clearcoat_roughness: f32,
+    transmission: f32,
+) -> [f32; 3] {
+    let nv = n.dot(v).max(0.0001);
+    let irr = ibl.sh9.evaluate_irradiance(n);
+    let r = (n * (2.0 * n.dot(v)) - v)
+        .try_normalize()
+        .unwrap_or(Vec3::Y);
+    let env_spec = sample_env_map(&ibl.map, r);
+    let env_diffuse_fallback = irr;
+    // Roughness blurs reflection toward diffuse irradiance
+    let rough_mix = (roughness * roughness).clamp(0.0, 1.0);
+    let spec_sample: [f32; 3] = std::array::from_fn(|c| {
+        (env_spec[c] * (1.0 - rough_mix) + env_diffuse_fallback[c] * rough_mix) * ibl.intensity
+    });
+    let f_pow = (1.0 - nv).powi(5);
+    let one_minus_r = 1.0 - roughness;
+    let mut out = [0.0_f32; 3];
+    for c in 0..3 {
+        let f_rough = f0[c] + (one_minus_r.max(f0[c]) - f0[c]) * f_pow;
+        let kd = (1.0 - f_rough) * (1.0 - metallic) * (1.0 - transmission);
+        let diff = kd * irr[c] * albedo[c];
+        let spec = spec_sample[c] * (f_rough * (1.0 - 0.35 * roughness));
+        let cc = if clearcoat > 0.0 {
+            let f_cc = 0.04 + 0.96 * f_pow;
+            clearcoat * f_cc * (1.0 - 0.35 * clearcoat_roughness) * env_spec[c] * ibl.intensity
+        } else {
+            0.0
+        };
+        out[c] = diff + spec + cc;
+    }
+    out
+}
+
+#[allow(clippy::too_many_arguments)]
 fn shade(
     frame: &Frame,
     m: &Material,
     pos: Vec3,
     normal: Vec3,
+    tangent: [f32; 4],
+    tri_tangent: Vec3,
     uv: [f32; 2],
-    light: Vec3,
+    vertex_color: [f32; 4],
+    sun_dir: Vec3,
+    csm: Option<&CpuCsm>,
+    inline_reinhard: bool,
+    default_rig: &LightingRig,
 ) -> Option<[f32; 4]> {
+    let uv_base = m.base_color_uv.apply(uv);
     let mut base = m.base_color;
+    for (c, vc) in base.iter_mut().zip(vertex_color) {
+        *c *= vc;
+    }
     if let Some(tex) = &m.texture {
-        for (c, t) in base.iter_mut().zip(tex.sample(uv)) {
-            *c *= t
+        for (c, t) in base.iter_mut().zip(tex.sample(uv_base)) {
+            *c *= t;
         }
     }
     if let Some(cutoff) = m.alpha_cutoff {
@@ -105,138 +636,698 @@ fn shade(
         }
         base[3] = 1.0;
     }
-    if m.unlit {
+    if m.is_unlit() {
         return Some(base);
     }
+
     let view = (frame.eye - pos).try_normalize().unwrap_or(Vec3::Z);
-    let h = (view + light).try_normalize().unwrap_or(Vec3::ZERO);
-    let n = if normal.dot(view) < 0. {
+    let cam_dist = (frame.eye - pos).length();
+    let mut n = if normal.dot(view) < 0.0 {
         -normal
     } else {
         normal
     };
-    let nl = n.dot(light).clamp(0., 1.);
-    let nv = n.dot(view).max(0.0001);
-    let nh = n.dot(h).clamp(0., 1.);
-    let vh = view.dot(h).clamp(0., 1.);
-    let r = m.roughness.max(0.045);
-    let a2 = r.powi(4);
-    let pi = std::f32::consts::PI;
-    let d = a2 / (pi * (nh * nh * (a2 - 1.) + 1.).powi(2));
-    let k = (r + 1.).powi(2) / 8.;
-    let g = |x: f32| x / (x * (1. - k) + k);
-    let spec = d * g(nl) * g(nv) / (4. * nl * nv).max(0.0001);
-    for (i, c) in base[..3].iter_mut().enumerate() {
-        let f0 = 0.04 * (1. - m.metallic) + *c * m.metallic;
-        let f = f0 + (1. - f0) * (1. - vh).powi(5);
-        let diffuse = (1. - f) * (1. - m.metallic) * *c / pi;
-        let linear =
-            (diffuse + spec * f) * frame.sun.color[i] * nl + frame.ambient[i] * *c + m.emissive[i];
-        *c = linear / (1. + linear)
+
+    // Tangent-space normal map perturbation
+    if let Some(ntex) = &m.normal_texture
+        && m.normal_scale > 0.0
+    {
+        let uv_n = m.normal_uv.apply(uv);
+        let ns = ntex.sample(uv_n);
+        let map_n = Vec3::new(
+            (ns[0] * 2.0 - 1.0) * m.normal_scale,
+            (ns[1] * 2.0 - 1.0) * m.normal_scale,
+            ns[2] * 2.0 - 1.0,
+        );
+        let raw_t = Vec3::new(tangent[0], tangent[1], tangent[2]);
+        let (t_vec, handedness) = if raw_t.length_squared() > 0.25 {
+            (raw_t, if tangent[3] < 0.0 { -1.0 } else { 1.0 })
+        } else {
+            (tri_tangent, 1.0)
+        };
+        if let Some(t_ortho) = (t_vec - n * n.dot(t_vec)).try_normalize() {
+            let b_vec = n.cross(t_ortho) * handedness;
+            if let Some(perturbed) =
+                (t_ortho * map_n.x + b_vec * map_n.y + n * map_n.z).try_normalize()
+            {
+                n = perturbed;
+            }
+        }
     }
-    Some(base)
+
+    // Sample MR / Occlusion / Emissive maps
+    let mut metallic = m.metallic;
+    let mut roughness = m.roughness;
+    if let Some(mr_tex) = &m.metallic_roughness_texture {
+        let mr = mr_tex.sample(m.metallic_roughness_uv.apply(uv));
+        roughness *= mr[1];
+        metallic *= mr[2];
+    }
+    metallic = metallic.clamp(0.0, 1.0);
+    roughness = roughness.clamp(0.045, 1.0);
+
+    let ao = if let Some(ao_tex) = &m.occlusion_texture {
+        let r = ao_tex.sample(m.occlusion_uv.apply(uv))[0];
+        1.0 + m.occlusion_strength * (r - 1.0)
+    } else {
+        1.0
+    };
+
+    let mut emissive = [
+        m.emissive[0] * m.emissive_strength,
+        m.emissive[1] * m.emissive_strength,
+        m.emissive[2] * m.emissive_strength,
+    ];
+    if let Some(em_tex) = &m.emissive_texture {
+        let e = em_tex.sample(m.emissive_uv.apply(uv));
+        for k in 0..3 {
+            emissive[k] *= e[k];
+        }
+    }
+
+    let albedo = [base[0], base[1], base[2]];
+    let ior = m.ior.max(1.0);
+    let f0_d = ((ior - 1.0) / (ior + 1.0)).powi(2);
+    let f0 = [
+        f0_d * (1.0 - metallic) + albedo[0] * metallic,
+        f0_d * (1.0 - metallic) + albedo[1] * metallic,
+        f0_d * (1.0 - metallic) + albedo[2] * metallic,
+    ];
+    let use_eon = matches!(m.effective_shading_model(), ShadingModel::Physical);
+    let has_sheen = m.sheen_color[0] > 0.0 || m.sheen_color[1] > 0.0 || m.sheen_color[2] > 0.0;
+    let sheen_inv_r = 1.0 / m.sheen_roughness.clamp(0.04, 1.0);
+    let transmission = m.transmission.clamp(0.0, 1.0);
+    let clearcoat = m.clearcoat.clamp(0.0, 1.0);
+    let cc_rough = m.clearcoat_roughness.clamp(0.045, 1.0);
+    let irid = m.iridescence.clamp(0.0, 1.0);
+    let nv = n.dot(view).max(0.0001);
+    let a2 = roughness.powi(4);
+    let k_geom = (roughness + 1.0).powi(2) / 8.0;
+    let geom = |x: f32| x / (x * (1.0 - k_geom) + k_geom);
+
+    let mut linear = emissive;
+
+    // Ambient / IBL term
+    if let Some(ibl) = &frame.environment {
+        let ibl_rgb = evaluate_ibl(
+            ibl,
+            albedo,
+            metallic,
+            roughness,
+            f0,
+            n,
+            view,
+            clearcoat,
+            cc_rough,
+            transmission,
+        );
+        for c in 0..3 {
+            linear[c] += ibl_rgb[c] * ao;
+        }
+    } else {
+        for c in 0..3 {
+            linear[c] += frame.ambient[c] * albedo[c] * ao;
+        }
+        if frame.lights.hemisphere != default_rig.hemisphere
+            && let Some(hemi) = &frame.lights.hemisphere
+        {
+            let h = hemi.evaluate(n);
+            for c in 0..3 {
+                linear[c] += h[c] * albedo[c] * (1.0 - metallic * 0.5) * ao;
+            }
+        }
+        if frame.lights.environment != default_rig.environment
+            && let Some(env) = &frame.lights.environment
+        {
+            let irr = env.evaluate_irradiance(n);
+            for c in 0..3 {
+                linear[c] += irr[c] * albedo[c] * (1.0 - metallic * 0.5) * ao;
+            }
+        }
+    }
+
+    let mut eval_light = |l_dir: Vec3, radiance: [f32; 3]| {
+        let nl = n.dot(l_dir).clamp(0.0, 1.0);
+        if nl <= 0.0 {
+            return;
+        }
+        let h = (view + l_dir).try_normalize().unwrap_or(n);
+        let nh = n.dot(h).clamp(0.0, 1.0);
+        let vh = view.dot(h).clamp(0.0, 1.0);
+        let d = a2 / (PI * (nh * nh * (a2 - 1.0) + 1.0).powi(2));
+        let g = geom(nl) * geom(nv);
+        let spec_scalar = (d * g) / (4.0 * nl * nv).max(0.0001);
+        let f_pow = (1.0 - vh).powi(5);
+
+        let eon_diff = if use_eon {
+            evaluate_eon_diffuse(albedo, roughness, n, l_dir, view)
+        } else {
+            [0.0; 3]
+        };
+
+        let cc_spec = if clearcoat > 0.0 {
+            let ca2 = cc_rough.powi(4);
+            let cd = nh * nh * (ca2 - 1.0) + 1.0;
+            let d_cc = ca2 / (PI * cd * cd).max(1e-5);
+            let f_cc = 0.04 + 0.96 * f_pow;
+            clearcoat * d_cc * f_cc * 0.25
+        } else {
+            0.0
+        };
+        let coat_atten = 1.0 - clearcoat * (0.04 + 0.96 * f_pow);
+
+        let d_sheen = if has_sheen {
+            let sin2h = (1.0 - nh * nh).max(1e-4);
+            (2.0 + sheen_inv_r) * sin2h.powf(sheen_inv_r * 0.5) / (2.0 * PI)
+        } else {
+            0.0
+        };
+
+        let irid_rgb = if irid > 0.0 {
+            let opd = 2.0 * m.iridescence_ior.max(1.0) * m.iridescence_thickness * vh;
+            [
+                0.5 + 0.5 * (opd * 0.0098).cos(),
+                0.5 + 0.5 * (opd * 0.0114).cos(),
+                0.5 + 0.5 * (opd * 0.0135).cos(),
+            ]
+        } else {
+            [1.0; 3]
+        };
+
+        for c in 0..3 {
+            let mut f = f0[c] + (1.0 - f0[c]) * f_pow;
+            if irid > 0.0 {
+                f = f * (1.0 - irid) + irid_rgb[c] * irid;
+            }
+            let diff = if use_eon {
+                eon_diff[c] * (1.0 - metallic) * (1.0 - transmission)
+            } else {
+                (1.0 - f) * (1.0 - metallic) * (1.0 - transmission) * albedo[c] / PI
+            };
+            let spec = spec_scalar * f;
+            let sheen = if has_sheen {
+                m.sheen_color[c] * d_sheen * 0.25
+            } else {
+                0.0
+            };
+            linear[c] += ((diff + spec + sheen) * coat_atten + cc_spec) * radiance[c] * nl;
+        }
+    };
+
+    // Primary directional sun + optional CSM visibility
+    if frame.lights.sun.is_some() {
+        let nl = n.dot(sun_dir).clamp(0.0, 1.0);
+        let vis = csm.map_or(1.0, |c| c.visibility(frame, pos, n, nl));
+        if vis > 0.0 {
+            eval_light(
+                sun_dir,
+                [
+                    frame.sun.color[0] * vis,
+                    frame.sun.color[1] * vis,
+                    frame.sun.color[2] * vis,
+                ],
+            );
+        }
+    }
+
+    // Dynamic point lights
+    for pt in &frame.lights.points {
+        let to_l = pt.position - pos;
+        let dist = to_l.length();
+        if let Some(l_dir) = to_l.try_normalize() {
+            let att = pt.attenuation(dist) * pt.intensity;
+            if att > 0.0 {
+                eval_light(
+                    l_dir,
+                    [pt.color[0] * att, pt.color[1] * att, pt.color[2] * att],
+                );
+            }
+        }
+    }
+
+    // Dynamic spot lights
+    for sp in &frame.lights.spots {
+        let to_l = sp.position - pos;
+        if let Some(l_dir) = to_l.try_normalize() {
+            let att = sp.attenuation_at(pos) * sp.intensity;
+            if att > 0.0 {
+                eval_light(
+                    l_dir,
+                    [sp.color[0] * att, sp.color[1] * att, sp.color[2] * att],
+                );
+            }
+        }
+    }
+
+    // Atmospheric fog
+    linear = frame.lights.fog.apply(linear, cam_dist);
+
+    if inline_reinhard {
+        for c in &mut linear {
+            *c = *c / (1.0 + *c);
+        }
+    }
+
+    let out_alpha = if transmission > 0.0 {
+        (base[3] * (1.0 - transmission * 0.85)).clamp(0.05, 1.0)
+    } else {
+        base[3]
+    };
+    Some([linear[0], linear[1], linear[2], out_alpha])
 }
+
 type Point = [f32; 2];
+
 fn edge(a: Point, b: Point, p: Point) -> f32 {
     (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
 }
+
 fn inclusive(a: Point, b: Point) -> bool {
     a[1] > b[1] || (a[1] == b[1] && a[0] < b[0])
 }
+
+fn upper3_det(m: Mat4) -> f32 {
+    let e = m.elements;
+    e[0] * (e[5] * e[10] - e[9] * e[6])
+        - e[4] * (e[1] * e[10] - e[9] * e[2])
+        + e[8] * (e[1] * e[6] - e[5] * e[2])
+}
+
+fn compute_ssao_cpu(
+    depth: &[f32],
+    width: usize,
+    height: usize,
+    cfg: &PostProcessConfig,
+) -> Vec<f32> {
+    let mut ao = vec![1.0_f32; width * height];
+    let radius_px = (cfg.ssao_radius * 8.0).clamp(1.0, 12.0) as isize;
+    let offsets = [
+        (1, 0),
+        (-1, 0),
+        (0, 1),
+        (0, -1),
+        (1, 1),
+        (-1, 1),
+        (1, -1),
+        (-1, -1),
+    ];
+    for y in 0..height {
+        for x in 0..width {
+            let d0 = depth[y * width + x];
+            if d0 >= 0.9999 {
+                continue;
+            }
+            let mut occ = 0.0_f32;
+            for (ox, oy) in offsets {
+                let sx = (x as isize + ox * radius_px).clamp(0, width as isize - 1) as usize;
+                let sy = (y as isize + oy * radius_px).clamp(0, height as isize - 1) as usize;
+                let ds = depth[sy * width + sx];
+                let diff = d0 - ds;
+                if diff > cfg.ssao_bias * 0.02 && diff < 0.05 {
+                    occ += 1.0;
+                }
+            }
+            let factor = 1.0 - (occ / offsets.len() as f32) * cfg.ssao_intensity;
+            ao[y * width + x] = factor.clamp(0.15, 1.0);
+        }
+    }
+    ao
+}
+
+fn apply_post_process_hdr(
+    hdr: &[[f32; 4]],
+    depth: &[f32],
+    width: usize,
+    height: usize,
+    cfg: &PostProcessConfig,
+    out_color: &mut [[u8; 4]],
+) {
+    let n = width * height;
+    let ao = if cfg.ssao_enabled {
+        compute_ssao_cpu(depth, width, height, cfg)
+    } else {
+        vec![1.0_f32; n]
+    };
+
+    let bloom = if cfg.bloom_enabled && cfg.bloom_intensity > 0.0 {
+        let mut bright = vec![[0.0_f32; 3]; n];
+        let mut blur_tmp = vec![[0.0_f32; 3]; n];
+        for i in 0..n {
+            let c = [hdr[i][0], hdr[i][1], hdr[i][2]];
+            let lum = luma(c);
+            if lum > cfg.bloom_threshold {
+                let scale = (lum - cfg.bloom_threshold) / lum.max(1e-5);
+                bright[i] = [c[0] * scale, c[1] * scale, c[2] * scale];
+            }
+        }
+        let r = (width.min(height) / 16).clamp(2, 16);
+        box_blur_rgb(&bright, &mut blur_tmp, width, height, r, false);
+        box_blur_rgb(&blur_tmp, &mut bright, width, height, r, true);
+        bright
+    } else {
+        vec![[0.0_f32; 3]; n]
+    };
+
+    let sample_hdr_channel = |u: f32, v: f32, ch: usize| -> f32 {
+        let x = (u.clamp(0.0, 1.0) * (width.saturating_sub(1) as f32)).round() as usize;
+        let y = (v.clamp(0.0, 1.0) * (height.saturating_sub(1) as f32)).round() as usize;
+        hdr[y * width + x][ch]
+    };
+
+    let mut ldr = vec![[0.0_f32; 4]; n];
+    for y in 0..height {
+        for x in 0..width {
+            let i = y * width + x;
+            let u = (x as f32 + 0.5) / width as f32;
+            let v = (y as f32 + 0.5) / height as f32;
+            let cx = u - 0.5;
+            let cy = v - 0.5;
+            let rgb_raw = if cfg.chromatic_aberration > 0.0 {
+                let ca_x = cx * cfg.chromatic_aberration * 0.012;
+                let ca_y = cy * cfg.chromatic_aberration * 0.012;
+                [
+                    sample_hdr_channel(u + ca_x, v + ca_y, 0),
+                    hdr[i][1],
+                    sample_hdr_channel(u - ca_x, v - ca_y, 2),
+                ]
+            } else {
+                [hdr[i][0], hdr[i][1], hdr[i][2]]
+            };
+            let combined = [
+                (rgb_raw[0] * ao[i] + bloom[i][0] * cfg.bloom_intensity) * cfg.exposure,
+                (rgb_raw[1] * ao[i] + bloom[i][1] * cfg.bloom_intensity) * cfg.exposure,
+                (rgb_raw[2] * ao[i] + bloom[i][2] * cfg.bloom_intensity) * cfg.exposure,
+            ];
+            let mut col = apply_tone_map(combined, cfg.tone_map);
+            let dist_sq = cx * cx + cy * cy;
+            let vig = 1.0 - (dist_sq * cfg.vignette * 1.8).clamp(0.0, 0.85);
+            col = [col[0] * vig, col[1] * vig, col[2] * vig];
+            ldr[i] = [col[0], col[1], col[2], hdr[i][3]];
+        }
+    }
+
+    if cfg.fxaa_enabled && width >= 3 && height >= 3 {
+        let orig = ldr.clone();
+        for y in 1..height - 1 {
+            for x in 1..width - 1 {
+                let i = y * width + x;
+                let c = orig[i];
+                let l_c = luma([c[0], c[1], c[2]]);
+                let l_n = luma([orig[i - width][0], orig[i - width][1], orig[i - width][2]]);
+                let l_s = luma([orig[i + width][0], orig[i + width][1], orig[i + width][2]]);
+                let l_w = luma([orig[i - 1][0], orig[i - 1][1], orig[i - 1][2]]);
+                let l_e = luma([orig[i + 1][0], orig[i + 1][1], orig[i + 1][2]]);
+                let range = l_c.max(l_n).max(l_s).max(l_w).max(l_e)
+                    - l_c.min(l_n).min(l_s).min(l_w).min(l_e);
+                if range > 0.06 {
+                    let avg = [
+                        0.25 * (orig[i - width][0]
+                            + orig[i + width][0]
+                            + orig[i - 1][0]
+                            + orig[i + 1][0]),
+                        0.25 * (orig[i - width][1]
+                            + orig[i + width][1]
+                            + orig[i - 1][1]
+                            + orig[i + 1][1]),
+                        0.25 * (orig[i - width][2]
+                            + orig[i + width][2]
+                            + orig[i - 1][2]
+                            + orig[i + 1][2]),
+                    ];
+                    let blend = ((range - 0.06) * 2.0).clamp(0.0, 0.5);
+                    ldr[i] = [
+                        c[0] * (1.0 - blend) + avg[0] * blend,
+                        c[1] * (1.0 - blend) + avg[1] * blend,
+                        c[2] * (1.0 - blend) + avg[2] * blend,
+                        c[3],
+                    ];
+                }
+            }
+        }
+    }
+
+    for (dst, src) in out_color.iter_mut().zip(ldr.iter()) {
+        *dst = rgba(*src);
+    }
+}
+
 impl SoftwareFramebuffer {
-    /// Draw a complete frame. Uses sRGB output, GGX directional lighting, alpha
-    /// masking and source-over blending. Input draws must be sorted. Unlike
-    /// the GPU path, this reference implementation does not cast shadows.
+    /// Draw a complete frame using the CPU reference pipeline (multi-light physical PBR,
+    /// TBN normal maps, MR/AO/emissive maps, CSM shadows, IBL, fog, skinning/morphs,
+    /// LineList/PointList/DebugLines, Gaussian splats, particles, and HDR post-processing).
     pub fn render(&mut self, frame: &Frame) -> Result<(), FrameError> {
         frame.validate()?;
-        self.clear(rgba(frame.clear), 1.);
-        let light = frame
+        let (width, height) = (self.width() as usize, self.height() as usize);
+        let len = width * height;
+        let mut hdr = Vec::new();
+        hdr.try_reserve_exact(len).map_err(|_| FrameError::Size)?;
+        hdr.resize(len, frame.clear);
+        self.depth.fill(1.0);
+
+        let sun_dir = frame
             .sun
             .direction
             .try_normalize()
             .ok_or(FrameError::Lighting)?;
+        let csm = frame.csm.map(|cfg| CpuCsm::build(frame, cfg, sun_dir));
+        let inline_reinhard = is_neutral_post(&frame.post_process);
+        let default_rig = LightingRig::default();
+
         let mut cache = Vec::new();
         for draw in &frame.draws {
+            if (draw.layer_mask & frame.layer_mask) == 0 || draw.mesh.indices().is_empty() {
+                continue;
+            }
+            let deformed = deform_vertices(frame, draw);
+            let colors = draw.mesh.colors();
             cache.clear();
             cache
                 .try_reserve(draw.mesh.vertices().len())
                 .map_err(|_| FrameError::Size)?;
-            for v in draw.mesh.vertices() {
+            for (vi, (v, &(pos, norm, tang))) in
+                draw.mesh.vertices().iter().zip(deformed.iter()).enumerate()
+            {
                 let p = draw
                     .model
-                    .transform_point(v.position)
+                    .transform_point(pos)
                     .ok_or(FrameError::Transform(draw.node))?;
-                let clip = frame.view_projection.transform_vec4([p.x, p.y, p.z, 1.]);
+                let clip = frame.view_projection.transform_vec4([p.x, p.y, p.z, 1.0]);
                 if clip.iter().any(|x| !x.is_finite()) {
                     return Err(FrameError::Transform(draw.node));
                 }
+                let world_t = draw
+                    .model
+                    .transform_vector(Vec3::new(tang[0], tang[1], tang[2]));
                 cache.push(Corner {
                     world: p,
-                    normal: draw.normal.transform_vector(v.normal),
+                    normal: draw.normal.transform_vector(norm),
+                    tangent: [world_t.x, world_t.y, world_t.z, tang[3]],
                     clip,
                     uv: v.uv,
+                    color: colors.map_or([1.0; 4], |cs| cs[vi]),
                 });
             }
-            for ids in draw.mesh.indices().chunks_exact(3) {
-                let tri = [
-                    cache[ids[0] as usize],
-                    cache[ids[1] as usize],
-                    cache[ids[2] as usize],
-                ];
-                if tri.iter().all(|p| p.distances().iter().all(|d| *d >= 0.)) {
-                    self.triangle(frame, draw, tri, light)
-                } else {
-                    clip(tri, |t| self.triangle(frame, draw, t, light))
+
+            match draw.mesh.topology() {
+                Topology::TriangleList => {
+                    for ids in draw.mesh.indices().chunks_exact(3) {
+                        let tri = [
+                            cache[ids[0] as usize],
+                            cache[ids[1] as usize],
+                            cache[ids[2] as usize],
+                        ];
+                        if tri.iter().all(|p| p.distances().iter().all(|d| *d >= 0.0)) {
+                            self.raster_triangle(
+                                frame,
+                                draw,
+                                tri,
+                                sun_dir,
+                                csm.as_ref(),
+                                inline_reinhard,
+                                &default_rig,
+                                &mut hdr,
+                            );
+                        } else {
+                            clip_triangle(tri, |t| {
+                                self.raster_triangle(
+                                    frame,
+                                    draw,
+                                    t,
+                                    sun_dir,
+                                    csm.as_ref(),
+                                    inline_reinhard,
+                                    &default_rig,
+                                    &mut hdr,
+                                );
+                            });
+                        }
+                    }
+                }
+                Topology::LineList => {
+                    let tint = draw.material.base_color;
+                    for ids in draw.mesh.indices().chunks_exact(2) {
+                        let a = cache[ids[0] as usize];
+                        let b = cache[ids[1] as usize];
+                        if let Some((ca, cb)) = clip_segment(a, b) {
+                            self.raster_line(ca, cb, tint, true, &mut hdr);
+                        }
+                    }
+                }
+                Topology::PointList => {
+                    let tint = draw.material.base_color;
+                    for &idx in draw.mesh.indices() {
+                        let c = cache[idx as usize];
+                        if c.clip[3] > 0.0 && c.distances().iter().all(|&d| d >= 0.0) {
+                            let col = [
+                                c.color[0] * tint[0],
+                                c.color[1] * tint[1],
+                                c.color[2] * tint[2],
+                                c.color[3] * tint[3],
+                            ];
+                            self.plot_ndc(
+                                c.clip[0] / c.clip[3],
+                                c.clip[1] / c.clip[3],
+                                c.clip[2] / c.clip[3],
+                                col,
+                                true,
+                                &mut hdr,
+                            );
+                        }
+                    }
                 }
             }
         }
+
+        // Gaussian splats (reference EWA alpha compositing, depth-tested)
+        if !frame.splat_batches.is_empty() {
+            self.render_splats(frame, &mut hdr);
+        }
+
+        // Instanced billboard particles (depth-tested, additive or alpha)
+        if !frame.particle_batches.is_empty() {
+            self.render_particles(frame, &mut hdr);
+        }
+
+        // Debug wireframe lines
+        for batch in &frame.debug_lines {
+            for seg in batch.vertices.chunks_exact(2) {
+                let make_corner = |p: [f32; 3], col: [f32; 4]| {
+                    let clip = frame.view_projection.transform_vec4([p[0], p[1], p[2], 1.0]);
+                    Corner {
+                        clip,
+                        world: Vec3::new(p[0], p[1], p[2]),
+                        color: col,
+                        ..Corner::default()
+                    }
+                };
+                let a = make_corner(seg[0].position, seg[0].color);
+                let b = make_corner(seg[1].position, seg[1].color);
+                if let Some((ca, cb)) = clip_segment(a, b) {
+                    self.raster_line(ca, cb, [1.0; 4], batch.depth_test, &mut hdr);
+                }
+            }
+        }
+
+        // Finalize HDR -> sRGB RGBA8
+        if inline_reinhard {
+            for (dst, src) in self.color.iter_mut().zip(hdr.iter()) {
+                *dst = rgba(*src);
+            }
+        } else {
+            apply_post_process_hdr(
+                &hdr,
+                &self.depth,
+                width,
+                height,
+                &frame.post_process,
+                &mut self.color,
+            );
+        }
         Ok(())
     }
+
     /// Flatten the current sRGB target for an image encoder or canvas.
     pub fn rgba8(&self) -> &[u8] {
         self.pixels().as_flattened()
     }
-    fn triangle(&mut self, frame: &Frame, draw: &Draw, mut tri: [Corner; 3], sun: Vec3) {
-        if tri.iter().any(|p| p.clip[3] <= 0.) {
+
+    #[allow(clippy::too_many_arguments)]
+    fn raster_triangle(
+        &mut self,
+        frame: &Frame,
+        draw: &Draw,
+        mut tri: [Corner; 3],
+        sun: Vec3,
+        csm: Option<&CpuCsm>,
+        inline_reinhard: bool,
+        default_rig: &LightingRig,
+        hdr: &mut [[f32; 4]],
+    ) {
+        if tri.iter().any(|p| p.clip[3] <= 0.0) {
             return;
         }
         let (width, height) = (self.width() as usize, self.height() as usize);
         let mut p = tri.map(|v| {
             [
-                (v.clip[0] / v.clip[3] + 1.) * 0.5 * width as f32,
-                (1. - v.clip[1] / v.clip[3]) * 0.5 * height as f32,
+                (v.clip[0] / v.clip[3] + 1.0) * 0.5 * width as f32,
+                (1.0 - v.clip[1] / v.clip[3]) * 0.5 * height as f32,
             ]
         });
-        let area = edge(p[0], p[1], p[2]);
-        if area.abs() < 1e-7 {
+        let raw_area = edge(p[0], p[1], p[2]);
+        if raw_area.abs() < 1e-7 {
             return;
         }
-        if area < 0. {
-            p.swap(1, 2);
-            tri.swap(1, 2)
+        // In screen space (+Y down), CCW in NDC has negative signed area.
+        let front_facing = raw_area < 0.0;
+        let allow_both = draw.material.double_sided || upper3_det(draw.model) < 0.0;
+        if !allow_both && !front_facing {
+            return;
         }
-        let area = area.abs();
+        if raw_area < 0.0 {
+            p.swap(1, 2);
+            tri.swap(1, 2);
+        }
+        let area = raw_area.abs();
         let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
         let rules = pairs.map(|(a, b)| inclusive(a, b));
-        let lo = |k: usize| p.iter().map(|q| q[k]).fold(f32::INFINITY, f32::min).floor() as usize;
+        let lo = |k: usize| {
+            p.iter()
+                .map(|q| q[k])
+                .fold(f32::INFINITY, f32::min)
+                .floor()
+                .max(0.0) as usize
+        };
         let hi = |k: usize| {
             p.iter()
                 .map(|q| q[k])
                 .fold(f32::NEG_INFINITY, f32::max)
-                .ceil() as usize
+                .ceil()
+                .max(0.0) as usize
         };
-        let min_x = lo(0);
+        let min_x = lo(0).min(width);
         let max_x = hi(0).min(width);
-        let flat = (tri[1].world - tri[0].world)
-            .cross(tri[2].world - tri[0].world)
-            .try_normalize()
-            .unwrap_or(Vec3::Y);
-        let iw = tri.map(|v| 1. / v.clip[3]);
+        let e1 = tri[1].world - tri[0].world;
+        let e2 = tri[2].world - tri[0].world;
+        let flat = e1.cross(e2).try_normalize().unwrap_or(Vec3::Y);
+        let du1 = tri[1].uv[0] - tri[0].uv[0];
+        let dv1 = tri[1].uv[1] - tri[0].uv[1];
+        let du2 = tri[2].uv[0] - tri[0].uv[0];
+        let dv2 = tri[2].uv[1] - tri[0].uv[1];
+        let det_uv = du1 * dv2 - du2 * dv1;
+        let tri_tangent = if det_uv.abs() > 1e-8 {
+            ((e1 * dv2 - e2 * dv1) / det_uv)
+                .try_normalize()
+                .unwrap_or(Vec3::X)
+        } else {
+            e1.try_normalize().unwrap_or(Vec3::X)
+        };
+
+        let iw = tri.map(|v| 1.0 / v.clip[3]);
         let z = tri.map(|v| v.clip[2] / v.clip[3]);
-        for y in lo(1)..hi(1).min(height) {
+        for y in lo(1).min(height)..hi(1).min(height) {
             for x in min_x..max_x {
                 let e = pairs.map(|(a, b)| edge(a, b, [x as f32 + 0.5, y as f32 + 0.5]));
-                if (0..3).any(|i| e[i] < 0. || (e[i] == 0. && !rules[i])) {
+                if (0..3).any(|i| e[i] < 0.0 || (e[i] == 0.0 && !rules[i])) {
                     continue;
                 }
                 let depth = (e[0] * z[0] + e[1] * z[1] + e[2] * z[2]) / area;
@@ -246,35 +1337,361 @@ impl SoftwareFramebuffer {
                 }
                 let w = [e[0] * iw[0], e[1] * iw[1], e[2] * iw[2]];
                 let sum = w.iter().sum::<f32>();
-                if !sum.is_finite() || sum <= 0. {
+                if !sum.is_finite() || sum <= 0.0 {
                     continue;
                 }
                 let [a, b, c] = w.map(|v| v / sum);
                 let pos = tri[0].world * a + tri[1].world * b + tri[2].world * c;
                 let n = tri[0].normal * a + tri[1].normal * b + tri[2].normal * c;
-                let uv =
-                    std::array::from_fn(|k| tri[0].uv[k] * a + tri[1].uv[k] * b + tri[2].uv[k] * c);
+                let tang = std::array::from_fn(|k| {
+                    tri[0].tangent[k] * a + tri[1].tangent[k] * b + tri[2].tangent[k] * c
+                });
+                let uv = std::array::from_fn(|k| {
+                    tri[0].uv[k] * a + tri[1].uv[k] * b + tri[2].uv[k] * c
+                });
+                let vcol = std::array::from_fn(|k| {
+                    tri[0].color[k] * a + tri[1].color[k] * b + tri[2].color[k] * c
+                });
                 let Some(mut src) = shade(
                     frame,
                     &draw.material,
                     pos,
                     n.try_normalize().unwrap_or(flat),
+                    tang,
+                    tri_tangent,
                     uv,
+                    vcol,
                     sun,
+                    csm,
+                    inline_reinhard,
+                    default_rig,
                 ) else {
                     continue;
                 };
                 if draw.material.transparent() {
                     let alpha = src[3];
-                    let dst = self.color[i];
+                    let dst = hdr[i];
                     for k in 0..3 {
-                        src[k] = src[k] * alpha + decode(dst[k]) * (1. - alpha)
+                        src[k] = src[k] * alpha + dst[k] * (1.0 - alpha);
                     }
-                    src[3] = alpha + (dst[3] as f32 / 255.) * (1. - alpha);
+                    src[3] = alpha + dst[3] * (1.0 - alpha);
                 } else {
-                    self.depth[i] = depth
+                    self.depth[i] = depth;
                 }
-                self.color[i] = rgba(src);
+                hdr[i] = src;
+            }
+        }
+    }
+
+    fn plot_ndc(
+        &mut self,
+        ndc_x: f32,
+        ndc_y: f32,
+        ndc_z: f32,
+        color: [f32; 4],
+        depth_test: bool,
+        hdr: &mut [[f32; 4]],
+    ) {
+        if !ndc_x.is_finite() || !ndc_y.is_finite() || !(0.0..=1.0).contains(&ndc_z) {
+            return;
+        }
+        let (width, height) = (self.width() as usize, self.height() as usize);
+        let sx = ((ndc_x * 0.5 + 0.5) * width as f32).floor() as isize;
+        let sy = ((0.5 - ndc_y * 0.5) * height as f32).floor() as isize;
+        if sx < 0 || sy < 0 || sx as usize >= width || sy as usize >= height {
+            return;
+        }
+        let idx = sy as usize * width + sx as usize;
+        if depth_test && ndc_z >= self.depth[idx] {
+            return;
+        }
+        let a = color[3].clamp(0.0, 1.0);
+        let dst = hdr[idx];
+        hdr[idx] = [
+            color[0] * a + dst[0] * (1.0 - a),
+            color[1] * a + dst[1] * (1.0 - a),
+            color[2] * a + dst[2] * (1.0 - a),
+            a + dst[3] * (1.0 - a),
+        ];
+        if depth_test && a >= 0.999 {
+            self.depth[idx] = ndc_z;
+        }
+    }
+
+    fn raster_line(
+        &mut self,
+        a: Corner,
+        b: Corner,
+        tint: [f32; 4],
+        depth_test: bool,
+        hdr: &mut [[f32; 4]],
+    ) {
+        let (width, height) = (self.width() as f32, self.height() as f32);
+        let ax = (a.clip[0] / a.clip[3] * 0.5 + 0.5) * width;
+        let ay = (0.5 - a.clip[1] / a.clip[3] * 0.5) * height;
+        let az = a.clip[2] / a.clip[3];
+        let bx = (b.clip[0] / b.clip[3] * 0.5 + 0.5) * width;
+        let by = (0.5 - b.clip[1] / b.clip[3] * 0.5) * height;
+        let bz = b.clip[2] / b.clip[3];
+
+        let steps = (bx - ax).abs().max((by - ay).abs()).ceil().max(1.0) as usize;
+        let (w_u, h_u) = (self.width() as usize, self.height() as usize);
+        for s in 0..=steps {
+            let t = s as f32 / steps as f32;
+            let px = (ax + (bx - ax) * t).floor() as isize;
+            let py = (ay + (by - ay) * t).floor() as isize;
+            let pz = az + (bz - az) * t;
+            if px < 0 || py < 0 || px as usize >= w_u || py as usize >= h_u {
+                continue;
+            }
+            if !(0.0..=1.0).contains(&pz) {
+                continue;
+            }
+            let idx = py as usize * w_u + px as usize;
+            if depth_test && pz > self.depth[idx] {
+                continue;
+            }
+            let col: [f32; 4] =
+                std::array::from_fn(|k| (a.color[k] * (1.0 - t) + b.color[k] * t) * tint[k]);
+            let alpha = col[3].clamp(0.0, 1.0);
+            let dst = hdr[idx];
+            hdr[idx] = [
+                col[0] * alpha + dst[0] * (1.0 - alpha),
+                col[1] * alpha + dst[1] * (1.0 - alpha),
+                col[2] * alpha + dst[2] * (1.0 - alpha),
+                alpha + dst[3] * (1.0 - alpha),
+            ];
+            if depth_test && alpha >= 0.999 {
+                self.depth[idx] = pz;
+            }
+        }
+    }
+
+    fn render_splats(&mut self, frame: &Frame, hdr: &mut [[f32; 4]]) {
+        struct DrawSplat {
+            ndc_x: f32,
+            ndc_y: f32,
+            ndc_z: f32,
+            sort_depth: f32,
+            conic: [f32; 3],
+            radius_px: f32,
+            rgba: [f32; 4],
+        }
+        let w = self.width() as f32;
+        let h = self.height() as f32;
+        let is_persp = extract_perspective(frame.projection).is_some();
+        let fx = if is_persp {
+            frame.projection.elements[0] * w * 0.5
+        } else {
+            w * 0.5
+        };
+        let fy = if is_persp {
+            frame.projection.elements[5] * h * 0.5
+        } else {
+            h * 0.5
+        };
+        let mut projected = Vec::new();
+        for batch in &frame.splat_batches {
+            for s in &batch.splats {
+                if s.opacity < 0.004 {
+                    continue;
+                }
+                if batch.projected {
+                    let ndc_z = if is_persp && s.position[2] > 1e-4 {
+                        let d = s.position[2];
+                        ((-d * frame.projection.elements[10] + frame.projection.elements[14]) / d)
+                            .clamp(0.0, 1.0)
+                    } else {
+                        s.position[2].clamp(0.0, 1.0)
+                    };
+                    projected.push(DrawSplat {
+                        ndc_x: s.position[0],
+                        ndc_y: s.position[1],
+                        ndc_z,
+                        sort_depth: s.position[2],
+                        conic: s.scale_or_conic,
+                        radius_px: s.radius_px.clamp(1.0, w.max(h)),
+                        rgba: [s.color[0], s.color[1], s.color[2], s.opacity],
+                    });
+                } else {
+                    let local_pos = Vec3::new(s.position[0], s.position[1], s.position[2]);
+                    let world_pos = batch.model.transform_point(local_pos).unwrap_or(local_pos);
+                    let Some(ndc) = frame.view_projection.transform_point(world_pos) else {
+                        continue;
+                    };
+                    if ndc.x.abs() > 1.3 || ndc.y.abs() > 1.3 || !(0.0..=1.0).contains(&ndc.z) {
+                        continue;
+                    }
+                    let view_depth = if is_persp {
+                        frame
+                            .view
+                            .transform_point(world_pos)
+                            .map_or(1.0, |v| (-v.z).max(0.05))
+                    } else {
+                        1.0
+                    };
+                    let _rot = Quat::new(s.rotation[0], s.rotation[1], s.rotation[2], s.rotation[3]);
+                    let max_scale = s.scale_or_conic[0]
+                        .max(s.scale_or_conic[1])
+                        .max(s.scale_or_conic[2])
+                        .max(1e-4);
+                    let var_x = ((fx * max_scale) / view_depth).powi(2) + 0.3;
+                    let var_y = ((fy * max_scale) / view_depth).powi(2) + 0.3;
+                    let det = (var_x * var_y).max(1e-6);
+                    let conic = [var_y / det, 0.0, var_x / det];
+                    let radius_px = (3.0 * var_x.max(var_y).sqrt()).clamp(1.0, w.max(h));
+                    projected.push(DrawSplat {
+                        ndc_x: ndc.x,
+                        ndc_y: ndc.y,
+                        ndc_z: ndc.z,
+                        sort_depth: ndc.z,
+                        conic,
+                        radius_px,
+                        rgba: [s.color[0], s.color[1], s.color[2], s.opacity],
+                    });
+                }
+            }
+        }
+        // Back-to-front sort (farther depth first)
+        projected.sort_by(|a, b| b.sort_depth.total_cmp(&a.sort_depth));
+
+        let (w_u, h_u) = (self.width() as usize, self.height() as usize);
+        for s in projected {
+            let cx = (s.ndc_x * 0.5 + 0.5) * w;
+            let cy = (0.5 - s.ndc_y * 0.5) * h;
+            let min_x = (cx - s.radius_px).floor().max(0.0) as usize;
+            let max_x = (cx + s.radius_px).ceil().min(w) as usize;
+            let min_y = (cy - s.radius_px).floor().max(0.0) as usize;
+            let max_y = (cy + s.radius_px).ceil().min(h) as usize;
+            for y in min_y..max_y.min(h_u) {
+                for x in min_x..max_x.min(w_u) {
+                    let idx = y * w_u + x;
+                    if s.ndc_z >= self.depth[idx] {
+                        continue;
+                    }
+                    let dx = (x as f32 + 0.5) - cx;
+                    let dy = (y as f32 + 0.5) - cy;
+                    let power = -0.5
+                        * (s.conic[0] * dx * dx
+                            + 2.0 * s.conic[1] * dx * dy
+                            + s.conic[2] * dy * dy);
+                    if power > 0.0 {
+                        continue;
+                    }
+                    let alpha = (s.rgba[3] * power.exp()).min(0.99);
+                    if alpha < 0.004 {
+                        continue;
+                    }
+                    let dst = hdr[idx];
+                    hdr[idx] = [
+                        s.rgba[0] * alpha + dst[0] * (1.0 - alpha),
+                        s.rgba[1] * alpha + dst[1] * (1.0 - alpha),
+                        s.rgba[2] * alpha + dst[2] * (1.0 - alpha),
+                        alpha + dst[3] * (1.0 - alpha),
+                    ];
+                }
+            }
+        }
+    }
+
+    fn render_particles(&mut self, frame: &Frame, hdr: &mut [[f32; 4]]) {
+        let ve = frame.view.elements;
+        let has_view = frame.view != Mat4::IDENTITY;
+        let right = if has_view {
+            Vec3::new(ve[0], ve[4], ve[8])
+                .try_normalize()
+                .unwrap_or(Vec3::X)
+        } else {
+            Vec3::X
+        };
+        let up = if has_view {
+            Vec3::new(ve[1], ve[5], ve[9])
+                .try_normalize()
+                .unwrap_or(Vec3::Y)
+        } else {
+            Vec3::Y
+        };
+        let (w_u, h_u) = (self.width() as usize, self.height() as usize);
+        let (w_f, h_f) = (w_u as f32, h_u as f32);
+
+        for batch in &frame.particle_batches {
+            for p in &batch.instances {
+                let center = Vec3::new(p.position_size[0], p.position_size[1], p.position_size[2]);
+                let size = p.position_size[3];
+                if size <= 0.0 {
+                    continue;
+                }
+                let Some(ndc_c) = frame.view_projection.transform_point(center) else {
+                    continue;
+                };
+                if !(0.0..=1.0).contains(&ndc_c.z) {
+                    continue;
+                }
+                let Some(ndc_r) = frame
+                    .view_projection
+                    .transform_point(center + right * size)
+                else {
+                    continue;
+                };
+                let Some(ndc_u) = frame.view_projection.transform_point(center + up * size) else {
+                    continue;
+                };
+                let cx = (ndc_c.x * 0.5 + 0.5) * w_f;
+                let cy = (0.5 - ndc_c.y * 0.5) * h_f;
+                let rx = (((ndc_r.x - ndc_c.x) * 0.5 * w_f).abs()).max(1.0);
+                let ry = (((ndc_u.y - ndc_c.y) * 0.5 * h_f).abs()).max(1.0);
+                let min_x = (cx - rx).floor().max(0.0) as usize;
+                let max_x = (cx + rx).ceil().min(w_f) as usize;
+                let min_y = (cy - ry).floor().max(0.0) as usize;
+                let max_y = (cy + ry).ceil().min(h_f) as usize;
+                for y in min_y..max_y.min(h_u) {
+                    for x in min_x..max_x.min(w_u) {
+                        let idx = y * w_u + x;
+                        if ndc_c.z >= self.depth[idx] {
+                            continue;
+                        }
+                        let u = ((x as f32 + 0.5 - (cx - rx)) / (2.0 * rx)).clamp(0.0, 1.0);
+                        let v = ((y as f32 + 0.5 - (cy - ry)) / (2.0 * ry)).clamp(0.0, 1.0);
+                        let (rgb, alpha) = if let Some(tex) = &batch.texture {
+                            let s = tex.sample([u, v]);
+                            (
+                                [
+                                    p.color[0] * s[0],
+                                    p.color[1] * s[1],
+                                    p.color[2] * s[2],
+                                ],
+                                p.color[3] * s[3],
+                            )
+                        } else {
+                            let dx = u - 0.5;
+                            let dy = v - 0.5;
+                            let falloff = (1.0 - (dx * dx + dy * dy) * 4.0).clamp(0.0, 1.0);
+                            (
+                                [p.color[0], p.color[1], p.color[2]],
+                                falloff * falloff * p.color[3],
+                            )
+                        };
+                        if alpha <= 1e-4 {
+                            continue;
+                        }
+                        let dst = hdr[idx];
+                        if batch.additive {
+                            hdr[idx] = [
+                                dst[0] + rgb[0] * alpha,
+                                dst[1] + rgb[1] * alpha,
+                                dst[2] + rgb[2] * alpha,
+                                dst[3],
+                            ];
+                        } else {
+                            hdr[idx] = [
+                                rgb[0] * alpha + dst[0] * (1.0 - alpha),
+                                rgb[1] * alpha + dst[1] * (1.0 - alpha),
+                                rgb[2] * alpha + dst[2] * (1.0 - alpha),
+                                alpha + dst[3] * (1.0 - alpha),
+                            ];
+                        }
+                    }
+                }
             }
         }
     }

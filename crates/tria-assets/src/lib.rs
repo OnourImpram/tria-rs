@@ -15,14 +15,20 @@
 
 mod gltf;
 mod gltf_extensions;
+pub mod image_decoders;
 mod model;
 mod obj;
 
 use std::fmt;
 
 pub use gltf::{Animation, AssetSkin, load_glb, load_gltf, load_gltf_with};
+pub use gltf_extensions::{
+    GltfExtensionReport, GltfPunctualLight, MaterialPbrExtensions, PunctualLightKind,
+};
+#[cfg(feature = "ktx2")]
+pub use image_decoders::decode_ktx2;
+pub use image_decoders::{HdrImage, decode_hdr, decode_tga};
 pub use model::*;
-pub use gltf_extensions::{GltfExtensionReport, GltfPunctualLight, MaterialPbrExtensions};
 pub use obj::{load_obj, load_obj_with};
 
 /// Import budgets. Vertex and index limits apply to the entire document,
@@ -45,6 +51,9 @@ pub struct Limits {
     pub max_image_dimension: u32,
     /// Maximum number of pixels per decoded texture.
     pub max_image_pixels: usize,
+    /// Allow adjacent equal animation key timestamps by deterministically collapsing duplicates.
+    /// Defaults to `false` (strict glTF 2.0 specification compliance).
+    pub allow_duplicate_key_times: bool,
 }
 
 impl Default for Limits {
@@ -58,6 +67,7 @@ impl Default for Limits {
             max_samples: 3_000_000,
             max_image_dimension: 8192,
             max_image_pixels: 4096 * 4096,
+            allow_duplicate_key_times: false,
         }
     }
 }

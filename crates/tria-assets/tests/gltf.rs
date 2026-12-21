@@ -201,7 +201,7 @@ fn glb(chunks: &[(&[u8; 4], &[u8])]) -> Vec<u8> {
 #[test]
 fn glb_container_checks_order_padding_duplicates_and_extensions() {
     let mut json = br#"{"asset":{"version":"2.0"},"buffers":[{"byteLength":1}]}"#.to_vec();
-    while json.len() % 4 != 0 {
+    while !json.len().is_multiple_of(4) {
         json.push(b' ');
     }
     let j = (b"JSON", json.as_slice());
@@ -353,7 +353,7 @@ fn limits_apply_before_sparse_expansion_base64_or_duplicate_primitive_allocation
 #[test]
 fn required_extensions_fail_before_uri_resolution_optional_extensions_warn() {
     let (mut doc, _) = fixture();
-    doc["extensionsRequired"] = json!(["KHR_draco_mesh_compression"]);
+    doc["extensionsRequired"] = json!(["EXT_texture_avif"]);
     let result = load_gltf_with(doc.to_string().as_bytes(), Limits::default(), |_| {
         panic!("resolver must not run")
     });

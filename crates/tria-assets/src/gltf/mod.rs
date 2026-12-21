@@ -1,6 +1,9 @@
 mod access;
+#[cfg(feature = "draco")]
+mod draco;
 mod geometry;
 mod material;
+mod meshopt;
 mod motion;
 pub use motion::{Animation, AssetSkin};
 mod raw;
@@ -59,12 +62,25 @@ pub fn load_gltf_with<'a>(
             "glTF version (expected 2.0)".into(),
         ));
     }
-    let supported = [
+    let supported: &[&str] = &[
         "KHR_materials_unlit",
+        "KHR_materials_clearcoat",
+        "KHR_materials_sheen",
+        "KHR_materials_ior",
+        "KHR_materials_iridescence",
+        "KHR_materials_transmission",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "KHR_lights_punctual",
         "KHR_mesh_quantization",
         "EXT_texture_webp",
         "EXT_mesh_gpu_instancing",
+        "EXT_meshopt_compression",
         "KHR_texture_transform",
+        #[cfg(feature = "draco")]
+        "KHR_draco_mesh_compression",
+        #[cfg(feature = "ktx2")]
+        "KHR_texture_basisu",
     ];
     for ext in &doc.extensions_required {
         if !supported.contains(&ext.as_str()) {
@@ -80,7 +96,7 @@ pub fn load_gltf_with<'a>(
         }
     }
     let buffers = buffers(&doc.buffers, bin, &mut limits, &mut resolve)?;
-    let reader = Reader::new(&doc, &buffers)?;
+    let reader = Reader::new(&doc, &buffers, &mut limits)?;
     material::load(&doc, &reader, &mut asset, &mut limits, &mut resolve)?;
     geometry::load(&doc, &reader, &mut asset, &mut limits)?;
     hierarchy(&doc, &mut asset)?;
@@ -145,7 +161,7 @@ fn container(mut bytes: &[u8]) -> Result<(&[u8], Option<&[u8]>)> {
     while !bytes.is_empty() {
         let size = word(&mut bytes)? as usize;
         let kind = word(&mut bytes)?.to_le_bytes();
-        if size % 4 != 0 || size > bytes.len() {
+        if !size.is_multiple_of(4) || size > bytes.len() {
             return Err(AssetError::Invalid("GLB chunk length or alignment"));
         }
         let (data, tail) = bytes.split_at(size);
@@ -191,6 +207,16 @@ fn buffers<'a>(
         let n = buffer.byte_length;
         if n == 0 {
             return Err(AssetError::Invalid("empty buffer"));
+        }
+        if buffer
+            .extensions
+            .meshopt
+            .as_ref()
+            .is_some_and(|m| m.fallback)
+            && buffer.uri.is_none()
+        {
+            resources.push(Cow::Borrowed(&[][..]));
+            continue;
         }
         let bytes = match buffer.uri.as_deref() {
             Some(uri) if uri.starts_with("data:") => {
@@ -267,6 +293,14 @@ fn hierarchy(doc: &raw::Document, asset: &mut Asset) -> Result<()> {
         if node.mesh.is_some_and(|i| i >= asset.meshes.len()) {
             return Err(AssetError::Invalid("node mesh index"));
         }
+        let light = if let Some(ext) = &node.extensions.light {
+            if ext.light >= asset.lights.len() {
+                return Err(AssetError::Invalid("node light index"));
+            }
+            Some(ext.light)
+        } else {
+            None
+        };
         for &child in &node.children {
             let entered = parented
                 .get_mut(child)
@@ -280,6 +314,7 @@ fn hierarchy(doc: &raw::Document, asset: &mut Asset) -> Result<()> {
             name: node.name.clone(),
             transform: transform(node)?,
             mesh: node.mesh,
+            light,
             skin: node.skin,
             weights: node.weights.clone(),
             children: node.children.clone(),
@@ -385,6 +420,7 @@ fn expand_instances(
                 name: format!("instance {i}"),
                 transform: Transform::new(translation, rotation, scale),
                 mesh: Some(mesh),
+                light: None,
                 skin: None,
                 weights: None,
                 children: Vec::new(),

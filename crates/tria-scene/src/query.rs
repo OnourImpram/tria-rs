@@ -98,6 +98,36 @@ impl SceneQueryIndex {
         self.entry_mut(id).tags.insert(tag.into());
     }
 
+    /// Returns `true` if `id` carries `tag`.
+    #[must_use]
+    pub fn has_tag(&self, id: NodeId, tag: &str) -> bool {
+        self.get(id).is_some_and(|m| m.tags.contains(tag))
+    }
+
+    /// Sets metadata visibility for `id`.
+    pub fn set_visible(&mut self, id: NodeId, visible: bool) {
+        self.entry_mut(id).visible = visible;
+    }
+
+    /// Sets metadata layer mask for `id`.
+    pub fn set_layers(&mut self, id: NodeId, layers: LayerMask) {
+        self.entry_mut(id).layers = layers;
+    }
+
+    /// Removes metadata associated with `id`.
+    pub fn remove(&mut self, id: NodeId) -> Option<NodeMetadata> {
+        self.meta.remove(&id.get())
+    }
+
+    /// Drops metadata entries for nodes that no longer exist in `scene`.
+    pub fn prune(&mut self, scene: &Scene) {
+        let mut live = BTreeSet::new();
+        let _ = scene.visit_world(|wn, _| {
+            live.insert(wn.id.get());
+        });
+        self.meta.retain(|id, _| live.contains(id));
+    }
+
     /// Queries all nodes in `scene` that are visible, match `layer_mask`, and contain `required_tag` (if any).
     #[must_use]
     pub fn query_nodes(
@@ -110,7 +140,7 @@ impl SceneQueryIndex {
         let _ = scene.visit_world(|wn, _node| {
             let id = wn.id;
             let meta = self.get(id);
-            let visible = meta.map_or(true, |m| m.visible);
+            let visible = meta.is_none_or(|m| m.visible);
             let layers = meta.map_or(LayerMask::DEFAULT, |m| m.layers);
             if !visible || !layers.intersects(layer_mask) {
                 return;
@@ -212,5 +242,10 @@ mod tests {
         assert_eq!(diff.added, vec![c.get()]);
         assert_eq!(diff.transformed, vec![a.get()]);
         assert!(diff.removed.is_empty());
+
+        let _ = scene.remove_subtree(b);
+        index.prune(&scene);
+        assert!(index.get(b).is_none());
+        assert!(index.has_tag(a, "hero"));
     }
 }

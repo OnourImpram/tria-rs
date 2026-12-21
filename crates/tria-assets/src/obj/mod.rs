@@ -239,6 +239,7 @@ fn finish_mesh(asset: &mut Asset, mesh: Mesh) {
         asset.nodes.push(AssetNode {
             name: mesh.name.clone(),
             mesh: Some(asset.meshes.len()),
+            light: None,
             transform: Transform::IDENTITY,
             children: Vec::new(),
             skin: None,
