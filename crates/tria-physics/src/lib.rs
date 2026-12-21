@@ -670,9 +670,9 @@ impl PhysicsWorld {
 
         let mut pairs = self.broadphase.candidate_pairs();
         for &plane_id in &planes {
-            for i in 0..self.bodies.len() {
+            for (i, body) in self.bodies.iter().enumerate() {
                 let id = BodyId(i);
-                if id != plane_id && self.bodies[i].inv_mass > 0.0 {
+                if id != plane_id && body.inv_mass > 0.0 {
                     pairs.push((id, plane_id));
                 }
             }

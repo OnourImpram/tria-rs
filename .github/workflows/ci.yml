@@ -42,7 +42,7 @@ jobs:
           echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-xdg" >> "$GITHUB_ENV"
           mkdir -p -m 700 "$RUNNER_TEMP/tria-xdg"
           sudo apt-get update
-          sudo apt-get install -y mesa-vulkan-drivers xvfb xauth libxkbcommon-dev libwayland-dev libx11-dev
+          sudo apt-get install -y mesa-vulkan-drivers xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
           rustup target add wasm32-unknown-unknown
           cargo install wasm-bindgen-cli --version 0.2.105 --locked
           npm install --no-save --no-package-lock playwright@1.62.1
