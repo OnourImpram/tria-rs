@@ -259,7 +259,9 @@ version = "0.5.0"
 dependencies = [
  "tria-animation",
  "tria-assets",
+ "tria-audio",
  "tria-camera",
+ "tria-extras",
  "tria-geometry",
  "tria-lod",
  "tria-math",
@@ -296,11 +298,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "tria-audio"
+version = "0.5.0"
+dependencies = [
+ "tria-math",
+ "tria-scene",
+]
+
+[[package]]
 name = "tria-camera"
 version = "0.5.0"
 dependencies = [
  "tria-geometry",
  "tria-math",
+ "tria-scene",
+]
+
+[[package]]
+name = "tria-extras"
+version = "0.5.0"
+dependencies = [
+ "tria-camera",
+ "tria-geometry",
+ "tria-math",
+ "tria-render",
  "tria-scene",
 ]
 

@@ -1,0 +1,17 @@
+[package]
+name = "tria-extras"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Higher-level scene helpers, debug gizmos, curves, and ergonomic utilities for Tria.rs"
+
+[dependencies]
+tria-math = { path = "../tria-math" }
+tria-geometry = { path = "../tria-geometry" }
+tria-camera = { path = "../tria-camera" }
+tria-scene = { path = "../tria-scene" }
+tria-render = { path = "../tria-render" }
+
+[lints]
+workspace = true

@@ -18,17 +18,21 @@
 pub use tria_animation as animation;
 #[cfg(feature = "assets")]
 pub use tria_assets as assets;
+#[cfg(feature = "audio")]
+pub use tria_audio as audio;
 pub use tria_camera as camera;
+#[cfg(feature = "extras")]
+pub use tria_extras as extras;
 pub use tria_geometry as geometry;
-pub use tria_math as math;
-pub use tria_render as render;
-#[cfg(feature = "particles")]
-pub use tria_particles as particles;
-pub use tria_scene as scene;
 #[cfg(feature = "lod")]
 pub use tria_lod as lod;
+pub use tria_math as math;
+#[cfg(feature = "particles")]
+pub use tria_particles as particles;
 #[cfg(feature = "physics")]
 pub use tria_physics as physics;
+pub use tria_render as render;
+pub use tria_scene as scene;
 #[cfg(feature = "shader")]
 pub use tria_shader as shader;
 #[cfg(feature = "shadows")]
@@ -50,12 +54,18 @@ pub mod prelude {
     pub use crate::{Imported, Motion};
     pub use crate::{
         animation::{Clip, Mixer, Playback, Skin, Track},
-        camera::{CameraRig, CameraShake, FlyControls, OrbitControls, OrthographicCamera, PerspectiveCamera},
-        geometry::{Aabb, MeshData, Ray, Vertex},
+        camera::{
+            CameraRig, CameraShake, FlyControls, OrbitControls, OrthographicCamera,
+            PerspectiveCamera,
+        },
+        geometry::{Aabb, MeshData, MorphTarget, Ray, Topology, Vertex},
         math::{Color, Euler, EulerOrder, Mat3, Mat4, Quat, Vec2, Vec3, Vec4},
         render::{
-            AddressMode, Draw, Effect, EffectChain, Frame, FrameError, Material,
-            SoftwareFramebuffer, Stage, Sun, Texture, render_batch,
+            AddressMode, ColorSpace, CsmSettings, CustomShaderSource, DebugLineBatch,
+            DebugLineVertex, Draw, Effect, EffectChain, EnvironmentMap, Frame, FrameError, IblData,
+            Material, ParticleBatch, ParticleInstance, PostProcessConfig, ShaderHandle,
+            ShadingModel, SkinPalette, SoftwareFramebuffer, SplatBatch, SplatRecord, Stage, Sun,
+            Texture, render_batch,
         },
         scene::{Node, NodeId, Scene, Transform},
     };

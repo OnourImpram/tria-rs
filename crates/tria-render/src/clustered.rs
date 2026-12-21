@@ -87,10 +87,10 @@ impl ClusterGrid {
             let x1 = (((ndc.x + approx_r_ndc) * 0.5 + 0.5) * self.tiles_x as f32)
                 .floor()
                 .clamp(0.0, (self.tiles_x - 1) as f32) as u32;
-            let y0 = (((0.5 - (ndc.y + approx_r_ndc) * 0.5)) * self.tiles_y as f32)
+            let y0 = ((0.5 - (ndc.y + approx_r_ndc) * 0.5) * self.tiles_y as f32)
                 .floor()
                 .clamp(0.0, (self.tiles_y - 1) as f32) as u32;
-            let y1 = (((0.5 - (ndc.y - approx_r_ndc) * 0.5)) * self.tiles_y as f32)
+            let y1 = ((0.5 - (ndc.y - approx_r_ndc) * 0.5) * self.tiles_y as f32)
                 .floor()
                 .clamp(0.0, (self.tiles_y - 1) as f32) as u32;
 
@@ -162,7 +162,13 @@ impl Default for PhysicalMaterialV5 {
 ///
 /// Reduces energy loss on rough matte surfaces (clay, plaster, fabric) compared to Lambertian.
 #[must_use]
-pub fn evaluate_eon_diffuse(albedo: [f32; 3], roughness: f32, n: Vec3, l: Vec3, v: Vec3) -> [f32; 3] {
+pub fn evaluate_eon_diffuse(
+    albedo: [f32; 3],
+    roughness: f32,
+    n: Vec3,
+    l: Vec3,
+    v: Vec3,
+) -> [f32; 3] {
     let n_dot_l = n.dot(l).max(0.0);
     let n_dot_v = n.dot(v).max(1e-4);
     let r = roughness.clamp(0.0, 1.0);

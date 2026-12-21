@@ -921,20 +921,28 @@ dependencies = [
 
 [[package]]
 name = "tria"
-version = "0.3.0-alpha.1"
+version = "0.5.0"
 dependencies = [
  "tria-animation",
  "tria-assets",
+ "tria-audio",
  "tria-camera",
+ "tria-extras",
  "tria-geometry",
+ "tria-lod",
  "tria-math",
+ "tria-particles",
+ "tria-physics",
  "tria-render",
  "tria-scene",
+ "tria-shader",
+ "tria-shadows",
+ "tria-splats",
 ]
 
 [[package]]
 name = "tria-animation"
-version = "0.3.0-alpha.1"
+version = "0.5.0"
 dependencies = [
  "tria-geometry",
  "tria-math",
@@ -943,7 +951,7 @@ dependencies = [
 
 [[package]]
 name = "tria-assets"
-version = "0.3.0-alpha.1"
+version = "0.5.0"
 dependencies = [
  "base64",
  "image",
@@ -956,27 +964,69 @@ dependencies = [
 ]
 
 [[package]]
+name = "tria-audio"
+version = "0.5.0"
+dependencies = [
+ "tria-math",
+ "tria-scene",
+]
+
+[[package]]
 name = "tria-camera"
-version = "0.3.0-alpha.1"
+version = "0.5.0"
 dependencies = [
  "tria-geometry",
  "tria-math",
 ]
 
 [[package]]
+name = "tria-extras"
+version = "0.5.0"
+dependencies = [
+ "tria-camera",
+ "tria-geometry",
+ "tria-math",
+ "tria-render",
+ "tria-scene",
+]
+
+[[package]]
 name = "tria-geometry"
-version = "0.3.0-alpha.1"
+version = "0.5.0"
 dependencies = [
  "tria-math",
 ]
 
 [[package]]
+name = "tria-lod"
+version = "0.5.0"
+dependencies = [
+ "tria-geometry",
+ "tria-math",
+]
+
+[[package]]
 name = "tria-math"
-version = "0.3.0-alpha.1"
+version = "0.5.0"
+
+[[package]]
+name = "tria-particles"
+version = "0.5.0"
+dependencies = [
+ "tria-math",
+]
+
+[[package]]
+name = "tria-physics"
+version = "0.5.0"
+dependencies = [
+ "tria-geometry",
+ "tria-math",
+]
 
 [[package]]
 name = "tria-render"
-version = "0.3.0-alpha.1"
+version = "0.5.0"
 dependencies = [
  "tria-camera",
  "tria-geometry",
@@ -986,8 +1036,28 @@ dependencies = [
 
 [[package]]
 name = "tria-scene"
-version = "0.3.0-alpha.1"
+version = "0.5.0"
 dependencies = [
+ "tria-math",
+]
+
+[[package]]
+name = "tria-shader"
+version = "0.5.0"
+
+[[package]]
+name = "tria-shadows"
+version = "0.5.0"
+dependencies = [
+ "tria-geometry",
+ "tria-math",
+]
+
+[[package]]
+name = "tria-splats"
+version = "0.5.0"
+dependencies = [
+ "tria-geometry",
  "tria-math",
 ]
 
@@ -1006,7 +1076,7 @@ dependencies = [
 
 [[package]]
 name = "tria-wgpu"
-version = "0.3.0-alpha.1"
+version = "0.5.0"
 dependencies = [
  "bytemuck",
  "tria-geometry",

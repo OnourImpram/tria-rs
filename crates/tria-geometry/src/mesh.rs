@@ -2,6 +2,56 @@ use tria_math::Vec3;
 
 use crate::Aabb;
 
+/// Primitive assembly topology of a [`MeshData`] index buffer.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Hash)]
+pub enum Topology {
+    /// Indexed triangles (3 indices per primitive).
+    #[default]
+    TriangleList,
+    /// Indexed line segments (2 indices per primitive).
+    LineList,
+    /// Indexed points (1 index per primitive).
+    PointList,
+}
+
+/// Per-vertex morph target attribute deltas for a [`MeshData`].
+///
+/// Each non-empty delta stream must match the owning mesh's vertex count and
+/// contain only finite floating-point values.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MorphTarget {
+    /// Optional target name (for example from glTF `extras.targetNames`).
+    pub name: Option<String>,
+    /// Object-space position deltas (`[dx, dy, dz]`).
+    pub position_deltas: Vec<[f32; 3]>,
+    /// Object-space normal deltas (`[dx, dy, dz]`).
+    pub normal_deltas: Vec<[f32; 3]>,
+    /// Object-space tangent deltas (`[dx, dy, dz]`).
+    pub tangent_deltas: Vec<[f32; 3]>,
+}
+
+impl MorphTarget {
+    /// Validates that every non-empty delta stream matches `vertex_count` and is finite.
+    pub fn validate(&self, vertex_count: usize) -> Result<(), MeshError> {
+        for stream in [
+            &self.position_deltas,
+            &self.normal_deltas,
+            &self.tangent_deltas,
+        ] {
+            if !stream.is_empty() && stream.len() != vertex_count {
+                return Err(MeshError::AttributeLengthMismatch);
+            }
+            if stream
+                .iter()
+                .any(|delta| !delta.iter().all(|v| v.is_finite()))
+            {
+                return Err(MeshError::InvalidMorphTarget);
+            }
+        }
+        Ok(())
+    }
+}
+
 /// Interleaved CPU vertex attributes.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[repr(C)]
@@ -14,23 +64,37 @@ pub struct Vertex {
     pub uv: [f32; 2],
 }
 
-/// Validated indexed triangle mesh.
+/// Validated indexed mesh supporting triangles, lines, points, optional
+/// secondary vertex streams, skinning weights, and morph targets.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MeshData {
     vertices: Vec<Vertex>,
     indices: Vec<u32>,
     bounds: Option<Aabb>,
+    topology: Topology,
+    tangents: Option<Vec<[f32; 4]>>,
+    uv1: Option<Vec<[f32; 2]>>,
+    colors: Option<Vec<[f32; 4]>>,
+    joints: Option<Vec<[u16; 4]>>,
+    weights: Option<Vec<[f32; 4]>>,
+    morph_targets: Vec<MorphTarget>,
 }
 
 /// Mesh construction error.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum MeshError {
-    /// Index count is not divisible by three.
+    /// Index count is not divisible by three for a triangle list.
     NonTriangularIndexCount,
+    /// Index count is incompatible with the requested primitive topology.
+    InvalidIndexCount,
     /// An index references a missing vertex.
     IndexOutOfBounds,
-    /// A position, normal or texture coordinate is non-finite.
+    /// A position, normal, texture coordinate, or optional vertex attribute is non-finite.
     NonFiniteVertex,
+    /// An optional vertex stream or morph delta length does not match the vertex count.
+    AttributeLengthMismatch,
+    /// A morph target contains non-finite deltas.
+    InvalidMorphTarget,
     /// Primitive dimensions or tessellation parameters are invalid.
     InvalidPrimitive,
     /// The requested procedural mesh exceeds the vertex budget.
@@ -41,8 +105,13 @@ impl std::fmt::Display for MeshError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
             Self::NonTriangularIndexCount => "triangle index count must be divisible by three",
+            Self::InvalidIndexCount => "index count is incompatible with mesh topology",
             Self::IndexOutOfBounds => "mesh index out of bounds",
             Self::NonFiniteVertex => "non-finite vertex attribute",
+            Self::AttributeLengthMismatch => {
+                "optional vertex stream length does not match vertex count"
+            }
+            Self::InvalidMorphTarget => "non-finite morph target delta",
             Self::InvalidPrimitive => "invalid primitive dimensions or tessellation",
             Self::TooManyVertices => "procedural mesh exceeds vertex budget",
         })
@@ -51,12 +120,42 @@ impl std::fmt::Display for MeshError {
 
 impl std::error::Error for MeshError {}
 
-fn validate_indices(vertex_count: usize, indices: &[u32]) -> Result<(), MeshError> {
-    if !indices.chunks_exact(3).remainder().is_empty() {
-        return Err(MeshError::NonTriangularIndexCount);
+fn validate_indices(
+    vertex_count: usize,
+    indices: &[u32],
+    topology: Topology,
+) -> Result<(), MeshError> {
+    match topology {
+        Topology::TriangleList => {
+            if !indices.chunks_exact(3).remainder().is_empty() {
+                return Err(MeshError::NonTriangularIndexCount);
+            }
+        }
+        Topology::LineList => {
+            if !indices.chunks_exact(2).remainder().is_empty() {
+                return Err(MeshError::InvalidIndexCount);
+            }
+        }
+        Topology::PointList => {}
     }
     if indices.iter().any(|index| *index as usize >= vertex_count) {
         return Err(MeshError::IndexOutOfBounds);
+    }
+    Ok(())
+}
+
+fn validate_f32_stream<const N: usize>(
+    vertex_count: usize,
+    stream: &[[f32; N]],
+) -> Result<(), MeshError> {
+    if stream.len() != vertex_count {
+        return Err(MeshError::AttributeLengthMismatch);
+    }
+    if stream
+        .iter()
+        .any(|item| !item.iter().all(|v| v.is_finite()))
+    {
+        return Err(MeshError::NonFiniteVertex);
     }
     Ok(())
 }
@@ -65,7 +164,16 @@ impl MeshData {
     /// Builds a triangle mesh preserving all supplied normals and texture coordinates.
     /// Empty meshes are valid. Every attribute must be finite, even on unreferenced vertices.
     pub fn from_vertices(vertices: Vec<Vertex>, indices: Vec<u32>) -> Result<Self, MeshError> {
-        validate_indices(vertices.len(), &indices)?;
+        Self::from_vertices_with_topology(vertices, indices, Topology::TriangleList)
+    }
+
+    /// Builds an indexed mesh with an explicit primitive [`Topology`].
+    pub fn from_vertices_with_topology(
+        vertices: Vec<Vertex>,
+        indices: Vec<u32>,
+        topology: Topology,
+    ) -> Result<Self, MeshError> {
+        validate_indices(vertices.len(), &indices, topology)?;
         let mut min = Vec3::ONE * f32::INFINITY;
         let mut max = Vec3::ONE * f32::NEG_INFINITY;
         for vertex in &vertices {
@@ -82,13 +190,30 @@ impl MeshData {
             vertices,
             indices,
             bounds: Aabb::new(min, max),
+            topology,
+            tangents: None,
+            uv1: None,
+            colors: None,
+            joints: None,
+            weights: None,
+            morph_targets: Vec::new(),
         })
+    }
+
+    /// Builds an indexed line-segment mesh (`Topology::LineList`).
+    pub fn from_lines(vertices: Vec<Vertex>, indices: Vec<u32>) -> Result<Self, MeshError> {
+        Self::from_vertices_with_topology(vertices, indices, Topology::LineList)
+    }
+
+    /// Builds an indexed point-cloud mesh (`Topology::PointList`).
+    pub fn from_points(vertices: Vec<Vertex>, indices: Vec<u32>) -> Result<Self, MeshError> {
+        Self::from_vertices_with_topology(vertices, indices, Topology::PointList)
     }
 
     /// Generates area-weighted normals in double precision, preserving small triangles.
     /// Vertices without a usable normal receive zero, as do the initial UVs.
     pub fn from_positions(positions: Vec<Vec3>, indices: Vec<u32>) -> Result<Self, MeshError> {
-        validate_indices(positions.len(), &indices)?;
+        validate_indices(positions.len(), &indices, Topology::TriangleList)?;
         let mut normals = vec![[0.0_f64; 3]; positions.len()];
         for tri in indices.chunks_exact(3) {
             let p = |i: usize| positions[tri[i] as usize].to_array().map(f64::from);
@@ -130,16 +255,190 @@ impl MeshData {
         Self::from_vertices(vertices, indices)
     }
 
+    /// Attaches per-vertex tangents (`[tx, ty, tz, handedness]`) after validating length and finiteness.
+    pub fn with_tangents(mut self, tangents: Vec<[f32; 4]>) -> Result<Self, MeshError> {
+        self.set_tangents(Some(tangents))?;
+        Ok(self)
+    }
+
+    /// Sets or clears per-vertex tangents (`[tx, ty, tz, handedness]`).
+    pub fn set_tangents(&mut self, tangents: Option<Vec<[f32; 4]>>) -> Result<(), MeshError> {
+        if let Some(ref stream) = tangents {
+            validate_f32_stream(self.vertices.len(), stream)?;
+        }
+        self.tangents = tangents;
+        Ok(())
+    }
+
+    /// Attaches secondary texture coordinates (`TEXCOORD_1`) after validating length and finiteness.
+    pub fn with_uv1(mut self, uv1: Vec<[f32; 2]>) -> Result<Self, MeshError> {
+        self.set_uv1(Some(uv1))?;
+        Ok(self)
+    }
+
+    /// Sets or clears secondary texture coordinates (`TEXCOORD_1`).
+    pub fn set_uv1(&mut self, uv1: Option<Vec<[f32; 2]>>) -> Result<(), MeshError> {
+        if let Some(ref stream) = uv1 {
+            validate_f32_stream(self.vertices.len(), stream)?;
+        }
+        self.uv1 = uv1;
+        Ok(())
+    }
+
+    /// Attaches per-vertex linear RGBA colors (`COLOR_0`) after validating length and finiteness.
+    pub fn with_colors(mut self, colors: Vec<[f32; 4]>) -> Result<Self, MeshError> {
+        self.set_colors(Some(colors))?;
+        Ok(self)
+    }
+
+    /// Sets or clears per-vertex linear RGBA colors (`COLOR_0`).
+    pub fn set_colors(&mut self, colors: Option<Vec<[f32; 4]>>) -> Result<(), MeshError> {
+        if let Some(ref stream) = colors {
+            validate_f32_stream(self.vertices.len(), stream)?;
+        }
+        self.colors = colors;
+        Ok(())
+    }
+
+    /// Attaches paired GPU skinning streams (`JOINTS_0` and `WEIGHTS_0`) atomically.
+    pub fn with_skinning(
+        mut self,
+        joints: Vec<[u16; 4]>,
+        weights: Vec<[f32; 4]>,
+    ) -> Result<Self, MeshError> {
+        if joints.len() != self.vertices.len() {
+            return Err(MeshError::AttributeLengthMismatch);
+        }
+        validate_f32_stream(self.vertices.len(), &weights)?;
+        self.joints = Some(joints);
+        self.weights = Some(weights);
+        Ok(self)
+    }
+
+    /// Sets or clears per-vertex joint indices (`JOINTS_0`).
+    pub fn set_joints(&mut self, joints: Option<Vec<[u16; 4]>>) -> Result<(), MeshError> {
+        if let Some(ref stream) = joints
+            && stream.len() != self.vertices.len()
+        {
+            return Err(MeshError::AttributeLengthMismatch);
+        }
+        self.joints = joints;
+        Ok(())
+    }
+
+    /// Sets or clears per-vertex skin weights (`WEIGHTS_0`).
+    pub fn set_weights(&mut self, weights: Option<Vec<[f32; 4]>>) -> Result<(), MeshError> {
+        if let Some(ref stream) = weights {
+            validate_f32_stream(self.vertices.len(), stream)?;
+        }
+        self.weights = weights;
+        Ok(())
+    }
+
+    /// Attaches validated per-vertex morph targets.
+    pub fn with_morph_targets(
+        mut self,
+        morph_targets: Vec<MorphTarget>,
+    ) -> Result<Self, MeshError> {
+        self.set_morph_targets(morph_targets)?;
+        Ok(self)
+    }
+
+    /// Replaces per-vertex morph targets after validating every target stream.
+    pub fn set_morph_targets(&mut self, morph_targets: Vec<MorphTarget>) -> Result<(), MeshError> {
+        for target in &morph_targets {
+            target.validate(self.vertices.len())?;
+        }
+        self.morph_targets = morph_targets;
+        Ok(())
+    }
+
+    /// Re-validates all indices, base attributes, optional streams, and morph targets.
+    pub fn validate(&self) -> Result<(), MeshError> {
+        validate_indices(self.vertices.len(), &self.indices, self.topology)?;
+        for vertex in &self.vertices {
+            if !vertex.position.is_finite()
+                || !vertex.normal.is_finite()
+                || !vertex.uv.iter().all(|uv| uv.is_finite())
+            {
+                return Err(MeshError::NonFiniteVertex);
+            }
+        }
+        if let Some(ref tangents) = self.tangents {
+            validate_f32_stream(self.vertices.len(), tangents)?;
+        }
+        if let Some(ref uv1) = self.uv1 {
+            validate_f32_stream(self.vertices.len(), uv1)?;
+        }
+        if let Some(ref colors) = self.colors {
+            validate_f32_stream(self.vertices.len(), colors)?;
+        }
+        if let Some(ref joints) = self.joints
+            && joints.len() != self.vertices.len()
+        {
+            return Err(MeshError::AttributeLengthMismatch);
+        }
+        if let Some(ref weights) = self.weights {
+            validate_f32_stream(self.vertices.len(), weights)?;
+        }
+        for target in &self.morph_targets {
+            target.validate(self.vertices.len())?;
+        }
+        Ok(())
+    }
+
+    /// Primitive assembly topology.
+    #[must_use]
+    pub const fn topology(&self) -> Topology {
+        self.topology
+    }
+
     /// Vertex attributes.
     #[must_use]
     pub fn vertices(&self) -> &[Vertex] {
         &self.vertices
     }
 
-    /// Triangle indices.
+    /// Primitive indices.
     #[must_use]
     pub fn indices(&self) -> &[u32] {
         &self.indices
+    }
+
+    /// Optional per-vertex tangents (`[tx, ty, tz, handedness]`).
+    #[must_use]
+    pub fn tangents(&self) -> Option<&[[f32; 4]]> {
+        self.tangents.as_deref()
+    }
+
+    /// Optional secondary UV coordinates (`TEXCOORD_1`).
+    #[must_use]
+    pub fn uv1(&self) -> Option<&[[f32; 2]]> {
+        self.uv1.as_deref()
+    }
+
+    /// Optional per-vertex linear RGBA colors (`COLOR_0`).
+    #[must_use]
+    pub fn colors(&self) -> Option<&[[f32; 4]]> {
+        self.colors.as_deref()
+    }
+
+    /// Optional per-vertex skinning joint indices (`JOINTS_0`).
+    #[must_use]
+    pub fn joints(&self) -> Option<&[[u16; 4]]> {
+        self.joints.as_deref()
+    }
+
+    /// Optional per-vertex skinning weights (`WEIGHTS_0`).
+    #[must_use]
+    pub fn weights(&self) -> Option<&[[f32; 4]]> {
+        self.weights.as_deref()
+    }
+
+    /// Optional per-vertex morph targets.
+    #[must_use]
+    pub fn morph_targets(&self) -> &[MorphTarget] {
+        &self.morph_targets
     }
 
     /// Bounds, or `None` for an empty mesh.
@@ -148,16 +447,29 @@ impl MeshData {
         self.bounds
     }
 
-    /// Triangle count.
+    /// Primitive count according to [`Self::topology`].
+    #[must_use]
+    pub fn primitive_count(&self) -> usize {
+        match self.topology {
+            Topology::TriangleList => self.indices.len() / 3,
+            Topology::LineList => self.indices.len() / 2,
+            Topology::PointList => self.indices.len(),
+        }
+    }
+
+    /// Triangle count (`0` for non-triangle topologies).
     #[must_use]
     pub fn triangle_count(&self) -> usize {
-        self.indices.len() / 3
+        match self.topology {
+            Topology::TriangleList => self.indices.len() / 3,
+            Topology::LineList | Topology::PointList => 0,
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{MeshData, MeshError};
+    use super::{MeshData, MeshError, MorphTarget, Topology, Vertex};
     use tria_math::Vec3;
 
     #[test]
@@ -165,7 +477,9 @@ mod tests {
         let mesh =
             MeshData::from_positions(vec![Vec3::ZERO, Vec3::X, Vec3::Y], vec![0, 1, 2]).unwrap();
 
+        assert_eq!(mesh.topology(), Topology::TriangleList);
         assert_eq!(mesh.triangle_count(), 1);
+        assert_eq!(mesh.primitive_count(), 1);
         assert_eq!(mesh.vertices()[0].normal, Vec3::Z);
         assert_eq!(mesh.bounds().unwrap().max(), Vec3::new(1.0, 1.0, 0.0));
     }
@@ -180,5 +494,78 @@ mod tests {
             MeshData::from_positions(vec![Vec3::ZERO], vec![0, 2, 0]),
             Err(MeshError::IndexOutOfBounds)
         );
+    }
+
+    #[test]
+    fn line_and_point_topologies_validate_correctly() {
+        let verts = vec![
+            Vertex {
+                position: Vec3::ZERO,
+                normal: Vec3::Y,
+                uv: [0.0, 0.0],
+            },
+            Vertex {
+                position: Vec3::X,
+                normal: Vec3::Y,
+                uv: [1.0, 0.0],
+            },
+        ];
+        let lines = MeshData::from_lines(verts.clone(), vec![0, 1]).unwrap();
+        assert_eq!(lines.topology(), Topology::LineList);
+        assert_eq!(lines.primitive_count(), 1);
+        assert_eq!(lines.triangle_count(), 0);
+        assert_eq!(
+            MeshData::from_lines(verts.clone(), vec![0]),
+            Err(MeshError::InvalidIndexCount)
+        );
+
+        let pts = MeshData::from_points(verts, vec![0, 1]).unwrap();
+        assert_eq!(pts.topology(), Topology::PointList);
+        assert_eq!(pts.primitive_count(), 2);
+        assert_eq!(pts.triangle_count(), 0);
+    }
+
+    #[test]
+    fn optional_vertex_streams_and_morph_targets_validate() {
+        let mesh = MeshData::from_positions(vec![Vec3::ZERO, Vec3::X, Vec3::Y], vec![0, 1, 2])
+            .unwrap()
+            .with_tangents(vec![[1.0, 0.0, 0.0, 1.0]; 3])
+            .unwrap()
+            .with_uv1(vec![[0.0, 0.0], [1.0, 0.0], [0.0, 1.0]])
+            .unwrap()
+            .with_colors(vec![[1.0, 1.0, 1.0, 1.0]; 3])
+            .unwrap()
+            .with_skinning(vec![[0, 0, 0, 0]; 3], vec![[1.0, 0.0, 0.0, 0.0]; 3])
+            .unwrap()
+            .with_morph_targets(vec![MorphTarget {
+                name: Some("smile".into()),
+                position_deltas: vec![[0.0, 0.1, 0.0]; 3],
+                normal_deltas: Vec::new(),
+                tangent_deltas: Vec::new(),
+            }])
+            .unwrap();
+
+        mesh.validate().unwrap();
+        assert_eq!(mesh.tangents().unwrap().len(), 3);
+        assert_eq!(mesh.uv1().unwrap().len(), 3);
+        assert_eq!(mesh.colors().unwrap().len(), 3);
+        assert_eq!(mesh.joints().unwrap().len(), 3);
+        assert_eq!(mesh.weights().unwrap().len(), 3);
+        assert_eq!(mesh.morph_targets().len(), 1);
+
+        let bad_len = MeshData::from_positions(vec![Vec3::ZERO, Vec3::X, Vec3::Y], vec![0, 1, 2])
+            .unwrap()
+            .with_uv1(vec![[0.0, 0.0]]);
+        assert_eq!(bad_len, Err(MeshError::AttributeLengthMismatch));
+
+        let bad_morph = MeshData::from_positions(vec![Vec3::ZERO, Vec3::X, Vec3::Y], vec![0, 1, 2])
+            .unwrap()
+            .with_morph_targets(vec![MorphTarget {
+                name: None,
+                position_deltas: vec![[f32::NAN, 0.0, 0.0]; 3],
+                normal_deltas: Vec::new(),
+                tangent_deltas: Vec::new(),
+            }]);
+        assert_eq!(bad_morph, Err(MeshError::InvalidMorphTarget));
     }
 }

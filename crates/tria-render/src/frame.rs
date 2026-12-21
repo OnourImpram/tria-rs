@@ -1,7 +1,10 @@
 //! Compile a mutable scene and typed resources into owned draw records.
-use crate::{Handle, Store, WorldExtractError};
+use crate::{
+    EnvironmentLighting, Handle, LightingRig, Store, TextureTransform, ToneMapMode,
+    WorldExtractError,
+};
 use std::{collections::HashMap, sync::Arc};
-use tria_geometry::{BoundsBvh, MeshBvh, MeshData, MeshHit, Ray};
+use tria_geometry::{Aabb, BoundsBvh, MeshBvh, MeshData, MeshHit, Ray};
 use tria_math::{Mat4, Vec3};
 use tria_scene::{NodeId, Scene};
 
@@ -18,14 +21,16 @@ pub enum FrameError {
     InvalidMaterial,
     /// Singular or non-affine instance transform.
     Transform(NodeId),
-    /// Absent mesh or material for this visible node.
+    /// Absent mesh, material, skin palette, or custom shader for this visible node.
     StaleResource(NodeId),
     /// Scene traversal could not produce a consistent snapshot.
     Scene(WorldExtractError),
     /// Invalid attachment dimensions or allocation failure.
     Size,
-    /// Invalid sun or ambient radiance.
+    /// Invalid sun, ambient, CSM, or environment radiance/configuration.
     Lighting,
+    /// Invalid skin palette, morph weight, particle, splat, or debug-line batch.
+    InvalidBatch,
 }
 impl std::fmt::Display for FrameError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -62,16 +67,29 @@ impl AddressMode {
     }
 }
 
-/// Tightly packed, top-left origin sRGB8 base color with linear alpha.
-#[derive(Debug)]
+/// Color encoding of texel RGB channels stored in a [`Texture`].
+#[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
+pub enum ColorSpace {
+    /// sRGB-encoded RGB with linear alpha (base color and emissive textures).
+    #[default]
+    Srgb,
+    /// Linear RGB and linear alpha (normal, metallic-roughness, and occlusion textures).
+    Linear,
+}
+
+/// Tightly packed, top-left origin 8-bit RGBA texture with configurable [`ColorSpace`]
+/// and optional CPU-generated mipmap pyramid.
+#[derive(Debug, Clone)]
 pub struct Texture {
     width: u32,
     height: u32,
     rgba: Vec<u8>,
     modes: [AddressMode; 2],
+    color_space: ColorSpace,
+    mipmaps: Vec<(u32, u32, Vec<u8>)>,
 }
 impl Texture {
-    /// Validates layout and a maximum of 64 Mi pixels.
+    /// Validates layout and a maximum of 64 Mi pixels. Defaults to [`ColorSpace::Srgb`].
     pub fn new(width: u32, height: u32, rgba: Vec<u8>) -> Result<Self, FrameError> {
         let count = u64::from(width) * u64::from(height);
         if count == 0 || count > 64 * 1024 * 1024 || count * 4 != rgba.len() as u64 {
@@ -82,6 +100,8 @@ impl Texture {
             height,
             rgba,
             modes: [AddressMode::Repeat; 2],
+            color_space: ColorSpace::Srgb,
+            mipmaps: Vec::new(),
         })
     }
     /// Configure independent horizontal and vertical wrapping.
@@ -93,17 +113,102 @@ impl Texture {
     pub fn address_modes(&self) -> [AddressMode; 2] {
         self.modes
     }
-    /// Width in texels.
+    /// Configure the RGB channel [`ColorSpace`] (`Srgb` vs `Linear`).
+    pub fn with_color_space(mut self, color_space: ColorSpace) -> Self {
+        if self.color_space != color_space {
+            self.color_space = color_space;
+            if !self.mipmaps.is_empty() {
+                self.generate_mipmaps();
+            }
+        }
+        self
+    }
+    /// Return the RGB channel [`ColorSpace`].
+    pub const fn color_space(&self) -> ColorSpace {
+        self.color_space
+    }
+    /// Width in texels (mip level 0).
     pub fn width(&self) -> u32 {
         self.width
     }
-    /// Height in texels.
+    /// Height in texels (mip level 0).
     pub fn height(&self) -> u32 {
         self.height
     }
-    /// Original sRGB bytes.
+    /// Original level-0 RGBA bytes.
     pub fn rgba(&self) -> &[u8] {
         &self.rgba
+    }
+    /// Number of stored mip levels (`1` when [`Self::generate_mipmaps`] has not been called).
+    pub fn mip_levels(&self) -> u32 {
+        1 + self.mipmaps.len() as u32
+    }
+    /// Full theoretical mip chain count `floor(log2(max(width, height))) + 1`.
+    pub fn max_mip_levels(&self) -> u32 {
+        32 - self.width.max(self.height).leading_zeros()
+    }
+    /// Returns `(width, height, rgba_bytes)` for a stored mip level (`0` is base).
+    pub fn mip_level_data(&self, level: u32) -> Option<(u32, u32, &[u8])> {
+        if level == 0 {
+            Some((self.width, self.height, &self.rgba))
+        } else {
+            self.mipmaps
+                .get((level - 1) as usize)
+                .map(|(w, h, data)| (*w, *h, data.as_slice()))
+        }
+    }
+    /// Generates a full 2x2 box-filtered mipmap pyramid down to `1x1` respecting [`ColorSpace`].
+    pub fn generate_mipmaps(&mut self) {
+        self.mipmaps.clear();
+        let lut = linear_lut();
+        let mut prev_w = self.width;
+        let mut prev_h = self.height;
+        let mut prev_data = self.rgba.as_slice();
+        while prev_w > 1 || prev_h > 1 {
+            let next_w = (prev_w / 2).max(1);
+            let next_h = (prev_h / 2).max(1);
+            let mut next = vec![0u8; (next_w as usize) * (next_h as usize) * 4];
+            for y in 0..next_h {
+                let sy0 = (y * 2).min(prev_h - 1) as usize;
+                let sy1 = (y * 2 + 1).min(prev_h - 1) as usize;
+                for x in 0..next_w {
+                    let sx0 = (x * 2).min(prev_w - 1) as usize;
+                    let sx1 = (x * 2 + 1).min(prev_w - 1) as usize;
+                    let coords = [(sx0, sy0), (sx1, sy0), (sx0, sy1), (sx1, sy1)];
+                    let mut sum = [0.0_f32; 4];
+                    for (sx, sy) in coords {
+                        let off = 4 * (sy * prev_w as usize + sx);
+                        for k in 0..3 {
+                            let v = prev_data[off + k];
+                            sum[k] += match self.color_space {
+                                ColorSpace::Srgb => lut[v as usize],
+                                ColorSpace::Linear => v as f32 / 255.0,
+                            };
+                        }
+                        sum[3] += prev_data[off + 3] as f32 / 255.0;
+                    }
+                    let dst = 4 * ((y as usize) * (next_w as usize) + (x as usize));
+                    for k in 0..3 {
+                        let avg = sum[k] * 0.25;
+                        next[dst + k] = match self.color_space {
+                            ColorSpace::Srgb => srgb_encode(avg),
+                            ColorSpace::Linear => (avg.clamp(0.0, 1.0) * 255.0).round() as u8,
+                        };
+                    }
+                    next[dst + 3] = ((sum[3] * 0.25).clamp(0.0, 1.0) * 255.0).round() as u8;
+                }
+            }
+            self.mipmaps.push((next_w, next_h, next));
+            let last = self.mipmaps.last().unwrap();
+            prev_w = last.0;
+            prev_h = last.1;
+            prev_data = &last.2;
+        }
+    }
+    /// Builder convenience that populates the full mipmap chain.
+    pub fn with_mipmaps(mut self) -> Self {
+        self.generate_mipmaps();
+        self
     }
     /// Bilinear sampling. Interpolation occurs in linear space.
     pub fn sample(&self, uv: [f32; 2]) -> [f32; 4] {
@@ -122,7 +227,7 @@ impl Texture {
                     let value = self.rgba[offset + k];
                     *c += wx
                         * wy
-                        * if k == 3 {
+                        * if k == 3 || self.color_space == ColorSpace::Linear {
                             value as f32 / 255.
                         } else {
                             lut[value as usize]
@@ -146,7 +251,86 @@ fn linear_lut() -> &'static [f32; 256] {
         })
     })
 }
-/// Linear metallic-roughness surface. Colors are straight-alpha.
+fn srgb_encode(c: f32) -> u8 {
+    let v = if c <= 0.003_130_8 {
+        12.92 * c
+    } else {
+        1.055 * c.powf(1.0 / 2.4) - 0.055
+    };
+    (v.clamp(0.0, 1.0) * 255.0).round() as u8
+}
+
+/// Deterministic 64-bit FNV-1a hash for shader pipeline cache keying.
+fn fnv1a_64(bytes: &[u8]) -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for &b in bytes {
+        hash ^= u64::from(b);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    hash
+}
+
+/// Registered compiled WGSL shader module (for example from `tria-shader`) with uniform params.
+#[derive(Clone, Debug, PartialEq)]
+pub struct CustomShaderSource {
+    /// Complete WGSL source text conforming to the Tria custom shader ABI (`@group(0)` + `@group(1)`).
+    pub wgsl: String,
+    /// Human-readable pipeline/debug label.
+    pub label: String,
+    /// Deterministic 64-bit hash over `wgsl` bytes for pipeline cache lookup.
+    pub hash: u64,
+    /// Sixteen scalar `f32` uniform parameters (`array<vec4<f32>, 4>` in `@group(1)`).
+    pub uniform_params: [f32; 16],
+}
+
+impl CustomShaderSource {
+    /// Creates a [`CustomShaderSource`] with a deterministic FNV-1a hash and zeroed uniform params.
+    #[must_use]
+    pub fn new(label: impl Into<String>, wgsl: impl Into<String>) -> Self {
+        let wgsl = wgsl.into();
+        let hash = fnv1a_64(wgsl.as_bytes());
+        Self {
+            wgsl,
+            label: label.into(),
+            hash,
+            uniform_params: [0.0; 16],
+        }
+    }
+
+    /// Sets the 16 scalar uniform parameters carried to the custom shader.
+    #[must_use]
+    pub fn with_uniform_params(mut self, uniform_params: [f32; 16]) -> Self {
+        self.uniform_params = uniform_params;
+        self
+    }
+
+    /// Validates that source text is non-empty and all uniform parameters are finite.
+    pub fn validate(&self) -> Result<(), FrameError> {
+        if self.wgsl.trim().is_empty() || !self.uniform_params.iter().all(|v| v.is_finite()) {
+            return Err(FrameError::InvalidMaterial);
+        }
+        Ok(())
+    }
+}
+
+/// Typed handle to a compiled [`CustomShaderSource`] registered on a [`Stage`].
+pub type ShaderHandle = Handle<CustomShaderSource>;
+
+/// Shading model selecting the PBR or custom WGSL pipeline for a [`Material`].
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Hash)]
+pub enum ShadingModel {
+    /// Standard Cook-Torrance GGX metallic-roughness PBR.
+    #[default]
+    Standard,
+    /// Extended physical PBR (EON rough diffuse, clearcoat, sheen, iridescence, transmission, IOR).
+    Physical,
+    /// Flat unlit shading bypassing lighting and tone mapping.
+    Unlit,
+    /// Custom compiled WGSL shader registered on [`Stage::custom_shaders`].
+    CustomShader(ShaderHandle),
+}
+
+/// Linear metallic-roughness and physical PBR surface. Colors are straight-alpha.
 #[derive(Debug, Clone)]
 pub struct Material {
     /// Linear RGBA tint.
@@ -159,13 +343,59 @@ pub struct Material {
     pub emissive: [f32; 3],
     /// Bypass lighting and tone mapping for flat, color-critical surfaces.
     pub unlit: bool,
-    /// Optional sRGB color map.
+    /// Optional sRGB base color map.
     pub texture: Option<Arc<Texture>>,
     /// Discard fragments below this alpha. A cutoff overrides blending and
     /// surviving fragments are fully opaque, even for an unlit material.
     pub alpha_cutoff: Option<f32>,
     /// Enable sorted transparency even for an opaque tint.
     pub blend: bool,
+    /// Optional tangent-space normal map (expected [`ColorSpace::Linear`]).
+    pub normal_texture: Option<Arc<Texture>>,
+    /// Normal map XY perturbation scale (`>= 0.0`, default `1.0`).
+    pub normal_scale: f32,
+    /// Optional glTF packed metallic (`B`) + roughness (`G`) map (expected [`ColorSpace::Linear`]).
+    pub metallic_roughness_texture: Option<Arc<Texture>>,
+    /// Optional ambient occlusion map (`R` channel, expected [`ColorSpace::Linear`]).
+    pub occlusion_texture: Option<Arc<Texture>>,
+    /// Ambient occlusion blend factor in `[0.0, 1.0]` (default `1.0`).
+    pub occlusion_strength: f32,
+    /// Optional sRGB emissive radiance map.
+    pub emissive_texture: Option<Arc<Texture>>,
+    /// Emissive radiance multiplier (`>= 0.0`, default `1.0`, `KHR_materials_emissive_strength`).
+    pub emissive_strength: f32,
+    /// UV transform for `texture` (base color).
+    pub base_color_uv: TextureTransform,
+    /// UV transform for `normal_texture`.
+    pub normal_uv: TextureTransform,
+    /// UV transform for `metallic_roughness_texture`.
+    pub metallic_roughness_uv: TextureTransform,
+    /// UV transform for `occlusion_texture`.
+    pub occlusion_uv: TextureTransform,
+    /// UV transform for `emissive_texture`.
+    pub emissive_uv: TextureTransform,
+    /// Clearcoat layer strength in `[0.0, 1.0]` (`KHR_materials_clearcoat`).
+    pub clearcoat: f32,
+    /// Clearcoat layer perceptual roughness in `[0.0, 1.0]`.
+    pub clearcoat_roughness: f32,
+    /// Fabric sheen linear RGB tint in `[0.0, 1.0]` (`KHR_materials_sheen`).
+    pub sheen_color: [f32; 3],
+    /// Fabric sheen perceptual roughness in `[0.0, 1.0]`.
+    pub sheen_roughness: f32,
+    /// Thin-film iridescence strength in `[0.0, 1.0]` (`KHR_materials_iridescence`).
+    pub iridescence: f32,
+    /// Thin-film iridescence dielectric index of refraction (`>= 1.0`, default `1.3`).
+    pub iridescence_ior: f32,
+    /// Thin-film thickness in nanometers (`>= 0.0`, default `400.0`).
+    pub iridescence_thickness: f32,
+    /// Dielectric index of refraction (`>= 1.0`, default `1.5`, `KHR_materials_ior`).
+    pub ior: f32,
+    /// Optical transmission factor in `[0.0, 1.0]` (`KHR_materials_transmission`).
+    pub transmission: f32,
+    /// Disable backface culling when `true`.
+    pub double_sided: bool,
+    /// Pipeline shading model selection.
+    pub shading_model: ShadingModel,
 }
 impl Default for Material {
     fn default() -> Self {
@@ -178,25 +408,97 @@ impl Default for Material {
             texture: None,
             alpha_cutoff: None,
             blend: false,
+            normal_texture: None,
+            normal_scale: 1.0,
+            metallic_roughness_texture: None,
+            occlusion_texture: None,
+            occlusion_strength: 1.0,
+            emissive_texture: None,
+            emissive_strength: 1.0,
+            base_color_uv: TextureTransform::default(),
+            normal_uv: TextureTransform::default(),
+            metallic_roughness_uv: TextureTransform::default(),
+            occlusion_uv: TextureTransform::default(),
+            emissive_uv: TextureTransform::default(),
+            clearcoat: 0.0,
+            clearcoat_roughness: 0.0,
+            sheen_color: [0.0; 3],
+            sheen_roughness: 0.0,
+            iridescence: 0.0,
+            iridescence_ior: 1.3,
+            iridescence_thickness: 400.0,
+            ior: 1.5,
+            transmission: 0.0,
+            double_sided: false,
+            shading_model: ShadingModel::Standard,
         }
     }
 }
 impl Material {
     /// True when draw order can change the final color.
     pub fn transparent(&self) -> bool {
-        self.alpha_cutoff.is_none() && (self.blend || self.base_color[3] < 1.)
+        self.alpha_cutoff.is_none()
+            && (self.blend || self.base_color[3] < 1. || self.transmission > 0.0)
     }
-    /// Validate factors before submitting a frame.
+    /// Effective shading model honoring the legacy [`Self::unlit`] flag.
+    #[must_use]
+    pub const fn effective_shading_model(&self) -> ShadingModel {
+        if self.unlit {
+            ShadingModel::Unlit
+        } else {
+            self.shading_model
+        }
+    }
+    /// Returns `true` if the material should bypass PBR lighting.
+    #[must_use]
+    pub const fn is_unlit(&self) -> bool {
+        self.unlit || matches!(self.shading_model, ShadingModel::Unlit)
+    }
+    /// Validate factors, extensions, and UV transforms before submitting a frame.
     pub fn validate(&self) -> Result<(), FrameError> {
-        if !self
+        let unit_values = self
             .base_color
             .into_iter()
-            .chain([self.metallic, self.roughness])
-            .chain(self.alpha_cutoff)
-            .all(|v| (0.0..=1.).contains(&v))
+            .chain(self.sheen_color)
+            .chain([
+                self.metallic,
+                self.roughness,
+                self.occlusion_strength,
+                self.clearcoat,
+                self.clearcoat_roughness,
+                self.sheen_roughness,
+                self.iridescence,
+                self.transmission,
+            ])
+            .chain(self.alpha_cutoff);
+        if !unit_values.into_iter().all(|v| (0.0..=1.0).contains(&v))
             || !radiance(self.emissive)
+            || !self.normal_scale.is_finite()
+            || self.normal_scale < 0.0
+            || !self.emissive_strength.is_finite()
+            || self.emissive_strength < 0.0
+            || !self.ior.is_finite()
+            || self.ior < 1.0
+            || !self.iridescence_ior.is_finite()
+            || self.iridescence_ior < 1.0
+            || !self.iridescence_thickness.is_finite()
+            || self.iridescence_thickness < 0.0
         {
             return Err(FrameError::InvalidMaterial);
+        }
+        for uv in [
+            self.base_color_uv,
+            self.normal_uv,
+            self.metallic_roughness_uv,
+            self.occlusion_uv,
+            self.emissive_uv,
+        ] {
+            if !uv.offset.iter().all(|v| v.is_finite())
+                || !uv.scale.iter().all(|v| v.is_finite())
+                || !uv.rotation.is_finite()
+            {
+                return Err(FrameError::InvalidMaterial);
+            }
         }
         Ok(())
     }
@@ -204,6 +506,477 @@ impl Material {
 fn radiance(c: [f32; 3]) -> bool {
     c.iter().all(|v| v.is_finite() && *v >= 0.)
 }
+
+/// Environment map source for Image-Based Lighting (IBL).
+#[derive(Clone, Debug, PartialEq)]
+pub enum EnvironmentMap {
+    /// Analytical procedural sky gradient (linear RGB).
+    ProceduralSky {
+        /// Zenith (`+Y`) linear RGB radiance.
+        zenith: [f32; 3],
+        /// Horizon (`Y = 0`) linear RGB radiance.
+        horizon: [f32; 3],
+        /// Ground (`-Y`) linear RGB radiance.
+        ground: [f32; 3],
+    },
+    /// Equirectangular linear RGB `f32` HDR buffer (`data.len() == width * height * 3`).
+    EquirectangularHdr {
+        /// Image width in texels (`> 0`).
+        width: u32,
+        /// Image height in texels (`> 0`).
+        height: u32,
+        /// Tightly packed linear RGB `f32` texels.
+        data: Vec<f32>,
+    },
+}
+
+/// Complete Image-Based Lighting (IBL) configuration carrying sky/HDR map, intensity, and SH9 irradiance.
+#[derive(Clone, Debug, PartialEq)]
+pub struct IblData {
+    /// Environment radiance source.
+    pub map: EnvironmentMap,
+    /// Global IBL intensity multiplier (`>= 0.0`).
+    pub intensity: f32,
+    /// Pre-integrated 9-band Spherical Harmonics diffuse irradiance.
+    pub sh9: EnvironmentLighting,
+}
+
+impl IblData {
+    /// Neutral studio procedural sky + SH9 irradiance.
+    #[must_use]
+    pub const fn procedural_studio(intensity: f32) -> Self {
+        Self {
+            map: EnvironmentMap::ProceduralSky {
+                zenith: [0.18, 0.24, 0.34],
+                horizon: [0.34, 0.36, 0.40],
+                ground: [0.08, 0.075, 0.07],
+            },
+            intensity,
+            sh9: EnvironmentLighting::studio(intensity),
+        }
+    }
+
+    /// Constructs [`IblData`] from an equirectangular linear RGB `f32` HDR image and projects 9-band SH.
+    pub fn from_equirectangular_hdr(
+        width: u32,
+        height: u32,
+        data: Vec<f32>,
+        intensity: f32,
+    ) -> Result<Self, FrameError> {
+        let pixels = u64::from(width) * u64::from(height);
+        if pixels == 0
+            || pixels > 16 * 1024 * 1024
+            || pixels * 3 != data.len() as u64
+            || !intensity.is_finite()
+            || intensity < 0.0
+            || !data.iter().all(|v| v.is_finite() && *v >= 0.0)
+        {
+            return Err(FrameError::Lighting);
+        }
+        // Project equirectangular HDR into 2nd-order (9-band) SH irradiance via area-weighted integration.
+        let mut sh = [[0.0_f64; 3]; 9];
+        let mut weight_sum = 0.0_f64;
+        let w_f = width as f64;
+        let h_f = height as f64;
+        for y in 0..height {
+            let theta = ((y as f64 + 0.5) / h_f) * std::f64::consts::PI;
+            let sin_theta = theta.sin();
+            let cos_theta = theta.cos();
+            let d_omega = sin_theta;
+            for x in 0..width {
+                let phi = ((x as f64 + 0.5) / w_f) * std::f64::consts::TAU;
+                let dir_x = sin_theta * phi.cos();
+                let dir_y = cos_theta;
+                let dir_z = sin_theta * phi.sin();
+                let basis = [
+                    0.282_095_f64,
+                    0.488_603 * dir_y,
+                    0.488_603 * dir_z,
+                    0.488_603 * dir_x,
+                    1.092_548 * dir_x * dir_y,
+                    1.092_548 * dir_y * dir_z,
+                    0.315_392 * (3.0 * dir_z * dir_z - 1.0),
+                    1.092_548 * dir_x * dir_z,
+                    0.546_274 * (dir_x * dir_x - dir_y * dir_y),
+                ];
+                let off = 3 * ((y as usize) * (width as usize) + (x as usize));
+                for (slot, b) in sh.iter_mut().zip(basis) {
+                    slot[0] += f64::from(data[off]) * b * d_omega;
+                    slot[1] += f64::from(data[off + 1]) * b * d_omega;
+                    slot[2] += f64::from(data[off + 2]) * b * d_omega;
+                }
+                weight_sum += d_omega;
+            }
+        }
+        let scale = if weight_sum > 0.0 {
+            (4.0 * std::f64::consts::PI) / weight_sum
+        } else {
+            0.0
+        };
+        let sh_coefficients = std::array::from_fn(|i| {
+            [
+                (sh[i][0] * scale) as f32,
+                (sh[i][1] * scale) as f32,
+                (sh[i][2] * scale) as f32,
+            ]
+        });
+        Ok(Self {
+            map: EnvironmentMap::EquirectangularHdr {
+                width,
+                height,
+                data,
+            },
+            intensity,
+            sh9: EnvironmentLighting {
+                sh_coefficients,
+                intensity,
+            },
+        })
+    }
+
+    /// Validates environment map dimensions, finiteness, and intensity.
+    pub fn validate(&self) -> Result<(), FrameError> {
+        if !self.intensity.is_finite()
+            || self.intensity < 0.0
+            || !self.sh9.intensity.is_finite()
+            || self.sh9.intensity < 0.0
+            || !self
+                .sh9
+                .sh_coefficients
+                .iter()
+                .all(|c| c.iter().all(|v| v.is_finite()))
+        {
+            return Err(FrameError::Lighting);
+        }
+        match &self.map {
+            EnvironmentMap::ProceduralSky {
+                zenith,
+                horizon,
+                ground,
+            } => {
+                if !radiance(*zenith) || !radiance(*horizon) || !radiance(*ground) {
+                    return Err(FrameError::Lighting);
+                }
+            }
+            EnvironmentMap::EquirectangularHdr {
+                width,
+                height,
+                data,
+            } => {
+                let pixels = u64::from(*width) * u64::from(*height);
+                if pixels == 0
+                    || pixels > 16 * 1024 * 1024
+                    || pixels * 3 != data.len() as u64
+                    || !data.iter().all(|v| v.is_finite() && *v >= 0.0)
+                {
+                    return Err(FrameError::Lighting);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Cascaded Shadow Maps (CSM) settings stored on [`Stage`] and [`Frame`].
+///
+/// Mirrors `tria_shadows::CsmConfig` without coupling `tria-render` to optional
+/// workspace crates.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CsmSettings {
+    /// Number of cascades (`1..=4`).
+    pub cascade_count: usize,
+    /// Practical Split Scheme blend factor in `[0.0, 1.0]`.
+    pub lambda: f32,
+    /// Shadow map resolution in texels per cascade (`>= 16`).
+    pub resolution: u32,
+    /// Maximum shadow distance from camera (`> 0.0`).
+    pub max_distance: f32,
+    /// Constant depth bias (`>= 0.0`).
+    pub depth_bias: f32,
+    /// Normal-offset bias along surface normal (`>= 0.0`).
+    pub normal_bias: f32,
+}
+
+impl Default for CsmSettings {
+    fn default() -> Self {
+        Self {
+            cascade_count: 4,
+            lambda: 0.65,
+            resolution: 1024,
+            max_distance: 120.0,
+            depth_bias: 0.0015,
+            normal_bias: 0.02,
+        }
+    }
+}
+
+impl CsmSettings {
+    /// Validates cascade count, split blend, resolution, distance, and bias terms.
+    pub fn validate(&self) -> Result<(), FrameError> {
+        if !(1..=4).contains(&self.cascade_count)
+            || !(0.0..=1.0).contains(&self.lambda)
+            || self.resolution < 16
+            || !self.max_distance.is_finite()
+            || self.max_distance <= 0.0
+            || !self.depth_bias.is_finite()
+            || self.depth_bias < 0.0
+            || !self.normal_bias.is_finite()
+            || self.normal_bias < 0.0
+        {
+            return Err(FrameError::Lighting);
+        }
+        Ok(())
+    }
+}
+
+/// Unified GPU/CPU post-processing configuration.
+///
+/// `Default` preserves neutral parity with the reference Reinhard pipeline
+/// (`bloom_enabled = false`, `ssao_enabled = false`, `exposure = 1.0`,
+/// `tone_map = ToneMapMode::Reinhard`, `fxaa_enabled = false`). Use
+/// [`PostProcessConfig::cinematic`] for ACES + Bloom + SSAO + FXAA defaults.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PostProcessConfig {
+    /// Enable HDR bloom extraction, separable blur, and additive composite.
+    pub bloom_enabled: bool,
+    /// Luminance threshold above which pixels contribute to bloom (`>= 0.0`).
+    pub bloom_threshold: f32,
+    /// Additive bloom strength (`>= 0.0`).
+    pub bloom_intensity: f32,
+    /// Enable Screen-Space Ambient Occlusion (SSAO).
+    pub ssao_enabled: bool,
+    /// SSAO hemisphere sample radius in world/view units (`> 0.0`).
+    pub ssao_radius: f32,
+    /// SSAO depth bias to suppress self-occlusion (`>= 0.0`).
+    pub ssao_bias: f32,
+    /// SSAO darkening multiplier (`>= 0.0`).
+    pub ssao_intensity: f32,
+    /// Linear exposure multiplier (`> 0.0`).
+    pub exposure: f32,
+    /// Radial vignette strength in `[0.0, 1.0]`.
+    pub vignette: f32,
+    /// Radial chromatic aberration strength in `[0.0, 1.0]`.
+    pub chromatic_aberration: f32,
+    /// Tone-mapping operator.
+    pub tone_map: ToneMapMode,
+    /// Enable Fast Approximate Anti-Aliasing (FXAA).
+    pub fxaa_enabled: bool,
+}
+
+impl Default for PostProcessConfig {
+    fn default() -> Self {
+        Self {
+            bloom_enabled: false,
+            bloom_threshold: 1.0,
+            bloom_intensity: 0.25,
+            ssao_enabled: false,
+            ssao_radius: 0.5,
+            ssao_bias: 0.025,
+            ssao_intensity: 1.0,
+            exposure: 1.0,
+            vignette: 0.0,
+            chromatic_aberration: 0.0,
+            tone_map: ToneMapMode::Reinhard,
+            fxaa_enabled: false,
+        }
+    }
+}
+
+impl PostProcessConfig {
+    /// Preset enabling ACES filmic tone mapping, bloom, SSAO, subtle vignette, and FXAA.
+    #[must_use]
+    pub const fn cinematic() -> Self {
+        Self {
+            bloom_enabled: true,
+            bloom_threshold: 1.0,
+            bloom_intensity: 0.35,
+            ssao_enabled: true,
+            ssao_radius: 0.5,
+            ssao_bias: 0.025,
+            ssao_intensity: 1.0,
+            exposure: 1.0,
+            vignette: 0.18,
+            chromatic_aberration: 0.0,
+            tone_map: ToneMapMode::Aces,
+            fxaa_enabled: true,
+        }
+    }
+
+    /// Validates all post-processing scalar ranges.
+    pub fn validate(&self) -> Result<(), FrameError> {
+        if !self.bloom_threshold.is_finite()
+            || self.bloom_threshold < 0.0
+            || !self.bloom_intensity.is_finite()
+            || self.bloom_intensity < 0.0
+            || !self.ssao_radius.is_finite()
+            || self.ssao_radius <= 0.0
+            || !self.ssao_bias.is_finite()
+            || self.ssao_bias < 0.0
+            || !self.ssao_intensity.is_finite()
+            || self.ssao_intensity < 0.0
+            || !self.exposure.is_finite()
+            || self.exposure <= 0.0
+            || !(0.0..=1.0).contains(&self.vignette)
+            || !(0.0..=1.0).contains(&self.chromatic_aberration)
+        {
+            return Err(FrameError::InvalidEffect);
+        }
+        Ok(())
+    }
+}
+
+/// GPU-ready instanced billboard particle record (`32` bytes, 16-byte aligned).
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct ParticleInstance {
+    /// World-space center `(x, y, z)` and billboard size in `w`.
+    pub position_size: [f32; 4],
+    /// Linear RGBA color.
+    pub color: [f32; 4],
+}
+
+/// A batch of GPU-ready billboard particles with blend mode and optional sprite texture.
+#[derive(Clone, Debug, Default)]
+pub struct ParticleBatch {
+    /// Per-particle world positions, sizes, and linear RGBA colors.
+    pub instances: Vec<ParticleInstance>,
+    /// When `true`, use additive blending; otherwise standard alpha blending.
+    pub additive: bool,
+    /// Optional sprite texture sampled across the billboard quad.
+    pub texture: Option<Arc<Texture>>,
+}
+
+/// Projected or raw 3D Gaussian splat record ready for GPU EWA quad or CPU rendering.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct SplatRecord {
+    /// World-space mean `(x, y, z)` when raw, or `(ndc_x, ndc_y, view_depth)` when projected.
+    pub position: [f32; 3],
+    /// Opacity in `[0.0, 1.0]`.
+    pub opacity: f32,
+    /// 3D scale `(sx, sy, sz)` when raw, or symmetric 2D conic `(a, b, c)` when projected.
+    pub scale_or_conic: [f32; 3],
+    /// Conservative screen-space bounding radius in pixels (used when projected).
+    pub radius_px: f32,
+    /// Orientation quaternion `[x, y, z, w]` (used when raw).
+    pub rotation: [f32; 4],
+    /// Linear RGBA color (`rgb` + `opacity` in `a`).
+    pub color: [f32; 4],
+}
+
+/// A batch of Gaussian splats ready for GPU/CPU draw.
+#[derive(Clone, Debug)]
+pub struct SplatBatch {
+    /// Splat records (back-to-front sorted when [`Self::projected`] is `true`).
+    pub splats: Vec<SplatRecord>,
+    /// `true` when records are pre-projected 2D EWA ellipses; `false` for raw 3D Gaussians.
+    pub projected: bool,
+    /// Object-to-world transform for raw 3D splats (identity for projected splats).
+    pub model: Mat4,
+}
+
+impl Default for SplatBatch {
+    fn default() -> Self {
+        Self {
+            splats: Vec::new(),
+            projected: false,
+            model: Mat4::IDENTITY,
+        }
+    }
+}
+
+/// One endpoint of a debug wireframe line segment.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct DebugLineVertex {
+    /// World-space position.
+    pub position: [f32; 3],
+    /// Linear RGBA color.
+    pub color: [f32; 4],
+}
+
+/// A batch of world-space debug line segments (`vertices.len()` must be even).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct DebugLineBatch {
+    /// Endpoint pairs (`[a0, b0, a1, b1, ...]`).
+    pub vertices: Vec<DebugLineVertex>,
+    /// Test against scene depth when `true`; draw always-on-top overlay when `false`.
+    pub depth_test: bool,
+}
+
+impl DebugLineBatch {
+    /// Appends one line segment `(a, b)` with uniform linear RGBA `color`.
+    pub fn push_line(&mut self, a: Vec3, b: Vec3, color: [f32; 4]) {
+        self.vertices.push(DebugLineVertex {
+            position: a.to_array(),
+            color,
+        });
+        self.vertices.push(DebugLineVertex {
+            position: b.to_array(),
+            color,
+        });
+    }
+
+    /// Appends all 12 wireframe edges of an [`Aabb`].
+    pub fn push_aabb(&mut self, aabb: Aabb, color: [f32; 4]) {
+        let lo = aabb.min();
+        let hi = aabb.max();
+        let c = [
+            Vec3::new(lo.x, lo.y, lo.z),
+            Vec3::new(hi.x, lo.y, lo.z),
+            Vec3::new(hi.x, hi.y, lo.z),
+            Vec3::new(lo.x, hi.y, lo.z),
+            Vec3::new(lo.x, lo.y, hi.z),
+            Vec3::new(hi.x, lo.y, hi.z),
+            Vec3::new(hi.x, hi.y, hi.z),
+            Vec3::new(lo.x, hi.y, hi.z),
+        ];
+        for (i, j) in [
+            (0, 1),
+            (1, 2),
+            (2, 3),
+            (3, 0),
+            (4, 5),
+            (5, 6),
+            (6, 7),
+            (7, 4),
+            (0, 4),
+            (1, 5),
+            (2, 6),
+            (3, 7),
+        ] {
+            self.push_line(c[i], c[j], color);
+        }
+    }
+}
+
+/// Joint skinning matrix palette (`joint_world * inverse_bind_matrix`) for GPU skinning.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SkinPalette {
+    /// Joint skinning matrices indexed by vertex `JOINTS_0`.
+    pub matrices: Vec<Mat4>,
+}
+
+impl SkinPalette {
+    /// Creates a new skinning palette from joint matrices.
+    #[must_use]
+    pub fn new(matrices: Vec<Mat4>) -> Self {
+        Self { matrices }
+    }
+
+    /// Validates that every matrix entry is finite.
+    pub fn validate(&self) -> Result<(), FrameError> {
+        if !self
+            .matrices
+            .iter()
+            .all(|m| m.elements.iter().all(|v| v.is_finite()))
+        {
+            return Err(FrameError::InvalidBatch);
+        }
+        Ok(())
+    }
+}
+
 /// Directional light, with the direction pointing towards the source.
 #[derive(Clone, Copy, Debug)]
 pub struct Sun {
@@ -234,6 +1007,12 @@ pub struct Draw {
     pub model: Mat4,
     /// Inverse-transpose for normals.
     pub normal: Mat4,
+    /// Optional index into [`Frame::skin_palettes`] for GPU skeletal skinning.
+    pub skin_index: Option<u32>,
+    /// Active morph-target weights corresponding to `mesh.morph_targets()`.
+    pub morph_weights: Vec<f32>,
+    /// 32-bit visibility layer bitmask (default `u32::MAX` = all layers).
+    pub layer_mask: u32,
 }
 impl Draw {
     /// Construct an instance with validated normal transform.
@@ -255,7 +1034,28 @@ impl Draw {
             material,
             model,
             normal,
+            skin_index: None,
+            morph_weights: Vec::new(),
+            layer_mask: u32::MAX,
         })
+    }
+    /// Associates this draw with a [`Frame::skin_palettes`] entry.
+    #[must_use]
+    pub fn with_skin(mut self, skin_index: u32) -> Self {
+        self.skin_index = Some(skin_index);
+        self
+    }
+    /// Sets active morph-target weights for this draw.
+    #[must_use]
+    pub fn with_morph_weights(mut self, morph_weights: Vec<f32>) -> Self {
+        self.morph_weights = morph_weights;
+        self
+    }
+    /// Sets the 32-bit render layer bitmask for this draw.
+    #[must_use]
+    pub const fn with_layer_mask(mut self, layer_mask: u32) -> Self {
+        self.layer_mask = layer_mask;
+        self
     }
     /// Atomically updates the model and its inverse transpose. Invalid
     /// transforms leave the original draw intact.
@@ -297,32 +1097,81 @@ pub struct Pick {
 pub struct Frame {
     /// WebGPU projection times view.
     pub view_projection: Mat4,
+    /// Camera world-to-view matrix (defaults to [`Mat4::IDENTITY`] when built via [`Frame::new`]).
+    pub view: Mat4,
+    /// Camera view-to-clip projection matrix (defaults to [`Mat4::IDENTITY`] when built via [`Frame::new`]).
+    pub projection: Mat4,
     /// Camera world position.
     pub eye: Vec3,
+    /// Elapsed scene time in seconds for animated shaders and particles.
+    pub time: f32,
     /// Linear background.
     pub clear: [f32; 4],
     /// Ambient light in linear RGB.
     pub ambient: [f32; 3],
-    /// Directional light.
+    /// Primary directional light.
     pub sun: Sun,
-    /// Opaque then transparent instances.
+    /// Multi-light PBR rig (point, spot, hemisphere, SH IBL, atmospheric fog).
+    pub lights: LightingRig,
+    /// Optional Image-Based Lighting sky or HDR equirectangular environment.
+    pub environment: Option<IblData>,
+    /// Optional Cascaded Shadow Maps configuration.
+    pub csm: Option<CsmSettings>,
+    /// Post-processing pipeline parameters (bloom, SSAO, exposure, tone mapping, FXAA).
+    pub post_process: PostProcessConfig,
+    /// Opaque then transparent mesh instances.
     pub draws: Vec<Draw>,
+    /// GPU skeletal skinning joint-matrix palettes referenced by [`Draw::skin_index`].
+    pub skin_palettes: Vec<SkinPalette>,
+    /// GPU/CPU billboard particle batches.
+    pub particle_batches: Vec<ParticleBatch>,
+    /// Projected or raw 3D Gaussian splat batches.
+    pub splat_batches: Vec<SplatBatch>,
+    /// Snapshotted custom compiled WGSL shaders referenced by [`ShadingModel::CustomShader`].
+    pub custom_shaders: HashMap<ShaderHandle, Arc<CustomShaderSource>>,
+    /// World-space debug line batches.
+    pub debug_lines: Vec<DebugLineBatch>,
+    /// Active camera layer bitmask (default `u32::MAX`).
+    pub layer_mask: u32,
 }
 impl Frame {
     /// Empty frame with a warm key light and a cool ambient fill.
     pub fn new(view_projection: Mat4, eye: Vec3) -> Self {
         Self {
             view_projection,
+            view: Mat4::IDENTITY,
+            projection: Mat4::IDENTITY,
             eye,
+            time: 0.0,
             clear: [0.006, 0.012, 0.025, 1.],
             ambient: [0.24, 0.275, 0.34],
             sun: Sun::default(),
+            lights: LightingRig::default(),
+            environment: None,
+            csm: None,
+            post_process: PostProcessConfig::default(),
             draws: vec![],
+            skin_palettes: Vec::new(),
+            particle_batches: Vec::new(),
+            splat_batches: Vec::new(),
+            custom_shaders: HashMap::new(),
+            debug_lines: Vec::new(),
+            layer_mask: u32::MAX,
         }
     }
-    /// Validate projection, lighting, material factors and world transforms.
+    /// Empty frame carrying separate `view` and `projection` matrices alongside their product.
+    pub fn new_with_camera(view: Mat4, projection: Mat4, eye: Vec3) -> Self {
+        let mut frame = Self::new(projection.mul_mat4(view), eye);
+        frame.view = view;
+        frame.projection = projection;
+        frame
+    }
+    /// Validate projection, lighting, post-processing, materials, world transforms, and batches.
     pub fn validate(&self) -> Result<(), FrameError> {
-        if !self.eye.is_finite() || self.view_projection.inverse().is_none() {
+        if !self.eye.is_finite()
+            || !self.time.is_finite()
+            || self.view_projection.inverse().is_none()
+        {
             return Err(FrameError::InvalidCamera);
         }
         if !radiance(self.sun.color)
@@ -332,10 +1181,68 @@ impl Frame {
         {
             return Err(FrameError::Lighting);
         }
+        self.post_process.validate()?;
+        if let Some(csm) = &self.csm {
+            csm.validate()?;
+        }
+        if let Some(env) = &self.environment {
+            env.validate()?;
+        }
+        for palette in &self.skin_palettes {
+            palette.validate()?;
+        }
+        for shader in self.custom_shaders.values() {
+            shader.validate()?;
+        }
+        for batch in &self.debug_lines {
+            if !batch.vertices.len().is_multiple_of(2)
+                || !batch.vertices.iter().all(|v| {
+                    v.position.iter().all(|c| c.is_finite())
+                        && v.color.iter().all(|c| c.is_finite())
+                })
+            {
+                return Err(FrameError::InvalidBatch);
+            }
+        }
+        for batch in &self.particle_batches {
+            if !batch.instances.iter().all(|p| {
+                p.position_size.iter().all(|c| c.is_finite())
+                    && p.color.iter().all(|c| c.is_finite())
+            }) {
+                return Err(FrameError::InvalidBatch);
+            }
+        }
+        for batch in &self.splat_batches {
+            if !batch.model.elements.iter().all(|c| c.is_finite())
+                || !batch.splats.iter().all(|s| {
+                    s.position.iter().all(|c| c.is_finite())
+                        && s.opacity.is_finite()
+                        && s.scale_or_conic.iter().all(|c| c.is_finite())
+                        && s.radius_px.is_finite()
+                        && s.rotation.iter().all(|c| c.is_finite())
+                        && s.color.iter().all(|c| c.is_finite())
+                })
+            {
+                return Err(FrameError::InvalidBatch);
+            }
+        }
         for d in &self.draws {
             d.material.validate()?;
             if !d.model.is_affine() || d.model.inverse().map(Mat4::transpose) != Some(d.normal) {
                 return Err(FrameError::Transform(d.node));
+            }
+            if let Some(skin_idx) = d.skin_index
+                && (skin_idx as usize) >= self.skin_palettes.len()
+            {
+                return Err(FrameError::StaleResource(d.node));
+            }
+            if !d.morph_weights.iter().all(|w| w.is_finite()) {
+                return Err(FrameError::InvalidBatch);
+            }
+            if let ShadingModel::CustomShader(handle) = d.material.effective_shading_model()
+                && !self.custom_shaders.contains_key(&handle)
+            {
+                return Err(FrameError::StaleResource(d.node));
             }
         }
         Ok(())
@@ -455,9 +1362,16 @@ impl<'a> FramePicker<'a> {
     }
 }
 
-type Binding = (Handle<MeshData>, Handle<Material>);
-/// Authoring container with typed mesh/material ownership. Nodes can own multiple primitives.
-#[derive(Default)]
+#[derive(Clone, Copy)]
+struct Binding {
+    mesh: Handle<MeshData>,
+    material: Handle<Material>,
+    skin_index: Option<u32>,
+    layer_mask: u32,
+}
+
+/// Authoring container with typed mesh/material/shader ownership and frame-level rendering state.
+/// Nodes can own multiple primitives.
 pub struct Stage {
     /// Hierarchy and local transforms.
     pub scene: Scene,
@@ -467,8 +1381,59 @@ pub struct Stage {
     pub materials: Store<Material>,
     /// Image resources. Materials retain their shared allocation.
     pub textures: Store<Texture>,
+    /// Registered custom compiled WGSL shaders.
+    pub custom_shaders: Store<CustomShaderSource>,
+    /// Multi-light PBR rig snapshotted onto extracted frames.
+    pub lights: LightingRig,
+    /// Optional Image-Based Lighting sky or HDR environment.
+    pub environment: Option<IblData>,
+    /// Optional Cascaded Shadow Maps configuration.
+    pub csm: Option<CsmSettings>,
+    /// Post-processing pipeline parameters.
+    pub post_process: PostProcessConfig,
+    /// GPU skeletal skinning joint-matrix palettes.
+    pub skin_palettes: Vec<SkinPalette>,
+    /// GPU/CPU billboard particle batches.
+    pub particle_batches: Vec<ParticleBatch>,
+    /// Projected or raw 3D Gaussian splat batches.
+    pub splat_batches: Vec<SplatBatch>,
+    /// World-space debug line batches.
+    pub debug_lines: Vec<DebugLineBatch>,
+    /// Enables octree spatial acceleration for culling/queries when supported.
+    pub octree_enabled: bool,
+    /// Elapsed scene time in seconds propagated to extracted frames.
+    pub time: f32,
+    /// Active camera layer bitmask used during extraction (default `u32::MAX`).
+    pub layer_mask: u32,
     bindings: HashMap<NodeId, Vec<Binding>>,
+    morph_weights: HashMap<NodeId, Vec<f32>>,
 }
+
+impl Default for Stage {
+    fn default() -> Self {
+        Self {
+            scene: Scene::default(),
+            meshes: Store::default(),
+            materials: Store::default(),
+            textures: Store::default(),
+            custom_shaders: Store::default(),
+            lights: LightingRig::default(),
+            environment: None,
+            csm: None,
+            post_process: PostProcessConfig::default(),
+            skin_palettes: Vec::new(),
+            particle_batches: Vec::new(),
+            splat_batches: Vec::new(),
+            debug_lines: Vec::new(),
+            octree_enabled: false,
+            time: 0.0,
+            layer_mask: u32::MAX,
+            bindings: HashMap::new(),
+            morph_weights: HashMap::new(),
+        }
+    }
+}
+
 impl Stage {
     /// Wrap an existing hierarchy.
     pub fn new(scene: Scene) -> Self {
@@ -477,6 +1442,10 @@ impl Stage {
             ..Self::default()
         }
     }
+    /// Registers a compiled custom WGSL shader and returns its typed [`ShaderHandle`].
+    pub fn register_shader(&mut self, source: CustomShaderSource) -> ShaderHandle {
+        self.custom_shaders.insert(source)
+    }
     /// Attach one primitive. Invalid references do not change existing bindings.
     pub fn attach(
         &mut self,
@@ -484,30 +1453,74 @@ impl Stage {
         mesh: Handle<MeshData>,
         material: Handle<Material>,
     ) -> Result<(), FrameError> {
+        self.attach_skinned(node, mesh, material, None)
+    }
+    /// Attach one primitive with an optional GPU skin palette index.
+    pub fn attach_skinned(
+        &mut self,
+        node: NodeId,
+        mesh: Handle<MeshData>,
+        material: Handle<Material>,
+        skin_index: Option<u32>,
+    ) -> Result<(), FrameError> {
         if self.scene.node(node).is_none()
             || self.meshes.get(mesh).is_none()
             || self.materials.get(material).is_none()
         {
             return Err(FrameError::StaleResource(node));
         }
-        self.bindings
-            .entry(node)
-            .or_default()
-            .push((mesh, material));
+        self.bindings.entry(node).or_default().push(Binding {
+            mesh,
+            material,
+            skin_index,
+            layer_mask: u32::MAX,
+        });
         Ok(())
     }
-    /// Remove all draw bindings at this node.
+    /// Updates the layer bitmask on all draw bindings attached to `node`.
+    pub fn set_node_layer_mask(&mut self, node: NodeId, layer_mask: u32) {
+        if let Some(list) = self.bindings.get_mut(&node) {
+            for binding in list {
+                binding.layer_mask = layer_mask;
+            }
+        }
+    }
+    /// Stores active morph-target weights applied to draws emitted for `node`.
+    pub fn set_node_morph_weights(&mut self, node: NodeId, weights: Vec<f32>) {
+        if weights.is_empty() {
+            self.morph_weights.remove(&node);
+        } else {
+            self.morph_weights.insert(node, weights);
+        }
+    }
+    /// Remove all draw bindings and morph weights at this node.
     pub fn detach(&mut self, node: NodeId) {
         self.bindings.remove(&node);
+        self.morph_weights.remove(&node);
     }
     /// Remove bindings whose source nodes have been deleted.
     pub fn prune(&mut self) {
         self.bindings
-            .retain(|node, _| self.scene.node(*node).is_some())
+            .retain(|node, _| self.scene.node(*node).is_some());
+        self.morph_weights
+            .retain(|node, _| self.scene.node(*node).is_some());
     }
     /// Take a scene snapshot, cull bounds and sort draws.
     pub fn frame(&self, vp: Mat4, eye: Vec3) -> Result<Frame, FrameError> {
         self.extract(vp, eye, true)
+    }
+    /// Take a scene snapshot carrying separate camera `view` and `projection` matrices.
+    pub fn extract_with_camera(
+        &self,
+        view: Mat4,
+        projection: Mat4,
+        eye: Vec3,
+        cull: bool,
+    ) -> Result<Frame, FrameError> {
+        let mut frame = self.extract(projection.mul_mat4(view), eye, cull)?;
+        frame.view = view;
+        frame.projection = projection;
+        Ok(frame)
     }
     /// Disable culling to retain off-camera shadow casters or perform full-scene queries.
     pub fn extract(&self, vp: Mat4, eye: Vec3, cull: bool) -> Result<Frame, FrameError> {
@@ -516,23 +1529,49 @@ impl Stage {
             .world_nodes()
             .map_err(|source| FrameError::Scene(WorldExtractError::InvalidScene { source }))?;
         let mut frame = Frame::new(vp, eye);
-        frame.validate()?;
+        frame.time = self.time;
+        frame.lights = self.lights.clone();
+        if let Some(sun) = self.lights.sun {
+            frame.sun = sun;
+        }
+        frame.environment = self.environment.clone();
+        frame.csm = self.csm;
+        frame.post_process = self.post_process;
+        frame.skin_palettes = self.skin_palettes.clone();
+        frame.particle_batches = self.particle_batches.clone();
+        frame.splat_batches = self.splat_batches.clone();
+        frame.debug_lines = self.debug_lines.clone();
+        frame.layer_mask = self.layer_mask;
+
         for n in world.iter().filter(|n| n.visible) {
             let Some(bindings) = self.bindings.get(&n.id) else {
                 continue;
             };
-            for &(mesh, mat) in bindings {
+            let morphs = self.morph_weights.get(&n.id);
+            for binding in bindings {
                 let err = FrameError::StaleResource(n.id);
-                let mesh = self.meshes.get(mesh).ok_or(err.clone())?;
-                let mat = self.materials.get(mat).ok_or(err)?;
+                let mesh = self.meshes.get(binding.mesh).ok_or(err.clone())?;
+                let mat = self.materials.get(binding.material).ok_or(err.clone())?;
+                if (binding.layer_mask & self.layer_mask) == 0 {
+                    continue;
+                }
                 if mesh.indices().is_empty() || cull && outside(mesh, vp.mul_mat4(n.world)) {
                     continue;
                 }
-                frame
-                    .draws
-                    .push(Draw::new(n.id, mesh.clone(), mat.clone(), n.world)?);
+                if let ShadingModel::CustomShader(handle) = mat.effective_shading_model() {
+                    let shader = self.custom_shaders.get(handle).ok_or(err)?.clone();
+                    frame.custom_shaders.entry(handle).or_insert(shader);
+                }
+                let mut draw = Draw::new(n.id, mesh.clone(), mat.clone(), n.world)?;
+                draw.skin_index = binding.skin_index;
+                draw.layer_mask = binding.layer_mask;
+                if let Some(weights) = morphs {
+                    draw.morph_weights = weights.clone();
+                }
+                frame.draws.push(draw);
             }
         }
+        frame.validate()?;
         frame.sort();
         Ok(frame)
     }
@@ -560,4 +1599,102 @@ fn outside(mesh: &MeshData, m: Mat4) -> bool {
         }
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tria_scene::Node;
+
+    #[test]
+    fn texture_color_space_and_mipmaps_work() {
+        let mut linear = Texture::new(4, 4, vec![128; 4 * 4 * 4])
+            .unwrap()
+            .with_color_space(ColorSpace::Linear);
+        assert_eq!(linear.color_space(), ColorSpace::Linear);
+        assert_eq!(linear.mip_levels(), 1);
+        assert_eq!(linear.max_mip_levels(), 3);
+        let sample = linear.sample([0.5, 0.5]);
+        assert!((sample[0] - 128.0 / 255.0).abs() < 1e-4);
+
+        linear.generate_mipmaps();
+        assert_eq!(linear.mip_levels(), 3);
+        let (w1, h1, d1) = linear.mip_level_data(1).unwrap();
+        assert_eq!((w1, h1, d1.len()), (2, 2, 16));
+        let (w2, h2, d2) = linear.mip_level_data(2).unwrap();
+        assert_eq!((w2, h2, d2.len()), (1, 1, 4));
+        assert_eq!(d2, &[128, 128, 128, 255 - 127]);
+    }
+
+    #[test]
+    fn material_pbr_extensions_and_custom_shader_snapshot_validate() {
+        let mut stage = Stage::default();
+        let node = stage.scene.add_root(Node::new("custom")).unwrap();
+        let mesh = stage.meshes.insert(MeshData::plane(1.0, 1.0).unwrap());
+        let shader = stage.register_shader(
+            CustomShaderSource::new(
+                "test_shader",
+                "@fragment fn fs_main() -> @location(0) vec4f { return vec4f(1.0); }",
+            )
+            .with_uniform_params([1.0; 16]),
+        );
+        let mat = stage.materials.insert(Material {
+            clearcoat: 0.7,
+            clearcoat_roughness: 0.1,
+            sheen_color: [0.5, 0.4, 0.3],
+            sheen_roughness: 0.5,
+            iridescence: 0.4,
+            iridescence_ior: 1.4,
+            iridescence_thickness: 380.0,
+            ior: 1.52,
+            transmission: 0.25,
+            double_sided: true,
+            shading_model: ShadingModel::CustomShader(shader),
+            ..Default::default()
+        });
+        stage
+            .skin_palettes
+            .push(SkinPalette::new(vec![Mat4::IDENTITY]));
+        stage.attach_skinned(node, mesh, mat, Some(0)).unwrap();
+        stage.set_node_morph_weights(node, vec![0.25, 0.75]);
+        stage.csm = Some(CsmSettings::default());
+        stage.post_process = PostProcessConfig::cinematic();
+        stage.environment =
+            Some(IblData::from_equirectangular_hdr(4, 2, vec![0.5; 4 * 2 * 3], 1.0).unwrap());
+        stage.particle_batches.push(ParticleBatch {
+            instances: vec![ParticleInstance {
+                position_size: [0.0, 1.0, 0.0, 0.2],
+                color: [1.0, 0.8, 0.2, 1.0],
+            }],
+            additive: true,
+            texture: None,
+        });
+        stage.splat_batches.push(SplatBatch {
+            splats: vec![SplatRecord {
+                position: [0.0, 0.0, 0.0],
+                opacity: 0.9,
+                scale_or_conic: [0.1, 0.1, 0.1],
+                radius_px: 8.0,
+                rotation: [0.0, 0.0, 0.0, 1.0],
+                color: [1.0, 0.5, 0.2, 0.9],
+            }],
+            projected: false,
+            model: Mat4::IDENTITY,
+        });
+        let mut dbg = DebugLineBatch::default();
+        dbg.push_line(Vec3::ZERO, Vec3::Y, [0.0, 1.0, 0.0, 1.0]);
+        stage.debug_lines.push(dbg);
+
+        let frame = stage.extract(Mat4::IDENTITY, Vec3::Z * 3.0, false).unwrap();
+        assert_eq!(frame.draws.len(), 1);
+        assert_eq!(frame.draws[0].skin_index, Some(0));
+        assert_eq!(frame.draws[0].morph_weights, vec![0.25, 0.75]);
+        assert!(frame.custom_shaders.contains_key(&shader));
+        assert_eq!(frame.particle_batches.len(), 1);
+        assert_eq!(frame.splat_batches.len(), 1);
+        assert_eq!(frame.debug_lines.len(), 1);
+        assert!(frame.csm.is_some());
+        assert!(frame.environment.is_some());
+        frame.validate().unwrap();
+    }
 }

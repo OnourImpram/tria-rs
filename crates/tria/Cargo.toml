@@ -7,7 +7,7 @@ rust-version.workspace = true
 description = "Independent Rust 3D scene, graphics, physics, shadows, Gaussian splatting, LOD, shader graph, particle, animation, and asset toolkit"
 
 [features]
-default = ["assets", "shader", "particles", "shadows", "physics", "splats", "lod"]
+default = ["assets", "shader", "particles", "shadows", "physics", "splats", "lod", "audio", "extras"]
 assets = ["dep:tria-assets"]
 shader = ["dep:tria-shader"]
 particles = ["dep:tria-particles"]
@@ -15,6 +15,8 @@ shadows = ["dep:tria-shadows"]
 physics = ["dep:tria-physics"]
 splats = ["dep:tria-splats"]
 lod = ["dep:tria-lod"]
+audio = ["dep:tria-audio"]
+extras = ["dep:tria-extras"]
 
 [dependencies]
 tria-math = { path = "../tria-math" }
@@ -30,6 +32,8 @@ tria-shadows = { path = "../tria-shadows", optional = true }
 tria-physics = { path = "../tria-physics", optional = true }
 tria-splats = { path = "../tria-splats", optional = true }
 tria-lod = { path = "../tria-lod", optional = true }
+tria-audio = { path = "../tria-audio", optional = true }
+tria-extras = { path = "../tria-extras", optional = true }
 
 [lints]
 workspace = true

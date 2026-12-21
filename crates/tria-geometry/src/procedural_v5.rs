@@ -8,7 +8,13 @@ use crate::{MeshData, MeshError, Vertex};
 
 /// Generates a deterministic fractal Brownian motion (fBm) heightmap grid of size `width x depth`.
 #[must_use]
-pub fn fbm_heightmap(width: u32, depth: u32, frequency: f32, amplitude: f32, octaves: u32) -> Vec<f32> {
+pub fn fbm_heightmap(
+    width: u32,
+    depth: u32,
+    frequency: f32,
+    amplitude: f32,
+    octaves: u32,
+) -> Vec<f32> {
     let w = width.max(2);
     let d = depth.max(2);
     let mut out = Vec::with_capacity((w as usize) * (d as usize));
@@ -116,7 +122,9 @@ pub fn extrude_polygon(contour: &[[f32; 2]], depth: f32) -> Result<MeshData, Mes
     if contour.len() < 3
         || !depth.is_finite()
         || depth <= 0.0
-        || contour.iter().any(|p| !p[0].is_finite() || !p[1].is_finite())
+        || contour
+            .iter()
+            .any(|p| !p[0].is_finite() || !p[1].is_finite())
     {
         return Err(MeshError::InvalidPrimitive);
     }
@@ -183,10 +191,26 @@ pub fn extrude_polygon(contour: &[[f32; 2]], depth: f32) -> Result<MeshData, Mes
         let edge = Vec3::new(x1 - x0, 0.0, z1 - z0);
         let normal = edge.cross(Vec3::Y).try_normalize().unwrap_or(Vec3::X);
         let base = vertices.len() as u32;
-        vertices.push(Vertex { position: Vec3::new(x0, -half_d, z0), normal, uv: [0.0, 1.0] });
-        vertices.push(Vertex { position: Vec3::new(x1, -half_d, z1), normal, uv: [1.0, 1.0] });
-        vertices.push(Vertex { position: Vec3::new(x1, half_d, z1), normal, uv: [1.0, 0.0] });
-        vertices.push(Vertex { position: Vec3::new(x0, half_d, z0), normal, uv: [0.0, 0.0] });
+        vertices.push(Vertex {
+            position: Vec3::new(x0, -half_d, z0),
+            normal,
+            uv: [0.0, 1.0],
+        });
+        vertices.push(Vertex {
+            position: Vec3::new(x1, -half_d, z1),
+            normal,
+            uv: [1.0, 1.0],
+        });
+        vertices.push(Vertex {
+            position: Vec3::new(x1, half_d, z1),
+            normal,
+            uv: [1.0, 0.0],
+        });
+        vertices.push(Vertex {
+            position: Vec3::new(x0, half_d, z0),
+            normal,
+            uv: [0.0, 0.0],
+        });
         indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
     }
 
@@ -259,9 +283,12 @@ where
                     min_bound.y + (y as f32 + 0.5) * step.y,
                     min_bound.z + (z as f32 + 0.5) * step.z,
                 );
-                let gx = sdf(center + Vec3::new(eps, 0.0, 0.0)) - sdf(center - Vec3::new(eps, 0.0, 0.0));
-                let gy = sdf(center + Vec3::new(0.0, eps, 0.0)) - sdf(center - Vec3::new(0.0, eps, 0.0));
-                let gz = sdf(center + Vec3::new(0.0, 0.0, eps)) - sdf(center - Vec3::new(0.0, 0.0, eps));
+                let gx =
+                    sdf(center + Vec3::new(eps, 0.0, 0.0)) - sdf(center - Vec3::new(eps, 0.0, 0.0));
+                let gy =
+                    sdf(center + Vec3::new(0.0, eps, 0.0)) - sdf(center - Vec3::new(0.0, eps, 0.0));
+                let gz =
+                    sdf(center + Vec3::new(0.0, 0.0, eps)) - sdf(center - Vec3::new(0.0, 0.0, eps));
                 let normal = Vec3::new(gx, gy, gz).try_normalize().unwrap_or(Vec3::Y);
 
                 let v_idx = vertices.len() as u32;

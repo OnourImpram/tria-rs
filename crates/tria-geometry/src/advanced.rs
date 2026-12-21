@@ -13,13 +13,21 @@ pub trait SampleCurve3 {
 }
 
 impl SampleCurve3 for CatmullRomCurve3 {
-    fn sample_point(&self, t: f32) -> Vec3 { self.point_at(t) }
-    fn sample_tangent(&self, t: f32) -> Vec3 { self.tangent_at(t) }
+    fn sample_point(&self, t: f32) -> Vec3 {
+        self.point_at(t)
+    }
+    fn sample_tangent(&self, t: f32) -> Vec3 {
+        self.tangent_at(t)
+    }
 }
 
 impl SampleCurve3 for CubicBezierCurve3 {
-    fn sample_point(&self, t: f32) -> Vec3 { self.point_at(t) }
-    fn sample_tangent(&self, t: f32) -> Vec3 { self.tangent_at(t) }
+    fn sample_point(&self, t: f32) -> Vec3 {
+        self.point_at(t)
+    }
+    fn sample_tangent(&self, t: f32) -> Vec3 {
+        self.tangent_at(t)
+    }
 }
 
 use crate::{MeshData, MeshError, Vertex};
@@ -134,7 +142,10 @@ pub fn torus_knot(
             Vec3::Z
         };
         let normal_frame = tangent.cross(approx_up).try_normalize().unwrap_or(Vec3::Z);
-        let binormal = normal_frame.cross(tangent).try_normalize().unwrap_or(Vec3::Y);
+        let binormal = normal_frame
+            .cross(tangent)
+            .try_normalize()
+            .unwrap_or(Vec3::Y);
 
         for j in 0..=radial_segments {
             let v_frac = j as f32 / radial_segments as f32;
@@ -281,7 +292,9 @@ pub fn cone(radius: f32, height: f32, radial_segments: u32) -> Result<MeshData, 
         let theta = frac * TAU;
         let cos_t = theta.cos();
         let sin_t = theta.sin();
-        let normal = Vec3::new(cos_t, slope, sin_t).try_normalize().unwrap_or(Vec3::Y);
+        let normal = Vec3::new(cos_t, slope, sin_t)
+            .try_normalize()
+            .unwrap_or(Vec3::Y);
 
         vertices.push(Vertex {
             position: Vec3::new(0.0, half_h, 0.0),
@@ -456,7 +469,10 @@ pub fn tube_along_curve<C: SampleCurve3>(
         // Parallel transport normal_frame perpendicular to new tangent
         let projected = normal_frame - tangent * normal_frame.dot(tangent);
         normal_frame = projected.try_normalize().unwrap_or(normal_frame);
-        let binormal = tangent.cross(normal_frame).try_normalize().unwrap_or(Vec3::Y);
+        let binormal = tangent
+            .cross(normal_frame)
+            .try_normalize()
+            .unwrap_or(Vec3::Y);
 
         for j in 0..=radial_segments {
             let v_frac = j as f32 / radial_segments as f32;
@@ -555,12 +571,16 @@ mod tests {
         let cap = capsule(0.5, 1.0, 6, 12).unwrap();
         assert!(cap.triangle_count() > 50);
 
-        let spline = CatmullRomCurve3::new(vec![
-            Vec3::new(0.0, 0.0, 0.0),
-            Vec3::new(1.0, 1.0, 0.0),
-            Vec3::new(2.0, 0.0, 1.0),
-            Vec3::new(3.0, 1.0, 2.0),
-        ], false, CatmullRomType::Centripetal)
+        let spline = CatmullRomCurve3::new(
+            vec![
+                Vec3::new(0.0, 0.0, 0.0),
+                Vec3::new(1.0, 1.0, 0.0),
+                Vec3::new(2.0, 0.0, 1.0),
+                Vec3::new(3.0, 1.0, 2.0),
+            ],
+            false,
+            CatmullRomType::Centripetal,
+        )
         .unwrap();
         let tube = tube_along_curve(&spline, 16, 0.15, 8).unwrap();
         assert_eq!(tube.triangle_count(), 16 * 8 * 2);

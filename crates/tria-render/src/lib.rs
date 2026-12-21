@@ -13,7 +13,10 @@ pub use world::{RenderNode, RenderWorld, WorldExtractError};
 mod frame;
 mod store;
 pub use frame::{
-    AddressMode, Draw, Frame, FrameError, FramePicker, Material, Pick, Stage, Sun, Texture,
+    AddressMode, ColorSpace, CsmSettings, CustomShaderSource, DebugLineBatch, DebugLineVertex,
+    Draw, EnvironmentMap, Frame, FrameError, FramePicker, IblData, Material, ParticleBatch,
+    ParticleInstance, Pick, PostProcessConfig, ShaderHandle, ShadingModel, SkinPalette, SplatBatch,
+    SplatRecord, Stage, Sun, Texture,
 };
 pub use store::{Handle, Store};
 mod effects;
@@ -30,4 +33,6 @@ pub use lighting::{
 };
 
 mod clustered;
-pub use clustered::{ClusterGrid, PhysicalMaterialV5, evaluate_eon_diffuse, evaluate_physical_brdf};
+pub use clustered::{
+    ClusterGrid, PhysicalMaterialV5, evaluate_eon_diffuse, evaluate_physical_brdf,
+};
