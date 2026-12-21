@@ -47,8 +47,12 @@ fn main() -> Result<()> {
         if mode == 0 {
             assert!(!name.is_empty())
         }
-        cpu.render(&f)?;
-        let image = gpu.render_to_rgba(&f, w, h)?;
+        let mut parity_f = f.clone();
+        parity_f.csm = None;
+        parity_f.environment = None;
+        parity_f.post_process = PostProcessConfig::default();
+        cpu.render(&parity_f)?;
+        let image = gpu.render_to_rgba(&parity_f, w, h)?;
         eprintln!(
             "Scene {mode} ({}) pick {name:?} {:?}",
             spec.title, image.stats
@@ -80,10 +84,10 @@ fn main() -> Result<()> {
             for cpu_first in [i % 2 == 0, i % 2 != 0] {
                 let now = Instant::now();
                 let label = if cpu_first {
-                    cpu.render(&f)?;
+                    cpu.render(&parity_f)?;
                     "cpu"
                 } else {
-                    let g = gpu.render_to_rgba(&f, w, h)?;
+                    let g = gpu.render_to_rgba(&parity_f, w, h)?;
                     assert_eq!(g.stats.mesh_uploads, 0);
                     assert_eq!(g.stats.texture_uploads, 0);
                     "wgpu_readback"
