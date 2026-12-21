@@ -50,9 +50,14 @@ pub struct Store<T> {
 }
 impl<T> Default for Store<T> {
     fn default() -> Self {
-        let id = NEXT
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
-            .expect("store id space exhausted");
+        let mut current = NEXT.load(Ordering::Relaxed);
+        let id = loop {
+            let next = current.checked_add(1).expect("store id space exhausted");
+            match NEXT.compare_exchange_weak(current, next, Ordering::Relaxed, Ordering::Relaxed) {
+                Ok(_) => break current,
+                Err(observed) => current = observed,
+            }
+        };
         Self {
             id,
             slots: vec![],

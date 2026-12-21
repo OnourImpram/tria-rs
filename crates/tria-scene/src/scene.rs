@@ -77,9 +77,14 @@ impl Scene {
     fn insert(&mut self, mut node: Node, parent: Option<NodeId>) -> Result<NodeId, SceneError> {
         // Only uniqueness needs synchronization. Each scene owns its own nodes.
         static NEXT: AtomicU64 = AtomicU64::new(0);
-        let number = NEXT
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
-            .map_err(|_| SceneError::IdExhausted)?;
+        let mut current = NEXT.load(Ordering::Relaxed);
+        let number = loop {
+            let next = current.checked_add(1).ok_or(SceneError::IdExhausted)?;
+            match NEXT.compare_exchange_weak(current, next, Ordering::Relaxed, Ordering::Relaxed) {
+                Ok(_) => break current,
+                Err(observed) => current = observed,
+            }
+        };
         let id = NodeId(number);
         node.attach(id, parent);
         self.nodes.insert(id, node);

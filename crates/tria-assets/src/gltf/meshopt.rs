@@ -858,7 +858,7 @@ fn decode_filter_quat(data: &mut [u8], count: usize) {
 }
 
 fn decode_filter_exp(data: &mut [u8]) {
-    for chunk in data.chunks_exact_mut(4) {
+    for chunk in data.as_chunks_mut::<4>().0 {
         let v = u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
         let m = ((v << 8) as i32) >> 8;
         let e = (v as i32) >> 24;
@@ -953,7 +953,7 @@ mod tests {
             msg.push(0);
         }
         msg.extend_from_slice(&bit_len.to_be_bytes());
-        for chunk in msg.chunks_exact(64) {
+        for chunk in msg.as_chunks::<64>().0 {
             let mut w = [0u32; 64];
             for i in 0..16 {
                 w[i] = u32::from_be_bytes([
@@ -1020,7 +1020,9 @@ mod tests {
         let src = [0xd1u8, 0, 8, 2, 0, 0, 0, 0];
         let out = decode_buffer(&src, 3, 2, Mode::Indices, Filter::None).unwrap();
         let ids: Vec<u16> = out
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|c| u16::from_le_bytes([c[0], c[1]]))
             .collect();
         assert_eq!(ids, vec![0, 2, 1]);

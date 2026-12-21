@@ -23,7 +23,7 @@ fn all_shapes_have_outward_winding_visible_seams_and_nondegenerate_faces() {
             assert!(v.uv.iter().all(|v| (0.0..=1.0).contains(v)));
             assert!(bounds.contains(v.position));
         }
-        for tri in mesh.indices().chunks_exact(3) {
+        for tri in mesh.indices().as_chunks::<3>().0 {
             let [a, b, c] = [tri[0], tri[1], tri[2]].map(|id| mesh.vertices()[id as usize]);
             let face = (b.position - a.position).cross(c.position - a.position);
             assert!(face.dot(a.normal + b.normal + c.normal) > 1.0e-8);

@@ -29,7 +29,7 @@ fn explicit_png_jpeg_and_webp_decoding_preserves_row_order() {
         let image = a.decode_texture(0).unwrap();
         assert_eq!((image.width, image.height), (4, 3));
         assert_eq!(image.pixels.len(), 48);
-        assert!(image.pixels.chunks_exact(4).all(|p| p[3] == 255));
+        assert!(image.pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 255));
         if format != ImageFormat::Jpeg {
             assert_eq!(&image.pixels[..4], &[0, 0, 128, 255]);
             assert_eq!(&image.pixels[44..], &[180, 100, 128, 255]);

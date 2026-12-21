@@ -92,7 +92,7 @@ impl Renderer {
         }
         staging.unmap();
         if self.format().remove_srgb_suffix() == wgpu::TextureFormat::Bgra8Unorm {
-            for pixel in rgba.chunks_exact_mut(4) {
+            for pixel in rgba.as_chunks_mut::<4>().0 {
                 pixel.swap(0, 2);
             }
         }

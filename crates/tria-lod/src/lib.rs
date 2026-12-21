@@ -55,7 +55,7 @@ pub fn simplify_mesh_grid(mesh: &MeshData, cell_size: f32) -> Result<MeshData, M
     }
 
     let mut new_indices = Vec::new();
-    for tri in mesh.indices().chunks_exact(3) {
+    for tri in mesh.indices().as_chunks::<3>().0 {
         let a = key_to_index[&vertex_keys[tri[0] as usize]];
         let b = key_to_index[&vertex_keys[tri[1] as usize]];
         let c = key_to_index[&vertex_keys[tri[2] as usize]];

@@ -293,7 +293,7 @@ pub fn camera_frustum_batch(view_projection: Mat4, color: [f32; 4]) -> DebugLine
         return batch;
     };
     let verts = mesh.vertices();
-    for pair in mesh.indices().chunks_exact(2) {
+    for pair in mesh.indices().as_chunks::<2>().0 {
         batch.push_line(
             verts[pair[0] as usize].position,
             verts[pair[1] as usize].position,

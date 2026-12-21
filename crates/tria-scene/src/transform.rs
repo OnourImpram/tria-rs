@@ -112,7 +112,9 @@ impl Transform {
         let mut result = Mat4::from_quat(self.rotation)?;
         for (axis, factor) in result
             .elements
-            .chunks_exact_mut(4)
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
             .zip(self.scale.to_array())
         {
             for component in &mut axis[..3] {

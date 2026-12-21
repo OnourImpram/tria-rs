@@ -619,7 +619,7 @@ impl TriaEngine {
     /// Loads packed 3D Gaussian splats (`14` floats per splat: `pos3, scale3, quat4, rgba4`).
     pub fn load_splats_packed(&mut self, data: &[f32]) -> u32 {
         let mut splats = Vec::with_capacity(data.len() / 14);
-        for c in data.chunks_exact(14) {
+        for c in data.as_chunks::<14>().0 {
             splats.push(GaussianSplat {
                 position: Vec3::new(c[0], c[1], c[2]),
                 scale: Vec3::new(c[3].max(1e-4), c[4].max(1e-4), c[5].max(1e-4)),

@@ -301,7 +301,7 @@ pub fn simplify_mesh_qem(mesh: &MeshData, target_triangles: usize) -> Result<Mes
     let mut tris = Vec::with_capacity(orig_tris);
     let mut edge_uses: BTreeMap<(usize, usize), Vec<usize>> = BTreeMap::new();
 
-    for tri in mesh.indices().chunks_exact(3) {
+    for tri in mesh.indices().as_chunks::<3>().0 {
         let a = tri[0] as usize;
         let b = tri[1] as usize;
         let c = tri[2] as usize;

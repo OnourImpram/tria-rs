@@ -264,7 +264,7 @@ impl ShadowMap {
         let w = self.width as f32;
         let h = self.height as f32;
 
-        for tri in mesh.indices().chunks_exact(3) {
+        for tri in mesh.indices().as_chunks::<3>().0 {
             let Some(p0) = mvp.transform_point(verts[tri[0] as usize].position) else {
                 continue;
             };

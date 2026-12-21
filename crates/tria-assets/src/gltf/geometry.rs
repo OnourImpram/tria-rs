@@ -371,7 +371,7 @@ fn primitive(
 }
 
 pub(super) fn flat(vertices: &mut [Vertex]) -> Result<()> {
-    for face in vertices.chunks_exact_mut(3) {
+    for face in vertices.as_chunks_mut::<3>().0 {
         let normal = finite_normal(face[0].position, face[1].position, face[2].position)?
             .try_normalize()
             .unwrap_or(Vec3::ZERO);

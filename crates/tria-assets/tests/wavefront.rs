@@ -22,7 +22,7 @@ fn concave_sign_keeps_winding_area_uvs_and_materials() {
     assert_eq!(mesh.vertices().len(), 7);
     assert_eq!(mesh.vertices()[0].uv, [0., 0.75]);
     let mut signed_area = 0.;
-    for triangle in mesh.indices().chunks_exact(3) {
+    for triangle in mesh.indices().as_chunks::<3>().0 {
         let [a, b, c] = [0, 1, 2].map(|i| mesh.vertices()[triangle[i] as usize].position);
         let twice = (b - a).cross(c - a);
         assert!(twice.z > 0.);

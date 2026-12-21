@@ -93,7 +93,7 @@ pub(crate) fn solve_cubic_bezier_1d(t: f64, x1: f64, y1: f64, x2: f64, y2: f64) 
 pub fn sample_curves_batch(params: &[f64]) -> Vec<f64> {
     let count = params.len() / 5;
     let mut out = Vec::with_capacity(count);
-    for chunk in params.chunks_exact(5) {
+    for chunk in params.as_chunks::<5>().0 {
         out.push(solve_cubic_bezier_1d(
             chunk[0], chunk[1], chunk[2], chunk[3], chunk[4],
         ));
@@ -109,7 +109,7 @@ pub fn sample_curves_batch(params: &[f64]) -> Vec<f64> {
 pub fn bezier3d_batch(params: &[f64]) -> Vec<f64> {
     let count = params.len() / 13;
     let mut out = Vec::with_capacity(count * 3);
-    for c in params.chunks_exact(13) {
+    for c in params.as_chunks::<13>().0 {
         let t = c[0];
         let inv = 1.0 - t;
         let inv2 = inv * inv;
@@ -377,7 +377,7 @@ pub fn sample_curves_scratch(count: usize) {
     with_bench(|st| {
         let inp = &st.curve_in[..n * 5];
         let out = &mut st.curve_out[..n];
-        for (dst, c) in out.iter_mut().zip(inp.chunks_exact(5)) {
+        for (dst, c) in out.iter_mut().zip(inp.as_chunks::<5>().0.iter()) {
             *dst = solve_cubic_bezier_1d(c[0], c[1], c[2], c[3], c[4]);
         }
     });
@@ -405,7 +405,12 @@ pub fn bezier3d_scratch(count: usize) {
     with_bench(|st| {
         let inp = &st.bezier3d_in[..n * 13];
         let out = &mut st.bezier3d_out[..n * 3];
-        for (dst, c) in out.chunks_exact_mut(3).zip(inp.chunks_exact(13)) {
+        for (dst, c) in out
+            .as_chunks_mut::<3>()
+            .0
+            .iter_mut()
+            .zip(inp.as_chunks::<13>().0.iter())
+        {
             let t = c[0];
             let inv = 1.0 - t;
             let inv2 = inv * inv;

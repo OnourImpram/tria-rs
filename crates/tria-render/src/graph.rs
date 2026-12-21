@@ -4,9 +4,14 @@ use std::collections::{BTreeSet, HashMap};
 fn token() -> u64 {
     use std::sync::atomic::{AtomicU64, Ordering};
     static COUNTER: AtomicU64 = AtomicU64::new(1);
-    COUNTER
-        .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |v| v.checked_add(1))
-        .expect("graph ID space exhausted")
+    let mut current = COUNTER.load(Ordering::Relaxed);
+    loop {
+        let next = current.checked_add(1).expect("graph ID space exhausted");
+        match COUNTER.compare_exchange_weak(current, next, Ordering::Relaxed, Ordering::Relaxed) {
+            Ok(_) => break current,
+            Err(observed) => current = observed,
+        }
+    }
 }
 
 /// Stable graph resource identifier.

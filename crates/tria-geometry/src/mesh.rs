@@ -127,12 +127,12 @@ fn validate_indices(
 ) -> Result<(), MeshError> {
     match topology {
         Topology::TriangleList => {
-            if !indices.chunks_exact(3).remainder().is_empty() {
+            if !indices.as_chunks::<3>().1.is_empty() {
                 return Err(MeshError::NonTriangularIndexCount);
             }
         }
         Topology::LineList => {
-            if !indices.chunks_exact(2).remainder().is_empty() {
+            if !indices.as_chunks::<2>().1.is_empty() {
                 return Err(MeshError::InvalidIndexCount);
             }
         }
@@ -215,7 +215,7 @@ impl MeshData {
     pub fn from_positions(positions: Vec<Vec3>, indices: Vec<u32>) -> Result<Self, MeshError> {
         validate_indices(positions.len(), &indices, Topology::TriangleList)?;
         let mut normals = vec![[0.0_f64; 3]; positions.len()];
-        for tri in indices.chunks_exact(3) {
+        for tri in indices.as_chunks::<3>().0 {
             let p = |i: usize| positions[tri[i] as usize].to_array().map(f64::from);
             let [a, b, c] = [p(0), p(1), p(2)];
             let ab: [f64; 3] = core::array::from_fn(|i| b[i] - a[i]);

@@ -104,7 +104,7 @@ fn studio_hdr_ibl() -> IblData {
 fn mean_luma(rgba: &[u8]) -> f64 {
     let mut sum = 0.0_f64;
     let count = rgba.len() / 4;
-    for p in rgba.chunks_exact(4) {
+    for p in rgba.as_chunks::<4>().0 {
         sum += 0.2126 * f64::from(p[0]) + 0.7152 * f64::from(p[1]) + 0.0722 * f64::from(p[2]);
     }
     sum / count.max(1) as f64
@@ -122,7 +122,7 @@ fn diff_metrics(a: &[u8], b: &[u8]) -> (f64, f64, f64, u8) {
     let mut mu_b = 0.0_f64;
     let mut lum_a = Vec::with_capacity(n_pix);
     let mut lum_b = Vec::with_capacity(n_pix);
-    for (pa, pb) in a.chunks_exact(4).zip(b.chunks_exact(4)) {
+    for (pa, pb) in a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0.iter()) {
         for c in 0..3 {
             let d = pa[c].abs_diff(pb[c]);
             max_diff = max_diff.max(d);
@@ -649,17 +649,23 @@ fn pass3_linelist_pointlist_and_debug_lines() {
     let img = gpu.render_to_rgba(&frame, 64, 64).unwrap();
     let green_px = img
         .rgba
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .filter(|p| p[1] > 200 && p[0] < 30 && p[2] < 30)
         .count();
     let yellow_px = img
         .rgba
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .filter(|p| p[0] > 200 && p[1] > 200 && p[2] < 30)
         .count();
     let magenta_px = img
         .rgba
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .filter(|p| p[0] > 200 && p[2] > 200 && p[1] < 30)
         .count();
     assert!(green_px >= 20, "expected LineList pixels, got {green_px}");
@@ -713,7 +719,9 @@ fn pass4_all_seven_tria_shader_presets_live_gpu_pipeline_cache() {
         let img = gpu.render_to_rgba(&frame, 96, 96).unwrap();
         let lit = img
             .rgba
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .filter(|p| p[0] > 20 || p[1] > 20 || p[2] > 20)
             .count();
         assert!(

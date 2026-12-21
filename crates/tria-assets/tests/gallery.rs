@@ -28,9 +28,9 @@ fn textured_orrery_instantiates_twice_without_duplicating_mesh_resources() {
         .unwrap();
     assert_eq!((image.width, image.height), (512, 256));
     assert_eq!(image.pixels.len(), 512 * 256 * 4);
-    assert!(image.pixels.chunks_exact(4).all(|p| p[3] == 255));
+    assert!(image.pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 255));
     assert!(globe.mesh.triangle_count() > 4_000);
-    for triangle in globe.mesh.indices().chunks_exact(3) {
+    for triangle in globe.mesh.indices().as_chunks::<3>().0 {
         let vertices = globe.mesh.vertices();
         let [a, b, c] = [0, 1, 2].map(|i| vertices[triangle[i] as usize].position);
         assert!((b - a).cross(c - a).dot(a) > 0.0);

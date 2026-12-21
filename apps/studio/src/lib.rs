@@ -999,7 +999,9 @@ mod tests {
     fn non_clear_pixels(buf: &SoftwareFramebuffer) -> usize {
         let rgba = buf.rgba8();
         let bg = [rgba[0], rgba[1], rgba[2]];
-        rgba.chunks_exact(4)
+        rgba.as_chunks::<4>()
+            .0
+            .iter()
             .filter(|px| {
                 px[0].abs_diff(bg[0]) > 6 || px[1].abs_diff(bg[1]) > 6 || px[2].abs_diff(bg[2]) > 6
             })

@@ -23,7 +23,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let image = renderer.render_to_rgba(&frame, width, height)?;
     let mut output = BufWriter::new(File::create(&path)?);
     writeln!(output, "P6\n{width} {height}\n255")?;
-    for pixel in image.rgba.chunks_exact(4) {
+    for pixel in image.rgba.as_chunks::<4>().0 {
         output.write_all(&pixel[..3])?;
     }
     output.flush()?;

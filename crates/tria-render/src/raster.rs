@@ -308,7 +308,7 @@ impl CpuCsm {
                 let w = cascade.resolution as f32;
                 let h = cascade.resolution as f32;
                 let res_u = cascade.resolution;
-                for tri in draw.mesh.indices().chunks_exact(3) {
+                for tri in draw.mesh.indices().as_chunks::<3>().0 {
                     let Some(p0) = cascade
                         .light_vp
                         .transform_point(world_verts[tri[0] as usize])
@@ -1130,7 +1130,7 @@ impl SoftwareFramebuffer {
 
             match draw.mesh.topology() {
                 Topology::TriangleList => {
-                    for ids in draw.mesh.indices().chunks_exact(3) {
+                    for ids in draw.mesh.indices().as_chunks::<3>().0 {
                         let tri = [
                             cache[ids[0] as usize],
                             cache[ids[1] as usize],
@@ -1165,7 +1165,7 @@ impl SoftwareFramebuffer {
                 }
                 Topology::LineList => {
                     let tint = draw.material.base_color;
-                    for ids in draw.mesh.indices().chunks_exact(2) {
+                    for ids in draw.mesh.indices().as_chunks::<2>().0 {
                         let a = cache[ids[0] as usize];
                         let b = cache[ids[1] as usize];
                         if let Some((ca, cb)) = clip_segment(a, b) {
@@ -1210,7 +1210,7 @@ impl SoftwareFramebuffer {
 
         // Debug wireframe lines
         for batch in &frame.debug_lines {
-            for seg in batch.vertices.chunks_exact(2) {
+            for seg in batch.vertices.as_chunks::<2>().0 {
                 let make_corner = |p: [f32; 3], col: [f32; 4]| {
                     let clip = frame
                         .view_projection

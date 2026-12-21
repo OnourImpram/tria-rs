@@ -529,7 +529,7 @@ pub fn compute_smooth_normals(mesh: &MeshData) -> Result<MeshData, MeshError> {
     let indices = mesh.indices().to_vec();
     let mut accum = vec![Vec3::ZERO; vertices.len()];
 
-    for tri in indices.chunks_exact(3) {
+    for tri in indices.as_chunks::<3>().0 {
         let (i0, i1, i2) = (tri[0] as usize, tri[1] as usize, tri[2] as usize);
         let p0 = vertices[i0].position;
         let p1 = vertices[i1].position;

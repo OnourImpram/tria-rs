@@ -15,7 +15,7 @@ pub fn compute_tangents(mesh: &MeshData) -> Vec<Vec4> {
     let mut tan1 = vec![Vec3::ZERO; vertices.len()];
     let mut tan2 = vec![Vec3::ZERO; vertices.len()];
 
-    for tri in indices.chunks_exact(3) {
+    for tri in indices.as_chunks::<3>().0 {
         let (i0, i1, i2) = (tri[0] as usize, tri[1] as usize, tri[2] as usize);
         let v0 = vertices[i0];
         let v1 = vertices[i1];
