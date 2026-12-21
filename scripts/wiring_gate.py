@@ -396,6 +396,62 @@ def _extract_prelude_symbols_for_alias(tria_lib_src: str, alias: str) -> set[str
     return symbols
 
 
+def _strip_js_comments(src: str) -> str:
+    """Strip // and /* ... */ comments from JS/TS source without eating string literals."""
+    out: list[str] = []
+    i = 0
+    n = len(src)
+    while i < n:
+        ch = src[i]
+        nxt = src[i + 1] if i + 1 < n else ""
+        if ch in ("'", '"', "`"):
+            quote = ch
+            out.append(ch)
+            i += 1
+            while i < n:
+                c = src[i]
+                out.append(c)
+                if c == "\\" and i + 1 < n:
+                    i += 1
+                    out.append(src[i])
+                    i += 1
+                    continue
+                i += 1
+                if c == quote:
+                    break
+            continue
+        if ch == "/" and nxt == "/":
+            i += 2
+            while i < n and src[i] != "\n":
+                i += 1
+            continue
+        if ch == "/" and nxt == "*":
+            i += 2
+            while i + 1 < n and not (src[i] == "*" and src[i + 1] == "/"):
+                if src[i] == "\n":
+                    out.append("\n")
+                i += 1
+            i += 2
+            out.append(" ")
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _has_genuine_js_import(src: str, pkg_name: str, crate_ident: str) -> bool:
+    """Return True if comment-stripped JS/TS code imports or loads pkg_name/crate_ident."""
+    clean = _strip_js_comments(src)
+    name_pat = rf"(?:{re.escape(pkg_name)}|{re.escape(crate_ident)})"
+    import_re = re.compile(
+        rf"""(?:from\s+['"][^'"]*{name_pat}[^'"]*['"]"""
+        rf"""|import\s*\(\s*['"][^'"]*{name_pat}[^'"]*['"]"""
+        rf"""|require\s*\(\s*['"][^'"]*{name_pat}[^'"]*['"]"""
+        rf"""|['"][^'"]*{name_pat}_bg\.wasm['"])"""
+    )
+    return bool(import_re.search(clean))
+
+
 def check_workspace_crates(root: Path) -> list[dict[str, str]]:
     """Verify every crate in crates/tria-* is genuinely referenced in non-test production code."""
     findings: list[dict[str, str]] = []
@@ -421,18 +477,31 @@ def check_workspace_crates(root: Path) -> list[dict[str, str]]:
     tria_lib_path = (crates_dir / "tria" / "src" / "lib.rs").resolve()
     tria_lib_src = all_prod.get(tria_lib_path, "")
 
-    # Also collect web/app JS/HTML/TS sources for WASM cdylib crates (like tria-wasm)
-    web_texts: list[tuple[Path, str]] = []
-    for base_name in ("apps", "web"):
+    # Also collect web/app/package JS/HTML/TS sources for WASM cdylib crates (like tria-wasm).
+    # Generated wasm/pkg/dist directories and test files (*.test.*, *.spec.*, test_*) are excluded.
+    web_texts: list[tuple[Path, str, bool]] = []
+    for base_name in ("apps", "web", "packages"):
         base = root / base_name
         if not base.is_dir():
             continue
+        is_pkg = base_name == "packages"
         for parent, dirs, files in os.walk(base):
-            dirs[:] = [d for d in dirs if d not in ("target", "node_modules", "pkg", "dist", ".git")]
+            dirs[:] = [
+                d
+                for d in dirs
+                if d not in ("target", "node_modules", "pkg", "wasm", "dist", ".git", "__tests__")
+            ]
             for fname in files:
+                lower = fname.lower()
+                if (
+                    lower.startswith("test_")
+                    or ".test." in lower
+                    or ".spec." in lower
+                ):
+                    continue
                 p = Path(parent) / fname
                 if p.suffix.lower() in (".html", ".js", ".mjs", ".ts", ".tsx"):
-                    web_texts.append((p, p.read_text(encoding="utf-8", errors="replace")))
+                    web_texts.append((p, p.read_text(encoding="utf-8", errors="replace"), is_pkg))
 
     for cdir in crate_dirs:
         manifest = tomllib.loads((cdir / "Cargo.toml").read_text(encoding="utf-8"))
@@ -482,14 +551,17 @@ def check_workspace_crates(root: Path) -> list[dict[str, str]]:
                     wired = True
                     break
 
-        # 4. For WASM cdylib entrypoints (e.g. tria-wasm): check #[wasm_bindgen] export + JS/HTML consumer
+        # 4. For WASM cdylib entrypoints (e.g. tria-wasm): check #[wasm_bindgen] export + real JS/TS/HTML consumer
         if not wired and is_wasm_cdylib:
             own_prod = "\n".join(
                 txt for p, txt in all_prod.items() if p.is_relative_to(cdir_resolved)
             )
             has_bindgen = "#[wasm_bindgen" in own_prod
             has_web_ref = any(
-                pkg_name in txt or crate_ident in txt for _, txt in web_texts
+                _has_genuine_js_import(txt, pkg_name, crate_ident)
+                if is_pkg
+                else (pkg_name in _strip_js_comments(txt) or crate_ident in _strip_js_comments(txt))
+                for _, txt, is_pkg in web_texts
             )
             if has_bindgen and has_web_ref:
                 wired = True

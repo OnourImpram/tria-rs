@@ -306,7 +306,7 @@ dependencies = [
 
 [[package]]
 name = "tria"
-version = "0.5.0"
+version = "1.0.0"
 dependencies = [
  "tria-animation",
  "tria-assets",
@@ -327,7 +327,7 @@ dependencies = [
 
 [[package]]
 name = "tria-animation"
-version = "0.5.0"
+version = "1.0.0"
 dependencies = [
  "tria-geometry",
  "tria-math",
@@ -336,7 +336,7 @@ dependencies = [
 
 [[package]]
 name = "tria-assets"
-version = "0.5.0"
+version = "1.0.0"
 dependencies = [
  "base64",
  "draco-core",
@@ -352,7 +352,7 @@ dependencies = [
 
 [[package]]
 name = "tria-audio"
-version = "0.5.0"
+version = "1.0.0"
 dependencies = [
  "tria-math",
  "tria-scene",
@@ -360,7 +360,7 @@ dependencies = [
 
 [[package]]
 name = "tria-camera"
-version = "0.5.0"
+version = "1.0.0"
 dependencies = [
  "tria-geometry",
  "tria-math",
@@ -369,7 +369,7 @@ dependencies = [
 
 [[package]]
 name = "tria-extras"
-version = "0.5.0"
+version = "1.0.0"
 dependencies = [
  "tria-audio",
  "tria-camera",
@@ -385,14 +385,14 @@ dependencies = [
 
 [[package]]
 name = "tria-geometry"
-version = "0.5.0"
+version = "1.0.0"
 dependencies = [
  "tria-math",
 ]
 
 [[package]]
 name = "tria-lod"
-version = "0.5.0"
+version = "1.0.0"
 dependencies = [
  "tria-geometry",
  "tria-math",
@@ -400,18 +400,18 @@ dependencies = [
 
 [[package]]
 name = "tria-math"
-version = "0.5.0"
+version = "1.0.0"
 
 [[package]]
 name = "tria-particles"
-version = "0.5.0"
+version = "1.0.0"
 dependencies = [
  "tria-math",
 ]
 
 [[package]]
 name = "tria-physics"
-version = "0.5.0"
+version = "1.0.0"
 dependencies = [
  "tria-geometry",
  "tria-math",
@@ -420,7 +420,7 @@ dependencies = [
 
 [[package]]
 name = "tria-render"
-version = "0.5.0"
+version = "1.0.0"
 dependencies = [
  "tria-camera",
  "tria-geometry",
@@ -430,18 +430,18 @@ dependencies = [
 
 [[package]]
 name = "tria-scene"
-version = "0.5.0"
+version = "1.0.0"
 dependencies = [
  "tria-math",
 ]
 
 [[package]]
 name = "tria-shader"
-version = "0.5.0"
+version = "1.0.0"
 
 [[package]]
 name = "tria-shadows"
-version = "0.5.0"
+version = "1.0.0"
 dependencies = [
  "tria-geometry",
  "tria-math",
@@ -449,7 +449,7 @@ dependencies = [
 
 [[package]]
 name = "tria-splats"
-version = "0.5.0"
+version = "1.0.0"
 dependencies = [
  "tria-geometry",
  "tria-math",

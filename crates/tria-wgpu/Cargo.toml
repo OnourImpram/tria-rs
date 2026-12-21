@@ -1,6 +1,6 @@
 [package]
 name = "tria-wgpu"
-version = "0.5.0"
+version = "1.0.0"
 edition = "2024"
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
@@ -42,6 +42,7 @@ wasm-bindgen-futures = "=0.4.55"
 web-sys = { version = "=0.3.82", features = ["HtmlCanvasElement", "OffscreenCanvas"] }
 
 [dev-dependencies]
+tria = { path = "../tria" }
 tria-shader = { path = "../tria-shader" }
 naga = { version = "24", features = ["wgsl-in"] }
 pollster = "0.4"

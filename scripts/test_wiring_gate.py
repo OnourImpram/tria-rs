@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Self-test for scripts/wiring_gate.py with BOTH negative and positive controls.
 
-- Negative control: runs wiring_gate.py against the real repository (or an
-  unwired synthetic fixture) and verifies it exits nonzero and reports specific
-  unwired shaders, uniform structs, crates, and fake Canvas2D studio files.
-- Positive control: runs wiring_gate.py against a clean synthetic fixture where
-  every shader, uniform struct, crate, and studio file is genuinely wired in
-  non-test production code, and verifies it exits zero.
-- Test-only bypass guard: runs wiring_gate.py against a fixture where a shader
-  and struct are referenced ONLY inside #[cfg(test)] and asserts nonzero exit.
+- Negative control: builds an unwired synthetic repo fixture containing dead WGSL
+  shaders, unused GPU uniform structs, unreferenced crates (including an unwired
+  WASM cdylib with comment-only/test-only package references), and fake Canvas2D
+  studio HTMLs, and asserts nonzero exit catching every category.
+- Positive control: builds a clean synthetic repo fixture where shaders, uniform
+  structs, crates, a WASM cdylib imported by `packages/<pkg>/src/index.ts`, and
+  a pure WebGPU+WASM putImageData studio HTML are genuinely wired, and asserts exit 0.
+- Test-only bypass guard: verifies references inside `#[cfg(test)]` or comments
+  NEVER satisfy the gate.
 """
 from __future__ import annotations
 
@@ -39,82 +40,142 @@ def run_cli(*args: str) -> tuple[int, dict]:
     return proc.returncode, payload
 
 
-def test_negative_control_baseline_repo() -> None:
-    """Negative control: must catch current v0.5.0 unwired shaders, structs, crates, and studio fakes."""
-    rc, data = run_cli("--root", str(ROOT))
-    assert rc != 0, "Expected nonzero exit on unwired v0.5.0 baseline repo"
-    assert data["passed"] is False
-
-    by_cat: dict[str, set[str]] = {}
-    for f in data["findings"]:
-        by_cat.setdefault(f["category"], set()).add(f["target"])
-
-    expected_shaders = {
-        "crates/tria-wgpu/shaders/pbr_v4.wgsl",
-        "crates/tria-wgpu/shaders/post_v4.wgsl",
-        "crates/tria-wgpu/shaders/particles_v4.wgsl",
-        "crates/tria-wgpu/shaders/csm_shadow_v5.wgsl",
-        "crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl",
-        "crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl",
-    }
-    missing_shaders = expected_shaders - by_cat.get("unwired_shader", set())
-    assert not missing_shaders, f"Negative control missed unwired shaders: {missing_shaders}"
-
-    expected_structs = {
-        "crates/tria-wgpu/src/gpu_types_v4.rs::CameraUniformV4",
-        "crates/tria-wgpu/src/gpu_types_v4.rs::MaterialUniformV4",
-        "crates/tria-wgpu/src/gpu_types_v4.rs::GpuLightV4",
-        "crates/tria-wgpu/src/gpu_types_v4.rs::PostUniformV4",
-        "crates/tria-wgpu/src/gpu_types_v5.rs::CsmUniformV5",
-        "crates/tria-wgpu/src/gpu_types_v5.rs::PhysicalMaterialUniformV5",
-    }
-    missing_structs = expected_structs - by_cat.get("unwired_uniform_struct", set())
-    assert not missing_structs, f"Negative control missed unwired structs: {missing_structs}"
-
-    expected_crates = {
-        "crates/tria-lod",
-        "crates/tria-particles",
-        "crates/tria-physics",
-        "crates/tria-shader",
-        "crates/tria-shadows",
-        "crates/tria-splats",
-    }
-    missing_crates = expected_crates - by_cat.get("unwired_crate", set())
-    assert not missing_crates, f"Negative control missed unwired crates: {missing_crates}"
-
-    # Wired baseline core crates/shaders must NOT be false positives
-    assert "crates/tria-wgpu/src/forward.wgsl" not in by_cat.get("unwired_shader", set())
-    assert "crates/tria-wgpu/src/present.wgsl" not in by_cat.get("unwired_shader", set())
-    assert "crates/tria-math" not in by_cat.get("unwired_crate", set())
-    assert "crates/tria-render" not in by_cat.get("unwired_crate", set())
-
-    expected_studio = {
-        "apps/studio/index_v4.html",
-        "apps/studio/index_v5.html",
-    }
-    missing_studio = expected_studio - by_cat.get("fake_canvas2d_renderer", set())
-    assert not missing_studio, f"Negative control missed fake Canvas2D studio files: {missing_studio}"
-    assert "apps/studio/index.html" not in by_cat.get("fake_canvas2d_renderer", set())
-
-    # Verify --allow-baseline-studio suppresses only studio findings
-    rc_allow, data_allow = run_cli("--root", str(ROOT), "--allow-baseline-studio")
-    assert rc_allow != 0, "Expected nonzero exit even with --allow-baseline-studio"
-    assert not any(f["category"] == "fake_canvas2d_renderer" for f in data_allow["findings"])
-
-    print(
-        f"[PASS] negative_control_baseline_repo: caught {data['finding_count']} findings "
-        f"({ {k: len(v) for k, v in sorted(by_cat.items())} })"
-    )
-
-
-def test_positive_control_clean_fixture() -> None:
-    """Positive control: cleanly wired shader, uniform struct, crate, and WebGPU studio exits 0."""
-    with tempfile.TemporaryDirectory(prefix="tria_wiring_pos_") as tmp:
+def test_negative_control_unwired_fixture() -> None:
+    """Negative control: must catch unwired shaders, structs, crates, wasm cdylib, and Canvas2D fakes."""
+    with tempfile.TemporaryDirectory(prefix="tria_wiring_neg_") as tmp:
         root = Path(tmp)
         (root / "crates/tria-core/src").mkdir(parents=True)
+        (root / "crates/tria-unwired/src").mkdir(parents=True)
+        (root / "crates/tria-wasm/src").mkdir(parents=True)
         (root / "crates/tria-wgpu/src").mkdir(parents=True)
         (root / "crates/tria-wgpu/shaders").mkdir(parents=True)
         (root / "apps/studio/src").mkdir(parents=True)
+        (root / "packages/tria-web/src").mkdir(parents=True)
+        (root / "packages/tria-web/wasm").mkdir(parents=True)
+
+        (root / "crates/tria-core/Cargo.toml").write_text(
+            '[package]\nname = "tria-core"\nversion = "1.0.0"\nedition = "2024"\n',
+            encoding="utf-8",
+        )
+        (root / "crates/tria-core/src/lib.rs").write_text("pub fn live() -> u32 { 1 }\n", encoding="utf-8")
+
+        (root / "crates/tria-unwired/Cargo.toml").write_text(
+            '[package]\nname = "tria-unwired"\nversion = "1.0.0"\nedition = "2024"\n',
+            encoding="utf-8",
+        )
+        (root / "crates/tria-unwired/src/lib.rs").write_text("pub fn dead() {}\n", encoding="utf-8")
+
+        (root / "crates/tria-wasm/Cargo.toml").write_text(
+            '[package]\nname = "tria-wasm"\nversion = "1.0.0"\nedition = "2024"\n'
+            '[lib]\ncrate-type = ["cdylib", "rlib"]\n'
+            '[dependencies]\nwasm-bindgen = "=0.2.105"\n',
+            encoding="utf-8",
+        )
+        (root / "crates/tria-wasm/src/lib.rs").write_text(
+            "#[wasm_bindgen]\npub fn version() -> &'static str { \"1.0.0\" }\n",
+            encoding="utf-8",
+        )
+        # Comment-only / generated-wasm / test-file mentions MUST NOT satisfy the gate!
+        (root / "packages/tria-web/wasm/tria_wasm.js").write_text(
+            "export function version() { return '1.0.0'; }\n",
+            encoding="utf-8",
+        )
+        (root / "packages/tria-web/src/index.ts").write_text(
+            "// import { version } from '../wasm/tria_wasm.js';\nexport const stub = 1;\n",
+            encoding="utf-8",
+        )
+        (root / "packages/tria-web/src/index.test.ts").write_text(
+            "import { version } from '../wasm/tria_wasm.js';\nconsole.log(version());\n",
+            encoding="utf-8",
+        )
+
+        (root / "crates/tria-wgpu/Cargo.toml").write_text(
+            '[package]\nname = "tria-wgpu"\nversion = "1.0.0"\nedition = "2024"\n',
+            encoding="utf-8",
+        )
+        (root / "crates/tria-wgpu/shaders/live.wgsl").write_text("// live\n", encoding="utf-8")
+        (root / "crates/tria-wgpu/shaders/dead_v4.wgsl").write_text("// dead\n", encoding="utf-8")
+        (root / "crates/tria-wgpu/src/gpu_types_v4.rs").write_text(
+            'pub const LIVE_WGSL: &str = include_str!("../shaders/live.wgsl");\n'
+            'pub const DEAD_WGSL: &str = include_str!("../shaders/dead_v4.wgsl");\n'
+            "pub struct LiveUniform { pub v: f32 }\n"
+            "pub struct DeadUniform { pub v: f32 }\n",
+            encoding="utf-8",
+        )
+        (root / "crates/tria-wgpu/src/pipeline.rs").write_text(
+            "use crate::gpu_types_v4::{LIVE_WGSL, LiveUniform};\n"
+            "pub fn run() -> (usize, &'static str, u32) {\n"
+            "    let _u = LiveUniform { v: 1.0 };\n"
+            "    (std::mem::size_of::<LiveUniform>(), LIVE_WGSL, tria_core::live())\n"
+            "}\n",
+            encoding="utf-8",
+        )
+        (root / "crates/tria-wgpu/src/lib.rs").write_text(
+            "pub mod gpu_types_v4;\npub mod pipeline;\n",
+            encoding="utf-8",
+        )
+
+        (root / "apps/studio/Cargo.toml").write_text(
+            '[package]\nname = "tria-studio"\nversion = "1.0.0"\nedition = "2024"\n',
+            encoding="utf-8",
+        )
+        (root / "apps/studio/src/lib.rs").write_text(
+            "pub fn boot() { let _ = tria_wgpu::pipeline::run(); }\n",
+            encoding="utf-8",
+        )
+        (root / "apps/studio/index.html").write_text(
+            "<canvas id='gpu'></canvas><canvas id='cpu'></canvas>"
+            "<script>const c=cpu.getContext('2d');wasm_bindgen();c.putImageData(img,0,0);</script>\n",
+            encoding="utf-8",
+        )
+        (root / "apps/studio/index_v4.html").write_text(
+            "<canvas id='c'></canvas><script>const ctx=c.getContext('2d');ctx.fillRect(0,0,10,10);</script>\n",
+            encoding="utf-8",
+        )
+        (root / "apps/studio/index_v5.html").write_text(
+            "<canvas id='c'></canvas><script>const ctx=c.getContext('2d');ctx.beginPath();ctx.arc(0,0,5,0,6);ctx.fill();</script>\n",
+            encoding="utf-8",
+        )
+
+        rc, data = run_cli("--root", str(root))
+        assert rc != 0, "Expected nonzero exit on unwired negative-control fixture"
+        assert data["passed"] is False
+
+        by_cat: dict[str, set[str]] = {}
+        for f in data["findings"]:
+            by_cat.setdefault(f["category"], set()).add(f["target"])
+
+        assert "crates/tria-wgpu/shaders/dead_v4.wgsl" in by_cat.get("unwired_shader", set())
+        assert "crates/tria-wgpu/shaders/live.wgsl" not in by_cat.get("unwired_shader", set())
+        assert "crates/tria-wgpu/src/gpu_types_v4.rs::DeadUniform" in by_cat.get("unwired_uniform_struct", set())
+        assert "crates/tria-wgpu/src/gpu_types_v4.rs::LiveUniform" not in by_cat.get("unwired_uniform_struct", set())
+        assert {"crates/tria-unwired", "crates/tria-wasm"} <= by_cat.get("unwired_crate", set())
+        assert "crates/tria-core" not in by_cat.get("unwired_crate", set())
+        assert {"apps/studio/index_v4.html", "apps/studio/index_v5.html"} <= by_cat.get(
+            "fake_canvas2d_renderer", set()
+        )
+        assert "apps/studio/index.html" not in by_cat.get("fake_canvas2d_renderer", set())
+
+        rc_allow, data_allow = run_cli("--root", str(root), "--allow-baseline-studio")
+        assert rc_allow != 0, "Expected nonzero exit even with --allow-baseline-studio"
+        assert not any(f["category"] == "fake_canvas2d_renderer" for f in data_allow["findings"])
+
+        print(
+            f"[PASS] negative_control_unwired_fixture: caught {data['finding_count']} findings "
+            f"({ {k: len(v) for k, v in sorted(by_cat.items())} })"
+        )
+
+
+def test_positive_control_clean_fixture() -> None:
+    """Positive control: cleanly wired shader, uniform struct, crates, wasm package, and studio exits 0."""
+    with tempfile.TemporaryDirectory(prefix="tria_wiring_pos_") as tmp:
+        root = Path(tmp)
+        (root / "crates/tria-core/src").mkdir(parents=True)
+        (root / "crates/tria-wasm/src").mkdir(parents=True)
+        (root / "crates/tria-wgpu/src").mkdir(parents=True)
+        (root / "crates/tria-wgpu/shaders").mkdir(parents=True)
+        (root / "apps/studio/src").mkdir(parents=True)
+        (root / "packages/tria-web/src").mkdir(parents=True)
 
         (root / "crates/tria-core/Cargo.toml").write_text(
             '[package]\nname = "tria-core"\nversion = "1.0.0"\nedition = "2024"\n',
@@ -122,6 +183,22 @@ def test_positive_control_clean_fixture() -> None:
         )
         (root / "crates/tria-core/src/lib.rs").write_text(
             "pub fn answer() -> u32 { 42 }\n",
+            encoding="utf-8",
+        )
+
+        (root / "crates/tria-wasm/Cargo.toml").write_text(
+            '[package]\nname = "tria-wasm"\nversion = "1.0.0"\nedition = "2024"\n'
+            '[lib]\ncrate-type = ["cdylib", "rlib"]\n'
+            '[dependencies]\nwasm-bindgen = "=0.2.105"\n',
+            encoding="utf-8",
+        )
+        (root / "crates/tria-wasm/src/lib.rs").write_text(
+            "#[wasm_bindgen]\npub fn tria_wasm_version() -> &'static str { \"1.0.0\" }\n",
+            encoding="utf-8",
+        )
+        (root / "packages/tria-web/src/index.ts").write_text(
+            "import init, { tria_wasm_version } from '../wasm/tria_wasm.js';\n"
+            "export { init, tria_wasm_version };\n",
             encoding="utf-8",
         )
 
@@ -160,7 +237,8 @@ def test_positive_control_clean_fixture() -> None:
             encoding="utf-8",
         )
         (root / "apps/studio/index.html").write_text(
-            "<canvas id='gpu'></canvas><script>navigator.gpu.requestAdapter();</script>\n",
+            "<canvas id='gpu'></canvas><canvas id='cpu'></canvas>"
+            "<script>const c=cpu.getContext('2d');wasm_bindgen();c.putImageData(img,0,0);</script>\n",
             encoding="utf-8",
         )
 
@@ -215,7 +293,7 @@ def test_cfg_test_only_is_rejected() -> None:
 
 
 def main() -> int:
-    test_negative_control_baseline_repo()
+    test_negative_control_unwired_fixture()
     test_positive_control_clean_fixture()
     test_cfg_test_only_is_rejected()
     print("All wiring_gate self-tests passed.")

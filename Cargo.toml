@@ -4,7 +4,7 @@ members = ["crates/tria-*", "crates/tria"]
 exclude = ["crates/tria-wgpu", "crates/tria-wasm", "apps/studio"]
 
 [workspace.package]
-version = "0.5.0"
+version = "1.0.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.88"

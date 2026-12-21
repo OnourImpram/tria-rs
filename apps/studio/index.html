@@ -1,264 +1,981 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Tria.rs — Studio</title>
+<title>Tria.rs v1.0.0 — Studio</title>
 <style>
-:root{--line:#283342;--mint:#74efc5;--muted:#a2afbf;--surface:#101925;--bg:#0d1824;--mono:Consolas,'SFMono-Regular',monospace}
+:root{
+  --bg:#0b0e14;--surface:#10151f;--panel:#151c29;--panel-hi:#1c2536;
+  --line:#243044;--line-hi:#394a66;--text:#e9eef6;--muted:#8f9db3;--dim:#64748b;
+  --amber:#e89b2c;--amber-hi:#f6b654;--copper:#c86432;--ok:#3ecf8e;--err:#ef6461;
+  --sans:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --mono:ui-monospace,'Cascadia Mono',Consolas,'SFMono-Regular',monospace;
+}
 *{box-sizing:border-box}
-body{background:#0d1824;margin:0;color:#f3f6f9;font:14px/1.45 Arial,sans-serif}
-body,main{display:grid}
-body{min-height:100dvh;grid-template-rows:auto 1fr}
-button,input,select{font:inherit;accent-color:var(--mint)}
-button,select{cursor:pointer;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:.66em .95em;transition:.15s}
-button:hover,select:hover{background:#1d2d3e;border-color:#536378}
-:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font:13px/1.45 var(--sans);overflow-x:hidden}
+body{height:100dvh;overflow:hidden;display:grid;grid-template-rows:56px 1fr}
+button,input,select{font:inherit;color:inherit;accent-color:var(--amber)}
+button,select{cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px;transition:background .12s,border-color .12s,color .12s}
+button:hover,select:hover{background:var(--panel-hi);border-color:var(--line-hi)}
+button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 [hidden]{display:none!important}
-button,header,.row,.brand,.tools,footer,.badge{display:flex;align-items:center;gap:10px}
-svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
-header{height:73px;padding:0 3%;border-bottom:1px solid var(--line);justify-content:space-between;background:#0c1420}
-.brand{font-size:24px;letter-spacing:-1px;font-weight:680;gap:11px}
-.brand svg{width:31px;height:35px;color:var(--mint)}
-.brand span{color:#9baaba;font-size:14px;letter-spacing:.02em;font-weight:450;border-left:1px solid #364257;padding-left:16px;margin-left:6px}
-#open{font-weight:600;color:#0e231f;background:var(--mint);border-color:transparent}
-#open:hover{background:#a6f9dd}
-main{grid-template-columns:minmax(0,1fr) clamp(305px,24vw,375px)}
-#viewport{position:relative;min-height:575px;background:#0d1824;overflow:hidden;isolation:isolate}
-#viewport.over{outline:2px dashed var(--mint);outline-offset:-12px}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:0 16px;border-bottom:1px solid var(--line);background:#090c12;
+}
+.brand{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.brand svg{width:24px;height:24px;color:var(--amber)}
+.ver{font:600 11px/1 var(--mono);color:var(--amber);background:#e89b2c1a;border:1px solid #e89b2c55;border-radius:4px;padding:3px 6px;letter-spacing:.04em}
+.hdr-actions{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.btn-amber{background:linear-gradient(135deg,var(--amber),var(--copper));color:#0b0e14;border:0;font-weight:650}
+.btn-amber:hover{filter:brightness(1.1);background:linear-gradient(135deg,var(--amber-hi),var(--copper))}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--text)}
+.btn-sm{padding:4px 8px;font-size:12px}
+.hdr-btn{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,27vw,400px);min-height:0;overflow:hidden}
+#viewport{position:relative;min-height:0;height:100%;background:#080b11;overflow:hidden;isolation:isolate}
+#viewport.over{outline:2px dashed var(--amber);outline-offset:-10px}
 canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
-#overlay,footer{position:absolute;left:4%;right:4%;justify-content:space-between;pointer-events:none}
-#overlay{top:28px;align-items:start}
-.badge,.metric,dt,.tag,.tiny{font:12px/1.4 var(--mono);letter-spacing:.04em}
-.badge{gap:9px;color:#c8d1df;background:#0d1824da;border-radius:6px;padding:7px 10px;border:1px solid var(--line)}
-.badge:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--mint)}
-.metric{color:var(--muted);text-align:right}
-#notice{position:absolute;left:50%;transform:translateX(-50%);bottom:92px;max-width:88%;border:1px solid #4e7167;padding:10px 15px;background:#0a171aed;color:#bdfae0;overflow-wrap:anywhere;border-radius:9px;pointer-events:none}
-footer{bottom:26px;color:var(--muted);font-size:13px;gap:10px;flex-wrap:wrap}
-.tools{pointer-events:auto;gap:4px;background:#101925ea;border:1px solid var(--line);border-radius:11px;padding:4px}
-.tools button{border:0;padding:10px;color:#ccd8e6}
-.tools button:first-child{background:#223b3b;color:var(--mint)}
-aside{border-left:1px solid var(--line);background:var(--surface);padding:32px clamp(20px,2.2vw,34px) 20px}
-.tag{color:var(--mint);font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
-h1{margin:8px 0 5px;letter-spacing:-.04em;font-size:clamp(26px,2.1vw,34px);font-weight:560;overflow-wrap:anywhere}
-p{color:var(--muted);font-size:13px;line-height:1.64;margin:0}
-#choices{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:20px 0}
-#choices button{flex-direction:column;padding:14px 0 10px;gap:7px;background:#162231;font-size:12px}
-#choices svg{width:35px;height:35px;stroke-width:1.25}
-#choices [aria-pressed=true]{color:var(--mint);border-color:#56bea3;background:#152f31}
-#choices button:hover{border-color:#6c8192}
-section{border-top:1px solid var(--line);padding-top:19px;margin-top:22px}
-.row{justify-content:space-between}
-output,.tiny,dd{color:#d7e5f2;font:13px var(--mono);font-variant-numeric:tabular-nums}
-label,dt{font-size:13px;color:#bfccda}
-input[type=range]{width:100%;margin:10px 0 19px;cursor:pointer;height:15px}
-select{font-size:13px;background:#162231;padding:6px 8px}
-dl{margin:12px 0 0}dl div{padding:5px 0}dt{font:13px Arial;color:var(--muted)}
-dd{margin:0;max-width:67%;text-align:right;overflow-wrap:anywhere}
-#picked{color:var(--mint)}
-#help{margin-top:20px;font-size:12px}
-@media(max-width:780px){
-header{height:62px;padding:0 16px}.brand{font-size:21px;gap:7px}.brand span{font-size:12px;padding-left:10px;margin-left:3px}.brand svg{width:24px}
-#open{font-size:13px}main{display:block}#viewport{min-height:0;height:60dvh;min-height:360px;max-height:700px}aside{border-left:0;border-top:1px solid var(--line);padding:22px}
-#overlay{top:14px}footer{bottom:13px}footer span{display:none}.tools{margin:auto}
-#notice{bottom:70px;text-align:center;width:max-content}#choices{margin-top:14px}
+#hud-top{
+  position:absolute;top:14px;left:16px;right:16px;
+  display:flex;align-items:flex-start;justify-content:space-between;gap:10px;pointer-events:none;
+}
+.hud-pill{
+  display:inline-flex;align-items:center;gap:8px;
+  font:500 11.5px/1.3 var(--mono);letter-spacing:.03em;
+  background:#0b0e14dd;border:1px solid var(--line);border-radius:6px;padding:6px 10px;
+  backdrop-filter:blur(6px);
+}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.dot.cpu{background:var(--copper);box-shadow:0 0 8px var(--copper)}
+.hud-metrics{text-align:right;font:500 11.5px/1.45 var(--mono);background:#0b0e14dd;border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hud-metrics strong{color:var(--text)}
+#notice{
+  position:absolute;left:50%;transform:translateX(-50%);bottom:76px;max-width:86%;
+  border:1px solid #e89b2c66;background:#10151ff2;color:#f8d294;
+  padding:8px 14px;border-radius:7px;font:500 12px/1.4 var(--mono);pointer-events:none;overflow-wrap:anywhere;
+}
+#viewport footer{
+  position:absolute;left:16px;right:16px;bottom:14px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none;flex-wrap:wrap;
+}
+.hint{font:500 11.5px/1 var(--mono);color:var(--muted);background:#0b0e14cc;padding:6px 10px;border-radius:6px;border:1px solid #24304488}
+.transport{
+  pointer-events:auto;display:flex;align-items:center;gap:6px;
+  background:#10151fee;border:1px solid var(--line);border-radius:8px;padding:4px 6px;
+}
+.transport button{display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;padding:6px;color:var(--text)}
+.transport button:hover{background:var(--panel-hi)}
+.transport #play{background:#e89b2c22;color:var(--amber)}
+.scrub-wrap{display:flex;align-items:center;gap:6px;padding:0 6px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+#scrub{width:105px;margin:0;cursor:pointer}
+#timeval{font:500 11px/1 var(--mono);color:var(--muted);min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+aside{
+  border-left:1px solid var(--line);background:var(--surface);
+  display:flex;flex-direction:column;min-height:0;overflow-y:auto;
+}
+.scene-head{padding:14px 16px 12px;border-bottom:1px solid var(--line)}
+.kicker{font:600 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+.scene-head h1{margin:5px 0 4px;font-size:18px;font-weight:650;letter-spacing:-.02em;overflow-wrap:anywhere}
+.scene-head p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);background:#0d121b}
+.tabs button{border:0;border-radius:0;background:transparent;padding:9px 6px;font:600 11.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--amber);border-bottom-color:var(--amber);background:var(--surface)}
+.pane{padding:14px 16px 18px;display:flex;flex-direction:column;gap:14px}
+#choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#choices button{
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+  padding:8px 9px;background:var(--panel);border:1px solid var(--line);border-radius:6px;text-align:left;min-width:0;
+}
+#choices button .idx{font:600 10px/1 var(--mono);color:var(--dim)}
+#choices button .lbl{font-size:12px;font-weight:580;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
+#choices button[aria-pressed=true]{border-color:var(--amber);background:#e89b2c16}
+#choices button[aria-pressed=true] .idx{color:var(--amber)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:11px 12px;display:flex;flex-direction:column;gap:9px}
+.card-title{font:600 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--amber);display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.row label{color:#c4cfdf;font-size:12px}
+output,.mono{font:500 11.5px/1.3 var(--mono);color:var(--text);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;margin:2px 0 4px;height:14px;cursor:pointer}
+select{font-size:12px;padding:5px 8px;background:#0d121b;max-width:190px}
+input[type=number]{width:92px;background:#0d121b;border:1px solid var(--line);border-radius:5px;padding:4px 7px;font:500 12px var(--mono)}
+.checks{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.chk{display:flex;align-items:center;gap:6px;font-size:12px;color:#c4cfdf;cursor:pointer}
+.btn-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.stat{background:#0d121b;border:1px solid var(--line);border-radius:5px;padding:6px 8px}
+.stat span{display:block;font:500 10px/1 var(--mono);color:var(--dim);text-transform:uppercase}
+.stat strong{display:block;margin-top:3px;font:600 12.5px/1.2 var(--mono);color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#picked{color:var(--amber)}
+#tree{display:flex;flex-direction:column;gap:2px;max-height:360px;overflow-y:auto;background:#0b0f17;border:1px solid var(--line);border-radius:6px;padding:6px}
+.tree-item{
+  display:flex;align-items:center;gap:6px;width:100%;text-align:left;
+  border:1px solid transparent;border-radius:4px;background:transparent;
+  padding:4px 6px;font:500 11.5px/1.3 var(--mono);color:#c2cede;
+}
+.tree-item:hover{background:#182132}
+.tree-item[aria-selected=true]{background:#e89b2c22;border-color:#e89b2c88;color:var(--amber-hi)}
+.tree-dot{width:5px;height:5px;border-radius:50%;background:var(--dim);flex:none}
+.tree-item[aria-selected=true] .tree-dot{background:var(--amber)}
+#wgsl-code{
+  margin:0;padding:8px;max-height:240px;overflow:auto;
+  background:#080b11;border:1px solid var(--line);border-radius:5px;
+  font:11px/1.45 var(--mono);color:#d7e4f4;white-space:pre;
+}
+details.lic{margin:4px 16px 14px;color:var(--muted);font-size:11.5px}
+details.lic summary{cursor:pointer}
+details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;background:#090d14;padding:8px;border-radius:5px;border:1px solid var(--line)}
+@media(max-width:860px){
+  body{height:auto;min-height:100dvh;overflow-y:auto;grid-template-rows:auto 1fr}
+  header{padding:8px 12px;flex-wrap:wrap}
+  .brand{font-size:15px}
+  .hdr-actions{gap:5px;flex-wrap:wrap}
+  .hdr-btn{padding:5px 7px;font-size:11.5px}
+  main{grid-template-columns:1fr;overflow:visible}
+  #viewport{min-height:340px;height:54dvh;max-height:560px}
+  aside{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  .hint{display:none}
+  .scrub-wrap{display:none}
+  #choices{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
-<header><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M16 1 32 29H0zM16 9 7 25H25Z"/><path d="M4 27 21 17M28 27 11 17" stroke-width="2"/></svg>Tria.rs<span>Studio</span></div>
-<button id="open" title="Yerel GLB, glTF veya OBJ aç"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 14v6h16v-6"/></svg>Model aç</button>
-<input id="file" type="file" accept=".glb,.gltf,.obj" hidden></header>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M16 1 31 28H1zM16 9 7.5 24.5h17Z"/><path d="M5 26 21 16.5M27 26 11 16.5" stroke-width="2"/></svg>
+    <span>Tria.rs Studio</span>
+    <span class="ver">v1.0.0</span>
+  </div>
+  <div class="hdr-actions">
+    <select id="engine" aria-label="Render backend">
+      <option value="auto">WebGPU · 4× MSAA</option>
+      <option value="cpu">CPU · Rust/WASM</option>
+    </select>
+    <button id="open" class="hdr-btn btn-amber" title="Open .glb, .gltf, .obj, .ply (3DGS), or .hdr (IBL)">
+      <svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 14v6h16v-6"/></svg>Open Asset
+    </button>
+    <button id="export-json" class="hdr-btn btn-ghost" title="Export Scene JSON via tria::serialize">
+      <svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>JSON
+    </button>
+    <button id="shot" class="hdr-btn btn-ghost" title="Export rendered PNG">
+      <svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>PNG
+    </button>
+    <input id="file" type="file" accept=".glb,.gltf,.obj,.ply,.hdr" hidden>
+  </div>
+</header>
+
 <main>
-<div id="viewport" tabindex="0" aria-label="3B sahne. Oklarla döndürün. Artı veya eksi ile yakınlaştırın.">
-<canvas id="gpu" width="640" height="480"></canvas><canvas id="cpu" hidden></canvas>
-<div id="overlay" class="row"><span class="badge" id="backend">Wasm yükleniyor</span><div class="metric"><div id="res"></div><div id="fps"></div></div></div>
-<div id="notice" role="status">Sahne hazırlanıyor…</div>
-<footer><span>Sürükle ve döndür · Tekerlekle yaklaş · Tıklayıp seç</span>
-<div class="tools">
-<button id="play" aria-label="Duraklat" title="Oynat veya duraklat (Boşluk)"><svg viewBox="0 0 24 24"><path id="playicon" stroke-width="3" d="M8 5V19M16 5V19"/></svg></button>
-<button id="out" aria-label="Uzaklaş" title="Uzaklaş"><svg viewBox="0 0 24 24"><path d="M5 12H19"/></svg></button>
-<button id="in" aria-label="Yaklaş" title="Yaklaş"><svg viewBox="0 0 24 24"><path d="M5 12H19M12 5V19"/></svg></button>
-<button id="reset" aria-label="Görünümü sıfırla" title="Görünümü sıfırla (R)"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4.2 10A8 8 0 1 1 6 18"/></svg></button>
-<button id="shot" aria-label="PNG kaydet" title="PNG kaydet"><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
-</div></footer>
-</div>
-<aside>
-<div class="tag" id="no">01 / 04</div>
-<h1 id="name">Atlas</h1>
-<p id="summary">Dokulu bir gök küresi, pirinç halkalar ve dönen bir gezegen düzeneği.</p>
-<div id="choices">
-<button aria-pressed="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12"/><ellipse cx="20" cy="20" rx="19" ry="6.5" transform="rotate(-32 20 20)"/><ellipse cx="20" cy="20" rx="7" ry="12" transform="rotate(-32 20 20)"/></svg>Atlas</button>
-<button aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="12" cy="12" r="7"/><circle cx="28" cy="12" r="7" fill="currentColor" fill-opacity=".45"/><circle cx="12" cy="28" r="7" fill="currentColor" fill-opacity=".65"/><circle cx="28" cy="28" r="7" fill="currentColor" fill-opacity=".2"/></svg>Yüzeyler</button>
-<button aria-pressed="false"><svg viewBox="0 0 40 40"><path d="m20 3 16 9-16 9-16-9zM4 20l16 9 16-9M4 28l16 9 16-9"/></svg>Hareket</button>
-<button aria-pressed="false"><svg viewBox="0 0 40 40"><path d="M3 14Q15 5 20 14T37 14V26Q26 35 20 26T3 26ZM20 14V26M10 11V23M30 17V29"/></svg>Şerit</button>
-</div>
-<section><div class="row"><label for="light">Işık açısı</label><output id="lit" for="light">−16°</output></div>
-<input type="range" min="-180" max="180" value="-16" id="light">
-<div class="row"><label for="speed">Dönüş hızı</label><output id="rate" for="speed">1.0×</output></div>
-<input type="range" min="0" max="3" step=".1" value="1" id="speed">
-<div class="row"><label for="engine">Çizim motoru</label><select id="engine"><option value="auto">WebGPU</option><option value="cpu">CPU · Wasm</option></select></div>
-<div class="row" id="postrow" style="margin-top:12px" hidden><label for="post">Görüntü efekti</label><select id="post"><option value="0">Kapalı</option><option value="1">Parıltı</option><option value="2">Siyah beyaz</option></select></div>
-</section>
-<section><div class="tag">Sahne verileri</div>
-<dl><div class="row"><dt>Üçgen</dt><dd id="tri">—</dd></div><div class="row"><dt>Örnek</dt><dd id="instances">—</dd></div><div class="row"><dt>Renk çizim çağrısı</dt><dd id="draw">—</dd></div><div class="row"><dt>Seçili nesne</dt><dd id="picked">—</dd></div></dl>
-<p id="help">GLB, gömülü glTF veya OBJ dosyanızı sahneye bırakın. Model tarayıcınızda işlenir. Üst sınır 32 MiB.</p>
-</section>
-<details style="margin-top:14px;color:#a2afbf;font-size:12px"><summary style="cursor:pointer">Tria.rs 0.3.0-alpha.1 · Lisanslar</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto">__NOTICES__</pre></details>
-</aside>
+  <div id="viewport" tabindex="0" aria-label="3D viewport. Drag to orbit, wheel to zoom, click to pick.">
+    <canvas id="gpu" width="800" height="600"></canvas>
+    <canvas id="cpu" hidden></canvas>
+    <div id="hud-top">
+      <div class="hud-pill"><span class="dot" id="bdot"></span><span id="backend">Loading Rust/WASM…</span></div>
+      <div class="hud-metrics">
+        <div><strong id="fps">—</strong> · <span id="ms">— ms</span></div>
+        <div id="res">— × —</div>
+      </div>
+    </div>
+    <div id="notice" role="status">Initializing Tria.rs v1.0.0 WebAssembly engine…</div>
+    <footer>
+      <span class="hint">Drag orbit · Wheel zoom · Click pick · Drop .glb/.obj/.ply/.hdr</span>
+      <div class="transport">
+        <button id="play" aria-label="Pause" title="Play / Pause (Space)">
+          <svg viewBox="0 0 24 24"><path id="playicon" stroke-width="2.6" d="M8 5V19M16 5V19"/></svg>
+        </button>
+        <div class="scrub-wrap">
+          <input id="scrub" type="range" min="0" max="10" step="0.02" value="0" aria-label="Animation timeline">
+          <span id="timeval">0.00s</span>
+        </div>
+        <button id="out" aria-label="Zoom out" title="Zoom out (-)"><svg viewBox="0 0 24 24"><path d="M5 12H19"/></svg></button>
+        <button id="in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M5 12H19M12 5V19"/></svg></button>
+        <button id="reset" aria-label="Reset camera" title="Reset camera (R)"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4.2 10A8 8 0 1 1 6 18"/></svg></button>
+      </div>
+    </footer>
+  </div>
+
+  <aside>
+    <div class="scene-head">
+      <div class="kicker" id="no">SCENE 01 / 10</div>
+      <h1 id="name">glTF PBR Gallery</h1>
+      <p id="summary">Embedded gallery.glb with 5-map PBR textures, procedural IBL sky, 4-cascade CSM shadows, and HDR bloom.</p>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-scenes" aria-selected="true" data-pane="pane-scenes">Scenes</button>
+      <button role="tab" id="tab-inspector" aria-selected="false" data-pane="pane-inspector">Inspector</button>
+      <button role="tab" id="tab-tree" aria-selected="false" data-pane="pane-tree">Hierarchy</button>
+    </div>
+
+    <div class="pane" id="pane-scenes">
+      <div id="choices" aria-label="10 Rust showcase scenes">
+        <button aria-pressed="true"><span class="idx">01</span><span class="lbl">glTF PBR Gallery</span></button>
+        <button aria-pressed="false"><span class="idx">02</span><span class="lbl">Physical PBR Matrix</span></button>
+        <button aria-pressed="false"><span class="idx">03</span><span class="lbl">4-Cascade CSM</span></button>
+        <button aria-pressed="false"><span class="idx">04</span><span class="lbl">Clustered 64 Lights</span></button>
+        <button aria-pressed="false"><span class="idx">05</span><span class="lbl">GPU Skin, Morph &amp; IK</span></button>
+        <button aria-pressed="false"><span class="idx">06</span><span class="lbl">6-DOF Physics</span></button>
+        <button aria-pressed="false"><span class="idx">07</span><span class="lbl">3D Gaussian Splats</span></button>
+        <button aria-pressed="false"><span class="idx">08</span><span class="lbl">Live Shader Graph</span></button>
+        <button aria-pressed="false"><span class="idx">09</span><span class="lbl">Particles</span></button>
+        <button aria-pressed="false"><span class="idx">10</span><span class="lbl">Terrain + QEM LOD</span></button>
+      </div>
+
+      <!-- Contextual Scene Controls -->
+      <div class="card" id="ctx-physics" hidden>
+        <div class="card-title"><span>6-DOF Rigid-Body Sandbox</span><span id="phys-count">0 bodies</span></div>
+        <div class="btn-grid">
+          <button id="drop-sphere" class="btn-amber btn-sm">Drop Sphere</button>
+          <button id="drop-box" class="btn-amber btn-sm">Drop Box</button>
+          <button id="drop-capsule" class="btn-sm">Drop Capsule</button>
+          <button id="reset-physics" class="btn-sm">Reset Stack</button>
+        </div>
+      </div>
+
+      <div class="card" id="ctx-splats" hidden>
+        <div class="card-title"><span>3D Gaussian Splatting (EWA)</span><span id="splat-badge">0 splats</span></div>
+        <div class="row">
+          <span style="color:var(--muted);font-size:12px">ASCII or Binary LE 3DGS .ply</span>
+          <button id="load-ply" class="btn-amber btn-sm">Load .PLY</button>
+        </div>
+      </div>
+
+      <div class="card" id="ctx-shader" hidden>
+        <div class="card-title"><span>tria-shader DAG → WGSL</span><span id="shader-stage">FRAG</span></div>
+        <div class="row">
+          <label for="shader-preset">Preset (7)</label>
+          <select id="shader-preset">
+            <option value="0">hologram</option>
+            <option value="1">marble</option>
+            <option value="2">toon</option>
+            <option value="3">water</option>
+            <option value="4">dissolve</option>
+            <option value="5">iridescent_plasma</option>
+            <option value="6">displaced_waves (VS+FS)</option>
+          </select>
+        </div>
+        <div class="row"><label for="shader-param">u_params[0].x</label><output id="shader-param-val">0.00</output></div>
+        <input id="shader-param" type="range" min="-0.8" max="1.8" step="0.02" value="0">
+        <div class="row">
+          <span class="mono" id="shader-meta" style="font-size:11px;color:var(--muted)">—</span>
+          <button id="copy-wgsl" class="btn-sm">Copy WGSL</button>
+        </div>
+        <pre id="wgsl-code"></pre>
+      </div>
+
+      <div class="card" id="ctx-particles" hidden>
+        <div class="card-title"><span>Deterministic Particles</span><span id="part-badge">0 live</span></div>
+        <div class="row">
+          <label for="part-preset">Preset</label>
+          <select id="part-preset">
+            <option value="0">fire</option>
+            <option value="1">fountain</option>
+            <option value="2">galaxy</option>
+            <option value="3">sparks</option>
+            <option value="4">smoke</option>
+            <option value="5">snow</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="pseed">Deterministic Seed</label>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input id="pseed" type="number" value="2026" min="0" max="9999999">
+            <button id="part-reset" class="btn-amber btn-sm">Apply</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="ctx-lod" hidden>
+        <div class="card-title"><span>QEM LOD + Octree + Helpers</span><span id="lod-vis">12 vis</span></div>
+        <div class="row">
+          <label for="lod-mode">LOD Selection</label>
+          <select id="lod-mode">
+            <option value="0">Auto Octree + QEM</option>
+            <option value="1">Force LOD0 (High)</option>
+            <option value="2">Force LOD1 (Medium)</option>
+            <option value="3">Force LOD2 (Low)</option>
+          </select>
+        </div>
+        <label class="chk"><input id="lod-helpers" type="checkbox" checked> Show LineList Helpers (Grid/Axes/AABB/Frustum/Light)</label>
+        <div class="mono" id="lod-meta" style="font-size:11px;color:var(--muted)">—</div>
+      </div>
+
+      <!-- Telemetry Card -->
+      <div class="card">
+        <div class="card-title"><span>Live Engine Telemetry</span><span id="sub-telemetry">—</span></div>
+        <div class="stat-grid">
+          <div class="stat"><span>Triangles</span><strong id="tri">—</strong></div>
+          <div class="stat"><span>Draw Calls</span><strong id="draw">—</strong></div>
+          <div class="stat"><span>Instances</span><strong id="instances">—</strong></div>
+          <div class="stat"><span>Picked Node</span><strong id="picked">—</strong></div>
+          <div class="stat"><span>Resident Meshes</span><strong id="res-meshes">—</strong></div>
+          <div class="stat"><span>Resident Textures</span><strong id="res-tex">—</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-inspector" hidden>
+      <!-- Animation Clip & Speed -->
+      <div class="card">
+        <div class="card-title"><span>Animation &amp; Playback</span></div>
+        <div class="row" id="clip-row" hidden>
+          <label for="clip">glTF Clip</label>
+          <select id="clip"></select>
+        </div>
+        <div class="row"><label for="speed">Playback Speed</label><output id="rate">1.0×</output></div>
+        <input type="range" id="speed" min="0" max="3" step="0.1" value="1">
+      </div>
+
+      <!-- Lighting & IBL -->
+      <div class="card">
+        <div class="card-title"><span>Lighting &amp; IBL</span><button id="load-hdr" class="btn-sm">Load .HDR</button></div>
+        <div class="row"><label for="light">Sun Azimuth</label><output id="lit">-16°</output></div>
+        <input type="range" id="light" min="-180" max="180" value="-16">
+        <div class="row"><label for="elev">Sun Elevation</label><output id="elev-val">49°</output></div>
+        <input type="range" id="elev" min="10" max="85" value="49">
+        <div class="row"><label for="ibl">IBL Intensity</label><output id="ibl-val">1.05</output></div>
+        <input type="range" id="ibl" min="0" max="3" step="0.05" value="1.05">
+      </div>
+
+      <!-- HDR PostFX -->
+      <div class="card">
+        <div class="card-title"><span>Post-Processing (GPU &amp; CPU)</span></div>
+        <div class="row">
+          <label for="tonemap">Tone Map</label>
+          <select id="tonemap">
+            <option value="0">ACES Filmic</option>
+            <option value="1">AgX Filmic</option>
+            <option value="2">Reinhard</option>
+          </select>
+        </div>
+        <div class="checks">
+          <label class="chk"><input id="pp-bloom" type="checkbox" checked> HDR Bloom</label>
+          <label class="chk"><input id="pp-ssao" type="checkbox" checked> SSAO</label>
+          <label class="chk"><input id="pp-fxaa" type="checkbox" checked> FXAA</label>
+        </div>
+        <div class="row"><label for="pp-exp">Exposure</label><output id="pp-exp-val">1.05</output></div>
+        <input type="range" id="pp-exp" min="0.2" max="3" step="0.05" value="1.05">
+        <div class="row"><label for="pp-bloom-int">Bloom Intensity</label><output id="pp-bloom-val">0.28</output></div>
+        <input type="range" id="pp-bloom-int" min="0" max="1.5" step="0.02" value="0.28">
+        <div class="row"><label for="pp-vig">Vignette</label><output id="pp-vig-val">0.16</output></div>
+        <input type="range" id="pp-vig" min="0" max="0.8" step="0.02" value="0.16">
+      </div>
+
+      <!-- PBR Material Override -->
+      <div class="card">
+        <div class="card-title"><span>Material Inspector</span><button id="mat-reset" class="btn-sm">Reset</button></div>
+        <label class="chk"><input id="mat-enable" type="checkbox"> Override Selected / Scene PBR</label>
+        <div class="row"><label for="mat-rough">Roughness</label><output id="mat-rough-val">0.35</output></div>
+        <input type="range" id="mat-rough" min="0.04" max="1" step="0.02" value="0.35">
+        <div class="row"><label for="mat-metal">Metallic</label><output id="mat-metal-val">0.50</output></div>
+        <input type="range" id="mat-metal" min="0" max="1" step="0.02" value="0.50">
+        <div class="row"><label for="mat-coat">Clearcoat</label><output id="mat-coat-val">0.00</output></div>
+        <input type="range" id="mat-coat" min="0" max="1" step="0.02" value="0">
+        <div class="row"><label for="mat-sheen">Sheen</label><output id="mat-sheen-val">0.00</output></div>
+        <input type="range" id="mat-sheen" min="0" max="1" step="0.02" value="0">
+        <div class="row"><label for="mat-irid">Iridescence</label><output id="mat-irid-val">0.00</output></div>
+        <input type="range" id="mat-irid" min="0" max="1" step="0.02" value="0">
+      </div>
+    </div>
+
+    <div class="pane" id="pane-tree" hidden>
+      <div class="card">
+        <div class="card-title"><span>Scene Hierarchy</span><button id="clear-pick" class="btn-sm">Clear Selection</button></div>
+        <div id="tree" role="tree" aria-label="Scene graph nodes"></div>
+      </div>
+    </div>
+
+    <details class="lic">
+      <summary>Tria.rs v1.0.0 · Open Source Licenses (100% Offline Build)</summary>
+      <pre>__NOTICES__</pre>
+    </details>
+  </aside>
 </main>
+
 <script>/*GLUE*/</script>
 <script>
 'use strict';
-const $=id=>document.getElementById(id), vp=$('viewport'), opts=[...$('choices').children];
-const scenes=[
- ['Atlas',$('summary').textContent,.67,.26],
- ['Yüzeyler','35 kürede soldan sağa pürüzlülük, yukarıdan aşağıya metal oranı artar.',.07,.05],
- ['Yörünge','648 blok, 18 hareketli halka ve ortak bir geometri. WebGPU tüm blokları tek renk çağrısıyla çizer.',.65,.51],
- ['Şerit','İki eklem kenarları hareket ettirirken şekil hedefi kumaşın ortasını öne doğru büker.',.47,.19],
- ['','Yerel model · Yörünge kamerası',.42,.22]
+const $ = id => document.getElementById(id);
+const vp = $('viewport');
+const choiceButtons = [...$('choices').children];
+const tabButtons = [...document.querySelectorAll('.tabs button')];
+
+const SCENES = [
+  ['glTF PBR Gallery', 'Embedded gallery.glb with 5-map PBR textures, procedural IBL sky, 4-cascade CSM shadows, and HDR bloom.', 0.65, 0.28, 1.0, 'gltf-pbr-gallery'],
+  ['Physical PBR Matrix', '35 Physical PBR spheres sweeping EON rough metal/diffuse, Clearcoat lacquer, Velvet Sheen, thin-film Iridescence, and Glass Transmission.', 0.08, 0.08, 1.0, 'physical-pbr-matrix'],
+  ['4-Cascade CSM Shadows', 'Wide architectural colonnade demonstrating texel-snapped 4-cascade Practical Split Scheme shadows across near, mid, and far geometry.', 0.56, 0.42, 1.0, 'csm-shadows'],
+  ['Clustered Forward+ (64 Lights)', '64 live dynamic lights (56 orbiting colored point lights + 8 perimeter spotlights) illuminating brushed metal totems and HDR bloom.', 0.48, 0.36, 1.0, 'clustered-64-lights'],
+  ['GPU Skinning, Morph & IK', 'glTF skeletal skinning + morph target weights via Motion::sample_gpu alongside live analytical Two-Bone IK, 5-joint FABRIK, and spatial audio.', 0.36, 0.24, 1.0, 'gpu-skin-morph-ik'],
+  ['6-DOF Physics Sandbox', 'Deterministic rigid-body solver with OBB-OBB SAT face clipping, spheres, capsules, angular impulses, sleeping, and interactive drops.', 0.62, 0.34, 1.0, 'physics-sandbox'],
+  ['3D Gaussian Splatting', '2,048 anisotropic 3D Gaussians projected via exact 2D EWA Jacobian conics and depth-sorted every frame. Drop any local .ply cloud.', 0.52, 0.24, 1.0, 'gaussian-splatting'],
+  ['Live Shader Graph', 'DAG-to-WGSL compiler running all 7 tria-shader presets live on WebGPU, including vertex-displaced waves and real WGSL inspection.', 0.44, 0.28, 1.0, 'live-shader-graph'],
+  ['Deterministic Particles', 'Seed-deterministic billboard particle simulation with Fire, Fountain, Galaxy, Sparks, Smoke, and Snow presets and HDR additive bloom.', 0.45, 0.26, 1.0, 'deterministic-particles'],
+  ['SDF/fBm Terrain + QEM LOD + Octree', 'Procedural fBm terrain, Surface Nets SDF monolith, 3-level Garland-Heckbert QEM mesh simplification, Octree culling, and LineList helpers.', 0.68, 0.42, 1.0, 'terrain-lod-octree'],
+  ['Local Asset', 'Loaded locally in-browser via Rust/WASM (.glb, .gltf, .obj, or 3DGS .ply).', 0.45, 0.24, 1.0, 'local-asset']
 ];
-let t=0,yaw=0,pitch=0,zoom=1,mode=0,studio,gpu,busy=false,dirty=true,shot=false;
-let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches, last=0,start=0,frames=0,timer;
-let forced=location.hash==='#cpu';
-const signal=(s,persist=false)=>{
- clearTimeout(timer);$('notice').textContent=s;$('notice').hidden=!s;
- if(!persist)timer=setTimeout(()=>$('notice').hidden=true,4200);
-};
-const err=e=>String(e?.message??e).slice(0,330);
-const icon=()=>{
- $('playicon').setAttribute('d',playing?'M8 5V19M16 5V19':'M7 5L18 12L7 19Z');
- $('play').setAttribute('aria-label',playing?'Duraklat':'Oynat');
- $('fps').textContent=playing?'':'DURAKLATILDI';frames=0;start=0;
-};
-function reset(){
- [, ,yaw,pitch]=scenes[mode];t=0;zoom=1;dirty=true;
- $('light').value=-16;$('speed').value=1;settings();
-}
-function show(i){
- mode=i;studio.post(Number($('post').value));reset();
- for (const field of ['picked','tri','draw','instances']) $(field).textContent='—';
- $('no').textContent=i===4?'YEREL MODEL':'0'+(i+1)+' / 04';
- $('name').textContent=scenes[i][0];$('summary').textContent=scenes[i][1];
- opts.forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
-}
-function change(i){
- if(busy||!studio)return;
- try{const n=new wasm_bindgen.Studio(i);studio.free();studio=n;signal('');show(i)}catch(e){signal(err(e))}
-}
-function settings(){
- $('lit').value=$('light').value+'°';$('rate').value=Number($('speed').value).toFixed(1)+'×';dirty=true;
-}
-const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
-function scale(by){zoom=clamp(zoom*by,.24,3.5);dirty=true}
-function orbit(dx,dy){yaw-=dx*.009;pitch=clamp(pitch+dy*.009,-1.52,1.52);dirty=true}
-function useCpu(){
- $('engine').value='cpu';$('engine').options[0].disabled=true;dirty=true;
-}
-const cpu=$('cpu').getContext('2d',{alpha:false});
-function render(){
- const hw=gpu && $('engine').value==='auto', c=$(hw?'gpu':'cpu');
- const rect=vp.getBoundingClientRect();
- const ratio=Math.min(devicePixelRatio||1,(hw?1920:800)/Math.max(rect.width,rect.height));
- const w=Math.max(1,Math.round(rect.width*ratio)),h=Math.max(1,Math.round(rect.height*ratio));
- if(c.width!==w||c.height!==h){c.width=w;c.height=h}
- const angle=mode===4?yaw+t*.25:yaw;
- studio.update(w/h,t,angle,pitch,zoom,Number($('light').value)*Math.PI/180);
- if(hw){
-  try{gpu.draw(studio,w,h)}catch(e){useCpu();signal('WebGPU kullanılamıyor. '+err(e));return}
- }else{
-  const a=studio.cpu(w,h);
-  cpu.putImageData(new ImageData(new Uint8ClampedArray(a.buffer,a.byteOffset,a.byteLength),w,h),0,0);
- }
- $('postrow').hidden=!!hw;$('cpu').hidden=!!hw;$('gpu').hidden=!hw;
- $('backend').textContent=hw?'WebGPU · 4× MSAA':'CPU · Wasm';
- $('res').textContent=w+' × '+h;
- $('tri').textContent=studio.triangles().toLocaleString('tr-TR');
- $('draw').textContent=studio.draws();$('instances').textContent=studio.instances();
- dirty=false;
- if(shot){
-  shot=false;
-  c.toBlob(blob=>{
-   if(!blob){signal('Görüntü kaydedilemedi');return}
-   const a=document.createElement('a');a.download='Tria-'+(mode+1)+'.png';
-   a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-  });
- }
-}
-function tick(now){
- const step=last?Math.min(.25,(now-last)/1000):0;last=now;
- if(!document.hidden&&(playing||dirty)){
-  if(playing)t+=step*Number($('speed').value);
-  try{render()}catch(e){playing=dirty=false;icon();signal(err(e),true)}
-  if(playing){
-   if(!start)start=now;
-   frames++;
-   if(now-start>900){$('fps').textContent=(frames*1000/(now-start)).toFixed(1)+' FPS';frames=0;start=now}
+
+let t = 0, yaw = 0.65, pitch = 0.28, zoom = 1.0, mode = 0;
+let studio = null, gpu = null, busy = false, dirty = true, shot = false;
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lastNow = 0, fpsStart = 0, fpsFrames = 0, noticeTimer = null;
+const forcedCpu = location.hash === '#cpu';
+
+// Pure RGBA putImageData blit target for Rust/WASM SoftwareFramebuffer (zero 2D draw calls).
+const cpuCtx = $('cpu').getContext('2d', { alpha: false });
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const fmtErr = e => String(e?.message ?? e).slice(0, 320);
+
+function signal(msg, persist = false) {
+  clearTimeout(noticeTimer);
+  $('notice').textContent = msg;
+  $('notice').hidden = !msg;
+  if (msg && !persist) {
+    noticeTimer = setTimeout(() => { $('notice').hidden = true; }, 4500);
   }
- }
- requestAnimationFrame(tick);
 }
-const points=new Map();
-let moved=false;
-const span=()=>{const [a,b]=[...points.values()];return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
-vp.onpointerdown=e=>{
- if(e.target.tagName!=='CANVAS'||e.button!==0)return;
- vp.focus({preventScroll:true});vp.setPointerCapture(e.pointerId);
- points.set(e.pointerId,e);moved=points.size>1;
+
+function updatePlayIcon() {
+  $('playicon').setAttribute('d', playing ? 'M8 5V19M16 5V19' : 'M7 5L18 12L7 19Z');
+  $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+  if (!playing) { $('fps').textContent = 'PAUSED'; }
+  fpsFrames = 0;
+  fpsStart = 0;
+}
+
+function setActiveTab(paneId) {
+  for (const btn of tabButtons) {
+    const on = btn.dataset.pane === paneId;
+    btn.setAttribute('aria-selected', String(on));
+    $(btn.dataset.pane).hidden = !on;
+  }
+}
+tabButtons.forEach(btn => { btn.onclick = () => setActiveTab(btn.dataset.pane); });
+
+function updateContextPanels() {
+  $('ctx-physics').hidden = mode !== 5;
+  $('ctx-splats').hidden = !(mode === 6 || (mode === 10 && lastTelemetry?.splatCount > 0));
+  $('ctx-shader').hidden = mode !== 7;
+  $('ctx-particles').hidden = mode !== 8;
+  $('ctx-lod').hidden = mode !== 9;
+}
+
+function refreshClips() {
+  if (!studio) return;
+  let clips = [];
+  try { clips = JSON.parse(studio.clips_json()); } catch {}
+  const sel = $('clip');
+  sel.innerHTML = '';
+  if (clips.length === 0) {
+    $('clip-row').hidden = true;
+    $('scrub').max = '10';
+    return;
+  }
+  for (const c of clips) {
+    const opt = document.createElement('option');
+    opt.value = String(c.index);
+    opt.textContent = `${c.name || 'Clip ' + (c.index + 1)} (${Number(c.duration).toFixed(2)}s)`;
+    sel.appendChild(opt);
+  }
+  $('clip-row').hidden = false;
+  const maxDur = Math.max(1, Number(clips[0].duration) * 2);
+  $('scrub').max = maxDur.toFixed(2);
+}
+
+function refreshShaderPanel() {
+  if (!studio || mode !== 7) return;
+  try {
+    const info = JSON.parse(studio.shader_info_json());
+    if (info) {
+      $('shader-stage').textContent = info.hasVertexStage ? 'VERT + FRAG' : 'FRAG';
+      $('shader-meta').textContent = `${info.liveNodes} live / ${info.eliminatedNodes} pruned · #${info.hash.slice(0, 8)}`;
+    }
+    $('wgsl-code').textContent = studio.shader_wgsl();
+  } catch {}
+}
+
+function refreshLodPanel() {
+  if (!studio || mode !== 9) return;
+  try {
+    const info = JSON.parse(studio.lod_info_json());
+    if (info) {
+      $('lod-vis').textContent = `${info.visible} vis · ${info.swaps} swaps`;
+      $('lod-meta').textContent = `QEM tris/mesh: LOD0=${info.lod0Tris} · LOD1=${info.lod1Tris} · LOD2=${info.lod2Tris}`;
+    }
+  } catch {}
+}
+
+function refreshTree() {
+  if (!studio) return;
+  const container = $('tree');
+  let nodes = [];
+  try { nodes = JSON.parse(studio.scene_tree_json()); } catch { return; }
+  container.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  for (const n of nodes) {
+    const btn = document.createElement('button');
+    btn.className = 'tree-item';
+    btn.setAttribute('role', 'treeitem');
+    btn.setAttribute('aria-selected', String(!!n.selected));
+    btn.style.paddingLeft = (6 + Math.min(n.depth, 6) * 12) + 'px';
+    const dot = document.createElement('span');
+    dot.className = 'tree-dot';
+    const text = document.createElement('span');
+    text.textContent = n.name + (n.visible ? '' : ' (culled)');
+    btn.append(dot, text);
+    btn.onclick = () => {
+      if (!studio) return;
+      const pickedName = studio.select_node(n.id);
+      $('picked').textContent = pickedName || '—';
+      dirty = true;
+      refreshTree();
+    };
+    frag.appendChild(btn);
+  }
+  container.appendChild(frag);
+}
+
+function syncPostProcess() {
+  if (!studio) return;
+  const exp = Number($('pp-exp').value);
+  const bloomOn = $('pp-bloom').checked;
+  const bloomInt = Number($('pp-bloom-int').value);
+  const ssaoOn = $('pp-ssao').checked;
+  const tm = Number($('tonemap').value);
+  const fxaaOn = $('pp-fxaa').checked;
+  const vig = Number($('pp-vig').value);
+  $('pp-exp-val').value = exp.toFixed(2);
+  $('pp-bloom-val').value = bloomInt.toFixed(2);
+  $('pp-vig-val').value = vig.toFixed(2);
+  try {
+    studio.set_post_process(exp, bloomOn, bloomInt, ssaoOn, tm, fxaaOn, vig);
+  } catch (e) { signal(fmtErr(e)); }
+  dirty = true;
+}
+
+function syncLighting() {
+  $('lit').value = $('light').value + '°';
+  $('elev-val').value = $('elev').value + '°';
+  $('ibl-val').value = Number($('ibl').value).toFixed(2);
+  $('rate').value = Number($('speed').value).toFixed(1) + '×';
+  if (studio) {
+    studio.set_lighting(Number($('elev').value) * Math.PI / 180, Number($('ibl').value));
+  }
+  dirty = true;
+}
+
+function syncMaterial() {
+  const on = $('mat-enable').checked;
+  const rough = Number($('mat-rough').value);
+  const metal = Number($('mat-metal').value);
+  const coat = Number($('mat-coat').value);
+  const sheen = Number($('mat-sheen').value);
+  const irid = Number($('mat-irid').value);
+  $('mat-rough-val').value = rough.toFixed(2);
+  $('mat-metal-val').value = metal.toFixed(2);
+  $('mat-coat-val').value = coat.toFixed(2);
+  $('mat-sheen-val').value = sheen.toFixed(2);
+  $('mat-irid-val').value = irid.toFixed(2);
+  if (studio) {
+    studio.set_material_override(on, rough, metal, coat, sheen, irid);
+  }
+  dirty = true;
+}
+
+function resetCamera() {
+  [, , yaw, pitch, zoom] = SCENES[mode];
+  t = 0;
+  $('scrub').value = '0';
+  $('timeval').textContent = '0.00s';
+  $('light').value = '-16';
+  $('elev').value = '49';
+  $('speed').value = '1';
+  syncLighting();
+  dirty = true;
+}
+
+function syncSceneHeader(i) {
+  mode = i;
+  resetCamera();
+  $('picked').textContent = '—';
+  $('no').textContent = i === 10 ? 'LOCAL ASSET' : `SCENE ${String(i + 1).padStart(2, '0')} / 10`;
+  $('name').textContent = SCENES[i][0];
+  $('summary').textContent = SCENES[i][1];
+  choiceButtons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+  // Apply scene-tailored defaults to inspector toggles
+  const isSplat = i === 6;
+  $('pp-bloom').checked = !isSplat;
+  $('pp-ssao').checked = !isSplat;
+  $('pp-bloom-int').value = (i === 3 || i === 8) ? '0.52' : (i === 7 ? '0.38' : '0.28');
+  $('ibl').value = i === 3 ? '0.28' : (i === 8 ? '0.45' : '1.05');
+  syncLighting();
+  syncPostProcess();
+  syncMaterial();
+  updateContextPanels();
+  refreshClips();
+  refreshShaderPanel();
+  refreshTree();
+}
+
+function selectScene(i) {
+  if (busy || !studio) return;
+  try {
+    const fresh = new wasm_bindgen.Studio(i);
+    studio.free();
+    studio = fresh;
+    $('shader-preset').value = '0';
+    $('shader-param').value = '0';
+    $('shader-param-val').value = '0.00';
+    $('part-preset').value = '0';
+    $('lod-mode').value = '0';
+    $('lod-helpers').checked = true;
+    signal('');
+    syncSceneHeader(i);
+  } catch (e) {
+    signal(fmtErr(e));
+  }
+}
+
+function useCpuOnly() {
+  $('engine').value = 'cpu';
+  $('engine').options[0].disabled = true;
+  dirty = true;
+}
+
+let lastTelemetry = null;
+function updateTelemetryUI() {
+  if (!studio) return;
+  try {
+    const tm = JSON.parse(studio.telemetry_json());
+    lastTelemetry = tm;
+    $('tri').textContent = tm.triangles.toLocaleString('en-US');
+    $('draw').textContent = String(tm.draws);
+    $('instances').textContent = String(tm.instances);
+    $('res-meshes').textContent = String(tm.residentMeshes);
+    $('res-tex').textContent = String(tm.residentTextures);
+    const parts = [];
+    if (tm.csmCascades > 0) parts.push(`${tm.csmCascades}× CSM`);
+    if (tm.lightCount > 1) parts.push(`${tm.lightCount} lights`);
+    if (tm.physicsBodies > 0) {
+      parts.push(`${tm.physicsBodies} bodies (${tm.sleepingBodies} sleep)`);
+      $('phys-count').textContent = `${tm.physicsBodies} bodies · ${tm.sleepingBodies} sleep`;
+    }
+    if (tm.splatCount > 0) {
+      parts.push(`${tm.splatCount.toLocaleString('en-US')} splats`);
+      $('splat-badge').textContent = `${tm.splatCount.toLocaleString('en-US')} splats`;
+    }
+    if (tm.particleCount > 0) {
+      parts.push(`${tm.particleCount} particles`);
+      $('part-badge').textContent = `${tm.particleCount} live`;
+    }
+    if (mode === 9) {
+      parts.push(`${tm.visibleLods} LODs`);
+      refreshLodPanel();
+    }
+    $('sub-telemetry').textContent = parts.join(' · ') || 'PBR Ready';
+    updateContextPanels();
+  } catch {}
+}
+
+function renderFrame() {
+  const hw = Boolean(gpu && $('engine').value === 'auto');
+  const canvas = $(hw ? 'gpu' : 'cpu');
+  const rect = vp.getBoundingClientRect();
+  const maxDim = hw ? 1920 : 720;
+  const ratio = Math.min(devicePixelRatio || 1, maxDim / Math.max(rect.width, rect.height, 1));
+  const w = Math.max(1, Math.round(rect.width * ratio));
+  const h = Math.max(1, Math.round(rect.height * ratio));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  const t0 = performance.now();
+  const orbitYaw = mode === 10 ? yaw + t * 0.22 : yaw;
+  studio.update(w, h, t, orbitYaw, pitch, zoom, Number($('light').value) * Math.PI / 180);
+  if (hw) {
+    try {
+      gpu.draw(studio, w, h);
+    } catch (e) {
+      useCpuOnly();
+      signal('WebGPU error — switched to CPU/WASM fallback. ' + fmtErr(e));
+      return;
+    }
+  } else {
+    const rgba = studio.cpu(w, h);
+    cpuCtx.putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, rgba.byteLength), w, h), 0, 0);
+  }
+  const dtMs = performance.now() - t0;
+  $('ms').textContent = dtMs.toFixed(1) + ' ms';
+  $('cpu').hidden = hw;
+  $('gpu').hidden = !hw;
+  $('backend').textContent = hw ? 'WebGPU · 4× MSAA' : 'CPU · Rust/WASM';
+  $('bdot').className = hw ? 'dot' : 'dot cpu';
+  $('res').textContent = `${w} × ${h}`;
+  updateTelemetryUI();
+  dirty = false;
+
+  if (shot) {
+    shot = false;
+    const slug = SCENES[mode][5] || 'scene';
+    canvas.toBlob(blob => {
+      if (!blob) { signal('Failed to encode PNG snapshot.'); return; }
+      const a = document.createElement('a');
+      a.download = `Tria-Studio-${slug}.png`;
+      a.href = URL.createObjectURL(blob);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }, 'image/png');
+  }
+}
+
+function tick(now) {
+  const step = lastNow ? Math.min(0.1, (now - lastNow) / 1000) : 0;
+  lastNow = now;
+  if (!document.hidden && studio && (playing || dirty)) {
+    if (playing) {
+      t += step * Number($('speed').value);
+      const maxScrub = Number($('scrub').max) || 10;
+      $('scrub').value = (t % maxScrub).toFixed(2);
+      $('timeval').textContent = t.toFixed(2) + 's';
+    }
+    try {
+      renderFrame();
+    } catch (e) {
+      playing = false;
+      dirty = false;
+      updatePlayIcon();
+      signal(fmtErr(e), true);
+    }
+    if (playing) {
+      if (!fpsStart) fpsStart = now;
+      fpsFrames++;
+      if (now - fpsStart > 600) {
+        $('fps').textContent = (fpsFrames * 1000 / (now - fpsStart)).toFixed(1) + ' FPS';
+        fpsFrames = 0;
+        fpsStart = now;
+      }
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+// Orbit, zoom, and raycast pick
+const pointers = new Map();
+let moved = false;
+const pinchSpan = () => {
+  const [a, b] = [...pointers.values()];
+  return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
 };
-vp.onpointermove=e=>{
- const p=points.get(e.pointerId);if(!p)return;
- const d=points.size===2?span():0;
- if(!moved&&Math.hypot(e.x-p.x,e.y-p.y)<3)return;
- moved=true;points.set(e.pointerId,e);
- if(d)scale(d/span());else orbit(e.x-p.x,e.y-p.y);
+const scaleZoom = factor => { zoom = clamp(zoom * factor, 0.22, 3.6); dirty = true; };
+const orbitBy = (dx, dy) => { yaw -= dx * 0.0085; pitch = clamp(pitch + dy * 0.0085, -1.5, 1.5); dirty = true; };
+
+vp.onpointerdown = e => {
+  if (e.target.tagName !== 'CANVAS' || e.button !== 0) return;
+  vp.focus({ preventScroll: true });
+  vp.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, e);
+  moved = pointers.size > 1;
 };
-vp.onpointercancel=vp.onlostpointercapture=e=>points.delete(e.pointerId);
-vp.onpointerup=e=>{
- if(!points.delete(e.pointerId)||moved||!studio)return;
- const b=vp.getBoundingClientRect();
- try{$('picked').textContent=studio.pick((e.x-b.left)*2/b.width-1,1-(e.y-b.top)*2/b.height)||'—';dirty=true}
- catch(error){signal(err(error))}
+vp.onpointermove = e => {
+  const prev = pointers.get(e.pointerId);
+  if (!prev) return;
+  const span0 = pointers.size === 2 ? pinchSpan() : 0;
+  if (!moved && Math.hypot(e.x - prev.x, e.y - prev.y) < 3) return;
+  moved = true;
+  pointers.set(e.pointerId, e);
+  if (span0) scaleZoom(span0 / pinchSpan());
+  else orbitBy(e.x - prev.x, e.y - prev.y);
 };
-vp.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(clamp(e.deltaY*(e.deltaMode?15:1),-300,300)*.001))},{passive:false});
-$('out').onclick=()=>scale(1.18);$('in').onclick=()=>scale(1/1.18);$('reset').onclick=reset;
-$('shot').onclick=()=>{dirty=shot=true};$('play').onclick=()=>{playing=!playing;icon()};
-$('post').onchange=()=>{if(studio)studio.post(Number($('post').value));dirty=true};
-$('light').oninput=$('speed').oninput=settings;$('engine').onchange=()=>dirty=true;
-opts.forEach((b,i)=>b.onclick=()=>change(i));
-addEventListener('keydown',e=>{
- if(e.target.closest('button,select,input'))return;
- const actions={' ':()=>$('play').click(),r:reset,'+':()=>scale(.85),'-':()=>scale(1.18),
- ArrowLeft:()=>orbit(-12,0),ArrowRight:()=>orbit(12,0),ArrowUp:()=>orbit(0,10),ArrowDown:()=>orbit(0,-10)};
- if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]()}
+vp.onpointercancel = vp.onlostpointercapture = e => pointers.delete(e.pointerId);
+vp.onpointerup = e => {
+  if (!pointers.delete(e.pointerId) || moved || !studio) return;
+  const b = vp.getBoundingClientRect();
+  const ndcX = (e.x - b.left) * 2 / b.width - 1;
+  const ndcY = 1 - (e.y - b.top) * 2 / b.height;
+  try {
+    $('picked').textContent = studio.pick(ndcX, ndcY) || '—';
+    dirty = true;
+    refreshTree();
+  } catch (err) { signal(fmtErr(err)); }
+};
+vp.addEventListener('wheel', e => {
+  e.preventDefault();
+  scaleZoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 15 : 1), -300, 300) * 0.001));
+}, { passive: false });
+
+// Wire controls
+choiceButtons.forEach((btn, i) => { btn.onclick = () => selectScene(i); });
+$('out').onclick = () => scaleZoom(1.18);
+$('in').onclick = () => scaleZoom(1 / 1.18);
+$('reset').onclick = resetCamera;
+$('shot').onclick = () => { dirty = true; shot = true; };
+$('play').onclick = () => { playing = !playing; updatePlayIcon(); };
+$('scrub').oninput = () => {
+  playing = false;
+  updatePlayIcon();
+  t = Number($('scrub').value);
+  $('timeval').textContent = t.toFixed(2) + 's';
+  dirty = true;
+};
+$('engine').onchange = () => { dirty = true; };
+$('clip').onchange = () => { if (studio) { studio.set_clip(Number($('clip').value)); dirty = true; } };
+$('light').oninput = $('elev').oninput = $('ibl').oninput = $('speed').oninput = syncLighting;
+$('tonemap').onchange = $('pp-bloom').onchange = $('pp-ssao').onchange = $('pp-fxaa').onchange =
+  $('pp-exp').oninput = $('pp-bloom-int').oninput = $('pp-vig').oninput = syncPostProcess;
+$('mat-enable').onchange = $('mat-rough').oninput = $('mat-metal').oninput =
+  $('mat-coat').oninput = $('mat-sheen').oninput = $('mat-irid').oninput = syncMaterial;
+$('mat-reset').onclick = () => {
+  $('mat-enable').checked = false;
+  $('mat-rough').value = '0.35'; $('mat-metal').value = '0.50';
+  $('mat-coat').value = '0'; $('mat-sheen').value = '0'; $('mat-irid').value = '0';
+  syncMaterial();
+};
+$('clear-pick').onclick = () => {
+  if (!studio) return;
+  studio.select_node(0);
+  $('picked').textContent = '—';
+  dirty = true;
+  refreshTree();
+};
+
+// Physics controls
+$('drop-sphere').onclick = () => { if (studio) { try { studio.drop_physics_body(0); dirty = true; refreshTree(); } catch (e) { signal(fmtErr(e)); } } };
+$('drop-box').onclick = () => { if (studio) { try { studio.drop_physics_body(1); dirty = true; refreshTree(); } catch (e) { signal(fmtErr(e)); } } };
+$('drop-capsule').onclick = () => { if (studio) { try { studio.drop_physics_body(2); dirty = true; refreshTree(); } catch (e) { signal(fmtErr(e)); } } };
+$('reset-physics').onclick = () => selectScene(5);
+
+// Shader Graph controls
+const applyShader = () => {
+  if (!studio || mode !== 7) return;
+  const p = Number($('shader-preset').value);
+  const v = Number($('shader-param').value);
+  $('shader-param-val').value = v.toFixed(2);
+  try {
+    studio.set_shader_preset(p, v);
+    refreshShaderPanel();
+    dirty = true;
+  } catch (e) { signal(fmtErr(e)); }
+};
+$('shader-preset').onchange = applyShader;
+$('shader-param').oninput = applyShader;
+$('copy-wgsl').onclick = () => {
+  const txt = $('wgsl-code').textContent;
+  if (navigator.clipboard && txt) {
+    navigator.clipboard.writeText(txt).then(() => signal('Copied generated WGSL to clipboard.')).catch(() => {});
+  }
+};
+
+// Particle controls
+const applyParticles = () => {
+  if (!studio || mode !== 8) return;
+  const preset = Number($('part-preset').value);
+  const seed = Math.max(0, Number($('pseed').value) | 0);
+  studio.set_particle_preset(preset, seed);
+  dirty = true;
+  signal(`Particle preset "${$('part-preset').selectedOptions[0].text}" seeded with ${seed}.`);
+};
+$('part-preset').onchange = applyParticles;
+$('part-reset').onclick = applyParticles;
+
+// Terrain + LOD controls
+$('lod-mode').onchange = () => { if (studio && mode === 9) { studio.set_lod_mode(Number($('lod-mode').value)); dirty = true; } };
+$('lod-helpers').onchange = () => { if (studio && mode === 9) { studio.set_debug_helpers($('lod-helpers').checked); dirty = true; } };
+
+// Export Scene JSON via tria::serialize
+$('export-json').onclick = () => {
+  if (!studio) return;
+  try {
+    const json = studio.export_scene_json();
+    const slug = SCENES[mode][5] || 'scene';
+    const blob = new Blob([json], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.download = `Tria-Studio-${slug}.json`;
+    a.href = URL.createObjectURL(blob);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    signal(`Exported SceneDocument JSON (${json.length.toLocaleString('en-US')} B).`);
+  } catch (e) {
+    signal('JSON export failed: ' + fmtErr(e));
+  }
+};
+
+// File loading (.glb, .gltf, .obj, .ply, .hdr)
+async function loadAssetFile(file) {
+  if (!file || busy || !studio) return;
+  if (file.size > 64 * 1024 * 1024) { signal('File exceeds 64 MiB limit.'); return; }
+  busy = true;
+  try {
+    const data = new Uint8Array(await file.arrayBuffer());
+    const result = studio.load(file.name, data);
+    if (result.startsWith('HDR:')) {
+      signal(`Loaded HDR IBL environment map (${result.slice(4)}) onto active scene.`);
+      dirty = true;
+    } else {
+      SCENES[10][0] = file.name;
+      syncSceneHeader(10);
+      signal(result ? result.slice(0, 320) : `Loaded ${file.name}`);
+    }
+  } catch (e) {
+    signal('Could not load asset: ' + fmtErr(e));
+  } finally {
+    busy = false;
+  }
+}
+
+$('open').onclick = () => { $('file').accept = '.glb,.gltf,.obj,.ply,.hdr'; $('file').click(); };
+$('load-ply').onclick = () => { $('file').accept = '.ply'; $('file').click(); };
+$('load-hdr').onclick = () => { $('file').accept = '.hdr'; $('file').click(); };
+$('file').onchange = e => { loadAssetFile(e.target.files[0]); e.target.value = ''; };
+addEventListener('dragover', e => e.preventDefault());
+vp.ondragover = () => vp.classList.add('over');
+vp.ondragleave = () => vp.classList.remove('over');
+addEventListener('drop', e => { e.preventDefault(); vp.classList.remove('over'); loadAssetFile(e.dataTransfer.files[0]); });
+
+// Keyboard shortcuts (1-9, 0 switch scenes; Space play/pause; R reset; +/- zoom; Arrows orbit)
+addEventListener('keydown', e => {
+  if (e.target.closest('button,select,input,textarea')) return;
+  if (e.key >= '1' && e.key <= '9') { e.preventDefault(); selectScene(Number(e.key) - 1); return; }
+  if (e.key === '0') { e.preventDefault(); selectScene(9); return; }
+  const actions = {
+    ' ': () => $('play').click(),
+    r: resetCamera, R: resetCamera,
+    '+': () => scaleZoom(0.85), '=': () => scaleZoom(0.85),
+    '-': () => scaleZoom(1.18),
+    ArrowLeft: () => orbitBy(-14, 0),
+    ArrowRight: () => orbitBy(14, 0),
+    ArrowUp: () => orbitBy(0, 12),
+    ArrowDown: () => orbitBy(0, -12)
+  };
+  if (Object.hasOwn(actions, e.key)) { e.preventDefault(); actions[e.key](); }
 });
-new ResizeObserver(()=>dirty=true).observe(vp);
-async function load(file){
- if(!file||busy||!studio)return;
- if(file.size>32*1024*1024){signal('Dosya 32 MiB sınırını aşıyor.');return}
- busy=true;
- try{
-  const data=new Uint8Array(await file.arrayBuffer());
-  const warnings=studio.load(data);
-  scenes[4][0]=file.name;show(4);
-  signal(warnings.slice(0,320));
- }catch(e){signal('Model açılamadı. '+err(e))}finally{busy=false}
-}
-$('open').onclick=()=>$('file').click();
-$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
-addEventListener('dragover',e=>e.preventDefault());
-vp.ondragover=()=>vp.classList.add('over');
-vp.ondragleave=()=>vp.classList.remove('over');
-addEventListener('drop',e=>{e.preventDefault();vp.classList.remove('over');load(e.dataTransfer.files[0])});
-(async()=>{
- await wasm_bindgen({module_or_path:Uint8Array.from(atob('__WASM__'),c=>c.charCodeAt(0))});
- studio=new wasm_bindgen.Studio(0);show(0);icon();signal('');
- if(!forced && navigator.gpu){
-  try{
-   gpu=await Promise.race([wasm_bindgen.GpuCanvas.create($('gpu')),new Promise((_,no)=>setTimeout(()=>no('WebGPU zaman aşımı'),8000))]);
-  }catch(e){signal('CPU etkin. '+err(e))}
- }
- if(!gpu)useCpu();
- requestAnimationFrame(tick);
-})().catch(e=>signal('Başlatma hatası. '+err(e),true));
+new ResizeObserver(() => { dirty = true; }).observe(vp);
+
+// Boot real Rust/WASM module
+(async () => {
+  const wasmBytes = Uint8Array.from(atob('__WASM__'), c => c.charCodeAt(0));
+  await wasm_bindgen({ module_or_path: wasmBytes });
+  studio = new wasm_bindgen.Studio(0);
+  syncSceneHeader(0);
+  updatePlayIcon();
+  signal('');
+  if (!forcedCpu && navigator.gpu) {
+    try {
+      gpu = await Promise.race([
+        wasm_bindgen.GpuCanvas.create($('gpu')),
+        new Promise((_, reject) => setTimeout(() => reject('WebGPU init timeout'), 8000))
+      ]);
+    } catch (e) {
+      signal('WebGPU unavailable — running real Rust/WASM CPU renderer. ' + fmtErr(e));
+    }
+  }
+  if (!gpu) useCpuOnly();
+  requestAnimationFrame(tick);
+})().catch(e => signal('Studio boot error: ' + fmtErr(e), true));
 </script>
+</body>
 </html>

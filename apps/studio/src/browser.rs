@@ -6,40 +6,70 @@ use web_sys::HtmlCanvasElement;
 fn js(e: impl std::fmt::Display) -> JsValue {
     JsValue::from_str(&e.to_string())
 }
+
+/// Interactive WASM controller bridged directly to `apps/studio/index.html`.
 #[wasm_bindgen]
 pub struct Studio {
     exhibit: Exhibit,
     last: Option<(Frame, PerspectiveCamera)>,
     pixels: Option<SoftwareFramebuffer>,
-    effects: EffectChain,
     triangles: usize,
     draws: usize,
     instances: usize,
+    resident_meshes: usize,
+    resident_textures: usize,
 }
+
 #[wasm_bindgen]
 impl Studio {
+    /// Construct Studio on any of the 10 built-in showcase scenes (`0..10`).
     #[wasm_bindgen(constructor)]
     pub fn new(mode: u32) -> std::result::Result<Studio, JsValue> {
         Ok(Self {
             exhibit: Exhibit::new(mode).map_err(js)?,
             last: None,
             pixels: None,
-            effects: EffectChain::default(),
             triangles: 0,
             draws: 0,
             instances: 0,
+            resident_meshes: 0,
+            resident_textures: 0,
         })
     }
-    pub fn load(&mut self, data: &[u8]) -> std::result::Result<String, JsValue> {
-        let fresh = Exhibit::load(data).map_err(js)?;
+
+    /// Load a local `.glb`, `.gltf`, `.obj`, `.ply` (3DGS), or `.hdr` (IBL) file.
+    ///
+    /// Returns a status string (warnings or confirmation message). `.hdr` updates IBL on
+    /// the current scene in place and returns `"HDR:<w>x<h>"`.
+    pub fn load(&mut self, name: &str, data: &[u8]) -> std::result::Result<String, JsValue> {
+        let lower = name.to_ascii_lowercase();
+        if lower.ends_with(".hdr")
+            || data.starts_with(b"#?RADIANCE")
+            || data.starts_with(b"#?RGBE")
+        {
+            let (w, h) = self.exhibit.load_hdr(data).map_err(js)?;
+            return Ok(format!("HDR:{w}x{h}"));
+        }
+        let fresh = if lower.ends_with(".ply")
+            || data.starts_with(b"ply\n")
+            || data.starts_with(b"ply\r\n")
+        {
+            Exhibit::load_ply(data, name).map_err(js)?
+        } else {
+            Exhibit::load(data).map_err(js)?
+        };
         let warnings = fresh.warnings.join(" · ");
         self.exhibit = fresh;
         self.last = None;
         Ok(warnings)
     }
+
+    /// Advance simulation and extract a validated [`Frame`] for the viewport size.
+    #[allow(clippy::too_many_arguments)]
     pub fn update(
         &mut self,
-        aspect: f32,
+        width: u32,
+        height: u32,
         t: f32,
         yaw: f32,
         pitch: f32,
@@ -48,7 +78,7 @@ impl Studio {
     ) -> std::result::Result<(), JsValue> {
         let pair = self
             .exhibit
-            .frame(aspect, t, yaw, pitch, zoom, light)
+            .frame_sized(width, height, t, yaw, pitch, zoom, light)
             .map_err(js)?;
         self.triangles = pair.0.draws.iter().map(|d| d.mesh.triangle_count()).sum();
         self.instances = pair.0.draws.len();
@@ -56,24 +86,108 @@ impl Studio {
         self.last = Some(pair);
         Ok(())
     }
-    pub fn post(&mut self, mode: u32) -> std::result::Result<(), JsValue> {
-        self.effects = EffectChain::new(match mode {
-            0 => vec![],
-            1 => vec![
-                Effect::Exposure(0.3),
-                Effect::Bloom {
-                    threshold: 0.52,
-                    strength: 0.75,
-                    radius: 5,
-                },
-                Effect::Vignette(0.52),
-            ],
-            2 => vec![Effect::Monochrome(1.), Effect::Vignette(0.54)],
-            _ => return Err(js("Unknown display preset")),
-        })
-        .map_err(js)?;
-        Ok(())
+
+    /// Configure full HDR post-processing (applies to BOTH WebGPU and CPU backends).
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_post_process(
+        &mut self,
+        exposure: f32,
+        bloom_enabled: bool,
+        bloom_intensity: f32,
+        ssao_enabled: bool,
+        tone_map_mode: u32,
+        fxaa_enabled: bool,
+        vignette: f32,
+    ) -> std::result::Result<(), JsValue> {
+        let tone_map = match tone_map_mode {
+            0 => ToneMapMode::Aces,
+            1 => ToneMapMode::AgX,
+            2 => ToneMapMode::Reinhard,
+            _ => ToneMapMode::Linear,
+        };
+        let mut cfg = self.exhibit.settings.post;
+        cfg.exposure = exposure.clamp(0.1, 4.0);
+        cfg.bloom_enabled = bloom_enabled;
+        cfg.bloom_intensity = bloom_intensity.clamp(0.0, 2.5);
+        cfg.ssao_enabled = ssao_enabled;
+        cfg.tone_map = tone_map;
+        cfg.fxaa_enabled = fxaa_enabled;
+        cfg.vignette = vignette.clamp(0.0, 1.0);
+        self.exhibit.set_post_process(cfg).map_err(js)
     }
+
+    /// Update sun elevation (radians) and IBL intensity multiplier.
+    pub fn set_lighting(&mut self, elevation: f32, ibl_intensity: f32) {
+        self.exhibit.settings.sun_elevation = elevation.clamp(0.15, 1.48);
+        self.exhibit.set_ibl_intensity(ibl_intensity);
+    }
+
+    /// Apply or clear interactive PBR material inspector overrides.
+    pub fn set_material_override(
+        &mut self,
+        active: bool,
+        roughness: f32,
+        metallic: f32,
+        clearcoat: f32,
+        sheen: f32,
+        iridescence: f32,
+    ) {
+        self.exhibit.set_material_override(MaterialOverride {
+            active,
+            roughness,
+            metallic,
+            clearcoat,
+            sheen,
+            iridescence,
+        });
+    }
+
+    /// Select active glTF animation clip index.
+    pub fn set_clip(&mut self, clip_index: usize) {
+        self.exhibit.set_clip(clip_index);
+    }
+
+    /// Drop a new dynamic rigid body in Scene 5 (`0=Sphere`, `1=Box`, `2=Capsule`).
+    pub fn drop_physics_body(&mut self, kind: u32) -> std::result::Result<usize, JsValue> {
+        self.exhibit.drop_physics_body(kind).map_err(js)
+    }
+
+    /// Switch active `tria-shader` preset (`0..7`) & uniform param in Scene 7.
+    pub fn set_shader_preset(&mut self, preset: u32, param0: f32) -> std::result::Result<(), JsValue> {
+        self.exhibit.set_shader_preset(preset, param0).map_err(js)
+    }
+
+    /// Real generated WGSL text for the active `tria-shader` preset in Scene 7.
+    pub fn shader_wgsl(&self) -> String {
+        self.exhibit.shader_wgsl().to_owned()
+    }
+
+    /// JSON metadata for the active `tria-shader` preset.
+    pub fn shader_info_json(&self) -> String {
+        self.exhibit.shader_info_json()
+    }
+
+    /// Switch deterministic particle preset (`0..6`) and seed in Scene 8.
+    pub fn set_particle_preset(&mut self, preset: u32, seed: u32) {
+        self.exhibit.set_particle_preset(preset, u64::from(seed));
+    }
+
+    /// Switch QEM LOD mode (`0=Auto`, `1=LOD0`, `2=LOD1`, `3=LOD2`) in Scene 9.
+    pub fn set_lod_mode(&mut self, mode: u32) {
+        self.exhibit.set_lod_mode(mode);
+    }
+
+    /// Toggle `tria-extras` debug LineList helpers in Scene 9.
+    pub fn set_debug_helpers(&mut self, visible: bool) {
+        self.exhibit.set_debug_helpers(visible);
+    }
+
+    /// JSON metadata for QEM LOD counts & visibility in Scene 9.
+    pub fn lod_info_json(&self) -> String {
+        self.exhibit.lod_info_json()
+    }
+
+    /// Render the latest frame on the real Rust CPU `SoftwareFramebuffer` and return RGBA8 bytes.
     pub fn cpu(&mut self, width: u32, height: u32) -> std::result::Result<Vec<u8>, JsValue> {
         let (f, _) = self.last.as_ref().ok_or_else(|| js("No frame"))?;
         if self
@@ -81,39 +195,106 @@ impl Studio {
             .as_ref()
             .is_none_or(|s| s.width() != width || s.height() != height)
         {
-            self.pixels = SoftwareFramebuffer::new(width, height)
+            self.pixels = SoftwareFramebuffer::new(width, height);
         }
         let buf = self
             .pixels
             .as_mut()
             .ok_or_else(|| js("Invalid dimensions"))?;
         buf.render(f).map_err(js)?;
-        self.effects.apply(buf).map_err(js)?;
+        self.resident_meshes = self.exhibit.stage().meshes.len();
+        self.resident_textures = self.exhibit.stage().textures.len();
         Ok(buf.rgba8().to_vec())
     }
+
+    /// Raycast pick a node in normalized device coordinates `[-1, 1]`.
     pub fn pick(&mut self, x: f32, y: f32) -> std::result::Result<String, JsValue> {
         let (f, c) = self.last.as_ref().ok_or_else(|| js("No frame"))?;
         self.exhibit.select(f, *c, x, y).map_err(js)
     }
+
+    /// Select a node directly from the scene hierarchy tree by raw `NodeId` (`0` clears selection).
+    pub fn select_node(&mut self, raw_id: f64) -> String {
+        let id = if raw_id.is_finite() && raw_id > 0.0 {
+            raw_id as u64
+        } else {
+            0
+        };
+        self.exhibit.select_node_raw(id)
+    }
+
+    /// Currently selected node name.
+    pub fn selected_name(&self) -> String {
+        self.exhibit.selected_name()
+    }
+
+    /// Currently selected raw NodeId as `f64` (`0` when none).
+    pub fn selected_id(&self) -> f64 {
+        self.exhibit.selected_raw_id() as f64
+    }
+
+    /// Scene hierarchy tree as JSON array.
+    pub fn scene_tree_json(&self) -> String {
+        self.exhibit.scene_tree_json()
+    }
+
+    /// Animation clip list as JSON array.
+    pub fn clips_json(&self) -> String {
+        self.exhibit.clips_json()
+    }
+
+    /// Export full canonical Scene JSON via `tria::serialize::SceneDocument`.
+    pub fn export_scene_json(&self) -> std::result::Result<String, JsValue> {
+        self.exhibit.export_scene_json().map_err(js)
+    }
+
+    /// Return structured JSON telemetry covering GPU/CPU counts and all subsystems.
+    pub fn telemetry_json(&self) -> String {
+        let t = self.exhibit.telemetry();
+        format!(
+            r#"{{"triangles":{},"draws":{},"instances":{},"residentMeshes":{},"residentTextures":{},"physicsBodies":{},"sleepingBodies":{},"splatCount":{},"particleCount":{},"lightCount":{},"visibleLods":{},"lodSwaps":{},"csmCascades":{}}}"#,
+            self.triangles,
+            self.draws,
+            self.instances,
+            self.resident_meshes,
+            self.resident_textures,
+            t.physics_bodies,
+            t.sleeping_bodies,
+            t.splat_count,
+            t.particle_count,
+            t.light_count,
+            t.visible_lods,
+            t.lod_swaps,
+            t.csm_cascades
+        )
+    }
+
+    /// Triangle count submitted in the latest frame.
     pub fn triangles(&self) -> usize {
         self.triangles
     }
+    /// Color draw call count submitted in the latest frame.
     pub fn draws(&self) -> usize {
         self.draws
     }
+    /// Instance count submitted in the latest frame.
     pub fn instances(&self) -> usize {
         self.instances
     }
 }
+
+/// Real WebGPU canvas presenter powered by `tria-wgpu` 7-pass pipeline.
 #[wasm_bindgen]
 pub struct GpuCanvas {
     presenter: Presenter<'static>,
     size: (u32, u32),
 }
+
 #[wasm_bindgen]
 impl GpuCanvas {
+    /// Open a 4x MSAA WebGPU surface bound to `canvas`.
     pub async fn create(canvas: HtmlCanvasElement) -> std::result::Result<GpuCanvas, JsValue> {
-        let size = (canvas.width(), canvas.height());
+        let size = (canvas.width().max(1), canvas.height().max(1));
         let surface = wgpu::SurfaceTarget::Canvas(canvas);
         let presenter = Presenter::new(
             surface,
@@ -121,6 +302,7 @@ impl GpuCanvas {
             size.1,
             Options {
                 sample_count: 4,
+                shadow_size: 1024,
                 ..Default::default()
             },
         )
@@ -128,6 +310,8 @@ impl GpuCanvas {
         .map_err(js)?;
         Ok(Self { presenter, size })
     }
+
+    /// Render the current `Studio` frame to the WebGPU surface and record real `Stats`.
     pub fn draw(
         &mut self,
         studio: &mut Studio,
@@ -136,11 +320,15 @@ impl GpuCanvas {
     ) -> std::result::Result<(), JsValue> {
         if self.size != (width, height) {
             self.presenter.resize(width, height).map_err(js)?;
-            self.size = (width, height)
+            self.size = (width, height);
         }
         let (f, _) = studio.last.as_ref().ok_or_else(|| js("No frame"))?;
         if let Some(stats) = self.presenter.render(f).map_err(js)? {
-            studio.draws = stats.color_draws as usize
+            studio.draws = stats.color_draws as usize;
+            studio.instances = stats.instances as usize;
+            studio.triangles = stats.triangles as usize;
+            studio.resident_meshes = stats.resident_meshes;
+            studio.resident_textures = stats.resident_textures;
         }
         Ok(())
     }
