@@ -5,17 +5,15 @@ use tria::geometry::{
     Aabb, capsule, compute_smooth_normals, compute_tangents, cone, icosahedron, merge_meshes,
     torus, torus_knot, tube_along_curve,
 };
-use tria::math::{
-    CatmullRomCurve3, CatmullRomType, Color, Euler, EulerOrder, Mat3, Quat, Vec3,
-};
+use tria::math::{CatmullRomCurve3, CatmullRomType, Color, Euler, EulerOrder, Mat3, Quat, Vec3};
 #[cfg(feature = "particles")]
 use tria::particles::presets as particle_presets;
-use tria::render::{
-    Fog, LightingRig, PbrSurface, PointLight, SpotLight, shade_pbr_surface,
-};
+use tria::render::{Fog, LightingRig, PbrSurface, PointLight, SpotLight, shade_pbr_surface};
 use tria::scene::{LayerMask, Node, Scene, SceneQueryIndex, SceneSnapshot, Transform};
 #[cfg(feature = "shader")]
-use tria::shader::{PbrSurfaceOutput, ShaderError, ShaderGraph, ShaderNode, presets as shader_presets};
+use tria::shader::{
+    PbrSurfaceOutput, ShaderError, ShaderGraph, ShaderNode, presets as shader_presets,
+};
 
 #[test]
 fn euler_quat_mat3_roundtrip_stays_within_tolerance() {
@@ -181,7 +179,8 @@ fn camera_rig_frames_aabb_and_fly_controls_move() {
     .unwrap();
     let mut rig = CameraRig::new(cam);
     let bounds = Aabb::new(Vec3::new(-3.0, -2.0, -3.0), Vec3::new(3.0, 4.0, 3.0)).unwrap();
-    rig.frame_aabb(bounds, Vec3::new(1.0, 0.7, 1.0), 1.3).unwrap();
+    rig.frame_aabb(bounds, Vec3::new(1.0, 0.7, 1.0), 1.3)
+        .unwrap();
     let vp = rig.camera.view_projection_matrix().unwrap();
     let projected = vp.transform_point(bounds.center()).unwrap();
     assert!(projected.x.abs() < 1e-4 && projected.y.abs() < 1e-4);

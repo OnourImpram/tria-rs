@@ -96,7 +96,8 @@ pub(super) fn load<'a>(
             Ok(Some(info.index))
         };
         let pbr = &raw.pbr_metallic_roughness;
-        let pbr_extensions = MaterialPbrExtensions::from_raw(&raw.extensions, asset.textures.len())?;
+        let pbr_extensions =
+            MaterialPbrExtensions::from_raw(&raw.extensions, asset.textures.len())?;
         let normal_scale = raw
             .normal_texture
             .as_ref()

@@ -67,11 +67,7 @@ impl Mat3 {
     pub const fn from_mat4(m: &Mat4) -> Self {
         let e = m.elements;
         Self {
-            cols: [
-                [e[0], e[1], e[2]],
-                [e[4], e[5], e[6]],
-                [e[8], e[9], e[10]],
-            ],
+            cols: [[e[0], e[1], e[2]], [e[4], e[5], e[6]], [e[8], e[9], e[10]]],
         }
     }
 
@@ -165,8 +161,7 @@ impl Mat3 {
         let c0 = self.cols[0];
         let c1 = self.cols[1];
         let c2 = self.cols[2];
-        c0[0] * (c1[1] * c2[2] - c2[1] * c1[2])
-            - c1[0] * (c0[1] * c2[2] - c2[1] * c0[2])
+        c0[0] * (c1[1] * c2[2] - c2[1] * c1[2]) - c1[0] * (c0[1] * c2[2] - c2[1] * c0[2])
             + c2[0] * (c0[1] * c1[2] - c1[1] * c0[2])
     }
 

@@ -35,14 +35,24 @@ fn main() -> Result<()> {
     for mode in 0..3 {
         let mut scene = Exhibit::new(mode)?;
         let spec = tria_studio::SCENE_SPECS[mode as usize];
-        let (mut f, cam) = scene.frame(w as f32 / h as f32, 0., spec.default_yaw, spec.default_pitch, spec.default_zoom, -0.28)?;
+        let (mut f, cam) = scene.frame(
+            w as f32 / h as f32,
+            0.,
+            spec.default_yaw,
+            spec.default_pitch,
+            spec.default_zoom,
+            -0.28,
+        )?;
         let name = scene.select(&f, cam, 0., 0.)?;
         if mode == 0 {
             assert!(!name.is_empty())
         }
         cpu.render(&f)?;
         let image = gpu.render_to_rgba(&f, w, h)?;
-        eprintln!("Scene {mode} ({}) pick {name:?} {:?}", spec.title, image.stats);
+        eprintln!(
+            "Scene {mode} ({}) pick {name:?} {:?}",
+            spec.title, image.stats
+        );
         let count = cpu.depth().iter().filter(|&&d| d < 1.).count();
         assert!(count > 2000);
         let delta: u64 = image

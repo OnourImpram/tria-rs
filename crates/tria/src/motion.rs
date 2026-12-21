@@ -184,10 +184,11 @@ impl Motion {
                         .or_insert_with(|| active.to_vec());
                 }
 
-                node_bindings
-                    .entry(item.node)
-                    .or_default()
-                    .push((item.handle, item.material, skin_idx));
+                node_bindings.entry(item.node).or_default().push((
+                    item.handle,
+                    item.material,
+                    skin_idx,
+                ));
             }
 
             let switched_to_gpu = !self.gpu_mode.load(Ordering::Relaxed);

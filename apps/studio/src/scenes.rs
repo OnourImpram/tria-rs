@@ -3,6 +3,7 @@
 use std::{f32::consts::TAU, sync::Arc};
 
 use tria::prelude::*;
+use tria::render::{Handle, HemisphereLight};
 use tria_audio::{AudioClip, AudioSource, SpatialAudioEngine, SpatialSource};
 use tria_extras::{
     LightGizmoDesc, StageLodBinding, StageLodManager, aabb_helper, attach_helper, axes_line_mesh,
@@ -11,7 +12,6 @@ use tria_extras::{
 use tria_lod::simplify_mesh_qem;
 use tria_particles::presets as particle_presets;
 use tria_physics::{PhysicsBridge, PhysicsMaterial, PhysicsWorld, RigidBody};
-use tria::render::{Handle, HemisphereLight};
 use tria_shader::presets as shader_presets;
 use tria_shadows::CsmConfig;
 use tria_splats::{SplatCloud, procedural_gallery_cloud};
@@ -139,14 +139,8 @@ pub const SHADER_PRESET_NAMES: [&str; 7] = [
 ];
 
 /// Metadata about deterministic `tria-particles` presets.
-pub const PARTICLE_PRESET_NAMES: [&str; 6] = [
-    "fire",
-    "fountain",
-    "galaxy",
-    "sparks",
-    "smoke",
-    "snow",
-];
+pub const PARTICLE_PRESET_NAMES: [&str; 6] =
+    ["fire", "fountain", "galaxy", "sparks", "smoke", "snow"];
 
 /// Per-scene dynamic simulation state owned by [`crate::Exhibit`].
 pub struct PhysicsState {
@@ -472,11 +466,7 @@ fn build_physical_pbr_matrix() -> Result<BuiltSceneState> {
                         base_color: [0.12, 0.16, 0.26, 1.0],
                         metallic: 0.0,
                         roughness: 0.82,
-                        sheen_color: [
-                            0.15 + 0.80 * t,
-                            0.12 + 0.62 * t,
-                            0.26 + 0.40 * (1.0 - t),
-                        ],
+                        sheen_color: [0.15 + 0.80 * t, 0.12 + 0.62 * t, 0.26 + 0.40 * (1.0 - t)],
                         sheen_roughness: 0.22 + (1.0 - t) * 0.68,
                         shading_model: ShadingModel::Physical,
                         ..Default::default()
@@ -656,9 +646,7 @@ fn build_csm_shadows() -> Result<BuiltSceneState> {
         stone_mat,
         tr(Vec3::new(0.0, 0.3, 1.5)),
     )?;
-    let obelisk_mesh = stage
-        .meshes
-        .insert(tria::geometry::cone(0.55, 5.2, 6)?);
+    let obelisk_mesh = stage.meshes.insert(tria::geometry::cone(0.55, 5.2, 6)?);
     attach_part(
         &mut stage,
         root,
@@ -698,7 +686,12 @@ fn build_csm_shadows() -> Result<BuiltSceneState> {
         direction: Vec3::new(0.35, -0.85, -0.4).try_normalize().unwrap(),
         length: 2.2,
     })?;
-    let _ = attach_helper(&mut stage, "Sun Direction Gizmo", sun_gizmo, [0.95, 0.68, 0.2, 1.0])?;
+    let _ = attach_helper(
+        &mut stage,
+        "Sun Direction Gizmo",
+        sun_gizmo,
+        [0.95, 0.68, 0.2, 1.0],
+    )?;
 
     let mut state = BuiltSceneState::blank(stage, Vec3::new(0.0, 2.2, -1.5), 21.0);
     state.spin.push((outer_ring, Vec3::Y, 0.0, 0.35));
@@ -720,7 +713,9 @@ fn build_clustered_64_lights() -> Result<BuiltSceneState> {
     stage.post_process.bloom_intensity = 0.52;
     stage.post_process.exposure = 1.1;
 
-    let root = stage.scene.add_root(Node::new("Clustered Hall (64 Lights)"))?;
+    let root = stage
+        .scene
+        .add_root(Node::new("Clustered Hall (64 Lights)"))?;
     let floor_mesh = stage.meshes.insert(MeshData::cuboid(24.0, 0.3, 24.0)?);
     let floor_mat = stage.materials.insert(Material {
         base_color: [0.16, 0.18, 0.22, 1.0],
@@ -787,9 +782,7 @@ fn build_clustered_64_lights() -> Result<BuiltSceneState> {
     }
 
     // 56 PointLights + 8 SpotLights = 64 live clustered lights, each with an emissive orb marker.
-    let orb_mesh = stage
-        .meshes
-        .insert(tria::geometry::icosahedron(0.11, 1)?);
+    let orb_mesh = stage.meshes.insert(tria::geometry::icosahedron(0.11, 1)?);
     let mut point_nodes = Vec::with_capacity(56);
     for i in 0..56 {
         let col = i % 8;
@@ -1003,7 +996,9 @@ fn build_gpu_skin_morph_ik() -> Result<BuiltSceneState> {
 
     // Sample initial GPU skin palette & morph weights right away so frame 0 is live.
     if model.motion.clips().next().is_some() {
-        let _ = model.motion.sample_gpu(&mut model.stage, 0, 0.35, Playback::PingPong);
+        let _ = model
+            .motion
+            .sample_gpu(&mut model.stage, 0, 0.35, Playback::PingPong);
     }
 
     let mut state = BuiltSceneState::blank(model.stage, Vec3::new(0.0, 0.45, 0.25), 7.6);
@@ -1100,7 +1095,8 @@ fn build_physics_sandbox() -> Result<BuiltSceneState> {
         let y = 0.5 + layer as f32 * 1.02;
         for c in 0..count {
             let x = (c as f32 - (count as f32 - 1.0) * 0.5) * 1.08;
-            let mut body = RigidBody::dynamic_box(Vec3::new(x, y, 0.0), Vec3::new(0.5, 0.5, 0.5), 1.8);
+            let mut body =
+                RigidBody::dynamic_box(Vec3::new(x, y, 0.0), Vec3::new(0.5, 0.5, 0.5), 1.8);
             body.material = PhysicsMaterial {
                 restitution: 0.18,
                 friction: 0.65,
@@ -1148,12 +1144,9 @@ fn build_physics_sandbox() -> Result<BuiltSceneState> {
         bridge.bind(bid, nid);
     }
 
-    for (i, pos) in [
-        Vec3::new(-1.2, 4.4, -0.4),
-        Vec3::new(1.3, 5.2, 0.45),
-    ]
-    .into_iter()
-    .enumerate()
+    for (i, pos) in [Vec3::new(-1.2, 4.4, -0.4), Vec3::new(1.3, 5.2, 0.45)]
+        .into_iter()
+        .enumerate()
     {
         let mut body = RigidBody::dynamic_capsule(pos, 0.32, 0.38, 1.6);
         body.rotation = Quat::from_axis_angle(Vec3::Z, 0.45 * (i as f32 + 1.0)).unwrap();
@@ -1215,7 +1208,9 @@ pub fn build_splat_scene_from_cloud(cloud: SplatCloud, label: &str) -> Result<Bu
 
     // Subtle dark pedestal under the cloud bounds for grounding and picking.
     let base_y = bounds.map_or(-1.2, |b| b.min().y - 0.14);
-    let pad_w = bounds.map_or(3.2, |b| (b.half_extents().x.max(b.half_extents().z) * 2.2).max(1.8));
+    let pad_w = bounds.map_or(3.2, |b| {
+        (b.half_extents().x.max(b.half_extents().z) * 2.2).max(1.8)
+    });
     let plinth_mesh = stage.meshes.insert(MeshData::cuboid(pad_w, 0.16, pad_w)?);
     let plinth_mat = stage.materials.insert(Material {
         base_color: [0.11, 0.14, 0.19, 1.0],
@@ -1293,13 +1288,62 @@ pub fn compile_shader_preset(
 
     // Representative PBR fallback factors for CPU preview while WebGPU runs the real WGSL.
     let (base_color, metallic, roughness, emissive, blend, double_sided) = match idx {
-        0 => ([0.14, 0.85, 0.96, 0.78], 0.1, 0.15, [0.1, 0.65, 0.8], true, true),
-        1 => ([0.88, 0.85, 0.80, 1.0], 0.0, 0.18, [0.0, 0.0, 0.0], false, false),
-        2 => ([0.84, 0.44, 0.22, 1.0], 0.05, 0.65, [0.04, 0.02, 0.0], false, false),
-        3 => ([0.10, 0.44, 0.56, 0.88], 0.15, 0.08, [0.04, 0.12, 0.18], true, true),
-        4 => ([0.26, 0.28, 0.32, 1.0], 0.65, 0.35, [0.75, 0.26, 0.06], true, true),
-        5 => ([0.62, 0.40, 0.84, 1.0], 0.85, 0.16, [0.18, 0.12, 0.28], false, false),
-        _ => ([0.14, 0.52, 0.66, 1.0], 0.12, 0.14, [0.02, 0.08, 0.14], false, true),
+        0 => (
+            [0.14, 0.85, 0.96, 0.78],
+            0.1,
+            0.15,
+            [0.1, 0.65, 0.8],
+            true,
+            true,
+        ),
+        1 => (
+            [0.88, 0.85, 0.80, 1.0],
+            0.0,
+            0.18,
+            [0.0, 0.0, 0.0],
+            false,
+            false,
+        ),
+        2 => (
+            [0.84, 0.44, 0.22, 1.0],
+            0.05,
+            0.65,
+            [0.04, 0.02, 0.0],
+            false,
+            false,
+        ),
+        3 => (
+            [0.10, 0.44, 0.56, 0.88],
+            0.15,
+            0.08,
+            [0.04, 0.12, 0.18],
+            true,
+            true,
+        ),
+        4 => (
+            [0.26, 0.28, 0.32, 1.0],
+            0.65,
+            0.35,
+            [0.75, 0.26, 0.06],
+            true,
+            true,
+        ),
+        5 => (
+            [0.62, 0.40, 0.84, 1.0],
+            0.85,
+            0.16,
+            [0.18, 0.12, 0.28],
+            false,
+            false,
+        ),
+        _ => (
+            [0.14, 0.52, 0.66, 1.0],
+            0.12,
+            0.14,
+            [0.02, 0.08, 0.14],
+            false,
+            true,
+        ),
     };
     let material = Material {
         base_color,
@@ -1351,15 +1395,13 @@ fn build_live_shader_graph(preset_index: u32) -> Result<BuiltSceneState> {
         .insert(tria::geometry::torus_knot(1.0, 0.30, 96, 22, 3, 2)?);
     let sphere_mesh = stage.meshes.insert(MeshData::uv_sphere(0.68, 40, 24)?);
     let flat_heights = vec![0.0_f32; 24 * 24];
-    let wave_sheet_mesh = stage
-        .meshes
-        .insert(tria::geometry::terrain_from_heightmap(
-            &flat_heights,
-            24,
-            24,
-            3.8,
-            3.8,
-        )?);
+    let wave_sheet_mesh = stage.meshes.insert(tria::geometry::terrain_from_heightmap(
+        &flat_heights,
+        24,
+        24,
+        3.8,
+        3.8,
+    )?);
 
     let knot_node = attach_part(
         &mut stage,
@@ -1409,10 +1451,19 @@ pub fn create_particle_preset(preset_index: u32, seed: u64) -> (ParticleSystem, 
     let (mut sys, additive) = match preset_index {
         0 => (particle_presets::fire(origin, seed), true),
         1 => (particle_presets::fountain(origin, seed), true),
-        2 => (particle_presets::galaxy(Vec3::new(0.0, 1.8, 0.0), seed), true),
-        3 => (particle_presets::sparks(Vec3::new(0.0, 1.1, 0.0), seed), true),
+        2 => (
+            particle_presets::galaxy(Vec3::new(0.0, 1.8, 0.0), seed),
+            true,
+        ),
+        3 => (
+            particle_presets::sparks(Vec3::new(0.0, 1.1, 0.0), seed),
+            true,
+        ),
         4 => (particle_presets::smoke(origin, seed), false),
-        _ => (particle_presets::snow(Vec3::new(0.0, 4.0, 0.0), seed), false),
+        _ => (
+            particle_presets::snow(Vec3::new(0.0, 4.0, 0.0), seed),
+            false,
+        ),
     };
     // Warm-up deterministically so frame 0 is immediately rich and visible.
     for _ in 0..45 {
@@ -1447,7 +1498,9 @@ fn build_deterministic_particles(preset_index: u32, seed: u64) -> Result<BuiltSc
         tr(Vec3::new(0.0, -0.12, 0.0)),
     )?;
 
-    let ring_mesh = stage.meshes.insert(tria::geometry::torus(0.95, 0.10, 48, 16)?);
+    let ring_mesh = stage
+        .meshes
+        .insert(tria::geometry::torus(0.95, 0.10, 48, 16)?);
     let brazier_mat = stage.materials.insert(Material {
         base_color: [0.78, 0.40, 0.18, 1.0],
         metallic: 0.82,
@@ -1513,15 +1566,17 @@ fn build_terrain_lod_octree() -> Result<BuiltSceneState> {
         normal_bias: 0.025,
     }));
 
-    let root = stage.scene.add_root(Node::new("Terrain + QEM LOD + Octree"))?;
+    let root = stage
+        .scene
+        .add_root(Node::new("Terrain + QEM LOD + Octree"))?;
 
     // 1. fBm heightmap terrain
     let (tw, td) = (40_u32, 40_u32);
     let heights = tria::geometry::fbm_heightmap(tw, td, 0.095, 1.45, 5);
     let terrain_mesh_data = tria::geometry::terrain_from_heightmap(&heights, tw, td, 24.0, 24.0)?;
-    let terrain_bounds = terrain_mesh_data
-        .bounds()
-        .unwrap_or_else(|| Aabb::new(Vec3::new(-12.0, -2.0, -12.0), Vec3::new(12.0, 2.0, 12.0)).unwrap());
+    let terrain_bounds = terrain_mesh_data.bounds().unwrap_or_else(|| {
+        Aabb::new(Vec3::new(-12.0, -2.0, -12.0), Vec3::new(12.0, 2.0, 12.0)).unwrap()
+    });
     let terrain_mesh = stage.meshes.insert(terrain_mesh_data);
     let terrain_tex = checker_texture(256, [66, 86, 62], [52, 68, 52], 16)?;
     let terrain_mat = stage.materials.insert(Material {
@@ -1598,9 +1653,8 @@ fn build_terrain_lod_octree() -> Result<BuiltSceneState> {
         ..Default::default()
     });
 
-    let world_bounds =
-        Aabb::new(Vec3::new(-32.0, -16.0, -32.0), Vec3::new(32.0, 24.0, 32.0))
-            .ok_or("invalid world bounds")?;
+    let world_bounds = Aabb::new(Vec3::new(-32.0, -16.0, -32.0), Vec3::new(32.0, 24.0, 32.0))
+        .ok_or("invalid world bounds")?;
     let mut manager = StageLodManager::new(world_bounds, 4, 5);
     let mut bindings_meta = Vec::new();
 

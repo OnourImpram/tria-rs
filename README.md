@@ -1,12 +1,12 @@
 # Tria.rs
 
-**0.3.0-alpha.1** · Rust 2024 · MIT or Apache-2.0 · [Türkçe başlangıç](BASLA.md)
+**1.0.0** · Rust 2024 · MIT or Apache-2.0 · [Türkçe başlangıç](BASLA.md)
 
-Tria builds editable scenes and extracts owned frames for a CPU rasterizer, a native wgpu renderer or a WebGPU canvas. A frame retains mesh and material allocations while the application edits the next pose. The Rust API has no JavaScript runtime dependency.
+Tria is an 18-crate pure-Rust 3D engine and renderer with zero first-party `unsafe` code (`forbid(unsafe_code)` across all 19 manifests). It builds editable scenes and extracts owned frames for a deterministic CPU reference rasterizer, a native `wgpu` renderer (Vulkan/DX12/Metal), or a browser WebGPU canvas, alongside built-in CSM shadows, Clustered Forward+ PBR, split-sum IBL, 3D Gaussian Splatting, rigid-body physics, particles, spatial audio, QEM LOD, and a typed WGSL shader graph. The Rust API has no JavaScript runtime dependency.
 
 ![The original Atlas sample running in Studio](docs/evidence/images/studio.png)
 
-Open **dist/Tria-Studio.html** in a downloaded distribution. The viewer runs from a local file, loads a model from your computer and exports PNGs. Use the four scenes to inspect a 36,552-triangle GLB, a metallic/roughness sweep, 648 instanced blocks and a skinned morph animation. Switch to CPU for post-processing. The browser validation program checks actual pixels in addition to the counters.
+Build or open **dist/Tria-Studio.html** to run the offline 10-scene Rust/WASM Studio (glTF PBR Gallery, Physical PBR Matrix, 4-Cascade CSM, Clustered Forward+ 64 Lights, GPU Skinning/Morph/IK, 6-DOF Physics Sandbox, 3D Gaussian Splatting, Live Shader Graph, Deterministic Particles, and SDF/fBm Terrain + QEM LOD + Octree). It loads local `.glb`/`.gltf`/`.obj`/`.ply` models and exports PNGs and canonical JSON scenes with zero external requests.
 
 ## Use the API
 
@@ -92,6 +92,7 @@ Omit `--window` on a headless host and `--adapter` if there is no GPU or Vulkan 
 ## Evidence and scope
 
 - [Validation report](docs/VALIDATION_REPORT.md) and [measurement protocol](docs/BENCHMARK_PROTOCOL.md)
+- [Three.js v1 Benchmark Report](docs/THREEJS_V1_BENCHMARK_REPORT.md) and [v2.0 Expansion Plan](docs/V2_EXPANSION_PLAN.md)
 - [Three.js coverage matrix](docs/THREEJS_REFERENCE.md) and [numerical comparisons](docs/NUMERICAL_VALIDATION.md)
 - [Scene editing, animation and picking](docs/SCENE_AND_ANIMATION.md)
 - [Asset loading and limits](docs/ASSETS.md) and [corpus outcomes](docs/ASSET_CORPUS.md)

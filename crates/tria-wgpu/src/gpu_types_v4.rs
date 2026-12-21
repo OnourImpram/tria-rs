@@ -122,7 +122,10 @@ mod tests {
             ("toon", tria_shader::presets::toon()),
             ("water", tria_shader::presets::water()),
             ("dissolve", tria_shader::presets::dissolve()),
-            ("iridescent_plasma", tria_shader::presets::iridescent_plasma()),
+            (
+                "iridescent_plasma",
+                tria_shader::presets::iridescent_plasma(),
+            ),
         ] {
             let compiled = graph.compile_wgsl(out).expect("shader preset compile");
             validate_wgsl(name, &compiled.wgsl);

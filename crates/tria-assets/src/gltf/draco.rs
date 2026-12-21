@@ -19,7 +19,11 @@ fn read_component_f32(bytes: &[u8], data_type: DataType, normalized: bool) -> f3
         }
         DataType::Int16 => {
             let v = f32::from(i16::from_le_bytes([bytes[0], bytes[1]]));
-            if normalized { (v / 32767.0).max(-1.0) } else { v }
+            if normalized {
+                (v / 32767.0).max(-1.0)
+            } else {
+                v
+            }
         }
         DataType::Uint16 => {
             let v = f32::from(u16::from_le_bytes([bytes[0], bytes[1]]));
@@ -91,9 +95,7 @@ fn read_joints(attr: &PointAttribute, num_points: usize) -> Result<Vec<[u16; 4]>
                             u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]])
                         }
                         DataType::Int8 => (slice[0] as i8).max(0) as u32,
-                        DataType::Int16 => {
-                            i16::from_le_bytes([slice[0], slice[1]]).max(0) as u32
-                        }
+                        DataType::Int16 => i16::from_le_bytes([slice[0], slice[1]]).max(0) as u32,
                         _ => return Err(AssetError::Invalid("Draco JOINTS_0 component type")),
                     };
                     *slot = u16::try_from(v)
@@ -183,7 +185,11 @@ pub(super) fn decode_primitive(
     if out_count > u32::MAX as usize {
         return Err(AssetError::Limit("expanded Draco vertices"));
     }
-    charge(&mut limits.max_vertices, out_count.max(num_points), "vertices")?;
+    charge(
+        &mut limits.max_vertices,
+        out_count.max(num_points),
+        "vertices",
+    )?;
 
     let positions = read_attr_f32::<3>(pos_attr, num_points, is_normalized("POSITION"))?;
     let normals = nrm_attr
@@ -289,8 +295,9 @@ pub(super) fn decode_primitive(
             *idx = i as u32;
         }
     }
-    let mut mesh_data = MeshData::from_vertices_with_topology(vertices, indices, Topology::TriangleList)
-        .map_err(|_| AssetError::Invalid("Draco mesh"))?;
+    let mut mesh_data =
+        MeshData::from_vertices_with_topology(vertices, indices, Topology::TriangleList)
+            .map_err(|_| AssetError::Invalid("Draco mesh"))?;
     if let Some(t) = tangents {
         mesh_data
             .set_tangents(Some(t))

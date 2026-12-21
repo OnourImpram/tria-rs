@@ -22,6 +22,7 @@ missing_docs = "warn"
 default = []
 demo = []
 window = ["demo", "dep:winit"]
+webgl = ["wgpu/webgl"]
 
 [dependencies]
 bytemuck = { version = "1.21", features = ["derive"] }
@@ -34,7 +35,7 @@ tria-splats = { path = "../tria-splats" }
 wgpu = "=24.0.5"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-winit = { version = "=0.30.12", optional = true }
+winit = { version = "=0.30.12", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"], optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "=0.2.105"
@@ -44,7 +45,7 @@ web-sys = { version = "=0.3.82", features = ["HtmlCanvasElement", "OffscreenCanv
 [dev-dependencies]
 tria = { path = "../tria" }
 tria-shader = { path = "../tria-shader" }
-naga = { version = "24", features = ["wgsl-in"] }
+naga = { version = "24", features = ["wgsl-in", "glsl-out"] }
 pollster = "0.4"
 
 [[example]]

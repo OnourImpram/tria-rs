@@ -52,7 +52,13 @@ pub(crate) fn collide_pair(
             collide_pair(b, bb, a, ba, out);
             flip_range(out, start, a, b);
         }
-        (ColliderShape::Capsule { radius, half_height }, ColliderShape::Plane { normal, offset }) => {
+        (
+            ColliderShape::Capsule {
+                radius,
+                half_height,
+            },
+            ColliderShape::Plane { normal, offset },
+        ) => {
             capsule_plane(a, ba, radius, half_height, b, normal, offset, out);
         }
         (ColliderShape::Plane { .. }, ColliderShape::Capsule { .. }) => {
@@ -72,7 +78,10 @@ pub(crate) fn collide_pair(
             obb_obb_sat(a, ba, ha, b, bb, hb, out);
         }
         (
-            ColliderShape::Capsule { radius, half_height },
+            ColliderShape::Capsule {
+                radius,
+                half_height,
+            },
             ColliderShape::Sphere { radius: sr },
         ) => {
             if let Some(m) = capsule_sphere(a, ba, radius, half_height, b, bb.position, sr) {
@@ -98,7 +107,10 @@ pub(crate) fn collide_pair(
             }
         }
         (
-            ColliderShape::Capsule { radius, half_height },
+            ColliderShape::Capsule {
+                radius,
+                half_height,
+            },
             ColliderShape::Box { half_extents },
         ) => {
             if let Some(m) = capsule_obb(a, ba, radius, half_height, b, bb, half_extents) {
@@ -613,12 +625,28 @@ fn obb_obb_sat(
         }
         SatAxisKind::FaceA(ref_idx) | SatAxisKind::FaceB(ref_idx) => {
             let ref_is_a = matches!(best_kind, SatAxisKind::FaceA(_));
-            let (ref_pos, ref_axes, ref_half, inc_pos, inc_axes, inc_half, ref_normal) =
-                if ref_is_a {
-                    (ba.position, &axes_a, ha, bb.position, &axes_b, hb, best_axis)
-                } else {
-                    (bb.position, &axes_b, hb, ba.position, &axes_a, ha, -best_axis)
-                };
+            let (ref_pos, ref_axes, ref_half, inc_pos, inc_axes, inc_half, ref_normal) = if ref_is_a
+            {
+                (
+                    ba.position,
+                    &axes_a,
+                    ha,
+                    bb.position,
+                    &axes_b,
+                    hb,
+                    best_axis,
+                )
+            } else {
+                (
+                    bb.position,
+                    &axes_b,
+                    hb,
+                    ba.position,
+                    &axes_a,
+                    ha,
+                    -best_axis,
+                )
+            };
             let rh = [ref_half.x, ref_half.y, ref_half.z];
             let face_offset = ref_pos.dot(ref_normal) + rh[ref_idx];
             let mut poly = incident_face_quad(inc_pos, inc_axes, inc_half, -ref_normal).to_vec();
@@ -684,9 +712,10 @@ pub(crate) fn raycast_body(
         ColliderShape::Sphere { radius } => ray_sphere(origin, dir, body.position, radius),
         ColliderShape::Plane { normal, offset } => ray_plane(origin, dir, normal, offset),
         ColliderShape::Box { half_extents } => ray_obb(origin, dir, body, half_extents),
-        ColliderShape::Capsule { radius, half_height } => {
-            ray_capsule(origin, dir, body, radius, half_height)
-        }
+        ColliderShape::Capsule {
+            radius,
+            half_height,
+        } => ray_capsule(origin, dir, body, radius, half_height),
     }?;
     (hit.0 >= 0.0 && hit.0 <= max_dist).then(|| RaycastHit {
         body: id,
@@ -708,7 +737,9 @@ fn ray_sphere(origin: Vec3, dir: Vec3, center: Vec3, radius: f32) -> Option<(f32
         return None;
     }
     let t = (-b - disc.sqrt()).max(0.0);
-    let n = ((origin + dir * t) - center).try_normalize().unwrap_or(Vec3::Y);
+    let n = ((origin + dir * t) - center)
+        .try_normalize()
+        .unwrap_or(Vec3::Y);
     Some((t, n))
 }
 

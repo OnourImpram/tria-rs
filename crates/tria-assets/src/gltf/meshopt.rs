@@ -399,8 +399,7 @@ fn decode_vertex_buffer(
                             .ok_or_else(|| {
                                 AssetError::Decode("truncated meshopt literal channel".into())
                             })?;
-                        scratch[dst_start..dst_start + block_count]
-                            .copy_from_slice(&src[pos..end]);
+                        scratch[dst_start..dst_start + block_count].copy_from_slice(&src[pos..end]);
                         pos = end;
                     }
                     2 => {
@@ -1032,29 +1031,90 @@ mod tests {
 
     #[test]
     fn matches_reference_meshopt_decoder_on_coffeemat_and_facecap() {
-        let base = std::path::Path::new(
-            r"C:\Users\ROGSTRIX\.gemini\antigravity\brain\9647284f-3ce2-4fe5-b187-efb5270484bd\scratch",
-        );
+        let Ok(dir) = std::env::var("TRIA_MESHOPT_CORPUS_DIR") else {
+            return;
+        };
+        let base = std::path::PathBuf::from(dir);
         if !base.join("coffeemat.glb").exists() {
             return;
         }
         let expected: &[(&str, usize, &str)] = &[
-            ("coffeemat.glb", 5, "2c4010aa954162c8938f76585d1fc88280a49b5741949c9fe782346d5deabfde"),
-            ("coffeemat.glb", 6, "17023af1f150ba761e840cbde4f6d732c77846fb7f4d77b5fbcdd5eb3ace9862"),
-            ("coffeemat.glb", 7, "a9f803740bd958fdd560dd17755ddc4c3091c3189a663c18cb047a05645bb389"),
-            ("coffeemat.glb", 8, "9450ea0c2c5c442263a95d204d68931d83ff2643c29d73612e4a3344debedd1b"),
-            ("coffeemat.glb", 9, "a493b2f3f2ae502531bee010c5808d199eda39b6c9eb0424aac20e63db21a6b0"),
-            ("coffeemat.glb", 10, "ae62d51a6bd5186eb94ec602a82c77c5b940bd5c41df9a585ac7567f02022966"),
-            ("facecap.glb", 1, "53ca59280e8347b3769ba3a9766d19524c43fac3211c25ec2dc38e873cee404a"),
-            ("facecap.glb", 2, "c033d8fca48d506e62ded4f934247eba2cdcd2b102363b420073585642663ae5"),
-            ("facecap.glb", 3, "ed711fb981228c23d6d1f5017aabf39a3f4bf76c7f7a6bbca7f8c532580d7024"),
-            ("facecap.glb", 4, "6c14b9151ad4d2a3673ea83133c9670b74b7a5772d105f185699f10f0c9d6092"),
-            ("facecap.glb", 5, "3d43e7153e0f10ef659bdb13bc5526718c1569124a54ad26c17a847d6f3424c0"),
-            ("facecap.glb", 6, "391d893cb30b0ca392da44aa73e22e24ce7e6220b3f5ad3767e75270dcbd8b47"),
-            ("facecap.glb", 7, "bd55061a1070bfc6ae1e7e9c54dcde3844d069ec2932afe61106159733a33ac7"),
+            (
+                "coffeemat.glb",
+                5,
+                "2c4010aa954162c8938f76585d1fc88280a49b5741949c9fe782346d5deabfde",
+            ),
+            (
+                "coffeemat.glb",
+                6,
+                "17023af1f150ba761e840cbde4f6d732c77846fb7f4d77b5fbcdd5eb3ace9862",
+            ),
+            (
+                "coffeemat.glb",
+                7,
+                "a9f803740bd958fdd560dd17755ddc4c3091c3189a663c18cb047a05645bb389",
+            ),
+            (
+                "coffeemat.glb",
+                8,
+                "9450ea0c2c5c442263a95d204d68931d83ff2643c29d73612e4a3344debedd1b",
+            ),
+            (
+                "coffeemat.glb",
+                9,
+                "a493b2f3f2ae502531bee010c5808d199eda39b6c9eb0424aac20e63db21a6b0",
+            ),
+            (
+                "coffeemat.glb",
+                10,
+                "ae62d51a6bd5186eb94ec602a82c77c5b940bd5c41df9a585ac7567f02022966",
+            ),
+            (
+                "facecap.glb",
+                1,
+                "53ca59280e8347b3769ba3a9766d19524c43fac3211c25ec2dc38e873cee404a",
+            ),
+            (
+                "facecap.glb",
+                2,
+                "c033d8fca48d506e62ded4f934247eba2cdcd2b102363b420073585642663ae5",
+            ),
+            (
+                "facecap.glb",
+                3,
+                "ed711fb981228c23d6d1f5017aabf39a3f4bf76c7f7a6bbca7f8c532580d7024",
+            ),
+            (
+                "facecap.glb",
+                4,
+                "6c14b9151ad4d2a3673ea83133c9670b74b7a5772d105f185699f10f0c9d6092",
+            ),
+            (
+                "facecap.glb",
+                5,
+                "3d43e7153e0f10ef659bdb13bc5526718c1569124a54ad26c17a847d6f3424c0",
+            ),
+            (
+                "facecap.glb",
+                6,
+                "391d893cb30b0ca392da44aa73e22e24ce7e6220b3f5ad3767e75270dcbd8b47",
+            ),
+            (
+                "facecap.glb",
+                7,
+                "bd55061a1070bfc6ae1e7e9c54dcde3844d069ec2932afe61106159733a33ac7",
+            ),
             // Matches zeux/meshoptimizer scalar `decodeFilterQuat` exactly (differs from WASM by 1 i16 LSB on 1/1005 samples: #348 w=32667 vs 32666).
-            ("facecap.glb", 9, "43cee7a5f6309068bf173e84613185954e25d44151f3010ad1f699da6e144af2"),
-            ("facecap.glb", 10, "9c78651015e64085b6df9c1c7995defb1a085f7ab30639018919cbf7d5adeafb"),
+            (
+                "facecap.glb",
+                9,
+                "43cee7a5f6309068bf173e84613185954e25d44151f3010ad1f699da6e144af2",
+            ),
+            (
+                "facecap.glb",
+                10,
+                "9c78651015e64085b6df9c1c7995defb1a085f7ab30639018919cbf7d5adeafb",
+            ),
         ];
         for (file, bv_idx, want_sha) in expected {
             let glb = std::fs::read(base.join(file)).unwrap();
@@ -1070,7 +1130,10 @@ mod tests {
             let filter = Filter::parse(ext["filter"].as_str()).unwrap();
             let decoded = decode_buffer(&bin[off..off + len], count, stride, mode, filter).unwrap();
             let got_sha = sha256_hex(&decoded);
-            assert_eq!(got_sha, *want_sha, "SHA-256 mismatch for {file} bv[{bv_idx}]");
+            assert_eq!(
+                got_sha, *want_sha,
+                "SHA-256 mismatch for {file} bv[{bv_idx}]"
+            );
         }
     }
 }

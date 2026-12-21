@@ -26,18 +26,27 @@ export function sample_curves_batch(params: Float64Array): Float64Array;
  */
 export function bezier3d_batch(params: Float64Array): Float64Array;
 /**
+ * Resets the resident 100,000-particle SoA benchmark buffers to deterministic seed `18709`.
+ */
+export function reset_particles_100k(): void;
+/**
  * Traverses a persistent 10,000-node flat `tria::scene::Scene` and returns the sum of world X translations.
  */
 export function traverse_flat_10k(): number;
 /**
- * Traverses a persistent 10,000-node depth-4 hierarchical `tria::scene::Scene` and returns the sum of world X translations.
+ * Evaluates `count` 3D cubic Bezier points in-place from the resident input scratch buffer
+ * into the resident output scratch buffer with zero allocations.
  */
-export function traverse_hier_10k(): number;
+export function bezier3d_scratch(count: number): void;
 /**
  * Steps 100,000 WASM-resident SoA particles with gravity, drag, and ground bounce;
  * returns the sum of Y coordinates.
  */
 export function step_particles_100k(dt: number): number;
+/**
+ * Traverses a persistent 10,000-node depth-4 hierarchical `tria::scene::Scene` and returns the sum of world X translations.
+ */
+export function traverse_hier_10k(): number;
 /**
  * Updates all 10,000 instance world matrices inside WASM linear memory using `tria::math::Mat4`
  * and returns the X-translation checksum. Use [`bench_instances_ptr`] for zero-copy readback.
@@ -69,11 +78,6 @@ export function bench_bezier3d_in_ptr(): number;
  * Returns the byte offset of the resident `Float64Array` output scratch buffer for 3D Beziers (`4096 * 3` f64s).
  */
 export function bench_bezier3d_out_ptr(): number;
-/**
- * Evaluates `count` 3D cubic Bezier points in-place from the resident input scratch buffer
- * into the resident output scratch buffer with zero allocations.
- */
-export function bezier3d_scratch(count: number): void;
 /**
  * Stateful Rust/WASM 3D engine instance keeping all scene, physics, particle,
  * splat, shader, and software rasterizer state inside WASM linear memory.
@@ -295,6 +299,7 @@ export interface InitOutput {
   readonly bench_curve_out_ptr: () => number;
   readonly bench_instances_ptr: () => number;
   readonly wasm_memory: () => any;
+  readonly reset_particles_100k: () => void;
   readonly __wbindgen_externrefs: WebAssembly.Table;
   readonly __wbindgen_free: (a: number, b: number, c: number) => void;
   readonly __wbindgen_malloc: (a: number, b: number) => number;

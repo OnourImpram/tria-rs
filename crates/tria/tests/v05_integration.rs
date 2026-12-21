@@ -11,12 +11,17 @@ use tria::geometry::{
 };
 #[cfg(feature = "lod")]
 use tria::lod::{InstancedBatch, LodGroup, LodLevel, Octree, simplify_mesh_grid};
-#[cfg(any(feature = "shadows", feature = "physics", feature = "splats", feature = "lod"))]
-use tria::math::Vec3;
 #[cfg(any(feature = "shadows", feature = "splats", feature = "lod"))]
 use tria::math::Mat4;
 #[cfg(feature = "splats")]
 use tria::math::Quat;
+#[cfg(any(
+    feature = "shadows",
+    feature = "physics",
+    feature = "splats",
+    feature = "lod"
+))]
+use tria::math::Vec3;
 #[cfg(feature = "physics")]
 use tria::physics::{PhysicsWorld, RigidBody};
 #[cfg(feature = "lod")]
@@ -60,7 +65,11 @@ fn physics_world_simulates_deterministic_stack_and_bounce() {
     let mut w2 = PhysicsWorld::default();
     for w in [&mut w1, &mut w2] {
         w.add_body(RigidBody::static_plane(Vec3::Y, 0.0));
-        w.add_body(RigidBody::dynamic_sphere(Vec3::new(0.0, 2.5, 0.0), 0.5, 1.0));
+        w.add_body(RigidBody::dynamic_sphere(
+            Vec3::new(0.0, 2.5, 0.0),
+            0.5,
+            1.0,
+        ));
         w.add_body(RigidBody::dynamic_box(
             Vec3::new(0.1, 4.5, 0.0),
             Vec3::new(0.5, 0.5, 0.5),
@@ -113,8 +122,14 @@ fn lod_octree_instancing_clustered_eon_ik_and_sdf_work_together() {
 
     let mut lod = LodGroup::new(
         vec![
-            LodLevel { max_distance: 15.0, payload: hi.triangle_count() },
-            LodLevel { max_distance: 60.0, payload: lo.triangle_count() },
+            LodLevel {
+                max_distance: 15.0,
+                payload: hi.triangle_count(),
+            },
+            LodLevel {
+                max_distance: 60.0,
+                payload: lo.triangle_count(),
+            },
         ],
         2.0,
     );
@@ -149,7 +164,11 @@ fn lod_octree_instancing_clustered_eon_ik_and_sdf_work_together() {
             range: 3.0,
         }],
     );
-    assert!(!grid.lights_in_cluster(4, 3, grid.depth_slice(5.0)).is_empty());
+    assert!(
+        !grid
+            .lights_in_cluster(4, 3, grid.depth_slice(5.0))
+            .is_empty()
+    );
 
     let eon_rgb = evaluate_physical_brdf(
         &PhysicalMaterialV5 {

@@ -233,8 +233,11 @@ mod tests {
         assert_eq!(heroes, vec![a]);
 
         let snap1 = SceneSnapshot::capture(&scene);
-        *scene.node_mut(a).unwrap().transform_mut() =
-            Transform::new(Vec3::new(1.0, 2.0, 3.0), tria_math::Quat::IDENTITY, Vec3::ONE);
+        *scene.node_mut(a).unwrap().transform_mut() = Transform::new(
+            Vec3::new(1.0, 2.0, 3.0),
+            tria_math::Quat::IDENTITY,
+            Vec3::ONE,
+        );
         let c = scene.add_root(crate::Node::new("new_item")).unwrap();
         let snap2 = SceneSnapshot::capture(&scene);
 

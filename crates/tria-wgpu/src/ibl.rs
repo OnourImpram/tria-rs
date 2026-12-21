@@ -61,7 +61,9 @@ fn integrate_brdf(n_dot_v: f32, roughness: f32) -> (f32, f32) {
         let xi_x = i as f32 / SAMPLES as f32;
         let xi_y = radical_inverse_vdc(i);
         let phi = TAU * xi_x;
-        let cos_theta = ((1.0 - xi_y) / (1.0 + (a * a - 1.0) * xi_y)).max(0.0).sqrt();
+        let cos_theta = ((1.0 - xi_y) / (1.0 + (a * a - 1.0) * xi_y))
+            .max(0.0)
+            .sqrt();
         let sin_theta = (1.0 - cos_theta * cos_theta).max(0.0).sqrt();
         let hx = phi.cos() * sin_theta;
         let hz = cos_theta;
@@ -191,7 +193,12 @@ impl IblGpu {
             for x in 0..cur_w {
                 let phi = ((x as f32 + 0.5) / cur_w as f32) * TAU;
                 let dir = [sin_t * phi.cos(), cos_t, sin_t * phi.sin()];
-                cur[y * cur_w + x] = sample_source(&ibl.map, dir, (x as f32 + 0.5) / cur_w as f32, (y as f32 + 0.5) / cur_h as f32);
+                cur[y * cur_w + x] = sample_source(
+                    &ibl.map,
+                    dir,
+                    (x as f32 + 0.5) / cur_w as f32,
+                    (y as f32 + 0.5) / cur_h as f32,
+                );
             }
         }
 

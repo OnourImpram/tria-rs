@@ -251,7 +251,9 @@ impl Orrery {
         let view = Mat4::look_at_rh(eye, center, Vec3::Y).ok_or(FrameError::InvalidCamera)?;
         let projection =
             Mat4::perspective_rh_zo(0.79, aspect, 0.1, 300.0).ok_or(FrameError::InvalidCamera)?;
-        let mut frame = self.stage.extract_with_camera(view, projection, eye, false)?;
+        let mut frame = self
+            .stage
+            .extract_with_camera(view, projection, eye, false)?;
         frame.clear = [0.006, 0.013, 0.024, 1.0];
         frame.sun.direction = Vec3::new(-0.43, 0.81, 0.52).try_normalize().unwrap();
         frame.sun.color = [5.6, 5.3, 5.0];

@@ -42,7 +42,10 @@ impl FlyControls {
     /// Unit right direction perpendicular to forward and world `+Y`.
     #[must_use]
     pub fn right(&self) -> Vec3 {
-        self.forward().cross(Vec3::Y).try_normalize().unwrap_or(Vec3::X)
+        self.forward()
+            .cross(Vec3::Y)
+            .try_normalize()
+            .unwrap_or(Vec3::X)
     }
 
     /// Rotates look direction by `(delta_yaw, delta_pitch)` in radians.
@@ -56,7 +59,13 @@ impl FlyControls {
     }
 
     /// Translates along local `(forward, right, up)` axes scaled by `move_speed * dt`.
-    pub fn translate_local(&mut self, forward_input: f32, right_input: f32, up_input: f32, dt: f32) {
+    pub fn translate_local(
+        &mut self,
+        forward_input: f32,
+        right_input: f32,
+        up_input: f32,
+        dt: f32,
+    ) {
         if !dt.is_finite() || dt <= 0.0 {
             return;
         }
@@ -149,7 +158,9 @@ impl CameraRig {
         view_direction: Vec3,
         padding: f32,
     ) -> Result<(), CameraError> {
-        let dir = view_direction.try_normalize().ok_or(CameraError::InvalidView)?;
+        let dir = view_direction
+            .try_normalize()
+            .ok_or(CameraError::InvalidView)?;
         let pad = if padding.is_finite() && padding > 0.0 {
             padding
         } else {
@@ -199,8 +210,7 @@ mod tests {
         )
         .unwrap();
         let mut rig = CameraRig::new(cam);
-        let bounds = Aabb::new(Vec3::new(-2.0, -1.0, -3.0), Vec3::new(4.0, 5.0, 1.0))
-            .unwrap();
+        let bounds = Aabb::new(Vec3::new(-2.0, -1.0, -3.0), Vec3::new(4.0, 5.0, 1.0)).unwrap();
         rig.frame_aabb(bounds, Vec3::new(1.0, 0.6, 1.2), 1.25)
             .unwrap();
 

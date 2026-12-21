@@ -197,7 +197,11 @@ fn rgbe_to_linear(r: u8, g: u8, b: u8, e: u8) -> [f32; 3] {
     }
     // Radiance RGBE: value = (c / 256) * 2^(e - 128) = c * 2^(e - 136).
     let scale = (2.0_f32).powi(i32::from(e) - 136);
-    [f32::from(r) * scale, f32::from(g) * scale, f32::from(b) * scale]
+    [
+        f32::from(r) * scale,
+        f32::from(g) * scale,
+        f32::from(b) * scale,
+    ]
 }
 
 /// Checks whether `bytes` starts with a structurally plausible TGA header for supported types
@@ -213,10 +217,7 @@ pub(crate) fn looks_like_tga(bytes: &[u8]) -> bool {
     let bpp = bytes[16];
     let descriptor = bytes[17];
     let alpha_bits = descriptor & 0x0f;
-    let valid_type_bpp = matches!(
-        (image_type, bpp),
-        (2 | 10, 24 | 32) | (3 | 11, 8)
-    );
+    let valid_type_bpp = matches!((image_type, bpp), (2 | 10, 24 | 32) | (3 | 11, 8));
     color_map_type <= 1
         && width > 0
         && height > 0
@@ -358,7 +359,9 @@ pub fn decode_tga(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
             pos += 1;
             let count = usize::from(packet & 0x7f) + 1;
             if written + count > pixel_count {
-                return Err(AssetError::Decode("TGA RLE packet exceeds image size".into()));
+                return Err(AssetError::Decode(
+                    "TGA RLE packet exceeds image size".into(),
+                ));
             }
             if (packet & 0x80) != 0 {
                 let px = raw
@@ -404,11 +407,9 @@ pub fn decode_ktx2(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
     if !bytes.starts_with(KTX2_MAGIC) {
         return Err(AssetError::Decode("invalid KTX2 magic".into()));
     }
-    let mut tex = ktx::Texture2::create_from_memory(
-        bytes,
-        ktx::KTX_TEXTURE_CREATE_LOAD_IMAGE_DATA_BIT,
-    )
-    .map_err(|e| AssetError::Decode(format!("KTX2 parse failed: {e:?}")))?;
+    let mut tex =
+        ktx::Texture2::create_from_memory(bytes, ktx::KTX_TEXTURE_CREATE_LOAD_IMAGE_DATA_BIT)
+            .map_err(|e| AssetError::Decode(format!("KTX2 parse failed: {e:?}")))?;
 
     let width = tex.base_width;
     let height = tex.base_height;

@@ -88,7 +88,11 @@ pub fn apply_two_bone_ik_to_scene(
         target,
         pole,
     );
-    apply_solved_chain(scene, &[root, mid, end], &[p_root, res.mid_pos, res.end_pos])?;
+    apply_solved_chain(
+        scene,
+        &[root, mid, end],
+        &[p_root, res.mid_pos, res.end_pos],
+    )?;
     Ok(res)
 }
 
@@ -156,8 +160,7 @@ fn apply_solved_chain(
         if is_hierarchical_next {
             let next_id = chain[i + 1];
             let world = scene.world_nodes().map_err(AnimationError::Scene)?;
-            let map: HashMap<NodeId, Mat4> =
-                world.into_iter().map(|w| (w.id, w.world)).collect();
+            let map: HashMap<NodeId, Mat4> = world.into_iter().map(|w| (w.id, w.world)).collect();
             let cur_pos = map[&id]
                 .transform_point(Vec3::ZERO)
                 .ok_or(AnimationError::InvalidPose)?;
@@ -245,13 +248,17 @@ pub fn solve_fabrik(joints: &mut [Vec3], target: Vec3, iterations: usize, tolera
         // Forward reaching (from effector back to root)
         joints[n - 1] = target;
         for i in (0..n - 1).rev() {
-            let dir = (joints[i] - joints[i + 1]).try_normalize().unwrap_or(Vec3::Y);
+            let dir = (joints[i] - joints[i + 1])
+                .try_normalize()
+                .unwrap_or(Vec3::Y);
             joints[i] = joints[i + 1] + dir * lengths[i];
         }
         // Backward reaching (re-anchor root)
         joints[0] = root;
         for i in 0..n - 1 {
-            let dir = (joints[i + 1] - joints[i]).try_normalize().unwrap_or(Vec3::Y);
+            let dir = (joints[i + 1] - joints[i])
+                .try_normalize()
+                .unwrap_or(Vec3::Y);
             joints[i + 1] = joints[i] + dir * lengths[i];
         }
     }
@@ -438,8 +445,8 @@ mod tests {
 
     #[test]
     fn scene_wired_ik_fabrik_blend_tree_and_spring_work() {
-        use tria_scene::Node;
         use crate::{Interpolation, Track};
+        use tria_scene::Node;
 
         // Hierarchical 2-bone arm (shoulder -> elbow -> hand).
         let mut scene = Scene::new();
@@ -452,23 +459,33 @@ mod tests {
         let hand = scene.add_child(elbow, hand_node).unwrap();
 
         let target = Vec3::new(1.0, 1.0, 0.0);
-        let res =
-            apply_two_bone_ik_to_scene(&mut scene, root, elbow, hand, target, Vec3::new(2.0, 0.0, 0.0))
-                .unwrap();
+        let res = apply_two_bone_ik_to_scene(
+            &mut scene,
+            root,
+            elbow,
+            hand,
+            target,
+            Vec3::new(2.0, 0.0, 0.0),
+        )
+        .unwrap();
         assert!(res.reached);
         let hand_world = scene
             .world_matrix(hand)
             .unwrap()
             .transform_point(Vec3::ZERO)
             .unwrap();
-        assert!((hand_world - target).length() < 0.05, "hand_world={hand_world:?}");
+        assert!(
+            (hand_world - target).length() < 0.05,
+            "hand_world={hand_world:?}"
+        );
 
         // 4-joint unparented FABRIK chain.
         let mut fscene = Scene::new();
         let mut chain = Vec::new();
         for i in 0..4 {
             let mut n = Node::new(format!("j{i}"));
-            n.transform_mut().set_translation(Vec3::new(0.0, i as f32, 0.0));
+            n.transform_mut()
+                .set_translation(Vec3::new(0.0, i as f32, 0.0));
             chain.push(fscene.add_root(n).unwrap());
         }
         let ftarget = Vec3::new(1.5, 1.5, 0.5);
@@ -485,12 +502,23 @@ mod tests {
         let mover = bscene.add_root(Node::new("mover")).unwrap();
         let c0 = Clip::new(
             "idle",
-            vec![Track::translation(mover, vec![0.0], vec![Vec3::ZERO], Interpolation::Linear).unwrap()],
+            vec![
+                Track::translation(mover, vec![0.0], vec![Vec3::ZERO], Interpolation::Linear)
+                    .unwrap(),
+            ],
         )
         .unwrap();
         let c1 = Clip::new(
             "run",
-            vec![Track::translation(mover, vec![0.0], vec![Vec3::new(4.0, 0.0, 0.0)], Interpolation::Linear).unwrap()],
+            vec![
+                Track::translation(
+                    mover,
+                    vec![0.0],
+                    vec![Vec3::new(4.0, 0.0, 0.0)],
+                    Interpolation::Linear,
+                )
+                .unwrap(),
+            ],
         )
         .unwrap();
         let mixer = Mixer::new(&bscene, &[&c0, &c1]).unwrap();
@@ -502,7 +530,9 @@ mod tests {
         // SpringDamper3 attached beneath a translated parent.
         let mut sscene = Scene::new();
         let mut pnode = Node::new("parent");
-        pnode.transform_mut().set_translation(Vec3::new(10.0, 0.0, 0.0));
+        pnode
+            .transform_mut()
+            .set_translation(Vec3::new(10.0, 0.0, 0.0));
         let pid = sscene.add_root(pnode).unwrap();
         let child = sscene.add_child(pid, Node::new("tail")).unwrap();
         let mut spring = SpringDamper3::new(Vec3::new(10.0, 0.0, 0.0), 40.0, 12.0);

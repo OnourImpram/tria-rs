@@ -43,9 +43,7 @@ impl Studio {
     /// the current scene in place and returns `"HDR:<w>x<h>"`.
     pub fn load(&mut self, name: &str, data: &[u8]) -> std::result::Result<String, JsValue> {
         let lower = name.to_ascii_lowercase();
-        if lower.ends_with(".hdr")
-            || data.starts_with(b"#?RADIANCE")
-            || data.starts_with(b"#?RGBE")
+        if lower.ends_with(".hdr") || data.starts_with(b"#?RADIANCE") || data.starts_with(b"#?RGBE")
         {
             let (w, h) = self.exhibit.load_hdr(data).map_err(js)?;
             return Ok(format!("HDR:{w}x{h}"));
@@ -153,7 +151,11 @@ impl Studio {
     }
 
     /// Switch active `tria-shader` preset (`0..7`) & uniform param in Scene 7.
-    pub fn set_shader_preset(&mut self, preset: u32, param0: f32) -> std::result::Result<(), JsValue> {
+    pub fn set_shader_preset(
+        &mut self,
+        preset: u32,
+        param0: f32,
+    ) -> std::result::Result<(), JsValue> {
         self.exhibit.set_shader_preset(preset, param0).map_err(js)
     }
 

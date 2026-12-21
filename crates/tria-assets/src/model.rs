@@ -195,7 +195,11 @@ impl Material {
     #[must_use]
     pub fn effective_emissive(&self) -> [f32; 3] {
         let s = self.pbr_extensions.emissive_strength;
-        [self.emissive[0] * s, self.emissive[1] * s, self.emissive[2] * s]
+        [
+            self.emissive[0] * s,
+            self.emissive[1] * s,
+            self.emissive[2] * s,
+        ]
     }
 }
 
@@ -356,11 +360,7 @@ impl Asset {
     }
 
     /// Decode a Radiance RGBE (`.hdr`) texture into linear RGB `f32` pixels under `limits`.
-    pub fn decode_hdr_texture(
-        &self,
-        texture: usize,
-        limits: Limits,
-    ) -> Result<crate::HdrImage> {
+    pub fn decode_hdr_texture(&self, texture: usize, limits: Limits) -> Result<crate::HdrImage> {
         let tex = self
             .textures
             .get(texture)

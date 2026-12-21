@@ -309,15 +309,21 @@ impl CpuCsm {
                 let h = cascade.resolution as f32;
                 let res_u = cascade.resolution;
                 for tri in draw.mesh.indices().chunks_exact(3) {
-                    let Some(p0) = cascade.light_vp.transform_point(world_verts[tri[0] as usize])
+                    let Some(p0) = cascade
+                        .light_vp
+                        .transform_point(world_verts[tri[0] as usize])
                     else {
                         continue;
                     };
-                    let Some(p1) = cascade.light_vp.transform_point(world_verts[tri[1] as usize])
+                    let Some(p1) = cascade
+                        .light_vp
+                        .transform_point(world_verts[tri[1] as usize])
                     else {
                         continue;
                     };
-                    let Some(p2) = cascade.light_vp.transform_point(world_verts[tri[2] as usize])
+                    let Some(p2) = cascade
+                        .light_vp
+                        .transform_point(world_verts[tri[2] as usize])
                     else {
                         continue;
                     };
@@ -401,12 +407,7 @@ impl CpuCsm {
         let Some(ndc) = c.light_vp.transform_point(biased) else {
             return 1.0;
         };
-        if ndc.x < -1.0
-            || ndc.x > 1.0
-            || ndc.y < -1.0
-            || ndc.y > 1.0
-            || ndc.z < 0.0
-            || ndc.z > 1.0
+        if ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < 0.0 || ndc.z > 1.0
         {
             return 1.0;
         }
@@ -908,8 +909,7 @@ fn inclusive(a: Point, b: Point) -> bool {
 
 fn upper3_det(m: Mat4) -> f32 {
     let e = m.elements;
-    e[0] * (e[5] * e[10] - e[9] * e[6])
-        - e[4] * (e[1] * e[10] - e[9] * e[2])
+    e[0] * (e[5] * e[10] - e[9] * e[6]) - e[4] * (e[1] * e[10] - e[9] * e[2])
         + e[8] * (e[1] * e[6] - e[5] * e[2])
 }
 
@@ -1212,7 +1212,9 @@ impl SoftwareFramebuffer {
         for batch in &frame.debug_lines {
             for seg in batch.vertices.chunks_exact(2) {
                 let make_corner = |p: [f32; 3], col: [f32; 4]| {
-                    let clip = frame.view_projection.transform_vec4([p[0], p[1], p[2], 1.0]);
+                    let clip = frame
+                        .view_projection
+                        .transform_vec4([p[0], p[1], p[2], 1.0]);
                     Corner {
                         clip,
                         world: Vec3::new(p[0], p[1], p[2]),
@@ -1346,9 +1348,8 @@ impl SoftwareFramebuffer {
                 let tang = std::array::from_fn(|k| {
                     tri[0].tangent[k] * a + tri[1].tangent[k] * b + tri[2].tangent[k] * c
                 });
-                let uv = std::array::from_fn(|k| {
-                    tri[0].uv[k] * a + tri[1].uv[k] * b + tri[2].uv[k] * c
-                });
+                let uv =
+                    std::array::from_fn(|k| tri[0].uv[k] * a + tri[1].uv[k] * b + tri[2].uv[k] * c);
                 let vcol = std::array::from_fn(|k| {
                     tri[0].color[k] * a + tri[1].color[k] * b + tri[2].color[k] * c
                 });
@@ -1530,7 +1531,8 @@ impl SoftwareFramebuffer {
                     } else {
                         1.0
                     };
-                    let _rot = Quat::new(s.rotation[0], s.rotation[1], s.rotation[2], s.rotation[3]);
+                    let _rot =
+                        Quat::new(s.rotation[0], s.rotation[1], s.rotation[2], s.rotation[3]);
                     let max_scale = s.scale_or_conic[0]
                         .max(s.scale_or_conic[1])
                         .max(s.scale_or_conic[2])
@@ -1627,9 +1629,7 @@ impl SoftwareFramebuffer {
                 if !(0.0..=1.0).contains(&ndc_c.z) {
                     continue;
                 }
-                let Some(ndc_r) = frame
-                    .view_projection
-                    .transform_point(center + right * size)
+                let Some(ndc_r) = frame.view_projection.transform_point(center + right * size)
                 else {
                     continue;
                 };
@@ -1655,11 +1655,7 @@ impl SoftwareFramebuffer {
                         let (rgb, alpha) = if let Some(tex) = &batch.texture {
                             let s = tex.sample([u, v]);
                             (
-                                [
-                                    p.color[0] * s[0],
-                                    p.color[1] * s[1],
-                                    p.color[2] * s[2],
-                                ],
+                                [p.color[0] * s[0], p.color[1] * s[1], p.color[2] * s[2]],
                                 p.color[3] * s[3],
                             )
                         } else {

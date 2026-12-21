@@ -340,7 +340,10 @@ impl ShaderGraph {
 
     /// Replaces an existing node in place (useful for graph transformations or cycle testing).
     pub fn set_node(&mut self, id: ShaderNodeId, node: ShaderNode) -> Result<(), ShaderError> {
-        let slot = self.nodes.get_mut(id.0).ok_or(ShaderError::UnknownNode(id))?;
+        let slot = self
+            .nodes
+            .get_mut(id.0)
+            .ok_or(ShaderError::UnknownNode(id))?;
         *slot = node;
         Ok(())
     }
@@ -351,7 +354,10 @@ impl ShaderGraph {
         self.nodes.len()
     }
 
-    fn collect_sorted_subgraph(&self, roots: &[ShaderNodeId]) -> Result<Vec<ShaderNodeId>, ShaderError> {
+    fn collect_sorted_subgraph(
+        &self,
+        roots: &[ShaderNodeId],
+    ) -> Result<Vec<ShaderNodeId>, ShaderError> {
         for &r in roots {
             if r.0 >= self.nodes.len() {
                 return Err(ShaderError::UnknownNode(r));
@@ -1030,7 +1036,14 @@ impl ShaderGraph {
 
         if let Some((disp_id, disp_ty, ref vert_order, ref vert_types)) = vert_plan {
             wgsl.push_str(WGSL_VERTEX_HEADER);
-            self.emit_nodes(&mut wgsl, vert_order, vert_types, "v", "vin.uv", "base_world_pos");
+            self.emit_nodes(
+                &mut wgsl,
+                vert_order,
+                vert_types,
+                "v",
+                "vin.uv",
+                "base_world_pos",
+            );
             let disp_expr = match disp_ty {
                 ValueType::Vec3 => format!("v_{}", disp_id.0),
                 ValueType::Float => format!("(n_world * v_{})", disp_id.0),
@@ -1041,9 +1054,20 @@ impl ShaderGraph {
         }
 
         wgsl.push_str(WGSL_FRAGMENT_HEADER);
-        self.emit_nodes(&mut wgsl, &frag_order, &frag_types, "n", "in.uv", "in.world_pos");
+        self.emit_nodes(
+            &mut wgsl,
+            &frag_order,
+            &frag_types,
+            "n",
+            "in.uv",
+            "in.world_pos",
+        );
 
-        let _ = writeln!(wgsl, "    let base_color: vec3<f32> = n_{};", output.base_color.0);
+        let _ = writeln!(
+            wgsl,
+            "    let base_color: vec3<f32> = n_{};",
+            output.base_color.0
+        );
         let _ = writeln!(
             wgsl,
             "    let metallic: f32 = clamp(n_{}, 0.0, 1.0);",
@@ -1054,7 +1078,11 @@ impl ShaderGraph {
             "    let roughness: f32 = clamp(n_{}, 0.04, 1.0);",
             output.roughness.0
         );
-        let _ = writeln!(wgsl, "    let emissive: vec3<f32> = n_{};", output.emissive.0);
+        let _ = writeln!(
+            wgsl,
+            "    let emissive: vec3<f32> = n_{};",
+            output.emissive.0
+        );
         let _ = writeln!(
             wgsl,
             "    let alpha: f32 = clamp(n_{}, 0.0, 1.0);",

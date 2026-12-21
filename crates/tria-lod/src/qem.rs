@@ -279,8 +279,16 @@ pub fn simplify_mesh_qem(mesh: &MeshData, target_triangles: usize) -> Result<Mes
         .vertices()
         .iter()
         .map(|v| QemVertex {
-            pos: [f64::from(v.position.x), f64::from(v.position.y), f64::from(v.position.z)],
-            normal: [f64::from(v.normal.x), f64::from(v.normal.y), f64::from(v.normal.z)],
+            pos: [
+                f64::from(v.position.x),
+                f64::from(v.position.y),
+                f64::from(v.position.z),
+            ],
+            normal: [
+                f64::from(v.normal.x),
+                f64::from(v.normal.y),
+                f64::from(v.normal.z),
+            ],
             uv: [f64::from(v.uv[0]), f64::from(v.uv[1])],
             quadric: Quadric::default(),
             version: 0,
@@ -344,7 +352,8 @@ pub fn simplify_mesh_qem(mesh: &MeshData, target_triangles: usize) -> Result<Mes
                 && let Some((bn, _)) = norm(cross(edge_dir, fnorm))
             {
                 let d = -dot(bn, pu);
-                let penalty = Quadric::from_plane(bn[0], bn[1], bn[2], d, BOUNDARY_WEIGHT * elen * elen);
+                let penalty =
+                    Quadric::from_plane(bn[0], bn[1], bn[2], d, BOUNDARY_WEIGHT * elen * elen);
                 verts[u].quadric = verts[u].quadric.add(penalty);
                 verts[v].quadric = verts[v].quadric.add(penalty);
             }
@@ -464,7 +473,11 @@ pub fn simplify_mesh_qem(mesh: &MeshData, target_triangles: usize) -> Result<Mes
                 let qv = &verts[vid];
                 out_verts.push(Vertex {
                     position: Vec3::new(qv.pos[0] as f32, qv.pos[1] as f32, qv.pos[2] as f32),
-                    normal: Vec3::new(qv.normal[0] as f32, qv.normal[1] as f32, qv.normal[2] as f32),
+                    normal: Vec3::new(
+                        qv.normal[0] as f32,
+                        qv.normal[1] as f32,
+                        qv.normal[2] as f32,
+                    ),
                     uv: [qv.uv[0] as f32, qv.uv[1] as f32],
                 });
                 remap[vid] = Some(next);

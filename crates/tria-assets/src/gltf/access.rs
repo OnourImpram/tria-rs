@@ -133,7 +133,11 @@ impl<'a> Reader<'a> {
                 if expected != raw.byte_length {
                     return Err(AssetError::Invalid("meshopt output byteLength mismatch"));
                 }
-                charge(&mut limits.max_buffer_bytes, expected, "meshopt decoded bytes")?;
+                charge(
+                    &mut limits.max_buffer_bytes,
+                    expected,
+                    "meshopt decoded bytes",
+                )?;
                 let compressed = buffers
                     .get(ext.buffer)
                     .and_then(|b| b.get(ext.byte_offset..))

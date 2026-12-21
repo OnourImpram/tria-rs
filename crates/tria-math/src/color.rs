@@ -45,12 +45,7 @@ fn linear_to_srgb_channel(c: f32) -> f32 {
 fn agx_contrast_approx(x: f32) -> f32 {
     let x2 = x * x;
     let x4 = x2 * x2;
-    15.5 * x4 * x2
-        - 40.14 * x4 * x
-        + 31.96 * x4
-        - 6.868 * x2 * x
-        + 0.4298 * x2
-        + 0.1191 * x
+    15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x
         - 0.00232
 }
 

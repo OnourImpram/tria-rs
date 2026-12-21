@@ -19,14 +19,17 @@ jobs:
           python-version: '3.12'
       - run: rustup target add wasm32-unknown-unknown
       - run: python scripts/check.py --group core
+      - run: python scripts/check.py --group wasm
       - run: python scripts/consumer.py
       - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --all-targets --all-features --locked
-  graphics:
+      - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown --locked
+      - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --test wave0_webgl2_spike --locked -- --nocapture
+
+  graphics-linux:
     runs-on: ubuntu-24.04
     env:
       WGPU_BACKEND: vulkan
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
-
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,15 +46,106 @@ jobs:
           rustup target add wasm32-unknown-unknown
           cargo install wasm-bindgen-cli --version 0.2.105 --locked
           npm install --no-save --no-package-lock playwright@1.62.1
-          npx playwright install --with-deps chromium
-      - run: xvfb-run -a python3 scripts/check.py --group gpu --adapter --window --report dist/gpu.json
+          npx playwright install --with-deps chromium firefox
+      - run: xvfb-run -a python3 scripts/check.py --group gpu --adapter --window --report dist/gpu-linux.json
       - run: python3 scripts/check.py --group studio --report dist/studio.json
       - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
       - run: python3 scripts/studio.py
-      - run: node scripts/browser-smoke.cjs
+      - run: node scripts/browser-smoke.cjs dist/test-linux-chromium
+      - env:
+          TRIA_BROWSER: firefox
+        run: node scripts/browser-smoke.cjs dist/test-linux-firefox
       - run: python3 scripts/crate_bundle.py
       - run: python3 scripts/package.py dist/tria-rs-source.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: tria-distribution
+          name: tria-distribution-linux
+          path: dist/
+
+  graphics-windows:
+    runs-on: windows-latest
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install chromium
+      - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --tests
+      - shell: pwsh
+        env:
+          WGPU_BACKEND: dx12
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | Tee-Object -FilePath dist/win-dx12-readback.log
+          exit $LASTEXITCODE
+      - run: python scripts/studio.py
+      - run: node scripts/browser-smoke.cjs dist/test-win-chromium
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-windows-graphics
+          path: dist/
+
+  graphics-macos-ios:
+    runs-on: macos-latest
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          rustup target add wasm32-unknown-unknown aarch64-apple-ios aarch64-apple-ios-sim
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install webkit
+      - name: Cross-compile libraries for iOS device and simulator
+        run: |
+          cargo check --locked --workspace --lib --target aarch64-apple-ios
+          cargo check --manifest-path crates/tria-wgpu/Cargo.toml --locked --lib --target aarch64-apple-ios
+          cargo check --locked --workspace --lib --target aarch64-apple-ios-sim
+      - name: macOS Metal unit/spike and adapter probe
+        env:
+          WGPU_BACKEND: metal
+        run: |
+          mkdir -p dist
+          cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --test wave0_webgl2_spike -- --nocapture
+          if cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture > dist/macos-metal-readback.log 2>&1; then
+            echo "METAL_ADAPTER=PASS" | tee dist/macos-metal-status.txt
+          else
+            cat dist/macos-metal-readback.log
+            if grep -qi "AdapterUnavailable\|no compatible WebGPU adapter" dist/macos-metal-readback.log; then
+              echo "METAL_ADAPTER=NOT_RUN (headless macOS VM exposed no Metal adapter)" | tee dist/macos-metal-status.txt
+            else
+              echo "METAL_ADAPTER=FAIL" | tee dist/macos-metal-status.txt
+              exit 1
+            fi
+          fi
+      - run: python3 scripts/studio.py
+      - name: Desktop Apple WebKit smoke
+        env:
+          TRIA_BROWSER: webkit
+        run: node scripts/browser-smoke.cjs dist/test-macos-webkit
+      - name: iOS Mobile WebKit viewport smoke
+        env:
+          TRIA_BROWSER: webkit
+          TRIA_MOBILE: '1'
+        run: node scripts/browser-smoke.cjs dist/test-ios-webkit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-macos-ios-graphics
           path: dist/

@@ -69,9 +69,21 @@ fn studio_hdr_ibl() -> IblData {
         let v = (y as f32 + 0.5) / h as f32;
         for x in 0..w {
             let u = (x as f32 + 0.5) / w as f32;
-            let mut r = if v < 0.5 { 0.35 + (0.5 - v) * 0.8 } else { 0.12 };
-            let mut g = if v < 0.5 { 0.42 + (0.5 - v) * 0.9 } else { 0.11 };
-            let mut b = if v < 0.5 { 0.58 + (0.5 - v) * 1.1 } else { 0.10 };
+            let mut r = if v < 0.5 {
+                0.35 + (0.5 - v) * 0.8
+            } else {
+                0.12
+            };
+            let mut g = if v < 0.5 {
+                0.42 + (0.5 - v) * 0.9
+            } else {
+                0.11
+            };
+            let mut b = if v < 0.5 {
+                0.58 + (0.5 - v) * 1.1
+            } else {
+                0.10
+            };
             // Studio softbox highlight
             if (u - 0.25).abs() < 0.1 && (v - 0.28).abs() < 0.12 {
                 r += 3.2;
@@ -361,7 +373,12 @@ fn pass2_clustered_forward_plus_128_dynamic_lights() {
     // Verify left side is red-dominant, middle is green-dominant, right is blue-dominant
     let sample = |x: usize, y: usize| -> [u8; 4] {
         let o = 4 * (y * 192 + x);
-        [img.rgba[o], img.rgba[o + 1], img.rgba[o + 2], img.rgba[o + 3]]
+        [
+            img.rgba[o],
+            img.rgba[o + 1],
+            img.rgba[o + 2],
+            img.rgba[o + 3],
+        ]
     };
     let left = sample(40, 72);
     let mid = sample(96, 72);
@@ -419,9 +436,15 @@ fn pass3_physical_pbr_5maps_clearcoat_sheen_iridescence_ibl_and_fog() {
         shading_model: ShadingModel::Physical,
         ..Default::default()
     };
-    base_frame
-        .draws
-        .push(Draw::new(id, sphere.clone(), Arc::new(mat_plain.clone()), Mat4::IDENTITY).unwrap());
+    base_frame.draws.push(
+        Draw::new(
+            id,
+            sphere.clone(),
+            Arc::new(mat_plain.clone()),
+            Mat4::IDENTITY,
+        )
+        .unwrap(),
+    );
     let plain_img = gpu.render_to_rgba(&base_frame, 128, 128).unwrap();
 
     let mat_full = Material {
@@ -471,15 +494,18 @@ fn pass3_gpu_skinning_and_morph_targets_zero_mesh_reupload() {
     let raw = MeshData::plane(0.9, 0.9).unwrap();
     let v_count = raw.vertices().len();
     let skinned_mesh = Arc::new(
-        raw.with_skinning(vec![[0, 1, 0, 0]; v_count], vec![[0.5, 0.5, 0.0, 0.0]; v_count])
-            .unwrap()
-            .with_morph_targets(vec![MorphTarget {
-                name: Some("shift_up".into()),
-                position_deltas: vec![[0.0, 0.65, 0.0]; v_count],
-                normal_deltas: Vec::new(),
-                tangent_deltas: Vec::new(),
-            }])
-            .unwrap(),
+        raw.with_skinning(
+            vec![[0, 1, 0, 0]; v_count],
+            vec![[0.5, 0.5, 0.0, 0.0]; v_count],
+        )
+        .unwrap()
+        .with_morph_targets(vec![MorphTarget {
+            name: Some("shift_up".into()),
+            position_deltas: vec![[0.0, 0.65, 0.0]; v_count],
+            normal_deltas: Vec::new(),
+            tangent_deltas: Vec::new(),
+        }])
+        .unwrap(),
     );
 
     let id = Scene::new().add_root(Node::new("skinned")).unwrap();
@@ -521,7 +547,10 @@ fn pass3_gpu_skinning_and_morph_targets_zero_mesh_reupload() {
     let rest_center = rest.rgba[4 * (64 * 128 + 64)];
     let anim_center = animated.rgba[4 * (64 * 128 + 64)];
     let anim_upper_right = animated.rgba[4 * (36 * 128 + 94)];
-    assert!(rest_center > 200, "rest center should be lit: {rest_center}");
+    assert!(
+        rest_center > 200,
+        "rest center should be lit: {rest_center}"
+    );
     assert!(
         anim_center < 20,
         "animated center should be uncovered after GPU skin+morph: {anim_center}"
@@ -656,7 +685,11 @@ fn pass4_all_seven_tria_shader_presets_live_gpu_pipeline_cache() {
         ("toon", shader_presets::toon(), false),
         ("water", shader_presets::water(), true),
         ("dissolve", shader_presets::dissolve(), true),
-        ("iridescent_plasma", shader_presets::iridescent_plasma(), false),
+        (
+            "iridescent_plasma",
+            shader_presets::iridescent_plasma(),
+            false,
+        ),
     ];
 
     for (name, (graph, out), transparent) in presets_frag {
@@ -683,7 +716,10 @@ fn pass4_all_seven_tria_shader_presets_live_gpu_pipeline_cache() {
             .chunks_exact(4)
             .filter(|p| p[0] > 20 || p[1] > 20 || p[2] > 20)
             .count();
-        assert!(lit > 1000, "custom preset {name} rendered too few pixels: {lit}");
+        assert!(
+            lit > 1000,
+            "custom preset {name} rendered too few pixels: {lit}"
+        );
     }
 
     // Also test vertex-displaced preset (`displaced_waves`, custom `@vertex fn vs_main` + `@fragment fn fs_main`)
@@ -804,7 +840,12 @@ fn pass5_gaussian_splatting_depth_tested_against_opaque() {
         let x = ((ndc.x * 0.5 + 0.5) * 128.0) as usize;
         let y = ((0.5 - ndc.y * 0.5) * 128.0) as usize;
         let o = 4 * (y * 128 + x);
-        [img.rgba[o], img.rgba[o + 1], img.rgba[o + 2], img.rgba[o + 3]]
+        [
+            img.rgba[o],
+            img.rgba[o + 1],
+            img.rgba[o + 2],
+            img.rgba[o + 3],
+        ]
     };
     let front_px = sample(Vec3::new(-0.8, 0.0, 1.0));
     let occluded_px = sample(Vec3::new(0.8, 0.0, -1.5));
@@ -1074,12 +1115,21 @@ fn cpu_gpu_pixel_parity_and_showcase_captures() {
         "CPU<->GPU parity below threshold: PSNR={psnr:.2} dB, SSIM={ssim:.4}, MAE={mae:.2}, max={max_diff}"
     );
 
-    // 2. Render Showcase PNGs (saved to evidence dir + conversation brain dir when Vulkan runs)
-    if matches!(gpu_parity.adapter_info().backend, tria_wgpu::wgpu::Backend::Vulkan) {
-        let brain_dir = Path::new(
-            r"C:\Users\ROGSTRIX\.gemini\antigravity\brain\2ea643e4-6892-4523-b165-4573d142b487",
-        );
-        let evidence_dir = Path::new(r"C:\Users\ROGSTRIX\Projects\tria-rs\docs\evidence\images");
+    // 2. Render Showcase PNGs (saved when TRIA_WRITE_EVIDENCE is set on Vulkan)
+    if std::env::var_os("TRIA_WRITE_EVIDENCE").is_some()
+        && matches!(
+            gpu_parity.adapter_info().backend,
+            tria_wgpu::wgpu::Backend::Vulkan
+        )
+    {
+        let evidence_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/evidence/images");
+        let extra_dir = std::env::var_os("TRIA_EXTRA_EVIDENCE_DIR").map(std::path::PathBuf::from);
+        let save_png = |name: &str, w: u32, h: u32, rgba: &[u8]| {
+            write_png(&evidence_dir.join(name), w, h, rgba);
+            if let Some(dir) = &extra_dir {
+                write_png(&dir.join(name), w, h, rgba);
+            }
+        };
 
         // Side-by-side GPU (left) vs CPU (right) parity image (512x256)
         let mut side = vec![0u8; 512 * 256 * 4];
@@ -1092,8 +1142,7 @@ fn cpu_gpu_pixel_parity_and_showcase_captures() {
             side[dst_right..dst_right + 256 * 4]
                 .copy_from_slice(&cpu_fb.rgba8()[src_off..src_off + 256 * 4]);
         }
-        write_png(&brain_dir.join("v1_cpu_gpu_parity.png"), 512, 256, &side);
-        write_png(&evidence_dir.join("v1_cpu_gpu_parity.png"), 512, 256, &side);
+        save_png("v1_cpu_gpu_parity.png", 512, 256, &side);
 
         // Showcase 1: Full Multi-Pass Physical PBR + 4-CSM + Clustered Lights + IBL + Bloom + SSAO + ACES + FXAA
         let mut gpu_hi = make_renderer(4, 1024);
@@ -1239,8 +1288,9 @@ fn cpu_gpu_pixel_parity_and_showcase_captures() {
                 sphere_hi.clone()
             };
             let model = if i == 2 {
-                Mat4::from_translation(Vec3::new(x, y + 0.15, 0.2))
-                    .mul_mat4(Mat4::from_quat(Quat::from_axis_angle(Vec3::X, 0.65).unwrap()).unwrap())
+                Mat4::from_translation(Vec3::new(x, y + 0.15, 0.2)).mul_mat4(
+                    Mat4::from_quat(Quat::from_axis_angle(Vec3::X, 0.65).unwrap()).unwrap(),
+                )
             } else {
                 Mat4::from_translation(Vec3::new(x, y, 0.2))
             };
@@ -1249,13 +1299,7 @@ fn cpu_gpu_pixel_parity_and_showcase_captures() {
                 .push(Draw::new(nid, mesh, Arc::new(mat), model).unwrap());
         }
         let pbr_img = gpu_hi.render_to_rgba(&pbr_frame, sw, sh).unwrap();
-        write_png(&brain_dir.join("v1_pbr_csm_ibl_bloom.png"), sw, sh, &pbr_img.rgba);
-        write_png(
-            &evidence_dir.join("v1_pbr_csm_ibl_bloom.png"),
-            sw,
-            sh,
-            &pbr_img.rgba,
-        );
+        save_png("v1_pbr_csm_ibl_bloom.png", sw, sh, &pbr_img.rgba);
 
         // Showcase 2: Live `tria-shader` presets + 3D Gaussian Splats + Particles + Debug AABB
         let mut st = Stage::default();
@@ -1375,27 +1419,17 @@ fn cpu_gpu_pixel_parity_and_showcase_captures() {
             vertices: Vec::new(),
             depth_test: true,
         };
-        if let Some(aabb) = tria_geometry::Aabb::new(
-            Vec3::new(-3.4, -0.7, -1.0),
-            Vec3::new(3.4, 1.9, 1.0),
-        ) {
+        if let Some(aabb) =
+            tria_geometry::Aabb::new(Vec3::new(-3.4, -0.7, -1.0), Vec3::new(3.4, 1.9, 1.0))
+        {
             dbg.push_aabb(aabb, [0.25, 0.95, 0.65, 0.85]);
         }
         st.debug_lines.push(dbg);
 
-        let fx_frame = st.extract_with_camera(s_view, s_proj, s_eye, false).unwrap();
+        let fx_frame = st
+            .extract_with_camera(s_view, s_proj, s_eye, false)
+            .unwrap();
         let fx_img = gpu_hi.render_to_rgba(&fx_frame, sw, sh).unwrap();
-        write_png(
-            &brain_dir.join("v1_shaders_splats_particles.png"),
-            sw,
-            sh,
-            &fx_img.rgba,
-        );
-        write_png(
-            &evidence_dir.join("v1_shaders_splats_particles.png"),
-            sw,
-            sh,
-            &fx_img.rgba,
-        );
+        save_png("v1_shaders_splats_particles.png", sw, sh, &fx_img.rgba);
     }
 }

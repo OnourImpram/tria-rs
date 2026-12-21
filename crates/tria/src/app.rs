@@ -338,7 +338,13 @@ impl SceneBuilder {
 
     /// Adds a dynamic point light to the scene's [`tria_render::LightingRig`].
     #[must_use]
-    pub fn point_light(mut self, position: Vec3, color: [f32; 3], intensity: f32, range: f32) -> Self {
+    pub fn point_light(
+        mut self,
+        position: Vec3,
+        color: [f32; 3],
+        intensity: f32,
+        range: f32,
+    ) -> Self {
         self.stage.lights.points.push(PointLight {
             position,
             color,
@@ -571,7 +577,9 @@ mod tests {
                 MeshData::uv_sphere(1.0, 16, 10).unwrap(),
                 &graph,
                 out,
-                [1.25, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                [
+                    1.25, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                ],
                 Transform::IDENTITY,
             )
             .build()

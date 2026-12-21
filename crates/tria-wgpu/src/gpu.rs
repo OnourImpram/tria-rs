@@ -472,13 +472,9 @@ impl Renderer {
         self.ibl.update(&self.queue, frame.environment.as_ref());
 
         // Upload meshes, PBR mipmapped textures, storage buffers, and custom shader pipelines
-        let storage_reallocated = self.cache.update(
-            &self.device,
-            &self.queue,
-            &self.pipelines,
-            frame,
-            &mut data,
-        )?;
+        let storage_reallocated =
+            self.cache
+                .update(&self.device, &self.queue, &self.pipelines, frame, &mut data)?;
 
         // Write per-frame uniform buffers
         self.queue.write_buffer(
@@ -957,7 +953,11 @@ impl Renderer {
                     })],
                     ..Default::default()
                 });
-                pass.set_pipeline(if is_msaa { &pipe.ssao_4x } else { &pipe.ssao_1x });
+                pass.set_pipeline(if is_msaa {
+                    &pipe.ssao_4x
+                } else {
+                    &pipe.ssao_1x
+                });
                 pass.set_bind_group(0, &dummy_post_bg, &[main_post_offset]);
                 pass.set_bind_group(1, &ssao_bg, &[]);
                 pass.draw(0..3, 0..1);

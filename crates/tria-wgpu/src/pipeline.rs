@@ -125,7 +125,12 @@ pub(crate) struct Pipelines {
     pub fxaa_to_target: wgpu::RenderPipeline,
 }
 
-fn uniform_entry(binding: u32, visibility: wgpu::ShaderStages, size: u64, dynamic: bool) -> wgpu::BindGroupLayoutEntry {
+fn uniform_entry(
+    binding: u32,
+    visibility: wgpu::ShaderStages,
+    size: u64,
+    dynamic: bool,
+) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
         binding,
         visibility,
@@ -183,14 +188,23 @@ fn create_uniform(device: &Device, label: &str, size: u64) -> wgpu::Buffer {
 }
 
 impl Pipelines {
-    pub fn new(device: &Device, queue: &wgpu::Queue, output_format: TextureFormat, samples: u32) -> Self {
+    pub fn new(
+        device: &Device,
+        queue: &wgpu::Queue,
+        output_format: TextureFormat,
+        samples: u32,
+    ) -> Self {
         let vf = wgpu::ShaderStages::VERTEX_FRAGMENT;
         let v_only = wgpu::ShaderStages::VERTEX;
         let f_only = wgpu::ShaderStages::FRAGMENT;
 
         // Uniform buffers
         let globals_buf = create_uniform(device, "Tria GlobalsV5", size_of::<GlobalsV5>() as u64);
-        let csm_buf = create_uniform(device, "Tria CsmUniformV5", size_of::<CsmUniformV5>() as u64);
+        let csm_buf = create_uniform(
+            device,
+            "Tria CsmUniformV5",
+            size_of::<CsmUniformV5>() as u64,
+        );
         // 4 dynamic uniform slots (256-byte stride) holding cascade index 0..3
         let cascade_select_buf = create_uniform(device, "Tria cascade select", 256 * 4);
         let mut cascade_bytes = vec![0u8; 256 * 4];
@@ -200,7 +214,11 @@ impl Pipelines {
                 .copy_from_slice(bytemuck::bytes_of(&slot));
         }
         queue.write_buffer(&cascade_select_buf, 0, &cascade_bytes);
-        let ibl_buf = create_uniform(device, "Tria IblUniformV5", size_of::<IblUniformV5>() as u64);
+        let ibl_buf = create_uniform(
+            device,
+            "Tria IblUniformV5",
+            size_of::<IblUniformV5>() as u64,
+        );
         let custom_frame_buf = create_uniform(
             device,
             "Tria CustomFrameUniformV5",
@@ -223,7 +241,11 @@ impl Pipelines {
         );
         // Dynamic-offset post buffer: up to 16 post/bloom/blur/fxaa passes per frame (256B stride)
         let post_buf = create_uniform(device, "Tria PostUniformV4 ring", 256 * 16);
-        let ssao_buf = create_uniform(device, "Tria SsaoUniformV4", size_of::<SsaoUniformV4>() as u64);
+        let ssao_buf = create_uniform(
+            device,
+            "Tria SsaoUniformV4",
+            size_of::<SsaoUniformV4>() as u64,
+        );
 
         let shadow_compare_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("Tria CSM comparison sampler"),
@@ -317,18 +339,25 @@ impl Pipelines {
                 storage_ro_entry(3, v_only),
             ],
         });
-        let custom_frame_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("Tria custom FrameUniforms layout"),
-            entries: &[uniform_entry(0, vf, size_of::<CustomFrameUniformV5>() as u64, false)],
-        });
-        let custom_params_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("Tria custom CustomParams+tex layout"),
-            entries: &[
-                uniform_entry(0, vf, size_of::<CustomParamsUniformV5>() as u64, true),
-                tex2d_entry(1, f_only),
-                sampler_entry(2, f_only),
-            ],
-        });
+        let custom_frame_layout =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("Tria custom FrameUniforms layout"),
+                entries: &[uniform_entry(
+                    0,
+                    vf,
+                    size_of::<CustomFrameUniformV5>() as u64,
+                    false,
+                )],
+            });
+        let custom_params_layout =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("Tria custom CustomParams+tex layout"),
+                entries: &[
+                    uniform_entry(0, vf, size_of::<CustomParamsUniformV5>() as u64, true),
+                    tex2d_entry(1, f_only),
+                    sampler_entry(2, f_only),
+                ],
+            });
         let custom_pipeline_layout =
             device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("Tria custom shader pipeline layout"),
@@ -337,12 +366,23 @@ impl Pipelines {
             });
         let splat_vp_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Tria splat viewport layout"),
-            entries: &[uniform_entry(0, v_only, size_of::<SplatViewportV5>() as u64, false)],
+            entries: &[uniform_entry(
+                0,
+                v_only,
+                size_of::<SplatViewportV5>() as u64,
+                false,
+            )],
         });
-        let particle_cam_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("Tria particle camera layout"),
-            entries: &[uniform_entry(0, vf, size_of::<ParticleCameraV4>() as u64, false)],
-        });
+        let particle_cam_layout =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("Tria particle camera layout"),
+                entries: &[uniform_entry(
+                    0,
+                    vf,
+                    size_of::<ParticleCameraV4>() as u64,
+                    false,
+                )],
+            });
         let post_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Tria post-process group 0 layout"),
             entries: &[
@@ -525,7 +565,8 @@ impl Pipelines {
                 primitive: wgpu::PrimitiveState {
                     topology,
                     front_face: wgpu::FrontFace::Ccw,
-                    cull_mode: if double_sided || topology != wgpu::PrimitiveTopology::TriangleList {
+                    cull_mode: if double_sided || topology != wgpu::PrimitiveTopology::TriangleList
+                    {
                         None
                     } else {
                         Some(wgpu::Face::Back)
@@ -826,7 +867,13 @@ impl Pipelines {
             })
         };
 
-        let ssao_1x = make_fullscreen("Tria SSAO 1x", &ssao_1x_pipe_layout, "fs_ssao", HDR_FORMAT, None);
+        let ssao_1x = make_fullscreen(
+            "Tria SSAO 1x",
+            &ssao_1x_pipe_layout,
+            "fs_ssao",
+            HDR_FORMAT,
+            None,
+        );
         let ssao_4x = make_fullscreen(
             "Tria SSAO 4x",
             &ssao_4x_pipe_layout,
@@ -834,7 +881,13 @@ impl Pipelines {
             HDR_FORMAT,
             None,
         );
-        let ssao_blur = make_fullscreen("Tria SSAO blur", &post_layout, "fs_ssao_blur", HDR_FORMAT, None);
+        let ssao_blur = make_fullscreen(
+            "Tria SSAO blur",
+            &post_layout,
+            "fs_ssao_blur",
+            HDR_FORMAT,
+            None,
+        );
         let bloom_down = make_fullscreen(
             "Tria Bloom downsample",
             &post_layout,
@@ -856,9 +909,27 @@ impl Pipelines {
                 alpha: wgpu::BlendComponent::REPLACE,
             }),
         );
-        let post_to_target = make_fullscreen("Tria Post -> target", &post_layout, "fs_main", output_format, None);
-        let post_to_hdr = make_fullscreen("Tria Post -> LDR pre-FXAA", &post_layout, "fs_main", HDR_FORMAT, None);
-        let fxaa_to_target = make_fullscreen("Tria FXAA -> target", &post_layout, "fs_fxaa", output_format, None);
+        let post_to_target = make_fullscreen(
+            "Tria Post -> target",
+            &post_layout,
+            "fs_main",
+            output_format,
+            None,
+        );
+        let post_to_hdr = make_fullscreen(
+            "Tria Post -> LDR pre-FXAA",
+            &post_layout,
+            "fs_main",
+            HDR_FORMAT,
+            None,
+        );
+        let fxaa_to_target = make_fullscreen(
+            "Tria FXAA -> target",
+            &post_layout,
+            "fs_fxaa",
+            output_format,
+            None,
+        );
 
         Self {
             samples,
@@ -994,7 +1065,10 @@ mod tests {
 
     #[test]
     fn vertex_attribute_offsets_match_packed_structs() {
-        assert_eq!(GPU_VERTEX_ATTRS[7].offset + 8, size_of::<GpuVertex>() as u64);
+        assert_eq!(
+            GPU_VERTEX_ATTRS[7].offset + 8,
+            size_of::<GpuVertex>() as u64
+        );
         assert_eq!(
             CUSTOM_INSTANCE_ATTRS[6].offset + 16,
             size_of::<CustomInstance>() as u64

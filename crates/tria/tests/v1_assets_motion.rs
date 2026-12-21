@@ -10,8 +10,16 @@ fn b64_encode(input: &[u8]) -> String {
     let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
     for chunk in input.chunks(3) {
         let b0 = u32::from(chunk[0]);
-        let b1 = if chunk.len() > 1 { u32::from(chunk[1]) } else { 0 };
-        let b2 = if chunk.len() > 2 { u32::from(chunk[2]) } else { 0 };
+        let b1 = if chunk.len() > 1 {
+            u32::from(chunk[1])
+        } else {
+            0
+        };
+        let b2 = if chunk.len() > 2 {
+            u32::from(chunk[2])
+        } else {
+            0
+        };
         let n = (b0 << 16) | (b1 << 8) | b2;
         out.push(TABLE[((n >> 18) & 63) as usize] as char);
         out.push(TABLE[((n >> 12) & 63) as usize] as char);
@@ -143,7 +151,10 @@ fn imported_propagates_all_five_pbr_maps_color_spaces_extensions_and_lights() {
     );
     let asset = tria::assets::load_gltf(json.as_bytes()).unwrap();
     let imported = Imported::from_asset(&asset).unwrap();
-    let frame = imported.stage.extract(Mat4::IDENTITY, Vec3::Z, false).unwrap();
+    let frame = imported
+        .stage
+        .extract(Mat4::IDENTITY, Vec3::Z, false)
+        .unwrap();
     assert_eq!(frame.draws.len(), 1);
     let m = &frame.draws[0].material;
     assert_eq!(m.texture.as_ref().unwrap().color_space(), ColorSpace::Srgb);
@@ -190,7 +201,10 @@ fn motion_sample_gpu_emits_skin_palette_and_morph_weights_without_destroying_res
         .motion
         .sample_gpu(&mut imported.stage, 0, 1.0, Playback::Once)
         .unwrap();
-    let gpu_frame = imported.stage.extract(Mat4::IDENTITY, Vec3::Z, false).unwrap();
+    let gpu_frame = imported
+        .stage
+        .extract(Mat4::IDENTITY, Vec3::Z, false)
+        .unwrap();
     assert_eq!(gpu_frame.skin_palettes.len(), 1);
     assert_eq!(gpu_frame.draws[0].skin_index, Some(0));
     assert_eq!(gpu_frame.draws[0].morph_weights, vec![1.0]);
@@ -203,7 +217,10 @@ fn motion_sample_gpu_emits_skin_palette_and_morph_weights_without_destroying_res
         .motion
         .sample(&mut imported.stage, 0, 1.0, Playback::Once)
         .unwrap();
-    let cpu_frame = imported.stage.extract(Mat4::IDENTITY, Vec3::Z, false).unwrap();
+    let cpu_frame = imported
+        .stage
+        .extract(Mat4::IDENTITY, Vec3::Z, false)
+        .unwrap();
     assert!(cpu_frame.skin_palettes.is_empty());
     assert_eq!(cpu_frame.draws[0].skin_index, None);
     assert_eq!(cpu_frame.draws[0].mesh.vertices()[4].position.z, 1.0);
@@ -246,7 +263,10 @@ fn stage_texture_budget_rejects_oversized_allocations() {
         .err()
         .expect("expected budget rejection");
     assert!(
-        matches!(err, tria::ImportError::Asset(tria::assets::AssetError::Limit("decoded stage textures"))),
+        matches!(
+            err,
+            tria::ImportError::Asset(tria::assets::AssetError::Limit("decoded stage textures"))
+        ),
         "unexpected error: {err}"
     );
     // 4-byte budget succeeds.

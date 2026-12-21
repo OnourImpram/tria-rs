@@ -162,10 +162,7 @@ fn find_header_end(bytes: &[u8]) -> Result<(usize, usize), &'static str> {
     let marker = b"end_header";
     let mut pos = 0;
     while pos + marker.len() <= slice.len() {
-        if let Some(rel) = slice[pos..]
-            .windows(marker.len())
-            .position(|w| w == marker)
-        {
+        if let Some(rel) = slice[pos..].windows(marker.len()).position(|w| w == marker) {
             let start = pos + rel;
             let at_line_start = start == 0 || slice[start - 1] == b'\n';
             let after = start + marker.len();
@@ -262,12 +259,9 @@ pub(crate) fn parse_ply_bytes(bytes: &[u8], max_splats: usize) -> Result<SplatCl
     }
 
     match format {
-        PlyFormat::BinaryLittleEndian => parse_binary_body(
-            &bytes[body_start..],
-            vertex_count,
-            &vertex_props,
-            stride,
-        ),
+        PlyFormat::BinaryLittleEndian => {
+            parse_binary_body(&bytes[body_start..], vertex_count, &vertex_props, stride)
+        }
         PlyFormat::Ascii => {
             let body = core::str::from_utf8(&bytes[body_start..])
                 .map_err(|_| "ascii ply body is not valid utf-8")?;
@@ -355,9 +349,11 @@ fn parse_binary_body(
             0.9
         };
 
-        let scale = if let (Some(s0), Some(s1), Some(s2)) =
-            (schema.idx_scale[0], schema.idx_scale[1], schema.idx_scale[2])
-        {
+        let scale = if let (Some(s0), Some(s1), Some(s2)) = (
+            schema.idx_scale[0],
+            schema.idx_scale[1],
+            schema.idx_scale[2],
+        ) {
             Vec3::new(
                 read(row, s0).exp().clamp(1e-5, 1e3),
                 read(row, s1).exp().clamp(1e-5, 1e3),
@@ -422,7 +418,10 @@ fn parse_ascii_body(
     props: &[Property],
 ) -> Result<SplatCloud, &'static str> {
     let schema = VertexSchema::from_properties(props);
-    let has_named = props.len() >= 3 && schema.idx_x.is_some() && schema.idx_y.is_some() && schema.idx_z.is_some();
+    let has_named = props.len() >= 3
+        && schema.idx_x.is_some()
+        && schema.idx_y.is_some()
+        && schema.idx_z.is_some();
     let is_3dgs = has_named && schema.is_3dgs();
     let sh_degree = if has_named { schema.sh_degree() } else { 0 };
     let per_ch = match sh_degree {
@@ -467,7 +466,8 @@ fn parse_ascii_body(
                 } else {
                     [0.85, 0.55, 0.22]
                 }
-            } else if let (Some(ir), Some(ig), Some(ib)) = (schema.idx_r, schema.idx_g, schema.idx_b)
+            } else if let (Some(ir), Some(ig), Some(ib)) =
+                (schema.idx_r, schema.idx_g, schema.idx_b)
             {
                 if cols.len() > ir.max(ig).max(ib) {
                     let s = if cols[ir] > 1.0 || cols[ig] > 1.0 || cols[ib] > 1.0 {
@@ -485,10 +485,18 @@ fn parse_ascii_body(
             let opacity = schema
                 .idx_opacity
                 .and_then(|io| cols.get(io).copied())
-                .map_or(0.9, |raw| if is_3dgs { sigmoid(raw) } else { raw.clamp(0.0, 1.0) });
-            let scale = if let (Some(s0), Some(s1), Some(s2)) =
-                (schema.idx_scale[0], schema.idx_scale[1], schema.idx_scale[2])
-            {
+                .map_or(0.9, |raw| {
+                    if is_3dgs {
+                        sigmoid(raw)
+                    } else {
+                        raw.clamp(0.0, 1.0)
+                    }
+                });
+            let scale = if let (Some(s0), Some(s1), Some(s2)) = (
+                schema.idx_scale[0],
+                schema.idx_scale[1],
+                schema.idx_scale[2],
+            ) {
                 if cols.len() > s0.max(s1).max(s2) {
                     Vec3::new(
                         cols[s0].exp().clamp(1e-5, 1e3),

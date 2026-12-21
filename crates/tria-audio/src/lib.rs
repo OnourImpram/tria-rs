@@ -357,7 +357,12 @@ impl AudioSource {
         self.delay_pos = 0;
     }
 
-    fn push_read_delay(buf: &mut [f32; ITD_BUF_LEN], pos: usize, sample: f32, delay_samples: usize) -> f32 {
+    fn push_read_delay(
+        buf: &mut [f32; ITD_BUF_LEN],
+        pos: usize,
+        sample: f32,
+        delay_samples: usize,
+    ) -> f32 {
         buf[pos] = sample;
         let d = delay_samples.min(ITD_BUF_LEN - 1);
         let read_idx = (pos + ITD_BUF_LEN - d) % ITD_BUF_LEN;

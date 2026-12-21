@@ -118,8 +118,18 @@ fn box_inv_inertia(half: Vec3, mass: f32) -> Vec3 {
     let hy2 = half.y * half.y;
     let hz2 = half.z * half.z;
     let k = mass / 3.0;
-    let inv = |i: f32| if i > 1e-8 && i.is_finite() { 1.0 / i } else { 0.0 };
-    Vec3::new(inv(k * (hy2 + hz2)), inv(k * (hx2 + hz2)), inv(k * (hx2 + hy2)))
+    let inv = |i: f32| {
+        if i > 1e-8 && i.is_finite() {
+            1.0 / i
+        } else {
+            0.0
+        }
+    };
+    Vec3::new(
+        inv(k * (hy2 + hz2)),
+        inv(k * (hx2 + hz2)),
+        inv(k * (hx2 + hy2)),
+    )
 }
 
 fn sphere_inv_inertia(radius: f32, mass: f32) -> Vec3 {
@@ -127,7 +137,11 @@ fn sphere_inv_inertia(radius: f32, mass: f32) -> Vec3 {
         return Vec3::ZERO;
     }
     let i = 0.4 * mass * radius * radius;
-    let inv = if i > 1e-8 && i.is_finite() { 1.0 / i } else { 0.0 };
+    let inv = if i > 1e-8 && i.is_finite() {
+        1.0 / i
+    } else {
+        0.0
+    };
     Vec3::new(inv, inv, inv)
 }
 
@@ -145,7 +159,13 @@ fn capsule_inv_inertia(radius: f32, half_height: f32, mass: f32) -> Vec3 {
     let i_y = 0.5 * m_cyl * r * r + 0.4 * m_sph * r * r;
     let offset = h + 0.375 * r;
     let i_xz = m_cyl * (h * h / 3.0 + 0.25 * r * r) + m_sph * (0.4 * r * r + offset * offset);
-    let inv = |i: f32| if i > 1e-8 && i.is_finite() { 1.0 / i } else { 0.0 };
+    let inv = |i: f32| {
+        if i > 1e-8 && i.is_finite() {
+            1.0 / i
+        } else {
+            0.0
+        }
+    };
     Vec3::new(inv(i_xz), inv(i_y), inv(i_xz))
 }
 
@@ -699,7 +719,11 @@ impl PhysicsWorld {
 
         // Precompute inverse inertia tensors, tangent bases, and restitution biases per contact
         // (Box2D sequential-impulse rule: evaluate restitution target velocity once before iterating).
-        let inv_inertias: Vec<Mat3> = self.bodies.iter().map(RigidBody::world_inv_inertia).collect();
+        let inv_inertias: Vec<Mat3> = self
+            .bodies
+            .iter()
+            .map(RigidBody::world_inv_inertia)
+            .collect();
         let mut accum_normal = vec![0.0_f32; self.last_contacts.len()];
         let mut accum_t1 = vec![0.0_f32; self.last_contacts.len()];
         let mut accum_t2 = vec![0.0_f32; self.last_contacts.len()];
@@ -787,8 +811,8 @@ impl PhysicsWorld {
                 }
 
                 // Isotropic 2-axis Coulomb friction impulse.
-                let mu = (self.bodies[ia].material.friction * self.bodies[ib].material.friction)
-                    .sqrt();
+                let mu =
+                    (self.bodies[ia].material.friction * self.bodies[ib].material.friction).sqrt();
                 let max_f = accum_normal[ci] * mu;
                 let (t1, t2) = tangents[ci];
                 for (tangent, acc) in [(t1, &mut accum_t1[ci]), (t2, &mut accum_t2[ci])] {
@@ -902,7 +926,11 @@ mod tests {
             world.step(1.0 / 60.0);
         }
         let pos = world.body(ball).unwrap().position;
-        assert!(pos.y >= 0.45 && pos.y <= 0.65, "ball settled at y={}", pos.y);
+        assert!(
+            pos.y >= 0.45 && pos.y <= 0.65,
+            "ball settled at y={}",
+            pos.y
+        );
     }
 
     #[test]
@@ -933,17 +961,11 @@ mod tests {
         let build = || {
             let mut w = PhysicsWorld::default();
             w.add_body(RigidBody::static_plane(Vec3::Y, 0.0));
-            let mut b1 = RigidBody::dynamic_box(
-                Vec3::new(0.0, 1.5, 0.0),
-                Vec3::new(0.5, 0.5, 0.5),
-                1.0,
-            );
+            let mut b1 =
+                RigidBody::dynamic_box(Vec3::new(0.0, 1.5, 0.0), Vec3::new(0.5, 0.5, 0.5), 1.0);
             b1.rotation = Quat::from_axis_angle(Vec3::new(1.0, 0.5, 0.2), 0.6).unwrap();
-            let b2 = RigidBody::dynamic_box(
-                Vec3::new(0.15, 3.2, -0.05),
-                Vec3::new(0.4, 0.4, 0.4),
-                1.5,
-            );
+            let b2 =
+                RigidBody::dynamic_box(Vec3::new(0.15, 3.2, -0.05), Vec3::new(0.4, 0.4, 0.4), 1.5);
             let cap = RigidBody::dynamic_capsule(Vec3::new(1.2, 2.5, 0.0), 0.3, 0.6, 1.0);
             w.add_body(b1);
             w.add_body(b2);
@@ -990,8 +1012,16 @@ mod tests {
         assert!(
             p0.is_sleeping && p1.is_sleeping,
             "expected stack to sleep: p0=(y={:.4}, v={:?}, w={:?}, sleep={}, t={:.3}) p1=(y={:.4}, v={:?}, w={:?}, sleep={}, t={:.3}) contacts={}",
-            p0.position.y, p0.velocity, p0.angular_velocity, p0.is_sleeping, p0.sleep_timer,
-            p1.position.y, p1.velocity, p1.angular_velocity, p1.is_sleeping, p1.sleep_timer,
+            p0.position.y,
+            p0.velocity,
+            p0.angular_velocity,
+            p0.is_sleeping,
+            p0.sleep_timer,
+            p1.position.y,
+            p1.velocity,
+            p1.angular_velocity,
+            p1.is_sleeping,
+            p1.sleep_timer,
             world.last_contacts().len()
         );
     }
@@ -1019,19 +1049,13 @@ mod tests {
     fn obb_sat_rotated_collision_and_capsule_drop() {
         let mut world = PhysicsWorld::default();
         world.add_body(RigidBody::static_plane(Vec3::Y, 0.0));
-        let mut tilted = RigidBody::dynamic_box(
-            Vec3::new(0.0, 1.5, 0.0),
-            Vec3::new(0.6, 0.3, 0.4),
-            1.0,
-        );
+        let mut tilted =
+            RigidBody::dynamic_box(Vec3::new(0.0, 1.5, 0.0), Vec3::new(0.6, 0.3, 0.4), 1.0);
         tilted.rotation = Quat::from_axis_angle(Vec3::Z, 0.7).unwrap();
         let tid = world.add_body(tilted);
 
-        let mut upper = RigidBody::dynamic_box(
-            Vec3::new(0.0, 2.6, 0.0),
-            Vec3::new(0.4, 0.4, 0.4),
-            1.0,
-        );
+        let mut upper =
+            RigidBody::dynamic_box(Vec3::new(0.0, 2.6, 0.0), Vec3::new(0.4, 0.4, 0.4), 1.0);
         upper.rotation = Quat::from_axis_angle(Vec3::Y, 0.6).unwrap();
         let _uid = world.add_body(upper);
 

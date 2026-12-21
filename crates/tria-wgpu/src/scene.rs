@@ -164,8 +164,7 @@ fn mat4_cols(m: Mat4) -> [[f32; 4]; 4] {
 
 fn upper3_det(m: Mat4) -> f32 {
     let e = m.elements;
-    e[0] * (e[5] * e[10] - e[9] * e[6])
-        - e[4] * (e[1] * e[10] - e[9] * e[2])
+    e[0] * (e[5] * e[10] - e[9] * e[6]) - e[4] * (e[1] * e[10] - e[9] * e[2])
         + e[8] * (e[1] * e[6] - e[5] * e[2])
 }
 
@@ -281,12 +280,15 @@ impl Prepared {
         let mut bounds: Option<Aabb> = None;
 
         // Opaque triangle batches keyed by BatchKey (supports instancing across distinct materials!)
-        let mut opaque_groups = Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
+        let mut opaque_groups =
+            Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
         let mut opaque_map = HashMap::<BatchKey, usize>::new();
         let mut alpha_tris = Vec::<(f32, BatchKey, DrawRecordV5, PhysicalMaterialUniformV5)>::new();
-        let mut line_groups = Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
+        let mut line_groups =
+            Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
         let mut line_map = HashMap::<BatchKey, usize>::new();
-        let mut point_groups = Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
+        let mut point_groups =
+            Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
         let mut point_map = HashMap::<BatchKey, usize>::new();
 
         let mut custom_instances = Vec::<CustomInstance>::new();
@@ -481,20 +483,18 @@ impl Prepared {
         }
 
         // --- Pass 1: 4-Cascade CSM or single tight directional shadow ---
-        let (csm, cascade_count, shadow_res) =
-            build_csm(frame, sun, bounds, default_shadow_size)?;
+        let (csm, cascade_count, shadow_res) = build_csm(frame, sun, bounds, default_shadow_size)?;
         stats.shadow_draws = if cascade_count > 0 {
             opaque_batch_count * cascade_count
         } else {
             0
         };
-        stats.color_draws = (batches.len()
-            + line_batches.len()
-            + point_batches.len()
-            + custom_draws.len()) as u32;
+        stats.color_draws =
+            (batches.len() + line_batches.len() + point_batches.len() + custom_draws.len()) as u32;
 
         // --- Pass 2: Clustered Forward+ Dynamic Lights ---
-        let mut lights = Vec::with_capacity(frame.lights.points.len() + frame.lights.spots.len() + 1);
+        let mut lights =
+            Vec::with_capacity(frame.lights.points.len() + frame.lights.spots.len() + 1);
         for pt in &frame.lights.points {
             lights.push(GpuLightV4 {
                 position_or_dir: [pt.position.x, pt.position.y, pt.position.z, 1.0],
@@ -584,15 +584,14 @@ impl Prepared {
                 frame.ambient[0],
                 frame.ambient[1],
                 frame.ambient[2],
-                if frame.environment.is_some() { 1.0 } else { 0.0 },
+                if frame.environment.is_some() {
+                    1.0
+                } else {
+                    0.0
+                },
             ],
             fog_color: [fog_color[0], fog_color[1], fog_color[2], fog_mode],
-            fog_params: [
-                fog_near,
-                fog_far,
-                fog_density,
-                (ENV_MIP_COUNT - 1) as f32,
-            ],
+            fog_params: [fog_near, fog_far, fog_density, (ENV_MIP_COUNT - 1) as f32],
             cluster_params,
             cluster_depth,
             light_counts: [total_dynamic_lights, 0, 0, 0],
@@ -796,8 +795,12 @@ fn build_csm(
                 normal_bias: cfg.normal_bias,
             };
             // `tria-shadows` expects light propagation direction (from sun toward surface = `-sun_to_light`).
-            let cascades =
-                compute_cascades_for_camera(frame.view, frame.projection, -sun_to_light, shadow_cfg);
+            let cascades = compute_cascades_for_camera(
+                frame.view,
+                frame.projection,
+                -sun_to_light,
+                shadow_cfg,
+            );
             let actual = cascades.len().min(4);
             for (i, c) in cascades.iter().take(4).enumerate() {
                 light_vp[i] = mat4_cols(c.light_view_proj);
@@ -808,7 +811,12 @@ fn build_csm(
                 CsmUniformV5 {
                     light_vp,
                     split_depths,
-                    bias_params: [cfg.depth_bias, cfg.normal_bias, 1.0 / res as f32, actual as f32],
+                    bias_params: [
+                        cfg.depth_bias,
+                        cfg.normal_bias,
+                        1.0 / res as f32,
+                        actual as f32,
+                    ],
                     texel_sizes,
                 },
                 actual as u32,
@@ -955,7 +963,8 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
                 });
             }
             let cloud = SplatCloud::from_splats(raw);
-            let projected = cloud.project_and_sort(frame.view, frame.projection, width, height, 0.004);
+            let projected =
+                cloud.project_and_sort(frame.view, frame.projection, width, height, 0.004);
             for ps in projected {
                 let world = world_positions
                     .get(ps.source_index)
@@ -1045,9 +1054,7 @@ mod tests {
                 for y in [-3.0, 4.0] {
                     for z in [-1.0, 2.0] {
                         let p = camera.transform_point(Vec3::new(x, y, z)).unwrap();
-                        assert!(
-                            p.x.abs() <= 1.0 && p.y.abs() <= 1.0 && (0.0..=1.0).contains(&p.z)
-                        );
+                        assert!(p.x.abs() <= 1.0 && p.y.abs() <= 1.0 && (0.0..=1.0).contains(&p.z));
                     }
                 }
             }

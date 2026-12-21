@@ -4,6 +4,7 @@
 use std::fmt::Write as _;
 use std::sync::Arc;
 
+use tria::geometry::Frustum;
 use tria::prelude::*;
 use tria_animation::{apply_fabrik_to_scene, apply_two_bone_ik_to_scene};
 use tria_assets::Limits;
@@ -11,15 +12,12 @@ use tria_extras::{
     aabb_helper, camera_frustum_batch, skeleton_batch, sync_audio_to_stage, sync_particle_system,
     sync_physics_to_stage, sync_projected_splats,
 };
-use tria::geometry::Frustum;
 use tria_physics::{PhysicsMaterial, RigidBody};
 use tria_splats::SplatCloud;
 
 pub mod scenes;
 
-pub use scenes::{
-    PARTICLE_PRESET_NAMES, SCENE_COUNT, SCENE_SPECS, SHADER_PRESET_NAMES, SceneSpec,
-};
+pub use scenes::{PARTICLE_PRESET_NAMES, SCENE_COUNT, SCENE_SPECS, SHADER_PRESET_NAMES, SceneSpec};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -494,12 +492,8 @@ impl Exhibit {
 
         // 1. glTF skeletal skinning + morph target sampling via Motion::sample_gpu
         if self.motion.clips().next().is_some() {
-            self.motion.sample_gpu(
-                &mut self.stage,
-                self.active_clip,
-                time,
-                Playback::PingPong,
-            )?;
+            self.motion
+                .sample_gpu(&mut self.stage, self.active_clip, time, Playback::PingPong)?;
         }
 
         // 2. Turntable / kinetic node spins
@@ -530,7 +524,11 @@ impl Exhibit {
             for (s, &(nid, base_angle, _color)) in cl.spot_nodes.iter().enumerate() {
                 let a = base_angle + time * 0.28;
                 let pos = Vec3::new(a.cos() * 7.8, 4.8, a.sin() * 7.8);
-                let aim = Vec3::new((time * 0.8 + s as f32).cos() * 1.8, 1.2, (time * 0.8 + s as f32).sin() * 1.8);
+                let aim = Vec3::new(
+                    (time * 0.8 + s as f32).cos() * 1.8,
+                    1.2,
+                    (time * 0.8 + s as f32).sin() * 1.8,
+                );
                 let dir = (aim - pos).try_normalize().unwrap_or(-Vec3::Y);
                 if let Some(mut node) = self.stage.scene.node_mut(nid) {
                     node.transform_mut().set_translation(pos);
@@ -648,7 +646,16 @@ impl Exhibit {
 
         // 7. True Anisotropic EWA 3D Gaussian Splat projection & sorting (Scene 6 / .ply)
         if let Some(sp) = &self.splats {
-            sync_projected_splats(&mut self.stage, sp.batch_index, &sp.cloud, view, proj, w, h, 0.02);
+            sync_projected_splats(
+                &mut self.stage,
+                sp.batch_index,
+                &sp.cloud,
+                view,
+                proj,
+                w,
+                h,
+                0.02,
+            );
         }
 
         // 8. QEM LOD + Octree culling + Debug Frustum/AABB batches (Scene 9)
@@ -677,12 +684,9 @@ impl Exhibit {
             self.stage.debug_lines.clear();
             if tl.show_helpers {
                 // Auxiliary observer camera frustum wireframe illustrating frustum culling volume
-                let aux_view = Mat4::look_at_rh(
-                    Vec3::new(8.5, 5.2, 10.5),
-                    Vec3::new(0.0, 1.5, 0.0),
-                    Vec3::Y,
-                )
-                .unwrap_or(Mat4::IDENTITY);
+                let aux_view =
+                    Mat4::look_at_rh(Vec3::new(8.5, 5.2, 10.5), Vec3::new(0.0, 1.5, 0.0), Vec3::Y)
+                        .unwrap_or(Mat4::IDENTITY);
                 let aux_proj =
                     Mat4::perspective_rh_zo(0.65, 1.5, 1.2, 18.0).unwrap_or(Mat4::IDENTITY);
                 self.stage.debug_lines.push(camera_frustum_batch(
@@ -746,8 +750,10 @@ impl Exhibit {
                 {
                     continue;
                 }
-                if matches!(d.material.effective_shading_model(), ShadingModel::CustomShader(_))
-                    || d.material.unlit
+                if matches!(
+                    d.material.effective_shading_model(),
+                    ShadingModel::CustomShader(_)
+                ) || d.material.unlit
                 {
                     continue;
                 }
@@ -768,7 +774,10 @@ impl Exhibit {
         // Highlight selected node
         if let Some(id) = self.chosen {
             for d in f.draws.iter_mut().filter(|d| d.node == id) {
-                if !matches!(d.material.effective_shading_model(), ShadingModel::CustomShader(_)) {
+                if !matches!(
+                    d.material.effective_shading_model(),
+                    ShadingModel::CustomShader(_)
+                ) {
                     let m = Arc::make_mut(&mut d.material);
                     m.emissive = [
                         (m.emissive[0] + 0.38).min(4.0),
@@ -809,12 +818,12 @@ impl Exhibit {
             self.chosen = None;
             return String::new();
         }
-        let found = self
-            .stage
-            .scene
-            .world_nodes()
-            .ok()
-            .and_then(|nodes| nodes.into_iter().find(|n| n.id.get() == raw_id).map(|n| n.id));
+        let found = self.stage.scene.world_nodes().ok().and_then(|nodes| {
+            nodes
+                .into_iter()
+                .find(|n| n.id.get() == raw_id)
+                .map(|n| n.id)
+        });
         self.chosen = found;
         self.selected_name()
     }
@@ -992,9 +1001,7 @@ mod tests {
         let bg = [rgba[0], rgba[1], rgba[2]];
         rgba.chunks_exact(4)
             .filter(|px| {
-                px[0].abs_diff(bg[0]) > 6
-                    || px[1].abs_diff(bg[1]) > 6
-                    || px[2].abs_diff(bg[2]) > 6
+                px[0].abs_diff(bg[0]) > 6 || px[1].abs_diff(bg[1]) > 6 || px[2].abs_diff(bg[2]) > 6
             })
             .count()
     }
@@ -1127,7 +1134,10 @@ mod tests {
         lod_ex.set_lod_mode(3); // Force LOD2
         let (f_lo, _) = lod_ex.frame_sized(96, 72, 0.1, 0.6, 0.4, 1.0, 0.0).unwrap();
         let tris_lo: usize = f_lo.draws.iter().map(|d| d.mesh.triangle_count()).sum();
-        assert!(tris_hi > tris_lo, "LOD0 ({tris_hi}) must exceed LOD2 ({tris_lo})");
+        assert!(
+            tris_hi > tris_lo,
+            "LOD0 ({tris_hi}) must exceed LOD2 ({tris_lo})"
+        );
         lod_ex.set_debug_helpers(false);
         let (f_no_dbg, _) = lod_ex.frame_sized(96, 72, 0.1, 0.6, 0.4, 1.0, 0.0).unwrap();
         assert!(f_no_dbg.debug_lines.is_empty());
@@ -1162,7 +1172,11 @@ mod tests {
         let (f_hdr, _) = obj.frame_sized(96, 72, 0.0, 0.0, 0.0, 1.0, 0.0).unwrap();
         assert!(matches!(
             f_hdr.environment.as_ref().map(|e| &e.map),
-            Some(EnvironmentMap::EquirectangularHdr { width: 4, height: 2, .. })
+            Some(EnvironmentMap::EquirectangularHdr {
+                width: 4,
+                height: 2,
+                ..
+            })
         ));
     }
 }

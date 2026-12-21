@@ -138,6 +138,13 @@ export function bezier3d_batch(params) {
 }
 
 /**
+ * Resets the resident 100,000-particle SoA benchmark buffers to deterministic seed `18709`.
+ */
+export function reset_particles_100k() {
+    wasm.reset_particles_100k();
+}
+
+/**
  * Traverses a persistent 10,000-node flat `tria::scene::Scene` and returns the sum of world X translations.
  * @returns {number}
  */
@@ -147,12 +154,12 @@ export function traverse_flat_10k() {
 }
 
 /**
- * Traverses a persistent 10,000-node depth-4 hierarchical `tria::scene::Scene` and returns the sum of world X translations.
- * @returns {number}
+ * Evaluates `count` 3D cubic Bezier points in-place from the resident input scratch buffer
+ * into the resident output scratch buffer with zero allocations.
+ * @param {number} count
  */
-export function traverse_hier_10k() {
-    const ret = wasm.traverse_hier_10k();
-    return ret;
+export function bezier3d_scratch(count) {
+    wasm.bezier3d_scratch(count);
 }
 
 /**
@@ -163,6 +170,15 @@ export function traverse_hier_10k() {
  */
 export function step_particles_100k(dt) {
     const ret = wasm.step_particles_100k(dt);
+    return ret;
+}
+
+/**
+ * Traverses a persistent 10,000-node depth-4 hierarchical `tria::scene::Scene` and returns the sum of world X translations.
+ * @returns {number}
+ */
+export function traverse_hier_10k() {
+    const ret = wasm.traverse_hier_10k();
     return ret;
 }
 
@@ -230,15 +246,6 @@ export function bench_bezier3d_in_ptr() {
 export function bench_bezier3d_out_ptr() {
     const ret = wasm.bench_bezier3d_out_ptr();
     return ret >>> 0;
-}
-
-/**
- * Evaluates `count` 3D cubic Bezier points in-place from the resident input scratch buffer
- * into the resident output scratch buffer with zero allocations.
- * @param {number} count
- */
-export function bezier3d_scratch(count) {
-    wasm.bezier3d_scratch(count);
 }
 
 function takeFromExternrefTable0(idx) {

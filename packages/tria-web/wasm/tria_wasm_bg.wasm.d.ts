@@ -55,6 +55,7 @@ export const bench_curve_in_ptr: () => number;
 export const bench_curve_out_ptr: () => number;
 export const bench_instances_ptr: () => number;
 export const wasm_memory: () => any;
+export const reset_particles_100k: () => void;
 export const __wbindgen_externrefs: WebAssembly.Table;
 export const __wbindgen_free: (a: number, b: number, c: number) => void;
 export const __wbindgen_malloc: (a: number, b: number) => number;

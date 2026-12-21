@@ -208,9 +208,10 @@ impl Imported {
             let world_map: HashMap<NodeId, Mat4> =
                 world_nodes.into_iter().map(|n| (n.id, n.world)).collect();
             for (src_idx, src_node) in asset.nodes.iter().enumerate() {
-                let (Some(light_idx), Some(node_id)) =
-                    (src_node.light, instance.nodes.get(src_idx).copied().flatten())
-                else {
+                let (Some(light_idx), Some(node_id)) = (
+                    src_node.light,
+                    instance.nodes.get(src_idx).copied().flatten(),
+                ) else {
                     continue;
                 };
                 let Some(light) = asset.lights.get(light_idx) else {
@@ -337,8 +338,11 @@ impl Imported {
                         material.emissive_uv = uv_transform(m.uv.emissive);
 
                         let force_opaque = m.alpha_mode == AlphaMode::Opaque;
-                        material.texture =
-                            tex_decoder.decode_slot(m.base_color_texture, ColorSpace::Srgb, force_opaque)?;
+                        material.texture = tex_decoder.decode_slot(
+                            m.base_color_texture,
+                            ColorSpace::Srgb,
+                            force_opaque,
+                        )?;
                         material.normal_texture =
                             tex_decoder.decode_slot(m.normal_texture, ColorSpace::Linear, false)?;
                         material.metallic_roughness_texture = tex_decoder.decode_slot(
@@ -346,8 +350,11 @@ impl Imported {
                             ColorSpace::Linear,
                             false,
                         )?;
-                        material.occlusion_texture =
-                            tex_decoder.decode_slot(m.occlusion_texture, ColorSpace::Linear, false)?;
+                        material.occlusion_texture = tex_decoder.decode_slot(
+                            m.occlusion_texture,
+                            ColorSpace::Linear,
+                            false,
+                        )?;
                         material.emissive_texture =
                             tex_decoder.decode_slot(m.emissive_texture, ColorSpace::Srgb, false)?;
                     }

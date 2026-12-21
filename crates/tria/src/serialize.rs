@@ -400,12 +400,13 @@ impl SceneDocument {
         for sn in &self.nodes {
             let mut node = Node::new(sn.name.clone());
             node.set_visible(sn.visible);
-            let q = Quat::new(sn.rotation[3], sn.rotation[0], sn.rotation[1], sn.rotation[2]);
-            *node.transform_mut() = Transform::new(
-                vec3(sn.translation),
-                q,
-                vec3(sn.scale),
+            let q = Quat::new(
+                sn.rotation[3],
+                sn.rotation[0],
+                sn.rotation[1],
+                sn.rotation[2],
             );
+            *node.transform_mut() = Transform::new(vec3(sn.translation), q, vec3(sn.scale));
             let id = match sn.parent {
                 None => stage.scene.add_root(node)?,
                 Some(pidx) => {
@@ -540,13 +541,38 @@ impl SceneDocument {
         }
 
         out.push_str(",\"post_process\":{");
-        write_kv_bool(&mut out, "bloom_enabled", self.post_process.bloom_enabled, false);
-        write_kv_f32(&mut out, "bloom_threshold", self.post_process.bloom_threshold, true)?;
-        write_kv_f32(&mut out, "bloom_intensity", self.post_process.bloom_intensity, true)?;
-        write_kv_bool(&mut out, "ssao_enabled", self.post_process.ssao_enabled, true);
+        write_kv_bool(
+            &mut out,
+            "bloom_enabled",
+            self.post_process.bloom_enabled,
+            false,
+        );
+        write_kv_f32(
+            &mut out,
+            "bloom_threshold",
+            self.post_process.bloom_threshold,
+            true,
+        )?;
+        write_kv_f32(
+            &mut out,
+            "bloom_intensity",
+            self.post_process.bloom_intensity,
+            true,
+        )?;
+        write_kv_bool(
+            &mut out,
+            "ssao_enabled",
+            self.post_process.ssao_enabled,
+            true,
+        );
         write_kv_f32(&mut out, "ssao_radius", self.post_process.ssao_radius, true)?;
         write_kv_f32(&mut out, "ssao_bias", self.post_process.ssao_bias, true)?;
-        write_kv_f32(&mut out, "ssao_intensity", self.post_process.ssao_intensity, true)?;
+        write_kv_f32(
+            &mut out,
+            "ssao_intensity",
+            self.post_process.ssao_intensity,
+            true,
+        )?;
         write_kv_f32(&mut out, "exposure", self.post_process.exposure, true)?;
         write_kv_f32(&mut out, "vignette", self.post_process.vignette, true)?;
         write_kv_f32(
@@ -555,8 +581,18 @@ impl SceneDocument {
             self.post_process.chromatic_aberration,
             true,
         )?;
-        write_kv_str(&mut out, "tone_map", tone_map_to_str(self.post_process.tone_map), true);
-        write_kv_bool(&mut out, "fxaa_enabled", self.post_process.fxaa_enabled, true);
+        write_kv_str(
+            &mut out,
+            "tone_map",
+            tone_map_to_str(self.post_process.tone_map),
+            true,
+        );
+        write_kv_bool(
+            &mut out,
+            "fxaa_enabled",
+            self.post_process.fxaa_enabled,
+            true,
+        );
         out.push('}');
 
         out.push_str(",\"csm\":");
@@ -600,7 +636,12 @@ impl SceneDocument {
             write_kv_f32(&mut out, "sheen_roughness", m.sheen_roughness, true)?;
             write_kv_f32(&mut out, "iridescence", m.iridescence, true)?;
             write_kv_f32(&mut out, "iridescence_ior", m.iridescence_ior, true)?;
-            write_kv_f32(&mut out, "iridescence_thickness", m.iridescence_thickness, true)?;
+            write_kv_f32(
+                &mut out,
+                "iridescence_thickness",
+                m.iridescence_thickness,
+                true,
+            )?;
             write_kv_f32(&mut out, "ior", m.ior, true)?;
             write_kv_f32(&mut out, "transmission", m.transmission, true)?;
             write_kv_bool(&mut out, "double_sided", m.double_sided, true);
@@ -734,7 +775,9 @@ impl SceneDocument {
                 density: req_f32(fog_obj, "density")?,
             },
             other => {
-                return Err(SerializeError::Schema(format!("unknown fog mode `{other}`")));
+                return Err(SerializeError::Schema(format!(
+                    "unknown fog mode `{other}`"
+                )));
             }
         };
 
@@ -963,7 +1006,9 @@ impl JsonValue {
     fn as_object(&self, ctx: &str) -> Result<&HashMap<String, JsonValue>, SerializeError> {
         match self {
             Self::Object(map) => Ok(map),
-            _ => Err(SerializeError::Schema(format!("expected object at `{ctx}`"))),
+            _ => Err(SerializeError::Schema(format!(
+                "expected object at `{ctx}`"
+            ))),
         }
     }
 }
@@ -1309,7 +1354,9 @@ mod tests {
             Vec3::new(1.0, 2.0, 1.0),
         );
         let child = stage.scene.add_child(root, child_node).unwrap();
-        let mesh = stage.meshes.insert(MeshData::cuboid(1.0, 1.0, 1.0).unwrap());
+        let mesh = stage
+            .meshes
+            .insert(MeshData::cuboid(1.0, 1.0, 1.0).unwrap());
         let mat = stage.materials.insert(Material {
             base_color: [0.75, 0.25, 0.125, 1.0],
             metallic: 0.5,
@@ -1337,7 +1384,10 @@ mod tests {
 
         let json_a = doc.to_json().unwrap();
         let json_b = doc.to_json().unwrap();
-        assert_eq!(json_a, json_b, "serialization must be bitwise deterministic");
+        assert_eq!(
+            json_a, json_b,
+            "serialization must be bitwise deterministic"
+        );
 
         let parsed = SceneDocument::from_json(&json_a).unwrap();
         assert_eq!(parsed, doc);
@@ -1353,7 +1403,10 @@ mod tests {
         assert_eq!(world.len(), 2);
         assert_eq!(world[1].parent, Some(world[0].id));
         let frame = restored_stage
-            .frame(restored_cam.view_projection_matrix().unwrap(), restored_cam.eye())
+            .frame(
+                restored_cam.view_projection_matrix().unwrap(),
+                restored_cam.eye(),
+            )
             .unwrap();
         assert_eq!(frame.draws.len(), 1);
     }

@@ -278,7 +278,11 @@ fn duplicate_animation_key_times_gated_by_limits_flag() {
     clip.apply(&mut inst.scene, 0.5, tria_animation::Playback::Once)
         .unwrap();
     assert_eq!(
-        inst.scene.node(inst.nodes[0].unwrap()).unwrap().transform().translation(),
+        inst.scene
+            .node(inst.nodes[0].unwrap())
+            .unwrap()
+            .transform()
+            .translation(),
         Vec3::new(2.0, 0.0, 0.0)
     );
 
@@ -297,7 +301,9 @@ fn duplicate_animation_key_times_gated_by_limits_flag() {
 fn hdr_decoder_handles_flat_and_rle_and_rejects_malformed() {
     // 2x2 flat RGBE image (value 1.0 = (128, 128, 128, 129)).
     let mut flat = b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 2 +X 2\n".to_vec();
-    flat.extend_from_slice(&[128, 128, 128, 129, 0, 0, 0, 0, 255, 0, 0, 128, 0, 255, 0, 130]);
+    flat.extend_from_slice(&[
+        128, 128, 128, 129, 0, 0, 0, 0, 255, 0, 0, 128, 0, 255, 0, 130,
+    ]);
     let img = decode_hdr(&flat, Limits::default()).unwrap();
     assert_eq!((img.width, img.height), (2, 2));
     assert!((img.data[0] - 1.0).abs() < 1e-4);
@@ -351,14 +357,8 @@ fn tga_decoder_handles_uncompressed_rle_and_reports_short_payload() {
     // Literal 2 pixels (row 1 = top): red, green
     rle.extend_from_slice(&[1, 0, 0, 255, 255, 0, 255, 0, 255]);
     let rle_img = decode_tga(&rle, Limits::default()).unwrap();
-    assert_eq!(
-        &rle_img.pixels[..8],
-        &[255, 0, 0, 255, 0, 255, 0, 255]
-    );
-    assert_eq!(
-        &rle_img.pixels[8..16],
-        &[0, 0, 255, 128, 0, 0, 255, 128]
-    );
+    assert_eq!(&rle_img.pixels[..8], &[255, 0, 0, 255, 0, 255, 0, 255]);
+    assert_eq!(&rle_img.pixels[8..16], &[0, 0, 255, 128, 0, 0, 255, 128]);
 }
 
 #[test]
@@ -392,9 +392,10 @@ fn meshopt_fallback_rejects_malformed_and_missing_extension() {
 
 #[test]
 fn real_threejs_hdr_and_tga_corpus_if_present() {
-    let base = std::path::Path::new(
-        r"C:\Users\ROGSTRIX\.gemini\antigravity\brain\9647284f-3ce2-4fe5-b187-efb5270484bd\scratch",
-    );
+    let Ok(dir) = std::env::var("TRIA_ASSET_CORPUS_DIR") else {
+        return;
+    };
+    let base = std::path::PathBuf::from(dir);
     let hdr_dir = base.join("hdr_samples");
     if hdr_dir.exists() {
         let mut ok_count = 0usize;
@@ -525,21 +526,40 @@ fn normalized_animation_rotation_and_weights_outputs_decode_and_reject_unnormali
     };
 
     // Positive: valid normalized SHORT rotation + normalized U8 morph weight.
-    let asset = load_gltf_with(make_doc(true, true).to_string().as_bytes(), Limits::default(), |u| {
-        (u == "a.bin").then_some(buf.as_slice())
-    })
+    let asset = load_gltf_with(
+        make_doc(true, true).to_string().as_bytes(),
+        Limits::default(),
+        |u| (u == "a.bin").then_some(buf.as_slice()),
+    )
     .expect("normalized animation outputs should decode");
     let w = asset.animations[0].weights(0, 0.5).unwrap().unwrap();
-    assert!((w[0] - 0.5).abs() < 0.01, "expected mid morph weight ~0.5, got {w:?}");
+    assert!(
+        (w[0] - 0.5).abs() < 0.01,
+        "expected mid morph weight ~0.5, got {w:?}"
+    );
 
     // Negative: unnormalized integer rotation or morph weight must be rejected.
-    let bad_rot = load_gltf_with(make_doc(false, true).to_string().as_bytes(), Limits::default(), |u| {
-        (u == "a.bin").then_some(buf.as_slice())
-    });
-    assert!(matches!(bad_rot, Err(AssetError::Invalid("invalid attribute component or normalization"))));
+    let bad_rot = load_gltf_with(
+        make_doc(false, true).to_string().as_bytes(),
+        Limits::default(),
+        |u| (u == "a.bin").then_some(buf.as_slice()),
+    );
+    assert!(matches!(
+        bad_rot,
+        Err(AssetError::Invalid(
+            "invalid attribute component or normalization"
+        ))
+    ));
 
-    let bad_w = load_gltf_with(make_doc(true, false).to_string().as_bytes(), Limits::default(), |u| {
-        (u == "a.bin").then_some(buf.as_slice())
-    });
-    assert!(matches!(bad_w, Err(AssetError::Invalid("invalid attribute component or normalization"))));
+    let bad_w = load_gltf_with(
+        make_doc(true, false).to_string().as_bytes(),
+        Limits::default(),
+        |u| (u == "a.bin").then_some(buf.as_slice()),
+    );
+    assert!(matches!(
+        bad_w,
+        Err(AssetError::Invalid(
+            "invalid attribute component or normalization"
+        ))
+    ));
 }

@@ -95,11 +95,7 @@ impl GpuMesh {
             let mut packed = Vec::with_capacity(targets.len() * v_count * 3);
             for target in targets {
                 for vi in 0..v_count {
-                    let dp = target
-                        .position_deltas
-                        .get(vi)
-                        .copied()
-                        .unwrap_or([0.0; 3]);
+                    let dp = target.position_deltas.get(vi).copied().unwrap_or([0.0; 3]);
                     let dn = target.normal_deltas.get(vi).copied().unwrap_or([0.0; 3]);
                     let dt = target.tangent_deltas.get(vi).copied().unwrap_or([0.0; 3]);
                     packed.push([dp[0], dp[1], dp[2], 0.0]);

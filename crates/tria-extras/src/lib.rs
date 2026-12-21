@@ -92,7 +92,11 @@ mod tests {
         // 1. Physics -> Stage
         let mut world = PhysicsWorld::default();
         world.add_body(RigidBody::static_plane(Vec3::Y, 0.0));
-        let body = world.add_body(RigidBody::dynamic_sphere(Vec3::new(0.0, 2.0, 0.0), 0.5, 1.0));
+        let body = world.add_body(RigidBody::dynamic_sphere(
+            Vec3::new(0.0, 2.0, 0.0),
+            0.5,
+            1.0,
+        ));
         let phys_node = stage.scene.add_root(Node::new("phys_ball")).unwrap();
         let mesh_hi = icosahedron(0.5, 2).unwrap();
         let mesh_lo = simplify_mesh_qem(&mesh_hi, 32).unwrap();

@@ -5,6 +5,10 @@ use tria_render::{CompiledGraph, PassId, RenderGraph, RenderGraphError, RenderPa
 use wgpu::{Device, Texture, TextureFormat, TextureUsages, TextureView};
 
 /// Physical descriptor class used to alias non-overlapping transient render-graph attachments.
+///
+/// Class identity uses full structural equality (`Hash + Eq`) across format, dimensions,
+/// mip count, sample count, array layers, and usage flags so distinct resource classes
+/// can never silently alias onto the same physical GPU texture slot.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct TextureClassDesc {
     pub width: u32,
@@ -12,40 +16,34 @@ pub(crate) struct TextureClassDesc {
     pub format: TextureFormat,
     pub sample_count: u32,
     pub array_layers: u32,
-    pub sampled: bool,
+    pub mip_level_count: u32,
+    pub dimension: wgpu::TextureDimension,
+    pub usage: TextureUsages,
 }
 
 impl TextureClassDesc {
-    fn class_id(self) -> u64 {
-        // Deterministic 64-bit FNV-1a over physical dimensions, format, samples, layers, and usage.
-        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-        for v in [
-            u64::from(self.width),
-            u64::from(self.height),
-            format_tag(self.format),
-            u64::from(self.sample_count),
-            u64::from(self.array_layers),
-            u64::from(self.sampled),
-        ] {
-            for b in v.to_le_bytes() {
-                h ^= u64::from(b);
-                h = h.wrapping_mul(0x0100_0000_01b3);
-            }
+    pub(crate) fn d2(
+        width: u32,
+        height: u32,
+        format: TextureFormat,
+        sample_count: u32,
+        array_layers: u32,
+        sampled: bool,
+    ) -> Self {
+        let mut usage = TextureUsages::RENDER_ATTACHMENT;
+        if sampled {
+            usage |= TextureUsages::TEXTURE_BINDING;
         }
-        h
-    }
-}
-
-fn format_tag(format: TextureFormat) -> u64 {
-    match format {
-        TextureFormat::Rgba16Float => 1,
-        TextureFormat::Depth32Float => 2,
-        TextureFormat::Rgba8UnormSrgb => 3,
-        TextureFormat::Rgba8Unorm => 4,
-        TextureFormat::Bgra8UnormSrgb => 5,
-        TextureFormat::Bgra8Unorm => 6,
-        TextureFormat::R8Unorm => 7,
-        _ => 99,
+        Self {
+            width,
+            height,
+            format,
+            sample_count,
+            array_layers,
+            mip_level_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            usage,
+        }
     }
 }
 
@@ -91,15 +89,23 @@ pub(crate) struct FrameGraphPlan {
 impl FrameGraphPlan {
     pub fn build(key: GraphKey) -> Result<Self, RenderGraphError> {
         let mut graph = RenderGraph::new();
-        let mut class_map = HashMap::<u64, TextureClassDesc>::new();
+        let mut class_ids = HashMap::<TextureClassDesc, u64>::new();
+        let mut class_descs = Vec::<TextureClassDesc>::new();
         let mut logical_transients = 0usize;
 
         let mut add_transient = |graph: &mut RenderGraph,
                                  name: &str,
                                  desc: TextureClassDesc|
          -> Result<ResourceId, RenderGraphError> {
-            let cid = desc.class_id();
-            class_map.insert(cid, desc);
+            let cid = match class_ids.get(&desc) {
+                Some(&id) => id,
+                None => {
+                    let id = class_descs.len() as u64;
+                    class_ids.insert(desc, id);
+                    class_descs.push(desc);
+                    id
+                }
+            };
             logical_transients += 1;
             graph.transient(name, cid)
         };
@@ -110,14 +116,14 @@ impl FrameGraphPlan {
             Some(add_transient(
                 &mut graph,
                 "csm_shadow_array",
-                TextureClassDesc {
-                    width: key.shadow_res.max(16),
-                    height: key.shadow_res.max(16),
-                    format: TextureFormat::Depth32Float,
-                    sample_count: 1,
-                    array_layers: 4,
-                    sampled: true,
-                },
+                TextureClassDesc::d2(
+                    key.shadow_res.max(16),
+                    key.shadow_res.max(16),
+                    TextureFormat::Depth32Float,
+                    1,
+                    4,
+                    true,
+                ),
             )?)
         } else {
             None
@@ -126,41 +132,41 @@ impl FrameGraphPlan {
         let res_depth = add_transient(
             &mut graph,
             "scene_depth",
-            TextureClassDesc {
-                width: key.width,
-                height: key.height,
-                format: TextureFormat::Depth32Float,
-                sample_count: key.sample_count,
-                array_layers: 1,
-                sampled: true,
-            },
+            TextureClassDesc::d2(
+                key.width,
+                key.height,
+                TextureFormat::Depth32Float,
+                key.sample_count,
+                1,
+                true,
+            ),
         )?;
 
         let res_hdr_msaa = if key.sample_count > 1 {
             Some(add_transient(
                 &mut graph,
                 "hdr_msaa",
-                TextureClassDesc {
-                    width: key.width,
-                    height: key.height,
-                    format: TextureFormat::Rgba16Float,
-                    sample_count: key.sample_count,
-                    array_layers: 1,
-                    sampled: false,
-                },
+                TextureClassDesc::d2(
+                    key.width,
+                    key.height,
+                    TextureFormat::Rgba16Float,
+                    key.sample_count,
+                    1,
+                    false,
+                ),
             )?)
         } else {
             None
         };
 
-        let full_hdr_desc = TextureClassDesc {
-            width: key.width,
-            height: key.height,
-            format: TextureFormat::Rgba16Float,
-            sample_count: 1,
-            array_layers: 1,
-            sampled: true,
-        };
+        let full_hdr_desc = TextureClassDesc::d2(
+            key.width,
+            key.height,
+            TextureFormat::Rgba16Float,
+            1,
+            1,
+            true,
+        );
         let res_hdr_color = add_transient(&mut graph, "hdr_color", full_hdr_desc)?;
 
         // Pass 1: 4-Cascade CSM shadow map pass
@@ -185,14 +191,8 @@ impl FrameGraphPlan {
         // Pass 7a: SSAO + SSAO blur (half resolution, Rgba16Float)
         let half_w = (key.width / 2).max(1);
         let half_h = (key.height / 2).max(1);
-        let half_hdr_desc = TextureClassDesc {
-            width: half_w,
-            height: half_h,
-            format: TextureFormat::Rgba16Float,
-            sample_count: 1,
-            array_layers: 1,
-            sampled: true,
-        };
+        let half_hdr_desc =
+            TextureClassDesc::d2(half_w, half_h, TextureFormat::Rgba16Float, 1, 1, true);
 
         let (pass_ssao, pass_ssao_blur, res_ssao_raw, res_ssao_blur) = if key.ssao_enabled {
             let raw = add_transient(&mut graph, "ssao_raw", half_hdr_desc)?;
@@ -225,15 +225,12 @@ impl FrameGraphPlan {
             let mut mw = half_w;
             let mut mh = half_h;
             for level in 0..4usize {
-                let desc = TextureClassDesc {
-                    width: mw,
-                    height: mh,
-                    format: TextureFormat::Rgba16Float,
-                    sample_count: 1,
-                    array_layers: 1,
-                    sampled: true,
-                };
-                res_bloom_mips.push(add_transient(&mut graph, &format!("bloom_mip_{level}"), desc)?);
+                let desc = TextureClassDesc::d2(mw, mh, TextureFormat::Rgba16Float, 1, 1, true);
+                res_bloom_mips.push(add_transient(
+                    &mut graph,
+                    &format!("bloom_mip_{level}"),
+                    desc,
+                )?);
                 mw = (mw / 2).max(1);
                 mh = (mh / 2).max(1);
             }
@@ -325,7 +322,7 @@ impl FrameGraphPlan {
 
         for res in all_res {
             if let Some(lt) = compiled.lifetime(res)
-                && let Some(&desc) = class_map.get(&lt.class)
+                && let Some(&desc) = class_descs.get(lt.class as usize)
             {
                 slot_descs[lt.slot] = desc;
             }
@@ -361,7 +358,96 @@ pub(crate) struct PhysicalSlot {
     pub _texture: Texture,
     pub view: TextureView,
     pub layer_views: Vec<TextureView>,
+    #[allow(dead_code)]
+    pub mip_views: Vec<TextureView>,
+    #[allow(dead_code)]
     pub desc: TextureClassDesc,
+}
+
+/// Persistent double-buffered history texture pair owned outside [`TransientPool`]
+/// for cross-frame temporal passes (Wave B TAA, volumetric froxel reprojection, SSR history).
+#[allow(dead_code)]
+pub(crate) struct PersistentPingPong {
+    textures: [Texture; 2],
+    views: [TextureView; 2],
+    read_idx: usize,
+    valid: bool,
+    desc: TextureClassDesc,
+}
+
+#[allow(dead_code)]
+impl PersistentPingPong {
+    pub fn new(device: &Device, label: &str, desc: TextureClassDesc) -> Self {
+        let make = |suffix: &str| {
+            let tex = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some(&format!("{label}_{suffix}")),
+                size: wgpu::Extent3d {
+                    width: desc.width,
+                    height: desc.height,
+                    depth_or_array_layers: desc.array_layers,
+                },
+                mip_level_count: desc.mip_level_count,
+                sample_count: desc.sample_count,
+                dimension: desc.dimension,
+                format: desc.format,
+                usage: desc.usage,
+                view_formats: &[],
+            });
+            let view = match desc.dimension {
+                wgpu::TextureDimension::D3 => tex.create_view(&wgpu::TextureViewDescriptor {
+                    dimension: Some(wgpu::TextureViewDimension::D3),
+                    ..Default::default()
+                }),
+                wgpu::TextureDimension::D2 if desc.array_layers > 1 => {
+                    tex.create_view(&wgpu::TextureViewDescriptor {
+                        dimension: Some(wgpu::TextureViewDimension::D2Array),
+                        base_array_layer: 0,
+                        array_layer_count: Some(desc.array_layers),
+                        ..Default::default()
+                    })
+                }
+                _ => tex.create_view(&Default::default()),
+            };
+            (tex, view)
+        };
+        let (t0, v0) = make("a");
+        let (t1, v1) = make("b");
+        Self {
+            textures: [t0, t1],
+            views: [v0, v1],
+            read_idx: 0,
+            valid: false,
+            desc,
+        }
+    }
+
+    pub fn read_view(&self) -> &TextureView {
+        &self.views[self.read_idx]
+    }
+
+    pub fn write_view(&self) -> &TextureView {
+        &self.views[1 - self.read_idx]
+    }
+
+    pub fn swap(&mut self) {
+        self.read_idx = 1 - self.read_idx;
+    }
+
+    pub fn is_valid(&self) -> bool {
+        self.valid
+    }
+
+    pub fn invalidate(&mut self) {
+        self.valid = false;
+    }
+
+    pub fn mark_valid(&mut self) {
+        self.valid = true;
+    }
+
+    pub fn desc(&self) -> TextureClassDesc {
+        self.desc
+    }
 }
 
 /// Physical transient attachment pool owned by [`crate::Renderer`], allocated strictly
@@ -376,10 +462,6 @@ impl TransientPool {
         let plan = FrameGraphPlan::build(key)?;
         let mut slots = Vec::with_capacity(plan.slot_descs.len());
         for (slot_idx, &desc) in plan.slot_descs.iter().enumerate() {
-            let mut usage = TextureUsages::RENDER_ATTACHMENT;
-            if desc.sampled {
-                usage |= TextureUsages::TEXTURE_BINDING;
-            }
             let texture = device.create_texture(&wgpu::TextureDescriptor {
                 label: Some(&format!("Tria RG slot {slot_idx}")),
                 size: wgpu::Extent3d {
@@ -387,25 +469,30 @@ impl TransientPool {
                     height: desc.height,
                     depth_or_array_layers: desc.array_layers,
                 },
-                mip_level_count: 1,
+                mip_level_count: desc.mip_level_count,
                 sample_count: desc.sample_count,
-                dimension: wgpu::TextureDimension::D2,
+                dimension: desc.dimension,
                 format: desc.format,
-                usage,
+                usage: desc.usage,
                 view_formats: &[],
             });
-            let view = if desc.array_layers > 1 {
-                texture.create_view(&wgpu::TextureViewDescriptor {
-                    dimension: Some(wgpu::TextureViewDimension::D2Array),
-                    base_array_layer: 0,
-                    array_layer_count: Some(desc.array_layers),
+            let view = match desc.dimension {
+                wgpu::TextureDimension::D3 => texture.create_view(&wgpu::TextureViewDescriptor {
+                    dimension: Some(wgpu::TextureViewDimension::D3),
                     ..Default::default()
-                })
-            } else {
-                texture.create_view(&Default::default())
+                }),
+                wgpu::TextureDimension::D2 if desc.array_layers > 1 => {
+                    texture.create_view(&wgpu::TextureViewDescriptor {
+                        dimension: Some(wgpu::TextureViewDimension::D2Array),
+                        base_array_layer: 0,
+                        array_layer_count: Some(desc.array_layers),
+                        ..Default::default()
+                    })
+                }
+                _ => texture.create_view(&Default::default()),
             };
             let mut layer_views = Vec::new();
-            if desc.array_layers > 1 {
+            if desc.dimension == wgpu::TextureDimension::D2 && desc.array_layers > 1 {
                 for layer in 0..desc.array_layers {
                     layer_views.push(texture.create_view(&wgpu::TextureViewDescriptor {
                         dimension: Some(wgpu::TextureViewDimension::D2),
@@ -415,10 +502,21 @@ impl TransientPool {
                     }));
                 }
             }
+            let mut mip_views = Vec::new();
+            if desc.mip_level_count > 1 {
+                for mip in 0..desc.mip_level_count {
+                    mip_views.push(texture.create_view(&wgpu::TextureViewDescriptor {
+                        base_mip_level: mip,
+                        mip_level_count: Some(1),
+                        ..Default::default()
+                    }));
+                }
+            }
             slots.push(PhysicalSlot {
                 _texture: texture,
                 view,
                 layer_views,
+                mip_views,
                 desc,
             });
         }
@@ -475,6 +573,101 @@ mod tests {
             "expected fewer physical slots ({}) than logical transients ({})",
             plan.compiled.scratch_slots(),
             plan.logical_transients
+        );
+    }
+
+    #[test]
+    fn unlisted_formats_never_alias_physical_slots() {
+        let mut graph = RenderGraph::new();
+        let mut class_ids = HashMap::<TextureClassDesc, u64>::new();
+        let mut register = |graph: &mut RenderGraph, name: &str, desc: TextureClassDesc| {
+            let next = class_ids.len() as u64;
+            let cid = *class_ids.entry(desc).or_insert(next);
+            graph.transient(name, cid).unwrap()
+        };
+
+        // Sequential non-overlapping lifetimes with identical dimensions:
+        // previously all three fell into `_ => 99` and aliased onto slot 0.
+        let rg16f = register(
+            &mut graph,
+            "velocity_rg16f",
+            TextureClassDesc::d2(512, 512, TextureFormat::Rg16Float, 1, 1, true),
+        );
+        let r32f = register(
+            &mut graph,
+            "hiz_r32f",
+            TextureClassDesc::d2(512, 512, TextureFormat::R32Float, 1, 1, true),
+        );
+        let rgba32f = register(
+            &mut graph,
+            "accum_rgba32f",
+            TextureClassDesc::d2(512, 512, TextureFormat::Rgba32Float, 1, 1, true),
+        );
+        let out = graph.add_resource("out").unwrap();
+        let p0 = graph.add_pass(RenderPass::new("p0").writes(rg16f)).unwrap();
+        let p1 = graph
+            .add_pass(RenderPass::new("p1").after(p0).reads(rg16f).writes(r32f))
+            .unwrap();
+        let p2 = graph
+            .add_pass(RenderPass::new("p2").after(p1).reads(r32f).writes(rgba32f))
+            .unwrap();
+        graph
+            .add_pass(RenderPass::new("p3").after(p2).reads(rgba32f).writes(out))
+            .unwrap();
+
+        let compiled = graph.compile().unwrap();
+        let s0 = compiled.lifetime(rg16f).unwrap().slot;
+        let s1 = compiled.lifetime(r32f).unwrap().slot;
+        let s2 = compiled.lifetime(rgba32f).unwrap().slot;
+        assert_eq!(class_ids.len(), 3);
+        assert_ne!(s0, s1);
+        assert_ne!(s1, s2);
+        assert_ne!(s0, s2);
+        assert_eq!(compiled.scratch_slots(), 3);
+    }
+
+    #[test]
+    fn d3_and_multimip_descriptors_never_alias_d2_single_mip() {
+        let mut graph = RenderGraph::new();
+        let mut class_ids = HashMap::<TextureClassDesc, u64>::new();
+        let mut register = |graph: &mut RenderGraph, name: &str, desc: TextureClassDesc| {
+            let next = class_ids.len() as u64;
+            let cid = *class_ids.entry(desc).or_insert(next);
+            graph.transient(name, cid).unwrap()
+        };
+
+        let base_d2 = TextureClassDesc::d2(64, 64, TextureFormat::Rgba16Float, 1, 1, true);
+        let mut multi_mip = base_d2;
+        multi_mip.mip_level_count = 4;
+        let mut froxel_d3 = base_d2;
+        froxel_d3.dimension = wgpu::TextureDimension::D3;
+        froxel_d3.array_layers = 16;
+        froxel_d3.usage |= TextureUsages::STORAGE_BINDING;
+
+        let r0 = register(&mut graph, "base_d2", base_d2);
+        let r1 = register(&mut graph, "multi_mip_d2", multi_mip);
+        let r2 = register(&mut graph, "froxel_d3", froxel_d3);
+        let out = graph.add_resource("out").unwrap();
+        let p0 = graph.add_pass(RenderPass::new("p0").writes(r0)).unwrap();
+        let p1 = graph
+            .add_pass(RenderPass::new("p1").after(p0).reads(r0).writes(r1))
+            .unwrap();
+        let p2 = graph
+            .add_pass(RenderPass::new("p2").after(p1).reads(r1).writes(r2))
+            .unwrap();
+        graph
+            .add_pass(RenderPass::new("p3").after(p2).reads(r2).writes(out))
+            .unwrap();
+
+        let compiled = graph.compile().unwrap();
+        assert_eq!(compiled.scratch_slots(), 3);
+        assert_ne!(
+            compiled.lifetime(r0).unwrap().slot,
+            compiled.lifetime(r1).unwrap().slot
+        );
+        assert_ne!(
+            compiled.lifetime(r1).unwrap().slot,
+            compiled.lifetime(r2).unwrap().slot
         );
     }
 }

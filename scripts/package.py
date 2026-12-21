@@ -10,7 +10,7 @@ CONFIG=b'[source.crates-io]\nreplace-with = "vendored-sources"\n\n[source.vendor
 def project():
     for name in sorted(BASE):
         yield name,ROOT/name
-    for group in ('.github','crates','docs','scripts','apps'):
+    for group in ('.github','crates','docs','scripts','apps','packages'):
         for base,dirs,files in os.walk(ROOT/group):
             dirs[:]=sorted(x for x in dirs if x not in IGNORED and x!='pkg')
             for file in sorted(files):
@@ -23,7 +23,7 @@ def project():
 
 def external(vendor):
     targets=set()
-    for name in ('Cargo.lock','apps/studio/Cargo.lock','crates/tria-wgpu/Cargo.lock'):
+    for name in ('Cargo.lock','apps/studio/Cargo.lock','crates/tria-wgpu/Cargo.lock','crates/tria-wasm/Cargo.lock'):
         for pkg in tomllib.loads((ROOT/name).read_text())['package']:
             if 'source' in pkg:
                 targets.add((pkg['name']+'-'+pkg['version'],pkg['checksum']))

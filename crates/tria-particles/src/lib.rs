@@ -258,7 +258,10 @@ impl ParticleSystem {
 
     /// Immediately spawns `count` particles (bounded by `max_particles`).
     pub fn burst(&mut self, count: usize) {
-        let room = self.config.max_particles.saturating_sub(self.particles.len());
+        let room = self
+            .config
+            .max_particles
+            .saturating_sub(self.particles.len());
         for _ in 0..count.min(room) {
             self.spawn_one();
         }

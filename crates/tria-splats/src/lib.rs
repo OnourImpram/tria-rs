@@ -267,13 +267,7 @@ impl SplatCloud {
                     -0.457_045_8 * x * (4.0 * zz - xx - yy),
                     sh[12],
                 );
-                add(
-                    &mut r,
-                    &mut g,
-                    &mut b,
-                    1.445_305_7 * z * (xx - yy),
-                    sh[13],
-                );
+                add(&mut r, &mut g, &mut b, 1.445_305_7 * z * (xx - yy), sh[13]);
                 add(
                     &mut r,
                     &mut g,

@@ -213,24 +213,13 @@ impl BenchResidentState {
         }
         let inst_matrices = vec![0.0_f32; N_INST * 16];
 
-        // 4. 100,000 SoA particles (seed 18709)
         let mut p_x = vec![0.0_f32; N_PART];
         let mut p_y = vec![0.0_f32; N_PART];
         let mut p_z = vec![0.0_f32; N_PART];
         let mut v_x = vec![0.0_f32; N_PART];
         let mut v_y = vec![0.0_f32; N_PART];
         let mut v_z = vec![0.0_f32; N_PART];
-        {
-            let mut rng = Mulberry32::new(18709);
-            for i in 0..N_PART {
-                p_x[i] = rng.range_f32(-25.0, 25.0);
-                p_y[i] = rng.range_f32(0.0, 50.0);
-                p_z[i] = rng.range_f32(-25.0, 25.0);
-                v_x[i] = rng.range_f32(-5.0, 5.0);
-                v_y[i] = rng.range_f32(-5.0, 10.0);
-                v_z[i] = rng.range_f32(-5.0, 5.0);
-            }
-        }
+        init_particles(&mut p_x, &mut p_y, &mut p_z, &mut v_x, &mut v_y, &mut v_z);
 
         Self {
             flat_scene,
@@ -252,8 +241,42 @@ impl BenchResidentState {
     }
 }
 
+fn init_particles(
+    p_x: &mut [f32],
+    p_y: &mut [f32],
+    p_z: &mut [f32],
+    v_x: &mut [f32],
+    v_y: &mut [f32],
+    v_z: &mut [f32],
+) {
+    let mut rng = Mulberry32::new(18709);
+    for i in 0..N_PART {
+        p_x[i] = rng.range_f32(-25.0, 25.0);
+        p_y[i] = rng.range_f32(0.0, 50.0);
+        p_z[i] = rng.range_f32(-25.0, 25.0);
+        v_x[i] = rng.range_f32(-5.0, 5.0);
+        v_y[i] = rng.range_f32(-5.0, 10.0);
+        v_z[i] = rng.range_f32(-5.0, 5.0);
+    }
+}
+
 thread_local! {
     static BENCH_STATE: RefCell<Option<BenchResidentState>> = const { RefCell::new(None) };
+}
+
+/// Resets the resident 100,000-particle SoA benchmark buffers to deterministic seed `18709`.
+#[wasm_bindgen]
+pub fn reset_particles_100k() {
+    with_bench(|st| {
+        init_particles(
+            &mut st.p_x,
+            &mut st.p_y,
+            &mut st.p_z,
+            &mut st.v_x,
+            &mut st.v_y,
+            &mut st.v_z,
+        );
+    });
 }
 
 fn with_bench<R>(f: impl FnOnce(&mut BenchResidentState) -> R) -> R {
@@ -313,10 +336,7 @@ pub fn update_instances_10k(time: f32) -> f64 {
             // Column-major Y-rotation + translation matrix (exact match to Mat4::from_trs)
             let mat = Mat4 {
                 elements: [
-                    c, 0.0, -s, 0.0,
-                    0.0, 1.0, 0.0, 0.0,
-                    s, 0.0, c, 0.0,
-                    px, py, pz, 1.0,
+                    c, 0.0, -s, 0.0, 0.0, 1.0, 0.0, 0.0, s, 0.0, c, 0.0, px, py, pz, 1.0,
                 ],
             };
             let base = i * 16;
@@ -410,17 +430,12 @@ pub fn step_particles_100k(dt: f32) -> f64 {
         let gravity = -9.81_f32 * dt;
         let drag = 0.995_f32;
         let mut sum = 0.0_f64;
-        for ((px, vx), ((py, vy), (pz, vz))) in st
-            .p_x
-            .iter_mut()
-            .zip(st.v_x.iter_mut())
-            .zip(
-                st.p_y
-                    .iter_mut()
-                    .zip(st.v_y.iter_mut())
-                    .zip(st.p_z.iter_mut().zip(st.v_z.iter_mut())),
-            )
-        {
+        for ((px, vx), ((py, vy), (pz, vz))) in st.p_x.iter_mut().zip(st.v_x.iter_mut()).zip(
+            st.p_y
+                .iter_mut()
+                .zip(st.v_y.iter_mut())
+                .zip(st.p_z.iter_mut().zip(st.v_z.iter_mut())),
+        ) {
             let nvx = *vx * drag;
             let mut nvy = (*vy + gravity) * drag;
             let nvz = *vz * drag;

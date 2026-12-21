@@ -316,9 +316,33 @@ pub fn light_gizmo(desc: &LightGizmoDesc) -> Result<MeshData, MeshError> {
             if !position.is_finite() || !radius.is_finite() || radius <= 0.0 {
                 return Err(MeshError::InvalidPrimitive);
             }
-            push_circle(&mut verts, &mut indices, position, Vec3::X, Vec3::Y, radius, segments);
-            push_circle(&mut verts, &mut indices, position, Vec3::X, Vec3::Z, radius, segments);
-            push_circle(&mut verts, &mut indices, position, Vec3::Y, Vec3::Z, radius, segments);
+            push_circle(
+                &mut verts,
+                &mut indices,
+                position,
+                Vec3::X,
+                Vec3::Y,
+                radius,
+                segments,
+            );
+            push_circle(
+                &mut verts,
+                &mut indices,
+                position,
+                Vec3::X,
+                Vec3::Z,
+                radius,
+                segments,
+            );
+            push_circle(
+                &mut verts,
+                &mut indices,
+                position,
+                Vec3::Y,
+                Vec3::Z,
+                radius,
+                segments,
+            );
         }
         LightGizmoDesc::Spot {
             position,
@@ -330,7 +354,9 @@ pub fn light_gizmo(desc: &LightGizmoDesc) -> Result<MeshData, MeshError> {
             if !position.is_finite() || !range.is_finite() || range <= 0.0 {
                 return Err(MeshError::InvalidPrimitive);
             }
-            let fwd = direction.try_normalize().ok_or(MeshError::InvalidPrimitive)?;
+            let fwd = direction
+                .try_normalize()
+                .ok_or(MeshError::InvalidPrimitive)?;
             let ref_up = if fwd.y.abs() < 0.9 { Vec3::Y } else { Vec3::X };
             let right = fwd.cross(ref_up).try_normalize().unwrap_or(Vec3::X);
             let up = right.cross(fwd).try_normalize().unwrap_or(Vec3::Y);
@@ -349,14 +375,26 @@ pub fn light_gizmo(desc: &LightGizmoDesc) -> Result<MeshData, MeshError> {
             if !origin.is_finite() || !length.is_finite() || length <= 0.0 {
                 return Err(MeshError::InvalidPrimitive);
             }
-            let fwd = direction.try_normalize().ok_or(MeshError::InvalidPrimitive)?;
+            let fwd = direction
+                .try_normalize()
+                .ok_or(MeshError::InvalidPrimitive)?;
             let tip = origin + fwd * length;
             push_segment(&mut verts, &mut indices, origin, tip);
             let ref_up = if fwd.y.abs() < 0.9 { Vec3::Y } else { Vec3::X };
             let right = fwd.cross(ref_up).try_normalize().unwrap_or(Vec3::X);
             let head = length * 0.2;
-            push_segment(&mut verts, &mut indices, tip, tip - fwd * head + right * (head * 0.5));
-            push_segment(&mut verts, &mut indices, tip, tip - fwd * head - right * (head * 0.5));
+            push_segment(
+                &mut verts,
+                &mut indices,
+                tip,
+                tip - fwd * head + right * (head * 0.5),
+            );
+            push_segment(
+                &mut verts,
+                &mut indices,
+                tip,
+                tip - fwd * head - right * (head * 0.5),
+            );
         }
     }
     MeshData::from_lines(verts, indices)

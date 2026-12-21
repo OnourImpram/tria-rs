@@ -1,9 +1,16 @@
 import init, {
   initSync,
   TriaEngine as WasmTriaEngine,
+  bench_bezier3d_in_ptr,
+  bench_bezier3d_out_ptr,
+  bench_curve_in_ptr,
+  bench_curve_out_ptr,
   bench_instances_ptr,
   bezier3d_batch,
+  bezier3d_scratch,
+  reset_particles_100k,
   sample_curves_batch,
+  sample_curves_scratch,
   step_particles_100k,
   transform_point_identity,
   traverse_flat_10k,
@@ -33,6 +40,25 @@ import type {
 export type * from "./types.js";
 
 let initialized = false;
+const MAX_SCRATCH_CURVES = 4096;
+let cachedBuf: ArrayBufferLike | null = null;
+let curveInView: Float64Array | null = null;
+let curveOutView: Float64Array | null = null;
+let bezier3dInView: Float64Array | null = null;
+let bezier3dOutView: Float64Array | null = null;
+let instView: Float32Array | null = null;
+
+function refreshViewsIfGrown(): void {
+  const mem = wasm_memory() as WebAssembly.Memory;
+  if (cachedBuf !== mem.buffer || !curveInView || !curveOutView || !bezier3dInView || !bezier3dOutView || !instView) {
+    cachedBuf = mem.buffer;
+    curveInView = new Float64Array(cachedBuf, bench_curve_in_ptr(), MAX_SCRATCH_CURVES * 5);
+    curveOutView = new Float64Array(cachedBuf, bench_curve_out_ptr(), MAX_SCRATCH_CURVES);
+    bezier3dInView = new Float64Array(cachedBuf, bench_bezier3d_in_ptr(), MAX_SCRATCH_CURVES * 13);
+    bezier3dOutView = new Float64Array(cachedBuf, bench_bezier3d_out_ptr(), MAX_SCRATCH_CURVES * 3);
+    instView = new Float32Array(cachedBuf, bench_instances_ptr(), 160_000);
+  }
+}
 
 /**
  * Initializes the Tria.rs WebAssembly module asynchronously (browser or bundler).
@@ -66,17 +92,28 @@ export function transformPointIdentity(x: number, y: number, z: number): Float32
 
 /**
  * Packed 1D CSS cubic-bezier batch evaluator (`[t, x1, y1, x2, y2]` per row -> `N` floats).
- * Keeps crossing overhead amortized across the batch.
+ * Uses pre-allocated WASM scratch views refreshed automatically if linear memory grows.
  */
 export function sampleCurvesBatch(packedFloat64: Float64Array): Float64Array {
-  return sample_curves_batch(packedFloat64);
+  const count = (packedFloat64.length / 5) | 0;
+  if (count > MAX_SCRATCH_CURVES) return sample_curves_batch(packedFloat64);
+  refreshViewsIfGrown();
+  curveInView!.set(packedFloat64);
+  sample_curves_scratch(count);
+  return curveOutView!.subarray(0, count);
 }
 
 /**
  * Packed 3D cubic Bezier batch evaluator (`[t, p0..p3]` 13 floats per row -> `N * 3` floats).
+ * Uses pre-allocated WASM scratch views refreshed automatically if linear memory grows.
  */
 export function bezier3dBatch(packedFloat64: Float64Array): Float64Array {
-  return bezier3d_batch(packedFloat64);
+  const count = (packedFloat64.length / 13) | 0;
+  if (count > MAX_SCRATCH_CURVES) return bezier3d_batch(packedFloat64);
+  refreshViewsIfGrown();
+  bezier3dInView!.set(packedFloat64);
+  bezier3d_scratch(count);
+  return bezier3dOutView!.subarray(0, count * 3);
 }
 
 /** Traverses a persistent 10,000-node flat `tria::scene::Scene` inside WASM linear memory. */
@@ -95,11 +132,15 @@ export function traverseHier10k(): number {
  */
 export function updateInstances10k(outMatrices: Float32Array, time: number): number {
   const sum = update_instances_10k(time);
-  const mem = wasm_memory() as WebAssembly.Memory;
-  const ptr = bench_instances_ptr();
+  refreshViewsIfGrown();
   const count = Math.min(outMatrices.length, 160_000);
-  outMatrices.set(new Float32Array(mem.buffer, ptr, count));
+  outMatrices.set(instView!.subarray(0, count));
   return sum;
+}
+
+/** Resets the 100,000 WASM-resident SoA particles to their deterministic initial seed. */
+export function resetParticles100k(): void {
+  reset_particles_100k();
 }
 
 /** Steps 100,000 WASM-resident SoA particles by `dt` seconds and returns the Y-position checksum. */

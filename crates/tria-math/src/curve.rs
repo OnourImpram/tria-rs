@@ -20,10 +20,14 @@ pub struct CatmullRomCurve3 {
     points: Vec<Vec3>,
     closed: bool,
     curve_type: CatmullRomType,
+    tension: f32,
 }
 
 impl CatmullRomCurve3 {
     /// Creates a validated Catmull-Rom curve requiring at least 2 finite control points.
+    ///
+    /// Defaults `tension` to `0.5` (matching Three.js standard Catmull-Rom when
+    /// `curve_type` is [`CatmullRomType::Uniform`]).
     pub fn new(
         points: Vec<Vec3>,
         closed: bool,
@@ -44,7 +48,28 @@ impl CatmullRomCurve3 {
             points,
             closed,
             curve_type,
+            tension: 0.5,
         })
+    }
+
+    /// Configures the Cardinal-Hermite tension used for [`CatmullRomType::Uniform`].
+    ///
+    /// Matches Three.js `CatmullRomCurve3.tension` (default `0.5`). Ignored for
+    /// [`CatmullRomType::Centripetal`] and [`CatmullRomType::Chordal`].
+    pub fn with_tension(mut self, tension: f32) -> Result<Self, MathError> {
+        if !tension.is_finite() {
+            return Err(MathError::NonFiniteInput {
+                context: "CatmullRomCurve3::with_tension",
+            });
+        }
+        self.tension = tension;
+        Ok(self)
+    }
+
+    /// Returns the Cardinal-Hermite tension factor (default `0.5`).
+    #[must_use]
+    pub const fn tension(&self) -> f32 {
+        self.tension
     }
 
     /// Control points slice.
@@ -74,7 +99,12 @@ impl CatmullRomCurve3 {
             let i1 = seg % n;
             let i2 = (seg + 1) % n;
             let i3 = (seg + 2) % n;
-            (self.points[i0], self.points[i1], self.points[i2], self.points[i3])
+            (
+                self.points[i0],
+                self.points[i1],
+                self.points[i2],
+                self.points[i3],
+            )
         } else {
             let p1 = self.points[seg];
             let p2 = self.points[seg + 1];
@@ -91,12 +121,11 @@ impl CatmullRomCurve3 {
             (p0, p1, p2, p3)
         };
 
-        let alpha = match self.curve_type {
-            CatmullRomType::Uniform => 0.0,
-            CatmullRomType::Centripetal => 0.5,
-            CatmullRomType::Chordal => 1.0,
-        };
-        catmull_rom_barry_goldman(p0, p1, p2, p3, local_t, alpha)
+        match self.curve_type {
+            CatmullRomType::Uniform => catmull_rom_cardinal(p0, p1, p2, p3, local_t, self.tension),
+            CatmullRomType::Centripetal => catmull_rom_barry_goldman(p0, p1, p2, p3, local_t, 0.5),
+            CatmullRomType::Chordal => catmull_rom_barry_goldman(p0, p1, p2, p3, local_t, 1.0),
+        }
     }
 
     /// Approximates the unit tangent at `t` using central finite differences.
@@ -136,6 +165,18 @@ impl CatmullRomCurve3 {
         }
         total
     }
+}
+
+fn catmull_rom_cardinal(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, u: f32, tension: f32) -> Vec3 {
+    let t0 = (p2 - p0) * tension;
+    let t1 = (p3 - p1) * tension;
+    let c0 = p1;
+    let c1 = t0;
+    let c2 = p1 * -3.0 + p2 * 3.0 - t0 * 2.0 - t1;
+    let c3 = p1 * 2.0 - p2 * 2.0 + t0 + t1;
+    let u2 = u * u;
+    let u3 = u2 * u;
+    c0 + c1 * u + c2 * u2 + c3 * u3
 }
 
 fn catmull_rom_barry_goldman(p0: Vec3, p1: Vec3, p2: Vec3, p3: Vec3, u: f32, alpha: f32) -> Vec3 {
@@ -334,5 +375,73 @@ impl BoundingSphere {
         let r = self.radius + other.radius;
         let d = other.center - self.center;
         d.dot(d) <= r * r + 1e-6
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_pts() -> Vec<Vec3> {
+        vec![
+            Vec3::new(-4.0, 0.0, 1.0),
+            Vec3::new(-1.0, 2.5, -0.5),
+            Vec3::new(2.0, -1.5, 2.0),
+            Vec3::new(5.0, 1.0, 0.0),
+        ]
+    }
+
+    #[test]
+    fn uniform_default_tension_matches_barry_goldman_alpha_zero() {
+        let pts = sample_pts();
+        let curve = CatmullRomCurve3::new(pts.clone(), false, CatmullRomType::Uniform).unwrap();
+        assert_eq!(curve.tension(), 0.5);
+        for i in 0..=20 {
+            let t = i as f32 / 20.0;
+            let got = curve.point_at(t);
+            let segs = pts.len() - 1;
+            let scaled = t * segs as f32;
+            let seg = (scaled.floor() as usize).min(segs - 1);
+            let u = (scaled - seg as f32).clamp(0.0, 1.0);
+            let p1 = pts[seg];
+            let p2 = pts[seg + 1];
+            let p0 = if seg == 0 {
+                p1 + (p1 - p2)
+            } else {
+                pts[seg - 1]
+            };
+            let p3 = if seg + 2 >= pts.len() {
+                p2 + (p2 - p1)
+            } else {
+                pts[seg + 2]
+            };
+            let want = catmull_rom_barry_goldman(p0, p1, p2, p3, u, 0.0);
+            assert!(
+                (got - want).length() < 1e-5,
+                "t={t}: got={got:?} want={want:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn custom_tension_changes_uniform_curve_and_preserves_endpoints() {
+        let pts = sample_pts();
+        let c03 = CatmullRomCurve3::new(pts.clone(), false, CatmullRomType::Uniform)
+            .unwrap()
+            .with_tension(0.3)
+            .unwrap();
+        let c07 = CatmullRomCurve3::new(pts.clone(), true, CatmullRomType::Uniform)
+            .unwrap()
+            .with_tension(0.7)
+            .unwrap();
+        assert!((c03.point_at(0.0) - pts[0]).length() < 1e-6);
+        assert!((c03.point_at(1.0) - pts[3]).length() < 1e-6);
+        assert!((c07.point_at(0.0) - pts[0]).length() < 1e-6);
+        assert!((c07.point_at(1.0) - pts[0]).length() < 1e-6);
+
+        let c05 = CatmullRomCurve3::new(pts, false, CatmullRomType::Uniform).unwrap();
+        assert!((c03.point_at(0.17) - c05.point_at(0.17)).length() > 1e-2);
+        assert!(c03.with_tension(f32::NAN).is_err());
+        assert!(c05.with_tension(f32::INFINITY).is_err());
     }
 }

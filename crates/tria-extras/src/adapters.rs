@@ -88,7 +88,8 @@ pub fn sync_projected_splats(
     viewport_height: u32,
     min_opacity: f32,
 ) {
-    let projected = cloud.project_and_sort(view, proj, viewport_width, viewport_height, min_opacity);
+    let projected =
+        cloud.project_and_sort(view, proj, viewport_width, viewport_height, min_opacity);
     let batch = projected_splats_to_batch(&projected);
     if let Some(slot) = stage.splat_batches.get_mut(batch_index) {
         *slot = batch;
@@ -209,7 +210,10 @@ impl StageLodManager {
         let mut centers = Vec::with_capacity(self.bindings.len());
         for (i, b) in self.bindings.iter().enumerate() {
             let world_m = stage.scene.world_matrix(b.node).unwrap_or(Mat4::IDENTITY);
-            let wb = b.local_bounds.transformed(world_m).unwrap_or(b.local_bounds);
+            let wb = b
+                .local_bounds
+                .transformed(world_m)
+                .unwrap_or(b.local_bounds);
             centers.push(wb.center());
             world_entries.push((i as u64, wb));
         }

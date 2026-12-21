@@ -87,8 +87,14 @@ pub fn compute_cascades(
     let clamped_far = far.min(config.max_distance.max(near + 1.0));
     let splits = compute_pssm_splits(near, clamped_far, config.cascade_count, config.lambda);
     let inv_view = camera_view.inverse().unwrap_or(Mat4::IDENTITY);
-    let l_dir = light_direction.try_normalize().unwrap_or(Vec3::new(0.0, -1.0, 0.0));
-    let up = if l_dir.y.abs() > 0.98 { Vec3::Z } else { Vec3::Y };
+    let l_dir = light_direction
+        .try_normalize()
+        .unwrap_or(Vec3::new(0.0, -1.0, 0.0));
+    let up = if l_dir.y.abs() > 0.98 {
+        Vec3::Z
+    } else {
+        Vec3::Y
+    };
     let res = config.resolution.max(16) as f32;
 
     let mut cascades = Vec::with_capacity(splits.len().saturating_sub(1));
@@ -211,9 +217,21 @@ pub fn compute_cascades_for_camera(
     light_direction: Vec3,
     config: CsmConfig,
 ) -> Vec<ShadowCascade> {
-    let (fov_y, aspect, near, far) =
-        extract_perspective_params(camera_projection).unwrap_or((1.0, 1.0, 0.1, config.max_distance));
-    compute_cascades(camera_view, fov_y, aspect, near, far, light_direction, config)
+    let (fov_y, aspect, near, far) = extract_perspective_params(camera_projection).unwrap_or((
+        1.0,
+        1.0,
+        0.1,
+        config.max_distance,
+    ));
+    compute_cascades(
+        camera_view,
+        fov_y,
+        aspect,
+        near,
+        far,
+        light_direction,
+        config,
+    )
 }
 
 /// Deterministic CPU depth-only shadow map with 3x3 PCF sampling for reference rendering and testing.

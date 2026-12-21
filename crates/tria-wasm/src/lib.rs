@@ -28,9 +28,9 @@ use wasm_bindgen::prelude::*;
 
 pub use bench::{
     bench_bezier3d_in_ptr, bench_bezier3d_out_ptr, bench_curve_in_ptr, bench_curve_out_ptr,
-    bench_instances_ptr, bezier3d_batch, bezier3d_scratch, sample_curves_batch,
-    sample_curves_scratch, step_particles_100k, traverse_flat_10k, traverse_hier_10k,
-    update_instances_10k,
+    bench_instances_ptr, bezier3d_batch, bezier3d_scratch, reset_particles_100k,
+    sample_curves_batch, sample_curves_scratch, step_particles_100k, traverse_flat_10k,
+    traverse_hier_10k, update_instances_10k,
 };
 
 fn js_err(msg: impl ToString) -> JsValue {
@@ -323,11 +323,7 @@ impl TriaEngine {
 
     /// Compiles a built-in `tria-shader` preset (`"hologram"`, `"marble"`, `"toon"`, `"water"`,
     /// `"dissolve"`, `"iridescent_plasma"`, `"displaced_waves"`) to WGSL and registers it on the stage.
-    pub fn compile_shader_preset(
-        &mut self,
-        preset: &str,
-        params: &[f32],
-    ) -> Result<u32, JsValue> {
+    pub fn compile_shader_preset(&mut self, preset: &str, params: &[f32]) -> Result<u32, JsValue> {
         let mut uniform_params = [0.0_f32; 16];
         let copy_len = params.len().min(16);
         uniform_params[..copy_len].copy_from_slice(&params[..copy_len]);
@@ -473,7 +469,11 @@ impl TriaEngine {
     }
 
     /// Packed batch transform update: `ids[i]` receives column-major `Mat4` from `matrices[i*16..i*16+16]`.
-    pub fn update_instances_batch(&mut self, ids: &[u32], matrices: &[f32]) -> Result<u32, JsValue> {
+    pub fn update_instances_batch(
+        &mut self,
+        ids: &[u32],
+        matrices: &[f32],
+    ) -> Result<u32, JsValue> {
         if matrices.len() != ids.len() * 16 {
             return Err(js_err("matrices length must equal ids.len() * 16"));
         }
@@ -800,15 +800,19 @@ mod tests {
     use tria::shader::{PbrSurfaceOutput, ShaderGraph, ShaderNode};
 
     fn validate_wgsl_naga(label: &str, wgsl: &str) {
-        let module = naga::front::wgsl::parse_str(wgsl)
-            .unwrap_or_else(|e| panic!("naga WGSL parse failed for `{label}`:\n{}\n---WGSL---\n{wgsl}", e.emit_to_string(wgsl)));
+        let module = naga::front::wgsl::parse_str(wgsl).unwrap_or_else(|e| {
+            panic!(
+                "naga WGSL parse failed for `{label}`:\n{}\n---WGSL---\n{wgsl}",
+                e.emit_to_string(wgsl)
+            )
+        });
         let mut validator = naga::valid::Validator::new(
             naga::valid::ValidationFlags::all(),
             naga::valid::Capabilities::all(),
         );
-        validator
-            .validate(&module)
-            .unwrap_or_else(|e| panic!("naga validation failed for `{label}`:\n{e:?}\n---WGSL---\n{wgsl}"));
+        validator.validate(&module).unwrap_or_else(|e| {
+            panic!("naga validation failed for `{label}`:\n{e:?}\n---WGSL---\n{wgsl}")
+        });
     }
 
     #[test]
@@ -904,7 +908,12 @@ mod tests {
         let shader = engine
             .compile_shader_preset("iridescent_plasma", &[1.0])
             .unwrap();
-        assert!(engine.get_shader_wgsl(shader).unwrap().contains("tria_voronoi2"));
+        assert!(
+            engine
+                .get_shader_wgsl(shader)
+                .unwrap()
+                .contains("tria_voronoi2")
+        );
 
         engine
             .add_particle_preset("sparks", 0.0, 0.0, 0.0, 2026)
@@ -927,7 +936,10 @@ mod tests {
         assert_eq!(pick[0] as u32, sphere);
 
         let png_bytes = engine.export_png().unwrap();
-        assert_eq!(&png_bytes[0..8], &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]);
+        assert_eq!(
+            &png_bytes[0..8],
+            &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A]
+        );
 
         let json = engine.export_scene_json().unwrap();
         assert!(json.contains("\"hero_sphere\""));

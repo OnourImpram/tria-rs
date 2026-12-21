@@ -47,7 +47,13 @@ pub(super) fn load(
                 )?);
                 continue;
             }
-            primitives.push(primitive(p, &mesh.extras.target_names, reader, limits, base_uv)?);
+            primitives.push(primitive(
+                p,
+                &mesh.extras.target_names,
+                reader,
+                limits,
+                base_uv,
+            )?);
         }
         asset.meshes.push(Mesh {
             name: mesh.name.clone(),
