@@ -1,0 +1,59 @@
+[package]
+name = "tria-wgpu"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.88"
+license = "MIT OR Apache-2.0"
+description = "Native and browser WebGPU rendering of Tria.rs frames"
+publish = false
+
+# Independent resolution keeps the CPU workspace usable without a registry.
+[workspace]
+resolver = "3"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[features]
+default = []
+demo = []
+window = ["demo", "dep:winit"]
+
+[dependencies]
+bytemuck = { version = "1.21", features = ["derive"] }
+tria-geometry = { path = "../tria-geometry" }
+tria-math = { path = "../tria-math" }
+tria-render = { path = "../tria-render" }
+tria-scene = { path = "../tria-scene" }
+wgpu = "=24.0.5"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+winit = { version = "=0.30.12", optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.105"
+wasm-bindgen-futures = "=0.4.55"
+web-sys = { version = "=0.3.82", features = ["HtmlCanvasElement", "OffscreenCanvas"] }
+
+[dev-dependencies]
+tria-shader = { path = "../tria-shader" }
+naga = { version = "24", features = ["wgsl-in"] }
+pollster = "0.4"
+
+[[example]]
+name = "viewer"
+required-features = ["window"]
+
+[[example]]
+name = "offscreen"
+required-features = ["demo"]
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+lto = "thin"

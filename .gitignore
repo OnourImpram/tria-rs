@@ -1,0 +1,13 @@
+/target
+target*/
+**/*.rs.bk
+.DS_Store
+**/target/
+**/target*/
+**/__pycache__/
+*.ppm
+web/pkg/
+
+/vendor/
+/node_modules/
+/dist/

@@ -1,0 +1,37 @@
+{
+  "package_version": "0.187.0",
+  "source_revision": "188dev",
+  "archive_entries": 6502,
+  "source_js_files": 759,
+  "domain_js_files": 751,
+  "domain_count": 16,
+  "root_level_modules": [
+    "Three.Core.js",
+    "Three.Legacy.js",
+    "Three.Nodes.js",
+    "Three.TSL.js",
+    "Three.WebGPU.js",
+    "Three.js",
+    "constants.js",
+    "utils.js"
+  ],
+  "domains": {
+    "animation": 14,
+    "audio": 5,
+    "cameras": 6,
+    "core": 18,
+    "extras": 25,
+    "geometries": 22,
+    "helpers": 13,
+    "lights": 14,
+    "loaders": 19,
+    "materials": 39,
+    "math": 29,
+    "nodes": 222,
+    "objects": 14,
+    "renderers": 291,
+    "scenes": 3,
+    "textures": 17
+  },
+  "sha256": "a0c306829305cd4a2a38dea1e9befb10a5f95314274250894680e3f3005053a7"
+}

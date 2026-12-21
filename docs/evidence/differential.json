@@ -1,0 +1,144 @@
+{
+  "scope": "Seeded binary32 inputs, WebGPU coordinates, right-handed Y-up, near-plane rays",
+  "archive_sha256": "a0c306829305cd4a2a38dea1e9befb10a5f95314274250894680e3f3005053a7",
+  "three_core_sha256": "98ad28e430b47b048669d627730fc53e2d45e386e990e3d2207cf6fd399e15cc",
+  "three_package": "0.187.0",
+  "three_revision": "188dev",
+  "node": "v24.24.0",
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "python": "3.12.16",
+  "seed": 1414678849,
+  "input_cases": 1024,
+  "input_sha256": "07df66b7275ce936c24688905f2e63a25e2ceeaff871b4ff905578259d872444",
+  "absolute_tolerance": 5e-05,
+  "relative_tolerance": 1e-05,
+  "metric_cases": 15360,
+  "failed_metric_cases": 0,
+  "components_compared": 136192,
+  "metrics": {
+    "local": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 16384,
+      "max_absolute_error": 1.0706756765621606e-06,
+      "max_fraction_of_tolerance": 0.016663962235525822,
+      "worst_fraction_case": 34
+    },
+    "world": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 16384,
+      "max_absolute_error": 7.569770126281128e-06,
+      "max_fraction_of_tolerance": 0.09246788298201351,
+      "worst_fraction_case": 891
+    },
+    "inverse": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 16384,
+      "max_absolute_error": 7.787109467471964e-06,
+      "max_fraction_of_tolerance": 0.07963763640072379,
+      "worst_fraction_case": 775
+    },
+    "view": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 16384,
+      "max_absolute_error": 2.1767113516091285e-06,
+      "max_fraction_of_tolerance": 0.023123078376666446,
+      "worst_fraction_case": 968
+    },
+    "perspective": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 16384,
+      "max_absolute_error": 4.0517164023867736e-07,
+      "max_fraction_of_tolerance": 0.004173129173302256,
+      "worst_fraction_case": 971
+    },
+    "view_projection": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 16384,
+      "max_absolute_error": 4.560957220789419e-06,
+      "max_fraction_of_tolerance": 0.04644503497972744,
+      "worst_fraction_case": 317
+    },
+    "orthographic": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 16384,
+      "max_absolute_error": 2.9790968802956286e-08,
+      "max_fraction_of_tolerance": 0.000534903626976714,
+      "worst_fraction_case": 292
+    },
+    "point": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 3072,
+      "max_absolute_error": 1.1942281162191648e-05,
+      "max_fraction_of_tolerance": 0.10269752014029321,
+      "worst_fraction_case": 995
+    },
+    "normal": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 3072,
+      "max_absolute_error": 3.613360892440465e-07,
+      "max_fraction_of_tolerance": 0.007055682875889799,
+      "worst_fraction_case": 989
+    },
+    "perspective_origin": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 3072,
+      "max_absolute_error": 2.3250105911643004e-06,
+      "max_fraction_of_tolerance": 0.012830143881303631,
+      "worst_fraction_case": 922
+    },
+    "perspective_direction": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 3072,
+      "max_absolute_error": 2.0805200873219576e-07,
+      "max_fraction_of_tolerance": 0.003768119004067196,
+      "worst_fraction_case": 934
+    },
+    "orthographic_origin": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 3072,
+      "max_absolute_error": 2.5275796922130667e-06,
+      "max_fraction_of_tolerance": 0.0214579720113779,
+      "worst_fraction_case": 393
+    },
+    "orthographic_direction": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 3072,
+      "max_absolute_error": 1.5662354002632384e-07,
+      "max_fraction_of_tolerance": 0.0028353604039329907,
+      "worst_fraction_case": 968
+    },
+    "ray_triangle": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 1536,
+      "max_absolute_error": 5.277493713151671e-07,
+      "max_fraction_of_tolerance": 0.008299282410361855,
+      "worst_fraction_case": 176,
+      "reference_hits": 512,
+      "reference_misses": 512
+    },
+    "ray_box": {
+      "cases": 1024,
+      "failed_cases": 0,
+      "components_compared": 1536,
+      "max_absolute_error": 4.76837158203125e-07,
+      "max_fraction_of_tolerance": 0.007941042056773422,
+      "worst_fraction_case": 349,
+      "reference_hits": 512,
+      "reference_misses": 512
+    }
+  }
+}

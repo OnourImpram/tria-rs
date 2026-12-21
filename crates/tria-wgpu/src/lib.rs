@@ -1,0 +1,24 @@
+#![doc = include_str!("../README.md")]
+
+mod cache;
+mod gpu;
+mod pipeline;
+mod presenter;
+mod scene;
+
+#[cfg(feature = "demo")]
+pub mod demo;
+
+#[cfg(all(target_arch = "wasm32", feature = "demo"))]
+mod web;
+
+pub use gpu::{GpuError, Options, Renderer, Stats};
+#[cfg(not(target_arch = "wasm32"))]
+mod readback;
+pub use presenter::Presenter;
+#[cfg(not(target_arch = "wasm32"))]
+pub use readback::RenderedImage;
+pub use wgpu;
+
+pub mod gpu_types_v4;
+pub mod gpu_types_v5;

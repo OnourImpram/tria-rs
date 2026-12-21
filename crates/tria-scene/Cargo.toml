@@ -1,0 +1,13 @@
+[package]
+name = "tria-scene"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Scene graph and transform model for Tria.rs"
+
+[dependencies]
+tria-math = { path = "../tria-math" }
+
+[lints]
+workspace = true

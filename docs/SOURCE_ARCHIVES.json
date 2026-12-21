@@ -1,0 +1,16 @@
+{
+  "three.js-dev(1).zip": {
+    "bytes": 378711180,
+    "sha256": "a0c306829305cd4a2a38dea1e9befb10a5f95314274250894680e3f3005053a7",
+    "entries": 6502,
+    "files": 6120,
+    "crc": "passed"
+  },
+  "tria-rs-round1.zip": {
+    "bytes": 63254,
+    "sha256": "1d16ce70ae569bcb81c2754d221abfcfa9f4fcdddac1e72852c0b10c2551a5a8",
+    "entries": 75,
+    "files": 56,
+    "crc": "passed"
+  }
+}

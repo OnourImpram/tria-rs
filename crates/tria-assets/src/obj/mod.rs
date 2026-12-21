@@ -1,0 +1,335 @@
+mod mtl;
+mod polygon;
+
+use std::collections::HashMap;
+use tria_geometry::{MeshData, Vertex};
+use tria_math::Vec3;
+use tria_scene::Transform;
+
+use crate::{Asset, AssetError, AssetNode, AssetScene, Limits, Mesh, Primitive, Result, charge};
+
+fn malformed(line: usize, reason: &'static str) -> AssetError {
+    AssetError::Wavefront { line, reason }
+}
+
+fn statement(raw: &str) -> (&str, &str) {
+    let text = raw.split_once('#').map_or(raw, |(s, _)| s).trim();
+    text.split_once(char::is_whitespace)
+        .map_or((text, ""), |(k, v)| (k, v.trim()))
+}
+
+fn number(field: Option<&str>, line: usize) -> Result<f32> {
+    field
+        .and_then(|s| s.parse::<f32>().ok())
+        .filter(|n| n.is_finite())
+        .ok_or_else(|| malformed(line, "expected finite number"))
+}
+
+fn index(text: &str, length: usize, line: usize) -> Result<usize> {
+    let n = text
+        .parse::<i64>()
+        .map_err(|_| malformed(line, "invalid index"))?;
+    let id = if n > 0 { n - 1 } else { length as i64 + n };
+    if id < 0 || id as usize >= length {
+        return Err(malformed(line, "index out of range"));
+    }
+    Ok(id as usize)
+}
+
+#[derive(Default)]
+struct Tables {
+    positions: Vec<(Vec3, Option<[f32; 4]>)>,
+    normals: Vec<Vec3>,
+    uv: Vec<[f32; 2]>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Normal {
+    Authored(usize),
+    Flat(usize),
+    Smooth(u32),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Corner {
+    position: usize,
+    uv: Option<usize>,
+    normal: Normal,
+}
+
+impl Tables {
+    fn add(&mut self, key: &str, args: &str, line: usize, limit: usize) -> Result<()> {
+        let mut fields = args.split_whitespace();
+        let x = number(fields.next(), line)?;
+        if key == "vt" {
+            if self.uv.len() >= limit {
+                return Err(AssetError::Limit("source texture coordinates"));
+            }
+            let y = fields
+                .next()
+                .map(|s| number(Some(s), line))
+                .transpose()?
+                .unwrap_or(0.);
+            // Wavefront commonly stores bottom-left UVs, Tria samples top-left.
+            self.uv.push([x, 1. - y]);
+            return Ok(());
+        }
+        let vector = Vec3::new(
+            x,
+            number(fields.next(), line)?,
+            number(fields.next(), line)?,
+        );
+        if key == "vn" {
+            if self.normals.len() >= limit {
+                return Err(AssetError::Limit("source normals"));
+            }
+            self.normals
+                .push(vector.try_normalize().unwrap_or(Vec3::ZERO));
+        } else {
+            if self.positions.len() >= limit {
+                return Err(AssetError::Limit("source positions"));
+            }
+            let mut extra = [1.; 4];
+            let mut n = 0;
+            for field in fields {
+                if n == 4 {
+                    return Err(malformed(line, "too many vertex channels"));
+                }
+                extra[n] = number(Some(field), line)?;
+                n += 1;
+            }
+            let color = match n {
+                0 | 1 => None,
+                3 | 4 => Some(extra),
+                _ => return Err(malformed(line, "invalid vertex channel count")),
+            };
+            self.positions.push((vector, color));
+        }
+        Ok(())
+    }
+
+    fn corner(&self, text: &str, smoothing: u32, line: usize) -> Result<Corner> {
+        let mut parts = text.split('/');
+        let position = index(parts.next().unwrap_or_default(), self.positions.len(), line)?;
+        let tex = parts.next();
+        let normal = parts.next();
+        if parts.next().is_some() || normal == Some("") || (tex == Some("") && normal.is_none()) {
+            return Err(malformed(line, "malformed face corner"));
+        }
+        let uv = tex
+            .filter(|s| !s.is_empty())
+            .map(|s| index(s, self.uv.len(), line))
+            .transpose()?;
+        let normal = match normal {
+            Some(s) => Normal::Authored(index(s, self.normals.len(), line)?),
+            None if smoothing != 0 => Normal::Smooth(smoothing),
+            None => Normal::Flat(line),
+        };
+        Ok(Corner {
+            position,
+            uv,
+            normal,
+        })
+    }
+}
+
+#[derive(Default)]
+struct Batch {
+    ids: HashMap<Corner, u32>,
+    smooth: HashMap<(usize, u32), Vec3>,
+    vertices: Vec<Vertex>,
+    colors: Option<Vec<[f32; 4]>>,
+    indices: Vec<u32>,
+}
+
+impl Batch {
+    fn push(
+        &mut self,
+        face: &[Corner],
+        src: &Tables,
+        line: usize,
+        limits: &mut Limits,
+        work: &mut usize,
+    ) -> Result<()> {
+        if face.len() < 3 {
+            return Err(malformed(line, "face needs at least three corners"));
+        }
+        charge(
+            &mut limits.max_indices,
+            3 * (face.len() - 2),
+            "triangle indices",
+        )?;
+        let (tris, area) = polygon::triangulate(face, src, line, work)?;
+        let mut ids = Vec::with_capacity(face.len());
+        for &corner in face {
+            if let Normal::Smooth(group) = corner.normal {
+                *self.smooth.entry((corner.position, group)).or_default() += area;
+            }
+            if let Some(&id) = self.ids.get(&corner) {
+                ids.push(id);
+                continue;
+            }
+            charge(&mut limits.max_vertices, 1, "vertices")?;
+            let id = u32::try_from(self.vertices.len())
+                .map_err(|_| AssetError::Limit("vertex index"))?;
+            let (position, color) = src.positions[corner.position];
+            if color.is_some() && self.colors.is_none() {
+                self.colors = Some(vec![[1.; 4]; self.vertices.len()]);
+            }
+            if let Some(colors) = &mut self.colors {
+                colors.push(color.unwrap_or([1.; 4]));
+            }
+            let normal = match corner.normal {
+                Normal::Authored(i) => src.normals[i],
+                Normal::Flat(_) => area.try_normalize().unwrap_or(Vec3::ZERO),
+                Normal::Smooth(_) => Vec3::ZERO,
+            };
+            let uv = corner.uv.map_or([0.; 2], |i| src.uv[i]);
+            self.vertices.push(Vertex {
+                position,
+                normal,
+                uv,
+            });
+            self.ids.insert(corner, id);
+            ids.push(id);
+        }
+        for tri in tris {
+            self.indices.extend(tri.map(|i| ids[i]));
+        }
+        Ok(())
+    }
+
+    fn flush(
+        &mut self,
+        mesh: &mut Mesh,
+        material: Option<usize>,
+        limits: &mut Limits,
+    ) -> Result<()> {
+        if self.indices.is_empty() {
+            return Ok(());
+        }
+        charge(&mut limits.max_entries, 1, "OBJ batches")?;
+        for (corner, &id) in &self.ids {
+            if let Normal::Smooth(group) = corner.normal {
+                let sum = self.smooth[&(corner.position, group)];
+                if !sum.is_finite() {
+                    return Err(AssetError::Invalid("smooth normal overflow"));
+                }
+                self.vertices[id as usize].normal = sum.try_normalize().unwrap_or(Vec3::ZERO);
+            }
+        }
+        let data = std::mem::take(self);
+        let geometry = MeshData::from_vertices(data.vertices, data.indices)
+            .map_err(|_| AssetError::Invalid("OBJ mesh"))?;
+        mesh.primitives.push(Primitive {
+            mesh: geometry,
+            uv_sets: Default::default(),
+            material,
+            colors: data.colors,
+            influences: None,
+            morph_targets: Vec::new(),
+            flat_normals: false,
+        });
+        Ok(())
+    }
+}
+
+fn finish_mesh(asset: &mut Asset, mesh: Mesh) {
+    if !mesh.primitives.is_empty() {
+        asset.nodes.push(AssetNode {
+            name: mesh.name.clone(),
+            mesh: Some(asset.meshes.len()),
+            transform: Transform::IDENTITY,
+            children: Vec::new(),
+            skin: None,
+            weights: None,
+        });
+        asset.meshes.push(mesh);
+    }
+}
+
+/// Import a Wavefront OBJ polygon mesh with default limits. Missing material
+/// libraries retain named material slots and produce warnings.
+pub fn load_obj(text: &str) -> Result<Asset> {
+    load_obj_with(text, Limits::default(), |_| None)
+}
+
+/// Import OBJ with an application-supplied resolver for material libraries and
+/// unadorned `map_Kd` image names. Names are passed through verbatim without
+/// path interpretation. The resolver must not trust them as filesystem paths.
+pub fn load_obj_with<'a>(
+    text: &str,
+    mut limits: Limits,
+    mut resolve: impl FnMut(&str) -> Option<&'a [u8]>,
+) -> Result<Asset> {
+    charge(&mut limits.max_file_bytes, text.len(), "OBJ bytes")?;
+    let max_source = limits.max_vertices;
+    let mut work = 32_000_000;
+    let mut asset = Asset::default();
+    let mut src = Tables::default();
+    let mut library = mtl::Library::default();
+    let mut batch = Batch::default();
+    let mut smoothing = 0;
+    let mut material = None;
+    let empty = |name: &str| Mesh {
+        name: name.to_owned(),
+        primitives: Vec::new(),
+        weights: Vec::new(),
+    };
+    let mut mesh = empty("OBJ");
+    let mut face = Vec::new();
+    for (index, raw) in text.trim_start_matches('\u{feff}').lines().enumerate() {
+        let line = index + 1;
+        let (key, args) = statement(raw);
+        match key {
+            "v" | "vn" | "vt" => src.add(key, args, line, max_source)?,
+            "s" => {
+                smoothing = match args {
+                    "off" | "0" => 0,
+                    "on" => 1,
+                    _ => args
+                        .parse()
+                        .map_err(|_| malformed(line, "invalid smoothing group"))?,
+                }
+            }
+            "mtllib" => {
+                for uri in args.split_whitespace() {
+                    library.load(&mut asset, uri, &mut limits, &mut resolve)?;
+                }
+            }
+            "usemtl" => {
+                batch.flush(&mut mesh, material, &mut limits)?;
+                if args.is_empty() {
+                    return Err(malformed(line, "empty material name"));
+                }
+                material = Some(library.id(&mut asset, args, &mut limits)?);
+            }
+            "o" | "g" => {
+                batch.flush(&mut mesh, material, &mut limits)?;
+                finish_mesh(&mut asset, mesh);
+                mesh = empty(args);
+            }
+            "f" => {
+                face.clear();
+                for token in args.split_whitespace() {
+                    if face.len() >= 256 {
+                        return Err(AssetError::Limit("256 corners per polygon"));
+                    }
+                    face.push(src.corner(token, smoothing, line)?);
+                }
+                batch.push(&face, &src, line, &mut limits, &mut work)?;
+            }
+            _ => (),
+        }
+    }
+    batch.flush(&mut mesh, material, &mut limits)?;
+    finish_mesh(&mut asset, mesh);
+    if asset.meshes.is_empty() {
+        return Err(AssetError::Invalid("OBJ contains no faces"));
+    }
+    asset.scenes.push(AssetScene {
+        name: "OBJ".to_owned(),
+        roots: (0..asset.nodes.len()).collect(),
+    });
+    Ok(asset)
+}

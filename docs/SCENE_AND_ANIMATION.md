@@ -1,0 +1,72 @@
+# Scene editing, animation and picking
+
+The five foundation crates use workspace path dependencies and the Rust standard library. Applications can use them without a rendering device. The example below exercises skeletal deformation and picking in the same loop.
+
+```sh
+cargo run --locked -p tria-animation --example skinned_strip
+```
+
+The [example](../crates/tria-animation/examples/skinned_strip.rs) creates a strip and two joints, captures a bind pose, plays a rotation track with a partial blend, deforms the rest vertices, and queries the resulting surface. It prints the animated upper bound and hit UV for nine sample times.
+
+## Scene identity and edits
+
+A `NodeId` is process-local, unique across scenes and never reused after removal. Persist a source index or application ID instead of the numeric value from `get()`. Inserting a clone copies authoring properties and assigns fresh graph links. A node's visibility flag is local. `WorldNode::visible` also includes the visibility of each ancestor.
+
+`Scene::node_mut` returns a `NodeMut` guard. Bind it with `let mut` when retaining it across statements. This API change prevents swapping entire nodes, which could otherwise replace their IDs, parents and child lists.
+
+| Operation | Behavior |
+|---|---|
+| `scene.reparent(id, Some(parent))` | Preserves local translation, rotation and scale. Appends to the new parent's child list. |
+| `scene.reparent_preserving_world(id, None)` | Promotes to a root and preserves the world pose when it can be represented by a nonsingular local TRS. |
+| `scene.remove_subtree(id)` | Returns retired IDs in depth-first order. Use these to retire external bindings. A rendering stage also offers `prune()`. |
+| `scene.visit_world(callback)` | Visits parent before child in insertion order. Uses a stack proportional to active depth. An invalid transform can stop traversal after earlier callbacks ran. |
+| `scene.world_nodes()` | Returns an owned snapshot of all transforms and inherited visibility, or an error. |
+| `Transform::from_matrix(matrix)` | Rejects projective transforms, singular axes and shear beyond the orthogonality tolerance. Reflections use a negative X scale. |
+
+All move validation precedes mutation. Moving beneath a descendant fails. A changed parent may require a sheared local matrix to preserve world pose. In that case the preserving operation returns an error and leaves links and local transforms intact. The scene recomputes transforms when queried. It has no dirty-transform cache.
+
+## Clips and animation layers
+
+Create a `Track` with a target node, strictly increasing nonnegative key times, key values and an interpolation mode. A clip allows one track per node and local property. Translation and scale use vectors. Rotation uses scalar-first `Quat::new(w, x, y, z)`.
+
+- Step changes at the next key time. Linear uses component interpolation for vectors and shortest-arc spherical interpolation for quaternions.
+- Cubic spline packs an incoming tangent, value and outgoing tangent per key. The Hermite calculation scales derivatives by the interval duration in seconds. Quaternion paths interpolate components and normalize the result. A zero result fails.
+- Playback can clamp, repeat, or ping-pong. The clock can run backwards. A zero-duration clip always samples its only time. Use `Clip::with_duration` to match a longer external animation channel, and `Playback::sample_time` to synchronize morph weights with transform tracks.
+- `Clip::apply` stages the local edits and checks targets before committing any changes. It preserves properties that have no track.
+- `Mixer::new` captures rest values for the supplied clips' channels. A sparse layer uses those values for its missing channels. Combined weights below one leave residual rest influence. Larger totals are normalized. Quaternion blending uses a normalized weighted sum with signs aligned to the largest contributor. Empty layers restore the captured rest channels.
+
+## Skinning and geometry updates
+
+Pass the source joint IDs and inverse bind matrices to `Skin::new`, or capture them from an authored rest pose using `Skin::bind`. The mesh-local palette is
+
+```text
+inverse(mesh world) × joint world × inverse bind
+```
+
+Apply animation to the scene before computing the palette. Use each frame's undeformed rest geometry as input. If an asset has morph targets, apply its current morph weights before skinning. Each vertex supports four joint indices and weights. Positive weights are normalized. Zero-weight slots are ignored. An invalid active index, negative weight or zero total fails.
+
+The CPU path blends matrices per vertex. Normals use the inverse transpose of that blended transform, treating the weights as locally constant. Singular blends with nonzero normals fail explicitly. The result preserves UVs and triangle indices and recomputes bounds. It allocates a new mesh, so rebuild any spatial index for the result. This path does not perform GPU skinning or dual-quaternion deformation.
+
+## Geometry and interaction
+
+`MeshData` provides an XY plane facing +Z, a flat-shaded box, a UV sphere, a ring torus, a capped cylinder and a capped cone. The curved solids use +Y as the vertical axis. Primitives face outward with counter-clockwise winding. UVs increase right and down from the top left. Generated shapes have a limit of 1,048,576 vertices. Imported buffers are validated by `from_vertices`, which preserves all finite attributes, including UVs outside the unit square.
+
+`OrbitControls` accepts yaw and pitch deltas in radians, world-unit panning and a multiplicative distance factor. Apply the resulting pose to either camera. For a pointer measured from the viewport's top left, call `screen_to_ndc(x, y, width, height)` and pass the resulting coordinates to `ray_from_ndc`. Rays originate on the near plane and are unbounded. An application that requires an exact far clip must reject hits beyond its chosen range.
+
+| Query | Use |
+|---|---|
+| `MeshData::intersect` | One object-space query against the original triangle order. |
+| `MeshBvh::intersect_world` | Repeated picks on one immutable mesh, including nonuniformly scaled instances. |
+| `Frame::pick` | One world-space query across the frame. |
+| `Frame::picker` | Repeated queries over a snapshot. One hierarchy indexes instance bounds and each shared mesh allocation has one triangle hierarchy. |
+
+The frame picker borrows its frame, preventing edits that could invalidate its acceleration structures. Hit tests accept both windings and ignore alpha. They cover the draws retained at extraction. Use `Stage::extract` with culling disabled when off-camera geometry matters. Ties prefer the earlier draw and then the smaller original triangle ordinal. Masked materials use the combined texture and tint alpha for rendering. Passing fragments write opaque color and depth. When editing a draw, `Draw::set_model` keeps its inverse transpose synchronized.
+
+## Verification
+
+```sh
+cargo test --locked -p tria-math -p tria-scene -p tria-geometry \
+  -p tria-camera -p tria-animation -p tria-render
+```
+
+Tests include a 20,001-node scene, invalid moves, signed-scale decomposition, tiny triangles, near-parallel slabs, seeded hierarchy traversal against a brute-force mesh query, animated bounds and a 64-instance frame picker. See [the differential test](NUMERICAL_VALIDATION.md) for the separate comparison against the supplied Three.js snapshot.

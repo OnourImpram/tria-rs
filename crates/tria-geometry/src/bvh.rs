@@ -1,0 +1,312 @@
+use tria_math::{Mat4, Vec3};
+
+use crate::{Aabb, MeshData, Ray, Vertex};
+
+/// Nearest intersection, including attributes interpolated in triangle order.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MeshHit {
+    /// Triangle ordinal in the original index buffer.
+    pub triangle: usize,
+    /// Distance in the input ray's coordinate space.
+    pub distance: f32,
+    /// Position in the input ray's coordinate space.
+    pub position: Vec3,
+    /// Normalized interpolated normal, or a face normal when no shading normal exists.
+    pub normal: Vec3,
+    /// Weights corresponding to the three indexed vertices.
+    pub barycentric: [f32; 3],
+    /// Interpolated texture coordinates.
+    pub uv: [f32; 2],
+}
+
+impl MeshData {
+    fn triangle(&self, triangle: usize) -> [Vertex; 3] {
+        core::array::from_fn(|i| self.vertices()[self.indices()[3 * triangle + i] as usize])
+    }
+
+    fn hit(&self, triangle: usize, ray: Ray) -> Option<MeshHit> {
+        let [a, b, c] = self.triangle(triangle);
+        let hit = ray.intersect_triangle(a.position, b.position, c.position)?;
+        let [u, v, w] = hit.barycentric;
+        let normal = (a.normal * u + b.normal * v + c.normal * w)
+            .try_normalize()
+            .or_else(|| {
+                let ab = (b.position - a.position).try_normalize()?;
+                let ac = (c.position - a.position).try_normalize()?;
+                ab.cross(ac).try_normalize()
+            })
+            .unwrap_or(Vec3::ZERO);
+        Some(MeshHit {
+            triangle,
+            distance: hit.distance,
+            position: hit.position,
+            barycentric: hit.barycentric,
+            normal,
+            uv: core::array::from_fn(|i| a.uv[i] * u + b.uv[i] * v + c.uv[i] * w),
+        })
+    }
+
+    /// Brute-force nearest double-sided hit, with ties resolved by original
+    /// triangle ordinal. Use [`MeshBvh`] for repeated queries.
+    #[must_use]
+    pub fn intersect(&self, ray: Ray) -> Option<MeshHit> {
+        let mut best: Option<MeshHit> = None;
+        for i in 0..self.triangle_count() {
+            if let Some(hit) = self.hit(i, ray)
+                && best.is_none_or(|current| hit.distance < current.distance)
+            {
+                best = Some(hit);
+            }
+        }
+        best
+    }
+
+    /// One-off world-space query. The mesh bounds reject clear misses before
+    /// scanning triangles. Use [`MeshBvh::intersect_world`] for repeated queries.
+    #[must_use]
+    pub fn intersect_world(&self, ray: Ray, world: Mat4) -> Option<MeshHit> {
+        if !world.is_affine() {
+            return None;
+        }
+        with_inverse(ray, world.inverse()?, |local| {
+            local.intersect_aabb(self.bounds()?)?;
+            self.intersect(local)
+        })
+    }
+}
+
+fn with_inverse(
+    ray: Ray,
+    inverse: Mat4,
+    query: impl FnOnce(Ray) -> Option<MeshHit>,
+) -> Option<MeshHit> {
+    let direction = inverse.transform_vector(ray.direction());
+    let local = Ray::new(inverse.transform_point(ray.origin())?, direction)?;
+    let mut hit = query(local)?;
+    let [x, y, z] = direction.to_array().map(f64::from);
+    hit.distance = (f64::from(hit.distance) / (x * x + y * y + z * z).sqrt()) as f32;
+    hit.position = ray.at(hit.distance);
+    hit.normal = inverse
+        .transpose()
+        .transform_vector(hit.normal)
+        .try_normalize()
+        .unwrap_or(Vec3::ZERO);
+    (hit.distance.is_finite() && hit.position.is_finite()).then_some(hit)
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Primitive {
+    id: usize,
+    bounds: Aabb,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Node {
+    bounds: Aabb,
+    contents: Contents,
+}
+
+#[derive(Clone, Copy, Debug)]
+enum Contents {
+    Branch { left: usize, right: usize },
+    Leaf { start: usize, count: usize },
+}
+
+/// Balanced bounding volume hierarchy over caller-supplied object IDs.
+/// Median splits along each node's longest axis bound recursive depth even
+/// when many objects share a center. Leaves contain at most four IDs.
+#[derive(Clone, Debug, Default)]
+pub struct BoundsBvh {
+    nodes: Vec<Node>,
+    ids: Vec<usize>,
+}
+
+impl BoundsBvh {
+    /// Builds a spatial index. Bounds must enclose every possible hit on
+    /// their associated object. Empty input is supported.
+    #[must_use]
+    pub fn new(items: impl IntoIterator<Item = (usize, Aabb)>) -> Self {
+        let mut primitives: Vec<_> = items
+            .into_iter()
+            .map(|(id, bounds)| Primitive { id, bounds })
+            .collect();
+        let mut tree = Self {
+            nodes: Vec::new(),
+            ids: Vec::with_capacity(primitives.len()),
+        };
+        if !primitives.is_empty() {
+            tree.build(&mut primitives);
+        }
+        tree
+    }
+
+    fn build(&mut self, primitives: &mut [Primitive]) -> usize {
+        let bounds = primitives
+            .iter()
+            .map(|p| p.bounds)
+            .reduce(Aabb::union)
+            .expect("nonempty partition");
+        let contents = if primitives.len() <= 4 {
+            let start = self.ids.len();
+            self.ids.extend(primitives.iter().map(|p| p.id));
+            Contents::Leaf {
+                start,
+                count: primitives.len(),
+            }
+        } else {
+            let extents = bounds.half_extents().to_array();
+            let axis = if extents[0] >= extents[1] && extents[0] >= extents[2] {
+                0
+            } else if extents[1] >= extents[2] {
+                1
+            } else {
+                2
+            };
+            let mid = primitives.len() / 2;
+            primitives.select_nth_unstable_by(mid, |a, b| {
+                let center = |p: &Primitive| p.bounds.center().to_array()[axis];
+                center(a).total_cmp(&center(b)).then(a.id.cmp(&b.id))
+            });
+            let (left, right) = primitives.split_at_mut(mid);
+            Contents::Branch {
+                left: self.build(left),
+                right: self.build(right),
+            }
+        };
+        let index = self.nodes.len();
+        self.nodes.push(Node { bounds, contents });
+        index
+    }
+
+    /// Number of branch and leaf nodes, useful for measuring tree size.
+    #[must_use]
+    pub fn node_count(&self) -> usize {
+        self.nodes.len()
+    }
+
+    /// Finds the closest exact hit by querying candidate IDs. The callback
+    /// returns a nonnegative ray distance and an arbitrary payload, or `None`.
+    /// Non-finite and negative distances are ignored. Ties prefer the smaller
+    /// ID. A leaf may test an object even if the ray misses its individual box.
+    pub fn nearest<T>(
+        &self,
+        ray: Ray,
+        mut query: impl FnMut(usize) -> Option<(f32, T)>,
+    ) -> Option<(usize, T)> {
+        let root = self.nodes.last()?;
+        ray.intersect_aabb(root.bounds)?;
+        let mut nearest = None;
+        self.trace(root.contents, ray, &mut query, &mut nearest);
+        nearest.map(|(_, id, hit)| (id, hit))
+    }
+
+    fn trace<T>(
+        &self,
+        contents: Contents,
+        ray: Ray,
+        query: &mut impl FnMut(usize) -> Option<(f32, T)>,
+        best: &mut Option<(f32, usize, T)>,
+    ) {
+        match contents {
+            Contents::Leaf { start, count } => {
+                for &id in &self.ids[start..start + count] {
+                    let Some((distance, hit)) = query(id) else {
+                        continue;
+                    };
+                    if distance.is_finite()
+                        && distance >= 0.0
+                        && best
+                            .as_ref()
+                            .is_none_or(|&(d, old, _)| distance < d || (distance == d && id < old))
+                    {
+                        *best = Some((distance, id, hit));
+                    }
+                }
+            }
+            Contents::Branch { left, right } => {
+                let entry = |index| {
+                    let node: Node = self.nodes[index];
+                    ray.intersect_aabb(node.bounds)
+                        .map(|hit| (hit.near, node.contents))
+                };
+                let mut pair = [entry(left), entry(right)];
+                if let [Some((a, _)), Some((b, _))] = pair
+                    && b < a
+                {
+                    pair.swap(0, 1);
+                }
+                for (near, child) in pair.into_iter().flatten() {
+                    // Converting a local hit back to world distance can round
+                    // down. Leave a small margin before pruning tied branches.
+                    if best
+                        .as_ref()
+                        .is_none_or(|&(d, _, _)| near <= d + 8.0 * f32::EPSILON * d.max(1.0))
+                    {
+                        self.trace(child, ray, query, best);
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Balanced, median-split bounding volume hierarchy borrowing an immutable mesh.
+///
+/// Queries are allocation-free. Rebuild after deformation. An empty mesh
+/// creates an empty tree whose queries always return `None`.
+#[derive(Clone, Debug)]
+pub struct MeshBvh<'a> {
+    mesh: &'a MeshData,
+    tree: BoundsBvh,
+}
+
+impl<'a> MeshBvh<'a> {
+    /// Builds once without altering the mesh or reordering its index buffer.
+    #[must_use]
+    pub fn new(mesh: &'a MeshData) -> Self {
+        let tree = BoundsBvh::new((0..mesh.triangle_count()).map(|triangle| {
+            let [a, b, c] = mesh.triangle(triangle).map(|v| v.position);
+            let bounds =
+                Aabb::new(a.min(b).min(c), a.max(b).max(c)).expect("finite mesh positions");
+            (triangle, bounds)
+        }));
+        Self { mesh, tree }
+    }
+
+    /// Number of branch and leaf nodes.
+    #[must_use]
+    pub fn node_count(&self) -> usize {
+        self.tree.node_count()
+    }
+
+    /// Nearest object-space intersection. Equal distances prefer the smaller triangle ordinal.
+    #[must_use]
+    pub fn intersect(&self, ray: Ray) -> Option<MeshHit> {
+        self.tree
+            .nearest(ray, |id| {
+                self.mesh.hit(id, ray).map(|hit| (hit.distance, hit))
+            })
+            .map(|(_, hit)| hit)
+    }
+
+    /// Intersects a transformed mesh in world space. The returned normal uses
+    /// the inverse transpose and distance accounts for non-uniform scale.
+    /// Singular, projective or non-finite transforms yield no hit.
+    #[must_use]
+    pub fn intersect_world(&self, ray: Ray, world: Mat4) -> Option<MeshHit> {
+        if !world.is_affine() {
+            return None;
+        }
+        self.intersect_with_inverse(ray, world.inverse()?)
+    }
+
+    /// Reuses an already computed world-to-object matrix. The caller must
+    /// supply the inverse of an invertible affine model transform.
+    #[must_use]
+    pub fn intersect_with_inverse(&self, ray: Ray, inverse: Mat4) -> Option<MeshHit> {
+        if !inverse.is_affine() {
+            return None;
+        }
+        with_inverse(ray, inverse, |local| self.intersect(local))
+    }
+}

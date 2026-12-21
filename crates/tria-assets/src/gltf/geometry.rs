@@ -1,0 +1,309 @@
+use super::{Reader, access::Usage, raw, vec3};
+use crate::{
+    Asset, AssetError, Limits, Mesh, MorphTarget, Primitive, Result, SkinWeights, charge,
+    finite_normal,
+};
+use tria_geometry::{MeshData, Vertex};
+use tria_math::Vec3;
+
+pub(super) fn load(
+    doc: &raw::Document,
+    reader: &Reader<'_>,
+    asset: &mut Asset,
+    limits: &mut Limits,
+) -> Result<()> {
+    let mut more_joints = false;
+    for mesh in &doc.meshes {
+        let mut primitives = Vec::new();
+        let targets = mesh
+            .primitives
+            .first()
+            .ok_or(AssetError::Invalid("mesh missing primitives"))?
+            .targets
+            .len();
+        let weights = if mesh.weights.is_empty() {
+            vec![0.; targets]
+        } else if mesh.weights.len() == targets && mesh.weights.iter().all(|w| w.is_finite()) {
+            mesh.weights.clone()
+        } else {
+            return Err(AssetError::Invalid("morph weight count or value"));
+        };
+        for p in &mesh.primitives {
+            if p.material.is_some_and(|m| m >= asset.materials.len()) {
+                return Err(AssetError::Invalid("primitive material index"));
+            }
+            if p.targets.len() != targets {
+                return Err(AssetError::Invalid("inconsistent morph target count"));
+            }
+            more_joints |= p.attributes.contains_key("JOINTS_1");
+            let base_uv = p
+                .material
+                .map(|i| asset.materials[i].uv.base_color)
+                .unwrap_or_default();
+            primitives.push(primitive(p, reader, limits, base_uv)?);
+        }
+        asset.meshes.push(Mesh {
+            name: mesh.name.clone(),
+            weights,
+            primitives,
+        });
+    }
+    if more_joints {
+        asset
+            .warnings
+            .push("only the first four bone influences are retained".into());
+    }
+    Ok(())
+}
+
+fn triangles(mut input: Vec<u32>, mode: u32, budget: &mut usize) -> Result<Vec<u32>> {
+    if !matches!(mode, 4..=6) {
+        return Err(AssetError::Unsupported(format!("primitive mode {mode}")));
+    }
+    if input.len() < 3 || (mode == 4 && input.len() % 3 != 0) {
+        return Err(AssetError::Invalid("index count for topology"));
+    }
+    if mode == 4 {
+        charge(budget, input.len(), "indices")?;
+        return Ok(input);
+    }
+    let n = (input.len() - 2)
+        .checked_mul(3)
+        .ok_or(AssetError::Limit("triangle count"))?;
+    charge(budget, n, "expanded indices")?;
+    let mut out = Vec::with_capacity(n);
+    if mode == 5 {
+        for (i, face) in input.windows(3).enumerate() {
+            if i % 2 == 0 {
+                out.extend_from_slice(face);
+            } else {
+                out.extend([face[1], face[0], face[2]]);
+            }
+        }
+    } else {
+        let first = input.remove(0);
+        for pair in input.windows(2) {
+            out.extend([first, pair[0], pair[1]]);
+        }
+    }
+    Ok(out)
+}
+
+// Expansion of an indexed primitive without normals must duplicate every
+// vertex channel, including skin weights and morph offsets, at hard edges.
+fn remap<T: Copy>(source: Vec<T>, order: Option<&[u32]>) -> Vec<T> {
+    match order {
+        None => source,
+        Some(ids) => ids.iter().map(|&i| source[i as usize]).collect(),
+    }
+}
+
+fn primitive(
+    p: &raw::Primitive,
+    reader: &Reader<'_>,
+    limits: &mut Limits,
+    base_uv: crate::UvTransform,
+) -> Result<Primitive> {
+    let attr = |key: &str| p.attributes.get(key).copied();
+    let position = attr("POSITION").ok_or(AssetError::Invalid("missing POSITION"))?;
+    let count = reader.at(position)?.count;
+    if count == 0 || count > limits.max_vertices || count > u32::MAX as usize {
+        return Err(AssetError::Limit("vertices"));
+    }
+    for &index in p.attributes.values() {
+        if reader.at(index)?.count != count {
+            return Err(AssetError::Invalid("inconsistent attribute count"));
+        }
+    }
+    let raw_indices = if let Some(index) = p.indices {
+        reader.indices(index, limits.max_indices)?
+    } else {
+        if count > limits.max_indices {
+            return Err(AssetError::Limit("implicit indices"));
+        }
+        (0..count as u32).collect()
+    };
+    let mut indices = triangles(raw_indices, p.mode.unwrap_or(4), &mut limits.max_indices)?;
+    if indices.iter().any(|&i| i as usize >= count) {
+        return Err(AssetError::Invalid("index outside vertex array"));
+    }
+    let flat_normals = attr("NORMAL").is_none();
+    let order = flat_normals.then_some(indices.as_slice());
+    let n = if flat_normals { indices.len() } else { count };
+    if n > u32::MAX as usize {
+        return Err(AssetError::Limit("expanded vertices"));
+    }
+    // Also budget the source count so a small face referencing a huge sparse
+    // accessor cannot force unlimited repeated reads and allocations.
+    charge(&mut limits.max_vertices, n.max(count), "vertices")?;
+
+    let positions = reader.values::<3>(position, Usage::Position, count)?;
+    let normals = attr("NORMAL")
+        .map(|i| reader.values::<3>(i, Usage::Normal, count))
+        .transpose()?;
+    let mut uv_sets = std::collections::BTreeMap::new();
+    for (key, &id) in &p.attributes {
+        if let Some(suffix) = key.strip_prefix("TEXCOORD_") {
+            let set: usize = suffix
+                .parse()
+                .map_err(|_| AssetError::Invalid("UV set number"))?;
+            if set != 0 {
+                charge(&mut limits.max_samples, n.max(count), "additional UV sets")?;
+            }
+            if uv_sets.contains_key(&set) {
+                return Err(AssetError::Invalid("duplicate UV set"));
+            }
+            uv_sets.insert(set, remap(reader.values::<2>(id, Usage::Uv, count)?, order));
+        }
+    }
+    let uv = uv_sets.get(&base_uv.set);
+    if uv.is_none() && base_uv != crate::UvTransform::default() {
+        return Err(AssetError::Invalid(
+            "UV transform references missing attribute",
+        ));
+    }
+    let mut vertices: Vec<_> = (0..n)
+        .map(|out| {
+            let i = order.map_or(out, |ids| ids[out] as usize);
+            Vertex {
+                position: vec3(positions[i]),
+                normal: normals
+                    .as_ref()
+                    .and_then(|data| vec3(data[i]).try_normalize())
+                    .unwrap_or(Vec3::ZERO),
+                uv: uv.map_or([0.; 2], |data| base_uv.apply(data[out])),
+            }
+        })
+        .collect();
+    if flat_normals {
+        flat(&mut vertices)?;
+    }
+    let colors = if let Some(id) = attr("COLOR_0") {
+        let values = if reader.at(id)?.shape == "VEC3" {
+            reader
+                .values::<3>(id, Usage::Color, count)?
+                .into_iter()
+                .map(|[r, g, b]| [r, g, b, 1.])
+                .collect()
+        } else {
+            reader.values::<4>(id, Usage::Color, count)?
+        };
+        if values.iter().flatten().any(|c| !(0.0..=1.0).contains(c)) {
+            return Err(AssetError::Invalid("vertex color out of range"));
+        }
+        Some(remap(values, order))
+    } else {
+        None
+    };
+
+    let influences = match (attr("JOINTS_0"), attr("WEIGHTS_0")) {
+        (None, None) => None,
+        (Some(joints), Some(weights)) => {
+            let joints = reader.values::<4>(joints, Usage::Joints, count)?;
+            let weights = reader.values::<4>(weights, Usage::Weights, count)?;
+            let mut data = Vec::with_capacity(count);
+            for (ids, weights) in joints.into_iter().zip(weights) {
+                let sum: f32 = weights.iter().sum();
+                if weights.iter().any(|&w| w < 0.) || !sum.is_finite() || sum <= 0. {
+                    return Err(AssetError::Invalid("skin weights"));
+                }
+                data.push(SkinWeights {
+                    joints: ids.map(|i| i as u16),
+                    weights: weights.map(|w| w / sum),
+                });
+            }
+            Some(remap(data, order))
+        }
+        _ => return Err(AssetError::Invalid("incomplete skin attributes")),
+    };
+
+    let mut morph_targets = Vec::with_capacity(p.targets.len());
+    for target in &p.targets {
+        charge(&mut limits.max_samples, n.max(count), "morph samples")?;
+        let offset = |key: &str| -> Result<Option<Vec<Vec3>>> {
+            target
+                .get(key)
+                .map(|&id| {
+                    let entries = reader.values::<3>(id, Usage::Position, count)?;
+                    Ok(remap(entries.into_iter().map(vec3).collect(), order))
+                })
+                .transpose()
+        };
+        morph_targets.push(MorphTarget {
+            positions: offset("POSITION")?,
+            normals: offset("NORMAL")?,
+        });
+    }
+    if flat_normals {
+        for (i, index) in indices.iter_mut().enumerate() {
+            *index = i as u32;
+        }
+    }
+    let mesh = MeshData::from_vertices(vertices, indices)
+        .map_err(|_| AssetError::Invalid("triangle mesh"))?;
+    Ok(Primitive {
+        mesh,
+        material: p.material,
+        uv_sets,
+        colors,
+        influences,
+        morph_targets,
+        flat_normals,
+    })
+}
+
+fn flat(vertices: &mut [Vertex]) -> Result<()> {
+    for face in vertices.chunks_exact_mut(3) {
+        let normal = finite_normal(face[0].position, face[1].position, face[2].position)?
+            .try_normalize()
+            .unwrap_or(Vec3::ZERO);
+        for v in face {
+            v.normal = normal;
+        }
+    }
+    Ok(())
+}
+
+impl Primitive {
+    /// Apply finite, unrestricted local-space morph weights. This preserves
+    /// the original mesh and recomputes bounds and unit normals.
+    pub fn morphed(&self, weights: &[f32]) -> Result<MeshData> {
+        if weights.len() != self.morph_targets.len() || weights.iter().any(|w| !w.is_finite()) {
+            return Err(AssetError::Invalid("morph weights"));
+        }
+        let mut vertices = self.mesh.vertices().to_vec();
+        for (&weight, target) in weights.iter().zip(&self.morph_targets) {
+            if target
+                .positions
+                .as_ref()
+                .is_some_and(|v| v.len() != vertices.len())
+                || target
+                    .normals
+                    .as_ref()
+                    .is_some_and(|v| v.len() != vertices.len())
+            {
+                return Err(AssetError::Invalid("morph target length"));
+            }
+            for (i, vertex) in vertices.iter_mut().enumerate() {
+                if let Some(offsets) = &target.positions {
+                    vertex.position += offsets[i] * weight;
+                }
+                if let Some(offsets) = &target.normals {
+                    vertex.normal += offsets[i] * weight;
+                }
+            }
+        }
+        if self.flat_normals {
+            flat(&mut vertices)?;
+        } else {
+            for v in &mut vertices {
+                if !v.normal.is_finite() {
+                    return Err(AssetError::Invalid("morph normal overflow"));
+                }
+                v.normal = v.normal.try_normalize().unwrap_or(Vec3::ZERO);
+            }
+        }
+        MeshData::from_vertices(vertices, self.mesh.indices().to_vec())
+            .map_err(|_| AssetError::Invalid("morphed mesh"))
+    }
+}

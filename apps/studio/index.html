@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Tria.rs — Studio</title>
+<style>
+:root{--line:#283342;--mint:#74efc5;--muted:#a2afbf;--surface:#101925;--bg:#0d1824;--mono:Consolas,'SFMono-Regular',monospace}
+*{box-sizing:border-box}
+body{background:#0d1824;margin:0;color:#f3f6f9;font:14px/1.45 Arial,sans-serif}
+body,main{display:grid}
+body{min-height:100dvh;grid-template-rows:auto 1fr}
+button,input,select{font:inherit;accent-color:var(--mint)}
+button,select{cursor:pointer;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:.66em .95em;transition:.15s}
+button:hover,select:hover{background:#1d2d3e;border-color:#536378}
+:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
+[hidden]{display:none!important}
+button,header,.row,.brand,.tools,footer,.badge{display:flex;align-items:center;gap:10px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{height:73px;padding:0 3%;border-bottom:1px solid var(--line);justify-content:space-between;background:#0c1420}
+.brand{font-size:24px;letter-spacing:-1px;font-weight:680;gap:11px}
+.brand svg{width:31px;height:35px;color:var(--mint)}
+.brand span{color:#9baaba;font-size:14px;letter-spacing:.02em;font-weight:450;border-left:1px solid #364257;padding-left:16px;margin-left:6px}
+#open{font-weight:600;color:#0e231f;background:var(--mint);border-color:transparent}
+#open:hover{background:#a6f9dd}
+main{grid-template-columns:minmax(0,1fr) clamp(305px,24vw,375px)}
+#viewport{position:relative;min-height:575px;background:#0d1824;overflow:hidden;isolation:isolate}
+#viewport.over{outline:2px dashed var(--mint);outline-offset:-12px}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#overlay,footer{position:absolute;left:4%;right:4%;justify-content:space-between;pointer-events:none}
+#overlay{top:28px;align-items:start}
+.badge,.metric,dt,.tag,.tiny{font:12px/1.4 var(--mono);letter-spacing:.04em}
+.badge{gap:9px;color:#c8d1df;background:#0d1824da;border-radius:6px;padding:7px 10px;border:1px solid var(--line)}
+.badge:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--mint)}
+.metric{color:var(--muted);text-align:right}
+#notice{position:absolute;left:50%;transform:translateX(-50%);bottom:92px;max-width:88%;border:1px solid #4e7167;padding:10px 15px;background:#0a171aed;color:#bdfae0;overflow-wrap:anywhere;border-radius:9px;pointer-events:none}
+footer{bottom:26px;color:var(--muted);font-size:13px;gap:10px;flex-wrap:wrap}
+.tools{pointer-events:auto;gap:4px;background:#101925ea;border:1px solid var(--line);border-radius:11px;padding:4px}
+.tools button{border:0;padding:10px;color:#ccd8e6}
+.tools button:first-child{background:#223b3b;color:var(--mint)}
+aside{border-left:1px solid var(--line);background:var(--surface);padding:32px clamp(20px,2.2vw,34px) 20px}
+.tag{color:var(--mint);font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+h1{margin:8px 0 5px;letter-spacing:-.04em;font-size:clamp(26px,2.1vw,34px);font-weight:560;overflow-wrap:anywhere}
+p{color:var(--muted);font-size:13px;line-height:1.64;margin:0}
+#choices{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:20px 0}
+#choices button{flex-direction:column;padding:14px 0 10px;gap:7px;background:#162231;font-size:12px}
+#choices svg{width:35px;height:35px;stroke-width:1.25}
+#choices [aria-pressed=true]{color:var(--mint);border-color:#56bea3;background:#152f31}
+#choices button:hover{border-color:#6c8192}
+section{border-top:1px solid var(--line);padding-top:19px;margin-top:22px}
+.row{justify-content:space-between}
+output,.tiny,dd{color:#d7e5f2;font:13px var(--mono);font-variant-numeric:tabular-nums}
+label,dt{font-size:13px;color:#bfccda}
+input[type=range]{width:100%;margin:10px 0 19px;cursor:pointer;height:15px}
+select{font-size:13px;background:#162231;padding:6px 8px}
+dl{margin:12px 0 0}dl div{padding:5px 0}dt{font:13px Arial;color:var(--muted)}
+dd{margin:0;max-width:67%;text-align:right;overflow-wrap:anywhere}
+#picked{color:var(--mint)}
+#help{margin-top:20px;font-size:12px}
+@media(max-width:780px){
+header{height:62px;padding:0 16px}.brand{font-size:21px;gap:7px}.brand span{font-size:12px;padding-left:10px;margin-left:3px}.brand svg{width:24px}
+#open{font-size:13px}main{display:block}#viewport{min-height:0;height:60dvh;min-height:360px;max-height:700px}aside{border-left:0;border-top:1px solid var(--line);padding:22px}
+#overlay{top:14px}footer{bottom:13px}footer span{display:none}.tools{margin:auto}
+#notice{bottom:70px;text-align:center;width:max-content}#choices{margin-top:14px}
+}
+</style>
+<header><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M16 1 32 29H0zM16 9 7 25H25Z"/><path d="M4 27 21 17M28 27 11 17" stroke-width="2"/></svg>Tria.rs<span>Studio</span></div>
+<button id="open" title="Yerel GLB, glTF veya OBJ aç"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 14v6h16v-6"/></svg>Model aç</button>
+<input id="file" type="file" accept=".glb,.gltf,.obj" hidden></header>
+<main>
+<div id="viewport" tabindex="0" aria-label="3B sahne. Oklarla döndürün. Artı veya eksi ile yakınlaştırın.">
+<canvas id="gpu" width="640" height="480"></canvas><canvas id="cpu" hidden></canvas>
+<div id="overlay" class="row"><span class="badge" id="backend">Wasm yükleniyor</span><div class="metric"><div id="res"></div><div id="fps"></div></div></div>
+<div id="notice" role="status">Sahne hazırlanıyor…</div>
+<footer><span>Sürükle ve döndür · Tekerlekle yaklaş · Tıklayıp seç</span>
+<div class="tools">
+<button id="play" aria-label="Duraklat" title="Oynat veya duraklat (Boşluk)"><svg viewBox="0 0 24 24"><path id="playicon" stroke-width="3" d="M8 5V19M16 5V19"/></svg></button>
+<button id="out" aria-label="Uzaklaş" title="Uzaklaş"><svg viewBox="0 0 24 24"><path d="M5 12H19"/></svg></button>
+<button id="in" aria-label="Yaklaş" title="Yaklaş"><svg viewBox="0 0 24 24"><path d="M5 12H19M12 5V19"/></svg></button>
+<button id="reset" aria-label="Görünümü sıfırla" title="Görünümü sıfırla (R)"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4.2 10A8 8 0 1 1 6 18"/></svg></button>
+<button id="shot" aria-label="PNG kaydet" title="PNG kaydet"><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+</div></footer>
+</div>
+<aside>
+<div class="tag" id="no">01 / 04</div>
+<h1 id="name">Atlas</h1>
+<p id="summary">Dokulu bir gök küresi, pirinç halkalar ve dönen bir gezegen düzeneği.</p>
+<div id="choices">
+<button aria-pressed="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12"/><ellipse cx="20" cy="20" rx="19" ry="6.5" transform="rotate(-32 20 20)"/><ellipse cx="20" cy="20" rx="7" ry="12" transform="rotate(-32 20 20)"/></svg>Atlas</button>
+<button aria-pressed="false"><svg viewBox="0 0 40 40"><circle cx="12" cy="12" r="7"/><circle cx="28" cy="12" r="7" fill="currentColor" fill-opacity=".45"/><circle cx="12" cy="28" r="7" fill="currentColor" fill-opacity=".65"/><circle cx="28" cy="28" r="7" fill="currentColor" fill-opacity=".2"/></svg>Yüzeyler</button>
+<button aria-pressed="false"><svg viewBox="0 0 40 40"><path d="m20 3 16 9-16 9-16-9zM4 20l16 9 16-9M4 28l16 9 16-9"/></svg>Hareket</button>
+<button aria-pressed="false"><svg viewBox="0 0 40 40"><path d="M3 14Q15 5 20 14T37 14V26Q26 35 20 26T3 26ZM20 14V26M10 11V23M30 17V29"/></svg>Şerit</button>
+</div>
+<section><div class="row"><label for="light">Işık açısı</label><output id="lit" for="light">−16°</output></div>
+<input type="range" min="-180" max="180" value="-16" id="light">
+<div class="row"><label for="speed">Dönüş hızı</label><output id="rate" for="speed">1.0×</output></div>
+<input type="range" min="0" max="3" step=".1" value="1" id="speed">
+<div class="row"><label for="engine">Çizim motoru</label><select id="engine"><option value="auto">WebGPU</option><option value="cpu">CPU · Wasm</option></select></div>
+<div class="row" id="postrow" style="margin-top:12px" hidden><label for="post">Görüntü efekti</label><select id="post"><option value="0">Kapalı</option><option value="1">Parıltı</option><option value="2">Siyah beyaz</option></select></div>
+</section>
+<section><div class="tag">Sahne verileri</div>
+<dl><div class="row"><dt>Üçgen</dt><dd id="tri">—</dd></div><div class="row"><dt>Örnek</dt><dd id="instances">—</dd></div><div class="row"><dt>Renk çizim çağrısı</dt><dd id="draw">—</dd></div><div class="row"><dt>Seçili nesne</dt><dd id="picked">—</dd></div></dl>
+<p id="help">GLB, gömülü glTF veya OBJ dosyanızı sahneye bırakın. Model tarayıcınızda işlenir. Üst sınır 32 MiB.</p>
+</section>
+<details style="margin-top:14px;color:#a2afbf;font-size:12px"><summary style="cursor:pointer">Tria.rs 0.3.0-alpha.1 · Lisanslar</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto">__NOTICES__</pre></details>
+</aside>
+</main>
+<script>/*GLUE*/</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), vp=$('viewport'), opts=[...$('choices').children];
+const scenes=[
+ ['Atlas',$('summary').textContent,.67,.26],
+ ['Yüzeyler','35 kürede soldan sağa pürüzlülük, yukarıdan aşağıya metal oranı artar.',.07,.05],
+ ['Yörünge','648 blok, 18 hareketli halka ve ortak bir geometri. WebGPU tüm blokları tek renk çağrısıyla çizer.',.65,.51],
+ ['Şerit','İki eklem kenarları hareket ettirirken şekil hedefi kumaşın ortasını öne doğru büker.',.47,.19],
+ ['','Yerel model · Yörünge kamerası',.42,.22]
+];
+let t=0,yaw=0,pitch=0,zoom=1,mode=0,studio,gpu,busy=false,dirty=true,shot=false;
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches, last=0,start=0,frames=0,timer;
+let forced=location.hash==='#cpu';
+const signal=(s,persist=false)=>{
+ clearTimeout(timer);$('notice').textContent=s;$('notice').hidden=!s;
+ if(!persist)timer=setTimeout(()=>$('notice').hidden=true,4200);
+};
+const err=e=>String(e?.message??e).slice(0,330);
+const icon=()=>{
+ $('playicon').setAttribute('d',playing?'M8 5V19M16 5V19':'M7 5L18 12L7 19Z');
+ $('play').setAttribute('aria-label',playing?'Duraklat':'Oynat');
+ $('fps').textContent=playing?'':'DURAKLATILDI';frames=0;start=0;
+};
+function reset(){
+ [, ,yaw,pitch]=scenes[mode];t=0;zoom=1;dirty=true;
+ $('light').value=-16;$('speed').value=1;settings();
+}
+function show(i){
+ mode=i;studio.post(Number($('post').value));reset();
+ for (const field of ['picked','tri','draw','instances']) $(field).textContent='—';
+ $('no').textContent=i===4?'YEREL MODEL':'0'+(i+1)+' / 04';
+ $('name').textContent=scenes[i][0];$('summary').textContent=scenes[i][1];
+ opts.forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+}
+function change(i){
+ if(busy||!studio)return;
+ try{const n=new wasm_bindgen.Studio(i);studio.free();studio=n;signal('');show(i)}catch(e){signal(err(e))}
+}
+function settings(){
+ $('lit').value=$('light').value+'°';$('rate').value=Number($('speed').value).toFixed(1)+'×';dirty=true;
+}
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+function scale(by){zoom=clamp(zoom*by,.24,3.5);dirty=true}
+function orbit(dx,dy){yaw-=dx*.009;pitch=clamp(pitch+dy*.009,-1.52,1.52);dirty=true}
+function useCpu(){
+ $('engine').value='cpu';$('engine').options[0].disabled=true;dirty=true;
+}
+const cpu=$('cpu').getContext('2d',{alpha:false});
+function render(){
+ const hw=gpu && $('engine').value==='auto', c=$(hw?'gpu':'cpu');
+ const rect=vp.getBoundingClientRect();
+ const ratio=Math.min(devicePixelRatio||1,(hw?1920:800)/Math.max(rect.width,rect.height));
+ const w=Math.max(1,Math.round(rect.width*ratio)),h=Math.max(1,Math.round(rect.height*ratio));
+ if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+ const angle=mode===4?yaw+t*.25:yaw;
+ studio.update(w/h,t,angle,pitch,zoom,Number($('light').value)*Math.PI/180);
+ if(hw){
+  try{gpu.draw(studio,w,h)}catch(e){useCpu();signal('WebGPU kullanılamıyor. '+err(e));return}
+ }else{
+  const a=studio.cpu(w,h);
+  cpu.putImageData(new ImageData(new Uint8ClampedArray(a.buffer,a.byteOffset,a.byteLength),w,h),0,0);
+ }
+ $('postrow').hidden=!!hw;$('cpu').hidden=!!hw;$('gpu').hidden=!hw;
+ $('backend').textContent=hw?'WebGPU · 4× MSAA':'CPU · Wasm';
+ $('res').textContent=w+' × '+h;
+ $('tri').textContent=studio.triangles().toLocaleString('tr-TR');
+ $('draw').textContent=studio.draws();$('instances').textContent=studio.instances();
+ dirty=false;
+ if(shot){
+  shot=false;
+  c.toBlob(blob=>{
+   if(!blob){signal('Görüntü kaydedilemedi');return}
+   const a=document.createElement('a');a.download='Tria-'+(mode+1)+'.png';
+   a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  });
+ }
+}
+function tick(now){
+ const step=last?Math.min(.25,(now-last)/1000):0;last=now;
+ if(!document.hidden&&(playing||dirty)){
+  if(playing)t+=step*Number($('speed').value);
+  try{render()}catch(e){playing=dirty=false;icon();signal(err(e),true)}
+  if(playing){
+   if(!start)start=now;
+   frames++;
+   if(now-start>900){$('fps').textContent=(frames*1000/(now-start)).toFixed(1)+' FPS';frames=0;start=now}
+  }
+ }
+ requestAnimationFrame(tick);
+}
+const points=new Map();
+let moved=false;
+const span=()=>{const [a,b]=[...points.values()];return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+vp.onpointerdown=e=>{
+ if(e.target.tagName!=='CANVAS'||e.button!==0)return;
+ vp.focus({preventScroll:true});vp.setPointerCapture(e.pointerId);
+ points.set(e.pointerId,e);moved=points.size>1;
+};
+vp.onpointermove=e=>{
+ const p=points.get(e.pointerId);if(!p)return;
+ const d=points.size===2?span():0;
+ if(!moved&&Math.hypot(e.x-p.x,e.y-p.y)<3)return;
+ moved=true;points.set(e.pointerId,e);
+ if(d)scale(d/span());else orbit(e.x-p.x,e.y-p.y);
+};
+vp.onpointercancel=vp.onlostpointercapture=e=>points.delete(e.pointerId);
+vp.onpointerup=e=>{
+ if(!points.delete(e.pointerId)||moved||!studio)return;
+ const b=vp.getBoundingClientRect();
+ try{$('picked').textContent=studio.pick((e.x-b.left)*2/b.width-1,1-(e.y-b.top)*2/b.height)||'—';dirty=true}
+ catch(error){signal(err(error))}
+};
+vp.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(clamp(e.deltaY*(e.deltaMode?15:1),-300,300)*.001))},{passive:false});
+$('out').onclick=()=>scale(1.18);$('in').onclick=()=>scale(1/1.18);$('reset').onclick=reset;
+$('shot').onclick=()=>{dirty=shot=true};$('play').onclick=()=>{playing=!playing;icon()};
+$('post').onchange=()=>{if(studio)studio.post(Number($('post').value));dirty=true};
+$('light').oninput=$('speed').oninput=settings;$('engine').onchange=()=>dirty=true;
+opts.forEach((b,i)=>b.onclick=()=>change(i));
+addEventListener('keydown',e=>{
+ if(e.target.closest('button,select,input'))return;
+ const actions={' ':()=>$('play').click(),r:reset,'+':()=>scale(.85),'-':()=>scale(1.18),
+ ArrowLeft:()=>orbit(-12,0),ArrowRight:()=>orbit(12,0),ArrowUp:()=>orbit(0,10),ArrowDown:()=>orbit(0,-10)};
+ if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key]()}
+});
+new ResizeObserver(()=>dirty=true).observe(vp);
+async function load(file){
+ if(!file||busy||!studio)return;
+ if(file.size>32*1024*1024){signal('Dosya 32 MiB sınırını aşıyor.');return}
+ busy=true;
+ try{
+  const data=new Uint8Array(await file.arrayBuffer());
+  const warnings=studio.load(data);
+  scenes[4][0]=file.name;show(4);
+  signal(warnings.slice(0,320));
+ }catch(e){signal('Model açılamadı. '+err(e))}finally{busy=false}
+}
+$('open').onclick=()=>$('file').click();
+$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());
+vp.ondragover=()=>vp.classList.add('over');
+vp.ondragleave=()=>vp.classList.remove('over');
+addEventListener('drop',e=>{e.preventDefault();vp.classList.remove('over');load(e.dataTransfer.files[0])});
+(async()=>{
+ await wasm_bindgen({module_or_path:Uint8Array.from(atob('__WASM__'),c=>c.charCodeAt(0))});
+ studio=new wasm_bindgen.Studio(0);show(0);icon();signal('');
+ if(!forced && navigator.gpu){
+  try{
+   gpu=await Promise.race([wasm_bindgen.GpuCanvas.create($('gpu')),new Promise((_,no)=>setTimeout(()=>no('WebGPU zaman aşımı'),8000))]);
+  }catch(e){signal('CPU etkin. '+err(e))}
+ }
+ if(!gpu)useCpu();
+ requestAnimationFrame(tick);
+})().catch(e=>signal('Başlatma hatası. '+err(e),true));
+</script>
+</html>

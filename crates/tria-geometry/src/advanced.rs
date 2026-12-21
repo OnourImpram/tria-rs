@@ -1,0 +1,577 @@
+//! Advanced procedural mesh generators and mesh processing utilities for Tria.rs.
+
+use std::f32::consts::{PI, TAU};
+
+use tria_math::{CatmullRomCurve3, CubicBezierCurve3, Vec3};
+
+/// Any 3D parametric curve that can be sampled for tube generation.
+pub trait SampleCurve3 {
+    /// Evaluates a point along the curve for `t` in `[0, 1]`.
+    fn sample_point(&self, t: f32) -> Vec3;
+    /// Evaluates the tangent along the curve for `t` in `[0, 1]`.
+    fn sample_tangent(&self, t: f32) -> Vec3;
+}
+
+impl SampleCurve3 for CatmullRomCurve3 {
+    fn sample_point(&self, t: f32) -> Vec3 { self.point_at(t) }
+    fn sample_tangent(&self, t: f32) -> Vec3 { self.tangent_at(t) }
+}
+
+impl SampleCurve3 for CubicBezierCurve3 {
+    fn sample_point(&self, t: f32) -> Vec3 { self.point_at(t) }
+    fn sample_tangent(&self, t: f32) -> Vec3 { self.tangent_at(t) }
+}
+
+use crate::{MeshData, MeshError, Vertex};
+
+/// Builds a torus centered at the origin in the XZ plane.
+///
+/// `major_radius` is the distance from the center of the tube to the center of the torus;
+/// `minor_radius` is the radius of the tube.
+pub fn torus(
+    major_radius: f32,
+    minor_radius: f32,
+    radial_segments: u32,
+    tubular_segments: u32,
+) -> Result<MeshData, MeshError> {
+    if !major_radius.is_finite()
+        || !minor_radius.is_finite()
+        || major_radius <= 0.0
+        || minor_radius <= 0.0
+        || radial_segments < 3
+        || tubular_segments < 3
+    {
+        return Err(MeshError::InvalidPrimitive);
+    }
+
+    let mut vertices =
+        Vec::with_capacity(((radial_segments + 1) * (tubular_segments + 1)) as usize);
+    let mut indices = Vec::with_capacity((radial_segments * tubular_segments * 6) as usize);
+
+    for j in 0..=radial_segments {
+        let v_frac = j as f32 / radial_segments as f32;
+        let v = v_frac * TAU;
+        let cos_v = v.cos();
+        let sin_v = v.sin();
+
+        for i in 0..=tubular_segments {
+            let u_frac = i as f32 / tubular_segments as f32;
+            let u = u_frac * TAU;
+            let cos_u = u.cos();
+            let sin_u = u.sin();
+
+            let r = major_radius + minor_radius * cos_v;
+            let position = Vec3::new(r * cos_u, minor_radius * sin_v, r * sin_u);
+            let center = Vec3::new(major_radius * cos_u, 0.0, major_radius * sin_u);
+            let normal = (position - center).try_normalize().unwrap_or(Vec3::Y);
+            vertices.push(Vertex {
+                position,
+                normal,
+                uv: [u_frac, v_frac],
+            });
+        }
+    }
+
+    let stride = tubular_segments + 1;
+    for j in 0..radial_segments {
+        for i in 0..tubular_segments {
+            let a = j * stride + i;
+            let b = (j + 1) * stride + i;
+            let c = (j + 1) * stride + (i + 1);
+            let d = j * stride + (i + 1);
+            indices.extend_from_slice(&[a, d, b, b, d, c]);
+        }
+    }
+
+    MeshData::from_vertices(vertices, indices)
+}
+
+fn torus_knot_point(u: f32, p: f32, q: f32, radius: f32) -> Vec3 {
+    let cu = (p * u).cos();
+    let su = (p * u).sin();
+    let qu = q * u;
+    let cs = (qu).cos();
+    let r = radius * (2.0 + cs) * 0.5;
+    Vec3::new(r * cu, radius * qu.sin() * 0.5, r * su)
+}
+
+/// Builds a `(p, q)` torus knot centered at the origin.
+pub fn torus_knot(
+    radius: f32,
+    tube_radius: f32,
+    tubular_segments: u32,
+    radial_segments: u32,
+    p: u32,
+    q: u32,
+) -> Result<MeshData, MeshError> {
+    if !radius.is_finite()
+        || !tube_radius.is_finite()
+        || radius <= 0.0
+        || tube_radius <= 0.0
+        || tubular_segments < 8
+        || radial_segments < 3
+        || p == 0
+        || q == 0
+    {
+        return Err(MeshError::InvalidPrimitive);
+    }
+
+    let pf = p as f32;
+    let qf = q as f32;
+    let mut vertices =
+        Vec::with_capacity(((tubular_segments + 1) * (radial_segments + 1)) as usize);
+    let mut indices = Vec::with_capacity((tubular_segments * radial_segments * 6) as usize);
+
+    for i in 0..=tubular_segments {
+        let u_frac = i as f32 / tubular_segments as f32;
+        let u = u_frac * TAU;
+        let p1 = torus_knot_point(u, pf, qf, radius);
+        let p2 = torus_knot_point(u + 0.001, pf, qf, radius);
+        let tangent = (p2 - p1).try_normalize().unwrap_or(Vec3::X);
+        let approx_up = if tangent.y.abs() < 0.99 {
+            Vec3::Y
+        } else {
+            Vec3::Z
+        };
+        let normal_frame = tangent.cross(approx_up).try_normalize().unwrap_or(Vec3::Z);
+        let binormal = normal_frame.cross(tangent).try_normalize().unwrap_or(Vec3::Y);
+
+        for j in 0..=radial_segments {
+            let v_frac = j as f32 / radial_segments as f32;
+            let v = v_frac * TAU;
+            let offset_dir = normal_frame * v.cos() + binormal * v.sin();
+            let position = p1 + offset_dir * tube_radius;
+            let normal = offset_dir.try_normalize().unwrap_or(Vec3::Y);
+            vertices.push(Vertex {
+                position,
+                normal,
+                uv: [u_frac * 4.0, v_frac],
+            });
+        }
+    }
+
+    let stride = radial_segments + 1;
+    for i in 0..tubular_segments {
+        for j in 0..radial_segments {
+            let a = i * stride + j;
+            let b = (i + 1) * stride + j;
+            let c = (i + 1) * stride + (j + 1);
+            let d = i * stride + (j + 1);
+            indices.extend_from_slice(&[a, b, d, b, c, d]);
+        }
+    }
+
+    MeshData::from_vertices(vertices, indices)
+}
+
+/// Builds an icosphere by subdividing a regular icosahedron `subdivisions` times (0..=5).
+pub fn icosahedron(radius: f32, subdivisions: u32) -> Result<MeshData, MeshError> {
+    if !radius.is_finite() || radius <= 0.0 || subdivisions > 5 {
+        return Err(MeshError::InvalidPrimitive);
+    }
+
+    let phi = (1.0 + 5.0_f32.sqrt()) * 0.5;
+    let base_verts = [
+        Vec3::new(-1.0, phi, 0.0),
+        Vec3::new(1.0, phi, 0.0),
+        Vec3::new(-1.0, -phi, 0.0),
+        Vec3::new(1.0, -phi, 0.0),
+        Vec3::new(0.0, -1.0, phi),
+        Vec3::new(0.0, 1.0, phi),
+        Vec3::new(0.0, -1.0, -phi),
+        Vec3::new(0.0, 1.0, -phi),
+        Vec3::new(phi, 0.0, -1.0),
+        Vec3::new(phi, 0.0, 1.0),
+        Vec3::new(-phi, 0.0, -1.0),
+        Vec3::new(-phi, 0.0, 1.0),
+    ];
+
+    let mut positions: Vec<Vec3> = base_verts
+        .iter()
+        .map(|v| v.try_normalize().unwrap_or(Vec3::Y))
+        .collect();
+    let mut tris: Vec<[u32; 3]> = vec![
+        [0, 11, 5],
+        [0, 5, 1],
+        [0, 1, 7],
+        [0, 7, 10],
+        [0, 10, 11],
+        [1, 5, 9],
+        [5, 11, 4],
+        [11, 10, 2],
+        [10, 7, 6],
+        [7, 1, 8],
+        [3, 9, 4],
+        [3, 4, 2],
+        [3, 2, 6],
+        [3, 6, 8],
+        [3, 8, 9],
+        [4, 9, 5],
+        [2, 4, 11],
+        [6, 2, 10],
+        [8, 6, 7],
+        [9, 8, 1],
+    ];
+
+    for _ in 0..subdivisions {
+        let mut cache = std::collections::BTreeMap::<(u32, u32), u32>::new();
+        let mut midpoint = |a: u32, b: u32, pos: &mut Vec<Vec3>| -> u32 {
+            let key = if a < b { (a, b) } else { (b, a) };
+            if let Some(&idx) = cache.get(&key) {
+                return idx;
+            }
+            let mid = (pos[a as usize] + pos[b as usize])
+                .try_normalize()
+                .unwrap_or(Vec3::Y);
+            let idx = pos.len() as u32;
+            pos.push(mid);
+            cache.insert(key, idx);
+            idx
+        };
+
+        let mut next_tris = Vec::with_capacity(tris.len() * 4);
+        for [a, b, c] in tris {
+            let ab = midpoint(a, b, &mut positions);
+            let bc = midpoint(b, c, &mut positions);
+            let ca = midpoint(c, a, &mut positions);
+            next_tris.push([a, ab, ca]);
+            next_tris.push([b, bc, ab]);
+            next_tris.push([c, ca, bc]);
+            next_tris.push([ab, bc, ca]);
+        }
+        tris = next_tris;
+    }
+
+    let vertices: Vec<Vertex> = positions
+        .into_iter()
+        .map(|n| {
+            let u = 0.5 + n.z.atan2(n.x) / TAU;
+            let v = 0.5 - n.y.clamp(-1.0, 1.0).asin() / PI;
+            Vertex {
+                position: n * radius,
+                normal: n,
+                uv: [u, v],
+            }
+        })
+        .collect();
+    let indices: Vec<u32> = tris.into_iter().flatten().collect();
+
+    MeshData::from_vertices(vertices, indices)
+}
+
+/// Builds a closed cone aligned along the Y axis centered at the origin.
+pub fn cone(radius: f32, height: f32, radial_segments: u32) -> Result<MeshData, MeshError> {
+    if !radius.is_finite()
+        || !height.is_finite()
+        || radius <= 0.0
+        || height <= 0.0
+        || radial_segments < 3
+    {
+        return Err(MeshError::InvalidPrimitive);
+    }
+
+    let half_h = height * 0.5;
+    let slope = radius / height;
+    let mut vertices = Vec::with_capacity((radial_segments as usize + 1) * 3 + 2);
+    let mut indices = Vec::with_capacity(radial_segments as usize * 6);
+
+    // Side surface
+    for i in 0..=radial_segments {
+        let frac = i as f32 / radial_segments as f32;
+        let theta = frac * TAU;
+        let cos_t = theta.cos();
+        let sin_t = theta.sin();
+        let normal = Vec3::new(cos_t, slope, sin_t).try_normalize().unwrap_or(Vec3::Y);
+
+        vertices.push(Vertex {
+            position: Vec3::new(0.0, half_h, 0.0),
+            normal,
+            uv: [frac, 0.0],
+        });
+        vertices.push(Vertex {
+            position: Vec3::new(radius * cos_t, -half_h, radius * sin_t),
+            normal,
+            uv: [frac, 1.0],
+        });
+    }
+
+    for i in 0..radial_segments {
+        let apex = i * 2;
+        let base_a = apex + 1;
+        let base_b = apex + 3;
+        indices.extend_from_slice(&[apex, base_b, base_a]);
+    }
+
+    // Bottom cap
+    let cap_center = vertices.len() as u32;
+    vertices.push(Vertex {
+        position: Vec3::new(0.0, -half_h, 0.0),
+        normal: -Vec3::Y,
+        uv: [0.5, 0.5],
+    });
+    let cap_ring_start = vertices.len() as u32;
+    for i in 0..=radial_segments {
+        let frac = i as f32 / radial_segments as f32;
+        let theta = frac * TAU;
+        let cos_t = theta.cos();
+        let sin_t = theta.sin();
+        vertices.push(Vertex {
+            position: Vec3::new(radius * cos_t, -half_h, radius * sin_t),
+            normal: -Vec3::Y,
+            uv: [0.5 + 0.5 * cos_t, 0.5 + 0.5 * sin_t],
+        });
+    }
+    for i in 0..radial_segments {
+        indices.extend_from_slice(&[cap_center, cap_ring_start + i, cap_ring_start + i + 1]);
+    }
+
+    MeshData::from_vertices(vertices, indices)
+}
+
+/// Builds a capsule aligned along the Y axis with `cylinder_height` between hemisphere centers.
+pub fn capsule(
+    radius: f32,
+    cylinder_height: f32,
+    cap_segments: u32,
+    radial_segments: u32,
+) -> Result<MeshData, MeshError> {
+    if !radius.is_finite()
+        || !cylinder_height.is_finite()
+        || radius <= 0.0
+        || cylinder_height < 0.0
+        || cap_segments < 2
+        || radial_segments < 3
+    {
+        return Err(MeshError::InvalidPrimitive);
+    }
+
+    let half_h = cylinder_height * 0.5;
+    let mut profile = Vec::with_capacity((cap_segments * 2 + 2) as usize);
+
+    // Bottom hemisphere from -PI/2 to 0
+    for i in 0..=cap_segments {
+        let t = i as f32 / cap_segments as f32;
+        let phi = -PI * 0.5 + t * (PI * 0.5);
+        profile.push((radius * phi.cos().max(0.0), -half_h + radius * phi.sin()));
+    }
+    // Top hemisphere from 0 to +PI/2
+    for i in 0..=cap_segments {
+        let t = i as f32 / cap_segments as f32;
+        let phi = t * (PI * 0.5);
+        profile.push((radius * phi.cos().max(0.0), half_h + radius * phi.sin()));
+    }
+
+    lathe(&profile, radial_segments)
+}
+
+/// Builds a surface of revolution by spinning a 2D `(radius, y)` profile around the Y axis.
+pub fn lathe(profile: &[(f32, f32)], radial_segments: u32) -> Result<MeshData, MeshError> {
+    if profile.len() < 2
+        || radial_segments < 3
+        || profile
+            .iter()
+            .any(|&(r, y)| !r.is_finite() || !y.is_finite() || r < 0.0)
+    {
+        return Err(MeshError::InvalidPrimitive);
+    }
+
+    let rings = profile.len();
+    let mut vertices = Vec::with_capacity(rings * (radial_segments as usize + 1));
+    let mut indices = Vec::with_capacity((rings - 1) * radial_segments as usize * 6);
+
+    for (j, &(r, y)) in profile.iter().enumerate() {
+        let v_frac = j as f32 / (rings - 1) as f32;
+        let (dr, dy) = if j == 0 {
+            (profile[1].0 - r, profile[1].1 - y)
+        } else if j == rings - 1 {
+            (r - profile[j - 1].0, y - profile[j - 1].1)
+        } else {
+            (
+                profile[j + 1].0 - profile[j - 1].0,
+                profile[j + 1].1 - profile[j - 1].1,
+            )
+        };
+        // Outward normal in (r, y) plane for upward-sweeping profile is (dy, -dr)
+        let n_len = (dy * dy + dr * dr).sqrt();
+        let (nr, ny) = if n_len > 1e-6 {
+            (dy / n_len, -dr / n_len)
+        } else {
+            (1.0, 0.0)
+        };
+
+        for i in 0..=radial_segments {
+            let u_frac = i as f32 / radial_segments as f32;
+            let theta = u_frac * TAU;
+            let cos_t = theta.cos();
+            let sin_t = theta.sin();
+            let position = Vec3::new(r * cos_t, y, r * sin_t);
+            let normal = Vec3::new(nr * cos_t, ny, nr * sin_t)
+                .try_normalize()
+                .unwrap_or(Vec3::Y);
+            vertices.push(Vertex {
+                position,
+                normal,
+                uv: [u_frac, v_frac],
+            });
+        }
+    }
+
+    let stride = radial_segments + 1;
+    for j in 0..(rings as u32 - 1) {
+        for i in 0..radial_segments {
+            let a = j * stride + i;
+            let b = (j + 1) * stride + i;
+            let c = (j + 1) * stride + (i + 1);
+            let d = j * stride + (i + 1);
+            indices.extend_from_slice(&[a, b, d, b, c, d]);
+        }
+    }
+
+    MeshData::from_vertices(vertices, indices)
+}
+
+/// Sweeps a circular cross-section along any `Curve3` using parallel-transport frames.
+pub fn tube_along_curve<C: SampleCurve3>(
+    curve: &C,
+    tubular_segments: u32,
+    radius: f32,
+    radial_segments: u32,
+) -> Result<MeshData, MeshError> {
+    if !radius.is_finite() || radius <= 0.0 || tubular_segments < 2 || radial_segments < 3 {
+        return Err(MeshError::InvalidPrimitive);
+    }
+
+    let mut vertices =
+        Vec::with_capacity(((tubular_segments + 1) * (radial_segments + 1)) as usize);
+    let mut indices = Vec::with_capacity((tubular_segments * radial_segments * 6) as usize);
+
+    let t0 = curve.sample_tangent(0.0).try_normalize().unwrap_or(Vec3::Z);
+    let seed = if t0.y.abs() < 0.99 { Vec3::Y } else { Vec3::X };
+    let mut normal_frame = t0.cross(seed).try_normalize().unwrap_or(Vec3::X);
+
+    for i in 0..=tubular_segments {
+        let u_frac = i as f32 / tubular_segments as f32;
+        let center = curve.sample_point(u_frac);
+        let tangent = curve.sample_tangent(u_frac).try_normalize().unwrap_or(t0);
+        // Parallel transport normal_frame perpendicular to new tangent
+        let projected = normal_frame - tangent * normal_frame.dot(tangent);
+        normal_frame = projected.try_normalize().unwrap_or(normal_frame);
+        let binormal = tangent.cross(normal_frame).try_normalize().unwrap_or(Vec3::Y);
+
+        for j in 0..=radial_segments {
+            let v_frac = j as f32 / radial_segments as f32;
+            let v = v_frac * TAU;
+            let dir = normal_frame * v.cos() + binormal * v.sin();
+            vertices.push(Vertex {
+                position: center + dir * radius,
+                normal: dir.try_normalize().unwrap_or(Vec3::Y),
+                uv: [u_frac, v_frac],
+            });
+        }
+    }
+
+    let stride = radial_segments + 1;
+    for i in 0..tubular_segments {
+        for j in 0..radial_segments {
+            let a = i * stride + j;
+            let b = (i + 1) * stride + j;
+            let c = (i + 1) * stride + (j + 1);
+            let d = i * stride + (j + 1);
+            indices.extend_from_slice(&[a, b, d, b, c, d]);
+        }
+    }
+
+    MeshData::from_vertices(vertices, indices)
+}
+
+/// Merges multiple meshes into a single `MeshData` by offsetting triangle indices.
+pub fn merge_meshes(meshes: &[&MeshData]) -> Result<MeshData, MeshError> {
+    if meshes.is_empty() {
+        return Err(MeshError::InvalidPrimitive);
+    }
+
+    let total_v: usize = meshes.iter().map(|m| m.vertices().len()).sum();
+    let total_i: usize = meshes.iter().map(|m| m.indices().len()).sum();
+    let mut vertices = Vec::with_capacity(total_v);
+    let mut indices = Vec::with_capacity(total_i);
+
+    for mesh in meshes {
+        let base = u32::try_from(vertices.len()).map_err(|_| MeshError::TooManyVertices)?;
+        vertices.extend_from_slice(mesh.vertices());
+        for &idx in mesh.indices() {
+            let offset = base.checked_add(idx).ok_or(MeshError::TooManyVertices)?;
+            indices.push(offset);
+        }
+    }
+
+    MeshData::from_vertices(vertices, indices)
+}
+
+/// Recomputes area-weighted smooth vertex normals from triangle geometry.
+pub fn compute_smooth_normals(mesh: &MeshData) -> Result<MeshData, MeshError> {
+    let mut vertices = mesh.vertices().to_vec();
+    let indices = mesh.indices().to_vec();
+    let mut accum = vec![Vec3::ZERO; vertices.len()];
+
+    for tri in indices.chunks_exact(3) {
+        let (i0, i1, i2) = (tri[0] as usize, tri[1] as usize, tri[2] as usize);
+        let p0 = vertices[i0].position;
+        let p1 = vertices[i1].position;
+        let p2 = vertices[i2].position;
+        let face_normal = (p1 - p0).cross(p2 - p0);
+        accum[i0] += face_normal;
+        accum[i1] += face_normal;
+        accum[i2] += face_normal;
+    }
+
+    for (v, n) in vertices.iter_mut().zip(accum.into_iter()) {
+        v.normal = n.try_normalize().unwrap_or(v.normal);
+    }
+
+    MeshData::from_vertices(vertices, indices)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tria_math::{CatmullRomCurve3, CatmullRomType};
+
+    #[test]
+    fn generates_all_advanced_primitives() {
+        let t = torus(2.0, 0.5, 16, 24).unwrap();
+        assert!(t.triangle_count() > 100);
+
+        let tk = torus_knot(1.5, 0.3, 48, 12, 2, 3).unwrap();
+        assert!(tk.triangle_count() > 200);
+
+        let ico0 = icosahedron(1.0, 0).unwrap();
+        assert_eq!(ico0.triangle_count(), 20);
+        let ico2 = icosahedron(1.0, 2).unwrap();
+        assert_eq!(ico2.triangle_count(), 320);
+
+        let cn = cone(1.0, 2.0, 16).unwrap();
+        assert_eq!(cn.triangle_count(), 32);
+
+        let cap = capsule(0.5, 1.0, 6, 12).unwrap();
+        assert!(cap.triangle_count() > 50);
+
+        let spline = CatmullRomCurve3::new(vec![
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(1.0, 1.0, 0.0),
+            Vec3::new(2.0, 0.0, 1.0),
+            Vec3::new(3.0, 1.0, 2.0),
+        ], false, CatmullRomType::Centripetal)
+        .unwrap();
+        let tube = tube_along_curve(&spline, 16, 0.15, 8).unwrap();
+        assert_eq!(tube.triangle_count(), 16 * 8 * 2);
+
+        let merged = merge_meshes(&[&ico0, &cn]).unwrap();
+        assert_eq!(
+            merged.triangle_count(),
+            ico0.triangle_count() + cn.triangle_count()
+        );
+
+        let smoothed = compute_smooth_normals(&ico0).unwrap();
+        assert_eq!(smoothed.triangle_count(), ico0.triangle_count());
+    }
+}

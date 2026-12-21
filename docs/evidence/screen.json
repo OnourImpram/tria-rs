@@ -1,0 +1,240 @@
+{
+  "sha256": "a0c306829305cd4a2a38dea1e9befb10a5f95314274250894680e3f3005053a7",
+  "resolution": [
+    192,
+    144
+  ],
+  "tested": 28,
+  "passed": 28,
+  "frames": 60,
+  "assets": {
+    "three.js-dev/examples/models/gltf/AnisotropyBarnLamp.glb": {
+      "triangles": 10203,
+      "warnings": 6,
+      "covered": [
+        1847
+      ]
+    },
+    "three.js-dev/examples/models/gltf/BoomBox.glb": {
+      "triangles": 6036,
+      "warnings": 1,
+      "covered": [
+        2995
+      ]
+    },
+    "three.js-dev/examples/models/gltf/ClearcoatTest/ClearcoatTest.glb": {
+      "triangles": 37116,
+      "warnings": 9,
+      "covered": [
+        3319
+      ]
+    },
+    "three.js-dev/examples/models/gltf/DiffuseRoughnessParameterSweep.glb": {
+      "triangles": 73728,
+      "warnings": 1,
+      "covered": [
+        2545
+      ]
+    },
+    "three.js-dev/examples/models/gltf/DispersionTest.glb": {
+      "triangles": 51827,
+      "warnings": 4,
+      "covered": [
+        2908
+      ]
+    },
+    "three.js-dev/examples/models/gltf/DragonAttenuation.glb": {
+      "triangles": 134995,
+      "warnings": 3,
+      "covered": [
+        3218
+      ]
+    },
+    "three.js-dev/examples/models/gltf/Flamingo.glb": {
+      "triangles": 542,
+      "warnings": 1,
+      "covered": [
+        653,
+        605
+      ]
+    },
+    "three.js-dev/examples/models/gltf/Flower/Flower.glb": {
+      "triangles": 80,
+      "warnings": 0,
+      "covered": [
+        1838
+      ]
+    },
+    "three.js-dev/examples/models/gltf/Horse.glb": {
+      "triangles": 984,
+      "warnings": 1,
+      "covered": [
+        1037,
+        1195
+      ]
+    },
+    "three.js-dev/examples/models/gltf/IridescenceLamp.glb": {
+      "triangles": 18866,
+      "warnings": 6,
+      "covered": [
+        3498
+      ]
+    },
+    "three.js-dev/examples/models/gltf/LeePerrySmith/LeePerrySmith.glb": {
+      "triangles": 17684,
+      "warnings": 0,
+      "covered": [
+        2339
+      ]
+    },
+    "three.js-dev/examples/models/gltf/Michelle.glb": {
+      "triangles": 28106,
+      "warnings": 3,
+      "covered": [
+        1180,
+        1333,
+        1155
+      ]
+    },
+    "three.js-dev/examples/models/gltf/Nefertiti/Nefertiti.glb": {
+      "triangles": 19482,
+      "warnings": 1,
+      "covered": [
+        2701
+      ]
+    },
+    "three.js-dev/examples/models/gltf/Parrot.glb": {
+      "triangles": 626,
+      "warnings": 1,
+      "covered": [
+        652,
+        664
+      ]
+    },
+    "three.js-dev/examples/models/gltf/RobotExpressive/RobotExpressive.glb": {
+      "triangles": 3237,
+      "warnings": 0,
+      "covered": [
+        2568,
+        2222,
+        989,
+        2723,
+        1911,
+        2662,
+        2276,
+        1758,
+        2763,
+        2772,
+        2045,
+        2217,
+        1769,
+        2147,
+        2507
+      ]
+    },
+    "three.js-dev/examples/models/gltf/ShaderBall.glb": {
+      "triangles": 88264,
+      "warnings": 0,
+      "covered": [
+        3558
+      ]
+    },
+    "three.js-dev/examples/models/gltf/SheenChair.glb": {
+      "triangles": 39936,
+      "warnings": 6,
+      "covered": [
+        2360
+      ]
+    },
+    "three.js-dev/examples/models/gltf/Soldier.glb": {
+      "triangles": 11376,
+      "warnings": 2,
+      "covered": [
+        1420,
+        1947,
+        2148,
+        1420,
+        2260
+      ]
+    },
+    "three.js-dev/examples/models/gltf/Stork.glb": {
+      "triangles": 542,
+      "warnings": 1,
+      "covered": [
+        259,
+        414
+      ]
+    },
+    "three.js-dev/examples/models/gltf/Xbot.glb": {
+      "triangles": 49112,
+      "warnings": 0,
+      "covered": [
+        934,
+        1614,
+        1630,
+        1676,
+        1533,
+        1679,
+        1679,
+        1542
+      ]
+    },
+    "three.js-dev/examples/models/gltf/coffeeMug.glb": {
+      "triangles": 1608,
+      "warnings": 0,
+      "covered": [
+        2362
+      ]
+    },
+    "three.js-dev/examples/models/gltf/collision-world.glb": {
+      "triangles": 1754,
+      "warnings": 0,
+      "covered": [
+        2440
+      ]
+    },
+    "three.js-dev/examples/models/gltf/dungeon_warkarma.glb": {
+      "triangles": 72137,
+      "warnings": 25,
+      "covered": [
+        1487
+      ]
+    },
+    "three.js-dev/examples/models/gltf/godrays_demo.glb": {
+      "triangles": 1240,
+      "warnings": 0,
+      "covered": [
+        3070
+      ]
+    },
+    "three.js-dev/examples/models/gltf/readyplayer.me.glb": {
+      "triangles": 15817,
+      "warnings": 6,
+      "covered": [
+        1618
+      ]
+    },
+    "three.js-dev/examples/models/gltf/space_ship_hallway.glb": {
+      "triangles": 53400,
+      "warnings": 0,
+      "covered": [
+        2409
+      ]
+    },
+    "three.js-dev/examples/models/gltf/steampunk_camera.glb": {
+      "triangles": 20877,
+      "warnings": 4,
+      "covered": [
+        2935
+      ]
+    },
+    "three.js-dev/manual/examples/resources/models/flamingo/Flamingo.glb": {
+      "triangles": 542,
+      "warnings": 1,
+      "covered": [
+        653,
+        605
+      ]
+    }
+  }
+}

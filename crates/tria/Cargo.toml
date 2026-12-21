@@ -1,0 +1,47 @@
+[package]
+name = "tria"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Independent Rust 3D scene, graphics, physics, shadows, Gaussian splatting, LOD, shader graph, particle, animation, and asset toolkit"
+
+[features]
+default = ["assets", "shader", "particles", "shadows", "physics", "splats", "lod"]
+assets = ["dep:tria-assets"]
+shader = ["dep:tria-shader"]
+particles = ["dep:tria-particles"]
+shadows = ["dep:tria-shadows"]
+physics = ["dep:tria-physics"]
+splats = ["dep:tria-splats"]
+lod = ["dep:tria-lod"]
+
+[dependencies]
+tria-math = { path = "../tria-math" }
+tria-scene = { path = "../tria-scene" }
+tria-camera = { path = "../tria-camera" }
+tria-geometry = { path = "../tria-geometry" }
+tria-render = { path = "../tria-render" }
+tria-animation = { path = "../tria-animation" }
+tria-assets = { path = "../tria-assets", optional = true }
+tria-shader = { path = "../tria-shader", optional = true }
+tria-particles = { path = "../tria-particles", optional = true }
+tria-shadows = { path = "../tria-shadows", optional = true }
+tria-physics = { path = "../tria-physics", optional = true }
+tria-splats = { path = "../tria-splats", optional = true }
+tria-lod = { path = "../tria-lod", optional = true }
+
+[lints]
+workspace = true
+
+[[example]]
+name = "atlas"
+required-features = ["assets"]
+
+[[bench]]
+name = "workloads"
+harness = false
+
+[[example]]
+name = "check_glb"
+required-features = ["assets"]

@@ -1,0 +1,10 @@
+[package]
+name = "tria-shader"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Zero-dependency, type-safe WGSL shader graph compiler for Tria.rs."
+
+[lints]
+workspace = true

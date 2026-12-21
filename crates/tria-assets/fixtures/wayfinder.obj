@@ -1,0 +1,27 @@
+# Original Tria wayfinding arrow. Concave face and local negative indices.
+mtllib wayfinder.mtl
+o Pennant
+v -1 -0.35 0
+v 0.15 -0.35 0
+v 0.15 -0.75 0
+v 1 0 0
+v 0.15 0.75 0
+v 0.15 0.35 0
+v -1 0.35 0
+vt 0 0.25
+vt 0.575 0.25
+vt 0.575 0
+vt 1 0.5
+vt 0.575 1
+vt 0.575 0.75
+vt 0 0.75
+usemtl Coral
+f -7/-7 -6/-6 -5/-5 -4/-4 -3/-3 -2/-2 -1/-1
+o Mast
+v -0.96 -1.2 -0.03
+v -0.86 -1.2 -0.03
+v -0.86 0.4 -0.03
+v -0.96 0.4 -0.03
+vn 0 0 1
+usemtl Bronze
+f 8//1 9//1 10//1 11//1

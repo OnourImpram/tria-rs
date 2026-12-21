@@ -1,0 +1,14 @@
+[package]
+name = "tria-lod"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Vertex-clustering LOD simplification, hysteresis LOD selection, Octree spatial indexing, and instanced batching for Tria.rs."
+
+[dependencies]
+tria-math = { path = "../tria-math" }
+tria-geometry = { path = "../tria-geometry" }
+
+[lints]
+workspace = true

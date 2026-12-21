@@ -1,0 +1,13 @@
+[package]
+name = "tria-particles"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Deterministic, seed-reproducible 3D particle simulation engine for Tria.rs."
+
+[dependencies]
+tria-math = { path = "../tria-math" }
+
+[lints]
+workspace = true

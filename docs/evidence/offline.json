@@ -1,0 +1,9 @@
+{
+  "empty_cargo_home": true,
+  "offline": true,
+  "passed": [
+    "cargo test --locked --offline --workspace",
+    "cargo check --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --all-features --all-targets",
+    "cargo check --locked --offline --manifest-path apps/studio/Cargo.toml --target wasm32-unknown-unknown --lib"
+  ]
+}

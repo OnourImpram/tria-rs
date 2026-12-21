@@ -1,0 +1,7 @@
+Adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }
+Scene 0 pick "Polar bearings" Stats { instances: 16, triangles: 36552, color_draws: 16, shadow_draws: 0, mesh_uploads: 16, texture_uploads: 1, resident_meshes: 16, resident_textures: 1 }
+Scene 0 covered 67311 pixels. Absolute error / (3 × CPU covered pixels) = 0.17521
+Scene 1 pick "Roughness 0.50 · Metal 0.50" Stats { instances: 35, triangles: 64400, color_draws: 1, shadow_draws: 0, mesh_uploads: 1, texture_uploads: 0, resident_meshes: 1, resident_textures: 0 }
+Scene 1 covered 107040 pixels. Absolute error / (3 × CPU covered pixels) = 0.06604
+Scene 2 pick "Orbit 13 · Block 35" Stats { instances: 648, triangles: 7776, color_draws: 1, shadow_draws: 0, mesh_uploads: 1, texture_uploads: 0, resident_meshes: 1, resident_textures: 0 }
+Scene 2 covered 101244 pixels. Absolute error / (3 × CPU covered pixels) = 0.10852

@@ -1,0 +1,15 @@
+[package]
+name = "tria-camera"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Camera models and projection contracts for Tria.rs"
+[dependencies]
+tria-math = { path = "../tria-math" }
+tria-geometry = { path = "../tria-geometry" }
+[lints]
+workspace = true
+
+[dev-dependencies]
+tria-scene = { path = "../tria-scene" }

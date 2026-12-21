@@ -1,0 +1,29 @@
+[package]
+name = "tria-studio"
+version = "0.3.0-alpha.1"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[workspace]
+resolver = "3"
+[lib]
+crate-type = ["cdylib","rlib"]
+[dependencies]
+tria = { path = "../../crates/tria" }
+tria-wgpu = { path = "../../crates/tria-wgpu" }
+
+[target.'cfg(target_arch="wasm32")'.dependencies]
+wasm-bindgen = "=0.2.105"
+wasm-bindgen-futures = "=0.4.55"
+web-sys = { version = "=0.3.82", features = ["HtmlCanvasElement"] }
+[target.'cfg(not(target_arch="wasm32"))'.dependencies]
+pollster = "0.4"
+png = "0.18"
+[lints.rust]
+unsafe_code = "forbid"
+[profile.dev]
+debug = 0
+[profile.release]
+lto = "thin"

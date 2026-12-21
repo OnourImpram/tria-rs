@@ -1,0 +1,15 @@
+[package]
+name = "tria-animation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Validated animation clips, pose blending and CPU skinning for Tria.rs"
+
+[dependencies]
+tria-math = { path = "../tria-math" }
+tria-scene = { path = "../tria-scene" }
+tria-geometry = { path = "../tria-geometry" }
+
+[lints]
+workspace = true

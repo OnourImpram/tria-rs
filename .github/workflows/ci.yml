@@ -1,0 +1,57 @@
+name: Tria quality and distribution
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: rustup target add wasm32-unknown-unknown
+      - run: python scripts/check.py --group core
+      - run: python scripts/consumer.py
+      - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --all-targets --all-features --locked
+  graphics:
+    runs-on: ubuntu-24.04
+    env:
+      WGPU_BACKEND: vulkan
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-xdg" >> "$GITHUB_ENV"
+          mkdir -p -m 700 "$RUNNER_TEMP/tria-xdg"
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers xvfb xauth libxkbcommon-dev libwayland-dev libx11-dev
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - run: xvfb-run -a python3 scripts/check.py --group gpu --adapter --window --report dist/gpu.json
+      - run: python3 scripts/check.py --group studio --report dist/studio.json
+      - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
+      - run: python3 scripts/studio.py
+      - run: node scripts/browser-smoke.cjs
+      - run: python3 scripts/crate_bundle.py
+      - run: python3 scripts/package.py dist/tria-rs-source.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tria-distribution
+          path: dist/

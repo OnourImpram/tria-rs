@@ -1,0 +1,41 @@
+{
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "platform": "Linux x86_64",
+  "checks": [
+    {
+      "name": "studio-format",
+      "command": "cargo fmt --manifest-path apps/studio/Cargo.toml --all -- --check",
+      "exit": 0
+    },
+    {
+      "name": "studio-clippy",
+      "command": "cargo clippy --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings",
+      "exit": 0
+    },
+    {
+      "name": "studio-tests",
+      "command": "cargo test --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features",
+      "exit": 0,
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0,
+      "tests": [
+        "tests::obj_fit_and_errors",
+        "tests::renders_all_exhibits_and_picks_visible_geometry"
+      ]
+    },
+    {
+      "name": "studio-docs",
+      "command": "cargo doc --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features --no-deps",
+      "exit": 0,
+      "environment": {
+        "RUSTDOCFLAGS": "-D warnings"
+      }
+    },
+    {
+      "name": "studio-wasm",
+      "command": "cargo clippy --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings",
+      "exit": 0
+    }
+  ]
+}

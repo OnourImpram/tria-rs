@@ -1,0 +1,72 @@
+{
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "platform": "Linux x86_64",
+  "checks": [
+    {
+      "name": "gpu-format",
+      "command": "cargo fmt --manifest-path crates/tria-wgpu/Cargo.toml --all -- --check",
+      "exit": 0
+    },
+    {
+      "name": "gpu-clippy",
+      "command": "cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings",
+      "exit": 0
+    },
+    {
+      "name": "gpu-tests",
+      "command": "cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features",
+      "exit": 0,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 6,
+      "tests": [
+        "gpu::tests::schedule_reflects_enabled_passes",
+        "scene::tests::packed_sizes_match_shader",
+        "pipeline::tests::presentation_shader_validates",
+        "scene::tests::overhead_and_oblique_suns_cover_every_corner",
+        "pipeline::tests::wgsl_validates_without_an_adapter",
+        "src/../README.md - (line 35)"
+      ]
+    },
+    {
+      "name": "gpu-docs",
+      "command": "cargo doc --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --no-deps",
+      "exit": 0,
+      "environment": {
+        "RUSTDOCFLAGS": "-D warnings"
+      }
+    },
+    {
+      "name": "gpu-wasm",
+      "command": "cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings",
+      "exit": 0
+    },
+    {
+      "name": "adapter-tests",
+      "command": "cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --test readback -- --ignored --test-threads=1",
+      "exit": 0,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 0,
+      "tests": [
+        "odd_rows_instancing_depth_blending_and_eviction",
+        "s_rgb_and_unorm_targets_preserve_blend_and_mask_coverage",
+        "shadow_follows_occluder_and_alpha_mask",
+        "sorted_alpha_and_invalid_target_are_deterministic",
+        "texture_address_modes_wrap_independently",
+        "textured_lighting_and_mask_agree_with_cpu"
+      ]
+    },
+    {
+      "name": "native-window",
+      "command": "cargo run --manifest-path crates/tria-wgpu/Cargo.toml --locked --features window --example viewer",
+      "exit": 0,
+      "environment": {
+        "TRIA_VIEWER_FRAMES": "3"
+      },
+      "output": [
+        "Presented 3 frames, final frame Stats { instances: 81, triangles: 66096, color_draws: 5, shadow_draws: 5, mesh_uploads: 0, texture_uploads: 0, resident_meshes: 4, resident_textures: 1 }"
+      ]
+    }
+  ]
+}

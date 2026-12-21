@@ -1,0 +1,395 @@
+mod access;
+mod geometry;
+mod material;
+mod motion;
+pub use motion::{Animation, AssetSkin};
+mod raw;
+
+use crate::{Asset, AssetError, AssetNode, AssetScene, Limits, Result, charge};
+use access::Reader;
+use base64::{Engine, engine::general_purpose::STANDARD};
+use std::borrow::Cow;
+use std::collections::HashSet;
+use tria_math::{Mat4, Quat, Vec3};
+use tria_scene::Transform;
+
+/// Load JSON glTF or GLB from memory. Embedded resources work out of the box.
+/// An external buffer needs [`load_gltf_with`]. Unresolved images remain URIs.
+pub fn load_gltf(bytes: &[u8]) -> Result<Asset> {
+    load_gltf_with(bytes, Limits::default(), |_| None)
+}
+
+/// Load a binary glTF 2.0 container, rejecting plain JSON.
+pub fn load_glb(bytes: &[u8]) -> Result<Asset> {
+    if !bytes.starts_with(b"glTF") {
+        return Err(AssetError::Invalid("GLB magic"));
+    }
+    load_gltf(bytes)
+}
+
+/// Load JSON glTF or GLB under explicit budgets. The application decides which
+/// URIs are allowed and supplies the corresponding bytes. No filesystem, URL
+/// decoding or network access is implicit. External names are untrusted.
+///
+/// ```
+/// let model = br#"{"asset":{"version":"2.0"},"buffers":[{"uri":"a.bin","byteLength":4}]}"#;
+/// let bank = [0_u8; 4];
+/// let asset = tria_assets::load_gltf_with(model, Default::default(), |uri| {
+///     (uri == "a.bin").then_some(bank.as_slice())
+/// })?;
+/// assert!(asset.meshes.is_empty());
+/// # Ok::<(), tria_assets::AssetError>(())
+/// ```
+pub fn load_gltf_with<'a>(
+    bytes: &'a [u8],
+    mut limits: Limits,
+    mut resolve: impl FnMut(&str) -> Option<&'a [u8]>,
+) -> Result<Asset> {
+    charge(&mut limits.max_file_bytes, bytes.len(), "source bytes")?;
+    let (json, bin) = if bytes.starts_with(b"glTF") {
+        container(bytes)?
+    } else {
+        (bytes, None)
+    };
+    bound_json(json, limits.max_entries)?;
+    let doc: raw::Document =
+        serde_json::from_slice(json).map_err(|e| AssetError::Decode(e.to_string()))?;
+    if doc.asset.version != "2.0" || doc.asset.min_version.as_deref().is_some_and(|v| v != "2.0") {
+        return Err(AssetError::Unsupported(
+            "glTF version (expected 2.0)".into(),
+        ));
+    }
+    let supported = [
+        "KHR_materials_unlit",
+        "KHR_mesh_quantization",
+        "EXT_texture_webp",
+        "EXT_mesh_gpu_instancing",
+        "KHR_texture_transform",
+    ];
+    for ext in &doc.extensions_required {
+        if !supported.contains(&ext.as_str()) {
+            return Err(AssetError::Unsupported(format!("required extension {ext}")));
+        }
+    }
+    let mut asset = Asset::default();
+    for ext in &doc.extensions_used {
+        if !supported.contains(&ext.as_str()) {
+            asset
+                .warnings
+                .push(format!("optional extension ignored: {ext}"));
+        }
+    }
+    let buffers = buffers(&doc.buffers, bin, &mut limits, &mut resolve)?;
+    let reader = Reader::new(&doc, &buffers)?;
+    material::load(&doc, &reader, &mut asset, &mut limits, &mut resolve)?;
+    geometry::load(&doc, &reader, &mut asset, &mut limits)?;
+    hierarchy(&doc, &mut asset)?;
+    motion::load(&doc, &reader, &mut asset, &mut limits)?;
+    expand_instances(&doc, &reader, &mut asset, &mut limits)?;
+    Ok(asset)
+}
+
+// Bound the size of the metadata tree before Serde creates its vectors. A large
+// base64 value only counts once. Serde remains responsible for JSON syntax.
+fn bound_json(bytes: &[u8], mut remaining: usize) -> Result<()> {
+    let mut quoted = false;
+    let mut escaped = false;
+    let mut depth = 0_usize;
+    for &byte in bytes {
+        if quoted {
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if byte == b'"' {
+                quoted = false;
+            }
+        } else {
+            match byte {
+                b'"' => quoted = true,
+                b'[' | b'{' => {
+                    charge(&mut remaining, 1, "JSON entries")?;
+                    depth += 1;
+                    if depth > 64 {
+                        return Err(AssetError::Limit("JSON depth"));
+                    }
+                }
+                b',' | b':' => charge(&mut remaining, 1, "JSON entries")?,
+                b']' | b'}' => depth = depth.saturating_sub(1),
+                _ => (),
+            }
+        }
+    }
+    Ok(())
+}
+
+fn word(bytes: &mut &[u8]) -> Result<u32> {
+    let (head, tail) = bytes
+        .split_first_chunk::<4>()
+        .ok_or(AssetError::Invalid("truncated GLB header"))?;
+    *bytes = tail;
+    Ok(u32::from_le_bytes(*head))
+}
+
+fn container(mut bytes: &[u8]) -> Result<(&[u8], Option<&[u8]>)> {
+    let length = bytes.len();
+    if word(&mut bytes)? != u32::from_le_bytes(*b"glTF")
+        || word(&mut bytes)? != 2
+        || word(&mut bytes)? as usize != length
+    {
+        return Err(AssetError::Invalid("GLB version or length"));
+    }
+    let mut json = None;
+    let mut bin = None;
+    let mut chunks = 0;
+    while !bytes.is_empty() {
+        let size = word(&mut bytes)? as usize;
+        let kind = word(&mut bytes)?.to_le_bytes();
+        if size % 4 != 0 || size > bytes.len() {
+            return Err(AssetError::Invalid("GLB chunk length or alignment"));
+        }
+        let (data, tail) = bytes.split_at(size);
+        match (&kind, chunks) {
+            (b"JSON", 0) => json = Some(data),
+            (b"BIN\0", 1) => bin = Some(data),
+            (_, 0) | (b"JSON" | b"BIN\0", _) => return Err(AssetError::Invalid("GLB chunk order")),
+            _ => (), // Extension chunks following the standard chunks.
+        }
+        bytes = tail;
+        chunks += 1;
+    }
+    Ok((json.ok_or(AssetError::Invalid("missing GLB JSON"))?, bin))
+}
+
+fn data_uri(uri: &str, remaining: &mut usize) -> Result<Vec<u8>> {
+    let (header, payload) = uri.split_once(',').ok_or(AssetError::Invalid("data URI"))?;
+    if !header.ends_with(";base64") {
+        return Err(AssetError::Unsupported("non-base64 data URI".into()));
+    }
+    if payload.len() % 4 != 0 {
+        return Err(AssetError::Invalid("base64 length"));
+    }
+    let padding = usize::from(payload.ends_with('=')) + usize::from(payload.ends_with("=="));
+    charge(
+        remaining,
+        payload.len() / 4 * 3 - padding,
+        "decoded resource bytes",
+    )?;
+    STANDARD
+        .decode(payload)
+        .map_err(|_| AssetError::Invalid("data URI base64"))
+}
+
+fn buffers<'a>(
+    descriptions: &[raw::Buffer],
+    bin: Option<&'a [u8]>,
+    limits: &mut Limits,
+    resolve: &mut impl FnMut(&str) -> Option<&'a [u8]>,
+) -> Result<Vec<Cow<'a, [u8]>>> {
+    let mut resources = Vec::with_capacity(descriptions.len());
+    for (index, buffer) in descriptions.iter().enumerate() {
+        let n = buffer.byte_length;
+        if n == 0 {
+            return Err(AssetError::Invalid("empty buffer"));
+        }
+        let bytes = match buffer.uri.as_deref() {
+            Some(uri) if uri.starts_with("data:") => {
+                let mut bytes = data_uri(uri, &mut limits.max_buffer_bytes)?;
+                if bytes.len() < n {
+                    return Err(AssetError::Invalid("short data URI buffer"));
+                }
+                bytes.truncate(n);
+                Cow::Owned(bytes)
+            }
+            Some(uri) => {
+                charge(&mut limits.max_buffer_bytes, n, "external buffer bytes")?;
+                let bytes = resolve(uri).ok_or_else(|| AssetError::MissingResource(uri.into()))?;
+                Cow::Borrowed(
+                    bytes
+                        .get(..n)
+                        .ok_or(AssetError::Invalid("short external buffer"))?,
+                )
+            }
+            None => {
+                let bytes = bin.ok_or(AssetError::Invalid("missing GLB BIN chunk"))?;
+                if index != 0
+                    || bytes.len() < n
+                    || bytes.len() - n > 3
+                    || bytes[n..].iter().any(|&x| x != 0)
+                {
+                    return Err(AssetError::Invalid("GLB buffer index, length or padding"));
+                }
+                charge(&mut limits.max_buffer_bytes, n, "GLB buffer bytes")?;
+                Cow::Borrowed(&bytes[..n])
+            }
+        };
+        resources.push(bytes);
+    }
+    Ok(resources)
+}
+
+fn vec3([x, y, z]: [f32; 3]) -> Vec3 {
+    Vec3::new(x, y, z)
+}
+
+fn transform(node: &raw::Node) -> Result<Transform> {
+    if let Some(matrix) = node.matrix {
+        if node.translation.is_some() || node.rotation.is_some() || node.scale.is_some() {
+            return Err(AssetError::Invalid("matrix and TRS on one node"));
+        }
+        return Transform::from_matrix(Mat4::from_cols(matrix))
+            .ok_or(AssetError::Invalid("matrix cannot be represented as TRS"));
+    }
+    let [x, y, z, w] = node.rotation.unwrap_or([0., 0., 0., 1.]);
+    if (x * x + y * y + z * z + w * w - 1.).abs() > 0.01 {
+        return Err(AssetError::Invalid("non-unit rotation"));
+    }
+    let rotation = Quat::new(w, x, y, z)
+        .try_normalize()
+        .ok_or(AssetError::Invalid("rotation"))?;
+    let transform = Transform::new(
+        vec3(node.translation.unwrap_or_default()),
+        rotation,
+        vec3(node.scale.unwrap_or([1.; 3])),
+    );
+    if !transform
+        .matrix()
+        .is_some_and(|m| m.elements.iter().all(|v| v.is_finite()))
+    {
+        return Err(AssetError::Invalid("non-finite node transform"));
+    }
+    Ok(transform)
+}
+
+fn hierarchy(doc: &raw::Document, asset: &mut Asset) -> Result<()> {
+    let mut parented = vec![false; doc.nodes.len()];
+    for node in &doc.nodes {
+        if node.mesh.is_some_and(|i| i >= asset.meshes.len()) {
+            return Err(AssetError::Invalid("node mesh index"));
+        }
+        for &child in &node.children {
+            let entered = parented
+                .get_mut(child)
+                .ok_or(AssetError::Invalid("child node index"))?;
+            if *entered {
+                return Err(AssetError::Invalid("node with multiple parents"));
+            }
+            *entered = true;
+        }
+        asset.nodes.push(AssetNode {
+            name: node.name.clone(),
+            transform: transform(node)?,
+            mesh: node.mesh,
+            skin: node.skin,
+            weights: node.weights.clone(),
+            children: node.children.clone(),
+        });
+    }
+    let roots: Vec<_> = (0..parented.len()).filter(|&n| !parented[n]).collect();
+    let mut work = roots.clone();
+    let mut count = 0;
+    while let Some(i) = work.pop() {
+        count += 1;
+        work.extend(&asset.nodes[i].children);
+    }
+    if count != asset.nodes.len() {
+        return Err(AssetError::Invalid("node cycle"));
+    }
+    if doc.scene.is_some_and(|i| i >= doc.scenes.len()) {
+        return Err(AssetError::Invalid("default scene index"));
+    }
+    for scene in &doc.scenes {
+        let mut seen = HashSet::new();
+        for &root in &scene.nodes {
+            if parented.get(root) != Some(&false) || !seen.insert(root) {
+                return Err(AssetError::Invalid("scene root index, parent or duplicate"));
+            }
+        }
+        asset.scenes.push(AssetScene {
+            name: scene.name.clone(),
+            roots: scene.nodes.clone(),
+        });
+    }
+    if asset.scenes.is_empty() {
+        asset.scenes.push(AssetScene {
+            name: String::new(),
+            roots,
+        });
+    }
+    asset.default_scene = doc.scene;
+    Ok(())
+}
+
+// Store one copy of the geometry. An authored transform remains the parent
+// of the instance-local transforms, so animated parents continue to work.
+fn expand_instances(
+    doc: &raw::Document,
+    reader: &Reader<'_>,
+    asset: &mut Asset,
+    limits: &mut Limits,
+) -> Result<()> {
+    use access::Usage;
+    for (parent, raw) in doc.nodes.iter().enumerate() {
+        let Some(group) = &raw.extensions.instances else {
+            continue;
+        };
+        if raw.skin.is_some() || raw.weights.is_some() {
+            return Err(AssetError::Unsupported(
+                "per-instance skin or morph weights".into(),
+            ));
+        }
+        let mesh = asset.nodes[parent]
+            .mesh
+            .take()
+            .ok_or(AssetError::Invalid("instances missing mesh"))?;
+        let attr = &group.attributes;
+        let first = attr
+            .values()
+            .next()
+            .ok_or(AssetError::Invalid("missing instance attributes"))?;
+        let count = reader.at(*first)?.count;
+        charge(&mut limits.max_entries, count, "instance nodes")?;
+        if count == 0
+            || attr
+                .values()
+                .any(|&i| !reader.at(i).is_ok_and(|a| a.count == count))
+        {
+            return Err(AssetError::Invalid("instance count"));
+        }
+        let vectors = |key: &str| {
+            attr.get(key)
+                .map(|&i| reader.values::<3>(i, Usage::InstanceVector, count))
+                .transpose()
+        };
+        let positions = vectors("TRANSLATION")?;
+        let scales = vectors("SCALE")?;
+        let rotations = attr
+            .get("ROTATION")
+            .map(|&i| reader.values::<4>(i, Usage::InstanceRotation, count))
+            .transpose()?;
+        if attr.keys().any(|key| key.starts_with('_')) {
+            asset
+                .warnings
+                .push("custom instance attributes ignored".into());
+        }
+        for i in 0..count {
+            let translation = positions.as_ref().map_or(Vec3::ZERO, |v| vec3(v[i]));
+            let scale = scales.as_ref().map_or(Vec3::ONE, |v| vec3(v[i]));
+            let [x, y, z, w] = rotations.as_ref().map_or([0., 0., 0., 1.], |v| v[i]);
+            let rotation = Quat::new(w, x, y, z)
+                .try_normalize()
+                .ok_or(AssetError::Invalid("instance rotation"))?;
+            let id = asset.nodes.len();
+            asset.nodes[parent].children.push(id);
+            asset.nodes.push(AssetNode {
+                name: format!("instance {i}"),
+                transform: Transform::new(translation, rotation, scale),
+                mesh: Some(mesh),
+                skin: None,
+                weights: None,
+                children: Vec::new(),
+            });
+        }
+    }
+    Ok(())
+}

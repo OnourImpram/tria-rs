@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Run project gates. Saves machine-readable results and includes ignored GPU tests on request."""
+import argparse,json,os,platform,re,subprocess,sys
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+WASM='wasm32-unknown-unknown'
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--group',choices=('all','core','gpu','studio'),default='all')
+    p.add_argument('--adapter',action='store_true',help='Also require a working native GPU or software Vulkan adapter')
+    p.add_argument('--window',action='store_true',help='Open the winit window for three frames')
+    p.add_argument('--report',type=Path,default=ROOT/'dist/check.json')
+    opts=p.parse_args()
+    results={'rustc':subprocess.check_output(['rustc','--version'],text=True).strip(),
+             'platform':platform.system()+' '+platform.machine(),'checks':[]}
+    def run(name,cmd,extra=None):
+        print('Checking',name,flush=True)
+        r=subprocess.run(cmd,cwd=ROOT,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env={**os.environ,**(extra or {})})
+        row={'name':name,'command':' '.join(['python3',*cmd[1:]] if cmd[0]==sys.executable else cmd),'exit':r.returncode}
+        if extra:row['environment']=extra
+        tests=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;',r.stdout)
+        if tests:
+            row.update(zip(('passed','failed','ignored'),(sum(map(int,k)) for k in zip(*tests))))
+            row['tests']=[v.strip() for v in re.findall(r'^test (.+?) \.\.\. ok$',r.stdout,flags=re.M)]
+        if name=='native-window':row['output']=[s for s in r.stdout.splitlines() if s.startswith('Presented ')]
+        results['checks'].append(row)
+        opts.report.parent.mkdir(parents=True,exist_ok=True)
+        opts.report.write_text(json.dumps(results,indent=2)+'\n',encoding='utf8')
+        if r.returncode:
+            print(r.stdout)
+            raise SystemExit(r.returncode)
+        if name.endswith('-tests') and not row.get('passed'):
+            raise SystemExit('No successful tests in '+name)
+    if opts.group in ('core','all'):
+        run('structure',[sys.executable,'scripts/validate_workspace.py'])
+    for label,path in [('core','Cargo.toml'),('gpu','crates/tria-wgpu/Cargo.toml'),('studio','apps/studio/Cargo.toml')]:
+        if opts.group not in ('all',label):continue
+        manifest=['--manifest-path',path]
+        common=manifest+['--locked','--workspace','--all-features']
+        run(label+'-format',['cargo','fmt',*manifest,'--all','--','--check'])
+        run(label+'-clippy',['cargo','clippy',*common,'--all-targets','--','-D','warnings'])
+        run(label+'-tests',['cargo','test',*common])
+        run(label+'-docs',['cargo','doc',*common,'--no-deps'],{'RUSTDOCFLAGS':'-D warnings'})
+        run(label+'-wasm',['cargo','clippy',*common,'--lib','--target',WASM,'--','-D','warnings'])
+        if label=='core':
+            run('core-release-tests',['cargo','test',*common,'--release'])
+            run('core-no-default-tests',['cargo','test','--locked','-p','tria','--no-default-features'])
+        if label=='gpu' and opts.adapter:
+            run('adapter-tests',['cargo','test',*common,'--test','readback','--','--ignored','--test-threads=1'])
+        if label=='gpu' and opts.window:
+            run('native-window',['cargo','run',*manifest,'--locked','--features','window','--example','viewer'],{'TRIA_VIEWER_FRAMES':'3'})
+    print('Passed',len(results['checks']),'gates')
+
+if __name__=='__main__':
+    main()

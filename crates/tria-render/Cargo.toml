@@ -1,0 +1,15 @@
+[package]
+name = "tria-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Resource-aware render planning and CPU reference rasterization for Tria.rs"
+[lints]
+workspace = true
+
+[dependencies]
+tria-math = { path = "../tria-math" }
+tria-geometry = { path = "../tria-geometry" }
+tria-camera = { path = "../tria-camera" }
+tria-scene = { path = "../tria-scene" }

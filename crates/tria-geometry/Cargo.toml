@@ -1,0 +1,11 @@
+[package]
+name = "tria-geometry"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Geometric queries and spatial bounds for Tria.rs"
+[dependencies]
+tria-math = { path = "../tria-math" }
+[lints]
+workspace = true

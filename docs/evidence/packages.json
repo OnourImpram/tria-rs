@@ -1,0 +1,15 @@
+{
+  "version": "0.3.0-alpha.1",
+  "sha256": {
+    "tria": "181dfdf767ce93b8ccf6d3041efc697492a0f6861e486e9aea7ed75532e03c4b",
+    "tria-animation": "d2aaf7c1412612e8e2eb0085b197baf27425ba018448f5bc324bb532bd7684d2",
+    "tria-assets": "397e50e3f92b8b155e2608769b77d340579b59f66d80b88a2b330898d2c20832",
+    "tria-camera": "89fcef63d4668492abe774049ad21120f79c03b4a24de15c205d1c5089c5cd95",
+    "tria-geometry": "f2fe7d330af1ba633ae27423b4890755bfac2a2f06106e418ce8714c01279a31",
+    "tria-math": "881cdb8d089b077a93aa783d2f9abfbda1274cafea634523fa423d6c8217604b",
+    "tria-render": "16c13acca013b10fc2a5c8e201fc3d1bea29f00ea3e57fbd830bddb4cbf7d12c",
+    "tria-scene": "6c6b87bd977510d5fc262ff8d2652cb683ccc5d9a6e65d13af0af81a70824bed",
+    "tria-wgpu": "0cb0a42106c381bc34cf2c8bee1393730f8e67ca69bb4199ef396db9338ecb65"
+  },
+  "extracted_consumer": "passed"
+}

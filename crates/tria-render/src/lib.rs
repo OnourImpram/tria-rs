@@ -1,0 +1,33 @@
+//! Resource-aware render planning and deterministic CPU reference rasterization.
+mod graph;
+mod software;
+mod world;
+pub use graph::{
+    AccessMode, CompiledGraph, Lifetime, PassId, RenderGraph, RenderGraphError, RenderPass,
+    ResourceId,
+};
+pub use software::{RasterVertex, SoftwareFramebuffer};
+
+pub use world::{RenderNode, RenderWorld, WorldExtractError};
+
+mod frame;
+mod store;
+pub use frame::{
+    AddressMode, Draw, Frame, FrameError, FramePicker, Material, Pick, Stage, Sun, Texture,
+};
+pub use store::{Handle, Store};
+mod effects;
+mod raster;
+pub use effects::{Effect, EffectChain};
+
+mod batch;
+pub use batch::render_batch;
+
+mod lighting;
+pub use lighting::{
+    AlphaMode, EnvironmentLighting, Fog, HemisphereLight, LightingRig, PbrSurface, PointLight,
+    PostProcessV4, SpotLight, TextureTransform, ToneMapMode, shade_pbr_surface,
+};
+
+mod clustered;
+pub use clustered::{ClusterGrid, PhysicalMaterialV5, evaluate_eon_diffuse, evaluate_physical_brdf};

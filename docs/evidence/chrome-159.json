@@ -1,0 +1,58 @@
+{
+  "sha256": "0d38e731d133b78282086ec79aa06ab890dc07fdd85e60dc7ba3b171f543c2be",
+  "chromium": "159.0.8154.59",
+  "pixelTest": {
+    "clear": [
+      13,
+      24,
+      36
+    ],
+    "covered": 165184
+  },
+  "atlas": [
+    "WebGPU · 4× MSAA",
+    "16",
+    "16",
+    "36.552"
+  ],
+  "hit": "Polar bearings",
+  "material": [
+    "WebGPU · 4× MSAA",
+    "35",
+    "1",
+    "64.400"
+  ],
+  "motion": [
+    "WebGPU · 4× MSAA",
+    "648",
+    "1",
+    "7.776"
+  ],
+  "exportDimensions": [
+    1003,
+    747
+  ],
+  "checks": [
+    "local file startup",
+    "WebGPU",
+    "pick",
+    "orbit and wheel input",
+    "PNG export",
+    "sRGB background and object pixels",
+    "CPU grayscale",
+    "CPU glow",
+    "animated morph and joint pixels",
+    "35 materials",
+    "648 instances",
+    "play and pause",
+    "light input",
+    "CPU switch",
+    "OBJ",
+    "bad GLB recovery",
+    "local gallery GLB",
+    "mobile width",
+    "CPU-only startup"
+  ],
+  "errors": [],
+  "external": []
+}
