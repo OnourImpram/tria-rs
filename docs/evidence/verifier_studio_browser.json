@@ -1,0 +1,243 @@
+{
+  "html_path": "C:\\Users\\ROGSTRIX\\Projects\\tria-rs\\dist\\Tria-Studio.html",
+  "html_bytes": 6023215,
+  "html_sha256": "e5a0fe95e4259cc709cfe329d13bc57f7f0eadef6d92cd139b2be27caaf044e3",
+  "console_errors": [],
+  "page_errors": [],
+  "external_requests": [],
+  "webgpu_scenes": [
+    {
+      "index": 0,
+      "name": "glTF PBR Gallery",
+      "sha256": "bb249e49427d7c59",
+      "bytes": 345394,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 500,
+        "mean_luma": 37.1
+      }
+    },
+    {
+      "index": 1,
+      "name": "Physical PBR Matrix",
+      "sha256": "5bc8b29254f486df",
+      "bytes": 316240,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 874,
+        "mean_luma": 64.4
+      }
+    },
+    {
+      "index": 2,
+      "name": "4-Cascade CSM Shadows",
+      "sha256": "87841feff40db0b8",
+      "bytes": 366551,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 1005,
+        "mean_luma": 102.34
+      }
+    },
+    {
+      "index": 3,
+      "name": "Clustered Forward+ (64 Lights)",
+      "sha256": "e960ca24961821b3",
+      "bytes": 436432,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 962,
+        "mean_luma": 73.15
+      }
+    },
+    {
+      "index": 4,
+      "name": "GPU Skinning, Morph & IK",
+      "sha256": "af9ed58de8eb08ad",
+      "bytes": 108073,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 393,
+        "mean_luma": 79.96
+      }
+    },
+    {
+      "index": 5,
+      "name": "6-DOF Physics Sandbox",
+      "sha256": "ab52cb0825ebccc6",
+      "bytes": 169432,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 528,
+        "mean_luma": 55.82
+      }
+    },
+    {
+      "index": 6,
+      "name": "3D Gaussian Splatting",
+      "sha256": "667f5545ad803994",
+      "bytes": 172680,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 472,
+        "mean_luma": 50.09
+      }
+    },
+    {
+      "index": 7,
+      "name": "Live Shader Graph",
+      "sha256": "0cafc87f0c29c1a4",
+      "bytes": 164532,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 488,
+        "mean_luma": 76.93
+      }
+    },
+    {
+      "index": 8,
+      "name": "Deterministic Particles",
+      "sha256": "cc707c5363ce53dc",
+      "bytes": 163956,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 564,
+        "mean_luma": 68.31
+      }
+    },
+    {
+      "index": 9,
+      "name": "SDF/fBm Terrain + QEM LOD + Octree",
+      "sha256": "958fa7d4d26603ff",
+      "bytes": 594947,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 1032,
+        "mean_luma": 83.46
+      }
+    }
+  ],
+  "cpu_fallback": {
+    "non_blank": true,
+    "sha256": "5b2a1d21b49dff45",
+    "bytes": 346418,
+    "stats": {
+      "size": [
+        993,
+        784
+      ],
+      "uniq_40x30": 506,
+      "mean_luma": 37.2
+    }
+  },
+  "interactions": {
+    "center_pick": "Atlas",
+    "physics_drop": {
+      "before": "12 BODIES \u00b7 0 SLEEP",
+      "after": "15 BODIES \u00b7 4 SLEEP"
+    },
+    "shader_graph": {
+      "stage": "VERT + FRAG",
+      "wgsl_len": 4013,
+      "has_vertex": true,
+      "has_fs_main": true
+    },
+    "qem_lod": {
+      "auto_tri": "7,212",
+      "lod2_tri": "5,850"
+    },
+    "json_export": {
+      "ok": true,
+      "version": "1.0.0",
+      "node_count": 19
+    },
+    "obj_load": {
+      "non_blank": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 213,
+        "mean_luma": 32.22
+      }
+    },
+    "ply_load": {
+      "non_blank": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 824,
+        "mean_luma": 100.89
+      }
+    },
+    "invalid_glb_recovery": {
+      "notice": "Could not load asset: invalid asset: OBJ contains no faces",
+      "new_page_errors": 0,
+      "still_non_blank": true
+    },
+    "mobile_390_overflow": false
+  },
+  "backend_label": "CPU \u00b7 Rust/WASM",
+  "fps_label": "7.3 FPS",
+  "ms_label": "141.8 ms",
+  "browser_version": "159.0.8154.108",
+  "initial_active_canvas": "#cpu",
+  "gpu_adapter_info": {
+    "available": false,
+    "reason": "requestAdapter returned null"
+  },
+  "scene_button_count": 10
+}

@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.0.0] - 2026-12-21
+
+### Added
+- **Unified v1.0.0 Frame & Asset Contracts**: Extended `MeshData` (`Topology::{TriangleList, LineList, PointList}`, tangents, `uv1`, vertex colors, joints/weights, morph targets), `Texture` (`ColorSpace::{Srgb, Linear}`, mipmaps), `Material` (5 PBR maps, UV transforms, clearcoat, sheen, iridescence, IOR, transmission, `ShadingModel::CustomShader`), `IblData` (SH9 + equirectangular HDR), `CsmSettings`, `PostProcessConfig`, `SkinPalette`, `ParticleBatch`, `SplatBatch`, and `DebugLineBatch`.
+- **7-Pass `tria-wgpu` Renderer & CPU Parity**: Real `CompiledGraph` + `TransientPool` physically aliasing `ssao_raw` and `bloom_mip_0`, 128×128 GGX split-sum BRDF LUT + 6-mip prefiltered IBL (`ibl.rs`), texel-snapped 4-cascade CSM (`tria-shadows`), Clustered Forward+ (`64`–`128` lights), GPU skinning/morphs, custom shader pipeline cache (all 7 `tria-shader` presets + `SampleTexture2D`), anisotropic EWA 3DGS splats, billboard particles, HDR SSAO/Bloom/ACES/AgX/Reinhard/FXAA. Verified on RTX 5080 **Vulkan and DX12** (`27/27` tests each, `PSNR 60.79 dB`, `SSIM 1.0000`, `MAE 0.05`, `max_diff=3` vs upgraded `SoftwareFramebuffer`).
+- **Asset & Motion Pipeline (`tria-assets`, `tria-animation`)**: Default-on pure-Rust Draco decoding (`draco-core 2.6.0`, `forbid(unsafe_code)`), opt-in `--features ktx2` (`ktx-rs 4.4.4`, `deny(unsafe_code)`), `EXT_meshopt_compression`, `EXT_texture_webp`, `KHR_mesh_quantization`, `KHR_texture_transform`, `EXT_mesh_gpu_instancing`, `LINES`/`POINTS` topologies, HDR/TGA decoding, glTF §5.8 normalized integer animation outputs, `allow_duplicate_key_times` option, and image-dedup texture caching (`kira.glb`). Three.js 72-asset corpus reaches **`65/72` strict / `67/72` `allow_dup`** (default `draco`) and **`68/72` strict / `70/72` `allow_dup`** (`draco+ktx2`), **`43/47` GLBs**.
+- **6-DOF Physics, Anisotropic 3DGS, QEM LOD, Spatial Audio & Extras (`tria-physics`, `tria-splats`, `tria-lod`, `tria-particles`, `tria-audio`, `tria-extras`)**: 15-axis OBB-OBB SAT with Sutherland-Hodgman face clipping, capsules, sleep/wake, `raycast()`, `PhysicsBridge`; exact 2D EWA Jacobian + eigenvalue 3-sigma splats + binary LE `.ply` SH deg 1–3; `f64` Garland-Heckbert QEM simplification + `Octree` frustum culling; `fountain`/`galaxy` particles + 100k stress preset; new pure-Rust `tria-audio` 3D mixer (azimuth pan, Woodworth ITD, Doppler, `tanh` limiter); new `tria-extras` line helpers and `Stage` adapters.
+- **Shader DAG, App Builder, Deterministic JSON & Web SDK (`tria-shader`, `tria`, `tria-wasm`, `packages/tria-web`)**: Expanded DAG (`SimplexNoise3D`, `Voronoi2D`, `SampleTexture2D`, vertex displacement, 7 presets, `naga 24` validated), `SceneBuilder` (`tria::app`), zero-dep canonical RFC 8259 JSON (`tria::serialize`), stateful `TriaEngine` WASM module (`527,364` B, `+simd128`), and `@tria-rs/web` TypeScript SDK + `bench_runner.mjs`.
+- **Real 10-Scene Offline Studio & Native Viewer**: Single-file `dist/Tria-Studio.html` (`6,023,215` B, SHA-256 `e5a0fe95e4259cc709cfe329d13bc57f7f0eadef6d92cd139b2be27caaf044e3`) running real Rust/WASM `WebGPU · 4× MSAA` (verified on RTX 5080 Blackwell Chrome 159: `197.0 FPS` / `0.5 ms`, `10/10` scenes, `0` console/page/HTTP errors) and CPU fallback, plus upgraded 10-scene native `viewer.rs`.
+- **Verification & Anti-Facade Tooling**: Added strict `scripts/wiring_gate.py` + `scripts/test_wiring_gate.py`, `docs/VALIDATION_REPORT.md`, `docs/THREEJS_V1_BENCHMARK_REPORT.md`, paired 5-trial benchmarks (`docs/evidence/v1_paired_bench.json`), and 72-asset sweep (`docs/evidence/v1_corpus_sweep.json`).
+
+### Changed
+- Bumped all 4 workspaces (`18` crates + `apps/studio`) to `1.0.0`, switched `rust-toolchain.toml` to `stable` with `wasm32-unknown-unknown`, and removed offline `.cargo/config.toml` redirect.
+- Removed obsolete duplicate shader/HTML facades (`apps/studio/index_v4.html`, `apps/studio/index_v5.html`, `crates/tria-wgpu/src/{forward,present}.wgsl`, `crates/tria-wgpu/shaders/pbr_v4.wgsl`).
+
+### Fixed
+- Resolved all remaining Rust 1.97.1 `clippy -D warnings` lints (`tria-math/src/mat3.rs`, `tria-geometry/src/{advanced,procedural_v5}.rs`, `tria-audio/src/lib.rs`) and `rustdoc -D warnings` private intra-doc links (`tria/src/{import,serialize}.rs`).
+
 ## [0.5.0] - 2026-12-21
 
 ### Added

@@ -1,0 +1,346 @@
+{
+  "archive_sha256": "a0c306829305cd4a2a38dea1e9befb10a5f95314274250894680e3f3005053a7",
+  "total_assets": 72,
+  "default_draco": {
+    "strict_static": {
+      "counts": {
+        "unsupported": 4,
+        "ok": 65,
+        "invalid": 3
+      },
+      "non_ok": {
+        "three.js-dev/examples/models/gltf/AVIFTest/forest_house.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension EXT_texture_avif"
+        },
+        "three.js-dev/examples/models/gltf/CarbonFrameBike.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension KHR_texture_basisu"
+        },
+        "three.js-dev/examples/models/gltf/LittlestTokyo.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: animation key times"
+        },
+        "three.js-dev/examples/models/gltf/PrimaryIonDrive.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: animation key times"
+        },
+        "three.js-dev/examples/models/gltf/ShadowmappableMesh.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: non-finite accessor data"
+        },
+        "three.js-dev/examples/models/gltf/coffeemat.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension KHR_texture_basisu"
+        },
+        "three.js-dev/examples/models/gltf/facecap.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension KHR_texture_basisu"
+        }
+      }
+    },
+    "strict_exercise": {
+      "counts": {
+        "unsupported": 4,
+        "ok": 64,
+        "invalid": 3,
+        "failed": 1
+      },
+      "non_ok": {
+        "three.js-dev/examples/models/gltf/AVIFTest/forest_house.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension EXT_texture_avif"
+        },
+        "three.js-dev/examples/models/gltf/CarbonFrameBike.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension KHR_texture_basisu"
+        },
+        "three.js-dev/examples/models/gltf/LittlestTokyo.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: animation key times"
+        },
+        "three.js-dev/examples/models/gltf/PrimaryIonDrive.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: animation key times"
+        },
+        "three.js-dev/examples/models/gltf/ShadowmappableMesh.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: non-finite accessor data"
+        },
+        "three.js-dev/examples/models/gltf/coffeemat.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension KHR_texture_basisu"
+        },
+        "three.js-dev/examples/models/gltf/facecap.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension KHR_texture_basisu"
+        },
+        "three.js-dev/manual/examples/resources/models/windmill_2/windmill.obj": {
+          "status": "failed",
+          "returncode": 1,
+          "reason": "decoding failed: truncated TGA image data: expected 12582930 bytes (2048x2048 24bpp), got 12582499 (short by 431 bytes)"
+        }
+      }
+    },
+    "allow_dup_static": {
+      "counts": {
+        "unsupported": 4,
+        "ok": 67,
+        "invalid": 1
+      },
+      "non_ok": {
+        "three.js-dev/examples/models/gltf/AVIFTest/forest_house.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension EXT_texture_avif"
+        },
+        "three.js-dev/examples/models/gltf/CarbonFrameBike.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension KHR_texture_basisu"
+        },
+        "three.js-dev/examples/models/gltf/ShadowmappableMesh.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: non-finite accessor data"
+        },
+        "three.js-dev/examples/models/gltf/coffeemat.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension KHR_texture_basisu"
+        },
+        "three.js-dev/examples/models/gltf/facecap.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension KHR_texture_basisu"
+        }
+      }
+    },
+    "allow_dup_exercise": {
+      "counts": {
+        "unsupported": 4,
+        "ok": 66,
+        "invalid": 1,
+        "failed": 1
+      },
+      "non_ok": {
+        "three.js-dev/examples/models/gltf/AVIFTest/forest_house.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension EXT_texture_avif"
+        },
+        "three.js-dev/examples/models/gltf/CarbonFrameBike.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension KHR_texture_basisu"
+        },
+        "three.js-dev/examples/models/gltf/ShadowmappableMesh.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: non-finite accessor data"
+        },
+        "three.js-dev/examples/models/gltf/coffeemat.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension KHR_texture_basisu"
+        },
+        "three.js-dev/examples/models/gltf/facecap.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension KHR_texture_basisu"
+        },
+        "three.js-dev/manual/examples/resources/models/windmill_2/windmill.obj": {
+          "status": "failed",
+          "returncode": 1,
+          "reason": "decoding failed: truncated TGA image data: expected 12582930 bytes (2048x2048 24bpp), got 12582499 (short by 431 bytes)"
+        }
+      }
+    },
+    "check_glb_strict": {
+      "total_glb": 47,
+      "counts": {
+        "err": 7,
+        "ok": 40
+      },
+      "non_ok": {
+        "three.js-dev/examples/models/gltf/AVIFTest/forest_house.glb": {
+          "returncode": 1,
+          "reason": "Error: Asset(Unsupported(\"required extension EXT_texture_avif\"))"
+        },
+        "three.js-dev/examples/models/gltf/CarbonFrameBike.glb": {
+          "returncode": 1,
+          "reason": "Error: Asset(Unsupported(\"required extension KHR_texture_basisu\"))"
+        },
+        "three.js-dev/examples/models/gltf/LittlestTokyo.glb": {
+          "returncode": 1,
+          "reason": "Error: Asset(Invalid(\"animation key times\"))"
+        },
+        "three.js-dev/examples/models/gltf/PrimaryIonDrive.glb": {
+          "returncode": 1,
+          "reason": "Error: Asset(Invalid(\"animation key times\"))"
+        },
+        "three.js-dev/examples/models/gltf/ShadowmappableMesh.glb": {
+          "returncode": 1,
+          "reason": "Error: Asset(Invalid(\"non-finite accessor data\"))"
+        },
+        "three.js-dev/examples/models/gltf/coffeemat.glb": {
+          "returncode": 1,
+          "reason": "Error: Asset(Unsupported(\"required extension KHR_texture_basisu\"))"
+        },
+        "three.js-dev/examples/models/gltf/facecap.glb": {
+          "returncode": 1,
+          "reason": "Error: Asset(Unsupported(\"required extension KHR_texture_basisu\"))"
+        }
+      }
+    }
+  },
+  "draco_plus_ktx2": {
+    "strict_static": {
+      "counts": {
+        "unsupported": 1,
+        "ok": 68,
+        "invalid": 3
+      },
+      "non_ok": {
+        "three.js-dev/examples/models/gltf/AVIFTest/forest_house.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension EXT_texture_avif"
+        },
+        "three.js-dev/examples/models/gltf/LittlestTokyo.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: animation key times"
+        },
+        "three.js-dev/examples/models/gltf/PrimaryIonDrive.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: animation key times"
+        },
+        "three.js-dev/examples/models/gltf/ShadowmappableMesh.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: non-finite accessor data"
+        }
+      }
+    },
+    "strict_exercise": {
+      "counts": {
+        "unsupported": 1,
+        "ok": 67,
+        "invalid": 3,
+        "failed": 1
+      },
+      "non_ok": {
+        "three.js-dev/examples/models/gltf/AVIFTest/forest_house.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension EXT_texture_avif"
+        },
+        "three.js-dev/examples/models/gltf/LittlestTokyo.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: animation key times"
+        },
+        "three.js-dev/examples/models/gltf/PrimaryIonDrive.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: animation key times"
+        },
+        "three.js-dev/examples/models/gltf/ShadowmappableMesh.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: non-finite accessor data"
+        },
+        "three.js-dev/manual/examples/resources/models/windmill_2/windmill.obj": {
+          "status": "failed",
+          "returncode": 1,
+          "reason": "decoding failed: truncated TGA image data: expected 12582930 bytes (2048x2048 24bpp), got 12582499 (short by 431 bytes)"
+        }
+      }
+    },
+    "allow_dup_static": {
+      "counts": {
+        "unsupported": 1,
+        "ok": 70,
+        "invalid": 1
+      },
+      "non_ok": {
+        "three.js-dev/examples/models/gltf/AVIFTest/forest_house.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension EXT_texture_avif"
+        },
+        "three.js-dev/examples/models/gltf/ShadowmappableMesh.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: non-finite accessor data"
+        }
+      }
+    },
+    "allow_dup_exercise": {
+      "counts": {
+        "unsupported": 1,
+        "ok": 69,
+        "invalid": 1,
+        "failed": 1
+      },
+      "non_ok": {
+        "three.js-dev/examples/models/gltf/AVIFTest/forest_house.glb": {
+          "status": "unsupported",
+          "returncode": 2,
+          "reason": "unsupported asset feature: required extension EXT_texture_avif"
+        },
+        "three.js-dev/examples/models/gltf/ShadowmappableMesh.glb": {
+          "status": "invalid",
+          "returncode": 3,
+          "reason": "invalid asset: non-finite accessor data"
+        },
+        "three.js-dev/manual/examples/resources/models/windmill_2/windmill.obj": {
+          "status": "failed",
+          "returncode": 1,
+          "reason": "decoding failed: truncated TGA image data: expected 12582930 bytes (2048x2048 24bpp), got 12582499 (short by 431 bytes)"
+        }
+      }
+    },
+    "check_glb_strict": {
+      "total_glb": 47,
+      "counts": {
+        "err": 4,
+        "ok": 43
+      },
+      "non_ok": {
+        "three.js-dev/examples/models/gltf/AVIFTest/forest_house.glb": {
+          "returncode": 1,
+          "reason": "Error: Asset(Unsupported(\"required extension EXT_texture_avif\"))"
+        },
+        "three.js-dev/examples/models/gltf/LittlestTokyo.glb": {
+          "returncode": 1,
+          "reason": "Error: Asset(Invalid(\"animation key times\"))"
+        },
+        "three.js-dev/examples/models/gltf/PrimaryIonDrive.glb": {
+          "returncode": 1,
+          "reason": "Error: Asset(Invalid(\"animation key times\"))"
+        },
+        "three.js-dev/examples/models/gltf/ShadowmappableMesh.glb": {
+          "returncode": 1,
+          "reason": "Error: Asset(Invalid(\"non-finite accessor data\"))"
+        }
+      }
+    }
+  }
+}

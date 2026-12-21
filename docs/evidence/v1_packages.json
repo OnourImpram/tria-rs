@@ -1,0 +1,24 @@
+{
+  "version": "1.0.0",
+  "sha256": {
+    "tria": "3cf2cbdfccd7ddaff7386d7037fc5bb6c6f663c529b6601cefb231c800b497ac",
+    "tria-animation": "aa7f423a58875a6fdf119d35e136b0aa92f9a3a22c68cdfd551013b76ae49d6c",
+    "tria-assets": "dd94e5d2d1c8f3d45db460e554370d8dfe8a6ed96204e738db365d41a391b17f",
+    "tria-audio": "4f4e3c607c62a658b124b53ccd1bb4eb2415d15a873984fd113dee759c6a8102",
+    "tria-camera": "4c0f6c7a24bc830ce18d55d66f918399a6fc3395da3e1ea275967aa970713ae3",
+    "tria-extras": "e00dbb2d8e1e7fe01664f67ac9c0d571d3e7414fecd474cbdca1c86ffda29764",
+    "tria-geometry": "51756b3eb47a7c9daad64b466c600929867ef49d623cb3b543fdd402e507084c",
+    "tria-lod": "2030d1f815c98bebbdea331ee11c410faa100824453fa54cb4024726f1eef046",
+    "tria-math": "22323adc8db79344d7154faaa0a287843db40b6ee00bac6734327b3d93e4d048",
+    "tria-particles": "807e5ffc99d3a67a432cd08abd8fc27eb7c7858ee969ecc0804dcc714338b080",
+    "tria-physics": "59964bafdfdd20a662ee8f02b0c22d8110d2ad4321d4866abb03b90e5df97ece",
+    "tria-render": "4dccafcac33591c1dac41aec2f0c311b0bdbc28d382c7247327fcea113dbe482",
+    "tria-scene": "609da3a63811dae9064ce09ee4f674501a5a493361841421216f0fa7ebb110a3",
+    "tria-shader": "df36fbaf382b3fe76746fa80914048da2455c69b1e4e74ecc10b62a632cd6d3f",
+    "tria-shadows": "675ec8619979b5ef080a40c7f5934bfff5bfff9c4fed6dcce36482dec72e878b",
+    "tria-splats": "44c037334dc0ee081cf77ab5b3141aeb83f476f169a23d758f309fda98ee8583",
+    "tria-wasm": "aa17449e82a189ed498057e96e84c359ca41a5813d88109eb490756d85be94c1",
+    "tria-wgpu": "57e8ffff911a336b7ed736bba5cf4ebcba90be00934d306d7a2183951ea30476"
+  },
+  "extracted_consumer": "passed"
+}

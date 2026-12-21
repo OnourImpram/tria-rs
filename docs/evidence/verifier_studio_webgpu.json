@@ -1,0 +1,185 @@
+{
+  "html_sha256": "e5a0fe95e4259cc709cfe329d13bc57f7f0eadef6d92cd139b2be27caaf044e3",
+  "chrome_flags": [
+    "--enable-unsafe-webgpu",
+    "--use-angle=d3d11",
+    "--ignore-gpu-blocklist"
+  ],
+  "browser_version": "159.0.8154.108",
+  "backend_label": "WebGPU \u00b7 4\u00d7 MSAA",
+  "gpu_adapter": {
+    "ok": true,
+    "vendor": "nvidia",
+    "arch": "blackwell",
+    "device": "",
+    "desc": "",
+    "isFallback": null
+  },
+  "fps_label": "197.0 FPS",
+  "ms_label": "0.5 ms",
+  "console_errors": [],
+  "page_errors": [],
+  "external_requests": [],
+  "webgpu_scenes": [
+    {
+      "index": 0,
+      "name": "glTF PBR Gallery",
+      "sha256": "12a8c7f25ea20ff0",
+      "bytes": 368181,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 487,
+        "mean_luma": 37.73
+      }
+    },
+    {
+      "index": 1,
+      "name": "Physical PBR Matrix",
+      "sha256": "2a9935b8ae75c830",
+      "bytes": 406751,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 886,
+        "mean_luma": 60.47
+      }
+    },
+    {
+      "index": 2,
+      "name": "4-Cascade CSM Shadows",
+      "sha256": "5c80e346842368cc",
+      "bytes": 568437,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 1009,
+        "mean_luma": 93.51
+      }
+    },
+    {
+      "index": 3,
+      "name": "Clustered Forward+ (64 Lights)",
+      "sha256": "a96bcdc98045578c",
+      "bytes": 508320,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 962,
+        "mean_luma": 65.07
+      }
+    },
+    {
+      "index": 4,
+      "name": "GPU Skinning, Morph & IK",
+      "sha256": "528658a3457c4353",
+      "bytes": 312563,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 437,
+        "mean_luma": 68.8
+      }
+    },
+    {
+      "index": 5,
+      "name": "6-DOF Physics Sandbox",
+      "sha256": "d1979d82d7e9f6d8",
+      "bytes": 354597,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 514,
+        "mean_luma": 50.68
+      }
+    },
+    {
+      "index": 6,
+      "name": "3D Gaussian Splatting",
+      "sha256": "23ad1419f7fc14f9",
+      "bytes": 163856,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 470,
+        "mean_luma": 49.01
+      }
+    },
+    {
+      "index": 7,
+      "name": "Live Shader Graph",
+      "sha256": "e553fb433e27f463",
+      "bytes": 241908,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 514,
+        "mean_luma": 73.23
+      }
+    },
+    {
+      "index": 8,
+      "name": "Deterministic Particles",
+      "sha256": "0f137325e8c8c3c4",
+      "bytes": 311098,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 535,
+        "mean_luma": 57.49
+      }
+    },
+    {
+      "index": 9,
+      "name": "SDF/fBm Terrain + QEM LOD + Octree",
+      "sha256": "6eba50e964b8f990",
+      "bytes": 705275,
+      "non_blank": true,
+      "distinct": true,
+      "stats": {
+        "size": [
+          993,
+          784
+        ],
+        "uniq_40x30": 1036,
+        "mean_luma": 73.43
+      }
+    }
+  ]
+}
