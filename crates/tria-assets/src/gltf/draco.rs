@@ -48,9 +48,7 @@ fn read_attr_f32<const N: usize>(
     if dt == DataType::Float32 {
         let flat = attr.read_f32s(num_points, N);
         let mut out = Vec::with_capacity(num_points);
-        for chunk in flat.chunks_exact(N) {
-            let mut arr = [0.0f32; N];
-            arr.copy_from_slice(chunk);
+        for &arr in flat.as_chunks::<N>().0 {
             if arr.iter().any(|v| !v.is_finite()) {
                 return Err(AssetError::Invalid("non-finite Draco attribute"));
             }
