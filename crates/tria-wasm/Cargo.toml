@@ -18,9 +18,20 @@ crate-type = ["cdylib", "rlib"]
 unsafe_code = "forbid"
 missing_docs = "warn"
 
+[features]
+default = []
+# `GpuRenderer` on a canvas, WebGPU with a WebGL2 fallback. Only the second module of
+# `@tria-rs/web` has it, so CPU users do not download it.
+gpu = ["dep:tria-wgpu", "dep:wasm-bindgen-futures", "dep:web-sys"]
+
 [dependencies]
 tria = { path = "../tria" }
 wasm-bindgen = "=0.2.105"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+tria-wgpu = { path = "../tria-wgpu", features = ["webgl"], optional = true }
+wasm-bindgen-futures = { version = "=0.4.55", optional = true }
+web-sys = { version = "=0.3.82", features = ["HtmlCanvasElement", "OffscreenCanvas", "WebGl2RenderingContext"], optional = true }
 
 [dev-dependencies]
 naga = { version = "24", features = ["wgsl-in"] }
@@ -32,3 +43,10 @@ debug = 0
 opt-level = 3
 lto = "thin"
 codegen-units = 1
+
+# The GPU module is large, so it trades some CPU speed for a shorter download.
+[profile.gpu]
+inherits = "release"
+opt-level = "s"
+lto = true
+strip = true

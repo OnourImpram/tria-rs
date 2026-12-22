@@ -1,10 +1,11 @@
 // Run with Playwright installed locally or resolvable through NODE_PATH.
 // Supports TRIA_BROWSER=chromium|firefox|webkit (default chromium), TRIA_MOBILE=1, TRIA_HTTP=1.
+// TRIA_PAGE=web tests packages/tria-web/examples/gpu.html, with the package built by tsc, not the Studio.
 const playwright = require('playwright');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { pathToFileURL } = require('node:url');
-const { resolve } = require('node:path');
+const { extname, resolve, sep } = require('node:path');
 const { readFileSync, writeFileSync, mkdirSync } = require('node:fs');
 const os = require('node:os');
 
@@ -12,6 +13,7 @@ const browserName = (process.env.TRIA_BROWSER || 'chromium').toLowerCase();
 const mobileMode = process.env.TRIA_MOBILE === '1';
 const urlHash = process.env.TRIA_HASH || (mobileMode ? '#cpu' : '');
 const expectBackend = process.env.TRIA_EXPECT_BACKEND ? new RegExp(process.env.TRIA_EXPECT_BACKEND) : /WebGPU|WebGL2|CPU/;
+const webPackage = process.env.TRIA_PAGE === 'web';
 const useHttp = process.env.TRIA_HTTP === '1' || browserName !== 'chromium';
 const htmlPath = resolve('dist/Tria-Studio.html');
 const output = resolve(process.argv[2] || 'dist/test');
@@ -48,10 +50,54 @@ function startLocalServer(htmlBytes) {
   });
 }
 
+function startPackageServer() {
+  const root = resolve('packages/tria-web');
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm' };
+  return new Promise((res, rej) => {
+    const server = http.createServer((req, resp) => {
+      const path = resolve(root, '.' + new URL(req.url, 'http://localhost').pathname);
+      try {
+        assert(path.startsWith(root + sep));
+        const data = readFileSync(path);
+        resp.writeHead(200, { 'Content-Type': types[extname(path)] || 'application/octet-stream' });
+        resp.end(data);
+      } catch {
+        resp.writeHead(path.endsWith('favicon.ico') ? 204 : 404).end();
+      }
+    });
+    server.on('error', rej);
+    server.listen(0, '127.0.0.1', () => {
+      res({ server, url: `http://127.0.0.1:${server.address().port}/examples/gpu.html` });
+    });
+  });
+}
+
+/** Draws the example of `@tria-rs/web/gpu` and counts the colors of what the screen shows. */
+async function smokeWebPackage(page, url) {
+  const backend = process.env.TRIA_WEB_BACKEND || 'auto';
+  await page.goto(`${url}?backend=${backend}`);
+  await page.waitForFunction(() => /triangles|Failed|Stopped/.test(document.getElementById('status').textContent));
+  const status = await page.locator('#status').innerText();
+  console.log(`[${browserName}] @tria-rs/web/gpu, backend=${backend}: ${status}`);
+  assert.match(status, /triangles/);
+  assert.match(status, expectBackend);
+  const shot = await page.screenshot({ path: resolve(output, 'web-gpu.png') });
+  const colors = await page.evaluate(async data => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + data;
+    await img.decode();
+    const ctx = new OffscreenCanvas(img.width, img.height).getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    return new Set(new Uint32Array(ctx.getImageData(0, 0, img.width, img.height).data.buffer)).size;
+  }, shot.toString('base64'));
+  console.log('Colors on the screen:', colors);
+  assert(colors > 200, 'the canvas looks empty');
+}
+
 (async () => {
-  const htmlBytes = readFileSync(htmlPath);
+  const htmlBytes = webPackage ? Buffer.alloc(0) : readFileSync(htmlPath);
   const sha256 = require('node:crypto').createHash('sha256').update(htmlBytes).digest('hex');
-  const local = useHttp ? await startLocalServer(htmlBytes) : null;
+  const local = webPackage ? await startPackageServer() : useHttp ? await startLocalServer(htmlBytes) : null;
   const target = local ? local.url : pathToFileURL(htmlPath).href;
 
   const launchOpts = {
@@ -112,6 +158,13 @@ function startLocalServer(htmlBytes) {
         external.push(url);
       }
     });
+
+    if (webPackage) {
+      await smokeWebPackage(page, target);
+      assert.deepEqual(errors, []);
+      assert.deepEqual(external, []);
+      return;
+    }
 
     const read = id => page.locator('#' + id).innerText();
     const wait = (id, text) =>

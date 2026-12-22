@@ -3,8 +3,12 @@
 //! Uses a stateful batch-boundary architecture: `Stage`, `PhysicsWorld`,
 //! `ParticleSystem`, `SplatCloud`, and `SoftwareFramebuffer` stay resident in
 //! Rust/WASM memory and cross the JS<->WASM boundary via packed typed arrays.
+//!
+//! The `gpu` feature adds `GpuRenderer`, which draws a [`TriaEngine`] on a canvas.
 
 mod bench;
+#[cfg(all(target_arch = "wasm32", feature = "gpu"))]
+mod gpu;
 
 use std::fmt::Write as _;
 
@@ -14,9 +18,9 @@ use tria::math::{Mat4, Quat, Vec3};
 use tria::particles::{ParticleSystem, presets as particle_presets};
 use tria::physics::{PhysicsWorld, RigidBody};
 use tria::render::{
-    CsmSettings, Fog, Handle, IblData, Material, ParticleBatch, ParticleInstance, PointLight,
-    PostProcessConfig, ShaderHandle, ShadingModel, SharedBuffer, SoftwareFramebuffer, SplatBatch,
-    SplatRecord, SpotLight, Stage, Sun,
+    CsmSettings, Fog, Frame, Handle, IblData, Material, ParticleBatch, ParticleInstance,
+    PointLight, PostProcessConfig, ShaderHandle, ShadingModel, SharedBuffer, SoftwareFramebuffer,
+    SplatBatch, SplatRecord, SpotLight, Stage, Sun,
 };
 use tria::scene::{Node, NodeId, Transform};
 use tria::serialize::{PRIMITIVES, SceneDocument, primitive_mesh};
@@ -32,8 +36,52 @@ pub use bench::{
 };
 
 fn js_err(msg: impl ToString) -> JsValue {
-    JsValue::from_str(&msg.to_string())
+    JsError::new(&msg.to_string()).into()
 }
+
+/// Rejects NaN and infinity where they enter, because a render reports them much later.
+fn finite(field: &str, values: &[f32]) -> Result<(), String> {
+    match values.iter().find(|v| !v.is_finite()) {
+        Some(v) => Err(format!("`{field}` is {v}, expected a finite number")),
+        None => Ok(()),
+    }
+}
+
+fn nonnegative(field: &str, values: &[f32]) -> Result<(), String> {
+    match values.iter().find(|v| !(v.is_finite() && **v >= 0.0)) {
+        Some(v) => Err(format!("`{field}` is {v}, expected a finite number >= 0")),
+        None => Ok(()),
+    }
+}
+
+fn positive(field: &str, values: &[f32]) -> Result<(), String> {
+    match values.iter().find(|v| !(v.is_finite() && **v > 0.0)) {
+        Some(v) => Err(format!("`{field}` is {v}, expected a finite number > 0")),
+        None => Ok(()),
+    }
+}
+
+fn direction(field: &str, x: f32, y: f32, z: f32) -> Result<Vec3, String> {
+    Vec3::new(x, y, z).try_normalize().ok_or_else(|| {
+        format!("`{field}` is [{x}, {y}, {z}], expected a finite vector that is not zero")
+    })
+}
+
+/// A node transform that cannot make a later render fail.
+fn node_transform(position: Vec3, rotation: Quat, scale: Vec3) -> Result<Transform, String> {
+    finite("position", &[position.x, position.y, position.z])?;
+    finite("scale", &[scale.x, scale.y, scale.z])?;
+    if rotation.try_normalize().is_none() {
+        return Err(format!(
+            "`rotation` is [{}, {}, {}, {}], expected a finite [x, y, z, w] that is not zero",
+            rotation.x, rotation.y, rotation.z, rotation.w
+        ));
+    }
+    Ok(Transform::new(position, rotation, scale))
+}
+
+/// Floats of one packed Gaussian splat: `pos3, scale3, quat4, rgba4`.
+const SPLAT_FLOATS: usize = 14;
 
 /// Returns the semantic version string of the compiled `tria-wasm` package.
 #[wasm_bindgen]
@@ -66,7 +114,10 @@ pub fn transform_point_identity(x: f32, y: f32, z: f32) -> Box<[f32]> {
 pub struct TriaEngine {
     stage: Stage,
     camera: PerspectiveCamera,
-    framebuffer: SoftwareFramebuffer,
+    width: u32,
+    height: u32,
+    // Allocated by the first CPU render, so drawing on the GPU does not pay for it.
+    framebuffer: Option<SoftwareFramebuffer>,
     clear_color: [f32; 4],
     physics: PhysicsWorld,
     physics_links: Vec<(usize, NodeId)>,
@@ -82,11 +133,10 @@ pub struct TriaEngine {
 
 #[wasm_bindgen]
 impl TriaEngine {
-    /// Creates a new engine with an internal `width x height` software framebuffer.
+    /// Creates a new engine with a `width x height` viewport.
     #[wasm_bindgen(constructor)]
     pub fn new(width: u32, height: u32) -> Result<TriaEngine, JsValue> {
-        let framebuffer = SoftwareFramebuffer::new(width, height)
-            .ok_or_else(|| js_err("invalid viewport dimensions"))?;
+        check_viewport(width, height).map_err(js_err)?;
         let aspect = width as f32 / height as f32;
         let camera = PerspectiveCamera::new(
             Vec3::new(0.0, 2.0, 6.0),
@@ -102,7 +152,9 @@ impl TriaEngine {
         Ok(Self {
             stage: Stage::default(),
             camera,
-            framebuffer,
+            width,
+            height,
+            framebuffer: None,
             clear_color: [0.008, 0.014, 0.028, 1.0],
             physics: PhysicsWorld::default(),
             physics_links: Vec::new(),
@@ -117,26 +169,22 @@ impl TriaEngine {
         })
     }
 
-    /// Resizes the internal framebuffer and updates the camera aspect ratio.
+    /// Resizes the viewport and updates the camera aspect ratio.
     pub fn resize(&mut self, width: u32, height: u32) -> Result<(), JsValue> {
-        self.framebuffer = SoftwareFramebuffer::new(width, height)
-            .ok_or_else(|| js_err("invalid viewport dimensions"))?;
-        self.camera
-            .set_aspect(width as f32 / height as f32)
-            .map_err(js_err)?;
-        Ok(())
+        check_viewport(width, height).map_err(js_err)?;
+        self.set_viewport(width, height)
     }
 
     /// Current viewport width in pixels.
     #[must_use]
     pub fn width(&self) -> u32 {
-        self.framebuffer.width()
+        self.width
     }
 
     /// Current viewport height in pixels.
     #[must_use]
     pub fn height(&self) -> u32 {
-        self.framebuffer.height()
+        self.height
     }
 
     /// Updates the perspective camera pose and projection.
@@ -153,7 +201,7 @@ impl TriaEngine {
         near: f32,
         far: f32,
     ) -> Result<(), JsValue> {
-        let aspect = self.framebuffer.width() as f32 / self.framebuffer.height() as f32;
+        let aspect = self.width as f32 / self.height as f32;
         self.camera = PerspectiveCamera::new(
             Vec3::new(eye_x, eye_y, eye_z),
             Vec3::new(target_x, target_y, target_z),
@@ -167,32 +215,41 @@ impl TriaEngine {
         Ok(())
     }
 
-    /// Sets the linear RGBA background clear color.
-    pub fn set_clear_color(&mut self, r: f32, g: f32, b: f32, a: f32) {
+    /// Sets the linear RGBA background clear color. Finite values are clamped to `[0, 1]`.
+    pub fn set_clear_color(&mut self, r: f32, g: f32, b: f32, a: f32) -> Result<(), JsValue> {
+        finite("clear color", &[r, g, b, a]).map_err(js_err)?;
         self.clear_color = [
             r.clamp(0.0, 1.0),
             g.clamp(0.0, 1.0),
             b.clamp(0.0, 1.0),
             a.clamp(0.0, 1.0),
         ];
+        Ok(())
     }
 
     /// Sets elapsed scene time in seconds for animated shaders.
-    pub fn set_time(&mut self, seconds: f32) {
-        if seconds.is_finite() {
-            self.stage.time = seconds;
-        }
+    pub fn set_time(&mut self, seconds: f32) -> Result<(), JsValue> {
+        finite("time", &[seconds]).map_err(js_err)?;
+        self.stage.time = seconds;
+        Ok(())
     }
 
-    /// Configures the primary directional sun light.
-    pub fn set_sun(&mut self, dx: f32, dy: f32, dz: f32, r: f32, g: f32, b: f32) {
-        let dir = Vec3::new(dx, dy, dz)
-            .try_normalize()
-            .unwrap_or_else(|| Vec3::new(-0.5, 0.8, 0.46).try_normalize().unwrap());
-        self.stage.lights.sun = Some(Sun {
-            direction: dir,
-            color: [r.max(0.0), g.max(0.0), b.max(0.0)],
-        });
+    /// Configures the primary directional sun light. The direction points from the surface
+    /// towards the sun and must not be zero.
+    pub fn set_sun(
+        &mut self,
+        dx: f32,
+        dy: f32,
+        dz: f32,
+        r: f32,
+        g: f32,
+        b: f32,
+    ) -> Result<(), JsValue> {
+        let direction = direction("sun direction", dx, dy, dz).map_err(js_err)?;
+        let color = [r, g, b];
+        nonnegative("sun color", &color).map_err(js_err)?;
+        self.stage.lights.sun = Some(Sun { direction, color });
+        Ok(())
     }
 
     /// Appends a point light and returns its index.
@@ -207,18 +264,23 @@ impl TriaEngine {
         b: f32,
         intensity: f32,
         range: f32,
-    ) -> u32 {
+    ) -> Result<u32, JsValue> {
+        finite("position", &[x, y, z]).map_err(js_err)?;
+        nonnegative("color", &[r, g, b]).map_err(js_err)?;
+        nonnegative("intensity", &[intensity]).map_err(js_err)?;
+        positive("range", &[range]).map_err(js_err)?;
         let idx = self.stage.lights.points.len() as u32;
         self.stage.lights.points.push(PointLight {
             position: Vec3::new(x, y, z),
-            color: [r.max(0.0), g.max(0.0), b.max(0.0)],
-            intensity: intensity.max(0.0),
-            range: range.max(0.01),
+            color: [r, g, b],
+            intensity,
+            range,
         });
-        idx
+        Ok(idx)
     }
 
-    /// Appends a spotlight and returns its index.
+    /// Appends a spotlight and returns its index. The angles are half-angles in radians,
+    /// `0 <= inner <= outer <= PI`.
     #[allow(clippy::too_many_arguments)]
     pub fn add_spot_light(
         &mut self,
@@ -235,26 +297,42 @@ impl TriaEngine {
         range: f32,
         inner_angle: f32,
         outer_angle: f32,
-    ) -> u32 {
+    ) -> Result<u32, JsValue> {
+        finite("position", &[px, py, pz]).map_err(js_err)?;
+        let direction = direction("spot direction", dx, dy, dz).map_err(js_err)?;
+        nonnegative("color", &[r, g, b]).map_err(js_err)?;
+        nonnegative("intensity", &[intensity]).map_err(js_err)?;
+        positive("range", &[range]).map_err(js_err)?;
+        nonnegative("inner angle", &[inner_angle]).map_err(js_err)?;
+        positive("outer angle", &[outer_angle]).map_err(js_err)?;
+        if inner_angle > outer_angle || outer_angle > std::f32::consts::PI {
+            return Err(js_err(format!(
+                "spot angles are {inner_angle} and {outer_angle}, expected half-angles in \
+                 radians with inner <= outer <= PI"
+            )));
+        }
         let idx = self.stage.lights.spots.len() as u32;
         self.stage.lights.spots.push(SpotLight {
             position: Vec3::new(px, py, pz),
-            direction: Vec3::new(dx, dy, dz).try_normalize().unwrap_or(-Vec3::Y),
-            color: [r.max(0.0), g.max(0.0), b.max(0.0)],
-            intensity: intensity.max(0.0),
-            range: range.max(0.01),
+            direction,
+            color: [r, g, b],
+            intensity,
+            range,
             inner_angle,
             outer_angle,
         });
-        idx
+        Ok(idx)
     }
 
     /// Enables exponential-squared atmospheric fog.
-    pub fn set_fog_exp2(&mut self, r: f32, g: f32, b: f32, density: f32) {
+    pub fn set_fog_exp2(&mut self, r: f32, g: f32, b: f32, density: f32) -> Result<(), JsValue> {
+        nonnegative("fog color", &[r, g, b]).map_err(js_err)?;
+        nonnegative("fog density", &[density]).map_err(js_err)?;
         self.stage.lights.fog = Fog::Exp2 {
-            color: [r.max(0.0), g.max(0.0), b.max(0.0)],
-            density: density.max(0.0),
+            color: [r, g, b],
+            density,
         };
+        Ok(())
     }
 
     /// Disables atmospheric fog.
@@ -263,18 +341,28 @@ impl TriaEngine {
     }
 
     /// Enables procedural studio Image-Based Lighting.
-    pub fn enable_studio_ibl(&mut self, intensity: f32) {
-        self.stage.environment = Some(IblData::procedural_studio(intensity.max(0.0)));
+    pub fn enable_studio_ibl(&mut self, intensity: f32) -> Result<(), JsValue> {
+        nonnegative("IBL intensity", &[intensity]).map_err(js_err)?;
+        self.stage.environment = Some(IblData::procedural_studio(intensity));
+        Ok(())
     }
 
-    /// Enables Cascaded Shadow Maps.
-    pub fn enable_csm(&mut self, cascade_count: u32, resolution: u32, max_distance: f32) {
-        self.stage.csm = Some(CsmSettings {
-            cascade_count: (cascade_count as usize).clamp(1, 4),
-            resolution: resolution.max(16),
-            max_distance: max_distance.max(1.0),
+    /// Enables Cascaded Shadow Maps with 1 to 4 cascades of at least 16 texels.
+    pub fn enable_csm(
+        &mut self,
+        cascade_count: u32,
+        resolution: u32,
+        max_distance: f32,
+    ) -> Result<(), JsValue> {
+        let csm = CsmSettings {
+            cascade_count: cascade_count as usize,
+            resolution,
+            max_distance,
             ..CsmSettings::default()
-        });
+        };
+        csm.validate().map_err(js_err)?;
+        self.stage.csm = Some(csm);
+        Ok(())
     }
 
     /// Switches between default Reinhard and cinematic (ACES + Bloom + SSAO + FXAA) post-processing.
@@ -321,10 +409,14 @@ impl TriaEngine {
 
     /// Compiles a built-in `tria-shader` preset (`"hologram"`, `"marble"`, `"toon"`, `"water"`,
     /// `"dissolve"`, `"iridescent_plasma"`, `"displaced_waves"`) to WGSL and registers it on the stage.
+    /// `params` holds up to 16 uniform values, the rest are zero.
     pub fn compile_shader_preset(&mut self, preset: &str, params: &[f32]) -> Result<u32, JsValue> {
         let mut uniform_params = [0.0_f32; 16];
-        let copy_len = params.len().min(16);
-        uniform_params[..copy_len].copy_from_slice(&params[..copy_len]);
+        finite("shader params", params).map_err(js_err)?;
+        uniform_params
+            .get_mut(..params.len())
+            .ok_or_else(|| js_err(format!("got {} shader params, at most 16", params.len())))?
+            .copy_from_slice(params);
 
         let compiled = match preset {
             "hologram" => {
@@ -414,9 +506,12 @@ impl TriaEngine {
             .get(material_id as usize)
             .ok_or_else(|| js_err("invalid material_id"))?;
 
+        let transform =
+            node_transform(Vec3::new(tx, ty, tz), Quat::IDENTITY, Vec3::new(sx, sy, sz))
+                .map_err(js_err)?;
+
         let mut node = Node::new(name);
-        *node.transform_mut() =
-            Transform::new(Vec3::new(tx, ty, tz), Quat::IDENTITY, Vec3::new(sx, sy, sz));
+        *node.transform_mut() = transform;
         let node_id = self.stage.scene.add_root(node).map_err(js_err)?;
         let mesh_h = self.stage.meshes.insert(mesh);
         self.stage.attach(node_id, mesh_h, mat_h).map_err(js_err)?;
@@ -446,20 +541,23 @@ impl TriaEngine {
             .nodes
             .get(node_idx as usize)
             .ok_or_else(|| js_err("invalid node_idx"))?;
+        let transform = node_transform(
+            Vec3::new(tx, ty, tz),
+            Quat::new(rw, rx, ry, rz),
+            Vec3::new(sx, sy, sz),
+        )
+        .map_err(js_err)?;
         let mut node = self
             .stage
             .scene
             .node_mut(id)
             .ok_or_else(|| js_err("missing node"))?;
-        *node.transform_mut() = Transform::new(
-            Vec3::new(tx, ty, tz),
-            Quat::new(rw, rx, ry, rz),
-            Vec3::new(sx, sy, sz),
-        );
+        *node.transform_mut() = transform;
         Ok(())
     }
 
     /// Packed batch transform update: `ids[i]` receives column-major `Mat4` from `matrices[i*16..i*16+16]`.
+    /// An unknown id or a matrix that is not translation, rotation and scale changes nothing.
     pub fn update_instances_batch(
         &mut self,
         ids: &[u32],
@@ -468,37 +566,43 @@ impl TriaEngine {
         if matrices.len() != ids.len() * 16 {
             return Err(js_err("matrices length must equal ids.len() * 16"));
         }
-        let mut updated = 0_u32;
-        for (i, &node_idx) in ids.iter().enumerate() {
-            let Some(&node_id) = self.nodes.get(node_idx as usize) else {
-                continue;
-            };
-            let mut elems = [0.0_f32; 16];
-            elems.copy_from_slice(&matrices[i * 16..(i + 1) * 16]);
-            let mat = Mat4 { elements: elems };
-            let trs = Transform::from_matrix(mat)
+        let mut updates = Vec::with_capacity(ids.len());
+        for (&node_idx, &elements) in ids.iter().zip(matrices.as_chunks::<16>().0) {
+            let node_id = *self
+                .nodes
+                .get(node_idx as usize)
+                .ok_or_else(|| js_err(format!("invalid node_idx {node_idx}")))?;
+            let trs = Transform::from_matrix(Mat4 { elements })
                 .ok_or_else(|| js_err(format!("singular matrix for node {node_idx}")))?;
-            if let Some(mut node) = self.stage.scene.node_mut(node_id) {
-                *node.transform_mut() = trs;
-                updated += 1;
-            }
+            updates.push((node_id, trs));
         }
-        Ok(updated)
+        for &(node_id, trs) in &updates {
+            *self
+                .stage
+                .scene
+                .node_mut(node_id)
+                .ok_or_else(|| js_err("missing node"))?
+                .transform_mut() = trs;
+        }
+        Ok(updates.len() as u32)
     }
 
     /// Adds a static horizontal ground plane at `y` to the physics world.
-    pub fn add_physics_ground(&mut self, y: f32) -> u32 {
+    pub fn add_physics_ground(&mut self, y: f32) -> Result<u32, JsValue> {
+        finite("ground height", &[y]).map_err(js_err)?;
         let body = self.physics.add_body(RigidBody::static_plane(Vec3::Y, y));
-        body.0 as u32
+        Ok(body.0 as u32)
     }
 
-    /// Binds a dynamic sphere rigid body to an existing scene node.
+    /// Binds a dynamic sphere rigid body to an existing scene node. Mass 0 makes it immovable.
     pub fn add_physics_sphere(
         &mut self,
         node_idx: u32,
         radius: f32,
         mass: f32,
     ) -> Result<u32, JsValue> {
+        positive("radius", &[radius]).map_err(js_err)?;
+        nonnegative("mass", &[mass]).map_err(js_err)?;
         let node_id = *self
             .nodes
             .get(node_idx as usize)
@@ -517,7 +621,7 @@ impl TriaEngine {
         Ok(body.0 as u32)
     }
 
-    /// Binds a dynamic box rigid body to an existing scene node.
+    /// Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
     pub fn add_physics_box(
         &mut self,
         node_idx: u32,
@@ -526,6 +630,8 @@ impl TriaEngine {
         hz: f32,
         mass: f32,
     ) -> Result<u32, JsValue> {
+        positive("half extents", &[hx, hy, hz]).map_err(js_err)?;
+        nonnegative("mass", &[mass]).map_err(js_err)?;
         let node_id = *self
             .nodes
             .get(node_idx as usize)
@@ -545,7 +651,8 @@ impl TriaEngine {
     }
 
     /// Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
-    pub fn step_physics(&mut self, dt: f32) -> u32 {
+    pub fn step_physics(&mut self, dt: f32) -> Result<u32, JsValue> {
+        nonnegative("dt", &[dt]).map_err(js_err)?;
         self.physics.step(dt);
         let bodies = self.physics.bodies();
         for &(body_idx, node_id) in &self.physics_links {
@@ -556,7 +663,7 @@ impl TriaEngine {
                 node.transform_mut().set_rotation(body.rotation);
             }
         }
-        bodies.len() as u32
+        Ok(bodies.len() as u32)
     }
 
     /// Spawns a deterministic particle emitter preset (`"sparks"`, `"fire"`, `"smoke"`, `"snow"`, `"fountain"`).
@@ -568,6 +675,7 @@ impl TriaEngine {
         z: f32,
         seed: u64,
     ) -> Result<u32, JsValue> {
+        finite("origin", &[x, y, z]).map_err(js_err)?;
         let origin = Vec3::new(x, y, z);
         let sys = match preset {
             "sparks" => particle_presets::sparks(origin, seed),
@@ -584,7 +692,8 @@ impl TriaEngine {
 
     /// Steps all resident particle emitters by `dt`, updates `Stage::particle_batches`,
     /// and returns total active particles across all emitters.
-    pub fn step_particles_batch(&mut self, dt: f32) -> u32 {
+    pub fn step_particles_batch(&mut self, dt: f32) -> Result<u32, JsValue> {
+        nonnegative("dt", &[dt]).map_err(js_err)?;
         let mut total = 0_u32;
         self.stage.particle_batches.clear();
         for sys in &mut self.particles {
@@ -604,13 +713,21 @@ impl TriaEngine {
                 texture: None,
             });
         }
-        total
+        Ok(total)
     }
 
     /// Loads packed 3D Gaussian splats (`14` floats per splat: `pos3, scale3, quat4, rgba4`).
-    pub fn load_splats_packed(&mut self, data: &[f32]) -> u32 {
-        let mut splats = Vec::with_capacity(data.len() / 14);
-        for c in data.as_chunks::<14>().0 {
+    pub fn load_splats_packed(&mut self, data: &[f32]) -> Result<u32, JsValue> {
+        finite("splats", data).map_err(js_err)?;
+        let (records, rest) = data.as_chunks::<SPLAT_FLOATS>();
+        if !rest.is_empty() {
+            return Err(js_err(format!(
+                "got {} floats, expected a multiple of {SPLAT_FLOATS}",
+                data.len()
+            )));
+        }
+        let mut splats = Vec::with_capacity(records.len());
+        for c in records {
             splats.push(GaussianSplat {
                 position: Vec3::new(c[0], c[1], c[2]),
                 scale: Vec3::new(c[3].max(1e-4), c[4].max(1e-4), c[5].max(1e-4)),
@@ -622,7 +739,7 @@ impl TriaEngine {
         let cloud = SplatCloud::from_splats(splats);
         let count = cloud.len() as u32;
         self.splat_cloud = Some(cloud);
-        count
+        Ok(count)
     }
 
     /// Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
@@ -632,13 +749,7 @@ impl TriaEngine {
         };
         let view = self.camera.view_matrix().map_err(js_err)?;
         let proj = self.camera.projection_matrix().map_err(js_err)?;
-        let projected = cloud.project_and_sort(
-            view,
-            proj,
-            self.framebuffer.width(),
-            self.framebuffer.height(),
-            0.05,
-        );
+        let projected = cloud.project_and_sort(view, proj, self.width, self.height, 0.05);
         let count = projected.len() as u32;
         let records = projected
             .into_iter()
@@ -660,7 +771,24 @@ impl TriaEngine {
         Ok(count)
     }
 
-    fn render_internal(&mut self) -> Result<(), JsValue> {
+    /// Takes the viewport size without the pixel limit of the CPU renderer.
+    fn set_viewport(&mut self, width: u32, height: u32) -> Result<(), JsValue> {
+        self.camera
+            .set_aspect(width as f32 / height as f32)
+            .map_err(js_err)?;
+        if (self.width, self.height) != (width, height) {
+            (self.width, self.height) = (width, height);
+            self.framebuffer = None;
+            // Projected splats are measured in pixels of the old size.
+            if !self.stage.splat_batches.is_empty() {
+                self.project_splats_batch()?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Snapshots the stage for the current camera and counts it in the telemetry.
+    fn snapshot(&mut self) -> Result<Frame, JsValue> {
         let view = self.camera.view_matrix().map_err(js_err)?;
         let proj = self.camera.projection_matrix().map_err(js_err)?;
         let mut frame = self
@@ -674,27 +802,35 @@ impl TriaEngine {
             .iter()
             .map(|d| d.mesh.triangle_count() as u32)
             .sum();
-        self.framebuffer.render(&frame).map_err(js_err)?;
+        Ok(frame)
+    }
+
+    fn render_internal(&mut self) -> Result<&SoftwareFramebuffer, JsValue> {
+        let frame = self.snapshot()?;
+        let mut image = match self.framebuffer.take() {
+            Some(image) => image,
+            None => SoftwareFramebuffer::new(self.width, self.height).ok_or_else(|| {
+                js_err(format!(
+                    "no memory for a {}x{} CPU image",
+                    self.width, self.height
+                ))
+            })?,
+        };
+        image.render(&frame).map_err(js_err)?;
         self.frame_count += 1;
-        Ok(())
+        Ok(self.framebuffer.insert(image))
     }
 
     /// Extracts a frame and renders it via the deterministic CPU `SoftwareFramebuffer`,
     /// returning tightly packed RGBA8 bytes (`width * height * 4`).
     pub fn render_cpu(&mut self) -> Result<Vec<u8>, JsValue> {
-        self.render_internal()?;
-        let mut out = Vec::with_capacity(self.framebuffer.pixels().len() * 4);
-        for px in self.framebuffer.pixels() {
-            out.extend_from_slice(px);
-        }
-        Ok(out)
+        Ok(self.render_internal()?.pixels().as_flattened().to_vec())
     }
 
     /// Renders a frame and returns the WASM linear memory pointer to the internal RGBA8 pixels
     /// for zero-copy `Uint8ClampedArray` blitting.
     pub fn render_cpu_ptr(&mut self) -> Result<usize, JsValue> {
-        self.render_internal()?;
-        Ok(self.framebuffer.pixels().as_ptr() as usize)
+        Ok(self.render_internal()?.pixels().as_ptr() as usize)
     }
 
     /// Performs raycast picking at NDC coordinates `(ndc_x, ndc_y)` in `[-1, 1]`.
@@ -735,9 +871,13 @@ impl TriaEngine {
     }
 
     /// Replaces the current stage and camera from a canonical `tria::serialize` JSON document.
+    /// The camera keeps the aspect ratio of this viewport.
     pub fn import_scene_json(&mut self, json: &str) -> Result<u32, JsValue> {
         let doc = SceneDocument::from_json(json).map_err(js_err)?;
-        let (stage, camera) = doc.into_stage().map_err(js_err)?;
+        let (stage, mut camera) = doc.into_stage().map_err(js_err)?;
+        camera
+            .set_aspect(self.width as f32 / self.height as f32)
+            .map_err(js_err)?;
         let world = stage.scene.world_nodes().map_err(js_err)?;
         self.nodes = world.iter().map(|w| w.id).collect();
         self.clear_color = doc.clear;
@@ -750,9 +890,12 @@ impl TriaEngine {
         Ok(self.nodes.len() as u32)
     }
 
-    /// Encodes the current framebuffer into a standards-compliant PNG byte buffer.
+    /// Encodes the latest CPU render into a standards-compliant PNG byte buffer.
     pub fn export_png(&self) -> Result<Vec<u8>, JsValue> {
-        Ok(self.framebuffer.to_png())
+        self.framebuffer
+            .as_ref()
+            .map(SoftwareFramebuffer::to_png)
+            .ok_or_else(|| js_err("nothing to export, render on the CPU at this size first"))
     }
 
     /// Returns a JSON telemetry snapshot of live engine statistics.
@@ -766,8 +909,8 @@ impl TriaEngine {
             "{{\"version\":\"{}\",\"frame_count\":{},\"width\":{},\"height\":{},\"nodes\":{},\"draws\":{},\"triangles\":{},\"physics_bodies\":{},\"active_particles\":{},\"splats\":{},\"shaders\":{}}}",
             env!("CARGO_PKG_VERSION"),
             self.frame_count,
-            self.framebuffer.width(),
-            self.framebuffer.height(),
+            self.width,
+            self.height,
             self.nodes.len(),
             self.last_draw_count,
             self.last_triangle_count,
@@ -779,6 +922,19 @@ impl TriaEngine {
         s
     }
 }
+
+/// The limits of [`SoftwareFramebuffer::new`], checked without allocating the image.
+fn check_viewport(width: u32, height: u32) -> Result<(), String> {
+    if width == 0 || height == 0 || u64::from(width) * u64::from(height) > MAX_PIXELS {
+        return Err(format!(
+            "invalid {width}x{height} viewport, expected 1 to {MAX_PIXELS} pixels"
+        ));
+    }
+    Ok(())
+}
+
+/// Largest image of the CPU renderer.
+const MAX_PIXELS: u64 = 16_777_216;
 
 #[cfg(test)]
 mod tests {
@@ -877,10 +1033,12 @@ mod tests {
     #[test]
     fn engine_renders_picks_steps_physics_particles_splats_and_exports_png_json() {
         let mut engine = TriaEngine::new(64, 64).unwrap();
-        engine.enable_studio_ibl(0.8);
-        engine.enable_csm(4, 512, 80.0);
+        engine.enable_studio_ibl(0.8).unwrap();
+        engine.enable_csm(4, 512, 80.0).unwrap();
         engine.set_post_process_cinematic(true);
-        engine.add_point_light(2.0, 3.0, 2.0, 1.0, 0.85, 0.6, 8.0, 15.0);
+        engine
+            .add_point_light(2.0, 3.0, 2.0, 1.0, 0.85, 0.6, 8.0, 15.0)
+            .unwrap();
 
         let mat = engine
             .create_material(0.85, 0.35, 0.12, 1.0, 0.7, 0.25, 0.4, 0.2)
@@ -888,7 +1046,7 @@ mod tests {
         let sphere = engine
             .add_primitive("hero_sphere", "sphere", mat, 0.0, 0.0, 0.0, 1.5, 1.5, 1.5)
             .unwrap();
-        engine.add_physics_ground(-2.0);
+        engine.add_physics_ground(-2.0).unwrap();
         engine.add_physics_sphere(sphere, 0.75, 1.0).unwrap();
 
         let shader = engine
@@ -904,13 +1062,13 @@ mod tests {
         engine
             .add_particle_preset("sparks", 0.0, 0.0, 0.0, 2026)
             .unwrap();
-        let active = engine.step_particles_batch(0.05);
+        let active = engine.step_particles_batch(0.05).unwrap();
         assert!(active > 0);
 
         let splat_data = [
             0.0_f32, 0.0, -2.0, 0.1, 0.1, 0.1, 0.0, 0.0, 0.0, 1.0, 0.9, 0.5, 0.2, 0.9,
         ];
-        assert_eq!(engine.load_splats_packed(&splat_data), 1);
+        assert_eq!(engine.load_splats_packed(&splat_data).unwrap(), 1);
         assert_eq!(engine.project_splats_batch().unwrap(), 1);
 
         let pixels = engine.render_cpu().unwrap();
@@ -930,11 +1088,63 @@ mod tests {
         let json = engine.export_scene_json().unwrap();
         assert!(json.contains("\"hero_sphere\""));
 
-        let bodies = engine.step_physics(1.0 / 60.0);
+        let bodies = engine.step_physics(1.0 / 60.0).unwrap();
         assert_eq!(bodies, 2);
 
         let telemetry = engine.telemetry_json();
         assert!(telemetry.contains("\"frame_count\":1"));
+    }
+
+    #[test]
+    fn bad_numbers_are_rejected_where_they_enter() {
+        assert_eq!(
+            direction("sun direction", 0.0, 0.0, 0.0).unwrap_err(),
+            "`sun direction` is [0, 0, 0], expected a finite vector that is not zero"
+        );
+        assert!(direction("d", f32::NAN, 1.0, 0.0).is_err());
+        assert!((direction("d", 0.0, 9.0, 0.0).unwrap().y - 1.0).abs() < 1e-6);
+        assert!(finite("time", &[0.0, f32::INFINITY]).is_err());
+        assert!(nonnegative("dt", &[-0.1]).is_err() && nonnegative("dt", &[f32::NAN]).is_err());
+        assert!(positive("range", &[0.0]).is_err() && positive("range", &[0.1]).is_ok());
+        let still = Quat::new(0.0, 0.0, 0.0, 0.0);
+        assert!(node_transform(Vec3::ZERO, still, Vec3::ONE).is_err());
+        assert!(node_transform(Vec3::ZERO, Quat::IDENTITY, Vec3::ZERO).is_ok());
+    }
+
+    #[test]
+    fn viewport_limits_match_the_cpu_image() {
+        assert!(check_viewport(4096, 4096).is_ok());
+        assert!(SoftwareFramebuffer::new(4096, 4096).is_some());
+        for (width, height) in [(0, 4), (4, 0), (4096, 4097), (u32::MAX, u32::MAX)] {
+            assert!(check_viewport(width, height).is_err());
+            assert!(SoftwareFramebuffer::new(width, height).is_none());
+        }
+    }
+
+    #[test]
+    fn an_imported_scene_keeps_the_viewport_and_projected_splats_follow_a_resize() {
+        let wide = TriaEngine::new(64, 16).unwrap();
+        let json = wide.export_scene_json().unwrap();
+        let mut engine = TriaEngine::new(32, 32).unwrap();
+        engine.import_scene_json(&json).unwrap();
+        assert_eq!(engine.camera.aspect(), 1.0);
+
+        let radius = |engine: &TriaEngine| engine.stage.splat_batches[0].splats[0].radius_px;
+        let with_splat = |width, height| {
+            let mut engine = TriaEngine::new(width, height).unwrap();
+            let splat = [
+                0.0_f32, 0.0, 0.0, 0.5, 0.5, 0.5, 0.0, 0.0, 0.0, 1.0, 0.9, 0.5, 0.2, 0.9,
+            ];
+            engine.load_splats_packed(&splat).unwrap();
+            engine.project_splats_batch().unwrap();
+            engine
+        };
+        let mut resized = with_splat(64, 64);
+        let before = radius(&resized);
+        resized.resize(256, 128).unwrap();
+        assert_eq!(radius(&resized), radius(&with_splat(256, 128)));
+        assert!(radius(&resized) > before);
+        assert_eq!(resized.render_cpu().unwrap().len(), 256 * 128 * 4);
     }
 
     #[test]

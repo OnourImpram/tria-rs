@@ -355,16 +355,19 @@ export class TriaEngine {
         wasm.__wbg_triaengine_free(ptr, 0);
     }
     /**
-     * Enables Cascaded Shadow Maps.
+     * Enables Cascaded Shadow Maps with 1 to 4 cascades of at least 16 texels.
      * @param {number} cascade_count
      * @param {number} resolution
      * @param {number} max_distance
      */
     enable_csm(cascade_count, resolution, max_distance) {
-        wasm.triaengine_enable_csm(this.__wbg_ptr, cascade_count, resolution, max_distance);
+        const ret = wasm.triaengine_enable_csm(this.__wbg_ptr, cascade_count, resolution, max_distance);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
-     * Encodes the current framebuffer into a standards-compliant PNG byte buffer.
+     * Encodes the latest CPU render into a standards-compliant PNG byte buffer.
      * @returns {Uint8Array}
      */
     export_png() {
@@ -416,7 +419,10 @@ export class TriaEngine {
      * @param {number} density
      */
     set_fog_exp2(r, g, b, density) {
-        wasm.triaengine_set_fog_exp2(this.__wbg_ptr, r, g, b, density);
+        const ret = wasm.triaengine_set_fog_exp2(this.__wbg_ptr, r, g, b, density);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
@@ -425,7 +431,10 @@ export class TriaEngine {
      */
     step_physics(dt) {
         const ret = wasm.triaengine_step_physics(this.__wbg_ptr, dt);
-        return ret >>> 0;
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
     }
     /**
      * Adds a procedural primitive mesh node to the scene and returns its compact node index.
@@ -452,7 +461,8 @@ export class TriaEngine {
         return ret[0] >>> 0;
     }
     /**
-     * Appends a spotlight and returns its index.
+     * Appends a spotlight and returns its index. The angles are half-angles in radians,
+     * `0 <= inner <= outer <= PI`.
      * @param {number} px
      * @param {number} py
      * @param {number} pz
@@ -470,7 +480,10 @@ export class TriaEngine {
      */
     add_spot_light(px, py, pz, dx, dy, dz, r, g, b, intensity, range, inner_angle, outer_angle) {
         const ret = wasm.triaengine_add_spot_light(this.__wbg_ptr, px, py, pz, dx, dy, dz, r, g, b, intensity, range, inner_angle, outer_angle);
-        return ret >>> 0;
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
     }
     /**
      * Renders a frame and returns the WASM linear memory pointer to the internal RGBA8 pixels
@@ -501,7 +514,7 @@ export class TriaEngine {
         }
     }
     /**
-     * Binds a dynamic box rigid body to an existing scene node.
+     * Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
      * @param {number} node_idx
      * @param {number} hx
      * @param {number} hy
@@ -530,7 +543,10 @@ export class TriaEngine {
      */
     add_point_light(x, y, z, r, g, b, intensity, range) {
         const ret = wasm.triaengine_add_point_light(this.__wbg_ptr, x, y, z, r, g, b, intensity, range);
-        return ret >>> 0;
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
     }
     /**
      * Registers a physical PBR material and returns its compact handle index.
@@ -566,21 +582,27 @@ export class TriaEngine {
         return v1;
     }
     /**
-     * Sets the linear RGBA background clear color.
+     * Sets the linear RGBA background clear color. Finite values are clamped to `[0, 1]`.
      * @param {number} r
      * @param {number} g
      * @param {number} b
      * @param {number} a
      */
     set_clear_color(r, g, b, a) {
-        wasm.triaengine_set_clear_color(this.__wbg_ptr, r, g, b, a);
+        const ret = wasm.triaengine_set_clear_color(this.__wbg_ptr, r, g, b, a);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * Enables procedural studio Image-Based Lighting.
      * @param {number} intensity
      */
     enable_studio_ibl(intensity) {
-        wasm.triaengine_enable_studio_ibl(this.__wbg_ptr, intensity);
+        const ret = wasm.triaengine_enable_studio_ibl(this.__wbg_ptr, intensity);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * Exports the current scene state as deterministic canonical JSON via `tria::serialize`.
@@ -606,6 +628,7 @@ export class TriaEngine {
     }
     /**
      * Replaces the current stage and camera from a canonical `tria::serialize` JSON document.
+     * The camera keeps the aspect ratio of this viewport.
      * @param {string} json
      * @returns {number}
      */
@@ -625,10 +648,13 @@ export class TriaEngine {
      */
     add_physics_ground(y) {
         const ret = wasm.triaengine_add_physics_ground(this.__wbg_ptr, y);
-        return ret >>> 0;
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
     }
     /**
-     * Binds a dynamic sphere rigid body to an existing scene node.
+     * Binds a dynamic sphere rigid body to an existing scene node. Mass 0 makes it immovable.
      * @param {number} node_idx
      * @param {number} radius
      * @param {number} mass
@@ -650,7 +676,10 @@ export class TriaEngine {
         const ptr0 = passArrayF32ToWasm0(data, wasm.__wbindgen_malloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.triaengine_load_splats_packed(this.__wbg_ptr, ptr0, len0);
-        return ret >>> 0;
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
     }
     /**
      * Sets the local TRS transform of a node by compact node index.
@@ -709,11 +738,15 @@ export class TriaEngine {
      */
     step_particles_batch(dt) {
         const ret = wasm.triaengine_step_particles_batch(this.__wbg_ptr, dt);
-        return ret >>> 0;
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
     }
     /**
      * Compiles a built-in `tria-shader` preset (`"hologram"`, `"marble"`, `"toon"`, `"water"`,
      * `"dissolve"`, `"iridescent_plasma"`, `"displaced_waves"`) to WGSL and registers it on the stage.
+     * `params` holds up to 16 uniform values, the rest are zero.
      * @param {string} preset
      * @param {Float32Array} params
      * @returns {number}
@@ -743,6 +776,7 @@ export class TriaEngine {
     }
     /**
      * Packed batch transform update: `ids[i]` receives column-major `Mat4` from `matrices[i*16..i*16+16]`.
+     * An unknown id or a matrix that is not translation, rotation and scale changes nothing.
      * @param {Uint32Array} ids
      * @param {Float32Array} matrices
      * @returns {number}
@@ -766,7 +800,7 @@ export class TriaEngine {
         wasm.triaengine_set_post_process_cinematic(this.__wbg_ptr, enabled);
     }
     /**
-     * Creates a new engine with an internal `width x height` software framebuffer.
+     * Creates a new engine with a `width x height` viewport.
      * @param {number} width
      * @param {number} height
      */
@@ -796,7 +830,7 @@ export class TriaEngine {
         return ret >>> 0;
     }
     /**
-     * Resizes the internal framebuffer and updates the camera aspect ratio.
+     * Resizes the viewport and updates the camera aspect ratio.
      * @param {number} width
      * @param {number} height
      */
@@ -807,7 +841,8 @@ export class TriaEngine {
         }
     }
     /**
-     * Configures the primary directional sun light.
+     * Configures the primary directional sun light. The direction points from the surface
+     * towards the sun and must not be zero.
      * @param {number} dx
      * @param {number} dy
      * @param {number} dz
@@ -816,7 +851,10 @@ export class TriaEngine {
      * @param {number} b
      */
     set_sun(dx, dy, dz, r, g, b) {
-        wasm.triaengine_set_sun(this.__wbg_ptr, dx, dy, dz, r, g, b);
+        const ret = wasm.triaengine_set_sun(this.__wbg_ptr, dx, dy, dz, r, g, b);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * Performs raycast picking at NDC coordinates `(ndc_x, ndc_y)` in `[-1, 1]`.
@@ -840,7 +878,10 @@ export class TriaEngine {
      * @param {number} seconds
      */
     set_time(seconds) {
-        wasm.triaengine_set_time(this.__wbg_ptr, seconds);
+        const ret = wasm.triaengine_set_time(this.__wbg_ptr, seconds);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * Disables atmospheric fog.
@@ -889,17 +930,16 @@ async function __wbg_load(module, imports) {
 function __wbg_get_imports() {
     const imports = {};
     imports.wbg = {};
+    imports.wbg.__wbg_Error_e83987f665cf5504 = function(arg0, arg1) {
+        const ret = Error(getStringFromWasm0(arg0, arg1));
+        return ret;
+    };
     imports.wbg.__wbg___wbindgen_memory_27faa6e0e73716bd = function() {
         const ret = wasm.memory;
         return ret;
     };
     imports.wbg.__wbg___wbindgen_throw_b855445ff6a94295 = function(arg0, arg1) {
         throw new Error(getStringFromWasm0(arg0, arg1));
-    };
-    imports.wbg.__wbindgen_cast_2241b6af4c4b2941 = function(arg0, arg1) {
-        // Cast intrinsic for `Ref(String) -> Externref`.
-        const ret = getStringFromWasm0(arg0, arg1);
-        return ret;
     };
     imports.wbg.__wbindgen_init_externref_table = function() {
         const table = wasm.__wbindgen_externrefs;
