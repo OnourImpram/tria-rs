@@ -380,6 +380,11 @@ impl From<&Material> for SerializedMaterial {
             metallic_roughness_uv: _,
             occlusion_uv: _,
             emissive_uv: _,
+            specular: _,
+            specular_color: _,
+            anisotropy: _,
+            anisotropy_rotation: _,
+            matcap_texture: _,
         } = m;
         Self {
             base_color,
@@ -739,6 +744,9 @@ impl SceneDocument {
             hemisphere,
             environment,
             fog,
+            rects: _,
+            spot_shadows: _,
+            point_shadows: _,
         } = &stage.lights;
         let document = Self {
             version: "1.0.0".to_string(),
