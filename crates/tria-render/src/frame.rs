@@ -6,11 +6,11 @@ use crate::{
 };
 use std::{
     collections::{HashMap, HashSet},
-    sync::Arc,
+    sync::{Arc, Mutex, PoisonError},
 };
 use tria_geometry::{Aabb, BoundsBvh, MeshBvh, MeshData, MeshHit, Ray, Topology};
 use tria_math::{Mat4, Vec3};
-use tria_scene::{NodeId, NodeMap, Scene, WorldNode};
+use tria_scene::{NodeId, NodeMap, Scene, SceneRevision, WorldNode};
 
 use crate::culling::{CasterVolume, ViewVolume, WorldBounds, fitted_slack, posed_bounds};
 use crate::raster::extract_perspective;
@@ -1813,6 +1813,9 @@ pub struct Stage {
     morph_weights: NodeMap<Vec<f32>>,
     prev_world_matrices: NodeMap<Mat4>,
     prev_view_projection: Option<Mat4>,
+    // Counts edits of the private fields above.
+    edits: u64,
+    settled: Mutex<Settled>,
 }
 
 impl Default for Stage {
@@ -1837,6 +1840,8 @@ impl Default for Stage {
             morph_weights: NodeMap::default(),
             prev_world_matrices: NodeMap::default(),
             prev_view_projection: None,
+            edits: 0,
+            settled: Mutex::default(),
         }
     }
 }
@@ -1876,6 +1881,7 @@ impl Stage {
         {
             return Err(FrameError::StaleResource(node));
         }
+        self.edits += 1;
         self.bindings.entry(node).or_default().push(NodeBinding {
             mesh,
             material,
@@ -1905,6 +1911,7 @@ impl Stage {
                 return Err(FrameError::StaleResource(node));
             }
         }
+        self.edits += 1;
         if bindings.is_empty() {
             self.bindings.remove(&node);
         } else {
@@ -1927,6 +1934,7 @@ impl Stage {
             .scene
             .world_nodes()
             .map_err(|source| FrameError::Scene(WorldExtractError::InvalidScene { source }))?;
+        self.edits += 1;
         self.prev_world_matrices.clear();
         for node in world {
             self.prev_world_matrices.insert(node.id, node.world);
@@ -1936,11 +1944,13 @@ impl Stage {
     }
     /// Clears temporal reprojection history (call on camera cut or scene reset).
     pub fn reset_temporal_history(&mut self) {
+        self.edits += 1;
         self.prev_world_matrices.clear();
         self.prev_view_projection = None;
     }
     /// Updates the layer bitmask on all draw bindings attached to `node`.
     pub fn set_node_layer_mask(&mut self, node: NodeId, layer_mask: u32) {
+        self.edits += 1;
         if let Some(list) = self.bindings.get_mut(&node) {
             for binding in list {
                 binding.layer_mask = layer_mask;
@@ -1949,6 +1959,7 @@ impl Stage {
     }
     /// Stores active morph-target weights applied to draws emitted for `node`.
     pub fn set_node_morph_weights(&mut self, node: NodeId, weights: Vec<f32>) {
+        self.edits += 1;
         if weights.is_empty() {
             self.morph_weights.remove(&node);
         } else {
@@ -1957,11 +1968,13 @@ impl Stage {
     }
     /// Remove all draw bindings and morph weights at this node.
     pub fn detach(&mut self, node: NodeId) {
+        self.edits += 1;
         self.bindings.remove(&node);
         self.morph_weights.remove(&node);
     }
     /// Remove bindings whose source nodes have been deleted.
     pub fn prune(&mut self) {
+        self.edits += 1;
         self.bindings
             .retain(|node, _| self.scene.node(*node).is_some());
         self.morph_weights
@@ -1989,13 +2002,71 @@ impl Stage {
     /// still cast a shadow into view move to [`Frame::shadow_casters`], so culling
     /// does not change the picture. Skinned and morphed meshes are tested in their
     /// current pose. Disable culling for full-scene queries such as picking.
+    ///
+    /// The first frame after an edit walks the whole hierarchy. While nodes, bindings and
+    /// resources then stay the same, frames from any camera reuse the world matrices.
     pub fn extract(&self, vp: Mat4, eye: Vec3, cull: bool) -> Result<Frame, FrameError> {
         self.snapshot(Frame::new(vp, eye), cull)
     }
 
     /// Fills a frame that holds a camera and nothing else yet.
     fn snapshot(&self, frame: Frame, cull: bool) -> Result<Frame, FrameError> {
-        self.collect(frame, cull, |place| self.visit_bindings(place))
+        let Some(settled) = self.settled() else {
+            return self.collect(frame, cull, |place| self.visit_bindings(place));
+        };
+        self.collect(frame, cull, |place| {
+            settled.iter().try_for_each(|placed| {
+                let binding = &placed.binding;
+                let resources = self.meshes.get(binding.mesh);
+                let resources = resources.zip(self.materials.get(binding.material));
+                let stale = FrameError::StaleResource(placed.node);
+                let (mesh, material) = resources.ok_or(stale)?;
+                place(SettledItem {
+                    placed,
+                    mesh,
+                    material,
+                })
+            })
+        })
+    }
+
+    /// Whatever extraction derives from nodes, bindings and meshes alone, once these stay
+    /// the same for a second frame. A stage that moves every frame never pays for the list.
+    fn settled(&self) -> Option<Arc<Vec<Placed>>> {
+        let state = StageRevision {
+            scene: self.scene.revision(),
+            meshes: self.meshes.revision(),
+            materials: self.materials.revision(),
+            edits: self.edits,
+        };
+        let mut settled = self.settled.lock().unwrap_or_else(PoisonError::into_inner);
+        if settled.state != Some(state) {
+            *settled = Settled {
+                state: Some(state),
+                ..Settled::default()
+            };
+            return None;
+        }
+        if !settled.tried {
+            settled.tried = true;
+            let mut list = Vec::with_capacity(self.bindings.len());
+            let placed = self.visit_bindings(&mut |item: DrawItem<'_>| {
+                let (normal, prev_model) = item.matrices(self)?;
+                list.push(Placed {
+                    node: item.node,
+                    world: item.world,
+                    prev_model,
+                    normal,
+                    binding: *item.binding,
+                    bounds: item.bounds(self),
+                    morph_weights: item.morph_weights.to_vec(),
+                });
+                Ok(())
+            });
+            // A broken stage reports its error for every frame from scratch.
+            settled.list = placed.is_ok().then(|| Arc::new(list));
+        }
+        settled.list.clone()
     }
 
     /// Calls `visit` for every binding of a visible node, in the order of the hierarchy, up
@@ -2265,6 +2336,75 @@ impl Item for DrawItem<'_> {
     }
 }
 
+/// [`Item`] whose matrices are known from earlier frames.
+struct SettledItem<'a> {
+    placed: &'a Placed,
+    mesh: &'a Arc<MeshData>,
+    material: &'a Arc<Material>,
+}
+
+impl Item for SettledItem<'_> {
+    fn node(&self) -> NodeId {
+        self.placed.node
+    }
+    fn world(&self) -> &Mat4 {
+        &self.placed.world
+    }
+    fn binding(&self) -> &NodeBinding {
+        &self.placed.binding
+    }
+    fn resources(&self) -> (&Arc<MeshData>, &Arc<Material>) {
+        (self.mesh, self.material)
+    }
+    fn morph_weights(&self) -> &[f32] {
+        &self.placed.morph_weights
+    }
+    fn bounds(&self, stage: &Stage) -> Option<WorldBounds> {
+        let Some(skin) = self.placed.binding.skin_index else {
+            return self.placed.bounds;
+        };
+        // The palettes are public, so a pose changes without a counted edit.
+        let skin = stage.skin_palettes.get(skin as usize);
+        let local = posed_bounds(self.mesh, &self.placed.morph_weights, skin)?;
+        Some(WorldBounds::new(local, self.placed.world))
+    }
+    fn matrices(&self, _: &Stage) -> Result<(Option<Mat4>, Mat4), FrameError> {
+        Ok((self.placed.normal, self.placed.prev_model))
+    }
+}
+
+/// Every input of [`Placed`] except the skin palettes.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct StageRevision {
+    scene: SceneRevision,
+    meshes: (usize, u64),
+    materials: (usize, u64),
+    edits: u64,
+}
+
+/// List of [`Stage::settled`] and the state it belongs to.
+#[derive(Default)]
+struct Settled {
+    state: Option<StageRevision>,
+    // Whether the list was made for this state. It stays empty if that failed.
+    tried: bool,
+    list: Option<Arc<Vec<Placed>>>,
+}
+
+/// One binding with everything that a frame needs from its node. It holds no resource, so
+/// that a mesh or material leaves memory as soon as it is removed.
+struct Placed {
+    node: NodeId,
+    world: Mat4,
+    prev_model: Mat4,
+    /// `None` for an object that is scaled to nothing.
+    normal: Option<Mat4>,
+    binding: NodeBinding,
+    /// Not used with a skin.
+    bounds: Option<WorldBounds>,
+    morph_weights: Vec<f32>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2383,6 +2523,188 @@ mod tests {
         assert!(frame.csm.is_some());
         assert!(frame.environment.is_some());
         frame.validate().unwrap();
+    }
+
+    /// What a frame draws, without the camera.
+    fn contents(frame: &Frame) -> Vec<String> {
+        let line = |kind: &str, d: &Draw| {
+            let (mesh, material) = (Arc::as_ptr(&d.mesh), Arc::as_ptr(&d.material));
+            let rest = (d.node, d.skin_index, &d.morph_weights, d.layer_mask);
+            let matrices = (d.model, d.prev_model, d.normal);
+            format!("{kind} {mesh:p} {material:p} {rest:?} {matrices:?}")
+        };
+        let draws = frame.draws.iter().map(|d| line("draw", d));
+        let casters = frame.shadow_casters.iter().map(|d| line("caster", d));
+        let bounds = std::iter::once(format!("{:?}", frame.caster_bounds));
+        draws.chain(casters).chain(bounds).collect()
+    }
+
+    #[test]
+    fn a_settled_stage_gives_the_same_frames_after_any_edit() {
+        let mut state = 0x1F12_3BB5_u32;
+        let mut dice = move |sides: usize| {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            (state >> 8) as usize % sides
+        };
+        let mut stage = Stage::default();
+        stage.lights.sun = Some(Sun::default());
+        stage.csm = Some(CsmSettings::default());
+        stage.skin_palettes = vec![SkinPalette::new(vec![Mat4::IDENTITY])];
+        let cube = MeshData::cuboid(1.0, 1.0, 1.0).unwrap();
+        let count = cube.vertices().len();
+        let skinned = cube.clone();
+        let skinned = skinned
+            .with_skinning(vec![[0; 4]; count], vec![[1.0, 0.0, 0.0, 0.0]; count])
+            .unwrap();
+        let morphed = cube.clone();
+        let morphed = morphed
+            .with_morph_targets(vec![tria_geometry::MorphTarget {
+                position_deltas: vec![[3.0, 0.0, 0.0]; count],
+                ..Default::default()
+            }])
+            .unwrap();
+        let meshes = [cube, skinned, morphed].map(|mesh| stage.meshes.insert(mesh));
+        let materials: Vec<_> = (0..4)
+            .map(|_| stage.materials.insert(Material::default()))
+            .collect();
+        let mut nodes = Vec::new();
+        for i in 0..24 {
+            let node = Node::new("node");
+            let node = match nodes.last() {
+                Some(parent) if i % 3 == 2 => stage.scene.add_child(*parent, node),
+                _ => stage.scene.add_root(node),
+            };
+            nodes.push(node.unwrap());
+        }
+        let (mut settled, mut filled) = (0, 0);
+        for round in 0..3000 {
+            let node = nodes[dice(nodes.len())];
+            let mesh = dice(3);
+            let material = materials[dice(4)];
+            match dice(18) {
+                0..3 => {
+                    let at = Vec3::new(
+                        dice(41) as f32 - 20.0,
+                        dice(9) as f32 - 4.0,
+                        dice(41) as f32 - 20.0,
+                    );
+                    if let Some(mut node) = stage.scene.node_mut(node) {
+                        node.transform_mut().set_translation(at);
+                    }
+                }
+                3 => {
+                    let size = Vec3::new(1.0, dice(3) as f32, 1.0);
+                    if let Some(mut node) = stage.scene.node_mut(node) {
+                        node.transform_mut().set_scale(size);
+                    }
+                }
+                4 => {
+                    if let Some(mut node) = stage.scene.node_mut(node) {
+                        let visible = node.is_visible();
+                        node.set_visible(!visible);
+                    }
+                }
+                5 => {
+                    let _ = stage.scene.reparent(node, None);
+                }
+                6 => {
+                    let parent = nodes[dice(nodes.len())];
+                    let _ = stage.scene.reparent(node, Some(parent));
+                }
+                7 | 8 => {
+                    let skin = (mesh == 1).then_some(0);
+                    let _ = stage.attach_skinned(node, meshes[mesh], material, skin);
+                }
+                9 => stage.detach(node),
+                10 => {
+                    let alpha = [1.0, 0.5][dice(2)];
+                    let changed = Material {
+                        base_color: [1.0, 1.0, 1.0, alpha],
+                        ..Default::default()
+                    };
+                    stage.materials.replace(material, changed);
+                }
+                11 => {
+                    let size = 1.0 + dice(3) as f32;
+                    let changed = MeshData::cuboid(size, size, size).unwrap();
+                    stage.meshes.replace(meshes[0], changed);
+                }
+                12 => stage.set_node_layer_mask(node, [1, u32::MAX][dice(2)]),
+                13 => stage.layer_mask = [2, u32::MAX, u32::MAX][dice(3)],
+                14 => stage.set_node_morph_weights(node, vec![dice(9) as f32]),
+                15 => {
+                    // The pose changes without a counted edit.
+                    let shift = Vec3::X * (dice(21) as f32 - 10.0);
+                    stage.skin_palettes =
+                        vec![SkinPalette::new(vec![Mat4::from_translation(shift)])];
+                }
+                16 if dice(2) == 0 => stage.reset_temporal_history(),
+                16 => stage.record_temporal_history(Mat4::IDENTITY).unwrap(),
+                _ => {
+                    let retired = stage.scene.remove_subtree(node).unwrap_or_default();
+                    nodes.retain(|n| !retired.contains(n));
+                    stage.prune();
+                    while nodes.len() < 24 {
+                        nodes.push(stage.scene.add_root(Node::new("new")).unwrap());
+                    }
+                }
+            }
+            for _ in 0..dice(4) {
+                let eye = Vec3::new(dice(11) as f32 - 5.0, 2.0, 6.0);
+                let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+                let projection = Mat4::perspective_rh_zo(0.8, 1.0, 0.1, 50.0).unwrap();
+                let camera = Frame::new_with_camera(view, projection, eye);
+                let cull = dice(4) > 0;
+                let known = stage.settled().is_some();
+                let frame = stage.snapshot(camera.clone(), cull).unwrap();
+                let fresh = stage
+                    .collect(camera, cull, |place| stage.visit_bindings(place))
+                    .unwrap();
+                assert_eq!(contents(&frame), contents(&fresh), "round {round}");
+                settled += usize::from(known);
+                filled += frame.draws.len();
+            }
+        }
+        assert!(settled > 1000 && filled > 10_000, "{settled}, {filled}");
+    }
+
+    #[test]
+    fn a_settled_stage_notices_swapped_parts_and_keeps_no_resource() {
+        let mut stages: Vec<Stage> = (0..2).map(|_| Stage::default()).collect();
+        for (stage, size) in stages.iter_mut().zip([1.0, 2.0]) {
+            let mesh = MeshData::cuboid(size, size, size).unwrap();
+            let mesh = stage.meshes.insert(mesh);
+            let material = stage.materials.insert(Material::default());
+            let mut node = Node::new("box");
+            node.transform_mut().set_translation(Vec3::X * size);
+            let node = stage.scene.add_root(node).unwrap();
+            stage.attach(node, mesh, material).unwrap();
+        }
+        let draw = |stage: &Stage| {
+            for _ in 0..3 {
+                stage.extract(Mat4::IDENTITY, Vec3::Z, false).unwrap();
+            }
+            assert!(stage.settled().is_some());
+            stage.extract(Mat4::IDENTITY, Vec3::Z, false).unwrap().draws
+        };
+        assert_eq!(draw(&stages[0])[0].model.elements[12], 1.0);
+        let [a, b] = &mut stages[..] else {
+            unreachable!()
+        };
+        std::mem::swap(a, b);
+        assert_eq!(draw(a)[0].model.elements[12], 2.0);
+        // The bindings name nodes of the other scene, so nothing is left to draw.
+        std::mem::swap(&mut a.scene, &mut b.scene);
+        assert!(draw(a).is_empty());
+        std::mem::swap(&mut a.scene, &mut b.scene);
+        assert_eq!(draw(a).len(), 1);
+
+        let handle = a.node_bindings(a.scene.roots()[0])[0].mesh;
+        let mesh = a.meshes.remove(handle).unwrap();
+        assert_eq!(Arc::strong_count(&mesh), 1);
+        assert!(a.extract(Mat4::IDENTITY, Vec3::Z, false).is_err());
     }
 
     #[test]
