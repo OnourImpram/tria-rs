@@ -37,6 +37,10 @@
 - **Breaking:** HDR maps, splats and particles are shared between stage and frames through `SharedBuffer`. Build one with `vec.into()` and change it with `to_mut()`.
 - **Breaking:** the web package throws `Error` objects, not strings, and `exportPng` needs a CPU render at the current size.
 - **Breaking:** in the web package `PhysicalMaterial` is now `Materials`, the default roughness is 0.55 as in Rust, and `importSceneJson` gives new ids. The raw WebAssembly methods for lights, materials and primitives have new names.
+- **Breaking:** `tria_assets::Primitive::mesh` keeps the UVs of the file, and each glTF texture transform moves its own map only. A map on another UV set than the rest is left out with a warning.
+- **Breaking:** `SceneDocument::ambient` holds even light, also from `setAmbient` of the web package.
+- FXAA is the same filter on the CPU and the GPU, so CPU images with FXAA change slightly.
+- `check_scene` and `render_scene` of the MCP server refuse scenes that would take minutes and name a size that fits.
 - A node without a name in a scene file is called `node` and its index, such as `node 3`.
 - `IblData::intensity` scales the diffuse light on the CPU as on the GPU.
 - `Stage::extract` and the CPU renderer are faster. The CPU renderer uses all cores and gives the same bytes on any number of them.
@@ -59,6 +63,14 @@
 - The web SDK ignored, clamped or replaced wrong values, such as a sun without a direction, unknown node ids, NaN and splat data of the wrong length. They throw an `Error` at the call that names the value.
 - `importSceneJson` stretched the picture if the file had another aspect ratio, and splats kept their old size in pixels after `resize`.
 - A browser that has WebGPU without a usable device spoiled the canvas for WebGL2. `Presenter` opens the device before it touches the canvas.
+- CPU sun shadows put stripes on surfaces under a low sun.
+- Opaque materials with a see-through image made holes in the alpha of the picture.
+- GLB export writes images in the color space of their slot.
+- Lines and points of one pixel ignored `emissive` on the CPU and did not blend on the GPU.
+- `shade_pbr_surface` takes the sun direction as documented, towards the light.
+- Joints with small or very light parts between heavy ones blew up, and bodies of a few millimeters sank through mesh floors.
+- `inspect` finds glass behind any number of panes within a budget and says when it did not look.
+- `tria` ends quietly when its output is closed, and prints import warnings to stderr.
 
 ### Removed
 - **Breaking:** `tria_physics::SpatialHash3D`. `Broadphase` finds the pairs without a cell size.

@@ -49,7 +49,7 @@ def main():
         if label=='gpu':
             run('gpu-webgl-wasm',['cargo','clippy',*manifest,'--locked','--features','webgl','--lib','--target',WASM,'--','-D','warnings'])
         if label=='gpu' and opts.adapter:
-            run('adapter-tests',['cargo','test',*common,'--test','readback','--','--ignored','--test-threads=1'])
+            run('adapter-tests',['cargo','test',*common,'--tests','--','--ignored','--test-threads=1'])
         if label=='gpu' and opts.window:
             run('native-window',['cargo','run',*manifest,'--locked','--features','window','--example','viewer'],{'TRIA_VIEWER_FRAMES':'3'})
     print('Passed',len(results['checks']),'gates')
