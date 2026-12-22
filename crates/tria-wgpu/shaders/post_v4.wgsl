@@ -12,9 +12,11 @@ struct PostUniform {
     texel_x: f32,
     texel_y: f32,
     flags: u32,         // bit0=encode_srgb, bit1=apply_bloom, bit2=apply_ssao, bit3=bloom_first_mip
+    grain_seed: u32,
+    film_grain: f32,
     _pad0: u32,
-    _pad1: u32,
-    _pad2: u32,
+    outline_color: vec4<f32>,
+    outline_hidden_color: vec4<f32>,
 };
 
 struct SsaoUniform {
@@ -29,6 +31,8 @@ struct SsaoUniform {
 @group(0) @binding(2) var t_bloom: texture_2d<f32>;
 @group(0) @binding(3) var t_ao: texture_2d<f32>;
 @group(0) @binding(4) var s_linear: sampler;
+// Share of a pixel under a visible outline in red, under a hidden one in green.
+@group(0) @binding(5) var t_outline: texture_2d<f32>;
 
 @group(1) @binding(0) var<uniform> u_ssao: SsaoUniform;
 // Read as plain numbers, because WebGL2 cannot load texels from a depth texture type.
@@ -273,6 +277,20 @@ fn fs_ssao_blur(in: FsIn) -> @location(0) vec4<f32> {
     return vec4<f32>(ao, ao, ao, 1.0);
 }
 
+fn scramble(v: u32) -> u32 {
+    let state = v * 747796405u + 2891336453u;
+    let word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+// `film_grain` in tria-render/src/post.rs is the same code.
+fn film_grain(color: vec3<f32>, at: vec2<u32>) -> vec3<f32> {
+    let bits = scramble(at.x + scramble(at.y + scramble(u_post.grain_seed)));
+    let noise = f32(bits >> 8u) / 16777216.0 - 0.5;
+    let v = max(sqrt(max(color, vec3<f32>(0.0))) + noise * u_post.film_grain * 0.25, vec3<f32>(0.0));
+    return v * v;
+}
+
 // --- Main HDR Post-Process Composite ---
 @fragment
 fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
@@ -312,10 +330,22 @@ fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
     let vig = 1.0 - clamp(dist_sq * u_post.vignette * 1.8, 0.0, 0.85);
     col = col * vig;
 
+    if (u_post.film_grain > 0.0) {
+        col = film_grain(col, vec2<u32>(in.pos.xy));
+    }
+    var alpha = base_sample.a;
+    if ((u_post.flags & 16u) != 0u) {
+        let cover = textureLoad(t_outline, vec2<i32>(in.pos.xy), 0).rg
+            * vec2<f32>(u_post.outline_color.a, u_post.outline_hidden_color.a);
+        col = mix(col, u_post.outline_color.rgb, cover.x);
+        col = mix(col, u_post.outline_hidden_color.rgb, cover.y);
+        alpha = alpha + (1.0 - alpha) * (cover.x + cover.y);
+    }
+
     if ((u_post.flags & 1u) != 0u) {
         col = linear_to_srgb(col);
     }
-    return vec4<f32>(col, base_sample.a);
+    return vec4<f32>(col, alpha);
 }
 
 // --- FXAA 3.11-style Perceptual Luma Edge Smoothing ---

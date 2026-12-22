@@ -4,6 +4,8 @@ use std::collections::HashMap;
 use tria_render::{CompiledGraph, PassId, RenderGraph, RenderGraphError, RenderPass, ResourceId};
 use wgpu::{Device, Texture, TextureFormat, TextureUsages, TextureView};
 
+use crate::effects::{EffectKey, EffectPlan};
+
 /// Physical descriptor class used to alias non-overlapping transient render-graph attachments.
 ///
 /// Class identity uses full structural equality (`Hash + Eq`) across format, dimensions,
@@ -72,6 +74,7 @@ pub(crate) struct GraphKey {
     pub taa_enabled: bool,
     pub bloom_enabled: bool,
     pub fxaa_enabled: bool,
+    pub effects: EffectKey,
 }
 
 /// Compiled `RenderGraph` pass IDs and logical transient resource handles for a complete frame.
@@ -95,6 +98,7 @@ pub(crate) struct FrameGraphPlan {
     pub pass_bloom_up: Vec<PassId>,
     pub pass_post: PassId,
     pub pass_fxaa: Option<PassId>,
+    pub effects: EffectPlan,
     // Logical transient resources (mapped to physical aliased slots via `compiled.lifetime(res)`)
     pub res_shadow_array: Option<ResourceId>,
     pub res_hdr_msaa: Option<ResourceId>,
@@ -155,7 +159,8 @@ impl FrameGraphPlan {
         };
 
         let need_hiz = key.ssr_enabled || key.volumetric_fog_enabled;
-        let depth_sampled = key.ssao_enabled || need_hiz || key.taa_enabled;
+        let depth_sampled =
+            key.ssao_enabled || need_hiz || key.taa_enabled || key.effects.read_depth();
         let res_depth = add_transient(
             &mut graph,
             "scene_depth",
@@ -331,6 +336,18 @@ impl FrameGraphPlan {
             (None, None, None, None)
         };
 
+        // Pass 7a2: Depth of field, camera motion blur and the mask of selected objects
+        let effects = EffectPlan::build(
+            &key,
+            &mut graph,
+            &mut add_transient,
+            pass_scene,
+            res_depth,
+            res_ssao_blur,
+            (&mut active_hdr_res, &mut last_hdr_pass),
+        )?;
+        let res_composite_ao = res_ssao_blur.filter(|_| !key.effects.lens);
+
         // Pass 7b: Bloom 4-level mip pyramid.
         // Crucially, `bloom_mip_0` shares `half_hdr_desc` with `ssao_raw`, and because
         // `bloom_down_0` runs after `ssao_blur` (where `ssao_raw`'s lifetime ends),
@@ -391,8 +408,11 @@ impl FrameGraphPlan {
                 .after(last_hdr_pass)
                 .reads(active_hdr_res)
                 .writes(ldr);
-            if let Some(ao) = res_ssao_blur {
+            if let Some(ao) = res_composite_ao {
                 p_post = p_post.reads(ao);
+            }
+            if let Some(outline) = effects.outline_view() {
+                p_post = p_post.reads(outline);
             }
             if let Some(&b0) = res_bloom_mips.first() {
                 p_post = p_post.reads(b0);
@@ -413,8 +433,11 @@ impl FrameGraphPlan {
                 .after(last_hdr_pass)
                 .reads(active_hdr_res)
                 .writes(presentation);
-            if let Some(ao) = res_ssao_blur {
+            if let Some(ao) = res_composite_ao {
                 p_post = p_post.reads(ao);
+            }
+            if let Some(outline) = effects.outline_view() {
+                p_post = p_post.reads(outline);
             }
             if let Some(&b0) = res_bloom_mips.first() {
                 p_post = p_post.reads(b0);
@@ -443,7 +466,8 @@ impl FrameGraphPlan {
         ]
         .into_iter()
         .flatten()
-        .chain(res_bloom_mips.iter().copied());
+        .chain(res_bloom_mips.iter().copied())
+        .chain(effects.resources());
 
         for res in all_res {
             if let Some(lt) = compiled.lifetime(res)
@@ -472,6 +496,7 @@ impl FrameGraphPlan {
             pass_bloom_up,
             pass_post,
             pass_fxaa,
+            effects,
             res_shadow_array,
             res_hdr_msaa,
             res_depth,
@@ -712,6 +737,7 @@ mod tests {
             taa_enabled: false,
             bloom_enabled: true,
             fxaa_enabled: true,
+            effects: EffectKey::default(),
         })
         .unwrap();
         let ssao_raw_slot = plan

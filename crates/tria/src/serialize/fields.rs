@@ -506,6 +506,17 @@ record!(PostProcessConfig {
     volumetric_fog_enabled,
     volumetric_fog_density,
     volumetric_fog_anisotropy,
+} when_set {
+    dof_enabled = false,
+    dof_focus_distance = 10.0,
+    dof_aperture = 0.02,
+    dof_max_blur = 0.03,
+    motion_blur_enabled = false,
+    motion_blur_shutter = 0.5,
+    film_grain = 0.0,
+    outline_width = 2.0,
+    outline_color = [1.0, 0.5, 0.08, 1.0],
+    outline_hidden_color = [0.15, 0.35, 0.8, 0.6],
 });
 record!(CsmSettings {
     cascade_count,

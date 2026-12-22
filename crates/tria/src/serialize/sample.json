@@ -106,7 +106,17 @@
     "ssr_max_distance": 16,
     "volumetric_fog_enabled": false,
     "volumetric_fog_density": 0.04,
-    "volumetric_fog_anisotropy": 0.55
+    "volumetric_fog_anisotropy": 0.55,
+    "dof_enabled": false,
+    "dof_focus_distance": 10,
+    "dof_aperture": 0.02,
+    "dof_max_blur": 0.03,
+    "motion_blur_enabled": false,
+    "motion_blur_shutter": 0.5,
+    "film_grain": 0,
+    "outline_width": 2,
+    "outline_color": [1, 0.5, 0.08, 1],
+    "outline_hidden_color": [0.15, 0.35, 0.8, 0.6]
   },
   "csm": {
     "cascade_count": 4,

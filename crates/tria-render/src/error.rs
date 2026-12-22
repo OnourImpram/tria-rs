@@ -78,6 +78,8 @@ impl Span {
             Self::AtLeastOne => "a finite number that is 1 or more",
             Self::Between(1.0, 4.0) => "a whole number from 1 to 4",
             Self::Between(16.0, _) => "a whole number from 16 to 65536",
+            Self::Between(0.0, 0.1) => "a number from 0 to 0.1",
+            Self::Between(0.0, 16.0) => "a number from 0 to 16",
             Self::Between(0.0, _) => "a number from 0 to 0.95",
             Self::Between(..) => "a number from -0.95 to 0.95",
         }

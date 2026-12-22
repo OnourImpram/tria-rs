@@ -218,6 +218,43 @@ const FIELDS: &[Row] = &[
         Some(-0.95),
         Some(0.95),
     ),
+    row("post_process.dof_enabled", "Depth of field"),
+    min(
+        "post_process.dof_focus_distance",
+        "Distance of the sharp plane along the view, above 0",
+        0.0,
+    ),
+    min(
+        "post_process.dof_aperture",
+        "Blur radius of a point far away, as a share of the image height",
+        0.0,
+    ),
+    (
+        "post_process.dof_max_blur",
+        "Largest blur radius, as a share of the image height",
+        Some(0.0),
+        Some(0.1),
+    ),
+    row(
+        "post_process.motion_blur_enabled",
+        "Blur along the movement of the camera",
+    ),
+    unit(
+        "post_process.motion_blur_shutter",
+        "Share of the frame time that the shutter is open",
+    ),
+    unit("post_process.film_grain", "Strength of the film grain"),
+    (
+        "post_process.outline_width",
+        "Outline of selected nodes in pixels",
+        Some(0.0),
+        Some(16.0),
+    ),
+    unit("post_process.outline_color", "Outline color, RGBA"),
+    unit(
+        "post_process.outline_hidden_color",
+        "Outline color of parts behind other objects, RGBA, alpha 0 for none",
+    ),
     row("csm", "Cascaded sun shadows, null for none"),
     (
         "csm.cascade_count",

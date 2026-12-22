@@ -592,6 +592,7 @@ impl Cache {
             .chain(prepared.line_batches.iter())
             .chain(prepared.point_batches.iter())
             .chain(prepared.caster_batches.iter())
+            .chain(prepared.selected_batches.iter())
         {
             self.ensure_material_group(device, &pipe.material_layout, batch.key.textures);
             let base_key = batch.key.textures[0];

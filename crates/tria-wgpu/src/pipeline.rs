@@ -21,7 +21,7 @@ pub(crate) const DEPTH_FORMAT: TextureFormat = TextureFormat::Depth32Float;
 
 const SHADOW_SLOTS: u32 = 4 + LOCAL_SHADOW_VIEWS as u32;
 
-const GPU_VERTEX_ATTRS: [wgpu::VertexAttribute; 8] = wgpu::vertex_attr_array![
+pub(crate) const GPU_VERTEX_ATTRS: [wgpu::VertexAttribute; 8] = wgpu::vertex_attr_array![
     0 => Float32x3,
     1 => Float32x3,
     2 => Float32x2,
@@ -32,7 +32,7 @@ const GPU_VERTEX_ATTRS: [wgpu::VertexAttribute; 8] = wgpu::vertex_attr_array![
     7 => Float32x2
 ];
 
-const DRAW_ID_ATTRS: [wgpu::VertexAttribute; 1] = wgpu::vertex_attr_array![8 => Uint32];
+pub(crate) const DRAW_ID_ATTRS: [wgpu::VertexAttribute; 1] = wgpu::vertex_attr_array![8 => Uint32];
 
 const CUSTOM_VERTEX_ATTRS: [wgpu::VertexAttribute; 3] = wgpu::vertex_attr_array![
     0 => Float32x3,
@@ -151,7 +151,7 @@ pub(crate) struct Pipelines {
     pub advanced: Option<AdvancedPipelines>,
 }
 
-fn uniform_entry(
+pub(crate) fn uniform_entry(
     binding: u32,
     visibility: wgpu::ShaderStages,
     size: u64,
@@ -209,7 +209,10 @@ fn data_stream_entry(
     }
 }
 
-fn tex2d_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGroupLayoutEntry {
+pub(crate) fn tex2d_entry(
+    binding: u32,
+    visibility: wgpu::ShaderStages,
+) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
         binding,
         visibility,
@@ -235,7 +238,10 @@ fn tex_cube_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGro
     }
 }
 
-fn sampler_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGroupLayoutEntry {
+pub(crate) fn sampler_entry(
+    binding: u32,
+    visibility: wgpu::ShaderStages,
+) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
         binding,
         visibility,
@@ -244,7 +250,7 @@ fn sampler_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGrou
     }
 }
 
-fn create_uniform(device: &Device, label: &str, size: u64) -> wgpu::Buffer {
+pub(crate) fn create_uniform(device: &Device, label: &str, size: u64) -> wgpu::Buffer {
     device.create_buffer(&wgpu::BufferDescriptor {
         label: Some(label),
         size,
@@ -460,6 +466,7 @@ impl Pipelines {
                 tex2d_entry(2, f_only),
                 tex2d_entry(3, f_only),
                 sampler_entry(4, f_only),
+                tex2d_entry(5, f_only),
             ],
         });
         let ssao_layout = |multisampled| {

@@ -139,6 +139,8 @@ pub(crate) struct Prepared {
     pub point_batches: Vec<Batch>,
     /// Off-camera opaque instances drawn only by the shadow pass.
     pub caster_batches: Vec<Batch>,
+    /// Selected instances once more, drawn only by the outline mask pass.
+    pub selected_batches: Vec<Batch>,
     // Animation storage streams
     pub skin_matrices: Vec<[[f32; 4]; 4]>,
     pub morph_weights: Vec<f32>,
@@ -284,6 +286,9 @@ pub(crate) fn is_neutral_post(p: &PostProcessConfig) -> bool {
         && (p.exposure - 1.0).abs() <= 1e-6
         && p.vignette == 0.0
         && p.chromatic_aberration == 0.0
+        && !p.dof_enabled
+        && !p.motion_blur_enabled
+        && p.film_grain == 0.0
         && p.tone_map == ToneMapMode::Reinhard
         && !p.fxaa_enabled
         && !p.taa_enabled
@@ -343,6 +348,8 @@ impl Prepared {
         let mut caster_groups =
             Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
         let mut caster_map = HashMap::<BatchKey, usize>::new();
+        let mut selected = Vec::<(BatchKey, DrawRecordV5, PhysicalMaterialUniformV5)>::new();
+        let outlined = |draw: &Draw| frame.post_process.outline_width > 0.0 && frame.outlines(draw);
 
         let mut custom_instances = Vec::<CustomInstance>::new();
         let mut custom_params = Vec::<CustomParamsUniformV5>::new();
@@ -403,6 +410,16 @@ impl Prepared {
                     instance_index,
                     params_index,
                 });
+                if outlined(draw) {
+                    let mut key = BatchKey::from_draw(draw);
+                    key.textures = [base_tex_key, 0, 0, 0, 0];
+                    let record = DrawRecordV5 {
+                        model: mat4_cols(draw.model),
+                        normal: mat4_cols(draw.normal),
+                        ..DrawRecordV5::zeroed()
+                    };
+                    selected.push((key, record, pack_material(&draw.material)));
+                }
                 stats.instances += 1;
                 stats.triangles += draw.mesh.triangle_count() as u64;
                 continue;
@@ -440,6 +457,9 @@ impl Prepared {
                 });
                 caster_groups[*g].1.push((rec, mat_gpu));
                 continue;
+            }
+            if outlined(draw) {
+                selected.push((key, rec, mat_gpu));
             }
 
             match draw.mesh.topology() {
@@ -556,6 +576,19 @@ impl Prepared {
                 transparent: false,
             });
         }
+
+        let selected_batches = selected
+            .into_iter()
+            .map(|(key, rec, mat)| {
+                let start = draw_records.len() as u32;
+                push_item(&mut draw_records, &mut materials, rec, mat);
+                Batch {
+                    key,
+                    range: start..start + 1,
+                    transparent: false,
+                }
+            })
+            .collect::<Vec<_>>();
 
         if draw_records.is_empty() {
             draw_records.push(DrawRecordV5::zeroed());
@@ -730,8 +763,12 @@ impl Prepared {
         if bloom_active {
             post_flags |= 2;
         }
-        if ssao_active {
+        // Depth of field has the occlusion in its image already.
+        if ssao_active && !pp.dof_enabled {
             post_flags |= 4;
+        }
+        if !selected_batches.is_empty() {
+            post_flags |= 16;
         }
         let post_uniform = PostUniformV4 {
             exposure: pp.exposure,
@@ -743,9 +780,11 @@ impl Prepared {
             texel_x: 1.0 / width.max(1) as f32,
             texel_y: 1.0 / height.max(1) as f32,
             flags: post_flags,
+            grain_seed: (frame.time * 24.0).floor() as i32 as u32,
+            film_grain: pp.film_grain,
             _pad0: 0,
-            _pad1: 0,
-            _pad2: 0,
+            outline_color: pp.outline_color,
+            outline_hidden_color: pp.outline_hidden_color,
         };
 
         let ssao_uniform = SsaoUniformV4 {
@@ -908,6 +947,7 @@ impl Prepared {
             line_batches,
             point_batches,
             caster_batches,
+            selected_batches,
             skin_matrices,
             morph_weights,
             lights,

@@ -16,7 +16,7 @@ use crate::{
     ibl::{Environment, EnvironmentSurface},
     local_lights::{RectEmitter, RectSurface, rect_light},
     local_shadows::{LocalShadows, Receiver},
-    post::{ambient_occlusion, bloom},
+    post::{self, Layer, Selection, ambient_occlusion, bloom},
     surface::{Anisotropy, dielectric_f0, grazing_reflectance, toon_band, view_shading},
 };
 
@@ -209,6 +209,9 @@ fn is_neutral_post(p: &PostProcessConfig) -> bool {
         && (p.exposure - 1.0).abs() <= 1e-6
         && p.vignette == 0.0
         && p.chromatic_aberration == 0.0
+        && !p.dof_enabled
+        && !p.motion_blur_enabled
+        && p.film_grain == 0.0
         && p.tone_map == ToneMapMode::Reinhard
         && !p.fxaa_enabled
 }
@@ -997,11 +1000,11 @@ fn upper3_det(m: Mat4) -> f32 {
 }
 
 fn apply_post_process_hdr(
-    hdr: &[[f32; 4]],
-    depth: &[f32],
-    view_projection: Mat4,
-    [width, height]: [usize; 2],
+    (hdr, depth): (&[[f32; 4]], &[f32]),
+    frame: &Frame,
     cfg: &PostProcessConfig,
+    outline: Option<&Layer<2>>,
+    [width, height]: [usize; 2],
     out_color: &mut [[u8; 4]],
     workers: usize,
 ) {
@@ -1009,7 +1012,18 @@ fn apply_post_process_hdr(
     let size = [width, height];
     let ao = cfg
         .ssao_enabled
-        .then(|| ambient_occlusion(depth, size, view_projection, cfg, workers));
+        .then(|| ambient_occlusion(depth, size, frame.view_projection, cfg, workers));
+    // The lens blurs an image with the occlusion in it, so that is not applied again below.
+    let lens = cfg
+        .dof_enabled
+        .then(|| post::depth_of_field(hdr, depth, size, frame, ao.as_ref(), workers));
+    let ao = ao.filter(|_| lens.is_none());
+    let hdr = lens.as_deref().unwrap_or(hdr);
+    let streaks = cfg
+        .motion_blur_enabled
+        .then(|| post::motion_blur(hdr, depth, size, frame, workers))
+        .flatten();
+    let hdr = streaks.as_deref().unwrap_or(hdr);
     let bloom = (cfg.bloom_enabled && cfg.bloom_intensity > 0.0)
         .then(|| bloom(hdr, size, cfg.bloom_threshold, workers))
         .flatten();
@@ -1020,6 +1034,7 @@ fn apply_post_process_hdr(
         hdr[y * width + x][ch]
     };
 
+    let grain_seed = (frame.time * 24.0).floor() as i32 as u32;
     let mut ldr = vec![[0.0_f32; 4]; n];
     for_rows(&mut ldr, width, workers, |y, row| {
         for (x, out) in row.iter_mut().enumerate() {
@@ -1050,6 +1065,12 @@ fn apply_post_process_hdr(
             let dist_sq = cx * cx + cy * cy;
             let vig = 1.0 - (dist_sq * cfg.vignette * 1.8).clamp(0.0, 0.85);
             col = [col[0] * vig, col[1] * vig, col[2] * vig];
+            if cfg.film_grain > 0.0 {
+                col = post::film_grain(col, x, y, grain_seed, cfg.film_grain);
+            }
+            if let Some(outline) = outline {
+                col = post::draw_outline(col, outline.texel(x as i32, y as i32), cfg);
+            }
             // Alpha comes from `hdr`, so the last lane can carry the edge filter's input.
             *out = [col[0], col[1], col[2], luma(col)];
         }
@@ -1061,6 +1082,11 @@ fn apply_post_process_hdr(
         for (x, out) in row.iter_mut().enumerate() {
             let i = y * width + x;
             let mut c = [ldr[i][0], ldr[i][1], ldr[i][2], hdr[i][3]];
+            if let Some(outline) = outline {
+                let [visible, hidden] = outline.texel(x as i32, y as i32);
+                let line = visible * cfg.outline_color[3] + hidden * cfg.outline_hidden_color[3];
+                c[3] += (1.0 - c[3]) * line;
+            }
             if !edge_row && x > 0 && x < width - 1 {
                 let [north, south] = [ldr[i - width], ldr[i + width]];
                 let [west, east] = [ldr[i - 1], ldr[i + 1]];
@@ -1184,20 +1210,41 @@ impl SoftwareFramebuffer {
             });
         }
 
+        let outline = frame.has_outline().then(|| {
+            let mask = selection_mask(&light, cpu_vp, &self.depth, [width, height], workers)?;
+            let size = [width, height];
+            Ok(post::outline(
+                &mask,
+                size,
+                frame.post_process.outline_width,
+                workers,
+            ))
+        });
+        let outline = outline.transpose()?;
+
         // Finalize HDR -> sRGB RGBA8
-        if inline_reinhard {
+        if inline_reinhard && outline.is_none() {
             for_rows(&mut self.color, width, workers, |y, row| {
                 for (dst, src) in row.iter_mut().zip(&hdr[y * width..]) {
                     *dst = rgba(*src);
                 }
             });
         } else {
+            // Every surface already has its tone, so that an outline changes nothing else.
+            let toned = PostProcessConfig {
+                tone_map: ToneMapMode::Linear,
+                ..frame.post_process
+            };
             apply_post_process_hdr(
-                &hdr,
-                &self.depth,
-                frame.view_projection,
+                (&hdr, &self.depth),
+                frame,
+                if inline_reinhard {
+                    &toned
+                } else {
+                    &frame.post_process
+                },
+                outline.as_ref(),
                 [width, height],
-                &frame.post_process,
                 &mut self.color,
                 workers,
             );
@@ -1209,6 +1256,57 @@ impl SoftwareFramebuffer {
     pub fn rgba8(&self) -> &[u8] {
         self.pixels().as_flattened()
     }
+}
+
+/// Draws the selected objects alone and compares their depth with that of the whole image.
+fn selection_mask(
+    light: &Lighting<'_>,
+    vp: Mat4,
+    depth: &[f32],
+    [width, height]: [usize; 2],
+    workers: usize,
+) -> Result<Vec<Selection>, FrameError> {
+    let frame = light.frame;
+    // An opaque material without light writes depth wherever the original one shows.
+    let solid = |draw: &Draw| Draw {
+        material: std::sync::Arc::new(Material {
+            unlit: true,
+            blend: false,
+            transmission: 0.0,
+            alpha_cutoff: draw.material.alpha_cutoff.or(Some(0.0)),
+            ..(*draw.material).clone()
+        }),
+        ..draw.clone()
+    };
+    let selected = frame.draws.iter().filter(|d| frame.outlines(d)).map(solid);
+    let mut meshes = Vec::new();
+    for draw in selected {
+        let mesh = ScreenMesh::new(frame, &draw, vp, height)?;
+        meshes.push((draw, mesh));
+    }
+    let mut nearest = vec![1.0; depth.len()];
+    let mut hdr = vec![[0.0; 4]; depth.len()];
+    let bands = split(width, height, workers, &mut nearest, &mut hdr);
+    for_each(bands, workers, |mut band| {
+        for (draw, mesh) in &meshes {
+            if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
+                band.draw_mesh(light, draw, &mesh.corners);
+            }
+        }
+    });
+    Ok(nearest
+        .iter()
+        .zip(depth)
+        .map(|(&own, &front)| {
+            if own >= 1.0 {
+                Selection::None
+            } else if own <= front + 1e-6 {
+                Selection::Visible
+            } else {
+                Selection::Hidden
+            }
+        })
+        .collect())
 }
 
 /// Vertices transformed at once. Bounds memory while keeping strips busy.
