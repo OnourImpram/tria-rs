@@ -1,10 +1,12 @@
 //! Camera models with explicit right-handed and WebGPU depth conventions.
 
 mod controls;
+mod controls_arcball;
 mod controls_extra;
 mod controls_pointer;
 
 pub use controls::OrbitControls;
+pub use controls_arcball::ArcballControls;
 pub use controls_extra::{CameraRig, CameraShake, FlyControls};
 pub use controls_pointer::{PanMode, PointerControls, TrackballControls};
 use tria_geometry::Ray;

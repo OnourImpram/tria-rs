@@ -5,6 +5,10 @@
 //! mistakes, such as an object behind the camera, and give the values that fix them. The
 //! JSON form lets a tool or coding agent check a scene without looking at an image.
 //!
+//! A node counts as visible when the CPU renderer draws at least one pixel of it. To find
+//! out, the scene is drawn with one flat color per node, so culled back faces, lines,
+//! points, cut-out textures and skinned poses are treated as in the real picture.
+//!
 //! ```
 //! use tria::{inspect::inspect, serialize::SceneDocument};
 //! let scene = r#"{"camera": {"eye": [0, 0, 5], "target": [0, 0, 9]},
@@ -15,15 +19,16 @@
 //! assert_eq!(report.findings[0].code, "nothing_visible");
 //! ```
 use std::{
-    collections::HashMap,
+    collections::{HashMap, hash_map::Entry},
     fmt::{self, Write as _},
+    sync::Arc,
 };
 
-use tria_camera::PerspectiveCamera;
-use tria_geometry::{Aabb, Topology};
-use tria_math::{Mat4, Vec3};
-use tria_render::{Frame, SoftwareFramebuffer, Stage};
-use tria_scene::NodeId;
+use tria_camera::{CameraError, OrthographicCamera, PerspectiveCamera};
+use tria_geometry::{Aabb, MeshData, Topology};
+use tria_math::{Color, Mat4, Vec3};
+use tria_render::{Draw, Frame, FrameError, Material, SoftwareFramebuffer, Stage, Texture};
+use tria_scene::{NodeId, NodeMap};
 
 use crate::{app::AppError, json::write_json_str};
 
@@ -34,6 +39,9 @@ pub enum NodeStatus {
     Visible,
     /// Inside the view, but nothing of it is seen: covered, very small, or edge-on.
     Covered,
+    /// Shows the camera nothing but its back faces, which are not drawn unless the material
+    /// is `double_sided`.
+    FacingAway,
     /// Closer to the eye than the near plane, or behind it.
     BehindCamera,
     /// Farther than the far plane.
@@ -61,6 +69,7 @@ impl NodeStatus {
         match self {
             Self::Visible => "visible",
             Self::Covered => "covered",
+            Self::FacingAway => "facing_away",
             Self::BehindCamera => "behind_camera",
             Self::TooFar => "too_far",
             Self::OffLeft => "off_left",
@@ -92,8 +101,9 @@ pub struct NodeReport {
     /// `[left, top, right, bottom]` in pixels, clipped to the image. `None` when no part
     /// of the box is in view.
     pub screen: Option<[f32; 4]>,
-    /// Share of the image the node fills, after occlusion, from 0 to 1. Sampled on a
-    /// grid of rays that treats transparent surfaces as solid.
+    /// Share of the pixels that show the node, from 0 to 1. What lies behind a transparent
+    /// surface counts too, so the shares can add up to more than 1. Where transparent nodes
+    /// overlap, the pixel counts for the nearest one.
     pub coverage: f32,
 }
 
@@ -154,23 +164,67 @@ pub fn inspect_image(image: &SoftwareFramebuffer) -> ImageReport {
     }
 }
 
+/// Camera for [`inspect`], which takes both kinds as they are.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum InspectCamera {
+    /// Distant objects look smaller.
+    Perspective(PerspectiveCamera),
+    /// Size does not depend on the distance.
+    Orthographic(OrthographicCamera),
+}
+
+impl From<PerspectiveCamera> for InspectCamera {
+    fn from(camera: PerspectiveCamera) -> Self {
+        Self::Perspective(camera)
+    }
+}
+
+impl From<OrthographicCamera> for InspectCamera {
+    fn from(camera: OrthographicCamera) -> Self {
+        Self::Orthographic(camera)
+    }
+}
+
+impl InspectCamera {
+    fn view_projection(self) -> Result<Mat4, CameraError> {
+        match self {
+            Self::Perspective(c) => c.view_projection_matrix(),
+            Self::Orthographic(c) => c.view_projection_matrix(),
+        }
+    }
+
+    /// Eye, target and up.
+    fn view(self) -> [Vec3; 3] {
+        match self {
+            Self::Perspective(c) => [c.eye(), c.target(), c.up()],
+            Self::Orthographic(c) => [c.eye(), c.target(), c.up()],
+        }
+    }
+}
+
 /// Explains how `camera` sees `stage` at the given image size.
 ///
 /// Fails with the same errors as rendering would, so a successful report also means the
-/// scene renders.
+/// scene renders. Takes about as long as [`SoftwareFramebuffer::render`] or less.
 pub fn inspect(
     stage: &Stage,
-    camera: PerspectiveCamera,
+    camera: impl Into<InspectCamera>,
     width: u32,
     height: u32,
 ) -> Result<SceneReport, AppError> {
+    let camera = camera.into();
     if width == 0 || height == 0 {
         return Err(AppError::InvalidConfig("viewport dimensions must be > 0"));
     }
-    let vp = camera.view_projection_matrix()?;
+    let vp = camera.view_projection()?;
     // Validate everything, including objects the camera cannot see.
-    let frame = stage.extract(vp, camera.eye(), false)?;
-    let (coverage, background) = sample_coverage(&frame, camera, width, height)?;
+    let frame = stage.extract(vp, camera.view()[0], false)?;
+    frame.validate()?;
+    let mut slots = NodeMap::default();
+    stage.scene.visit_world(|item, _| {
+        slots.insert(item.id, slots.len());
+    })?;
+    let survey = Survey::new(stage, camera, [width, height], &slots, true)?;
 
     let mut parts: HashMap<NodeId, (usize, Option<Aabb>)> = HashMap::new();
     for draw in &frame.draws {
@@ -188,13 +242,14 @@ pub fn inspect(
         let has_geometry = !stage.node_bindings(item.id).is_empty();
         let part = parts.get(&item.id);
         let bounds = part.and_then(|p| p.1);
-        let seen = coverage.get(&item.id).copied().unwrap_or(0.0);
+        let seen = survey.coverage[nodes.len()];
         let screen = bounds.and_then(|b| screen_box(b, vp, width, height));
         let status = match bounds {
             _ if !has_geometry => NodeStatus::Group,
             None if item.visible && item.world.inverse().is_none() => NodeStatus::Collapsed,
             None => NodeStatus::Hidden,
             Some(_) if seen > 0.0 => NodeStatus::Visible,
+            Some(_) if survey.facing_away[nodes.len()] => NodeStatus::FacingAway,
             Some(b) => outside(b, vp).unwrap_or(NodeStatus::Covered),
         };
         nodes.push(NodeReport {
@@ -213,47 +268,231 @@ pub fn inspect(
         height,
         nodes,
         findings: Vec::new(),
-        background,
+        background: survey.background,
     };
-    report.findings = findings(&report, stage, &frame, camera);
+    report.findings = findings(&report, stage, &frame, camera, &slots)?;
     Ok(report)
 }
 
-fn sample_coverage(
-    frame: &Frame,
-    camera: PerspectiveCamera,
-    width: u32,
-    height: u32,
-) -> Result<(HashMap<NodeId, f32>, f32), AppError> {
-    // About 9,000 rays keep the aspect ratio and resolve objects of a few pixels.
-    let step = (f64::from(width) * f64::from(height) / 9216.0)
-        .sqrt()
-        .max(1.0) as f32;
-    let columns = (width as f32 / step).round().max(1.0) as u32;
-    let rows = (height as f32 / step).round().max(1.0) as u32;
-    let picker = frame.picker()?;
-    let [_, far] = camera.clip_distances();
-    let forward = (camera.target() - camera.eye())
-        .try_normalize()
-        .unwrap_or(Vec3::Z);
-    let mut hits: HashMap<NodeId, u32> = HashMap::new();
-    let mut empty = 0;
-    for y in 0..rows {
-        for x in 0..columns {
-            let ndc_x = (x as f32 + 0.5) / columns as f32 * 2.0 - 1.0;
-            let ndc_y = 1.0 - (y as f32 + 0.5) / rows as f32 * 2.0;
-            let hit = picker
-                .pick(camera.ray_from_ndc(ndc_x, ndc_y)?)
-                .filter(|hit| (hit.position - camera.eye()).dot(forward) <= far);
-            match hit {
-                Some(hit) => *hits.entry(hit.node).or_default() += 1,
-                None => empty += 1,
+/// Which nodes the renderer draws, by position in depth-first order.
+struct Survey {
+    coverage: Vec<f32>,
+    /// Would appear if back faces were drawn.
+    facing_away: Vec<bool>,
+    background: f32,
+}
+
+/// Transparent layers that are looked through one after the other.
+const LAYERS: usize = 8;
+
+impl Survey {
+    fn new(
+        stage: &Stage,
+        camera: InspectCamera,
+        size: [u32; 2],
+        slots: &NodeMap<usize>,
+        explain: bool,
+    ) -> Result<Self, AppError> {
+        // The draws of the real picture, in its order.
+        let frame = stage.frame(camera.view_projection()?, camera.view()[0])?;
+        let mut painter = Painter::new(&frame, size, slots)?;
+        let paint = |painter: &mut Painter<'_>, transparent| {
+            let draws = frame.draws.iter();
+            let draws = draws.filter(|d| d.material.transparent() == transparent);
+            draws
+                .map(|d| painter.paint(d, d.material.double_sided))
+                .collect::<Result<Vec<_>, _>>()
+        };
+        let solid = paint(&mut painter, false)?;
+        painter.render(solid.clone())?;
+        let opaque: Vec<Option<usize>> = painter.nodes().collect();
+        let mut pixels = vec![0_u32; slots.len()];
+        for node in opaque.iter().flatten() {
+            pixels[*node] += 1;
+        }
+
+        // Glass hides nothing behind it, so take off one layer at a time.
+        let mut empty = opaque.iter().filter(|node| node.is_none()).count();
+        let glass = paint(&mut painter, true)?;
+        let mut first = true;
+        painter.peel(&solid, glass, |wanted, shown| {
+            let mut uncovered = 0;
+            for (node, behind) in shown.zip(&opaque) {
+                match node {
+                    Some(node) if wanted[node] && *behind != Some(node) => pixels[node] += 1,
+                    None => uncovered += 1,
+                    _ => {}
+                }
+            }
+            if std::mem::take(&mut first) {
+                empty = uncovered;
+            }
+        })?;
+
+        let mut facing_away = vec![false; slots.len()];
+        if explain {
+            let missing = frame.draws.iter().filter(|d| {
+                !d.material.double_sided
+                    && d.mesh.topology() == Topology::TriangleList
+                    && slots.get(&d.node).is_some_and(|node| pixels[*node] == 0)
+            });
+            let turned = missing.map(|d| painter.paint(d, true));
+            let turned = turned.collect::<Result<Vec<_>, _>>()?;
+            painter.peel(&solid, turned, |wanted, shown| {
+                for node in shown.flatten().filter(|node| wanted[*node]) {
+                    facing_away[node] = true;
+                }
+            })?;
+        }
+        let total = opaque.len() as f32;
+        Ok(Self {
+            coverage: pixels.iter().map(|n| *n as f32 / total).collect(),
+            facing_away,
+            background: empty as f32 / total,
+        })
+    }
+}
+
+/// Draws nodes in flat colors that spell their position in depth-first order.
+struct Painter<'a> {
+    pass: Frame,
+    image: SoftwareFramebuffer,
+    slots: &'a NodeMap<usize>,
+    /// Meshes without colors, by address and whether their alpha stays.
+    meshes: HashMap<(*const MeshData, bool), Arc<MeshData>>,
+    /// White images with the alpha of the original.
+    masks: HashMap<*const Texture, Arc<Texture>>,
+}
+
+impl<'a> Painter<'a> {
+    fn new(
+        frame: &Frame,
+        [width, height]: [u32; 2],
+        slots: &'a NodeMap<usize>,
+    ) -> Result<Self, AppError> {
+        // Three color bytes tell the nodes apart, and 0 is the background.
+        if slots.len() >= 1 << 24 {
+            return Err(AppError::InvalidConfig("more than 16777214 nodes"));
+        }
+        let mut pass = Frame::new(frame.view_projection, frame.eye);
+        pass.clear = [0.0, 0.0, 0.0, 1.0];
+        pass.skin_palettes = frame.skin_palettes.clone();
+        // Larger than any image the renderer makes: a smaller one of the same shape tells enough.
+        let image = SoftwareFramebuffer::new(width, height).or_else(|| {
+            let shrink = (f64::from(width) * f64::from(height) / f64::from(1 << 20)).sqrt();
+            let side = |n: u32| (f64::from(n) / shrink).clamp(1.0, 1048576.0) as u32;
+            SoftwareFramebuffer::new(side(width), side(height))
+        });
+        Ok(Self {
+            pass,
+            image: image.ok_or(FrameError::Size)?,
+            slots,
+            meshes: HashMap::new(),
+            masks: HashMap::new(),
+        })
+    }
+
+    /// The same draw as a solid, flat surface. Holes from `alpha_cutoff` stay.
+    fn paint(&mut self, draw: &Draw, double_sided: bool) -> Result<Draw, AppError> {
+        let node = self.slots.get(&draw.node).copied();
+        let node = node.ok_or(FrameError::StaleResource(draw.node))?;
+        let material = &draw.material;
+        // Lines and points have no holes.
+        let cutoff = material
+            .alpha_cutoff
+            .filter(|_| draw.mesh.topology() == Topology::TriangleList);
+        let mut out = draw.clone();
+        if let Some(colors) = draw.mesh.colors() {
+            let key = (Arc::as_ptr(&draw.mesh), cutoff.is_some());
+            out.mesh = match self.meshes.entry(key) {
+                Entry::Occupied(plain) => plain.get().clone(),
+                Entry::Vacant(place) => {
+                    let alpha = |c: &[f32; 4]| [1.0, 1.0, 1.0, c[3]];
+                    let colors = cutoff.map(|_| colors.iter().map(alpha).collect());
+                    let mut plain = MeshData::clone(&draw.mesh);
+                    plain
+                        .set_colors(colors)
+                        .map_err(|_| AppError::InvalidConfig("invalid vertex colors"))?;
+                    place.insert(Arc::new(plain)).clone()
+                }
+            };
+        }
+        let texture = match &material.texture {
+            Some(texture) if cutoff.is_some() && texture.compressed_data().is_none() => {
+                Some(match self.masks.entry(Arc::as_ptr(texture)) {
+                    Entry::Occupied(mask) => mask.get().clone(),
+                    Entry::Vacant(place) => {
+                        let mut white = texture.rgba().to_vec();
+                        for texel in white.as_chunks_mut::<4>().0 {
+                            texel[..3].fill(255);
+                        }
+                        let [u, v] = texture.address_modes();
+                        let mask = Texture::new(texture.width(), texture.height(), white)?;
+                        place
+                            .insert(Arc::new(mask.with_address_modes(u, v)))
+                            .clone()
+                    }
+                })
+            }
+            _ => None,
+        };
+        let [r, g, b, _] = Color::from_hex(node as u32 + 1).to_array();
+        out.material = Arc::new(Material {
+            base_color: [r, g, b, cutoff.map_or(1.0, |_| material.base_color[3])],
+            unlit: true,
+            texture,
+            alpha_cutoff: cutoff,
+            base_color_uv: material.base_color_uv,
+            double_sided,
+            ..Material::default()
+        });
+        Ok(out)
+    }
+
+    fn render(&mut self, draws: Vec<Draw>) -> Result<(), FrameError> {
+        self.pass.draws = draws;
+        self.image.render(&self.pass)
+    }
+
+    /// The node at every pixel.
+    fn nodes(&self) -> impl Iterator<Item = Option<usize>> {
+        let count = self.slots.len();
+        self.image.pixels().iter().map(move |[r, g, b, _]| {
+            let color = u32::from_be_bytes([0, *r, *g, *b]) as usize;
+            color.checked_sub(1).filter(|node| *node < count)
+        })
+    }
+
+    /// Draws `rest` in front of or behind `solid`, takes off what is seen and starts again until
+    /// nothing new appears. `look` gets the nodes still wanted and the node at every pixel.
+    fn peel(
+        &mut self,
+        solid: &[Draw],
+        mut rest: Vec<Draw>,
+        mut look: impl FnMut(&[bool], &mut dyn Iterator<Item = Option<usize>>),
+    ) -> Result<(), FrameError> {
+        let slots = self.slots;
+        for _ in 0..LAYERS {
+            if rest.is_empty() {
+                break;
+            }
+            let mut wanted = vec![false; slots.len()];
+            for draw in &rest {
+                wanted[slots[&draw.node]] = true;
+            }
+            self.render(solid.iter().chain(&rest).cloned().collect())?;
+            look(&wanted, &mut self.nodes());
+            for node in self.nodes().flatten() {
+                wanted[node] = false;
+            }
+            let before = rest.len();
+            rest.retain(|draw| wanted[slots[&draw.node]]);
+            if rest.len() == before {
+                break;
             }
         }
+        Ok(())
     }
-    let total = (rows * columns) as f32;
-    let shares = hits.into_iter().map(|(n, c)| (n, c as f32 / total));
-    Ok((shares.collect(), empty as f32 / total))
 }
 
 fn corners(b: Aabb) -> [Vec3; 8] {
@@ -325,8 +564,9 @@ fn findings(
     report: &SceneReport,
     stage: &Stage,
     frame: &Frame,
-    camera: PerspectiveCamera,
-) -> Vec<Finding> {
+    camera: InspectCamera,
+    slots: &NodeMap<usize>,
+) -> Result<Vec<Finding>, AppError> {
     let mut out = Vec::new();
     let mut add = |code, node, message| {
         out.push(Finding {
@@ -351,19 +591,34 @@ fn findings(
                 .into(),
         ),
         Some(all) if !any_visible => {
-            let [eye, target] = framing(all, camera);
+            let hint = framing(report, stage, all, camera, slots)?;
             add(
                 "nothing_visible",
                 None,
-                format!(
-                    "the camera sees none of the objects. This view shows all of them: eye {}, \
-                     target {}",
-                    list(eye),
-                    list(target)
-                ),
+                format!("the camera sees none of the objects. {hint}"),
             );
         }
         Some(_) => {}
+    }
+    let [eye, ..] = camera.view();
+    let vp = camera.view_projection()?;
+    for node in &report.nodes {
+        let (NodeStatus::FacingAway, Some(bounds)) = (node.status, node.bounds) else {
+            continue;
+        };
+        let inside = clip(bounds, vp).iter().any(|c| c[2] < 0.0);
+        let advice = if inside {
+            "the camera is inside or too close, and faces are not drawn from within. Move the \
+             camera away, or set `double_sided` in the material"
+        } else {
+            "it turns its back to the camera, and back faces are not drawn. Turn it by 180 \
+             degrees, or set `double_sided` in the material"
+        };
+        add(
+            "facing_away",
+            Some(node.index),
+            format!("`{}` is not visible: {advice}", node.name),
+        );
     }
     if any_visible {
         for node in report.nodes.iter().filter(drawn) {
@@ -383,7 +638,7 @@ fn findings(
                 format!(
                     "`{}` is {place}, its center is at {}",
                     node.name,
-                    list(center)
+                    list(center, 1e-3)
                 ),
             );
         }
@@ -417,10 +672,10 @@ fn findings(
         }
     }
     for draw in &frame.draws {
-        let Some(node) = report.nodes.iter().find(|n| n.id == draw.node) else {
+        let Some(node) = slots.get(&draw.node).map(|slot| &report.nodes[*slot]) else {
             continue;
         };
-        let holds_eye = node.bounds.is_some_and(|b| b.contains(camera.eye()));
+        let holds_eye = node.bounds.is_some_and(|b| b.contains(eye));
         if holds_eye && draw.mesh.topology() == Topology::TriangleList && node.coverage > 0.5 {
             add(
                 "camera_inside_node",
@@ -436,6 +691,18 @@ fn findings(
                 "fully_transparent",
                 Some(node.index),
                 format!("`{}` has alpha 0 in base_color[3]", node.name),
+            );
+        }
+        let alpha = draw.material.base_color[3];
+        if let Some(cutoff) = draw.material.alpha_cutoff.filter(|c| alpha < *c) {
+            add(
+                "fully_transparent",
+                Some(node.index),
+                format!(
+                    "`{}` has alpha {alpha} in base_color[3], below its alpha_cutoff {cutoff}, so \
+                     nothing of it is drawn",
+                    node.name
+                ),
             );
         }
     }
@@ -466,26 +733,162 @@ fn findings(
             );
         }
     }
-    out
+    Ok(out)
 }
 
-/// A view from the current direction that holds the whole box.
-fn framing(b: Aabb, camera: PerspectiveCamera) -> [Vec3; 2] {
+/// A sentence with a camera that holds everything. Each view is tried before it is
+/// recommended, from the current direction first, because back faces and thin shapes can be
+/// invisible from there.
+fn framing(
+    report: &SceneReport,
+    stage: &Stage,
+    bounds: Aabb,
+    camera: InspectCamera,
+    slots: &NodeMap<usize>,
+) -> Result<String, AppError> {
+    let [eye, target, _] = camera.view();
+    let away = (eye - target).try_normalize().unwrap_or(Vec3::Z);
+    let mut directions = vec![away, -away];
+    for i in 0..27_usize {
+        let axis = |n: usize| (n % 3) as f32 - 1.0;
+        directions.extend(Vec3::new(axis(i), axis(i / 3), axis(i / 9)).try_normalize());
+    }
+    let total = report.nodes.iter().filter(|n| n.bounds.is_some()).count();
+    let (mut best, mut most) = (None, 0);
+    for (i, direction) in directions.into_iter().enumerate() {
+        if i > 1 && most > 0 {
+            break;
+        }
+        let Some((view, text)) = look_at(bounds, camera, direction) else {
+            continue;
+        };
+        let survey = Survey::new(stage, view, [report.width, report.height], slots, false);
+        // A size that numbers cannot express is no reason to fail the whole report.
+        let shown = survey.map_or(0, |s| s.coverage.iter().filter(|c| **c > 0.0).count());
+        if shown > most {
+            (best, most) = (Some(text), shown);
+        }
+        if shown == total {
+            break;
+        }
+    }
+    Ok(match best {
+        Some(text) if most == total => format!("This view shows all of them: {text}"),
+        Some(text) => {
+            format!("This view holds all of them and shows {most} of {total}: {text}")
+        }
+        None => {
+            let (center, size) = (bounds.center(), bounds.half_extents() * 2.0);
+            let step = size.length() * 1e-3;
+            format!(
+                "They are around {} in a box of size {}, too small, too large or too thin to be \
+                 seen from outside",
+                list(center, step),
+                list(size, step)
+            )
+        }
+    })
+}
+
+/// `camera` moved to look at the box from `direction`, and the numbers that make it. The clip
+/// planes stay as they are unless they would cut the box.
+fn look_at(b: Aabb, camera: InspectCamera, direction: Vec3) -> Option<(InspectCamera, String)> {
     let center = b.center();
-    let radius = b.half_extents().length().max(1e-3);
-    let half = camera.fov_y() * 0.5;
-    let narrow = half.min((half.tan() * camera.aspect()).atan());
-    let away = (camera.eye() - camera.target())
-        .try_normalize()
-        .unwrap_or(Vec3::Z);
-    let [near, _] = camera.clip_distances();
-    [center + away * (radius / narrow.sin() + near), center]
+    let [x, y, z] = center.to_array().map(f32::abs);
+    // A single point has no size, and far from the origin small steps get lost.
+    let mut radius = b.half_extents().length();
+    if radius == 0.0 {
+        radius = 1e-3;
+    }
+    let radius = radius.max(x.max(y).max(z) * 1e-5) * 1.01;
+    // Three decimals are plenty for a scene in meters, a tiny one needs more.
+    let step = radius * 1e-3;
+    let target = center.to_array().map(|v| rounded(v, step));
+    let place = |distance: f32| {
+        let eye = center + direction * distance;
+        eye.to_array().map(|v| rounded(v, step))
+    };
+    let planes = |distance: f32, near: f32, far: f32| {
+        let (front, back) = (distance - radius, distance + radius);
+        if near <= front && far >= back {
+            return ([near, far], String::new());
+        }
+        let near = rounded(front * 0.5, front * 0.01);
+        let far = rounded(back * 2.0, back * 0.01);
+        ([near, far], format!(", near {near}, far {far}"))
+    };
+    let [_, _, up] = camera.view();
+    match camera {
+        InspectCamera::Perspective(c) => {
+            let half = c.fov_y() * 0.5;
+            let narrow = half.min((half.tan() * c.aspect()).atan());
+            // At very wide angles the sphere would touch the eye.
+            let distance = (radius / narrow.sin()).max(radius * 1.05);
+            let [near, far] = c.clip_distances();
+            let ([near, far], text) = planes(distance, near, far);
+            let eye = place(distance);
+            let view = PerspectiveCamera::new(
+                Vec3::from_array(eye),
+                Vec3::from_array(target),
+                up,
+                c.fov_y(),
+                c.aspect(),
+                near,
+                far,
+            );
+            let text = format!("eye {}, target {}{text}", array(eye), array(target));
+            Some((view.ok()?.into(), text))
+        }
+        InspectCamera::Orthographic(c) => {
+            let [left, right, bottom, top] = c.bounds();
+            let aspect = ((right - left) / (top - bottom)).abs();
+            let half = rounded(radius * (1.0 / aspect).max(1.0), step);
+            let wide = rounded(radius * aspect.max(1.0), step);
+            let distance = radius * 2.0;
+            let [near, far] = c.clip_distances();
+            let ([near, far], text) = planes(distance, near, far);
+            let eye = place(distance);
+            let view = OrthographicCamera::new(
+                Vec3::from_array(eye),
+                Vec3::from_array(target),
+                up,
+                -wide,
+                wide,
+                -half,
+                half,
+                near,
+                far,
+            );
+            let text = format!(
+                "eye {}, target {}, left {}, right {wide}, bottom {}, top {half}{text}",
+                array(eye),
+                array(target),
+                -wide,
+                -half
+            );
+            Some((view.ok()?.into(), text))
+        }
+    }
 }
 
-fn list(v: Vec3) -> String {
-    // Three decimals are plenty for a camera hint. Adding zero turns -0 into 0.
-    let round = |x: f32| (x * 1000.0).round() / 1000.0 + 0.0;
-    format!("[{}, {}, {}]", round(v.x), round(v.y), round(v.z))
+/// `value` with three decimals, or more when `step` is smaller. Adding zero turns -0 into 0.
+fn rounded(value: f32, step: f32) -> f32 {
+    let digits = (-f64::from(step).log10()).ceil().clamp(3.0, 60.0);
+    let scale = 10_f64.powf(digits);
+    let short = (f64::from(value) * scale).round() / scale;
+    if short.is_finite() {
+        short as f32 + 0.0
+    } else {
+        value
+    }
+}
+
+fn array([x, y, z]: [f32; 3]) -> String {
+    format!("[{x}, {y}, {z}]")
+}
+
+fn list(v: Vec3, step: f32) -> String {
+    array(v.to_array().map(|v| rounded(v, step)))
 }
 
 impl SceneReport {
@@ -672,5 +1075,158 @@ mod tests {
         let stats = inspect_image(&image);
         assert_eq!(stats.range[0], 0.0);
         assert!((stats.clipped - drawn).abs() < 1e-6);
+    }
+
+    /// Codes and nodes of the findings, and the status of every node.
+    fn outcome(report: &SceneReport) -> (Vec<(&str, Option<usize>)>, Vec<&str>) {
+        let findings = report.findings.iter().map(|f| (f.code, f.node));
+        let status = report.nodes.iter().map(|n| n.status.name());
+        (findings.collect(), status.collect())
+    }
+
+    #[test]
+    fn a_plane_seen_from_behind_is_reported_until_the_advice_is_followed() {
+        let sign = |more: &str| {
+            format!(
+                r#"{{"camera":{{"eye":[0,0,-5]}},"materials":[{{}},{{"double_sided":true}}],
+                    "nodes":[{{"name":"ball","primitive":"sphere","translation":[2,0,0]}},
+                             {{"name":"sign","primitive":"plane"{more}}}]}}"#
+            )
+        };
+        let behind = report(&sign(""));
+        let found = vec![("facing_away", Some(1))];
+        assert_eq!(outcome(&behind), (found, vec!["visible", "facing_away"]));
+        let message = &behind.findings[0].message;
+        assert!(message.contains("180 degrees"), "{message}");
+        assert!(message.contains("`double_sided`"), "{message}");
+        // Each advice works, and a mirrored node shows both sides as in the renderers.
+        for fix in [
+            r#","rotation":[0,1,0,0]"#,
+            r#","material":1"#,
+            r#","scale":[-1,1,1]"#,
+        ] {
+            let fixed = report(&sign(fix));
+            assert_eq!(outcome(&fixed), (vec![], vec!["visible"; 2]), "{fix}");
+        }
+        // Behind the ball it is hidden either way, so turning it is no advice.
+        let hidden = report(&sign(r#","translation":[2.6,0,1.5],"scale":[0.1,0.1,0.1]"#));
+        let found = vec![("node_covered", Some(1))];
+        assert_eq!(outcome(&hidden), (found, vec!["visible", "covered"]));
+        // From inside a room a turn does not help.
+        let room = report(r#"{"camera":{"eye":[0,0,0.3]},"nodes":[{"primitive":"box"}]}"#);
+        assert_eq!(outcome(&room).1, ["facing_away"]);
+        assert!(room.findings[1].message.contains("camera is inside"));
+    }
+
+    #[test]
+    fn the_view_for_a_large_scene_brings_its_own_clip_planes() {
+        let nodes = r#""nodes":[{"name":"big","primitive":"box","scale":[500,500,500],
+                                 "translation":[0,0,-2000]}]"#;
+        let first = report(&format!(
+            r#"{{"camera":{{"eye":[0,0,3],"far":100}},{nodes}}}"#
+        ));
+        let hint = &first.findings[0].message;
+        let (view, planes) = hint.split_once(", near ").unwrap();
+        let (near, far) = planes.split_once(", far ").unwrap();
+        let (eye, target) = view
+            .split_once("eye ")
+            .unwrap()
+            .1
+            .split_once(", target ")
+            .unwrap();
+        let second = report(&format!(
+            r#"{{"camera":{{"eye":{eye},"target":{target},"near":{near},"far":{far}}},{nodes}}}"#
+        ));
+        assert_eq!(outcome(&second), (vec![], vec!["visible"]));
+    }
+
+    #[test]
+    fn lines_and_points_count_as_drawn() {
+        let cube = MeshData::cuboid(1.0, 1.0, 1.0).unwrap();
+        let corners = cube.vertices().to_vec();
+        let count = corners.len() as u32;
+        for mesh in [
+            cube.wireframe().unwrap(),
+            MeshData::from_points(corners, (0..count).collect()).unwrap(),
+        ] {
+            let mut stage = Stage::default();
+            let mesh = stage.meshes.insert(mesh);
+            let material = stage.materials.insert(Material::default());
+            let node = stage
+                .scene
+                .add_root(tria_scene::Node::new("frame"))
+                .unwrap();
+            stage.attach(node, mesh, material).unwrap();
+            let camera = OrthographicCamera::new(
+                Vec3::new(1.0, 2.0, 3.0),
+                Vec3::ZERO,
+                Vec3::Y,
+                -1.6,
+                1.6,
+                -0.9,
+                0.9,
+                0.1,
+                10.0,
+            );
+            let report = inspect(&stage, camera.unwrap(), 320, 180).unwrap();
+            assert_eq!(report.nodes[0].status, NodeStatus::Visible);
+            assert!(report.findings.is_empty(), "{report}");
+        }
+    }
+
+    #[test]
+    fn glass_does_not_hide_what_is_behind_it() {
+        let scene = r#"{"camera":{"eye":[0,0,6]},"materials":[{"base_color":[1,1,1,0.3]}],
+            "nodes":[{"name":"near pane","primitive":"plane","material":0,"translation":[0,0,3]},
+                     {"name":"far pane","primitive":"plane","material":0,"translation":[0,0,2]},
+                     {"name":"ball","primitive":"sphere"}]}"#;
+        let report = report(scene);
+        assert_eq!(outcome(&report), (vec![], vec!["visible"; 3]));
+        let pane = report.nodes[0].coverage + report.background;
+        assert!((pane - 1.0).abs() < 1e-6, "{report}");
+    }
+
+    #[test]
+    fn flat_colors_spell_every_node_number() {
+        // Each of the three bytes has to survive the way to the image.
+        for byte in 0..=255_u32 {
+            let hex = byte << 16 | byte << 8 | byte;
+            let [r, g, b, _] = Color::from_hex(hex).to_srgb();
+            let back = [r, g, b].map(|c| (c * 255.0).round() as u32);
+            assert_eq!(back, [byte; 3]);
+        }
+        let node = |i: usize| {
+            let (x, y) = (i % 40, i / 40);
+            let shape = r#""primitive":"plane","scale":[0.5,0.5,1]"#;
+            format!(r#"{{"name":"{i}",{shape},"translation":[{x},{y},0]}}"#)
+        };
+        let nodes: Vec<String> = (0..1000).map(node).collect();
+        let camera = r#"{"eye":[19.5,12,45],"target":[19.5,12,0]}"#;
+        let nodes = nodes.join(",");
+        let report = report(&format!(r#"{{"camera":{camera},"nodes":[{nodes}]}}"#));
+        // About 5 pixels wide each, so none may lose more than a row and a column.
+        let seen = report.nodes.iter().map(|n| n.coverage);
+        assert!(seen.clone().fold(1.0, f32::min) > 0.5 * seen.fold(0.0, f32::max));
+    }
+
+    #[test]
+    fn time_grows_with_the_number_of_nodes_and_not_with_its_square() {
+        let mut stage = Stage::default();
+        let mesh = stage.meshes.insert(MeshData::plane(1.0, 1.0).unwrap());
+        let material = stage.materials.insert(Material::default());
+        for i in 0..100_000 {
+            let mut node = tria_scene::Node::new(format!("{i}"));
+            let place = Vec3::new((i % 100) as f32, (i / 100) as f32, 0.0);
+            node.transform_mut().set_translation(place);
+            let node = stage.scene.add_root(node).unwrap();
+            stage.attach(node, mesh, material).unwrap();
+        }
+        let camera =
+            PerspectiveCamera::new(Vec3::Z * 9.0, Vec3::ZERO, Vec3::Y, 0.8, 1.6, 0.1, 99.0);
+        let start = std::time::Instant::now();
+        let report = inspect(&stage, camera.unwrap(), 32, 20).unwrap();
+        // Comparing every node with every other took about a minute, this takes a second.
+        assert!(start.elapsed().as_secs() < 20, "{:?}", start.elapsed());
+        assert_eq!(report.nodes.len(), 100_000);
     }
 }

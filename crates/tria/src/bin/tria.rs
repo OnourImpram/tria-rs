@@ -26,6 +26,8 @@ Usage:
   tria render SCENE OUT.png [options]
                                     draw the scene on the CPU and report as `check` does
   tria export SCENE OUT.glb         save the scene for Blender, three.js or a game engine
+  tria mcp                          serve these tools to an AI agent over standard input
+                                    and output (Model Context Protocol)
 
 SCENE is a JSON file, or - for standard input. `check` and `render` also open a .glb or
 .gltf model and look at all of it. A .gltf can use only files inside its own folder.
@@ -94,6 +96,10 @@ fn run(command: &str, args: impl Iterator<Item = String>) -> Result<ExitCode, Fa
         "schema" => {
             println!("{}", SceneDocument::json_schema());
             return Ok(ExitCode::SUCCESS);
+        }
+        "mcp" => {
+            let served = tria::mcp::serve(std::io::stdin().lock(), std::io::stdout().lock());
+            return served.map(|()| ExitCode::SUCCESS).map_err(scene);
         }
         "check" => 1,
         "export" => 2,

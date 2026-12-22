@@ -100,27 +100,42 @@ impl OrbitControls {
         self.orbit(0.0, 0.0)
     }
 
-    /// Moves a share of the way towards `goal`, the short way around. The flag tells
-    /// whether the two views are practically equal.
-    pub(crate) fn towards(&self, goal: &Self, share: f32) -> (Self, bool) {
-        let mut turn = (goal.yaw - self.yaw) % TAU;
-        if turn.abs() > TAU / 2.0 {
-            turn -= TAU.copysign(turn);
+    /// What leads from `self` to `other`, the short way around.
+    pub(crate) fn lag_of(&self, other: &Self) -> Lag {
+        let mut yaw = (other.yaw - self.yaw) % TAU;
+        if yaw.abs() > TAU / 2.0 {
+            yaw -= TAU.copysign(yaw);
         }
-        let rise = goal.pitch - self.pitch;
-        // Equal zoom steps feel equal, so distances blend by ratio.
-        let ratio = goal.radius / self.radius;
-        let slide = goal.target - self.target;
-        let resting = turn.abs().max(rise.abs()).max((ratio - 1.0).abs()) < 1e-5
-            && slide.length() <= goal.radius * 1e-5;
-        let next = Self {
-            yaw: self.yaw + turn * share,
-            pitch: self.pitch + rise * share,
-            radius: self.radius * ratio.powf(share),
-            target: self.target + slide * share,
-            ..*goal
-        };
-        (next, resting)
+        Lag {
+            yaw,
+            pitch: other.pitch - self.pitch,
+            // Equal zoom steps feel equal, so distances blend by ratio.
+            zoom: (other.radius / self.radius).ln(),
+            slide: other.target - self.target,
+        }
+    }
+
+    /// This view moved by `lag`.
+    pub(crate) fn lagging(&self, lag: &Lag) -> Self {
+        Self {
+            yaw: self.yaw + lag.yaw,
+            pitch: self.pitch + lag.pitch,
+            radius: self.radius * lag.zoom.exp(),
+            target: self.target + lag.slide,
+            ..*self
+        }
+    }
+
+    /// Where a view ray meets the ground through the target, as steps to the right and
+    /// forward from there. The ray is given by its slopes to the right and up.
+    pub(crate) fn ground_point(&self, [x, y]: [f32; 2]) -> [f32; 2] {
+        let (sine, cosine) = self.pitch.sin_cos();
+        // Falls to 0 at the horizon, where the ground is endlessly far away. The floor of
+        // about 3 degrees keeps the step finite there.
+        let side = if sine < 0.0 { -1.0 } else { 1.0 };
+        let slope = ((sine - y * cosine) * side).max(0.05) * side;
+        let forward = y * self.radius / slope;
+        [x * (self.radius + forward * cosine), forward]
     }
 
     /// Translates the pivot and eye over the ground, to the right and forward.
@@ -182,5 +197,44 @@ impl OrbitControls {
     /// Updates an orthographic camera without changing its projection.
     pub fn apply_orthographic(self, camera: &mut OrthographicCamera) -> Result<(), CameraError> {
         camera.set_view(self.eye(), self.target, Vec3::Y)
+    }
+}
+
+/// How far a smoothed view is behind its goal.
+///
+/// The rest itself is stored, not two views that approach each other. It shrinks with full
+/// precision at any place and any frame rate, while a coordinate of 1,000 cannot take a step
+/// below 0.00006.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Lag {
+    yaw: f32,
+    pitch: f32,
+    zoom: f32,
+    slide: Vec3,
+}
+
+impl Lag {
+    pub(crate) fn plus(self, other: Self) -> Self {
+        Self {
+            yaw: self.yaw + other.yaw,
+            pitch: self.pitch + other.pitch,
+            zoom: self.zoom + other.zoom,
+            slide: self.slide + other.slide,
+        }
+    }
+
+    pub(crate) fn scaled(self, keep: f32) -> Self {
+        Self {
+            yaw: self.yaw * keep,
+            pitch: self.pitch * keep,
+            zoom: self.zoom * keep,
+            slide: self.slide * keep,
+        }
+    }
+
+    /// True when nobody could see the rest from this distance to the target.
+    pub(crate) fn is_resting(self, radius: f32) -> bool {
+        self.yaw.abs().max(self.pitch.abs()).max(self.zoom.abs()) < 1e-5
+            && self.slide.length() <= radius * 1e-5
     }
 }
