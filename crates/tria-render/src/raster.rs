@@ -1004,6 +1004,7 @@ fn shade(
             metallic,
             roughness,
             f0,
+            f90,
         };
         for (sum, light) in linear.iter_mut().zip(rect_light(rect, &surface)) {
             *sum += light;

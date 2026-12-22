@@ -58,15 +58,20 @@ fn horizon_start() -> HorizonSum {
     return HorizonSum(0.0, vec3<f32>(0.0), vec3<f32>(0.0), false);
 }
 
-fn edge_integral(a_in: vec3<f32>, b_in: vec3<f32>) -> f32 {
+// angle(a, b) * unit(cross(a, b))
+fn edge_vector(a_in: vec3<f32>, b_in: vec3<f32>) -> vec3<f32> {
     let a = safe_unit(a_in);
     let b = safe_unit(b_in);
     let axis = cross(a, b);
     let sine = length(axis);
     if (sine > 1e-6) {
-        return axis.z * atan2(sine, dot(a, b)) / sine;
+        return axis * (atan2(sine, dot(a, b)) / sine);
     }
-    return axis.z;
+    return axis;
+}
+
+fn edge_integral(a: vec3<f32>, b: vec3<f32>) -> f32 {
+    return edge_vector(a, b).z;
 }
 
 fn horizon_edge(sum: HorizonSum, a: vec3<f32>, b: vec3<f32>) -> HorizonSum {
@@ -118,6 +123,15 @@ fn rect_form_factor(center: vec3<f32>, x: vec3<f32>, y: vec3<f32>, n: vec3<f32>)
         sum = horizon_edge(sum, to_local * rect_corner(center, x, y, i), to_local * rect_corner(center, x, y, i + 1u));
     }
     return horizon_share(sum);
+}
+
+// Form factor for the normal that receives the most light from the whole rectangle.
+fn rect_facing_form_factor(center: vec3<f32>, x: vec3<f32>, y: vec3<f32>) -> f32 {
+    var sum = vec3<f32>(0.0);
+    for (var i: u32 = 0u; i < 4u; i = i + 1u) {
+        sum = sum + edge_vector(rect_corner(center, x, y, i), rect_corner(center, x, y, i + 1u));
+    }
+    return max(length(sum) / TAU, 1e-20);
 }
 
 // x = share of the GGX lobe that hits the rectangle, y = factor on the grazing Fresnel gain.
@@ -196,6 +210,13 @@ fn eval_rect_light(
     if (share <= 0.0) {
         return vec3<f32>(0.0);
     }
+    if (mat.flags.y > 0u) {
+        // Toon: band the cosine and not the falloff, like the other lights.
+        let steps = f32(mat.flags.y);
+        let greatest = rect_facing_form_factor(center, x, y);
+        let received = greatest * floor(min(share / greatest, 1.0) * steps + 0.5) / steps;
+        return albedo * light.color_intensity.rgb * received;
+    }
     let transmission = clamp(mat.clearcoat_ior_trans.w, 0.0, 1.0);
     let l = safe_unit(center);
     let h = safe_unit(l + v);
@@ -205,8 +226,9 @@ fn eval_rect_light(
     let grazing = pow(1.0 - min(nv, 1.0), 5.0);
     let highlight = rect_highlight(center, x, y, n, v, roughness);
 
-    var f_body = f0 + (vec3<f32>(1.0) - f0) * pow(1.0 - vh, 5.0);
-    var f_gloss = f0 + (vec3<f32>(1.0) - f0) * (grazing * highlight.y);
+    let f90 = vec3<f32>(grazing_reflectance(mat, metallic));
+    var f_body = f0 + (f90 - f0) * pow(1.0 - vh, 5.0);
+    var f_gloss = f0 + (f90 - f0) * (grazing * highlight.y);
     let film = clamp(mat.iridescence_params.x, 0.0, 1.0);
     if (film > 0.0) {
         f_body = mix(f_body, film_tint(mat, vh), film);

@@ -6,6 +6,7 @@ use tria_math::{Mat4, Quat, Vec3};
 use crate::error::{FieldIssue, Span, check};
 use crate::{
     LightingRig, Material, PointLight, ShadingModel, SpotLight, clustered::evaluate_eon_diffuse,
+    surface::toon_band,
 };
 
 /// Spot lights that can cast shadows in one frame.
@@ -403,6 +404,8 @@ pub(crate) struct RectSurface<'a> {
     pub metallic: f32,
     pub roughness: f32,
     pub f0: [f32; 3],
+    /// Reflectance at a grazing angle.
+    pub f90: f32,
 }
 
 /// Radiance reflected to the eye from one area light, `eval_rect_light` in WGSL.
@@ -415,6 +418,13 @@ pub(crate) fn rect_light(emitter: &RectEmitter, s: &RectSurface<'_>) -> [f32; 3]
         return [0.0; 3];
     }
     let m = s.material;
+    if let ShadingModel::Toon { steps } = m.effective_shading_model() {
+        // A point light bands the cosine and not its falloff. Here the greatest share that
+        // any normal receives at this point is the falloff, and what is left the cosine.
+        let greatest = facing_form_factor(&corners);
+        let received = greatest * toon_band((share / greatest).min(1.0), steps);
+        return std::array::from_fn(|c| s.albedo[c] * received * emitter.radiance[c]);
+    }
     let transmission = m.transmission.clamp(0.0, 1.0);
     let toward = unit(corners[0] + corners[2]);
     let half = unit(toward + s.view);
@@ -430,7 +440,7 @@ pub(crate) fn rect_light(emitter: &RectEmitter, s: &RectSurface<'_>) -> [f32; 3]
     };
     let film = m.iridescence.clamp(0.0, 1.0);
     let fresnel = |c: usize, power: f32, tint: [f32; 3]| {
-        let f = s.f0[c] + (1.0 - s.f0[c]) * power;
+        let f = s.f0[c] + (s.f90 - s.f0[c]) * power;
         f * (1.0 - film) + tint[c] * film
     };
     let (body_tint, gloss_tint) = if film > 0.0 {
@@ -576,8 +586,8 @@ impl HorizonSum {
     }
 }
 
-/// `angle(a, b) * unit(a cross b).z`.
-fn edge_integral(a: Vec3, b: Vec3) -> f32 {
+/// `angle(a, b) * unit(a cross b)`.
+fn edge_vector(a: Vec3, b: Vec3) -> Vec3 {
     let (a, b) = (unit(a), unit(b));
     let axis = a.cross(b);
     let sine = axis.length();
@@ -586,7 +596,11 @@ fn edge_integral(a: Vec3, b: Vec3) -> f32 {
     } else {
         1.0
     };
-    axis.z * ratio
+    axis * ratio
+}
+
+fn edge_integral(a: Vec3, b: Vec3) -> f32 {
+    edge_vector(a, b).z
 }
 
 fn unit(v: Vec3) -> Vec3 {
@@ -608,6 +622,14 @@ fn diffuse_form_factor(corners: &[Vec3; 4], normal: Vec3) -> f32 {
         sum.edge(local[i], local[(i + 1) % 4]);
     }
     sum.share()
+}
+
+/// Form factor for the normal that receives the most light from the whole rectangle.
+fn facing_form_factor(corners: &[Vec3; 4]) -> f32 {
+    let sum = (0..4).fold(Vec3::ZERO, |sum, i| {
+        sum + edge_vector(corners[i], corners[(i + 1) % 4])
+    });
+    (sum.length() / (2.0 * PI)).max(1e-20)
 }
 
 #[cfg(test)]
@@ -794,6 +816,7 @@ mod tests {
             metallic: 0.0,
             roughness: 0.4,
             f0: [0.04; 3],
+            f90: 1.0,
         };
         let [r, g, b] = rect_light(&RectEmitter::new(&light), &surface);
         let half = unit(direction + view);
@@ -802,6 +825,76 @@ mod tests {
         let expected = brdf * 4e-4 * 200.0;
         assert!((r / expected - 1.0).abs() < 0.12, "{r} and {expected}");
         assert!((r - 2.0 * g).abs() < 1e-6 && (g - 2.0 * b).abs() < 1e-6);
+    }
+
+    #[test]
+    fn toon_surfaces_band_the_cosine_and_not_the_falloff() {
+        let material = Material {
+            shading_model: ShadingModel::Toon { steps: 2 },
+            // Layers that a toon surface does not have.
+            transmission: 0.5,
+            clearcoat: 1.0,
+            iridescence: 1.0,
+            sheen_color: [1.0; 3],
+            ..Default::default()
+        };
+        let reflected = |light: &RectAreaLight, degrees: f32| {
+            let (sin, cos) = degrees.to_radians().sin_cos();
+            let normal = Vec3::new(sin, cos, 0.0);
+            let surface = RectSurface {
+                material: &material,
+                position: Vec3::ZERO,
+                normal,
+                view: unit(Vec3::new(0.4, 1.0, 0.8)),
+                albedo: [0.5, 0.25, 0.0],
+                metallic: 0.0,
+                roughness: 0.3,
+                f0: [0.0; 3],
+                f90: 0.0,
+            };
+            rect_light(&RectEmitter::new(light), &surface)
+        };
+        // The cosine of 30, 50 and 80 degrees is 0.87, 0.64 and 0.17: two, one and no level.
+        // Near and far lights band alike, and brightness still falls with the distance.
+        for (height, size) in [(1.0, 1.0), (3.0, 0.5)] {
+            let light = down(Vec3::Y * height, size, size);
+            let full = light.form_factor(Vec3::ZERO, Vec3::Y);
+            for (degrees, level) in [(0.0, 1.0), (30.0, 1.0), (50.0, 0.5), (80.0, 0.0)] {
+                let [r, g, b] = reflected(&light, degrees);
+                let expected = 0.5 * full * level;
+                assert!(
+                    (r - expected).abs() < 1e-6 && (g - expected * 0.5).abs() < 1e-6 && b == 0.0,
+                    "{degrees} degrees at {height}: {r}, {g}, {b} and not {expected}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_surface_without_specular_reflects_diffuse_light_alone() {
+        let material = Material {
+            specular: 0.0,
+            ..Default::default()
+        };
+        let light = down(Vec3::new(3.0, 1.0, 0.0), 1.0, 1.0);
+        let surface = RectSurface {
+            material: &material,
+            position: Vec3::ZERO,
+            normal: Vec3::Y,
+            // Close to the surface, where every other material mirrors.
+            view: unit(Vec3::new(-3.0, 1.0, 0.0)),
+            albedo: [0.0; 3],
+            metallic: 0.0,
+            roughness: 0.2,
+            f0: [0.0; 3],
+            f90: 0.0,
+        };
+        assert_eq!(rect_light(&RectEmitter::new(&light), &surface), [0.0; 3]);
+        let glossy = RectSurface {
+            f90: 1.0,
+            ..surface
+        };
+        assert!(rect_light(&RectEmitter::new(&light), &glossy)[0] > 0.01);
     }
 
     #[test]

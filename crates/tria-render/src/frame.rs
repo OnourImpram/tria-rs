@@ -444,9 +444,11 @@ pub enum ShadingModel {
     /// Custom compiled WGSL shader registered on [`Stage::custom_shaders`].
     CustomShader(ShaderHandle),
     /// Cel shading: diffuse light in flat bands, without highlights. Every light is rounded to
-    /// the nearest of `steps` equal levels above black (at least 1). Ambient and environment
-    /// light, shadows, occlusion and `emissive` work as in [`Self::Standard`]. `metallic`,
-    /// `roughness` and the reflection layers have no effect.
+    /// the nearest of `steps` equal levels above black (at least 1). A rectangular area light
+    /// is rounded by the angle to its mean direction. Brightness still falls smoothly with
+    /// the distance to a light. Ambient and environment light, shadows, occlusion and
+    /// `emissive` work as in [`Self::Standard`]. `metallic`, `roughness` and the reflection
+    /// layers have no effect.
     Toon {
         /// Bright levels above black.
         steps: u8,
