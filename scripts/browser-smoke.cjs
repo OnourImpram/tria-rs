@@ -59,9 +59,11 @@ function startLocalServer(htmlBytes) {
   };
   if (browserName === 'chromium') {
     if (process.platform === 'win32') {
+      launchOpts.channel = 'chromium';
       launchOpts.args = [
         '--enable-unsafe-webgpu',
         '--enable-unsafe-swiftshader',
+        '--ignore-gpu-blocklist',
         '--use-gl=angle',
         '--use-angle=swiftshader',
       ];
@@ -133,7 +135,8 @@ function startLocalServer(htmlBytes) {
     }
 
     const gallery = await counts();
-    console.log(`[${browserName}${mobileMode ? ':mobile' : ''}${urlHash}] Scene 01 (glTF PBR Gallery):`, gallery);
+    const noticeText = (await read('notice')).trim();
+    console.log(`[${browserName}${mobileMode ? ':mobile' : ''}${urlHash}] Scene 01 (glTF PBR Gallery):`, gallery, noticeText ? `notice=${noticeText}` : '');
     assert.match(gallery[0], expectBackend);
     await snap('studio-01-gallery');
 
