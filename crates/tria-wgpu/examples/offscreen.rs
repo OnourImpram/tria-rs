@@ -15,7 +15,6 @@ fn main() -> Result<(), Box<dyn Error>> {
         .unwrap_or_else(|| "orrery.ppm".into());
     let mut renderer = pollster::block_on(Renderer::headless(Options {
         sample_count: 4,
-        shadow_size: 2048,
         ..Default::default()
     }))?;
     let (width, height) = (1280, 800);

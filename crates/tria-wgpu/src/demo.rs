@@ -4,7 +4,7 @@
 use std::{error::Error, f32::consts::TAU, sync::Arc};
 use tria_geometry::MeshData;
 use tria_math::{Mat4, Quat, Vec3};
-use tria_render::{Frame, FrameError, Handle, Material, Stage, Texture};
+use tria_render::{CsmSettings, Frame, FrameError, Handle, Material, Stage, Texture};
 use tria_scene::{Node, NodeId, Transform};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -258,6 +258,13 @@ impl Orrery {
         frame.sun.direction = Vec3::new(-0.43, 0.81, 0.52).try_normalize().unwrap();
         frame.sun.color = [5.6, 5.3, 5.0];
         frame.ambient = [0.39, 0.44, 0.54];
+        frame.csm = Some(CsmSettings {
+            cascade_count: 2,
+            resolution: 2048,
+            // The model reaches less than six units from its center.
+            max_distance: distance + 6.0,
+            ..Default::default()
+        });
         Ok(frame)
     }
 }

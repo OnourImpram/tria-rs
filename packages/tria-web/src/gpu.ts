@@ -401,7 +401,7 @@ function open(
   canvas: HTMLCanvasElement | OffscreenCanvas,
   backend: GpuBackend,
   [width, height]: [number, number],
-  { samples = 4, shadowMapSize = 1024 }: GpuRendererOptions,
+  { samples = 4, shadowMapSize = 0 }: GpuRendererOptions,
 ): Promise<RawRenderer> {
   if (!Number.isInteger(shadowMapSize) || shadowMapSize < 0) {
     throw new TriaGpuError(

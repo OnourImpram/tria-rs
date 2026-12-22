@@ -58,7 +58,7 @@ impl GpuRenderer {
     /// Opens `canvas` with `"webgpu"` or `"webgl2"` and compiles the pipelines.
     ///
     /// If WebGPU is not usable the canvas is untouched, so the same one can be opened
-    /// with WebGL2. `shadow_size` 0 disables shadows without cascades.
+    /// with WebGL2. `shadow_size` 0 draws no shadow for scenes without cascades.
     pub async fn create(
         canvas: JsValue,
         backend: String,

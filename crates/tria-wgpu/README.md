@@ -39,7 +39,6 @@ use tria_wgpu::{GpuError, Options, Renderer, RenderedImage};
 async fn capture(frame: &Frame) -> Result<RenderedImage, GpuError> {
     let mut renderer = Renderer::headless(Options {
         sample_count: 4,
-        shadow_size: 1024,
         ..Options::default()
     }).await?;
     renderer.render_to_rgba(frame, 1280, 720)
@@ -56,7 +55,7 @@ For an existing application render target, use `Renderer::headless_with_format` 
 
 - All matrices are column-major with WebGPU depth in [0, 1]. Triangles are two-sided. The shader transforms normals with the inverse transpose and reconstructs a geometric normal when needed.
 - Base textures contain sRGB bytes and linear alpha. Bilinear filtering respects independent repeat, mirror or clamp modes on each axis. Metallic and roughness are scalar factors. A GGX specular lobe, Schlick Fresnel, Smith masking, diffuse response, ambient fill and emission feed Reinhard tone mapping. Unlit surfaces bypass lighting and tone mapping.
-- `Renderer::plan()` exposes the actual compiled pass order. The directional shadow pass uses a fitted orthographic light camera, a depth texture and nine comparison samples per shaded fragment. Set `shadow_size` to zero to disable shadows. Use `stage.extract(view_projection, eye, false)` to retain off-camera casters.
+- `Renderer::plan()` exposes the actual compiled pass order. The directional shadow pass uses a fitted orthographic light camera, a depth texture and nine comparison samples per shaded fragment. Shadows come from the scene: set `stage.csm`, which the CPU renderer reads too. `Options::shadow_size` adds one map over the whole scene for frames without `csm`, on the GPU alone. It is 0 by default.
 - Opaque and masked draws sharing both mesh and texture allocations are instanced even when their scalar factors differ. Surviving masked fragments have full coverage. Blended instances are sorted by center distance and drawn individually with depth testing and no depth writes or shadow casting.
 - Samples are resolved in linear light. Native sRGB targets handle output conversion. Plain unorm targets such as browser canvases receive a full-screen transfer from a linear RGBA16Float attachment. `Stats::color_draws` counts indexed scene draws, excluding the full-screen transfer and shadow draws.
 - Mesh and texture caches use weak references. Keep shared assets alive to reuse uploads. Expired entries are retired at the next frame. `clear_cache()` explicitly drops asset and screen attachment caches. The instance buffer grows as needed. Screen attachments change on resize.
