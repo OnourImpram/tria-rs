@@ -13,7 +13,7 @@ use crate::{
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
     post::{ambient_occlusion, bloom},
-    surface::{dielectric_f0, grazing_reflectance},
+    surface::{dielectric_f0, grazing_reflectance, toon_band, view_shading},
 };
 
 #[derive(Clone, Copy, Default)]
@@ -757,8 +757,18 @@ fn shade(
         }
     }
 
+    if let Some([r, g, b]) = view_shading(frame, m, base, pos, n, view) {
+        return Some([r, g, b, base[3]]);
+    }
+    let toon = match m.effective_shading_model() {
+        ShadingModel::Toon { steps } => Some(steps),
+        _ => None,
+    };
+    // A toon surface keeps the diffuse lobe alone. `pack_material` in `tria-wgpu` agrees.
+    let lobes = if toon.is_some() { 0.0 } else { 1.0 };
+
     // Sample MR / Occlusion / Emissive maps
-    let mut metallic = m.metallic;
+    let mut metallic = m.metallic * lobes;
     let mut roughness = m.roughness;
     if let Some(mr_tex) = &m.metallic_roughness_texture {
         let mr = mr_tex.sample(m.metallic_roughness_uv.apply(uv));
@@ -789,20 +799,20 @@ fn shade(
 
     let albedo = [base[0], base[1], base[2]];
     let ior = m.ior.max(1.0);
-    let f0_d = dielectric_f0(ior, m.specular, m.specular_color);
+    let f0_d = dielectric_f0(ior, m.specular * lobes, m.specular_color);
     let f0 = [
         f0_d[0] * (1.0 - metallic) + albedo[0] * metallic,
         f0_d[1] * (1.0 - metallic) + albedo[1] * metallic,
         f0_d[2] * (1.0 - metallic) + albedo[2] * metallic,
     ];
-    let f90 = grazing_reflectance(m.specular, metallic);
+    let f90 = grazing_reflectance(m.specular * lobes, metallic);
     let use_eon = matches!(m.effective_shading_model(), ShadingModel::Physical);
-    let has_sheen = m.sheen_color[0] > 0.0 || m.sheen_color[1] > 0.0 || m.sheen_color[2] > 0.0;
+    let has_sheen = toon.is_none() && m.sheen_color.iter().any(|c| *c > 0.0);
     let sheen_inv_r = 1.0 / m.sheen_roughness.clamp(0.04, 1.0);
-    let transmission = m.transmission.clamp(0.0, 1.0);
-    let clearcoat = m.clearcoat.clamp(0.0, 1.0);
+    let transmission = m.transmission.clamp(0.0, 1.0) * lobes;
+    let clearcoat = m.clearcoat.clamp(0.0, 1.0) * lobes;
     let cc_rough = m.clearcoat_roughness.clamp(0.045, 1.0);
-    let irid = m.iridescence.clamp(0.0, 1.0);
+    let irid = m.iridescence.clamp(0.0, 1.0) * lobes;
     let nv = n.dot(view).max(0.0001);
     let a2 = roughness.powi(4);
     let k_geom = (roughness + 1.0).powi(2) / 8.0;
@@ -855,6 +865,7 @@ fn shade(
         if nl <= 0.0 {
             return;
         }
+        let received = toon.map_or(nl, |steps| toon_band(nl, steps));
         let h = (view + l_dir).try_normalize().unwrap_or(n);
         let nh = n.dot(h).clamp(0.0, 1.0);
         let vh = view.dot(h).clamp(0.0, 1.0);
@@ -914,7 +925,7 @@ fn shade(
             } else {
                 0.0
             };
-            linear[c] += ((diff + spec + sheen) * coat_atten + cc_spec) * radiance[c] * nl;
+            linear[c] += ((diff + spec + sheen) * coat_atten + cc_spec) * radiance[c] * received;
         }
     };
 

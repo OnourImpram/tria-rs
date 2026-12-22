@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use tria::prelude::*;
+use tria::{geometry::compute_tangents, prelude::*};
 use tria_wgpu::{Options, Renderer};
 
 const SIZE: (u32, u32) = (240, 160);
@@ -30,7 +30,13 @@ fn scene(floor: Material, ball: Material) -> Stage {
         .transformed(Mat4::from_quat(down).unwrap())
         .unwrap();
     add(&mut stage, plane, floor, Vec3::ZERO);
-    let sphere = MeshData::uv_sphere(0.8, 64, 40).unwrap();
+    let mut sphere = MeshData::uv_sphere(0.8, 64, 40).unwrap();
+    if ball.normal_texture.is_some() {
+        // Without tangents the renderers scale bumps along U and V differently.
+        let tangents = compute_tangents(&sphere);
+        let tangents = tangents.iter().map(|t| [t.x, t.y, t.z, t.w]).collect();
+        sphere.set_tangents(Some(tangents)).unwrap();
+    }
     add(&mut stage, sphere, ball, Vec3::new(0.0, 0.9, 0.0));
     stage
 }
@@ -67,6 +73,33 @@ fn cpu(stage: &Stage) -> SoftwareFramebuffer {
     let mut image = SoftwareFramebuffer::new(SIZE.0, SIZE.1).unwrap();
     image.render(&frame).unwrap();
     image
+}
+
+/// A lit sphere with a warm key light on the upper left and a blue rim on the lower right.
+fn matcap() -> Arc<Texture> {
+    let texels = (0..64 * 64).flat_map(|i| {
+        let x = (i % 64) as f32 / 31.5 - 1.0;
+        let y = (i / 64) as f32 / 31.5 - 1.0;
+        let warm = (0.6 - 0.4 * x - 0.5 * y).clamp(0.0, 1.0);
+        let cold = (0.5 * x + 0.5 * y).clamp(0.0, 1.0);
+        [warm, warm * 0.7, 0.3 * warm + cold, 1.0].map(|c| (c * 255.0).min(255.0) as u8)
+    });
+    Arc::new(Texture::new(64, 64, texels.collect()).unwrap())
+}
+
+/// One wide bump along U and V, which the mipmaps of the GPU change little.
+fn normal_map() -> Arc<Texture> {
+    let texels = (0..64 * 64).flat_map(|i| {
+        let wave = |t: i32| ((t as f32 * std::f32::consts::TAU / 64.0).sin() * 40.0) as i32;
+        [
+            (128 + wave(i % 64)) as u8,
+            (128 + wave(i / 64)) as u8,
+            230,
+            255,
+        ]
+    });
+    let texture = Texture::new(64, 64, texels.collect()).unwrap();
+    Arc::new(texture.with_color_space(ColorSpace::Linear))
 }
 
 fn assert_alike(cases: Vec<(&str, Stage)>) {
@@ -138,5 +171,48 @@ fn specular_strength_and_color_agree() {
         ("tinted", stage(glossy(1.0, [4.0, 1.0, 0.2], 0.0))),
         ("half metal", stage(glossy(0.5, [0.2, 0.4, 1.0], 0.5))),
         ("environment", studio),
+    ]);
+}
+
+#[test]
+#[ignore = "requires a GPU or software adapter"]
+fn stylized_models_agree() {
+    let model = |shading_model| Material {
+        base_color: [0.9, 0.45, 0.25, 1.0],
+        shading_model,
+        ..Default::default()
+    };
+    let mut lamps = stage(model(ShadingModel::Toon { steps: 4 }));
+    lamps.lights.points.push(PointLight {
+        position: Vec3::new(-1.5, 1.4, 1.2),
+        color: [0.3, 0.6, 1.0],
+        intensity: 8.0,
+        range: 8.0,
+    });
+    lamps.environment = Some(IblData::procedural_studio(1.0));
+    let mut filmic = stage(model(ShadingModel::Normal));
+    filmic.post_process.tone_map = ToneMapMode::Aces;
+    assert_alike(vec![
+        ("toon", stage(model(ShadingModel::Toon { steps: 3 }))),
+        ("toon lamps", lamps),
+        (
+            "matcap",
+            stage(Material {
+                matcap_texture: Some(matcap()),
+                emissive_texture: Some(normal_map()),
+                ..model(ShadingModel::Matcap)
+            }),
+        ),
+        ("matcap ramp", stage(model(ShadingModel::Matcap))),
+        ("normal", stage(model(ShadingModel::Normal))),
+        ("normal filmic", filmic),
+        (
+            "normal map",
+            stage(Material {
+                normal_texture: Some(normal_map()),
+                ..model(ShadingModel::Normal)
+            }),
+        ),
+        ("depth", stage(model(ShadingModel::Depth))),
     ]);
 }

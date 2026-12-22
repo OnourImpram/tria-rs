@@ -442,6 +442,24 @@ pub enum ShadingModel {
     Unlit,
     /// Custom compiled WGSL shader registered on [`Stage::custom_shaders`].
     CustomShader(ShaderHandle),
+    /// Cel shading: diffuse light in flat bands, without highlights. Every light is rounded to
+    /// the nearest of `steps` equal levels above black (at least 1). Ambient and environment
+    /// light, shadows, occlusion and `emissive` work as in [`Self::Standard`]. `metallic`,
+    /// `roughness` and the reflection layers have no effect.
+    Toon {
+        /// Bright levels above black.
+        steps: u8,
+    },
+    /// Light painted into [`Material::matcap_texture`], looked up by the normal as the camera
+    /// sees it and multiplied by the base color. Scene lights, fog and the default tone
+    /// mapping have no effect, as in [`Self::Unlit`].
+    Matcap,
+    /// Shows the normal in camera space, normal map included. X (right), Y (up) and Z (towards
+    /// the camera) from -1 to 1 become sRGB red, green and blue from 0 to 255.
+    Normal,
+    /// Shows the clip depth as an sRGB gray, white at the near plane and black at the far
+    /// plane. Depth is not linear, so fit the planes closely around the scene.
+    Depth,
 }
 
 /// Linear metallic-roughness and physical PBR surface. Colors are straight-alpha.
@@ -512,6 +530,10 @@ pub struct Material {
     pub specular_color: [f32; 3],
     /// Optical transmission factor in `[0.0, 1.0]` (`KHR_materials_transmission`).
     pub transmission: f32,
+    /// Picture of a lit sphere for [`ShadingModel::Matcap`] (expected [`ColorSpace::Srgb`]).
+    /// Other shading models ignore it. Without it a matcap surface is a gray ramp that is
+    /// bright on top.
+    pub matcap_texture: Option<Arc<Texture>>,
     /// Disable backface culling when `true`.
     pub double_sided: bool,
     /// Pipeline shading model selection.
@@ -551,6 +573,7 @@ impl Default for Material {
             specular: 1.0,
             specular_color: [1.0; 3],
             transmission: 0.0,
+            matcap_texture: None,
             double_sided: false,
             shading_model: ShadingModel::Standard,
         }
@@ -637,6 +660,13 @@ impl Material {
             ];
             check(&parts.map(|value| (field, value, Span::Finite)))
                 .map_err(FrameError::InvalidMaterial)?;
+        }
+        if matches!(self.shading_model, ShadingModel::Toon { steps: 0 }) {
+            return Err(FrameError::InvalidMaterial(FieldIssue {
+                field: "shading_model.steps",
+                value: 0.0,
+                expected: "a whole number from 1 to 255",
+            }));
         }
         Ok(())
     }

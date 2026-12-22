@@ -571,7 +571,7 @@ impl Cache {
                 &m.normal_texture,
                 &m.metallic_roughness_texture,
                 &m.occlusion_texture,
-                &m.emissive_texture,
+                crate::scene::emissive_slot(m),
             ]
             .into_iter()
             .flatten()

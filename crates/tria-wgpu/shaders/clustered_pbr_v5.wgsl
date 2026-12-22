@@ -53,7 +53,9 @@ struct PhysicalMaterial {
     clearcoat_ior_trans: vec4<f32>,
     sheen_color_rough: vec4<f32>,
     iridescence_params: vec4<f32>, // iridescence, ior, thickness, specular
-    flags: vec4<u32>, // bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided
+    // x: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided,
+    // bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture. y: toon bands
+    flags: vec4<u32>,
     uv_base: vec4<f32>,
     uv_normal: vec4<f32>,
     uv_mr: vec4<f32>,
@@ -300,6 +302,44 @@ fn geometry_schlick(cosine: f32, k: f32) -> f32 {
     return cosine / max(cosine * (1.0 - k) + k, 1e-5);
 }
 
+fn srgb_to_linear(c: vec3<f32>) -> vec3<f32> {
+    let curve = pow((max(c, vec3<f32>(0.0)) + 0.055) / 1.055, vec3<f32>(2.4));
+    return select(curve, c / 12.92, c <= vec3<f32>(0.04045));
+}
+
+// World-space right, up and backward axis of the camera. The depth row of a view projection
+// points along the view, and removing its share also removes a shift of the image center.
+fn camera_axes() -> mat3x3<f32> {
+    let m = u_globals.view_proj;
+    let back = safe_unit(-vec3<f32>(m[0].z, m[1].z, m[2].z));
+    let row_x = vec3<f32>(m[0].x, m[1].x, m[2].x);
+    let row_y = vec3<f32>(m[0].y, m[1].y, m[2].y);
+    let right = safe_unit(row_x - back * dot(back, row_x));
+    let up = safe_unit(row_y - back * dot(back, row_y));
+    return mat3x3<f32>(right, up, back);
+}
+
+// Color of the matcap, normal and depth models, which no light reaches.
+fn view_shading(mat: PhysicalMaterial, base: vec3<f32>, depth: f32, n: vec3<f32>, v: vec3<f32>) -> vec3<f32> {
+    if ((mat.flags.x & 128u) != 0u) {
+        return srgb_to_linear(vec3<f32>(1.0 - depth));
+    }
+    let axes = camera_axes();
+    if ((mat.flags.x & 64u) != 0u) {
+        return srgb_to_linear((n * axes) * 0.5 + 0.5);
+    }
+    // Axes that face the eye, so the picture does not shear away from the image center.
+    let right = safe_unit(cross(axes[1], v));
+    let top = cross(v, right);
+    let uv = vec2<f32>(0.5 + 0.5 * dot(right, n), 0.5 - 0.5 * dot(top, n));
+    if ((mat.flags.x & 256u) == 0u) {
+        return base * mix(0.8, 0.2, uv.y);
+    }
+    // Stay on the texel centers, or a repeating texture bleeds in from the other side.
+    let edge = 0.5 / vec2<f32>(textureDimensions(t_emissive));
+    return base * textureSampleLevel(t_emissive, s_emissive, clamp(uv, edge, 1.0 - edge), 0.0).rgb;
+}
+
 // Head-on reflectance of the dielectric part, KHR_materials_specular on top of KHR_materials_ior.
 fn dielectric_f0(mat: PhysicalMaterial, ior: f32) -> vec3<f32> {
     let f0 = pow((ior - 1.0) / (ior + 1.0), 2.0);
@@ -381,7 +421,12 @@ fn eval_direct_brdf(
         coat_atten = 1.0 - cc * f_cc;
     }
 
-    return ((diff + spec + sheen) * coat_atten + cc_spec) * radiance * nl;
+    var received = nl;
+    if (mat.flags.y > 0u) {
+        let steps = f32(mat.flags.y);
+        received = floor(nl * steps + 0.5) / steps;
+    }
+    return ((diff + spec + sheen) * coat_atten + cc_spec) * radiance * received;
 }
 
 fn eval_punctual_light(
@@ -509,6 +554,10 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
             b_vec = -b_raw * inv_max;
         }
         n = safe_unit(t_vec * map_n.x + b_vec * map_n.y + n * map_n.z);
+    }
+
+    if ((mat.flags.x & 224u) != 0u) {
+        return vec4<f32>(view_shading(mat, base.rgb, p.clip_pos.z, n, v), final_alpha);
     }
 
     let albedo = base.rgb;
