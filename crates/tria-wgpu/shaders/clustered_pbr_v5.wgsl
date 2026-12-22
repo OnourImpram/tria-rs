@@ -378,7 +378,9 @@ fn surface_tangents(
     // Screen Y runs down on some backends and up on others, which turns both axes
     // around. The second axis points to falling V, which is up in a normal map.
     let facing = select(-1.0, 1.0, dot(n, cross(dp1, dp2)) >= 0.0);
-    let inv_max = facing * inverseSqrt(max(max(dot(t_raw, t_raw), dot(b_raw, b_raw)), 1e-12));
+    // One factor for both axes. The limit only stops a division by zero: seen from close by,
+    // these products of two small steps are tiny.
+    let inv_max = facing * inverseSqrt(max(max(dot(t_raw, t_raw), dot(b_raw, b_raw)), 1e-30));
     return mat2x3<f32>(t_raw * inv_max, -b_raw * inv_max);
 }
 

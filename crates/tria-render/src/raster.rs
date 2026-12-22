@@ -680,21 +680,37 @@ fn evaluate_ibl(
     out
 }
 
-/// Directions of growing U and of falling V in the plane across `n`, from the mesh tangent or
-/// else from the texture coordinates of the triangle.
-fn surface_tangents(n: Vec3, tangent: [f32; 4], tri_frame: [Vec3; 2]) -> Option<[Vec3; 2]> {
-    let raw_t = Vec3::new(tangent[0], tangent[1], tangent[2]);
-    let authored = raw_t.length_squared() > 0.25;
-    let t_vec = if authored { raw_t } else { tri_frame[0] };
-    let t_ortho = (t_vec - n * n.dot(t_vec)).try_normalize()?;
-    let across = n.cross(t_ortho);
-    // Mirrored texture coordinates turn the second axis around.
-    let mirrored = if authored {
-        tangent[3] < 0.0
+/// Texture coordinates of a triangle against its edges `a` and `b`. Nothing is unit length.
+#[derive(Clone, Copy)]
+struct UvSlope {
+    // `b * du(a) - a * du(b)`, a quarter turn from the direction in which U grows.
+    u: Vec3,
+    v: Vec3,
+    // `a cross b`.
+    winding: Vec3,
+}
+
+/// Axes of a surface for a normal map: growing U and falling V, across `n`.
+///
+/// A mesh tangent gives unit axes. Without one they follow the texture coordinates of the
+/// triangle, and one factor scales both so that the longer has unit length, as in three.js.
+/// Bumps are then weaker along the axis that stretches the texture more.
+fn surface_tangents(n: Vec3, tangent: [f32; 4], slope: &UvSlope) -> Option<[Vec3; 2]> {
+    let authored = Vec3::new(tangent[0], tangent[1], tangent[2]);
+    if authored.length_squared() > 0.25 {
+        let along = (authored - n * n.dot(authored)).try_normalize()?;
+        let across = n.cross(along);
+        return Some([along, if tangent[3] < 0.0 { -across } else { across }]);
+    }
+    let (along, up) = (slope.u.cross(n), n.cross(slope.v));
+    let longest = along.length_squared().max(up.length_squared());
+    let facing = if n.dot(slope.winding) < 0.0 {
+        -1.0
     } else {
-        across.dot(tri_frame[1]) < 0.0
+        1.0
     };
-    Some([t_ortho, if mirrored { -across } else { across }])
+    let scale = facing / longest.sqrt();
+    (longest > 0.0 && scale.is_finite()).then(|| [along * scale, up * scale])
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -704,7 +720,7 @@ fn shade(
     pos: Vec3,
     normal: Vec3,
     tangent: [f32; 4],
-    tri_frame: [Vec3; 2],
+    slope: &UvSlope,
     uv: [f32; 2],
     vertex_color: [f32; 4],
 ) -> Option<[f32; 4]> {
@@ -756,7 +772,7 @@ fn shade(
             (ns[1] * 2.0 - 1.0) * m.normal_scale,
             ns[2] * 2.0 - 1.0,
         );
-        if let Some([t_ortho, b_vec]) = surface_tangents(n, tangent, tri_frame)
+        if let Some([t_ortho, b_vec]) = surface_tangents(n, tangent, slope)
             && let Some(perturbed) =
                 (t_ortho * map_n.x + b_vec * map_n.y + n * map_n.z).try_normalize()
         {
@@ -821,7 +837,7 @@ fn shade(
     let cc_rough = m.clearcoat_roughness.clamp(0.045, 1.0);
     let irid = m.iridescence.clamp(0.0, 1.0) * lobes;
     let anisotropy = (m.anisotropy * lobes > 0.0)
-        .then(|| surface_tangents(n, tangent, tri_frame))
+        .then(|| surface_tangents(n, tangent, slope))
         .flatten()
         .map(|axes| Anisotropy::new(m.anisotropy, m.anisotropy_rotation, roughness, n, axes));
     let nv = n.dot(view).max(0.0001);
@@ -1455,22 +1471,13 @@ impl Band<'_> {
         }
         let e1 = tri[1].world - tri[0].world;
         let e2 = tri[2].world - tri[0].world;
-        let flat = e1.cross(e2).try_normalize().unwrap_or(Vec3::Y);
-        // Directions of growing U and of falling V, which is up in a normal map.
         let uv = tri.map(|v| draw.material.normal_uv.apply(v.uv));
-        let [du1, dv1] = [0, 1].map(|k| uv[1][k] - uv[0][k]);
-        let [du2, dv2] = [0, 1].map(|k| uv[2][k] - uv[0][k]);
-        let det_uv = du1 * dv2 - du2 * dv1;
-        let (along_u, up_v) = if det_uv.abs() > 1e-12 {
-            let sign = det_uv.signum();
-            ((e1 * dv2 - e2 * dv1) * sign, (e1 * du2 - e2 * du1) * sign)
-        } else {
-            (e1, flat.cross(e1))
+        let [[du1, dv1], [du2, dv2]] = [1, 2].map(|i| [uv[i][0] - uv[0][0], uv[i][1] - uv[0][1]]);
+        let slope = UvSlope {
+            u: e2 * du1 - e1 * du2,
+            v: e2 * dv1 - e1 * dv2,
+            winding: e1.cross(e2),
         };
-        let tri_frame = [
-            along_u.try_normalize().unwrap_or(Vec3::X),
-            up_v.try_normalize().unwrap_or(Vec3::Y),
-        ];
 
         // One less on an edge whose pixels belong to the neighbour, so the sign decides.
         let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
@@ -1524,9 +1531,11 @@ impl Band<'_> {
                     light,
                     &draw.material,
                     pos,
-                    n.try_normalize().unwrap_or(flat),
+                    n.try_normalize()
+                        .or_else(|| slope.winding.try_normalize())
+                        .unwrap_or(Vec3::Y),
                     tang,
-                    tri_frame,
+                    &slope,
                     uv,
                     vcol,
                 ) else {
@@ -1952,6 +1961,47 @@ mod tests {
                 assert_eq!(pixel[0], 188, "sheet {round}, pixel {at:?}");
             }
         }
+    }
+
+    #[test]
+    fn bumps_without_tangents_keep_the_proportions_of_the_texture() {
+        // U runs twice as fast as V over this triangle.
+        let (a, b) = (Vec3::X, Vec3::Y);
+        let slope = |du: [f32; 2], dv: [f32; 2]| UvSlope {
+            u: b * du[0] - a * du[1],
+            v: b * dv[0] - a * dv[1],
+            winding: a.cross(b),
+        };
+        let close = |axes: Option<[Vec3; 2]>, expected: [Vec3; 2]| {
+            let axes = axes.unwrap();
+            for (axis, expected) in axes.iter().zip(expected) {
+                assert!((*axis - expected).length() < 1e-6, "{axes:?}");
+            }
+        };
+        let none = [0.0; 4];
+        let stretched = slope([2.0, 0.0], [0.0, -1.0]);
+        close(
+            surface_tangents(Vec3::Z, none, &stretched),
+            [Vec3::X, Vec3::Y * 0.5],
+        );
+        // The size of the triangle does not matter, mirrored coordinates turn an axis around.
+        let tiny = slope([-2e-6, 0.0], [0.0, -1e-6]);
+        close(
+            surface_tangents(Vec3::Z, none, &tiny),
+            [-Vec3::X, Vec3::Y * 0.5],
+        );
+        // Seen from the back, the normal faces the eye and the axes stay.
+        close(
+            surface_tangents(-Vec3::Z, none, &stretched),
+            [Vec3::X, Vec3::Y * 0.5],
+        );
+        let missing = slope([0.0; 2], [0.0; 2]);
+        assert!(surface_tangents(Vec3::Z, none, &missing).is_none());
+        // Tangents of the mesh are unit axes.
+        close(
+            surface_tangents(Vec3::Z, [3.0, 0.0, 0.0, -1.0], &stretched),
+            [Vec3::X, -Vec3::Y],
+        );
     }
 
     #[test]

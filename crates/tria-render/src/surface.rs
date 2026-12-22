@@ -39,7 +39,8 @@ impl Anisotropy {
         axes: [Vec3; 2],
     ) -> Self {
         let (sin, cos) = rotation.sin_cos();
-        let along = axes[0] * cos + axes[1] * sin;
+        let unit = |v: Vec3| v.try_normalize().unwrap_or(Vec3::ZERO);
+        let along = unit(unit(axes[0]) * cos + unit(axes[1]) * sin);
         let alpha = roughness * roughness;
         Self {
             along,
