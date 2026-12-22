@@ -232,7 +232,7 @@ pub(super) fn decode_primitive(
         });
     }
     if flat_normals {
-        super::geometry::flat(&mut vertices)?;
+        super::geometry::flat(&mut vertices);
     }
 
     let tangents = get_attr("TANGENT")?

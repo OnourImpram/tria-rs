@@ -10,12 +10,16 @@
 //! ```
 use std::{collections::HashMap, fmt, fmt::Write as _, sync::Arc};
 
-use tria_animation::{Clip, Interpolation, Property, Skin};
+use tria_animation::{
+    AnimationError, Clip, Influences, Interpolation, JointPalette, Property, Skin,
+};
 use tria_camera::PerspectiveCamera;
-use tria_geometry::{MeshData, Topology};
+use tria_geometry::{MeshData, Topology, Vertex};
 use tria_math::{Mat4, Quat, Vec3};
-use tria_render::{AddressMode, Material, Stage, Texture, TextureTransform, encode_png};
-use tria_scene::{NodeId, SceneError, Transform};
+use tria_render::{
+    AddressMode, FrameError, Material, Stage, Texture, TextureTransform, encode_png,
+};
+use tria_scene::{Node, NodeId, SceneError, Transform, WorldNode};
 
 use crate::json::write_json_str;
 
@@ -29,6 +33,15 @@ pub enum ExportError {
     CompressedTexture(String),
     /// A clip or skin refers to a node that is not in the scene.
     MissingNode(NodeId),
+    /// A value has no valid form in glTF, so importers would reject the file.
+    Invalid {
+        /// Name of the node, or a place in the stage such as `lights.spots[0]` or `camera`.
+        node: String,
+        /// The field as written in code, such as `outer_angle`.
+        field: &'static str,
+        /// What is wrong with the value and what glTF allows.
+        reason: String,
+    },
     /// The file would exceed the 4 GiB limit of the format.
     TooLarge,
 }
@@ -44,6 +57,11 @@ impl fmt::Display for ExportError {
             Self::MissingNode(id) => {
                 write!(f, "a clip or skin uses {id:?}, which is not in the scene")
             }
+            Self::Invalid {
+                node,
+                field,
+                reason,
+            } => write!(f, "cannot export `{node}`: `{field}` {reason}"),
             Self::TooLarge => f.write_str("the GLB file would exceed 4 GiB"),
         }
     }
@@ -57,12 +75,36 @@ impl From<SceneError> for ExportError {
     }
 }
 
+fn invalid(node: &str, field: &'static str, reason: impl Into<String>) -> ExportError {
+    ExportError::Invalid {
+        node: node.to_owned(),
+        field,
+        reason: reason.into(),
+    }
+}
+
+fn require(
+    ok: bool,
+    node: &str,
+    field: &'static str,
+    value: f32,
+    expected: &str,
+) -> Result<(), ExportError> {
+    let error = || invalid(node, field, format!("is {value}, expected {expected}"));
+    ok.then_some(()).ok_or_else(error)
+}
+
 /// Collects what goes into the file.
 ///
 /// Exported are the node tree, all vertex streams, morph targets, skins, clips, lights, one
 /// camera, textures as PNG, and materials with clearcoat, sheen, iridescence, transmission,
 /// IOR, emissive strength and the unlit flag. Hidden nodes, particles, splats, debug lines,
 /// custom shaders, the environment and image effects have no place in glTF and are left out.
+///
+/// Values are written in the form glTF asks for: rotations, normals and tangents get unit
+/// length, skin weights sum to 1, and a spot light with a hard edge gets an inner angle just
+/// below the outer one. What has no such form is an [`ExportError::Invalid`] that names the
+/// node and the field. A mesh whose normals are all zero is written without normals.
 #[derive(Clone)]
 pub struct GlbExport<'a> {
     stage: &'a Stage,
@@ -105,15 +147,27 @@ impl<'a> GlbExport<'a> {
     }
 
     /// Writes the file. Equal input gives equal bytes.
+    ///
+    /// `Imported::glb` opens every file this returns. Stages beyond the default import budget
+    /// need `Imported::glb_with_limits`.
     pub fn to_bytes(&self) -> Result<Vec<u8>, ExportError> {
         let mut out = Writer::default();
         let scene = &self.stage.scene;
         let mut order = Vec::new();
-        let mut pending: Vec<NodeId> = scene.roots().iter().rev().copied().collect();
-        while let Some(id) = pending.pop() {
+        let mut world = Vec::new();
+        let roots = scene.roots().iter().rev();
+        let mut pending: Vec<_> = roots.map(|id| (*id, Mat4::IDENTITY)).collect();
+        while let Some((id, above)) = pending.pop() {
             if let Some(node) = scene.node(id).filter(|n| n.is_visible()) {
+                let placed = place(node, above)?;
                 order.push(id);
-                pending.extend(node.children().iter().rev());
+                world.push(WorldNode {
+                    id,
+                    parent: node.parent(),
+                    world: placed,
+                    visible: true,
+                });
+                pending.extend(node.children().iter().rev().map(|c| (*c, placed)));
             }
         }
         let index: HashMap<NodeId, usize> = order.iter().copied().zip(0..).collect();
@@ -134,20 +188,37 @@ impl<'a> GlbExport<'a> {
                 let _ = write!(json, ",\"children\":{children:?}");
             }
             json.push_str(&placement(*node.transform()));
-            if let Some(mesh) = out.mesh(self.stage, *id, node.name())? {
+            let skin = self.skins.iter().find(|(n, _)| n == id).map(|(_, s)| *s);
+            if let Some((mesh, targets)) = out.mesh(self.stage, *id, node.name(), skin.is_some())? {
                 let _ = write!(json, ",\"mesh\":{mesh}");
-                if let Some(weights) = self.stage.node_morph_weights(*id) {
+                // Like the renderers, take missing weights as 0 and ignore those past the end.
+                let weights = self.stage.node_morph_weights(*id).unwrap_or_default();
+                let mut weights: Vec<f32> = weights.iter().copied().take(targets).collect();
+                if !weights.is_empty() {
+                    weights.resize(targets, 0.0);
+                    for w in &weights {
+                        let finite = "a finite number";
+                        require(w.is_finite(), node.name(), "morph weights", *w, finite)?;
+                    }
                     let _ = write!(json, ",\"weights\":{weights:?}");
                 }
-                if let Some((_, skin)) = self.skins.iter().find(|(n, _)| n == id) {
+                let mut palette = None;
+                if let Some(skin) = skin {
                     let joints = skin.joints().iter().map(|j| find(*j));
                     let joints: Vec<usize> = joints.collect::<Result<_, _>>()?;
+                    let pose = skin.palette_from_world(&world, *id);
+                    palette = Some(pose.map_err(|e| unposed(node.name(), e))?);
                     let inverse = skin.inverse_bind_matrices().iter().map(|m| m.elements);
                     let inverse = out.floats(inverse, "MAT4", None, false);
                     let _ = write!(json, ",\"skin\":{}", out.skins.len());
                     out.skins.push(format!(
                         "{{\"joints\":{joints:?},\"inverseBindMatrices\":{inverse}}}"
                     ));
+                }
+                if palette.is_some() || !weights.is_empty() {
+                    for (mesh, _) in shapes(self.stage, *id) {
+                        pose(mesh, node.name(), &weights, palette.as_ref())?;
+                    }
                 }
             }
             json.push('}');
@@ -162,17 +233,181 @@ impl<'a> GlbExport<'a> {
         for clip in &self.clips {
             out.clip(clip, find)?;
         }
-        out.lights(self.stage);
+        out.lights(self.stage)?;
         if let Some(camera) = self.camera {
-            out.camera(camera);
+            out.camera(camera)?;
         }
         roots.extend(order.len()..out.nodes.len());
+        // All joints of a skin need a common node above them.
+        let top = |id: &NodeId| {
+            let up = |id: &NodeId| scene.node(*id).and_then(Node::parent);
+            std::iter::successors(Some(*id), up).last()
+        };
+        let split = |skin: &Skin| skin.joints().windows(2).any(|j| top(&j[0]) != top(&j[1]));
+        if self.skins.iter().any(|(_, skin)| split(skin)) {
+            let all = format!("{{\"name\":\"root\",\"children\":{roots:?}}}");
+            roots = vec![out.nodes.len()];
+            out.nodes.push(all);
+        }
         out.finish(&roots)
     }
 }
 
+/// World matrix of a node, or the part of its transform that no file can hold.
+fn place(node: &Node, above: Mat4) -> Result<Mat4, ExportError> {
+    let t = *node.transform();
+    let Some(local) = t.matrix() else {
+        let (field, reason) = if !t.translation().is_finite() {
+            ("translation", "must be finite")
+        } else if t.rotation().try_normalize().is_none() {
+            ("rotation", "must be a finite quaternion that is not zero")
+        } else {
+            ("scale", "must be finite")
+        };
+        return Err(invalid(node.name(), field, reason));
+    };
+    let world = if node.parent().is_none() {
+        local
+    } else {
+        above.mul_mat4(local)
+    };
+    let overflow = || invalid(node.name(), "transform", "overflows below its parents");
+    world.is_finite().then_some(world).ok_or_else(overflow)
+}
+
+fn unposed(node: &str, error: AnimationError) -> ExportError {
+    invalid(node, "skin", format!("cannot be posed: {error}"))
+}
+
+/// The meshes and materials a node shows. glTF does not allow empty accessors.
+fn shapes(stage: &Stage, id: NodeId) -> impl Iterator<Item = (&Arc<MeshData>, &Arc<Material>)> {
+    let seen = |mask: u32| mask & stage.layer_mask != 0;
+    let bindings = stage.node_bindings(id).iter();
+    bindings
+        .filter(move |b| seen(b.layer_mask))
+        .filter_map(|b| Some((stage.meshes.get(b.mesh)?, stage.materials.get(b.material)?)))
+        .filter(|(mesh, _)| !mesh.indices().is_empty())
+}
+
+/// Normals of unit length, or nothing when all are zero. A vertex without a usable normal
+/// takes the one its triangles give.
+fn unit_normals(mesh: &MeshData) -> Option<Vec<Vec3>> {
+    let v = mesh.vertices();
+    let unit: Vec<_> = v.iter().map(|v| v.normal.try_normalize()).collect();
+    if unit.iter().all(Option::is_none) {
+        return None;
+    }
+    let mut faces = None;
+    if unit.contains(&None) && mesh.topology() == Topology::TriangleList {
+        let positions = v.iter().map(|v| v.position).collect();
+        faces = MeshData::from_positions(positions, mesh.indices().to_vec()).ok();
+    }
+    let around = |i: usize| faces.as_ref()?.vertices()[i].normal.try_normalize();
+    let filled = |(i, n): (usize, Option<Vec3>)| n.or_else(|| around(i)).unwrap_or(Vec3::Z);
+    Some(unit.into_iter().enumerate().map(filled).collect())
+}
+
+/// Tangents of unit length with a handedness of 1 or -1. The stream is left out when one of
+/// them is too short, where the renderers derive it from the texture coordinates.
+fn unit_tangents(mesh: &MeshData) -> Option<Vec<[f32; 4]>> {
+    let unit = |[x, y, z, w]: &[f32; 4]| {
+        let t = Vec3::new(*x, *y, *z);
+        let t = t.try_normalize().filter(|_| t.length() > 0.5)?;
+        Some([t.x, t.y, t.z, if *w < 0.0 { -1.0 } else { 1.0 }])
+    };
+    mesh.tangents()?.iter().map(unit).collect()
+}
+
+/// Normal offsets that fit normals of unit length.
+fn normal_deltas(
+    mesh: &MeshData,
+    deltas: &[[f32; 3]],
+    node: &str,
+) -> Result<Vec<Vec3>, ExportError> {
+    let scaled = mesh.vertices().iter().zip(deltas).map(|(v, d)| {
+        let length = v.normal.length();
+        let divisor = if length > 0.0 { length } else { 1.0 };
+        let delta = Vec3::new(d[0] / divisor, d[1] / divisor, d[2] / divisor);
+        let overflow = || invalid(node, "normal_deltas", "overflow beside such short normals");
+        delta.is_finite().then_some(delta).ok_or_else(overflow)
+    });
+    scaled.collect()
+}
+
+/// Weights that sum to 1 and name each joint once, or what is wrong with them.
+fn influences(mesh: &MeshData) -> Option<Result<Vec<Influences>, String>> {
+    let (joints, weights) = (mesh.joints()?, mesh.weights()?);
+    let clean = |(i, (joints, weights)): (usize, (&[u16; 4], &[f32; 4]))| {
+        let (mut joints, mut weights) = (*joints, weights.map(f64::from));
+        if let Some(w) = weights.iter().find(|w| **w < 0.0) {
+            return Err(format!("of vertex {i} hold {w}, expected 0 or more"));
+        }
+        for k in 0..4 {
+            if let Some(first) = (0..k).find(|j| joints[*j] == joints[k]) {
+                weights[first] += std::mem::take(&mut weights[k]);
+            }
+        }
+        let sum: f64 = weights.iter().sum();
+        if sum <= 1e-5 {
+            return Err(format!(
+                "of vertex {i} sum to {sum}, but each needs a joint"
+            ));
+        }
+        let weights = weights.map(|w| (w / sum) as f32);
+        for (joint, weight) in joints.iter_mut().zip(weights) {
+            if weight == 0.0 {
+                *joint = 0;
+            }
+        }
+        Ok(Influences { joints, weights })
+    };
+    Some(joints.iter().zip(weights).enumerate().map(clean).collect())
+}
+
+/// Moves the vertices the way an importer does on load, so that it cannot fail there.
+fn pose(
+    mesh: &MeshData,
+    node: &str,
+    weights: &[f32],
+    palette: Option<&JointPalette>,
+) -> Result<(), ExportError> {
+    let normals = unit_normals(mesh);
+    let rest = mesh.vertices().iter().enumerate().map(|(i, v)| Vertex {
+        normal: normals.as_ref().map_or(Vec3::Z, |n| n[i]),
+        ..*v
+    });
+    let mut rest: Vec<Vertex> = rest.collect();
+    for (&w, target) in weights.iter().zip(mesh.morph_targets()) {
+        for (v, d) in rest.iter_mut().zip(&target.position_deltas) {
+            v.position += Vec3::new(d[0], d[1], d[2]) * w;
+        }
+        let deltas = normal_deltas(mesh, &target.normal_deltas, node)?;
+        for (v, d) in rest.iter_mut().zip(deltas) {
+            v.normal += d * w;
+        }
+    }
+    let rest = MeshData::from_vertices(rest, Vec::new())
+        .map_err(|_| invalid(node, "morph weights", "move a vertex or normal to infinity"))?;
+    let Some(palette) = palette else {
+        return Ok(());
+    };
+    if mesh.topology() != Topology::TriangleList {
+        return Err(invalid(
+            node,
+            "skin",
+            "needs triangles, not lines or points",
+        ));
+    }
+    let influences = influences(mesh)
+        .ok_or_else(|| invalid(node, "skin", "needs joints and weights on every mesh"))?
+        .map_err(|reason| invalid(node, "weights", reason))?;
+    let posed = palette.deform(&rest, &influences);
+    posed.map(|_| ()).map_err(|e| unposed(node, e))
+}
+
 fn placement(t: Transform) -> String {
-    let (p, q, s) = (t.translation(), t.rotation(), t.scale());
+    let (p, s) = (t.translation(), t.scale());
+    let q = t.rotation().try_normalize().unwrap_or_default();
     let mut json = String::new();
     if p != Vec3::ZERO {
         let _ = write!(json, ",\"translation\":{:?}", p.to_array());
@@ -214,7 +449,7 @@ struct Writer {
     light_defs: Vec<String>,
     camera_def: Option<String>,
     extensions: Vec<&'static str>,
-    seen_meshes: HashMap<(usize, usize), String>,
+    seen_meshes: HashMap<(usize, usize, bool), String>,
     seen_groups: HashMap<String, usize>,
     seen_materials: HashMap<usize, usize>,
     seen_textures: HashMap<usize, usize>,
@@ -281,61 +516,83 @@ impl Writer {
         self.accessor(view, 5126, items.len(), kind, &more)
     }
 
+    /// Index of the mesh and its number of morph targets, or nothing when the node shows none.
     fn mesh(
         &mut self,
         stage: &Stage,
         id: NodeId,
         name: &str,
-    ) -> Result<Option<usize>, ExportError> {
+        skinned: bool,
+    ) -> Result<Option<(usize, usize)>, ExportError> {
         let mut parts = Vec::new();
-        for binding in stage.node_bindings(id) {
-            if binding.layer_mask & stage.layer_mask == 0 {
-                continue;
+        let mut targets = None;
+        for (mesh, material) in shapes(stage, id) {
+            let count = mesh.morph_targets().len();
+            if *targets.get_or_insert(count) != count {
+                let reason = "differ in number between the meshes of this node";
+                return Err(invalid(name, "morph_targets", reason));
             }
-            let (Some(mesh), Some(material)) = (
-                stage.meshes.get(binding.mesh),
-                stage.materials.get(binding.material),
-            ) else {
-                continue;
-            };
-            // glTF does not allow empty accessors.
-            if mesh.indices().is_empty() {
-                continue;
-            }
-            let key = (Arc::as_ptr(mesh) as usize, Arc::as_ptr(material) as usize);
+            let key = (
+                Arc::as_ptr(mesh) as usize,
+                Arc::as_ptr(material) as usize,
+                skinned,
+            );
             if let Some(part) = self.seen_meshes.get(&key) {
                 parts.push(part.clone());
                 continue;
             }
+            // An importer applies this transform to the vertices.
+            let uv = material.base_color_uv;
+            if material.texture.is_some() && uv != TextureTransform::default() {
+                let reach = |v: &Vertex, k: usize| {
+                    uv.offset[k].abs()
+                        + (uv.scale[0] * v.uv[0]).abs()
+                        + (uv.scale[1] * v.uv[1]).abs()
+                };
+                let fits = |v| reach(v, 0).is_finite() && reach(v, 1).is_finite();
+                if !mesh.vertices().iter().all(fits) {
+                    let reason = "moves texture coordinates to infinity";
+                    return Err(invalid(name, "base_color_uv", reason));
+                }
+            }
             let material = self.material(material, name)?;
-            let part = self.primitive(mesh, material);
+            let part = self.primitive(mesh, material, name, skinned)?;
             self.seen_meshes.insert(key, part.clone());
             parts.push(part);
         }
+        let targets = targets.unwrap_or(0);
         if parts.is_empty() {
             return Ok(None);
         }
         let group = parts.join(",");
         if let Some(at) = self.seen_groups.get(&group) {
-            return Ok(Some(*at));
+            return Ok(Some((*at, targets)));
         }
         let at = self.meshes.len();
         self.meshes.push(format!("{{\"primitives\":[{group}]}}"));
         self.seen_groups.insert(group, at);
-        Ok(Some(at))
+        Ok(Some((at, targets)))
     }
 
-    fn primitive(&mut self, mesh: &MeshData, material: usize) -> String {
+    fn primitive(
+        &mut self,
+        mesh: &MeshData,
+        material: usize,
+        node: &str,
+        skinned: bool,
+    ) -> Result<String, ExportError> {
         const VERTEX: Option<u32> = Some(34962);
         let v = mesh.vertices();
         let mut attributes = Vec::new();
         let position = v.iter().map(|v| v.position.to_array());
         attributes.push(("POSITION", self.floats(position, "VEC3", VERTEX, true)));
-        // glTF normals have unit length, so a mesh without them leaves the stream out.
-        if v.iter().all(|v| (v.normal.length() - 1.0).abs() < 0.01) {
-            let normal = v.iter().map(|v| v.normal.to_array());
-            attributes.push(("NORMAL", self.floats(normal, "VEC3", VERTEX, false)));
-            if let Some(tangents) = mesh.tangents() {
+        let normals = unit_normals(mesh);
+        let mut tangents = None;
+        if let Some(normals) = &normals {
+            let normals = normals.iter().map(|n| n.to_array());
+            attributes.push(("NORMAL", self.floats(normals, "VEC3", VERTEX, false)));
+            tangents = unit_tangents(mesh);
+            if let Some(tangents) = &tangents {
                 let tangents = tangents.iter().copied();
                 attributes.push(("TANGENT", self.floats(tangents, "VEC4", VERTEX, false)));
             }
@@ -347,17 +604,25 @@ impl Writer {
             attributes.push(("TEXCOORD_1", uv1));
         }
         if let Some(colors) = mesh.colors() {
-            let colors = self.floats(colors.iter().copied(), "VEC4", VERTEX, false);
+            // Importers clamp colors. Up to a rounding error that changes nothing.
+            for c in colors.iter().flatten() {
+                let ok = (-1e-4..=1.0001).contains(c);
+                require(ok, node, "vertex colors", *c, "a number from 0 to 1")?;
+            }
+            let colors = colors.iter().map(|c| c.map(|c| c.clamp(0.0, 1.0)));
+            let colors = self.floats(colors, "VEC4", VERTEX, false);
             attributes.push(("COLOR_0", colors));
         }
-        if let (Some(joints), Some(weights)) = (mesh.joints(), mesh.weights()) {
-            let bytes = joints.iter().flatten().flat_map(|j| j.to_le_bytes());
-            let view = self.view(bytes, VERTEX);
-            attributes.push((
-                "JOINTS_0",
-                self.accessor(view, 5123, joints.len(), "VEC4", ""),
-            ));
-            let weights = self.floats(weights.iter().copied(), "VEC4", VERTEX, false);
+        let influences = match influences(mesh) {
+            Some(Err(reason)) if skinned => return Err(invalid(node, "weights", reason)),
+            // Without a skin the weights do nothing, so bad ones are no reason to stop.
+            other => other.and_then(Result::ok),
+        };
+        if let Some(all) = influences {
+            let bytes = all.iter().flat_map(|i| i.joints);
+            let view = self.view(bytes.flat_map(u16::to_le_bytes), VERTEX);
+            attributes.push(("JOINTS_0", self.accessor(view, 5123, all.len(), "VEC4", "")));
+            let weights = self.floats(all.iter().map(|i| i.weights), "VEC4", VERTEX, false);
             attributes.push(("WEIGHTS_0", weights));
         }
         let small = v.len() < 65_535;
@@ -390,23 +655,32 @@ impl Writer {
             let mut targets = Vec::new();
             for target in mesh.morph_targets() {
                 let mut parts = Vec::new();
-                for (name, deltas) in [
-                    ("POSITION", &target.position_deltas),
-                    ("NORMAL", &target.normal_deltas),
-                    ("TANGENT", &target.tangent_deltas),
-                ] {
-                    if !deltas.is_empty() {
-                        let range = name == "POSITION";
-                        let at = self.floats(deltas.iter().copied(), "VEC3", VERTEX, range);
-                        parts.push(format!("\"{name}\":{at}"));
-                    }
+                // Only streams the mesh itself has can move, and a target cannot be empty.
+                let moves = &target.position_deltas;
+                let turns = normals.is_some() && !target.normal_deltas.is_empty();
+                let twists = tangents.is_some() && !target.tangent_deltas.is_empty();
+                if !moves.is_empty() || !(turns || twists) {
+                    let still = [[0.0; 3]].iter().cycle().take(v.len() - moves.len());
+                    let moves = moves.iter().chain(still).copied();
+                    parts.push(("POSITION", self.floats(moves, "VEC3", VERTEX, true)));
                 }
+                if turns {
+                    let deltas = normal_deltas(mesh, &target.normal_deltas, node)?;
+                    let deltas = deltas.iter().map(|d| d.to_array());
+                    parts.push(("NORMAL", self.floats(deltas, "VEC3", VERTEX, false)));
+                }
+                if twists {
+                    let deltas = target.tangent_deltas.iter().copied();
+                    parts.push(("TANGENT", self.floats(deltas, "VEC3", VERTEX, false)));
+                }
+                let parts = parts.iter().map(|(name, at)| format!("\"{name}\":{at}"));
+                let parts: Vec<String> = parts.collect();
                 targets.push(format!("{{{}}}", parts.join(",")));
             }
             let _ = write!(json, ",\"targets\":[{}]", targets.join(","));
         }
         json.push('}');
-        json
+        Ok(json)
     }
 
     fn texture(&mut self, texture: &Arc<Texture>, node: &str) -> Result<usize, ExportError> {
@@ -475,6 +749,14 @@ impl Writer {
         if let Some(at) = self.seen_materials.get(&key) {
             return Ok(*at);
         }
+        m.validate().map_err(|error| match error {
+            FrameError::InvalidMaterial(e) => invalid(
+                node,
+                e.field,
+                format!("is {}, expected {}", e.value, e.expected),
+            ),
+            other => invalid(node, "material", other.to_string()),
+        })?;
         let mut pbr = vec![
             format!("\"baseColorFactor\":{:?}", m.base_color),
             format!("\"metallicFactor\":{:?}", m.metallic),
@@ -521,6 +803,8 @@ impl Writer {
         // glTF keeps emissive factors within 1 and stores the rest as a strength.
         let peak = m.emissive.into_iter().fold(1.0_f32, f32::max);
         let glow = peak * m.emissive_strength;
+        let expected = "a finite product with `emissive_strength`";
+        require(glow.is_finite(), node, "emissive", peak, expected)?;
         if m.emissive != [0.0; 3] {
             all.push(format!(
                 "\"emissiveFactor\":{:?}",
@@ -594,14 +878,21 @@ impl Writer {
         let (mut channels, mut samplers) = (Vec::new(), Vec::new());
         for track in clip.tracks() {
             let node = find(track.target())?;
+            // A spline needs two keys. A single one, stored between its tangents, just holds.
+            let mut values = track.values();
+            let mut interpolation = track.interpolation();
+            if interpolation == Interpolation::CubicSpline && track.times().len() == 1 {
+                values = &values[1..2];
+                interpolation = Interpolation::Step;
+            }
             let input = self.floats(track.times().iter().map(|t| [*t]), "SCALAR", None, true);
             let (path, output) = match track.property() {
                 Property::Rotation => {
-                    let values = track.values().iter().map(|[w, x, y, z]| [*x, *y, *z, *w]);
+                    let values = values.iter().map(|[w, x, y, z]| [*x, *y, *z, *w]);
                     ("rotation", self.floats(values, "VEC4", None, false))
                 }
                 other => {
-                    let values = track.values().iter().map(|[x, y, z, _]| [*x, *y, *z]);
+                    let values = values.iter().map(|[x, y, z, _]| [*x, *y, *z]);
                     let path = if other == Property::Scale {
                         "scale"
                     } else {
@@ -610,7 +901,7 @@ impl Writer {
                     (path, self.floats(values, "VEC3", None, false))
                 }
             };
-            let interpolation = match track.interpolation() {
+            let interpolation = match interpolation {
                 Interpolation::Step => "STEP",
                 Interpolation::Linear => "LINEAR",
                 Interpolation::CubicSpline => "CUBICSPLINE",
@@ -640,15 +931,38 @@ impl Writer {
 
     fn light(
         &mut self,
-        name: &str,
+        place: &str,
         at: Vec3,
         along: Option<Vec3>,
         color: [f32; 3],
-        body: (f32, String),
-    ) {
+        body: (&str, f32, String),
+    ) -> Result<(), ExportError> {
         self.uses("KHR_lights_punctual");
+        let (name, intensity, body) = body;
+        let positive = "a finite number that is 0 or more";
+        for c in color {
+            require(c.is_finite() && c >= 0.0, place, "color", c, positive)?;
+        }
+        let ok = intensity.is_finite() && intensity >= 0.0;
+        require(ok, place, "intensity", intensity, positive)?;
+        if !at.is_finite() {
+            return Err(invalid(place, "position", "must be finite"));
+        }
+        if along.is_some_and(|d| d.try_normalize().is_none()) {
+            let reason = "must be a finite vector that is not zero";
+            return Err(invalid(place, "direction", reason));
+        }
         // Colors stay within 1, and the intensity takes the rest.
         let peak = color.into_iter().fold(0.0_f32, f32::max);
+        let strength = intensity * peak;
+        let expected = "a finite product with `color`";
+        require(
+            strength.is_finite(),
+            place,
+            "intensity",
+            intensity,
+            expected,
+        )?;
         let tint = color.map(|c| if peak > 0.0 { c / peak } else { 1.0 });
         let turn = along.map_or(Quat::default(), aim);
         self.nodes.push(format!(
@@ -657,55 +971,67 @@ impl Writer {
             self.light_defs.len()
         ));
         self.light_defs.push(format!(
-            "{{\"color\":{tint:?},\"intensity\":{:?},{}}}",
-            body.0 * peak,
-            body.1
+            "{{\"color\":{tint:?},\"intensity\":{strength:?},{body}}}"
         ));
+        Ok(())
     }
 
-    fn lights(&mut self, stage: &Stage) {
+    fn lights(&mut self, stage: &Stage) -> Result<(), ExportError> {
         let rig = &stage.lights;
+        let reach = |place: &str, range: f32| {
+            let ok = range.is_finite() && range > 0.0;
+            require(ok, place, "range", range, "a finite number above 0")
+        };
         if let Some(sun) = rig.sun {
-            let body = "\"type\":\"directional\"".to_owned();
-            self.light(
-                "sun",
-                Vec3::ZERO,
-                Some(-sun.direction),
-                sun.color,
-                (1.0, body),
-            );
+            let body = ("sun", 1.0, "\"type\":\"directional\"".to_owned());
+            let along = Some(-sun.direction);
+            self.light("lights.sun", Vec3::ZERO, along, sun.color, body)?;
         }
-        for p in &rig.points {
+        for (i, p) in rig.points.iter().enumerate() {
+            let place = format!("lights.points[{i}]");
+            reach(&place, p.range)?;
             let body = format!("\"type\":\"point\",\"range\":{:?}", p.range);
-            self.light(
-                "point light",
-                p.position,
-                None,
-                p.color,
-                (p.intensity, body),
-            );
+            let body = ("point light", p.intensity, body);
+            self.light(&place, p.position, None, p.color, body)?;
         }
-        for s in &rig.spots {
+        for (i, s) in rig.spots.iter().enumerate() {
+            use std::f32::consts::{FRAC_PI_2, PI};
+            let place = format!("lights.spots[{i}]");
+            reach(&place, s.range)?;
+            let ok = s.outer_angle > 0.0 && s.outer_angle <= FRAC_PI_2;
+            let expected = "an angle above 0 and at most half of pi";
+            require(ok, &place, "outer_angle", s.outer_angle, expected)?;
+            let ok = (0.0..=PI).contains(&s.inner_angle);
+            require(
+                ok,
+                &place,
+                "inner_angle",
+                s.inner_angle,
+                "an angle from 0 to pi",
+            )?;
+            // Rounded to f32, half of pi is a little too much. And the inner angle has to be
+            // the smaller one, while the renderers draw a hard edge when it is not.
+            let outer = s.outer_angle.min(FRAC_PI_2.next_down());
+            let inner = s.inner_angle.min(outer.next_down());
             let body = format!(
-                "\"type\":\"spot\",\"range\":{:?},\"spot\":{{\"innerConeAngle\":{:?},\
-                 \"outerConeAngle\":{:?}}}",
-                s.range, s.inner_angle, s.outer_angle
+                "\"type\":\"spot\",\"range\":{:?},\"spot\":{{\"innerConeAngle\":{inner:?},\
+                 \"outerConeAngle\":{outer:?}}}",
+                s.range
             );
-            self.light(
-                "spot light",
-                s.position,
-                Some(s.direction),
-                s.color,
-                (s.intensity, body),
-            );
+            let body = ("spot light", s.intensity, body);
+            self.light(&place, s.position, Some(s.direction), s.color, body)?;
         }
+        Ok(())
     }
 
-    fn camera(&mut self, camera: PerspectiveCamera) {
-        let pose = Mat4::look_at_rh(camera.eye(), camera.target(), camera.up())
-            .and_then(Mat4::inverse)
-            .and_then(Transform::from_matrix)
-            .unwrap_or_default();
+    fn camera(&mut self, camera: PerspectiveCamera) -> Result<(), ExportError> {
+        let turn = Mat4::look_at_rh(camera.eye(), camera.target(), camera.up())
+            .and_then(|mut view| {
+                view.elements[12..15].fill(0.0);
+                Transform::from_matrix(view.transpose())
+            })
+            .ok_or_else(|| invalid("camera", "target", "gives no direction to look in"))?;
+        let pose = Transform::new(camera.eye(), turn.rotation(), Vec3::ONE);
         let [near, far] = camera.clip_distances();
         self.camera_def = Some(format!(
             "{{\"type\":\"perspective\",\"perspective\":{{\"aspectRatio\":{:?},\"yfov\":{:?},\
@@ -717,6 +1043,7 @@ impl Writer {
             "{{\"name\":\"camera\"{},\"camera\":0}}",
             placement(pose)
         ));
+        Ok(())
     }
 
     fn finish(mut self, roots: &[usize]) -> Result<Vec<u8>, ExportError> {
