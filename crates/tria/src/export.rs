@@ -8,16 +8,16 @@
 //! let glb = GlbExport::new(&stage).camera(camera).to_bytes().unwrap();
 //! assert_eq!(&glb[..4], b"glTF");
 //! ```
-use std::{collections::HashMap, fmt, fmt::Write as _, sync::Arc};
+use std::{borrow::Cow, collections::HashMap, fmt, fmt::Write as _, sync::Arc};
 
 use tria_animation::{
     AnimationError, Clip, Influences, Interpolation, JointPalette, Property, Skin,
 };
 use tria_camera::PerspectiveCamera;
 use tria_geometry::{MeshData, Topology, Vertex};
-use tria_math::{Mat4, Quat, Vec3};
+use tria_math::{Color, Mat4, Quat, Vec3};
 use tria_render::{
-    AddressMode, FrameError, Material, Stage, Texture, TextureTransform, encode_png,
+    AddressMode, ColorSpace, FrameError, Material, Stage, Texture, TextureTransform, encode_png,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform, WorldNode};
 
@@ -455,7 +455,7 @@ struct Writer {
     seen_meshes: HashMap<(usize, usize, bool), String>,
     seen_groups: HashMap<String, usize>,
     seen_materials: HashMap<usize, usize>,
-    seen_textures: HashMap<usize, usize>,
+    seen_textures: HashMap<(usize, ColorSpace), usize>,
     seen_samplers: HashMap<[u32; 2], usize>,
 }
 
@@ -544,7 +544,7 @@ impl Writer {
                 parts.push(part.clone());
                 continue;
             }
-            // An importer applies this transform to the vertices.
+            // Some importers apply this transform to the vertices.
             let uv = material.base_color_uv;
             if material.texture.is_some() && uv != TextureTransform::default() {
                 let reach = |v: &Vertex, k: usize| {
@@ -686,12 +686,34 @@ impl Writer {
         Ok(json)
     }
 
-    fn texture(&mut self, texture: &Arc<Texture>, node: &str) -> Result<usize, ExportError> {
-        let key = Arc::as_ptr(texture) as usize;
+    /// The index of an image in the color space that glTF gives to its slot.
+    fn texture(
+        &mut self,
+        texture: &Arc<Texture>,
+        space: ColorSpace,
+        node: &str,
+    ) -> Result<usize, ExportError> {
+        let key = (Arc::as_ptr(texture) as usize, space);
         if let Some(at) = self.seen_textures.get(&key) {
             return Ok(*at);
         }
-        let png = encode_png(texture.width(), texture.height(), texture.rgba())
+        let mut pixels = Cow::Borrowed(texture.rgba());
+        if texture.color_space() != space {
+            let table: [u8; 256] = std::array::from_fn(|value| {
+                let v = value as f32 / 255.0;
+                let v = match space {
+                    ColorSpace::Srgb => Color::new(v, v, v, 1.0).to_srgb()[0],
+                    ColorSpace::Linear => Color::from_srgb(v, v, v, 1.0).r,
+                };
+                (v * 255.0).round() as u8
+            });
+            for texel in pixels.to_mut().as_chunks_mut::<4>().0 {
+                for value in &mut texel[..3] {
+                    *value = table[usize::from(*value)];
+                }
+            }
+        }
+        let png = encode_png(texture.width(), texture.height(), &pixels)
             .filter(|_| texture.compressed_data().is_none())
             .ok_or_else(|| ExportError::CompressedTexture(node.to_owned()))?;
         let view = self.view(png, None);
@@ -730,9 +752,13 @@ impl Writer {
         let Some(texture) = texture else {
             return Ok(None);
         };
+        let space = match name {
+            "baseColorTexture" | "emissiveTexture" => ColorSpace::Srgb,
+            _ => ColorSpace::Linear,
+        };
         let mut json = format!(
             "\"{name}\":{{\"index\":{}{more}",
-            self.texture(texture, node)?
+            self.texture(texture, space, node)?
         );
         if uv != TextureTransform::default() {
             self.uses("KHR_texture_transform");

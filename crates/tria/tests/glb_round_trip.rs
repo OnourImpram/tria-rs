@@ -1,7 +1,10 @@
 //! Whatever the GLB export returns has to open again with our own importer and mean the same.
 #![cfg(feature = "assets")]
 
-use std::f32::consts::{FRAC_PI_2, FRAC_PI_4};
+use std::{
+    f32::consts::{FRAC_PI_2, FRAC_PI_4},
+    sync::Arc,
+};
 
 use tria::{
     animation::{Clip, Interpolation, Skin, Track},
@@ -376,13 +379,11 @@ fn compare(case: &Case, back: &Imported) {
             let before = stage.materials.get(old.material).unwrap();
             let after = copy.materials.get(new.material).unwrap();
             same_material(before, after);
-            let uv = before.texture.as_ref().map(|_| before.base_color_uv);
             same_mesh(
                 stage.meshes.get(old.mesh).unwrap(),
                 copy.meshes.get(new.mesh).unwrap(),
                 weights,
                 skinned,
-                uv.unwrap_or_default(),
             );
         }
     }
@@ -426,7 +427,7 @@ fn compare(case: &Case, back: &Imported) {
 
 const FRAC_PI_2_F64: f64 = std::f64::consts::FRAC_PI_2;
 
-fn same_mesh(a: &MeshData, b: &MeshData, weights: &[f32], skinned: bool, uv: TextureTransform) {
+fn same_mesh(a: &MeshData, b: &MeshData, weights: &[f32], skinned: bool) {
     assert_eq!(a.topology(), b.topology());
     assert_eq!(a.indices().len(), b.indices().len());
     let bounds = a.bounds().unwrap();
@@ -453,12 +454,7 @@ fn same_mesh(a: &MeshData, b: &MeshData, weights: &[f32], skinned: bool, uv: Tex
         if has_normals && v.normal != Vec3::ZERO && weights.is_empty() && !skinned {
             same_way(v.normal, w.normal, 1e-4, "normal");
         }
-        let moved = uv.apply(v.uv);
-        assert!(
-            moved.iter().zip(w.uv).all(|(a, b)| (a - b).abs() < 1e-4),
-            "{moved:?} became {:?}",
-            w.uv
-        );
+        assert_eq!(v.uv, w.uv);
         if !skinned {
             assert_eq!(a.uv1().map(|s| s[i]), b.uv1().map(|s| s[j]));
             assert_eq!(a.colors().map(|s| s[i]), b.colors().map(|s| s[j]));
@@ -497,8 +493,7 @@ fn same_material(a: &Material, b: &Material) {
     };
     all_near(factors(a), factors(b), "factors");
     for (a, b, uv, new) in [
-        // The importer moves the texture coordinates of the base color themselves.
-        (&a.texture, &b.texture, b.base_color_uv, b.base_color_uv),
+        (&a.texture, &b.texture, a.base_color_uv, b.base_color_uv),
         (
             &a.normal_texture,
             &b.normal_texture,
@@ -523,11 +518,28 @@ fn same_material(a: &Material, b: &Material) {
             assert_eq!((a.width(), a.height()), (b.width(), b.height()));
             assert_eq!(a.address_modes(), b.address_modes());
             assert_eq!(uv, new);
-            let color = |t: &Texture| -> Vec<u8> {
-                let pixels = t.rgba().iter().enumerate();
-                pixels.filter(|(i, _)| i % 4 != 3).map(|p| *p.1).collect()
+            // The slots of glTF have a color space each, so the bytes may have to change.
+            let color = |t: &Texture| -> Vec<f32> {
+                let srgb = t.color_space() == ColorSpace::Srgb;
+                let pixels = t.rgba().iter().enumerate().filter(|(i, _)| i % 4 != 3);
+                let value = |(_, v): (usize, &u8)| f32::from(*v) / 255.0;
+                let light = |v: f32| {
+                    if srgb {
+                        Color::from_srgb(v, v, v, 1.0).r
+                    } else {
+                        v
+                    }
+                };
+                pixels.map(value).map(light).collect()
             };
-            assert_eq!(color(a), color(b));
+            let off = color(a)
+                .into_iter()
+                .zip(color(b))
+                .map(|(a, b)| (a - b).abs());
+            assert!(off.fold(0.0, f32::max) < 0.005);
+            if a.color_space() == b.color_space() {
+                assert_eq!(color(a), color(b));
+            }
         }
     }
 }
@@ -813,4 +825,103 @@ fn joints_of_a_skin_share_a_root() {
     assert_eq!(influence.joints, [1, 0, 0, 0]);
     assert_eq!(influence.weights, [0.75, 0.25, 0.0, 0.0]);
     Imported::glb(&bytes).unwrap();
+}
+
+/// A plane that fills the image, in the colors of `material`.
+fn picture(stage: &Stage) -> Vec<[u8; 4]> {
+    let camera = PerspectiveCamera::new(Vec3::Z * 2.5, Vec3::ZERO, Vec3::Y, 0.8, 1.0, 0.1, 50.0);
+    let camera = camera.unwrap();
+    let vp = camera.view_projection_matrix().unwrap();
+    let mut image = SoftwareFramebuffer::new(64, 64).unwrap();
+    image
+        .render(&stage.frame(vp, camera.eye()).unwrap())
+        .unwrap();
+    image.pixels().to_vec()
+}
+
+fn painted(material: Material) -> Stage {
+    let mut stage = Stage::default();
+    let mesh = stage.meshes.insert(MeshData::plane(2.0, 2.0).unwrap());
+    let material = stage.materials.insert(material);
+    let node = stage.scene.add_root(Node::new("wall")).unwrap();
+    stage.attach(node, mesh, material).unwrap();
+    stage
+}
+
+/// Largest difference of a channel after export and import.
+fn change(stage: &Stage) -> u8 {
+    let bytes = GlbExport::new(stage).to_bytes().unwrap();
+    let mut back = Imported::glb(&bytes).unwrap().stage;
+    back.lights = stage.lights.clone();
+    let (before, after) = (picture(stage), picture(&back));
+    let pairs = before.as_flattened().iter().zip(after.as_flattened());
+    pairs.map(|(a, b)| a.abs_diff(*b)).max().unwrap()
+}
+
+#[test]
+fn a_texture_transform_moves_its_own_map_and_no_other() {
+    let turned = TextureTransform {
+        offset: [0.25, 0.1],
+        scale: [3.0, 2.0],
+        rotation: 0.4,
+    };
+    let texels = (0..64).map(|i: u32| {
+        if i % 4 == 3 {
+            255
+        } else {
+            (i * 37 % 200 + 30) as u8
+        }
+    });
+    let color = Arc::new(Texture::new(4, 4, texels.collect()).unwrap());
+    let plain = Texture::new(4, 4, color.rgba().to_vec()).unwrap();
+    let data = Arc::new(plain.with_color_space(ColorSpace::Linear));
+    for slot in 0..6 {
+        let uv = |own: usize| {
+            if slot == own || slot == 5 {
+                turned
+            } else {
+                Default::default()
+            }
+        };
+        let stage = painted(Material {
+            texture: Some(color.clone()),
+            base_color_uv: uv(0),
+            normal_texture: Some(data.clone()),
+            normal_uv: uv(1),
+            metallic: 1.0,
+            metallic_roughness_texture: Some(data.clone()),
+            metallic_roughness_uv: uv(2),
+            occlusion_texture: Some(data.clone()),
+            occlusion_uv: uv(3),
+            emissive: [0.5; 3],
+            emissive_texture: Some(color.clone()),
+            emissive_uv: uv(4),
+            ..Default::default()
+        });
+        assert!(change(&stage) <= 1, "slot {slot}: {}", change(&stage));
+    }
+}
+
+#[test]
+fn images_are_written_in_the_color_space_of_their_slot() {
+    let gray = |space| {
+        let texture = Texture::new(1, 1, vec![128, 128, 128, 255]).unwrap();
+        Some(Arc::new(texture.with_color_space(space)))
+    };
+    let color = painted(Material {
+        texture: gray(ColorSpace::Linear),
+        unlit: true,
+        ..Default::default()
+    });
+    assert_eq!(picture(&color)[2080][0], 188);
+    assert!(change(&color) <= 1, "{}", change(&color));
+    // One image can serve two slots that read it in different ways.
+    let shared = gray(ColorSpace::Srgb);
+    let both = painted(Material {
+        texture: shared.clone(),
+        metallic: 1.0,
+        metallic_roughness_texture: shared,
+        ..Default::default()
+    });
+    assert!(change(&both) <= 1, "{}", change(&both));
 }
