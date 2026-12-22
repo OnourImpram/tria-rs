@@ -1,25 +1,119 @@
-# Capability comparison
+# three.js r188 and Tria.rs, feature by feature
 
-Reference input is the supplied Three.js source tree, package 0.187.0, revision 188dev. See the [source inventory](THREEJS_SOURCE_AUDIT.md) and [exact file counts](evidence/three.json). Each row describes the implemented subset and limits. The API uses Rust types and does not execute Three.js applications.
+The three.js column was checked against the npm package `three` 0.188.0. "addon" means a file under `three/addons`, "WebGPU" means that it needs `WebGPURenderer`. The Tria.rs column was checked against the code of this branch. "partly" always says what is missing. Speed is not compared here.
 
-| Three.js reference area | Working Tria.rs path | Current boundary |
-|---|---|---|
-| Math and transforms | Vec3, quaternion, matrices, projection, inverse, TRS decomposition, normal transforms | No general curve, path or full color-management toolkit |
-| Object3D, Scene | Opaque IDs, ordered tree, world/local reparenting, subtree removal, inherited visibility | No layers, event dispatcher, arbitrary metadata serialization or general ECS |
-| PerspectiveCamera, OrthographicCamera | Projection, orbit, dolly, pan, view rays, NDC conversion | No stereo, film offset or XR session |
-| BufferGeometry | Indexed triangles, positions, normals, primary UVs, cuboid, plane, torus, UV sphere, cone, cylinder | No general arbitrary vertex attribute layout, points or line renderer |
-| Raycaster and interaction | Two-level bounds and mesh BVHs, direct picking, hit UV and position, pointer and keyboard interaction | Double-sided geometric hits ignore fragment alpha |
-| WebGPURenderer | Native wgpu, canvas, window, texture, readback, MSAA, sRGB transfer and resize handling | No WebGL backend. Studio can choose CPU Wasm |
-| Lights and shadows | Directional light, ambient fill, one fitted PCF shadow map on GPU | No point, spot, IBL, clustered or cascaded shadows |
-| Materials | Unlit and direct GGX metallic/roughness shading, emissive, alpha mask, sorted blend | Scalar factors plus base color. No transmission, clearcoat, anisotropy, tangent-space normal map or full physical material |
-| Textures | PNG, JPEG, WebP, embedded images, bilinear filtering, per-axis wrap, selected glTF UV transform | No mip generation, KTX2, AVIF, TGA or HDR environment sampling |
-| Shader programming | WGSL programs checked by Naga and exercised through wgpu | No TSL, general node compiler or custom material shader ABI |
-| AnimationMixer, SkinnedMesh | Bound clips, rest-pose blending, four influences, skin palettes, morph targets, TRS and weight playback | CPU deformation, no GPU skinning. Studio plays the first animation |
-| glTF and OBJ loaders | GLB, JSON glTF, Wavefront OBJ and MTL, explicit resolver, supported instancing and texture extensions | No Draco or meshopt decompression. See [per-file results](ASSET_CORPUS.md) |
-| InstancedMesh and scheduling | Shared static payloads, instanced scene draws, sorted transparent draws, pass hazards, interval-based scratch plan | No GPU-driven indirect command generation or physical transient texture allocator |
-| EffectComposer | CPU exposure, bloom, vignette and monochrome, GPU final color transfer | No interchangeable GPU post-processing chain, SSAO or temporal AA |
-| Parallel work | Scoped native CPU batch jobs over disjoint targets, GPU rasterization and shading | No general compute graph or browser thread pool |
-| Developer workflow | Standalone Studio, original generated models, interactive native window, inspection CLI, validation and distribution scripts | No visual scene editor, remote package publication or plugin registry |
-| Audio and XR | No implementation | Outside the validated surface |
+Names without a crate are in `tria::prelude` or in the module that the name shows.
 
-The [numerical comparison](NUMERICAL_VALIDATION.md) measures particular mathematical operations. The [benchmarks](BENCHMARK_PROTOCOL.md) measure CPU traversal and Tria rendering paths. Neither establishes feature parity or general performance superiority.
+## Scene and cameras
+
+| Feature | three.js | Tria.rs | Tria API and limits |
+|---|---|---|---|
+| Node tree, visibility, layers | yes | yes | `Scene`, `Node`, `Stage::layer_mask` |
+| Perspective and orthographic camera | yes | yes | `PerspectiveCamera`, `OrthographicCamera` |
+| Stereo and cube cameras | yes | no | |
+| WebXR | yes | no | |
+| Orbit, trackball, arcball, fly controls | addon | yes | `PointerControls`, `TrackballControls`, `ArcballControls`, `FlyControls`. The web package has orbit only |
+| Drag controls and transform gizmo | addon | yes | `tria::extras::{DragControls, TransformGizmo}`, not in the web package |
+| Picking of meshes | yes | yes | `Frame::picker`. A tree over all objects and their triangles is built in |
+| Picking of lines, points, sprites, splats | yes | no | |
+| Picking of skins and morph targets in their pose | yes | partly | Only after `Motion::sample`, which deforms on the CPU. With `Motion::sample_gpu` and in the web package the rest pose is picked |
+| Scene files | `ObjectLoader` JSON | yes | `SceneDocument`, with a JSON Schema. No textures as bytes, skins, morph targets, particles or splats |
+| Check a scene as text, command, MCP server | no | yes | `tria::inspect`, `tria check`, `tria mcp` |
+
+## Geometry
+
+| Feature | three.js | Tria.rs | Tria API and limits |
+|---|---|---|---|
+| Built-in shapes | yes | yes | `MeshData`, `tria::geometry` |
+| Vertex attributes of your own | yes | no | Position, normal, two UV sets, color, tangent, joints, weights and morph targets |
+| Shapes with holes, extrusion, bevel | yes | yes | `shape`, `extrude_with`, `extrude_along_curve` |
+| Convex hull, rounded box, edges, wireframe | yes, some as addon | yes | `convex_hull`, `rounded_box`, `MeshData::{edges, wireframe}` |
+| Text as solid geometry | addon | yes | `extrude_text` reads TrueType and OpenType. No kerning tables or right-to-left layout |
+| Decals, teapot, parametric surfaces | addon | no | `surface_nets_sdf` and `terrain_from_heightmap` make surfaces from fields |
+| Simplification and level of detail | yes, simplifier as addon | yes | `simplify_mesh_qem`, `LodGroup`, `StageLodManager` |
+| Instancing | `InstancedMesh`, `BatchedMesh` | yes | Automatic for nodes that share mesh and textures. No instance attributes of your own |
+| Wide and dashed lines | addon | yes | `Material::line`. Without it a line is one pixel wide |
+| Sprites and points with a size | yes | yes | `Material::point`, primitive `point` in scene files |
+
+## Materials and textures
+
+| Feature | three.js | Tria.rs | Tria API and limits |
+|---|---|---|---|
+| Metallic-roughness with five maps | yes | yes | `Material` |
+| Clearcoat, sheen, iridescence, specular, anisotropy | yes | partly | Factors only, without maps for them |
+| Transmission | yes | partly | Alpha and light from the environment. No refraction of what is behind, no thickness, no dispersion |
+| Toon, matcap, normal, depth, unlit | yes | yes | `ShadingModel` |
+| Phong and Lambert | yes | no | |
+| Light, bump, alpha and displacement maps | yes | no | Displacement only in a shader graph |
+| Back faces only, blend modes, stencil, clipping planes, depth settings | yes | no | `double_sided`, alpha blending and `alpha_cutoff` exist. Particles can add |
+| Shader graph | TSL to WGSL and GLSL | partly | `ShaderGraph` to WGSL, for surface materials. Seen as a standard material on the CPU |
+| Compute shaders of your own | yes, WebGPU | no | |
+| KTX2, compressed textures | addon | partly | Feature `ktx2` of `tria-assets`, off by default. BC7, ETC2 and ASTC reach the GPU with `Texture` |
+| Video and canvas textures | yes | partly | Web package: call `engine.textures.update` for every new picture |
+| Cube, 3D and array textures, nearest filter | yes | no | |
+| Textures drawn by the engine | yes | partly | `Renderer::render` draws into your `wgpu` texture. A `Material` cannot use that texture |
+
+## Light and shadows
+
+| Feature | three.js | Tria.rs | Tria API and limits |
+|---|---|---|---|
+| Directional, point, spot, hemisphere, ambient | yes | yes | `LightingRig` |
+| Many lights in clusters | addon, WebGPU | yes | Built in, also on WebGL2 |
+| Rectangular area lights | yes | yes | `RectAreaLight`. Highlights are an approximation |
+| Shadows of the sun | yes, cascades as addon | yes | `CsmSettings`, up to 4 cascades. The sun only, other directional lights cast none |
+| Shadows of spot and point lights | yes | partly | At most 4 spots and 2 points |
+| Shadows switched for one object | yes | yes | `Stage::set_node_shadows` |
+| Soft shadow types | yes | partly | One filter of 3 x 3 samples |
+| Light from an HDR environment | yes | yes | `IblData::from_equirectangular_hdr`. The web package has only a built-in studio light |
+| Environment drawn as background | yes | no | The background is one color |
+| Light probe grids, light maps, IES profiles | yes, mostly as addon | no | |
+| Distance fog | yes | yes | `Fog` |
+
+## Image effects
+
+| Feature | three.js | Tria.rs | Tria API and limits |
+|---|---|---|---|
+| Tone maps | yes | yes | `ToneMapMode`: ACES, AgX, Reinhard, linear, Cineon, Neutral |
+| Bloom, ambient occlusion, depth of field, outline, grain, chromatic aberration, FXAA | addon | yes | `PostProcessConfig`, `Stage::set_node_selected` |
+| Motion blur | addon | partly | Camera only, moving objects stay sharp |
+| Temporal smoothing, screen-space reflections | addon, WebGPU | partly | Only on WebGPU and native GPUs, not on the CPU |
+| Light shafts | addon | partly | Volumetric fog, with the same limit |
+| Screen-space global illumination, SMAA, LUT, glitch, halftone and others | addon | no | |
+| Effects of your own | yes | no | You can work on the pixels of a finished picture |
+
+## Motion, physics, sound
+
+| Feature | three.js | Tria.rs | Tria API and limits |
+|---|---|---|---|
+| Clips and blending | yes | yes | `Clip`, `Mixer`. No additive layers |
+| Skins and morph targets on the GPU | yes | yes | `Motion::sample_gpu`, four joints for each vertex |
+| Inverse kinematics | addon | yes | `solve_two_bone_ik`, `solve_fabrik` |
+| Retargeting of skeletons, BVH files | addon | no | |
+| Rigid bodies | addons for Rapier, Ammo and Jolt | yes | `PhysicsWorld`: spheres, boxes, capsules, planes, static meshes, three kinds of joints. No vehicles, cloth or motors |
+| Particles | `Points`, compute shaders | yes | `ParticleSystem` with emitters and forces, on the CPU |
+| 3D sound | yes, plays by itself | partly | `SpatialAudioEngine` mixes samples. You send them to a device |
+
+## Files
+
+| Feature | three.js | Tria.rs | Tria API and limits |
+|---|---|---|---|
+| glTF and GLB | addon | yes | `Imported`. See [ASSETS.md](ASSETS.md) for extensions |
+| OBJ, STL, PLY | addon | yes | `Imported::obj`, `parse_stl`, `parse_ply` |
+| Gaussian splats | addon, WebGPU | partly | `SplatCloud::parse_ply` reads `.ply` only, not `.splat`, `.ksplat` or `.spz`. Drawn on every backend |
+| FBX, USD, COLLADA, 3MF, SVG, LDraw, VRML and others | addon | no | |
+| PNG, JPEG, WebP, TGA, HDR, EXR | yes, some as addon | yes | `decode_image`, `decode_hdr`, `decode_exr` |
+| AVIF | yes, by the browser | no | The web package reads it through the browser with `engine.textures.load`, but not inside a glTF file |
+| Export of GLB, OBJ, STL, PLY | addon | yes | `GlbExport`, `to_obj`, `to_stl`, `to_ply` |
+| Export of USDZ, EXR, KTX2, Draco | addon | no | |
+
+## Backends
+
+| Feature | three.js | Tria.rs | Tria API and limits |
+|---|---|---|---|
+| WebGPU, WebGL2 | yes | yes | `GpuRenderer` of `@tria-rs/web/gpu`, `Presenter` in `tria-wgpu` |
+| Vulkan, Metal, DirectX 12 without a browser | no | yes | `tria_wgpu::Renderer` |
+| Drawing without a GPU | no | yes | `SoftwareFramebuffer`, native and in WebAssembly |
+| Indirect draws, occlusion queries, render bundles | yes, WebGPU | no | Culling happens on the CPU |
+| HTML and SVG renderers | addon | no | `engine.camera.toScreen` gives the place for an HTML label |
+
+[Math](NUMERICAL_VALIDATION.md) and [speed](THREEJS_V1_BENCHMARK_REPORT.md) were compared for older versions.
