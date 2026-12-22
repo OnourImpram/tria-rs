@@ -17,6 +17,58 @@ pub(crate) fn grazing_reflectance(specular: f32, metallic: f32) -> f32 {
     1.0 - (1.0 - metallic) * (1.0 - specular)
 }
 
+/// Stretched reflection lobe of `KHR_materials_anisotropy`.
+#[derive(Clone, Copy)]
+pub(crate) struct Anisotropy {
+    // Unit directions of the stretch and across it.
+    along: Vec3,
+    across: Vec3,
+    // Squared roughness in both directions.
+    alpha: [f32; 2],
+    // Share of the true normal in the one that mirrors the environment.
+    upright: f32,
+}
+
+impl Anisotropy {
+    /// `axes` are the tangent and bitangent, `roughness` the clamped perceptual roughness.
+    pub(crate) fn new(
+        strength: f32,
+        rotation: f32,
+        roughness: f32,
+        n: Vec3,
+        axes: [Vec3; 2],
+    ) -> Self {
+        let (sin, cos) = rotation.sin_cos();
+        let along = axes[0] * cos + axes[1] * sin;
+        let alpha = roughness * roughness;
+        Self {
+            along,
+            across: n.cross(along),
+            alpha: [alpha + (1.0 - alpha) * strength * strength, alpha],
+            upright: (1.0 - strength * (1.0 - roughness)).powi(4),
+        }
+    }
+
+    /// Distribution times visibility. The Fresnel factor is left to the caller.
+    pub(crate) fn reflect(&self, [nl, nv, nh]: [f32; 3], [l, v, h]: [Vec3; 3]) -> f32 {
+        let [at, ab] = self.alpha;
+        let a2 = at * ab;
+        let f = Vec3::new(ab * self.along.dot(h), at * self.across.dot(h), a2 * nh);
+        let w = a2 / f.length_squared();
+        let distribution = a2 * w * w / std::f32::consts::PI;
+        let masking = |cosine: f32, d: Vec3| {
+            Vec3::new(at * self.along.dot(d), ab * self.across.dot(d), cosine).length()
+        };
+        distribution * 0.5 / (nl * masking(nv, v) + nv * masking(nl, l))
+    }
+
+    /// Normal bent towards the eye across the stretch, which smears a mirrored environment.
+    pub(crate) fn reflection_normal(&self, n: Vec3, v: Vec3) -> Vec3 {
+        let bent = self.across.cross(v).cross(self.across);
+        bent.lerp(n, self.upright).try_normalize().unwrap_or(n)
+    }
+}
+
 /// Received light of a toon surface: `cosine` rounded to the nearest of `steps` levels.
 pub(crate) fn toon_band(cosine: f32, steps: u8) -> f32 {
     let steps = f32::from(steps);
@@ -129,6 +181,35 @@ mod tests {
             shading_model,
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn anisotropy_stretches_the_highlight_along_one_direction() {
+        let near = |a: f32, b: f32| assert!((a - b).abs() < 1e-4 * b, "{a} is not {b}");
+        let lobe = |strength, rotation| {
+            Anisotropy::new(strength, rotation, 0.5, Vec3::Z, [Vec3::X, Vec3::Y])
+        };
+        // Alpha is 0.25 across and 0.25 + 0.75 * strength^2 along. Head-on the lobe is
+        // 1 / (4 PI at ab), so 1 / PI and 1 / (0.4375 PI).
+        near(
+            lobe(1.0, 0.0).reflect([1.0; 3], [Vec3::Z; 3]),
+            std::f32::consts::FRAC_1_PI,
+        );
+        near(lobe(0.5, 0.0).reflect([1.0; 3], [Vec3::Z; 3]), 0.727_565);
+        // All three directions 45 degrees off the normal, along the stretch and across it.
+        let c = std::f32::consts::FRAC_1_SQRT_2;
+        let along = [Vec3::new(c, 0.0, c); 3];
+        let across = [Vec3::new(0.0, c, c); 3];
+        near(lobe(1.0, 0.0).reflect([c; 3], along), 0.450_158);
+        near(lobe(1.0, 0.0).reflect([c; 3], across), 0.008_548_2);
+        let quarter = std::f32::consts::FRAC_PI_2;
+        near(lobe(1.0, quarter).reflect([c; 3], across), 0.450_158);
+
+        // 0.75^4 = 0.3164 of the normal and the rest of the view direction.
+        let bent = lobe(0.5, 0.0).reflection_normal(Vec3::Z, along[1]);
+        assert!((bent - Vec3::new(0.517_26, 0.0, 0.855_84)).length() < 1e-4);
+        let same = lobe(0.5, 0.0).reflection_normal(Vec3::Z, across[1]);
+        assert!((same - Vec3::Z).length() < 1e-6, "{same:?}");
     }
 
     #[test]

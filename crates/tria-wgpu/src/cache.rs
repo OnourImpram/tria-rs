@@ -1255,7 +1255,7 @@ fn pack_draw_records_texels(records: &[DrawRecordV5]) -> Vec<[f32; 4]> {
 }
 
 fn pack_materials_texels(mats: &[PhysicalMaterialUniformV5]) -> Vec<[f32; 4]> {
-    let mut out = Vec::with_capacity(mats.len() * 14);
+    let mut out = Vec::with_capacity(mats.len() * 15);
     for m in mats {
         out.push(m.base_color);
         out.push(m.emissive_cutoff);
@@ -1276,6 +1276,7 @@ fn pack_materials_texels(mats: &[PhysicalMaterialUniformV5]) -> Vec<[f32; 4]> {
         out.push(m.uv_emissive);
         out.push(m.uv_rot0);
         out.push(m.uv_rot1);
+        out.push(m.anisotropy);
     }
     out
 }

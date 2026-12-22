@@ -266,6 +266,12 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.specular_color[1],
             m.specular_color[2],
         ],
+        anisotropy: [
+            m.anisotropy * lobes,
+            m.anisotropy_rotation.cos(),
+            m.anisotropy_rotation.sin(),
+            0.0,
+        ],
     }
 }
 

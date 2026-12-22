@@ -63,6 +63,8 @@ pub struct PhysicalMaterialUniformV5 {
     pub uv_rot0: [f32; 4],
     /// `x` = emissive UV rotation in radians, `yzw` = `specular_color`.
     pub uv_rot1: [f32; 4],
+    /// `[anisotropy, cos(anisotropy_rotation), sin(anisotropy_rotation), 0.0]`.
+    pub anisotropy: [f32; 4],
 }
 
 /// Per-draw GPU transform, material index, and skin/morph offset record (`160` bytes).
@@ -179,7 +181,7 @@ mod tests {
     #[test]
     fn v5_uniform_structs_satisfy_wgsl_alignment() {
         assert_eq!(size_of::<CsmUniformV5>(), 304);
-        assert_eq!(size_of::<PhysicalMaterialUniformV5>(), 224);
+        assert_eq!(size_of::<PhysicalMaterialUniformV5>(), 240);
         assert_eq!(size_of::<DrawRecordV5>(), 160);
         assert_eq!(size_of::<GlobalsV5>(), 272);
         assert_eq!(size_of::<IblUniformV5>(), 192);

@@ -29,6 +29,7 @@ struct PhysicalMaterial {
     uv_emissive: vec4<f32>,
     uv_rot0: vec4<f32>,
     uv_rot1: vec4<f32>,
+    anisotropy: vec4<f32>,
 };
 
 // === TRIA_BINDINGS_BEGIN ===

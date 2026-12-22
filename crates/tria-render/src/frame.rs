@@ -528,6 +528,13 @@ pub struct Material {
     /// Linear RGB tint of the dielectric reflection seen head-on (`>= 0.0`, default white,
     /// `KHR_materials_specular`). Grazing reflections stay white, and metals ignore it.
     pub specular_color: [f32; 3],
+    /// Stretch of the highlight along the tangent in `[0.0, 1.0]`, as on brushed metal
+    /// (default `0.0`, `KHR_materials_anisotropy`).
+    pub anisotropy: f32,
+    /// Counter-clockwise turn of that direction from the tangent in radians (default `0.0`).
+    /// Without mesh tangents each triangle takes the direction where U grows in `normal_uv`, so
+    /// add tangents to a curved mesh for a smooth highlight.
+    pub anisotropy_rotation: f32,
     /// Optical transmission factor in `[0.0, 1.0]` (`KHR_materials_transmission`).
     pub transmission: f32,
     /// Picture of a lit sphere for [`ShadingModel::Matcap`] (expected [`ColorSpace::Srgb`]).
@@ -572,6 +579,8 @@ impl Default for Material {
             ior: 1.5,
             specular: 1.0,
             specular_color: [1.0; 3],
+            anisotropy: 0.0,
+            anisotropy_rotation: 0.0,
             transmission: 0.0,
             matcap_texture: None,
             double_sided: false,
@@ -641,6 +650,12 @@ impl Material {
             ("specular_color[0]", spec_r, Span::NonNegative),
             ("specular_color[1]", spec_g, Span::NonNegative),
             ("specular_color[2]", spec_b, Span::NonNegative),
+            ("anisotropy", self.anisotropy, Span::Unit),
+            (
+                "anisotropy_rotation",
+                self.anisotropy_rotation,
+                Span::Finite,
+            ),
             ("transmission", self.transmission, Span::Unit),
         ])
         .map_err(FrameError::InvalidMaterial)?;

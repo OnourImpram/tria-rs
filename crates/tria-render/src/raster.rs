@@ -13,7 +13,7 @@ use crate::{
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
     post::{ambient_occlusion, bloom},
-    surface::{dielectric_f0, grazing_reflectance, toon_band, view_shading},
+    surface::{Anisotropy, dielectric_f0, grazing_reflectance, toon_band, view_shading},
 };
 
 #[derive(Clone, Copy, Default)]
@@ -644,6 +644,7 @@ fn evaluate_ibl(
     f0: [f32; 3],
     f90: f32,
     n: Vec3,
+    mirror: Vec3,
     v: Vec3,
     clearcoat: f32,
     clearcoat_roughness: f32,
@@ -651,10 +652,19 @@ fn evaluate_ibl(
 ) -> [f32; 3] {
     let nv = n.dot(v).max(0.0001);
     let irr = ibl.sh9.evaluate_irradiance(n);
-    let r = (n * (2.0 * n.dot(v)) - v)
-        .try_normalize()
-        .unwrap_or(Vec3::Y);
-    let env_spec = sample_env_map(&ibl.map, r);
+    let reflected = |n: Vec3| {
+        let r = (n * (2.0 * n.dot(v)) - v)
+            .try_normalize()
+            .unwrap_or(Vec3::Y);
+        sample_env_map(&ibl.map, r)
+    };
+    let env_spec = reflected(mirror);
+    // The coat lies smooth on a brushed base.
+    let env_coat = if clearcoat > 0.0 && mirror != n {
+        reflected(n)
+    } else {
+        env_spec
+    };
     let env_diffuse_fallback = irr;
     // Roughness blurs reflection toward diffuse irradiance
     let rough_mix = (roughness * roughness).clamp(0.0, 1.0);
@@ -671,13 +681,30 @@ fn evaluate_ibl(
         let spec = spec_sample[c] * (f_rough * (1.0 - 0.35 * roughness));
         let cc = if clearcoat > 0.0 {
             let f_cc = 0.04 + 0.96 * f_pow;
-            clearcoat * f_cc * (1.0 - 0.35 * clearcoat_roughness) * env_spec[c] * ibl.intensity
+            clearcoat * f_cc * (1.0 - 0.35 * clearcoat_roughness) * env_coat[c] * ibl.intensity
         } else {
             0.0
         };
         out[c] = diff + spec + cc;
     }
     out
+}
+
+/// Directions of growing U and of falling V in the plane across `n`, from the mesh tangent or
+/// else from the texture coordinates of the triangle.
+fn surface_tangents(n: Vec3, tangent: [f32; 4], tri_frame: [Vec3; 2]) -> Option<[Vec3; 2]> {
+    let raw_t = Vec3::new(tangent[0], tangent[1], tangent[2]);
+    let authored = raw_t.length_squared() > 0.25;
+    let t_vec = if authored { raw_t } else { tri_frame[0] };
+    let t_ortho = (t_vec - n * n.dot(t_vec)).try_normalize()?;
+    let across = n.cross(t_ortho);
+    // Mirrored texture coordinates turn the second axis around.
+    let mirrored = if authored {
+        tangent[3] < 0.0
+    } else {
+        across.dot(tri_frame[1]) < 0.0
+    };
+    Some([t_ortho, if mirrored { -across } else { across }])
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -737,23 +764,11 @@ fn shade(
             (ns[1] * 2.0 - 1.0) * m.normal_scale,
             ns[2] * 2.0 - 1.0,
         );
-        let raw_t = Vec3::new(tangent[0], tangent[1], tangent[2]);
-        let authored = raw_t.length_squared() > 0.25;
-        let t_vec = if authored { raw_t } else { tri_frame[0] };
-        if let Some(t_ortho) = (t_vec - n * n.dot(t_vec)).try_normalize() {
-            let across = n.cross(t_ortho);
-            // Mirrored texture coordinates turn the second axis around.
-            let mirrored = if authored {
-                tangent[3] < 0.0
-            } else {
-                across.dot(tri_frame[1]) < 0.0
-            };
-            let b_vec = if mirrored { -across } else { across };
-            if let Some(perturbed) =
+        if let Some([t_ortho, b_vec]) = surface_tangents(n, tangent, tri_frame)
+            && let Some(perturbed) =
                 (t_ortho * map_n.x + b_vec * map_n.y + n * map_n.z).try_normalize()
-            {
-                n = perturbed;
-            }
+        {
+            n = perturbed;
         }
     }
 
@@ -813,6 +828,10 @@ fn shade(
     let clearcoat = m.clearcoat.clamp(0.0, 1.0) * lobes;
     let cc_rough = m.clearcoat_roughness.clamp(0.045, 1.0);
     let irid = m.iridescence.clamp(0.0, 1.0) * lobes;
+    let anisotropy = (m.anisotropy * lobes > 0.0)
+        .then(|| surface_tangents(n, tangent, tri_frame))
+        .flatten()
+        .map(|axes| Anisotropy::new(m.anisotropy, m.anisotropy_rotation, roughness, n, axes));
     let nv = n.dot(view).max(0.0001);
     let a2 = roughness.powi(4);
     let k_geom = (roughness + 1.0).powi(2) / 8.0;
@@ -830,6 +849,7 @@ fn shade(
             f0,
             f90,
             n,
+            anisotropy.map_or(n, |a| a.reflection_normal(n, view)),
             view,
             clearcoat,
             cc_rough,
@@ -871,7 +891,10 @@ fn shade(
         let vh = view.dot(h).clamp(0.0, 1.0);
         let d = a2 / (PI * (nh * nh * (a2 - 1.0) + 1.0).powi(2));
         let g = geom(nl) * geom(nv);
-        let spec_scalar = (d * g) / (4.0 * nl * nv).max(0.0001);
+        let spec_scalar = match &anisotropy {
+            Some(a) => a.reflect([nl, nv, nh], [l_dir, view, h]),
+            None => (d * g) / (4.0 * nl * nv).max(0.0001),
+        };
         let f_pow = (1.0 - vh).powi(5);
 
         let eon_diff = if use_eon {

@@ -216,3 +216,32 @@ fn stylized_models_agree() {
         ("depth", stage(model(ShadingModel::Depth))),
     ]);
 }
+
+#[test]
+#[ignore = "requires a GPU or software adapter"]
+fn anisotropic_highlights_agree() {
+    let brushed = |anisotropy, anisotropy_rotation| Material {
+        base_color: [0.8, 0.6, 0.4, 1.0],
+        metallic: 1.0,
+        roughness: 0.4,
+        anisotropy,
+        anisotropy_rotation,
+        ..Default::default()
+    };
+    // Not a metal: the CPU blurs a mirrored environment in a simpler way.
+    let mut studio = stage(Material {
+        metallic: 0.0,
+        ..brushed(0.7, 0.4)
+    });
+    studio.environment = Some(IblData::procedural_studio(1.0));
+    let bumpy = Material {
+        normal_texture: Some(normal_map()),
+        ..brushed(0.8, 0.0)
+    };
+    assert_alike(vec![
+        ("along", stage(brushed(1.0, 0.0))),
+        ("across", stage(brushed(0.8, std::f32::consts::FRAC_PI_2))),
+        ("bumpy", stage(bumpy)),
+        ("studio", studio),
+    ]);
+}

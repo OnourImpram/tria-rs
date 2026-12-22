@@ -63,6 +63,7 @@ struct PhysicalMaterial {
     uv_emissive: vec4<f32>,
     uv_rot0: vec4<f32>,
     uv_rot1: vec4<f32>, // emissive uv rotation, specular_color rgb
+    anisotropy: vec4<f32>, // strength, cos and sin of the rotation, 0
 };
 
 // === TRIA_BINDINGS_BEGIN ===
@@ -351,6 +352,51 @@ fn grazing_reflectance(mat: PhysicalMaterial, metallic: f32) -> f32 {
     return 1.0 - (1.0 - metallic) * (1.0 - mat.iridescence_params.w);
 }
 
+// Axes of a surface: growing U and falling V (up in a normal map), from the mesh tangent or
+// else from the texture coordinates of the triangle.
+fn surface_tangents(
+    n: vec3<f32>,
+    tangent: vec4<f32>,
+    dp1: vec3<f32>,
+    dp2: vec3<f32>,
+    duv1: vec2<f32>,
+    duv2: vec2<f32>,
+) -> mat2x3<f32> {
+    if (dot(tangent.xyz, tangent.xyz) > 0.25) {
+        let t_vec = safe_unit(tangent.xyz - n * dot(n, tangent.xyz));
+        let sign_w = select(1.0, -1.0, tangent.w < 0.0);
+        return mat2x3<f32>(t_vec, cross(n, t_vec) * sign_w);
+    }
+    let dp2perp = cross(dp2, n);
+    let dp1perp = cross(n, dp1);
+    let t_raw = dp2perp * duv1.x + dp1perp * duv2.x;
+    let b_raw = dp2perp * duv1.y + dp1perp * duv2.y;
+    // Screen Y runs down on some backends and up on others, which turns both axes
+    // around. The second axis points to falling V, which is up in a normal map.
+    let facing = select(-1.0, 1.0, dot(n, cross(dp1, dp2)) >= 0.0);
+    let inv_max = facing * inverseSqrt(max(max(dot(t_raw, t_raw), dot(b_raw, b_raw)), 1e-12));
+    return mat2x3<f32>(t_raw * inv_max, -b_raw * inv_max);
+}
+
+// Stretched reflection lobe of KHR_materials_anisotropy, set once per fragment: unit directions
+// of the stretch and across it, and the squared roughness in both. Zero roughness means off.
+var<private> aniso_along: vec3<f32>;
+var<private> aniso_across: vec3<f32>;
+var<private> aniso_alpha: vec2<f32>;
+
+// Distribution times visibility. The Fresnel factor is left to the caller.
+fn anisotropic_lobe(nl: f32, nv: f32, nh: f32, l: vec3<f32>, v: vec3<f32>, h: vec3<f32>) -> f32 {
+    let at = aniso_alpha.x;
+    let ab = aniso_alpha.y;
+    let a2 = at * ab;
+    let f = vec3<f32>(ab * dot(aniso_along, h), at * dot(aniso_across, h), a2 * nh);
+    let w = a2 / dot(f, f);
+    let distribution = a2 * w * w / PI;
+    let mask_v = length(vec3<f32>(at * dot(aniso_along, v), ab * dot(aniso_across, v), nv));
+    let mask_l = length(vec3<f32>(at * dot(aniso_along, l), ab * dot(aniso_across, l), nl));
+    return distribution * 0.5 / (nl * mask_v + nv * mask_l);
+}
+
 fn eval_direct_brdf(
     mat: PhysicalMaterial,
     albedo: vec3<f32>,
@@ -390,7 +436,10 @@ fn eval_direct_brdf(
         f = mix(f, irid_rgb, irid);
     }
 
-    let spec = (d * g * f) / max(4.0 * nl * nv, 0.0001);
+    var spec = (d * g * f) / max(4.0 * nl * nv, 0.0001);
+    if (aniso_alpha.x > 0.0) {
+        spec = f * anisotropic_lobe(nl, nv, nh, l, v, h);
+    }
     let transmission = clamp(mat.clearcoat_ior_trans.w, 0.0, 1.0);
     let use_eon = (mat.flags.x & 2u) != 0u;
     var diff: vec3<f32>;
@@ -535,25 +584,8 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
             (tex_norm.y * 2.0 - 1.0) * mat.pbr_params.z,
             tex_norm.z * 2.0 - 1.0,
         );
-        var t_vec: vec3<f32>;
-        var b_vec: vec3<f32>;
-        if (dot(p.world_tangent.xyz, p.world_tangent.xyz) > 0.25) {
-            t_vec = safe_unit(p.world_tangent.xyz - n * dot(n, p.world_tangent.xyz));
-            let sign_w = select(1.0, -1.0, p.world_tangent.w < 0.0);
-            b_vec = cross(n, t_vec) * sign_w;
-        } else {
-            let dp2perp = cross(dp2, n);
-            let dp1perp = cross(n, dp1);
-            let t_raw = dp2perp * duv1.x + dp1perp * duv2.x;
-            let b_raw = dp2perp * duv1.y + dp1perp * duv2.y;
-            // Screen Y runs down on some backends and up on others, which turns both axes
-            // around. The second axis points to falling V, which is up in a normal map.
-            let facing = select(-1.0, 1.0, dot(n, cross(dp1, dp2)) >= 0.0);
-            let inv_max = facing * inverseSqrt(max(max(dot(t_raw, t_raw), dot(b_raw, b_raw)), 1e-12));
-            t_vec = t_raw * inv_max;
-            b_vec = -b_raw * inv_max;
-        }
-        n = safe_unit(t_vec * map_n.x + b_vec * map_n.y + n * map_n.z);
+        let axes = surface_tangents(n, p.world_tangent, dp1, dp2, duv1, duv2);
+        n = safe_unit(axes * map_n.xy + n * map_n.z);
     }
 
     if ((mat.flags.x & 224u) != 0u) {
@@ -572,6 +604,20 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     let transmission = clamp(mat.clearcoat_ior_trans.w, 0.0, 1.0);
     let nv = max(dot(n, v), 0.0001);
 
+    // Normal that mirrors the environment, bent towards the eye across a stretched highlight.
+    var mirror_n = n;
+    let stretch = mat.anisotropy.x;
+    if (stretch > 0.0) {
+        let axes = surface_tangents(n, p.world_tangent, dp1, dp2, duv1, duv2);
+        let turn = mat.anisotropy.yz;
+        aniso_along = safe_unit(safe_unit(axes[0]) * turn.x + safe_unit(axes[1]) * turn.y);
+        aniso_across = cross(n, aniso_along);
+        let alpha = roughness * roughness;
+        aniso_alpha = vec2<f32>(mix(alpha, 1.0, stretch * stretch), alpha);
+        let bent = cross(cross(aniso_across, v), aniso_across);
+        mirror_n = safe_unit(mix(bent, n, pow(1.0 - stretch * (1.0 - roughness), 4.0)));
+    }
+
     var linear = emissive;
 
     // Ambient / Split-Sum IBL (SH9 diffuse irradiance + 6-face GGX specular cubemap)
@@ -580,7 +626,7 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
         let irr = evaluate_sh9(n) * ibl_intensity;
         let refl = reflect(-v, n);
         let mip = roughness * u_globals.fog_params.w;
-        let prefiltered = textureSampleLevel(t_env, s_ibl, refl, mip).rgb * ibl_intensity;
+        let prefiltered = textureSampleLevel(t_env, s_ibl, reflect(-v, mirror_n), mip).rgb * ibl_intensity;
         let brdf = textureSampleLevel(t_brdf_lut, s_ibl, vec2<f32>(nv, roughness), 0.0).rg;
         let f_rough = f0 + (max(vec3<f32>(f90 * (1.0 - roughness)), f0) - f0) * pow(1.0 - nv, 5.0);
         let kd = (vec3<f32>(1.0) - f_rough) * (1.0 - metallic) * (1.0 - transmission);
