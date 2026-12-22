@@ -9,6 +9,19 @@ use web_sys::{HtmlCanvasElement, OffscreenCanvas, WebGl2RenderingContext, js_sys
 
 use crate::TriaEngine;
 
+#[wasm_bindgen]
+extern "C" {
+    #[wasm_bindgen(js_namespace = console)]
+    fn error(message: &str);
+}
+
+/// Prints a panic, which would otherwise be a bare `RuntimeError: unreachable`, or nothing
+/// at all while a renderer is being created.
+#[wasm_bindgen(start)]
+fn report_panics() {
+    std::panic::set_hook(Box::new(|panic| error(&format!("Tria.rs {panic}"))));
+}
+
 /// A JS `Error` with a stable `code` to branch on.
 fn coded(code: &str, message: &str) -> JsValue {
     let error = js_sys::Error::new(message);

@@ -14,6 +14,11 @@ export function wasm_memory(): any;
  */
 export function transform_point_identity(x: number, y: number, z: number): Float32Array;
 /**
+ * Prints a panic, which would otherwise be a bare `RuntimeError: unreachable`, or nothing
+ * at all while a renderer is being created.
+ */
+export function report_panics(): void;
+/**
  * Packed 1D CSS cubic-bezier batch evaluator (`5` `f64`s per curve: `[t, x1, y1, x2, y2]`).
  *
  * Returns one `f64` per curve with exact IEEE-754 parity against Three.js / `rust-anything`.
@@ -293,6 +298,7 @@ export interface InitOutput {
   readonly gpurenderer_label: (a: number, b: number) => void;
   readonly gpurenderer_render: (a: number, b: number, c: number) => void;
   readonly gpurenderer_resize: (a: number, b: number, c: number, d: number) => void;
+  readonly report_panics: () => void;
   readonly reset_particles_100k: () => void;
   readonly sample_curves_batch: (a: number, b: number, c: number) => void;
   readonly sample_curves_scratch: (a: number) => void;
@@ -340,16 +346,17 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_1267: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1179: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2141: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2132: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_7700: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1273: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_1185: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2147: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2138: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_7706: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;
   readonly __wbindgen_add_to_stack_pointer: (a: number) => number;
   readonly __wbindgen_export4: (a: number, b: number, c: number) => void;
+  readonly __wbindgen_start: () => void;
 }
 
 export type SyncInitInput = BufferSource | WebAssembly.Module;
