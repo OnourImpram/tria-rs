@@ -22,10 +22,10 @@ pub enum SceneError {
 impl std::fmt::Display for SceneError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
-            Self::MissingParent => "parent is absent from this scene",
-            Self::MissingNode => "node is absent from this scene",
-            Self::InvalidTransform => "invalid or unrepresentable transform",
-            Self::Cycle => "reparenting would create a cycle",
+            Self::MissingParent => "parent is not in this scene. Add it first, and use NodeIds only with the scene that made them",
+            Self::MissingNode => "node is not in this scene. It was removed, or its NodeId belongs to another scene",
+            Self::InvalidTransform => "invalid transform: translation, rotation and scale must be finite and the rotation quaternion must not be zero",
+            Self::Cycle => "cannot move a node under itself or one of its descendants",
             Self::IdExhausted => "node identifier space exhausted",
         })
     }

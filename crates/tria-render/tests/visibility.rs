@@ -346,3 +346,35 @@ fn picture_does_not_depend_on_thread_count() {
         assert_eq!(render(workers), serial, "{workers} workers");
     }
 }
+
+#[test]
+fn errors_name_the_input_and_the_fix() {
+    let mut stage = Stage::default();
+    let node = add(
+        &mut stage,
+        "gone",
+        MeshData::cuboid(1.0, 1.0, 1.0).unwrap(),
+        Vec3::ZERO,
+    );
+    let lens = Lens::new(Vec3::Z * 5.0, Vec3::ZERO, 50.0);
+    let extract = |stage: &Stage| {
+        stage
+            .extract_with_camera(lens.view, lens.projection, lens.eye, true)
+            .unwrap_err()
+    };
+    stage.csm = Some(CsmSettings {
+        cascade_count: 9,
+        ..Default::default()
+    });
+    let error = extract(&stage);
+    assert_eq!(error.code(), "invalid_lighting");
+    assert!(error.to_string().contains("`csm.cascade_count` is 9"));
+
+    stage.csm = None;
+    stage
+        .materials
+        .remove(stage.node_bindings(node)[0].material);
+    let error = extract(&stage);
+    assert_eq!((error.code(), error.node()), ("stale_resource", Some(node)));
+    assert!(error.to_string().contains("Stage::detach"));
+}

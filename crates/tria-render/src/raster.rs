@@ -1157,7 +1157,7 @@ impl SoftwareFramebuffer {
             .sun
             .direction
             .try_normalize()
-            .ok_or(FrameError::Lighting)?;
+            .expect("frame validation rejects a zero sun direction");
         let cpu_vp = frame.unjittered_view_projection();
         let csm = frame
             .csm

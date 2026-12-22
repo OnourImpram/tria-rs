@@ -1,7 +1,8 @@
 //! Compile a mutable scene and typed resources into owned draw records.
+use crate::error::{Span, check};
 use crate::{
-    EnvironmentLighting, Handle, LightingRig, SharedBuffer, Store, TextureTransform, ToneMapMode,
-    WorldExtractError,
+    EnvironmentLighting, FieldIssue, FrameError, Handle, LightingRig, SharedBuffer, Store,
+    TextureTransform, ToneMapMode, WorldExtractError,
 };
 use std::{
     collections::{HashMap, HashSet},
@@ -12,37 +13,6 @@ use tria_math::{Mat4, Vec3};
 use tria_scene::{NodeId, NodeMap, Scene};
 
 use crate::culling::{CasterVolume, ViewVolume, WorldBounds, posed_bounds};
-
-/// Errors when validating scene and frame data.
-#[derive(Clone, Debug, PartialEq)]
-pub enum FrameError {
-    /// Zero, oversized or inconsistent pixel data.
-    InvalidTexture,
-    /// Post-processing parameters out of range.
-    InvalidEffect,
-    /// Invalid camera matrix or eye.
-    InvalidCamera,
-    /// Invalid color or material factor.
-    InvalidMaterial,
-    /// Singular or non-affine instance transform.
-    Transform(NodeId),
-    /// Absent mesh, material, skin palette, or custom shader for this visible node.
-    StaleResource(NodeId),
-    /// Scene traversal could not produce a consistent snapshot.
-    Scene(WorldExtractError),
-    /// Invalid attachment dimensions or allocation failure.
-    Size,
-    /// Invalid sun, ambient, CSM, or environment radiance/configuration.
-    Lighting,
-    /// Invalid skin palette, morph weight, particle, splat, or debug-line batch.
-    InvalidBatch,
-}
-impl std::fmt::Display for FrameError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "invalid render input: {self:?}")
-    }
-}
-impl std::error::Error for FrameError {}
 
 /// UV edge handling per texture axis. Bilinear filtering addresses each texel separately.
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
@@ -444,10 +414,16 @@ impl CustomShaderSource {
 
     /// Validates that source text is non-empty and all uniform parameters are finite.
     pub fn validate(&self) -> Result<(), FrameError> {
-        if self.wgsl.trim().is_empty() || !self.uniform_params.iter().all(|v| v.is_finite()) {
-            return Err(FrameError::InvalidMaterial);
+        if self.wgsl.trim().is_empty() {
+            return Err(FrameError::InvalidMaterial(FieldIssue {
+                field: "custom shader wgsl",
+                value: 0.0,
+                expected: "WGSL source text that is not empty",
+            }));
         }
-        Ok(())
+        let params = self.uniform_params;
+        check(&params.map(|value| ("custom shader uniform_params", value, Span::Finite)))
+            .map_err(FrameError::InvalidMaterial)
     }
 }
 
@@ -594,55 +570,73 @@ impl Material {
     }
     /// Validate factors, extensions, and UV transforms before submitting a frame.
     pub fn validate(&self) -> Result<(), FrameError> {
-        let unit_values = self
-            .base_color
-            .into_iter()
-            .chain(self.sheen_color)
-            .chain([
-                self.metallic,
-                self.roughness,
-                self.occlusion_strength,
-                self.clearcoat,
-                self.clearcoat_roughness,
-                self.sheen_roughness,
-                self.iridescence,
-                self.transmission,
-            ])
-            .chain(self.alpha_cutoff);
-        if !unit_values.into_iter().all(|v| (0.0..=1.0).contains(&v))
-            || !radiance(self.emissive)
-            || !self.normal_scale.is_finite()
-            || self.normal_scale < 0.0
-            || !self.emissive_strength.is_finite()
-            || self.emissive_strength < 0.0
-            || !self.ior.is_finite()
-            || self.ior < 1.0
-            || !self.iridescence_ior.is_finite()
-            || self.iridescence_ior < 1.0
-            || !self.iridescence_thickness.is_finite()
-            || self.iridescence_thickness < 0.0
-        {
-            return Err(FrameError::InvalidMaterial);
-        }
-        for uv in [
-            self.base_color_uv,
-            self.normal_uv,
-            self.metallic_roughness_uv,
-            self.occlusion_uv,
-            self.emissive_uv,
+        let [r, g, b, a] = self.base_color;
+        let [er, eg, eb] = self.emissive;
+        let [sr, sg, sb] = self.sheen_color;
+        check(&[
+            ("base_color[0]", r, Span::Unit),
+            ("base_color[1]", g, Span::Unit),
+            ("base_color[2]", b, Span::Unit),
+            ("base_color[3]", a, Span::Unit),
+            ("metallic", self.metallic, Span::Unit),
+            ("roughness", self.roughness, Span::Unit),
+            ("emissive[0]", er, Span::NonNegative),
+            ("emissive[1]", eg, Span::NonNegative),
+            ("emissive[2]", eb, Span::NonNegative),
+            (
+                "emissive_strength",
+                self.emissive_strength,
+                Span::NonNegative,
+            ),
+            ("alpha_cutoff", self.alpha_cutoff.unwrap_or(0.0), Span::Unit),
+            ("normal_scale", self.normal_scale, Span::NonNegative),
+            ("occlusion_strength", self.occlusion_strength, Span::Unit),
+            ("clearcoat", self.clearcoat, Span::Unit),
+            ("clearcoat_roughness", self.clearcoat_roughness, Span::Unit),
+            ("sheen_color[0]", sr, Span::Unit),
+            ("sheen_color[1]", sg, Span::Unit),
+            ("sheen_color[2]", sb, Span::Unit),
+            ("sheen_roughness", self.sheen_roughness, Span::Unit),
+            ("iridescence", self.iridescence, Span::Unit),
+            ("iridescence_ior", self.iridescence_ior, Span::AtLeastOne),
+            (
+                "iridescence_thickness",
+                self.iridescence_thickness,
+                Span::NonNegative,
+            ),
+            ("ior", self.ior, Span::AtLeastOne),
+            ("transmission", self.transmission, Span::Unit),
+        ])
+        .map_err(FrameError::InvalidMaterial)?;
+        for (field, uv) in [
+            ("base_color_uv", self.base_color_uv),
+            ("normal_uv", self.normal_uv),
+            ("metallic_roughness_uv", self.metallic_roughness_uv),
+            ("occlusion_uv", self.occlusion_uv),
+            ("emissive_uv", self.emissive_uv),
         ] {
-            if !uv.offset.iter().all(|v| v.is_finite())
-                || !uv.scale.iter().all(|v| v.is_finite())
-                || !uv.rotation.is_finite()
-            {
-                return Err(FrameError::InvalidMaterial);
-            }
+            let parts = [
+                uv.offset[0],
+                uv.offset[1],
+                uv.scale[0],
+                uv.scale[1],
+                uv.rotation,
+            ];
+            check(&parts.map(|value| (field, value, Span::Finite)))
+                .map_err(FrameError::InvalidMaterial)?;
         }
         Ok(())
     }
 }
-fn radiance(c: [f32; 3]) -> bool {
-    c.iter().all(|v| v.is_finite() && *v >= 0.)
+fn radiance(field: &'static str, color: [f32; 3]) -> Result<(), FieldIssue> {
+    check(&color.map(|value| (field, value, Span::NonNegative)))
+}
+fn hdr_issue(len: usize) -> FrameError {
+    FrameError::Lighting(FieldIssue {
+        field: "environment.data.len()",
+        value: len as f32,
+        expected: "width * height * 3 finite, nonnegative values and at most 16 Mi pixels",
+    })
 }
 
 /// Environment map source for Image-Based Lighting (IBL).
@@ -709,7 +703,9 @@ impl IblData {
             || intensity < 0.0
             || !data.iter().all(|v| v.is_finite() && *v >= 0.0)
         {
-            return Err(FrameError::Lighting);
+            check(&[("environment.intensity", intensity, Span::NonNegative)])
+                .map_err(FrameError::Lighting)?;
+            return Err(hdr_issue(data.len()));
         }
         // Project equirectangular HDR into 2nd-order (9-band) SH irradiance via area-weighted integration.
         let mut sh = [[0.0_f64; 3]; 9];
@@ -774,17 +770,18 @@ impl IblData {
 
     /// Validates environment map dimensions, finiteness, and intensity.
     pub fn validate(&self) -> Result<(), FrameError> {
-        if !self.intensity.is_finite()
-            || self.intensity < 0.0
-            || !self.sh9.intensity.is_finite()
-            || self.sh9.intensity < 0.0
-            || !self
-                .sh9
-                .sh_coefficients
-                .iter()
-                .all(|c| c.iter().all(|v| v.is_finite()))
-        {
-            return Err(FrameError::Lighting);
+        check(&[
+            ("environment.intensity", self.intensity, Span::NonNegative),
+            (
+                "environment.sh9.intensity",
+                self.sh9.intensity,
+                Span::NonNegative,
+            ),
+        ])
+        .map_err(FrameError::Lighting)?;
+        for band in self.sh9.sh_coefficients {
+            check(&band.map(|v| ("environment.sh9.sh_coefficients", v, Span::Finite)))
+                .map_err(FrameError::Lighting)?;
         }
         match &self.map {
             EnvironmentMap::ProceduralSky {
@@ -792,8 +789,12 @@ impl IblData {
                 horizon,
                 ground,
             } => {
-                if !radiance(*zenith) || !radiance(*horizon) || !radiance(*ground) {
-                    return Err(FrameError::Lighting);
+                for (field, color) in [
+                    ("environment.zenith", zenith),
+                    ("environment.horizon", horizon),
+                    ("environment.ground", ground),
+                ] {
+                    radiance(field, *color).map_err(FrameError::Lighting)?;
                 }
             }
             EnvironmentMap::EquirectangularHdr {
@@ -807,7 +808,7 @@ impl IblData {
                     || pixels * 3 != data.len() as u64
                     || !data.validate_once(|all| all.iter().all(|v| v.is_finite() && *v >= 0.0))
                 {
-                    return Err(FrameError::Lighting);
+                    return Err(hdr_issue(data.len()));
                 }
             }
         }
@@ -851,18 +852,23 @@ impl Default for CsmSettings {
 impl CsmSettings {
     /// Validates cascade count, split blend, resolution, distance, and bias terms.
     pub fn validate(&self) -> Result<(), FrameError> {
-        if !(1..=4).contains(&self.cascade_count)
-            || !(0.0..=1.0).contains(&self.lambda)
-            || self.resolution < 16
-            || !self.max_distance.is_finite()
-            || self.max_distance <= 0.0
-            || !self.depth_bias.is_finite()
-            || self.depth_bias < 0.0
-            || !self.normal_bias.is_finite()
-            || self.normal_bias < 0.0
-        {
-            return Err(FrameError::Lighting);
-        }
+        check(&[
+            (
+                "csm.cascade_count",
+                self.cascade_count as f32,
+                Span::Between(1.0, 4.0),
+            ),
+            ("csm.lambda", self.lambda, Span::Unit),
+            (
+                "csm.resolution",
+                self.resolution as f32,
+                Span::Between(16.0, 65_536.0),
+            ),
+            ("csm.max_distance", self.max_distance, Span::Positive),
+            ("csm.depth_bias", self.depth_bias, Span::NonNegative),
+            ("csm.normal_bias", self.normal_bias, Span::NonNegative),
+        ])
+        .map_err(FrameError::Lighting)?;
         Ok(())
     }
 }
@@ -975,33 +981,34 @@ impl PostProcessConfig {
 
     /// Validates all post-processing scalar ranges.
     pub fn validate(&self) -> Result<(), FrameError> {
-        if !self.bloom_threshold.is_finite()
-            || self.bloom_threshold < 0.0
-            || !self.bloom_intensity.is_finite()
-            || self.bloom_intensity < 0.0
-            || !self.ssao_radius.is_finite()
-            || self.ssao_radius <= 0.0
-            || !self.ssao_bias.is_finite()
-            || self.ssao_bias < 0.0
-            || !self.ssao_intensity.is_finite()
-            || self.ssao_intensity < 0.0
-            || !self.exposure.is_finite()
-            || self.exposure <= 0.0
-            || !(0.0..=1.0).contains(&self.vignette)
-            || !(0.0..=1.0).contains(&self.chromatic_aberration)
-            || !self.taa_blend.is_finite()
-            || !(0.0..=0.95).contains(&self.taa_blend)
-            || !self.ssr_intensity.is_finite()
-            || !(0.0..=1.0).contains(&self.ssr_intensity)
-            || !self.ssr_max_distance.is_finite()
-            || self.ssr_max_distance <= 0.0
-            || !self.volumetric_fog_density.is_finite()
-            || self.volumetric_fog_density < 0.0
-            || !self.volumetric_fog_anisotropy.is_finite()
-            || !(-0.95..=0.95).contains(&self.volumetric_fog_anisotropy)
-        {
-            return Err(FrameError::InvalidEffect);
-        }
+        check(&[
+            ("bloom_threshold", self.bloom_threshold, Span::NonNegative),
+            ("bloom_intensity", self.bloom_intensity, Span::NonNegative),
+            ("ssao_radius", self.ssao_radius, Span::Positive),
+            ("ssao_bias", self.ssao_bias, Span::NonNegative),
+            ("ssao_intensity", self.ssao_intensity, Span::NonNegative),
+            ("exposure", self.exposure, Span::Positive),
+            ("vignette", self.vignette, Span::Unit),
+            (
+                "chromatic_aberration",
+                self.chromatic_aberration,
+                Span::Unit,
+            ),
+            ("taa_blend", self.taa_blend, Span::Between(0.0, 0.95)),
+            ("ssr_intensity", self.ssr_intensity, Span::Unit),
+            ("ssr_max_distance", self.ssr_max_distance, Span::Positive),
+            (
+                "volumetric_fog_density",
+                self.volumetric_fog_density,
+                Span::NonNegative,
+            ),
+            (
+                "volumetric_fog_anisotropy",
+                self.volumetric_fog_anisotropy,
+                Span::Between(-0.95, 0.95),
+            ),
+        ])
+        .map_err(FrameError::InvalidEffect)?;
         Ok(())
     }
 }
@@ -1483,12 +1490,16 @@ impl Frame {
         {
             return Err(FrameError::InvalidCamera);
         }
-        if !radiance(self.sun.color)
-            || !radiance(self.ambient)
-            || self.sun.direction.try_normalize().is_none()
-            || !self.clear.iter().all(|v| (0.0..=1.).contains(v))
-        {
-            return Err(FrameError::Lighting);
+        radiance("sun.color", self.sun.color).map_err(FrameError::Lighting)?;
+        radiance("ambient", self.ambient).map_err(FrameError::Lighting)?;
+        check(&self.clear.map(|value| ("clear", value, Span::Unit)))
+            .map_err(FrameError::Lighting)?;
+        if self.sun.direction.try_normalize().is_none() {
+            return Err(FrameError::Lighting(FieldIssue {
+                field: "sun.direction length",
+                value: self.sun.direction.length(),
+                expected: "a finite vector that is not zero, pointing from surfaces to the sun",
+            }));
         }
         self.post_process.validate()?;
         if let Some(csm) = &self.csm {

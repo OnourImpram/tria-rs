@@ -1,7 +1,8 @@
 //! Configurable display-space effects. All RGB math uses decoded linear values.
 use crate::{
-    FrameError, SoftwareFramebuffer, ToneMapMode,
+    FieldIssue, FrameError, SoftwareFramebuffer, ToneMapMode,
     bands::for_rows,
+    error::{Span, check},
     raster::{decode, encode},
 };
 
@@ -86,23 +87,31 @@ impl EffectChain {
     /// Build an immutable sequence of effects.
     pub fn new(passes: Vec<Effect>) -> Result<Self, FrameError> {
         for effect in &passes {
-            let valid = match effect {
-                Effect::Exposure(x) => (-16.0..=16.).contains(x),
-                Effect::Monochrome(x) | Effect::Vignette(x) => (0.0..=1.).contains(x),
+            match *effect {
+                Effect::Exposure(x) if (-16.0..=16.).contains(&x) => Ok(()),
+                Effect::Exposure(value) => Err(FieldIssue {
+                    field: "Effect::Exposure",
+                    value,
+                    expected: "a number of stops from -16 to 16",
+                }),
+                Effect::Monochrome(x) => check(&[("Effect::Monochrome", x, Span::Unit)]),
+                Effect::Vignette(x) => check(&[("Effect::Vignette", x, Span::Unit)]),
+                Effect::Bloom { radius, .. } if !(1..=32).contains(&radius) => Err(FieldIssue {
+                    field: "Effect::Bloom.radius",
+                    value: f32::from(radius),
+                    expected: "a whole number of pixels from 1 to 32",
+                }),
                 Effect::Bloom {
                     threshold,
                     strength,
-                    radius,
-                } => {
-                    (0.0..=1.).contains(threshold)
-                        && (0.0..=1.).contains(strength)
-                        && (1..=32).contains(radius)
-                }
-                Effect::ToneMap(_) => true,
-            };
-            if !valid {
-                return Err(FrameError::InvalidEffect);
+                    ..
+                } => check(&[
+                    ("Effect::Bloom.threshold", threshold, Span::Unit),
+                    ("Effect::Bloom.strength", strength, Span::Unit),
+                ]),
+                Effect::ToneMap(_) => Ok(()),
             }
+            .map_err(FrameError::InvalidEffect)?;
         }
         Ok(Self {
             passes,

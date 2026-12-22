@@ -12,13 +12,15 @@ pub use world::{RenderNode, RenderWorld, WorldExtractError};
 
 mod bands;
 mod culling;
+mod error;
 mod frame;
 mod shared;
 mod store;
+pub use error::{FieldIssue, FrameError};
 pub use frame::{
     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
-    DebugLineBatch, DebugLineVertex, Draw, EnvironmentMap, Frame, FrameError, FramePicker, IblData,
-    Material, NodeBinding, ParticleBatch, ParticleInstance, Pick, PostProcessConfig, ShaderHandle,
+    DebugLineBatch, DebugLineVertex, Draw, EnvironmentMap, Frame, FramePicker, IblData, Material,
+    NodeBinding, ParticleBatch, ParticleInstance, Pick, PostProcessConfig, ShaderHandle,
     ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage, Sun, Texture,
 };
 pub use shared::SharedBuffer;

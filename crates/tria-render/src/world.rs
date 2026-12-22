@@ -28,6 +28,15 @@ pub enum WorldExtractError {
     },
 }
 
+impl std::fmt::Display for WorldExtractError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self::InvalidScene { source } = self;
+        write!(f, "{source}")
+    }
+}
+
+impl std::error::Error for WorldExtractError {}
+
 /// Immutable, contiguous scene snapshot intended for renderer consumption.
 ///
 /// The snapshot owns copied names and transforms. It does not borrow the mutable
