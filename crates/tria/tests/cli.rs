@@ -151,7 +151,7 @@ fn the_scenes_in_the_agent_guide_are_valid() {
     std::fs::write(folder.join("textures/wood.png"), wood).unwrap();
     let path = folder.join("scene.json");
     let scenes: Vec<&str> = guide.split("```json\n").skip(1).collect();
-    assert_eq!(scenes.len(), 3);
+    assert_eq!(scenes.len(), 4);
     for scene in scenes {
         let scene = scene.split("```").next().unwrap();
         if scene.contains("\"file\"") && cfg!(not(feature = "assets")) {

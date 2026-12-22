@@ -13,6 +13,7 @@ use tria_math::{Mat4, Vec3};
 use tria_scene::{NodeId, NodeMap, Scene, SceneRevision, WorldNode};
 
 use crate::culling::{CasterVolume, ViewVolume, WorldBounds, fitted_slack, posed_bounds};
+use crate::flat::{self, LineStyle, PointStyle, SizeUnit};
 use crate::raster::extract_perspective;
 
 /// UV edge handling per texture axis. Bilinear filtering addresses each texel separately.
@@ -548,6 +549,12 @@ pub struct Material {
     pub double_sided: bool,
     /// Pipeline shading model selection.
     pub shading_model: ShadingModel,
+    /// Width and dashes of line meshes. Without it a line is one pixel wide. Lines are never
+    /// lit: they show the base color, `texture` and `emissive`. Other meshes ignore this.
+    pub line: Option<LineStyle>,
+    /// Size of the points of a point mesh, which then show `texture` like a sprite. Without it a
+    /// point is one pixel. Points are never lit, as lines. Other meshes ignore this.
+    pub point: Option<PointStyle>,
 }
 impl Default for Material {
     fn default() -> Self {
@@ -588,6 +595,8 @@ impl Default for Material {
             matcap_texture: None,
             double_sided: false,
             shading_model: ShadingModel::Standard,
+            line: None,
+            point: None,
         }
     }
 }
@@ -686,7 +695,7 @@ impl Material {
                 expected: "a whole number from 1 to 255",
             }));
         }
-        Ok(())
+        flat::validate(self).map_err(FrameError::InvalidMaterial)
     }
 }
 fn radiance(field: &'static str, color: [f32; 3]) -> Result<(), FieldIssue> {
@@ -1295,6 +1304,24 @@ impl Default for Sun {
         }
     }
 }
+/// Whether an object takes part in shadows, see [`Stage::set_node_shadows`].
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+pub struct NodeShadows {
+    /// The object darkens others in the shadow maps of the sun, spot and point lights
+    /// (default `true`).
+    pub cast: bool,
+    /// Shadow maps darken the object (default `true`). Without it every light reaches the
+    /// surface, except where it faces away.
+    pub receive: bool,
+}
+impl Default for NodeShadows {
+    fn default() -> Self {
+        Self {
+            cast: true,
+            receive: true,
+        }
+    }
+}
 /// One indexed mesh instance. Data remains valid across later scene edits.
 #[derive(Debug, Clone)]
 pub struct Draw {
@@ -1319,6 +1346,8 @@ pub struct Draw {
     pub layer_mask: u32,
     /// Outlined with [`PostProcessConfig::outline_color`]. Applies to triangle meshes.
     pub selected: bool,
+    /// Whether the object casts and receives shadows.
+    pub shadows: NodeShadows,
 }
 impl Draw {
     /// Construct an instance with validated normal transform.
@@ -1343,6 +1372,7 @@ impl Draw {
             morph_weights: Vec::new(),
             layer_mask: u32::MAX,
             selected: false,
+            shadows: NodeShadows::default(),
         })
     }
     /// Overrides the previous-frame object-to-world matrix used for motion vectors.
@@ -1373,6 +1403,12 @@ impl Draw {
     #[must_use]
     pub const fn with_selected(mut self, selected: bool) -> Self {
         self.selected = selected;
+        self
+    }
+    /// Sets whether this draw casts and receives shadows.
+    #[must_use]
+    pub const fn with_shadows(mut self, shadows: NodeShadows) -> Self {
+        self.shadows = shadows;
         self
     }
     /// Atomically updates the model and its inverse transpose. Invalid
@@ -1630,7 +1666,8 @@ impl Frame {
         self.draws
             .iter()
             .chain(&self.shadow_casters)
-            .filter(|d| d.layer_mask & self.layer_mask != 0 && casts_shadow(&d.mesh, &d.material))
+            .filter(|d| d.layer_mask & self.layer_mask != 0 && d.shadows.cast)
+            .filter(|d| casts_shadow(&d.mesh, &d.material))
             .filter_map(|d| {
                 let skin = d.skin_index;
                 let skin = skin.and_then(|i| self.skin_palettes.get(i as usize));
@@ -1916,6 +1953,8 @@ pub struct Stage {
     edits: u64,
     settled: Mutex<Settled>,
     selected: NodeMap<()>,
+    // Nodes that differ from the default.
+    shadows: NodeMap<NodeShadows>,
 }
 
 impl Default for Stage {
@@ -1943,6 +1982,7 @@ impl Default for Stage {
             edits: 0,
             settled: Mutex::default(),
             selected: NodeMap::default(),
+            shadows: NodeMap::default(),
         }
     }
 }
@@ -2086,6 +2126,40 @@ impl Stage {
     pub fn clear_selection(&mut self) {
         self.selected.clear();
     }
+    /// Sets whether the meshes of a node cast and receive shadows. Nodes below it keep their own
+    /// setting.
+    ///
+    /// ```
+    /// use tria_render::{NodeShadows, Stage};
+    /// use tria_scene::Node;
+    /// let mut stage = Stage::default();
+    /// let glow = stage.scene.add_root(Node::new("glow")).unwrap();
+    /// stage.set_node_shadows(glow, NodeShadows { cast: false, ..Default::default() }).unwrap();
+    /// assert!(!stage.node_shadows(glow).cast && stage.node_shadows(glow).receive);
+    /// ```
+    pub fn set_node_shadows(
+        &mut self,
+        node: NodeId,
+        shadows: NodeShadows,
+    ) -> Result<(), FrameError> {
+        if shadows == NodeShadows::default() {
+            // Allowed for a node that is gone, to forget its setting.
+            self.shadows.remove(&node);
+        } else if self.scene.node(node).is_none() {
+            return Err(FrameError::StaleResource(node));
+        } else {
+            self.shadows.insert(node, shadows);
+        }
+        Ok(())
+    }
+    /// Whether the meshes of a node cast and receive shadows.
+    #[must_use]
+    pub fn node_shadows(&self, node: NodeId) -> NodeShadows {
+        if self.shadows.is_empty() {
+            return NodeShadows::default();
+        }
+        self.shadows.get(&node).copied().unwrap_or_default()
+    }
     /// Stores active morph-target weights applied to draws emitted for `node`.
     pub fn set_node_morph_weights(&mut self, node: NodeId, weights: Vec<f32>) {
         self.edits += 1;
@@ -2111,6 +2185,8 @@ impl Stage {
         self.prev_world_matrices
             .retain(|node, _| self.scene.node(*node).is_some());
         self.selected
+            .retain(|node, _| self.scene.node(*node).is_some());
+        self.shadows
             .retain(|node, _| self.scene.node(*node).is_some());
     }
     /// Take a scene snapshot, cull bounds and sort draws.
@@ -2315,11 +2391,17 @@ impl Stage {
             if (item.binding().layer_mask & self.layer_mask) == 0 || mesh.indices().is_empty() {
                 return Ok(());
             }
-            let casts = casts_shadow(mesh, material);
+            let casts = casts_shadow(mesh, material) && self.node_shadows(item.node()).cast;
             let bounds = if cull || casts {
                 item.bounds(self)
             } else {
                 None
+            };
+            // How many world units a pixel covers is not known here.
+            let bounds = match flat::spread(mesh, material, *item.world()) {
+                None => bounds,
+                Some((_, SizeUnit::Pixels)) => None,
+                Some((reach, SizeUnit::World)) => bounds.map(|b| b.grown(reach)),
             };
             if casts && let Some(bounds) = &bounds {
                 let [low, high] = bounds.corners();
@@ -2419,6 +2501,7 @@ impl Stage {
             morph_weights: item.morph_weights().to_vec(),
             layer_mask: item.binding().layer_mask,
             selected: selected.contains_key(&item.node()),
+            shadows: self.node_shadows(item.node()),
         });
         Ok(())
     }

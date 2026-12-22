@@ -240,6 +240,7 @@ impl Imported {
                 .map_err(crate::animation::AnimationError::Scene)?;
             let world_map: HashMap<NodeId, Mat4> =
                 world_nodes.into_iter().map(|n| (n.id, n.world)).collect();
+            let mut has_sun = false;
             for (src_idx, src_node) in asset.nodes.iter().enumerate() {
                 let (Some(light_idx), Some(node_id)) = (
                     src_node.light,
@@ -260,7 +261,20 @@ impl Imported {
                     .try_normalize()
                     .unwrap_or(-Vec3::Z);
                 match light.kind {
+                    // The first one can cast shadows, so it takes the place of the sun.
+                    PunctualLightKind::Directional if has_sun => {
+                        tex_decoder
+                            .stage
+                            .lights
+                            .directionals
+                            .push(DirectionalLight {
+                                direction: -forward,
+                                color: light.color,
+                                intensity: light.intensity,
+                            });
+                    }
                     PunctualLightKind::Directional => {
+                        has_sun = true;
                         tex_decoder.stage.lights.sun = Some(Sun {
                             direction: -forward,
                             color: light.color.map(|c| c * light.intensity),

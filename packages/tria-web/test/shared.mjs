@@ -237,6 +237,43 @@ export function sceneTests(name, load) {
     engine.dispose();
   });
 
+  test(`${name}: lines have a width and sprites a size`, () => {
+    const { engine } = make();
+    const count = (color) => {
+      const pixels = engine.renderCpu();
+      let found = 0;
+      for (let i = 0; i < pixels.length; i += 4) found += color.every((c, k) => pixels[i + k] === c);
+      return found;
+    };
+    const across = engine.geometries.create({ positions: [-9, 0, 0, 9, 0, 0], topology: "lines" });
+    const wide = engine.materials.create({ baseColor: [1, 0, 0], line: { width: 6 } });
+    const line = engine.scene.addMesh("line", across, wide);
+    assert.equal(count([255, 0, 0]), 64 * 6);
+    engine.materials.update(wide, { line: { width: 6, dash: 0.5, gap: 0.5, dashOffset: 0.25 } });
+    const dashed = count([255, 0, 0]) / (64 * 6);
+    assert.ok(dashed > 0.4 && dashed < 0.6, `half of it is gaps, not ${dashed}`);
+    engine.scene.remove(line);
+
+    const marker = engine.materials.create({ baseColor: [0, 1, 0], point: { size: [10, 20], units: "pixels" } });
+    engine.scene.addPrimitive("marker", "point", marker);
+    assert.equal(count([0, 255, 0]), 200);
+    engine.camera.lookAt({ eye: [30, 9, 2], target: [0, 0, 0] });
+    assert.equal(count([0, 255, 0]), 200, "from every side and distance");
+    engine.materials.update(marker, { point: null });
+    assert.equal(count([0, 255, 0]), 1);
+
+    const wrong = [
+      [{ line: { width: 0 } }, /`line.width` is 0, expected /],
+      [{ line: { dashOffset: NaN } }, /`line.dashOffset` is NaN/],
+      [{ line: { units: "px" } }, /`line.units` is "px", use "pixels" or "world"/],
+      [{ line: { dashSize: 1 } }, /unknown line option `dashSize`/],
+      [{ point: { size: [1, 2, 3] } }, /`point.size` is \[1,2,3\], expected 2 numbers/],
+      [{ point: { size: -1 } }, /`point.size\[0\]` is -1, expected /],
+    ];
+    for (const [options, message] of wrong) assert.throws(() => engine.materials.create(options), message);
+    engine.dispose();
+  });
+
   test(`${name}: every material option is read back as it was set`, () => {
     const { engine } = make();
     const bytes = { width: 1, height: 1, data: new Uint8Array(4) };
@@ -280,6 +317,8 @@ export function sceneTests(name, load) {
       matcapTexture: texture,
       doubleSided: true,
       shadingModel: { toon: 4 },
+      line: { width: 3, units: "world", dash: 0.5, gap: 0.25, dashOffset: -1 },
+      point: { size: [2, 3], units: "pixels", rotation: 0.5, anchor: [0, 1] },
     };
     const id = engine.materials.create(all);
     assert.deepEqual(engine.materials.get(id), all);
@@ -303,6 +342,9 @@ export function sceneTests(name, load) {
     }
     assert.equal(engine.materials.get(engine.materials.create({ clearcoat: 1 })).shadingModel, "physical");
     assert.equal(engine.materials.get(engine.materials.create({ clearcoat: 1, shadingModel: "standard" })).shadingModel, "standard");
+    const styled = engine.materials.create({ line: {}, point: { size: 4 } });
+    assert.deepEqual(engine.materials.get(styled).line, { width: 1, units: "pixels", dash: 0, gap: 0, dashOffset: 0 });
+    assert.deepEqual(engine.materials.get(styled).point, { size: [4, 4], units: "world", rotation: 0, anchor: [0.5, 0.5] });
     const shader = engine.shaderGraph.compilePreset("toon");
     const custom = engine.materials.fromShader(shader);
     assert.deepEqual(engine.materials.get(custom).shadingModel, { shader });
@@ -361,6 +403,18 @@ export function sceneTests(name, load) {
     const blocker = engine.scene.addPrimitive("lid", "box", flat(engine), [0, 0, 1], [0.4, 0.4, 0.1]);
     engine.camera.lookAt({ eye: [3, 0, 3], target: [0, 0, 0] });
     assert.ok(center(engine)[1] < lit[1] / 4, "the box is in the way");
+    const shaded = center(engine);
+    engine.scene.setShadows(blocker, { cast: false });
+    assert.deepEqual(engine.scene.getShadows(blocker), { cast: false, receive: true });
+    assert.ok(center(engine)[1] > lit[1] / 2, "it casts no shadow now");
+    engine.scene.setShadows(blocker, { cast: true });
+    const [wall] = engine.scene.findAll("wall");
+    engine.scene.setShadows(wall, { receive: false });
+    assert.ok(center(engine)[1] > lit[1] / 2, "the wall ignores the shadow");
+    engine.scene.setShadows(wall, { receive: true });
+    assert.deepEqual(center(engine), shaded);
+    assert.throws(() => engine.scene.setShadows(wall, { casts: true }), /did you mean `cast`\?/);
+    assert.throws(() => engine.scene.setShadows(wall, { cast: 1 }), /`cast` is 1, expected true or false/);
     engine.lights.updatePoint(point, { castShadow: false });
     assert.ok(center(engine)[1] > lit[1] / 2, "without a shadow it is not");
     engine.scene.remove(blocker);
@@ -385,6 +439,20 @@ export function sceneTests(name, load) {
     assert.deepEqual(center(engine), [0, 0, 0], "its back is dark");
     engine.lights.remove(window);
 
+    const key = engine.lights.addDirectional({ direction: [0, 0, 2], color: [1, 0, 0], intensity: 3 });
+    const fill = engine.lights.addDirectional({ direction: [0, 0, 1], color: [0, 1, 0] });
+    const both = center(engine);
+    assert.ok(both[0] > both[1] && both[1] > 60 && both[2] < 20, "both shine next to each other");
+    engine.lights.updateDirectional(key, { direction: [0, 0, -1] });
+    assert.ok(center(engine)[0] < 20, "from behind it lights nothing");
+    const holder = engine.scene.addGroup("holder");
+    engine.lights.updateDirectional(key, { node: holder });
+    assert.equal(center(engine)[0], both[0], "it shines along the -Z axis of the node");
+    assert.throws(() => engine.lights.updatePoint(fill, { range: 1 }), /is a directional light, not a point/);
+    engine.scene.remove(holder);
+    assert.deepEqual(engine.lights.ids(), [fill], "the light goes with its node");
+    engine.lights.remove(fill);
+
     engine.lights.setHemisphere({ skyColor: [0, 0, 1], groundColor: [0, 0, 1] });
     assert.ok(center(engine)[2] > 60);
     engine.lights.clearHemisphere();
@@ -401,6 +469,9 @@ export function sceneTests(name, load) {
       [() => engine.lights.addPoint({ position: [0, 0], color: [1, 1, 1], range: 1, intensity: 1 }), /`position` is \[0,0\], expected 3/],
       [() => engine.lights.addSpot({ ...spot, castShadow: { neer: 1 } }), /unknown castShadow option `neer`, did you mean `near`/],
       [() => engine.lights.addSpot({ ...spot, node: 77 }), /`nodeId` is 77/],
+      [() => engine.lights.addDirectional({ direction: [0, 0, 0] }), /`light direction`/],
+      [() => engine.lights.addDirectional({}), /`direction` is undefined/],
+      [() => engine.lights.addDirectional({ direction: [0, 1, 0], intensity: -1 }), /`intensity` is -1/],
       [() => engine.lights.addRect({ position: [0, 0, 0], width: 0 }), /`width` is 0/],
       [() => engine.lights.addRect({}), /`position` is undefined/],
       [() => engine.lights.setSunShadow({ cascades: 9 }), /cascade_count/],
@@ -617,7 +688,7 @@ export function sceneTests(name, load) {
     const { TriaEngine } = load();
     const engine = new TriaEngine(48, 32);
     engine.camera.lookAt({ eye: [0, 0, 4], target: [0, 0, 0] });
-    const node = engine.scene.addPrimitive("box", "cube", engine.materials.create());
+    const node = engine.scene.addPrimitive("box", "box", engine.materials.create());
     const plain = engine.renderCpu();
     const before = engine.postProcess.get();
     assert.equal(before.toneMap, "reinhard");

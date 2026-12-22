@@ -8,8 +8,9 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, for_each, for_rows, split};
 use crate::{
-    CsmSettings, Draw, EnvironmentLighting, Frame, FrameError, HemisphereLight, LightingRig,
-    Material, PostProcessConfig, ShadingModel, SoftwareFramebuffer, ToneMapMode,
+    CsmSettings, DirectionalLight, Draw, EnvironmentLighting, FlatVertex, Frame, FrameError,
+    HemisphereLight, LightingRig, Material, PostProcessConfig, ShadingModel, SoftwareFramebuffer,
+    ToneMapMode,
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
     frame::casts_shadow,
@@ -363,7 +364,7 @@ impl CpuCsm {
         let rows = casters.len().div_ceil(workers * 4).max(1);
         for_each(casters.chunks_mut(rows).collect(), workers, |chunk| {
             for (draw, positions) in chunk {
-                if casts_shadow(&draw.mesh, &draw.material) {
+                if draw.shadows.cast && casts_shadow(&draw.mesh, &draw.material) {
                     *positions = deform_vertices(frame, draw)
                         .iter()
                         .map(|(p, _, _)| draw.model.transform_point(*p).unwrap_or(*p))
@@ -523,7 +524,7 @@ impl CpuCsm {
     }
 }
 
-fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f32; 4])> {
+pub(crate) fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f32; 4])> {
     let verts = draw.mesh.vertices();
     let tangents = draw.mesh.tangents();
     let joints = draw.mesh.joints();
@@ -630,7 +631,7 @@ fn surface_tangents(n: Vec3, tangent: [f32; 4], slope: &UvSlope) -> Option<[Vec3
 #[allow(clippy::too_many_arguments)]
 fn shade(
     light: &Lighting<'_>,
-    m: &Material,
+    draw: &Draw,
     pos: Vec3,
     normal: Vec3,
     tangent: [f32; 4],
@@ -647,8 +648,12 @@ fn shade(
         sky,
         ref local,
         ref rects,
+        ref directionals,
         ref environment,
     } = *light;
+    let m = &draw.material;
+    let csm = csm.filter(|_| draw.shadows.receive);
+    let local = local.as_ref().filter(|_| draw.shadows.receive);
     let uv_base = m.base_color_uv.apply(uv);
     let mut base = m.base_color;
     for (c, vc) in base.iter_mut().zip(vertex_color) {
@@ -888,6 +893,10 @@ fn shade(
         }
     }
 
+    for (direction, radiance) in directionals {
+        eval_light(*direction, *radiance);
+    }
+
     // Dynamic point lights
     for (i, pt) in frame.lights.points.iter().enumerate() {
         let to_l = pt.position - pos;
@@ -960,6 +969,25 @@ fn shade(
         base[3]
     };
     Some([linear[0], linear[1], linear[2], out_alpha])
+}
+
+/// Color of a wide line or a sized point, `None` in a cut-out hole.
+fn flat_color(m: &Material, uv: [f32; 2], mut color: [f32; 4]) -> Option<[f32; 4]> {
+    if let Some(texture) = &m.texture {
+        for (c, t) in color.iter_mut().zip(texture.sample(uv)) {
+            *c *= t;
+        }
+    }
+    if let Some(cutoff) = m.alpha_cutoff {
+        if color[3] < cutoff {
+            return None;
+        }
+        color[3] = 1.0;
+    }
+    for (c, e) in color.iter_mut().zip(m.emissive) {
+        *c += e * m.emissive_strength;
+    }
+    Some(color)
 }
 
 fn receiver(position: Vec3, normal: Vec3, to_light: Vec3, distance: f32) -> Receiver {
@@ -1157,6 +1185,7 @@ impl SoftwareFramebuffer {
                     .collect()
             }),
             rects: frame.lights.rects.iter().map(RectEmitter::new).collect(),
+            directionals: directions(&frame.lights.directionals),
             environment: frame
                 .environment
                 .as_ref()
@@ -1178,7 +1207,7 @@ impl SoftwareFramebuffer {
             let size = batch.len().div_ceil(workers * 4).max(1);
             for_each(batch.chunks_mut(size).collect(), workers, |chunk| {
                 for (draw, mesh) in chunk {
-                    *mesh = ScreenMesh::new(frame, draw, cpu_vp, height);
+                    *mesh = ScreenMesh::new(frame, draw, cpu_vp, [width, height]);
                 }
             });
             let batch = batch
@@ -1189,7 +1218,7 @@ impl SoftwareFramebuffer {
             for_each(bands, workers, |mut band| {
                 for (draw, mesh) in &batch {
                     if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
-                        band.draw_mesh(&light, draw, &mesh.corners);
+                        band.draw_mesh(&light, draw, mesh);
                     }
                 }
             });
@@ -1281,7 +1310,7 @@ fn selection_mask(
     let selected = frame.draws.iter().filter(|d| frame.outlines(d)).map(solid);
     let mut meshes = Vec::new();
     for draw in selected {
-        let mesh = ScreenMesh::new(frame, &draw, vp, height)?;
+        let mesh = ScreenMesh::new(frame, &draw, vp, [width, height])?;
         meshes.push((draw, mesh));
     }
     let mut nearest = vec![1.0; depth.len()];
@@ -1290,7 +1319,7 @@ fn selection_mask(
     for_each(bands, workers, |mut band| {
         for (draw, mesh) in &meshes {
             if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
-                band.draw_mesh(light, draw, &mesh.corners);
+                band.draw_mesh(light, draw, mesh);
             }
         }
     });
@@ -1323,7 +1352,14 @@ struct Lighting<'a> {
     sky: Option<&'a EnvironmentLighting>,
     local: Option<LocalShadows>,
     rects: Vec<RectEmitter>,
+    // Unit direction towards the light and its radiance.
+    directionals: Vec<(Vec3, [f32; 3])>,
     environment: Option<Environment<'a>>,
+}
+
+fn directions(lights: &[DirectionalLight]) -> Vec<(Vec3, [f32; 3])> {
+    let unit = |l: &DirectionalLight| Some((l.direction.try_normalize()?, l.radiance()));
+    lights.iter().filter_map(unit).collect()
 }
 
 /// One draw after morphing, skinning and projection.
@@ -1332,10 +1368,37 @@ struct ScreenMesh {
     corners: Vec<Corner>,
     // Image rows the draw can touch, so a strip skips draws that lie elsewhere.
     rows: std::ops::Range<usize>,
+    // Three corners for each triangle of wide lines or sized points, in place of the indices.
+    flat: bool,
 }
 
 impl ScreenMesh {
-    fn new(frame: &Frame, draw: &Draw, vp: Mat4, height: usize) -> Result<Self, FrameError> {
+    fn new(
+        frame: &Frame,
+        draw: &Draw,
+        vp: Mat4,
+        [width, height]: [usize; 2],
+    ) -> Result<Self, FrameError> {
+        if let Some(flat) = frame.flat_triangles(draw, vp, [width as u32, height as u32]) {
+            let corner = |v: FlatVertex| Corner {
+                clip: v.clip,
+                uv: v.uv,
+                color: v.color,
+                ..Corner::default()
+            };
+            let corners: Vec<_> = flat.into_iter().map(corner).collect();
+            let (mut low, mut high) = (f32::INFINITY, f32::NEG_INFINITY);
+            for corner in &corners {
+                let y = corner.clip[1] / corner.clip[3];
+                low = low.min(y);
+                high = high.max(y);
+            }
+            return Ok(Self {
+                corners,
+                rows: rows_between(low, high, height),
+                flat: true,
+            });
+        }
         let vertices = draw.mesh.vertices();
         let colors = draw.mesh.colors();
         let mut corners = Vec::new();
@@ -1373,34 +1436,51 @@ impl ScreenMesh {
                 color: colors.map_or([1.0; 4], |cs| cs[vi]),
             });
         }
-        // Behind the eye the projected range means nothing. The spare rows absorb rounding.
-        let rows = if in_front && low.is_finite() && high.is_finite() {
-            let row = |y: f32| (0.5 - y * 0.5) * height as f32;
-            (row(high) - 2.0).max(0.0) as usize..(row(low) + 2.0).max(0.0) as usize
+        // Behind the eye the projected range means nothing.
+        let rows = if in_front {
+            rows_between(low, high, height)
         } else {
             0..height
         };
-        Ok(Self { corners, rows })
+        Ok(Self {
+            corners,
+            rows,
+            flat: false,
+        })
     }
 }
 
+/// Rows of the image between two heights from -1 to 1. The spare rows absorb rounding.
+fn rows_between(low: f32, high: f32, height: usize) -> std::ops::Range<usize> {
+    if !low.is_finite() || !high.is_finite() {
+        return 0..height;
+    }
+    let row = |y: f32| (0.5 - y * 0.5) * height as f32;
+    (row(high) - 2.0).max(0.0) as usize..(row(low) + 2.0).max(0.0) as usize
+}
+
 impl Band<'_> {
-    fn draw_mesh(&mut self, light: &Lighting<'_>, draw: &Draw, corners: &[Corner]) {
+    fn draw_mesh(&mut self, light: &Lighting<'_>, draw: &Draw, mesh: &ScreenMesh) {
+        let corners = &mesh.corners;
+        let mut triangle = |tri: [Corner; 3]| {
+            if tri.iter().all(|p| p.distances().iter().all(|d| *d >= 0.0)) {
+                self.raster_triangle(light, draw, tri);
+            } else {
+                clip_triangle(tri, |t| {
+                    self.raster_triangle(light, draw, t);
+                });
+            }
+        };
+        if mesh.flat {
+            for tri in corners.as_chunks::<3>().0 {
+                triangle(*tri);
+            }
+            return;
+        }
         match draw.mesh.topology() {
             Topology::TriangleList => {
                 for ids in draw.mesh.indices().as_chunks::<3>().0 {
-                    let tri = [
-                        corners[ids[0] as usize],
-                        corners[ids[1] as usize],
-                        corners[ids[2] as usize],
-                    ];
-                    if tri.iter().all(|p| p.distances().iter().all(|d| *d >= 0.0)) {
-                        self.raster_triangle(light, draw, tri);
-                    } else {
-                        clip_triangle(tri, |t| {
-                            self.raster_triangle(light, draw, t);
-                        });
-                    }
+                    triangle(ids.map(|i| corners[i as usize]));
                 }
             }
             Topology::LineList => {
@@ -1473,7 +1553,8 @@ impl Band<'_> {
         let raw_area = edge(p[0], p[1], p[2]);
         // In screen space (+Y down), CCW in NDC has negative signed area.
         let front_facing = raw_area < 0;
-        let allow_both = draw.material.double_sided || upper3_det(draw.model) < 0.0;
+        let flat = draw.mesh.topology() != Topology::TriangleList;
+        let allow_both = flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
         if raw_area == 0 || (!allow_both && !front_facing) {
             return;
         }
@@ -1547,18 +1628,23 @@ impl Band<'_> {
                 let vcol = std::array::from_fn(|k| {
                     tri[0].color[k] * a + tri[1].color[k] * b + tri[2].color[k] * c
                 });
-                let Some(mut src) = shade(
-                    light,
-                    &draw.material,
-                    pos,
-                    n.try_normalize()
-                        .or_else(|| slope.winding.try_normalize())
-                        .unwrap_or(Vec3::Y),
-                    tang,
-                    &slope,
-                    uv,
-                    vcol,
-                ) else {
+                let color = if flat {
+                    flat_color(&draw.material, uv, vcol)
+                } else {
+                    shade(
+                        light,
+                        draw,
+                        pos,
+                        n.try_normalize()
+                            .or_else(|| slope.winding.try_normalize())
+                            .unwrap_or(Vec3::Y),
+                        tang,
+                        &slope,
+                        uv,
+                        vcol,
+                    )
+                };
+                let Some(mut src) = color else {
                     continue;
                 };
                 if draw.material.transparent() {

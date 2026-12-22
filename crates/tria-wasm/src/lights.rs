@@ -1,7 +1,8 @@
 //! Lights with ids, shadows of their own and an optional node to follow.
 use tria::math::{Quat, Vec3};
 use tria::render::{
-    CsmSettings, HemisphereLight, LightShadow, LightingRig, PointLight, RectAreaLight, SpotLight,
+    CsmSettings, DirectionalLight, HemisphereLight, LightShadow, LightingRig, PointLight,
+    RectAreaLight, SpotLight,
 };
 use tria::scene::NodeId;
 use wasm_bindgen::prelude::*;
@@ -18,6 +19,7 @@ struct Lamp {
 #[derive(Default)]
 pub(crate) struct LightIds {
     next: u32,
+    directionals: Vec<Lamp>,
     points: Vec<Lamp>,
     spots: Vec<Lamp>,
     rects: Vec<Lamp>,
@@ -25,6 +27,7 @@ pub(crate) struct LightIds {
 
 #[derive(Clone, Copy, PartialEq)]
 enum Kind {
+    Directional,
     Point,
     Spot,
     Rect,
@@ -40,34 +43,45 @@ impl LightIds {
 
     fn list(&mut self, kind: Kind) -> &mut Vec<Lamp> {
         match kind {
+            Kind::Directional => &mut self.directionals,
             Kind::Point => &mut self.points,
             Kind::Spot => &mut self.spots,
             Kind::Rect => &mut self.rects,
         }
     }
 
-    fn find(&self, id: u32) -> Result<(Kind, usize)> {
+    fn lists(&self) -> [(Kind, &Vec<Lamp>); 4] {
         [
+            (Kind::Directional, &self.directionals),
             (Kind::Point, &self.points),
             (Kind::Spot, &self.spots),
             (Kind::Rect, &self.rects),
         ]
-        .into_iter()
-        .find_map(|(kind, list)| {
-            let index = list.iter().position(|lamp| lamp.id == id)?;
-            Some((kind, index))
-        })
-        .ok_or_else(|| {
-            Failure(format!(
-                "`lightId` is {id}, but this engine has no such light. It was removed, or the \
+    }
+
+    fn all(&self) -> impl Iterator<Item = &Lamp> {
+        self.lists().into_iter().flat_map(|(_, list)| list)
+    }
+
+    fn find(&self, id: u32) -> Result<(Kind, usize)> {
+        self.lists()
+            .into_iter()
+            .find_map(|(kind, list)| {
+                let index = list.iter().position(|lamp| lamp.id == id)?;
+                Some((kind, index))
+            })
+            .ok_or_else(|| {
+                Failure(format!(
+                    "`lightId` is {id}, but this engine has no such light. It was removed, or the \
                  id belongs to another engine or an earlier scene"
-            ))
-        })
+                ))
+            })
     }
 
     /// Gives an id to every light of a rig that came from a file.
     pub(crate) fn adopt(&mut self, rig: &LightingRig) {
         for (kind, count) in [
+            (Kind::Directional, rig.directionals.len()),
             (Kind::Point, rig.points.len()),
             (Kind::Spot, rig.spots.len()),
             (Kind::Rect, rig.rects.len()),
@@ -81,10 +95,7 @@ impl LightIds {
 
     /// Lights that follow one of `nodes`.
     pub(crate) fn following(&self, nodes: &[NodeId]) -> Vec<u32> {
-        self.points
-            .iter()
-            .chain(&self.spots)
-            .chain(&self.rects)
+        self.all()
             .filter(|lamp| lamp.node.is_some_and(|node| nodes.contains(&node)))
             .map(|lamp| lamp.id)
             .collect()
@@ -92,8 +103,7 @@ impl LightIds {
 
     /// Whether any light follows a node.
     fn moves(&self) -> bool {
-        let mut all = self.points.iter().chain(&self.spots).chain(&self.rects);
-        all.any(|lamp| lamp.node.is_some())
+        self.all().any(|lamp| lamp.node.is_some())
     }
 }
 
@@ -129,6 +139,18 @@ impl Numbers<'_> {
         positive(name, &value)?;
         Ok(value[0])
     }
+}
+
+fn directional(values: &[f32]) -> Result<DirectionalLight> {
+    let mut values = Numbers(values);
+    let [x, y, z] = values.take()?;
+    let direction = direction("light direction", x, y, z)?;
+    let (color, intensity) = values.color_and_intensity()?;
+    Ok(DirectionalLight {
+        direction,
+        color,
+        intensity,
+    })
 }
 
 fn point(values: &[f32]) -> Result<PointLight> {
@@ -188,6 +210,13 @@ fn rect(values: &[f32]) -> Result<RectAreaLight> {
     })
 }
 
+fn directional_numbers(light: &DirectionalLight) -> Vec<f32> {
+    let mut all = light.direction.to_array().to_vec();
+    all.extend(light.color);
+    all.push(light.intensity);
+    all
+}
+
 fn point_numbers(light: &PointLight) -> Vec<f32> {
     let mut all = light.position.to_array().to_vec();
     all.extend(light.color);
@@ -229,14 +258,18 @@ fn forget_shadow(shadows: &mut Vec<LightShadow>, index: usize) {
 
 #[wasm_bindgen]
 impl TriaEngine {
-    /// Adds a `"point"`, `"spot"` or `"rect"` light and returns its id.
+    /// Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
     ///
-    /// Points take position, color, intensity and range. Spots take position, direction, color,
+    /// Directional lights take the direction towards them, color and intensity. Points take position, color, intensity and range. Spots take position, direction, color,
     /// intensity, range, inner and outer angle. Rectangles take position, rotation as
     /// `[x, y, z, w]`, color, intensity, width and height.
     pub fn add_light(&mut self, kind: &str, values: &[f32]) -> Result<u32> {
         let rig = &mut self.stage.lights;
         let kind = match kind {
+            "directional" => {
+                rig.directionals.push(directional(values)?);
+                Kind::Directional
+            }
             "point" => {
                 rig.points.push(point(values)?);
                 Kind::Point
@@ -254,9 +287,10 @@ impl TriaEngine {
         Ok(self.lights.add(kind))
     }
 
-    /// Kind of a light: `"point"`, `"spot"` or `"rect"`.
+    /// Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
     pub fn light_kind(&self, id: u32) -> Result<String> {
         let name = match self.lights.find(id)?.0 {
+            Kind::Directional => "directional",
             Kind::Point => "point",
             Kind::Spot => "spot",
             Kind::Rect => "rect",
@@ -268,6 +302,7 @@ impl TriaEngine {
     pub fn light_values(&self, id: u32) -> Result<Vec<f32>> {
         let rig = &self.stage.lights;
         Ok(match self.lights.find(id)? {
+            (Kind::Directional, i) => directional_numbers(&rig.directionals[i]),
             (Kind::Point, i) => point_numbers(&rig.points[i]),
             (Kind::Spot, i) => spot_numbers(&rig.spots[i]),
             (Kind::Rect, i) => rect_numbers(&rig.rects[i]),
@@ -278,6 +313,7 @@ impl TriaEngine {
     pub fn set_light(&mut self, id: u32, values: &[f32]) -> Result<()> {
         let rig = &mut self.stage.lights;
         match self.lights.find(id)? {
+            (Kind::Directional, i) => rig.directionals[i] = directional(values)?,
             (Kind::Point, i) => rig.points[i] = point(values)?,
             (Kind::Spot, i) => rig.spots[i] = spot(values)?,
             (Kind::Rect, i) => rig.rects[i] = rect(values)?,
@@ -300,7 +336,11 @@ impl TriaEngine {
         let (shadows, limit, name) = match kind {
             Kind::Point => (&mut rig.point_shadows, 2, "point"),
             Kind::Spot => (&mut rig.spot_shadows, 4, "spot"),
-            Kind::Rect if !on => return Ok(()),
+            Kind::Directional | Kind::Rect if !on => return Ok(()),
+            Kind::Directional => {
+                let message = "a directional light cannot cast a shadow, only the sun can";
+                return Err(Failure(message.into()));
+            }
             Kind::Rect => return Err(Failure("a rect light cannot cast a shadow".into())),
         };
         if !on {
@@ -327,6 +367,9 @@ impl TriaEngine {
         let (kind, index) = self.lights.find(id)?;
         let rig = &mut self.stage.lights;
         match kind {
+            Kind::Directional => {
+                rig.directionals.remove(index);
+            }
             Kind::Point => {
                 rig.points.remove(index);
                 forget_shadow(&mut rig.point_shadows, index);
@@ -343,17 +386,10 @@ impl TriaEngine {
         Ok(())
     }
 
-    /// Ids of all point, spot and rect lights.
+    /// Ids of all directional, point, spot and rect lights. The sun has none.
     #[must_use]
     pub fn light_ids(&self) -> Vec<u32> {
-        let ids = &self.lights;
-        let mut all: Vec<u32> = ids
-            .points
-            .iter()
-            .chain(&ids.spots)
-            .chain(&ids.rects)
-            .map(|lamp| lamp.id)
-            .collect();
+        let mut all: Vec<u32> = self.lights.all().map(|lamp| lamp.id).collect();
         all.sort_unstable();
         all
     }
@@ -433,6 +469,12 @@ impl TriaEngine {
     }
 
     #[cfg(feature = "assets")]
+    pub(crate) fn push_directional(&mut self, light: DirectionalLight) -> u32 {
+        self.stage.lights.directionals.push(light);
+        self.lights.add(Kind::Directional)
+    }
+
+    #[cfg(feature = "assets")]
     pub(crate) fn push_point(&mut self, light: PointLight) -> u32 {
         self.stage.lights.points.push(light);
         self.lights.add(Kind::Point)
@@ -463,6 +505,11 @@ impl TriaEngine {
             let position = world.transform_point(Vec3::ZERO).ok_or("no position")?;
             Ok(Some((position, axes[2] * -1.0, axes)))
         };
+        for (lamp, light) in self.lights.directionals.iter().zip(&mut rig.directionals) {
+            if let Some((_, forward, _)) = place(lamp.node)? {
+                light.direction = forward * -1.0;
+            }
+        }
         for (lamp, light) in self.lights.points.iter().zip(&mut rig.points) {
             if let Some((position, ..)) = place(lamp.node)? {
                 light.position = position;

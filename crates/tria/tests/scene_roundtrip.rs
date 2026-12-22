@@ -2,7 +2,7 @@
 use std::sync::Arc;
 
 use tria::prelude::*;
-use tria::render::{EnvironmentLighting, HemisphereLight};
+use tria::render::{DirectionalLight, EnvironmentLighting, HemisphereLight};
 use tria::serialize::{MAX_JSON_BYTES, PRIMITIVES, primitive_mesh};
 
 /// Small deterministic generator, so that a failing seed can be run again.
@@ -108,6 +108,19 @@ fn random_material(r: &mut Random) -> Material {
         specular_color: if r.chance(2) { r.rgb() } else { [1.0; 3] },
         anisotropy: if r.chance(2) { r.range(0.0, 1.0) } else { 0.0 },
         anisotropy_rotation: r.range(-3.0, 3.0),
+        line: r.chance(2).then(|| LineStyle {
+            width: r.range(0.01, 3.0),
+            units: [SizeUnit::Pixels, SizeUnit::World][r.below(2)],
+            dash: if r.chance(2) { r.range(0.01, 0.5) } else { 0.0 },
+            gap: r.range(0.0, 0.5),
+            dash_offset: r.range(-3.0, 3.0),
+        }),
+        point: r.chance(2).then(|| PointStyle {
+            size: [r.range(0.01, 3.0), r.range(0.01, 3.0)],
+            units: [SizeUnit::Pixels, SizeUnit::World][r.below(2)],
+            rotation: r.range(-3.0, 3.0),
+            anchor: [r.range(-1.0, 2.0), r.range(0.0, 1.0)],
+        }),
         ..Default::default()
     }
 }
@@ -138,6 +151,11 @@ fn random_stage(r: &mut Random) -> Stage {
             let (mesh, material) = (meshes[r.below(5)], materials[r.below(4)]);
             stage.attach(id, mesh, material).unwrap();
         }
+        let shadows = NodeShadows {
+            cast: !r.chance(3),
+            receive: !r.chance(3),
+        };
+        stage.set_node_shadows(id, shadows).unwrap();
     }
     stage.time = r.range(0.0, 10.0);
     stage.lights.sun = (!r.chance(3)).then(|| Sun {
@@ -161,6 +179,13 @@ fn random_stage(r: &mut Random) -> Stage {
             range: 20.0,
             inner_angle: 0.2,
             outer_angle: r.range(0.3, 0.9),
+        });
+    }
+    for _ in 0..r.below(3) {
+        stage.lights.directionals.push(DirectionalLight {
+            direction: r.vec3(1.0) + Vec3::Y * 2.0,
+            color: r.rgb(),
+            intensity: r.range(0.0, 2.0),
         });
     }
     for _ in 0..r.below(3) {

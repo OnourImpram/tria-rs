@@ -7,8 +7,9 @@ use std::{collections::HashMap, fmt::Write as _};
 
 use tria_math::{Quat, Vec3};
 use tria_render::{
-    CsmSettings, EnvironmentLighting, Fog, HemisphereLight, LightShadow, PointLight,
-    PostProcessConfig, RectAreaLight, SpotLight, ToneMapMode,
+    CsmSettings, DirectionalLight, EnvironmentLighting, Fog, HemisphereLight, LightShadow,
+    LineStyle, PointLight, PointStyle, PostProcessConfig, RectAreaLight, SizeUnit, SpotLight,
+    ToneMapMode,
 };
 
 use super::{
@@ -271,6 +272,24 @@ impl Field for ToneMapMode {
     }
 }
 
+impl Field for SizeUnit {
+    fn write(&self, out: &mut String, _: &'static str) -> Result<(), SerializeError> {
+        let name = match self {
+            Self::Pixels => "pixels",
+            Self::World => "world",
+        };
+        write_json_str(out, name);
+        Ok(())
+    }
+    fn read(value: &JsonValue, key: &str) -> Result<Self, SerializeError> {
+        match String::read(value, key)?.as_str() {
+            "pixels" => Ok(Self::Pixels),
+            "world" => Ok(Self::World),
+            _ => Err(expected("pixels or world in", key)),
+        }
+    }
+}
+
 impl Field for SerializedShading {
     fn write(&self, out: &mut String, _: &'static str) -> Result<(), SerializeError> {
         let name = Self::ALL.iter().find(|(_, model)| model == self);
@@ -454,6 +473,11 @@ record!(SerializedCamera {
     far,
 });
 record!(SerializedSun { direction, color });
+record!(DirectionalLight {
+    direction,
+    color,
+    intensity
+});
 record!(PointLight {
     position,
     color,
@@ -539,12 +563,27 @@ record!(SerializedMaterial {
     specular_color = [1.0; 3],
     anisotropy = 0.0,
     anisotropy_rotation = 0.0,
+    line = None,
+    point = None,
     base_color_texture = None,
     normal_texture = None,
     metallic_roughness_texture = None,
     occlusion_texture = None,
     emissive_texture = None,
     matcap_texture = None,
+});
+record!(LineStyle {
+    width,
+    units,
+    dash,
+    gap,
+    dash_offset,
+});
+record!(PointStyle {
+    size,
+    units,
+    rotation,
+    anchor,
 });
 record!(SerializedTexture { file } when_set {
     offset = [0.0; 2],
@@ -554,4 +593,8 @@ record!(SerializedTexture { file } when_set {
 record!(SerializedMatcap { file });
 record!(SerializedNode {
     name, parent, visible, translation, rotation, scale, material, primitive,
-} when_set { mesh = None });
+} when_set {
+    mesh = None,
+    cast_shadow = true,
+    receive_shadow = true,
+});

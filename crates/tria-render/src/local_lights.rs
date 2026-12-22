@@ -297,8 +297,29 @@ impl LightingRig {
         views
     }
 
-    /// Checks area lights and shadow settings.
+    /// Checks directional and area lights and shadow settings.
     pub(crate) fn validate_local(&self) -> Result<(), FieldIssue> {
+        for light in &self.directionals {
+            let [r, g, b] = light.color;
+            check(&[
+                ("lights.directionals.color", r, Span::NonNegative),
+                ("lights.directionals.color", g, Span::NonNegative),
+                ("lights.directionals.color", b, Span::NonNegative),
+                (
+                    "lights.directionals.intensity",
+                    light.intensity,
+                    Span::NonNegative,
+                ),
+            ])?;
+            if light.direction.try_normalize().is_none() {
+                return Err(FieldIssue {
+                    field: "lights.directionals.direction length",
+                    value: light.direction.length(),
+                    expected: "a finite vector that is not zero, pointing from surfaces to the \
+                               light",
+                });
+            }
+        }
         for rect in &self.rects {
             let [px, py, pz] = rect.position.to_array();
             let [r, g, b] = rect.color;
@@ -635,6 +656,7 @@ fn facing_form_factor(corners: &[Vec3; 4]) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::DirectionalLight;
 
     fn down(position: Vec3, width: f32, height: f32) -> RectAreaLight {
         RectAreaLight {
@@ -904,6 +926,21 @@ mod tests {
             edit(&mut rig);
             rig.validate_local().unwrap_err().to_string()
         };
+        assert_eq!(
+            text(|rig| rig.directionals.push(DirectionalLight {
+                intensity: -1.0,
+                ..Default::default()
+            })),
+            "`lights.directionals.intensity` is -1, expected a finite number that is 0 or more"
+        );
+        assert_eq!(
+            text(|rig| rig.directionals.push(DirectionalLight {
+                direction: Vec3::ZERO,
+                ..Default::default()
+            })),
+            "`lights.directionals.direction length` is 0, expected a finite vector that is not \
+             zero, pointing from surfaces to the light"
+        );
         assert_eq!(
             text(|rig| rig.rects.push(RectAreaLight {
                 width: 0.0,

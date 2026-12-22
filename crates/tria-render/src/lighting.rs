@@ -30,6 +30,51 @@ impl PointLight {
     }
 }
 
+/// Light that arrives everywhere from the same direction, like that of a distant star.
+///
+/// It works like [`Sun`] on every built-in shading model, but casts no shadow. Every surface
+/// pixel evaluates every one of them. Custom shaders and volumetric fog see only the sun.
+///
+/// ```
+/// use tria_render::{DirectionalLight, LightingRig};
+/// use tria_math::Vec3;
+/// let mut rig = LightingRig::default();
+/// // A cool light from behind, next to the sun of the rig.
+/// rig.directionals.push(DirectionalLight {
+///     direction: Vec3::new(0.0, 0.4, -1.0),
+///     color: [0.6, 0.8, 1.0],
+///     intensity: 2.0,
+/// });
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DirectionalLight {
+    /// World direction from surfaces towards the light, as in [`Sun::direction`], of any length
+    /// but zero (default straight up).
+    pub direction: Vec3,
+    /// Linear RGB color (`>= 0.0`, default white).
+    pub color: [f32; 3],
+    /// Radiance that `color` is multiplied by (`>= 0.0`, default `1.0`).
+    pub intensity: f32,
+}
+
+impl Default for DirectionalLight {
+    fn default() -> Self {
+        Self {
+            direction: Vec3::Y,
+            color: [1.0; 3],
+            intensity: 1.0,
+        }
+    }
+}
+
+impl DirectionalLight {
+    /// Linear RGB radiance that arrives from [`Self::direction`].
+    #[must_use]
+    pub fn radiance(&self) -> [f32; 3] {
+        self.color.map(|c| c * self.intensity)
+    }
+}
+
 /// Focused cone spotlight with inner/outer angular penumbra.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SpotLight {
@@ -220,6 +265,8 @@ impl EnvironmentLighting {
 pub struct LightingRig {
     /// Optional primary directional sun light.
     pub sun: Option<Sun>,
+    /// More directional lights, without shadows (default none).
+    pub directionals: Vec<DirectionalLight>,
     /// Punctual point lights.
     pub points: Vec<PointLight>,
     /// Focused spotlights.
@@ -242,6 +289,7 @@ impl Default for LightingRig {
     fn default() -> Self {
         Self {
             sun: Some(Sun::default()),
+            directionals: Vec::new(),
             points: Vec::new(),
             spots: Vec::new(),
             rects: Vec::new(),
@@ -366,6 +414,11 @@ pub fn shade_pbr_surface(
         && let Some(l_dir) = (-sun.direction).try_normalize()
     {
         accumulate_light(l_dir, sun.color);
+    }
+    for light in &rig.directionals {
+        if let Some(l_dir) = light.direction.try_normalize() {
+            accumulate_light(l_dir, light.radiance());
+        }
     }
     for pt in &rig.points {
         let to_light = pt.position - world_pos;

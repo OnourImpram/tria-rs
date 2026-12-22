@@ -15,6 +15,11 @@
     "direction": [-0.47638494, 0.7622159, 0.43827415],
     "color": [4.5, 4.25, 3.9]
   },
+  "directionals": [{
+    "direction": [0, 1, 0],
+    "color": [1, 1, 1],
+    "intensity": 1
+  }],
   "points": [{
     "position": [0, 0, 0],
     "color": [1, 1, 1],
@@ -154,6 +159,8 @@
     "specular_color": [1, 1, 1],
     "anisotropy": 0,
     "anisotropy_rotation": 0,
+    "line": {"width": 1, "units": "pixels", "dash": 0, "gap": 0, "dash_offset": 0},
+    "point": {"size": [1, 1], "units": "world", "rotation": 0, "anchor": [0.5, 0.5]},
     "base_color_texture": {"file": "image.png", "offset": [0, 0], "scale": [1, 1], "rotation": 0},
     "normal_texture": {"file": "image.png", "offset": [0, 0], "scale": [1, 1], "rotation": 0},
     "metallic_roughness_texture": {"file": "image.png", "offset": [0, 0], "scale": [1, 1], "rotation": 0},
@@ -180,6 +187,8 @@
     "scale": [1, 1, 1],
     "material": 0,
     "primitive": "box",
-    "mesh": 0
+    "mesh": 0,
+    "cast_shadow": true,
+    "receive_shadow": true
   }]
 }

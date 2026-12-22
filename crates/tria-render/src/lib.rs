@@ -14,6 +14,7 @@ mod bands;
 mod compare;
 mod culling;
 mod error;
+mod flat;
 mod frame;
 mod ibl;
 mod png;
@@ -21,11 +22,12 @@ mod shared;
 mod store;
 pub use compare::ImageDiff;
 pub use error::{FieldIssue, FrameError};
+pub use flat::{FlatVertex, LineStyle, PointStyle, SizeUnit};
 pub use frame::{
     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
     DebugLineBatch, DebugLineVertex, Draw, EnvironmentMap, Frame, FramePicker, IblData, Material,
-    NodeBinding, ParticleBatch, ParticleInstance, Pick, PostProcessConfig, ShaderHandle,
-    ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage, Sun, Texture,
+    NodeBinding, NodeShadows, ParticleBatch, ParticleInstance, Pick, PostProcessConfig,
+    ShaderHandle, ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage, Sun, Texture,
 };
 pub use ibl::{EnvironmentCube, split_sum_table};
 pub use png::encode_png;
@@ -46,8 +48,9 @@ pub use local_lights::{LightShadow, LightShadowView, RectAreaLight, ShadowedLigh
 
 mod lighting;
 pub use lighting::{
-    AlphaMode, EnvironmentLighting, Fog, HemisphereLight, LightingRig, PbrSurface, PointLight,
-    PostProcessV4, SpotLight, TextureTransform, ToneMapMode, shade_pbr_surface,
+    AlphaMode, DirectionalLight, EnvironmentLighting, Fog, HemisphereLight, LightingRig,
+    PbrSurface, PointLight, PostProcessV4, SpotLight, TextureTransform, ToneMapMode,
+    shade_pbr_surface,
 };
 
 mod clustered;

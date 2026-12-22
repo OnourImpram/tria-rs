@@ -58,7 +58,9 @@ function nearest(key: string, keys: readonly string[]): string {
   let best = keys[0];
   let least = Infinity;
   for (const name of keys) {
-    const steps = distance(lower, name.toLowerCase());
+    // What only lacks the end, such as `bloom` of `bloomEnabled`, is nearer than any typing error.
+    const start = lower.length > 2 && name.toLowerCase().startsWith(lower);
+    const steps = start ? 0 : distance(lower, name.toLowerCase());
     if (steps < least) [best, least] = [name, steps];
   }
   return best;

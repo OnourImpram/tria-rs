@@ -26,7 +26,8 @@ export type PrimitiveKind =
   | "disc"
   | "ring"
   | "rounded_box"
-  | "torus_knot";
+  | "torus_knot"
+  | "point";
 
 /** Built-in `tria-shader` procedural WGSL presets. */
 export type ShaderPreset =
@@ -69,7 +70,7 @@ export type GeometryId = number;
 export type MaterialId = number;
 /** An image, returned by {@link Textures}. */
 export type TextureId = number;
-/** A point, spot or rect light, returned by {@link Lights}. */
+/** A directional, point, spot or rect light, returned by {@link Lights}. */
 export type LightId = number;
 
 /** How indices form shapes: 3 for a triangle, 2 for a line, 1 for a point. */
@@ -258,6 +259,35 @@ export interface PostProcessOptions {
   volumetricFogAnisotropy?: number;
 }
 
+/** What a width or size counts: pixels at any distance, or world units, which look smaller far away. */
+export type SizeUnit = "pixels" | "world";
+
+/** Width and dashes of a mesh of lines. */
+export interface LineStyle {
+  /** Above 0, default 1. The scale of the node does not change it. */
+  width?: number;
+  /** Unit of `width`, default `"pixels"`. */
+  units?: SizeUnit;
+  /** Length of a dash in world units, default 0 for a solid line. */
+  dash?: number;
+  /** Length of the gap after each dash in world units, default 0. */
+  gap?: number;
+  /** World units by which the pattern has moved on, default 0. Change it to let the dashes walk. */
+  dashOffset?: number;
+}
+
+/** Size and placement of a sprite, or of every point of a mesh of points. */
+export interface PointStyle {
+  /** Width and height, or one number for both. Above 0, default `[1, 1]`. World sizes follow the scale of the node. */
+  size?: number | readonly [number, number];
+  /** Unit of `size`, default `"world"`. */
+  units?: SizeUnit;
+  /** Counter-clockwise turn on the screen in radians, default 0. */
+  rotation?: number;
+  /** Place in the image that lies on the point, default `[0.5, 0.5]`. `[0.5, 1]` is the middle of the lower edge. */
+  anchor?: readonly [number, number];
+}
+
 /** Every setting of a material. Colors are linear, see {@link rgb}. */
 export interface MaterialOptions {
   /** Color and opacity, 0 to 1. Three numbers mean opaque. Default `[1, 1, 1, 1]`. */
@@ -332,6 +362,16 @@ export interface MaterialOptions {
   doubleSided?: boolean;
   /** Default `"standard"`, or `"physical"` for a new material with clearcoat or iridescence. */
   shadingModel?: ShadingModel;
+  /**
+   * Width and dashes when a mesh of lines has the material, such as one of `geometries.edges()`.
+   * These lines ignore lights, fog and shadows. Default `null`, one pixel wide.
+   */
+  line?: LineStyle | null;
+  /**
+   * Turns the primitive `"point"` into a sprite, and gives the points of a mesh a size. Each one
+   * shows `texture`, faces the camera and ignores lights, fog and shadows. Default `null`, one pixel.
+   */
+  point?: PointStyle | null;
 }
 
 /** A material as the engine holds it, with every setting. */
@@ -340,8 +380,24 @@ export type MaterialValues = {
     ? Readonly<Required<UvTransform>>
     : K extends "baseColor"
       ? RgbaTuple
-      : Exclude<MaterialOptions[K], undefined>;
+      : K extends "line"
+        ? Readonly<Required<LineStyle>> | null
+        : K extends "point"
+          ? Readonly<Required<PointStyle> & Record<"size", readonly [number, number]>> | null
+          : Exclude<MaterialOptions[K], undefined>;
 };
+
+/** A light that shines from the same direction everywhere, next to the sun. It casts no shadow. */
+export interface DirectionalLightOptions {
+  /** From surfaces towards the light, as for `setSun()`. Must not be zero. */
+  direction: Vec3Tuple;
+  /** Linear color, default white. */
+  color?: RgbTuple;
+  /** Multiplies `color`, default 1. */
+  intensity?: number;
+  /** Follow this node, along its -Z axis. Overrides direction. The light goes with it. */
+  node?: NodeId | null;
+}
 
 /** Settings of a shadow. */
 export interface LightShadowOptions {
@@ -443,6 +499,14 @@ export interface NodeOptions {
   visible?: boolean;
 }
 
+/** Part of a node in shadows. */
+export interface NodeShadowOptions {
+  /** Darken other things, default true. */
+  cast?: boolean;
+  /** Get darkened by other things, default true. */
+  receive?: boolean;
+}
+
 /** Local transform of a node. */
 export interface NodeTransform {
   /** Position. */
@@ -457,7 +521,7 @@ export interface NodeTransform {
 export interface ModelOptions extends NodeOptions {
   /** Name of the root node. Default `"model"`, or the file name after `load()`. */
   name?: string;
-  /** Add the lights of the file. Its directional light becomes the sun. Default true. */
+  /** Add the lights of the file. Its first directional light becomes the sun. Default true. */
   lights?: boolean;
 }
 

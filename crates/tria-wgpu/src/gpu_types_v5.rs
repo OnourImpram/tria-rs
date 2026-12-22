@@ -21,6 +21,9 @@ pub const LOCAL_SHADOW_VIEWS: usize = 16;
 /// LineList, PointList, DebugLineBatch, and built-in Custom Shader vertex stage WGSL source.
 pub const PRIMITIVES_V5_WGSL: &str = include_str!("../shaders/primitives.wgsl");
 
+/// Wide lines, sized points and sprites.
+pub const FLAT_WGSL: &str = include_str!("../shaders/flat.wgsl");
+
 /// 16-byte aligned 4-cascade CSM uniform shared by `csm_shadow_v5.wgsl` and `clustered_pbr_v5.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
@@ -59,7 +62,7 @@ pub struct PhysicalMaterialUniformV5 {
     pub iridescence_params: [f32; 4],
     /// `x`: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided,
     /// bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture (in the emissive
-    /// slot). `y`: bands of toon shading, 0 for every other model.
+    /// slot), bit9=receives no shadows. `y`: bands of toon shading, 0 for every other model.
     pub flags: [u32; 4],
     /// Base color UV transform `[offset_x, offset_y, scale_x, scale_y]`.
     pub uv_base: [f32; 4],
@@ -117,7 +120,7 @@ pub struct GlobalsV5 {
     pub cluster_params: [u32; 4],
     /// `[cluster_near, cluster_far, viewport_w, viewport_h]`.
     pub cluster_depth: [f32; 4],
-    /// `[total_dynamic_lights, rect_lights, 0, 0]`.
+    /// `[total_dynamic_lights, rect_lights, directional_lights, 0]`.
     pub light_counts: [u32; 4],
 }
 
@@ -208,5 +211,6 @@ mod tests {
         validate_wgsl("gaussian_splat_v5.wgsl", GAUSSIAN_SPLAT_V5_WGSL);
         validate_wgsl("clustered_pbr_v5.wgsl", CLUSTERED_PBR_V5_WGSL);
         validate_wgsl("primitives.wgsl", PRIMITIVES_V5_WGSL);
+        validate_wgsl("flat.wgsl", FLAT_WGSL);
     }
 }

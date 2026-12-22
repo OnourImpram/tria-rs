@@ -804,13 +804,14 @@ mod models {
 
     #[test]
     fn lights_of_a_file_move_with_its_nodes() {
-        let json = r#"{"asset": {"version": "2.0"}, "scenes": [{"nodes": [0, 1, 2]}],
+        let json = r#"{"asset": {"version": "2.0"}, "scenes": [{"nodes": [0, 1, 2, 3]}],
             "extensionsUsed": ["KHR_lights_punctual"],
             "extensions": {"KHR_lights_punctual": {"lights": [
                 {"type": "spot", "spot": {}}, {"type": "point"}, {"type": "directional"}]}},
             "nodes": [
                 {"extensions": {"KHR_lights_punctual": {"light": 0}}, "translation": [1, 0, 0]},
                 {"extensions": {"KHR_lights_punctual": {"light": 1}}, "translation": [0, 2, 0]},
+                {"extensions": {"KHR_lights_punctual": {"light": 2}}},
                 {"extensions": {"KHR_lights_punctual": {"light": 2}}}]}"#;
         let mut engine = engine();
         engine.clear_sun();
@@ -827,6 +828,13 @@ mod models {
             Vec3::new(0.0, 2.0, 7.0)
         );
         assert!(engine.stage.lights.sun.is_some());
+        // The second directional light turns with the model. Half a turn about Y sends it to +Z.
+        engine.set_node_rotation(root, 0.0, 1.0, 0.0, 0.0).unwrap();
+        engine.render_cpu().unwrap();
+        let [second] = engine.stage.lights.directionals[..] else {
+            panic!("expected one more directional light");
+        };
+        assert!((second.direction + Vec3::Z).length() < 1e-6);
         engine.remove_node(root).unwrap();
         assert!(engine.light_ids().is_empty());
         engine.gltf_from(json, "dark", false, |_| None).unwrap();

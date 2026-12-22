@@ -293,7 +293,7 @@ impl TriaEngine {
         })
     }
 
-    /// Adds the point and spot lights of a file so that they follow their nodes, and takes its
+    /// Adds the lights of a file so that they follow their nodes, and takes its first
     /// directional light as the sun.
     fn adopt_lights(
         &mut self,
@@ -304,6 +304,8 @@ impl TriaEngine {
         use tria::assets::PunctualLightKind as Kind;
         let rig = &imported.stage.lights;
         let (mut points, mut spots) = (rig.points.iter(), rig.spots.iter());
+        let mut directionals = rig.directionals.iter();
+        let mut has_sun = false;
         for (index, node) in asset.nodes.iter().enumerate() {
             let (Some(light), Some(Some(node))) = (
                 node.light.and_then(|light| asset.lights.get(light)),
@@ -312,7 +314,12 @@ impl TriaEngine {
                 continue;
             };
             let id = match light.kind {
+                Kind::Directional if has_sun => {
+                    let light = directionals.next().ok_or("missing directional light")?;
+                    self.push_directional(*light)
+                }
                 Kind::Directional => {
+                    has_sun = true;
                     self.stage.lights.sun = rig.sun;
                     continue;
                 }

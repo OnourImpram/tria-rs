@@ -6,9 +6,9 @@ use bytemuck::{Pod, Zeroable};
 use tria_geometry::{Aabb, Topology};
 use tria_math::{Mat4, Quat, Vec3};
 use tria_render::{
-    ClusterGrid, ColorSpace, CustomShaderSource, Draw, Fog, Frame, LightShadowView, LightingRig,
-    Material, PostProcessConfig, RectAreaLight, ShadingModel, ShadowedLight, TextureTransform,
-    ToneMapMode,
+    ClusterGrid, ColorSpace, CustomShaderSource, DirectionalLight, Draw, Fog, Frame,
+    LightShadowView, LightingRig, Material, PostProcessConfig, RectAreaLight, ShadingModel,
+    ShadowedLight, TextureTransform, ToneMapMode,
 };
 use tria_shadows::{CsmConfig, compute_cascades_for_camera, extract_perspective_params};
 use tria_splats::{GaussianSplat, SplatCloud};
@@ -37,6 +37,8 @@ pub(crate) struct BatchKey {
     pub textures: MaterialTexKey,
     pub double_sided: bool,
     pub topology: Topology,
+    /// Shadow passes draw the batch.
+    pub casts: bool,
 }
 
 impl BatchKey {
@@ -56,6 +58,7 @@ impl BatchKey {
             ],
             double_sided: m.double_sided || upper3_det(draw.model) < 0.0,
             topology: draw.mesh.topology(),
+            casts: draw.shadows.cast,
         }
     }
 }
@@ -64,6 +67,28 @@ pub(crate) struct Batch {
     pub key: BatchKey,
     pub range: Range<u32>,
     pub transparent: bool,
+    /// The range counts vertices of [`Prepared::flat_vertices`], not instances of a mesh.
+    pub flat: bool,
+}
+
+/// Corner of a wide line, sized point or sprite with what its material adds.
+#[derive(Clone, Copy, Pod, Zeroable)]
+#[repr(C)]
+pub(crate) struct FlatVertexGpu {
+    pub clip: [f32; 4],
+    pub color: [f32; 4],
+    pub emissive_cutoff: [f32; 4],
+    pub uv: [f32; 2],
+}
+
+/// A transparent draw that waits for its place in the order.
+struct Blended {
+    distance: f32,
+    key: BatchKey,
+    record: DrawRecordV5,
+    material: PhysicalMaterialUniformV5,
+    /// Range in [`Prepared::flat_vertices`] when it is no mesh.
+    flat: Option<Range<u32>>,
 }
 
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -137,6 +162,9 @@ pub(crate) struct Prepared {
     pub batches: Vec<Batch>,
     pub line_batches: Vec<Batch>,
     pub point_batches: Vec<Batch>,
+    /// Opaque wide lines, sized points and sprites. Blended ones are among [`Self::batches`].
+    pub flat_batches: Vec<Batch>,
+    pub flat_vertices: Vec<FlatVertexGpu>,
     /// Off-camera opaque instances drawn only by the shadow pass.
     pub caster_batches: Vec<Batch>,
     /// Selected instances once more, drawn only by the outline mask pass.
@@ -337,7 +365,9 @@ impl Prepared {
         let mut opaque_groups =
             Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
         let mut opaque_map = HashMap::<BatchKey, usize>::new();
-        let mut alpha_tris = Vec::<(f32, BatchKey, DrawRecordV5, PhysicalMaterialUniformV5)>::new();
+        let mut blended = Vec::<Blended>::new();
+        let mut flat_batches = Vec::<Batch>::new();
+        let mut flat_vertices = Vec::<FlatVertexGpu>::new();
         let mut line_groups =
             Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
         let mut line_map = HashMap::<BatchKey, usize>::new();
@@ -369,7 +399,10 @@ impl Prepared {
                 .and_then(|b| b.transformed(draw.model))
                 .ok_or(GpuError::InvalidFrame("invalid world bounds"))?;
 
-            if let ShadingModel::CustomShader(handle) = draw.material.effective_shading_model() {
+            // Wide lines and sprites show their color whatever the shading model is.
+            if draw.spread().is_none()
+                && let ShadingModel::CustomShader(handle) = draw.material.effective_shading_model()
+            {
                 // Custom shaders have no depth-only variant, on or off camera.
                 if caster_only {
                     continue;
@@ -447,10 +480,16 @@ impl Prepared {
                     0,
                 ],
             };
-            let mat_gpu = pack_material(&draw.material);
+            let mut mat_gpu = pack_material(&draw.material);
+            if !draw.shadows.receive {
+                mat_gpu.flags[0] |= 512;
+            }
             let key = BatchKey::from_draw(draw);
 
             if caster_only {
+                if !draw.shadows.cast {
+                    continue;
+                }
                 let g = caster_map.entry(key).or_insert_with(|| {
                     caster_groups.push((key, Vec::new()));
                     caster_groups.len() - 1
@@ -462,10 +501,61 @@ impl Prepared {
                 selected.push((key, rec, mat_gpu));
             }
 
+            let distance = (world.center() - frame.eye).length();
+            let size = [width, height];
+            if let Some(flat) = frame.flat_triangles(draw, frame.view_projection, size) {
+                let start = flat_vertices.len() as u32;
+                flat_vertices.extend(flat.iter().map(|v| FlatVertexGpu {
+                    clip: v.clip,
+                    color: v.color,
+                    emissive_cutoff: mat_gpu.emissive_cutoff,
+                    uv: v.uv,
+                }));
+                let range = start
+                    ..u32::try_from(flat_vertices.len())
+                        .map_err(|_| GpuError::InvalidFrame("too many lines or points"))?;
+                stats.instances += 1;
+                stats.triangles += flat.len() as u64 / 3;
+                if range.is_empty() {
+                    continue;
+                }
+                if draw.material.transparent() {
+                    blended.push(Blended {
+                        distance,
+                        key,
+                        record: rec,
+                        material: mat_gpu,
+                        flat: Some(range),
+                    });
+                    continue;
+                }
+                match flat_batches.last_mut() {
+                    Some(last)
+                        if last.key.textures[0] == key.textures[0]
+                            && last.range.end == range.start =>
+                    {
+                        last.range.end = range.end;
+                    }
+                    _ => flat_batches.push(Batch {
+                        key,
+                        range,
+                        transparent: false,
+                        flat: true,
+                    }),
+                }
+                continue;
+            }
+
             match draw.mesh.topology() {
                 Topology::TriangleList => {
                     if draw.material.transparent() {
-                        alpha_tris.push(((world.center() - frame.eye).length(), key, rec, mat_gpu));
+                        blended.push(Blended {
+                            distance,
+                            key,
+                            record: rec,
+                            material: mat_gpu,
+                            flat: None,
+                        });
                     } else {
                         let g = opaque_map.entry(key).or_insert_with(|| {
                             opaque_groups.push((key, Vec::new()));
@@ -500,7 +590,7 @@ impl Prepared {
         // Pack draw_records & materials linearly so draw_id == material_index!
         let mut draw_records = Vec::with_capacity(stats.instances as usize + 1);
         let mut materials = Vec::with_capacity(stats.instances as usize + 1);
-        let mut batches = Vec::with_capacity(opaque_groups.len() + alpha_tris.len());
+        let mut batches = Vec::with_capacity(opaque_groups.len() + blended.len());
         fn push_item(
             draw_records: &mut Vec<DrawRecordV5>,
             materials: &mut Vec<PhysicalMaterialUniformV5>,
@@ -522,19 +612,30 @@ impl Prepared {
                 key,
                 range: start..draw_records.len() as u32,
                 transparent: false,
+                flat: false,
             });
         }
-        let opaque_batch_count = batches.len() as u32;
+        let opaque_batch_count = batches.iter().filter(|b| b.key.casts).count() as u32;
 
-        // Sort transparent triangle draws back-to-front (stable for equal distances)
-        alpha_tris.sort_by(|a, b| b.0.total_cmp(&a.0));
-        for (_, key, rec, mat) in alpha_tris {
-            let start = draw_records.len() as u32;
-            push_item(&mut draw_records, &mut materials, rec, mat);
+        // Sort transparent draws back-to-front (stable for equal distances)
+        blended.sort_by(|a, b| b.distance.total_cmp(&a.distance));
+        for item in blended {
+            let flat = item.flat.is_some();
+            let range = item.flat.unwrap_or_else(|| {
+                let start = draw_records.len() as u32;
+                push_item(
+                    &mut draw_records,
+                    &mut materials,
+                    item.record,
+                    item.material,
+                );
+                start..start + 1
+            });
             batches.push(Batch {
-                key,
-                range: start..start + 1,
+                key: item.key,
+                range,
                 transparent: true,
+                flat,
             });
         }
 
@@ -548,6 +649,7 @@ impl Prepared {
                 key,
                 range: start..draw_records.len() as u32,
                 transparent: false,
+                flat: false,
             });
         }
 
@@ -561,6 +663,7 @@ impl Prepared {
                 key,
                 range: start..draw_records.len() as u32,
                 transparent: false,
+                flat: false,
             });
         }
 
@@ -574,6 +677,7 @@ impl Prepared {
                 key,
                 range: start..draw_records.len() as u32,
                 transparent: false,
+                flat: false,
             });
         }
 
@@ -586,6 +690,7 @@ impl Prepared {
                     key,
                     range: start..start + 1,
                     transparent: false,
+                    flat: false,
                 }
             })
             .collect::<Vec<_>>();
@@ -606,8 +711,11 @@ impl Prepared {
         } else {
             0
         };
-        stats.color_draws =
-            (batches.len() + line_batches.len() + point_batches.len() + custom_draws.len()) as u32;
+        stats.color_draws = (batches.len()
+            + line_batches.len()
+            + point_batches.len()
+            + flat_batches.len()
+            + custom_draws.len()) as u32;
 
         // --- Pass 2: Clustered Forward+ Dynamic Lights ---
         let mut lights =
@@ -634,6 +742,7 @@ impl Prepared {
         let total_dynamic_lights = lights.len() as u32;
         link_local_shadows(&mut lights, &local_views, frame.lights.points.len());
         lights.extend(frame.lights.rects.iter().map(pack_rect_light));
+        lights.extend(frame.lights.directionals.iter().map(pack_directional_light));
         if lights.is_empty() {
             lights.push(GpuLightV4::zeroed());
         }
@@ -726,7 +835,12 @@ impl Prepared {
             fog_params: [fog_near, fog_far, fog_density, (ENV_MIP_COUNT - 1) as f32],
             cluster_params,
             cluster_depth,
-            light_counts: [total_dynamic_lights, frame.lights.rects.len() as u32, 0, 0],
+            light_counts: [
+                total_dynamic_lights,
+                frame.lights.rects.len() as u32,
+                frame.lights.directionals.len() as u32,
+                0,
+            ],
         };
 
         // Custom shader locked ABI FrameUniforms (`sun_dir` = light propagation dir, i.e., `-sun`)
@@ -946,6 +1060,8 @@ impl Prepared {
             batches,
             line_batches,
             point_batches,
+            flat_batches,
+            flat_vertices,
             caster_batches,
             selected_batches,
             skin_matrices,
@@ -1027,6 +1143,17 @@ fn pack_rect_light(rect: &RectAreaLight) -> GpuLightV4 {
         color_intensity: [r, g, b, 1.0],
         spot_dir_range: [x.x, x.y, x.z, 0.0],
         spot_angles: [y.x, y.y, y.z, 0.0],
+    }
+}
+
+fn pack_directional_light(light: &DirectionalLight) -> GpuLightV4 {
+    let d = light.direction.try_normalize().unwrap_or(Vec3::Y);
+    let [r, g, b] = light.radiance();
+    GpuLightV4 {
+        position_or_dir: [d.x, d.y, d.z, 0.0],
+        color_intensity: [r, g, b, 1.0],
+        spot_dir_range: [0.0; 4],
+        spot_angles: [0.0; 4],
     }
 }
 
@@ -1359,5 +1486,6 @@ mod tests {
         assert_eq!(size_of::<SplatInstanceGpu>(), 48);
         assert_eq!(size_of::<ParticleInstanceGpu>(), 32);
         assert_eq!(size_of::<DebugLineVertexGpu>(), 28);
+        assert_eq!(size_of::<FlatVertexGpu>(), 56);
     }
 }

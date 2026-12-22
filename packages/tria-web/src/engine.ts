@@ -19,6 +19,7 @@ import type {
   Bounds,
   CameraOptions,
   CameraState,
+  DirectionalLightOptions,
   EngineTelemetry,
   EulerOrder,
   GeometryId,
@@ -28,17 +29,20 @@ import type {
   ImageSource,
   LightId,
   LightShadowOptions,
+  LineStyle,
   Mat4,
   MaterialId,
   MaterialOptions,
   MaterialValues,
   NodeId,
   NodeOptions,
+  NodeShadowOptions,
   NodeTransform,
   OrbitOptions,
   ParticlePreset,
   PickResult,
   PointLightOptions,
+  PointStyle,
   PrimitiveKind,
   QuatTuple,
   RectLightOptions,
@@ -47,6 +51,7 @@ import type {
   ScreenPoint,
   ShaderPreset,
   ShadingModel,
+  SizeUnit,
   SpotLightOptions,
   SunShadowOptions,
   TextureId,
@@ -266,7 +271,17 @@ export class Textures {
   }
 }
 
-type FieldKind = "number" | "flag" | "rgb" | "rgba" | "cutoff" | "texture" | "uv" | "model";
+type FieldKind =
+  | "number"
+  | "flag"
+  | "rgb"
+  | "rgba"
+  | "cutoff"
+  | "texture"
+  | "uv"
+  | "model"
+  | "line"
+  | "point";
 
 /** How each option is passed. A field that is missing in {@link MaterialOptions} or here does not compile. */
 const MATERIAL_FIELDS: Readonly<Record<keyof MaterialOptions, FieldKind>> = {
@@ -306,6 +321,8 @@ const MATERIAL_FIELDS: Readonly<Record<keyof MaterialOptions, FieldKind>> = {
   matcapTexture: "texture",
   doubleSided: "flag",
   shadingModel: "model",
+  line: "line",
+  point: "point",
 };
 
 const FIELD_SIZE: Readonly<Record<FieldKind, number>> = {
@@ -317,9 +334,29 @@ const FIELD_SIZE: Readonly<Record<FieldKind, number>> = {
   texture: 1,
   uv: 5,
   model: 2,
+  line: 5,
+  point: 6,
 };
 
 const UV_KEYS: Keys<UvTransform> = { offset: true, scale: true, rotation: true };
+const LINE_STYLE_KEYS: Keys<LineStyle> = {
+  width: true,
+  units: true,
+  dash: true,
+  gap: true,
+  dashOffset: true,
+};
+const POINT_STYLE_KEYS: Keys<PointStyle> = { size: true, units: true, rotation: true, anchor: true };
+const SIZE_UNITS: readonly SizeUnit[] = ["pixels", "world"];
+
+function unitNumber(name: string, unit: SizeUnit): number {
+  const index = SIZE_UNITS.indexOf(unit);
+  if (index < 0) {
+    throw new TypeError(`\`${name}\` is ${JSON.stringify(unit)}, use "pixels" or "world"`);
+  }
+  return index;
+}
+
 /** In the order of their numbers in `crates/tria-wasm/src/materials.rs`. */
 const MODELS = ["standard", "physical", "unlit", "matcap", "normal", "depth"] as const;
 
@@ -373,6 +410,35 @@ function fieldNumbers(name: string, kind: FieldKind, value: unknown): ArrayLike<
     }
     case "model":
       return modelNumbers(value as ShadingModel);
+    case "line": {
+      if (value === null) return new Array<number>(5).fill(NaN);
+      const line = value as LineStyle;
+      checkOptions(name, line, LINE_STYLE_KEYS);
+      return [
+        checkNumber(`${name}.width`, line.width ?? 1),
+        unitNumber(`${name}.units`, line.units ?? "pixels"),
+        checkNumber(`${name}.dash`, line.dash ?? 0),
+        checkNumber(`${name}.gap`, line.gap ?? 0),
+        checkNumber(`${name}.dashOffset`, line.dashOffset ?? 0),
+      ];
+    }
+    case "point": {
+      if (value === null) return new Array<number>(6).fill(NaN);
+      const point = value as PointStyle;
+      checkOptions(name, point, POINT_STYLE_KEYS);
+      const given = point.size ?? 1;
+      const both = typeof given === "number" ? [given, given] : given;
+      const size = checkTuple(`${name}.size`, both, 2);
+      const anchor = checkTuple(`${name}.anchor`, point.anchor ?? [0.5, 0.5], 2);
+      return [
+        size[0],
+        size[1],
+        unitNumber(`${name}.units`, point.units ?? "world"),
+        checkNumber(`${name}.rotation`, point.rotation ?? 0),
+        anchor[0],
+        anchor[1],
+      ];
+    }
   }
 }
 
@@ -394,6 +460,17 @@ function fieldValue(kind: FieldKind, v: Float64Array): unknown {
       return { offset: [v[0], v[1]], scale: [v[2], v[3]], rotation: v[4] };
     case "model":
       return v[0] === 6 ? { toon: v[1] } : v[0] === 7 ? { shader: v[1] } : MODELS[v[0]];
+    case "line":
+      if (Number.isNaN(v[0])) return null;
+      return { width: v[0], units: SIZE_UNITS[v[1]], dash: v[2], gap: v[3], dashOffset: v[4] };
+    case "point":
+      if (Number.isNaN(v[0])) return null;
+      return {
+        size: [v[0], v[1]],
+        units: SIZE_UNITS[v[2]],
+        rotation: v[3],
+        anchor: [v[4], v[5]],
+      };
   }
 }
 
@@ -458,6 +535,12 @@ export class Materials {
   }
 }
 
+const DIRECTIONAL_KEYS: Keys<DirectionalLightOptions> = {
+  direction: true,
+  color: true,
+  intensity: true,
+  node: true,
+};
 const POINT_KEYS: Keys<PointLightOptions> = {
   position: true,
   color: true,
@@ -494,6 +577,7 @@ const HEMISPHERE_KEYS: Keys<HemisphereLightOptions> = { skyColor: true, groundCo
 
 /** Option names and sizes of each kind of light, in the order of `add_light` in Rust. */
 const LIGHT_LAYOUT = {
+  directional: [["direction", 3], ["color", 3], ["intensity", 1]],
   point: [["position", 3], ["color", 3], ["intensity", 1], ["range", 1]],
   spot: [
     ["position", 3],
@@ -507,7 +591,7 @@ const LIGHT_LAYOUT = {
   rect: [["position", 3], ["rotation", 4], ["color", 3], ["intensity", 1], ["width", 1], ["height", 1]],
 } as const;
 type LightKind = keyof typeof LIGHT_LAYOUT;
-type AnyLight = Partial<PointLightOptions & SpotLightOptions & RectLightOptions>;
+type AnyLight = Partial<DirectionalLightOptions & PointLightOptions & SpotLightOptions & RectLightOptions>;
 
 /** Lights, shadows, fog and image based lighting, `engine.lights`. */
 export class Lights {
@@ -606,6 +690,19 @@ export class Lights {
     return this.setSunShadow({ cascades: cascadeCount, resolution, maxDistance });
   }
 
+  /** Adds a directional light without a shadow. The sun is the one that can cast shadows. */
+  addDirectional(options: DirectionalLightOptions): LightId {
+    checkOptions("directional light", options, DIRECTIONAL_KEYS);
+    checkTuple("direction", options.direction, 3);
+    return this.add("directional", options, [0, 1, 0, 1, 1, 1, 1]);
+  }
+
+  /** Changes the given options of a directional light. */
+  updateDirectional(id: LightId, options: Partial<DirectionalLightOptions>): this {
+    checkOptions("directional light", options, DIRECTIONAL_KEYS);
+    return this.change("directional", id, options);
+  }
+
   /** Adds a point light. `range` must be greater than 0, the light ends there. */
   addPoint(options: PointLightOptions): LightId {
     checkOptions("point light", options, POINT_KEYS);
@@ -643,12 +740,12 @@ export class Lights {
     return this.change("rect", id, options);
   }
 
-  /** Removes a point, spot or rect light with its shadow. */
+  /** Removes a directional, point, spot or rect light with its shadow. */
   remove(id: LightId): void {
     this.raw.remove_light(checkId("lightId", id));
   }
 
-  /** All point, spot and rect lights, also those of loaded models. */
+  /** All directional, point, spot and rect lights, also those of loaded models, but not the sun. */
   ids(): LightId[] {
     return [...this.raw.light_ids()];
   }
@@ -714,6 +811,8 @@ export const NODE_KEYS: Keys<NodeOptions> = {
   scale: true,
   visible: true,
 };
+
+const NODE_SHADOW_KEYS: Keys<NodeShadowOptions> = { cast: true, receive: true };
 
 function scales(scale: number | Vec3Tuple): ArrayLike<number> {
   return typeof scale === "number" ? [scale, scale, scale] : checkTuple("scale", scale, 3);
@@ -917,6 +1016,27 @@ export class Scene {
   setSelected(nodeId: NodeId, selected: boolean): this {
     this.raw.set_node_selected(checkId("nodeId", nodeId), selected);
     return this;
+  }
+
+  /**
+   * Whether a node and everything below it now casts and receives shadows. What is left out
+   * stays, and nodes that are added later do both.
+   */
+  setShadows(nodeId: NodeId, options: NodeShadowOptions): this {
+    checkOptions("node shadow", options, NODE_SHADOW_KEYS);
+    for (const [name, value] of Object.entries(options)) {
+      if (value !== undefined && typeof value !== "boolean") {
+        throw new TypeError(`\`${name}\` is ${JSON.stringify(value)}, expected true or false`);
+      }
+    }
+    this.raw.set_node_shadows(checkId("nodeId", nodeId), options.cast, options.receive);
+    return this;
+  }
+
+  /** Whether the mesh of a node casts and receives shadows. */
+  getShadows(nodeId: NodeId): Required<NodeShadowOptions> {
+    const id = checkId("nodeId", nodeId);
+    return { cast: this.raw.node_casts_shadow(id), receive: this.raw.node_receives_shadow(id) };
   }
 
   /** The node above, or `null` at the top. */

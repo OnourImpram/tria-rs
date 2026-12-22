@@ -324,6 +324,7 @@ pub(crate) struct Cache {
     pub splat_instances: wgpu::Buffer,
     pub particle_instances: wgpu::Buffer,
     pub debug_lines: wgpu::Buffer,
+    pub flat_vertices: wgpu::Buffer,
     // Static unit quad buffer for splats and particles
     pub quad_vertices: wgpu::Buffer,
     pub quad_indices: wgpu::Buffer,
@@ -515,6 +516,12 @@ impl Cache {
                 256,
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             ),
+            flat_vertices: make_buffer(
+                device,
+                "Tria flat_vertices",
+                256,
+                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+            ),
             quad_vertices,
             quad_indices,
         })
@@ -555,7 +562,10 @@ impl Cache {
                 continue;
             }
             let mesh_key = Arc::as_ptr(&draw.mesh) as usize;
-            if let Entry::Vacant(slot) = self.meshes.entry(mesh_key) {
+            // Wide lines and sized points come as triangles of their own.
+            if draw.spread().is_none()
+                && let Entry::Vacant(slot) = self.meshes.entry(mesh_key)
+            {
                 slot.insert(GpuMesh::upload(
                     device,
                     queue,
@@ -591,6 +601,7 @@ impl Cache {
             .iter()
             .chain(prepared.line_batches.iter())
             .chain(prepared.point_batches.iter())
+            .chain(prepared.flat_batches.iter())
             .chain(prepared.caster_batches.iter())
             .chain(prepared.selected_batches.iter())
         {
@@ -766,6 +777,16 @@ impl Cache {
                 "Tria particle_instances",
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 bytemuck::cast_slice(&prepared.particle_instances),
+            )?;
+        }
+        if !prepared.flat_vertices.is_empty() {
+            upload_buffer(
+                device,
+                queue,
+                &mut self.flat_vertices,
+                "Tria flat_vertices",
+                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                bytemuck::cast_slice(&prepared.flat_vertices),
             )?;
         }
         if !prepared.debug_line_vertices.is_empty() {

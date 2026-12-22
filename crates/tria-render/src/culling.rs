@@ -52,6 +52,16 @@ impl WorldBounds {
         }
     }
 
+    /// World-aligned box that is larger by `margin` on every side.
+    pub(crate) fn grown(self, margin: f32) -> Self {
+        let reach = self.reach + Vec3::ONE * margin;
+        Self {
+            center: self.center,
+            axes: [Vec3::X * reach.x, Vec3::Y * reach.y, Vec3::Z * reach.z],
+            reach,
+        }
+    }
+
     /// Lowest and highest corner of the world-aligned box around these bounds.
     pub(crate) fn corners(&self) -> [Vec3; 2] {
         [self.center - self.reach, self.center + self.reach]

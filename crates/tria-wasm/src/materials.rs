@@ -2,7 +2,8 @@
 use std::sync::Arc;
 
 use tria::render::{
-    ColorSpace, FrameError, Material, ShaderHandle, ShadingModel, Texture, TextureTransform,
+    ColorSpace, FrameError, LineStyle, Material, PointStyle, ShaderHandle, ShadingModel, SizeUnit,
+    Texture, TextureTransform,
 };
 use wasm_bindgen::prelude::*;
 
@@ -22,6 +23,10 @@ enum Slot<'a> {
     Uv(&'a mut TextureTransform),
     /// Number of the model and its parameter, see [`model_numbers`].
     Model(&'a mut ShadingModel),
+    /// Width, unit, dash, gap and offset, a NaN width for none.
+    Line(&'a mut Option<LineStyle>),
+    /// Width, height, unit, rotation and anchor, a NaN width for none.
+    Point(&'a mut Option<PointStyle>),
 }
 
 impl Slot<'_> {
@@ -29,8 +34,9 @@ impl Slot<'_> {
         match self {
             Self::Numbers(all) => all.len(),
             Self::Flag(_) | Self::Cutoff(_) | Self::Image(..) => 1,
-            Self::Uv(_) => 5,
+            Self::Uv(_) | Self::Line(_) => 5,
             Self::Model(_) => 2,
+            Self::Point(_) => 6,
         }
     }
 }
@@ -76,6 +82,8 @@ fn slot<'a>(material: &'a mut Material, name: &str) -> Option<Slot<'a>> {
         matcap_texture,
         double_sided,
         shading_model,
+        line,
+        point,
     } = material;
     use ColorSpace::{Linear, Srgb};
     Some(match name {
@@ -115,6 +123,8 @@ fn slot<'a>(material: &'a mut Material, name: &str) -> Option<Slot<'a>> {
         "matcapTexture" => Slot::Image(matcap_texture, Srgb),
         "doubleSided" => Slot::Flag(double_sided),
         "shadingModel" => Slot::Model(shading_model),
+        "line" => Slot::Line(line),
+        "point" => Slot::Point(point),
         _ => return None,
     })
 }
@@ -172,6 +182,21 @@ fn model_from([model, parameter]: [f64; 2], shaders: &[ShaderHandle]) -> Result<
             ShadingModel::CustomShader(*shader)
         }
     })
+}
+
+fn unit_number(unit: SizeUnit) -> f32 {
+    match unit {
+        SizeUnit::Pixels => 0.0,
+        SizeUnit::World => 1.0,
+    }
+}
+
+fn unit_from(number: f32) -> SizeUnit {
+    if number == 0.0 {
+        SizeUnit::Pixels
+    } else {
+        SizeUnit::World
+    }
 }
 
 /// A rejected field by the name that JavaScript uses.
@@ -257,6 +282,25 @@ impl TriaEngine {
                 Slot::Model(model) => {
                     *model = model_from([numbers[0], numbers[1]], &self.shaders)?;
                 }
+                Slot::Line(line) => {
+                    let v: [f32; 5] = std::array::from_fn(|i| numbers[i] as f32);
+                    *line = (!v[0].is_nan()).then_some(LineStyle {
+                        width: v[0],
+                        units: unit_from(v[1]),
+                        dash: v[2],
+                        gap: v[3],
+                        dash_offset: v[4],
+                    });
+                }
+                Slot::Point(point) => {
+                    let v: [f32; 6] = std::array::from_fn(|i| numbers[i] as f32);
+                    *point = (!v[0].is_nan()).then_some(PointStyle {
+                        size: [v[0], v[1]],
+                        units: unit_from(v[2]),
+                        rotation: v[3],
+                        anchor: [v[4], v[5]],
+                    });
+                }
             }
         }
         material.validate().map_err(rejected)?;
@@ -303,6 +347,19 @@ impl TriaEngine {
                     .map(f64::from),
                 ),
                 Slot::Model(model) => values.extend(model_numbers(*model, &self.shaders)),
+                Slot::Line(line) => {
+                    let numbers = line.map_or([f32::NAN; 5], |l| {
+                        [l.width, unit_number(l.units), l.dash, l.gap, l.dash_offset]
+                    });
+                    values.extend(numbers.map(f64::from));
+                }
+                Slot::Point(point) => {
+                    let numbers = point.map_or([f32::NAN; 6], |p| {
+                        let ([width, height], [u, v]) = (p.size, p.anchor);
+                        [width, height, unit_number(p.units), p.rotation, u, v]
+                    });
+                    values.extend(numbers.map(f64::from));
+                }
             }
         }
         Ok(values)

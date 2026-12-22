@@ -100,8 +100,9 @@ fn require(
 /// camera, textures as PNG, and materials with clearcoat, sheen, iridescence, transmission,
 /// IOR, specular, anisotropy, emissive strength and the unlit flag. Hidden nodes, particles,
 /// splats, debug lines, rectangular lights, shadows, the environment and image effects have no
-/// place in glTF and are left out. Toon, matcap, normal, depth and custom shading become the
-/// standard model.
+/// place in glTF and are left out, and so have the width and dashes of lines and the size of points
+/// and sprites, which become lines and points of one pixel. Toon, matcap, normal, depth and custom
+/// shading become the standard model.
 ///
 /// Values are written in the form glTF asks for: rotations, normals and tangents get unit
 /// length, skin weights sum to 1, and a spot light with a hard edge gets an inner angle just
@@ -1002,6 +1003,12 @@ impl Writer {
             let body = ("sun", 1.0, "\"type\":\"directional\"".to_owned());
             let along = Some(-sun.direction);
             self.light("lights.sun", Vec3::ZERO, along, sun.color, body)?;
+        }
+        for (i, d) in rig.directionals.iter().enumerate() {
+            let place = format!("lights.directionals[{i}]");
+            let body = "\"type\":\"directional\"".to_owned();
+            let body = ("directional light", d.intensity, body);
+            self.light(&place, Vec3::ZERO, Some(-d.direction), d.color, body)?;
         }
         for (i, p) in rig.points.iter().enumerate() {
             let place = format!("lights.points[{i}]");

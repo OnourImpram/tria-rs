@@ -52,6 +52,16 @@ const FIELDS: &[Row] = &[
     row("sun", "Directional light, null for none"),
     row("sun.direction", "Direction from surfaces towards the sun"),
     min("sun.color", "Linear RGB radiance", 0.0),
+    row(
+        "directionals",
+        "More lights that shine from one direction everywhere, without shadows",
+    ),
+    row(
+        "directionals[].direction",
+        "Direction from surfaces towards the light",
+    ),
+    min("directionals[].color", "Linear RGB", 0.0),
+    min("directionals[].intensity", "Brightness multiplier", 0.0),
     row("points", "Point lights"),
     row("points[].position", "World position"),
     min("points[].color", "Linear RGB", 0.0),
@@ -353,6 +363,52 @@ const FIELDS: &[Row] = &[
         "Turn of that stretch in radians, counter-clockwise from the tangent",
     ),
     row(
+        "materials[].line",
+        "Width and dashes for a mesh of lines, null for one pixel. Such a line ignores lights, \
+         fog and shadows",
+    ),
+    min(
+        "materials[].line.width",
+        "Width across the line, above 0",
+        0.0,
+    ),
+    row(
+        "materials[].line.units",
+        "What width counts, pixels at any distance or world units",
+    ),
+    min(
+        "materials[].line.dash",
+        "Length of a dash in world units, 0 for a solid line",
+        0.0,
+    ),
+    min(
+        "materials[].line.gap",
+        "Length of the gap after each dash in world units",
+        0.0,
+    ),
+    row(
+        "materials[].line.dash_offset",
+        "World units by which the pattern has moved on",
+    ),
+    row(
+        "materials[].point",
+        "Makes primitive point a sprite, and gives the points of a mesh a size. Each shows \
+         base_color_texture and faces the camera. null for one pixel",
+    ),
+    min("materials[].point.size", "Width and height, above 0", 0.0),
+    row(
+        "materials[].point.units",
+        "What size counts, pixels at any distance or world units",
+    ),
+    row(
+        "materials[].point.rotation",
+        "Counter-clockwise turn on the screen in radians",
+    ),
+    row(
+        "materials[].point.anchor",
+        "Place in the image that lies on the point. [0.5, 1] is the middle of the lower edge",
+    ),
+    row(
         "materials[].base_color_texture",
         "Image that multiplies base_color, null for none",
     ),
@@ -488,12 +544,21 @@ const FIELDS: &[Row] = &[
     ),
     row(
         "nodes[].primitive",
-        "Built-in shape about 1 unit in size, null for a group. plane is 2 by 2 and faces +Z",
+        "Built-in shape about 1 unit in size, null for a group. plane is 2 by 2 and faces +Z, point \
+         takes its size from the material",
     ),
     min(
         "nodes[].mesh",
         "Index into meshes, instead of primitive",
         0.0,
+    ),
+    row(
+        "nodes[].cast_shadow",
+        "Whether the mesh of this node darkens others. Its children have their own setting",
+    ),
+    row(
+        "nodes[].receive_shadow",
+        "Whether shadows darken the mesh of this node",
     ),
 ];
 
@@ -510,6 +575,8 @@ fn when_missing(path: &str, sample: &JsonValue) -> JsonValue {
     match path {
         "csm"
         | "materials[].alpha_cutoff"
+        | "materials[].line"
+        | "materials[].point"
         | "nodes[].parent"
         | "nodes[].material"
         | "nodes[].primitive"
@@ -518,7 +585,9 @@ fn when_missing(path: &str, sample: &JsonValue) -> JsonValue {
         | "spots[].cast_shadow"
         | "sky" => JsonValue::Null,
         _ if path.starts_with("materials[]") && path.ends_with("_texture") => JsonValue::Null,
-        "points" | "spots" | "rects" | "materials" | "meshes" => JsonValue::Array(Vec::new()),
+        "directionals" | "points" | "spots" | "rects" | "materials" | "meshes" => {
+            JsonValue::Array(Vec::new())
+        }
         _ if numbers_per_vertex(path).is_some() => JsonValue::Null,
         _ => sample.clone(),
     }
@@ -562,6 +631,7 @@ fn words(path: &str) -> Option<&'static [&'static str]> {
         "materials[].shading" => &[
             "standard", "physical", "unlit", "toon", "matcap", "normal", "depth",
         ],
+        "materials[].line.units" | "materials[].point.units" => &["pixels", "world"],
         "meshes[].topology" => &["triangles", "lines", "points"],
         "nodes[].primitive" => &PRIMITIVES,
         _ => return None,
@@ -915,8 +985,8 @@ mod tests {
     use tria_geometry::MeshData;
     use tria_math::Vec3;
     use tria_render::{
-        CsmSettings, Fog, IblData, LightShadow, LightingRig, Material, PointLight,
-        PostProcessConfig, RectAreaLight, SpotLight, Sun,
+        CsmSettings, DirectionalLight, Fog, IblData, LightShadow, LightingRig, LineStyle, Material,
+        PointLight, PointStyle, PostProcessConfig, RectAreaLight, SpotLight, Sun,
     };
 
     fn paths(value: &JsonValue, at: &str, out: &mut Vec<String>) {
@@ -962,6 +1032,7 @@ mod tests {
             clear: crate::app::AppConfig::default().clear_color,
             time: 0.0,
             sun: Some(SerializedSun::from(Sun::default())),
+            directionals: vec![DirectionalLight::default()],
             points: vec![PointLight {
                 position: Vec3::ZERO,
                 color: [1.0; 3],
@@ -988,6 +1059,8 @@ mod tests {
             csm: Some(CsmSettings::default()),
             materials: vec![SerializedMaterial {
                 alpha_cutoff: Some(0.5),
+                line: Some(LineStyle::default()),
+                point: Some(PointStyle::default()),
                 base_color_texture: Some(SerializedTexture::new("image.png")),
                 normal_texture: Some(SerializedTexture::new("image.png")),
                 metallic_roughness_texture: Some(SerializedTexture::new("image.png")),
@@ -1009,6 +1082,8 @@ mod tests {
                 material: Some(0),
                 primitive: Some("box".into()),
                 mesh: Some(0),
+                cast_shadow: true,
+                receive_shadow: true,
             }],
         }
     }
@@ -1105,11 +1180,16 @@ mod tests {
             emissive_texture: Some(turned("a.png")),
             ..rare.materials[0].clone()
         });
+        rare.nodes.push(SerializedNode {
+            cast_shadow: false,
+            receive_shadow: false,
+            ..rare.nodes[0].clone()
+        });
         let points = MeshData::from_points(triangle().vertices().to_vec(), vec![0]).unwrap();
         rare.meshes.push(points.into());
         let json = parse(&rare.to_json().unwrap()).unwrap();
         written.extend(sorted_paths(&json));
-        for list in ["meshes", "materials"] {
+        for list in ["meshes", "materials", "nodes"] {
             if let JsonValue::Array(items) = &json.as_object("").unwrap()[list] {
                 let paths = sorted_paths(&items[1]);
                 written.extend(paths.iter().map(|p| format!("{list}[].{p}")));

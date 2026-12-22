@@ -4,8 +4,8 @@ use std::sync::Arc;
 use tria_geometry::MeshData;
 use tria_math::{Mat4, Quat, Vec3};
 use tria_render::{
-    CsmSettings, Frame, FrameError, LightShadow, Material, PointLight, RectAreaLight,
-    SoftwareFramebuffer, SpotLight, Stage, Texture,
+    CsmSettings, Frame, FrameError, LightShadow, Material, NodeShadows, PointLight, RectAreaLight,
+    SoftwareFramebuffer, SpotLight, Stage, Sun, Texture,
 };
 use tria_scene::{Node, NodeId};
 
@@ -322,4 +322,89 @@ fn bad_settings_fail_the_frame() {
         error.to_string(),
         "invalid lighting: `lights.spot_shadows.light` is 0, expected the index of a light in the same rig"
     );
+}
+
+/// A floor and a plate above it, which shades the floor beside itself on all four sides.
+fn plate(stage: &mut Stage) -> [NodeId; 2] {
+    let floor = stage.scene.roots()[0];
+    let plate = MeshData::cuboid(2.0, 0.1, 2.0).unwrap();
+    let plate = add(stage, plate, Material::default(), Vec3::Y * 3.0);
+    [floor, plate]
+}
+
+#[test]
+fn a_node_can_stay_out_of_every_kind_of_shadow() {
+    type Light = fn(&mut Stage);
+    let sun = |stage: &mut Stage| {
+        // The shadow of the plate moves by 2.4 along X.
+        stage.lights.sun = Some(Sun {
+            direction: Vec3::new(-0.8, 1.0, 0.0),
+            color: [3.0; 3],
+        });
+        stage.csm = Some(CsmSettings::default());
+    };
+    let spot = |stage: &mut Stage| {
+        stage.lights.spots.push(lamp());
+        stage.lights.spot_shadows.push(shadow(0));
+    };
+    let point = |stage: &mut Stage| {
+        stage.lights.points.push(bulb());
+        stage.lights.point_shadows.push(shadow(0));
+    };
+    let lights: [(_, Light, f32); 3] = [
+        ("sun", sun, 2.4),
+        ("spot", spot, 1.5),
+        ("point", point, 1.5),
+    ];
+    for (name, light, x) in lights {
+        let mut stage = floor();
+        let [floor, plate] = plate(&mut stage);
+        light(&mut stage);
+        let shot = |stage: &Stage| Picture::new(&above(stage, 5.0, true), 5.0);
+        assert_eq!(
+            shot(&stage).at(x, 0.0),
+            0,
+            "{name}: the plate shades the floor"
+        );
+        let mut without = floor_only(&stage);
+        let open = shot(&without).at(x, 0.0);
+        assert!(open > 60, "{name}");
+
+        let no_cast = NodeShadows {
+            cast: false,
+            ..Default::default()
+        };
+        let no_receive = NodeShadows {
+            receive: false,
+            ..Default::default()
+        };
+        stage.set_node_shadows(plate, no_cast).unwrap();
+        assert_eq!(
+            shot(&stage).at(x, 0.0),
+            open,
+            "{name}: the plate casts none"
+        );
+        stage.set_node_shadows(plate, no_receive).unwrap();
+        assert_eq!(shot(&stage).at(x, 0.0), 0, "{name}: it still casts one");
+        stage
+            .set_node_shadows(plate, NodeShadows::default())
+            .unwrap();
+        stage.set_node_shadows(floor, no_receive).unwrap();
+        assert_eq!(
+            shot(&stage).at(x, 0.0),
+            open,
+            "{name}: the floor ignores it"
+        );
+        let alone = without.scene.roots()[0];
+        without.set_node_shadows(alone, no_cast).unwrap();
+        assert_eq!(shot(&without).at(x, 0.0), open);
+    }
+}
+
+/// The same lights over the floor alone.
+fn floor_only(stage: &Stage) -> Stage {
+    let mut copy = floor();
+    copy.lights = stage.lights.clone();
+    copy.csm = stage.csm;
+    copy
 }
