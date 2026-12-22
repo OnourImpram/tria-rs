@@ -48,6 +48,11 @@ const FIELDS: &[Row] = &[
     min("camera.near", "Nearest visible distance, above 0", 0.0),
     min("camera.far", "Farthest visible distance, above near", 0.0),
     unit("clear", "Background as linear RGBA"),
+    min(
+        "ambient",
+        "Even light from all directions as linear RGB. sky replaces it",
+        0.0,
+    ),
     row("time", "Scene time in seconds"),
     row("sun", "Directional light, null for none"),
     row("sun.direction", "Direction from surfaces towards the sun"),
@@ -1030,6 +1035,7 @@ mod tests {
                 far: 200.0,
             },
             clear: crate::app::AppConfig::default().clear_color,
+            ambient: crate::serialize::default_ambient(),
             time: 0.0,
             sun: Some(SerializedSun::from(Sun::default())),
             directionals: vec![DirectionalLight::default()],
@@ -1143,6 +1149,7 @@ mod tests {
         }
         // These are written only when they differ from the default.
         let mut rare = defaults(Fog::None);
+        rare.ambient = [0.5; 3];
         rare.hemisphere.as_mut().unwrap().intensity = 2.0;
         rare.environment.as_mut().unwrap().intensity = 2.0;
         rare.materials[0].physical = true;

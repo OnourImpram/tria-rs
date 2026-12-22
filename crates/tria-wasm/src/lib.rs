@@ -674,6 +674,9 @@ impl TriaEngine {
         let effects = &frame.post_process;
         if effects.taa_enabled || effects.ssr_enabled || effects.motion_blur_enabled {
             self.stage.record_temporal_history(proj.mul_mat4(view))?;
+        } else {
+            // It would tell of a view from long ago once an effect comes back.
+            self.stage.reset_temporal_history();
         }
         frame.clear = self.clear_color;
         if let Some(ambient) = self.ambient {
@@ -724,6 +727,7 @@ impl TriaEngine {
     pub fn export_scene_json(&self) -> Result<String> {
         let mut doc = SceneDocument::from_stage(&self.stage, self.camera)?;
         doc.clear = self.clear_color;
+        doc.ambient = self.ambient.unwrap_or(doc.ambient);
         Ok(doc.to_json()?)
     }
 
@@ -735,7 +739,7 @@ impl TriaEngine {
         camera.set_aspect(self.width as f32 / self.height as f32)?;
         let nodes = stage.scene.world_nodes()?;
         self.clear_color = doc.clear;
-        self.ambient = None;
+        self.ambient = Some(doc.ambient);
         self.stage = stage;
         self.camera = camera;
         // Controls go on from the new view, unless they cannot, straight from above.

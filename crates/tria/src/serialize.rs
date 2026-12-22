@@ -17,12 +17,12 @@ mod schema;
 
 use tria_camera::{CameraError, PerspectiveCamera};
 use tria_geometry::{MeshData, Solid, Vertex, polyhedron};
-use tria_math::{Quat, Vec3};
+use tria_math::{Mat4, Quat, Vec3};
 use tria_render::{
     ColorSpace, CsmSettings, DirectionalLight, EnvironmentLighting, EnvironmentMap, FieldIssue,
-    Fog, FrameError, HemisphereLight, IblData, LightShadow, LightingRig, LineStyle, Material,
-    NodeShadows, PointLight, PointStyle, PostProcessConfig, RectAreaLight, ShadingModel, SpotLight,
-    Stage, Sun, Texture, TextureTransform,
+    Fog, Frame, FrameError, HemisphereLight, IblData, LightShadow, LightingRig, LineStyle,
+    Material, NodeShadows, PointLight, PointStyle, PostProcessConfig, RectAreaLight, ShadingModel,
+    SpotLight, Stage, Sun, Texture, TextureTransform,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform};
 
@@ -798,6 +798,11 @@ fn stage_left_out(stage: &Stage, left_out: &mut Vec<LeftOut>) {
     }
 }
 
+/// The even light of a frame that nobody changed.
+fn default_ambient() -> [f32; 3] {
+    Frame::new(Mat4::IDENTITY, Vec3::ZERO).ambient
+}
+
 /// Complete deterministic JSON-serializable Tria.rs scene snapshot.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SceneDocument {
@@ -807,6 +812,8 @@ pub struct SceneDocument {
     pub camera: SerializedCamera,
     /// Linear RGBA clear color.
     pub clear: [f32; 4],
+    /// Linear RGB of even light from all directions. A sky replaces it.
+    pub ambient: [f32; 3],
     /// Elapsed scene time in seconds.
     pub time: f32,
     /// Optional directional sun light.
@@ -848,7 +855,8 @@ impl SceneDocument {
     ///
     /// Hidden and off-screen nodes are included. A mesh that equals a built-in shape is stored
     /// by name, any other once in [`Self::meshes`]. The second and later meshes of one node go to
-    /// child nodes named after it. A stage has no clear color, so set [`Self::clear`] to yours.
+    /// child nodes named after it. A stage has no clear color and no even ambient light, so set
+    /// [`Self::clear`] and [`Self::ambient`] to those of your frames.
     /// Use [`Self::from_stage_with_left_out`] to learn what a document cannot hold.
     pub fn from_stage(stage: &Stage, camera: PerspectiveCamera) -> Result<Self, SerializeError> {
         Ok(Self::from_stage_with_left_out(stage, camera)?.0)
@@ -876,7 +884,7 @@ impl SceneDocument {
         camera: PerspectiveCamera,
     ) -> Result<(Self, Vec<LeftOut>), SerializeError> {
         let vp = camera.view_projection_matrix()?;
-        let clear = stage.extract(vp, camera.eye(), false)?.clear;
+        let Frame { clear, ambient, .. } = stage.extract(vp, camera.eye(), false)?;
 
         let mut left_out = Vec::new();
         let mut materials: Vec<SerializedMaterial> = Vec::new();
@@ -1006,6 +1014,7 @@ impl SceneDocument {
             version: "1.0.0".to_string(),
             camera: SerializedCamera::from(camera),
             clear,
+            ambient,
             time: stage.time,
             sun: sun.map(SerializedSun::from),
             directionals: directionals.clone(),
@@ -1030,8 +1039,8 @@ impl SceneDocument {
     /// Reconstructs a [`Stage`] and [`PerspectiveCamera`] from this document.
     ///
     /// Nodes with the same shape and material share one mesh and one material, so renderers
-    /// draw them as instances. A stage has no clear color, so pass [`Self::clear`] on to the
-    /// `clear` field of the frame. A material with an image file is an error here, because this
+    /// draw them as instances. A stage has no clear color and no even ambient light, so pass
+    /// [`Self::clear`] and [`Self::ambient`] on to the fields of the frame. A material with an image file is an error here, because this
     /// library opens no files. Use [`Self::into_stage_with`] for those.
     pub fn into_stage(&self) -> Result<(Stage, PerspectiveCamera), SerializeError> {
         self.build(|_, _, _| {
@@ -1240,6 +1249,9 @@ impl SceneDocument {
         write_lamps(&mut out, "spots", &self.spots, &self.spot_shadows)?;
         // Newer fields appear only when they say something, so older scenes keep their bytes.
         let default = LightingRig::default();
+        if self.ambient != default_ambient() {
+            write_member(&mut out, "ambient", &self.ambient)?;
+        }
         if !self.directionals.is_empty() {
             write_member(&mut out, "directionals", &self.directionals)?;
         }
@@ -1301,6 +1313,7 @@ impl SceneDocument {
             version: member(obj, "version")?,
             camera: member(obj, "camera")?,
             clear: member(obj, "clear")?,
+            ambient: member(obj, "ambient")?,
             time: member(obj, "time")?,
             sun: member(obj, "sun")?,
             directionals: member(obj, "directionals")?,
