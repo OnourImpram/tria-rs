@@ -4,6 +4,7 @@ use crate::{
     MaterialPbrExtensions, Result, Texture, WrapMode, charge,
 };
 use crate::{MaterialUv, UvTransform};
+use std::borrow::Cow;
 
 fn wrapping(code: Option<u32>) -> Result<WrapMode> {
     match code.unwrap_or(10497) {
@@ -19,7 +20,7 @@ pub(super) fn load<'a>(
     reader: &Reader<'_>,
     asset: &mut Asset,
     limits: &mut Limits,
-    resolve: &mut impl FnMut(&str) -> Option<&'a [u8]>,
+    resolve: &mut impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<()> {
     for image in &doc.images {
         let source = match (&image.uri, image.buffer_view) {
@@ -33,7 +34,7 @@ pub(super) fn load<'a>(
                         bytes.len(),
                         "external image bytes",
                     )?;
-                    Image::Encoded(bytes.to_vec())
+                    Image::Encoded(bytes.into_owned())
                 } else {
                     Image::External(uri.clone())
                 }

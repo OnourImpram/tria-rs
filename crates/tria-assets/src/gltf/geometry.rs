@@ -1,7 +1,7 @@
 use super::{Reader, access::Usage, raw, vec3};
 use crate::{
     Asset, AssetError, Limits, Mesh, MorphTarget, Primitive, Result, SkinWeights, charge,
-    finite_normal,
+    face_normal,
 };
 use tria_geometry::{MeshData, MorphTarget as GeoMorphTarget, Topology, Vertex};
 use tria_math::Vec3;
@@ -252,7 +252,7 @@ fn primitive(
         })
         .collect();
     if flat_normals {
-        flat(&mut vertices)?;
+        flat(&mut vertices);
     }
     let colors = if let Some(id) = attr("COLOR_0") {
         let values = if reader.at(id)?.shape == "VEC3" {
@@ -370,21 +370,19 @@ fn primitive(
     })
 }
 
-pub(super) fn flat(vertices: &mut [Vertex]) -> Result<()> {
+pub(super) fn flat(vertices: &mut [Vertex]) {
     for face in vertices.as_chunks_mut::<3>().0 {
-        let normal = finite_normal(face[0].position, face[1].position, face[2].position)?
-            .try_normalize()
-            .unwrap_or(Vec3::ZERO);
+        let normal = face_normal(face[0].position, face[1].position, face[2].position);
         for v in face {
             v.normal = normal;
         }
     }
-    Ok(())
 }
 
 impl Primitive {
     /// Apply finite, unrestricted local-space morph weights. This preserves
-    /// the original mesh and recomputes bounds and unit normals.
+    /// the original mesh and recomputes bounds and unit normals. Topology, colors,
+    /// tangents and the second UV set stay as they are.
     pub fn morphed(&self, weights: &[f32]) -> Result<MeshData> {
         if weights.len() != self.morph_targets.len() || weights.iter().any(|w| !w.is_finite()) {
             return Err(AssetError::Invalid("morph weights"));
@@ -412,7 +410,7 @@ impl Primitive {
             }
         }
         if self.flat_normals {
-            flat(&mut vertices)?;
+            flat(&mut vertices);
         } else {
             for v in &mut vertices {
                 if !v.normal.is_finite() {
@@ -421,7 +419,15 @@ impl Primitive {
                 v.normal = v.normal.try_normalize().unwrap_or(Vec3::ZERO);
             }
         }
-        MeshData::from_vertices(vertices, self.mesh.indices().to_vec())
+        let indices = self.mesh.indices().to_vec();
+        let topology = self.mesh.topology();
+        MeshData::from_vertices_with_topology(vertices, indices, topology)
+            .and_then(|mut mesh| {
+                mesh.set_tangents(self.mesh.tangents().map(<[_]>::to_vec))?;
+                mesh.set_uv1(self.mesh.uv1().map(<[_]>::to_vec))?;
+                mesh.set_colors(self.mesh.colors().map(<[_]>::to_vec))?;
+                Ok(mesh)
+            })
             .map_err(|_| AssetError::Invalid("morphed mesh"))
     }
 }
