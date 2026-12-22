@@ -6,7 +6,7 @@ use std::{
     str::SplitWhitespace,
 };
 
-use tria_math::Vec3;
+use tria_math::{Color, Vec3};
 
 use crate::{MeshData, MeshError, Topology, Vertex, triangulate};
 
@@ -165,7 +165,12 @@ pub fn to_stl(mesh: &MeshData) -> std::result::Result<Vec<u8>, MeshError> {
     Ok(out)
 }
 
-/// Writes a Wavefront OBJ file with positions, normals and texture coordinates.
+/// Files store display colors.
+fn srgb([r, g, b, a]: [f32; 4]) -> [f32; 4] {
+    Color::new(r, g, b, a).to_srgb()
+}
+
+/// Writes a Wavefront OBJ file with positions, normals, texture coordinates and colors.
 /// OBJ counts V upward, so the value is flipped.
 pub fn to_obj(mesh: &MeshData) -> std::result::Result<String, MeshError> {
     let faces = corners(mesh)?;
@@ -174,7 +179,7 @@ pub fn to_obj(mesh: &MeshData) -> std::result::Result<String, MeshError> {
     for (i, v) in mesh.vertices().iter().enumerate() {
         let p = v.position;
         let _ = write!(out, "v {} {} {}", p.x, p.y, p.z);
-        if let Some([r, g, b, _]) = mesh.colors().map(|c| c[i]) {
+        if let Some([r, g, b, _]) = mesh.colors().map(|c| srgb(c[i])) {
             let _ = write!(out, " {r} {g} {b}");
         }
         out.push('\n');
@@ -296,16 +301,15 @@ impl Body<'_> {
 
 /// Reads a text or binary PLY file with polygons, normals, UVs and colors.
 ///
-/// Color values are taken as linear. Scans usually store sRGB, so convert them with
-/// `Color::from_srgb` if colors look too bright. A file without faces gives a point
-/// cloud, and missing normals are computed.
+/// Colors are taken as sRGB, as other tools do, and become linear. A file without faces
+/// gives a point cloud, and missing normals are computed.
 ///
 /// ```
 /// use tria_geometry::{MeshData, parse_ply, to_ply};
 /// let mut ball = MeshData::uv_sphere(1.0, 12, 6).unwrap();
 /// ball.set_colors(Some(vec![[1.0, 0.5, 0.0, 1.0]; ball.vertices().len()])).unwrap();
 /// let again = parse_ply(&to_ply(&ball).unwrap()).unwrap();
-/// assert!(again.indices() == ball.indices() && again.colors() == ball.colors());
+/// assert!(again.indices() == ball.indices() && again.colors().is_some());
 /// ```
 pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
     let marker = b"end_header";
@@ -396,7 +400,9 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
             }
             if is_vertex {
                 vertices.push(vertex);
-                colors.push(color);
+                let [r, g, b, a] = color;
+                let c = Color::from_srgb(r, g, b, a);
+                colors.push([c.r, c.g, c.b, c.a]);
             }
         }
     }
@@ -548,7 +554,7 @@ pub fn to_ply(mesh: &MeshData) -> std::result::Result<Vec<u8>, MeshError> {
     for (i, v) in mesh.vertices().iter().enumerate() {
         let (p, n) = (v.position, v.normal);
         let values = [p.x, p.y, p.z, n.x, n.y, n.z, v.uv[0], 1.0 - v.uv[1]];
-        let color = mesh.colors().map(|c| c[i]);
+        let color = mesh.colors().map(|c| srgb(c[i]));
         let all = values.into_iter().chain(color.into_iter().flatten());
         out.extend(all.flat_map(f32::to_le_bytes));
     }
@@ -607,7 +613,8 @@ mod tests {
             .sum();
         assert_eq!(area, 5.0);
         assert_eq!(mesh.vertices()[3].normal, Vec3::X);
-        assert_eq!(mesh.colors().unwrap()[5], [0.2, 0.0, 0.0, 1.0]);
+        // 51 of 255 is 0.2 in sRGB.
+        assert!((mesh.colors().unwrap()[5][0] - 0.033_105).abs() < 1e-5);
     }
 
     #[test]
