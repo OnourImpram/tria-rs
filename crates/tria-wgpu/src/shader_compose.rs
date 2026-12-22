@@ -104,7 +104,7 @@ fn fetch_draw_record(idx: u32) -> DrawRecord {
 }
 
 fn fetch_material(idx: u32) -> PhysicalMaterial {
-    let b = idx * 14u;
+    let b = idx * 15u;
     let base_color = textureLoad(t_materials, tria_texel_coord(b + 0u), 0);
     let emissive_cutoff = textureLoad(t_materials, tria_texel_coord(b + 1u), 0);
     let pbr_params = textureLoad(t_materials, tria_texel_coord(b + 2u), 0);
@@ -119,6 +119,7 @@ fn fetch_material(idx: u32) -> PhysicalMaterial {
     let uv_emissive = textureLoad(t_materials, tria_texel_coord(b + 11u), 0);
     let uv_rot0 = textureLoad(t_materials, tria_texel_coord(b + 12u), 0);
     let uv_rot1 = textureLoad(t_materials, tria_texel_coord(b + 13u), 0);
+    let anisotropy = textureLoad(t_materials, tria_texel_coord(b + 14u), 0);
     return PhysicalMaterial(
         base_color,
         emissive_cutoff,
@@ -134,6 +135,7 @@ fn fetch_material(idx: u32) -> PhysicalMaterial {
         uv_emissive,
         uv_rot0,
         uv_rot1,
+        anisotropy,
     );
 }
 
@@ -214,7 +216,7 @@ fn fetch_draw_record(idx: u32) -> DrawRecord {
 }
 
 fn fetch_material(idx: u32) -> PhysicalMaterial {
-    let b = idx * 14u;
+    let b = idx * 15u;
     let base_color = textureLoad(t_materials, tria_texel_coord(b + 0u), 0);
     let emissive_cutoff = textureLoad(t_materials, tria_texel_coord(b + 1u), 0);
     let pbr_params = textureLoad(t_materials, tria_texel_coord(b + 2u), 0);
@@ -229,6 +231,7 @@ fn fetch_material(idx: u32) -> PhysicalMaterial {
     let uv_emissive = textureLoad(t_materials, tria_texel_coord(b + 11u), 0);
     let uv_rot0 = textureLoad(t_materials, tria_texel_coord(b + 12u), 0);
     let uv_rot1 = textureLoad(t_materials, tria_texel_coord(b + 13u), 0);
+    let anisotropy = textureLoad(t_materials, tria_texel_coord(b + 14u), 0);
     return PhysicalMaterial(
         base_color,
         emissive_cutoff,
@@ -244,6 +247,7 @@ fn fetch_material(idx: u32) -> PhysicalMaterial {
         uv_emissive,
         uv_rot0,
         uv_rot1,
+        anisotropy,
     );
 }
 

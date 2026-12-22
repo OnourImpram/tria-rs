@@ -442,6 +442,24 @@ pub enum ShadingModel {
     Unlit,
     /// Custom compiled WGSL shader registered on [`Stage::custom_shaders`].
     CustomShader(ShaderHandle),
+    /// Cel shading: diffuse light in flat bands, without highlights. Every light is rounded to
+    /// the nearest of `steps` equal levels above black (at least 1). Ambient and environment
+    /// light, shadows, occlusion and `emissive` work as in [`Self::Standard`]. `metallic`,
+    /// `roughness` and the reflection layers have no effect.
+    Toon {
+        /// Bright levels above black.
+        steps: u8,
+    },
+    /// Light painted into [`Material::matcap_texture`], looked up by the normal as the camera
+    /// sees it and multiplied by the base color. Scene lights, fog and the default tone
+    /// mapping have no effect, as in [`Self::Unlit`].
+    Matcap,
+    /// Shows the normal in camera space, normal map included. X (right), Y (up) and Z (towards
+    /// the camera) from -1 to 1 become sRGB red, green and blue from 0 to 255.
+    Normal,
+    /// Shows the clip depth as an sRGB gray, white at the near plane and black at the far
+    /// plane. Depth is not linear, so fit the planes closely around the scene.
+    Depth,
 }
 
 /// Linear metallic-roughness and physical PBR surface. Colors are straight-alpha.
@@ -504,8 +522,25 @@ pub struct Material {
     pub iridescence_thickness: f32,
     /// Dielectric index of refraction (`>= 1.0`, default `1.5`, `KHR_materials_ior`).
     pub ior: f32,
+    /// Strength of the reflection of a dielectric in `[0.0, 1.0]` (default `1.0`,
+    /// `KHR_materials_specular`). Metals keep their full reflection.
+    pub specular: f32,
+    /// Linear RGB tint of the dielectric reflection seen head-on (`>= 0.0`, default white,
+    /// `KHR_materials_specular`). Grazing reflections stay white, and metals ignore it.
+    pub specular_color: [f32; 3],
+    /// Stretch of the highlight along the tangent in `[0.0, 1.0]`, as on brushed metal
+    /// (default `0.0`, `KHR_materials_anisotropy`).
+    pub anisotropy: f32,
+    /// Counter-clockwise turn of that direction from the tangent in radians (default `0.0`).
+    /// Without mesh tangents each triangle takes the direction where U grows in `normal_uv`, so
+    /// add tangents to a curved mesh for a smooth highlight.
+    pub anisotropy_rotation: f32,
     /// Optical transmission factor in `[0.0, 1.0]` (`KHR_materials_transmission`).
     pub transmission: f32,
+    /// Picture of a lit sphere for [`ShadingModel::Matcap`] (expected [`ColorSpace::Srgb`]).
+    /// Other shading models ignore it. Without it a matcap surface is a gray ramp that is
+    /// bright on top.
+    pub matcap_texture: Option<Arc<Texture>>,
     /// Disable backface culling when `true`.
     pub double_sided: bool,
     /// Pipeline shading model selection.
@@ -542,7 +577,12 @@ impl Default for Material {
             iridescence_ior: 1.3,
             iridescence_thickness: 400.0,
             ior: 1.5,
+            specular: 1.0,
+            specular_color: [1.0; 3],
+            anisotropy: 0.0,
+            anisotropy_rotation: 0.0,
             transmission: 0.0,
+            matcap_texture: None,
             double_sided: false,
             shading_model: ShadingModel::Standard,
         }
@@ -573,6 +613,7 @@ impl Material {
         let [r, g, b, a] = self.base_color;
         let [er, eg, eb] = self.emissive;
         let [sr, sg, sb] = self.sheen_color;
+        let [spec_r, spec_g, spec_b] = self.specular_color;
         check(&[
             ("base_color[0]", r, Span::Unit),
             ("base_color[1]", g, Span::Unit),
@@ -605,6 +646,16 @@ impl Material {
                 Span::NonNegative,
             ),
             ("ior", self.ior, Span::AtLeastOne),
+            ("specular", self.specular, Span::Unit),
+            ("specular_color[0]", spec_r, Span::NonNegative),
+            ("specular_color[1]", spec_g, Span::NonNegative),
+            ("specular_color[2]", spec_b, Span::NonNegative),
+            ("anisotropy", self.anisotropy, Span::Unit),
+            (
+                "anisotropy_rotation",
+                self.anisotropy_rotation,
+                Span::Finite,
+            ),
             ("transmission", self.transmission, Span::Unit),
         ])
         .map_err(FrameError::InvalidMaterial)?;
@@ -624,6 +675,13 @@ impl Material {
             ];
             check(&parts.map(|value| (field, value, Span::Finite)))
                 .map_err(FrameError::InvalidMaterial)?;
+        }
+        if matches!(self.shading_model, ShadingModel::Toon { steps: 0 }) {
+            return Err(FrameError::InvalidMaterial(FieldIssue {
+                field: "shading_model.steps",
+                value: 0.0,
+                expected: "a whole number from 1 to 255",
+            }));
         }
         Ok(())
     }

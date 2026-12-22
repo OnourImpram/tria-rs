@@ -51,7 +51,7 @@ impl BatchKey {
                 ptr(&m.normal_texture),
                 ptr(&m.metallic_roughness_texture),
                 ptr(&m.occlusion_texture),
-                ptr(&m.emissive_texture),
+                ptr(emissive_slot(m)),
             ],
             double_sided: m.double_sided || upper3_det(draw.model) < 0.0,
             topology: draw.mesh.topology(),
@@ -176,8 +176,23 @@ fn uv_pair(t: TextureTransform) -> [f32; 4] {
     [t.offset[0], t.offset[1], t.scale[0], t.scale[1]]
 }
 
+/// Texture bound to the emissive slot. A matcap surface emits no light, so its picture uses it.
+pub(crate) fn emissive_slot(m: &Material) -> &Option<Arc<tria_render::Texture>> {
+    match m.effective_shading_model() {
+        ShadingModel::Matcap => &m.matcap_texture,
+        _ => &m.emissive_texture,
+    }
+}
+
 fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
-    let has_sheen = m.sheen_color[0] > 0.0 || m.sheen_color[1] > 0.0 || m.sheen_color[2] > 0.0;
+    let model = m.effective_shading_model();
+    let toon_steps = match model {
+        ShadingModel::Toon { steps } => u32::from(steps),
+        _ => 0,
+    };
+    // A toon surface keeps the diffuse lobe alone, as in the CPU renderer.
+    let lobes = if toon_steps > 0 { 0.0 } else { 1.0 };
+    let has_sheen = toon_steps == 0 && m.sheen_color.iter().any(|c| *c > 0.0);
     let mut flags = 0u32;
     if m.is_unlit() {
         flags |= 1;
@@ -194,6 +209,13 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
     if m.double_sided {
         flags |= 16;
     }
+    flags |= match model {
+        ShadingModel::Matcap if m.matcap_texture.is_some() => 32 | 256,
+        ShadingModel::Matcap => 32,
+        ShadingModel::Normal => 64,
+        ShadingModel::Depth => 128,
+        _ => 0,
+    };
     PhysicalMaterialUniformV5 {
         base_color: m.base_color,
         emissive_cutoff: [
@@ -203,12 +225,17 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.alpha_cutoff.unwrap_or(-1.0),
         ],
         pbr_params: [
-            m.metallic,
+            m.metallic * lobes,
             m.roughness,
             m.normal_scale,
             m.occlusion_strength,
         ],
-        clearcoat_ior_trans: [m.clearcoat, m.clearcoat_roughness, m.ior, m.transmission],
+        clearcoat_ior_trans: [
+            m.clearcoat * lobes,
+            m.clearcoat_roughness,
+            m.ior,
+            m.transmission * lobes,
+        ],
         sheen_color_rough: [
             m.sheen_color[0],
             m.sheen_color[1],
@@ -216,12 +243,12 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.sheen_roughness,
         ],
         iridescence_params: [
-            m.iridescence,
+            m.iridescence * lobes,
             m.iridescence_ior,
             m.iridescence_thickness,
-            0.0,
+            m.specular * lobes,
         ],
-        flags: [flags, 0, 0, 0],
+        flags: [flags, toon_steps, 0, 0],
         uv_base: uv_pair(m.base_color_uv),
         uv_normal: uv_pair(m.normal_uv),
         uv_mr: uv_pair(m.metallic_roughness_uv),
@@ -233,7 +260,18 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.metallic_roughness_uv.rotation,
             m.occlusion_uv.rotation,
         ],
-        uv_rot1: [m.emissive_uv.rotation, 0.0, 0.0, 0.0],
+        uv_rot1: [
+            m.emissive_uv.rotation,
+            m.specular_color[0],
+            m.specular_color[1],
+            m.specular_color[2],
+        ],
+        anisotropy: [
+            m.anisotropy * lobes,
+            m.anisotropy_rotation.cos(),
+            m.anisotropy_rotation.sin(),
+            0.0,
+        ],
     }
 }
 

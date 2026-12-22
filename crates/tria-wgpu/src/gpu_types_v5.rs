@@ -43,9 +43,11 @@ pub struct PhysicalMaterialUniformV5 {
     pub clearcoat_ior_trans: [f32; 4],
     /// `xyz` = `sheen_color`, `w` = `sheen_roughness`.
     pub sheen_color_rough: [f32; 4],
-    /// `[iridescence, iridescence_ior, iridescence_thickness, 0.0]`.
+    /// `[iridescence, iridescence_ior, iridescence_thickness, specular]`.
     pub iridescence_params: [f32; 4],
-    /// `x`: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided.
+    /// `x`: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided,
+    /// bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture (in the emissive
+    /// slot). `y`: bands of toon shading, 0 for every other model.
     pub flags: [u32; 4],
     /// Base color UV transform `[offset_x, offset_y, scale_x, scale_y]`.
     pub uv_base: [f32; 4],
@@ -59,8 +61,10 @@ pub struct PhysicalMaterialUniformV5 {
     pub uv_emissive: [f32; 4],
     /// UV rotations in radians `[base, normal, mr, ao]`.
     pub uv_rot0: [f32; 4],
-    /// UV rotations in radians `[emissive, 0.0, 0.0, 0.0]`.
+    /// `x` = emissive UV rotation in radians, `yzw` = `specular_color`.
     pub uv_rot1: [f32; 4],
+    /// `[anisotropy, cos(anisotropy_rotation), sin(anisotropy_rotation), 0.0]`.
+    pub anisotropy: [f32; 4],
 }
 
 /// Per-draw GPU transform, material index, and skin/morph offset record (`160` bytes).
@@ -177,7 +181,7 @@ mod tests {
     #[test]
     fn v5_uniform_structs_satisfy_wgsl_alignment() {
         assert_eq!(size_of::<CsmUniformV5>(), 304);
-        assert_eq!(size_of::<PhysicalMaterialUniformV5>(), 224);
+        assert_eq!(size_of::<PhysicalMaterialUniformV5>(), 240);
         assert_eq!(size_of::<DrawRecordV5>(), 160);
         assert_eq!(size_of::<GlobalsV5>(), 272);
         assert_eq!(size_of::<IblUniformV5>(), 192);
