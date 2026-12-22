@@ -1,11 +1,12 @@
 # Tria.rs
 
 [![CI](https://github.com/OnourImpram/tria-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/OnourImpram/tria-rs/actions/workflows/ci.yml)
+[![Live Demo](https://img.shields.io/badge/Live%20Studio%20Demo-GitHub%20Pages-e89b2c)](https://onourimpram.github.io/tria-rs/)
 ![Rust 2024](https://img.shields.io/badge/Rust-2024%20Edition-orange)
 ![Unsafe Free](https://img.shields.io/badge/first--party%20unsafe-0%20(forbid)-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)
 
-**1.0.0** · Pure-Rust 3D Engine & WebGPU / WebGL2 / CPU Renderer · [Türkçe başlangıç](BASLA.md)
+**1.0.0** · Pure-Rust 3D Engine & WebGPU / WebGL2 / CPU Renderer · [Live Studio Demo](https://onourimpram.github.io/tria-rs/) ([WebGL2 Tier 1](https://onourimpram.github.io/tria-rs/#webgl2) · [CPU/WASM Tier 2](https://onourimpram.github.io/tria-rs/#cpu)) · [Türkçe başlangıç](BASLA.md)
 
 Tria.rs is a 19-crate pure-Rust 3D engine, asset pipeline, and multi-tier renderer with zero first-party `unsafe` code (`forbid(unsafe_code)` across all 21 manifests). Authoring scenes are decoupled from immutable owned `Frame` snapshots that render identically on native GPUs (Vulkan, DX12, Metal), browser **WebGPU** (Tier 0), browser **WebGL2 / GLES 3.00** (Tier 1), and a built-in deterministic **CPU reference rasterizer** (Tier 2).
 
