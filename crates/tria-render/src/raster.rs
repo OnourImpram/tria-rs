@@ -687,11 +687,10 @@ fn shade(
 
     let view = (frame.eye - pos).try_normalize().unwrap_or(Vec3::Z);
     let cam_dist = (frame.eye - pos).length();
-    let mut n = if normal.dot(view) < 0.0 {
-        -normal
-    } else {
-        normal
-    };
+    // Seen from behind when the normal and the side of the triangle that shows disagree. The
+    // normal alone cannot tell: at the rim of a round shape it points away from the eye.
+    let behind = normal.dot(slope.winding) * view.dot(slope.winding) < 0.0;
+    let mut n = if behind { -normal } else { normal };
 
     // Tangent-space normal map perturbation
     if let Some(ntex) = &m.normal_texture

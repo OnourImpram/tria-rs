@@ -583,7 +583,9 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     let cam_dist = length(to_cam);
     let v = safe_unit(to_cam);
     var n = safe_unit(select(fallback_n, p.world_normal, dot(p.world_normal, p.world_normal) > 1e-12));
-    if (dot(n, v) < 0.0) {
+    // Seen from behind when the normal and the side of the triangle that shows disagree. The
+    // normal alone cannot tell: at the rim of a round shape it points away from the eye.
+    if (dot(n, fallback_n) * dot(v, fallback_n) < 0.0) {
         n = -n;
     }
 

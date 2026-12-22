@@ -169,7 +169,7 @@ Speed was last compared for version 1.0.0, in [this report](docs/THREEJS_V1_BENC
 |---|---|
 | Core crates and CPU renderer | `python3 scripts/check.py --group core`, on Linux, Windows and macOS in CI |
 | GPU renderer against the CPU renderer | `cargo test --manifest-path crates/tria-wgpu/Cargo.toml -- --ignored --test-threads=1`. The changes since 1.0.0 were tested this way on the WebGL2 class path with a software driver |
-| WebGPU, Vulkan and DirectX 12 | Only in [CI](.github/workflows/ci.yml): the tests in `readback.rs` on software drivers, and the demo and the web package in Chromium on Linux. Metal tests run if the CI machine has an adapter |
+| WebGPU, Vulkan and DirectX 12 | Only in [CI](.github/workflows/ci.yml): the same GPU tests on software drivers, and the demo and the web package in Chromium on Linux. Metal tests run if the CI machine has an adapter |
 | WebGL2 in browsers | CI opens the demo in Chromium, Firefox and WebKit, and the web package in Chromium |
 | Web package | `npm test` in `packages/tria-web`, without a browser |
 | Real graphics cards and phones | Version 1.0.0 ran on one NVIDIA card, see the [validation report](docs/VALIDATION_REPORT.md). Nothing newer is recorded |

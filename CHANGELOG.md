@@ -64,6 +64,7 @@
 - `importSceneJson` stretched the picture if the file had another aspect ratio, and splats kept their old size in pixels after `resize`.
 - A browser that has WebGPU without a usable device spoiled the canvas for WebGL2. `Presenter` opens the device before it touches the canvas.
 - CPU sun shadows put stripes on surfaces under a low sun.
+- Pixels at the rim of round shapes were lit as if seen from behind, which left bright dots on the outline.
 - Opaque materials with a see-through image made holes in the alpha of the picture.
 - GLB export writes images in the color space of their slot.
 - Lines and points of one pixel ignored `emissive` on the CPU and did not blend on the GPU.
