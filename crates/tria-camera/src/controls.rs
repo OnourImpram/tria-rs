@@ -14,6 +14,8 @@ pub struct OrbitControls {
     radius: f32,
     min_radius: f32,
     max_radius: f32,
+    min_pitch: f32,
+    max_pitch: f32,
 }
 
 impl OrbitControls {
@@ -37,6 +39,8 @@ impl OrbitControls {
             radius: offset.length(),
             min_radius: f32::MIN_POSITIVE,
             max_radius: f32::MAX,
+            min_pitch: -Self::PITCH_LIMIT,
+            max_pitch: Self::PITCH_LIMIT,
         };
         state.validated()
     }
@@ -86,13 +90,56 @@ impl OrbitControls {
         Ok(())
     }
 
+    /// Limits the elevation in radians, clamping the current one to fit.
+    pub fn set_pitch_limits(&mut self, min: f32, max: f32) -> Result<(), CameraError> {
+        if min.is_nan() || max.is_nan() || min > max {
+            return Err(CameraError::InvalidView);
+        }
+        self.min_pitch = min.clamp(-Self::PITCH_LIMIT, Self::PITCH_LIMIT);
+        self.max_pitch = max.clamp(-Self::PITCH_LIMIT, Self::PITCH_LIMIT);
+        self.orbit(0.0, 0.0)
+    }
+
+    /// Moves a share of the way towards `goal`, the short way around. The flag tells
+    /// whether the two views are practically equal.
+    pub(crate) fn towards(&self, goal: &Self, share: f32) -> (Self, bool) {
+        let mut turn = (goal.yaw - self.yaw) % TAU;
+        if turn.abs() > TAU / 2.0 {
+            turn -= TAU.copysign(turn);
+        }
+        let rise = goal.pitch - self.pitch;
+        // Equal zoom steps feel equal, so distances blend by ratio.
+        let ratio = goal.radius / self.radius;
+        let slide = goal.target - self.target;
+        let resting = turn.abs().max(rise.abs()).max((ratio - 1.0).abs()) < 1e-5
+            && slide.length() <= goal.radius * 1e-5;
+        let next = Self {
+            yaw: self.yaw + turn * share,
+            pitch: self.pitch + rise * share,
+            radius: self.radius * ratio.powf(share),
+            target: self.target + slide * share,
+            ..*goal
+        };
+        (next, resting)
+    }
+
+    /// Translates the pivot and eye over the ground, to the right and forward.
+    pub fn pan_ground(&mut self, right: f32, forward: f32) -> Result<(), CameraError> {
+        let (sine, cosine) = self.yaw.sin_cos();
+        let target = self.target
+            + Vec3::new(cosine, 0.0, -sine) * right
+            + Vec3::new(-sine, 0.0, -cosine) * forward;
+        *self = Self { target, ..*self }.validated()?;
+        Ok(())
+    }
+
     /// Applies angular deltas in radians, clamping pitch short of the poles.
     pub fn orbit(&mut self, yaw_delta: f32, pitch_delta: f32) -> Result<(), CameraError> {
         if !yaw_delta.is_finite() || !pitch_delta.is_finite() {
             return Err(CameraError::InvalidView);
         }
         let yaw = (self.yaw + yaw_delta % TAU) % TAU;
-        let pitch = (self.pitch + pitch_delta).clamp(-Self::PITCH_LIMIT, Self::PITCH_LIMIT);
+        let pitch = (self.pitch + pitch_delta).clamp(self.min_pitch, self.max_pitch);
         *self = Self {
             yaw,
             pitch,

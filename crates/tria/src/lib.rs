@@ -89,8 +89,8 @@ pub mod prelude {
     pub use crate::{
         animation::{Clip, Mixer, Playback, Skin, Track},
         camera::{
-            CameraRig, CameraShake, FlyControls, OrbitControls, OrthographicCamera,
-            PerspectiveCamera,
+            CameraRig, CameraShake, FlyControls, OrbitControls, OrthographicCamera, PanMode,
+            PerspectiveCamera, PointerControls, TrackballControls,
         },
         geometry::{Aabb, MeshData, MorphTarget, Ray, Solid, Topology, Vertex},
         math::{Color, Euler, EulerOrder, Mat3, Mat4, Quat, Vec2, Vec3, Vec4},

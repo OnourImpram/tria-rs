@@ -12,6 +12,7 @@
 - Scene files need only `nodes`. Unknown fields and wrong types are errors with the full path and a suggestion, and `docs/scene.schema.json` describes every field.
 - `tria::inspect` reports what the camera sees and why a node is missing. Errors name the field, its value and what is accepted, and have a stable `code()`.
 - `tria::export::GlbExport`, `to_stl`, `parse_stl`, `to_ply`, `parse_ply`, `to_obj`, `encode_png`, `SoftwareFramebuffer::{to_png, write_png, compare, checksum}`.
+- `PointerControls` with inertia, zoom to the cursor, ground panning, limits and auto-rotation, and `TrackballControls`.
 - `triangulate`, `shape`, `extrude_shape`, `polyhedron`, `disc`, `ring`, `rounded_box`, `convex_hull`, `MeshData::{welded, transformed, edges, wireframe}`, `Mat4 * Mat4`.
 
 ### Changed

@@ -2,9 +2,11 @@
 
 mod controls;
 mod controls_extra;
+mod controls_pointer;
 
 pub use controls::OrbitControls;
 pub use controls_extra::{CameraRig, CameraShake, FlyControls};
+pub use controls_pointer::{PanMode, PointerControls, TrackballControls};
 use tria_geometry::Ray;
 use tria_math::{Mat4, Vec3};
 
