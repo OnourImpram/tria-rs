@@ -65,6 +65,19 @@ fn separate_indices_smoothing_and_color_seams() {
 }
 
 #[test]
+fn vertex_colors_survive_our_own_writer() {
+    let mut mesh = tria_geometry::MeshData::plane(1., 1.).unwrap();
+    let written = [0.2, 0.5, 0.05, 1.];
+    mesh.set_colors(Some(vec![written; 4])).unwrap();
+    let asset = load_obj(&tria_geometry::to_obj(&mesh).unwrap()).unwrap();
+    for color in asset.meshes[0].primitives[0].colors.as_ref().unwrap() {
+        for (read, expected) in color.iter().zip(written) {
+            assert!((read - expected).abs() < 1e-5, "{color:?}");
+        }
+    }
+}
+
+#[test]
 fn resolver_is_explicit_and_unresolved_images_remain_opaque() {
     let text = format!("mtllib colors.mtl\n{TRIANGLE}usemtl Amber\nf 1 2 3\nusemtl Ruby\nf 3 2 1");
     let mtl = b"newmtl Amber\nTr .75\nmap_Kd ../untrusted.png\nnewmtl Ruby\nd .8\nKe 1 0 0";

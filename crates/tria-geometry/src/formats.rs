@@ -188,7 +188,8 @@ fn srgb([r, g, b, a]: [f32; 4]) -> [f32; 4] {
 }
 
 /// Writes a Wavefront OBJ file with positions, normals, texture coordinates and colors.
-/// OBJ counts V upward, so the value is flipped.
+/// OBJ counts V upward, so the value is flipped, and holds vertex colors as sRGB from 0
+/// to 1 without alpha.
 pub fn to_obj(mesh: &MeshData) -> std::result::Result<String, MeshError> {
     let faces = corners(mesh)?;
     let mut out = String::from("# Tria.rs\n");
