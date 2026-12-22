@@ -9,10 +9,13 @@ mod advanced;
 mod bvh;
 mod frustum;
 mod mesh;
+mod polygon;
 mod primitives;
 mod procedural_v5;
 mod ray;
+mod shapes;
 mod tangent;
+mod tools;
 
 pub use aabb::Aabb;
 pub use advanced::{
@@ -22,6 +25,9 @@ pub use advanced::{
 pub use bvh::{BoundsBvh, MeshBvh, MeshHit};
 pub use frustum::Frustum;
 pub use mesh::{MeshData, MeshError, MorphTarget, Topology, Vertex};
-pub use procedural_v5::{extrude_polygon, fbm_heightmap, surface_nets_sdf, terrain_from_heightmap};
+pub use polygon::{extrude_polygon, extrude_shape, shape, triangulate};
+pub use procedural_v5::{fbm_heightmap, surface_nets_sdf, terrain_from_heightmap};
 pub use ray::{Ray, RayHit, RayTriangleHit};
+pub use shapes::{Solid, disc, polyhedron, ring, rounded_box};
 pub use tangent::compute_tangents;
+pub use tools::convex_hull;

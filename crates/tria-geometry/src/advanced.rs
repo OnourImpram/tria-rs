@@ -87,7 +87,7 @@ pub fn torus(
             let b = (j + 1) * stride + i;
             let c = (j + 1) * stride + (i + 1);
             let d = j * stride + (i + 1);
-            indices.extend_from_slice(&[a, d, b, b, d, c]);
+            indices.extend_from_slice(&[a, b, d, b, c, d]);
         }
     }
 
@@ -493,24 +493,32 @@ pub fn tube_along_curve<C: SampleCurve3>(
             let b = (i + 1) * stride + j;
             let c = (i + 1) * stride + (j + 1);
             let d = i * stride + (j + 1);
-            indices.extend_from_slice(&[a, b, d, b, c, d]);
+            indices.extend_from_slice(&[a, d, b, b, d, c]);
         }
     }
 
     MeshData::from_vertices(vertices, indices)
 }
 
-/// Merges multiple meshes into a single `MeshData` by offsetting triangle indices.
+/// Joins meshes of one topology into a single mesh.
+///
+/// Vertex colors and second UVs survive when any input has them, and the others count as
+/// white and as their first UVs. Tangents and skin weights survive only when every input
+/// has them. Morph targets are not supported and give an error.
 pub fn merge_meshes(meshes: &[&MeshData]) -> Result<MeshData, MeshError> {
-    if meshes.is_empty() {
-        return Err(MeshError::InvalidPrimitive);
-    }
-
+    let topology = meshes
+        .first()
+        .map(|m| m.topology())
+        .filter(|t| {
+            meshes
+                .iter()
+                .all(|m| m.topology() == *t && m.morph_targets().is_empty())
+        })
+        .ok_or(MeshError::InvalidPrimitive)?;
     let total_v: usize = meshes.iter().map(|m| m.vertices().len()).sum();
     let total_i: usize = meshes.iter().map(|m| m.indices().len()).sum();
     let mut vertices = Vec::with_capacity(total_v);
     let mut indices = Vec::with_capacity(total_i);
-
     for mesh in meshes {
         let base = u32::try_from(vertices.len()).map_err(|_| MeshError::TooManyVertices)?;
         vertices.extend_from_slice(mesh.vertices());
@@ -519,8 +527,38 @@ pub fn merge_meshes(meshes: &[&MeshData]) -> Result<MeshData, MeshError> {
             indices.push(offset);
         }
     }
-
-    MeshData::from_vertices(vertices, indices)
+    /// The joined stream, or `None` when an input lacks it.
+    fn all<'a, T: Copy + 'a>(
+        meshes: &[&'a MeshData],
+        stream: impl Fn(&'a MeshData) -> Option<&'a [T]>,
+    ) -> Option<Vec<T>> {
+        let parts: Option<Vec<&[T]>> = meshes.iter().map(|m| stream(m)).collect();
+        parts.map(|p| p.concat())
+    }
+    let mut out = MeshData::from_vertices_with_topology(vertices, indices, topology)?;
+    out.set_tangents(all(meshes, MeshData::tangents))?;
+    if meshes.iter().any(|m| m.colors().is_some()) {
+        let colors = meshes.iter().flat_map(|m| match m.colors() {
+            Some(colors) => colors.to_vec(),
+            None => vec![[1.0; 4]; m.vertices().len()],
+        });
+        out.set_colors(Some(colors.collect()))?;
+    }
+    if meshes.iter().any(|m| m.uv1().is_some()) {
+        let uv1 = meshes.iter().flat_map(|m| match m.uv1() {
+            Some(uv1) => uv1.to_vec(),
+            None => m.vertices().iter().map(|v| v.uv).collect(),
+        });
+        out.set_uv1(Some(uv1.collect()))?;
+    }
+    if let (Some(joints), Some(weights)) = (
+        all(meshes, MeshData::joints),
+        all(meshes, MeshData::weights),
+    ) {
+        out.set_joints(Some(joints))?;
+        out.set_weights(Some(weights))?;
+    }
+    Ok(out)
 }
 
 /// Recomputes area-weighted smooth vertex normals from triangle geometry.
@@ -590,6 +628,14 @@ mod tests {
             merged.triangle_count(),
             ico0.triangle_count() + cn.triangle_count()
         );
+
+        // Joining used to drop vertex colors without a word.
+        let mut red = ico0.clone();
+        red.set_colors(Some(vec![[1.0, 0.0, 0.0, 1.0]; ico0.vertices().len()]))
+            .unwrap();
+        let colors = merge_meshes(&[&red, &cn]).unwrap();
+        let colors = colors.colors().unwrap();
+        assert_eq!((colors[0], colors[12]), ([1.0, 0.0, 0.0, 1.0], [1.0; 4]));
 
         let smoothed = compute_smooth_normals(&ico0).unwrap();
         assert_eq!(smoothed.triangle_count(), ico0.triangle_count());

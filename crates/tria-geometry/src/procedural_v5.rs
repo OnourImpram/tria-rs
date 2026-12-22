@@ -117,106 +117,6 @@ pub fn terrain_from_heightmap(
     MeshData::from_vertices(vertices, indices)
 }
 
-/// Extrudes a convex or star-shaped 2D polygon in the XZ plane vertically by `depth`.
-pub fn extrude_polygon(contour: &[[f32; 2]], depth: f32) -> Result<MeshData, MeshError> {
-    if contour.len() < 3
-        || !depth.is_finite()
-        || depth <= 0.0
-        || contour
-            .iter()
-            .any(|p| !p[0].is_finite() || !p[1].is_finite())
-    {
-        return Err(MeshError::InvalidPrimitive);
-    }
-
-    let n = contour.len();
-    let half_d = depth * 0.5;
-    let mut cx = 0.0_f32;
-    let mut cz = 0.0_f32;
-    for p in contour {
-        cx += p[0];
-        cz += p[1];
-    }
-    cx /= n as f32;
-    cz /= n as f32;
-
-    let mut vertices = Vec::with_capacity(n * 6 + 2);
-    let mut indices = Vec::with_capacity(n * 12);
-
-    // Top cap
-    let top_center = vertices.len() as u32;
-    vertices.push(Vertex {
-        position: Vec3::new(cx, half_d, cz),
-        normal: Vec3::Y,
-        uv: [0.5, 0.5],
-    });
-    let top_ring = vertices.len() as u32;
-    for &[x, z] in contour {
-        vertices.push(Vertex {
-            position: Vec3::new(x, half_d, z),
-            normal: Vec3::Y,
-            uv: [x, z],
-        });
-    }
-    for i in 0..n as u32 {
-        let next = (i + 1) % n as u32;
-        indices.extend_from_slice(&[top_center, top_ring + next, top_ring + i]);
-    }
-
-    // Bottom cap
-    let bot_center = vertices.len() as u32;
-    vertices.push(Vertex {
-        position: Vec3::new(cx, -half_d, cz),
-        normal: -Vec3::Y,
-        uv: [0.5, 0.5],
-    });
-    let bot_ring = vertices.len() as u32;
-    for &[x, z] in contour {
-        vertices.push(Vertex {
-            position: Vec3::new(x, -half_d, z),
-            normal: -Vec3::Y,
-            uv: [x, z],
-        });
-    }
-    for i in 0..n as u32 {
-        let next = (i + 1) % n as u32;
-        indices.extend_from_slice(&[bot_center, bot_ring + i, bot_ring + next]);
-    }
-
-    // Side walls
-    for i in 0..n {
-        let next = (i + 1) % n;
-        let [x0, z0] = contour[i];
-        let [x1, z1] = contour[next];
-        let edge = Vec3::new(x1 - x0, 0.0, z1 - z0);
-        let normal = edge.cross(Vec3::Y).try_normalize().unwrap_or(Vec3::X);
-        let base = vertices.len() as u32;
-        vertices.push(Vertex {
-            position: Vec3::new(x0, -half_d, z0),
-            normal,
-            uv: [0.0, 1.0],
-        });
-        vertices.push(Vertex {
-            position: Vec3::new(x1, -half_d, z1),
-            normal,
-            uv: [1.0, 1.0],
-        });
-        vertices.push(Vertex {
-            position: Vec3::new(x1, half_d, z1),
-            normal,
-            uv: [1.0, 0.0],
-        });
-        vertices.push(Vertex {
-            position: Vec3::new(x0, half_d, z0),
-            normal,
-            uv: [0.0, 0.0],
-        });
-        indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
-    }
-
-    MeshData::from_vertices(vertices, indices)
-}
-
 /// Extracts an implicit signed-distance-field (`sdf(p) <= 0` inside) isosurface mesh
 /// inside `[min_bound, max_bound]` using Surface Nets at `resolution` cells per axis.
 pub fn surface_nets_sdf<F>(
@@ -365,6 +265,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::extrude_polygon;
 
     #[test]
     fn terrain_extrusion_and_sdf_isosurface_generate_valid_meshes() {
@@ -381,7 +282,7 @@ mod tests {
             [0.5, -0.866],
         ];
         let prism = extrude_polygon(&hex, 1.5).unwrap();
-        assert_eq!(prism.triangle_count(), 24);
+        assert_eq!(prism.triangle_count(), 20);
 
         let sphere_mesh = surface_nets_sdf(
             |p| p.length() - 1.0,

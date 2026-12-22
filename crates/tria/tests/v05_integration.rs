@@ -200,7 +200,7 @@ fn lod_octree_instancing_clustered_eon_ik_and_sdf_work_together() {
     let terr = terrain_from_heightmap(&hm, 12, 12, 8.0, 8.0).unwrap();
     assert!(terr.triangle_count() > 100);
     let ext = extrude_polygon(&[[1.0, 0.0], [0.0, 1.0], [-1.0, 0.0], [0.0, -1.0]], 1.0).unwrap();
-    assert!(ext.triangle_count() >= 16);
+    assert_eq!(ext.triangle_count(), 2 * 2 + 4 * 2);
     let sdf_mesh = surface_nets_sdf(
         |p| p.length() - 0.9,
         Vec3::new(-1.4, -1.4, -1.4),

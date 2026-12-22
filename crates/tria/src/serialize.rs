@@ -10,7 +10,7 @@ use std::fmt::{self, Write as _};
 mod schema;
 
 use tria_camera::{CameraError, PerspectiveCamera};
-use tria_geometry::MeshData;
+use tria_geometry::{MeshData, Solid, polyhedron};
 use tria_math::{Quat, Vec3};
 use tria_render::{
     CsmSettings, Fog, FrameError, Material, PointLight, PostProcessConfig, SpotLight, Stage, Sun,
@@ -24,7 +24,7 @@ use crate::json::{JsonValue, parse, write_json_str};
 pub const MAX_JSON_BYTES: usize = 16 * 1024 * 1024;
 
 /// Names accepted by [`primitive_mesh`] and [`SerializedNode::primitive`].
-pub const PRIMITIVES: [&str; 8] = [
+pub const PRIMITIVES: [&str; 15] = [
     "box",
     "sphere",
     "plane",
@@ -33,12 +33,20 @@ pub const PRIMITIVES: [&str; 8] = [
     "cone",
     "capsule",
     "icosahedron",
+    "tetrahedron",
+    "octahedron",
+    "dodecahedron",
+    "disc",
+    "ring",
+    "rounded_box",
+    "torus_knot",
 ];
 
 /// Builds a unit-sized mesh by name. Size it with the node scale.
 ///
 /// `box` has side 1, `sphere` radius 0.5, `plane` is 2 by 2 and faces +Z, `cylinder` has
-/// radius 0.5 and height 1. Returns `None` for a name outside [`PRIMITIVES`].
+/// radius 0.5 and height 1, `disc` and `ring` have radius 0.5 and face +Z. Returns
+/// `None` for a name outside [`PRIMITIVES`].
 #[must_use]
 pub fn primitive_mesh(name: &str) -> Option<MeshData> {
     match name {
@@ -50,6 +58,13 @@ pub fn primitive_mesh(name: &str) -> Option<MeshData> {
         "cone" => tria_geometry::cone(0.5, 1.2, 20),
         "capsule" => tria_geometry::capsule(0.35, 0.8, 6, 12),
         "icosahedron" => tria_geometry::icosahedron(0.6, 1),
+        "tetrahedron" => polyhedron(Solid::Tetrahedron, 0.6, 0),
+        "octahedron" => polyhedron(Solid::Octahedron, 0.6, 0),
+        "dodecahedron" => polyhedron(Solid::Dodecahedron, 0.6, 0),
+        "disc" => tria_geometry::disc(0.5, 48),
+        "ring" => tria_geometry::ring(0.3, 0.5, 48, 1, 0.0, std::f32::consts::TAU),
+        "rounded_box" => tria_geometry::rounded_box(1.0, 1.0, 1.0, 0.12, 4),
+        "torus_knot" => tria_geometry::torus_knot(0.45, 0.13, 128, 16, 2, 3),
         _ => return None,
     }
     .ok()

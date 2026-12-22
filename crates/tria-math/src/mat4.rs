@@ -17,6 +17,15 @@ impl Default for Mat4 {
     }
 }
 
+/// `a * b` applies `b` first, like [`Mat4::mul_mat4`].
+impl core::ops::Mul for Mat4 {
+    type Output = Self;
+
+    fn mul(self, rhs: Self) -> Self {
+        self.mul_mat4(rhs)
+    }
+}
+
 impl Mat4 {
     /// Identity matrix.
     pub const IDENTITY: Self = Self {
