@@ -60,6 +60,20 @@ impl SoftwareFramebuffer {
         })
     }
 
+    /// 64-bit FNV-1a hash of size and colors. Equal scenes give equal values within one
+    /// build. Between operating systems or CPU types, math functions may round
+    /// differently, so use [`Self::compare`] with a tolerance there.
+    #[must_use]
+    pub fn checksum(&self) -> u64 {
+        let size = [self.width().to_le_bytes(), self.height().to_le_bytes()];
+        size.iter()
+            .chain(self.pixels())
+            .flatten()
+            .fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+                (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01b3)
+            })
+    }
+
     /// Encodes the color attachment as PNG bytes.
     #[must_use]
     pub fn to_png(&self) -> Vec<u8> {

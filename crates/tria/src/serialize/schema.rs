@@ -208,7 +208,10 @@ const FIELDS: &[Row] = &[
         "Hides the node and its children when false",
     ),
     row("nodes[].translation", "Position relative to the parent"),
-    row("nodes[].rotation", "Quaternion as x, y, z, w"),
+    row(
+        "nodes[].rotation",
+        "Quaternion as x, y, z, w. [-0.7071068, 0, 0, 0.7071068] lays a plane flat",
+    ),
     row("nodes[].scale", "Size per axis, never 0"),
     min(
         "nodes[].material",
@@ -217,7 +220,7 @@ const FIELDS: &[Row] = &[
     ),
     row(
         "nodes[].primitive",
-        "Built-in shape, null for a plain group",
+        "Built-in shape about 1 unit in size, null for a group. plane is 2 by 2 and faces +Z",
     ),
 ];
 

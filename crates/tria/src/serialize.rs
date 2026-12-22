@@ -77,6 +77,15 @@ pub enum SerializeError {
     Scene(SceneError),
     /// Reconstructing materials or render settings failed.
     Frame(FrameError),
+    /// One entry of a list failed.
+    Item {
+        /// `materials` or `nodes`.
+        list: &'static str,
+        /// Position in the list.
+        index: usize,
+        /// What is wrong with it.
+        error: Box<SerializeError>,
+    },
 }
 
 impl fmt::Display for SerializeError {
@@ -91,11 +100,20 @@ impl fmt::Display for SerializeError {
             Self::Camera(e) => write!(f, "camera error: {e}"),
             Self::Scene(e) => write!(f, "scene error: {e}"),
             Self::Frame(e) => write!(f, "frame error: {e}"),
+            Self::Item { list, index, error } => write!(f, "{list}[{index}]: {error}"),
         }
     }
 }
 
 impl std::error::Error for SerializeError {}
+
+fn at(list: &'static str, index: usize, error: impl Into<SerializeError>) -> SerializeError {
+    SerializeError::Item {
+        list,
+        index,
+        error: Box::new(error.into()),
+    }
+}
 
 impl From<CameraError> for SerializeError {
     fn from(err: CameraError) -> Self {
@@ -425,13 +443,13 @@ impl SceneDocument {
         stage.csm = self.csm;
 
         let mut mat_handles = Vec::with_capacity(self.materials.len());
-        for sm in &self.materials {
-            let mat = sm.to_material()?;
+        for (i, sm) in self.materials.iter().enumerate() {
+            let mat = sm.to_material().map_err(|e| at("materials", i, e))?;
             mat_handles.push(stage.materials.insert(mat));
         }
 
         let mut created_ids: Vec<NodeId> = Vec::with_capacity(self.nodes.len());
-        for sn in &self.nodes {
+        for (i, sn) in self.nodes.iter().enumerate() {
             let mut node = Node::new(sn.name.clone());
             node.set_visible(sn.visible);
             let q = Quat::new(
@@ -442,31 +460,33 @@ impl SceneDocument {
             );
             *node.transform_mut() = Transform::new(vec3(sn.translation), q, vec3(sn.scale));
             let id = match sn.parent {
-                None => stage.scene.add_root(node)?,
-                Some(pidx) => {
-                    let parent_id = *created_ids.get(pidx).ok_or_else(|| {
+                None => stage.scene.add_root(node),
+                Some(parent) => {
+                    let parent_id = *created_ids.get(parent).ok_or_else(|| {
                         SerializeError::Schema(format!(
-                            "node `{}` references invalid parent index {pidx}",
-                            sn.name
+                            "nodes[{i}].parent is {parent}, expected the index of an earlier node"
                         ))
                     })?;
-                    stage.scene.add_child(parent_id, node)?
+                    stage.scene.add_child(parent_id, node)
                 }
-            };
+            }
+            .map_err(|e| at("nodes", i, e))?;
             created_ids.push(id);
 
             if let Some(prim) = &sn.primitive {
                 let mesh = primitive_mesh(prim).ok_or_else(|| {
                     SerializeError::Schema(format!(
-                        "node `{}` has unknown primitive `{prim}`, use one of {}",
-                        sn.name,
+                        "nodes[{i}].primitive is `{prim}`, use one of {}",
                         PRIMITIVES.join(", ")
                     ))
                 })?;
                 let mesh_h = stage.meshes.insert(mesh);
                 let mat_h = match sn.material {
                     Some(mi) => *mat_handles.get(mi).ok_or_else(|| {
-                        SerializeError::Schema(format!("invalid material index {mi}"))
+                        SerializeError::Schema(format!(
+                            "nodes[{i}].material is {mi}, but the scene has {} materials",
+                            mat_handles.len()
+                        ))
                     })?,
                     None => stage.materials.insert(Material::default()),
                 };
