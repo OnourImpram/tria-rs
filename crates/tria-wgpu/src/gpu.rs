@@ -294,11 +294,10 @@ impl Renderer {
                 }
             }
         }
-        let base_limits = match tier {
-            RenderTier::WebGpuFull => wgpu::Limits::default(),
-            RenderTier::WebGl2Downlevel => wgpu::Limits::downlevel_webgl2_defaults(),
+        let limits = match tier {
+            RenderTier::WebGpuFull => wgpu::Limits::default().using_resolution(adapter_limits),
+            RenderTier::WebGl2Downlevel => adapter_limits,
         };
-        let limits = base_limits.using_resolution(adapter_limits);
         let anisotropy_clamp = if downlevel
             .flags
             .contains(wgpu::DownlevelFlags::ANISOTROPIC_FILTERING)

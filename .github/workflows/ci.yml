@@ -61,9 +61,10 @@ jobs:
           TRIA_HASH: '#webgl2'
           TRIA_EXPECT_BACKEND: WebGL2
         run: node scripts/browser-smoke.cjs dist/test-linux-chromium-webgl2
-      - name: Firefox auto-cascade smoke (10 scenes)
+      - name: Firefox Tier1 WebGL2 auto-cascade smoke (10 scenes)
         env:
           TRIA_BROWSER: firefox
+          TRIA_EXPECT_BACKEND: WebGL2
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node scripts/browser-smoke.cjs dist/test-linux-firefox
       - run: python3 scripts/crate_bundle.py
