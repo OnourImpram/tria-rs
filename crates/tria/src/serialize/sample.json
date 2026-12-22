@@ -159,6 +159,8 @@
     "specular_color": [1, 1, 1],
     "anisotropy": 0,
     "anisotropy_rotation": 0,
+    "line": {"width": 1, "units": "pixels", "dash": 0, "gap": 0, "dash_offset": 0},
+    "point": {"size": [1, 1], "units": "world", "rotation": 0, "anchor": [0.5, 0.5]},
     "base_color_texture": {"file": "image.png", "offset": [0, 0], "scale": [1, 1], "rotation": 0},
     "normal_texture": {"file": "image.png", "offset": [0, 0], "scale": [1, 1], "rotation": 0},
     "metallic_roughness_texture": {"file": "image.png", "offset": [0, 0], "scale": [1, 1], "rotation": 0},

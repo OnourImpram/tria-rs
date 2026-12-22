@@ -363,6 +363,52 @@ const FIELDS: &[Row] = &[
         "Turn of that stretch in radians, counter-clockwise from the tangent",
     ),
     row(
+        "materials[].line",
+        "Width and dashes for a mesh of lines, null for one pixel. Such a line ignores lights, \
+         fog and shadows",
+    ),
+    min(
+        "materials[].line.width",
+        "Width across the line, above 0",
+        0.0,
+    ),
+    row(
+        "materials[].line.units",
+        "What width counts, pixels at any distance or world units",
+    ),
+    min(
+        "materials[].line.dash",
+        "Length of a dash in world units, 0 for a solid line",
+        0.0,
+    ),
+    min(
+        "materials[].line.gap",
+        "Length of the gap after each dash in world units",
+        0.0,
+    ),
+    row(
+        "materials[].line.dash_offset",
+        "World units by which the pattern has moved on",
+    ),
+    row(
+        "materials[].point",
+        "Makes primitive point a sprite, and gives the points of a mesh a size. Each shows \
+         base_color_texture and faces the camera. null for one pixel",
+    ),
+    min("materials[].point.size", "Width and height, above 0", 0.0),
+    row(
+        "materials[].point.units",
+        "What size counts, pixels at any distance or world units",
+    ),
+    row(
+        "materials[].point.rotation",
+        "Counter-clockwise turn on the screen in radians",
+    ),
+    row(
+        "materials[].point.anchor",
+        "Place in the image that lies on the point. [0.5, 1] is the middle of the lower edge",
+    ),
+    row(
         "materials[].base_color_texture",
         "Image that multiplies base_color, null for none",
     ),
@@ -498,7 +544,8 @@ const FIELDS: &[Row] = &[
     ),
     row(
         "nodes[].primitive",
-        "Built-in shape about 1 unit in size, null for a group. plane is 2 by 2 and faces +Z",
+        "Built-in shape about 1 unit in size, null for a group. plane is 2 by 2 and faces +Z, point \
+         takes its size from the material",
     ),
     min(
         "nodes[].mesh",
@@ -528,6 +575,8 @@ fn when_missing(path: &str, sample: &JsonValue) -> JsonValue {
     match path {
         "csm"
         | "materials[].alpha_cutoff"
+        | "materials[].line"
+        | "materials[].point"
         | "nodes[].parent"
         | "nodes[].material"
         | "nodes[].primitive"
@@ -582,6 +631,7 @@ fn words(path: &str) -> Option<&'static [&'static str]> {
         "materials[].shading" => &[
             "standard", "physical", "unlit", "toon", "matcap", "normal", "depth",
         ],
+        "materials[].line.units" | "materials[].point.units" => &["pixels", "world"],
         "meshes[].topology" => &["triangles", "lines", "points"],
         "nodes[].primitive" => &PRIMITIVES,
         _ => return None,
@@ -935,8 +985,8 @@ mod tests {
     use tria_geometry::MeshData;
     use tria_math::Vec3;
     use tria_render::{
-        CsmSettings, DirectionalLight, Fog, IblData, LightShadow, LightingRig, Material,
-        PointLight, PostProcessConfig, RectAreaLight, SpotLight, Sun,
+        CsmSettings, DirectionalLight, Fog, IblData, LightShadow, LightingRig, LineStyle, Material,
+        PointLight, PointStyle, PostProcessConfig, RectAreaLight, SpotLight, Sun,
     };
 
     fn paths(value: &JsonValue, at: &str, out: &mut Vec<String>) {
@@ -1009,6 +1059,8 @@ mod tests {
             csm: Some(CsmSettings::default()),
             materials: vec![SerializedMaterial {
                 alpha_cutoff: Some(0.5),
+                line: Some(LineStyle::default()),
+                point: Some(PointStyle::default()),
                 base_color_texture: Some(SerializedTexture::new("image.png")),
                 normal_texture: Some(SerializedTexture::new("image.png")),
                 metallic_roughness_texture: Some(SerializedTexture::new("image.png")),

@@ -16,13 +16,13 @@ mod mesh;
 mod schema;
 
 use tria_camera::{CameraError, PerspectiveCamera};
-use tria_geometry::{MeshData, Solid, polyhedron};
+use tria_geometry::{MeshData, Solid, Vertex, polyhedron};
 use tria_math::{Quat, Vec3};
 use tria_render::{
     ColorSpace, CsmSettings, DirectionalLight, EnvironmentLighting, EnvironmentMap, FieldIssue,
-    Fog, FrameError, HemisphereLight, IblData, LightShadow, LightingRig, Material, NodeShadows,
-    PointLight, PostProcessConfig, RectAreaLight, ShadingModel, SpotLight, Stage, Sun, Texture,
-    TextureTransform,
+    Fog, FrameError, HemisphereLight, IblData, LightShadow, LightingRig, LineStyle, Material,
+    NodeShadows, PointLight, PointStyle, PostProcessConfig, RectAreaLight, ShadingModel, SpotLight,
+    Stage, Sun, Texture, TextureTransform,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform};
 
@@ -39,7 +39,7 @@ const MAX_SHADOWS: [usize; 2] = [4, 2];
 const DEFAULT_TOON_STEPS: u32 = 3;
 
 /// Names accepted by [`primitive_mesh`] and [`SerializedNode::primitive`].
-pub const PRIMITIVES: [&str; 15] = [
+pub const PRIMITIVES: [&str; 16] = [
     "box",
     "sphere",
     "plane",
@@ -55,13 +55,15 @@ pub const PRIMITIVES: [&str; 15] = [
     "ring",
     "rounded_box",
     "torus_knot",
+    "point",
 ];
 
 /// Builds a unit-sized mesh by name. Size it with the node scale.
 ///
 /// `box` has side 1, `sphere` radius 0.5, `plane` is 2 by 2 and faces +Z, `cylinder` has
-/// radius 0.5 and height 1, `disc` and `ring` have radius 0.5 and face +Z. Returns
-/// `None` for a name outside [`PRIMITIVES`].
+/// radius 0.5 and height 1, `disc` and `ring` have radius 0.5 and face +Z. `point` is a
+/// single point at the origin, which [`Material::point`] turns into a sprite. Returns `None` for
+/// a name outside [`PRIMITIVES`].
 #[must_use]
 pub fn primitive_mesh(name: &str) -> Option<MeshData> {
     match name {
@@ -80,6 +82,14 @@ pub fn primitive_mesh(name: &str) -> Option<MeshData> {
         "ring" => tria_geometry::ring(0.3, 0.5, 48, 1, 0.0, std::f32::consts::TAU),
         "rounded_box" => tria_geometry::rounded_box(1.0, 1.0, 1.0, 0.12, 4),
         "torus_knot" => tria_geometry::torus_knot(0.45, 0.13, 128, 16, 2, 3),
+        "point" => {
+            let vertex = Vertex {
+                position: Vec3::ZERO,
+                normal: Vec3::Z,
+                uv: [0.0; 2],
+            };
+            MeshData::from_points(vec![vertex], vec![0])
+        }
         _ => return None,
     }
     .ok()
@@ -460,6 +470,10 @@ pub struct SerializedMaterial {
     pub anisotropy: f32,
     /// Turn of that direction in radians.
     pub anisotropy_rotation: f32,
+    /// Width and dashes of a line mesh.
+    pub line: Option<LineStyle>,
+    /// Size and placement of a sprite or of the points of a mesh.
+    pub point: Option<PointStyle>,
     /// Image for [`Material::texture`].
     pub base_color_texture: Option<SerializedTexture>,
     /// Image for [`Material::normal_texture`].
@@ -514,6 +528,8 @@ impl From<&Material> for SerializedMaterial {
             anisotropy,
             anisotropy_rotation,
             matcap_texture: _,
+            line,
+            point,
         } = m;
         let mut toon_steps = DEFAULT_TOON_STEPS;
         let shading = match m.effective_shading_model() {
@@ -558,6 +574,8 @@ impl From<&Material> for SerializedMaterial {
             specular_color,
             anisotropy,
             anisotropy_rotation,
+            line,
+            point,
             base_color_texture: None,
             normal_texture: None,
             metallic_roughness_texture: None,
@@ -620,6 +638,8 @@ impl SerializedMaterial {
             specular_color: self.specular_color,
             anisotropy: self.anisotropy,
             anisotropy_rotation: self.anisotropy_rotation,
+            line: self.line,
+            point: self.point,
             base_color_uv: uv(&self.base_color_texture),
             normal_uv: uv(&self.normal_texture),
             metallic_roughness_uv: uv(&self.metallic_roughness_texture),

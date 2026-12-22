@@ -76,9 +76,9 @@ function typecheck([command, ...before], sources) {
   }
 }
 
-test("the README has ten examples next to three.js", () => {
-  assert.equal(examples.length, 10);
-  assert.equal(blocks("js", table).length, 10);
+test("the README has eleven examples next to three.js", () => {
+  assert.equal(examples.length, 11);
+  assert.equal(blocks("js", table).length, 11);
 });
 
 test("every TypeScript block of the README compiles", { skip: compiler() ? false : "there is no tsc" }, () => {

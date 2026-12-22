@@ -13,6 +13,7 @@ use tria_math::{Mat4, Vec3};
 use tria_scene::{NodeId, NodeMap, Scene, SceneRevision, WorldNode};
 
 use crate::culling::{CasterVolume, ViewVolume, WorldBounds, fitted_slack, posed_bounds};
+use crate::flat::{self, LineStyle, PointStyle, SizeUnit};
 use crate::raster::extract_perspective;
 
 /// UV edge handling per texture axis. Bilinear filtering addresses each texel separately.
@@ -548,6 +549,12 @@ pub struct Material {
     pub double_sided: bool,
     /// Pipeline shading model selection.
     pub shading_model: ShadingModel,
+    /// Width and dashes of line meshes. Without it a line is one pixel wide. Lines are never
+    /// lit: they show the base color, `texture` and `emissive`. Other meshes ignore this.
+    pub line: Option<LineStyle>,
+    /// Size of the points of a point mesh, which then show `texture` like a sprite. Without it a
+    /// point is one pixel. Points are never lit, as lines. Other meshes ignore this.
+    pub point: Option<PointStyle>,
 }
 impl Default for Material {
     fn default() -> Self {
@@ -588,6 +595,8 @@ impl Default for Material {
             matcap_texture: None,
             double_sided: false,
             shading_model: ShadingModel::Standard,
+            line: None,
+            point: None,
         }
     }
 }
@@ -686,7 +695,7 @@ impl Material {
                 expected: "a whole number from 1 to 255",
             }));
         }
-        Ok(())
+        flat::validate(self).map_err(FrameError::InvalidMaterial)
     }
 }
 fn radiance(field: &'static str, color: [f32; 3]) -> Result<(), FieldIssue> {
@@ -2387,6 +2396,12 @@ impl Stage {
                 item.bounds(self)
             } else {
                 None
+            };
+            // How many world units a pixel covers is not known here.
+            let bounds = match flat::spread(mesh, material, *item.world()) {
+                None => bounds,
+                Some((_, SizeUnit::Pixels)) => None,
+                Some((reach, SizeUnit::World)) => bounds.map(|b| b.grown(reach)),
             };
             if casts && let Some(bounds) = &bounds {
                 let [low, high] = bounds.corners();

@@ -69,6 +69,23 @@ shines along its local -Z and casts none:
   {"name": "ball", "primitive": "sphere", "translation": [0, 0.5, 0]}]}
 ```
 
+Lines are one pixel wide until the material has a `line` with a `width` in pixels or world
+units, and `dash` and `gap` in world units. The primitive `point` is a sprite: `point` in its
+material gives it a `size`, and it shows `base_color_texture` turned to the camera. The points of
+a mesh take the same setting. Neither is changed by lights, fog or shadows:
+
+```json
+{"camera": {"eye": [0, 2, 7]}, "materials": [
+  {"base_color": [1, 0.7, 0.1, 1], "line": {"width": 4, "dash": 0.3, "gap": 0.1}},
+  {"base_color": [0.3, 0.8, 1, 1], "point": {"size": [0.5, 1.5], "anchor": [0.5, 1]}},
+  {"base_color": [1, 0.2, 0.2, 1], "point": {"size": [12, 12], "units": "pixels"}}],
+ "meshes": [{"topology": "lines", "positions": [-3, 0, 0, 0, 2, 0, 3, 0, 0],
+             "indices": [0, 1, 1, 2]}],
+ "nodes": [{"name": "path", "mesh": 0, "material": 0},
+  {"name": "post", "primitive": "point", "material": 1, "translation": [-1.5, 0, 0]},
+  {"name": "marker", "primitive": "point", "material": 2, "translation": [0, 2, 0]}]}
+```
+
 `SceneDocument::from_stage` turns a stage back into a scene file, meshes included. Textures,
 custom shaders, skins, morph targets, HDR images, particles and splats do not fit into one.
 In Rust, a scene with image files needs `into_stage_with`, which asks you for the bytes.

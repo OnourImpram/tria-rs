@@ -237,6 +237,43 @@ export function sceneTests(name, load) {
     engine.dispose();
   });
 
+  test(`${name}: lines have a width and sprites a size`, () => {
+    const { engine } = make();
+    const count = (color) => {
+      const pixels = engine.renderCpu();
+      let found = 0;
+      for (let i = 0; i < pixels.length; i += 4) found += color.every((c, k) => pixels[i + k] === c);
+      return found;
+    };
+    const across = engine.geometries.create({ positions: [-9, 0, 0, 9, 0, 0], topology: "lines" });
+    const wide = engine.materials.create({ baseColor: [1, 0, 0], line: { width: 6 } });
+    const line = engine.scene.addMesh("line", across, wide);
+    assert.equal(count([255, 0, 0]), 64 * 6);
+    engine.materials.update(wide, { line: { width: 6, dash: 0.5, gap: 0.5, dashOffset: 0.25 } });
+    const dashed = count([255, 0, 0]) / (64 * 6);
+    assert.ok(dashed > 0.4 && dashed < 0.6, `half of it is gaps, not ${dashed}`);
+    engine.scene.remove(line);
+
+    const marker = engine.materials.create({ baseColor: [0, 1, 0], point: { size: [10, 20], units: "pixels" } });
+    engine.scene.addPrimitive("marker", "point", marker);
+    assert.equal(count([0, 255, 0]), 200);
+    engine.camera.lookAt({ eye: [30, 9, 2], target: [0, 0, 0] });
+    assert.equal(count([0, 255, 0]), 200, "from every side and distance");
+    engine.materials.update(marker, { point: null });
+    assert.equal(count([0, 255, 0]), 1);
+
+    const wrong = [
+      [{ line: { width: 0 } }, /`line.width` is 0, expected /],
+      [{ line: { dashOffset: NaN } }, /`line.dashOffset` is NaN/],
+      [{ line: { units: "px" } }, /`line.units` is "px", use "pixels" or "world"/],
+      [{ line: { dashSize: 1 } }, /unknown line option `dashSize`/],
+      [{ point: { size: [1, 2, 3] } }, /`point.size` is \[1,2,3\], expected 2 numbers/],
+      [{ point: { size: -1 } }, /`point.size\[0\]` is -1, expected /],
+    ];
+    for (const [options, message] of wrong) assert.throws(() => engine.materials.create(options), message);
+    engine.dispose();
+  });
+
   test(`${name}: every material option is read back as it was set`, () => {
     const { engine } = make();
     const bytes = { width: 1, height: 1, data: new Uint8Array(4) };
@@ -280,6 +317,8 @@ export function sceneTests(name, load) {
       matcapTexture: texture,
       doubleSided: true,
       shadingModel: { toon: 4 },
+      line: { width: 3, units: "world", dash: 0.5, gap: 0.25, dashOffset: -1 },
+      point: { size: [2, 3], units: "pixels", rotation: 0.5, anchor: [0, 1] },
     };
     const id = engine.materials.create(all);
     assert.deepEqual(engine.materials.get(id), all);
@@ -303,6 +342,9 @@ export function sceneTests(name, load) {
     }
     assert.equal(engine.materials.get(engine.materials.create({ clearcoat: 1 })).shadingModel, "physical");
     assert.equal(engine.materials.get(engine.materials.create({ clearcoat: 1, shadingModel: "standard" })).shadingModel, "standard");
+    const styled = engine.materials.create({ line: {}, point: { size: 4 } });
+    assert.deepEqual(engine.materials.get(styled).line, { width: 1, units: "pixels", dash: 0, gap: 0, dashOffset: 0 });
+    assert.deepEqual(engine.materials.get(styled).point, { size: [4, 4], units: "world", rotation: 0, anchor: [0.5, 0.5] });
     const shader = engine.shaderGraph.compilePreset("toon");
     const custom = engine.materials.fromShader(shader);
     assert.deepEqual(engine.materials.get(custom).shadingModel, { shader });

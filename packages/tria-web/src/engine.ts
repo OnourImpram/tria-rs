@@ -29,6 +29,7 @@ import type {
   ImageSource,
   LightId,
   LightShadowOptions,
+  LineStyle,
   Mat4,
   MaterialId,
   MaterialOptions,
@@ -41,6 +42,7 @@ import type {
   ParticlePreset,
   PickResult,
   PointLightOptions,
+  PointStyle,
   PrimitiveKind,
   QuatTuple,
   RectLightOptions,
@@ -49,6 +51,7 @@ import type {
   ScreenPoint,
   ShaderPreset,
   ShadingModel,
+  SizeUnit,
   SpotLightOptions,
   SunShadowOptions,
   TextureId,
@@ -268,7 +271,17 @@ export class Textures {
   }
 }
 
-type FieldKind = "number" | "flag" | "rgb" | "rgba" | "cutoff" | "texture" | "uv" | "model";
+type FieldKind =
+  | "number"
+  | "flag"
+  | "rgb"
+  | "rgba"
+  | "cutoff"
+  | "texture"
+  | "uv"
+  | "model"
+  | "line"
+  | "point";
 
 /** How each option is passed. A field that is missing in {@link MaterialOptions} or here does not compile. */
 const MATERIAL_FIELDS: Readonly<Record<keyof MaterialOptions, FieldKind>> = {
@@ -308,6 +321,8 @@ const MATERIAL_FIELDS: Readonly<Record<keyof MaterialOptions, FieldKind>> = {
   matcapTexture: "texture",
   doubleSided: "flag",
   shadingModel: "model",
+  line: "line",
+  point: "point",
 };
 
 const FIELD_SIZE: Readonly<Record<FieldKind, number>> = {
@@ -319,9 +334,29 @@ const FIELD_SIZE: Readonly<Record<FieldKind, number>> = {
   texture: 1,
   uv: 5,
   model: 2,
+  line: 5,
+  point: 6,
 };
 
 const UV_KEYS: Keys<UvTransform> = { offset: true, scale: true, rotation: true };
+const LINE_STYLE_KEYS: Keys<LineStyle> = {
+  width: true,
+  units: true,
+  dash: true,
+  gap: true,
+  dashOffset: true,
+};
+const POINT_STYLE_KEYS: Keys<PointStyle> = { size: true, units: true, rotation: true, anchor: true };
+const SIZE_UNITS: readonly SizeUnit[] = ["pixels", "world"];
+
+function unitNumber(name: string, unit: SizeUnit): number {
+  const index = SIZE_UNITS.indexOf(unit);
+  if (index < 0) {
+    throw new TypeError(`\`${name}\` is ${JSON.stringify(unit)}, use "pixels" or "world"`);
+  }
+  return index;
+}
+
 /** In the order of their numbers in `crates/tria-wasm/src/materials.rs`. */
 const MODELS = ["standard", "physical", "unlit", "matcap", "normal", "depth"] as const;
 
@@ -375,6 +410,35 @@ function fieldNumbers(name: string, kind: FieldKind, value: unknown): ArrayLike<
     }
     case "model":
       return modelNumbers(value as ShadingModel);
+    case "line": {
+      if (value === null) return new Array<number>(5).fill(NaN);
+      const line = value as LineStyle;
+      checkOptions(name, line, LINE_STYLE_KEYS);
+      return [
+        checkNumber(`${name}.width`, line.width ?? 1),
+        unitNumber(`${name}.units`, line.units ?? "pixels"),
+        checkNumber(`${name}.dash`, line.dash ?? 0),
+        checkNumber(`${name}.gap`, line.gap ?? 0),
+        checkNumber(`${name}.dashOffset`, line.dashOffset ?? 0),
+      ];
+    }
+    case "point": {
+      if (value === null) return new Array<number>(6).fill(NaN);
+      const point = value as PointStyle;
+      checkOptions(name, point, POINT_STYLE_KEYS);
+      const given = point.size ?? 1;
+      const both = typeof given === "number" ? [given, given] : given;
+      const size = checkTuple(`${name}.size`, both, 2);
+      const anchor = checkTuple(`${name}.anchor`, point.anchor ?? [0.5, 0.5], 2);
+      return [
+        size[0],
+        size[1],
+        unitNumber(`${name}.units`, point.units ?? "world"),
+        checkNumber(`${name}.rotation`, point.rotation ?? 0),
+        anchor[0],
+        anchor[1],
+      ];
+    }
   }
 }
 
@@ -396,6 +460,17 @@ function fieldValue(kind: FieldKind, v: Float64Array): unknown {
       return { offset: [v[0], v[1]], scale: [v[2], v[3]], rotation: v[4] };
     case "model":
       return v[0] === 6 ? { toon: v[1] } : v[0] === 7 ? { shader: v[1] } : MODELS[v[0]];
+    case "line":
+      if (Number.isNaN(v[0])) return null;
+      return { width: v[0], units: SIZE_UNITS[v[1]], dash: v[2], gap: v[3], dashOffset: v[4] };
+    case "point":
+      if (Number.isNaN(v[0])) return null;
+      return {
+        size: [v[0], v[1]],
+        units: SIZE_UNITS[v[2]],
+        rotation: v[3],
+        anchor: [v[4], v[5]],
+      };
   }
 }
 

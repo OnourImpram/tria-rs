@@ -100,8 +100,9 @@ fn require(
 /// camera, textures as PNG, and materials with clearcoat, sheen, iridescence, transmission,
 /// IOR, specular, anisotropy, emissive strength and the unlit flag. Hidden nodes, particles,
 /// splats, debug lines, rectangular lights, shadows, the environment and image effects have no
-/// place in glTF and are left out. Toon, matcap, normal, depth and custom shading become the
-/// standard model.
+/// place in glTF and are left out, and so have the width and dashes of lines and the size of points
+/// and sprites, which become lines and points of one pixel. Toon, matcap, normal, depth and custom
+/// shading become the standard model.
 ///
 /// Values are written in the form glTF asks for: rotations, normals and tangents get unit
 /// length, skin weights sum to 1, and a spot light with a hard edge gets an inner angle just

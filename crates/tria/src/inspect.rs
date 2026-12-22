@@ -27,7 +27,9 @@ use std::{
 use tria_camera::{CameraError, OrthographicCamera, PerspectiveCamera};
 use tria_geometry::{Aabb, MeshData, Topology};
 use tria_math::{Color, Mat4, Vec3};
-use tria_render::{Draw, Frame, FrameError, Material, SoftwareFramebuffer, Stage, Texture};
+use tria_render::{
+    Draw, Frame, FrameError, Material, SizeUnit, SoftwareFramebuffer, Stage, Texture,
+};
 use tria_scene::{NodeId, NodeMap};
 
 use crate::{app::AppError, json::write_json_str};
@@ -96,7 +98,8 @@ pub struct NodeReport {
     pub status: NodeStatus,
     /// Triangles attached to the node.
     pub triangles: usize,
-    /// World-space box, rest pose for skinned meshes.
+    /// World-space box, rest pose for skinned meshes. Widths and sizes in world units count,
+    /// those in pixels do not.
     pub bounds: Option<Aabb>,
     /// `[left, top, right, bottom]` in pixels, clipped to the image. `None` when no part
     /// of the box is in view.
@@ -226,38 +229,45 @@ pub fn inspect(
     })?;
     let survey = Survey::new(stage, camera, [width, height], &slots, true)?;
 
-    let mut parts: HashMap<NodeId, (usize, Option<Aabb>)> = HashMap::new();
+    let mut parts: HashMap<NodeId, Part> = HashMap::new();
     for draw in &frame.draws {
-        let entry = parts.entry(draw.node).or_default();
-        entry.0 += draw.mesh.triangle_count();
-        let world = draw.mesh.bounds().and_then(|b| b.transformed(draw.model));
-        entry.1 = match (entry.1, world) {
-            (Some(a), Some(b)) => Some(a.union(b)),
-            (a, b) => a.or(b),
-        };
+        let part = parts.entry(draw.node).or_default();
+        part.triangles += draw.mesh.triangle_count();
+        let mut world = draw.mesh.bounds().and_then(|b| b.transformed(draw.model));
+        if let Some((reach, SizeUnit::World)) = draw.spread() {
+            let reach = Vec3::new(reach, reach, reach);
+            world = world.map(|b| Aabb::new(b.min() - reach, b.max() + reach).unwrap_or(b));
+        }
+        let shown = frame.flat_triangles(draw, vp, [width, height]);
+        match shown.filter(|corners| !corners.is_empty()) {
+            Some(corners) => part.shown.extend(corners.iter().map(|v| v.clip)),
+            None => part.solid = join(part.solid, world),
+        }
+        part.bounds = join(part.bounds, world);
     }
 
     let mut nodes = Vec::with_capacity(stage.scene.len());
     stage.scene.visit_world(|item, node| {
         let has_geometry = !stage.node_bindings(item.id).is_empty();
         let part = parts.get(&item.id);
-        let bounds = part.and_then(|p| p.1);
+        let bounds = part.and_then(|p| p.bounds);
+        let corners = part.map_or_else(Vec::new, |p| p.corners(vp));
         let seen = survey.coverage[nodes.len()];
-        let screen = bounds.and_then(|b| screen_box(b, vp, width, height));
+        let screen = bounds.and_then(|_| screen_box(&corners, width, height));
         let status = match bounds {
             _ if !has_geometry => NodeStatus::Group,
             None if item.visible && item.world.inverse().is_none() => NodeStatus::Collapsed,
             None => NodeStatus::Hidden,
             Some(_) if seen > 0.0 => NodeStatus::Visible,
             Some(_) if survey.facing_away[nodes.len()] => NodeStatus::FacingAway,
-            Some(b) => outside(b, vp).unwrap_or(NodeStatus::Covered),
+            Some(_) => outside(&corners).unwrap_or(NodeStatus::Covered),
         };
         nodes.push(NodeReport {
             index: nodes.len(),
             id: item.id,
             name: node.name().to_owned(),
             status,
-            triangles: part.map_or(0, |p| p.0),
+            triangles: part.map_or(0, |p| p.triangles),
             bounds,
             screen,
             coverage: seen,
@@ -272,6 +282,33 @@ pub fn inspect(
     };
     report.findings = findings(&report, stage, &frame, camera, &slots)?;
     Ok(report)
+}
+
+/// What the draws of one node have in common.
+#[derive(Default)]
+struct Part {
+    triangles: usize,
+    /// World box of everything.
+    bounds: Option<Aabb>,
+    /// World box of the draws that `shown` does not hold.
+    solid: Option<Aabb>,
+    /// Corners in clip space of wide lines, sized points and sprites.
+    shown: Vec<[f32; 4]>,
+}
+
+impl Part {
+    /// Points in clip space that everything lies between.
+    fn corners(&self, vp: Mat4) -> Vec<[f32; 4]> {
+        let solid = self.solid.iter().flat_map(|b| clip(*b, vp));
+        solid.chain(self.shown.iter().copied()).collect()
+    }
+}
+
+fn join(a: Option<Aabb>, b: Option<Aabb>) -> Option<Aabb> {
+    match (a, b) {
+        (Some(a), Some(b)) => Some(a.union(b)),
+        (a, b) => a.or(b),
+    }
 }
 
 /// Which nodes the renderer draws, by position in depth-first order.
@@ -397,10 +434,11 @@ impl<'a> Painter<'a> {
         let node = self.slots.get(&draw.node).copied();
         let node = node.ok_or(FrameError::StaleResource(draw.node))?;
         let material = &draw.material;
-        // Lines and points have no holes.
+        // Lines and points of one pixel have no holes.
+        let solid = draw.mesh.topology() == Topology::TriangleList;
         let cutoff = material
             .alpha_cutoff
-            .filter(|_| draw.mesh.topology() == Topology::TriangleList);
+            .filter(|_| solid || draw.spread().is_some());
         let mut out = draw.clone();
         if let Some(colors) = draw.mesh.colors() {
             let key = (Arc::as_ptr(&draw.mesh), cutoff.is_some());
@@ -444,6 +482,8 @@ impl<'a> Painter<'a> {
             alpha_cutoff: cutoff,
             base_color_uv: material.base_color_uv,
             double_sided,
+            line: material.line,
+            point: material.point,
             ..Material::default()
         });
         Ok(out)
@@ -510,9 +550,8 @@ fn clip(b: Aabb, vp: Mat4) -> [[f32; 4]; 8] {
     corners(b).map(|p| vp.transform_vec4([p.x, p.y, p.z, 1.0]))
 }
 
-/// The plane that separates the box from the view, if one does.
-fn outside(b: Aabb, vp: Mat4) -> Option<NodeStatus> {
-    let points = clip(b, vp);
+/// The plane that separates all points from the view, if one does.
+fn outside(points: &[[f32; 4]]) -> Option<NodeStatus> {
     let all = |test: fn(&[f32; 4]) -> bool| points.iter().all(test);
     if all(|c| c[2] < 0.0) {
         Some(NodeStatus::BehindCamera)
@@ -531,12 +570,11 @@ fn outside(b: Aabb, vp: Mat4) -> Option<NodeStatus> {
     }
 }
 
-fn screen_box(b: Aabb, vp: Mat4, width: u32, height: u32) -> Option<[f32; 4]> {
-    if outside(b, vp).is_some() {
+fn screen_box(points: &[[f32; 4]], width: u32, height: u32) -> Option<[f32; 4]> {
+    if outside(points).is_some() {
         return None;
     }
     let (w, h) = (width as f32, height as f32);
-    let points = clip(b, vp);
     // A box that reaches behind the eye can cover any part of the image.
     if points.iter().any(|c| c[3] <= 0.0) {
         return Some([0.0, 0.0, w, h]);
@@ -706,7 +744,9 @@ fn findings(
             );
         }
     }
-    let lit = frame.draws.iter().any(|d| !d.material.is_unlit());
+    // Light does not reach lines and points.
+    let shaded = |d: &Draw| d.mesh.topology() == Topology::TriangleList && !d.material.is_unlit();
+    let lit = frame.draws.iter().any(shaded);
     let rig = &stage.lights;
     if lit
         && rig.sun.is_none()
@@ -1054,6 +1094,50 @@ mod tests {
             "{second}"
         );
         assert!(second.findings.is_empty(), "{second}");
+    }
+
+    #[test]
+    fn lines_and_sprites_count_with_their_size() {
+        // 160 by 90 pixels show 16 by 9 units at the origin.
+        let scene = r#"{"camera":{"eye":[0,0,10],"fov_y":0.84570785,"aspect":1.7777778},
+            "materials":[
+                {"line":{"width":9}},
+                {"point":{"size":[2,1]}},
+                {"point":{"size":[20,10],"units":"pixels"},"base_color":[1,1,1,0.5]},
+                {"point":{"size":[4,4],"anchor":[1,0.5]}}],
+            "meshes":[{"topology":"lines","positions":[-1,3,0,1,3,0]}],
+            "nodes":[
+                {"name":"line","mesh":0,"material":0},
+                {"name":"sprite","primitive":"point","material":1},
+                {"name":"marker","primitive":"point","material":2,"translation":[4,0,0]},
+                {"name":"edge","primitive":"point","material":3,"translation":[9,-2,0]},
+                {"name":"behind sprite","primitive":"point","material":1,"translation":[0,0,-0.1]},
+                {"name":"left","primitive":"point","material":3,"translation":[-9,0,0]},
+                {"name":"behind","primitive":"point","material":2,"translation":[0,0,30]}]}"#;
+        let (stage, camera) = SceneDocument::from_json(scene)
+            .unwrap()
+            .into_stage()
+            .unwrap();
+        let report = inspect(&stage, camera, 160, 90).unwrap();
+        let pixels: Vec<_> = report.nodes.iter().map(|n| n.coverage * 14400.0).collect();
+        let expected = [20.0 * 9.0, 200.0, 200.0, 30.0 * 40.0, 0.0, 0.0, 0.0];
+        for (pixels, expected) in pixels.iter().zip(expected) {
+            assert!((pixels - expected).abs() < 0.5, "{report}");
+        }
+        let (_, status) = outcome(&report);
+        assert_eq!(status[..4], ["visible"; 4]);
+        assert_eq!(status[4..], ["covered", "off_left", "behind_camera"]);
+        // The box in the image is that of the picture, not of the point.
+        let screen = report.nodes[2].screen.unwrap();
+        for (found, expected) in screen.into_iter().zip([110.0, 40.0, 130.0, 50.0]) {
+            assert!((found - expected).abs() < 1e-3, "{screen:?}");
+        }
+        // Light does not reach them, so none is missing.
+        let mut dark = stage;
+        dark.lights = Default::default();
+        dark.lights.sun = None;
+        let report = inspect(&dark, camera, 160, 90).unwrap();
+        assert!(report.findings.iter().all(|f| f.code != "ambient_only"));
     }
 
     #[test]

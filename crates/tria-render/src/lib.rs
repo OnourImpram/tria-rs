@@ -14,6 +14,7 @@ mod bands;
 mod compare;
 mod culling;
 mod error;
+mod flat;
 mod frame;
 mod ibl;
 mod png;
@@ -21,6 +22,7 @@ mod shared;
 mod store;
 pub use compare::ImageDiff;
 pub use error::{FieldIssue, FrameError};
+pub use flat::{FlatVertex, LineStyle, PointStyle, SizeUnit};
 pub use frame::{
     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
     DebugLineBatch, DebugLineVertex, Draw, EnvironmentMap, Frame, FramePicker, IblData, Material,

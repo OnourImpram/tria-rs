@@ -79,11 +79,11 @@ in both modules, only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `remove`, `find`, `setParent`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `worldBounds`, `worldPosition` |
+| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `remove`, `find`, `setParent`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition` |
 | `engine.geometries` | `create` from flat lists, `update`, `info`, `primitive`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `update`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
-| `engine.lights` | `setSun`, `setSunShadow`, `addPoint`, `addSpot`, `addRect`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setFogExp2` |
+| `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setFogExp2` |
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, then `model.play`, `model.find`, `model.remove` |
 | `engine.camera` | `lookAt`, `orbit`, `fit`, `toScreen`, `get` |
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `dispose` |
@@ -168,6 +168,48 @@ const normalTexture = await engine.textures.load("wood-normal.png", {
   colorSpace: "linear",
 });
 const wood = engine.materials.create({ texture, normalTexture });
+```
+
+</td></tr>
+<tr><td colspan="2">Sprites, wide and dashed lines</td></tr>
+<tr><td>
+
+```js
+const leaves = await loader.loadAsync("tree.png");
+const sprite = new THREE.Sprite(
+  new THREE.SpriteMaterial({ map: leaves, alphaTest: 0.5 }),
+);
+sprite.center.set(0.5, 0);
+sprite.scale.set(2, 3, 1);
+scene.add(sprite);
+const path = new LineSegments2(
+  new LineSegmentsGeometry().setPositions([0, 0, 0, 4, 0, 0]),
+  new LineMaterial({
+    color: 0xffaa00, linewidth: 4,
+    dashed: true, dashSize: 0.3, gapSize: 0.1,
+  }),
+);
+path.computeLineDistances();
+scene.add(path);
+```
+
+</td><td>
+
+```ts
+const leaves = await engine.textures.load("tree.png");
+const tree = engine.materials.create({
+  texture: leaves, alphaCutoff: 0.5,
+  point: { size: [2, 3], anchor: [0.5, 1] },
+});
+engine.scene.addPrimitive("tree", "point", tree);
+const segments = engine.geometries.create({
+  positions: [0, 0, 0, 4, 0, 0], topology: "lines",
+});
+const dashes = engine.materials.create({
+  baseColor: rgb(0xffaa00),
+  line: { width: 4, dash: 0.3, gap: 0.1 },
+});
+engine.scene.addMesh("path", segments, dashes);
 ```
 
 </td></tr>

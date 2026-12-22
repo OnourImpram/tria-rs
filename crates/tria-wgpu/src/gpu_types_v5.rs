@@ -21,6 +21,9 @@ pub const LOCAL_SHADOW_VIEWS: usize = 16;
 /// LineList, PointList, DebugLineBatch, and built-in Custom Shader vertex stage WGSL source.
 pub const PRIMITIVES_V5_WGSL: &str = include_str!("../shaders/primitives.wgsl");
 
+/// Wide lines, sized points and sprites.
+pub const FLAT_WGSL: &str = include_str!("../shaders/flat.wgsl");
+
 /// 16-byte aligned 4-cascade CSM uniform shared by `csm_shadow_v5.wgsl` and `clustered_pbr_v5.wgsl`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
@@ -208,5 +211,6 @@ mod tests {
         validate_wgsl("gaussian_splat_v5.wgsl", GAUSSIAN_SPLAT_V5_WGSL);
         validate_wgsl("clustered_pbr_v5.wgsl", CLUSTERED_PBR_V5_WGSL);
         validate_wgsl("primitives.wgsl", PRIMITIVES_V5_WGSL);
+        validate_wgsl("flat.wgsl", FLAT_WGSL);
     }
 }

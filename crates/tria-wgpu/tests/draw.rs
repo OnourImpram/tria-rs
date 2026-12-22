@@ -2,11 +2,14 @@
 //! Needs an adapter. Run with cargo test --test draw -- --ignored.
 #![cfg(not(target_arch = "wasm32"))]
 
-use tria_geometry::MeshData;
+use std::sync::Arc;
+
+use tria_geometry::{MeshData, Vertex};
 use tria_math::{Mat4, Vec3};
 use tria_render::{
-    CsmSettings, DirectionalLight, Frame, LightShadow, Material, NodeShadows, PointLight,
-    RectAreaLight, ShadingModel, SoftwareFramebuffer, SpotLight, Stage, encode_png,
+    AddressMode, CsmSettings, DirectionalLight, Fog, Frame, LightShadow, LineStyle, Material,
+    NodeShadows, PointLight, PointStyle, RectAreaLight, ShadingModel, SizeUnit,
+    SoftwareFramebuffer, SpotLight, Stage, Texture, encode_png,
 };
 use tria_scene::{Node, NodeId};
 use tria_wgpu::{Options, Renderer};
@@ -212,4 +215,172 @@ fn shadow_switches_match() {
     let all = frame(&stage);
     let draw = |gpu: &mut Renderer, frame| gpu.render_to_rgba(frame, WIDTH, HEIGHT).unwrap().rgba;
     assert!(draw(&mut gpu, &all) != draw(&mut gpu, &hard));
+}
+
+fn vertices(points: impl IntoIterator<Item = Vec3>) -> Vec<Vertex> {
+    let vertex = |position| Vertex {
+        position,
+        normal: Vec3::Y,
+        uv: [0.0; 2],
+    };
+    points.into_iter().map(vertex).collect()
+}
+
+/// A coil that climbs, one line through all points, red below and blue above.
+fn coil(points: u32) -> MeshData {
+    let at = |i: u32| {
+        let t = i as f32 / (points - 1) as f32;
+        let turn = t * 18.0;
+        Vec3::new(turn.cos() * 0.7, t * 2.0, turn.sin() * 0.7)
+    };
+    let indices = (1..points).flat_map(|i| [i - 1, i]).collect();
+    let mut mesh = MeshData::from_lines(vertices((0..points).map(at)), indices).unwrap();
+    let colors = (0..points).map(|i| i as f32 / (points - 1) as f32);
+    let colors = colors.map(|t| [1.0 - t, 0.3, t, 1.0]).collect();
+    mesh.set_colors(Some(colors)).unwrap();
+    mesh
+}
+
+#[test]
+#[ignore = "requires a hardware or software GPU adapter"]
+fn wide_lines_match() {
+    let mut stage = Stage::default();
+    floor(&mut stage);
+    // Neither changes a line.
+    stage.lights.fog = Fog::Exp2 {
+        color: [0.5; 3],
+        density: 0.05,
+    };
+    let styles = [
+        LineStyle {
+            width: 5.0,
+            ..Default::default()
+        },
+        LineStyle {
+            width: 0.12,
+            units: SizeUnit::World,
+            ..Default::default()
+        },
+        LineStyle {
+            width: 4.0,
+            dash: 0.3,
+            gap: 0.15,
+            dash_offset: 0.1,
+            ..Default::default()
+        },
+    ];
+    let mut mesh = coil(120);
+    for (i, line) in styles.into_iter().enumerate() {
+        let material = Material {
+            base_color: [1.0, 1.0, 1.0, if i == 1 { 0.5 } else { 1.0 }],
+            emissive: [0.0, if i == 2 { 0.4 } else { 0.0 }, 0.0],
+            line: Some(line),
+            ..Default::default()
+        };
+        add(
+            &mut stage,
+            mesh.clone(),
+            material,
+            Vec3::X * (i as f32 * 2.0 - 2.0),
+        );
+        // Sharp corners once.
+        mesh = if i == 0 { coil(18) } else { coil(60) };
+    }
+    // The edges of a box behind glass, and a line that leaves the view on both sides.
+    let edges = MeshData::cuboid(1.0, 1.0, 1.0).unwrap().edges(0.1).unwrap();
+    let thick = |width| Material {
+        base_color: [1.0, 0.8, 0.1, 1.0],
+        line: Some(LineStyle {
+            width,
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    add(&mut stage, edges, thick(3.0), Vec3::new(1.0, 0.5, 2.0));
+    let ends = [Vec3::new(-90.0, 0.1, 1.0), Vec3::new(30.0, 0.1, 9.0)];
+    let long = MeshData::from_lines(vertices(ends), vec![0, 1]).unwrap();
+    add(&mut stage, long, thick(7.0), Vec3::ZERO);
+    let glass = Material {
+        base_color: [0.3, 0.6, 1.0, 0.4],
+        unlit: true,
+        double_sided: true,
+        ..Default::default()
+    };
+    let pane = MeshData::plane(1.6, 1.6).unwrap();
+    add(&mut stage, pane, glass, Vec3::new(1.0, 0.8, 3.0));
+
+    let mut gpu = renderer();
+    let mean = difference(&mut gpu, "wide-lines", &frame(&stage));
+    assert!(mean < 1.5, "mean difference {mean}");
+}
+
+#[test]
+#[ignore = "requires a hardware or software GPU adapter"]
+fn sprites_and_sized_points_match() {
+    // A disc with soft edges and a white corner that shows which way is up.
+    let texel = |i: usize| {
+        let [x, y] = [i % 32, i / 32].map(|v| (v as f32 - 15.5) / 16.0);
+        let alpha = (1.0 - x.hypot(y)).clamp(0.0, 0.25) * 4.0;
+        let corner = x < 0.0 && y < 0.0;
+        let green = if corner { 255 } else { (y * 60.0 + 80.0) as u8 };
+        [255, green, 40, (alpha * 255.0) as u8]
+    };
+    let clamp = AddressMode::ClampToEdge;
+    let disc = Texture::new(32, 32, (0..32 * 32).flat_map(texel).collect()).unwrap();
+    let disc = Arc::new(disc.with_address_modes(clamp, clamp));
+
+    let mut stage = Stage::default();
+    floor(&mut stage);
+    let sprite = |point, blend| Material {
+        texture: Some(disc.clone()),
+        blend,
+        alpha_cutoff: (!blend).then_some(0.5),
+        point: Some(point),
+        ..Default::default()
+    };
+    let dot = || MeshData::from_points(vertices([Vec3::ZERO]), vec![0]).unwrap();
+    let standing = PointStyle {
+        size: [1.0, 1.5],
+        anchor: [0.5, 1.0],
+        ..Default::default()
+    };
+    for i in 0..4 {
+        let at = Vec3::new(i as f32 - 2.0, 0.0, 1.5 - i as f32 * 1.5);
+        add(&mut stage, dot(), sprite(standing, i % 2 == 1), at);
+    }
+    let marker = PointStyle {
+        size: [40.0, 24.0],
+        units: SizeUnit::Pixels,
+        rotation: 0.6,
+        ..Default::default()
+    };
+    add(
+        &mut stage,
+        dot(),
+        sprite(marker, true),
+        Vec3::new(2.0, 1.5, 0.0),
+    );
+    // A cloud of squares whose size falls with the distance, and one that is always 3 pixels.
+    let spread = |i: u32, k: f32| (i as f32 * k).fract() - 0.5;
+    let cloud = (0..400).map(|i| {
+        let at = Vec3::new(spread(i, 0.618), spread(i, 0.324), spread(i, 0.755));
+        at * 2.5 + Vec3::Y * 1.5
+    });
+    let cloud = MeshData::from_points(vertices(cloud), (0..400).collect()).unwrap();
+    for (units, size, x) in [(SizeUnit::World, 0.06, -0.8), (SizeUnit::Pixels, 3.0, 1.4)] {
+        let material = Material {
+            base_color: [0.2, 0.9, 0.5, 1.0],
+            point: Some(PointStyle {
+                size: [size; 2],
+                units,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        add(&mut stage, cloud.clone(), material, Vec3::X * x);
+    }
+
+    let mut gpu = renderer();
+    let mean = difference(&mut gpu, "sprites", &frame(&stage));
+    assert!(mean < 1.5, "mean difference {mean}");
 }

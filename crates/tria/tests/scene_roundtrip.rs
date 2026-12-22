@@ -108,6 +108,19 @@ fn random_material(r: &mut Random) -> Material {
         specular_color: if r.chance(2) { r.rgb() } else { [1.0; 3] },
         anisotropy: if r.chance(2) { r.range(0.0, 1.0) } else { 0.0 },
         anisotropy_rotation: r.range(-3.0, 3.0),
+        line: r.chance(2).then(|| LineStyle {
+            width: r.range(0.01, 3.0),
+            units: [SizeUnit::Pixels, SizeUnit::World][r.below(2)],
+            dash: if r.chance(2) { r.range(0.01, 0.5) } else { 0.0 },
+            gap: r.range(0.0, 0.5),
+            dash_offset: r.range(-3.0, 3.0),
+        }),
+        point: r.chance(2).then(|| PointStyle {
+            size: [r.range(0.01, 3.0), r.range(0.01, 3.0)],
+            units: [SizeUnit::Pixels, SizeUnit::World][r.below(2)],
+            rotation: r.range(-3.0, 3.0),
+            anchor: [r.range(-1.0, 2.0), r.range(0.0, 1.0)],
+        }),
         ..Default::default()
     }
 }

@@ -1122,6 +1122,17 @@ impl Renderer {
                     }
                 }
 
+                // 3b. Wide lines, sized points and sprites
+                if !data.flat_batches.is_empty() {
+                    pass.set_pipeline(&pipe.flat_opaque);
+                    pass.set_vertex_buffer(0, self.cache.flat_vertices.slice(..));
+                    for batch in &data.flat_batches {
+                        let texture = self.cache.single_tex_group(batch.key.textures[0]);
+                        pass.set_bind_group(0, texture, &[]);
+                        pass.draw(batch.range.clone(), 0..1);
+                    }
+                }
+
                 // 4a. Opaque Custom `tria-shader` draws
                 if data.custom_draws.iter().any(|d| !d.transparent) {
                     pass.set_bind_group(0, &pipe.custom_frame_group, &[]);
@@ -1159,13 +1170,24 @@ impl Renderer {
 
                 // 3c. Transparent PBR Triangle draws (sorted back-to-front)
                 if data.batches.iter().any(|b| b.transparent) {
-                    pass.set_bind_group(0, pbr_global_group, &[]);
-                    pass.set_bind_group(1, pbr_draw_group, &[]);
                     if self.supports_first_instance {
                         pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
                     }
                     let mut cur_t_double: Option<bool> = None;
                     for batch in data.batches.iter().filter(|b| b.transparent) {
+                        if batch.flat {
+                            let texture = self.cache.single_tex_group(batch.key.textures[0]);
+                            pass.set_pipeline(&pipe.flat_transparent);
+                            pass.set_bind_group(0, texture, &[]);
+                            pass.set_vertex_buffer(0, self.cache.flat_vertices.slice(..));
+                            pass.draw(batch.range.clone(), 0..1);
+                            cur_t_double = None;
+                            continue;
+                        }
+                        if cur_t_double.is_none() {
+                            pass.set_bind_group(0, pbr_global_group, &[]);
+                            pass.set_bind_group(1, pbr_draw_group, &[]);
+                        }
                         if cur_t_double != Some(batch.key.double_sided) {
                             pass.set_pipeline(if batch.key.double_sided {
                                 &pipe.pbr_transparent_double

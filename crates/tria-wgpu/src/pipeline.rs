@@ -8,11 +8,14 @@ use crate::{
     cache::GpuVertex,
     gpu_types_v4::{PARTICLES_V4_WGSL, ParticleCameraV4, PostUniformV4, SsaoUniformV4},
     gpu_types_v5::{
-        CsmUniformV5, CustomFrameUniformV5, CustomParamsUniformV5, GAUSSIAN_SPLAT_V5_WGSL,
-        GlobalsV5, IblUniformV5, LOCAL_SHADOW_VIEWS, PRIMITIVES_V5_WGSL, SplatViewportV5,
+        CsmUniformV5, CustomFrameUniformV5, CustomParamsUniformV5, FLAT_WGSL,
+        GAUSSIAN_SPLAT_V5_WGSL, GlobalsV5, IblUniformV5, LOCAL_SHADOW_VIEWS, PRIMITIVES_V5_WGSL,
+        SplatViewportV5,
     },
     gpu_types_v6::{ADVANCED_V6_WGSL, AdvancedPassUniformV6},
-    scene::{CustomInstance, DebugLineVertexGpu, ParticleInstanceGpu, SplatInstanceGpu},
+    scene::{
+        CustomInstance, DebugLineVertexGpu, FlatVertexGpu, ParticleInstanceGpu, SplatInstanceGpu,
+    },
     shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose_post_wgsl},
 };
 
@@ -61,6 +64,13 @@ const PARTICLE_QUAD_ATTRS: [wgpu::VertexAttribute; 1] = wgpu::vertex_attr_array!
 const PARTICLE_INST_ATTRS: [wgpu::VertexAttribute; 2] = wgpu::vertex_attr_array![
     1 => Float32x4,
     2 => Float32x4
+];
+
+const FLAT_ATTRS: [wgpu::VertexAttribute; 4] = wgpu::vertex_attr_array![
+    0 => Float32x4,
+    1 => Float32x4,
+    2 => Float32x4,
+    3 => Float32x2
 ];
 
 const DEBUG_LINE_ATTRS: [wgpu::VertexAttribute; 2] = wgpu::vertex_attr_array![
@@ -135,6 +145,8 @@ pub(crate) struct Pipelines {
     pub pbr_transparent_double: wgpu::RenderPipeline,
     pub pbr_lines: wgpu::RenderPipeline,
     pub pbr_points: wgpu::RenderPipeline,
+    pub flat_opaque: wgpu::RenderPipeline,
+    pub flat_transparent: wgpu::RenderPipeline,
     pub debug_lines_depth: wgpu::RenderPipeline,
     pub debug_lines_overlay: wgpu::RenderPipeline,
     pub splats: wgpu::RenderPipeline,
@@ -712,6 +724,59 @@ impl Pipelines {
             "fs_primitive",
         );
 
+        // Wide lines, sized points and sprites
+        let flat_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("Tria wide line and sprite shader"),
+            source: wgpu::ShaderSource::Wgsl(FLAT_WGSL.into()),
+        });
+        let flat_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("Tria wide line and sprite layout"),
+            bind_group_layouts: &[&single_tex_layout],
+            push_constant_ranges: &[],
+        });
+        let make_flat = |label: &str, transparent: bool| {
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(&flat_layout),
+                vertex: wgpu::VertexState {
+                    module: &flat_module,
+                    entry_point: Some("vs_flat"),
+                    compilation_options: Default::default(),
+                    buffers: &[wgpu::VertexBufferLayout {
+                        array_stride: size_of::<FlatVertexGpu>() as u64,
+                        step_mode: wgpu::VertexStepMode::Vertex,
+                        attributes: &FLAT_ATTRS,
+                    }],
+                },
+                primitive: wgpu::PrimitiveState::default(),
+                depth_stencil: Some(wgpu::DepthStencilState {
+                    format: DEPTH_FORMAT,
+                    depth_write_enabled: !transparent,
+                    depth_compare: wgpu::CompareFunction::Less,
+                    stencil: Default::default(),
+                    bias: Default::default(),
+                }),
+                multisample: wgpu::MultisampleState {
+                    count: samples,
+                    ..Default::default()
+                },
+                fragment: Some(wgpu::FragmentState {
+                    module: &flat_module,
+                    entry_point: Some("fs_flat"),
+                    compilation_options: Default::default(),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format: hdr_format,
+                        blend: transparent.then_some(wgpu::BlendState::ALPHA_BLENDING),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                }),
+                multiview: None,
+                cache: None,
+            })
+        };
+        let flat_opaque = make_flat("Tria wide lines and sprites opaque", false);
+        let flat_transparent = make_flat("Tria wide lines and sprites transparent", true);
+
         // Debug wireframe lines pipelines (depth-tested & overlay)
         let debug_line_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Tria debug line layout"),
@@ -1260,6 +1325,8 @@ impl Pipelines {
             pbr_transparent_double,
             pbr_lines,
             pbr_points,
+            flat_opaque,
+            flat_transparent,
             debug_lines_depth,
             debug_lines_overlay,
             splats,
@@ -1374,6 +1441,7 @@ mod tests {
             PARTICLE_INST_ATTRS[1].offset + 16,
             size_of::<ParticleInstanceGpu>() as u64
         );
+        assert_eq!(FLAT_ATTRS[3].offset + 8, size_of::<FlatVertexGpu>() as u64);
         assert_eq!(
             DEBUG_LINE_ATTRS[1].offset + 16,
             size_of::<DebugLineVertexGpu>() as u64
