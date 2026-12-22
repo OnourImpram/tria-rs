@@ -13,8 +13,12 @@ fn key(p: Vec3) -> Key {
 }
 
 impl MeshData {
-    /// Merges vertices whose attributes all agree within `tolerance`, and drops vertices
-    /// that no index uses. Triangles, seams and hard edges stay as they are.
+    /// Merges vertices whose attributes all round to the same multiple of `tolerance`, and
+    /// drops vertices that no index uses. Triangles, seams and hard edges stay as they are.
+    ///
+    /// The first of the merged vertices stays, unchanged. Merged values differ by at most
+    /// `tolerance`, but values on two sides of a rounding border stay apart however close
+    /// they are. A tolerance of 0 merges equal vertices only.
     ///
     /// ```
     /// use tria_geometry::MeshData;
@@ -432,6 +436,23 @@ mod tests {
         let mixed: Vec<_> = (0..count * 2).map(|i| [i as f32, 0., 0., 1.]).collect();
         loose.set_colors(Some(mixed)).unwrap();
         assert!(loose.welded(1e-4).unwrap().vertices().len() > 24);
+    }
+
+    #[test]
+    fn welding_rounds_to_multiples_of_the_tolerance() {
+        let kept = |a: f32, b: f32| {
+            let vertex = |x: f32| Vertex {
+                position: Vec3::X * x,
+                normal: Vec3::Z,
+                uv: [0.0; 2],
+            };
+            let pair = MeshData::from_points(vec![vertex(a), vertex(b)], vec![0, 1]).unwrap();
+            let kept = pair.welded(0.01).unwrap();
+            assert_eq!(kept.vertices()[0].position.x, a);
+            kept.vertices().len()
+        };
+        assert_eq!(kept(0.996, 1.004), 1);
+        assert_eq!(kept(0.994, 0.996), 2);
     }
 
     #[test]
