@@ -46,6 +46,15 @@ Full protocol, raw JSON samples, and caveats live in [docs/THREEJS_V1_BENCHMARK_
 | **Editor core** | `tria-extras`: `TransformGizmo` (Translate/Rotate/Scale, grazing guards, shear-free orthonormal parent basis, physics lock) + Tombstone `EditHistory` Undo/Redo + XSS-free SVG Shader Node Editor | Live in `apps/studio` (`2.79 MiB` self-contained HTML vs `8.0 MiB` cap; `G`/`E`/`S` gizmo, `X` World/Local, `Ctrl+Z`/`Ctrl+Y` undo/redo, `Delete` soft-delete, WebAudio toggle) |
 | **Cross-platform CI matrix** | Linux (`ubuntu-24.04`), Windows (`windows-latest`), macOS/iOS (`macos-latest`) | **6/6 green**: Vulkan `llvmpipe`, DX12 WARP, Metal, `aarch64-apple-ios` / sim, Chromium WebGPU & ANGLE WebGL2, Firefox WebGL2, Apple WebKit WebGPU & WebGL2 |
 
+## Check and render a scene from the command line
+
+```sh
+cargo run -p tria -- new > scene.json
+cargo run -p tria -- render scene.json scene.png --size 1280x720
+```
+
+No GPU, window or script is needed. The report says what the camera sees and names likely mistakes. Coding agents find a tested guide in [AGENTS.md](AGENTS.md).
+
 ## Quick Start (Rust API)
 
 Add `tria` (and `tria-wgpu` when targeting GPU/surfaces) as path dependencies:

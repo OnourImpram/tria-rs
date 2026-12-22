@@ -88,3 +88,17 @@ fn a_scene_file_becomes_a_glb() {
     assert_eq!(&std::fs::read(path).unwrap()[..4], b"glTF");
     std::fs::remove_file(path).unwrap();
 }
+
+#[test]
+fn the_scene_in_the_agent_guide_is_valid() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../AGENTS.md");
+    let Ok(guide) = std::fs::read_to_string(path) else {
+        return; // The published crate does not contain the guide.
+    };
+    // A checkout on Windows may use CRLF line ends.
+    let guide = guide.replace("\r\n", "\n");
+    let scene = guide.split("```json\n").nth(1).unwrap();
+    let scene = scene.split("```").next().unwrap();
+    let output = tria(&["check", "-", "--strict"], scene);
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stdout));
+}

@@ -105,3 +105,8 @@ pub mod prelude {
         scene::{Node, NodeId, Scene, Transform},
     };
 }
+
+/// Compiles and runs the Rust blocks of the guide for coding agents.
+#[cfg(doctest)]
+#[doc = include_str!("../../../AGENTS.md")]
+struct AgentsGuide;
