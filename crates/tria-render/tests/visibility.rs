@@ -2,8 +2,8 @@
 use tria_geometry::{MeshData, MorphTarget};
 use tria_math::{Mat4, Vec3};
 use tria_render::{
-    CsmSettings, DebugLineBatch, Draw, EnvironmentMap, Frame, IblData, Material, PostProcessConfig,
-    SkinPalette, SoftwareFramebuffer, SplatBatch, SplatRecord, Stage, Sun,
+    CsmSettings, DebugLineBatch, Draw, EnvironmentMap, Frame, IblData, Material, NodeShadows,
+    PostProcessConfig, SkinPalette, SoftwareFramebuffer, SplatBatch, SplatRecord, Stage, Sun,
 };
 use tria_scene::{Node, NodeId};
 
@@ -88,8 +88,16 @@ fn off_camera_caster_keeps_its_shadow_in_view() {
     assert_eq!(pixels(&culled), pixels(&full));
 
     // Without the caster the picture must change, otherwise the test proves nothing.
+    let none = NodeShadows {
+        cast: false,
+        ..Default::default()
+    };
+    stage.set_node_shadows(caster, none).unwrap();
+    let silent = lens.frame(&stage, true);
+    assert!(silent.shadow_casters.is_empty());
     stage.detach(caster);
     assert_ne!(pixels(&lens.frame(&stage, true)), pixels(&full));
+    assert_eq!(pixels(&lens.frame(&stage, true)), pixels(&silent));
 }
 
 #[test]

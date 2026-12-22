@@ -559,4 +559,8 @@ record!(SerializedTexture { file } when_set {
 record!(SerializedMatcap { file });
 record!(SerializedNode {
     name, parent, visible, translation, rotation, scale, material, primitive,
-} when_set { mesh = None });
+} when_set {
+    mesh = None,
+    cast_shadow = true,
+    receive_shadow = true,
+});

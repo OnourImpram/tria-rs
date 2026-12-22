@@ -20,8 +20,8 @@ use tria_geometry::{MeshData, Solid, polyhedron};
 use tria_math::{Quat, Vec3};
 use tria_render::{
     ColorSpace, CsmSettings, DirectionalLight, EnvironmentLighting, EnvironmentMap, FieldIssue,
-    Fog, FrameError, HemisphereLight, IblData, LightShadow, LightingRig, Material, PointLight,
-    PostProcessConfig, RectAreaLight, ShadingModel, SpotLight, Stage, Sun, Texture,
+    Fog, FrameError, HemisphereLight, IblData, LightShadow, LightingRig, Material, NodeShadows,
+    PointLight, PostProcessConfig, RectAreaLight, ShadingModel, SpotLight, Stage, Sun, Texture,
     TextureTransform,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform};
@@ -677,6 +677,10 @@ pub struct SerializedNode {
     pub primitive: Option<String>,
     /// Optional index into [`SceneDocument::meshes`], instead of `primitive`.
     pub mesh: Option<usize>,
+    /// [`NodeShadows::cast`].
+    pub cast_shadow: bool,
+    /// [`NodeShadows::receive`].
+    pub receive_shadow: bool,
 }
 
 /// A part of a [`Stage`] that a [`SceneDocument`] cannot hold.
@@ -872,6 +876,7 @@ impl SceneDocument {
             id_to_idx.insert(wn.id, first);
             let t = node.transform();
             let q = t.rotation();
+            let shadows = stage.node_shadows(wn.id);
             nodes.push(SerializedNode {
                 name: node.name().to_string(),
                 parent: node.parent().and_then(|p| id_to_idx.get(&p).copied()),
@@ -882,6 +887,8 @@ impl SceneDocument {
                 material: None,
                 primitive: None,
                 mesh: None,
+                cast_shadow: shadows.cast,
+                receive_shadow: shadows.receive,
             });
             for (part, binding) in stage.node_bindings(wn.id).iter().enumerate() {
                 let (Some(mesh), Some(material)) = (
@@ -901,6 +908,8 @@ impl SceneDocument {
                         material: None,
                         primitive: None,
                         mesh: None,
+                        cast_shadow: shadows.cast,
+                        receive_shadow: shadows.receive,
                     });
                 }
                 let index = nodes.len() - 1;
@@ -1144,6 +1153,11 @@ impl SceneDocument {
             }
             .map_err(|e| at("nodes", i, e))?;
             created_ids.push(id);
+            let shadows = NodeShadows {
+                cast: sn.cast_shadow,
+                receive: sn.receive_shadow,
+            };
+            stage.set_node_shadows(id, shadows)?;
 
             let mesh_h = match (&sn.primitive, sn.mesh) {
                 (None, None) => continue,

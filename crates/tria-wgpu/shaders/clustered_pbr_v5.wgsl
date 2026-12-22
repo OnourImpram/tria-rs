@@ -58,7 +58,8 @@ struct PhysicalMaterial {
     sheen_color_rough: vec4<f32>,
     iridescence_params: vec4<f32>, // iridescence, ior, thickness, specular
     // x: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided,
-    // bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture. y: toon bands
+    // bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture,
+    // bit9=receives no shadows. y: toon bands
     flags: vec4<u32>,
     uv_base: vec4<f32>,
     uv_normal: vec4<f32>,
@@ -515,7 +516,7 @@ fn eval_punctual_light(
         );
         atten = atten * ang * ang;
     }
-    if (light.spot_angles.z > 0.5 && atten > 1e-6) {
+    if (light.spot_angles.z > 0.5 && atten > 1e-6 && (mat.flags.x & 512u) == 0u) {
         atten = atten * local_shadow(light, world_pos, n, l_dir, dist);
     }
     if (atten <= 1e-6) {
@@ -674,7 +675,10 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     if (u_globals.sun_dir.w > 0.5) {
         let sun_l = u_globals.sun_dir.xyz;
         let nl = saturate(dot(n, sun_l));
-        let vis = csm_visibility(p.world_pos, n, p.view_depth, nl);
+        var vis = 1.0;
+        if ((mat.flags.x & 512u) == 0u) {
+            vis = csm_visibility(p.world_pos, n, p.view_depth, nl);
+        }
         if (vis > 0.0) {
             linear = linear + eval_direct_brdf(mat, albedo, metallic, roughness, f0, n, v, sun_l, u_globals.sun_color.rgb * vis);
         }

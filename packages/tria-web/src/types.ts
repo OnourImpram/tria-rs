@@ -455,6 +455,14 @@ export interface NodeOptions {
   visible?: boolean;
 }
 
+/** Part of a node in shadows. */
+export interface NodeShadowOptions {
+  /** Darken other things, default true. */
+  cast?: boolean;
+  /** Get darkened by other things, default true. */
+  receive?: boolean;
+}
+
 /** Local transform of a node. */
 export interface NodeTransform {
   /** Position. */

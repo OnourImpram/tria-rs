@@ -160,6 +160,7 @@ fn cube_face(d: Vec3) -> usize {
 
 fn casts(frame: &Frame, draw: &Draw) -> bool {
     (draw.layer_mask & frame.layer_mask) != 0
+        && draw.shadows.cast
         && !draw.material.transparent()
         && draw.mesh.topology() == Topology::TriangleList
         && !matches!(

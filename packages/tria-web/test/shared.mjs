@@ -361,6 +361,18 @@ export function sceneTests(name, load) {
     const blocker = engine.scene.addPrimitive("lid", "box", flat(engine), [0, 0, 1], [0.4, 0.4, 0.1]);
     engine.camera.lookAt({ eye: [3, 0, 3], target: [0, 0, 0] });
     assert.ok(center(engine)[1] < lit[1] / 4, "the box is in the way");
+    const shaded = center(engine);
+    engine.scene.setShadows(blocker, { cast: false });
+    assert.deepEqual(engine.scene.getShadows(blocker), { cast: false, receive: true });
+    assert.ok(center(engine)[1] > lit[1] / 2, "it casts no shadow now");
+    engine.scene.setShadows(blocker, { cast: true });
+    const [wall] = engine.scene.findAll("wall");
+    engine.scene.setShadows(wall, { receive: false });
+    assert.ok(center(engine)[1] > lit[1] / 2, "the wall ignores the shadow");
+    engine.scene.setShadows(wall, { receive: true });
+    assert.deepEqual(center(engine), shaded);
+    assert.throws(() => engine.scene.setShadows(wall, { casts: true }), /did you mean `cast`\?/);
+    assert.throws(() => engine.scene.setShadows(wall, { cast: 1 }), /`cast` is 1, expected true or false/);
     engine.lights.updatePoint(point, { castShadow: false });
     assert.ok(center(engine)[1] > lit[1] / 2, "without a shadow it is not");
     engine.scene.remove(blocker);

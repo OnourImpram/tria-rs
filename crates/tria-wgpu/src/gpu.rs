@@ -969,6 +969,7 @@ impl Renderer {
                         }
                         // Opaque batches come first in the visible list.
                         let opaque = data.batches.iter().take_while(|b| !b.transparent);
+                        let opaque = opaque.filter(|b| b.key.casts);
                         for batch in opaque.chain(&data.caster_batches) {
                             let mesh = self.cache.mesh(batch.key.mesh);
                             let tex_bg = self.cache.single_tex_group(batch.key.textures[0]);

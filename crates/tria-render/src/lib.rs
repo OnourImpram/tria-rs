@@ -24,8 +24,8 @@ pub use error::{FieldIssue, FrameError};
 pub use frame::{
     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
     DebugLineBatch, DebugLineVertex, Draw, EnvironmentMap, Frame, FramePicker, IblData, Material,
-    NodeBinding, ParticleBatch, ParticleInstance, Pick, PostProcessConfig, ShaderHandle,
-    ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage, Sun, Texture,
+    NodeBinding, NodeShadows, ParticleBatch, ParticleInstance, Pick, PostProcessConfig,
+    ShaderHandle, ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage, Sun, Texture,
 };
 pub use ibl::{EnvironmentCube, split_sum_table};
 pub use png::encode_png;

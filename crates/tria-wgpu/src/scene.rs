@@ -37,6 +37,8 @@ pub(crate) struct BatchKey {
     pub textures: MaterialTexKey,
     pub double_sided: bool,
     pub topology: Topology,
+    /// Shadow passes draw the batch.
+    pub casts: bool,
 }
 
 impl BatchKey {
@@ -56,6 +58,7 @@ impl BatchKey {
             ],
             double_sided: m.double_sided || upper3_det(draw.model) < 0.0,
             topology: draw.mesh.topology(),
+            casts: draw.shadows.cast,
         }
     }
 }
@@ -447,10 +450,16 @@ impl Prepared {
                     0,
                 ],
             };
-            let mat_gpu = pack_material(&draw.material);
+            let mut mat_gpu = pack_material(&draw.material);
+            if !draw.shadows.receive {
+                mat_gpu.flags[0] |= 512;
+            }
             let key = BatchKey::from_draw(draw);
 
             if caster_only {
+                if !draw.shadows.cast {
+                    continue;
+                }
                 let g = caster_map.entry(key).or_insert_with(|| {
                     caster_groups.push((key, Vec::new()));
                     caster_groups.len() - 1
@@ -524,7 +533,7 @@ impl Prepared {
                 transparent: false,
             });
         }
-        let opaque_batch_count = batches.len() as u32;
+        let opaque_batch_count = batches.iter().filter(|b| b.key.casts).count() as u32;
 
         // Sort transparent triangle draws back-to-front (stable for equal distances)
         alpha_tris.sort_by(|a, b| b.0.total_cmp(&a.0));

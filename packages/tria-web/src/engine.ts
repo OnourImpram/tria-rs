@@ -35,6 +35,7 @@ import type {
   MaterialValues,
   NodeId,
   NodeOptions,
+  NodeShadowOptions,
   NodeTransform,
   OrbitOptions,
   ParticlePreset,
@@ -736,6 +737,8 @@ export const NODE_KEYS: Keys<NodeOptions> = {
   visible: true,
 };
 
+const NODE_SHADOW_KEYS: Keys<NodeShadowOptions> = { cast: true, receive: true };
+
 function scales(scale: number | Vec3Tuple): ArrayLike<number> {
   return typeof scale === "number" ? [scale, scale, scale] : checkTuple("scale", scale, 3);
 }
@@ -938,6 +941,27 @@ export class Scene {
   setSelected(nodeId: NodeId, selected: boolean): this {
     this.raw.set_node_selected(checkId("nodeId", nodeId), selected);
     return this;
+  }
+
+  /**
+   * Whether a node and everything below it now casts and receives shadows. What is left out
+   * stays, and nodes that are added later do both.
+   */
+  setShadows(nodeId: NodeId, options: NodeShadowOptions): this {
+    checkOptions("node shadow", options, NODE_SHADOW_KEYS);
+    for (const [name, value] of Object.entries(options)) {
+      if (value !== undefined && typeof value !== "boolean") {
+        throw new TypeError(`\`${name}\` is ${JSON.stringify(value)}, expected true or false`);
+      }
+    }
+    this.raw.set_node_shadows(checkId("nodeId", nodeId), options.cast, options.receive);
+    return this;
+  }
+
+  /** Whether the mesh of a node casts and receives shadows. */
+  getShadows(nodeId: NodeId): Required<NodeShadowOptions> {
+    const id = checkId("nodeId", nodeId);
+    return { cast: this.raw.node_casts_shadow(id), receive: this.raw.node_receives_shadow(id) };
   }
 
   /** The node above, or `null` at the top. */

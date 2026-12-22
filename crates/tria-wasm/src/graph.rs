@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use tria::geometry::{Aabb, MeshData, Vertex};
 use tria::math::{Euler, EulerOrder, Mat4, Quat, Vec3};
-use tria::render::{Draw, Frame, Handle, Material, NodeBinding, SkinPalette};
+use tria::render::{Draw, Frame, Handle, Material, NodeBinding, NodeShadows, SkinPalette};
 use tria::scene::{Node, NodeId, Transform};
 use wasm_bindgen::prelude::*;
 
@@ -144,6 +144,7 @@ impl TriaEngine {
         let retired = self.stage.scene.remove_subtree(node)?;
         for node in &retired {
             self.stage.detach(*node);
+            self.stage.set_node_shadows(*node, NodeShadows::default())?;
             if let Some(id) = self.node_numbers.remove(node) {
                 self.nodes.remove(id);
             }
@@ -329,6 +330,35 @@ impl TriaEngine {
         };
         self.stage.restore_node_bindings(node, vec![binding])?;
         Ok(())
+    }
+
+    /// Lets the meshes of a node and of everything below it cast and receive shadows, or not.
+    /// `None` keeps a setting.
+    pub fn set_node_shadows(
+        &mut self,
+        id: u32,
+        cast: Option<bool>,
+        receive: Option<bool>,
+    ) -> Result<()> {
+        for node in self.subtree(Some(id))? {
+            let now = self.stage.node_shadows(node);
+            let shadows = NodeShadows {
+                cast: cast.unwrap_or(now.cast),
+                receive: receive.unwrap_or(now.receive),
+            };
+            self.stage.set_node_shadows(node, shadows)?;
+        }
+        Ok(())
+    }
+
+    /// Whether the mesh of a node casts shadows.
+    pub fn node_casts_shadow(&self, id: u32) -> Result<bool> {
+        Ok(self.stage.node_shadows(*self.nodes.get(id)?).cast)
+    }
+
+    /// Whether shadows darken the mesh of a node.
+    pub fn node_receives_shadow(&self, id: u32) -> Result<bool> {
+        Ok(self.stage.node_shadows(*self.nodes.get(id)?).receive)
     }
 
     /// Ids of the materials that a node shows, one for each part.

@@ -363,7 +363,7 @@ impl CpuCsm {
         let rows = casters.len().div_ceil(workers * 4).max(1);
         for_each(casters.chunks_mut(rows).collect(), workers, |chunk| {
             for (draw, positions) in chunk {
-                if casts_shadow(&draw.mesh, &draw.material) {
+                if draw.shadows.cast && casts_shadow(&draw.mesh, &draw.material) {
                     *positions = deform_vertices(frame, draw)
                         .iter()
                         .map(|(p, _, _)| draw.model.transform_point(*p).unwrap_or(*p))
@@ -630,7 +630,7 @@ fn surface_tangents(n: Vec3, tangent: [f32; 4], slope: &UvSlope) -> Option<[Vec3
 #[allow(clippy::too_many_arguments)]
 fn shade(
     light: &Lighting<'_>,
-    m: &Material,
+    draw: &Draw,
     pos: Vec3,
     normal: Vec3,
     tangent: [f32; 4],
@@ -650,6 +650,9 @@ fn shade(
         ref directionals,
         ref environment,
     } = *light;
+    let m = &draw.material;
+    let csm = csm.filter(|_| draw.shadows.receive);
+    let local = local.as_ref().filter(|_| draw.shadows.receive);
     let uv_base = m.base_color_uv.apply(uv);
     let mut base = m.base_color;
     for (c, vc) in base.iter_mut().zip(vertex_color) {
@@ -1562,7 +1565,7 @@ impl Band<'_> {
                 });
                 let Some(mut src) = shade(
                     light,
-                    &draw.material,
+                    draw,
                     pos,
                     n.try_normalize()
                         .or_else(|| slope.winding.try_normalize())

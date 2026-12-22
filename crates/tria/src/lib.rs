@@ -100,9 +100,10 @@ pub mod prelude {
             AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings,
             CustomShaderSource, DebugLineBatch, DebugLineVertex, DirectionalLight, Draw, Effect,
             EffectChain, EnvironmentMap, Fog, Frame, FrameError, IblData, LightShadow, LightingRig,
-            Material, ParticleBatch, ParticleInstance, Pick, PointLight, PostProcessConfig,
-            RectAreaLight, ShaderHandle, ShadingModel, SkinPalette, SoftwareFramebuffer,
-            SplatBatch, SplatRecord, SpotLight, Stage, Sun, Texture, ToneMapMode, render_batch,
+            Material, NodeShadows, ParticleBatch, ParticleInstance, Pick, PointLight,
+            PostProcessConfig, RectAreaLight, ShaderHandle, ShadingModel, SkinPalette,
+            SoftwareFramebuffer, SplatBatch, SplatRecord, SpotLight, Stage, Sun, Texture,
+            ToneMapMode, render_batch,
         },
         scene::{Node, NodeId, Scene, Transform},
     };

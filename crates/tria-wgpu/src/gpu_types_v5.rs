@@ -59,7 +59,7 @@ pub struct PhysicalMaterialUniformV5 {
     pub iridescence_params: [f32; 4],
     /// `x`: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided,
     /// bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture (in the emissive
-    /// slot). `y`: bands of toon shading, 0 for every other model.
+    /// slot), bit9=receives no shadows. `y`: bands of toon shading, 0 for every other model.
     pub flags: [u32; 4],
     /// Base color UV transform `[offset_x, offset_y, scale_x, scale_y]`.
     pub uv_base: [f32; 4],

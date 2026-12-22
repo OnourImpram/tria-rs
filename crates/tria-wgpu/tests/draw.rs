@@ -1,11 +1,12 @@
-//! More directional lights must look the same on the CPU and the GPU.
+//! Directional lights, shadow switches, wide lines and sprites must look the same on the CPU and the GPU.
 //! Needs an adapter. Run with cargo test --test draw -- --ignored.
 #![cfg(not(target_arch = "wasm32"))]
 
 use tria_geometry::MeshData;
 use tria_math::{Mat4, Vec3};
 use tria_render::{
-    DirectionalLight, Frame, Material, ShadingModel, SoftwareFramebuffer, Stage, encode_png,
+    CsmSettings, DirectionalLight, Frame, LightShadow, Material, NodeShadows, PointLight,
+    RectAreaLight, ShadingModel, SoftwareFramebuffer, SpotLight, Stage, encode_png,
 };
 use tria_scene::{Node, NodeId};
 use tria_wgpu::{Options, Renderer};
@@ -110,13 +111,13 @@ fn directional_lights_match() {
     ];
     stage.lights.sun.as_mut().unwrap().color = [0.5; 3];
     // Between other lights in the buffer.
-    stage.lights.points.push(tria_render::PointLight {
+    stage.lights.points.push(PointLight {
         position: Vec3::new(0.0, 2.0, 2.0),
         color: [1.0; 3],
         intensity: 4.0,
         range: 9.0,
     });
-    stage.lights.rects.push(tria_render::RectAreaLight {
+    stage.lights.rects.push(RectAreaLight {
         position: Vec3::new(0.0, 1.0, 3.0),
         ..Default::default()
     });
@@ -143,4 +144,72 @@ fn directional_lights_match() {
     );
     let most = a.iter().zip(&b).map(|(a, b)| a.abs_diff(*b)).max();
     assert!(most <= Some(1), "{most:?}");
+}
+
+#[test]
+#[ignore = "requires a hardware or software GPU adapter"]
+fn shadow_switches_match() {
+    let mut stage = Stage::default();
+    floor(&mut stage);
+    // Equal boxes, which only the switches keep out of one batch.
+    let mesh = stage
+        .meshes
+        .insert(MeshData::cuboid(0.7, 1.4, 0.7).unwrap());
+    let material = stage.materials.insert(Material::default());
+    for (i, (cast, receive)) in [(true, true), (false, true), (true, false), (false, false)]
+        .into_iter()
+        .enumerate()
+    {
+        let mut node = Node::new("box");
+        let at = Vec3::new(-2.4 + 1.6 * i as f32, 0.7, 0.0);
+        node.transform_mut().set_translation(at);
+        let node = stage.scene.add_root(node).unwrap();
+        stage.attach(node, mesh, material).unwrap();
+        let shadows = NodeShadows { cast, receive };
+        stage.set_node_shadows(node, shadows).unwrap();
+    }
+    let sun = stage.lights.sun.as_mut().unwrap();
+    // Low, so that the boxes shade each other.
+    sun.direction = Vec3::new(-0.9, 0.6, 0.35);
+    sun.color = [2.0; 3];
+    stage.csm = Some(CsmSettings {
+        max_distance: 20.0,
+        ..Default::default()
+    });
+    stage.lights.spots.push(SpotLight {
+        position: Vec3::new(4.0, 3.0, 3.0),
+        direction: Vec3::new(-1.0, -0.7, -0.7),
+        color: [1.0, 0.7, 0.5],
+        intensity: 40.0,
+        range: 20.0,
+        inner_angle: 0.5,
+        outer_angle: 0.7,
+    });
+    stage.lights.points.push(PointLight {
+        position: Vec3::new(0.0, 2.5, -2.0),
+        color: [0.5, 0.7, 1.0],
+        intensity: 12.0,
+        range: 20.0,
+    });
+    let mut gpu = renderer();
+    let soft = frame(&stage);
+    stage.lights.spot_shadows.push(LightShadow::default());
+    stage.lights.point_shadows.push(LightShadow::default());
+    let hard = frame(&stage);
+    let mean = difference(&mut gpu, "shadow-switches", &hard);
+    assert!(mean < 1.5, "mean difference {mean}");
+    // Floor, and one batch with the two boxes that cast, in 4 cascades and 7 more maps.
+    let stats = |gpu: &mut Renderer, frame| gpu.render_to_rgba(frame, WIDTH, HEIGHT).unwrap().stats;
+    assert_eq!(stats(&mut gpu, &soft).shadow_draws, 2 * 4);
+    assert_eq!(stats(&mut gpu, &hard).shadow_draws, 2 * 11);
+    // The switches change the picture on the GPU.
+    let nodes: Vec<NodeId> = stage.scene.roots().to_vec();
+    for node in nodes {
+        stage
+            .set_node_shadows(node, NodeShadows::default())
+            .unwrap();
+    }
+    let all = frame(&stage);
+    let draw = |gpu: &mut Renderer, frame| gpu.render_to_rgba(frame, WIDTH, HEIGHT).unwrap().rgba;
+    assert!(draw(&mut gpu, &all) != draw(&mut gpu, &hard));
 }

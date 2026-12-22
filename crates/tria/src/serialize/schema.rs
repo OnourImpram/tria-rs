@@ -505,6 +505,14 @@ const FIELDS: &[Row] = &[
         "Index into meshes, instead of primitive",
         0.0,
     ),
+    row(
+        "nodes[].cast_shadow",
+        "Whether the mesh of this node darkens others. Its children have their own setting",
+    ),
+    row(
+        "nodes[].receive_shadow",
+        "Whether shadows darken the mesh of this node",
+    ),
 ];
 
 /// A document with one entry in every list and every optional object present.
@@ -1022,6 +1030,8 @@ mod tests {
                 material: Some(0),
                 primitive: Some("box".into()),
                 mesh: Some(0),
+                cast_shadow: true,
+                receive_shadow: true,
             }],
         }
     }
@@ -1118,11 +1128,16 @@ mod tests {
             emissive_texture: Some(turned("a.png")),
             ..rare.materials[0].clone()
         });
+        rare.nodes.push(SerializedNode {
+            cast_shadow: false,
+            receive_shadow: false,
+            ..rare.nodes[0].clone()
+        });
         let points = MeshData::from_points(triangle().vertices().to_vec(), vec![0]).unwrap();
         rare.meshes.push(points.into());
         let json = parse(&rare.to_json().unwrap()).unwrap();
         written.extend(sorted_paths(&json));
-        for list in ["meshes", "materials"] {
+        for list in ["meshes", "materials", "nodes"] {
             if let JsonValue::Array(items) = &json.as_object("").unwrap()[list] {
                 let paths = sorted_paths(&items[1]);
                 written.extend(paths.iter().map(|p| format!("{list}[].{p}")));

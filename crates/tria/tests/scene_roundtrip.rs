@@ -138,6 +138,11 @@ fn random_stage(r: &mut Random) -> Stage {
             let (mesh, material) = (meshes[r.below(5)], materials[r.below(4)]);
             stage.attach(id, mesh, material).unwrap();
         }
+        let shadows = NodeShadows {
+            cast: !r.chance(3),
+            receive: !r.chance(3),
+        };
+        stage.set_node_shadows(id, shadows).unwrap();
     }
     stage.time = r.range(0.0, 10.0);
     stage.lights.sun = (!r.chance(3)).then(|| Sun {

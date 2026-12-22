@@ -185,6 +185,8 @@
     "scale": [1, 1, 1],
     "material": 0,
     "primitive": "box",
-    "mesh": 0
+    "mesh": 0,
+    "cast_shadow": true,
+    "receive_shadow": true
   }]
 }
