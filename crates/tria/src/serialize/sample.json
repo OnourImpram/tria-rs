@@ -30,6 +30,45 @@
     "inner_angle": 0.3,
     "outer_angle": 0.5
   }],
+  "hemisphere": {
+    "sky_color": [0.32, 0.36, 0.42],
+    "ground_color": [0.1, 0.09, 0.08],
+    "intensity": 0.45
+  },
+  "environment": {
+    "sh_coefficients": [
+      0.24, 0.25, 0.27,
+      0.08, 0.09, 0.11,
+      0.03, 0.03, 0.03,
+      0.05, 0.04, 0.03,
+      0.01, 0.01, 0.01,
+      0, 0, 0,
+      0.02, 0.02, 0.02,
+      0, 0, 0,
+      0.01, 0.01, 0.01
+    ],
+    "intensity": 0.5
+  },
+  "sky": {
+    "zenith": [0.18, 0.24, 0.34],
+    "horizon": [0.34, 0.36, 0.4],
+    "ground": [0.08, 0.075, 0.07],
+    "intensity": 1,
+    "sh9": {
+      "sh_coefficients": [
+        0.24, 0.25, 0.27,
+        0.08, 0.09, 0.11,
+        0.03, 0.03, 0.03,
+        0.05, 0.04, 0.03,
+        0.01, 0.01, 0.01,
+        0, 0, 0,
+        0.02, 0.02, 0.02,
+        0, 0, 0,
+        0.01, 0.01, 0.01
+      ],
+      "intensity": 1
+    }
+  },
   "fog": {
     "mode": "none",
     "color": [0.5, 0.5, 0.5],
@@ -87,7 +126,18 @@
     "iridescence_thickness": 400,
     "ior": 1.5,
     "transmission": 0,
-    "double_sided": false
+    "double_sided": false,
+    "physical": false
+  }],
+  "meshes": [{
+    "topology": "triangles",
+    "positions": [0, 0, 0, 1, 0, 0, 0, 1, 0],
+    "indices": [0, 1, 2],
+    "normals": [0, 0, 1, 0, 0, 1, 0, 0, 1],
+    "uvs": [0, 0, 1, 0, 0, 1],
+    "uvs1": [0, 0, 1, 0, 0, 1],
+    "colors": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    "tangents": [1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1]
   }],
   "nodes": [{
     "name": "node",
@@ -97,6 +147,7 @@
     "rotation": [0, 0, 0, 1],
     "scale": [1, 1, 1],
     "material": 0,
-    "primitive": "box"
+    "primitive": "box",
+    "mesh": 0
   }]
 }

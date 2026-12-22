@@ -31,6 +31,15 @@ Only `nodes` is required in a scene. Everything else has a default:
  "nodes": [{"name": "ball", "primitive": "sphere", "material": 0}]}
 ```
 
+A node shows a built-in shape (`primitive`) or your own geometry (`mesh`, an index into
+`meshes`). A mesh needs only `positions`, one flat list of x, y, z. Nodes with the same shape
+and material are drawn as instances.
+
+`SceneDocument::from_stage` turns a stage back into a scene file, meshes included. Textures,
+custom shaders, skins, morph targets, HDR images, particles and splats do not fit into one.
+`SceneDocument::from_stage_with_left_out` lists what was left out, each with a `code` and
+a `path` such as `materials[2]`.
+
 ## The same in Rust
 
 ```rust
@@ -134,6 +143,7 @@ python3 scripts/check.py --group core    # format, clippy, tests, docs, wasm bui
 - Both renderers read the same `Frame`. If you add a field, handle it in `tria-render` and in
   `tria-wgpu`, or say in the field's docs that one of them ignores it.
 - Core crates use the standard library only and forbid `unsafe`. Ask before adding a package.
-- Scene file fields live in one table in `crates/tria/src/serialize/schema.rs`. After a change
-  run `cargo run -p tria -- schema > docs/scene.schema.json`.
+- A scene file field needs its name in `crates/tria/src/serialize/fields.rs`, a row in
+  `serialize/schema.rs` and its default in `serialize/sample.json`. Then run
+  `cargo run -p tria -- schema > docs/scene.schema.json`.
 - State measured numbers with machine, size and command. Do not copy old ones.
