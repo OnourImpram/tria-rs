@@ -478,3 +478,262 @@ fn tier0_vs_tier1_matched_1x_parity_with_csm_ibl_64_lights() {
         "Tier0 vs Tier1 parity regression: mae={mae:.4}, psnr={psnr:.2} dB"
     );
 }
+
+#[test]
+#[ignore = "requires a GPU or software Vulkan adapter"]
+fn tier0_wave_b3_taa_hiz_ssr_and_volumetric_froxel_fog_on_moving_sequence() {
+    use tria::camera::PerspectiveCamera;
+    use tria::math::Quat;
+    use tria::render::{PostProcessConfig, Sun, ToneMapMode};
+
+    let mut tier0 = pollster::block_on(Renderer::headless(Options {
+        sample_count: 1,
+        shadow_size: 256,
+        force_tier1: false,
+        ..Options::default()
+    }))
+    .unwrap();
+    let mut tier1 = pollster::block_on(Renderer::headless(Options {
+        sample_count: 1,
+        shadow_size: 256,
+        force_tier1: true,
+        ..Options::default()
+    }))
+    .unwrap();
+
+    let (w, h) = (256u32, 144u32);
+    let floor_mesh = Arc::new(MeshData::plane(14.0, 14.0).unwrap());
+    let pillar_mesh = Arc::new(MeshData::cuboid(1.1, 2.8, 1.1).unwrap());
+    let sphere_mesh = Arc::new(MeshData::uv_sphere(0.65, 24, 16).unwrap());
+
+    let make_frame = |step: usize, pp: PostProcessConfig, prev_vp: Option<Mat4>| {
+        let angle = 0.06 * step as f32;
+        let eye = Vec3::new(3.8 * angle.sin(), 2.2, 5.2 * angle.cos());
+        let cam = PerspectiveCamera::new(
+            eye,
+            Vec3::new(0.0, 0.9, 0.0),
+            Vec3::Y,
+            0.78,
+            w as f32 / h as f32,
+            0.1,
+            45.0,
+        )
+        .unwrap();
+        let mut frame = Frame::new_with_camera(
+            cam.view_matrix().unwrap(),
+            cam.projection_matrix().unwrap(),
+            eye,
+        );
+        frame.clear = [0.06, 0.09, 0.15, 1.0];
+        frame.sun = Sun {
+            direction: Vec3::new(0.5, 0.8, 0.4).try_normalize().unwrap(),
+            color: [2.6, 2.3, 2.0],
+        };
+        frame.lights.sun = Some(frame.sun);
+        frame.ambient = [0.14, 0.16, 0.22];
+        frame.post_process = pp;
+        if let Some(pvp) = prev_vp {
+            frame.prev_view_projection = pvp;
+        }
+        if pp.taa_enabled {
+            let halton = [
+                (0.5, 0.333_333_34),
+                (0.25, 0.666_666_7),
+                (0.75, 0.111_111_11),
+                (0.125, 0.444_444_45),
+            ];
+            let (jx, jy) = halton[step % halton.len()];
+            frame
+                .apply_subpixel_jitter([(jx - 0.5) * 2.0 / w as f32, (jy - 0.5) * 2.0 / h as f32])
+                .unwrap();
+        }
+
+        let mut scene = Scene::new();
+        let floor_id = scene.add_root(Node::new("floor")).unwrap();
+        frame.draws.push(
+            Draw::new(
+                floor_id,
+                floor_mesh.clone(),
+                Arc::new(Material {
+                    base_color: [0.16, 0.18, 0.22, 1.0],
+                    roughness: 0.08,
+                    metallic: 0.7,
+                    ..Default::default()
+                }),
+                Mat4::from_quat(
+                    Quat::from_axis_angle(Vec3::X, -std::f32::consts::FRAC_PI_2).unwrap(),
+                )
+                .unwrap(),
+            )
+            .unwrap(),
+        );
+        let pillar_id = scene.add_root(Node::new("pillar")).unwrap();
+        frame.draws.push(
+            Draw::new(
+                pillar_id,
+                pillar_mesh.clone(),
+                Arc::new(Material {
+                    base_color: [0.95, 0.25, 0.15, 1.0],
+                    emissive: [1.4, 0.3, 0.1],
+                    roughness: 0.3,
+                    ..Default::default()
+                }),
+                Mat4::from_translation(Vec3::new(-1.3, 1.4, -0.8)),
+            )
+            .unwrap(),
+        );
+        let sphere_id = scene.add_root(Node::new("sphere")).unwrap();
+        frame.draws.push(
+            Draw::new(
+                sphere_id,
+                sphere_mesh.clone(),
+                Arc::new(Material {
+                    base_color: [0.15, 0.85, 0.95, 1.0],
+                    emissive: [0.2, 1.1, 1.3],
+                    roughness: 0.2,
+                    ..Default::default()
+                }),
+                Mat4::from_translation(Vec3::new(1.2, 0.85, -0.4)),
+            )
+            .unwrap(),
+        );
+        frame
+    };
+
+    let mean_abs_diff = |a: &[u8], b: &[u8]| -> f64 {
+        a.iter()
+            .zip(b.iter())
+            .map(|(&x, &y)| (x as f64 - y as f64).abs())
+            .sum::<f64>()
+            / a.len() as f64
+    };
+
+    // 1. Baseline vs Hi-Z SSR reflection delta on glossy floor
+    let base_pp = PostProcessConfig {
+        tone_map: ToneMapMode::Aces,
+        ..Default::default()
+    };
+    let ssr_pp = PostProcessConfig {
+        ssr_enabled: true,
+        ssr_intensity: 0.85,
+        ssr_max_distance: 16.0,
+        ..base_pp
+    };
+    let img_base = tier0
+        .render_to_rgba(&make_frame(0, base_pp, None), w, h)
+        .unwrap();
+    let img_ssr = tier0
+        .render_to_rgba(&make_frame(0, ssr_pp, None), w, h)
+        .unwrap();
+    let ssr_delta = mean_abs_diff(&img_base.rgba, &img_ssr.rgba);
+    assert!(
+        ssr_delta > 0.25,
+        "expected visible Hi-Z SSR reflection delta over glossy floor (got {ssr_delta:.4})"
+    );
+
+    // 2. Volumetric 3D Froxel Fog on Tier 0 + graceful Exp2 fallback on Tier 1
+    let vol_pp = PostProcessConfig {
+        volumetric_fog_enabled: true,
+        volumetric_fog_density: 0.08,
+        volumetric_fog_anisotropy: 0.6,
+        ..base_pp
+    };
+    let img_vol_t0 = tier0
+        .render_to_rgba(&make_frame(0, vol_pp, None), w, h)
+        .unwrap();
+    let vol_delta_t0 = mean_abs_diff(&img_base.rgba, &img_vol_t0.rgba);
+    assert!(
+        vol_delta_t0 > 1.0,
+        "expected visible Tier 0 3D volumetric froxel fog delta (got {vol_delta_t0:.4})"
+    );
+    let img_base_t1 = tier1
+        .render_to_rgba(&make_frame(0, base_pp, None), w, h)
+        .unwrap();
+    let img_vol_t1 = tier1
+        .render_to_rgba(&make_frame(0, vol_pp, None), w, h)
+        .unwrap();
+    let vol_delta_t1 = mean_abs_diff(&img_base_t1.rgba, &img_vol_t1.rgba);
+    assert!(
+        vol_delta_t1 > 1.0,
+        "expected Tier 1 graceful Exp2 fog fallback delta when volumetric_fog_enabled=true (got {vol_delta_t1:.4})"
+    );
+
+    // 3. 4-frame moving & jittered sequence with ALL Wave B.3 passes active (Hi-Z + SSR + Froxel + TAA)
+    tier0.invalidate_temporal_history();
+    let all_b3_pp = PostProcessConfig {
+        taa_enabled: true,
+        taa_blend: 0.85,
+        ssr_enabled: true,
+        ssr_intensity: 0.65,
+        ssr_max_distance: 16.0,
+        volumetric_fog_enabled: true,
+        volumetric_fog_density: 0.05,
+        volumetric_fog_anisotropy: 0.55,
+        bloom_enabled: true,
+        ..base_pp
+    };
+    let mut prev_vp = None;
+    let mut last_img = None;
+    for step in 0..4 {
+        let f = make_frame(step, all_b3_pp, prev_vp);
+        let unjit_vp = f.unjittered_view_projection();
+        let img = tier0.render_to_rgba(&f, w, h).unwrap();
+        assert!(
+            img.rgba.iter().any(|&v| v > 20),
+            "frame {step} must be non-black"
+        );
+        prev_vp = Some(unjit_vp);
+        last_img = Some(img);
+    }
+    let (logical, physical) = tier0.transient_aliasing_stats();
+    assert!(
+        physical < logical,
+        "Wave B.3 RenderGraph must still physically alias transient slots ({physical} < {logical})"
+    );
+    let final_img = last_img.unwrap();
+    eprintln!(
+        "[WAVE_B3_GPU_PROOF] ssr_delta={ssr_delta:.3}, vol_t0_delta={vol_delta_t0:.3}, vol_t1_fallback_delta={vol_delta_t1:.3}, slots={physical}/{logical}, px0={:?}",
+        &final_img.rgba[..4]
+    );
+}
+
+#[test]
+#[ignore = "requires a GPU or software Vulkan adapter"]
+fn gpu_compressed_bc7_texture_passthrough_uploads_and_renders() {
+    use tria::render::{CompressedFormat, CompressedMip, Stage};
+
+    let mut gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+    // 8x8 BC7 texture (2x2 blocks @ mip 0 = 64 B, 1x1 block @ mip 1 = 16 B, 1x1 @ mip 2 = 16 B)
+    let bc7_mips = vec![
+        CompressedMip {
+            width: 8,
+            height: 8,
+            data: vec![0x40; 2 * 2 * 16], // valid BC7 Mode 6 constant-color blocks
+        },
+        CompressedMip {
+            width: 4,
+            height: 4,
+            data: vec![0x40; 16],
+        },
+        CompressedMip {
+            width: 2,
+            height: 2,
+            data: vec![0x40; 16],
+        },
+    ];
+    let tex = Arc::new(
+        Texture::from_compressed(8, 8, CompressedFormat::Bc7RgbaUnormSrgb, bc7_mips).unwrap(),
+    );
+    let mut stage = Stage::default();
+    let id = stage.scene.add_root(Node::new("bc7_quad")).unwrap();
+    let mesh = stage.meshes.insert(MeshData::plane(2.0, 2.0).unwrap());
+    let mat = stage.materials.insert(Material {
+        texture: Some(tex),
+        unlit: true,
+        ..Default::default()
+    });
+    stage.attach(id, mesh, mat).unwrap();
+    let frame = stage.frame(Mat4::IDENTITY, Vec3::Z * 2.0).unwrap();
+    let img = gpu.render_to_rgba(&frame, 64, 64).unwrap();
+    assert_eq!(img.rgba.len(), 64 * 64 * 4);
+}

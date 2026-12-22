@@ -295,6 +295,7 @@ fn studio_post() -> PostProcessConfig {
         chromatic_aberration: 0.0,
         tone_map: ToneMapMode::Aces,
         fxaa_enabled: true,
+        ..PostProcessConfig::default()
     }
 }
 

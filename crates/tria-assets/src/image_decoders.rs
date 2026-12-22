@@ -1,4 +1,5 @@
-//! Pure-Rust, zero-`unsafe` bounded decoders for Radiance RGBE (`.hdr`) and Truevision TGA (`.tga`).
+//! Pure-Rust, zero-`unsafe` bounded decoders for Radiance RGBE (`.hdr`), OpenEXR (`.exr`),
+//! Truevision TGA (`.tga`), and optional KTX2 GPU-compressed textures.
 
 use crate::{AssetError, Limits, Result, RgbaImage};
 
@@ -183,6 +184,91 @@ pub fn decode_hdr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
         }
     }
 
+    Ok(HdrImage {
+        width,
+        height,
+        data,
+    })
+}
+
+/// Decodes an OpenEXR (`.exr`) floating-point image into linear RGB `f32` pixels under `limits`.
+///
+/// Reads EXR header metadata first and validates `width`, `height`, and pixel budget BEFORE
+/// allocating any pixel buffer so crafted oversized headers cannot trigger OOM.
+pub fn decode_exr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
+    if bytes.len() > limits.max_buffer_bytes {
+        return Err(AssetError::Limit("encoded EXR bytes"));
+    }
+    if bytes.len() < 4 || &bytes[..4] != b"\x76\x2f\x31\x01" {
+        return Err(AssetError::Decode("missing OpenEXR magic".into()));
+    }
+    let meta = exr::meta::MetaData::read_from_buffered(std::io::Cursor::new(bytes), false)
+        .map_err(|e| AssetError::Decode(format!("EXR header parse failed: {e}")))?;
+    let header = meta
+        .headers
+        .first()
+        .ok_or_else(|| AssetError::Decode("EXR contains no image headers".into()))?;
+    let layer_size = header.layer_size;
+    let width =
+        u32::try_from(layer_size.width()).map_err(|_| AssetError::Limit("EXR image dimensions"))?;
+    let height = u32::try_from(layer_size.height())
+        .map_err(|_| AssetError::Limit("EXR image dimensions"))?;
+    if width == 0 || height == 0 {
+        return Err(AssetError::Decode("zero-sized EXR image".into()));
+    }
+    if width > limits.max_image_dimension || height > limits.max_image_dimension {
+        return Err(AssetError::Limit("EXR image dimensions"));
+    }
+    let pixels = (width as usize)
+        .checked_mul(height as usize)
+        .filter(|&n| n <= limits.max_image_pixels)
+        .ok_or(AssetError::Limit("EXR image pixels"))?;
+    let out_len = pixels
+        .checked_mul(3)
+        .ok_or(AssetError::Limit("EXR output allocation"))?;
+
+    let w = width as usize;
+    let h = height as usize;
+    use exr::prelude::ReadChannels;
+    use exr::prelude::ReadLayers;
+    let image = exr::prelude::read()
+        .no_deep_data()
+        .largest_resolution_level()
+        .rgba_channels(
+            move |resolution, _| {
+                let rw = resolution.width().min(w);
+                let rh = resolution.height().min(h);
+                let mut buf = Vec::new();
+                let target = rw.saturating_mul(rh).saturating_mul(3).min(out_len);
+                if buf.try_reserve_exact(target).is_ok() {
+                    buf.resize(target, 0.0_f32);
+                }
+                buf
+            },
+            move |buf, pos, (r, g, b, _a): (f32, f32, f32, f32)| {
+                let x = pos.x();
+                let y = pos.y();
+                if x < w && y < h {
+                    let off = (y * w + x) * 3;
+                    if off + 2 < buf.len() {
+                        buf[off] = if r.is_finite() { r.max(0.0) } else { 0.0 };
+                        buf[off + 1] = if g.is_finite() { g.max(0.0) } else { 0.0 };
+                        buf[off + 2] = if b.is_finite() { b.max(0.0) } else { 0.0 };
+                    }
+                }
+            },
+        )
+        .first_valid_layer()
+        .all_attributes()
+        .from_buffered(std::io::Cursor::new(bytes))
+        .map_err(|e| AssetError::Decode(format!("EXR decode failed: {e}")))?;
+
+    let data = image.layer_data.channel_data.pixels;
+    if data.len() != out_len {
+        return Err(AssetError::Decode(
+            "EXR decoded pixel count mismatch".into(),
+        ));
+    }
     Ok(HdrImage {
         width,
         height,
@@ -455,4 +541,152 @@ pub fn decode_ktx2(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
         height,
         pixels: slice.to_vec(),
     })
+}
+
+/// Target GPU block-compressed format for [`decode_ktx2_compressed`].
+#[cfg(feature = "ktx2")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Ktx2CompressedTarget {
+    /// 4x4 block-compressed BC7 RGBA (`16` bytes/block; desktop Vulkan/DX12/Metal/WebGPU).
+    Bc7Rgba,
+    /// 4x4 block-compressed ETC2 RGBA8 (`16` bytes/block; mobile/GLES/WebGPU).
+    Etc2Rgba,
+    /// 4x4 block-compressed ASTC RGBA (`16` bytes/block; Apple/Android/WebGPU).
+    Astc4x4Rgba,
+}
+
+/// GPU-ready block-compressed KTX2 mipmap pyramid transcoded without RGBA8 CPU expansion.
+#[cfg(feature = "ktx2")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CompressedKtx2Image {
+    /// Base width in texels.
+    pub width: u32,
+    /// Base height in texels.
+    pub height: u32,
+    /// Block-compressed format of every mip level.
+    pub target: Ktx2CompressedTarget,
+    /// Mip chain `(width, height, compressed_bytes)` ordered from level 0 downward.
+    pub mips: Vec<(u32, u32, Vec<u8>)>,
+}
+
+/// Transcodes a KTX2 BasisLZ/ETC1S or UASTC container directly into GPU block-compressed
+/// mipmap bytes (`BC7`, `ETC2`, or `ASTC 4x4`) without RGBA8 CPU expansion.
+#[cfg(feature = "ktx2")]
+pub fn decode_ktx2_compressed(
+    bytes: &[u8],
+    target: Ktx2CompressedTarget,
+    limits: Limits,
+) -> Result<CompressedKtx2Image> {
+    use ktx::KtxTexture;
+    if bytes.len() > limits.max_buffer_bytes {
+        return Err(AssetError::Limit("encoded KTX2 bytes"));
+    }
+    if !bytes.starts_with(KTX2_MAGIC) {
+        return Err(AssetError::Decode("invalid KTX2 magic".into()));
+    }
+    let mut tex =
+        ktx::Texture2::create_from_memory(bytes, ktx::KTX_TEXTURE_CREATE_LOAD_IMAGE_DATA_BIT)
+            .map_err(|e| AssetError::Decode(format!("KTX2 parse failed: {e:?}")))?;
+
+    let width = tex.base_width;
+    let height = tex.base_height;
+    if width == 0 || height == 0 {
+        return Err(AssetError::Decode("zero-sized KTX2 image".into()));
+    }
+    if width > limits.max_image_dimension || height > limits.max_image_dimension {
+        return Err(AssetError::Limit("KTX2 image dimensions"));
+    }
+    let _pixel_count = (width as usize)
+        .checked_mul(height as usize)
+        .filter(|&n| n <= limits.max_image_pixels)
+        .ok_or(AssetError::Limit("KTX2 image pixels"))?;
+
+    let fmt = match target {
+        Ktx2CompressedTarget::Bc7Rgba => ktx::defs::TranscodeFmt::BC7_RGBA,
+        Ktx2CompressedTarget::Etc2Rgba => ktx::defs::TranscodeFmt::ETC2_RGBA,
+        Ktx2CompressedTarget::Astc4x4Rgba => ktx::defs::TranscodeFmt::ASTC_4x4_RGBA,
+    };
+    if tex.needs_transcoding() {
+        tex.transcode_basis(fmt, 0)
+            .map_err(|e| AssetError::Decode(format!("KTX2 Basis GPU transcode failed: {e:?}")))?;
+    } else {
+        return Err(AssetError::Unsupported(
+            "KTX2 texture does not require Basis transcoding; use decode_ktx2 for RGBA8".into(),
+        ));
+    }
+
+    let levels = tex.num_levels.max(1);
+    let data = tex
+        .p_data
+        .as_deref()
+        .ok_or_else(|| AssetError::Decode("KTX2 missing transcoded block data".into()))?;
+    let mut mips = Vec::with_capacity(levels as usize);
+    let mut mw = width;
+    let mut mh = height;
+    for level in 0..levels {
+        let offset = tex
+            .get_image_offset(level, 0, 0)
+            .map_err(|e| AssetError::Decode(format!("KTX2 mip {level} offset failed: {e:?}")))?;
+        let blocks = (mw.div_ceil(4) as usize)
+            .checked_mul(mh.div_ceil(4) as usize)
+            .and_then(|b| b.checked_mul(16))
+            .ok_or(AssetError::Limit("KTX2 mip byte overflow"))?;
+        let slice = data
+            .get(offset..offset.saturating_add(blocks))
+            .ok_or_else(|| AssetError::Decode(format!("KTX2 mip {level} truncated")))?;
+        mips.push((mw, mh, slice.to_vec()));
+        mw = (mw / 2).max(1);
+        mh = (mh / 2).max(1);
+    }
+
+    Ok(CompressedKtx2Image {
+        width,
+        height,
+        target,
+        mips,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decode_exr_roundtrips_linear_hdr_and_enforces_limits_before_allocation() {
+        use exr::prelude::*;
+        let mut cursor = std::io::Cursor::new(Vec::<u8>::new());
+        let layer = Layer::new(
+            (4, 2),
+            LayerAttributes::named("rgba"),
+            Encoding::FAST_LOSSLESS,
+            SpecificChannels::rgb(|pos: Vec2<usize>| {
+                let v = (pos.y() * 4 + pos.x()) as f32 * 0.5 + 0.25;
+                (v, v * 2.0, v * 4.0)
+            }),
+        );
+        Image::from_layer(layer)
+            .write()
+            .to_buffered(&mut cursor)
+            .expect("write EXR");
+        let bytes = cursor.into_inner();
+
+        let decoded = decode_exr(&bytes, Limits::default()).expect("decode EXR");
+        assert_eq!((decoded.width, decoded.height), (4, 2));
+        assert_eq!(decoded.data.len(), 4 * 2 * 3);
+        // Pixel (3, 1): index 7 -> v = 3.75, g = 7.5, b = 15.0 (linear HDR > 1.0 preserved!)
+        let off = 7 * 3;
+        assert!((decoded.data[off] - 3.75).abs() < 1e-2);
+        assert!((decoded.data[off + 1] - 7.5).abs() < 1e-2);
+        assert!((decoded.data[off + 2] - 15.0).abs() < 1e-2);
+
+        // Negative control: tight dimension budget rejects before allocating pixels
+        let tight = Limits {
+            max_image_dimension: 2,
+            ..Limits::default()
+        };
+        assert!(matches!(
+            decode_exr(&bytes, tight),
+            Err(AssetError::Limit("EXR image dimensions"))
+        ));
+    }
 }

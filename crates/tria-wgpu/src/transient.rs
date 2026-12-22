@@ -57,6 +57,9 @@ pub(crate) struct GraphKey {
     pub shadow_res: u32,
     pub shadows_enabled: bool,
     pub ssao_enabled: bool,
+    pub ssr_enabled: bool,
+    pub volumetric_fog_enabled: bool,
+    pub taa_enabled: bool,
     pub bloom_enabled: bool,
     pub fxaa_enabled: bool,
 }
@@ -66,9 +69,16 @@ pub(crate) struct FrameGraphPlan {
     pub compiled: CompiledGraph,
     pub key: GraphKey,
     pub logical_transients: usize,
+    pub hiz_mip_count: u32,
     // Passes
     pub pass_csm: Option<PassId>,
     pub pass_scene: PassId,
+    pub pass_hiz: Option<PassId>,
+    pub pass_ssr: Option<PassId>,
+    pub pass_froxel_compute: Option<PassId>,
+    pub pass_froxel_apply: Option<PassId>,
+    pub pass_velocity: Option<PassId>,
+    pub pass_taa: Option<PassId>,
     pub pass_ssao: Option<PassId>,
     pub pass_ssao_blur: Option<PassId>,
     pub pass_bloom_down: Vec<PassId>,
@@ -80,6 +90,10 @@ pub(crate) struct FrameGraphPlan {
     pub res_hdr_msaa: Option<ResourceId>,
     pub res_depth: ResourceId,
     pub res_hdr_color: ResourceId,
+    pub res_hiz_depth: Option<ResourceId>,
+    pub res_ssr_color: Option<ResourceId>,
+    pub res_vol_color: Option<ResourceId>,
+    pub res_velocity: Option<ResourceId>,
     pub res_ssao_raw: Option<ResourceId>,
     pub res_ssao_blur: Option<ResourceId>,
     pub res_bloom_mips: Vec<ResourceId>,
@@ -130,6 +144,8 @@ impl FrameGraphPlan {
             None
         };
 
+        let need_hiz = key.ssr_enabled || key.volumetric_fog_enabled;
+        let depth_sampled = key.ssao_enabled || need_hiz || key.taa_enabled;
         let res_depth = add_transient(
             &mut graph,
             "scene_depth",
@@ -139,7 +155,7 @@ impl FrameGraphPlan {
                 TextureFormat::Depth32Float,
                 key.sample_count,
                 1,
-                key.ssao_enabled,
+                depth_sampled,
             ),
         )?;
 
@@ -181,6 +197,104 @@ impl FrameGraphPlan {
             scene_pass = scene_pass.reads(shadow_res);
         }
         let pass_scene = graph.add_pass(scene_pass)?;
+
+        // Track the active full-res HDR resource flowing into downstream stages
+        let mut active_hdr_res = res_hdr_color;
+        let mut last_hdr_pass = pass_scene;
+
+        // Pass 6.5a: Multi-mip R32Float Hi-Z Depth Pyramid (shared by SSR and Volumetric Fog)
+        let max_dim = key.width.max(key.height).max(1);
+        let hiz_mip_count = if need_hiz {
+            ((max_dim as f32).log2().floor() as u32 + 1).clamp(1, 4)
+        } else {
+            1
+        };
+        let (pass_hiz, res_hiz_depth) = if need_hiz {
+            let mut hiz_desc =
+                TextureClassDesc::d2(key.width, key.height, TextureFormat::R32Float, 1, 1, true);
+            hiz_desc.mip_level_count = hiz_mip_count;
+            let hiz = add_transient(&mut graph, "hiz_depth", hiz_desc)?;
+            let p_hiz = graph.add_pass(
+                RenderPass::new("hiz_pyramid")
+                    .after(pass_scene)
+                    .reads(res_depth)
+                    .writes(hiz),
+            )?;
+            (Some(p_hiz), Some(hiz))
+        } else {
+            (None, None)
+        };
+
+        // Pass 6.5b: Hi-Z Screen-Space Reflections (Tier 0)
+        let (pass_ssr, res_ssr_color) = if key.ssr_enabled {
+            let ssr_out = add_transient(&mut graph, "ssr_color", full_hdr_desc)?;
+            let p_ssr = graph.add_pass(
+                RenderPass::new("ssr")
+                    .after(pass_hiz.unwrap_or(pass_scene))
+                    .reads(active_hdr_res)
+                    .reads(res_hiz_depth.unwrap())
+                    .writes(ssr_out),
+            )?;
+            active_hdr_res = ssr_out;
+            last_hdr_pass = p_ssr;
+            (Some(p_ssr), Some(ssr_out))
+        } else {
+            (None, None)
+        };
+
+        // Pass 6.5c: 3D Volumetric Froxel Fog (Compute + Apply, persistent 3D ping-pong history)
+        let (pass_froxel_compute, pass_froxel_apply, res_vol_color) = if key.volumetric_fog_enabled
+        {
+            let froxel_vol = graph.add_resource("froxel_volume")?;
+            let vol_out = add_transient(&mut graph, "volumetric_color", full_hdr_desc)?;
+            let p_comp = graph.add_pass(
+                RenderPass::new("froxel_scatter")
+                    .after(pass_scene)
+                    .writes(froxel_vol),
+            )?;
+            let mut apply_pass = RenderPass::new("froxel_apply")
+                .after(p_comp)
+                .after(last_hdr_pass)
+                .reads(active_hdr_res)
+                .reads(froxel_vol)
+                .writes(vol_out);
+            if let Some(hiz) = res_hiz_depth {
+                apply_pass = apply_pass.after(pass_hiz.unwrap()).reads(hiz);
+            }
+            let p_apply = graph.add_pass(apply_pass)?;
+            active_hdr_res = vol_out;
+            last_hdr_pass = p_apply;
+            (Some(p_comp), Some(p_apply), Some(vol_out))
+        } else {
+            (None, None, None)
+        };
+
+        // Pass 6.5d: Velocity + YCoCg Variance-Clipped TAA (persistent HDR ping-pong history)
+        let (pass_velocity, pass_taa, res_velocity) = if key.taa_enabled {
+            let vel_desc =
+                TextureClassDesc::d2(key.width, key.height, TextureFormat::Rg16Float, 1, 1, true);
+            let vel = add_transient(&mut graph, "velocity_rg16f", vel_desc)?;
+            let taa_hist = graph.add_resource("taa_history")?;
+            let p_vel = graph.add_pass(
+                RenderPass::new("velocity")
+                    .after(pass_scene)
+                    .reads(res_depth)
+                    .writes(vel),
+            )?;
+            let p_taa = graph.add_pass(
+                RenderPass::new("taa_resolve")
+                    .after(p_vel)
+                    .after(last_hdr_pass)
+                    .reads(active_hdr_res)
+                    .reads(vel)
+                    .writes(taa_hist),
+            )?;
+            active_hdr_res = taa_hist;
+            last_hdr_pass = p_taa;
+            (Some(p_vel), Some(p_taa), Some(vel))
+        } else {
+            (None, None, None)
+        };
 
         // Pass 7a: SSAO + SSAO blur (half resolution, active HDR/scene format)
         let half_w = (key.width / 2).max(1);
@@ -227,20 +341,22 @@ impl FrameGraphPlan {
                 mw = (mw / 2).max(1);
                 mh = (mh / 2).max(1);
             }
-            let mut prev_pass = pass_ssao_blur.unwrap_or(pass_scene);
+            let mut prev_pass = pass_ssao_blur.unwrap_or(last_hdr_pass);
             for level in 0..res_bloom_mips.len() {
                 let src = if level == 0 {
-                    res_hdr_color
+                    active_hdr_res
                 } else {
                     res_bloom_mips[level - 1]
                 };
                 let dst = res_bloom_mips[level];
-                let p = graph.add_pass(
-                    RenderPass::new(format!("bloom_down_{level}"))
-                        .after(prev_pass)
-                        .reads(src)
-                        .writes(dst),
-                )?;
+                let mut bp = RenderPass::new(format!("bloom_down_{level}"))
+                    .after(prev_pass)
+                    .reads(src)
+                    .writes(dst);
+                if level == 0 {
+                    bp = bp.after(last_hdr_pass);
+                }
+                let p = graph.add_pass(bp)?;
                 pass_bloom_down.push(p);
                 prev_pass = p;
             }
@@ -262,7 +378,8 @@ impl FrameGraphPlan {
         let (pass_post, pass_fxaa, res_ldr_pre_fxaa) = if key.fxaa_enabled {
             let ldr = add_transient(&mut graph, "ldr_pre_fxaa", full_hdr_desc)?;
             let mut p_post = RenderPass::new("post_composite")
-                .reads(res_hdr_color)
+                .after(last_hdr_pass)
+                .reads(active_hdr_res)
                 .writes(ldr);
             if let Some(ao) = res_ssao_blur {
                 p_post = p_post.reads(ao);
@@ -283,7 +400,8 @@ impl FrameGraphPlan {
             (p_post_id, Some(p_fxaa_id), Some(ldr))
         } else {
             let mut p_post = RenderPass::new("post_composite")
-                .reads(res_hdr_color)
+                .after(last_hdr_pass)
+                .reads(active_hdr_res)
                 .writes(presentation);
             if let Some(ao) = res_ssao_blur {
                 p_post = p_post.reads(ao);
@@ -305,6 +423,10 @@ impl FrameGraphPlan {
             res_hdr_msaa,
             Some(res_depth),
             Some(res_hdr_color),
+            res_hiz_depth,
+            res_ssr_color,
+            res_vol_color,
+            res_velocity,
             res_ssao_raw,
             res_ssao_blur,
             res_ldr_pre_fxaa,
@@ -325,8 +447,15 @@ impl FrameGraphPlan {
             compiled,
             key,
             logical_transients,
+            hiz_mip_count,
             pass_csm,
             pass_scene,
+            pass_hiz,
+            pass_ssr,
+            pass_froxel_compute,
+            pass_froxel_apply,
+            pass_velocity,
+            pass_taa,
             pass_ssao,
             pass_ssao_blur,
             pass_bloom_down,
@@ -337,6 +466,10 @@ impl FrameGraphPlan {
             res_hdr_msaa,
             res_depth,
             res_hdr_color,
+            res_hiz_depth,
+            res_ssr_color,
+            res_vol_color,
+            res_velocity,
             res_ssao_raw,
             res_ssao_blur,
             res_bloom_mips,
@@ -351,24 +484,20 @@ pub(crate) struct PhysicalSlot {
     pub _texture: Texture,
     pub view: TextureView,
     pub layer_views: Vec<TextureView>,
-    #[allow(dead_code)]
     pub mip_views: Vec<TextureView>,
-    #[allow(dead_code)]
     pub desc: TextureClassDesc,
 }
 
 /// Persistent double-buffered history texture pair owned outside [`TransientPool`]
-/// for cross-frame temporal passes (Wave B TAA, volumetric froxel reprojection, SSR history).
-#[allow(dead_code)]
+/// for cross-frame temporal passes (Wave B.3 TAA and 3D volumetric froxel reprojection).
 pub(crate) struct PersistentPingPong {
-    textures: [Texture; 2],
+    _textures: [Texture; 2],
     views: [TextureView; 2],
     read_idx: usize,
     valid: bool,
     desc: TextureClassDesc,
 }
 
-#[allow(dead_code)]
 impl PersistentPingPong {
     pub fn new(device: &Device, label: &str, desc: TextureClassDesc) -> Self {
         let make = |suffix: &str| {
@@ -406,7 +535,7 @@ impl PersistentPingPong {
         let (t0, v0) = make("a");
         let (t1, v1) = make("b");
         Self {
-            textures: [t0, t1],
+            _textures: [t0, t1],
             views: [v0, v1],
             read_idx: 0,
             valid: false,
@@ -532,6 +661,16 @@ impl TransientPool {
     pub fn layer_view(&self, res: ResourceId, layer: usize) -> &TextureView {
         &self.slot(res).layer_views[layer]
     }
+
+    pub fn mip_view(&self, res: ResourceId, mip: u32) -> &TextureView {
+        let slot = self.slot(res);
+        if slot.mip_views.is_empty() {
+            debug_assert_eq!(mip, 0);
+            &slot.view
+        } else {
+            &slot.mip_views[mip as usize]
+        }
+    }
 }
 
 #[cfg(test)]
@@ -548,6 +687,9 @@ mod tests {
             shadow_res: 512,
             shadows_enabled: true,
             ssao_enabled: true,
+            ssr_enabled: false,
+            volumetric_fog_enabled: false,
+            taa_enabled: false,
             bloom_enabled: true,
             fxaa_enabled: true,
         })

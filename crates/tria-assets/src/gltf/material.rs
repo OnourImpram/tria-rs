@@ -57,6 +57,10 @@ pub(super) fn load<'a>(
             ext.get("source")
                 .and_then(|s| s.as_u64())
                 .and_then(|i| usize::try_from(i).ok())
+        } else if let Some(ext) = texture.extensions.get("EXT_texture_avif") {
+            ext.get("source")
+                .and_then(|s| s.as_u64())
+                .and_then(|i| usize::try_from(i).ok())
         } else if let Some(ext) = texture.extensions.get("KHR_texture_basisu") {
             ext.get("source")
                 .and_then(|s| s.as_u64())

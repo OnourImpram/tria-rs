@@ -26,8 +26,10 @@ pub use gltf_extensions::{
     GltfExtensionReport, GltfPunctualLight, MaterialPbrExtensions, PunctualLightKind,
 };
 #[cfg(feature = "ktx2")]
-pub use image_decoders::decode_ktx2;
-pub use image_decoders::{HdrImage, decode_hdr, decode_tga};
+pub use image_decoders::{
+    CompressedKtx2Image, Ktx2CompressedTarget, decode_ktx2, decode_ktx2_compressed,
+};
+pub use image_decoders::{HdrImage, decode_exr, decode_hdr, decode_tga};
 pub use model::*;
 pub use obj::{load_obj, load_obj_with};
 

@@ -575,10 +575,13 @@ pub mod presets {
     }
 }
 
-/// Builds a bounded stress-test emitter capped at `100_000` live particles.
+/// Maximum particle count permitted in [`create_stress_system`] (1,000,000 live particles).
+pub const MAX_STRESS_PARTICLES: usize = 1_000_000;
+
+/// Builds a bounded stress-test emitter capped at [`MAX_STRESS_PARTICLES`] (`1_000_000`) live particles.
 #[must_use]
 pub fn create_stress_system(seed: u64, count: usize) -> ParticleSystem {
-    let cap = count.clamp(1, 100_000);
+    let cap = count.clamp(1, MAX_STRESS_PARTICLES);
     let mut sys = ParticleSystem::new(
         ParticleConfig {
             max_particles: cap,
@@ -604,7 +607,7 @@ pub fn create_stress_system(seed: u64, count: usize) -> ParticleSystem {
     sys
 }
 
-/// Steps a bounded particle system (up to `100_000`) and returns `(active_count, elapsed_ms)`.
+/// Steps a bounded particle system (up to `1_000_000`) and returns `(active_count, elapsed_ms)`.
 #[cfg(not(target_arch = "wasm32"))]
 #[must_use]
 pub fn benchmark_step_ms(seed: u64, count: usize, steps: usize, dt: f32) -> (usize, f64) {
@@ -664,5 +667,12 @@ mod tests {
         let (alive, ms) = benchmark_step_ms(99, 100_000, 1, 1.0 / 60.0);
         assert_eq!(alive, 100_000);
         assert!(ms.is_finite() && ms >= 0.0);
+    }
+
+    #[test]
+    fn stress_system_supports_one_million_cap() {
+        assert_eq!(MAX_STRESS_PARTICLES, 1_000_000);
+        let sys = create_stress_system(123, 1_250_000);
+        assert_eq!(sys.active_count(), 1_000_000);
     }
 }

@@ -1067,11 +1067,101 @@ fn create_1x1_texture(
     (tex, view)
 }
 
+fn compressed_wgpu_format(
+    device: &wgpu::Device,
+    fmt: tria_render::CompressedFormat,
+) -> Option<wgpu::TextureFormat> {
+    let f = device.features();
+    match fmt {
+        tria_render::CompressedFormat::Bc7RgbaUnorm
+            if f.contains(wgpu::Features::TEXTURE_COMPRESSION_BC) =>
+        {
+            Some(wgpu::TextureFormat::Bc7RgbaUnorm)
+        }
+        tria_render::CompressedFormat::Bc7RgbaUnormSrgb
+            if f.contains(wgpu::Features::TEXTURE_COMPRESSION_BC) =>
+        {
+            Some(wgpu::TextureFormat::Bc7RgbaUnormSrgb)
+        }
+        tria_render::CompressedFormat::Etc2Rgba8Unorm
+            if f.contains(wgpu::Features::TEXTURE_COMPRESSION_ETC2) =>
+        {
+            Some(wgpu::TextureFormat::Etc2Rgba8Unorm)
+        }
+        tria_render::CompressedFormat::Etc2Rgba8UnormSrgb
+            if f.contains(wgpu::Features::TEXTURE_COMPRESSION_ETC2) =>
+        {
+            Some(wgpu::TextureFormat::Etc2Rgba8UnormSrgb)
+        }
+        tria_render::CompressedFormat::Astc4x4RgbaUnorm
+            if f.contains(wgpu::Features::TEXTURE_COMPRESSION_ASTC) =>
+        {
+            Some(wgpu::TextureFormat::Astc {
+                block: wgpu::AstcBlock::B4x4,
+                channel: wgpu::AstcChannel::Unorm,
+            })
+        }
+        tria_render::CompressedFormat::Astc4x4RgbaUnormSrgb
+            if f.contains(wgpu::Features::TEXTURE_COMPRESSION_ASTC) =>
+        {
+            Some(wgpu::TextureFormat::Astc {
+                block: wgpu::AstcBlock::B4x4,
+                channel: wgpu::AstcChannel::UnormSrgb,
+            })
+        }
+        _ => None,
+    }
+}
+
 fn upload_texture_with_mips(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
     source: &Texture,
 ) -> (wgpu::Texture, wgpu::TextureView) {
+    if let Some((fmt, mips)) = source.compressed_data() {
+        if let Some(wgpu_fmt) = compressed_wgpu_format(device, fmt) {
+            let (bw, bh) = fmt.block_dimensions();
+            let block_bytes = fmt.block_bytes();
+            let texture = device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("Tria GPU-compressed texture"),
+                size: extent(source.width(), source.height()),
+                mip_level_count: mips.len() as u32,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu_fmt,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+                view_formats: &[],
+            });
+            for (level, mip) in mips.iter().enumerate() {
+                let blocks_x = mip.width.div_ceil(bw);
+                let blocks_y = mip.height.div_ceil(bh);
+                queue.write_texture(
+                    wgpu::TexelCopyTextureInfo {
+                        texture: &texture,
+                        mip_level: level as u32,
+                        origin: wgpu::Origin3d::ZERO,
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    &mip.data,
+                    wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some(blocks_x * block_bytes),
+                        rows_per_image: Some(blocks_y),
+                    },
+                    extent(blocks_x * bw, blocks_y * bh),
+                );
+            }
+            let view = texture.create_view(&Default::default());
+            return (texture, view);
+        }
+        // Adapter lacks this hardware compression feature: fall back safely to 1x1 white
+        return create_1x1_texture(
+            device,
+            queue,
+            texture_wgpu_format(source.color_space()),
+            [255; 4],
+        );
+    }
     let format = texture_wgpu_format(source.color_space());
     // Ensure a full mip pyramid is uploaded when dimensions > 1
     let owned_with_mips;

@@ -77,8 +77,71 @@ pub enum ColorSpace {
     Linear,
 }
 
-/// Tightly packed, top-left origin 8-bit RGBA texture with configurable [`ColorSpace`]
-/// and optional CPU-generated mipmap pyramid.
+/// Block-compressed GPU texture format carried directly without RGBA8 CPU expansion.
+#[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
+pub enum CompressedFormat {
+    /// 4x4 block-compressed BC7 linear RGBA (`16` bytes per block).
+    Bc7RgbaUnorm,
+    /// 4x4 block-compressed BC7 sRGB RGBA (`16` bytes per block).
+    Bc7RgbaUnormSrgb,
+    /// 4x4 block-compressed ETC2 linear RGBA8 (`16` bytes per block).
+    Etc2Rgba8Unorm,
+    /// 4x4 block-compressed ETC2 sRGB RGBA8 (`16` bytes per block).
+    Etc2Rgba8UnormSrgb,
+    /// 4x4 block-compressed ASTC linear RGBA (`16` bytes per block).
+    Astc4x4RgbaUnorm,
+    /// 4x4 block-compressed ASTC sRGB RGBA (`16` bytes per block).
+    Astc4x4RgbaUnormSrgb,
+}
+
+impl CompressedFormat {
+    /// Returns `true` for sRGB-encoded compressed formats.
+    #[must_use]
+    pub const fn is_srgb(self) -> bool {
+        matches!(
+            self,
+            Self::Bc7RgbaUnormSrgb | Self::Etc2Rgba8UnormSrgb | Self::Astc4x4RgbaUnormSrgb
+        )
+    }
+
+    /// Block width and height in texels (`(4, 4)` for all supported formats).
+    #[must_use]
+    pub const fn block_dimensions(self) -> (u32, u32) {
+        (4, 4)
+    }
+
+    /// Bytes per compressed block (`16` bytes for BC7, ETC2 RGBA8, and ASTC 4x4).
+    #[must_use]
+    pub const fn block_bytes(self) -> u32 {
+        16
+    }
+
+    /// Expected compressed byte length for a mip level of size `(width, height)`.
+    #[must_use]
+    pub fn expected_bytes(self, width: u32, height: u32) -> Option<usize> {
+        if width == 0 || height == 0 {
+            return None;
+        }
+        let (bw, bh) = self.block_dimensions();
+        let bx = usize::try_from(width.div_ceil(bw)).ok()?;
+        let by = usize::try_from(height.div_ceil(bh)).ok()?;
+        bx.checked_mul(by)?.checked_mul(self.block_bytes() as usize)
+    }
+}
+
+/// One mip level of a GPU block-compressed texture.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CompressedMip {
+    /// Mip level width in texels (`>= 1`).
+    pub width: u32,
+    /// Mip level height in texels (`>= 1`).
+    pub height: u32,
+    /// Tightly packed compressed block bytes (`ceil(width/4) * ceil(height/4) * 16`).
+    pub data: Vec<u8>,
+}
+
+/// Tightly packed, top-left origin 8-bit RGBA or GPU block-compressed texture with
+/// configurable [`ColorSpace`] and optional mipmap pyramid.
 #[derive(Debug, Clone)]
 pub struct Texture {
     width: u32,
@@ -87,6 +150,7 @@ pub struct Texture {
     modes: [AddressMode; 2],
     color_space: ColorSpace,
     mipmaps: Vec<(u32, u32, Vec<u8>)>,
+    compressed: Option<(CompressedFormat, Vec<CompressedMip>)>,
 }
 impl Texture {
     /// Validates layout and a maximum of 64 Mi pixels. Defaults to [`ColorSpace::Srgb`].
@@ -102,7 +166,66 @@ impl Texture {
             modes: [AddressMode::Repeat; 2],
             color_space: ColorSpace::Srgb,
             mipmaps: Vec::new(),
+            compressed: None,
         })
+    }
+
+    /// Creates a GPU-compressed texture carrying pre-encoded block-compressed mip levels
+    /// directly to GPU upload without CPU RGBA8 expansion.
+    ///
+    /// Level-0 dimensions must be non-zero multiples of the 4x4 block size (`<= 64 Mi` pixels)
+    /// and every mip level's byte length must match [`CompressedFormat::expected_bytes`].
+    pub fn from_compressed(
+        width: u32,
+        height: u32,
+        format: CompressedFormat,
+        mips: Vec<CompressedMip>,
+    ) -> Result<Self, FrameError> {
+        let count = u64::from(width) * u64::from(height);
+        let (bw, bh) = format.block_dimensions();
+        if count == 0
+            || count > 64 * 1024 * 1024
+            || !width.is_multiple_of(bw)
+            || !height.is_multiple_of(bh)
+            || mips.is_empty()
+        {
+            return Err(FrameError::InvalidTexture);
+        }
+        let mut expected_w = width;
+        let mut expected_h = height;
+        for mip in &mips {
+            if mip.width != expected_w || mip.height != expected_h {
+                return Err(FrameError::InvalidTexture);
+            }
+            let expected = format
+                .expected_bytes(mip.width, mip.height)
+                .ok_or(FrameError::InvalidTexture)?;
+            if mip.data.len() != expected {
+                return Err(FrameError::InvalidTexture);
+            }
+            expected_w = (expected_w / 2).max(1);
+            expected_h = (expected_h / 2).max(1);
+        }
+        Ok(Self {
+            width,
+            height,
+            rgba: vec![255, 255, 255, 255],
+            modes: [AddressMode::Repeat; 2],
+            color_space: if format.is_srgb() {
+                ColorSpace::Srgb
+            } else {
+                ColorSpace::Linear
+            },
+            mipmaps: Vec::new(),
+            compressed: Some((format, mips)),
+        })
+    }
+
+    /// Returns the GPU block-compressed format and mip chain when constructed via
+    /// [`Self::from_compressed`].
+    #[must_use]
+    pub fn compressed_data(&self) -> Option<(CompressedFormat, &[CompressedMip])> {
+        self.compressed.as_ref().map(|(f, m)| (*f, m.as_slice()))
     }
     /// Configure independent horizontal and vertical wrapping.
     pub fn with_address_modes(mut self, u: AddressMode, v: AddressMode) -> Self {
@@ -141,7 +264,11 @@ impl Texture {
     }
     /// Number of stored mip levels (`1` when [`Self::generate_mipmaps`] has not been called).
     pub fn mip_levels(&self) -> u32 {
-        1 + self.mipmaps.len() as u32
+        if let Some((_, mips)) = &self.compressed {
+            mips.len() as u32
+        } else {
+            1 + self.mipmaps.len() as u32
+        }
     }
     /// Full theoretical mip chain count `floor(log2(max(width, height))) + 1`.
     pub fn max_mip_levels(&self) -> u32 {
@@ -159,6 +286,9 @@ impl Texture {
     }
     /// Generates a full 2x2 box-filtered mipmap pyramid down to `1x1` respecting [`ColorSpace`].
     pub fn generate_mipmaps(&mut self) {
+        if self.compressed.is_some() {
+            return;
+        }
         self.mipmaps.clear();
         let lut = linear_lut();
         let mut prev_w = self.width;
@@ -212,6 +342,9 @@ impl Texture {
     }
     /// Bilinear sampling. Interpolation occurs in linear space.
     pub fn sample(&self, uv: [f32; 2]) -> [f32; 4] {
+        if self.compressed.is_some() {
+            return [1.0, 1.0, 1.0, 1.0];
+        }
         let x = self.modes[0].coord(uv[0], self.width);
         let y = self.modes[1].coord(uv[1], self.height);
         let mut out = [0.; 4];
@@ -761,6 +894,23 @@ pub struct PostProcessConfig {
     pub tone_map: ToneMapMode,
     /// Enable Fast Approximate Anti-Aliasing (FXAA).
     pub fxaa_enabled: bool,
+    /// Enable Tier 0 Temporal Anti-Aliasing (TAA) with YCoCg variance clipping and persistent history.
+    /// Automatically bypassed on Tier 1 WebGL2 downlevel adapters.
+    pub taa_enabled: bool,
+    /// Temporal history blend factor in `[0.0, 0.95]` (default `0.85`).
+    pub taa_blend: f32,
+    /// Enable Tier 0 Hi-Z Screen-Space Reflections (SSR).
+    pub ssr_enabled: bool,
+    /// SSR blend intensity in `[0.0, 1.0]` (default `0.55`).
+    pub ssr_intensity: f32,
+    /// Maximum view-space ray march distance for SSR (`> 0.0`, default `16.0`).
+    pub ssr_max_distance: f32,
+    /// Enable Tier 0 3D volumetric froxel fog (gracefully falls back to exponential fog on Tier 1).
+    pub volumetric_fog_enabled: bool,
+    /// Volumetric fog scattering density (`>= 0.0`, default `0.04`).
+    pub volumetric_fog_density: f32,
+    /// Henyey-Greenstein phase anisotropy `g` in `[-0.95, 0.95]` (default `0.55`).
+    pub volumetric_fog_anisotropy: f32,
 }
 
 impl Default for PostProcessConfig {
@@ -778,6 +928,14 @@ impl Default for PostProcessConfig {
             chromatic_aberration: 0.0,
             tone_map: ToneMapMode::Reinhard,
             fxaa_enabled: false,
+            taa_enabled: false,
+            taa_blend: 0.85,
+            ssr_enabled: false,
+            ssr_intensity: 0.55,
+            ssr_max_distance: 16.0,
+            volumetric_fog_enabled: false,
+            volumetric_fog_density: 0.04,
+            volumetric_fog_anisotropy: 0.55,
         }
     }
 }
@@ -799,6 +957,14 @@ impl PostProcessConfig {
             chromatic_aberration: 0.0,
             tone_map: ToneMapMode::Aces,
             fxaa_enabled: true,
+            taa_enabled: false,
+            taa_blend: 0.85,
+            ssr_enabled: false,
+            ssr_intensity: 0.55,
+            ssr_max_distance: 16.0,
+            volumetric_fog_enabled: false,
+            volumetric_fog_density: 0.04,
+            volumetric_fog_anisotropy: 0.55,
         }
     }
 
@@ -818,6 +984,16 @@ impl PostProcessConfig {
             || self.exposure <= 0.0
             || !(0.0..=1.0).contains(&self.vignette)
             || !(0.0..=1.0).contains(&self.chromatic_aberration)
+            || !self.taa_blend.is_finite()
+            || !(0.0..=0.95).contains(&self.taa_blend)
+            || !self.ssr_intensity.is_finite()
+            || !(0.0..=1.0).contains(&self.ssr_intensity)
+            || !self.ssr_max_distance.is_finite()
+            || self.ssr_max_distance <= 0.0
+            || !self.volumetric_fog_density.is_finite()
+            || self.volumetric_fog_density < 0.0
+            || !self.volumetric_fog_anisotropy.is_finite()
+            || !(-0.95..=0.95).contains(&self.volumetric_fog_anisotropy)
         {
             return Err(FrameError::InvalidEffect);
         }

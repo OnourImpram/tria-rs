@@ -19,6 +19,7 @@ use crate::{
         CsmUniformV5, CustomFrameUniformV5, CustomParamsUniformV5, DrawRecordV5, GlobalsV5,
         IblUniformV5, PhysicalMaterialUniformV5, SplatViewportV5,
     },
+    gpu_types_v6::{AdvancedPassUniformV6, FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
     ibl::ENV_MIP_COUNT,
 };
 
@@ -123,6 +124,7 @@ pub(crate) struct Prepared {
     pub custom_frame: CustomFrameUniformV5,
     pub post_uniform: PostUniformV4,
     pub ssao_uniform: SsaoUniformV4,
+    pub advanced_uniform: AdvancedPassUniformV6,
     pub splat_viewport: SplatViewportV5,
     pub particle_camera_plain: ParticleCameraV4,
     pub particle_camera_textured: ParticleCameraV4,
@@ -241,6 +243,9 @@ pub(crate) fn is_neutral_post(p: &PostProcessConfig) -> bool {
         && p.chromatic_aberration == 0.0
         && p.tone_map == ToneMapMode::Reinhard
         && !p.fxaa_enabled
+        && !p.taa_enabled
+        && !p.ssr_enabled
+        && !p.volumetric_fog_enabled
 }
 
 impl Prepared {
@@ -559,7 +564,19 @@ impl Prepared {
         // --- IBL / Hemisphere / Fog ---
         let default_rig = LightingRig::default();
         let ibl = build_ibl_uniform(frame, &default_rig);
-        let (fog_color, fog_mode, fog_near, fog_far, fog_density) = match frame.lights.fog {
+        let allow_advanced = allow_ssao && !hdr_is_ldr;
+        let effective_fog = if frame.post_process.volumetric_fog_enabled && !allow_advanced {
+            match frame.lights.fog {
+                Fog::None => Fog::Exp2 {
+                    color: [0.55, 0.65, 0.78],
+                    density: frame.post_process.volumetric_fog_density,
+                },
+                other => other,
+            }
+        } else {
+            frame.lights.fog
+        };
+        let (fog_color, fog_mode, fog_near, fog_far, fog_density) = match effective_fog {
             Fog::None => ([0.0; 3], 0.0, 0.0, 1.0, 0.0),
             Fog::Linear { color, near, far } => (color, 1.0, near, far, 0.0),
             Fog::Exp { color, density } => (color, 2.0, 0.0, 1.0, density),
@@ -663,6 +680,50 @@ impl Prepared {
             ],
         };
 
+        let unjittered_vp = frame.unjittered_view_projection();
+        let inv_vp = unjittered_vp.inverse().unwrap_or(Mat4::IDENTITY);
+        let inv_unjit_proj = unjittered_proj.inverse().unwrap_or(Mat4::IDENTITY);
+        let prev_vp = if frame.prev_view_projection == Mat4::IDENTITY {
+            unjittered_vp
+        } else {
+            frame.prev_view_projection
+        };
+        let (cam_near, cam_far) = persp.map_or((0.1, 100.0), |(_, _, n, f)| (n, f));
+        let fog_tint = match frame.lights.fog {
+            Fog::Linear { color, .. } | Fog::Exp { color, .. } | Fog::Exp2 { color, .. } => color,
+            Fog::None => [0.55, 0.65, 0.78],
+        };
+        let advanced_uniform = AdvancedPassUniformV6 {
+            inv_view_proj: mat4_cols(inv_vp),
+            prev_view_proj: mat4_cols(prev_vp),
+            projection: mat4_cols(unjittered_proj),
+            inv_projection: mat4_cols(inv_unjit_proj),
+            view: mat4_cols(frame.view),
+            camera_pos_near: [frame.eye.x, frame.eye.y, frame.eye.z, cam_near],
+            sun_dir_far: [sun.x, sun.y, sun.z, cam_far],
+            sun_color_density: [
+                frame.sun.color[0],
+                frame.sun.color[1],
+                frame.sun.color[2],
+                pp.volumetric_fog_density,
+            ],
+            fog_color_aniso: [
+                fog_tint[0],
+                fog_tint[1],
+                fog_tint[2],
+                pp.volumetric_fog_anisotropy,
+            ],
+            screen_params: [
+                width as f32,
+                height as f32,
+                1.0 / width.max(1) as f32,
+                1.0 / height.max(1) as f32,
+            ],
+            pass_params: [pp.taa_blend, pp.ssr_intensity, pp.ssr_max_distance, 0.0],
+            froxel_dims: [FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z, 1],
+            history_flags: [0, 0, 0, 0],
+        };
+
         // --- Pass 5: 3D Gaussian Splatting (wire `tria-splats` for raw 3D projection + sort) ---
         let splat_instances = build_splats(frame, width, height, persp.is_some());
         let splat_viewport = SplatViewportV5 {
@@ -751,6 +812,7 @@ impl Prepared {
             custom_frame,
             post_uniform,
             ssao_uniform,
+            advanced_uniform,
             splat_viewport,
             particle_camera_plain,
             particle_camera_textured,

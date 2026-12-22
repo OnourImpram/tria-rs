@@ -26,3 +26,4 @@ pub use wgpu;
 
 pub mod gpu_types_v4;
 pub mod gpu_types_v5;
+pub mod gpu_types_v6;

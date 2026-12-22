@@ -17,6 +17,7 @@ tria-geometry = { path = "../tria-geometry" }
 tria-scene = { path = "../tria-scene" }
 tria-animation = { path = "../tria-animation" }
 base64 = "0.22.1"
+exr = { version = "1.74.3", default-features = false }
 image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

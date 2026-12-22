@@ -41,6 +41,8 @@ pub struct GltfExtensionReport {
     pub gpu_instancing: bool,
     /// `EXT_texture_webp` is present.
     pub texture_webp: bool,
+    /// `EXT_texture_avif` is present.
+    pub texture_avif: bool,
     /// `EXT_meshopt_compression` is present.
     pub meshopt_compression: bool,
     /// `KHR_draco_mesh_compression` is present.
@@ -67,6 +69,7 @@ impl GltfExtensionReport {
                 "KHR_mesh_quantization" => report.mesh_quantization = true,
                 "EXT_mesh_gpu_instancing" => report.gpu_instancing = true,
                 "EXT_texture_webp" => report.texture_webp = true,
+                "EXT_texture_avif" => report.texture_avif = true,
                 "EXT_meshopt_compression" => report.meshopt_compression = true,
                 "KHR_draco_mesh_compression" => report.draco_compression = true,
                 _ => {}
@@ -111,6 +114,7 @@ impl GltfExtensionReport {
             + self.mesh_quantization as usize
             + self.gpu_instancing as usize
             + self.texture_webp as usize
+            + self.texture_avif as usize
             + self.meshopt_compression as usize
     }
 }

@@ -37,18 +37,24 @@ impl Studio {
         })
     }
 
-    /// Load a local `.glb`, `.gltf`, `.obj`, `.ply` (3DGS), or `.hdr` (IBL) file.
+    /// Load a local `.glb`, `.gltf`, `.obj`, `.ply` (3DGS), `.hdr` (Radiance), or `.exr` (OpenEXR) file.
     ///
-    /// Returns a status string (warnings or confirmation message). `.hdr` updates IBL on
+    /// Returns a status string (warnings or confirmation message). `.hdr`/`.exr` updates IBL on
     /// the current scene in place and returns `"HDR:<w>x<h>"`.
     pub fn load(&mut self, name: &str, data: &[u8]) -> std::result::Result<String, JsValue> {
         let lower = name.to_ascii_lowercase();
-        if lower.ends_with(".hdr") || data.starts_with(b"#?RADIANCE") || data.starts_with(b"#?RGBE")
+        if lower.ends_with(".hdr")
+            || lower.ends_with(".exr")
+            || data.starts_with(b"#?RADIANCE")
+            || data.starts_with(b"#?RGBE")
+            || (data.len() >= 4 && &data[..4] == b"\x76\x2f\x31\x01")
         {
             let (w, h) = self.exhibit.load_hdr(data).map_err(js)?;
             return Ok(format!("HDR:{w}x{h}"));
         }
-        let fresh = if lower.ends_with(".ply")
+        let fresh = if lower.ends_with(".ttf") || lower.ends_with(".otf") {
+            Exhibit::load_font_text(data, "TRIA.RS", name).map_err(js)?
+        } else if lower.ends_with(".ply")
             || data.starts_with(b"ply\n")
             || data.starts_with(b"ply\r\n")
         {
@@ -112,6 +118,30 @@ impl Studio {
         cfg.fxaa_enabled = fxaa_enabled;
         cfg.vignette = vignette.clamp(0.0, 1.0);
         self.exhibit.set_post_process(cfg).map_err(js)
+    }
+
+    /// Configure Tier 0 Wave B.3 advanced GPU passes (TAA, Hi-Z SSR, 3D Volumetric Froxel Fog).
+    pub fn set_advanced_post(
+        &mut self,
+        taa_enabled: bool,
+        ssr_enabled: bool,
+        volumetric_fog_enabled: bool,
+    ) -> std::result::Result<(), JsValue> {
+        let mut cfg = self.exhibit.settings.post;
+        cfg.taa_enabled = taa_enabled;
+        cfg.ssr_enabled = ssr_enabled;
+        cfg.volumetric_fog_enabled = volumetric_fog_enabled;
+        self.exhibit.set_post_process(cfg).map_err(js)
+    }
+
+    /// Whether the active scene exposes live 3D spatial audio emitters.
+    pub fn has_audio(&self) -> bool {
+        self.exhibit.has_audio()
+    }
+
+    /// Mix `frames` stereo f32 PCM samples `[L0, R0, ...]` for the WebAudio `AudioWorklet` bridge.
+    pub fn mix_audio_stereo(&mut self, frames: u32, sample_rate: u32) -> Vec<f32> {
+        self.exhibit.mix_audio_stereo(frames as usize, sample_rate)
     }
 
     /// Update sun elevation (radians) and IBL intensity multiplier.

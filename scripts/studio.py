@@ -60,9 +60,13 @@ def main() -> None:
         gz_wasm = gzip.compress(raw_wasm, compresslevel=9, mtime=0)
         data = base64.b64encode(gz_wasm).decode("ascii")
     template = (APP / "index.html").read_text(encoding="utf8")
+    node_editor_js = (APP / "node_editor.js").read_text(encoding="utf8")
     assert template.count("/*GLUE*/") == template.count("__WASM__") == 1
-    content = template.replace("/*GLUE*/", js.replace("</script", r"<\/script")).replace(
-        "__WASM__", data
+    assert template.count("/*NODE_EDITOR*/") == 1
+    content = (
+        template.replace("/*GLUE*/", js.replace("</script", r"<\/script"))
+        .replace("/*NODE_EDITOR*/", node_editor_js.replace("</script", r"<\/script"))
+        .replace("__WASM__", data)
     )
     content = content.replace(
         "__NOTICES__",
@@ -70,6 +74,11 @@ def main() -> None:
     )
     options.output.parent.mkdir(parents=True, exist_ok=True)
     raw_bytes = content.encode("utf8")
+    max_bundle_bytes = 8 * 1024 * 1024  # Hard Wave C.3 8.0 MiB Studio bundle cap
+    if len(raw_bytes) > max_bundle_bytes:
+        raise SystemExit(
+            f"Studio bundle {len(raw_bytes)} bytes exceeds 8.0 MiB budget ({max_bundle_bytes} bytes)"
+        )
     options.output.write_bytes(raw_bytes)
     sha256 = hashlib.sha256(raw_bytes).hexdigest()
     print(f"{options.output} {len(raw_bytes)} bytes sha256={sha256}")

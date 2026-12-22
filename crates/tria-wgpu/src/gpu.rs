@@ -10,11 +10,12 @@ use wgpu::{Device, Queue, TextureFormat};
 use crate::{
     cache::{Cache, CustomPipelineKey, FrameDataStore},
     gpu_types_v4::PostUniformV4,
+    gpu_types_v6::{FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
     ibl::IblGpu,
     pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines},
     scene::{CustomInstance, ParticleInstanceGpu, Prepared},
     shader_compose::RenderTier,
-    transient::{FrameGraphPlan, GraphKey, TransientPool},
+    transient::{FrameGraphPlan, GraphKey, PersistentPingPong, TextureClassDesc, TransientPool},
 };
 
 /// Device, pipeline and shadow choices fixed when a renderer is created.
@@ -179,6 +180,9 @@ pub struct Renderer {
     // Active RenderGraph transient attachment pool (recreated on resolution / pass config change)
     pool: Option<TransientPool>,
     default_plan: FrameGraphPlan,
+    // Persistent cross-frame temporal ping-pong histories (Tier 0 TAA & 3D Volumetric Froxels)
+    taa_history: Option<PersistentPingPong>,
+    froxel_history: Option<PersistentPingPong>,
     // Cached dynamic bind groups rebuilt when storage buffers or transient pool recreate
     csm_global_group: Option<wgpu::BindGroup>,
     pbr_global_group: Option<wgpu::BindGroup>,
@@ -278,6 +282,9 @@ impl Renderer {
             shadow_res: options.shadow_size.max(16),
             shadows_enabled: options.shadow_size > 0,
             ssao_enabled: false,
+            ssr_enabled: false,
+            volumetric_fog_enabled: false,
+            taa_enabled: false,
             bloom_enabled: false,
             fxaa_enabled: false,
         })
@@ -309,10 +316,16 @@ impl Renderer {
         let supports_first_instance = tier == RenderTier::WebGpuFull
             && downlevel.flags.contains(wgpu::DownlevelFlags::BASE_VERTEX);
 
+        let optional_compression = wgpu::Features::TEXTURE_COMPRESSION_BC
+            | wgpu::Features::TEXTURE_COMPRESSION_ETC2
+            | wgpu::Features::TEXTURE_COMPRESSION_ASTC;
+        let required_features = adapter.features() & optional_compression;
+
         let (device, queue) = adapter
             .request_device(
                 &wgpu::DeviceDescriptor {
                     label: Some("Tria device"),
+                    required_features,
                     required_limits: limits,
                     ..Default::default()
                 },
@@ -388,6 +401,8 @@ impl Renderer {
             dummy_shadow_view,
             pool: None,
             default_plan,
+            taa_history: None,
+            froxel_history: None,
             csm_global_group: None,
             pbr_global_group: None,
             pbr_draw_group: None,
@@ -516,10 +531,23 @@ impl Renderer {
         self.cache.cached_custom_pipeline_count()
     }
 
+    /// Invalidate persistent temporal history buffers (TAA and volumetric froxels),
+    /// e.g. on camera teleport or scene switch.
+    pub fn invalidate_temporal_history(&mut self) {
+        if let Some(h) = &mut self.taa_history {
+            h.invalidate();
+        }
+        if let Some(h) = &mut self.froxel_history {
+            h.invalidate();
+        }
+    }
+
     /// Release all cached mesh, texture, custom pipeline, and transient attachment resources.
     pub fn clear_cache(&mut self) {
         self.cache.clear();
         self.pool = None;
+        self.taa_history = None;
+        self.froxel_history = None;
         self.csm_global_group = None;
         self.pbr_global_group = None;
         self.pbr_draw_group = None;
@@ -629,6 +657,11 @@ impl Renderer {
         );
 
         // Rebuild physical RenderGraph transient pool if dimensions or enabled passes changed
+        let allow_advanced = self.pipelines.advanced.is_some();
+        let ssr_enabled = allow_advanced && frame.post_process.ssr_enabled;
+        let volumetric_fog_enabled = allow_advanced && frame.post_process.volumetric_fog_enabled;
+        let taa_enabled = allow_advanced && frame.post_process.taa_enabled;
+
         let graph_key = GraphKey {
             width,
             height,
@@ -637,6 +670,9 @@ impl Renderer {
             shadow_res: data.shadow_res.max(16),
             shadows_enabled: data.cascade_count > 0,
             ssao_enabled: allow_ssao && frame.post_process.ssao_enabled,
+            ssr_enabled,
+            volumetric_fog_enabled,
+            taa_enabled,
             bloom_enabled: !hdr_is_ldr && frame.post_process.bloom_enabled,
             fxaa_enabled: frame.post_process.fxaa_enabled,
         };
@@ -647,6 +683,69 @@ impl Renderer {
         }
         if storage_reallocated || pool_rebuilt || self.csm_global_group.is_none() {
             self.rebuild_frame_bind_groups();
+        }
+
+        // Maintain persistent cross-frame ping-pong histories outside TransientPool
+        if taa_enabled {
+            let taa_desc = TextureClassDesc::d2(width, height, self.hdr_format, 1, 1, true);
+            if self
+                .taa_history
+                .as_ref()
+                .is_none_or(|h| h.desc() != taa_desc)
+            {
+                self.taa_history = Some(PersistentPingPong::new(
+                    &self.device,
+                    "Tria TAA history",
+                    taa_desc,
+                ));
+            }
+        } else if let Some(h) = &mut self.taa_history {
+            h.invalidate();
+        }
+
+        if volumetric_fog_enabled {
+            let froxel_desc = TextureClassDesc {
+                width: FROXEL_GRID_X,
+                height: FROXEL_GRID_Y,
+                format: HDR_FORMAT,
+                sample_count: 1,
+                array_layers: FROXEL_GRID_Z,
+                mip_level_count: 1,
+                dimension: wgpu::TextureDimension::D3,
+                usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::STORAGE_BINDING,
+            };
+            if self
+                .froxel_history
+                .as_ref()
+                .is_none_or(|h| h.desc() != froxel_desc)
+            {
+                self.froxel_history = Some(PersistentPingPong::new(
+                    &self.device,
+                    "Tria Froxel 3D history",
+                    froxel_desc,
+                ));
+            }
+        } else if let Some(h) = &mut self.froxel_history {
+            h.invalidate();
+        }
+
+        if let Some(adv) = &self.pipelines.advanced {
+            let pool_ref = self.pool.as_ref().unwrap();
+            data.advanced_uniform.froxel_dims = [
+                FROXEL_GRID_X,
+                FROXEL_GRID_Y,
+                FROXEL_GRID_Z,
+                pool_ref.plan.hiz_mip_count,
+            ];
+            let taa_valid = self.taa_history.as_ref().is_some_and(|h| h.is_valid());
+            let froxel_valid = self.froxel_history.as_ref().is_some_and(|h| h.is_valid());
+            data.advanced_uniform.history_flags =
+                [u32::from(taa_valid), u32::from(froxel_valid), 0, 0];
+            self.queue.write_buffer(
+                &adv.uniform_buf,
+                0,
+                bytemuck::bytes_of(&data.advanced_uniform),
+            );
         }
 
         let pipe = &self.pipelines;
@@ -823,7 +922,9 @@ impl Renderer {
                 let hdr_view = pool.view(plan.res_hdr_color);
                 let msaa_view = plan.res_hdr_msaa.map(|r| pool.view(r));
                 let depth_view = pool.view(plan.res_depth);
-                let keep_depth = plan.pass_ssao.is_some();
+                let keep_depth = plan.pass_ssao.is_some()
+                    || plan.pass_hiz.is_some()
+                    || plan.pass_velocity.is_some();
 
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Passes 2-6: Scene HDR"),
@@ -1113,6 +1214,286 @@ impl Renderer {
                 continue;
             }
 
+            // --- Pass 6.5a: Multi-mip R32Float Hi-Z Depth Pyramid (Tier 0) ---
+            if Some(pass_id) == plan.pass_hiz {
+                if let (Some(adv), Some(hiz_res)) = (&pipe.advanced, plan.res_hiz_depth) {
+                    let depth_view = pool.view(plan.res_depth);
+                    let is_msaa = self.effective_samples > 1;
+                    let (copy_layout, copy_pipe, depth_binding) = if is_msaa {
+                        (&adv.depth_4x_layout, &adv.hiz_copy_4x, 1)
+                    } else {
+                        (&adv.depth_1x_layout, &adv.hiz_copy_1x, 0)
+                    };
+                    let copy_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                        label: Some("Tria Hi-Z depth copy bg"),
+                        layout: copy_layout,
+                        entries: &[wgpu::BindGroupEntry {
+                            binding: depth_binding,
+                            resource: wgpu::BindingResource::TextureView(depth_view),
+                        }],
+                    });
+                    {
+                        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                            label: Some("Tria Pass 6.5a: Hi-Z mip 0"),
+                            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                                view: pool.mip_view(hiz_res, 0),
+                                resolve_target: None,
+                                ops: wgpu::Operations {
+                                    load: wgpu::LoadOp::Clear(wgpu::Color::WHITE),
+                                    store: wgpu::StoreOp::Store,
+                                },
+                            })],
+                            ..Default::default()
+                        });
+                        pass.set_pipeline(copy_pipe);
+                        pass.set_bind_group(0, &adv.common_group, &[]);
+                        pass.set_bind_group(1, &copy_bg, &[]);
+                        pass.draw(0..3, 0..1);
+                    }
+                    for mip in 1..plan.hiz_mip_count {
+                        let down_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                            label: Some("Tria Hi-Z downsample bg"),
+                            layout: &adv.hiz_down_layout,
+                            entries: &[wgpu::BindGroupEntry {
+                                binding: 2,
+                                resource: wgpu::BindingResource::TextureView(
+                                    pool.mip_view(hiz_res, mip - 1),
+                                ),
+                            }],
+                        });
+                        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                            label: Some("Tria Pass 6.5a: Hi-Z downsample"),
+                            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                                view: pool.mip_view(hiz_res, mip),
+                                resolve_target: None,
+                                ops: wgpu::Operations {
+                                    load: wgpu::LoadOp::Clear(wgpu::Color::WHITE),
+                                    store: wgpu::StoreOp::Store,
+                                },
+                            })],
+                            ..Default::default()
+                        });
+                        pass.set_pipeline(&adv.hiz_downsample);
+                        pass.set_bind_group(0, &adv.common_group, &[]);
+                        pass.set_bind_group(1, &down_bg, &[]);
+                        pass.draw(0..3, 0..1);
+                    }
+                }
+                continue;
+            }
+
+            // --- Pass 6.5b: Hi-Z Screen-Space Reflections (Tier 0) ---
+            if Some(pass_id) == plan.pass_ssr {
+                if let (Some(adv), Some(hiz_res), Some(ssr_res)) =
+                    (&pipe.advanced, plan.res_hiz_depth, plan.res_ssr_color)
+                {
+                    let ssr_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                        label: Some("Tria SSR inputs bg"),
+                        layout: &adv.ssr_layout,
+                        entries: &[
+                            wgpu::BindGroupEntry {
+                                binding: 2,
+                                resource: wgpu::BindingResource::TextureView(pool.view(hiz_res)),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 3,
+                                resource: wgpu::BindingResource::TextureView(
+                                    pool.view(plan.res_hdr_color),
+                                ),
+                            },
+                        ],
+                    });
+                    let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                        label: Some("Tria Pass 6.5b: Hi-Z SSR"),
+                        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                            view: pool.view(ssr_res),
+                            resolve_target: None,
+                            ops: wgpu::Operations {
+                                load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                                store: wgpu::StoreOp::Store,
+                            },
+                        })],
+                        ..Default::default()
+                    });
+                    pass.set_pipeline(&adv.ssr);
+                    pass.set_bind_group(0, &adv.common_group, &[]);
+                    pass.set_bind_group(1, &ssr_bg, &[]);
+                    pass.draw(0..3, 0..1);
+                }
+                continue;
+            }
+
+            // --- Pass 6.5c (1/2): 3D Volumetric Froxel Compute Scattering (Tier 0) ---
+            if Some(pass_id) == plan.pass_froxel_compute {
+                if let (Some(adv), Some(froxel_hist)) = (&pipe.advanced, &self.froxel_history) {
+                    let comp_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                        label: Some("Tria Froxel compute bg"),
+                        layout: &adv.froxel_compute_layout,
+                        entries: &[
+                            wgpu::BindGroupEntry {
+                                binding: 6,
+                                resource: wgpu::BindingResource::TextureView(
+                                    froxel_hist.read_view(),
+                                ),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 7,
+                                resource: wgpu::BindingResource::TextureView(
+                                    froxel_hist.write_view(),
+                                ),
+                            },
+                        ],
+                    });
+                    let mut cpass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+                        label: Some("Tria Pass 6.5c: Volumetric Froxel Scatter"),
+                        timestamp_writes: None,
+                    });
+                    cpass.set_pipeline(&adv.froxel_scatter);
+                    cpass.set_bind_group(0, &adv.common_group, &[]);
+                    cpass.set_bind_group(1, &comp_bg, &[]);
+                    cpass.dispatch_workgroups(
+                        FROXEL_GRID_X.div_ceil(4),
+                        FROXEL_GRID_Y.div_ceil(4),
+                        1,
+                    );
+                }
+                continue;
+            }
+
+            // --- Pass 6.5c (2/2): 3D Volumetric Froxel Composite (Tier 0) ---
+            if Some(pass_id) == plan.pass_froxel_apply {
+                if let (Some(adv), Some(hiz_res), Some(vol_res), Some(froxel_hist)) = (
+                    &pipe.advanced,
+                    plan.res_hiz_depth,
+                    plan.res_vol_color,
+                    &self.froxel_history,
+                ) {
+                    let src_hdr = plan.res_ssr_color.unwrap_or(plan.res_hdr_color);
+                    let apply_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                        label: Some("Tria Froxel apply bg"),
+                        layout: &adv.froxel_apply_layout,
+                        entries: &[
+                            wgpu::BindGroupEntry {
+                                binding: 2,
+                                resource: wgpu::BindingResource::TextureView(pool.view(hiz_res)),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 3,
+                                resource: wgpu::BindingResource::TextureView(pool.view(src_hdr)),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 6,
+                                resource: wgpu::BindingResource::TextureView(
+                                    froxel_hist.write_view(),
+                                ),
+                            },
+                        ],
+                    });
+                    let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                        label: Some("Tria Pass 6.5c: Volumetric Froxel Apply"),
+                        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                            view: pool.view(vol_res),
+                            resolve_target: None,
+                            ops: wgpu::Operations {
+                                load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                                store: wgpu::StoreOp::Store,
+                            },
+                        })],
+                        ..Default::default()
+                    });
+                    pass.set_pipeline(&adv.froxel_apply);
+                    pass.set_bind_group(0, &adv.common_group, &[]);
+                    pass.set_bind_group(1, &apply_bg, &[]);
+                    pass.draw(0..3, 0..1);
+                }
+                continue;
+            }
+
+            // --- Pass 6.5d (1/2): Rg16Float Motion Velocity Pass (Tier 0) ---
+            if Some(pass_id) == plan.pass_velocity {
+                if let (Some(adv), Some(vel_res)) = (&pipe.advanced, plan.res_velocity) {
+                    let depth_view = pool.view(plan.res_depth);
+                    let is_msaa = self.effective_samples > 1;
+                    let (vel_layout, vel_pipe, depth_binding) = if is_msaa {
+                        (&adv.depth_4x_layout, &adv.velocity_4x, 1)
+                    } else {
+                        (&adv.depth_1x_layout, &adv.velocity_1x, 0)
+                    };
+                    let vel_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                        label: Some("Tria Velocity depth bg"),
+                        layout: vel_layout,
+                        entries: &[wgpu::BindGroupEntry {
+                            binding: depth_binding,
+                            resource: wgpu::BindingResource::TextureView(depth_view),
+                        }],
+                    });
+                    let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                        label: Some("Tria Pass 6.5d: Velocity"),
+                        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                            view: pool.view(vel_res),
+                            resolve_target: None,
+                            ops: wgpu::Operations {
+                                load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                                store: wgpu::StoreOp::Store,
+                            },
+                        })],
+                        ..Default::default()
+                    });
+                    pass.set_pipeline(vel_pipe);
+                    pass.set_bind_group(0, &adv.common_group, &[]);
+                    pass.set_bind_group(1, &vel_bg, &[]);
+                    pass.draw(0..3, 0..1);
+                }
+                continue;
+            }
+
+            // --- Pass 6.5d (2/2): Temporal Anti-Aliasing Resolve (Tier 0) ---
+            if Some(pass_id) == plan.pass_taa {
+                if let (Some(adv), Some(vel_res), Some(taa_hist)) =
+                    (&pipe.advanced, plan.res_velocity, &self.taa_history)
+                {
+                    let src_hdr = plan
+                        .res_vol_color
+                        .or(plan.res_ssr_color)
+                        .unwrap_or(plan.res_hdr_color);
+                    let taa_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                        label: Some("Tria TAA resolve bg"),
+                        layout: &adv.taa_layout,
+                        entries: &[
+                            wgpu::BindGroupEntry {
+                                binding: 3,
+                                resource: wgpu::BindingResource::TextureView(pool.view(src_hdr)),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 4,
+                                resource: wgpu::BindingResource::TextureView(taa_hist.read_view()),
+                            },
+                            wgpu::BindGroupEntry {
+                                binding: 5,
+                                resource: wgpu::BindingResource::TextureView(pool.view(vel_res)),
+                            },
+                        ],
+                    });
+                    let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                        label: Some("Tria Pass 6.5d: TAA Resolve"),
+                        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                            view: taa_hist.write_view(),
+                            resolve_target: None,
+                            ops: wgpu::Operations {
+                                load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                                store: wgpu::StoreOp::Store,
+                            },
+                        })],
+                        ..Default::default()
+                    });
+                    pass.set_pipeline(&adv.taa_resolve);
+                    pass.set_bind_group(0, &adv.common_group, &[]);
+                    pass.set_bind_group(1, &taa_bg, &[]);
+                    pass.draw(0..3, 0..1);
+                }
+                continue;
+            }
+
             // --- Pass 7a: Screen-Space Depth SSAO (Tier 0 only) ---
             if Some(pass_id) == plan.pass_ssao {
                 let raw_view = pool.view(plan.res_ssao_raw.unwrap());
@@ -1192,7 +1573,15 @@ impl Renderer {
             // --- Pass 7b: Bloom Downsample Mip Pyramid ---
             if let Some(level) = plan.pass_bloom_down.iter().position(|&p| p == pass_id) {
                 let src_view = if level == 0 {
-                    pool.view(plan.res_hdr_color)
+                    if plan.pass_taa.is_some() {
+                        self.taa_history.as_ref().unwrap().write_view()
+                    } else {
+                        let hdr_res = plan
+                            .res_vol_color
+                            .or(plan.res_ssr_color)
+                            .unwrap_or(plan.res_hdr_color);
+                        pool.view(hdr_res)
+                    }
                 } else {
                     pool.view(plan.res_bloom_mips[level - 1])
                 };
@@ -1242,7 +1631,15 @@ impl Renderer {
 
             // --- Pass 7c: HDR Post Composite (Exposure + ACES/AgX/Reinhard/Linear + CA + Vignette) ---
             if pass_id == plan.pass_post {
-                let hdr_view = pool.view(plan.res_hdr_color);
+                let hdr_view = if plan.pass_taa.is_some() {
+                    self.taa_history.as_ref().unwrap().write_view()
+                } else {
+                    let hdr_res = plan
+                        .res_vol_color
+                        .or(plan.res_ssr_color)
+                        .unwrap_or(plan.res_hdr_color);
+                    pool.view(hdr_res)
+                };
                 let bloom_view = plan
                     .res_bloom_mips
                     .first()
@@ -1297,6 +1694,14 @@ impl Renderer {
         }
 
         self.queue.submit([encoder.finish()]);
+        if volumetric_fog_enabled && let Some(h) = &mut self.froxel_history {
+            h.swap();
+            h.mark_valid();
+        }
+        if taa_enabled && let Some(h) = &mut self.taa_history {
+            h.swap();
+            h.mark_valid();
+        }
         self.check_errors()?;
         Ok(data.stats)
     }
@@ -1488,6 +1893,9 @@ mod tests {
             shadow_res: 256,
             shadows_enabled: false,
             ssao_enabled: false,
+            ssr_enabled: false,
+            volumetric_fog_enabled: false,
+            taa_enabled: false,
             bloom_enabled: false,
             fxaa_enabled: false,
         })
@@ -1505,6 +1913,9 @@ mod tests {
             shadow_res: 512,
             shadows_enabled: true,
             ssao_enabled: true,
+            ssr_enabled: true,
+            volumetric_fog_enabled: true,
+            taa_enabled: true,
             bloom_enabled: true,
             fxaa_enabled: true,
         })
@@ -1512,6 +1923,12 @@ mod tests {
         let names: Vec<_> = full.compiled.ordered_names().collect();
         assert_eq!(names.first().copied(), Some("csm_shadow"));
         assert_eq!(names.last().copied(), Some("fxaa"));
+        assert!(names.contains(&"hiz_pyramid"));
+        assert!(names.contains(&"ssr"));
+        assert!(names.contains(&"froxel_scatter"));
+        assert!(names.contains(&"froxel_apply"));
+        assert!(names.contains(&"velocity"));
+        assert!(names.contains(&"taa_resolve"));
         assert!(full.compiled.scratch_slots() < full.logical_transients);
     }
 }

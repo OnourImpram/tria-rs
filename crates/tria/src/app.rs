@@ -451,6 +451,22 @@ impl SceneBuilder {
         Ok(id)
     }
 
+    /// Extrudes 3D typography from OpenType/TrueType font bytes via `tria_text` and adds it to the stage.
+    #[cfg(feature = "text")]
+    pub fn add_extruded_text(
+        &mut self,
+        name: impl Into<String>,
+        font_bytes: &[u8],
+        text: &str,
+        options: tria_text::TextOptions,
+        material: Material,
+        transform: Transform,
+    ) -> Result<NodeId, AppError> {
+        let mesh = tria_text::extrude_text(font_bytes, text, options)
+            .map_err(|_| AppError::InvalidConfig("failed to extrude 3D text geometry"))?;
+        self.add_mesh(name, mesh, material, transform)
+    }
+
     /// Fluent variant of [`Self::add_mesh`]; defers any validation error to [`Self::build`].
     #[must_use]
     pub fn with_mesh(

@@ -130,6 +130,9 @@ fn rgba(c: [f32; 4]) -> [u8; 4] {
 fn is_neutral_post(p: &PostProcessConfig) -> bool {
     !p.bloom_enabled
         && !p.ssao_enabled
+        && !p.taa_enabled
+        && !p.ssr_enabled
+        && !p.volumetric_fog_enabled
         && (p.exposure - 1.0).abs() <= 1e-6
         && p.vignette == 0.0
         && p.chromatic_aberration == 0.0

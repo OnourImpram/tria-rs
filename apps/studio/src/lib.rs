@@ -67,6 +67,7 @@ impl Default for InspectorSettings {
                 chromatic_aberration: 0.0,
                 tone_map: ToneMapMode::Aces,
                 fxaa_enabled: true,
+                ..PostProcessConfig::default()
             },
             material: MaterialOverride {
                 active: false,
@@ -282,15 +283,106 @@ impl Exhibit {
         })
     }
 
-    /// Decode a local Radiance RGBE `.hdr` image and install it live as the scene's IBL map.
+    /// Decode a local Radiance RGBE `.hdr` or OpenEXR `.exr` image and install it live as the
+    /// scene's IBL map.
     pub fn load_hdr(&mut self, data: &[u8]) -> Result<(u32, u32)> {
-        let hdr = tria_assets::decode_hdr(data, Limits::default())?;
+        let hdr = if data.len() >= 4 && &data[..4] == b"\x76\x2f\x31\x01" {
+            tria_assets::decode_exr(data, Limits::default())?
+        } else {
+            tria_assets::decode_hdr(data, Limits::default())?
+        };
         let (w, h) = (hdr.width, hdr.height);
         let ibl = IblData::from_equirectangular_hdr(w, h, hdr.data, self.settings.ibl_intensity)?;
         self.stage.environment = Some(ibl.clone());
         self.stage.lights.environment = Some(ibl.sh9);
         self.custom_ibl = Some(ibl);
         Ok((w, h))
+    }
+
+    /// Extrude 3D beveled metallic typography from a dropped `.ttf` or `.otf` font via `tria::text`.
+    pub fn load_font_text(font_bytes: &[u8], text: &str, label: &str) -> Result<Self> {
+        let mesh = tria::text::extrude_text(
+            font_bytes,
+            text,
+            tria::text::TextOptions {
+                size: 1.8,
+                depth: 0.34,
+                curve_segments: 6,
+                bevel_size: 0.03,
+                bevel_segments: 2,
+                ..Default::default()
+            },
+        )
+        .map_err(|e| format!("Font extrusion failed: {e}"))?;
+        let bounds = mesh.bounds().ok_or("Empty extruded text bounds")?;
+        let mut stage = Stage::default();
+        stage.environment = Some(IblData::procedural_studio(1.15));
+        stage.post_process = InspectorSettings::default().post;
+        let mesh_h = stage.meshes.insert(mesh);
+        let mat_h = stage.materials.insert(Material {
+            base_color: [0.92, 0.66, 0.24, 1.0],
+            metallic: 0.88,
+            roughness: 0.22,
+            clearcoat: 0.4,
+            ..Default::default()
+        });
+        let id = stage.scene.add_root(Node::new(label.to_owned()))?;
+        stage.attach(id, mesh_h, mat_h)?;
+        let distance = bounds.half_extents().length().max(0.5) * 3.2;
+        Ok(Self {
+            mode: SCENE_COUNT,
+            stage,
+            motion: Motion::default(),
+            active_clip: 0,
+            spin: vec![(id, Vec3::Y, 0.0, 0.35)],
+            focus: bounds.center(),
+            distance,
+            clear: [0.008, 0.011, 0.018, 1.0],
+            chosen: None,
+            gizmo: TransformGizmo::new(),
+            gizmo_visible: false,
+            history: EditHistory::new(),
+            custom_ibl: None,
+            last_time: None,
+            last_camera: None,
+            settings: InspectorSettings::default(),
+            warnings: vec![format!("Extruded 3D text from {label}")],
+            physics: None,
+            clustered: None,
+            ik_rig: None,
+            splats: None,
+            shader_graph: None,
+            particles: None,
+            terrain_lod: None,
+        })
+    }
+
+    /// Returns `true` when the active scene contains live spatial 3D audio emitters.
+    #[must_use]
+    pub fn has_audio(&self) -> bool {
+        self.ik_rig.is_some()
+    }
+
+    /// Mix `frames` stereo f32 PCM frames `[L0, R0, ...]` from the active scene's
+    /// `SpatialAudioEngine` (synchronized to the live camera listener pose).
+    pub fn mix_audio_stereo(&mut self, frames: usize, sample_rate: u32) -> Vec<f32> {
+        let n = frames.clamp(1, 4096);
+        let mut out = vec![0.0_f32; n * 2];
+        if let Some(ik) = &mut self.ik_rig {
+            if let Some(cam) = self.last_camera {
+                let fwd = (cam.target() - cam.eye())
+                    .try_normalize()
+                    .unwrap_or(-Vec3::Z);
+                ik.audio.listener = tria_audio::AudioListener {
+                    position: cam.eye(),
+                    forward: fwd,
+                    up: Vec3::Y,
+                    velocity: Vec3::ZERO,
+                };
+            }
+            ik.audio.mix_stereo_f32(&mut out, n, sample_rate.max(8_000));
+        }
+        out
     }
 
     /// Active scene index (`0..SCENE_COUNT`, or `SCENE_COUNT` for a loaded local asset).

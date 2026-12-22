@@ -353,13 +353,17 @@ fn limits_apply_before_sparse_expansion_base64_or_duplicate_primitive_allocation
 #[test]
 fn required_extensions_fail_before_uri_resolution_optional_extensions_warn() {
     let (mut doc, _) = fixture();
-    doc["extensionsRequired"] = json!(["EXT_texture_avif"]);
+    doc["extensionsRequired"] = json!(["EXT_unsupported_required_test"]);
     let result = load_gltf_with(doc.to_string().as_bytes(), Limits::default(), |_| {
         panic!("resolver must not run")
     });
     assert!(matches!(result, Err(AssetError::Unsupported(_))));
     let minimal = br#"{"asset":{"version":"2.0"},"extensionsUsed":["EXT_unknown"]}"#;
     assert_eq!(load_gltf(minimal).unwrap().warnings.len(), 1);
+    let avif_doc = br#"{"asset":{"version":"2.0"},"extensionsUsed":["EXT_texture_avif"],"extensionsRequired":["EXT_texture_avif"],"images":[{"uri":"data:image/png;base64,iVBORw0KGgo="}],"textures":[{"extensions":{"EXT_texture_avif":{"source":0}}}]}"#;
+    let avif_asset = load_gltf(avif_doc).expect("EXT_texture_avif must resolve source");
+    assert_eq!(avif_asset.textures.len(), 1);
+    assert_eq!(avif_asset.textures[0].image, 0);
     for uri in [
         "data:application/octet-stream;base64,????",
         "data:,a",

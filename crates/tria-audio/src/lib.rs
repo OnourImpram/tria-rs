@@ -551,6 +551,94 @@ impl SpatialAudioEngine {
             };
         }
     }
+
+    /// Mixes `frames` stereo frames into an interleaved buffer and writes them to `sink`.
+    pub fn render_to_sink<S: AudioOutputSink>(
+        &mut self,
+        sink: &mut S,
+        frames: usize,
+        sample_rate: u32,
+    ) {
+        let mut buf = vec![0.0_f32; frames.saturating_mul(2)];
+        self.mix_stereo_f32(&mut buf, frames, sample_rate);
+        sink.write_interleaved_stereo(&buf, sample_rate);
+    }
+}
+
+/// Device-agnostic stereo PCM sink consumed by WebAudio `AudioWorklet`, native OS audio adapters,
+/// or headless test harnesses while keeping core `tria-audio` 100% `#![forbid(unsafe_code)]`.
+pub trait AudioOutputSink {
+    /// Consumes interleaved stereo `f32` PCM samples `[L0, R0, L1, R1, ...]` in `[-1.0, 1.0]`.
+    fn write_interleaved_stereo(&mut self, samples: &[f32], sample_rate: u32);
+}
+
+/// Bounded pure-Rust stereo PCM ring buffer implementing [`AudioOutputSink`] for pull-based
+/// audio callbacks (`AudioWorkletNode`, native adapters, or offline diagnostics).
+#[derive(Clone, Debug)]
+pub struct PcmRingSink {
+    buffer: Vec<f32>,
+    capacity_samples: usize,
+    sample_rate: u32,
+}
+
+impl PcmRingSink {
+    /// Creates a ring sink holding at most `max_frames` interleaved stereo frames.
+    #[must_use]
+    pub fn new(max_frames: usize) -> Self {
+        let cap = max_frames.max(1).saturating_mul(2);
+        Self {
+            buffer: Vec::with_capacity(cap),
+            capacity_samples: cap,
+            sample_rate: 48_000,
+        }
+    }
+
+    /// Sample rate of the most recent block delivered to this sink.
+    #[must_use]
+    pub const fn sample_rate(&self) -> u32 {
+        self.sample_rate
+    }
+
+    /// Number of complete stereo frames currently buffered.
+    #[must_use]
+    pub fn available_frames(&self) -> usize {
+        self.buffer.len() / 2
+    }
+
+    /// Pops up to `frames` interleaved stereo frames into `dst` (zero-padding any underrun)
+    /// and returns the number of frames pulled from the queue.
+    pub fn pop_stereo(&mut self, dst: &mut [f32], frames: usize) -> usize {
+        let want_frames = frames.min(dst.len() / 2);
+        let avail_frames = self.available_frames().min(want_frames);
+        let copy_samples = avail_frames * 2;
+        dst[..copy_samples].copy_from_slice(&self.buffer[..copy_samples]);
+        self.buffer.drain(..copy_samples);
+        for s in &mut dst[copy_samples..want_frames * 2] {
+            *s = 0.0;
+        }
+        avail_frames
+    }
+}
+
+impl AudioOutputSink for PcmRingSink {
+    fn write_interleaved_stereo(&mut self, samples: &[f32], sample_rate: u32) {
+        self.sample_rate = sample_rate.max(1);
+        let aligned = samples.len() & !1;
+        if aligned == 0 {
+            return;
+        }
+        if aligned >= self.capacity_samples {
+            self.buffer.clear();
+            self.buffer
+                .extend_from_slice(&samples[aligned - self.capacity_samples..aligned]);
+            return;
+        }
+        let overflow = (self.buffer.len() + aligned).saturating_sub(self.capacity_samples);
+        if overflow > 0 {
+            self.buffer.drain(..(overflow & !1));
+        }
+        self.buffer.extend_from_slice(&samples[..aligned]);
+    }
 }
 
 #[cfg(test)]
@@ -635,5 +723,22 @@ mod tests {
         let rms_l: f32 = b1.iter().step_by(2).map(|v| v * v).sum();
         let rms_r: f32 = b1.iter().skip(1).step_by(2).map(|v| v * v).sum();
         assert!(rms_r > rms_l * 4.0, "expected louder right channel");
+    }
+
+    #[test]
+    fn pcm_ring_sink_streams_bounded_stereo_frames() {
+        let mut eng = SpatialAudioEngine::default();
+        let clip = AudioClip::sine(440.0, 0.2, 48_000, 0.6);
+        eng.add_source(AudioSource::new(SpatialSource::default(), clip).with_looping(true));
+        let mut sink = PcmRingSink::new(256);
+        eng.render_to_sink(&mut sink, 512, 48_000);
+        assert_eq!(sink.sample_rate(), 48_000);
+        assert_eq!(sink.available_frames(), 256);
+        let mut pulled = vec![0.0_f32; 300 * 2];
+        let got = sink.pop_stereo(&mut pulled, 300);
+        assert_eq!(got, 256);
+        assert_eq!(sink.available_frames(), 0);
+        assert!(pulled[..256 * 2].iter().any(|&v| v.abs() > 1e-3));
+        assert!(pulled[256 * 2..].iter().all(|&v| v == 0.0));
     }
 }

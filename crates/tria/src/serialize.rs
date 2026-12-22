@@ -593,6 +593,39 @@ impl SceneDocument {
             self.post_process.fxaa_enabled,
             true,
         );
+        write_kv_bool(&mut out, "taa_enabled", self.post_process.taa_enabled, true);
+        write_kv_f32(&mut out, "taa_blend", self.post_process.taa_blend, true)?;
+        write_kv_bool(&mut out, "ssr_enabled", self.post_process.ssr_enabled, true);
+        write_kv_f32(
+            &mut out,
+            "ssr_intensity",
+            self.post_process.ssr_intensity,
+            true,
+        )?;
+        write_kv_f32(
+            &mut out,
+            "ssr_max_distance",
+            self.post_process.ssr_max_distance,
+            true,
+        )?;
+        write_kv_bool(
+            &mut out,
+            "volumetric_fog_enabled",
+            self.post_process.volumetric_fog_enabled,
+            true,
+        );
+        write_kv_f32(
+            &mut out,
+            "volumetric_fog_density",
+            self.post_process.volumetric_fog_density,
+            true,
+        )?;
+        write_kv_f32(
+            &mut out,
+            "volumetric_fog_anisotropy",
+            self.post_process.volumetric_fog_anisotropy,
+            true,
+        )?;
         out.push('}');
 
         out.push_str(",\"csm\":");
@@ -782,6 +815,7 @@ impl SceneDocument {
         };
 
         let pp_obj = req_obj(obj, "post_process")?;
+        let pp_def = PostProcessConfig::default();
         let post_process = PostProcessConfig {
             bloom_enabled: req_bool(pp_obj, "bloom_enabled")?,
             bloom_threshold: req_f32(pp_obj, "bloom_threshold")?,
@@ -795,6 +829,46 @@ impl SceneDocument {
             chromatic_aberration: req_f32(pp_obj, "chromatic_aberration")?,
             tone_map: str_to_tone_map(req_str(pp_obj, "tone_map")?)?,
             fxaa_enabled: req_bool(pp_obj, "fxaa_enabled")?,
+            taa_enabled: if pp_obj.contains_key("taa_enabled") {
+                req_bool(pp_obj, "taa_enabled")?
+            } else {
+                pp_def.taa_enabled
+            },
+            taa_blend: if pp_obj.contains_key("taa_blend") {
+                req_f32(pp_obj, "taa_blend")?
+            } else {
+                pp_def.taa_blend
+            },
+            ssr_enabled: if pp_obj.contains_key("ssr_enabled") {
+                req_bool(pp_obj, "ssr_enabled")?
+            } else {
+                pp_def.ssr_enabled
+            },
+            ssr_intensity: if pp_obj.contains_key("ssr_intensity") {
+                req_f32(pp_obj, "ssr_intensity")?
+            } else {
+                pp_def.ssr_intensity
+            },
+            ssr_max_distance: if pp_obj.contains_key("ssr_max_distance") {
+                req_f32(pp_obj, "ssr_max_distance")?
+            } else {
+                pp_def.ssr_max_distance
+            },
+            volumetric_fog_enabled: if pp_obj.contains_key("volumetric_fog_enabled") {
+                req_bool(pp_obj, "volumetric_fog_enabled")?
+            } else {
+                pp_def.volumetric_fog_enabled
+            },
+            volumetric_fog_density: if pp_obj.contains_key("volumetric_fog_density") {
+                req_f32(pp_obj, "volumetric_fog_density")?
+            } else {
+                pp_def.volumetric_fog_density
+            },
+            volumetric_fog_anisotropy: if pp_obj.contains_key("volumetric_fog_anisotropy") {
+                req_f32(pp_obj, "volumetric_fog_anisotropy")?
+            } else {
+                pp_def.volumetric_fog_anisotropy
+            },
         };
 
         let csm = match obj.get("csm") {

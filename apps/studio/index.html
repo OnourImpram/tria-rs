@@ -157,7 +157,10 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
       <option value="auto">GPU (WebGPU / WebGL2)</option>
       <option value="cpu">CPU · Rust/WASM</option>
     </select>
-    <button id="open" class="hdr-btn btn-amber" title="Open .glb, .gltf, .obj, .ply (3DGS), or .hdr (IBL)">
+    <button id="audio-btn" class="hdr-btn btn-ghost" title="Toggle 3D Spatial WebAudio (AudioWorklet)" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14"/></svg><span id="audio-lbl">Audio Off</span>
+    </button>
+    <button id="open" class="hdr-btn btn-amber" title="Open .glb, .gltf, .obj, .ply (3DGS), .hdr, or .exr (IBL)">
       <svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 14v6h16v-6"/></svg>Open Asset
     </button>
     <button id="export-json" class="hdr-btn btn-ghost" title="Export Scene JSON via tria::serialize">
@@ -166,7 +169,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
     <button id="shot" class="hdr-btn btn-ghost" title="Export rendered PNG">
       <svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>PNG
     </button>
-    <input id="file" type="file" accept=".glb,.gltf,.obj,.ply,.hdr" hidden>
+    <input id="file" type="file" accept=".glb,.gltf,.obj,.ply,.hdr,.exr,.ttf,.otf" hidden>
   </div>
 </header>
 
@@ -183,7 +186,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
     </div>
     <div id="notice" role="status">Initializing Tria.rs v1.0.0 WebAssembly engine…</div>
     <footer>
-      <span class="hint">Drag orbit · Wheel zoom · Click pick · Drop .glb/.obj/.ply/.hdr</span>
+      <span class="hint">Drag orbit · Wheel zoom · Click pick · G/E/S gizmo · Drop .glb/.obj/.ply/.hdr/.exr</span>
       <div class="transport">
         <button id="play" aria-label="Pause" title="Play / Pause (Space)">
           <svg viewBox="0 0 24 24"><path id="playicon" stroke-width="2.6" d="M8 5V19M16 5V19"/></svg>
@@ -265,6 +268,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
           <span class="mono" id="shader-meta" style="font-size:11px;color:var(--muted)">—</span>
           <button id="copy-wgsl" class="btn-sm">Copy WGSL</button>
         </div>
+        <div id="node-editor-mount"></div>
         <pre id="wgsl-code"></pre>
       </div>
 
@@ -333,7 +337,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
 
       <!-- Lighting & IBL -->
       <div class="card">
-        <div class="card-title"><span>Lighting &amp; IBL</span><button id="load-hdr" class="btn-sm">Load .HDR</button></div>
+        <div class="card-title"><span>Lighting &amp; IBL</span><button id="load-hdr" class="btn-sm">Load .HDR/.EXR</button></div>
         <div class="row"><label for="light">Sun Azimuth</label><output id="lit">-16°</output></div>
         <input type="range" id="light" min="-180" max="180" value="-16">
         <div class="row"><label for="elev">Sun Elevation</label><output id="elev-val">49°</output></div>
@@ -357,6 +361,9 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
           <label class="chk"><input id="pp-bloom" type="checkbox" checked> HDR Bloom</label>
           <label class="chk"><input id="pp-ssao" type="checkbox" checked> SSAO</label>
           <label class="chk"><input id="pp-fxaa" type="checkbox" checked> FXAA</label>
+          <label class="chk"><input id="pp-taa" type="checkbox"> TAA (Tier 0)</label>
+          <label class="chk"><input id="pp-ssr" type="checkbox"> Hi-Z SSR</label>
+          <label class="chk"><input id="pp-volfog" type="checkbox"> Vol. Froxel Fog</label>
         </div>
         <div class="row"><label for="pp-exp">Exposure</label><output id="pp-exp-val">1.05</output></div>
         <input type="range" id="pp-exp" min="0.2" max="3" step="0.05" value="1.05">
@@ -398,6 +405,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
 </main>
 
 <script>/*GLUE*/</script>
+<script>/*NODE_EDITOR*/</script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -472,7 +480,7 @@ function refreshClips() {
   let clips = [];
   try { clips = JSON.parse(studio.clips_json()); } catch {}
   const sel = $('clip');
-  sel.innerHTML = '';
+  sel.replaceChildren();
   if (clips.length === 0) {
     $('clip-row').hidden = true;
     $('scrub').max = '10';
@@ -489,6 +497,32 @@ function refreshClips() {
   $('scrub').max = maxDur.toFixed(2);
 }
 
+let nodeEditor = null;
+function ensureNodeEditor() {
+  if (!nodeEditor && window.TriaNodeEditor && $('node-editor-mount')) {
+    nodeEditor = window.TriaNodeEditor.create($('node-editor-mount'), {
+      onApplyJson: jsonText => {
+        if (!studio || mode !== 7) return 'Switch to Scene 08 (Live Shader Graph).';
+        try {
+          const v = Number($('shader-param').value);
+          studio.load_shader_graph_json(jsonText, v);
+          const info = JSON.parse(studio.shader_info_json());
+          if (info) {
+            $('shader-stage').textContent = info.hasVertexStage ? 'VERT + FRAG' : 'FRAG';
+            $('shader-meta').textContent = `${info.liveNodes} live / ${info.eliminatedNodes} pruned · #${info.hash.slice(0, 8)}`;
+          }
+          $('wgsl-code').textContent = studio.shader_wgsl();
+          dirty = true;
+          return null;
+        } catch (err) {
+          return fmtErr(err);
+        }
+      },
+    });
+  }
+  return nodeEditor;
+}
+
 function refreshShaderPanel() {
   if (!studio || mode !== 7) return;
   try {
@@ -498,6 +532,8 @@ function refreshShaderPanel() {
       $('shader-meta').textContent = `${info.liveNodes} live / ${info.eliminatedNodes} pruned · #${info.hash.slice(0, 8)}`;
     }
     $('wgsl-code').textContent = studio.shader_wgsl();
+    const ed = ensureNodeEditor();
+    if (ed) ed.loadJson(studio.shader_graph_json());
   } catch {}
 }
 
@@ -517,7 +553,7 @@ function refreshTree() {
   const container = $('tree');
   let nodes = [];
   try { nodes = JSON.parse(studio.scene_tree_json()); } catch { return; }
-  container.innerHTML = '';
+  container.replaceChildren();
   const frag = document.createDocumentFragment();
   for (const n of nodes) {
     const btn = document.createElement('button');
@@ -556,6 +592,7 @@ function syncPostProcess() {
   $('pp-vig-val').value = vig.toFixed(2);
   try {
     studio.set_post_process(exp, bloomOn, bloomInt, ssaoOn, tm, fxaaOn, vig);
+    studio.set_advanced_post($('pp-taa').checked, $('pp-ssr').checked, $('pp-volfog').checked);
   } catch (e) { signal(fmtErr(e)); }
   dirty = true;
 }
@@ -955,6 +992,7 @@ $('engine').onchange = () => {
 $('clip').onchange = () => { if (studio) { studio.set_clip(Number($('clip').value)); dirty = true; } };
 $('light').oninput = $('elev').oninput = $('ibl').oninput = $('speed').oninput = syncLighting;
 $('tonemap').onchange = $('pp-bloom').onchange = $('pp-ssao').onchange = $('pp-fxaa').onchange =
+  $('pp-taa').onchange = $('pp-ssr').onchange = $('pp-volfog').onchange =
   $('pp-exp').oninput = $('pp-bloom-int').oninput = $('pp-vig').oninput = syncPostProcess;
 $('mat-enable').onchange = $('mat-rough').oninput = $('mat-metal').oninput =
   $('mat-coat').oninput = $('mat-sheen').oninput = $('mat-irid').oninput = syncMaterial;
@@ -1033,16 +1071,158 @@ $('export-json').onclick = () => {
   }
 };
 
-// File loading (.glb, .gltf, .obj, .ply, .hdr)
+// Wave C.2 WebAudio Spatial Audio Bridge (user-gesture AudioContext + inline Blob AudioWorkletNode)
+let audioCtx = null;
+let audioNode = null;
+let audioPumpId = 0;
+let audioEnabled = false;
+const AUDIO_WORKLET_SRC = `
+class TriaSpatialProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.queue = [];
+    this.offset = 0;
+    this.port.onmessage = e => {
+      if (e.data instanceof Float32Array) {
+        if (this.queue.length < 16) this.queue.push(e.data);
+      }
+    };
+  }
+  process(_inputs, outputs) {
+    const out = outputs[0];
+    if (!out || out.length < 2) return true;
+    const L = out[0], R = out[1];
+    for (let i = 0; i < L.length; i++) {
+      if (this.queue.length === 0) { L[i] = 0; R[i] = 0; continue; }
+      const buf = this.queue[0];
+      L[i] = buf[this.offset] || 0;
+      R[i] = buf[this.offset + 1] || 0;
+      this.offset += 2;
+      if (this.offset >= buf.length) { this.queue.shift(); this.offset = 0; }
+    }
+    return true;
+  }
+}
+registerProcessor('tria-spatial-audio', TriaSpatialProcessor);
+`;
+
+async function toggleSpatialAudio() {
+  if (audioEnabled) {
+    audioEnabled = false;
+    if (audioPumpId) { clearInterval(audioPumpId); audioPumpId = 0; }
+    if (audioCtx) { try { await audioCtx.suspend(); } catch {} }
+    $('audio-btn').setAttribute('aria-pressed', 'false');
+    $('audio-lbl').textContent = 'Audio Off';
+    return;
+  }
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { signal('WebAudio AudioContext unavailable in this browser.'); return; }
+    if (!audioCtx) {
+      audioCtx = new AC();
+      if (audioCtx.audioWorklet) {
+        const blobUrl = URL.createObjectURL(new Blob([AUDIO_WORKLET_SRC], { type: 'application/javascript' }));
+        try {
+          await audioCtx.audioWorklet.addModule(blobUrl);
+        } finally {
+          URL.revokeObjectURL(blobUrl);
+        }
+        audioNode = new AudioWorkletNode(audioCtx, 'tria-spatial-audio', {
+          numberOfInputs: 0,
+          numberOfOutputs: 1,
+          outputChannelCount: [2],
+        });
+        audioNode.connect(audioCtx.destination);
+      }
+    }
+    await audioCtx.resume();
+    audioEnabled = true;
+    $('audio-btn').setAttribute('aria-pressed', 'true');
+    $('audio-lbl').textContent = 'Audio On';
+    if (!audioPumpId && audioNode) {
+      const sr = Math.round(audioCtx.sampleRate || 48000);
+      audioPumpId = setInterval(() => {
+        if (!audioEnabled || !studio || !audioNode || !studio.has_audio()) return;
+        try {
+          const pcm = studio.mix_audio_stereo(1024, sr);
+          if (pcm && pcm.length > 0) {
+            const copy = new Float32Array(pcm);
+            audioNode.port.postMessage(copy, [copy.buffer]);
+          }
+        } catch {}
+      }, 20);
+    }
+    if (studio && !studio.has_audio()) {
+      signal('Spatial WebAudio armed (switch to Scene 05 for live 3D spatial audio).');
+    } else {
+      signal('Spatial WebAudio (AudioWorklet) streaming live 3D PCM.');
+    }
+  } catch (e) {
+    signal('Spatial WebAudio init failed: ' + fmtErr(e));
+  }
+}
+$('audio-btn').onclick = toggleSpatialAudio;
+
+// Wave C.1 Web EXT_texture_avif pre-decode bridge (generation-tagged async createImageBitmap -> PNG)
+let avifGen = 0;
+async function predecodeAvifInGltf(name, rawBytes) {
+  const lower = name.toLowerCase();
+  if (!lower.endsWith('.gltf') && !lower.endsWith('.glb')) return rawBytes;
+  if (typeof createImageBitmap !== 'function') return rawBytes;
+  const gen = ++avifGen;
+  const isGlb = rawBytes.length >= 12 &&
+    rawBytes[0] === 0x67 && rawBytes[1] === 0x6c && rawBytes[2] === 0x54 && rawBytes[3] === 0x46;
+  const dec = new TextDecoder('utf-8');
+  let doc;
+  try {
+    if (isGlb) {
+      const dv = new DataView(rawBytes.buffer, rawBytes.byteOffset, rawBytes.byteLength);
+      const jsonLen = dv.getUint32(12, true);
+      doc = JSON.parse(dec.decode(rawBytes.subarray(20, 20 + jsonLen)));
+    } else {
+      doc = JSON.parse(dec.decode(rawBytes));
+    }
+  } catch { return rawBytes; }
+  const used = Array.isArray(doc.extensionsUsed) ? doc.extensionsUsed : [];
+  const req = Array.isArray(doc.extensionsRequired) ? doc.extensionsRequired : [];
+  if (!used.includes('EXT_texture_avif') && !req.includes('EXT_texture_avif')) return rawBytes;
+  if (!Array.isArray(doc.images)) return rawBytes;
+  if (isGlb) return rawBytes; // Binary GLB AVIF bufferViews stay intact unless data-URI decoded below
+
+  let changed = false;
+  for (const img of doc.images) {
+    if (gen !== avifGen) return rawBytes;
+    if (typeof img.uri === 'string' && img.uri.startsWith('data:image/avif;base64,')) {
+      const b64 = img.uri.slice('data:image/avif;base64,'.length);
+      const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      const bmp = await createImageBitmap(new Blob([bin], { type: 'image/avif' }), {
+        colorSpaceConversion: 'none',
+        premultiplyAlpha: 'none',
+      });
+      const off = document.createElement('canvas');
+      off.width = bmp.width;
+      off.height = bmp.height;
+      off.getContext('2d').drawImage(bmp, 0, 0);
+      bmp.close();
+      img.uri = off.toDataURL('image/png');
+      img.mimeType = 'image/png';
+      changed = true;
+    }
+  }
+  return changed ? new TextEncoder().encode(JSON.stringify(doc)) : rawBytes;
+}
+
+// File loading (.glb, .gltf, .obj, .ply, .hdr, .exr)
 async function loadAssetFile(file) {
   if (!file || busy || !studio) return;
   if (file.size > 64 * 1024 * 1024) { signal('File exceeds 64 MiB limit.'); return; }
   busy = true;
   try {
-    const data = new Uint8Array(await file.arrayBuffer());
+    const raw = new Uint8Array(await file.arrayBuffer());
+    const data = await predecodeAvifInGltf(file.name, raw);
     const result = studio.load(file.name, data);
     if (result.startsWith('HDR:')) {
-      signal(`Loaded HDR IBL environment map (${result.slice(4)}) onto active scene.`);
+      signal(`Loaded HDR/EXR IBL environment map (${result.slice(4)}) onto active scene.`);
       dirty = true;
     } else {
       SCENES[10][0] = file.name;
@@ -1056,9 +1236,9 @@ async function loadAssetFile(file) {
   }
 }
 
-$('open').onclick = () => { $('file').accept = '.glb,.gltf,.obj,.ply,.hdr'; $('file').click(); };
+$('open').onclick = () => { $('file').accept = '.glb,.gltf,.obj,.ply,.hdr,.exr,.ttf,.otf'; $('file').click(); };
 $('load-ply').onclick = () => { $('file').accept = '.ply'; $('file').click(); };
-$('load-hdr').onclick = () => { $('file').accept = '.hdr'; $('file').click(); };
+$('load-hdr').onclick = () => { $('file').accept = '.hdr,.exr'; $('file').click(); };
 $('file').onchange = e => { loadAssetFile(e.target.files[0]); e.target.value = ''; };
 addEventListener('dragover', e => e.preventDefault());
 vp.ondragover = () => vp.classList.add('over');

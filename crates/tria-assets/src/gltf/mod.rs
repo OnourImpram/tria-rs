@@ -74,6 +74,7 @@ pub fn load_gltf_with<'a>(
         "KHR_lights_punctual",
         "KHR_mesh_quantization",
         "EXT_texture_webp",
+        "EXT_texture_avif",
         "EXT_mesh_gpu_instancing",
         "EXT_meshopt_compression",
         "KHR_texture_transform",

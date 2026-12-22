@@ -13,10 +13,10 @@ pub use world::{RenderNode, RenderWorld, WorldExtractError};
 mod frame;
 mod store;
 pub use frame::{
-    AddressMode, ColorSpace, CsmSettings, CustomShaderSource, DebugLineBatch, DebugLineVertex,
-    Draw, EnvironmentMap, Frame, FrameError, FramePicker, IblData, Material, NodeBinding,
-    ParticleBatch, ParticleInstance, Pick, PostProcessConfig, ShaderHandle, ShadingModel,
-    SkinPalette, SplatBatch, SplatRecord, Stage, Sun, Texture,
+    AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
+    DebugLineBatch, DebugLineVertex, Draw, EnvironmentMap, Frame, FrameError, FramePicker, IblData,
+    Material, NodeBinding, ParticleBatch, ParticleInstance, Pick, PostProcessConfig, ShaderHandle,
+    ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage, Sun, Texture,
 };
 pub use store::{Handle, Store};
 mod effects;

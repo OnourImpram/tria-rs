@@ -39,6 +39,8 @@ pub use tria_shader as shader;
 pub use tria_shadows as shadows;
 #[cfg(feature = "splats")]
 pub use tria_splats as splats;
+#[cfg(feature = "text")]
+pub use tria_text as text;
 
 pub mod app;
 pub mod serialize;
@@ -77,6 +79,8 @@ pub mod prelude {
     pub use crate::shadows::{CsmConfig, ShadowMap};
     #[cfg(feature = "splats")]
     pub use crate::splats::{GaussianSplat, SplatCloud};
+    #[cfg(feature = "text")]
+    pub use crate::text::{TextError, TextOptions, extrude_text};
     #[cfg(feature = "assets")]
     pub use crate::{Imported, Motion};
     pub use crate::{
@@ -88,11 +92,12 @@ pub mod prelude {
         geometry::{Aabb, MeshData, MorphTarget, Ray, Topology, Vertex},
         math::{Color, Euler, EulerOrder, Mat3, Mat4, Quat, Vec2, Vec3, Vec4},
         render::{
-            AddressMode, ColorSpace, CsmSettings, CustomShaderSource, DebugLineBatch,
-            DebugLineVertex, Draw, Effect, EffectChain, EnvironmentMap, Fog, Frame, FrameError,
-            IblData, LightingRig, Material, ParticleBatch, ParticleInstance, PointLight,
-            PostProcessConfig, ShaderHandle, ShadingModel, SkinPalette, SoftwareFramebuffer,
-            SplatBatch, SplatRecord, SpotLight, Stage, Sun, Texture, ToneMapMode, render_batch,
+            AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings,
+            CustomShaderSource, DebugLineBatch, DebugLineVertex, Draw, Effect, EffectChain,
+            EnvironmentMap, Fog, Frame, FrameError, IblData, LightingRig, Material, ParticleBatch,
+            ParticleInstance, Pick, PointLight, PostProcessConfig, ShaderHandle, ShadingModel,
+            SkinPalette, SoftwareFramebuffer, SplatBatch, SplatRecord, SpotLight, Stage, Sun,
+            Texture, ToneMapMode, render_batch,
         },
         scene::{Node, NodeId, Scene, Transform},
     };

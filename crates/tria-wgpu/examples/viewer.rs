@@ -205,6 +205,7 @@ fn base_stage() -> Stage {
         chromatic_aberration: 0.0,
         tone_map: ToneMapMode::Aces,
         fxaa_enabled: true,
+        ..PostProcessConfig::default()
     };
     stage.lights.hemisphere = Some(HemisphereLight {
         sky_color: [0.30, 0.36, 0.46],

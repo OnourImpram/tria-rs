@@ -11,6 +11,7 @@ use crate::{
         CsmUniformV5, CustomFrameUniformV5, CustomParamsUniformV5, GAUSSIAN_SPLAT_V5_WGSL,
         GlobalsV5, IblUniformV5, PRIMITIVES_V5_WGSL, SplatViewportV5,
     },
+    gpu_types_v6::{ADVANCED_V6_WGSL, AdvancedPassUniformV6},
     scene::{CustomInstance, DebugLineVertexGpu, ParticleInstanceGpu, SplatInstanceGpu},
     shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose_post_wgsl},
 };
@@ -64,6 +65,28 @@ const DEBUG_LINE_ATTRS: [wgpu::VertexAttribute; 2] = wgpu::vertex_attr_array![
     0 => Float32x3,
     1 => Float32x4
 ];
+
+/// Tier 0 WebGPU advanced pass pipelines (Hi-Z Depth Pyramid, SSR, 3D Volumetric Froxel Fog, TAA).
+pub(crate) struct AdvancedPipelines {
+    pub uniform_buf: wgpu::Buffer,
+    pub common_group: wgpu::BindGroup,
+    pub depth_1x_layout: BindGroupLayout,
+    pub depth_4x_layout: BindGroupLayout,
+    pub hiz_down_layout: BindGroupLayout,
+    pub ssr_layout: BindGroupLayout,
+    pub froxel_compute_layout: BindGroupLayout,
+    pub froxel_apply_layout: BindGroupLayout,
+    pub taa_layout: BindGroupLayout,
+    pub hiz_copy_1x: wgpu::RenderPipeline,
+    pub hiz_copy_4x: wgpu::RenderPipeline,
+    pub hiz_downsample: wgpu::RenderPipeline,
+    pub velocity_1x: wgpu::RenderPipeline,
+    pub velocity_4x: wgpu::RenderPipeline,
+    pub ssr: wgpu::RenderPipeline,
+    pub froxel_scatter: wgpu::ComputePipeline,
+    pub froxel_apply: wgpu::RenderPipeline,
+    pub taa_resolve: wgpu::RenderPipeline,
+}
 
 pub(crate) struct Pipelines {
     pub tier: RenderTier,
@@ -123,6 +146,7 @@ pub(crate) struct Pipelines {
     pub post_to_target: wgpu::RenderPipeline,
     pub post_to_hdr: wgpu::RenderPipeline,
     pub fxaa_to_target: wgpu::RenderPipeline,
+    pub advanced: Option<AdvancedPipelines>,
 }
 
 fn uniform_entry(
@@ -988,6 +1012,237 @@ impl Pipelines {
             None,
         );
 
+        let advanced = if tier == RenderTier::WebGpuFull && hdr_format == HDR_FORMAT {
+            let adv_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("Tria Advanced v6 (Hi-Z/SSR/Froxel/TAA)"),
+                source: wgpu::ShaderSource::Wgsl(ADVANCED_V6_WGSL.into()),
+            });
+            let uniform_buf = create_uniform(
+                device,
+                "Tria AdvancedPassUniformV6",
+                size_of::<AdvancedPassUniformV6>() as u64,
+            );
+            let fc = wgpu::ShaderStages::FRAGMENT | wgpu::ShaderStages::COMPUTE;
+            let c_only = wgpu::ShaderStages::COMPUTE;
+            let common_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("Tria Adv common layout"),
+                entries: &[
+                    uniform_entry(0, fc, size_of::<AdvancedPassUniformV6>() as u64, false),
+                    sampler_entry(1, fc),
+                ],
+            });
+            let common_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("Tria Adv common group"),
+                layout: &common_layout,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: uniform_buf.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: wgpu::BindingResource::Sampler(&linear_clamp_sampler),
+                    },
+                ],
+            });
+            let depth_1x_layout =
+                device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                    label: Some("Tria Adv depth 1x layout"),
+                    entries: &[wgpu::BindGroupLayoutEntry {
+                        binding: 0,
+                        visibility: f_only,
+                        ty: wgpu::BindingType::Texture {
+                            sample_type: wgpu::TextureSampleType::Depth,
+                            view_dimension: wgpu::TextureViewDimension::D2,
+                            multisampled: false,
+                        },
+                        count: None,
+                    }],
+                });
+            let depth_4x_layout =
+                device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                    label: Some("Tria Adv depth 4x layout"),
+                    entries: &[wgpu::BindGroupLayoutEntry {
+                        binding: 1,
+                        visibility: f_only,
+                        ty: wgpu::BindingType::Texture {
+                            sample_type: wgpu::TextureSampleType::Depth,
+                            view_dimension: wgpu::TextureViewDimension::D2,
+                            multisampled: true,
+                        },
+                        count: None,
+                    }],
+                });
+            let hiz_down_layout =
+                device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                    label: Some("Tria Adv Hi-Z downsample layout"),
+                    entries: &[unfilterable_tex2d_entry(2, f_only)],
+                });
+            let ssr_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("Tria Adv SSR layout"),
+                entries: &[unfilterable_tex2d_entry(2, f_only), tex2d_entry(3, f_only)],
+            });
+            let tex3d_entry =
+                |binding: u32, visibility: wgpu::ShaderStages| wgpu::BindGroupLayoutEntry {
+                    binding,
+                    visibility,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D3,
+                        multisampled: false,
+                    },
+                    count: None,
+                };
+            let froxel_compute_layout =
+                device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                    label: Some("Tria Adv Froxel compute layout"),
+                    entries: &[
+                        tex3d_entry(6, c_only),
+                        wgpu::BindGroupLayoutEntry {
+                            binding: 7,
+                            visibility: c_only,
+                            ty: wgpu::BindingType::StorageTexture {
+                                access: wgpu::StorageTextureAccess::WriteOnly,
+                                format: TextureFormat::Rgba16Float,
+                                view_dimension: wgpu::TextureViewDimension::D3,
+                            },
+                            count: None,
+                        },
+                    ],
+                });
+            let froxel_apply_layout =
+                device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                    label: Some("Tria Adv Froxel apply layout"),
+                    entries: &[
+                        unfilterable_tex2d_entry(2, f_only),
+                        tex2d_entry(3, f_only),
+                        tex3d_entry(6, f_only),
+                    ],
+                });
+            let taa_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("Tria Adv TAA layout"),
+                entries: &[
+                    tex2d_entry(3, f_only),
+                    tex2d_entry(4, f_only),
+                    tex2d_entry(5, f_only),
+                ],
+            });
+
+            let make_adv_fs =
+                |label: &str, g1: &BindGroupLayout, fs_entry: &str, target_fmt: TextureFormat| {
+                    let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                        label: Some(label),
+                        bind_group_layouts: &[&common_layout, g1],
+                        push_constant_ranges: &[],
+                    });
+                    device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                        label: Some(label),
+                        layout: Some(&pl),
+                        vertex: wgpu::VertexState {
+                            module: &adv_module,
+                            entry_point: Some("vs_fullscreen"),
+                            compilation_options: Default::default(),
+                            buffers: &[],
+                        },
+                        primitive: wgpu::PrimitiveState::default(),
+                        depth_stencil: None,
+                        multisample: wgpu::MultisampleState::default(),
+                        fragment: Some(wgpu::FragmentState {
+                            module: &adv_module,
+                            entry_point: Some(fs_entry),
+                            compilation_options: Default::default(),
+                            targets: &[Some(wgpu::ColorTargetState {
+                                format: target_fmt,
+                                blend: None,
+                                write_mask: wgpu::ColorWrites::ALL,
+                            })],
+                        }),
+                        multiview: None,
+                        cache: None,
+                    })
+                };
+
+            let hiz_copy_1x = make_adv_fs(
+                "Tria Hi-Z copy 1x",
+                &depth_1x_layout,
+                "fs_hiz_copy_1x",
+                TextureFormat::R32Float,
+            );
+            let hiz_copy_4x = make_adv_fs(
+                "Tria Hi-Z copy 4x",
+                &depth_4x_layout,
+                "fs_hiz_copy_4x",
+                TextureFormat::R32Float,
+            );
+            let hiz_downsample = make_adv_fs(
+                "Tria Hi-Z downsample",
+                &hiz_down_layout,
+                "fs_hiz_downsample",
+                TextureFormat::R32Float,
+            );
+            let velocity_1x = make_adv_fs(
+                "Tria Velocity 1x",
+                &depth_1x_layout,
+                "fs_velocity_1x",
+                TextureFormat::Rg16Float,
+            );
+            let velocity_4x = make_adv_fs(
+                "Tria Velocity 4x",
+                &depth_4x_layout,
+                "fs_velocity_4x",
+                TextureFormat::Rg16Float,
+            );
+            let ssr = make_adv_fs("Tria Hi-Z SSR", &ssr_layout, "fs_ssr", hdr_format);
+            let froxel_comp_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("Tria Froxel scatter pipeline layout"),
+                bind_group_layouts: &[&common_layout, &froxel_compute_layout],
+                push_constant_ranges: &[],
+            });
+            let froxel_scatter = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some("Tria Froxel 3D scatter compute"),
+                layout: Some(&froxel_comp_pl),
+                module: &adv_module,
+                entry_point: Some("cs_froxel_scatter"),
+                compilation_options: Default::default(),
+                cache: None,
+            });
+            let froxel_apply = make_adv_fs(
+                "Tria Froxel apply",
+                &froxel_apply_layout,
+                "fs_froxel_apply",
+                hdr_format,
+            );
+            let taa_resolve = make_adv_fs(
+                "Tria TAA resolve",
+                &taa_layout,
+                "fs_taa_resolve",
+                hdr_format,
+            );
+
+            Some(AdvancedPipelines {
+                uniform_buf,
+                common_group,
+                depth_1x_layout,
+                depth_4x_layout,
+                hiz_down_layout,
+                ssr_layout,
+                froxel_compute_layout,
+                froxel_apply_layout,
+                taa_layout,
+                hiz_copy_1x,
+                hiz_copy_4x,
+                hiz_downsample,
+                velocity_1x,
+                velocity_4x,
+                ssr,
+                froxel_scatter,
+                froxel_apply,
+                taa_resolve,
+            })
+        } else {
+            None
+        };
+
         Self {
             tier,
             hdr_format,
@@ -1040,6 +1295,7 @@ impl Pipelines {
             post_to_target,
             post_to_hdr,
             fxaa_to_target,
+            advanced,
         }
     }
 

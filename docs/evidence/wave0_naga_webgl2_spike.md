@@ -40,4 +40,4 @@ Measured on 2026-12-21 via `cargo test --manifest-path crates/tria-wgpu/Cargo.to
 - **`TransientPool` negative controls:** `3 passed; 0 failed` (`unlisted_formats_never_alias_physical_slots`, `d3_and_multimip_descriptors_never_alias_d2_single_mip`, `render_graph_physically_aliases_ssao_and_bloom_slots`).
 - **`ttf-parser` / `owned_ttf_parser` removal:** `0` matches across all 4 `Cargo.lock` files after disabling `winit` default `wayland-csd-adwaita`.
 - **`CatmullRomCurve3` differential oracle (`three.js-dev.zip`):** **`615/615`** (`centripetal_open 123/123` `max_rel=8.689e-07`, `centripetal_closed 123/123` `max_rel=1.052e-06`, `chordal_open 123/123` `max_rel=1.253e-06`, `catmullrom_open_t03 123/123` `max_rel=7.578e-07`, `catmullrom_closed_t07 123/123` `max_rel=1.076e-06`).
-- **`tria-wasm` rebuild:** `528,524 B` with `+simd128` and `--remap-path-prefix` (`ROGSTRIX` string absent).
+- **`tria-wasm` rebuild:** `528,524 B` with `+simd128` and `--remap-path-prefix` (host workstation username string absent).

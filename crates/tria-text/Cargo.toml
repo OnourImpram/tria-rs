@@ -1,0 +1,15 @@
+[package]
+name = "tria-text"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Pure-Rust, zero-unsafe 3D extruded typography geometry built on skrifa"
+
+[dependencies]
+tria-math = { path = "../tria-math" }
+tria-geometry = { path = "../tria-geometry" }
+skrifa = { version = "0.50.0", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true
