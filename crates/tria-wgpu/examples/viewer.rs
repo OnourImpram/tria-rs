@@ -1012,7 +1012,6 @@ impl NativeScene {
             }
             _ => {
                 let mut stage = base_stage();
-                stage.octree_enabled = true;
                 stage.csm = Some(CsmSettings {
                     max_distance: 64.0,
                     ..Default::default()

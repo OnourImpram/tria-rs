@@ -1586,7 +1586,6 @@ fn build_deterministic_particles(preset_index: u32, seed: u64) -> Result<BuiltSc
 /// Scene 9: fBm Terrain + Surface Nets SDF Monolith + QEM LOD + Octree Culling + `tria-extras` LineList helpers.
 fn build_terrain_lod_octree() -> Result<BuiltSceneState> {
     let mut stage = base_stage();
-    stage.octree_enabled = true;
     stage.csm = Some(csm_from_config(CsmConfig {
         cascade_count: 4,
         lambda: 0.65,
