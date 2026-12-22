@@ -177,8 +177,8 @@ fn ssao_neighbor(i: i32) -> vec2<i32> {
 
 // Steps to the nearer neighbor on each axis, so that edges keep the normal of their surface.
 fn ssao_normal(right: vec3<f32>, left: vec3<f32>, up: vec3<f32>, down: vec3<f32>) -> vec3<f32> {
-    let dx = select(-left, right, dot(right, right) < dot(left, left) && dot(right, right) > 0.0 || dot(left, left) == 0.0);
-    let dy = select(-down, up, dot(up, up) < dot(down, down) && dot(up, up) > 0.0 || dot(down, down) == 0.0);
+    let dx = select(-left, right, (dot(right, right) < dot(left, left) && dot(right, right) > 0.0) || dot(left, left) == 0.0);
+    let dy = select(-down, up, (dot(up, up) < dot(down, down) && dot(up, up) > 0.0) || dot(down, down) == 0.0);
     let n = cross(dx, dy);
     return n * inverseSqrt(max(dot(n, n), 1e-30));
 }

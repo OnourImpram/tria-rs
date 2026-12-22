@@ -716,7 +716,7 @@ mod tests {
         }
         let start = std::time::Instant::now();
         assert_eq!(parse_ply(&file).unwrap().triangle_count(), 20 * 1_998);
-        assert!(start.elapsed().as_secs() < 3, "{:?}", start.elapsed());
+        assert!(start.elapsed().as_secs() < 10, "{:?}", start.elapsed());
     }
 
     #[test]

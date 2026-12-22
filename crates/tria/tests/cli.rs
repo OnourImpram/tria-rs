@@ -202,13 +202,15 @@ fn a_gltf_model_uses_files_in_its_own_folder_only() {
     assert_eq!(drawn.status.code(), Some(0), "{}", text(&drawn.stderr));
 
     let absolute = outer.join("secret.bin");
+    // A Windows path has backslashes, which JSON wants doubled.
+    let absolute_uri = absolute.to_str().unwrap().replace('\\', "\\\\");
     for uri in [
         "../secret.bin",
         "parts/../../secret.bin",
         "%2e%2e/secret.bin",
         "..%2Fsecret.bin",
         "..\\\\secret.bin",
-        absolute.to_str().unwrap(),
+        &absolute_uri,
         "file:///etc/hostname",
         "https://example.com/shape.bin",
         "",
