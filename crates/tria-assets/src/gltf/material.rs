@@ -161,6 +161,22 @@ pub(super) fn load<'a>(
         {
             return Err(AssetError::Invalid("material factor out of range"));
         }
+        let ext = &material.pbr_extensions;
+        for (name, used) in [
+            (
+                "KHR_materials_specular",
+                ext.specular_texture.or(ext.specular_color_texture),
+            ),
+            ("KHR_materials_anisotropy", ext.anisotropy_texture),
+        ] {
+            if used.is_some() {
+                asset.warnings.push(format!(
+                    "material {} ({:?}): the textures of {name} are ignored, its factors are used",
+                    asset.materials.len(),
+                    material.name
+                ));
+            }
+        }
         asset.materials.push(material);
     }
     Ok(())

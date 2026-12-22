@@ -98,8 +98,10 @@ fn require(
 ///
 /// Exported are the node tree, all vertex streams, morph targets, skins, clips, lights, one
 /// camera, textures as PNG, and materials with clearcoat, sheen, iridescence, transmission,
-/// IOR, emissive strength and the unlit flag. Hidden nodes, particles, splats, debug lines,
-/// custom shaders, the environment and image effects have no place in glTF and are left out.
+/// IOR, specular, anisotropy, emissive strength and the unlit flag. Hidden nodes, particles,
+/// splats, debug lines, rectangular lights, shadows, the environment and image effects have no
+/// place in glTF and are left out. Toon, matcap, normal, depth and custom shading become the
+/// standard model.
 ///
 /// Values are written in the form glTF asks for: rotations, normals and tangents get unit
 /// length, skin weights sum to 1, and a spot light with a hard edge gets an inner angle just
@@ -853,6 +855,20 @@ impl Writer {
         if m.transmission > 0.0 {
             let text = format!("\"transmissionFactor\":{:?}", m.transmission);
             extra.push(("KHR_materials_transmission", text));
+        }
+        if m.specular != base.specular || m.specular_color != base.specular_color {
+            let text = format!(
+                "\"specularFactor\":{:?},\"specularColorFactor\":{:?}",
+                m.specular, m.specular_color
+            );
+            extra.push(("KHR_materials_specular", text));
+        }
+        if m.anisotropy > 0.0 {
+            let text = format!(
+                "\"anisotropyStrength\":{:?},\"anisotropyRotation\":{:?}",
+                m.anisotropy, m.anisotropy_rotation
+            );
+            extra.push(("KHR_materials_anisotropy", text));
         }
         if m.ior != base.ior {
             extra.push(("KHR_materials_ior", format!("\"ior\":{:?}", m.ior)));

@@ -1,7 +1,7 @@
 //! Wave 1 tests covering v1.0 glTF extensions, non-triangle topologies, duplicate
 //! key timestamp option, HDR & TGA decoders, and meshopt failure/budget paths.
 
-use serde_json::json;
+use serde_json::{Value, json};
 use tria_assets::{
     AssetError, Limits, PunctualLightKind, decode_hdr, decode_tga, load_gltf, load_gltf_with,
 };
@@ -174,7 +174,8 @@ fn punctual_lights_and_material_extensions_parse_with_validation() {
             "KHR_materials_iridescence",
             "KHR_materials_transmission",
             "KHR_materials_emissive_strength",
-            "KHR_materials_specular"
+            "KHR_materials_specular",
+            "KHR_materials_anisotropy"
         ],
         "extensions": {
             "KHR_lights_punctual": {
@@ -194,7 +195,8 @@ fn punctual_lights_and_material_extensions_parse_with_validation() {
                 "KHR_materials_iridescence": { "iridescenceFactor": 0.5, "iridescenceIor": 1.4, "iridescenceThicknessMinimum": 120.0, "iridescenceThicknessMaximum": 480.0 },
                 "KHR_materials_transmission": { "transmissionFactor": 0.9 },
                 "KHR_materials_emissive_strength": { "emissiveStrength": 5.0 },
-                "KHR_materials_specular": { "specularFactor": 0.7, "specularColorFactor": [1.0, 0.9, 0.7] }
+                "KHR_materials_specular": { "specularFactor": 0.7, "specularColorFactor": [1.0, 0.9, 0.7] },
+                "KHR_materials_anisotropy": { "anisotropyStrength": 0.4, "anisotropyRotation": -2.0 }
             }
         }],
         "nodes": [
@@ -215,11 +217,58 @@ fn punctual_lights_and_material_extensions_parse_with_validation() {
     assert_eq!(m.pbr_extensions.transmission_factor, 0.9);
     assert_eq!(m.pbr_extensions.clearcoat_factor, 0.8);
     assert_eq!(m.pbr_extensions.iridescence_thickness_max, 480.0);
+    assert_eq!(m.pbr_extensions.specular_factor, 0.7);
+    assert_eq!(m.pbr_extensions.anisotropy_strength, 0.4);
+    assert_eq!(m.pbr_extensions.anisotropy_rotation, -2.0);
+    assert!(asset.warnings.is_empty(), "{:?}", asset.warnings);
 
     // Invalid light index fails closed.
     let mut bad = doc;
     bad["nodes"][0]["extensions"]["KHR_lights_punctual"]["light"] = json!(99);
     assert!(load_gltf(bad.to_string().as_bytes()).is_err());
+}
+
+#[test]
+fn ignored_extension_textures_are_reported() {
+    let with = |extensions: Value| {
+        let doc = json!({
+            "asset": { "version": "2.0" },
+            "images": [{ "uri": "a.png" }],
+            "textures": [{ "source": 0 }],
+            "materials": [{}, { "name": "hood", "extensions": extensions }]
+        });
+        load_gltf(doc.to_string().as_bytes())
+    };
+    let asset = with(json!({
+        "KHR_materials_specular": { "specularColorTexture": { "index": 0 } },
+        "KHR_materials_anisotropy": {
+            "anisotropyStrength": 0.5, "anisotropyTexture": { "index": 0 }
+        }
+    }))
+    .unwrap();
+    assert_eq!(
+        asset.warnings,
+        [
+            "material 1 (\"hood\"): the textures of KHR_materials_specular are ignored, its \
+             factors are used",
+            "material 1 (\"hood\"): the textures of KHR_materials_anisotropy are ignored, its \
+             factors are used",
+        ]
+    );
+    let ext = asset.materials[1].pbr_extensions;
+    assert_eq!(
+        (ext.anisotropy_strength, ext.anisotropy_texture),
+        (0.5, Some(0))
+    );
+
+    for bad in [
+        json!({ "KHR_materials_specular": { "specularTexture": { "index": 1 } } }),
+        json!({ "KHR_materials_anisotropy": { "anisotropyTexture": { "index": 1 } } }),
+        json!({ "KHR_materials_anisotropy": { "anisotropyStrength": 1.5 } }),
+        json!({ "KHR_materials_anisotropy": { "anisotropyRotation": 1e39 } }),
+    ] {
+        assert!(with(bad.clone()).is_err(), "{bad}");
+    }
 }
 
 #[test]

@@ -58,6 +58,9 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | Textures | PNG, JPEG and WebP to unpremultiplied RGBA8 on request. UV sets are retained and base-color transforms baked into the mesh | No KTX2/Basis, AVIF or TGA decoding. No mip generation, ICC workflow or material-specific conversion in the decoder. |
 | Motion | Translation, rotation, scale and morph weights with STEP, LINEAR or CUBICSPLINE. Four joint indices and weights per vertex. Identity fallback for omitted inverse binds | Position and normal morph offsets only. The first influence set is normalized. Additional joint sets warn. The CPU skinning path needs an invertible palette. |
 
+Factors of `KHR_materials_specular` and `KHR_materials_anisotropy` are imported and exported.
+Their textures are ignored with a warning.
+
 The importer recognizes `KHR_materials_unlit`, `KHR_mesh_quantization`, `KHR_texture_transform`,
 `EXT_texture_webp` and `EXT_mesh_gpu_instancing` within the limits above. Unknown required
 extensions are rejected before sidecars are requested. Unknown optional extensions add a warning.
