@@ -8,8 +8,8 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, for_each, for_rows, split};
 use crate::{
-    CsmSettings, Draw, Frame, FrameError, LightingRig, Material, PostProcessConfig, ShadingModel,
-    SoftwareFramebuffer, ToneMapMode,
+    CsmSettings, Draw, EnvironmentLighting, Frame, FrameError, HemisphereLight, LightingRig,
+    Material, PostProcessConfig, ShadingModel, SoftwareFramebuffer, ToneMapMode,
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
     frame::casts_shadow,
@@ -640,7 +640,8 @@ fn shade(
         sun: sun_dir,
         csm,
         inline_reinhard,
-        ref default_rig,
+        hemisphere,
+        sky,
         ref local,
         ref rects,
         ref environment,
@@ -692,11 +693,12 @@ fn shade(
         }
     }
 
-    if let Some([r, g, b]) = view_shading(frame, m, base, pos, n, view) {
-        return Some([r, g, b, base[3]]);
-    }
     let toon = match m.effective_shading_model() {
         ShadingModel::Toon { steps } => Some(steps),
+        ShadingModel::Matcap | ShadingModel::Normal | ShadingModel::Depth => {
+            let color = view_shading(frame, m, base, pos, n, view);
+            return color.map(|[r, g, b]| [r, g, b, base[3]]);
+        }
         _ => None,
     };
     // A toon surface keeps the diffuse lobe alone. `pack_material` in `tria-wgpu` agrees.
@@ -781,17 +783,13 @@ fn shade(
         for c in 0..3 {
             linear[c] += frame.ambient[c] * albedo[c] * ao;
         }
-        if frame.lights.hemisphere != default_rig.hemisphere
-            && let Some(hemi) = &frame.lights.hemisphere
-        {
+        if let Some(hemi) = hemisphere {
             let h = hemi.evaluate(n);
             for c in 0..3 {
                 linear[c] += h[c] * albedo[c] * (1.0 - metallic * 0.5) * ao;
             }
         }
-        if frame.lights.environment != default_rig.environment
-            && let Some(env) = &frame.lights.environment
-        {
+        if let Some(env) = sky {
             let irr = env.evaluate_irradiance(n);
             for c in 0..3 {
                 linear[c] += irr[c] * albedo[c] * (1.0 - metallic * 0.5) * ao;
@@ -1114,12 +1112,18 @@ impl SoftwareFramebuffer {
             .csm
             .map(|cfg| CpuCsm::build(frame, cfg, sun_dir, workers));
         let inline_reinhard = is_neutral_post(&frame.post_process);
+        let (rig, default_rig) = (&frame.lights, LightingRig::default());
+        let unset = (
+            default_rig.hemisphere.as_ref(),
+            default_rig.environment.as_ref(),
+        );
         let light = Lighting {
             frame,
             sun: sun_dir,
             csm: csm.as_ref(),
             inline_reinhard,
-            default_rig: LightingRig::default(),
+            hemisphere: rig.hemisphere.as_ref().filter(|h| Some(*h) != unset.0),
+            sky: rig.environment.as_ref().filter(|e| Some(*e) != unset.1),
             local: LocalShadows::build(frame, workers, |draw| {
                 deform_vertices(frame, draw)
                     .into_iter()
@@ -1216,7 +1220,9 @@ struct Lighting<'a> {
     sun: Vec3,
     csm: Option<&'a CpuCsm>,
     inline_reinhard: bool,
-    default_rig: LightingRig,
+    // Ambient light that was set. The defaults of the rig stand for `Frame::ambient`.
+    hemisphere: Option<&'a HemisphereLight>,
+    sky: Option<&'a EnvironmentLighting>,
     local: Option<LocalShadows>,
     rects: Vec<RectEmitter>,
     environment: Option<Environment<'a>>,
