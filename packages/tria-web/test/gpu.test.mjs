@@ -144,7 +144,7 @@ test("with the module loaded", async (t) => {
       const stats = renderer.render(engine);
       assert.equal(stats.instances, 1);
       assert.equal(stats.drawCalls, 1);
-      assert.equal(stats.shadowDrawCalls, 1);
+      assert.equal(stats.shadowDrawCalls, 0, "no light casts shadows");
       assert.deepEqual([engine.width, engine.height], [40, 30], "the engine takes the canvas size");
 
       // Own data reaches the device, and what is removed leaves it.

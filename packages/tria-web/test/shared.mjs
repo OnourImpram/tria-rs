@@ -646,7 +646,7 @@ export function sceneTests(name, load) {
     const { TriaEngine } = load();
     const engine = new TriaEngine(48, 32);
     engine.camera.lookAt({ eye: [0, 0, 4], target: [0, 0, 0] });
-    const node = engine.scene.addPrimitive("box", "cube", engine.materials.create());
+    const node = engine.scene.addPrimitive("box", "box", engine.materials.create());
     const plain = engine.renderCpu();
     const before = engine.postProcess.get();
     assert.equal(before.toneMap, "reinhard");
