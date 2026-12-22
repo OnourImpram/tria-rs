@@ -1,4 +1,4 @@
-//! Deterministic, `unsafe`-free 6-DOF 3D rigid-body physics, sweep and prune broadphase,
+//! Deterministic, `unsafe`-free 6-DOF 3D rigid-body physics, tree broadphase,
 //! narrowphase contact manifolds (Sphere, OBB, Capsule, Plane with OBB-OBB SAT),
 //! accumulated sequential impulse resolution with angular impulses, raycasting,
 //! fixed-timestep stepping, and [`tria_scene::Scene`] synchronization.
@@ -6,7 +6,7 @@
 mod bridge;
 mod collision;
 
-use tria_geometry::Aabb;
+use tria_geometry::{Aabb, BoundsBvh};
 use tria_math::{Mat3, Quat, Vec3};
 
 pub use bridge::PhysicsBridge;
@@ -482,11 +482,13 @@ pub struct ContactManifold {
     pub point: Vec3,
 }
 
-/// Finds pairs of bodies whose boxes overlap, by sweeping along the axis with the widest
-/// spread. The cost depends on the number of bodies and overlaps, never on their size.
+/// Finds pairs of bodies whose boxes overlap, with a tree that is built for each query.
+///
+/// The cost grows with the number of bodies and overlaps. How large the bodies are, how far
+/// apart they lie and whether they form clusters matters little.
 #[derive(Clone, Debug, Default)]
 pub struct Broadphase {
-    boxes: Vec<(BodyId, Vec3, Vec3)>,
+    boxes: Vec<(BodyId, Aabb)>,
 }
 
 impl Broadphase {
@@ -497,43 +499,20 @@ impl Broadphase {
 
     /// Adds a body with its world bounds.
     pub fn insert(&mut self, id: BodyId, bounds: Aabb) {
-        self.boxes.push((id, bounds.min(), bounds.max()));
+        self.boxes.push((id, bounds));
     }
 
     /// Returns every overlapping pair once, ordered by ID with the smaller one first.
     #[must_use]
-    pub fn candidate_pairs(&mut self) -> Vec<(BodyId, BodyId)> {
-        // The axis with the largest variance of centers keeps the fewest boxes open.
-        let mut mean = [0.0_f64; 3];
-        let mut square = [0.0_f64; 3];
-        for (_, min, max) in &self.boxes {
-            for (k, c) in ((*min + *max) * 0.5).to_array().into_iter().enumerate() {
-                mean[k] += f64::from(c);
-                square[k] += f64::from(c) * f64::from(c);
-            }
-        }
-        let count = self.boxes.len().max(1) as f64;
-        let spread = [0, 1, 2].map(|k| square[k] / count - (mean[k] / count).powi(2));
-        let axis = (0..3)
-            .max_by(|a, b| spread[*a].total_cmp(&spread[*b]))
-            .unwrap_or(0);
-        let along = |v: Vec3| v.to_array()[axis];
-
-        self.boxes
-            .sort_unstable_by(|a, b| along(a.1).total_cmp(&along(b.1)).then(a.0.cmp(&b.0)));
+    pub fn candidate_pairs(&self) -> Vec<(BodyId, BodyId)> {
+        let tree = BoundsBvh::new(self.boxes.iter().map(|b| b.1).enumerate());
         let mut pairs = Vec::new();
-        let mut open: Vec<usize> = Vec::new();
-        for (i, &(id, min, max)) in self.boxes.iter().enumerate() {
-            open.retain(|&j| along(self.boxes[j].2) >= along(min));
-            for &j in &open {
-                let (other, omin, omax) = self.boxes[j];
-                let touch = |k: fn(Vec3) -> f32| k(min) <= k(omax) && k(omin) <= k(max);
-                if touch(|v| v.x) && touch(|v| v.y) && touch(|v| v.z) {
-                    pairs.push((id.min(other), id.max(other)));
-                }
+        tree.pairs(|i, j| {
+            let ((a, one), (b, two)) = (self.boxes[i], self.boxes[j]);
+            if one.touches(two) {
+                pairs.push((a.min(b), a.max(b)));
             }
-            open.push(i);
-        }
+        });
         pairs.sort_unstable();
         pairs
     }
@@ -1030,34 +1009,80 @@ mod tests {
     use super::*;
     use tria_scene::{Node, Scene};
 
+    /// Deterministic numbers in [0, 1).
+    fn noise(seed: &mut u32) -> f32 {
+        *seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (*seed >> 8) as f32 / (1 << 24) as f32
+    }
+
     #[test]
-    fn broadphase_matches_all_pairs_and_ignores_body_size() {
-        let mut seed = 1_u32;
-        let mut noise = || {
-            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (seed >> 8) as f32 / (1 << 24) as f32
-        };
-        let mut broad = Broadphase::default();
-        let mut all = Vec::new();
-        for i in 0..300 {
-            let at = Vec3::new(noise(), noise(), noise()) * 20.0;
-            // One body spans more cells than any grid could hold.
-            let half = if i == 7 { 1e9 } else { noise() * 2.0 };
-            let bounds = Aabb::new(at - Vec3::splat(half), at + Vec3::splat(half)).unwrap();
-            broad.insert(BodyId(i), bounds);
-            all.push(bounds);
-        }
-        let mut expected = Vec::new();
-        for a in 0..all.len() {
-            for b in a + 1..all.len() {
-                let near = |x: Vec3, y: Vec3| x.x <= y.x && x.y <= y.y && x.z <= y.z;
-                if near(all[a].min(), all[b].max()) && near(all[b].min(), all[a].max()) {
-                    expected.push((BodyId(a), BodyId(b)));
+    fn broadphase_matches_all_pairs_in_every_layout() {
+        let mut seed = 1;
+        for round in 0..240 {
+            let mut broad = Broadphase::default();
+            let mut all = Vec::new();
+            for i in 0..(round % 8) * 40 {
+                let mut n = || noise(&mut seed);
+                let (mut at, mut half) = (Vec3::new(n(), n(), n()) * 20.0, Vec3::splat(n()));
+                match round % 6 {
+                    // Two far clusters.
+                    0 => at.x = at.x * 0.1 + if i % 2 == 0 { -1e6 } else { 1e6 },
+                    // One body spans more cells than any grid could hold, and one is far off.
+                    1 if i == 7 => half = Vec3::splat(1e9),
+                    1 if i == 8 => at = Vec3::splat(1e18),
+                    // A tower of boxes that touch exactly.
+                    2 => (at, half) = (Vec3::Y * i as f32, Vec3::splat(0.5)),
+                    // Planks with one common center line.
+                    3 => (at.x, half) = (0.0, Vec3::new(50.0, 0.05, 1.0)),
+                    // Bodies in one place, and boxes without any size.
+                    4 => (at, half) = (Vec3::splat((i % 9) as f32), Vec3::splat((i % 2) as f32)),
+                    // Sizes over twelve orders of magnitude.
+                    _ => half = Vec3::splat(10.0_f32.powf(n() * 12.0 - 10.0)),
+                }
+                let bounds = Aabb::new(at - half, at + half).unwrap();
+                broad.insert(BodyId(i), bounds);
+                all.push(bounds);
+            }
+            let mut expected = Vec::new();
+            for a in 0..all.len() {
+                for b in a + 1..all.len() {
+                    let near = |x: Vec3, y: Vec3| x.x <= y.x && x.y <= y.y && x.z <= y.z;
+                    if near(all[a].min(), all[b].max()) && near(all[b].min(), all[a].max()) {
+                        expected.push((BodyId(a), BodyId(b)));
+                    }
                 }
             }
+            assert_eq!(broad.candidate_pairs(), expected, "round {round}");
         }
-        assert!(expected.len() > 400);
-        assert_eq!(broad.candidate_pairs(), expected);
+    }
+
+    #[test]
+    fn clustered_bodies_cost_about_as_much_as_spread_ones() {
+        // A sweep along the axis between two walls compared every pair within a wall.
+        const COUNT: usize = 20_000;
+        let time = |place: &mut dyn FnMut(usize) -> Vec3| {
+            let mut broad = Broadphase::default();
+            for i in 0..COUNT {
+                let at = place(i);
+                broad.insert(BodyId(i), Aabb::new(at, at + Vec3::ONE).unwrap());
+            }
+            let run = || {
+                let start = std::time::Instant::now();
+                assert!(broad.candidate_pairs().len() < COUNT * 2);
+                start.elapsed()
+            };
+            (0..3).map(|_| run()).min().unwrap()
+        };
+        let mut seed = 3;
+        let mut n = || noise(&mut seed) * 40.0;
+        let spread = time(&mut |_| Vec3::new(n(), n(), n()));
+        let walls = time(&mut |i| {
+            let side = if i % 2 == 0 { -500.0 } else { 500.0 };
+            Vec3::new(side, (i / 2 % 100) as f32 * 1.1, (i / 200) as f32 * 1.1)
+        });
+        // The walls took nine times as long as the spread bodies with the sweep, and a third
+        // of their time with the tree.
+        assert!(walls < spread * 3, "walls {walls:?}, spread {spread:?}");
     }
 
     #[test]
