@@ -490,9 +490,12 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
             let dp1perp = cross(n, dp1);
             let t_raw = dp2perp * duv1.x + dp1perp * duv2.x;
             let b_raw = dp2perp * duv1.y + dp1perp * duv2.y;
-            let inv_max = inverseSqrt(max(max(dot(t_raw, t_raw), dot(b_raw, b_raw)), 1e-12));
+            // Screen Y runs down on some backends and up on others, which turns both axes
+            // around. The second axis points to falling V, which is up in a normal map.
+            let facing = select(-1.0, 1.0, dot(n, cross(dp1, dp2)) >= 0.0);
+            let inv_max = facing * inverseSqrt(max(max(dot(t_raw, t_raw), dot(b_raw, b_raw)), 1e-12));
             t_vec = t_raw * inv_max;
-            b_vec = b_raw * inv_max;
+            b_vec = -b_raw * inv_max;
         }
         n = safe_unit(t_vec * map_n.x + b_vec * map_n.y + n * map_n.z);
     }

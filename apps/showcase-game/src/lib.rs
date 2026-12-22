@@ -186,7 +186,7 @@ impl MarbleCourseGame {
             MeshData::uv_sphere(0.85, 20, 14).map_err(|_| AppError::InvalidConfig("goal mesh"))?,
         );
 
-        let mut world = PhysicsWorld::new(Vec3::new(0.0, -14.0, 0.0), 3.0);
+        let mut world = PhysicsWorld::new(Vec3::new(0.0, -14.0, 0.0));
         world.sleep_enabled = false;
         let mut bridge = PhysicsBridge::new();
 

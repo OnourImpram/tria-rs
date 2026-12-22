@@ -17,7 +17,8 @@ Work in this loop: write the scene, run `check`, fix what `findings` says, then 
 
 - Exit code 0 is fine, 1 an invalid scene or file, 2 wrong usage, 3 findings with `--strict`.
 - Each node has a `status`: `visible`, `covered`, `behind_camera`, `too_far`, `off_left`,
-  `off_right`, `off_top`, `off_bottom`, `hidden` or `group`. `coverage` is its share of the
+  `off_right`, `off_top`, `off_bottom`, `hidden`,
+  `collapsed` (scale 0) or `group`. `coverage` is its share of the
   image after occlusion, and `screen` its rectangle in pixels.
 - `nothing_visible` includes a camera that shows every object. Copy its numbers.
 - `checksum` is equal for equal images on one machine and build. Across machines compare

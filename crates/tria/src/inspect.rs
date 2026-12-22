@@ -48,6 +48,8 @@ pub enum NodeStatus {
     OffBottom,
     /// The node or a parent is set invisible, or its layer is masked out.
     Hidden,
+    /// Scaled to 0 on at least one axis by itself or a parent, so it is not drawn.
+    Collapsed,
     /// Has no geometry of its own.
     Group,
 }
@@ -66,6 +68,7 @@ impl NodeStatus {
             Self::OffTop => "off_top",
             Self::OffBottom => "off_bottom",
             Self::Hidden => "hidden",
+            Self::Collapsed => "collapsed",
             Self::Group => "group",
         }
     }
@@ -189,6 +192,7 @@ pub fn inspect(
         let screen = bounds.and_then(|b| screen_box(b, vp, width, height));
         let status = match bounds {
             _ if !has_geometry => NodeStatus::Group,
+            None if item.visible && item.world.inverse().is_none() => NodeStatus::Collapsed,
             None => NodeStatus::Hidden,
             Some(_) if seen > 0.0 => NodeStatus::Visible,
             Some(b) => outside(b, vp).unwrap_or(NodeStatus::Covered),
@@ -384,6 +388,17 @@ fn findings(
             );
         }
         for node in &report.nodes {
+            if node.status == NodeStatus::Collapsed {
+                add(
+                    "node_collapsed",
+                    Some(node.index),
+                    format!(
+                        "`{}` or a parent has a scale of 0 on an axis, so it is not drawn. Use a \
+                         small number for a flat shape",
+                        node.name
+                    ),
+                );
+            }
             if node.status == NodeStatus::Covered {
                 let tiny = node
                     .screen

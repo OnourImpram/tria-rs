@@ -56,9 +56,14 @@ pub enum TextError {
     InvalidOptions(&'static str),
     /// Input text contained no visible glyph geometry.
     EmptyGeometry,
+    /// The outlines have more points than one mesh can hold.
+    TooLong,
     /// Constructed mesh failed [`tria_geometry::MeshData`] invariants.
     Geometry(String),
 }
+
+/// Points in all outlines together. Caps, walls and bevels use several vertices for each.
+const MAX_OUTLINE_POINTS: usize = 1 << 19;
 
 impl fmt::Display for TextError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -66,6 +71,11 @@ impl fmt::Display for TextError {
             Self::InvalidFont(msg) => write!(f, "invalid font: {msg}"),
             Self::InvalidOptions(msg) => write!(f, "invalid text options: {msg}"),
             Self::EmptyGeometry => f.write_str("text produced no visible glyph geometry"),
+            Self::TooLong => write!(
+                f,
+                "text outlines need more than {MAX_OUTLINE_POINTS} points: split the text or \
+                 lower curve_segments"
+            ),
             Self::Geometry(msg) => write!(f, "text mesh error: {msg}"),
         }
     }
@@ -123,7 +133,9 @@ pub fn extrude_text(
         .max(opts.size)
         * opts.line_height;
 
-    let mut all_contours: Vec<Vec<[f32; 2]>> = Vec::new();
+    // Holes belong to the glyph around them, so each glyph is sorted out by itself.
+    let mut groups: Vec<ContourGroup> = Vec::new();
+    let mut points = 0;
     let mut pen_x = 0.0_f32;
     let mut pen_y = 0.0_f32;
 
@@ -148,24 +160,26 @@ pub fn extrude_text(
             };
             let _ = outline.draw(DrawSettings::unhinted(size, loc), &mut pen);
             pen.finish_contour();
-            for c in pen.contours {
-                if c.len() >= 3 && polygon_signed_area(&c).abs() > 1e-8 {
-                    all_contours.push(c);
-                }
+            let solid = |c: &Contour| c.len() >= 3 && polygon_signed_area(c).abs() > 1e-8;
+            pen.contours.retain(solid);
+            points += pen.contours.iter().map(Vec::len).sum::<usize>();
+            if points > MAX_OUTLINE_POINTS {
+                return Err(TextError::TooLong);
             }
+            groups.extend(classify_outer_and_holes(pen.contours));
         }
         pen_x += advance + opts.letter_spacing;
     }
 
-    if all_contours.is_empty() {
+    if groups.is_empty() {
         return Err(TextError::EmptyGeometry);
     }
 
     // Compute overall 2D bounds for clean UV normalization
     let mut min_xy = [f32::INFINITY; 2];
     let mut max_xy = [f32::NEG_INFINITY; 2];
-    for c in &all_contours {
-        for p in c {
+    for (outer, _) in &groups {
+        for p in outer {
             min_xy[0] = min_xy[0].min(p[0]);
             min_xy[1] = min_xy[1].min(p[1]);
             max_xy[0] = max_xy[0].max(p[0]);
@@ -174,9 +188,6 @@ pub fn extrude_text(
     }
     let span_x = (max_xy[0] - min_xy[0]).max(1e-5);
     let span_y = (max_xy[1] - min_xy[1]).max(1e-5);
-
-    // Group contours into (outer_ccw, Vec<hole_cw>) via nesting depth (winding-independent!).
-    let groups = classify_outer_and_holes(all_contours);
 
     let mut vertices = Vec::<Vertex>::new();
     let mut indices = Vec::<u32>::new();

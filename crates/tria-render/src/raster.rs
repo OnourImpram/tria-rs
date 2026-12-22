@@ -297,7 +297,7 @@ impl CpuCsm {
                     world_corners[i] = wc;
                     center += wc;
                 }
-                center = center / 8.0;
+                center /= 8.0;
                 let mut radius = 0.0_f32;
                 for wc in &world_corners {
                     radius = radius.max((*wc - center).length());
@@ -684,7 +684,7 @@ fn shade(
     pos: Vec3,
     normal: Vec3,
     tangent: [f32; 4],
-    tri_tangent: Vec3,
+    tri_frame: [Vec3; 2],
     uv: [f32; 2],
     vertex_color: [f32; 4],
 ) -> Option<[f32; 4]> {
@@ -735,13 +735,17 @@ fn shade(
             ns[2] * 2.0 - 1.0,
         );
         let raw_t = Vec3::new(tangent[0], tangent[1], tangent[2]);
-        let (t_vec, handedness) = if raw_t.length_squared() > 0.25 {
-            (raw_t, if tangent[3] < 0.0 { -1.0 } else { 1.0 })
-        } else {
-            (tri_tangent, 1.0)
-        };
+        let authored = raw_t.length_squared() > 0.25;
+        let t_vec = if authored { raw_t } else { tri_frame[0] };
         if let Some(t_ortho) = (t_vec - n * n.dot(t_vec)).try_normalize() {
-            let b_vec = n.cross(t_ortho) * handedness;
+            let across = n.cross(t_ortho);
+            // Mirrored texture coordinates turn the second axis around.
+            let mirrored = if authored {
+                tangent[3] < 0.0
+            } else {
+                across.dot(tri_frame[1]) < 0.0
+            };
+            let b_vec = if mirrored { -across } else { across };
             if let Some(perturbed) =
                 (t_ortho * map_n.x + b_vec * map_n.y + n * map_n.z).try_normalize()
             {
@@ -1143,9 +1147,11 @@ impl SoftwareFramebuffer {
     }
 
     /// [`Self::render`] with an explicit thread budget. Every count, including one,
-    /// writes the same bytes. Use one when frames already render in parallel.
+    /// writes the same bytes. Use one when frames already render in parallel. Zero counts
+    /// as one.
     pub fn render_with_workers(&mut self, frame: &Frame, workers: usize) -> Result<(), FrameError> {
         frame.validate()?;
+        let workers = workers.max(1);
         let (width, height) = (self.width() as usize, self.height() as usize);
         let len = width * height;
         let mut hdr = Vec::new();
@@ -1440,18 +1446,24 @@ impl Band<'_> {
         let e1 = tri[1].world - tri[0].world;
         let e2 = tri[2].world - tri[0].world;
         let flat = e1.cross(e2).try_normalize().unwrap_or(Vec3::Y);
-        let du1 = tri[1].uv[0] - tri[0].uv[0];
-        let dv1 = tri[1].uv[1] - tri[0].uv[1];
-        let du2 = tri[2].uv[0] - tri[0].uv[0];
-        let dv2 = tri[2].uv[1] - tri[0].uv[1];
+        // Directions of growing U and of falling V, which is up in a normal map.
+        let uv = tri.map(|v| draw.material.normal_uv.apply(v.uv));
+        let [du1, dv1] = [0, 1].map(|k| uv[1][k] - uv[0][k]);
+        let [du2, dv2] = [0, 1].map(|k| uv[2][k] - uv[0][k]);
         let det_uv = du1 * dv2 - du2 * dv1;
-        let tri_tangent = if det_uv.abs() > 1e-8 {
-            ((e1 * dv2 - e2 * dv1) / det_uv)
-                .try_normalize()
-                .unwrap_or(Vec3::X)
+        let (along_u, up_v) = if det_uv.abs() > 1e-12 {
+            let sign = det_uv.signum();
+            (
+                (e1 * dv2 - e2 * dv1) * sign,
+                (e1 * du2 - e2 * du1) * sign,
+            )
         } else {
-            e1.try_normalize().unwrap_or(Vec3::X)
+            (e1, flat.cross(e1))
         };
+        let tri_frame = [
+            along_u.try_normalize().unwrap_or(Vec3::X),
+            up_v.try_normalize().unwrap_or(Vec3::Y),
+        ];
 
         let iw = tri.map(|v| 1.0 / v.clip[3]);
         let z = tri.map(|v| v.clip[2] / v.clip[3]);
@@ -1494,7 +1506,7 @@ impl Band<'_> {
                     pos,
                     n.try_normalize().unwrap_or(flat),
                     tang,
-                    tri_tangent,
+                    tri_frame,
                     uv,
                     vcol,
                 ) else {

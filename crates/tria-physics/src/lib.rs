@@ -1,12 +1,10 @@
-//! Deterministic, `unsafe`-free 6-DOF 3D rigid-body physics, spatial hash broadphase,
+//! Deterministic, `unsafe`-free 6-DOF 3D rigid-body physics, sweep and prune broadphase,
 //! narrowphase contact manifolds (Sphere, OBB, Capsule, Plane with OBB-OBB SAT),
 //! accumulated sequential impulse resolution with angular impulses, raycasting,
 //! fixed-timestep stepping, and [`tria_scene::Scene`] synchronization.
 
 mod bridge;
 mod collision;
-
-use std::collections::{BTreeMap, BTreeSet};
 
 use tria_geometry::Aabb;
 use tria_math::{Mat3, Quat, Vec3};
@@ -484,68 +482,60 @@ pub struct ContactManifold {
     pub point: Vec3,
 }
 
-/// Deterministic 3D spatial hash grid for O(N) broadphase pair generation.
-#[derive(Clone, Debug)]
-pub struct SpatialHash3D {
-    cell_size: f32,
-    cells: BTreeMap<(i32, i32, i32), Vec<BodyId>>,
+/// Finds pairs of bodies whose boxes overlap, by sweeping along the axis with the widest
+/// spread. The cost depends on the number of bodies and overlaps, never on their size.
+#[derive(Clone, Debug, Default)]
+pub struct Broadphase {
+    boxes: Vec<(BodyId, Vec3, Vec3)>,
 }
 
-impl SpatialHash3D {
-    /// Creates a spatial hash grid with uniform `cell_size`.
-    #[must_use]
-    pub fn new(cell_size: f32) -> Self {
-        Self {
-            cell_size: cell_size.max(0.1),
-            cells: BTreeMap::new(),
-        }
-    }
-
-    /// Clears all cells.
+impl Broadphase {
+    /// Removes all bodies.
     pub fn clear(&mut self) {
-        self.cells.clear();
+        self.boxes.clear();
     }
 
-    /// Inserts a body's AABB into overlapping grid cells.
+    /// Adds a body with its world bounds.
     pub fn insert(&mut self, id: BodyId, bounds: Aabb) {
-        let inv = 1.0 / self.cell_size;
-        let min_c = (
-            (bounds.min().x * inv).floor() as i32,
-            (bounds.min().y * inv).floor() as i32,
-            (bounds.min().z * inv).floor() as i32,
-        );
-        let max_c = (
-            (bounds.max().x * inv).floor() as i32,
-            (bounds.max().y * inv).floor() as i32,
-            (bounds.max().z * inv).floor() as i32,
-        );
-        for x in min_c.0..=max_c.0 {
-            for y in min_c.1..=max_c.1 {
-                for z in min_c.2..=max_c.2 {
-                    self.cells.entry((x, y, z)).or_default().push(id);
-                }
-            }
-        }
+        self.boxes.push((id, bounds.min(), bounds.max()));
     }
 
-    /// Returns deduplicated, deterministically ordered candidate pairs.
+    /// Returns every overlapping pair once, ordered by ID with the smaller one first.
     #[must_use]
-    pub fn candidate_pairs(&self) -> Vec<(BodyId, BodyId)> {
-        let mut pairs = BTreeSet::new();
-        for bucket in self.cells.values() {
-            for i in 0..bucket.len() {
-                for j in (i + 1)..bucket.len() {
-                    let a = bucket[i];
-                    let b = bucket[j];
-                    if a < b {
-                        pairs.insert((a, b));
-                    } else if b < a {
-                        pairs.insert((b, a));
-                    }
-                }
+    pub fn candidate_pairs(&mut self) -> Vec<(BodyId, BodyId)> {
+        // The axis with the largest variance of centers keeps the fewest boxes open.
+        let mut mean = [0.0_f64; 3];
+        let mut square = [0.0_f64; 3];
+        for (_, min, max) in &self.boxes {
+            for (k, c) in ((*min + *max) * 0.5).to_array().into_iter().enumerate() {
+                mean[k] += f64::from(c);
+                square[k] += f64::from(c) * f64::from(c);
             }
         }
-        pairs.into_iter().collect()
+        let count = self.boxes.len().max(1) as f64;
+        let spread = [0, 1, 2].map(|k| square[k] / count - (mean[k] / count).powi(2));
+        let axis = (0..3)
+            .max_by(|a, b| spread[*a].total_cmp(&spread[*b]))
+            .unwrap_or(0);
+        let along = |v: Vec3| v.to_array()[axis];
+
+        self.boxes
+            .sort_unstable_by(|a, b| along(a.1).total_cmp(&along(b.1)).then(a.0.cmp(&b.0)));
+        let mut pairs = Vec::new();
+        let mut open: Vec<usize> = Vec::new();
+        for (i, &(id, min, max)) in self.boxes.iter().enumerate() {
+            open.retain(|&j| along(self.boxes[j].2) >= along(min));
+            for &j in &open {
+                let (other, omin, omax) = self.boxes[j];
+                let touch = |k: fn(Vec3) -> f32| k(min) <= k(omax) && k(omin) <= k(max);
+                if touch(|v| v.x) && touch(|v| v.y) && touch(|v| v.z) {
+                    pairs.push((id.min(other), id.max(other)));
+                }
+            }
+            open.push(i);
+        }
+        pairs.sort_unstable();
+        pairs
     }
 }
 
@@ -566,21 +556,21 @@ pub struct PhysicsWorld {
     pub sleep_time_threshold: f32,
     accumulator: f32,
     bodies: Vec<RigidBody>,
-    broadphase: SpatialHash3D,
+    broadphase: Broadphase,
     last_contacts: Vec<ContactManifold>,
     trigger_overlaps: Vec<(BodyId, BodyId)>,
 }
 
 impl Default for PhysicsWorld {
     fn default() -> Self {
-        Self::new(Vec3::new(0.0, -9.81, 0.0), 2.0)
+        Self::new(Vec3::new(0.0, -9.81, 0.0))
     }
 }
 
 impl PhysicsWorld {
-    /// Creates a new physics world with `gravity` and spatial hash `cell_size`.
+    /// Creates a new physics world with `gravity`.
     #[must_use]
-    pub fn new(gravity: Vec3, cell_size: f32) -> Self {
+    pub fn new(gravity: Vec3) -> Self {
         Self {
             gravity,
             solver_iterations: 10,
@@ -590,7 +580,7 @@ impl PhysicsWorld {
             sleep_time_threshold: 0.5,
             accumulator: 0.0,
             bodies: Vec::new(),
-            broadphase: SpatialHash3D::new(cell_size),
+            broadphase: Broadphase::default(),
             last_contacts: Vec::new(),
             trigger_overlaps: Vec::new(),
         }
@@ -1041,6 +1031,36 @@ mod tests {
     use tria_scene::{Node, Scene};
 
     #[test]
+    fn broadphase_matches_all_pairs_and_ignores_body_size() {
+        let mut seed = 1_u32;
+        let mut noise = || {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 8) as f32 / (1 << 24) as f32
+        };
+        let mut broad = Broadphase::default();
+        let mut all = Vec::new();
+        for i in 0..300 {
+            let at = Vec3::new(noise(), noise(), noise()) * 20.0;
+            // One body spans more cells than any grid could hold.
+            let half = if i == 7 { 1e9 } else { noise() * 2.0 };
+            let bounds = Aabb::new(at - Vec3::splat(half), at + Vec3::splat(half)).unwrap();
+            broad.insert(BodyId(i), bounds);
+            all.push(bounds);
+        }
+        let mut expected = Vec::new();
+        for a in 0..all.len() {
+            for b in a + 1..all.len() {
+                let near = |x: Vec3, y: Vec3| x.x <= y.x && x.y <= y.y && x.z <= y.z;
+                if near(all[a].min(), all[b].max()) && near(all[b].min(), all[a].max()) {
+                    expected.push((BodyId(a), BodyId(b)));
+                }
+            }
+        }
+        assert!(expected.len() > 400);
+        assert_eq!(broad.candidate_pairs(), expected);
+    }
+
+    #[test]
     fn falling_sphere_bounces_and_settles_on_ground_plane() {
         let mut world = PhysicsWorld::default();
         let _ground = world.add_body(RigidBody::static_plane(Vec3::Y, 0.0));
@@ -1063,7 +1083,7 @@ mod tests {
 
     #[test]
     fn elastic_sphere_collision_conserves_momentum() {
-        let mut world = PhysicsWorld::new(Vec3::ZERO, 2.0);
+        let mut world = PhysicsWorld::new(Vec3::ZERO);
         world.sleep_enabled = false;
         let mut a = RigidBody::dynamic_sphere(Vec3::new(-1.0, 0.0, 0.0), 0.6, 1.0);
         a.velocity = Vec3::new(4.0, 0.0, 0.0);
@@ -1156,7 +1176,7 @@ mod tests {
 
     #[test]
     fn angular_spin_and_off_center_impulse() {
-        let mut world = PhysicsWorld::new(Vec3::ZERO, 2.0);
+        let mut world = PhysicsWorld::new(Vec3::ZERO);
         world.sleep_enabled = false;
         let b = RigidBody::dynamic_box(Vec3::ZERO, Vec3::new(1.0, 0.5, 0.5), 2.0);
         let id = world.add_body(b);
@@ -1291,7 +1311,7 @@ mod tests {
 
     #[test]
     fn sensor_trigger_fires_overlap_without_impulse_pushback() {
-        let mut world = PhysicsWorld::new(Vec3::ZERO, 2.0);
+        let mut world = PhysicsWorld::new(Vec3::ZERO);
         world.sleep_enabled = false;
         let sensor = world.add_body(RigidBody::sensor_sphere(Vec3::new(2.0, 0.0, 0.0), 0.8));
         let mut ball = RigidBody::dynamic_sphere(Vec3::new(0.0, 0.0, 0.0), 0.4, 1.0);

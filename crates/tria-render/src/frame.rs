@@ -2037,10 +2037,14 @@ impl Stage {
         if !item.morph_weights.iter().all(|w| w.is_finite()) {
             return Err(FrameError::InvalidBatch);
         }
-        let normal = item
-            .world
-            .inverse_transpose_affine()
-            .ok_or(FrameError::Transform(item.node))?;
+        if !item.world.is_affine() {
+            return Err(FrameError::Transform(item.node));
+        }
+        // Scaled to nothing, as at the first frame of a pop-in animation. It has no normals
+        // and covers no volume, so it is left out instead of failing the whole frame.
+        let Some(normal) = item.world.inverse_transpose_affine() else {
+            return Ok(());
+        };
         let prev_model = if self.prev_world_matrices.is_empty() {
             item.world
         } else {
@@ -2098,6 +2102,27 @@ mod tests {
         let (w2, h2, d2) = linear.mip_level_data(2).unwrap();
         assert_eq!((w2, h2, d2.len()), (1, 1, 4));
         assert_eq!(d2, &[128, 128, 128, 255 - 127]);
+    }
+
+    #[test]
+    fn a_node_scaled_to_zero_is_left_out() {
+        let mut stage = Stage::default();
+        let mesh = stage
+            .meshes
+            .insert(MeshData::cuboid(1.0, 1.0, 1.0).unwrap());
+        let material = stage.materials.insert(Material::default());
+        let mut ids = Vec::new();
+        for scale in [Vec3::ONE, Vec3::ZERO, Vec3::new(1.0, 0.0, 1.0)] {
+            let mut node = Node::new("");
+            node.transform_mut().set_scale(scale);
+            ids.push(stage.scene.add_root(node).unwrap());
+            stage.attach(*ids.last().unwrap(), mesh, material).unwrap();
+        }
+        let frame = stage.frame(Mat4::IDENTITY, Vec3::Z).unwrap();
+        assert_eq!(
+            frame.draws.iter().map(|d| d.node).collect::<Vec<_>>(),
+            &ids[..1]
+        );
     }
 
     #[test]
