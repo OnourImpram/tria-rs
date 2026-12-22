@@ -411,7 +411,7 @@ pub fn shade_pbr_surface(
     };
 
     if let Some(sun) = &rig.sun
-        && let Some(l_dir) = (-sun.direction).try_normalize()
+        && let Some(l_dir) = sun.direction.try_normalize()
     {
         accumulate_light(l_dir, sun.color);
     }
@@ -567,6 +567,21 @@ mod tests {
             clearcoat_roughness: 0.12,
             emissive: [0.0, 0.0, 0.0],
         };
+        // The sun shines on the side that its direction points to.
+        rig.sun = None;
+        let sunny = LightingRig {
+            sun: Some(crate::Sun {
+                direction: Vec3::Y,
+                color: [3.0; 3],
+            }),
+            ..rig.clone()
+        };
+        let lit = |rig: &LightingRig, n: Vec3| {
+            shade_pbr_surface(rig, &surf, Vec3::ZERO, n, Vec3::new(3.0, 0.0, 0.0))[0]
+        };
+        assert!(lit(&sunny, Vec3::Y) > lit(&rig, Vec3::Y) + 0.1);
+        assert_eq!(lit(&sunny, -Vec3::Y), lit(&rig, -Vec3::Y));
+
         let near = shade_pbr_surface(&rig, &surf, Vec3::ZERO, Vec3::Y, Vec3::new(0.0, 2.0, 3.0));
         let far = shade_pbr_surface(&rig, &surf, Vec3::ZERO, Vec3::Y, Vec3::new(0.0, 2.0, 40.0));
         assert!(near.iter().all(|c| c.is_finite() && *c >= 0.0));

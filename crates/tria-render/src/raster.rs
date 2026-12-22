@@ -411,6 +411,16 @@ impl CpuCsm {
                         continue;
                     }
                     let inv_area = 1.0 / area;
+                    // A pixel of the map stands for a square of the surface, and depth differs
+                    // within it. Push it back by what a tilted surface gains on the way to the
+                    // farthest corner that `sample_cascade` compares with.
+                    let (e1, e2) = (
+                        [s1[0] - s0[0], s1[1] - s0[1], s1[2] - s0[2]],
+                        [s2[0] - s0[0], s2[1] - s0[1], s2[2] - s0[2]],
+                    );
+                    let slope_x = (e1[2] * e2[1] - e2[2] * e1[1]) * inv_area;
+                    let slope_y = (e2[2] * e1[0] - e1[2] * e2[0]) * inv_area;
+                    let push = 1.5 * (slope_x.abs() + slope_y.abs());
                     let uvs = [
                         draw.mesh.vertices()[tri[0] as usize].uv,
                         draw.mesh.vertices()[tri[1] as usize].uv,
@@ -445,6 +455,7 @@ impl CpuCsm {
                                         continue;
                                     }
                                 }
+                                let z = (z + push).min(1.0);
                                 let idx = (y as usize) * (res_u as usize) + (x as usize);
                                 if z < cascade.depth[idx] {
                                     cascade.depth[idx] = z;
@@ -1036,7 +1047,6 @@ fn apply_post_process_hdr(
     out_color: &mut [[u8; 4]],
     workers: usize,
 ) {
-    let n = width * height;
     let size = [width, height];
     let ao = cfg
         .ssao_enabled
@@ -1063,71 +1073,58 @@ fn apply_post_process_hdr(
     };
 
     let grain_seed = (frame.time * 24.0).floor() as i32 as u32;
-    let mut ldr = vec![[0.0_f32; 4]; n];
-    for_rows(&mut ldr, width, workers, |y, row| {
-        for (x, out) in row.iter_mut().enumerate() {
-            let i = y * width + x;
-            let u = (x as f32 + 0.5) / width as f32;
-            let v = (y as f32 + 0.5) / height as f32;
-            let cx = u - 0.5;
-            let cy = v - 0.5;
-            let rgb_raw = if cfg.chromatic_aberration > 0.0 {
-                let ca_x = cx * cfg.chromatic_aberration * 0.012;
-                let ca_y = cy * cfg.chromatic_aberration * 0.012;
-                [
-                    sample_hdr_channel(u + ca_x, v + ca_y, 0),
-                    hdr[i][1],
-                    sample_hdr_channel(u - ca_x, v - ca_y, 2),
-                ]
-            } else {
-                [hdr[i][0], hdr[i][1], hdr[i][2]]
-            };
-            let glow = bloom.as_ref().map_or([0.0; 3], |b| b.sample(u, v));
-            let open = ao.as_ref().map_or(1.0, |ao| ao.sample(u, v)[0]);
-            let combined = [
-                (rgb_raw[0] * open + glow[0] * cfg.bloom_intensity) * cfg.exposure,
-                (rgb_raw[1] * open + glow[1] * cfg.bloom_intensity) * cfg.exposure,
-                (rgb_raw[2] * open + glow[2] * cfg.bloom_intensity) * cfg.exposure,
-            ];
-            let mut col = apply_tone_map(combined, cfg.tone_map);
-            let dist_sq = cx * cx + cy * cy;
-            let vig = 1.0 - (dist_sq * cfg.vignette * 1.8).clamp(0.0, 0.85);
-            col = [col[0] * vig, col[1] * vig, col[2] * vig];
-            if cfg.film_grain > 0.0 {
-                col = post::film_grain(col, x, y, grain_seed, cfg.film_grain);
-            }
-            if let Some(outline) = outline {
-                col = post::draw_outline(col, outline.texel(x as i32, y as i32), cfg);
-            }
-            // Alpha comes from `hdr`, so the last lane can carry the edge filter's input.
-            *out = [col[0], col[1], col[2], luma(col)];
+    let ldr = Layer::new(width, height, workers, |x, y| {
+        let i = y * width + x;
+        let u = (x as f32 + 0.5) / width as f32;
+        let v = (y as f32 + 0.5) / height as f32;
+        let cx = u - 0.5;
+        let cy = v - 0.5;
+        let rgb_raw = if cfg.chromatic_aberration > 0.0 {
+            let ca_x = cx * cfg.chromatic_aberration * 0.012;
+            let ca_y = cy * cfg.chromatic_aberration * 0.012;
+            [
+                sample_hdr_channel(u + ca_x, v + ca_y, 0),
+                hdr[i][1],
+                sample_hdr_channel(u - ca_x, v - ca_y, 2),
+            ]
+        } else {
+            [hdr[i][0], hdr[i][1], hdr[i][2]]
+        };
+        let glow = bloom.as_ref().map_or([0.0; 3], |b| b.sample(u, v));
+        let open = ao.as_ref().map_or(1.0, |ao| ao.sample(u, v)[0]);
+        let combined = [
+            (rgb_raw[0] * open + glow[0] * cfg.bloom_intensity) * cfg.exposure,
+            (rgb_raw[1] * open + glow[1] * cfg.bloom_intensity) * cfg.exposure,
+            (rgb_raw[2] * open + glow[2] * cfg.bloom_intensity) * cfg.exposure,
+        ];
+        let mut col = apply_tone_map(combined, cfg.tone_map);
+        let dist_sq = cx * cx + cy * cy;
+        let vig = 1.0 - (dist_sq * cfg.vignette * 1.8).clamp(0.0, 0.85);
+        col = [col[0] * vig, col[1] * vig, col[2] * vig];
+        if cfg.film_grain > 0.0 {
+            col = post::film_grain(col, x, y, grain_seed, cfg.film_grain);
         }
+        if let Some(outline) = outline {
+            col = post::draw_outline(col, outline.texel(x as i32, y as i32), cfg);
+        }
+        // Alpha comes from `hdr`, so the last lane can carry the edge filter's input.
+        [col[0], col[1], col[2], luma(col).max(0.0).sqrt()]
     });
 
-    let fxaa = cfg.fxaa_enabled && width >= 3 && height >= 3;
     for_rows(out_color, width, workers, |y, row| {
-        let edge_row = !fxaa || y == 0 || y == height - 1;
         for (x, out) in row.iter_mut().enumerate() {
             let i = y * width + x;
-            let mut c = [ldr[i][0], ldr[i][1], ldr[i][2], hdr[i][3]];
+            let [r, g, b] = if cfg.fxaa_enabled {
+                post::fxaa(&ldr, x, y)
+            } else {
+                let [r, g, b, _] = ldr.texel(x as i32, y as i32);
+                [r, g, b]
+            };
+            let mut c = [r, g, b, hdr[i][3]];
             if let Some(outline) = outline {
                 let [visible, hidden] = outline.texel(x as i32, y as i32);
                 let line = visible * cfg.outline_color[3] + hidden * cfg.outline_hidden_color[3];
                 c[3] += (1.0 - c[3]) * line;
-            }
-            if !edge_row && x > 0 && x < width - 1 {
-                let [north, south] = [ldr[i - width], ldr[i + width]];
-                let [west, east] = [ldr[i - 1], ldr[i + 1]];
-                let [l_c, l_n, l_s, l_w, l_e] = [ldr[i][3], north[3], south[3], west[3], east[3]];
-                let range = l_c.max(l_n).max(l_s).max(l_w).max(l_e)
-                    - l_c.min(l_n).min(l_s).min(l_w).min(l_e);
-                if range > 0.06 {
-                    let blend = ((range - 0.06) * 2.0).clamp(0.0, 0.5);
-                    for k in 0..3 {
-                        let avg = 0.25 * (north[k] + south[k] + west[k] + east[k]);
-                        c[k] = c[k] * (1.0 - blend) + avg * blend;
-                    }
-                }
             }
             *out = rgba(c);
         }
@@ -1477,6 +1474,14 @@ impl Band<'_> {
             }
             return;
         }
+        let m = &draw.material;
+        let glow = m.emissive.map(|e| e * m.emissive_strength);
+        // What `fs_primitive` in `clustered_pbr_v5.wgsl` writes.
+        let paint = |color: [f32; 4]| {
+            let [r, g, b, a] = std::array::from_fn(|k| color[k] * m.base_color[k]);
+            let alpha = if m.transparent() { a } else { 1.0 };
+            [r + glow[0], g + glow[1], b + glow[2], alpha]
+        };
         match draw.mesh.topology() {
             Topology::TriangleList => {
                 for ids in draw.mesh.indices().as_chunks::<3>().0 {
@@ -1484,31 +1489,25 @@ impl Band<'_> {
                 }
             }
             Topology::LineList => {
-                let tint = draw.material.base_color;
                 for ids in draw.mesh.indices().as_chunks::<2>().0 {
                     let a = corners[ids[0] as usize];
                     let b = corners[ids[1] as usize];
-                    if let Some((ca, cb)) = clip_segment(a, b) {
-                        self.raster_line(ca, cb, tint, true);
+                    if let Some((mut ca, mut cb)) = clip_segment(a, b) {
+                        ca.color = paint(ca.color);
+                        cb.color = paint(cb.color);
+                        self.raster_line(ca, cb, true);
                     }
                 }
             }
             Topology::PointList => {
-                let tint = draw.material.base_color;
                 for &idx in draw.mesh.indices() {
                     let c = corners[idx as usize];
                     if c.clip[3] > 0.0 && c.distances().iter().all(|&d| d >= 0.0) {
-                        let col = [
-                            c.color[0] * tint[0],
-                            c.color[1] * tint[1],
-                            c.color[2] * tint[2],
-                            c.color[3] * tint[3],
-                        ];
                         self.plot_ndc(
                             c.clip[0] / c.clip[3],
                             c.clip[1] / c.clip[3],
                             c.clip[2] / c.clip[3],
-                            col,
+                            paint(c.color),
                             true,
                         );
                     }
@@ -1532,7 +1531,7 @@ impl Band<'_> {
                 let a = make_corner(seg[0].position, seg[0].color);
                 let b = make_corner(seg[1].position, seg[1].color);
                 if let Some((ca, cb)) = clip_segment(a, b) {
-                    self.raster_line(ca, cb, [1.0; 4], batch.depth_test);
+                    self.raster_line(ca, cb, batch.depth_test);
                 }
             }
         }
@@ -1655,6 +1654,8 @@ impl Band<'_> {
                     }
                     src[3] = alpha + dst[3] * (1.0 - alpha);
                 } else {
+                    // The image of an opaque surface may have holes, the surface has none.
+                    src[3] = 1.0;
                     self.depth[i] = depth;
                 }
                 self.hdr[i] = src;
@@ -1689,7 +1690,7 @@ impl Band<'_> {
         }
     }
 
-    fn raster_line(&mut self, a: Corner, b: Corner, tint: [f32; 4], depth_test: bool) {
+    fn raster_line(&mut self, a: Corner, b: Corner, depth_test: bool) {
         let (width, height) = (self.width as f32, self.height as f32);
         let ax = (a.clip[0] / a.clip[3] * 0.5 + 0.5) * width;
         let ay = (0.5 - a.clip[1] / a.clip[3] * 0.5) * height;
@@ -1714,8 +1715,7 @@ impl Band<'_> {
             if depth_test && pz > self.depth[idx] {
                 continue;
             }
-            let col: [f32; 4] =
-                std::array::from_fn(|k| (a.color[k] * (1.0 - t) + b.color[k] * t) * tint[k]);
+            let col: [f32; 4] = std::array::from_fn(|k| a.color[k] * (1.0 - t) + b.color[k] * t);
             let alpha = col[3].clamp(0.0, 1.0);
             let dst = self.hdr[idx];
             self.hdr[idx] = [

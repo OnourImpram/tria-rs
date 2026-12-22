@@ -295,3 +295,31 @@ fn styles_change_only_the_meshes_they_are_for() {
     let ball = || MeshData::uv_sphere(1.0, 12, 8).unwrap();
     assert_eq!(shot(ball(), styled), shot(ball(), Material::default()));
 }
+
+#[test]
+fn lines_and_points_of_one_pixel_glow_like_wide_ones() {
+    let glowing = Material {
+        base_color: [0.0, 0.0, 1.0, 1.0],
+        emissive: [0.5, 0.0, 0.0],
+        emissive_strength: 2.0,
+        unlit: true,
+        ..Default::default()
+    };
+    for shape in [polyline(&[[-2.0, 0.05, 0.0], [2.0, 0.05, 0.0]]), dot()] {
+        let mut stage = Stage::default();
+        // Alpha of a corner means nothing for a material that does not blend.
+        let count = shape.vertices().len();
+        let shape = shape
+            .with_colors(vec![[1.0, 1.0, 1.0, 0.5]; count])
+            .unwrap();
+        add(&mut stage, shape, glowing.clone(), Vec3::new(0.0, 0.0, 0.0));
+        let Picture(image) = Picture::new(&stage);
+        let drawn = |p: &&[u8; 4]| **p != BLACK;
+        let colors: Vec<_> = image.pixels().iter().filter(drawn).collect();
+        assert!(!colors.is_empty());
+        assert!(
+            colors.iter().all(|c| **c == [255, 0, 255, 255]),
+            "{colors:?}"
+        );
+    }
+}

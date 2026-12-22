@@ -78,6 +78,26 @@ fn alpha_mask_overrides_blend_and_writes_opaque_color_and_depth_at_threshold() {
 }
 
 #[test]
+fn opaque_surfaces_are_solid_whatever_the_alpha_of_their_image_and_vertices() {
+    let texture = Texture::new(1, 1, vec![200, 100, 50, 0]).unwrap();
+    for unlit in [true, false] {
+        let mut frame = frame_with_quad(Material {
+            texture: Some(Arc::new(texture.clone())),
+            unlit,
+            ..Material::default()
+        });
+        let mesh = MeshData::plane(2.0, 2.0).unwrap();
+        let count = mesh.vertices().len();
+        frame.draws[0].mesh =
+            Arc::new(mesh.with_colors(vec![[1.0, 1.0, 1.0, 0.5]; count]).unwrap());
+        let mut image = SoftwareFramebuffer::new(1, 1).unwrap();
+        image.render(&frame).unwrap();
+        let [r, _, _, a] = image.pixels()[0];
+        assert!(r > 0 && a == 255, "{:?}", image.pixels()[0]);
+    }
+}
+
+#[test]
 fn alpha_mask_tests_combined_texture_and_tint_before_writing() {
     let tex = Texture::new(2, 1, vec![255, 0, 0, 128, 0, 255, 0, 255]).unwrap();
     let frame = frame_with_quad(Material {

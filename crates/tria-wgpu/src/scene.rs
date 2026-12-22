@@ -255,7 +255,9 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.emissive[0] * m.emissive_strength,
             m.emissive[1] * m.emissive_strength,
             m.emissive[2] * m.emissive_strength,
-            m.alpha_cutoff.unwrap_or(-1.0),
+            // Without holes 0 cuts nothing off and still makes an opaque surface solid.
+            m.alpha_cutoff
+                .unwrap_or(if m.transparent() { -1.0 } else { 0.0 }),
         ],
         pbr_params: [
             m.metallic * lobes,

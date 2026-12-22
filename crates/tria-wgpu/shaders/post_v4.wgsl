@@ -349,6 +349,7 @@ fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
 }
 
 // --- FXAA 3.11-style Perceptual Luma Edge Smoothing ---
+// `fxaa` in tria-render/src/post.rs is the same code.
 @fragment
 fn fs_fxaa(in: FsIn) -> @location(0) vec4<f32> {
     let d = vec2<f32>(u_post.texel_x, u_post.texel_y);
