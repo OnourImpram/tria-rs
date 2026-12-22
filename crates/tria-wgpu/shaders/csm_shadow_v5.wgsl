@@ -5,6 +5,10 @@ struct CsmUniform {
     split_depths: vec4<f32>,
     bias_params: vec4<f32>,
     texel_sizes: vec4<f32>,
+    // Point and spot light shadows. Spots use one view, points six.
+    local_vp: array<mat4x4<f32>, 16>,
+    local_info: array<vec4<f32>, 16>, // texel size at distance 1, bias, 0, 0
+    local_params: vec4<f32>,          // rcp_res, first layer, 0, 0
 };
 
 struct DrawRecord {
@@ -119,7 +123,11 @@ fn vs_csm_depth(@builtin(vertex_index) vid: u32, v: VertexIn) -> ShadowOut {
     let world_pos = rec.model * vec4<f32>(pos, 1.0);
     let cascade_idx = min(u_cascade.x, 3u);
     var out: ShadowOut;
-    out.clip_pos = u_csm.light_vp[cascade_idx] * world_pos;
+    if (u_cascade.x < 4u) {
+        out.clip_pos = u_csm.light_vp[cascade_idx] * world_pos;
+    } else {
+        out.clip_pos = u_csm.local_vp[min(u_cascade.x - 4u, 15u)] * world_pos;
+    }
     out.uv = apply_uv_xform(v.uv, mat.uv_base, mat.uv_rot0.x);
     out.alpha_mul = mat.base_color.a * v.color.a;
     out.alpha_cutoff = mat.emissive_cutoff.w;

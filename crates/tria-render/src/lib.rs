@@ -38,6 +38,10 @@ pub use effects::{Effect, EffectChain};
 mod batch;
 pub use batch::render_batch;
 
+mod local_lights;
+mod local_shadows;
+pub use local_lights::{LightShadow, LightShadowView, RectAreaLight, ShadowedLight};
+
 mod lighting;
 pub use lighting::{
     AlphaMode, EnvironmentLighting, Fog, HemisphereLight, LightingRig, PbrSurface, PointLight,

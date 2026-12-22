@@ -1408,11 +1408,13 @@ pub struct Frame {
     pub post_process: PostProcessConfig,
     /// Opaque then transparent mesh instances.
     pub draws: Vec<Draw>,
-    /// Opaque instances outside the camera whose sun shadow can still fall inside it.
+    /// Opaque instances outside the camera whose sun shadow can still fall inside it, or
+    /// that a point or spot light with a shadow can see.
     ///
     /// [`Stage::extract`] fills this when culling. Shadow passes draw it together with
     /// [`Self::draws`], color passes and picking ignore it. The list is built for
-    /// [`Self::sun`] and [`Self::csm`] as extracted, so change those on the [`Stage`].
+    /// [`Self::sun`], [`Self::csm`] and [`Self::lights`] as extracted, so change those on
+    /// the [`Stage`].
     pub shadow_casters: Vec<Draw>,
     /// GPU skeletal skinning joint-matrix palettes referenced by [`Draw::skin_index`].
     pub skin_palettes: Vec<SkinPalette>,
@@ -1559,6 +1561,7 @@ impl Frame {
                 expected: "a finite vector that is not zero, pointing from surfaces to the sun",
             }));
         }
+        self.lights.validate_local().map_err(FrameError::Lighting)?;
         self.post_process.validate()?;
         if let Some(csm) = &self.csm {
             csm.validate()?;
@@ -1954,7 +1957,7 @@ impl Stage {
     /// Snapshot the stage for one camera.
     ///
     /// With `cull`, objects outside the camera leave [`Frame::draws`]. Those that can
-    /// still cast a sun shadow into view move to [`Frame::shadow_casters`], so culling
+    /// still cast a shadow into view move to [`Frame::shadow_casters`], so culling
     /// does not change the picture. Skinned and morphed meshes are tested in their
     /// current pose. Disable culling for full-scene queries such as picking.
     pub fn extract(&self, vp: Mat4, eye: Vec3, cull: bool) -> Result<Frame, FrameError> {
@@ -1979,6 +1982,17 @@ impl Stage {
             .as_ref()
             .filter(|_| self.lights.sun.is_some())
             .map(|view| CasterVolume::new(view, vp, eye, frame.sun.direction, self.csm.as_ref()));
+
+        // A light may light any visible point, so everything that it sees counts.
+        let lamps: Vec<ViewVolume> = if cull {
+            let views = self.lights.shadow_views(1024);
+            views
+                .iter()
+                .map(|v| ViewVolume::new(v.view_projection))
+                .collect()
+        } else {
+            Vec::new()
+        };
 
         // Order small records first and build each large draw once, in its final place.
         let mut items: Vec<DrawItem<'_>> = Vec::with_capacity(self.bindings.len());
@@ -2026,10 +2040,11 @@ impl Stage {
                         let bounds = posed_bounds(mesh, morph_weights, skin)
                             .map(|b| WorldBounds::new(b, n.world));
                         if bounds.as_ref().is_some_and(|b| !view.may_contain(b)) {
-                            if let (Some(casters), Some(bounds)) = (&casters, &bounds)
+                            if let Some(bounds) = &bounds
                                 && !material.transparent()
                                 && mesh.topology() == Topology::TriangleList
-                                && casters.may_shadow_view(bounds)
+                                && (casters.as_ref().is_some_and(|c| c.may_shadow_view(bounds))
+                                    || lamps.iter().any(|lamp| lamp.may_contain(bounds)))
                             {
                                 shadow_only.push(item);
                             }

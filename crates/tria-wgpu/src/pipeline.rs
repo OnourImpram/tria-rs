@@ -9,7 +9,7 @@ use crate::{
     gpu_types_v4::{PARTICLES_V4_WGSL, ParticleCameraV4, PostUniformV4, SsaoUniformV4},
     gpu_types_v5::{
         CsmUniformV5, CustomFrameUniformV5, CustomParamsUniformV5, GAUSSIAN_SPLAT_V5_WGSL,
-        GlobalsV5, IblUniformV5, PRIMITIVES_V5_WGSL, SplatViewportV5,
+        GlobalsV5, IblUniformV5, LOCAL_SHADOW_VIEWS, PRIMITIVES_V5_WGSL, SplatViewportV5,
     },
     gpu_types_v6::{ADVANCED_V6_WGSL, AdvancedPassUniformV6},
     scene::{CustomInstance, DebugLineVertexGpu, ParticleInstanceGpu, SplatInstanceGpu},
@@ -18,6 +18,8 @@ use crate::{
 
 pub(crate) const HDR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 pub(crate) const DEPTH_FORMAT: TextureFormat = TextureFormat::Depth32Float;
+
+const SHADOW_SLOTS: u32 = 4 + LOCAL_SHADOW_VIEWS as u32;
 
 const GPU_VERTEX_ATTRS: [wgpu::VertexAttribute; 8] = wgpu::vertex_attr_array![
     0 => Float32x3,
@@ -271,10 +273,11 @@ impl Pipelines {
             "Tria CsmUniformV5",
             size_of::<CsmUniformV5>() as u64,
         );
-        // 4 dynamic uniform slots (256-byte stride) holding cascade index 0..3
-        let cascade_select_buf = create_uniform(device, "Tria cascade select", 256 * 4);
-        let mut cascade_bytes = vec![0u8; 256 * 4];
-        for c in 0..4u32 {
+        // Dynamic uniform slots (256-byte stride): cascade index 0..3, then 4 + local shadow view
+        let cascade_select_buf =
+            create_uniform(device, "Tria cascade select", 256 * u64::from(SHADOW_SLOTS));
+        let mut cascade_bytes = vec![0u8; 256 * SHADOW_SLOTS as usize];
+        for c in 0..SHADOW_SLOTS {
             let slot = [c, 0, 0, 0];
             cascade_bytes[(c as usize) * 256..(c as usize) * 256 + 16]
                 .copy_from_slice(bytemuck::bytes_of(&slot));

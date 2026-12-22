@@ -10,7 +10,13 @@ pub const CSM_SHADOW_V5_WGSL: &str = include_str!("../shaders/csm_shadow_v5.wgsl
 pub const GAUSSIAN_SPLAT_V5_WGSL: &str = include_str!("../shaders/gaussian_splat_v5.wgsl");
 
 /// Unified Clustered Forward+ Physical PBR + EON + Clearcoat + Sheen + Iridescence + IBL WGSL source.
-pub const CLUSTERED_PBR_V5_WGSL: &str = include_str!("../shaders/clustered_pbr_v5.wgsl");
+pub const CLUSTERED_PBR_V5_WGSL: &str = concat!(
+    include_str!("../shaders/clustered_pbr_v5.wgsl"),
+    include_str!("../shaders/local_lights_v5.wgsl")
+);
+
+/// Shadow views of point and spot lights in one frame: 4 spots and 2 points with 6 faces.
+pub const LOCAL_SHADOW_VIEWS: usize = 16;
 
 /// LineList, PointList, DebugLineBatch, and built-in Custom Shader vertex stage WGSL source.
 pub const PRIMITIVES_V5_WGSL: &str = include_str!("../shaders/primitives.wgsl");
@@ -27,6 +33,12 @@ pub struct CsmUniformV5 {
     pub bias_params: [f32; 4],
     /// World-space texel size per cascade `0..3` for normal-offset bias scaling.
     pub texel_sizes: [f32; 4],
+    /// View-projection matrices of point and spot light shadows.
+    pub local_vp: [[[f32; 4]; 4]; LOCAL_SHADOW_VIEWS],
+    /// Per view `[texel size at distance 1, bias, 0.0, 0.0]`.
+    pub local_info: [[f32; 4]; LOCAL_SHADOW_VIEWS],
+    /// `[rcp_resolution, first array layer, 0.0, 0.0]`.
+    pub local_params: [f32; 4],
 }
 
 /// 16-byte aligned physical material storage record matching `clustered_pbr_v5.wgsl`.
@@ -105,7 +117,7 @@ pub struct GlobalsV5 {
     pub cluster_params: [u32; 4],
     /// `[cluster_near, cluster_far, viewport_w, viewport_h]`.
     pub cluster_depth: [f32; 4],
-    /// `[total_dynamic_lights, 0, 0, 0]`.
+    /// `[total_dynamic_lights, rect_lights, 0, 0]`.
     pub light_counts: [u32; 4],
 }
 
@@ -180,7 +192,7 @@ mod tests {
 
     #[test]
     fn v5_uniform_structs_satisfy_wgsl_alignment() {
-        assert_eq!(size_of::<CsmUniformV5>(), 304);
+        assert_eq!(size_of::<CsmUniformV5>(), 1600);
         assert_eq!(size_of::<PhysicalMaterialUniformV5>(), 240);
         assert_eq!(size_of::<DrawRecordV5>(), 160);
         assert_eq!(size_of::<GlobalsV5>(), 272);
