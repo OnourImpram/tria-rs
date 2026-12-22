@@ -45,14 +45,19 @@ pub struct PostUniformV4 {
     pub texel_x: f32,
     /// Reciprocal source texture height (`1.0 / h`).
     pub texel_y: f32,
-    /// Bitflags: bit 0 = encode linear->sRGB, bit 1 = apply bloom, bit 2 = apply SSAO, bit 3 = bloom threshold pass.
+    /// Bitflags: bit 0 = encode linear->sRGB, bit 1 = apply bloom, bit 2 = apply SSAO, bit 3 = bloom threshold pass,
+    /// bit 4 = draw outlines.
     pub flags: u32,
+    /// Selects the pattern of the film grain.
+    pub grain_seed: u32,
+    /// Film grain strength in `[0, 1]`.
+    pub film_grain: f32,
     /// Explicit padding to 16-byte boundary.
     pub _pad0: u32,
-    /// Explicit padding to 16-byte boundary.
-    pub _pad1: u32,
-    /// Explicit padding to 16-byte boundary.
-    pub _pad2: u32,
+    /// Linear RGBA of the outline of visible parts.
+    pub outline_color: [f32; 4],
+    /// Linear RGBA of the outline of hidden parts.
+    pub outline_hidden_color: [f32; 4],
 }
 
 /// 16-byte aligned SSAO uniform matching `post_v4.wgsl` SSAO entry points.
@@ -105,7 +110,7 @@ mod tests {
     #[test]
     fn uniform_structs_satisfy_wgsl_alignment() {
         assert_eq!(size_of::<GpuLightV4>(), 64);
-        assert_eq!(size_of::<PostUniformV4>(), 48);
+        assert_eq!(size_of::<PostUniformV4>(), 80);
         assert_eq!(size_of::<SsaoUniformV4>(), 160);
         assert_eq!(size_of::<ParticleCameraV4>(), 96);
     }

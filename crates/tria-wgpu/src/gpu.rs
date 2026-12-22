@@ -9,6 +9,7 @@ use wgpu::{Device, Queue, TextureFormat};
 
 use crate::{
     cache::{Cache, CustomPipelineKey, FrameDataStore},
+    effects::{EffectInputs, EffectKey, Effects},
     gpu_types_v4::PostUniformV4,
     gpu_types_v6::{FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
     ibl::IblGpu,
@@ -184,6 +185,7 @@ pub struct Renderer {
     // Persistent cross-frame temporal ping-pong histories (Tier 0 TAA & 3D Volumetric Froxels)
     taa_history: Option<PersistentPingPong>,
     froxel_history: Option<PersistentPingPong>,
+    effects: Option<Effects>,
     // Cached dynamic bind groups rebuilt when storage buffers or transient pool recreate
     csm_global_group: Option<wgpu::BindGroup>,
     pbr_global_group: Option<wgpu::BindGroup>,
@@ -289,6 +291,7 @@ impl Renderer {
             taa_enabled: false,
             bloom_enabled: false,
             fxaa_enabled: false,
+            effects: EffectKey::default(),
         })
         .map_err(GpuError::Graph)?;
 
@@ -405,6 +408,7 @@ impl Renderer {
             default_plan,
             taa_history: None,
             froxel_history: None,
+            effects: None,
             csm_global_group: None,
             pbr_global_group: None,
             pbr_draw_group: None,
@@ -664,6 +668,26 @@ impl Renderer {
         let volumetric_fog_enabled = allow_advanced && frame.post_process.volumetric_fog_enabled;
         let taa_enabled = allow_advanced && frame.post_process.taa_enabled;
 
+        let effects = EffectKey {
+            lens: frame.post_process.dof_enabled,
+            motion: frame.post_process.motion_blur_enabled,
+            outline: !data.selected_batches.is_empty(),
+        };
+        if effects != EffectKey::default() {
+            let pipelines = &self.pipelines;
+            self.effects
+                .get_or_insert_with(|| Effects::new(&self.device, pipelines))
+                .prepare(
+                    &self.device,
+                    &self.queue,
+                    pipelines,
+                    effects,
+                    frame,
+                    width,
+                    height,
+                );
+        }
+
         let graph_key = GraphKey {
             width,
             height,
@@ -678,6 +702,7 @@ impl Renderer {
             taa_enabled,
             bloom_enabled: !hdr_is_ldr && frame.post_process.bloom_enabled,
             fxaa_enabled: frame.post_process.fxaa_enabled,
+            effects,
         };
         let mut pool_rebuilt = false;
         if self.pool.as_ref().is_none_or(|p| p.plan.key != graph_key) {
@@ -821,9 +846,14 @@ impl Renderer {
         self.queue
             .write_buffer(&pipe.post_buf, 0, &post_ring[..post_slot_cursor * 256]);
 
-        let make_post_bg = |color_view: &wgpu::TextureView,
-                            bloom_view: &wgpu::TextureView,
-                            ao_view: &wgpu::TextureView| {
+        let outline_view = plan
+            .effects
+            .outline_view()
+            .map_or(&self.cache.black_view, |r| pool.view(r));
+        let make_post_bg_with = |color_view: &wgpu::TextureView,
+                                 bloom_view: &wgpu::TextureView,
+                                 ao_view: &wgpu::TextureView,
+                                 outline_view: &wgpu::TextureView| {
             self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("Tria post pass inputs"),
                 layout: &pipe.post_group_layout,
@@ -852,9 +882,28 @@ impl Renderer {
                         binding: 4,
                         resource: wgpu::BindingResource::Sampler(&pipe.linear_clamp_sampler),
                     },
+                    wgpu::BindGroupEntry {
+                        binding: 5,
+                        resource: wgpu::BindingResource::TextureView(outline_view),
+                    },
                 ],
             })
         };
+        let make_post_bg =
+            |color: &wgpu::TextureView, bloom: &wgpu::TextureView, ao: &wgpu::TextureView| {
+                make_post_bg_with(color, bloom, ao, &self.cache.black_view)
+            };
+        // The image before and after the lens and motion effects
+        let scene_view = if plan.pass_taa.is_some() {
+            self.taa_history.as_ref().unwrap().write_view()
+        } else {
+            let hdr_res = plan
+                .res_vol_color
+                .or(plan.res_ssr_color)
+                .unwrap_or(plan.res_hdr_color);
+            pool.view(hdr_res)
+        };
+        let effect_view = plan.effects.color().map_or(scene_view, |r| pool.view(r));
 
         let mut encoder = self
             .device
@@ -864,6 +913,26 @@ impl Renderer {
 
         // Execute every pass strictly in `CompiledGraph` topological dependency order!
         for &pass_id in plan.compiled.order() {
+            if let Some(effect) = plan.effects.pass(pass_id) {
+                if let Some(effects) = &self.effects {
+                    effects.run(
+                        effect,
+                        &mut encoder,
+                        &EffectInputs {
+                            device: &self.device,
+                            pipe,
+                            cache: &self.cache,
+                            pool,
+                            scene: scene_view,
+                            globals: pbr_global_group,
+                            draws: pbr_draw_group,
+                            selected: &data.selected_batches,
+                            first_instance: self.supports_first_instance,
+                        },
+                    );
+                }
+                continue;
+            }
             // --- Pass 1: 4-Cascade CSM Shadow Depth ---
             if Some(pass_id) == plan.pass_csm {
                 if let Some(shadow_res) = plan.res_shadow_array {
@@ -930,7 +999,8 @@ impl Renderer {
                 let depth_view = pool.view(plan.res_depth);
                 let keep_depth = plan.pass_ssao.is_some()
                     || plan.pass_hiz.is_some()
-                    || plan.pass_velocity.is_some();
+                    || plan.pass_velocity.is_some()
+                    || plan.key.effects.read_depth();
 
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Passes 2-6: Scene HDR"),
@@ -1572,15 +1642,7 @@ impl Renderer {
             // --- Pass 7b: Bloom Downsample Mip Pyramid ---
             if let Some(level) = plan.pass_bloom_down.iter().position(|&p| p == pass_id) {
                 let src_view = if level == 0 {
-                    if plan.pass_taa.is_some() {
-                        self.taa_history.as_ref().unwrap().write_view()
-                    } else {
-                        let hdr_res = plan
-                            .res_vol_color
-                            .or(plan.res_ssr_color)
-                            .unwrap_or(plan.res_hdr_color);
-                        pool.view(hdr_res)
-                    }
+                    effect_view
                 } else {
                     pool.view(plan.res_bloom_mips[level - 1])
                 };
@@ -1630,23 +1692,15 @@ impl Renderer {
 
             // --- Pass 7c: HDR Post Composite (Exposure + ACES/AgX/Reinhard/Linear + CA + Vignette) ---
             if pass_id == plan.pass_post {
-                let hdr_view = if plan.pass_taa.is_some() {
-                    self.taa_history.as_ref().unwrap().write_view()
-                } else {
-                    let hdr_res = plan
-                        .res_vol_color
-                        .or(plan.res_ssr_color)
-                        .unwrap_or(plan.res_hdr_color);
-                    pool.view(hdr_res)
-                };
                 let bloom_view = plan
                     .res_bloom_mips
                     .first()
                     .map_or(&self.cache.black_view, |&r| pool.view(r));
                 let ao_view = plan
                     .res_ssao_blur
+                    .filter(|_| !plan.key.effects.lens)
                     .map_or(self.cache.white_view(), |r| pool.view(r));
-                let bg = make_post_bg(hdr_view, bloom_view, ao_view);
+                let bg = make_post_bg_with(effect_view, bloom_view, ao_view, outline_view);
                 let (dst_view, pipeline) = if let Some(ldr_res) = plan.res_ldr_pre_fxaa {
                     (pool.view(ldr_res), &pipe.post_to_hdr)
                 } else {
@@ -1898,6 +1952,7 @@ mod tests {
             taa_enabled: false,
             bloom_enabled: false,
             fxaa_enabled: false,
+            effects: EffectKey::default(),
         })
         .unwrap();
         assert_eq!(
@@ -1919,6 +1974,11 @@ mod tests {
             taa_enabled: true,
             bloom_enabled: true,
             fxaa_enabled: true,
+            effects: EffectKey {
+                lens: true,
+                motion: true,
+                outline: true,
+            },
         })
         .unwrap();
         let names: Vec<_> = full.compiled.ordered_names().collect();
