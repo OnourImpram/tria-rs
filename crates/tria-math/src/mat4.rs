@@ -108,6 +108,7 @@ impl Mat4 {
         result.is_finite().then_some(result)
     }
 
+    #[inline]
     fn inverse_affine(self) -> Option<Self> {
         let column = |i: usize| {
             [self.elements[i], self.elements[i + 1], self.elements[i + 2]].map(f64::from)
@@ -138,6 +139,18 @@ impl Mat4 {
             inverse.elements[12 + i] = (-dot(row, t) * reciprocal) as f32;
         }
         inverse.is_finite().then_some(inverse)
+    }
+
+    /// Inverse transpose of an invertible affine transform, which carries normals.
+    ///
+    /// Bit-identical to `inverse().map(transpose)` for affine input, at a lower cost.
+    /// Returns `None` for projective, non-finite and singular matrices.
+    #[must_use]
+    pub fn inverse_transpose_affine(self) -> Option<Self> {
+        self.is_affine()
+            .then(|| self.inverse_affine())
+            .flatten()
+            .map(Self::transpose)
     }
 
     /// Returns a unit normal under an invertible affine transform, including

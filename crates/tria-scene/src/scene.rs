@@ -1,9 +1,8 @@
-use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use tria_math::Mat4;
 
-use crate::{Node, NodeId, NodeMut, Transform};
+use crate::{Node, NodeId, NodeMap, NodeMut, Transform};
 
 /// Errors returned by scene graph operations and world-transform evaluation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -50,7 +49,7 @@ pub struct WorldNode {
 /// Forest with stable, process-local identifiers and ordered siblings.
 #[derive(Debug, Default)]
 pub struct Scene {
-    nodes: HashMap<NodeId, Node>,
+    nodes: NodeMap<Node>,
     roots: Vec<NodeId>,
 }
 
