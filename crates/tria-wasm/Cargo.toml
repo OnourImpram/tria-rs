@@ -20,6 +20,8 @@ missing_docs = "warn"
 
 [features]
 default = []
+# glTF and GLB models with skins, morph targets and clips.
+assets = []
 # `GpuRenderer` on a canvas, WebGPU with a WebGL2 fallback. Only the second module of
 # `@tria-rs/web` has it, so CPU users do not download it.
 gpu = ["dep:tria-wgpu", "dep:wasm-bindgen-futures", "dep:web-sys"]
