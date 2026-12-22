@@ -194,4 +194,4 @@ python3 scripts/studio.py          # writes dist/Tria-Studio.html
 
 ## License
 
-The code and the test models are [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), as you like. Dependencies keep their licences, see [docs/DEPENDENCIES.csv](docs/DEPENDENCIES.csv) and [docs/STUDIO-LICENSES.txt](docs/STUDIO-LICENSES.txt).
+The code and the test models are [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), as you like. Dependencies keep their licences. The notices are in [docs/STUDIO-LICENSES.txt](docs/STUDIO-LICENSES.txt) for the demo and in [THIRD_PARTY.txt](packages/tria-web/THIRD_PARTY.txt) for the web package.
