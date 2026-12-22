@@ -1,178 +1,806 @@
 /// <reference lib="esnext.disposable" preserve="true" />
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm.js";
+import { FrameLoop, OrbitControls } from "./controls.ts";
+import { fetchBytes, readPixels } from "./images.ts";
+import {
+  checkId,
+  checkNumber,
+  checkOptions,
+  checkTuple,
+  floats,
+  indices,
+  vec3,
+  type Keys,
+} from "./options.ts";
 import type {
+  AnimateOptions,
+  Bounds,
   CameraOptions,
+  CameraState,
   EngineTelemetry,
+  EulerOrder,
+  GeometryId,
+  GeometryInfo,
+  GeometryOptions,
+  HemisphereLightOptions,
+  ImageSource,
+  LightId,
+  LightShadowOptions,
+  Mat4,
+  MaterialId,
+  MaterialOptions,
+  MaterialValues,
+  NodeId,
+  NodeOptions,
+  NodeTransform,
+  OrbitOptions,
   ParticlePreset,
-  PhysicalMaterialOptions,
   PickResult,
   PointLightOptions,
   PrimitiveKind,
   QuatTuple,
+  RectLightOptions,
   RgbaTuple,
   RgbTuple,
+  ScreenPoint,
   ShaderPreset,
+  ShadingModel,
   SpotLightOptions,
+  SunShadowOptions,
+  TextureId,
+  TextureOptions,
+  UvTransform,
   Vec3Tuple,
 } from "./types.ts";
 
-/**
- * WebAssembly turns `undefined`, NaN and fractions into some valid looking index, so an id
- * is checked before it gets there.
- */
-function checkId(name: string, id: number): number {
-  if (!Number.isInteger(id) || id < 0) {
-    throw new TypeError(`\`${name}\` is ${String(id)}, expected an id returned by this engine`);
-  }
-  return id;
+function toBounds(v: ArrayLike<number>, at = 0): Bounds {
+  const [min, max] = [vec3(v, at), vec3(v, at + 3)];
+  return {
+    min,
+    max,
+    center: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2],
+    size: [max[0] - min[0], max[1] - min[1], max[2] - min[2]],
+  };
 }
 
-/** Ergonomic camera controller bound to a WASM-resident `TriaEngine`. */
+const CAMERA_KEYS: Keys<CameraOptions> = { eye: true, target: true, fovY: true, near: true, far: true };
+
+/** The camera of an engine, `engine.camera`. */
 export class Camera {
+  private readonly raw: RawEngine;
+  private orbiting: OrbitControls | null = null;
+
+  constructor(raw: RawEngine) {
+    this.raw = raw;
+  }
+
+  /** Places the camera at `eye` and turns it to `target`. */
+  lookAt(options: CameraOptions): this {
+    checkOptions("camera", options, CAMERA_KEYS);
+    const now = this.get();
+    const { fovY = now.fovY, near = now.near, far = now.far } = options;
+    const eye = checkTuple("eye", options.eye, 3);
+    const target = checkTuple("target", options.target, 3);
+    this.raw.set_camera(eye[0], eye[1], eye[2], target[0], target[1], target[2], fovY, near, far);
+    return this;
+  }
+
+  /** Where the camera is now, also while controls move it. */
+  get(): CameraState {
+    const v = this.raw.camera_values();
+    return { eye: vec3(v), target: vec3(v, 3), fovY: v[6], near: v[7], far: v[8] };
+  }
+
+  /**
+   * Moves back or forth until a node, or the whole scene, fits into the picture. Also fits the
+   * near and far plane to it. Returns false if there is no mesh to look at.
+   */
+  fit(nodeId?: NodeId, margin = 1.1): boolean {
+    return this.raw.fit_camera(nodeId === undefined ? undefined : checkId("nodeId", nodeId), margin);
+  }
+
+  /**
+   * Lets mouse, pen and touch on `element` move the camera, until `dispose()`.
+   *
+   * Drag turns, right button, Shift drag or two fingers slide, wheel or pinch zoom. The camera
+   * moves in {@link EngineBase.update}, which {@link EngineBase.animate} calls. An engine has
+   * one set of controls, so a second call replaces the first.
+   */
+  orbit(element: HTMLElement, options: OrbitOptions = {}): OrbitControls {
+    this.endOrbit();
+    this.orbiting = new OrbitControls(this.raw, element, options);
+    return this.orbiting;
+  }
+
+  /** Ends the controls of {@link orbit}, if there are any. */
+  endOrbit(): void {
+    this.orbiting?.dispose();
+    this.orbiting = null;
+  }
+
+  /**
+   * Where a world point is in the picture, or `null` for one behind the camera. In pixels of
+   * the engine, or in CSS pixels of `element` to place a label over it.
+   */
+  toScreen(point: Vec3Tuple, element?: HTMLElement): ScreenPoint | null {
+    checkTuple("point", point, 3);
+    const v = this.raw.project_point(point[0], point[1], point[2]);
+    if (v.length === 0) return null;
+    const [width, height] = [this.raw.width(), this.raw.height()];
+    const visible = v[0] >= 0 && v[0] <= width && v[1] >= 0 && v[1] <= height && v[2] >= 0 && v[2] <= 1;
+    const x = element ? (v[0] / width) * element.clientWidth : v[0];
+    const y = element ? (v[1] / height) * element.clientHeight : v[1];
+    return { x, y, depth: v[2], visible };
+  }
+}
+
+const GEOMETRY_KEYS: Keys<GeometryOptions> = {
+  positions: true,
+  indices: true,
+  normals: true,
+  uvs: true,
+  uvs1: true,
+  colors: true,
+  tangents: true,
+  topology: true,
+};
+
+/** Meshes from your own data, `engine.geometries`. */
+export class Geometries {
   private readonly raw: RawEngine;
   constructor(raw: RawEngine) {
     this.raw = raw;
   }
 
-  lookAt(options: CameraOptions): this {
-    const { eye, target, fovY = 0.9, near = 0.1, far = 250.0 } = options;
-    this.raw.set_camera(
-      eye[0],
-      eye[1],
-      eye[2],
-      target[0],
-      target[1],
-      target[2],
-      fovY,
-      near,
-      far,
+  /** Adds a mesh. Any number of nodes can show it. */
+  create(options: GeometryOptions): GeometryId {
+    checkOptions("geometry", options, GEOMETRY_KEYS);
+    const positions = floats("positions", options.positions);
+    if (positions === undefined) throw new TypeError("`positions` is missing");
+    return this.raw.create_geometry(
+      positions,
+      indices("indices", options.indices),
+      floats("normals", options.normals),
+      floats("uvs", options.uvs),
+      floats("uvs1", options.uvs1),
+      floats("colors", options.colors),
+      floats("tangents", options.tangents),
+      options.topology,
+    );
+  }
+
+  /**
+   * Replaces the given lists, in every node that shows the mesh. The others stay, and normals
+   * that were computed are computed again. If the number of vertices changes, pass every list
+   * that the mesh has.
+   */
+  update(id: GeometryId, options: Partial<GeometryOptions>): this {
+    checkOptions("geometry", options, GEOMETRY_KEYS);
+    this.raw.update_geometry(
+      checkId("geometryId", id),
+      floats("positions", options.positions),
+      indices("indices", options.indices),
+      floats("normals", options.normals),
+      floats("uvs", options.uvs),
+      floats("uvs1", options.uvs1),
+      floats("colors", options.colors),
+      floats("tangents", options.tangents),
+      options.topology,
     );
     return this;
   }
+
+  /** A built-in shape, about one unit large. Every call and `addPrimitive` share one mesh. */
+  primitive(kind: PrimitiveKind): GeometryId {
+    return this.raw.primitive_geometry(kind);
+  }
+
+  /** Counts and bounds of a mesh. */
+  info(id: GeometryId): GeometryInfo {
+    const v = this.raw.geometry_info(checkId("geometryId", id));
+    return { vertices: v[0], indices: v[1], bounds: v.length > 2 ? toBounds(v, 2) : null };
+  }
+
+  /** Frees the memory of a mesh. Throws while a node still shows it. */
+  remove(id: GeometryId): void {
+    this.raw.remove_geometry(checkId("geometryId", id));
+  }
 }
 
-/** Ergonomic PBR material factory bound to a WASM-resident `TriaEngine`. */
-export class PhysicalMaterial {
+const TEXTURE_KEYS: Keys<TextureOptions> = { colorSpace: true, wrapU: true, wrapV: true };
+
+/** Images for materials, `engine.textures`. */
+export class Textures {
   private readonly raw: RawEngine;
   constructor(raw: RawEngine) {
     this.raw = raw;
   }
 
-  create(options: PhysicalMaterialOptions = {}): number {
-    const [r, g, b, a] = options.baseColor ?? [1, 1, 1, 1];
-    return this.raw.create_material(
-      r,
-      g,
-      b,
-      a,
-      options.metallic ?? 0.0,
-      options.roughness ?? 0.5,
-      options.clearcoat ?? 0.0,
-      options.iridescence ?? 0.0,
-    );
+  /**
+   * Adds an image: pixels in memory, or anything that a browser can draw, such as an
+   * `ImageBitmap`, a loaded `<img>`, a canvas or a video frame.
+   */
+  create(source: ImageSource, options: TextureOptions = {}): TextureId {
+    checkOptions("texture", options, TEXTURE_KEYS);
+    const { colorSpace = "srgb", wrapU = "repeat", wrapV = "repeat" } = options;
+    const { width, height, data } = readPixels(source);
+    return this.raw.create_texture(width, height, data, colorSpace, wrapU, wrapV);
   }
 
-  fromShader(shaderId: number): number {
-    return this.raw.create_shader_material(checkId("shaderId", shaderId));
+  /** Downloads and decodes an image, and adds it. Needs a browser. */
+  async load(url: string | URL, options: TextureOptions = {}): Promise<TextureId> {
+    checkOptions("texture", options, TEXTURE_KEYS);
+    const blob = new Blob([await fetchBytes(url)]);
+    const image = await createImageBitmap(blob, {
+      premultiplyAlpha: "none",
+      colorSpaceConversion: "none",
+    });
+    try {
+      return this.create(image, options);
+    } finally {
+      image.close();
+    }
+  }
+
+  /**
+   * Takes new pixels, for a canvas or video that changes. Every material that shows the texture
+   * changes. The size may differ, the options stay.
+   */
+  update(id: TextureId, source: ImageSource): this {
+    const { width, height, data } = readPixels(source);
+    this.raw.update_texture(checkId("textureId", id), width, height, data);
+    return this;
+  }
+
+  /** Width and height in pixels. */
+  size(id: TextureId): [number, number] {
+    const [width, height] = this.raw.texture_size(checkId("textureId", id));
+    return [width, height];
+  }
+
+  /** Frees the memory of an image. Throws while a material still shows it. */
+  remove(id: TextureId): void {
+    this.raw.remove_texture(checkId("textureId", id));
   }
 }
 
-/** Lighting, fog, IBL, and CSM controller bound to a WASM-resident `TriaEngine`. */
+type FieldKind = "number" | "flag" | "rgb" | "rgba" | "cutoff" | "texture" | "uv" | "model";
+
+/** How each option is passed. A field that is missing in {@link MaterialOptions} or here does not compile. */
+const MATERIAL_FIELDS: Readonly<Record<keyof MaterialOptions, FieldKind>> = {
+  baseColor: "rgba",
+  metallic: "number",
+  roughness: "number",
+  emissive: "rgb",
+  emissiveStrength: "number",
+  unlit: "flag",
+  texture: "texture",
+  alphaCutoff: "cutoff",
+  blend: "flag",
+  normalTexture: "texture",
+  normalScale: "number",
+  metallicRoughnessTexture: "texture",
+  occlusionTexture: "texture",
+  occlusionStrength: "number",
+  emissiveTexture: "texture",
+  baseColorUv: "uv",
+  normalUv: "uv",
+  metallicRoughnessUv: "uv",
+  occlusionUv: "uv",
+  emissiveUv: "uv",
+  clearcoat: "number",
+  clearcoatRoughness: "number",
+  sheenColor: "rgb",
+  sheenRoughness: "number",
+  iridescence: "number",
+  iridescenceIor: "number",
+  iridescenceThickness: "number",
+  ior: "number",
+  specular: "number",
+  specularColor: "rgb",
+  anisotropy: "number",
+  anisotropyRotation: "number",
+  transmission: "number",
+  matcapTexture: "texture",
+  doubleSided: "flag",
+  shadingModel: "model",
+};
+
+const FIELD_SIZE: Readonly<Record<FieldKind, number>> = {
+  number: 1,
+  flag: 1,
+  rgb: 3,
+  rgba: 4,
+  cutoff: 1,
+  texture: 1,
+  uv: 5,
+  model: 2,
+};
+
+const UV_KEYS: Keys<UvTransform> = { offset: true, scale: true, rotation: true };
+/** In the order of their numbers in `crates/tria-wasm/src/materials.rs`. */
+const MODELS = ["standard", "physical", "unlit", "matcap", "normal", "depth"] as const;
+
+function modelNumbers(model: ShadingModel): [number, number] {
+  if (typeof model === "object" && model !== null) {
+    checkOptions("shadingModel", model, { toon: true, shader: true });
+    if ("toon" in model) return [6, checkNumber("toon", model.toon)];
+    if ("shader" in model) return [7, checkId("shader", model.shader)];
+  }
+  const index = MODELS.indexOf(model as (typeof MODELS)[number]);
+  if (index < 0) {
+    const names = MODELS.map((name) => `"${name}"`).join(", ");
+    throw new TypeError(
+      `\`shadingModel\` is ${JSON.stringify(model)}, use ${names}, { toon: steps } or { shader: id }`,
+    );
+  }
+  return [index, 0];
+}
+
+/** Numbers of one option, `FIELD_SIZE` of them. */
+function fieldNumbers(name: string, kind: FieldKind, value: unknown): ArrayLike<number> {
+  switch (kind) {
+    case "number":
+      return [checkNumber(name, value as number)];
+    case "flag":
+      if (typeof value !== "boolean") {
+        throw new TypeError(`\`${name}\` is ${JSON.stringify(value)}, expected true or false`);
+      }
+      return [value ? 1 : 0];
+    case "rgb":
+      return checkTuple(name, value as RgbTuple, 3);
+    case "rgba": {
+      const color = value as RgbTuple | RgbaTuple;
+      if (color?.length !== 3) return checkTuple(name, color, 4);
+      checkTuple(name, color, 3);
+      return [color[0], color[1], color[2], 1];
+    }
+    case "cutoff":
+      if (value === null) return [NaN];
+      if (Number.isNaN(value)) throw new TypeError(`\`${name}\` is NaN, expected a number or null`);
+      return [checkNumber(name, value as number)];
+    case "texture":
+      return [value === null ? -1 : checkId(name, value as TextureId)];
+    case "uv": {
+      const uv = value as UvTransform;
+      checkOptions(name, uv, UV_KEYS);
+      const offset = checkTuple(`${name}.offset`, uv.offset ?? [0, 0], 2);
+      const scale = checkTuple(`${name}.scale`, uv.scale ?? [1, 1], 2);
+      const rotation = checkNumber(`${name}.rotation`, uv.rotation ?? 0);
+      return [offset[0], offset[1], scale[0], scale[1], rotation];
+    }
+    case "model":
+      return modelNumbers(value as ShadingModel);
+  }
+}
+
+function fieldValue(kind: FieldKind, v: Float64Array): unknown {
+  switch (kind) {
+    case "number":
+      return v[0];
+    case "flag":
+      return v[0] !== 0;
+    case "rgb":
+      return vec3(v);
+    case "rgba":
+      return [...v];
+    case "cutoff":
+      return Number.isNaN(v[0]) ? null : v[0];
+    case "texture":
+      return v[0] < 0 ? null : v[0];
+    case "uv":
+      return { offset: [v[0], v[1]], scale: [v[2], v[3]], rotation: v[4] };
+    case "model":
+      return v[0] === 6 ? { toon: v[1] } : v[0] === 7 ? { shader: v[1] } : MODELS[v[0]];
+  }
+}
+
+/** Materials, `engine.materials`. */
+export class Materials {
+  private readonly raw: RawEngine;
+  constructor(raw: RawEngine) {
+    this.raw = raw;
+  }
+
+  private write(id: MaterialId | undefined, options: MaterialOptions): MaterialId {
+    checkOptions("material", options, MATERIAL_FIELDS);
+    const names: string[] = [];
+    const values: number[] = [];
+    for (const [name, value] of Object.entries(options)) {
+      if (value === undefined) continue;
+      names.push(name);
+      const numbers = fieldNumbers(name, MATERIAL_FIELDS[name as keyof MaterialOptions], value);
+      for (let i = 0; i < numbers.length; i += 1) values.push(numbers[i]);
+    }
+    return this.raw.set_material(id, names.join(","), Float64Array.from(values));
+  }
+
+  /** Adds a material. What is left out has the default of {@link MaterialOptions}. */
+  create(options: MaterialOptions = {}): MaterialId {
+    checkOptions("material", options, MATERIAL_FIELDS);
+    const layered = (options.clearcoat ?? 0) > 0 || (options.iridescence ?? 0) > 0;
+    if (layered && options.shadingModel === undefined) {
+      return this.write(undefined, { ...options, shadingModel: "physical" });
+    }
+    return this.write(undefined, options);
+  }
+
+  /** Changes the given options, in every node that shows the material. */
+  update(id: MaterialId, options: MaterialOptions): this {
+    this.write(checkId("materialId", id), options);
+    return this;
+  }
+
+  /** All settings as they are now. */
+  get(id: MaterialId): MaterialValues {
+    const fields = Object.entries(MATERIAL_FIELDS);
+    const names = fields.map(([name]) => name).join(",");
+    const values = this.raw.material_values(checkId("materialId", id), names);
+    let at = 0;
+    const entries = fields.map(([name, kind]) => {
+      const start = at;
+      at += FIELD_SIZE[kind];
+      return [name, fieldValue(kind, values.subarray(start, at))];
+    });
+    return Object.fromEntries(entries) as MaterialValues;
+  }
+
+  /** Adds a material that draws with a shader of `engine.shaderGraph`. */
+  fromShader(shaderId: number): MaterialId {
+    return this.create({ shadingModel: { shader: checkId("shaderId", shaderId) } });
+  }
+
+  /** Frees a material. Throws while a node still shows it. Its textures stay. */
+  remove(id: MaterialId): void {
+    this.raw.remove_material(checkId("materialId", id));
+  }
+}
+
+const POINT_KEYS: Keys<PointLightOptions> = {
+  position: true,
+  color: true,
+  intensity: true,
+  range: true,
+  castShadow: true,
+  node: true,
+};
+const SPOT_KEYS: Keys<SpotLightOptions> = {
+  ...POINT_KEYS,
+  direction: true,
+  innerAngle: true,
+  outerAngle: true,
+};
+const RECT_KEYS: Keys<RectLightOptions> = {
+  position: true,
+  rotation: true,
+  color: true,
+  intensity: true,
+  width: true,
+  height: true,
+  node: true,
+};
+const SHADOW_KEYS: Keys<LightShadowOptions> = { near: true, bias: true };
+const SUN_SHADOW_KEYS: Keys<SunShadowOptions> = {
+  cascades: true,
+  resolution: true,
+  maxDistance: true,
+  lambda: true,
+  depthBias: true,
+  normalBias: true,
+};
+const HEMISPHERE_KEYS: Keys<HemisphereLightOptions> = { skyColor: true, groundColor: true, intensity: true };
+
+/** Option names and sizes of each kind of light, in the order of `add_light` in Rust. */
+const LIGHT_LAYOUT = {
+  point: [["position", 3], ["color", 3], ["intensity", 1], ["range", 1]],
+  spot: [
+    ["position", 3],
+    ["direction", 3],
+    ["color", 3],
+    ["intensity", 1],
+    ["range", 1],
+    ["innerAngle", 1],
+    ["outerAngle", 1],
+  ],
+  rect: [["position", 3], ["rotation", 4], ["color", 3], ["intensity", 1], ["width", 1], ["height", 1]],
+} as const;
+type LightKind = keyof typeof LIGHT_LAYOUT;
+type AnyLight = Partial<PointLightOptions & SpotLightOptions & RectLightOptions>;
+
+/** Lights, shadows, fog and image based lighting, `engine.lights`. */
 export class Lights {
   private readonly raw: RawEngine;
   constructor(raw: RawEngine) {
     this.raw = raw;
   }
 
+  /** Numbers of a light, with `base` for what the options leave out. */
+  private pack(kind: LightKind, options: AnyLight, base?: ArrayLike<number>): Float32Array {
+    const values: number[] = [];
+    for (const [name, size] of LIGHT_LAYOUT[kind]) {
+      const value = (options as Readonly<Record<string, number | ArrayLike<number> | undefined>>)[name];
+      if (value === undefined && base !== undefined) {
+        for (let i = 0; i < size; i += 1) values.push(base[values.length]);
+      } else if (size === 1) {
+        values.push(checkNumber(name, value as number));
+      } else {
+        const tuple = checkTuple(name, value as ArrayLike<number>, size);
+        for (let i = 0; i < size; i += 1) values.push(tuple[i]);
+      }
+    }
+    return Float32Array.from(values);
+  }
+
+  private finish(id: LightId, options: AnyLight): void {
+    const { castShadow, node } = options;
+    if (castShadow !== undefined) {
+      const shadow = typeof castShadow === "object" ? castShadow : {};
+      checkOptions("castShadow", shadow, SHADOW_KEYS);
+      this.raw.set_light_shadow(id, castShadow !== false, shadow.near ?? 0.1, shadow.bias ?? 0);
+    }
+    if (node !== undefined) this.raw.attach_light(id, node === null ? undefined : checkId("node", node));
+  }
+
+  private add(kind: LightKind, options: AnyLight, base?: ArrayLike<number>): LightId {
+    const id = this.raw.add_light(kind, this.pack(kind, options, base));
+    try {
+      this.finish(id, options);
+    } catch (error) {
+      this.raw.remove_light(id);
+      throw error;
+    }
+    return id;
+  }
+
+  private change(kind: LightKind, id: LightId, options: AnyLight): this {
+    const found = this.raw.light_kind(checkId("lightId", id));
+    if (found !== kind) throw new TypeError(`light ${id} is a ${found} light, not a ${kind} light`);
+    const before = this.raw.light_values(id);
+    this.raw.set_light(id, this.pack(kind, options, before));
+    try {
+      this.finish(id, options);
+    } catch (error) {
+      this.raw.set_light(id, before);
+      throw error;
+    }
+    return this;
+  }
+
   /** Sets the sun. `direction` points from the surface towards it and must not be zero. */
   setSun(direction: Vec3Tuple, color: RgbTuple): this {
+    checkTuple("sun direction", direction, 3);
+    checkTuple("sun color", color, 3);
     this.raw.set_sun(direction[0], direction[1], direction[2], color[0], color[1], color[2]);
     return this;
   }
 
-  /** Adds a point light. `range` must be greater than 0, the light ends there. */
-  addPoint(options: PointLightOptions): number {
-    return this.raw.add_point_light(
-      options.position[0],
-      options.position[1],
-      options.position[2],
-      options.color[0],
-      options.color[1],
-      options.color[2],
-      options.intensity,
-      options.range,
+  /** Turns the sun off. A new engine has one. */
+  clearSun(): this {
+    this.raw.clear_sun();
+    return this;
+  }
+
+  /** Turns cascaded shadow maps of the sun on, or off with `false`. */
+  setSunShadow(options: SunShadowOptions | boolean = {}): this {
+    if (options === false) {
+      this.raw.clear_csm();
+      return this;
+    }
+    const chosen = options === true ? {} : options;
+    checkOptions("sun shadow", chosen, SUN_SHADOW_KEYS);
+    this.raw.set_csm(
+      chosen.cascades ?? 4,
+      chosen.resolution ?? 1024,
+      chosen.maxDistance ?? 120,
+      chosen.lambda ?? 0.65,
+      chosen.depthBias ?? 0.0015,
+      chosen.normalBias ?? 0.02,
     );
+    return this;
+  }
+
+  /** Short form of {@link setSunShadow}. */
+  enableCsm(cascadeCount = 4, resolution = 1024, maxDistance = 120.0): this {
+    return this.setSunShadow({ cascades: cascadeCount, resolution, maxDistance });
+  }
+
+  /** Adds a point light. `range` must be greater than 0, the light ends there. */
+  addPoint(options: PointLightOptions): LightId {
+    checkOptions("point light", options, POINT_KEYS);
+    return this.add("point", options);
+  }
+
+  /** Changes the given options of a point light. */
+  updatePoint(id: LightId, options: Partial<PointLightOptions>): this {
+    checkOptions("point light", options, POINT_KEYS);
+    return this.change("point", id, options);
   }
 
   /** Adds a spot light. The angles are half-angles, `0 <= innerAngle <= outerAngle <= PI`. */
-  addSpot(options: SpotLightOptions): number {
-    return this.raw.add_spot_light(
-      options.position[0],
-      options.position[1],
-      options.position[2],
-      options.direction[0],
-      options.direction[1],
-      options.direction[2],
-      options.color[0],
-      options.color[1],
-      options.color[2],
-      options.intensity,
-      options.range,
-      options.innerAngle,
-      options.outerAngle,
-    );
+  addSpot(options: SpotLightOptions): LightId {
+    checkOptions("spot light", options, SPOT_KEYS);
+    return this.add("spot", options);
   }
 
+  /** Changes the given options of a spot light. */
+  updateSpot(id: LightId, options: Partial<SpotLightOptions>): this {
+    checkOptions("spot light", options, SPOT_KEYS);
+    return this.change("spot", id, options);
+  }
+
+  /** Adds a glowing rectangle. It is not drawn, so add an emissive plane to see it. */
+  addRect(options: RectLightOptions): LightId {
+    checkOptions("rect light", options, RECT_KEYS);
+    checkTuple("position", options.position, 3);
+    return this.add("rect", options, [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1]);
+  }
+
+  /** Changes the given options of a rect light. */
+  updateRect(id: LightId, options: Partial<RectLightOptions>): this {
+    checkOptions("rect light", options, RECT_KEYS);
+    return this.change("rect", id, options);
+  }
+
+  /** Removes a point, spot or rect light with its shadow. */
+  remove(id: LightId): void {
+    this.raw.remove_light(checkId("lightId", id));
+  }
+
+  /** All point, spot and rect lights, also those of loaded models. */
+  ids(): LightId[] {
+    return [...this.raw.light_ids()];
+  }
+
+  /** Light from sky and ground. It has no effect while image based lighting is on. */
+  setHemisphere(options: HemisphereLightOptions): this {
+    checkOptions("hemisphere light", options, HEMISPHERE_KEYS);
+    const { skyColor: sky, groundColor: ground, intensity = 1 } = options;
+    checkTuple("skyColor", sky, 3);
+    checkTuple("groundColor", ground, 3);
+    this.raw.set_hemisphere(sky[0], sky[1], sky[2], ground[0], ground[1], ground[2], intensity);
+    return this;
+  }
+
+  /** Turns the light from sky and ground off. */
+  clearHemisphere(): this {
+    this.raw.clear_hemisphere();
+    return this;
+  }
+
+  /**
+   * Light that reaches everything from everywhere. A new engine has a faint blue one, and black
+   * turns it off. It has no effect while image based lighting is on.
+   */
+  setAmbient(color: RgbTuple): this {
+    checkTuple("ambient color", color, 3);
+    this.raw.set_ambient(color[0], color[1], color[2]);
+    return this;
+  }
+
+  /** Fades far things into a color. */
   setFogExp2(color: RgbTuple, density: number): this {
+    checkTuple("fog color", color, 3);
     this.raw.set_fog_exp2(color[0], color[1], color[2], density);
     return this;
   }
 
+  /** Turns the fog off. */
   clearFog(): this {
     this.raw.clear_fog();
     return this;
   }
 
+  /** Lights the scene with a neutral studio from all sides, reflections included. */
   enableStudioIbl(intensity = 1.0): this {
     this.raw.enable_studio_ibl(intensity);
     return this;
   }
 
-  enableCsm(cascadeCount = 4, resolution = 1024, maxDistance = 120.0): this {
-    this.raw.enable_csm(cascadeCount, resolution, maxDistance);
+  /** Turns image based lighting off. */
+  clearIbl(): this {
+    this.raw.clear_ibl();
     return this;
   }
 }
 
-/** Scene graph facade keeping all nodes, meshes, and transforms inside Rust/WASM. */
+/** Names of {@link NodeOptions}. */
+export const NODE_KEYS: Keys<NodeOptions> = {
+  parent: true,
+  position: true,
+  rotation: true,
+  euler: true,
+  scale: true,
+  visible: true,
+};
+
+function scales(scale: number | Vec3Tuple): ArrayLike<number> {
+  return typeof scale === "number" ? [scale, scale, scale] : checkTuple("scale", scale, 3);
+}
+
+/** Place of a new node in the form of `add_node` in Rust. */
+interface Placement {
+  /** Node above it. */
+  parent: NodeId | undefined;
+  /** Position, rotation and scale. */
+  trs: Float32Array;
+  /** Whether it is switched on. */
+  visible: boolean;
+}
+
+/** Checks where a new node goes. */
+export function placement(
+  raw: RawEngine,
+  options: NodeOptions,
+): Placement {
+  const { parent, position = [0, 0, 0], euler, scale = 1, visible = true } = options;
+  if (euler !== undefined && options.rotation !== undefined) {
+    throw new TypeError("pass `rotation` or `euler`, not both");
+  }
+  let rotation: ArrayLike<number> = options.rotation ?? [0, 0, 0, 1];
+  if (euler !== undefined) {
+    checkTuple("euler", euler, 3);
+    rotation = raw.euler_rotation(euler[0], euler[1], euler[2], "XYZ");
+  }
+  const trs = new Float32Array(10);
+  trs.set(checkTuple("position", position, 3));
+  trs.set(checkTuple("rotation", rotation, 4), 3);
+  trs.set(scales(scale), 7);
+  const above = parent === undefined || parent === null ? undefined : checkId("parent", parent);
+  return { parent: above, trs, visible };
+}
+
+/** The node tree, `engine.scene`. */
 export class Scene {
   private readonly raw: RawEngine;
   constructor(raw: RawEngine) {
     this.raw = raw;
   }
 
+  private add(
+    name: string,
+    geometry: GeometryId | undefined,
+    material: MaterialId | undefined,
+    options: NodeOptions,
+  ): NodeId {
+    checkOptions("node", options, NODE_KEYS);
+    const { parent, trs, visible } = placement(this.raw, options);
+    return this.raw.add_node(name, parent, geometry, material, trs, visible);
+  }
+
+  /** Adds an empty node that others can be below, to move, hide or remove them together. */
+  addGroup(name: string, options: NodeOptions = {}): NodeId {
+    return this.add(name, undefined, undefined, options);
+  }
+
+  /** Adds a node that shows a geometry with a material. */
+  addMesh(name: string, geometryId: GeometryId, materialId: MaterialId, options: NodeOptions = {}): NodeId {
+    return this.add(name, checkId("geometryId", geometryId), checkId("materialId", materialId), options);
+  }
+
+  /** Adds a node that shows a built-in shape, about one unit large. */
   addPrimitive(
     name: string,
     kind: PrimitiveKind,
-    materialId: number,
+    materialId: MaterialId,
     position: Vec3Tuple = [0, 0, 0],
-    scale: Vec3Tuple = [1, 1, 1],
-  ): number {
-    return this.raw.add_primitive(
-      name,
-      kind,
-      checkId("materialId", materialId),
-      position[0],
-      position[1],
-      position[2],
-      scale[0],
-      scale[1],
-      scale[2],
-    );
+    scale: number | Vec3Tuple = 1,
+  ): NodeId {
+    const material = checkId("materialId", materialId);
+    return this.add(name, this.raw.primitive_geometry(kind), material, { position, scale });
   }
 
+  /**
+   * Removes a node with everything below it, its lights and its physics. Geometries and
+   * materials stay for other nodes, except those of a loaded model whose root is removed.
+   * Returns the number of nodes that are gone.
+   */
+  remove(nodeId: NodeId): number {
+    return this.raw.remove_node(checkId("nodeId", nodeId));
+  }
+
+  /** Sets position, rotation and scale within the parent in one call. */
   setTransform(
-    nodeId: number,
+    nodeId: NodeId,
     position: Vec3Tuple,
     rotation: QuatTuple = [0, 0, 0, 1],
     scale: Vec3Tuple = [1, 1, 1],
@@ -193,6 +821,139 @@ export class Scene {
     return this;
   }
 
+  /** Position, rotation and scale within the parent. */
+  getTransform(nodeId: NodeId): NodeTransform {
+    const v = this.raw.node_values(checkId("nodeId", nodeId));
+    return { position: vec3(v), rotation: [v[3], v[4], v[5], v[6]], scale: vec3(v, 7) };
+  }
+
+  /** Moves a node within its parent. */
+  setPosition(nodeId: NodeId, x: number, y: number, z: number): this {
+    this.raw.set_node_position(checkId("nodeId", nodeId), x, y, z);
+    return this;
+  }
+
+  /** Turns a node within its parent, by a quaternion. */
+  setRotation(nodeId: NodeId, x: number, y: number, z: number, w: number): this {
+    this.raw.set_node_rotation(checkId("nodeId", nodeId), x, y, z, w);
+    return this;
+  }
+
+  /** Turns a node within its parent, by three angles in radians. */
+  setEuler(nodeId: NodeId, x: number, y: number, z: number, order: EulerOrder = "XYZ"): this {
+    const q = this.raw.euler_rotation(x, y, z, order);
+    this.raw.set_node_rotation(checkId("nodeId", nodeId), q[0], q[1], q[2], q[3]);
+    return this;
+  }
+
+  /** Resizes a node within its parent, evenly with one number. */
+  setScale(nodeId: NodeId, x: number, y = x, z = x): this {
+    this.raw.set_node_scale(checkId("nodeId", nodeId), x, y, z);
+    return this;
+  }
+
+  /** Column-major matrix from the node to the world. */
+  worldMatrix(nodeId: NodeId): Mat4 {
+    return this.raw.node_world(checkId("nodeId", nodeId));
+  }
+
+  /** Position of the node in the world. */
+  worldPosition(nodeId: NodeId): [number, number, number] {
+    return vec3(this.worldMatrix(nodeId), 12);
+  }
+
+  /**
+   * World box around a node with everything below it, or around the whole scene. Hidden nodes
+   * count. The box of a skinned mesh may be larger than its pose. `null` if there is no mesh.
+   */
+  worldBounds(nodeId?: NodeId): Bounds | null {
+    const v = this.raw.world_bounds(nodeId === undefined ? undefined : checkId("nodeId", nodeId));
+    return v.length === 0 ? null : toBounds(v);
+  }
+
+  /** Name of a node. */
+  getName(nodeId: NodeId): string {
+    return this.raw.node_name(checkId("nodeId", nodeId));
+  }
+
+  /** Renames a node. Names need not be unique. */
+  setName(nodeId: NodeId, name: string): this {
+    this.raw.set_node_name(checkId("nodeId", nodeId), name);
+    return this;
+  }
+
+  /** First node with this name in the order of the tree, in the scene or at and below `under`. */
+  find(name: string, under?: NodeId): NodeId | undefined {
+    return this.findAll(name, under)[0];
+  }
+
+  /** All nodes with this name in the order of the tree. */
+  findAll(name: string, under?: NodeId): NodeId[] {
+    return [...this.raw.find_nodes(name, under === undefined ? undefined : checkId("under", under))];
+  }
+
+  /** All nodes, or those at and below `under`, each before its children. */
+  ids(under?: NodeId): NodeId[] {
+    return [...this.raw.find_nodes(undefined, under === undefined ? undefined : checkId("under", under))];
+  }
+
+  /** Whether the node is switched on. It is drawn if all nodes above it are on, too. */
+  isVisible(nodeId: NodeId): boolean {
+    return this.raw.node_visible(checkId("nodeId", nodeId));
+  }
+
+  /** Shows or hides a node with everything below it. */
+  setVisible(nodeId: NodeId, visible: boolean): this {
+    this.raw.set_node_visible(checkId("nodeId", nodeId), visible);
+    return this;
+  }
+
+  /** The node above, or `null` at the top. */
+  getParent(nodeId: NodeId): NodeId | null {
+    return this.raw.node_parent(checkId("nodeId", nodeId)) ?? null;
+  }
+
+  /**
+   * Moves a node below another one, or to the top with `null`. It keeps its local transform,
+   * or its place in the world with `keepWorld`.
+   */
+  setParent(nodeId: NodeId, parent: NodeId | null, keepWorld = false): this {
+    const above = parent === null ? undefined : checkId("parent", parent);
+    this.raw.set_node_parent(checkId("nodeId", nodeId), above, keepWorld);
+    return this;
+  }
+
+  /** Nodes directly below, or at the top of the scene. */
+  children(nodeId?: NodeId): NodeId[] {
+    return [...this.raw.node_children(nodeId === undefined ? undefined : checkId("nodeId", nodeId))];
+  }
+
+  /** Materials of a node, one for each part of its mesh. Empty for a group. */
+  getMaterials(nodeId: NodeId): MaterialId[] {
+    return [...this.raw.node_materials(checkId("nodeId", nodeId))];
+  }
+
+  /** Gives every part of a mesh node another material. */
+  setMaterial(nodeId: NodeId, materialId: MaterialId): this {
+    this.raw.set_node_material(checkId("nodeId", nodeId), checkId("materialId", materialId));
+    return this;
+  }
+
+  /** Geometries of a node, one for each part. Empty for a group. */
+  getGeometries(nodeId: NodeId): GeometryId[] {
+    return [...this.raw.node_geometries(checkId("nodeId", nodeId))];
+  }
+
+  /** Shows one geometry with one material at a node, in place of what it showed. */
+  setMesh(nodeId: NodeId, geometryId: GeometryId, materialId: MaterialId): this {
+    this.raw.set_node_mesh(
+      checkId("nodeId", nodeId),
+      checkId("geometryId", geometryId),
+      checkId("materialId", materialId),
+    );
+    return this;
+  }
+
   /**
    * Packed batch transform update (`ids.length * 16` column-major floats).
    * An unknown id or a singular matrix throws and moves nothing.
@@ -209,15 +970,18 @@ export class Physics {
     this.raw = raw;
   }
 
+  /** Adds an endless floor at this height. */
   addGround(y = 0): number {
     return this.raw.add_physics_ground(y);
   }
 
-  addSphere(nodeId: number, radius: number, mass: number): number {
+  /** Lets a node fall and bounce as a ball. Mass 0 makes it immovable. */
+  addSphere(nodeId: NodeId, radius: number, mass: number): number {
     return this.raw.add_physics_sphere(checkId("nodeId", nodeId), radius, mass);
   }
 
-  addBox(nodeId: number, halfExtents: Vec3Tuple, mass: number): number {
+  /** Lets a node fall and tumble as a box. Mass 0 makes it immovable. */
+  addBox(nodeId: NodeId, halfExtents: Vec3Tuple, mass: number): number {
     return this.raw.add_physics_box(
       checkId("nodeId", nodeId),
       halfExtents[0],
@@ -227,6 +991,7 @@ export class Physics {
     );
   }
 
+  /** Advances by `dt` seconds and moves the nodes. Returns the number of bodies. */
   step(dt: number): number {
     return this.raw.step_physics(dt);
   }
@@ -257,10 +1022,12 @@ export class Particles {
     this.raw = raw;
   }
 
+  /** Adds an emitter. The same `seed` gives the same particles. */
   addPreset(preset: ParticlePreset, origin: Vec3Tuple = [0, 0, 0], seed = 2026n): number {
     return this.raw.add_particle_preset(preset, origin[0], origin[1], origin[2], seed);
   }
 
+  /** Advances all emitters by `dt` seconds. Returns the number of live particles. */
   stepBatch(dt: number): number {
     return this.raw.step_particles_batch(dt);
   }
@@ -273,10 +1040,12 @@ export class ShaderGraph {
     this.raw = raw;
   }
 
+  /** Compiles a built-in shader for `materials.fromShader()`, with up to 16 numbers for it. */
   compilePreset(preset: ShaderPreset, uniformParams: Float32Array = new Float32Array(0)): number {
     return this.raw.compile_shader_preset(preset, uniformParams);
   }
 
+  /** WGSL source of a shader. */
   getWgsl(shaderId: number): string | undefined {
     return this.raw.get_shader_wgsl(shaderId);
   }
@@ -289,6 +1058,7 @@ export class PostProcess {
     this.raw = raw;
   }
 
+  /** ACES tone mapping, bloom, ambient occlusion, vignette and FXAA, or none of them. */
   setCinematic(enabled: boolean): this {
     this.raw.set_post_process_cinematic(enabled);
     return this;
@@ -306,14 +1076,29 @@ export class PostProcess {
 export abstract class EngineBase {
   private readonly raw: RawEngine;
   private readonly memory: () => WebAssembly.Memory;
+  private readonly loops = new Set<FrameLoop>();
+  private freed = false;
+  /** Node tree. */
   public readonly scene: Scene;
+  /** Camera and its controls. */
   public readonly camera: Camera;
-  public readonly materials: PhysicalMaterial;
+  /** Meshes. */
+  public readonly geometries: Geometries;
+  /** Images. */
+  public readonly textures: Textures;
+  /** Materials. */
+  public readonly materials: Materials;
+  /** Lights, shadows and fog. */
   public readonly lights: Lights;
+  /** Rigid bodies. */
   public readonly physics: Physics;
+  /** Gaussian splats. */
   public readonly splats: Splats;
+  /** Particle emitters. */
   public readonly particles: Particles;
+  /** Built-in shaders. */
   public readonly shaderGraph: ShaderGraph;
+  /** Effects on the finished picture. */
   public readonly postProcess: PostProcess;
 
   protected constructor(raw: RawEngine, memory: () => WebAssembly.Memory) {
@@ -321,7 +1106,9 @@ export abstract class EngineBase {
     this.memory = memory;
     this.scene = new Scene(this.raw);
     this.camera = new Camera(this.raw);
-    this.materials = new PhysicalMaterial(this.raw);
+    this.geometries = new Geometries(this.raw);
+    this.textures = new Textures(this.raw);
+    this.materials = new Materials(this.raw);
     this.lights = new Lights(this.raw);
     this.physics = new Physics(this.raw);
     this.splats = new Splats(this.raw);
@@ -330,24 +1117,29 @@ export abstract class EngineBase {
     this.postProcess = new PostProcess(this.raw);
   }
 
+  /** Width of the picture in pixels. */
   get width(): number {
     return this.raw.width();
   }
 
+  /** Height of the picture in pixels. */
   get height(): number {
     return this.raw.height();
   }
 
+  /** Resizes the picture. `GpuRenderer.render()` does it to fit its canvas. */
   resize(width: number, height: number): this {
     this.raw.resize(width, height);
     return this;
   }
 
+  /** Linear color behind the scene. */
   setClearColor(rgba: RgbaTuple): this {
     this.raw.set_clear_color(rgba[0], rgba[1], rgba[2], rgba[3]);
     return this;
   }
 
+  /** Clock of animated shaders. */
   setTime(seconds: number): this {
     this.raw.set_time(seconds);
     return this;
@@ -375,16 +1167,60 @@ export abstract class EngineBase {
     ctx.putImageData(img, 0, 0);
   }
 
-  /** Raycasts at NDC `(x, y)` in `[-1, 1]` and returns the nearest hit, or `null`. */
+  /**
+   * Advances model animations and camera controls by `dt` seconds. {@link animate} calls it.
+   * Returns whether anything still moves, so a page can stop drawing when it is false.
+   */
+  update(dt: number): boolean {
+    return this.raw.update(dt);
+  }
+
+  /**
+   * Calls `frame` before every repaint with the seconds since the last one and since the start.
+   *
+   * It runs {@link update} first and draws with `options.renderer` afterwards. The loop rests
+   * while the page is hidden, without a jump in time after that, and ends with `stop()`, when
+   * the engine or the renderer is freed, or when `frame` throws.
+   */
+  animate(frame: (dt: number, time: number) => void, options: AnimateOptions<this> = {}): FrameLoop {
+    checkOptions("animate", options, { renderer: true });
+    const { renderer } = options;
+    const loop = new FrameLoop(
+      (dt, time) => {
+        this.update(dt);
+        frame(dt, time);
+        // The callback may have ended everything.
+        if (!this.freed && renderer?.state !== "freed") renderer?.render(this);
+      },
+      () => !this.freed && renderer?.state !== "freed",
+      () => this.loops.delete(loop),
+    );
+    this.loops.add(loop);
+    return loop;
+  }
+
+  /** Raycasts at NDC `(x, y)` in `[-1, 1]`, y up, and returns the nearest hit, or `null`. */
   pick(ndcX: number, ndcY: number): PickResult | null {
     const hit = this.raw.pick_ndc(ndcX, ndcY);
-    if (hit.length < 7) return null;
+    if (hit.length === 0) return null;
     return {
       nodeId: hit[0],
       distance: hit[1],
-      position: [hit[2], hit[3], hit[4]],
+      position: vec3(hit, 2),
       uv: [hit[5], hit[6]],
+      triangle: hit[7],
     };
+  }
+
+  /**
+   * Like {@link pick}, at pixels from the top left: of the picture, or in CSS pixels of the
+   * element that shows it, such as `event.offsetX` and `event.offsetY`.
+   */
+  pickAt(x: number, y: number, element?: HTMLElement): PickResult | null {
+    const width = element ? element.clientWidth : this.width;
+    const height = element ? element.clientHeight : this.height;
+    if (width === 0 || height === 0) return null;
+    return this.pick((x / width) * 2 - 1, 1 - (y / height) * 2);
   }
 
   /** Exports the current scene state as deterministic canonical JSON (`tria::serialize`). */
@@ -394,7 +1230,8 @@ export abstract class EngineBase {
 
   /**
    * Replaces the scene and camera with a canonical `tria::serialize` JSON document.
-   * Ids of earlier nodes, materials and shaders are no longer valid.
+   * Ids of earlier nodes, geometries, textures, materials, lights and shaders are no longer
+   * valid. `scene.ids()` and `scene.find()` give the new ones. Returns the number of nodes.
    */
   importSceneJson(json: string): number {
     return this.raw.import_scene_json(json);
@@ -410,8 +1247,12 @@ export abstract class EngineBase {
     return JSON.parse(this.raw.telemetry_json()) as EngineTelemetry;
   }
 
-  /** Releases the underlying WASM heap allocation. */
+  /** Ends controls and loops of this engine and frees its memory. */
   dispose(): void {
+    if (this.freed) return;
+    this.freed = true;
+    for (const loop of [...this.loops]) loop.stop();
+    this.camera.endOrbit();
     this.raw.free();
   }
 }

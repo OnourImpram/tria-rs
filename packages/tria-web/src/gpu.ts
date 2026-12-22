@@ -13,19 +13,26 @@ import init, {
 } from "../wasm/tria_wasm_gpu.js";
 
 import { EngineBase } from "./engine.ts";
+import { Models } from "./models.ts";
 import type { GpuBackend, GpuRendererOptions, GpuRendererState, GpuStats } from "./types.ts";
 
+export { FrameLoop, OrbitControls } from "./controls.ts";
 export {
   Camera,
+  EngineBase,
+  Geometries,
   Lights,
+  Materials,
   Particles,
-  PhysicalMaterial,
   Physics,
   PostProcess,
   Scene,
   ShaderGraph,
   Splats,
+  Textures,
 } from "./engine.ts";
+export { Model, Models } from "./models.ts";
+export { rgb } from "./options.ts";
 export type * from "./types.ts";
 
 let initialized = false;
@@ -56,9 +63,13 @@ const rawEngines = new WeakMap<EngineBase, RawEngine>();
 
 /** The engine of `@tria-rs/web`, in the module that {@link GpuRenderer} can draw. */
 export class TriaEngine extends EngineBase {
+  /** glTF and GLB models. */
+  public readonly models: Models;
+
   constructor(width: number, height: number) {
     const raw = new RawEngine(width, height);
-    super(raw, () => wasm_memory() as WebAssembly.Memory);
+    super(raw, wasm_memory);
+    this.models = new Models(raw);
     rawEngines.set(this, raw);
   }
 }
@@ -76,6 +87,7 @@ export class TriaEngine extends EngineBase {
  * - `gpu_error`: the browser reported an error while drawing.
  */
 export class TriaGpuError extends Error {
+  /** Stable name of the problem. */
   readonly code: string;
   constructor(code: string, message: string, options?: ErrorOptions) {
     super(message, options);
@@ -112,6 +124,7 @@ const HEALTHY_FRAMES = 60;
  * A canvas keeps its first context type for good: do not call `getContext` on it yourself.
  */
 export class GpuRenderer {
+  /** Where it draws. */
   readonly canvas: HTMLCanvasElement | OffscreenCanvas;
   /** The API in use. */
   readonly backend: GpuBackend;
