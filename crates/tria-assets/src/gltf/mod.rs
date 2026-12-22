@@ -90,6 +90,7 @@ pub fn load_gltf_from<'a>(
         "KHR_materials_transmission",
         "KHR_materials_emissive_strength",
         "KHR_materials_specular",
+        "KHR_materials_anisotropy",
         "KHR_lights_punctual",
         "KHR_mesh_quantization",
         "EXT_texture_webp",

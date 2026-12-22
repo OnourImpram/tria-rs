@@ -2,32 +2,47 @@
 
 ## [Unreleased]
 
+### Added
+- `tria` command: `new`, `schema`, `check`, `render` and `export` work on JSON scenes without a GPU or window. `check` and `render` also open `.glb` and `.gltf` models. `AGENTS.md` is a tested guide for coding agents.
+- `tria::inspect` reports what the camera sees and why a node is missing. Errors name the field, its value and what is accepted, and have a stable `code()`.
+- Scene files need only `nodes`. Unknown fields and wrong types are errors with the full path and a suggestion, and `docs/scene.schema.json` describes every field.
+- Scene files hold meshes, hemisphere and ambient light, a procedural sky, rectangular lights, `cast_shadow` on spots and points, all shading models, specular and anisotropy. `SceneDocument::from_stage_with_left_out` lists what does not fit.
+- Materials in scene files name image files with `base_color_texture` and five more slots. `SceneDocument::into_stage_with` gets their bytes from a callback, and the command reads only files inside the folder of the scene.
+- `ShadingModel::{Toon, Matcap, Normal, Depth}`, `Material::{specular, specular_color, anisotropy, anisotropy_rotation, matcap_texture}`, `ToneMapMode::{Cineon, Neutral}`, on the CPU and the GPU.
+- `RectAreaLight`, and shadows for spot and point lights with `LightingRig::{spot_shadows, point_shadows}`.
+- `tria::export::GlbExport`, which reports a value that glTF cannot hold as `ExportError::Invalid`, `to_stl`, `parse_stl`, `to_ply`, `parse_ply`, `to_obj`, `encode_png`, `SoftwareFramebuffer::{to_png, write_png, compare, checksum}`.
+- `Imported::gltf` opens JSON glTF with files from a callback. `KHR_materials_specular` and `KHR_materials_anisotropy` are imported and exported, without their textures. `tria_assets::{load_gltf_from, decode_image}`.
+- `@tria-rs/web/gpu` draws a `TriaEngine` on a canvas: `GpuRenderer.create(canvas)` with WebGPU or WebGL2, `render`, `resize`, `free`, errors with a `code`, and recovery from a lost device or context. It is a second WebAssembly module, `@tria-rs/web` stays CPU only. `scripts/web_sources.py --build` rebuilds both.
+- `PointerControls` with inertia, zoom to the cursor, ground panning, limits and auto-rotation, and `TrackballControls`.
+- `triangulate`, `shape`, `extrude_shape`, `polyhedron`, `disc`, `ring`, `rounded_box`, `convex_hull`, `MeshData::{welded, transformed, edges, wireframe}`, `Mat4 * Mat4`, `Vec3::{splat, from_array, distance}`.
+
+### Changed
+- **Breaking:** `PhysicsWorld::new` takes only the gravity, without a cell size.
+- **Breaking:** `FrameError::{InvalidMaterial, InvalidEffect, Lighting}` hold a `FieldIssue`.
+- **Breaking:** `TextError` has the new variants `TooLong` and `GlyphTooComplex`, `SerializeError` has `Item` and `Image`.
+- **Breaking:** struct literals need the new fields of `Material`, `LightingRig`, `Frame`, `SceneDocument`, `SerializedMaterial`, `SerializedNode`, `MaterialPbrExtensions` and `GltfExtensionReport`, or `..Default::default()` where there is one. A `match` on `ShadingModel` or `ToneMapMode` needs the new variants.
+- **Breaking:** `extrude_polygon` refuses more than 16,384 points. It accepts concave contours and needs fewer cap triangles.
+- **Breaking:** HDR maps, splats and particles are shared between stage and frames through `SharedBuffer`. Build one with `vec.into()` and change it with `to_mut()`.
+- **Breaking:** the web package throws `Error` objects, not strings, and `exportPng` needs a CPU render at the current size.
+- A node without a name in a scene file is called `node` and its index, such as `node 3`.
+- `Stage::extract` and the CPU renderer are faster, see the commits for numbers. The CPU renderer uses all cores and gives the same bytes on any number of them.
+- `SceneDocument::into_stage` shares meshes and materials between equal nodes, so renderers draw them as instances. Scene files may have 64 MiB.
+
 ### Fixed
 - Culling changed the picture: objects outside the view lost their shadows, and skinned and morphed meshes were culled by their rest pose. `Frame::shadow_casters` now holds casters outside the view.
 - `torus` and `tube_along_curve` faced inward, so renderers showed their inside.
+- `merge_meshes` dropped topology, colors, second UVs, tangents and skin weights without an error.
+- Normal maps without authored tangents were turned on the GPU and ignored mirrored texture coordinates on the CPU.
+- Ambient occlusion darkened flat floors and was missing on WebGL2, and bloom differed between the CPU and the GPU.
+- A node with a scale of 0 failed the whole frame. It is now left out.
+- Huge segment counts, bodies and texts ran out of memory or never finished, and long strings in scene files took minutes.
 - The web SDK ignored, clamped or replaced wrong values, such as a sun without a direction, unknown node ids, NaN and splat data of the wrong length. They throw an `Error` at the call that names the value.
 - `importSceneJson` stretched the picture if the file had another aspect ratio, and splats kept their old size in pixels after `resize`.
 - A browser that has WebGPU without a usable device spoiled the canvas for WebGL2. `Presenter` opens the device before it touches the canvas.
-- `merge_meshes` dropped topology, colors, second UVs, tangents and skin weights without an error.
-
-### Added
-- `@tria-rs/web/gpu` draws a `TriaEngine` on a canvas: `GpuRenderer.create(canvas)` with WebGPU or WebGL2, `render`, `resize`, `free`, errors with a `code`, and recovery from a lost device or context. It is a second WebAssembly module, `@tria-rs/web` stays CPU only.
-- `scripts/web_sources.py --build` rebuilds both modules of the web package.
-- `tria` command: `new`, `schema`, `check`, `render` and `export` work on JSON scenes without a GPU or window. `AGENTS.md` is a tested guide for coding agents.
-- Scene files need only `nodes`. Unknown fields and wrong types are errors with the full path and a suggestion, and `docs/scene.schema.json` describes every field.
-- `tria::inspect` reports what the camera sees and why a node is missing. Errors name the field, its value and what is accepted, and have a stable `code()`.
-- `tria::export::GlbExport`, `to_stl`, `parse_stl`, `to_ply`, `parse_ply`, `to_obj`, `encode_png`, `SoftwareFramebuffer::{to_png, write_png, compare, checksum}`.
-- `PointerControls` with inertia, zoom to the cursor, ground panning, limits and auto-rotation, and `TrackballControls`.
-- `triangulate`, `shape`, `extrude_shape`, `polyhedron`, `disc`, `ring`, `rounded_box`, `convex_hull`, `MeshData::{welded, transformed, edges, wireframe}`, `Mat4 * Mat4`.
-
-### Changed
-- The web package throws `Error` objects, not strings, and `exportPng` needs a CPU render at the current size.
-- `Stage::extract` and the CPU renderer are faster, see the commits for numbers. The CPU renderer uses all cores and gives the same bytes as before.
-- HDR maps, splats and particles are shared between stage and frames through `SharedBuffer`. Change them with `to_mut()`.
-- `extrude_polygon` accepts concave contours and needs fewer cap triangles.
 
 ### Removed
-- `Stage::octree_enabled`, which nothing read.
+- **Breaking:** `tria_physics::SpatialHash3D`. `Broadphase` finds the pairs without a cell size.
+- **Breaking:** `Stage::octree_enabled`, which nothing read.
 
 ## [1.0.0] - 2026-12-21
 

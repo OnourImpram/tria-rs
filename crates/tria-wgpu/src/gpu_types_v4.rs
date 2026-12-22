@@ -35,7 +35,8 @@ pub struct PostUniformV4 {
     pub vignette: f32,
     /// Radial chromatic aberration strength in `[0, 1]`.
     pub chromatic_aberration: f32,
-    /// `0 = ACES`, `1 = AgX`, `2 = Reinhard`, `3 = Linear/Passthrough`.
+    /// `0 = ACES`, `1 = AgX`, `2 = Reinhard`, `3 = Linear/Passthrough`, `4 = Cineon`,
+    /// `5 = Neutral`.
     pub tone_map_mode: u32,
     /// Bloom luminance extraction threshold.
     pub bloom_threshold: f32,

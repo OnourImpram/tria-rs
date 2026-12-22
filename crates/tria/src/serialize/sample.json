@@ -19,7 +19,8 @@
     "position": [0, 0, 0],
     "color": [1, 1, 1],
     "intensity": 1,
-    "range": 10
+    "range": 10,
+    "cast_shadow": {"near": 0.1, "bias": 0}
   }],
   "spots": [{
     "position": [0, 0, 0],
@@ -28,7 +29,16 @@
     "intensity": 1,
     "range": 10,
     "inner_angle": 0.3,
-    "outer_angle": 0.5
+    "outer_angle": 0.5,
+    "cast_shadow": {"near": 0.1, "bias": 0}
+  }],
+  "rects": [{
+    "position": [0, 0, 0],
+    "rotation": [0, 0, 0, 1],
+    "width": 1,
+    "height": 1,
+    "color": [1, 1, 1],
+    "intensity": 1
   }],
   "hemisphere": {
     "sky_color": [0.32, 0.36, 0.42],
@@ -127,7 +137,19 @@
     "ior": 1.5,
     "transmission": 0,
     "double_sided": false,
-    "physical": false
+    "physical": false,
+    "shading": "standard",
+    "toon_steps": 3,
+    "specular": 1,
+    "specular_color": [1, 1, 1],
+    "anisotropy": 0,
+    "anisotropy_rotation": 0,
+    "base_color_texture": {"file": "image.png", "offset": [0, 0], "scale": [1, 1], "rotation": 0},
+    "normal_texture": {"file": "image.png", "offset": [0, 0], "scale": [1, 1], "rotation": 0},
+    "metallic_roughness_texture": {"file": "image.png", "offset": [0, 0], "scale": [1, 1], "rotation": 0},
+    "occlusion_texture": {"file": "image.png", "offset": [0, 0], "scale": [1, 1], "rotation": 0},
+    "emissive_texture": {"file": "image.png", "offset": [0, 0], "scale": [1, 1], "rotation": 0},
+    "matcap_texture": {"file": "image.png"}
   }],
   "meshes": [{
     "topology": "triangles",

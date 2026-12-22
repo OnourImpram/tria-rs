@@ -30,7 +30,8 @@ Usage:
                                     and output (Model Context Protocol)
 
 SCENE is a JSON file, or - for standard input. `check` and `render` also open a .glb or
-.gltf model and look at all of it. A .gltf can use only files inside its own folder.
+.gltf model and look at all of it. A scene and a .gltf can use only files inside their own
+folder, and a scene from standard input those in the current folder.
 
 Options:
   --size WIDTHxHEIGHT               image size, default 960x540, also sets the aspect ratio
@@ -117,7 +118,7 @@ fn run(command: &str, args: impl Iterator<Item = String>) -> Result<ExitCode, Fa
     }
     let [width, height] = options.size;
     let (source, aspect) = (&options.files[0], width as f32 / height as f32);
-    let (stage, camera) = match model_kind(source) {
+    let opened = match model_kind(source) {
         // Skins and clips would get lost on the way.
         Some(_) if command == "export" => {
             let hint = format!("`tria export` needs a scene document, and {source} is a model");
@@ -126,19 +127,20 @@ fn run(command: &str, args: impl Iterator<Item = String>) -> Result<ExitCode, Fa
         Some(json) => load_model(source, json, aspect)?,
         None => load(source, aspect)?,
     };
+    let Opened { stage, camera, .. } = &opened;
     if command == "export" {
         let path = &options.files[1];
-        let glb = GlbExport::new(&stage)
-            .camera(camera)
+        let glb = GlbExport::new(stage)
+            .camera(*camera)
             .to_bytes()
             .map_err(scene)?;
         std::fs::write(path, &glb).map_err(|e| scene(format!("cannot write {path}: {e}")))?;
         println!("wrote {path} ({} bytes)", glb.len());
         return Ok(ExitCode::SUCCESS);
     }
-    let report = inspect(&stage, camera, width, height).map_err(scene)?;
+    let report = inspect(stage, *camera, width, height).map_err(scene)?;
     let picture = match options.files.get(1) {
-        Some(path) => Some(draw(&stage, camera, options.size, path)?),
+        Some(path) => Some(draw(&opened, options.size, path)?),
         None => None,
     };
     print(&report, picture.as_ref(), options.json);
@@ -182,7 +184,14 @@ fn scene(error: impl std::fmt::Display) -> Failure {
     Failure::Scene(error.to_string())
 }
 
-fn load(path: &str, aspect: f32) -> Result<(Stage, PerspectiveCamera), Failure> {
+struct Opened {
+    stage: Stage,
+    camera: PerspectiveCamera,
+    /// Background of a scene document.
+    clear: Option<[f32; 4]>,
+}
+
+fn load(path: &str, aspect: f32) -> Result<Opened, Failure> {
     let text = if path == "-" {
         let mut text = String::new();
         std::io::stdin().read_to_string(&mut text).map(|_| text)
@@ -192,7 +201,32 @@ fn load(path: &str, aspect: f32) -> Result<(Stage, PerspectiveCamera), Failure> 
     let text = text.map_err(|e| scene(format!("cannot read {path}: {e}")))?;
     let mut document = SceneDocument::from_json(&text).map_err(scene)?;
     document.camera.aspect = aspect;
-    document.into_stage().map_err(scene)
+    #[cfg(not(feature = "assets"))]
+    let built = document.into_stage().map_err(scene);
+    #[cfg(feature = "assets")]
+    let built = {
+        let folder = match path {
+            "-" => Path::new(""),
+            path => Path::new(path).parent().unwrap_or(Path::new("")),
+        };
+        let mut refused = None;
+        let built = document.into_stage_with(|file| {
+            let bytes = sidecar(folder, file);
+            bytes
+                .map_err(|why| refused = Some(format!("`{file}` {why}")))
+                .ok()
+        });
+        built.map_err(|e| {
+            let why = refused.unwrap_or_else(|| e.to_string());
+            scene(format!("cannot open {path}: {why}"))
+        })
+    };
+    let (stage, camera) = built?;
+    Ok(Opened {
+        stage,
+        camera,
+        clear: Some(document.clear),
+    })
 }
 
 /// True for JSON glTF, false for GLB, and nothing for a scene document.
@@ -207,7 +241,7 @@ fn model_kind(path: &str) -> Option<bool> {
 
 /// Opens a model with a camera that sees all of it.
 #[cfg(feature = "assets")]
-fn load_model(path: &str, json: bool, aspect: f32) -> Result<(Stage, PerspectiveCamera), Failure> {
+fn load_model(path: &str, json: bool, aspect: f32) -> Result<Opened, Failure> {
     use tria::{
         Imported,
         geometry::Aabb,
@@ -220,7 +254,8 @@ fn load_model(path: &str, json: bool, aspect: f32) -> Result<(Stage, Perspective
             String::from_utf8(bytes).map_err(|e| scene(format!("cannot read {path}: {e}")))?;
         let folder = Path::new(path).parent().unwrap_or(Path::new(""));
         Imported::gltf(&text, |uri| {
-            let file = sidecar(folder, uri);
+            let name = unescape(uri).ok_or_else(|| "is not a valid path".to_owned());
+            let file = name.and_then(|name| sidecar(folder, &name));
             file.map_err(|why| refused.get_or_insert(format!("`{uri}` {why}")).clone())
                 .ok()
         })
@@ -260,28 +295,31 @@ fn load_model(path: &str, json: bool, aspect: f32) -> Result<(Stage, Perspective
         radius * 0.02,
         distance + radius * 2.0,
     );
-    Ok((stage, camera.map_err(scene)?))
+    Ok(Opened {
+        stage,
+        camera: camera.map_err(scene)?,
+        clear: None,
+    })
 }
 
 #[cfg(not(feature = "assets"))]
-fn load_model(path: &str, _: bool, _: f32) -> Result<(Stage, PerspectiveCamera), Failure> {
+fn load_model(path: &str, _: bool, _: f32) -> Result<Opened, Failure> {
     Err(scene(format!(
         "cannot open {path}: this build has no `assets` feature"
     )))
 }
 
-/// Reads a file that a model refers to. The URI may come from a stranger, so only a relative
-/// path to a file inside `folder` is followed, links included.
+/// Reads a file that a scene or model refers to. The name may come from a stranger, so only a
+/// relative path to a file inside `folder` is followed, links included.
 #[cfg(feature = "assets")]
-fn sidecar(folder: &Path, uri: &str) -> Result<Vec<u8>, String> {
+fn sidecar(folder: &Path, name: &str) -> Result<Vec<u8>, String> {
     let limit = tria::assets::Limits::default().max_buffer_bytes as u64;
-    let name = unescape(uri).ok_or("is not a valid path")?;
-    let mut parts = Path::new(&name).components();
+    let mut parts = Path::new(name).components();
     // A colon starts a URL scheme or a Windows drive.
     let inside = !name.contains([':', '\\'])
         && parts.all(|part| matches!(part, Component::Normal(_) | Component::CurDir));
     if !inside {
-        return Err("is not a relative path inside the folder of the model".into());
+        return Err("is not a relative path inside the folder of the file that names it".into());
     }
     let folder = if folder.as_os_str().is_empty() {
         Path::new(".")
@@ -289,7 +327,7 @@ fn sidecar(folder: &Path, uri: &str) -> Result<Vec<u8>, String> {
         folder
     };
     let read = || {
-        let file = folder.join(&name).canonicalize()?;
+        let file = folder.join(name).canonicalize()?;
         let inside = file.starts_with(folder.canonicalize()?);
         let about = file.metadata()?;
         if !inside || !about.is_file() || about.len() > limit {
@@ -301,7 +339,9 @@ fn sidecar(folder: &Path, uri: &str) -> Result<Vec<u8>, String> {
     bytes
         .map_err(|e| format!("cannot be read: {e}"))?
         .ok_or_else(|| {
-            format!("is not a file of up to {limit} bytes inside the folder of the model")
+            format!(
+                "is not a file of up to {limit} bytes inside the folder of the file that names it"
+            )
         })
 }
 
@@ -326,15 +366,17 @@ struct Picture {
     time: Duration,
 }
 
-fn draw(
-    stage: &Stage,
-    camera: PerspectiveCamera,
-    [width, height]: [u32; 2],
-    path: &str,
-) -> Result<Picture, Failure> {
+fn draw(opened: &Opened, [width, height]: [u32; 2], path: &str) -> Result<Picture, Failure> {
     let start = Instant::now();
-    let view_projection = camera.view_projection_matrix().map_err(scene)?;
-    let frame = stage.frame(view_projection, camera.eye()).map_err(scene)?;
+    let camera = opened.camera;
+    let view = camera.view_matrix().map_err(scene)?;
+    let projection = camera.projection_matrix().map_err(scene)?;
+    // Shadow cascades need the two matrices one by one.
+    let mut frame = opened
+        .stage
+        .extract_with_camera(view, projection, camera.eye(), true)
+        .map_err(scene)?;
+    frame.clear = opened.clear.unwrap_or(frame.clear);
     let mut image = SoftwareFramebuffer::new(width, height)
         .ok_or_else(|| scene(format!("{width}x{height} is too large for an image")))?;
     image.render(&frame).map_err(scene)?;

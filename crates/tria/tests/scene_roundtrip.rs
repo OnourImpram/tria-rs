@@ -97,7 +97,17 @@ fn random_material(r: &mut Random) -> Material {
             ShadingModel::Standard,
             ShadingModel::Physical,
             ShadingModel::Unlit,
-        ][r.below(3)],
+            ShadingModel::Toon {
+                steps: 1 + r.below(255) as u8,
+            },
+            ShadingModel::Matcap,
+            ShadingModel::Normal,
+            ShadingModel::Depth,
+        ][r.below(7)],
+        specular: if r.chance(2) { r.range(0.0, 1.0) } else { 1.0 },
+        specular_color: if r.chance(2) { r.rgb() } else { [1.0; 3] },
+        anisotropy: if r.chance(2) { r.range(0.0, 1.0) } else { 0.0 },
+        anisotropy_rotation: r.range(-3.0, 3.0),
         ..Default::default()
     }
 }
@@ -142,7 +152,7 @@ fn random_stage(r: &mut Random) -> Stage {
             range: r.range(1.0, 20.0),
         });
     }
-    if r.chance(2) {
+    for _ in 0..r.below(3) {
         stage.lights.spots.push(SpotLight {
             position: Vec3::Y * 6.0,
             direction: Vec3::new(r.range(-0.5, 0.5), -1.0, 0.0),
@@ -153,6 +163,28 @@ fn random_stage(r: &mut Random) -> Stage {
             outer_angle: r.range(0.3, 0.9),
         });
     }
+    for _ in 0..r.below(3) {
+        stage.lights.rects.push(RectAreaLight {
+            position: r.vec3(4.0),
+            orientation: Quat::from_axis_angle(r.vec3(1.0) + Vec3::Y * 2.0, 1.0).unwrap(),
+            width: r.range(0.1, 3.0),
+            height: r.range(0.1, 3.0),
+            color: r.rgb(),
+            intensity: r.range(0.0, 5.0),
+        });
+    }
+    // In any order, and a second entry for the same light does nothing.
+    let mut shadows = |lights: usize| {
+        let count = if lights > 0 { r.below(3) } else { 0 };
+        let shadow = |_| LightShadow {
+            light: r.below(lights),
+            near: r.range(0.05, 0.5),
+            bias: r.range(0.0, 0.05),
+        };
+        (0..count).map(shadow).collect::<Vec<_>>()
+    };
+    stage.lights.spot_shadows = shadows(stage.lights.spots.len());
+    stage.lights.point_shadows = shadows(stage.lights.points.len());
     stage.lights.hemisphere = match r.below(3) {
         0 => None,
         1 => stage.lights.hemisphere,
@@ -203,6 +235,8 @@ fn random_stage(r: &mut Random) -> Stage {
     });
     if r.chance(3) {
         stage.post_process = PostProcessConfig::cinematic();
+        stage.post_process.tone_map =
+            [ToneMapMode::Aces, ToneMapMode::Cineon, ToneMapMode::Neutral][r.below(3)];
         stage.post_process.exposure = r.range(0.5, 2.0);
     }
     stage
@@ -372,7 +406,12 @@ fn what_does_not_fit_is_reported() {
         shading_model: ShadingModel::CustomShader(shader),
         ..Default::default()
     };
-    attach(&mut stage, "custom", quad, custom);
+    attach(&mut stage, "custom", quad.clone(), custom);
+    let matcap = Material {
+        matcap_texture: Some(Arc::new(Texture::new(1, 1, vec![255; 4]).unwrap())),
+        ..Default::default()
+    };
+    attach(&mut stage, "matcap", quad, matcap);
     stage.set_node_layer_mask(plain, 1);
     stage.layer_mask = 1;
     let hdr = vec![0.5; 4 * 2 * 3];
@@ -382,7 +421,7 @@ fn what_does_not_fit_is_reported() {
     assert_eq!(
         left_out(&stage),
         "layers nodes[0], textures materials[1], skinning nodes[1], morph_targets nodes[1], \
-         shading_model materials[2], environment_image stage, debug_lines stage, layers stage"
+         shading_model materials[2], textures materials[3], environment_image stage, debug_lines stage, layers stage"
     );
     // The rest pose equals a built-in shape once the skin is gone.
     let document = SceneDocument::from_stage(&stage, camera()).unwrap();
@@ -543,6 +582,271 @@ fn lights_are_optional_and_checked() {
         .err()
         .unwrap();
     assert!(error.to_string().contains("environment.zenith"), "{error}");
+}
+
+#[test]
+fn hand_written_lights_and_shading() {
+    let scene = r#"{"nodes":[],
+        "points":[{}, {"cast_shadow":{}}],
+        "spots":[{"cast_shadow":{"near":0.5}}, {"cast_shadow":null}, {"cast_shadow":{"bias":0.1}}],
+        "rects":[{"rotation":[1,0,0,0],"width":2}],
+        "materials":[{"shading":"toon"}, {"shading":"toon","toon_steps":255}, {"shading":"matcap"},
+            {"shading":"normal"}, {"shading":"depth"}, {"shading":"unlit"}, {"shading":"physical"},
+            {"specular":0.5,"specular_color":[2,1,0],"anisotropy":0.7,"anisotropy_rotation":-1}]}"#;
+    let document = SceneDocument::from_json(scene).unwrap();
+    let json = document.to_json().unwrap();
+    assert_eq!(SceneDocument::from_json(&json).unwrap(), document);
+
+    let (stage, _) = document.into_stage().unwrap();
+    let shadow = |light, near, bias| LightShadow { light, near, bias };
+    assert_eq!(stage.lights.point_shadows, [shadow(1, 0.1, 0.0)]);
+    let spots = [shadow(0, 0.5, 0.0), shadow(2, 0.1, 0.1)];
+    assert_eq!(stage.lights.spot_shadows, spots);
+    let expected = RectAreaLight {
+        orientation: Quat::new(0.0, 1.0, 0.0, 0.0),
+        width: 2.0,
+        ..Default::default()
+    };
+    assert_eq!(stage.lights.rects, [expected]);
+
+    let materials: Vec<Material> = document
+        .materials
+        .iter()
+        .map(|m| m.to_material().unwrap())
+        .collect();
+    let models: Vec<_> = materials.iter().map(|m| m.shading_model).collect();
+    assert_eq!(
+        models,
+        [
+            ShadingModel::Toon { steps: 3 },
+            ShadingModel::Toon { steps: 255 },
+            ShadingModel::Matcap,
+            ShadingModel::Normal,
+            ShadingModel::Depth,
+            ShadingModel::Unlit,
+            ShadingModel::Physical,
+            ShadingModel::Standard,
+        ]
+    );
+    let brushed = &materials[7];
+    assert_eq!(brushed.specular, 0.5);
+    assert_eq!(brushed.specular_color, [2.0, 1.0, 0.0]);
+    assert_eq!(
+        (brushed.anisotropy, brushed.anisotropy_rotation),
+        (0.7, -1.0)
+    );
+}
+
+#[test]
+fn wrong_lights_shading_and_files_are_located() {
+    let texture = |file: &str| {
+        let texture = format!(r#"{{"file":{file}}}"#);
+        format!(r#""materials":[{{}},{{"normal_texture":{texture}}}]"#)
+    };
+    let refused = |file: &str| {
+        let message = "expected a relative path inside the folder of the scene file";
+        (texture(file), message)
+    };
+    let lamp = r#"{"cast_shadow":{}}"#;
+    for (fields, message) in [
+        (
+            format!(r#""spots":[{}]"#, [lamp; 5].join(",")),
+            "`spots[4].cast_shadow` is one too many, at most 4 spots can cast shadows",
+        ),
+        (
+            format!(r#""points":[{{}},{lamp},{{}},{lamp},{lamp}]"#),
+            "`points[4].cast_shadow` is one too many, at most 2 points can cast shadows",
+        ),
+        (
+            r#""points":[{"cast_shadow":true}]"#.into(),
+            "`points[0].cast_shadow` is true or false, expected an object",
+        ),
+        (
+            r#""spots":[{"cast_shadow":{"nera":1}}]"#.into(),
+            "unknown field `spots[0].cast_shadow.nera`, did you mean `near`?",
+        ),
+        (
+            r#""materials":[{"shading":"tooon"}]"#.into(),
+            "`materials[0].shading` is `tooon`, expected one of standard, physical, unlit, toon",
+        ),
+        (
+            r#""materials":[{"shading":"toon","unlit":true}]"#.into(),
+            "`materials[0]` has `shading` and also `unlit` or `physical`",
+        ),
+        (
+            r#""materials":[{"toon_steps":1.5}]"#.into(),
+            "`materials[0].toon_steps` is 1.5, expected a whole number",
+        ),
+        (
+            r#""materials":[{"normal_texture":{}}]"#.into(),
+            "missing field `materials[0].normal_texture.file`",
+        ),
+        (
+            r#""materials":[{"normal_texture":"a.png"}]"#.into(),
+            "`materials[0].normal_texture` is a string, expected an object",
+        ),
+        (
+            r#""materials":[{"matcap_texture":{"file":"a.png","scale":[2,2]}}]"#.into(),
+            "unknown field `materials[0].matcap_texture.scale`",
+        ),
+        refused(r#""/etc/logo.png""#),
+        refused(r#""../logo.png""#),
+        refused(r#""a/../../logo.png""#),
+        refused(r#""a\\logo.png""#),
+        refused(r#""C:/logo.png""#),
+        refused(r#""https://example.com/logo.png""#),
+        refused(r#""data:image/png;base64,AAAA""#),
+        refused(r#""a//b.png""#),
+        refused(r#""a\u0000.png""#),
+        refused(r#""""#),
+    ] {
+        let scene = format!(r#"{{"nodes":[],{fields}}}"#);
+        let error = SceneDocument::from_json(&scene).unwrap_err().to_string();
+        assert!(error.contains(message), "{fields}: {error}");
+    }
+    for (steps, value) in [("0", "is 0"), ("256", "is 256")] {
+        let scene =
+            format!(r#"{{"nodes":[],"materials":[{{"shading":"toon","toon_steps":{steps}}}]}}"#);
+        let error = SceneDocument::from_json(&scene).unwrap().into_stage();
+        let error = error.err().unwrap().to_string();
+        assert!(
+            error.starts_with("materials[0]: ") && error.contains(value),
+            "{error}"
+        );
+        assert!(error.ends_with("a whole number from 1 to 255"), "{error}");
+    }
+}
+
+/// The document refuses exactly what the renderer refuses.
+#[test]
+fn as_many_shadows_as_the_renderer_takes_are_accepted() {
+    let lamps = |n| [r#"{"cast_shadow":{}}"#].repeat(n).join(",");
+    let scene = format!(
+        r#"{{"nodes":[{{"primitive":"box"}}],"spots":[{}],"points":[{}]}}"#,
+        lamps(4),
+        lamps(2)
+    );
+    let (mut stage, camera) = SceneDocument::from_json(&scene)
+        .unwrap()
+        .into_stage()
+        .unwrap();
+    render(&stage, camera, [0.0; 4]);
+    let view_projection = camera.view_projection_matrix().unwrap();
+    let refused = |stage: &Stage| stage.frame(view_projection, camera.eye()).is_err();
+    stage.lights.spot_shadows.push(LightShadow::default());
+    assert!(refused(&stage));
+    stage.lights.spot_shadows.pop();
+    stage.lights.point_shadows.push(LightShadow::default());
+    assert!(refused(&stage));
+    stage.lights.point_shadows.pop();
+
+    let mut document = SceneDocument::from_stage(&stage, camera).unwrap();
+    document.spot_shadows[0].light = 7;
+    let error = document.to_json().unwrap_err().to_string();
+    assert!(
+        error.contains("`spots` must name existing lights"),
+        "{error}"
+    );
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn image_files_fill_every_slot() {
+    let slots = [
+        "base_color_texture",
+        "normal_texture",
+        "metallic_roughness_texture",
+        "occlusion_texture",
+        "emissive_texture",
+    ];
+    let uv = r#""offset":[0.5,0.25],"scale":[2,3],"rotation":1"#;
+    let textures: Vec<String> = slots
+        .iter()
+        .map(|slot| format!(r#""{slot}":{{"file":"{slot}.png",{uv}}}"#))
+        .collect();
+    let scene = format!(
+        r#"{{"nodes":[{{"primitive":"plane","material":0}}],"materials":[
+            {{{},"matcap_texture":{{"file":"img/ball one.png"}}}},
+            {{"base_color_texture":{{"file":"./normal_texture.png"}},
+              "normal_texture":{{"file":"normal_texture.png"}}}}]}}"#,
+        textures.join(",")
+    );
+    let document = SceneDocument::from_json(&scene).unwrap();
+    let json = document.to_json().unwrap();
+    assert_eq!(SceneDocument::from_json(&json).unwrap(), document);
+
+    // One gray level per file, by length of its name.
+    let png = |file: &str| {
+        let gray = file.len() as u8;
+        tria::render::encode_png(1, 1, &[gray, gray, gray, 255]).unwrap()
+    };
+    let mut asked = Vec::new();
+    let (stage, camera) = document
+        .into_stage_with(|file| {
+            asked.push(file.to_owned());
+            Some(png(file))
+        })
+        .unwrap();
+    // The normal map of the second material is the one of the first.
+    let mut expected: Vec<String> = slots.iter().map(|slot| format!("{slot}.png")).collect();
+    expected.extend(["img/ball one.png", "./normal_texture.png"].map(String::from));
+    assert_eq!(asked, expected);
+    assert_eq!(stage.textures.len(), 7);
+
+    let node = stage.scene.roots()[0];
+    let material = stage.materials.get(stage.node_bindings(node)[0].material);
+    let m = material.unwrap();
+    let transform = tria::render::TextureTransform {
+        offset: [0.5, 0.25],
+        scale: [2.0, 3.0],
+        rotation: 1.0,
+    };
+    for (slot, texture, uv, encoding) in [
+        (slots[0], &m.texture, m.base_color_uv, ColorSpace::Srgb),
+        (slots[1], &m.normal_texture, m.normal_uv, ColorSpace::Linear),
+        (
+            slots[2],
+            &m.metallic_roughness_texture,
+            m.metallic_roughness_uv,
+            ColorSpace::Linear,
+        ),
+        (
+            slots[3],
+            &m.occlusion_texture,
+            m.occlusion_uv,
+            ColorSpace::Linear,
+        ),
+        (
+            slots[4],
+            &m.emissive_texture,
+            m.emissive_uv,
+            ColorSpace::Srgb,
+        ),
+    ] {
+        let texture = texture.as_ref().unwrap();
+        assert_eq!(usize::from(texture.rgba()[0]), slot.len() + 4, "{slot}");
+        assert_eq!((uv, texture.color_space()), (transform, encoding), "{slot}");
+    }
+    let matcap = m.matcap_texture.as_ref().unwrap();
+    assert_eq!(matcap.rgba()[0], 16);
+    assert_eq!(matcap.color_space(), ColorSpace::Srgb);
+
+    let (_, left_out) = SceneDocument::from_stage_with_left_out(&stage, camera).unwrap();
+    assert_eq!(left_out[0].code, "textures");
+
+    let place = "`materials[0].base_color_texture.file` names `base_color_texture.png`, which";
+    let text = |result: Result<_, SerializeError>| result.err().unwrap().to_string();
+    for (error, reason) in [
+        (text(document.into_stage()), "needs a reader"),
+        (text(document.into_stage_with(|_| None)), "was not found"),
+        (
+            text(document.into_stage_with(|_| Some(vec![1; 9]))),
+            "cannot be used",
+        ),
+    ] {
+        let expected = format!("image error: {place} {reason}");
+        assert!(error.starts_with(&expected), "{error}");
+    }
 }
 
 /// The file was written by the version before `meshes`, `hemisphere`, `environment` and `sky`.

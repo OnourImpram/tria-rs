@@ -1,9 +1,11 @@
 //! Deterministic, zero-dependency JSON scene serialization and loading for Tria.rs.
 //!
 //! Captures and restores scene hierarchy (nodes, parent links, visibility, TRS transforms),
-//! meshes, perspective camera, lighting rig (sun, point, spot, hemisphere, environment, fog),
-//! procedural sky, material PBR factors, Cascaded Shadow Maps settings, and post-processing
-//! configuration. [`SceneDocument::from_stage_with_left_out`] names what a scene file cannot hold.
+//! meshes, perspective camera, lighting rig (sun, point, spot, rectangle, hemisphere,
+//! environment, fog) with its shadows, procedural sky, materials, Cascaded Shadow Maps settings,
+//! and post-processing configuration. Image textures stay in files of their own, see
+//! [`SerializedTexture`]. [`SceneDocument::from_stage_with_left_out`] names what a scene file
+//! cannot hold.
 
 use std::collections::HashMap;
 use std::fmt;
@@ -17,17 +19,23 @@ use tria_camera::{CameraError, PerspectiveCamera};
 use tria_geometry::{MeshData, Solid, polyhedron};
 use tria_math::{Quat, Vec3};
 use tria_render::{
-    CsmSettings, EnvironmentLighting, EnvironmentMap, Fog, FrameError, HemisphereLight, IblData,
-    LightingRig, Material, PointLight, PostProcessConfig, ShadingModel, SpotLight, Stage, Sun,
+    ColorSpace, CsmSettings, EnvironmentLighting, EnvironmentMap, FieldIssue, Fog, FrameError,
+    HemisphereLight, IblData, LightShadow, LightingRig, Material, PointLight, PostProcessConfig,
+    RectAreaLight, ShadingModel, SpotLight, Stage, Sun, Texture, TextureTransform,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform};
 
 use crate::json::parse;
-use fields::{member, write_member};
+use fields::{member, read_lamps, write_lamps, write_member};
 
 /// Largest JSON document that [`SceneDocument::from_json`] reads and
 /// [`SceneDocument::to_json`] writes (64 MiB). A vertex with normal and UV takes about 100 bytes.
 pub const MAX_JSON_BYTES: usize = 64 * 1024 * 1024;
+
+/// Most spot and point lights with a shadow, as in [`LightingRig`].
+const MAX_SHADOWS: [usize; 2] = [4, 2];
+
+const DEFAULT_TOON_STEPS: u32 = 3;
 
 /// Names accepted by [`primitive_mesh`] and [`SerializedNode::primitive`].
 pub const PRIMITIVES: [&str; 15] = [
@@ -113,6 +121,15 @@ pub enum SerializeError {
     Scene(SceneError),
     /// Reconstructing materials or render settings failed.
     Frame(FrameError),
+    /// The image file of a texture could not be used.
+    Image {
+        /// Place in the document, such as `materials[2].normal_texture.file`.
+        path: String,
+        /// The file as the document names it.
+        file: String,
+        /// What is wrong with it.
+        reason: String,
+    },
     /// One entry of a list failed.
     Item {
         /// `materials` or `nodes`.
@@ -136,6 +153,9 @@ impl fmt::Display for SerializeError {
             Self::Camera(e) => write!(f, "camera error: {e}"),
             Self::Scene(e) => write!(f, "scene error: {e}"),
             Self::Frame(e) => write!(f, "frame error: {e}"),
+            Self::Image { path, file, reason } => {
+                write!(f, "image error: `{path}` names `{file}`, which {reason}")
+            }
             Self::Item { list, index, error } => write!(f, "{list}[{index}]: {error}"),
         }
     }
@@ -298,7 +318,91 @@ impl SerializedCamera {
     }
 }
 
-/// Serializable scalar/vector PBR material factors.
+/// Lighting model of a [`SerializedMaterial`], the `shading` field of a scene file.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum SerializedShading {
+    /// [`ShadingModel::Standard`], unless `unlit` or `physical` asks for another one.
+    #[default]
+    Standard,
+    /// [`ShadingModel::Physical`], the same as the `physical` field.
+    Physical,
+    /// [`ShadingModel::Unlit`], the same as the `unlit` field.
+    Unlit,
+    /// [`ShadingModel::Toon`] with [`SerializedMaterial::toon_steps`].
+    Toon,
+    /// [`ShadingModel::Matcap`].
+    Matcap,
+    /// [`ShadingModel::Normal`].
+    Normal,
+    /// [`ShadingModel::Depth`].
+    Depth,
+}
+
+impl SerializedShading {
+    /// Every model with its name in a scene file.
+    const ALL: [(&str, Self); 7] = [
+        ("standard", Self::Standard),
+        ("physical", Self::Physical),
+        ("unlit", Self::Unlit),
+        ("toon", Self::Toon),
+        ("matcap", Self::Matcap),
+        ("normal", Self::Normal),
+        ("depth", Self::Depth),
+    ];
+}
+
+/// Image file of a material, with the transform of its texture coordinates.
+///
+/// The image repeats in both directions. This library never opens the file by itself. The caller
+/// of [`SceneDocument::into_stage_with`] does, and decides where files may come from.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SerializedTexture {
+    /// Path relative to the folder of the scene file, with `/` between folders. An absolute
+    /// path, `..`, a backslash and a colon are errors.
+    pub file: String,
+    /// [`TextureTransform::offset`].
+    pub offset: [f32; 2],
+    /// [`TextureTransform::scale`].
+    pub scale: [f32; 2],
+    /// [`TextureTransform::rotation`] in radians.
+    pub rotation: f32,
+}
+
+impl SerializedTexture {
+    /// The whole image without a transform.
+    #[must_use]
+    pub fn new(file: impl Into<String>) -> Self {
+        Self {
+            file: file.into(),
+            offset: [0.0; 2],
+            scale: [1.0; 2],
+            rotation: 0.0,
+        }
+    }
+
+    fn transform(&self) -> TextureTransform {
+        TextureTransform {
+            offset: self.offset,
+            scale: self.scale,
+            rotation: self.rotation,
+        }
+    }
+}
+
+/// Image file of a lit sphere. The normal looks it up, so it has no transform.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SerializedMatcap {
+    /// Path as in [`SerializedTexture::file`].
+    pub file: String,
+}
+
+/// Whether `file` stays below the folder it is relative to, on every platform.
+fn is_inside(file: &str) -> bool {
+    !file.contains(|c: char| matches!(c, '\\' | ':') || c.is_control())
+        && file.split('/').all(|part| !part.is_empty() && part != "..")
+}
+
+/// Serializable material with its factors, shading model and image files.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SerializedMaterial {
     /// Linear RGBA base color.
@@ -343,6 +447,30 @@ pub struct SerializedMaterial {
     pub double_sided: bool,
     /// Energy-preserving rough diffuse, [`ShadingModel::Physical`]. `unlit` overrides it.
     pub physical: bool,
+    /// Lighting model. Anything but the default excludes `unlit` and `physical`.
+    pub shading: SerializedShading,
+    /// Bright levels of [`SerializedShading::Toon`], from 1 to 255.
+    pub toon_steps: u32,
+    /// Reflection strength of a dielectric.
+    pub specular: f32,
+    /// Linear RGB tint of that reflection.
+    pub specular_color: [f32; 3],
+    /// Stretch of the highlight along the tangent.
+    pub anisotropy: f32,
+    /// Turn of that direction in radians.
+    pub anisotropy_rotation: f32,
+    /// Image for [`Material::texture`].
+    pub base_color_texture: Option<SerializedTexture>,
+    /// Image for [`Material::normal_texture`].
+    pub normal_texture: Option<SerializedTexture>,
+    /// Image for [`Material::metallic_roughness_texture`].
+    pub metallic_roughness_texture: Option<SerializedTexture>,
+    /// Image for [`Material::occlusion_texture`].
+    pub occlusion_texture: Option<SerializedTexture>,
+    /// Image for [`Material::emissive_texture`].
+    pub emissive_texture: Option<SerializedTexture>,
+    /// Image for [`Material::matcap_texture`].
+    pub matcap_texture: Option<SerializedMatcap>,
 }
 
 impl From<&Material> for SerializedMaterial {
@@ -380,12 +508,27 @@ impl From<&Material> for SerializedMaterial {
             metallic_roughness_uv: _,
             occlusion_uv: _,
             emissive_uv: _,
-            specular: _,
-            specular_color: _,
-            anisotropy: _,
-            anisotropy_rotation: _,
+            specular,
+            specular_color,
+            anisotropy,
+            anisotropy_rotation,
             matcap_texture: _,
         } = m;
+        let mut toon_steps = DEFAULT_TOON_STEPS;
+        let shading = match m.effective_shading_model() {
+            ShadingModel::Toon { steps } => {
+                toon_steps = steps.into();
+                SerializedShading::Toon
+            }
+            ShadingModel::Matcap => SerializedShading::Matcap,
+            ShadingModel::Normal => SerializedShading::Normal,
+            ShadingModel::Depth => SerializedShading::Depth,
+            // `unlit` and `physical` tell the first two apart, as in older files.
+            ShadingModel::Unlit
+            | ShadingModel::Physical
+            | ShadingModel::Standard
+            | ShadingModel::CustomShader(_) => SerializedShading::Standard,
+        };
         Self {
             base_color,
             metallic,
@@ -408,13 +551,48 @@ impl From<&Material> for SerializedMaterial {
             transmission,
             double_sided,
             physical: shading_model == ShadingModel::Physical,
+            shading,
+            toon_steps,
+            specular,
+            specular_color,
+            anisotropy,
+            anisotropy_rotation,
+            base_color_texture: None,
+            normal_texture: None,
+            metallic_roughness_texture: None,
+            occlusion_texture: None,
+            emissive_texture: None,
+            matcap_texture: None,
         }
     }
 }
 
 impl SerializedMaterial {
-    /// Converts into a validated [`Material`].
+    /// Converts into a validated [`Material`] without its images.
     pub fn to_material(&self) -> Result<Material, FrameError> {
+        let shading_model = match self.shading {
+            SerializedShading::Standard if self.physical => ShadingModel::Physical,
+            SerializedShading::Standard => ShadingModel::Standard,
+            SerializedShading::Physical => ShadingModel::Physical,
+            SerializedShading::Unlit => ShadingModel::Unlit,
+            SerializedShading::Toon => ShadingModel::Toon {
+                steps: u8::try_from(self.toon_steps).map_err(|_| {
+                    FrameError::InvalidMaterial(FieldIssue {
+                        field: "toon_steps",
+                        value: self.toon_steps as f32,
+                        expected: "a whole number from 1 to 255",
+                    })
+                })?,
+            },
+            SerializedShading::Matcap => ShadingModel::Matcap,
+            SerializedShading::Normal => ShadingModel::Normal,
+            SerializedShading::Depth => ShadingModel::Depth,
+        };
+        let uv = |texture: &Option<SerializedTexture>| {
+            texture
+                .as_ref()
+                .map_or_else(TextureTransform::default, SerializedTexture::transform)
+        };
         let mat = Material {
             base_color: self.base_color,
             metallic: self.metallic,
@@ -436,15 +614,44 @@ impl SerializedMaterial {
             ior: self.ior,
             transmission: self.transmission,
             double_sided: self.double_sided,
-            shading_model: if self.physical {
-                ShadingModel::Physical
-            } else {
-                ShadingModel::Standard
-            },
+            shading_model,
+            specular: self.specular,
+            specular_color: self.specular_color,
+            anisotropy: self.anisotropy,
+            anisotropy_rotation: self.anisotropy_rotation,
+            base_color_uv: uv(&self.base_color_texture),
+            normal_uv: uv(&self.normal_texture),
+            metallic_roughness_uv: uv(&self.metallic_roughness_texture),
+            occlusion_uv: uv(&self.occlusion_texture),
+            emissive_uv: uv(&self.emissive_texture),
             ..Default::default()
         };
         mat.validate()?;
         Ok(mat)
+    }
+
+    /// Field, file and color encoding of every image slot.
+    fn images(&self) -> [(&'static str, Option<&str>, ColorSpace); 6] {
+        use ColorSpace::{Linear, Srgb};
+        fn file(texture: &Option<SerializedTexture>) -> Option<&str> {
+            texture.as_ref().map(|t| t.file.as_str())
+        }
+        [
+            ("base_color_texture", file(&self.base_color_texture), Srgb),
+            ("normal_texture", file(&self.normal_texture), Linear),
+            (
+                "metallic_roughness_texture",
+                file(&self.metallic_roughness_texture),
+                Linear,
+            ),
+            ("occlusion_texture", file(&self.occlusion_texture), Linear),
+            ("emissive_texture", file(&self.emissive_texture), Srgb),
+            (
+                "matcap_texture",
+                self.matcap_texture.as_ref().map(|t| t.file.as_str()),
+                Srgb,
+            ),
+        ]
     }
 }
 
@@ -474,8 +681,8 @@ pub struct SerializedNode {
 /// A part of a [`Stage`] that a [`SceneDocument`] cannot hold.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LeftOut {
-    /// Stable identifier: `textures`, `shading_model`, `skinning`, `morph_targets`, `layers`,
-    /// `environment_image`, `particles`, `splats` or `debug_lines`.
+    /// Stable identifier: `textures`, `shading_model` (a custom shader), `skinning`,
+    /// `morph_targets`, `layers`, `environment_image`, `particles`, `splats` or `debug_lines`.
     pub code: &'static str,
     /// Where it was: `stage`, or a place in the document such as `materials[2]`.
     pub path: String,
@@ -507,22 +714,23 @@ fn material_left_out(m: &Material, index: usize, left_out: &mut Vec<LeftOut>) {
         &m.metallic_roughness_texture,
         &m.occlusion_texture,
         &m.emissive_texture,
+        &m.matcap_texture,
     ];
-    if textures.iter().any(|t| t.is_some()) {
+    // Without a normal map this transform still turns a stretched highlight.
+    let turned = m.anisotropy > 0.0 && m.normal_uv != TextureTransform::default();
+    if turned || textures.iter().any(|t| t.is_some()) {
         left_out.push(LeftOut::new(
             "textures",
             path(),
-            "image textures and their UV transforms are not stored",
+            "image textures and their UV transforms are not stored, a stage does not know their \
+             files",
         ));
     }
-    if !matches!(
-        m.effective_shading_model(),
-        ShadingModel::Standard | ShadingModel::Physical | ShadingModel::Unlit
-    ) {
+    if matches!(m.effective_shading_model(), ShadingModel::CustomShader(_)) {
         left_out.push(LeftOut::new(
             "shading_model",
             path(),
-            "the custom shading model is not stored, the standard one takes its place",
+            "the custom shader is not stored, the standard one takes its place",
         ));
     }
 }
@@ -582,6 +790,12 @@ pub struct SceneDocument {
     pub points: Vec<PointLight>,
     /// Focused spotlights.
     pub spots: Vec<SpotLight>,
+    /// Rectangular area lights.
+    pub rects: Vec<RectAreaLight>,
+    /// Shadows of `spots`, ordered by light, at most 4. A file has them in `cast_shadow`.
+    pub spot_shadows: Vec<LightShadow>,
+    /// Shadows of `points`, ordered by light, at most 2. A file has them in `cast_shadow`.
+    pub point_shadows: Vec<LightShadow>,
     /// Optional sky and ground fill light.
     pub hemisphere: Option<HemisphereLight>,
     /// Optional ambient light from all directions as spherical harmonics.
@@ -744,10 +958,17 @@ impl SceneDocument {
             hemisphere,
             environment,
             fog,
-            rects: _,
-            spot_shadows: _,
-            point_shadows: _,
+            rects,
+            spot_shadows,
+            point_shadows,
         } = &stage.lights;
+        // Renderers use the first entry of a light.
+        let by_light = |shadows: &[LightShadow]| {
+            let mut shadows = shadows.to_vec();
+            shadows.sort_by_key(|s| s.light);
+            shadows.dedup_by_key(|s| s.light);
+            shadows
+        };
         let document = Self {
             version: "1.0.0".to_string(),
             camera: SerializedCamera::from(camera),
@@ -756,6 +977,9 @@ impl SceneDocument {
             sun: sun.map(SerializedSun::from),
             points: points.clone(),
             spots: spots.clone(),
+            rects: rects.clone(),
+            spot_shadows: by_light(spot_shadows),
+            point_shadows: by_light(point_shadows),
             hemisphere: *hemisphere,
             environment: *environment,
             sky: stage.environment.as_ref().and_then(SerializedSky::new),
@@ -773,8 +997,59 @@ impl SceneDocument {
     ///
     /// Nodes with the same shape and material share one mesh and one material, so renderers
     /// draw them as instances. A stage has no clear color, so pass [`Self::clear`] on to the
-    /// `clear` field of the frame.
+    /// `clear` field of the frame. A material with an image file is an error here, because this
+    /// library opens no files. Use [`Self::into_stage_with`] for those.
     pub fn into_stage(&self) -> Result<(Stage, PerspectiveCamera), SerializeError> {
+        self.build(|_, _, _| {
+            Err("needs a reader for image files, see SceneDocument::into_stage_with".into())
+        })
+    }
+
+    /// Like [`Self::into_stage`] for a scene with image files.
+    ///
+    /// `resolve` gets each file as the document names it and returns its bytes, or `None` when
+    /// the scene may not have them. The name is a relative path without `..`, but on a disk it
+    /// can still be a link to another place. PNG, JPEG, WebP and TGA are decoded, with at most
+    /// [`crate::assets::Limits`] per image and 512 MiB of pixels in the whole scene.
+    ///
+    /// ```
+    /// use tria::{render::encode_png, serialize::SceneDocument};
+    /// let scene = r#"{"materials": [{"base_color_texture": {"file": "img/red.png"}}],
+    ///                 "nodes": [{"primitive": "plane", "material": 0}]}"#;
+    /// let red = encode_png(1, 1, &[255, 0, 0, 255]).unwrap();
+    /// let (stage, _camera) = SceneDocument::from_json(scene)
+    ///     .unwrap()
+    ///     .into_stage_with(|file| (file == "img/red.png").then(|| red.clone()))
+    ///     .unwrap();
+    /// assert_eq!(stage.textures.len(), 1);
+    /// ```
+    #[cfg(feature = "assets")]
+    pub fn into_stage_with(
+        &self,
+        mut resolve: impl FnMut(&str) -> Option<Vec<u8>>,
+    ) -> Result<(Stage, PerspectiveCamera), SerializeError> {
+        let mut budget = crate::import::DEFAULT_MAX_STAGE_TEXTURE_BYTES;
+        self.build(|file, color_space, stage| {
+            let bytes = resolve(file).ok_or("was not found or is not allowed")?;
+            let image = crate::assets::decode_image(&bytes, crate::assets::Limits::default());
+            let image = image.map_err(|e| format!("cannot be used: {e}"))?;
+            budget = budget
+                .checked_sub(image.pixels.len())
+                .ok_or("exceeds 512 MiB of pixels together with the images before it")?;
+            let texture = Texture::new(image.width, image.height, image.pixels)
+                .map_err(|e| format!("cannot be used: {e}"))?;
+            let texture = Arc::new(texture.with_color_space(color_space));
+            stage.textures.share(Arc::clone(&texture));
+            Ok(texture)
+        })
+    }
+
+    /// `load` is called once for each image file and color encoding.
+    fn build(
+        &self,
+        mut load: impl FnMut(&str, ColorSpace, &mut Stage) -> Result<Arc<Texture>, String>,
+    ) -> Result<(Stage, PerspectiveCamera), SerializeError> {
+        self.check()?;
         let camera = self.camera.to_camera()?;
         self.post_process.validate()?;
         if let Some(csm) = &self.csm {
@@ -786,6 +1061,9 @@ impl SceneDocument {
         stage.lights.sun = self.sun.map(Sun::from);
         stage.lights.points = self.points.clone();
         stage.lights.spots = self.spots.clone();
+        stage.lights.rects = self.rects.clone();
+        stage.lights.spot_shadows = self.spot_shadows.clone();
+        stage.lights.point_shadows = self.point_shadows.clone();
         stage.lights.hemisphere = self.hemisphere;
         stage.lights.environment = self.environment;
         stage.lights.fog = self.fog;
@@ -797,8 +1075,34 @@ impl SceneDocument {
         }
 
         let mut mat_handles = Vec::with_capacity(self.materials.len());
+        let mut images: HashMap<(&str, ColorSpace), Arc<Texture>> = HashMap::new();
         for (i, sm) in self.materials.iter().enumerate() {
-            let mat = sm.to_material().map_err(|e| at("materials", i, e))?;
+            let mut mat = sm.to_material().map_err(|e| at("materials", i, e))?;
+            let slots = [
+                &mut mat.texture,
+                &mut mat.normal_texture,
+                &mut mat.metallic_roughness_texture,
+                &mut mat.occlusion_texture,
+                &mut mat.emissive_texture,
+                &mut mat.matcap_texture,
+            ];
+            for ((field, file, color_space), slot) in sm.images().into_iter().zip(slots) {
+                let Some(file) = file else {
+                    continue;
+                };
+                let texture = match images.get(&(file, color_space)) {
+                    Some(texture) => Arc::clone(texture),
+                    None => load(file, color_space, &mut stage).map_err(|reason| {
+                        SerializeError::Image {
+                            path: format!("materials[{i}].{field}.file"),
+                            file: file.to_owned(),
+                            reason,
+                        }
+                    })?,
+                };
+                images.insert((file, color_space), Arc::clone(&texture));
+                *slot = Some(texture);
+            }
             mat_handles.push(stage.materials.insert(mat));
         }
 
@@ -884,6 +1188,7 @@ impl SceneDocument {
     /// Fails when the text would be longer than [`MAX_JSON_BYTES`], because it could not be
     /// read again.
     pub fn to_json(&self) -> Result<String, SerializeError> {
+        self.check()?;
         let mut out = String::with_capacity(2048);
         out.push('{');
         write_member(&mut out, "version", &self.version)?;
@@ -891,10 +1196,13 @@ impl SceneDocument {
         write_member(&mut out, "clear", &self.clear)?;
         write_member(&mut out, "time", &self.time)?;
         write_member(&mut out, "sun", &self.sun)?;
-        write_member(&mut out, "points", &self.points)?;
-        write_member(&mut out, "spots", &self.spots)?;
+        write_lamps(&mut out, "points", &self.points, &self.point_shadows)?;
+        write_lamps(&mut out, "spots", &self.spots, &self.spot_shadows)?;
         // Newer fields appear only when they say something, so older scenes keep their bytes.
         let default = LightingRig::default();
+        if !self.rects.is_empty() {
+            write_member(&mut out, "rects", &self.rects)?;
+        }
         if self.hemisphere != default.hemisphere {
             write_member(&mut out, "hemisphere", &self.hemisphere)?;
         }
@@ -944,14 +1252,19 @@ impl SceneDocument {
         }
         let root = schema::complete(parse(input)?)?;
         let obj = root.as_object("scene")?;
-        Ok(Self {
+        let (points, point_shadows) = read_lamps(obj, "points")?;
+        let (spots, spot_shadows) = read_lamps(obj, "spots")?;
+        let document = Self {
             version: member(obj, "version")?,
             camera: member(obj, "camera")?,
             clear: member(obj, "clear")?,
             time: member(obj, "time")?,
             sun: member(obj, "sun")?,
-            points: member(obj, "points")?,
-            spots: member(obj, "spots")?,
+            points,
+            spots,
+            rects: member(obj, "rects")?,
+            spot_shadows,
+            point_shadows,
             hemisphere: member(obj, "hemisphere")?,
             environment: member(obj, "environment")?,
             sky: member(obj, "sky")?,
@@ -961,7 +1274,61 @@ impl SceneDocument {
             materials: member(obj, "materials")?,
             meshes: mesh::read_meshes(obj)?,
             nodes: member(obj, "nodes")?,
-        })
+        };
+        document.check()?;
+        Ok(document)
+    }
+
+    /// Rules that span several fields, or that the table of fields cannot express.
+    fn check(&self) -> Result<(), SerializeError> {
+        let wrong = |text| Err(SerializeError::Schema(text));
+        for (list, lights, shadows, most) in [
+            (
+                "spots",
+                self.spots.len(),
+                &self.spot_shadows,
+                MAX_SHADOWS[0],
+            ),
+            (
+                "points",
+                self.points.len(),
+                &self.point_shadows,
+                MAX_SHADOWS[1],
+            ),
+        ] {
+            if let Some(extra) = shadows.get(most) {
+                return wrong(format!(
+                    "`{list}[{}].cast_shadow` is one too many, at most {most} {list} can cast \
+                     shadows",
+                    extra.light
+                ));
+            }
+            let ordered = shadows.windows(2).all(|s| s[0].light < s[1].light);
+            if !ordered || shadows.last().is_some_and(|s| s.light >= lights) {
+                return wrong(format!(
+                    "the shadows of `{list}` must name existing lights in ascending order, each \
+                     once"
+                ));
+            }
+        }
+        for (i, material) in self.materials.iter().enumerate() {
+            if material.shading != SerializedShading::Standard
+                && (material.unlit || material.physical)
+            {
+                return wrong(format!(
+                    "`materials[{i}]` has `shading` and also `unlit` or `physical`, keep `shading`"
+                ));
+            }
+            for (field, file, _) in material.images() {
+                if let Some(file) = file.filter(|file| !is_inside(file)) {
+                    return wrong(format!(
+                        "`materials[{i}].{field}.file` is `{file}`, expected a relative path \
+                         inside the folder of the scene file, such as `textures/wood.png`"
+                    ));
+                }
+            }
+        }
+        Ok(())
     }
 }
 

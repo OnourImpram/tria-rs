@@ -449,6 +449,10 @@ pub enum ToneMapMode {
     Reinhard,
     /// Linear clamped passthrough.
     Linear,
+    /// Film print curve with a strong contrast (Hejl and Burgess-Dawson 2010).
+    Cineon,
+    /// Khronos PBR Neutral: keeps base colors as authored and compresses highlights only.
+    Neutral,
 }
 
 /// Extended v0.4 post-processing configuration (ACES/AgX, Chromatic Aberration, FXAA-lite).

@@ -315,48 +315,7 @@ impl Asset {
             Image::External(uri) => return Err(AssetError::MissingResource(uri.clone())),
             Image::Encoded(bytes) => bytes,
         };
-        if bytes.len() > limits.max_buffer_bytes {
-            return Err(AssetError::Limit("encoded image bytes"));
-        }
-        #[cfg(feature = "ktx2")]
-        if bytes.starts_with(crate::image_decoders::KTX2_MAGIC) {
-            return crate::image_decoders::decode_ktx2(bytes, limits);
-        }
-        let mut reader = image::ImageReader::new(Cursor::new(bytes))
-            .with_guessed_format()
-            .map_err(|e| AssetError::Decode(e.to_string()))?;
-        if reader.format().is_none() {
-            if crate::image_decoders::looks_like_tga(bytes) {
-                return crate::image_decoders::decode_tga(bytes, limits);
-            }
-            return Err(AssetError::Unsupported(
-                "unrecognized image encoding (expected PNG, JPEG, WebP or TGA)".into(),
-            ));
-        }
-        let mut bounds = image::Limits::default();
-        bounds.max_image_width = Some(limits.max_image_dimension);
-        bounds.max_image_height = Some(limits.max_image_dimension);
-        bounds.max_alloc = Some((limits.max_image_pixels as u64).saturating_mul(12));
-        reader.limits(bounds.clone());
-        use image::ImageDecoder;
-        let mut decoder = reader.into_decoder().map_err(decode_error)?;
-        let (width, height) = decoder.dimensions();
-        if (width as usize)
-            .checked_mul(height as usize)
-            .is_none_or(|n| n > limits.max_image_pixels)
-        {
-            return Err(AssetError::Limit("image pixels"));
-        }
-        decoder.set_limits(bounds).map_err(decode_error)?;
-        let pixels = image::DynamicImage::from_decoder(decoder)
-            .map_err(decode_error)?
-            .into_rgba8()
-            .into_raw();
-        Ok(RgbaImage {
-            width,
-            height,
-            pixels,
-        })
+        decode_image(bytes, limits)
     }
 
     /// Decode a Radiance RGBE (`.hdr`) texture into linear RGB `f32` pixels under `limits`.
@@ -375,6 +334,53 @@ impl Asset {
         };
         crate::image_decoders::decode_hdr(bytes, limits)
     }
+}
+
+/// Decode one PNG, JPEG, WebP or TGA image from memory within these limits. A KTX2 image needs
+/// the `ktx2` feature.
+pub fn decode_image(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
+    if bytes.len() > limits.max_buffer_bytes {
+        return Err(AssetError::Limit("encoded image bytes"));
+    }
+    #[cfg(feature = "ktx2")]
+    if bytes.starts_with(crate::image_decoders::KTX2_MAGIC) {
+        return crate::image_decoders::decode_ktx2(bytes, limits);
+    }
+    let mut reader = image::ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|e| AssetError::Decode(e.to_string()))?;
+    if reader.format().is_none() {
+        if crate::image_decoders::looks_like_tga(bytes) {
+            return crate::image_decoders::decode_tga(bytes, limits);
+        }
+        return Err(AssetError::Unsupported(
+            "unrecognized image encoding (expected PNG, JPEG, WebP or TGA)".into(),
+        ));
+    }
+    let mut bounds = image::Limits::default();
+    bounds.max_image_width = Some(limits.max_image_dimension);
+    bounds.max_image_height = Some(limits.max_image_dimension);
+    bounds.max_alloc = Some((limits.max_image_pixels as u64).saturating_mul(12));
+    reader.limits(bounds.clone());
+    use image::ImageDecoder;
+    let mut decoder = reader.into_decoder().map_err(decode_error)?;
+    let (width, height) = decoder.dimensions();
+    if (width as usize)
+        .checked_mul(height as usize)
+        .is_none_or(|n| n > limits.max_image_pixels)
+    {
+        return Err(AssetError::Limit("image pixels"));
+    }
+    decoder.set_limits(bounds).map_err(decode_error)?;
+    let pixels = image::DynamicImage::from_decoder(decoder)
+        .map_err(decode_error)?
+        .into_rgba8()
+        .into_raw();
+    Ok(RgbaImage {
+        width,
+        height,
+        pixels,
+    })
 }
 
 fn decode_error(error: image::ImageError) -> AssetError {

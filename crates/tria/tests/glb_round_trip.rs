@@ -129,6 +129,10 @@ fn material(r: &mut Random) -> Material {
         iridescence_ior: r.between(1.0, 3.0),
         iridescence_thickness: r.pick(&[0.0, 50.0, 900.0]),
         ior: r.pick(&[1.5, 1.0, 2.4, 1e10]),
+        specular: r.pick(&[1.0, 0.0, 0.3]),
+        specular_color: [r.pick(&[1.0, 0.0, 7.5]), 1.0, r.pick(&[1.0, 0.2])],
+        anisotropy: r.pick(&[0.0, 1.0, 0.6]),
+        anisotropy_rotation: r.between(-7.0, 7.0),
         transmission: r.pick(&[0.0, 0.0, 0.8]),
         double_sided: r.chance(2),
         ..Default::default()
@@ -453,6 +457,7 @@ fn same_material(a: &Material, b: &Material) {
     let glow = |m: &Material| m.emissive.map(|c| c * m.emissive_strength);
     all_near(glow(a), glow(b), "emissive");
     all_near(a.sheen_color, b.sheen_color, "sheen");
+    all_near(a.specular_color, b.specular_color, "specular color");
     let on = |strength: f32, value: f32| if strength > 0.0 { value } else { 0.0 };
     let factors = |m: &Material| {
         [
@@ -465,6 +470,9 @@ fn same_material(a: &Material, b: &Material) {
             on(m.iridescence, m.iridescence_ior),
             on(m.iridescence, m.iridescence_thickness),
             m.ior,
+            m.specular,
+            m.anisotropy,
+            on(m.anisotropy, m.anisotropy_rotation),
             m.transmission,
             m.alpha_cutoff.unwrap_or(0.0),
         ]
@@ -590,7 +598,12 @@ fn spoil(case: &mut Case, r: &mut Random) {
         }
         n => {
             match n {
-                9 => plain.roughness = bad,
+                9 => {
+                    plain.roughness = bad.clamp(0.0, 1.0);
+                    plain.specular_color = [r.pick(&HOSTILE).abs(); 3];
+                    plain.anisotropy = 0.5;
+                    plain.anisotropy_rotation = bad;
+                }
                 10 => {
                     plain.emissive = [bad; 3];
                     plain.emissive_strength = r.pick(&HOSTILE);

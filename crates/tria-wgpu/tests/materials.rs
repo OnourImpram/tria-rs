@@ -245,3 +245,28 @@ fn anisotropic_highlights_agree() {
         ("studio", studio),
     ]);
 }
+
+#[test]
+#[ignore = "requires a GPU or software adapter"]
+fn tone_maps_agree() {
+    let mapped = |tone_map, exposure| {
+        let mut stage = stage(Material {
+            base_color: [0.9, 0.35, 0.08, 1.0],
+            roughness: 0.35,
+            emissive: [0.0, 0.02, 0.3],
+            ..Default::default()
+        });
+        stage.post_process.tone_map = tone_map;
+        stage.post_process.exposure = exposure;
+        stage
+    };
+    // The brighter picture reaches the shoulder of each curve.
+    assert_alike(vec![
+        ("aces", mapped(ToneMapMode::Aces, 1.0)),
+        ("agx", mapped(ToneMapMode::AgX, 1.0)),
+        ("cineon", mapped(ToneMapMode::Cineon, 1.0)),
+        ("cineon bright", mapped(ToneMapMode::Cineon, 4.0)),
+        ("neutral", mapped(ToneMapMode::Neutral, 1.0)),
+        ("neutral bright", mapped(ToneMapMode::Neutral, 4.0)),
+    ]);
+}
