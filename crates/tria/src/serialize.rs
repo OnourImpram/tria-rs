@@ -7,6 +7,8 @@
 use std::collections::HashMap;
 use std::fmt::{self, Write as _};
 
+mod schema;
+
 use tria_camera::{CameraError, PerspectiveCamera};
 use tria_geometry::MeshData;
 use tria_math::{Quat, Vec3};
@@ -16,10 +18,42 @@ use tria_render::{
 };
 use tria_scene::{Node, NodeId, SceneError, Transform};
 
+use crate::json::{JsonValue, parse, write_json_str};
+
 /// Maximum JSON document size accepted by [`SceneDocument::from_json`] (16 MiB).
 pub const MAX_JSON_BYTES: usize = 16 * 1024 * 1024;
-/// Maximum JSON nesting depth accepted by [`SceneDocument::from_json`].
-const MAX_JSON_DEPTH: usize = 64;
+
+/// Names accepted by [`primitive_mesh`] and [`SerializedNode::primitive`].
+pub const PRIMITIVES: [&str; 8] = [
+    "box",
+    "sphere",
+    "plane",
+    "cylinder",
+    "torus",
+    "cone",
+    "capsule",
+    "icosahedron",
+];
+
+/// Builds a unit-sized mesh by name. Size it with the node scale.
+///
+/// `box` has side 1, `sphere` radius 0.5, `plane` is 2 by 2 and faces +Z, `cylinder` has
+/// radius 0.5 and height 1. Returns `None` for a name outside [`PRIMITIVES`].
+#[must_use]
+pub fn primitive_mesh(name: &str) -> Option<MeshData> {
+    match name {
+        "box" => MeshData::cuboid(1.0, 1.0, 1.0),
+        "sphere" => MeshData::uv_sphere(0.5, 24, 12),
+        "plane" => MeshData::plane(2.0, 2.0),
+        "cylinder" => MeshData::cylinder(0.5, 1.0, 24),
+        "torus" => tria_geometry::torus(0.7, 0.25, 16, 24),
+        "cone" => tria_geometry::cone(0.5, 1.2, 20),
+        "capsule" => tria_geometry::capsule(0.35, 0.8, 6, 12),
+        "icosahedron" => tria_geometry::icosahedron(0.6, 1),
+        _ => return None,
+    }
+    .ok()
+}
 
 /// Errors returned while serializing or deserializing a [`SceneDocument`].
 #[derive(Clone, Debug, PartialEq)]
@@ -281,7 +315,7 @@ pub struct SerializedNode {
     pub scale: [f32; 3],
     /// Optional index into [`SceneDocument::materials`].
     pub material: Option<usize>,
-    /// Optional built-in primitive name (`"box"`, `"sphere"`, `"plane"`, `"cylinder"`).
+    /// Optional built-in shape, one of [`PRIMITIVES`]. Imported geometry is not stored.
     pub primitive: Option<String>,
 }
 
@@ -422,25 +456,13 @@ impl SceneDocument {
             created_ids.push(id);
 
             if let Some(prim) = &sn.primitive {
-                let mesh = match prim.as_str() {
-                    "box" => MeshData::cuboid(1.0, 1.0, 1.0).map_err(|_| {
-                        SerializeError::Schema("failed to construct box primitive".to_string())
-                    })?,
-                    "sphere" => MeshData::uv_sphere(0.5, 24, 12).map_err(|_| {
-                        SerializeError::Schema("failed to construct sphere primitive".to_string())
-                    })?,
-                    "plane" => MeshData::plane(2.0, 2.0).map_err(|_| {
-                        SerializeError::Schema("failed to construct plane primitive".to_string())
-                    })?,
-                    "cylinder" => MeshData::cylinder(0.5, 1.0, 24).map_err(|_| {
-                        SerializeError::Schema("failed to construct cylinder primitive".to_string())
-                    })?,
-                    other => {
-                        return Err(SerializeError::Schema(format!(
-                            "unknown primitive `{other}`"
-                        )));
-                    }
-                };
+                let mesh = primitive_mesh(prim).ok_or_else(|| {
+                    SerializeError::Schema(format!(
+                        "node `{}` has unknown primitive `{prim}`, use one of {}",
+                        sn.name,
+                        PRIMITIVES.join(", ")
+                    ))
+                })?;
                 let mesh_h = stage.meshes.insert(mesh);
                 let mat_h = match sn.material {
                     Some(mi) => *mat_handles.get(mi).ok_or_else(|| {
@@ -721,20 +743,30 @@ impl SceneDocument {
     }
 
     /// Parses and validates a [`SceneDocument`] from a JSON string.
+    ///
+    /// Any field may be left out and then takes the engine default, so a scene can be
+    /// a few lines long. A misspelled field or a wrong type is an error that gives the
+    /// full path and, for a near miss, the intended name. [`SceneDocument::json_schema`]
+    /// describes every field.
+    ///
+    /// ```
+    /// use tria::serialize::SceneDocument;
+    /// let scene = r#"{"nodes": [{"name": "ball", "primitive": "sphere"}]}"#;
+    /// let (stage, _camera) = SceneDocument::from_json(scene).unwrap().into_stage().unwrap();
+    /// assert_eq!(stage.scene.len(), 1);
+    ///
+    /// let typo = r#"{"nodes": [], "materials": [{"roughnes": 0.2}]}"#;
+    /// assert_eq!(
+    ///     SceneDocument::from_json(typo).unwrap_err().to_string(),
+    ///     "scene schema error: unknown field `materials[0].roughnes`, did you mean `roughness`?"
+    /// );
+    /// ```
     pub fn from_json(input: &str) -> Result<Self, SerializeError> {
         if input.len() > MAX_JSON_BYTES {
             return Err(SerializeError::LimitExceeded("input exceeds 16 MiB"));
         }
-        let mut parser = JsonParser::new(input);
-        let root = parser.parse_value(0)?;
-        parser.skip_ws();
-        if parser.pos != parser.bytes.len() {
-            return Err(SerializeError::Parse {
-                offset: parser.pos,
-                message: "trailing characters after JSON document".to_string(),
-            });
-        }
-        let obj = root.as_object("root")?;
+        let root = schema::complete(parse(input)?)?;
+        let obj = root.as_object("scene")?;
         let version = req_str(obj, "version")?.to_string();
 
         let cam_obj = req_obj(obj, "camera")?;
@@ -986,24 +1018,6 @@ fn str_to_tone_map(s: &str) -> Result<ToneMapMode, SerializeError> {
     }
 }
 
-fn write_json_str(out: &mut String, s: &str) {
-    out.push('"');
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if (c as u32) < 0x20 => {
-                let _ = write!(out, "\\u{:04x}", c as u32);
-            }
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-}
-
 fn write_f32(out: &mut String, field: &'static str, v: f32) -> Result<(), SerializeError> {
     if !v.is_finite() {
         return Err(SerializeError::NonFiniteValue(field));
@@ -1064,249 +1078,6 @@ fn write_kv_f32_arr(
     }
     out.push(']');
     Ok(())
-}
-
-#[derive(Debug)]
-enum JsonValue {
-    Null,
-    Bool(bool),
-    Number(f64),
-    String(String),
-    Array(Vec<JsonValue>),
-    Object(HashMap<String, JsonValue>),
-}
-
-impl JsonValue {
-    fn as_object(&self, ctx: &str) -> Result<&HashMap<String, JsonValue>, SerializeError> {
-        match self {
-            Self::Object(map) => Ok(map),
-            _ => Err(SerializeError::Schema(format!(
-                "expected object at `{ctx}`"
-            ))),
-        }
-    }
-}
-
-struct JsonParser<'a> {
-    bytes: &'a [u8],
-    pos: usize,
-}
-
-impl<'a> JsonParser<'a> {
-    fn new(src: &'a str) -> Self {
-        Self {
-            bytes: src.as_bytes(),
-            pos: 0,
-        }
-    }
-
-    fn err(&self, message: impl Into<String>) -> SerializeError {
-        SerializeError::Parse {
-            offset: self.pos,
-            message: message.into(),
-        }
-    }
-
-    fn skip_ws(&mut self) {
-        while self.pos < self.bytes.len() {
-            match self.bytes[self.pos] {
-                b' ' | b'\n' | b'\r' | b'\t' => self.pos += 1,
-                _ => break,
-            }
-        }
-    }
-
-    fn parse_value(&mut self, depth: usize) -> Result<JsonValue, SerializeError> {
-        if depth > MAX_JSON_DEPTH {
-            return Err(SerializeError::LimitExceeded("JSON nesting depth exceeded"));
-        }
-        self.skip_ws();
-        let b = *self
-            .bytes
-            .get(self.pos)
-            .ok_or_else(|| self.err("unexpected end of input"))?;
-        match b {
-            b'n' => {
-                self.expect_literal(b"null")?;
-                Ok(JsonValue::Null)
-            }
-            b't' => {
-                self.expect_literal(b"true")?;
-                Ok(JsonValue::Bool(true))
-            }
-            b'f' => {
-                self.expect_literal(b"false")?;
-                Ok(JsonValue::Bool(false))
-            }
-            b'"' => Ok(JsonValue::String(self.parse_string()?)),
-            b'[' => self.parse_array(depth + 1),
-            b'{' => self.parse_object(depth + 1),
-            b'-' | b'0'..=b'9' => Ok(JsonValue::Number(self.parse_number()?)),
-            _ => Err(self.err("unexpected token")),
-        }
-    }
-
-    fn expect_literal(&mut self, lit: &[u8]) -> Result<(), SerializeError> {
-        if self.bytes.get(self.pos..self.pos + lit.len()) == Some(lit) {
-            self.pos += lit.len();
-            Ok(())
-        } else {
-            Err(self.err("invalid literal"))
-        }
-    }
-
-    fn parse_string(&mut self) -> Result<String, SerializeError> {
-        if self.bytes.get(self.pos) != Some(&b'"') {
-            return Err(self.err("expected '\"'"));
-        }
-        self.pos += 1;
-        let mut out = String::new();
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            if b == b'"' {
-                self.pos += 1;
-                return Ok(out);
-            }
-            if b == b'\\' {
-                self.pos += 1;
-                let esc = *self
-                    .bytes
-                    .get(self.pos)
-                    .ok_or_else(|| self.err("unterminated escape"))?;
-                self.pos += 1;
-                match esc {
-                    b'"' => out.push('"'),
-                    b'\\' => out.push('\\'),
-                    b'/' => out.push('/'),
-                    b'b' => out.push('\x08'),
-                    b'f' => out.push('\x0c'),
-                    b'n' => out.push('\n'),
-                    b'r' => out.push('\r'),
-                    b't' => out.push('\t'),
-                    b'u' => {
-                        let hex = self
-                            .bytes
-                            .get(self.pos..self.pos + 4)
-                            .ok_or_else(|| self.err("truncated \\u escape"))?;
-                        let s = std::str::from_utf8(hex)
-                            .map_err(|_| self.err("invalid UTF-8 in \\u escape"))?;
-                        let code = u32::from_str_radix(s, 16)
-                            .map_err(|_| self.err("invalid hex in \\u escape"))?;
-                        let ch = char::from_u32(code)
-                            .ok_or_else(|| self.err("invalid unicode scalar"))?;
-                        out.push(ch);
-                        self.pos += 4;
-                    }
-                    _ => return Err(self.err("invalid escape sequence")),
-                }
-            } else if b < 0x20 {
-                return Err(self.err("unescaped control character in string"));
-            } else {
-                let rest = std::str::from_utf8(&self.bytes[self.pos..])
-                    .map_err(|_| self.err("invalid UTF-8"))?;
-                let ch = rest.chars().next().ok_or_else(|| self.err("eof"))?;
-                out.push(ch);
-                self.pos += ch.len_utf8();
-            }
-        }
-        Err(self.err("unterminated string"))
-    }
-
-    fn parse_number(&mut self) -> Result<f64, SerializeError> {
-        let start = self.pos;
-        if self.bytes.get(self.pos) == Some(&b'-') {
-            self.pos += 1;
-        }
-        let int_start = self.pos;
-        while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_digit() {
-            self.pos += 1;
-        }
-        if self.pos == int_start {
-            return Err(self.err("expected digit"));
-        }
-        if self.bytes.get(self.pos) == Some(&b'.') {
-            self.pos += 1;
-            let frac_start = self.pos;
-            while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_digit() {
-                self.pos += 1;
-            }
-            if self.pos == frac_start {
-                return Err(self.err("expected fractional digit"));
-            }
-        }
-        if matches!(self.bytes.get(self.pos), Some(b'e' | b'E')) {
-            self.pos += 1;
-            if matches!(self.bytes.get(self.pos), Some(b'+' | b'-')) {
-                self.pos += 1;
-            }
-            let exp_start = self.pos;
-            while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_digit() {
-                self.pos += 1;
-            }
-            if self.pos == exp_start {
-                return Err(self.err("expected exponent digit"));
-            }
-        }
-        let slice = std::str::from_utf8(&self.bytes[start..self.pos])
-            .map_err(|_| self.err("invalid UTF-8 number"))?;
-        let val: f64 = slice.parse().map_err(|_| self.err("invalid float"))?;
-        if !val.is_finite() {
-            return Err(self.err("non-finite number"));
-        }
-        Ok(val)
-    }
-
-    fn parse_array(&mut self, depth: usize) -> Result<JsonValue, SerializeError> {
-        self.pos += 1; // '['
-        let mut items = Vec::new();
-        self.skip_ws();
-        if self.bytes.get(self.pos) == Some(&b']') {
-            self.pos += 1;
-            return Ok(JsonValue::Array(items));
-        }
-        loop {
-            items.push(self.parse_value(depth)?);
-            self.skip_ws();
-            match self.bytes.get(self.pos) {
-                Some(b',') => self.pos += 1,
-                Some(b']') => {
-                    self.pos += 1;
-                    return Ok(JsonValue::Array(items));
-                }
-                _ => return Err(self.err("expected ',' or ']'")),
-            }
-        }
-    }
-
-    fn parse_object(&mut self, depth: usize) -> Result<JsonValue, SerializeError> {
-        self.pos += 1; // '{'
-        let mut map = HashMap::new();
-        self.skip_ws();
-        if self.bytes.get(self.pos) == Some(&b'}') {
-            self.pos += 1;
-            return Ok(JsonValue::Object(map));
-        }
-        loop {
-            self.skip_ws();
-            let key = self.parse_string()?;
-            self.skip_ws();
-            if self.bytes.get(self.pos) != Some(&b':') {
-                return Err(self.err("expected ':'"));
-            }
-            self.pos += 1;
-            let val = self.parse_value(depth)?;
-            map.insert(key, val);
-            self.skip_ws();
-            match self.bytes.get(self.pos) {
-                Some(b',') => self.pos += 1,
-                Some(b'}') => {
-                    self.pos += 1;
-                    return Ok(JsonValue::Object(map));
-                }
-                _ => return Err(self.err("expected ',' or '}'")),
-            }
-        }
-    }
 }
 
 fn req_obj<'a>(

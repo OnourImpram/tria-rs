@@ -43,6 +43,8 @@ pub use tria_splats as splats;
 pub use tria_text as text;
 
 pub mod app;
+pub mod inspect;
+mod json;
 pub mod serialize;
 
 #[cfg(feature = "assets")]
