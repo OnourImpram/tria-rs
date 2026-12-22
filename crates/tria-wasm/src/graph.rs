@@ -1,0 +1,447 @@
+//! The node tree: groups, names, transforms, bounds and picking.
+use std::sync::Arc;
+
+use tria::geometry::{Aabb, MeshData, Vertex};
+use tria::math::{Euler, EulerOrder, Mat4, Quat, Vec3};
+use tria::render::{Draw, Frame, Handle, Material, NodeBinding, SkinPalette};
+use tria::scene::{Node, NodeId, Transform};
+use wasm_bindgen::prelude::*;
+
+use crate::{Failure, Result, TriaEngine, finite, node_transform};
+
+/// `[x, y, z]` position, `[x, y, z, w]` rotation, `[x, y, z]` scale.
+fn transform_from(trs: &[f32]) -> Result<Transform> {
+    let [px, py, pz, x, y, z, w, sx, sy, sz] = <[f32; 10]>::try_from(trs)
+        .map_err(|_| "a transform has 10 numbers: position, rotation, scale")?;
+    node_transform(
+        Vec3::new(px, py, pz),
+        Quat::new(w, x, y, z),
+        Vec3::new(sx, sy, sz),
+    )
+}
+
+fn euler_order(name: &str) -> Result<EulerOrder> {
+    Ok(match name {
+        "XYZ" => EulerOrder::XYZ,
+        "YXZ" => EulerOrder::YXZ,
+        "ZXY" => EulerOrder::ZXY,
+        "ZYX" => EulerOrder::ZYX,
+        "YZX" => EulerOrder::YZX,
+        "XZY" => EulerOrder::XZY,
+        _ => {
+            let message = format!("`order` is \"{name}\", use XYZ, YXZ, ZXY, ZYX, YZX or XZY");
+            return Err(Failure(message));
+        }
+    })
+}
+
+/// Vertex positions as drawn, after morph targets and skinning.
+fn posed(draw: &Draw, palettes: &[SkinPalette]) -> Option<MeshData> {
+    let mesh = &draw.mesh;
+    let palette = draw
+        .skin_index
+        .and_then(|i| palettes.get(i as usize))
+        .filter(|palette| !palette.matrices.is_empty());
+    let skin = palette.zip(mesh.joints().zip(mesh.weights()));
+    let morphs: Vec<_> = mesh
+        .morph_targets()
+        .iter()
+        .zip(&draw.morph_weights)
+        .collect();
+    if skin.is_none() && morphs.is_empty() {
+        return None;
+    }
+    let vertices = mesh.vertices().iter().enumerate().map(|(i, vertex)| {
+        let mut position = vertex.position;
+        for (target, weight) in &morphs {
+            if let Some(delta) = target.position_deltas.get(i) {
+                position += Vec3::from_array(*delta) * **weight;
+            }
+        }
+        if let Some((palette, (joints, weights))) = skin {
+            let total: f32 = weights[i].iter().sum();
+            if total > 1e-5 {
+                let mut blend = [0.0; 16];
+                for (joint, weight) in joints[i].iter().zip(weights[i]) {
+                    let Some(matrix) = palette.matrices.get(usize::from(*joint)) else {
+                        continue;
+                    };
+                    for (sum, entry) in blend.iter_mut().zip(matrix.elements) {
+                        *sum += entry * weight / total;
+                    }
+                }
+                let blend = Mat4::from_cols(blend);
+                position = blend.transform_point(position).unwrap_or(position);
+            }
+        }
+        Vertex {
+            position,
+            ..*vertex
+        }
+    });
+    let (vertices, indices) = (vertices.collect(), mesh.indices().to_vec());
+    MeshData::from_vertices_with_topology(vertices, indices, mesh.topology()).ok()
+}
+
+#[wasm_bindgen]
+impl TriaEngine {
+    /// Adds a node below `parent`, or at the top, and returns its id.
+    ///
+    /// Without a geometry it is a group. `trs` holds position, rotation as `[x, y, z, w]` and
+    /// scale.
+    pub fn add_node(
+        &mut self,
+        name: &str,
+        parent: Option<u32>,
+        geometry: Option<u32>,
+        material: Option<u32>,
+        trs: &[f32],
+        visible: bool,
+    ) -> Result<u32> {
+        let parent = parent.map(|id| self.nodes.get(id).copied()).transpose()?;
+        let mesh = match (geometry, material) {
+            (Some(geometry), Some(material)) => Some((
+                self.geometries.get(geometry)?.handle,
+                *self.materials.get(material)?,
+            )),
+            (None, None) => None,
+            _ => return Err(Failure("a mesh needs a geometry and a material".into())),
+        };
+        let mut node = Node::new(name);
+        *node.transform_mut() = transform_from(trs)?;
+        node.set_visible(visible);
+        self.insert_node(node, parent, mesh)
+    }
+
+    pub(crate) fn insert_node(
+        &mut self,
+        node: Node,
+        parent: Option<NodeId>,
+        mesh: Option<(Handle<MeshData>, Handle<Material>)>,
+    ) -> Result<u32> {
+        let node = match parent {
+            Some(parent) => self.stage.scene.add_child(parent, node)?,
+            None => self.stage.scene.add_root(node)?,
+        };
+        if let Some((mesh, material)) = mesh {
+            self.stage.attach(node, mesh, material)?;
+        }
+        Ok(self.register_node(node))
+    }
+
+    pub(crate) fn register_node(&mut self, node: NodeId) -> u32 {
+        let id = self.nodes.insert(node);
+        self.node_numbers.insert(node, id);
+        id
+    }
+
+    /// Removes a node with everything below it and returns how many nodes that were.
+    ///
+    /// Lights and physics bodies that belong to them go too. The root of a loaded model also
+    /// frees what the model brought, unless something else shows it.
+    pub fn remove_node(&mut self, id: u32) -> Result<u32> {
+        let node = *self.nodes.get(id)?;
+        let retired = self.stage.scene.remove_subtree(node)?;
+        for node in &retired {
+            self.stage.detach(*node);
+            if let Some(id) = self.node_numbers.remove(node) {
+                self.nodes.remove(id);
+            }
+        }
+        self.drop_bodies();
+        for light in self.lights.following(&retired) {
+            self.remove_light(light)?;
+        }
+        #[cfg(feature = "assets")]
+        self.forget_models(&retired);
+        Ok(retired.len() as u32)
+    }
+
+    /// Nodes that have a part for which `test` holds.
+    pub(crate) fn nodes_where(&self, test: impl Fn(&NodeBinding) -> bool) -> usize {
+        self.nodes
+            .iter()
+            .filter(|(_, node)| self.stage.node_bindings(**node).iter().any(&test))
+            .count()
+    }
+
+    fn node(&self, id: u32) -> Result<&Node> {
+        let node = *self.nodes.get(id)?;
+        Ok(self.stage.scene.node(node).ok_or("missing node")?)
+    }
+
+    fn edit_transform(&mut self, id: u32, edit: impl FnOnce(&mut Transform)) -> Result<()> {
+        let node = *self.nodes.get(id)?;
+        let mut node = self.stage.scene.node_mut(node).ok_or("missing node")?;
+        let mut next = *node.transform();
+        edit(&mut next);
+        *node.transform_mut() = node_transform(next.translation(), next.rotation(), next.scale())?;
+        Ok(())
+    }
+
+    /// Moves a node within its parent.
+    pub fn set_node_position(&mut self, id: u32, x: f32, y: f32, z: f32) -> Result<()> {
+        self.edit_transform(id, |t| t.set_translation(Vec3::new(x, y, z)))
+    }
+
+    /// Turns a node within its parent.
+    pub fn set_node_rotation(&mut self, id: u32, x: f32, y: f32, z: f32, w: f32) -> Result<()> {
+        self.edit_transform(id, |t| t.set_rotation(Quat::new(w, x, y, z)))
+    }
+
+    /// Resizes a node within its parent.
+    pub fn set_node_scale(&mut self, id: u32, x: f32, y: f32, z: f32) -> Result<()> {
+        self.edit_transform(id, |t| t.set_scale(Vec3::new(x, y, z)))
+    }
+
+    /// Rotation `[x, y, z, w]` of three angles in radians, as three.js reads them.
+    pub fn euler_rotation(&self, x: f32, y: f32, z: f32, order: &str) -> Result<Vec<f32>> {
+        finite("euler", &[x, y, z])?;
+        let q = Euler::new(x, y, z, euler_order(order)?).to_quat();
+        Ok(vec![q.x, q.y, q.z, q.w])
+    }
+
+    /// Position, rotation as `[x, y, z, w]` and scale of a node within its parent.
+    pub fn node_values(&self, id: u32) -> Result<Vec<f32>> {
+        let t = self.node(id)?.transform();
+        let q = t.rotation();
+        let mut all = t.translation().to_array().to_vec();
+        all.extend([q.x, q.y, q.z, q.w]);
+        all.extend(t.scale().to_array());
+        Ok(all)
+    }
+
+    /// Column-major matrix from the space of a node to the world.
+    pub fn node_world(&self, id: u32) -> Result<Vec<f32>> {
+        let node = *self.nodes.get(id)?;
+        Ok(self.stage.scene.world_matrix(node)?.elements.to_vec())
+    }
+
+    /// Name of a node.
+    pub fn node_name(&self, id: u32) -> Result<String> {
+        Ok(self.node(id)?.name().to_string())
+    }
+
+    /// Renames a node.
+    pub fn set_node_name(&mut self, id: u32, name: &str) -> Result<()> {
+        let node = *self.nodes.get(id)?;
+        let mut node = self.stage.scene.node_mut(node).ok_or("missing node")?;
+        node.set_name(name);
+        Ok(())
+    }
+
+    /// Whether a node is switched on. It is drawn if all nodes above it are, too.
+    pub fn node_visible(&self, id: u32) -> Result<bool> {
+        Ok(self.node(id)?.is_visible())
+    }
+
+    /// Shows or hides a node with everything below it.
+    pub fn set_node_visible(&mut self, id: u32, visible: bool) -> Result<()> {
+        let node = *self.nodes.get(id)?;
+        let mut node = self.stage.scene.node_mut(node).ok_or("missing node")?;
+        node.set_visible(visible);
+        Ok(())
+    }
+
+    /// Node above `id`, if any.
+    pub fn node_parent(&self, id: u32) -> Result<Option<u32>> {
+        let parent = self.node(id)?.parent();
+        Ok(parent.and_then(|node| self.node_numbers.get(&node).copied()))
+    }
+
+    /// Nodes directly below `id`, or at the top without one.
+    pub fn node_children(&self, id: Option<u32>) -> Result<Vec<u32>> {
+        let children = match id {
+            Some(id) => self.node(id)?.children(),
+            None => self.stage.scene.roots(),
+        };
+        let number = |node| self.node_numbers.get(node).copied();
+        Ok(children.iter().filter_map(number).collect())
+    }
+
+    /// Moves a node below another one, or to the top. With `keep_world` it stays where it is.
+    pub fn set_node_parent(
+        &mut self,
+        id: u32,
+        parent: Option<u32>,
+        keep_world: bool,
+    ) -> Result<()> {
+        let node = *self.nodes.get(id)?;
+        let parent = parent.map(|id| self.nodes.get(id).copied()).transpose()?;
+        if keep_world {
+            self.stage.scene.reparent_preserving_world(node, parent)?;
+        } else {
+            self.stage.scene.reparent(node, parent)?;
+        }
+        Ok(())
+    }
+
+    /// `id` and all nodes below it, or all nodes, each before its children.
+    fn subtree(&self, id: Option<u32>) -> Result<Vec<NodeId>> {
+        let mut pending: Vec<NodeId> = match id {
+            Some(id) => vec![*self.nodes.get(id)?],
+            None => self.stage.scene.roots().iter().rev().copied().collect(),
+        };
+        let mut all = Vec::new();
+        while let Some(next) = pending.pop() {
+            all.push(next);
+            let node = self.stage.scene.node(next).ok_or("missing node")?;
+            pending.extend(node.children().iter().rev());
+        }
+        Ok(all)
+    }
+
+    /// Nodes with exactly this name at or below `under`, or in the whole scene, in the order
+    /// of the tree. All nodes without a name.
+    pub fn find_nodes(&self, name: Option<String>, under: Option<u32>) -> Result<Vec<u32>> {
+        let nodes = self.subtree(under)?.into_iter().filter(|node| {
+            let node = self.stage.scene.node(*node);
+            name.is_none() || node.map(Node::name) == name.as_deref()
+        });
+        Ok(nodes
+            .filter_map(|node| self.node_numbers.get(&node).copied())
+            .collect())
+    }
+
+    /// Gives every part of a node this material.
+    pub fn set_node_material(&mut self, id: u32, material: u32) -> Result<()> {
+        let node = *self.nodes.get(id)?;
+        let material = *self.materials.get(material)?;
+        let mut parts = self.stage.node_bindings(node).to_vec();
+        if parts.is_empty() {
+            return Err(Failure(format!("node {id} is a group and shows no mesh")));
+        }
+        for part in &mut parts {
+            part.material = material;
+        }
+        self.stage.restore_node_bindings(node, parts)?;
+        Ok(())
+    }
+
+    /// Shows one mesh at a node in place of what it showed.
+    pub fn set_node_mesh(&mut self, id: u32, geometry: u32, material: u32) -> Result<()> {
+        let node = *self.nodes.get(id)?;
+        let binding = NodeBinding {
+            mesh: self.geometries.get(geometry)?.handle,
+            material: *self.materials.get(material)?,
+            skin_index: None,
+            layer_mask: u32::MAX,
+        };
+        self.stage.restore_node_bindings(node, vec![binding])?;
+        Ok(())
+    }
+
+    /// Ids of the materials that a node shows, one for each part.
+    pub fn node_materials(&self, id: u32) -> Result<Vec<u32>> {
+        let parts = self.stage.node_bindings(*self.nodes.get(id)?);
+        let number = |part: &NodeBinding| self.materials.find(|handle| *handle == part.material);
+        Ok(parts.iter().filter_map(number).collect())
+    }
+
+    /// Ids of the geometries that a node shows, one for each part.
+    pub fn node_geometries(&self, id: u32) -> Result<Vec<u32>> {
+        let parts = self.stage.node_bindings(*self.nodes.get(id)?);
+        let number = |part: &NodeBinding| self.geometries.find(|g| g.handle == part.mesh);
+        Ok(parts.iter().filter_map(number).collect())
+    }
+
+    /// `[min x, y, z, max x, y, z]` in the world of a node with everything below it, or of the
+    /// scene. Hidden nodes count. Empty if there is no mesh.
+    pub fn world_bounds(&mut self, id: Option<u32>) -> Result<Vec<f32>> {
+        self.pose_skins()?;
+        Ok(self.bounds(id)?.map_or(Vec::new(), |bounds| {
+            [bounds.min().to_array(), bounds.max().to_array()].concat()
+        }))
+    }
+
+    pub(crate) fn bounds(&self, id: Option<u32>) -> Result<Option<Aabb>> {
+        let mut total: Option<Aabb> = None;
+        for node in self.subtree(id)? {
+            let parts = self.stage.node_bindings(node);
+            if parts.is_empty() {
+                continue;
+            }
+            let world = self.stage.scene.world_matrix(node)?;
+            for part in parts {
+                let mesh = self.stage.meshes.get(part.mesh).ok_or("missing mesh")?;
+                let Some(local) = self.part_bounds(node, part, mesh) else {
+                    continue;
+                };
+                let part = local
+                    .transformed(world)
+                    .ok_or("the bounds are too large for a number")?;
+                total = Some(total.map_or(part, |all| all.union(part)));
+            }
+        }
+        Ok(total)
+    }
+
+    /// Box of one mesh as drawn. For a skinned one the box around its box under every joint,
+    /// which holds the pose and is somewhat larger.
+    fn part_bounds(&self, node: NodeId, part: &NodeBinding, mesh: &MeshData) -> Option<Aabb> {
+        let rest = match self.stage.node_morph_weights(node) {
+            Some(weights) => mesh.morphed_bounds(weights)?,
+            None => mesh.bounds()?,
+        };
+        let palette = part
+            .skin_index
+            .and_then(|i| self.stage.skin_palettes.get(i as usize))
+            .filter(|_| mesh.joints().is_some() && mesh.weights().is_some());
+        let mut boxes = palette
+            .into_iter()
+            .flat_map(|palette| &palette.matrices)
+            .filter_map(|joint| rest.transformed(*joint));
+        match boxes.next() {
+            Some(first) => Some(boxes.fold(first, Aabb::union)),
+            None => Some(rest),
+        }
+    }
+
+    /// Casts a ray through normalized device coordinates, -1 to 1 with y up.
+    ///
+    /// Returns `[node id, distance, x, y, z, u, v, triangle]` of the nearest surface, as drawn
+    /// with skins and morph targets, or an empty list.
+    pub fn pick_ndc(&mut self, ndc_x: f32, ndc_y: f32) -> Result<Vec<f64>> {
+        self.pose_skins()?;
+        let ray = self.camera.ray_from_ndc(ndc_x, ndc_y)?;
+        let vp = self.camera.view_projection_matrix()?;
+        let mut frame: Frame = self.stage.extract(vp, self.camera.eye(), false)?;
+        for draw in &mut frame.draws {
+            if let Some(mesh) = posed(draw, &frame.skin_palettes) {
+                draw.mesh = Arc::new(mesh);
+            }
+        }
+        let Some(hit) = frame.pick(ray) else {
+            return Ok(Vec::new());
+        };
+        let node = self.node_numbers.get(&hit.node).ok_or("missing node")?;
+        let [x, y, z] = hit.position.to_array().map(f64::from);
+        let [u, v] = hit.uv.map(f64::from);
+        Ok(vec![
+            f64::from(*node),
+            f64::from(hit.distance),
+            x,
+            y,
+            z,
+            u,
+            v,
+            hit.triangle as f64,
+        ])
+    }
+
+    /// Where a world point is in the picture: `[x, y, depth]` in pixels from the top left and
+    /// clip depth from 0 to 1. Empty for a point beside or behind the camera plane.
+    pub fn project_point(&self, x: f32, y: f32, z: f32) -> Result<Vec<f32>> {
+        finite("point", &[x, y, z])?;
+        let vp = self.camera.view_projection_matrix()?;
+        let [cx, cy, cz, cw] = vp.transform_vec4([x, y, z, 1.0]);
+        if cw <= 0.0 {
+            return Ok(Vec::new());
+        }
+        Ok(vec![
+            (cx / cw * 0.5 + 0.5) * self.width as f32,
+            (0.5 - cy / cw * 0.5) * self.height as f32,
+            cz / cw,
+        ])
+    }
+}

@@ -2,9 +2,9 @@
 """Build packages/tria-web/wasm, or tell whether it was built from the current sources.
 
 The compiled modules are committed, so they can fall behind the Rust code without any test
-noticing. --build rebuilds the CPU and the GPU module and records their sources, which is all
-there is to do after a change. Without arguments the record is checked. --update only
-records, for modules that were built by hand.
+noticing. --build rebuilds the CPU and the GPU module, collects the licence notices of their
+crates and records their sources, which is all there is to do after a change. Without
+arguments the record is checked. --update only records, for modules that were built by hand.
 
 --build needs the wasm32-unknown-unknown target and wasm-bindgen-cli 0.2.105, on PATH or
 named by WASM_BINDGEN.
@@ -15,9 +15,11 @@ ROOT=Path(__file__).resolve().parents[1]
 CRATE=ROOT/'crates/tria-wasm'
 WASM=ROOT/'packages/tria-web/wasm'
 STAMP=WASM/'SOURCES.sha256'
+# Made by notices.py from the same lockfile, so they grow old together with the modules.
+NOTICES=[WASM.parent/name for name in ('THIRD_PARTY.txt','LICENSE-MIT','LICENSE-APACHE')]
 TARGET='wasm32-unknown-unknown'
 # Output name, cargo profile and extra arguments. The first one is what CPU users download.
-MODULES=[('tria_wasm','release',[]),('tria_wasm_gpu','gpu',['--features','gpu'])]
+MODULES=[('tria_wasm','release',[]),('tria_wasm_gpu','gpu',['--features','gpu,assets'])]
 
 def crates(manifest,seen):
     """The crate at `manifest` and every path dependency below it."""
@@ -37,6 +39,7 @@ def digests():
         for folder in ('src','shaders'):
             files.update(p for p in (manifest.parent/folder).rglob('*') if p.is_file())
     files.update(p for p in WASM.iterdir() if p!=STAMP)
+    files.update(p for p in NOTICES if p.is_file())
     # Line ends differ between checkouts, so text is compared without them.
     def digest(p):
         data=p.read_bytes()
@@ -57,6 +60,7 @@ def build():
     for name,profile,extra in MODULES:
         subprocess.run(['cargo','build',*manifest,'--lib','--target',TARGET,'--profile',profile,*extra],check=True,env=env)
         subprocess.run([bindgen,'--target','web','--out-dir',str(WASM),'--out-name',name,str(target/TARGET/profile/'tria_wasm.wasm')],check=True)
+    subprocess.run([sys.executable,str(ROOT/'scripts/notices.py'),'--web'],check=True)
 
 def update():
     now=digests()
@@ -73,6 +77,8 @@ def main():
     if opts.build:build()
     if opts.build or opts.update:
         update();return 0
+    missing=[p.name for p in NOTICES if not p.is_file()]
+    if missing:sys.exit('The web package has no '+', '.join(missing)+'. Run scripts/notices.py --web.')
     if not STAMP.is_file():
         sys.exit(f'{STAMP.relative_to(ROOT)} is missing, so nobody knows which sources the modules have. Run with --build.')
     now=digests()

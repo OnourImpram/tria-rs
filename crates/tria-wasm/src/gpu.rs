@@ -60,6 +60,7 @@ impl GpuRenderer {
     /// If WebGPU is not usable the canvas is untouched, so the same one can be opened
     /// with WebGL2. `shadow_size` 0 draws no shadow for scenes without cascades.
     pub async fn create(
+        #[wasm_bindgen(unchecked_param_type = "HTMLCanvasElement | OffscreenCanvas")]
         canvas: JsValue,
         backend: String,
         width: u32,

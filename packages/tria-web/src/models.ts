@@ -1,0 +1,185 @@
+/** glTF and GLB models with their animations. */
+import type { TriaEngine as RawEngine } from "../wasm/tria_wasm_gpu.js";
+import { NODE_KEYS, placement } from "./engine.ts";
+import { fetchBytes } from "./images.ts";
+import { checkOptions, type Keys } from "./options.ts";
+import type {
+  ClipInfo,
+  FileData,
+  FileResolver,
+  MaterialId,
+  ModelOptions,
+  NodeId,
+  PlayOptions,
+} from "./types.ts";
+
+const MODEL_KEYS: Keys<ModelOptions> = { ...NODE_KEYS, name: true, lights: true };
+const PLAY_KEYS: Keys<PlayOptions> = { loop: true, speed: true, time: true, fade: true };
+
+function bytesOf(data: FileData): Uint8Array {
+  if (data instanceof Uint8Array) return data;
+  if (data instanceof ArrayBuffer) return new Uint8Array(data);
+  throw new TypeError("expected the bytes of the file as an ArrayBuffer or Uint8Array");
+}
+
+/**
+ * A loaded model. Its nodes are part of `engine.scene`, so move it with
+ * `engine.scene.setPosition(model.root, ...)`.
+ */
+export class Model {
+  /** Node that everything of the file is below. */
+  readonly root: NodeId;
+  /** Animations in the order of the file. */
+  readonly clips: readonly ClipInfo[];
+  /** What the file asks for and the engine leaves out. */
+  readonly warnings: readonly string[];
+  readonly #raw: RawEngine;
+  readonly #id: number;
+
+  constructor(raw: RawEngine, id: number) {
+    this.#raw = raw;
+    this.#id = id;
+    this.root = raw.model_root(id);
+    const durations = raw.model_durations(id);
+    this.clips = raw.model_clips(id).map((name, i) => ({ name, duration: durations[i] }));
+    this.warnings = raw.model_warnings(id);
+  }
+
+  /** First node of the model with this name. */
+  find(name: string): NodeId | undefined {
+    return this.#raw.find_nodes(name, this.root)[0];
+  }
+
+  /** Material with this name in the file, for `engine.materials.update()`. */
+  material(name: string): MaterialId | undefined {
+    const index = this.#raw.model_material_names(this.#id).indexOf(name);
+    return index < 0 ? undefined : this.#raw.model_materials(this.#id)[index];
+  }
+
+  /**
+   * Plays a clip by name or number, the first one by default, in place of the one that plays.
+   * It moves in `engine.update(dt)`, which `engine.animate()` calls.
+   */
+  play(clip: string | number = 0, options: PlayOptions = {}): this {
+    checkOptions("play", options, PLAY_KEYS);
+    const { loop = "repeat", speed = 1, time = 0, fade = 0 } = options;
+    const index = typeof clip === "number" ? clip : this.clips.findIndex(({ name }) => name === clip);
+    if (!Number.isInteger(index) || index < 0 || index >= this.clips.length) {
+      const names = this.clips.map(({ name }) => JSON.stringify(name)).join(", ");
+      throw new RangeError(`clip ${JSON.stringify(clip)} is not in the model, it has ${names || "none"}`);
+    }
+    this.#raw.play_clip(this.#id, index, loop, speed, time, fade);
+    return this;
+  }
+
+  /** Stops, and returns to the pose of the file over `fade` seconds. */
+  stop(fade = 0): this {
+    this.#raw.stop_clips(this.#id, fade);
+    return this;
+  }
+
+  /** Clip that plays, or `null`. One that has reached its end still counts. */
+  get playing(): ClipInfo | null {
+    const [index] = this.#raw.clip_state(this.#id);
+    return index === undefined ? null : this.clips[index];
+  }
+
+  /** Seconds into the clip that plays, 0 without one. */
+  get time(): number {
+    return this.#raw.clip_state(this.#id)[1] ?? 0;
+  }
+
+  /** Jumps to this time. Throws when no clip plays. */
+  set time(seconds: number) {
+    this.#raw.set_clip_state(this.#id, seconds, this.speed);
+  }
+
+  /** Speed of the clip that plays. 0 pauses it. */
+  get speed(): number {
+    return this.#raw.clip_state(this.#id)[2] ?? 0;
+  }
+
+  /** Changes the speed. Throws when no clip plays. */
+  set speed(factor: number) {
+    this.#raw.set_clip_state(this.#id, this.time, factor);
+  }
+
+  /**
+   * Removes the model from the scene and frees its geometries, materials and textures, except
+   * what other nodes show.
+   */
+  remove(): void {
+    this.#raw.remove_node(this.root);
+  }
+}
+
+/** Loads models, `engine.models`. */
+export class Models {
+  private readonly raw: RawEngine;
+  constructor(raw: RawEngine) {
+    this.raw = raw;
+  }
+
+  private place(options: ModelOptions, load: (name: string, lights: boolean) => number): Model {
+    checkOptions("model", options, MODEL_KEYS);
+    const { parent, trs, visible } = placement(this.raw, options);
+    const model = new Model(this.raw, load(options.name ?? "model", options.lights ?? true));
+    const { root } = model;
+    try {
+      this.raw.set_node_parent(root, parent, false);
+      const [x, y, z, qx, qy, qz, qw, sx, sy, sz] = trs;
+      this.raw.set_node_transform(root, x, y, z, qx, qy, qz, qw, sx, sy, sz);
+      this.raw.set_node_visible(root, visible);
+    } catch (error) {
+      model.remove();
+      throw error;
+    }
+    return model;
+  }
+
+  /** Adds a binary glTF file to the scene. Images inside may be PNG, JPEG or WebP. */
+  loadGlb(data: FileData, options: ModelOptions = {}): Model {
+    return this.place(options, (name, lights) => this.raw.load_glb(bytesOf(data), name, lights));
+  }
+
+  /**
+   * Adds a `.gltf` file, as text or as parsed JSON, to the scene. `resolve` gets the name of
+   * every buffer and image as the file spells it. Without it only embedded data works.
+   */
+  async loadGltf(
+    json: string | object,
+    resolve: FileResolver = () => null,
+    options: ModelOptions = {},
+  ): Promise<Model> {
+    checkOptions("model", options, MODEL_KEYS);
+    const text = typeof json === "string" ? json : JSON.stringify(json);
+    const document = JSON.parse(text) as {
+      buffers?: readonly { uri?: unknown }[];
+      images?: readonly { uri?: unknown }[];
+    };
+    const names = new Set<string>();
+    for (const { uri } of [...(document.buffers ?? []), ...(document.images ?? [])]) {
+      if (typeof uri === "string" && !uri.startsWith("data:")) names.add(uri);
+    }
+    const files = new Map<string, Uint8Array>();
+    await Promise.all(
+      [...names].map(async (uri) => {
+        const data = await resolve(uri);
+        if (data !== null) files.set(uri, bytesOf(data));
+      }),
+    );
+    return this.place(options, (name, lights) => this.raw.load_gltf(text, files, name, lights));
+  }
+
+  /** Downloads a `.glb`, or a `.gltf` with the files next to it, and adds it to the scene. */
+  async load(url: string | URL, options: ModelOptions = {}): Promise<Model> {
+    checkOptions("model", options, MODEL_KEYS);
+    const page = typeof document === "undefined" ? undefined : document.baseURI;
+    const base = new URL(url, page);
+    const bytes = await fetchBytes(base);
+    const named = { name: base.pathname.split("/").pop() || "model", ...options };
+    if (String.fromCharCode(...bytes.subarray(0, 4)) === "glTF") return this.loadGlb(bytes, named);
+    const text = new TextDecoder().decode(bytes);
+    return this.loadGltf(text, (uri) => fetchBytes(new URL(uri, base)), named);
+  }
+}

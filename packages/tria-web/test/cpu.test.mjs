@@ -2,9 +2,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { before, test } from "node:test";
-import { initTriaSync, TriaEngine, version } from "../src/index.ts";
+import { initTriaSync, rgb, TriaEngine, version } from "../src/index.ts";
+import { wasm_memory } from "../wasm/tria_wasm.js";
+import { sceneTests } from "./shared.mjs";
 
 before(() => initTriaSync(readFileSync(new URL("../wasm/tria_wasm_bg.wasm", import.meta.url))));
+
+sceneTests("CPU", () => ({ TriaEngine, rgb, memory: wasm_memory }));
 
 function ball(width = 64, height = 48) {
   const engine = new TriaEngine(width, height);
@@ -50,10 +54,10 @@ test("a wrong value fails at the call, as an Error that names it", () => {
     ["roughness", () => engine.materials.create({ roughness: 2 }), /roughness/],
     ["primitive", () => engine.scene.addPrimitive("x", "blob", material), /unknown primitive `blob`/],
     ["missing material", () => engine.scene.addPrimitive("x", "box", undefined), /`materialId` is undefined/],
-    ["unknown material", () => engine.scene.addPrimitive("x", "box", 99), /invalid material_id/],
+    ["unknown material", () => engine.scene.addPrimitive("x", "box", 99), /`materialId` is 99, but this engine has no such object/],
     ["zero rotation", () => engine.scene.setTransform(node, [0, 0, 0], [0, 0, 0, 0]), /`rotation` is/],
     ["NaN position", () => engine.scene.setTransform(node, [0, NaN, 0]), /`position` is NaN/],
-    ["unknown node", () => engine.scene.updateInstancesBatch(new Uint32Array([7]), new Float32Array(16)), /invalid node_idx 7/],
+    ["unknown node", () => engine.scene.updateInstancesBatch(new Uint32Array([7]), new Float32Array(16)), /`nodeId` is 7, but/],
     ["sphere mass", () => engine.physics.addSphere(node, 1, NaN), /`mass` is NaN/],
     ["physics dt", () => engine.physics.step(-1), /`dt` is -1/],
     ["particle dt", () => engine.particles.stepBatch(NaN), /`dt` is NaN/],

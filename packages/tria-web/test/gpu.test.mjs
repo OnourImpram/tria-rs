@@ -3,9 +3,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { GpuRenderer, initTriaSync, TriaEngine, TriaGpuError, version } from "../src/gpu.ts";
+import { GpuRenderer, initTriaSync, rgb, TriaEngine, TriaGpuError, version } from "../src/gpu.ts";
 import { initTriaSync as initCpu, TriaEngine as CpuEngine } from "../src/index.ts";
-import { GpuRenderer as RawRenderer } from "../wasm/tria_wasm_gpu.js";
+import { GpuRenderer as RawRenderer, wasm_memory } from "../wasm/tria_wasm_gpu.js";
+import { fakePage, sceneTests } from "./shared.mjs";
 
 const bytes = (name) => readFileSync(new URL(`../wasm/${name}`, import.meta.url));
 
@@ -89,7 +90,7 @@ test("with the module loaded", async (t) => {
     }
   });
 
-  await t.test("draws through a stand-in for WebGPU that takes every call", async () => {
+  await t.test("draws through a stand-in for WebGPU that takes every call", async (t) => {
     const limits = new Proxy({}, { get: (_, key) => (/^min/.test(String(key)) ? 256 : key === "then" ? undefined : 2 ** 28) });
     const order = [];
     let lose;
@@ -145,6 +146,41 @@ test("with the module loaded", async (t) => {
       assert.equal(stats.drawCalls, 1);
       assert.equal(stats.shadowDrawCalls, 1);
       assert.deepEqual([engine.width, engine.height], [40, 30], "the engine takes the canvas size");
+
+      // Own data reaches the device, and what is removed leaves it.
+      const { geometries, lights, materials, models, scene, textures } = engine;
+      const texture = textures.create({ width: 2, height: 2, data: new Uint8Array(16) });
+      const material = materials.create({ texture, shadingModel: { toon: 3 }, anisotropy: 0.5 });
+      const geometry = geometries.create({ positions: [0, 0, 0, 1, 0, 0, 0, 1, 0] });
+      const triangle = scene.addMesh("triangle", geometry, material);
+      const spot = { position: [0, 3, 0], direction: [0, -1, 0], color: [1, 1, 1], intensity: 1, range: 9, innerAngle: 0.1, outerAngle: 1 };
+      const lamp = lights.addSpot({ ...spot, castShadow: true });
+      lights.addRect({ position: [0, 3, 0] });
+      const own = renderer.render(engine);
+      assert.deepEqual([own.instances, own.residentMeshes], [2, stats.residentMeshes + 1]);
+      assert.equal(own.residentTextures, stats.residentTextures + 1);
+      assert.ok(own.shadowDrawCalls > stats.shadowDrawCalls, "the spot light has a shadow pass");
+      const glb = readFileSync(new URL("../../../crates/tria-assets/fixtures/ribbon.glb", import.meta.url));
+      const model = models.loadGlb(glb).play();
+      engine.update(0.5);
+      assert.equal(renderer.render(engine).instances, 3);
+      model.remove();
+      for (let i = 0; i < 20; i += 1) {
+        geometries.update(geometry, { positions: [0, 0, i, 1, 0, 0, 0, 1, 0] });
+        textures.update(texture, { width: 2, height: 2, data: new Uint8Array(16).fill(i) });
+        const again = renderer.render(engine);
+        assert.equal(again.residentMeshes, own.residentMeshes, "an update replaces its mesh");
+        assert.equal(again.residentTextures, own.residentTextures, "and its texture");
+      }
+      scene.remove(triangle);
+      geometries.remove(geometry);
+      materials.remove(material);
+      textures.remove(texture);
+      for (const id of lights.ids()) lights.remove(id);
+      assert.throws(() => lights.remove(lamp), /`lightId`/);
+      renderer.render(engine);
+      assert.deepEqual(renderer.render(engine), stats);
+
       renderer.resize(100, 50);
       assert.deepEqual([canvas.width, canvas.height], [100, 50]);
       assert.ok(renderer.render(engine));
@@ -156,8 +192,15 @@ test("with the module loaded", async (t) => {
       assert.match(renderer.error.message, /driver reset/);
       await back;
       assert.ok(renderer.render(engine));
+      const page = fakePage(t);
+      let frames = 0;
+      const loop = engine.animate(() => (frames += 1), { renderer });
+      page.tick(0);
+      assert.equal(frames, 1);
       const before = order.length;
       renderer.free();
+      page.tick(16);
+      assert.deepEqual([frames, loop.running], [1, false], "the loop ends with the renderer");
       assert.ok(order.slice(before).includes("destroy device"));
       engine.dispose();
     } finally {
@@ -305,3 +348,5 @@ test("with the module loaded", async (t) => {
     });
   });
 });
+
+sceneTests("GPU module", () => ({ TriaEngine, rgb, memory: wasm_memory }));

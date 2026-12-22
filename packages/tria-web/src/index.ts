@@ -23,17 +23,22 @@ import init, {
 
 import { EngineBase } from "./engine.ts";
 
+export { FrameLoop, OrbitControls } from "./controls.ts";
 export {
   Camera,
+  EngineBase,
+  Geometries,
   Lights,
+  Materials,
   Particles,
-  PhysicalMaterial,
   Physics,
   PostProcess,
   Scene,
   ShaderGraph,
   Splats,
+  Textures,
 } from "./engine.ts";
+export { rgb } from "./options.ts";
 export type * from "./types.ts";
 
 let initialized = false;
@@ -46,7 +51,7 @@ let bezier3dOutView: Float64Array | null = null;
 let instView: Float32Array | null = null;
 
 function refreshViewsIfGrown(): void {
-  const mem = wasm_memory() as WebAssembly.Memory;
+  const mem = wasm_memory();
   if (cachedBuf !== mem.buffer || !curveInView || !curveOutView || !bezier3dInView || !bezier3dOutView || !instView) {
     cachedBuf = mem.buffer;
     curveInView = new Float64Array(cachedBuf, bench_curve_in_ptr(), MAX_SCRATCH_CURVES * 5);
@@ -154,6 +159,6 @@ export function stepParticles100k(dt: number): number {
  */
 export class TriaEngine extends EngineBase {
   constructor(width: number, height: number) {
-    super(new WasmTriaEngine(width, height), () => wasm_memory() as WebAssembly.Memory);
+    super(new WasmTriaEngine(width, height), wasm_memory);
   }
 }
