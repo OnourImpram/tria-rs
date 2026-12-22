@@ -1,4 +1,8 @@
 //! One table of scene fields drives default filling, input checks and the JSON Schema.
+//!
+//! A new field of a light, material or other object needs its name in `fields.rs`, a row in
+//! [`FIELDS`], and its default in `sample.json`. Types and defaults come from the sample. A
+//! field that may be null also goes into [`when_missing`].
 use std::{collections::HashMap, fmt::Write as _, sync::OnceLock};
 
 use super::{PRIMITIVES, SceneDocument, SerializeError};
@@ -65,6 +69,36 @@ const FIELDS: &[Row] = &[
         "Half angle where the light ends, in radians",
         0.0,
     ),
+    row(
+        "hemisphere",
+        "Fill light from sky and ground, null for none",
+    ),
+    min("hemisphere.sky_color", "Linear RGB from above", 0.0),
+    min("hemisphere.ground_color", "Linear RGB from below", 0.0),
+    min("hemisphere.intensity", "Brightness multiplier", 0.0),
+    row(
+        "environment",
+        "Ambient light from all directions, null for none. sky replaces it",
+    ),
+    row(
+        "environment.sh_coefficients",
+        "RGB of the spherical harmonics L00, L1-1, L10, L11, L2-2 to L22 in one list",
+    ),
+    min("environment.intensity", "Brightness multiplier", 0.0),
+    row(
+        "sky",
+        "Procedural sky for reflections and ambient light, null for none",
+    ),
+    min("sky.zenith", "Linear RGB straight up", 0.0),
+    min("sky.horizon", "Linear RGB at the horizon", 0.0),
+    min("sky.ground", "Linear RGB straight down", 0.0),
+    min("sky.intensity", "Brightness of reflections", 0.0),
+    row("sky.sh9", "Ambient light of the sky"),
+    row(
+        "sky.sh9.sh_coefficients",
+        "Spherical harmonics as in environment",
+    ),
+    min("sky.sh9.intensity", "Brightness of the ambient light", 0.0),
     row("fog", "Distance fog"),
     row("fog.mode", "none, linear, exp or exp2"),
     min("fog.color", "Linear RGB", 0.0),
@@ -196,6 +230,29 @@ const FIELDS: &[Row] = &[
         "Share of light that passes through",
     ),
     row("materials[].double_sided", "Draw back faces too"),
+    row(
+        "materials[].physical",
+        "Energy-preserving diffuse shading for rough surfaces",
+    ),
+    row("meshes", "Geometry that nodes refer to by index"),
+    row("meshes[].topology", "What the indices form"),
+    row("meshes[].positions", "x, y, z of each vertex in one list"),
+    min(
+        "meshes[].indices",
+        "Vertex numbers, 3 per triangle, 2 per line. Without them vertices are used in order",
+        0.0,
+    ),
+    row(
+        "meshes[].normals",
+        "x, y, z per vertex. Computed for triangles when left out",
+    ),
+    row("meshes[].uvs", "u, v per vertex, origin at the top left"),
+    row("meshes[].uvs1", "Second u, v per vertex"),
+    row("meshes[].colors", "Linear RGBA per vertex"),
+    row(
+        "meshes[].tangents",
+        "x, y, z and handedness 1 or -1 per vertex",
+    ),
     row("nodes", "Objects. A parent comes before its children"),
     row("nodes[].name", "Label for people and reports"),
     min(
@@ -222,6 +279,11 @@ const FIELDS: &[Row] = &[
         "nodes[].primitive",
         "Built-in shape about 1 unit in size, null for a group. plane is 2 by 2 and faces +Z",
     ),
+    min(
+        "nodes[].mesh",
+        "Index into meshes, instead of primitive",
+        0.0,
+    ),
 ];
 
 /// A document with one entry in every list and every optional object present.
@@ -239,14 +301,42 @@ fn when_missing(path: &str, sample: &JsonValue) -> JsonValue {
         | "materials[].alpha_cutoff"
         | "nodes[].parent"
         | "nodes[].material"
-        | "nodes[].primitive" => JsonValue::Null,
-        "points" | "spots" | "materials" => JsonValue::Array(Vec::new()),
+        | "nodes[].primitive"
+        | "nodes[].mesh"
+        | "sky" => JsonValue::Null,
+        "points" | "spots" | "materials" | "meshes" => JsonValue::Array(Vec::new()),
+        _ if numbers_per_vertex(path).is_some() => JsonValue::Null,
         _ => sample.clone(),
     }
 }
 
+/// Lists as long as the mesh, with how many numbers belong together.
+fn numbers_per_vertex(path: &str) -> Option<usize> {
+    match path.strip_prefix("meshes[].")? {
+        "indices" => Some(1),
+        "uvs" | "uvs1" => Some(2),
+        "positions" | "normals" => Some(3),
+        "colors" | "tangents" => Some(4),
+        _ => None,
+    }
+}
+
+/// Numbers without a fraction.
+const WHOLE: [&str; 6] = [
+    "csm.cascade_count",
+    "csm.resolution",
+    "meshes[].indices",
+    "nodes[].parent",
+    "nodes[].material",
+    "nodes[].mesh",
+];
+
+/// A field that has no default although its object may be left out.
+const REQUIRED: &str = "meshes[].positions";
+
 fn nullable(path: &str) -> bool {
-    path == "sun" || matches!(when_missing(path, &JsonValue::Bool(true)), JsonValue::Null)
+    matches!(path, "sun" | "hemisphere" | "environment")
+        || path != REQUIRED && matches!(when_missing(path, &JsonValue::Bool(true)), JsonValue::Null)
 }
 
 fn kind(value: &JsonValue) -> &'static str {
@@ -255,13 +345,28 @@ fn kind(value: &JsonValue) -> &'static str {
         JsonValue::Bool(_) => "true or false",
         JsonValue::Number(_) => "a number",
         JsonValue::String(_) => "a string",
-        JsonValue::Array(_) => "a list",
+        JsonValue::Numbers(_) | JsonValue::Array(_) => "a list",
         JsonValue::Object(_) => "an object",
     }
 }
 
-fn numbers(items: &[JsonValue]) -> bool {
-    items.iter().all(|v| matches!(v, JsonValue::Number(_)))
+/// Rejects numbers that an index or a 32-bit float cannot hold. `path` is built on failure.
+fn check_number(n: f64, field: &str, path: impl Fn() -> String) -> Result<(), SerializeError> {
+    let expected = if WHOLE.contains(&field) {
+        if n >= 0.0 && n <= f64::from(u32::MAX) && n.fract() == 0.0 {
+            return Ok(());
+        }
+        "a whole number from 0"
+    } else {
+        if (n as f32).is_finite() {
+            return Ok(());
+        }
+        "a number that fits a 32-bit float"
+    };
+    Err(SerializeError::Schema(format!(
+        "`{}` is {n:?}, expected {expected}",
+        path()
+    )))
 }
 
 /// Fills omitted fields and rejects unknown names and wrong types with their full path.
@@ -314,6 +419,12 @@ fn merge(
                 let field = join(field, key);
                 match map.get_mut(key) {
                     Some(child) => merge(child, &known[key], &join(path, key), &field)?,
+                    None if field == REQUIRED => {
+                        return Err(SerializeError::Schema(format!(
+                            "missing field `{}`",
+                            join(path, key)
+                        )));
+                    }
                     None => {
                         map.insert(key.clone(), when_missing(&field, &known[key]));
                     }
@@ -321,15 +432,38 @@ fn merge(
             }
             Ok(())
         }
-        (JsonValue::Array(items), JsonValue::Array(known)) if numbers(known) => {
-            if items.len() == known.len() && numbers(items) {
-                return Ok(());
+        (JsonValue::Numbers(items), JsonValue::Numbers(known)) => {
+            match numbers_per_vertex(field) {
+                Some(n) if !items.len().is_multiple_of(n) => {
+                    return Err(SerializeError::Schema(format!(
+                        "`{path}` has {} numbers, expected {n} per vertex",
+                        items.len()
+                    )));
+                }
+                None if items.len() != known.len() => return wrong_length(path, known),
+                _ => {}
             }
-            Err(SerializeError::Schema(format!(
-                "`{path}` needs a list of {} numbers",
-                known.len()
-            )))
+            for (i, n) in items.iter().enumerate() {
+                check_number(*n, field, || format!("{path}[{i}]"))?;
+            }
+            Ok(())
         }
+        (JsonValue::Array(items), JsonValue::Numbers(known)) => {
+            if numbers_per_vertex(field).is_none() {
+                return wrong_length(path, known);
+            }
+            let other = |v: &JsonValue| !matches!(v, JsonValue::Number(_));
+            match items.iter().position(other) {
+                Some(i) => Err(SerializeError::Schema(format!(
+                    "`{path}[{i}]` is {}, expected a number",
+                    kind(&items[i])
+                ))),
+                None => Ok(()),
+            }
+        }
+        (JsonValue::Numbers(_), JsonValue::Array(_)) => Err(SerializeError::Schema(format!(
+            "`{path}[0]` is a number, expected an object"
+        ))),
         (JsonValue::Array(items), JsonValue::Array(known)) => {
             for (i, item) in items.iter_mut().enumerate() {
                 merge(
@@ -341,11 +475,19 @@ fn merge(
             }
             Ok(())
         }
-        (JsonValue::Number(_), JsonValue::Number(_))
-        | (JsonValue::String(_), JsonValue::String(_))
-        | (JsonValue::Bool(_), JsonValue::Bool(_)) => Ok(()),
+        (JsonValue::Number(n), JsonValue::Number(_)) => check_number(*n, field, || path.to_owned()),
+        (JsonValue::String(_), JsonValue::String(_)) | (JsonValue::Bool(_), JsonValue::Bool(_)) => {
+            Ok(())
+        }
         (found, expected) => mismatch(found, kind(expected)),
     }
+}
+
+fn wrong_length(path: &str, known: &[f64]) -> Result<(), SerializeError> {
+    Err(SerializeError::Schema(format!(
+        "`{path}` needs a list of {} numbers",
+        known.len()
+    )))
 }
 
 /// Closest known name within two edits.
@@ -416,12 +558,19 @@ fn schema_of(out: &mut String, sample: &JsonValue, field: &str) {
         }
         out.push_str(if nullable(field) { ",null]" } else { "]" });
     };
+    let number = if WHOLE.contains(&field) {
+        "integer"
+    } else {
+        "number"
+    };
     match sample {
         JsonValue::Object(map) => {
             out.push_str(&kind("object"));
             out.push_str(",\"additionalProperties\":false,");
             if field.is_empty() {
                 out.push_str("\"required\":[\"nodes\"],");
+            } else if field == "meshes[]" {
+                out.push_str("\"required\":[\"positions\"],");
             }
             out.push_str("\"properties\":{");
             let mut names: Vec<_> = map.keys().collect();
@@ -442,14 +591,19 @@ fn schema_of(out: &mut String, sample: &JsonValue, field: &str) {
             }
             out.push('}');
         }
-        JsonValue::Array(items) if numbers(items) => {
+        JsonValue::Numbers(items) => {
             let n = items.len();
+            let any_length = numbers_per_vertex(field).is_some();
             out.push_str(&kind("array"));
-            let _ = write!(out, ",\"minItems\":{n},\"maxItems\":{n}");
-            out.push_str(",\"items\":{\"type\":\"number\"");
+            if !any_length {
+                let _ = write!(out, ",\"minItems\":{n},\"maxItems\":{n}");
+            }
+            let _ = write!(out, ",\"items\":{{\"type\":\"{number}\"");
             limits(out);
             out.push('}');
-            write_default(out, sample, field);
+            if !any_length {
+                write_default(out, sample, field);
+            }
         }
         JsonValue::Array(items) => {
             out.push_str(&kind("array"));
@@ -458,17 +612,7 @@ fn schema_of(out: &mut String, sample: &JsonValue, field: &str) {
             out.push('}');
         }
         JsonValue::Number(_) => {
-            let whole = [
-                "csm.cascade_count",
-                "csm.resolution",
-                "nodes[].parent",
-                "nodes[].material",
-            ];
-            out.push_str(&kind(if whole.contains(&field) {
-                "integer"
-            } else {
-                "number"
-            }));
+            out.push_str(&kind(number));
             limits(out);
             write_default(out, sample, field);
         }
@@ -477,6 +621,7 @@ fn schema_of(out: &mut String, sample: &JsonValue, field: &str) {
             match field {
                 "fog.mode" => options(out, &["none", "linear", "exp", "exp2"]),
                 "post_process.tone_map" => options(out, &["aces", "agx", "reinhard", "linear"]),
+                "meshes[].topology" => options(out, &["triangles", "lines", "points"]),
                 "nodes[].primitive" => options(out, &PRIMITIVES),
                 _ => {}
             }
@@ -505,16 +650,15 @@ fn write_value(out: &mut String, value: &JsonValue) {
             let _ = write!(out, "{v}");
         }
         JsonValue::String(v) => write_json_str(out, v),
-        JsonValue::Array(items) => {
+        JsonValue::Numbers(items) => {
             out.push('[');
             for (i, item) in items.iter().enumerate() {
-                if i > 0 {
-                    out.push(',');
-                }
-                write_value(out, item);
+                let _ = write!(out, "{}{item}", if i > 0 { "," } else { "" });
             }
             out.push(']');
         }
+        // Defaults of other lists and objects are empty.
+        JsonValue::Array(_) => out.push_str("[]"),
         JsonValue::Object(_) => out.push_str("{}"),
     }
 }
@@ -522,9 +666,15 @@ fn write_value(out: &mut String, value: &JsonValue) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::serialize::{SerializedCamera, SerializedMaterial, SerializedNode, SerializedSun};
+    use crate::serialize::{
+        SerializedCamera, SerializedMaterial, SerializedNode, SerializedSky, SerializedSun,
+    };
+    use tria_geometry::MeshData;
     use tria_math::Vec3;
-    use tria_render::{CsmSettings, Fog, Material, PointLight, PostProcessConfig, SpotLight, Sun};
+    use tria_render::{
+        CsmSettings, Fog, IblData, LightingRig, Material, PointLight, PostProcessConfig, SpotLight,
+        Sun,
+    };
 
     fn paths(value: &JsonValue, at: &str, out: &mut Vec<String>) {
         match value {
@@ -539,7 +689,7 @@ mod tests {
                     paths(child, &path, out);
                 }
             }
-            JsonValue::Array(items) if !numbers(items) => {
+            JsonValue::Array(items) => {
                 paths(&items[0], &format!("{at}[]"), out);
             }
             _ => {}
@@ -584,6 +734,9 @@ mod tests {
                 inner_angle: 0.3,
                 outer_angle: 0.5,
             }],
+            hemisphere: LightingRig::default().hemisphere,
+            environment: LightingRig::default().environment,
+            sky: SerializedSky::new(&IblData::procedural_studio(1.0)),
             fog,
             post_process: PostProcessConfig::default(),
             csm: Some(CsmSettings::default()),
@@ -591,6 +744,7 @@ mod tests {
                 alpha_cutoff: Some(0.5),
                 ..SerializedMaterial::from(&Material::default())
             }],
+            meshes: vec![triangle().into()],
             nodes: vec![SerializedNode {
                 name: "node".into(),
                 parent: Some(0),
@@ -600,8 +754,28 @@ mod tests {
                 scale: [1.0; 3],
                 material: Some(0),
                 primitive: Some("box".into()),
+                mesh: Some(0),
             }],
         }
+    }
+
+    /// The mesh of the sample, with every stream.
+    fn triangle() -> MeshData {
+        let positions = vec![Vec3::ZERO, Vec3::X, Vec3::Y];
+        let mut vertices = MeshData::from_positions(positions, vec![0, 1, 2])
+            .unwrap()
+            .vertices()
+            .to_vec();
+        vertices[1].uv = [1.0, 0.0];
+        vertices[2].uv = [0.0, 1.0];
+        MeshData::from_vertices(vertices, vec![0, 1, 2])
+            .unwrap()
+            .with_uv1(vec![[0.0; 2], [1.0, 0.0], [0.0, 1.0]])
+            .unwrap()
+            .with_colors(vec![[1.0; 4]; 3])
+            .unwrap()
+            .with_tangents(vec![[1.0, 0.0, 0.0, 1.0]; 3])
+            .unwrap()
     }
 
     #[test]
@@ -637,6 +811,22 @@ mod tests {
             for (key, value) in b.iter().filter(|(key, _)| *key != "fog") {
                 assert_eq!(&a[key], value, "{key}");
             }
+        }
+        // These are written only when they differ from the default.
+        let mut rare = defaults(Fog::None);
+        rare.hemisphere.as_mut().unwrap().intensity = 2.0;
+        rare.environment.as_mut().unwrap().intensity = 2.0;
+        rare.materials[0].physical = true;
+        let points = MeshData::from_points(triangle().vertices().to_vec(), vec![0]).unwrap();
+        rare.meshes.push(points.into());
+        let json = parse(&rare.to_json().unwrap()).unwrap();
+        written.extend(sorted_paths(&json));
+        if let JsonValue::Array(meshes) = &json.as_object("").unwrap()["meshes"] {
+            written.extend(
+                sorted_paths(&meshes[1])
+                    .iter()
+                    .map(|p| format!("meshes[].{p}")),
+            );
         }
         written.sort();
         written.dedup();
@@ -687,6 +877,18 @@ mod tests {
     #[test]
     fn mistakes_are_located() {
         for (scene, message) in [
+            (
+                r#"{"nodes":[{"parent":0.5}]}"#,
+                "`nodes[0].parent` is 0.5, expected a whole number from 0",
+            ),
+            (
+                r#"{"nodes":[{},{"scale":[1,1e300,1]}]}"#,
+                "`nodes[1].scale[1]` is 1e300, expected a number that fits a 32-bit float",
+            ),
+            (
+                r#"{"nodes":[7]}"#,
+                "`nodes[0]` is a number, expected an object",
+            ),
             ("{}", "missing field `nodes`"),
             (r#"{"node":[],"nodes":[]}"#, "did you mean `nodes`?"),
             (

@@ -5,6 +5,10 @@ use crate::serialize::SerializeError;
 
 /// Maximum JSON nesting depth accepted by [`parse`].
 const MAX_JSON_DEPTH: usize = 64;
+/// Most values outside lists of numbers, with an object counted as [`OBJECT_COST`]. A few
+/// bytes such as `{"a":0}` take hundreds in memory, so the text length alone is no bound.
+const MAX_JSON_VALUES: usize = 1 << 22;
+const OBJECT_COST: usize = 8;
 
 /// Parses one complete JSON document.
 pub(crate) fn parse(input: &str) -> Result<JsonValue, SerializeError> {
@@ -43,6 +47,9 @@ pub(crate) enum JsonValue {
     Bool(bool),
     Number(f64),
     String(String),
+    /// A list with at least one entry and nothing but numbers. It takes 8 bytes per entry.
+    Numbers(Vec<f64>),
+    /// Any other list.
     Array(Vec<JsonValue>),
     Object(HashMap<String, JsonValue>),
 }
@@ -64,6 +71,7 @@ impl JsonValue {
 pub(crate) struct JsonParser<'a> {
     pub(crate) bytes: &'a [u8],
     pub(crate) pos: usize,
+    values: usize,
 }
 
 impl<'a> JsonParser<'a> {
@@ -71,7 +79,16 @@ impl<'a> JsonParser<'a> {
         Self {
             bytes: src.as_bytes(),
             pos: 0,
+            values: 0,
         }
+    }
+
+    fn count(&mut self, values: usize) -> Result<(), SerializeError> {
+        self.values += values;
+        if self.values > MAX_JSON_VALUES {
+            return Err(SerializeError::LimitExceeded("too many JSON values"));
+        }
+        Ok(())
     }
 
     fn err(&self, message: impl Into<String>) -> SerializeError {
@@ -94,6 +111,7 @@ impl<'a> JsonParser<'a> {
         if depth > MAX_JSON_DEPTH {
             return Err(SerializeError::LimitExceeded("JSON nesting depth exceeded"));
         }
+        self.count(1)?;
         self.skip_ws();
         let b = *self
             .bytes
@@ -262,14 +280,26 @@ impl<'a> JsonParser<'a> {
             self.pos += 1;
             return Ok(JsonValue::Array(items));
         }
+        let mut numbers = Vec::new();
         loop {
-            items.push(self.parse_value(depth)?);
+            self.skip_ws();
+            if items.is_empty() && matches!(self.bytes.get(self.pos), Some(b'-' | b'0'..=b'9')) {
+                numbers.push(self.parse_number()?);
+            } else {
+                self.count(numbers.len())?;
+                items.extend(numbers.drain(..).map(JsonValue::Number));
+                items.push(self.parse_value(depth)?);
+            }
             self.skip_ws();
             match self.bytes.get(self.pos) {
                 Some(b',') => self.pos += 1,
                 Some(b']') => {
                     self.pos += 1;
-                    return Ok(JsonValue::Array(items));
+                    return Ok(if items.is_empty() {
+                        JsonValue::Numbers(numbers)
+                    } else {
+                        JsonValue::Array(items)
+                    });
                 }
                 _ => return Err(self.err("expected ',' or ']'")),
             }
@@ -277,6 +307,7 @@ impl<'a> JsonParser<'a> {
     }
 
     fn parse_object(&mut self, depth: usize) -> Result<JsonValue, SerializeError> {
+        self.count(OBJECT_COST)?;
         self.pos += 1; // '{'
         let mut map = HashMap::new();
         self.skip_ws();
@@ -342,5 +373,27 @@ mod tests {
         assert!(twice.contains("`a` appears twice"), "{twice}");
         assert!(parse("[012]").is_err());
         assert!(parse("[0, 0.5, -0, 10]").is_ok());
+    }
+
+    #[test]
+    fn lists_of_numbers_are_compact_and_other_values_are_counted() {
+        assert_eq!(parse("[1, 2]").unwrap(), JsonValue::Numbers(vec![1.0, 2.0]));
+        let mixed = vec![
+            JsonValue::Number(1.0),
+            JsonValue::Null,
+            JsonValue::Number(2.0),
+        ];
+        assert_eq!(parse("[1, null, 2]").unwrap(), JsonValue::Array(mixed));
+        assert!(parse(&format!("[{}0]", "0,".repeat(MAX_JSON_VALUES))).is_ok());
+        for item in ["{},", "[],", "null,"] {
+            let many = format!("[{}null]", item.repeat(MAX_JSON_VALUES));
+            assert_eq!(
+                parse(&many),
+                Err(SerializeError::LimitExceeded("too many JSON values"))
+            );
+        }
+        // Numbers followed by one other value would take six times the memory.
+        let turned = format!("[{}null]", "0,".repeat(MAX_JSON_VALUES));
+        assert!(parse(&turned).is_err());
     }
 }

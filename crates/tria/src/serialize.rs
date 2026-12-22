@@ -1,27 +1,33 @@
 //! Deterministic, zero-dependency JSON scene serialization and loading for Tria.rs.
 //!
 //! Captures and restores scene hierarchy (nodes, parent links, visibility, TRS transforms),
-//! perspective camera, lighting rig (sun, point, spot, fog), material PBR factors,
-//! Cascaded Shadow Maps settings, and post-processing configuration.
+//! meshes, perspective camera, lighting rig (sun, point, spot, hemisphere, environment, fog),
+//! procedural sky, material PBR factors, Cascaded Shadow Maps settings, and post-processing
+//! configuration. [`SceneDocument::from_stage_with_left_out`] names what a scene file cannot hold.
 
 use std::collections::HashMap;
-use std::fmt::{self, Write as _};
+use std::fmt;
+use std::sync::{Arc, OnceLock};
 
+mod fields;
+mod mesh;
 mod schema;
 
 use tria_camera::{CameraError, PerspectiveCamera};
 use tria_geometry::{MeshData, Solid, polyhedron};
 use tria_math::{Quat, Vec3};
 use tria_render::{
-    CsmSettings, Fog, FrameError, Material, PointLight, PostProcessConfig, SpotLight, Stage, Sun,
-    ToneMapMode,
+    CsmSettings, EnvironmentLighting, EnvironmentMap, Fog, FrameError, HemisphereLight, IblData,
+    LightingRig, Material, PointLight, PostProcessConfig, ShadingModel, SpotLight, Stage, Sun,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform};
 
-use crate::json::{JsonValue, parse, write_json_str};
+use crate::json::parse;
+use fields::{member, write_member};
 
-/// Maximum JSON document size accepted by [`SceneDocument::from_json`] (16 MiB).
-pub const MAX_JSON_BYTES: usize = 16 * 1024 * 1024;
+/// Largest JSON document that [`SceneDocument::from_json`] reads and
+/// [`SceneDocument::to_json`] writes (64 MiB). A vertex with normal and UV takes about 100 bytes.
+pub const MAX_JSON_BYTES: usize = 64 * 1024 * 1024;
 
 /// Names accepted by [`primitive_mesh`] and [`SerializedNode::primitive`].
 pub const PRIMITIVES: [&str; 15] = [
@@ -70,10 +76,25 @@ pub fn primitive_mesh(name: &str) -> Option<MeshData> {
     .ok()
 }
 
+/// Name of the built-in shape that equals `mesh` in every vertex and index.
+fn primitive_name(mesh: &MeshData) -> Option<&'static str> {
+    static SHAPES: OnceLock<Vec<(&str, MeshData)>> = OnceLock::new();
+    SHAPES
+        .get_or_init(|| {
+            let shapes = PRIMITIVES.iter();
+            shapes
+                .filter_map(|name| Some((*name, primitive_mesh(name)?)))
+                .collect()
+        })
+        .iter()
+        .find(|(_, shape)| shape == mesh)
+        .map(|(name, _)| *name)
+}
+
 /// Errors returned while serializing or deserializing a [`SceneDocument`].
 #[derive(Clone, Debug, PartialEq)]
 pub enum SerializeError {
-    /// Input JSON exceeded [`MAX_JSON_BYTES`] or the maximum JSON nesting depth (`64`).
+    /// JSON exceeded [`MAX_JSON_BYTES`], the nesting depth (`64`) or the number of values.
     LimitExceeded(&'static str),
     /// Malformed JSON syntax at byte offset.
     Parse {
@@ -213,6 +234,55 @@ impl From<SerializedSun> for Sun {
     }
 }
 
+/// Serializable analytical sky with the irradiance it casts, as in [`Stage::environment`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct SerializedSky {
+    /// Linear RGB radiance straight up.
+    pub zenith: [f32; 3],
+    /// Linear RGB radiance at the horizon.
+    pub horizon: [f32; 3],
+    /// Linear RGB radiance straight down.
+    pub ground: [f32; 3],
+    /// Reflection intensity multiplier.
+    pub intensity: f32,
+    /// Diffuse irradiance.
+    pub sh9: EnvironmentLighting,
+}
+
+impl SerializedSky {
+    /// The sky of `ibl`, or `None` when it is an image.
+    fn new(ibl: &IblData) -> Option<Self> {
+        match ibl.map {
+            EnvironmentMap::ProceduralSky {
+                zenith,
+                horizon,
+                ground,
+            } => Some(Self {
+                zenith,
+                horizon,
+                ground,
+                intensity: ibl.intensity,
+                sh9: ibl.sh9,
+            }),
+            EnvironmentMap::EquirectangularHdr { .. } => None,
+        }
+    }
+}
+
+impl From<SerializedSky> for IblData {
+    fn from(sky: SerializedSky) -> Self {
+        Self {
+            map: EnvironmentMap::ProceduralSky {
+                zenith: sky.zenith,
+                horizon: sky.horizon,
+                ground: sky.ground,
+            },
+            intensity: sky.intensity,
+            sh9: sky.sh9,
+        }
+    }
+}
+
 impl SerializedCamera {
     /// Reconstructs a validated [`PerspectiveCamera`].
     pub fn to_camera(self) -> Result<PerspectiveCamera, CameraError> {
@@ -271,31 +341,68 @@ pub struct SerializedMaterial {
     pub transmission: f32,
     /// Double-sided rendering flag.
     pub double_sided: bool,
+    /// Energy-preserving rough diffuse, [`ShadingModel::Physical`]. `unlit` overrides it.
+    pub physical: bool,
 }
 
 impl From<&Material> for SerializedMaterial {
     fn from(m: &Material) -> Self {
+        // Names every field, so that a new one is either stored or listed in `material_left_out`.
+        let &Material {
+            base_color,
+            metallic,
+            roughness,
+            emissive,
+            unlit: _,
+            alpha_cutoff,
+            blend,
+            normal_scale,
+            occlusion_strength,
+            emissive_strength,
+            clearcoat,
+            clearcoat_roughness,
+            sheen_color,
+            sheen_roughness,
+            iridescence,
+            iridescence_ior,
+            iridescence_thickness,
+            ior,
+            transmission,
+            double_sided,
+            shading_model,
+            texture: _,
+            normal_texture: _,
+            metallic_roughness_texture: _,
+            occlusion_texture: _,
+            emissive_texture: _,
+            base_color_uv: _,
+            normal_uv: _,
+            metallic_roughness_uv: _,
+            occlusion_uv: _,
+            emissive_uv: _,
+        } = m;
         Self {
-            base_color: m.base_color,
-            metallic: m.metallic,
-            roughness: m.roughness,
-            emissive: m.emissive,
-            unlit: m.unlit,
-            alpha_cutoff: m.alpha_cutoff,
-            blend: m.blend,
-            normal_scale: m.normal_scale,
-            occlusion_strength: m.occlusion_strength,
-            emissive_strength: m.emissive_strength,
-            clearcoat: m.clearcoat,
-            clearcoat_roughness: m.clearcoat_roughness,
-            sheen_color: m.sheen_color,
-            sheen_roughness: m.sheen_roughness,
-            iridescence: m.iridescence,
-            iridescence_ior: m.iridescence_ior,
-            iridescence_thickness: m.iridescence_thickness,
-            ior: m.ior,
-            transmission: m.transmission,
-            double_sided: m.double_sided,
+            base_color,
+            metallic,
+            roughness,
+            emissive,
+            unlit: m.is_unlit(),
+            alpha_cutoff,
+            blend,
+            normal_scale,
+            occlusion_strength,
+            emissive_strength,
+            clearcoat,
+            clearcoat_roughness,
+            sheen_color,
+            sheen_roughness,
+            iridescence,
+            iridescence_ior,
+            iridescence_thickness,
+            ior,
+            transmission,
+            double_sided,
+            physical: shading_model == ShadingModel::Physical,
         }
     }
 }
@@ -324,6 +431,11 @@ impl SerializedMaterial {
             ior: self.ior,
             transmission: self.transmission,
             double_sided: self.double_sided,
+            shading_model: if self.physical {
+                ShadingModel::Physical
+            } else {
+                ShadingModel::Standard
+            },
             ..Default::default()
         };
         mat.validate()?;
@@ -348,8 +460,104 @@ pub struct SerializedNode {
     pub scale: [f32; 3],
     /// Optional index into [`SceneDocument::materials`].
     pub material: Option<usize>,
-    /// Optional built-in shape, one of [`PRIMITIVES`]. Imported geometry is not stored.
+    /// Optional built-in shape, one of [`PRIMITIVES`].
     pub primitive: Option<String>,
+    /// Optional index into [`SceneDocument::meshes`], instead of `primitive`.
+    pub mesh: Option<usize>,
+}
+
+/// A part of a [`Stage`] that a [`SceneDocument`] cannot hold.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LeftOut {
+    /// Stable identifier: `textures`, `shading_model`, `skinning`, `morph_targets`, `layers`,
+    /// `environment_image`, `particles`, `splats` or `debug_lines`.
+    pub code: &'static str,
+    /// Where it was: `stage`, or a place in the document such as `materials[2]`.
+    pub path: String,
+    /// What is missing in the document.
+    pub message: &'static str,
+}
+
+impl LeftOut {
+    fn new(code: &'static str, path: impl Into<String>, message: &'static str) -> Self {
+        Self {
+            code,
+            path: path.into(),
+            message,
+        }
+    }
+}
+
+impl fmt::Display for LeftOut {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.path, self.message)
+    }
+}
+
+fn material_left_out(m: &Material, index: usize, left_out: &mut Vec<LeftOut>) {
+    let path = || format!("materials[{index}]");
+    let textures = [
+        &m.texture,
+        &m.normal_texture,
+        &m.metallic_roughness_texture,
+        &m.occlusion_texture,
+        &m.emissive_texture,
+    ];
+    if textures.iter().any(|t| t.is_some()) {
+        left_out.push(LeftOut::new(
+            "textures",
+            path(),
+            "image textures and their UV transforms are not stored",
+        ));
+    }
+    if !matches!(
+        m.effective_shading_model(),
+        ShadingModel::Standard | ShadingModel::Physical | ShadingModel::Unlit
+    ) {
+        left_out.push(LeftOut::new(
+            "shading_model",
+            path(),
+            "the custom shading model is not stored, the standard one takes its place",
+        ));
+    }
+}
+
+fn stage_left_out(stage: &Stage, left_out: &mut Vec<LeftOut>) {
+    let image = stage
+        .environment
+        .as_ref()
+        .is_some_and(|ibl| SerializedSky::new(ibl).is_none());
+    for (present, code, message) in [
+        (
+            image,
+            "environment_image",
+            "the HDR environment image is not stored",
+        ),
+        (
+            !stage.particle_batches.is_empty(),
+            "particles",
+            "particle batches are not stored",
+        ),
+        (
+            !stage.splat_batches.is_empty(),
+            "splats",
+            "splat batches are not stored",
+        ),
+        (
+            !stage.debug_lines.is_empty(),
+            "debug_lines",
+            "debug lines are not stored",
+        ),
+        (
+            stage.layer_mask != u32::MAX,
+            "layers",
+            "the layer mask is not stored, every layer is shown",
+        ),
+    ] {
+        if present {
+            left_out.push(LeftOut::new(code, "stage", message));
+        }
+    }
 }
 
 /// Complete deterministic JSON-serializable Tria.rs scene snapshot.
@@ -369,6 +577,12 @@ pub struct SceneDocument {
     pub points: Vec<PointLight>,
     /// Focused spotlights.
     pub spots: Vec<SpotLight>,
+    /// Optional sky and ground fill light.
+    pub hemisphere: Option<HemisphereLight>,
+    /// Optional ambient light from all directions as spherical harmonics.
+    pub environment: Option<EnvironmentLighting>,
+    /// Optional procedural sky for reflections and ambient light.
+    pub sky: Option<SerializedSky>,
     /// Atmospheric fog model.
     pub fog: Fog,
     /// Post-processing parameters.
@@ -377,6 +591,8 @@ pub struct SceneDocument {
     pub csm: Option<CsmSettings>,
     /// Material library referenced by node indices.
     pub materials: Vec<SerializedMaterial>,
+    /// Geometry referenced by node indices. Skin weights and morph targets are not written.
+    pub meshes: Vec<Arc<MeshData>>,
     /// Pre-order hierarchy of scene nodes.
     pub nodes: Vec<SerializedNode>,
 }
@@ -384,63 +600,172 @@ pub struct SceneDocument {
 impl SceneDocument {
     /// Captures a [`SceneDocument`] deterministically from an authoring [`Stage`] and camera.
     ///
-    /// Material factors are extracted from the stage's draws (with `cull = false` so off-screen
-    /// objects are preserved).
+    /// Hidden and off-screen nodes are included. A mesh that equals a built-in shape is stored
+    /// by name, any other once in [`Self::meshes`]. The second and later meshes of one node go to
+    /// child nodes named after it. A stage has no clear color, so set [`Self::clear`] to yours.
+    /// Use [`Self::from_stage_with_left_out`] to learn what a document cannot hold.
     pub fn from_stage(stage: &Stage, camera: PerspectiveCamera) -> Result<Self, SerializeError> {
-        let vp = camera.view_projection_matrix()?;
-        let frame = stage.extract(vp, camera.eye(), false)?;
+        Ok(Self::from_stage_with_left_out(stage, camera)?.0)
+    }
 
+    /// Like [`Self::from_stage`], with a list of what did not fit into the document.
+    ///
+    /// ```
+    /// use tria::prelude::*;
+    /// let mut stage = Stage::default();
+    /// let image = std::sync::Arc::new(Texture::new(1, 1, vec![255; 4]).unwrap());
+    /// let mesh = stage.meshes.insert(MeshData::plane(1.0, 3.0).unwrap());
+    /// let photo = stage.materials.insert(Material { texture: Some(image), ..Default::default() });
+    /// let node = stage.scene.add_root(Node::new("poster")).unwrap();
+    /// stage.attach(node, mesh, photo).unwrap();
+    /// let camera =
+    ///     PerspectiveCamera::new(Vec3::Z * 5.0, Vec3::ZERO, Vec3::Y, 0.8, 1.0, 0.1, 100.0).unwrap();
+    ///
+    /// let (scene, left_out) = SceneDocument::from_stage_with_left_out(&stage, camera).unwrap();
+    /// assert_eq!(scene.meshes.len(), 1);
+    /// assert_eq!((left_out[0].code, &*left_out[0].path), ("textures", "materials[0]"));
+    /// ```
+    pub fn from_stage_with_left_out(
+        stage: &Stage,
+        camera: PerspectiveCamera,
+    ) -> Result<(Self, Vec<LeftOut>), SerializeError> {
+        let vp = camera.view_projection_matrix()?;
+        let clear = stage.extract(vp, camera.eye(), false)?.clear;
+
+        let mut left_out = Vec::new();
         let mut materials: Vec<SerializedMaterial> = Vec::new();
-        let mut node_material_idx: HashMap<NodeId, usize> = HashMap::new();
-        for draw in &frame.draws {
-            node_material_idx.entry(draw.node).or_insert_with(|| {
-                let idx = materials.len();
-                materials.push(SerializedMaterial::from(draw.material.as_ref()));
-                idx
-            });
-        }
+        let mut meshes: Vec<Arc<MeshData>> = Vec::new();
+        // Keyed by allocation, which nodes share.
+        let mut material_index: HashMap<*const Material, usize> = HashMap::new();
+        let mut shapes: HashMap<*const MeshData, (Option<&str>, Option<usize>)> = HashMap::new();
 
         let world_nodes = stage.scene.world_nodes()?;
         let mut id_to_idx: HashMap<NodeId, usize> = HashMap::with_capacity(world_nodes.len());
-        let mut nodes = Vec::with_capacity(world_nodes.len());
+        let mut nodes: Vec<SerializedNode> = Vec::with_capacity(world_nodes.len());
         for wn in &world_nodes {
             let Some(node) = stage.scene.node(wn.id) else {
                 continue;
             };
-            let idx = nodes.len();
-            id_to_idx.insert(wn.id, idx);
-            let parent = node.parent().and_then(|p| id_to_idx.get(&p).copied());
+            let first = nodes.len();
+            id_to_idx.insert(wn.id, first);
             let t = node.transform();
             let q = t.rotation();
             nodes.push(SerializedNode {
                 name: node.name().to_string(),
-                parent,
+                parent: node.parent().and_then(|p| id_to_idx.get(&p).copied()),
                 visible: node.is_visible(),
                 translation: t.translation().to_array(),
                 rotation: [q.x, q.y, q.z, q.w],
                 scale: t.scale().to_array(),
-                material: node_material_idx.get(&wn.id).copied(),
+                material: None,
                 primitive: None,
+                mesh: None,
             });
+            for (part, binding) in stage.node_bindings(wn.id).iter().enumerate() {
+                let (Some(mesh), Some(material)) = (
+                    stage.meshes.get(binding.mesh),
+                    stage.materials.get(binding.material),
+                ) else {
+                    return Err(FrameError::StaleResource(wn.id).into());
+                };
+                if part > 0 {
+                    nodes.push(SerializedNode {
+                        name: format!("{} ({})", node.name(), part + 1),
+                        parent: Some(first),
+                        visible: true,
+                        translation: [0.0; 3],
+                        rotation: [0.0, 0.0, 0.0, 1.0],
+                        scale: [1.0; 3],
+                        material: None,
+                        primitive: None,
+                        mesh: None,
+                    });
+                }
+                let index = nodes.len() - 1;
+                let material_at =
+                    *material_index
+                        .entry(Arc::as_ptr(material))
+                        .or_insert_with(|| {
+                            materials.push(SerializedMaterial::from(material.as_ref()));
+                            material_left_out(material, materials.len() - 1, &mut left_out);
+                            materials.len() - 1
+                        });
+                let (primitive, mesh_at) = *shapes.entry(Arc::as_ptr(mesh)).or_insert_with(|| {
+                    let rest = mesh::rest_pose(mesh);
+                    let name = primitive_name(&rest);
+                    let at = name.is_none().then(|| {
+                        meshes.push(rest);
+                        meshes.len() - 1
+                    });
+                    (name, at)
+                });
+                let entry = &mut nodes[index];
+                entry.material = Some(material_at);
+                entry.primitive = primitive.map(str::to_string);
+                entry.mesh = mesh_at;
+                for (present, code, message) in [
+                    (
+                        binding.skin_index.is_some(),
+                        "skinning",
+                        "the skin is not stored, the mesh stands in its rest pose",
+                    ),
+                    (
+                        !mesh.morph_targets().is_empty(),
+                        "morph_targets",
+                        "morph targets are not stored, the mesh has its base shape",
+                    ),
+                    (
+                        binding.layer_mask != u32::MAX,
+                        "layers",
+                        "the layer mask is not stored, the node is on every layer",
+                    ),
+                ] {
+                    if present {
+                        left_out.push(LeftOut::new(code, format!("nodes[{index}]"), message));
+                    }
+                }
+            }
         }
+        for (i, material) in materials.iter().enumerate() {
+            material.to_material().map_err(|e| at("materials", i, e))?;
+        }
+        stage_left_out(stage, &mut left_out);
 
-        Ok(Self {
+        // Names every field, so that a new kind of light cannot be forgotten here.
+        let LightingRig {
+            sun,
+            points,
+            spots,
+            hemisphere,
+            environment,
+            fog,
+        } = &stage.lights;
+        let document = Self {
             version: "1.0.0".to_string(),
             camera: SerializedCamera::from(camera),
-            clear: frame.clear,
+            clear,
             time: stage.time,
-            sun: stage.lights.sun.map(SerializedSun::from),
-            points: stage.lights.points.clone(),
-            spots: stage.lights.spots.clone(),
-            fog: stage.lights.fog,
+            sun: sun.map(SerializedSun::from),
+            points: points.clone(),
+            spots: spots.clone(),
+            hemisphere: *hemisphere,
+            environment: *environment,
+            sky: stage.environment.as_ref().and_then(SerializedSky::new),
+            fog: *fog,
             post_process: stage.post_process,
             csm: stage.csm,
             materials,
+            meshes,
             nodes,
-        })
+        };
+        Ok((document, left_out))
     }
 
     /// Reconstructs a [`Stage`] and [`PerspectiveCamera`] from this document.
+    ///
+    /// Nodes with the same shape and material share one mesh and one material, so renderers
+    /// draw them as instances. A stage has no clear color, so pass [`Self::clear`] on to the
+    /// `clear` field of the frame.
     pub fn into_stage(&self) -> Result<(Stage, PerspectiveCamera), SerializeError> {
         let camera = self.camera.to_camera()?;
         self.post_process.validate()?;
@@ -453,15 +778,29 @@ impl SceneDocument {
         stage.lights.sun = self.sun.map(Sun::from);
         stage.lights.points = self.points.clone();
         stage.lights.spots = self.spots.clone();
+        stage.lights.hemisphere = self.hemisphere;
+        stage.lights.environment = self.environment;
         stage.lights.fog = self.fog;
         stage.post_process = self.post_process;
         stage.csm = self.csm;
+        stage.environment = self.sky.map(IblData::from);
+        if let Some(sky) = &stage.environment {
+            sky.validate()?;
+        }
 
         let mut mat_handles = Vec::with_capacity(self.materials.len());
         for (i, sm) in self.materials.iter().enumerate() {
             let mat = sm.to_material().map_err(|e| at("materials", i, e))?;
             mat_handles.push(stage.materials.insert(mat));
         }
+
+        let mesh_handles: Vec<_> = self
+            .meshes
+            .iter()
+            .map(|mesh| stage.meshes.share(Arc::clone(mesh)))
+            .collect();
+        let mut primitives = HashMap::new();
+        let mut default_material = None;
 
         let mut created_ids: Vec<NodeId> = Vec::with_capacity(self.nodes.len());
         for (i, sn) in self.nodes.iter().enumerate() {
@@ -488,292 +827,87 @@ impl SceneDocument {
             .map_err(|e| at("nodes", i, e))?;
             created_ids.push(id);
 
-            if let Some(prim) = &sn.primitive {
-                let mesh = primitive_mesh(prim).ok_or_else(|| {
+            let mesh_h = match (&sn.primitive, sn.mesh) {
+                (None, None) => continue,
+                (Some(_), Some(_)) => {
+                    return Err(SerializeError::Schema(format!(
+                        "nodes[{i}] has both `primitive` and `mesh`, keep one"
+                    )));
+                }
+                (Some(name), None) => match primitives.get(name.as_str()) {
+                    Some(handle) => *handle,
+                    None => {
+                        let mesh = primitive_mesh(name).ok_or_else(|| {
+                            SerializeError::Schema(format!(
+                                "nodes[{i}].primitive is `{name}`, use one of {}",
+                                PRIMITIVES.join(", ")
+                            ))
+                        })?;
+                        let handle = stage.meshes.insert(mesh);
+                        primitives.insert(name.as_str(), handle);
+                        handle
+                    }
+                },
+                (None, Some(mesh)) => *mesh_handles.get(mesh).ok_or_else(|| {
                     SerializeError::Schema(format!(
-                        "nodes[{i}].primitive is `{prim}`, use one of {}",
-                        PRIMITIVES.join(", ")
+                        "nodes[{i}].mesh is {mesh}, but the scene has {} meshes",
+                        mesh_handles.len()
                     ))
-                })?;
-                let mesh_h = stage.meshes.insert(mesh);
-                let mat_h = match sn.material {
-                    Some(mi) => *mat_handles.get(mi).ok_or_else(|| {
-                        SerializeError::Schema(format!(
-                            "nodes[{i}].material is {mi}, but the scene has {} materials",
-                            mat_handles.len()
-                        ))
-                    })?,
-                    None => stage.materials.insert(Material::default()),
-                };
-                stage.attach(id, mesh_h, mat_h)?;
-            }
+                })?,
+            };
+            let mat_h = match sn.material {
+                Some(mi) => *mat_handles.get(mi).ok_or_else(|| {
+                    SerializeError::Schema(format!(
+                        "nodes[{i}].material is {mi}, but the scene has {} materials",
+                        mat_handles.len()
+                    ))
+                })?,
+                None => *default_material
+                    .get_or_insert_with(|| stage.materials.insert(Material::default())),
+            };
+            stage.attach(id, mesh_h, mat_h)?;
         }
 
         Ok((stage, camera))
     }
 
     /// Serializes this scene document into deterministic canonical JSON.
+    ///
+    /// Fails when the text would be longer than [`MAX_JSON_BYTES`], because it could not be
+    /// read again.
     pub fn to_json(&self) -> Result<String, SerializeError> {
         let mut out = String::with_capacity(2048);
         out.push('{');
-        write_kv_str(&mut out, "version", &self.version, false);
-
-        out.push_str(",\"camera\":{");
-        write_kv_f32_arr(&mut out, "eye", &self.camera.eye, false)?;
-        write_kv_f32_arr(&mut out, "target", &self.camera.target, true)?;
-        write_kv_f32_arr(&mut out, "up", &self.camera.up, true)?;
-        write_kv_f32(&mut out, "fov_y", self.camera.fov_y, true)?;
-        write_kv_f32(&mut out, "aspect", self.camera.aspect, true)?;
-        write_kv_f32(&mut out, "near", self.camera.near, true)?;
-        write_kv_f32(&mut out, "far", self.camera.far, true)?;
+        write_member(&mut out, "version", &self.version)?;
+        write_member(&mut out, "camera", &self.camera)?;
+        write_member(&mut out, "clear", &self.clear)?;
+        write_member(&mut out, "time", &self.time)?;
+        write_member(&mut out, "sun", &self.sun)?;
+        write_member(&mut out, "points", &self.points)?;
+        write_member(&mut out, "spots", &self.spots)?;
+        // Newer fields appear only when they say something, so older scenes keep their bytes.
+        let default = LightingRig::default();
+        if self.hemisphere != default.hemisphere {
+            write_member(&mut out, "hemisphere", &self.hemisphere)?;
+        }
+        if self.environment != default.environment {
+            write_member(&mut out, "environment", &self.environment)?;
+        }
+        if self.sky.is_some() {
+            write_member(&mut out, "sky", &self.sky)?;
+        }
+        write_member(&mut out, "fog", &self.fog)?;
+        write_member(&mut out, "post_process", &self.post_process)?;
+        write_member(&mut out, "csm", &self.csm)?;
+        write_member(&mut out, "materials", &self.materials)?;
+        if !self.meshes.is_empty() {
+            mesh::write_meshes(&mut out, &self.meshes)?;
+        }
+        write_member(&mut out, "nodes", &self.nodes)?;
         out.push('}');
-
-        write_kv_f32_arr(&mut out, "clear", &self.clear, true)?;
-        write_kv_f32(&mut out, "time", self.time, true)?;
-
-        out.push_str(",\"sun\":");
-        match self.sun {
-            None => out.push_str("null"),
-            Some(sun) => {
-                out.push('{');
-                write_kv_f32_arr(&mut out, "direction", &sun.direction, false)?;
-                write_kv_f32_arr(&mut out, "color", &sun.color, true)?;
-                out.push('}');
-            }
+        if out.len() > MAX_JSON_BYTES {
+            return Err(SerializeError::LimitExceeded("output exceeds 64 MiB"));
         }
-
-        out.push_str(",\"points\":[");
-        for (i, pt) in self.points.iter().enumerate() {
-            if i > 0 {
-                out.push(',');
-            }
-            out.push('{');
-            write_kv_f32_arr(&mut out, "position", &pt.position.to_array(), false)?;
-            write_kv_f32_arr(&mut out, "color", &pt.color, true)?;
-            write_kv_f32(&mut out, "intensity", pt.intensity, true)?;
-            write_kv_f32(&mut out, "range", pt.range, true)?;
-            out.push('}');
-        }
-        out.push(']');
-
-        out.push_str(",\"spots\":[");
-        for (i, sp) in self.spots.iter().enumerate() {
-            if i > 0 {
-                out.push(',');
-            }
-            out.push('{');
-            write_kv_f32_arr(&mut out, "position", &sp.position.to_array(), false)?;
-            write_kv_f32_arr(&mut out, "direction", &sp.direction.to_array(), true)?;
-            write_kv_f32_arr(&mut out, "color", &sp.color, true)?;
-            write_kv_f32(&mut out, "intensity", sp.intensity, true)?;
-            write_kv_f32(&mut out, "range", sp.range, true)?;
-            write_kv_f32(&mut out, "inner_angle", sp.inner_angle, true)?;
-            write_kv_f32(&mut out, "outer_angle", sp.outer_angle, true)?;
-            out.push('}');
-        }
-        out.push(']');
-
-        out.push_str(",\"fog\":");
-        match self.fog {
-            Fog::None => out.push_str("{\"mode\":\"none\"}"),
-            Fog::Linear { color, near, far } => {
-                out.push_str("{\"mode\":\"linear\"");
-                write_kv_f32_arr(&mut out, "color", &color, true)?;
-                write_kv_f32(&mut out, "near", near, true)?;
-                write_kv_f32(&mut out, "far", far, true)?;
-                out.push('}');
-            }
-            Fog::Exp { color, density } => {
-                out.push_str("{\"mode\":\"exp\"");
-                write_kv_f32_arr(&mut out, "color", &color, true)?;
-                write_kv_f32(&mut out, "density", density, true)?;
-                out.push('}');
-            }
-            Fog::Exp2 { color, density } => {
-                out.push_str("{\"mode\":\"exp2\"");
-                write_kv_f32_arr(&mut out, "color", &color, true)?;
-                write_kv_f32(&mut out, "density", density, true)?;
-                out.push('}');
-            }
-        }
-
-        out.push_str(",\"post_process\":{");
-        write_kv_bool(
-            &mut out,
-            "bloom_enabled",
-            self.post_process.bloom_enabled,
-            false,
-        );
-        write_kv_f32(
-            &mut out,
-            "bloom_threshold",
-            self.post_process.bloom_threshold,
-            true,
-        )?;
-        write_kv_f32(
-            &mut out,
-            "bloom_intensity",
-            self.post_process.bloom_intensity,
-            true,
-        )?;
-        write_kv_bool(
-            &mut out,
-            "ssao_enabled",
-            self.post_process.ssao_enabled,
-            true,
-        );
-        write_kv_f32(&mut out, "ssao_radius", self.post_process.ssao_radius, true)?;
-        write_kv_f32(&mut out, "ssao_bias", self.post_process.ssao_bias, true)?;
-        write_kv_f32(
-            &mut out,
-            "ssao_intensity",
-            self.post_process.ssao_intensity,
-            true,
-        )?;
-        write_kv_f32(&mut out, "exposure", self.post_process.exposure, true)?;
-        write_kv_f32(&mut out, "vignette", self.post_process.vignette, true)?;
-        write_kv_f32(
-            &mut out,
-            "chromatic_aberration",
-            self.post_process.chromatic_aberration,
-            true,
-        )?;
-        write_kv_str(
-            &mut out,
-            "tone_map",
-            tone_map_to_str(self.post_process.tone_map),
-            true,
-        );
-        write_kv_bool(
-            &mut out,
-            "fxaa_enabled",
-            self.post_process.fxaa_enabled,
-            true,
-        );
-        write_kv_bool(&mut out, "taa_enabled", self.post_process.taa_enabled, true);
-        write_kv_f32(&mut out, "taa_blend", self.post_process.taa_blend, true)?;
-        write_kv_bool(&mut out, "ssr_enabled", self.post_process.ssr_enabled, true);
-        write_kv_f32(
-            &mut out,
-            "ssr_intensity",
-            self.post_process.ssr_intensity,
-            true,
-        )?;
-        write_kv_f32(
-            &mut out,
-            "ssr_max_distance",
-            self.post_process.ssr_max_distance,
-            true,
-        )?;
-        write_kv_bool(
-            &mut out,
-            "volumetric_fog_enabled",
-            self.post_process.volumetric_fog_enabled,
-            true,
-        );
-        write_kv_f32(
-            &mut out,
-            "volumetric_fog_density",
-            self.post_process.volumetric_fog_density,
-            true,
-        )?;
-        write_kv_f32(
-            &mut out,
-            "volumetric_fog_anisotropy",
-            self.post_process.volumetric_fog_anisotropy,
-            true,
-        )?;
-        out.push('}');
-
-        out.push_str(",\"csm\":");
-        match self.csm {
-            None => out.push_str("null"),
-            Some(csm) => {
-                out.push('{');
-                let _ = write!(out, "\"cascade_count\":{}", csm.cascade_count);
-                write_kv_f32(&mut out, "lambda", csm.lambda, true)?;
-                let _ = write!(out, ",\"resolution\":{}", csm.resolution);
-                write_kv_f32(&mut out, "max_distance", csm.max_distance, true)?;
-                write_kv_f32(&mut out, "depth_bias", csm.depth_bias, true)?;
-                write_kv_f32(&mut out, "normal_bias", csm.normal_bias, true)?;
-                out.push('}');
-            }
-        }
-
-        out.push_str(",\"materials\":[");
-        for (i, m) in self.materials.iter().enumerate() {
-            if i > 0 {
-                out.push(',');
-            }
-            out.push('{');
-            write_kv_f32_arr(&mut out, "base_color", &m.base_color, false)?;
-            write_kv_f32(&mut out, "metallic", m.metallic, true)?;
-            write_kv_f32(&mut out, "roughness", m.roughness, true)?;
-            write_kv_f32_arr(&mut out, "emissive", &m.emissive, true)?;
-            write_kv_bool(&mut out, "unlit", m.unlit, true);
-            out.push_str(",\"alpha_cutoff\":");
-            match m.alpha_cutoff {
-                None => out.push_str("null"),
-                Some(v) => write_f32(&mut out, "alpha_cutoff", v)?,
-            }
-            write_kv_bool(&mut out, "blend", m.blend, true);
-            write_kv_f32(&mut out, "normal_scale", m.normal_scale, true)?;
-            write_kv_f32(&mut out, "occlusion_strength", m.occlusion_strength, true)?;
-            write_kv_f32(&mut out, "emissive_strength", m.emissive_strength, true)?;
-            write_kv_f32(&mut out, "clearcoat", m.clearcoat, true)?;
-            write_kv_f32(&mut out, "clearcoat_roughness", m.clearcoat_roughness, true)?;
-            write_kv_f32_arr(&mut out, "sheen_color", &m.sheen_color, true)?;
-            write_kv_f32(&mut out, "sheen_roughness", m.sheen_roughness, true)?;
-            write_kv_f32(&mut out, "iridescence", m.iridescence, true)?;
-            write_kv_f32(&mut out, "iridescence_ior", m.iridescence_ior, true)?;
-            write_kv_f32(
-                &mut out,
-                "iridescence_thickness",
-                m.iridescence_thickness,
-                true,
-            )?;
-            write_kv_f32(&mut out, "ior", m.ior, true)?;
-            write_kv_f32(&mut out, "transmission", m.transmission, true)?;
-            write_kv_bool(&mut out, "double_sided", m.double_sided, true);
-            out.push('}');
-        }
-        out.push(']');
-
-        out.push_str(",\"nodes\":[");
-        for (i, n) in self.nodes.iter().enumerate() {
-            if i > 0 {
-                out.push(',');
-            }
-            out.push('{');
-            write_kv_str(&mut out, "name", &n.name, false);
-            out.push_str(",\"parent\":");
-            match n.parent {
-                None => out.push_str("null"),
-                Some(p) => {
-                    let _ = write!(out, "{p}");
-                }
-            }
-            write_kv_bool(&mut out, "visible", n.visible, true);
-            write_kv_f32_arr(&mut out, "translation", &n.translation, true)?;
-            write_kv_f32_arr(&mut out, "rotation", &n.rotation, true)?;
-            write_kv_f32_arr(&mut out, "scale", &n.scale, true)?;
-            out.push_str(",\"material\":");
-            match n.material {
-                None => out.push_str("null"),
-                Some(m) => {
-                    let _ = write!(out, "{m}");
-                }
-            }
-            out.push_str(",\"primitive\":");
-            match &n.primitive {
-                None => out.push_str("null"),
-                Some(p) => write_json_str(&mut out, p),
-            }
-            out.push('}');
-        }
-        out.push(']');
-
-        out.push('}');
         Ok(out)
     }
 
@@ -798,402 +932,29 @@ impl SceneDocument {
     /// ```
     pub fn from_json(input: &str) -> Result<Self, SerializeError> {
         if input.len() > MAX_JSON_BYTES {
-            return Err(SerializeError::LimitExceeded("input exceeds 16 MiB"));
+            return Err(SerializeError::LimitExceeded("input exceeds 64 MiB"));
         }
         let root = schema::complete(parse(input)?)?;
         let obj = root.as_object("scene")?;
-        let version = req_str(obj, "version")?.to_string();
-
-        let cam_obj = req_obj(obj, "camera")?;
-        let camera = SerializedCamera {
-            eye: req_f32_arr::<3>(cam_obj, "eye")?,
-            target: req_f32_arr::<3>(cam_obj, "target")?,
-            up: req_f32_arr::<3>(cam_obj, "up")?,
-            fov_y: req_f32(cam_obj, "fov_y")?,
-            aspect: req_f32(cam_obj, "aspect")?,
-            near: req_f32(cam_obj, "near")?,
-            far: req_f32(cam_obj, "far")?,
-        };
-
-        let clear = req_f32_arr::<4>(obj, "clear")?;
-        let time = req_f32(obj, "time")?;
-
-        let sun = match obj.get("sun") {
-            None | Some(JsonValue::Null) => None,
-            Some(v) => {
-                let o = v.as_object("sun")?;
-                Some(SerializedSun {
-                    direction: req_f32_arr::<3>(o, "direction")?,
-                    color: req_f32_arr::<3>(o, "color")?,
-                })
-            }
-        };
-
-        let mut points = Vec::new();
-        if let Some(arr) = opt_arr(obj, "points")? {
-            for item in arr {
-                let o = item.as_object("points[]")?;
-                points.push(PointLight {
-                    position: vec3(req_f32_arr::<3>(o, "position")?),
-                    color: req_f32_arr::<3>(o, "color")?,
-                    intensity: req_f32(o, "intensity")?,
-                    range: req_f32(o, "range")?,
-                });
-            }
-        }
-
-        let mut spots = Vec::new();
-        if let Some(arr) = opt_arr(obj, "spots")? {
-            for item in arr {
-                let o = item.as_object("spots[]")?;
-                spots.push(SpotLight {
-                    position: vec3(req_f32_arr::<3>(o, "position")?),
-                    direction: vec3(req_f32_arr::<3>(o, "direction")?),
-                    color: req_f32_arr::<3>(o, "color")?,
-                    intensity: req_f32(o, "intensity")?,
-                    range: req_f32(o, "range")?,
-                    inner_angle: req_f32(o, "inner_angle")?,
-                    outer_angle: req_f32(o, "outer_angle")?,
-                });
-            }
-        }
-
-        let fog_obj = req_obj(obj, "fog")?;
-        let fog = match req_str(fog_obj, "mode")? {
-            "none" => Fog::None,
-            "linear" => Fog::Linear {
-                color: req_f32_arr::<3>(fog_obj, "color")?,
-                near: req_f32(fog_obj, "near")?,
-                far: req_f32(fog_obj, "far")?,
-            },
-            "exp" => Fog::Exp {
-                color: req_f32_arr::<3>(fog_obj, "color")?,
-                density: req_f32(fog_obj, "density")?,
-            },
-            "exp2" => Fog::Exp2 {
-                color: req_f32_arr::<3>(fog_obj, "color")?,
-                density: req_f32(fog_obj, "density")?,
-            },
-            other => {
-                return Err(SerializeError::Schema(format!(
-                    "unknown fog mode `{other}`"
-                )));
-            }
-        };
-
-        let pp_obj = req_obj(obj, "post_process")?;
-        let pp_def = PostProcessConfig::default();
-        let post_process = PostProcessConfig {
-            bloom_enabled: req_bool(pp_obj, "bloom_enabled")?,
-            bloom_threshold: req_f32(pp_obj, "bloom_threshold")?,
-            bloom_intensity: req_f32(pp_obj, "bloom_intensity")?,
-            ssao_enabled: req_bool(pp_obj, "ssao_enabled")?,
-            ssao_radius: req_f32(pp_obj, "ssao_radius")?,
-            ssao_bias: req_f32(pp_obj, "ssao_bias")?,
-            ssao_intensity: req_f32(pp_obj, "ssao_intensity")?,
-            exposure: req_f32(pp_obj, "exposure")?,
-            vignette: req_f32(pp_obj, "vignette")?,
-            chromatic_aberration: req_f32(pp_obj, "chromatic_aberration")?,
-            tone_map: str_to_tone_map(req_str(pp_obj, "tone_map")?)?,
-            fxaa_enabled: req_bool(pp_obj, "fxaa_enabled")?,
-            taa_enabled: if pp_obj.contains_key("taa_enabled") {
-                req_bool(pp_obj, "taa_enabled")?
-            } else {
-                pp_def.taa_enabled
-            },
-            taa_blend: if pp_obj.contains_key("taa_blend") {
-                req_f32(pp_obj, "taa_blend")?
-            } else {
-                pp_def.taa_blend
-            },
-            ssr_enabled: if pp_obj.contains_key("ssr_enabled") {
-                req_bool(pp_obj, "ssr_enabled")?
-            } else {
-                pp_def.ssr_enabled
-            },
-            ssr_intensity: if pp_obj.contains_key("ssr_intensity") {
-                req_f32(pp_obj, "ssr_intensity")?
-            } else {
-                pp_def.ssr_intensity
-            },
-            ssr_max_distance: if pp_obj.contains_key("ssr_max_distance") {
-                req_f32(pp_obj, "ssr_max_distance")?
-            } else {
-                pp_def.ssr_max_distance
-            },
-            volumetric_fog_enabled: if pp_obj.contains_key("volumetric_fog_enabled") {
-                req_bool(pp_obj, "volumetric_fog_enabled")?
-            } else {
-                pp_def.volumetric_fog_enabled
-            },
-            volumetric_fog_density: if pp_obj.contains_key("volumetric_fog_density") {
-                req_f32(pp_obj, "volumetric_fog_density")?
-            } else {
-                pp_def.volumetric_fog_density
-            },
-            volumetric_fog_anisotropy: if pp_obj.contains_key("volumetric_fog_anisotropy") {
-                req_f32(pp_obj, "volumetric_fog_anisotropy")?
-            } else {
-                pp_def.volumetric_fog_anisotropy
-            },
-        };
-
-        let csm = match obj.get("csm") {
-            None | Some(JsonValue::Null) => None,
-            Some(v) => {
-                let o = v.as_object("csm")?;
-                Some(CsmSettings {
-                    cascade_count: req_usize(o, "cascade_count")?,
-                    lambda: req_f32(o, "lambda")?,
-                    resolution: req_u32(o, "resolution")?,
-                    max_distance: req_f32(o, "max_distance")?,
-                    depth_bias: req_f32(o, "depth_bias")?,
-                    normal_bias: req_f32(o, "normal_bias")?,
-                })
-            }
-        };
-
-        let mut materials = Vec::new();
-        if let Some(arr) = opt_arr(obj, "materials")? {
-            for item in arr {
-                let o = item.as_object("materials[]")?;
-                let alpha_cutoff = match o.get("alpha_cutoff") {
-                    None | Some(JsonValue::Null) => None,
-                    Some(_) => Some(req_f32(o, "alpha_cutoff")?),
-                };
-                materials.push(SerializedMaterial {
-                    base_color: req_f32_arr::<4>(o, "base_color")?,
-                    metallic: req_f32(o, "metallic")?,
-                    roughness: req_f32(o, "roughness")?,
-                    emissive: req_f32_arr::<3>(o, "emissive")?,
-                    unlit: req_bool(o, "unlit")?,
-                    alpha_cutoff,
-                    blend: req_bool(o, "blend")?,
-                    normal_scale: req_f32(o, "normal_scale")?,
-                    occlusion_strength: req_f32(o, "occlusion_strength")?,
-                    emissive_strength: req_f32(o, "emissive_strength")?,
-                    clearcoat: req_f32(o, "clearcoat")?,
-                    clearcoat_roughness: req_f32(o, "clearcoat_roughness")?,
-                    sheen_color: req_f32_arr::<3>(o, "sheen_color")?,
-                    sheen_roughness: req_f32(o, "sheen_roughness")?,
-                    iridescence: req_f32(o, "iridescence")?,
-                    iridescence_ior: req_f32(o, "iridescence_ior")?,
-                    iridescence_thickness: req_f32(o, "iridescence_thickness")?,
-                    ior: req_f32(o, "ior")?,
-                    transmission: req_f32(o, "transmission")?,
-                    double_sided: req_bool(o, "double_sided")?,
-                });
-            }
-        }
-
-        let mut nodes = Vec::new();
-        if let Some(arr) = opt_arr(obj, "nodes")? {
-            for item in arr {
-                let o = item.as_object("nodes[]")?;
-                let parent = match o.get("parent") {
-                    None | Some(JsonValue::Null) => None,
-                    Some(_) => Some(req_usize(o, "parent")?),
-                };
-                let material = match o.get("material") {
-                    None | Some(JsonValue::Null) => None,
-                    Some(_) => Some(req_usize(o, "material")?),
-                };
-                let primitive = match o.get("primitive") {
-                    None | Some(JsonValue::Null) => None,
-                    Some(_) => Some(req_str(o, "primitive")?.to_string()),
-                };
-                nodes.push(SerializedNode {
-                    name: req_str(o, "name")?.to_string(),
-                    parent,
-                    visible: req_bool(o, "visible")?,
-                    translation: req_f32_arr::<3>(o, "translation")?,
-                    rotation: req_f32_arr::<4>(o, "rotation")?,
-                    scale: req_f32_arr::<3>(o, "scale")?,
-                    material,
-                    primitive,
-                });
-            }
-        }
-
         Ok(Self {
-            version,
-            camera,
-            clear,
-            time,
-            sun,
-            points,
-            spots,
-            fog,
-            post_process,
-            csm,
-            materials,
-            nodes,
+            version: member(obj, "version")?,
+            camera: member(obj, "camera")?,
+            clear: member(obj, "clear")?,
+            time: member(obj, "time")?,
+            sun: member(obj, "sun")?,
+            points: member(obj, "points")?,
+            spots: member(obj, "spots")?,
+            hemisphere: member(obj, "hemisphere")?,
+            environment: member(obj, "environment")?,
+            sky: member(obj, "sky")?,
+            fog: member(obj, "fog")?,
+            post_process: member(obj, "post_process")?,
+            csm: member(obj, "csm")?,
+            materials: member(obj, "materials")?,
+            meshes: mesh::read_meshes(obj)?,
+            nodes: member(obj, "nodes")?,
         })
     }
-}
-
-fn tone_map_to_str(mode: ToneMapMode) -> &'static str {
-    match mode {
-        ToneMapMode::Aces => "aces",
-        ToneMapMode::AgX => "agx",
-        ToneMapMode::Reinhard => "reinhard",
-        ToneMapMode::Linear => "linear",
-    }
-}
-
-fn str_to_tone_map(s: &str) -> Result<ToneMapMode, SerializeError> {
-    match s {
-        "aces" => Ok(ToneMapMode::Aces),
-        "agx" => Ok(ToneMapMode::AgX),
-        "reinhard" => Ok(ToneMapMode::Reinhard),
-        "linear" => Ok(ToneMapMode::Linear),
-        other => Err(SerializeError::Schema(format!(
-            "unknown tone_map mode `{other}`"
-        ))),
-    }
-}
-
-fn write_f32(out: &mut String, field: &'static str, v: f32) -> Result<(), SerializeError> {
-    if !v.is_finite() {
-        return Err(SerializeError::NonFiniteValue(field));
-    }
-    let clean = if v == 0.0 { 0.0 } else { v };
-    let _ = write!(out, "{clean}");
-    Ok(())
-}
-
-fn write_kv_str(out: &mut String, key: &str, val: &str, comma: bool) {
-    if comma {
-        out.push(',');
-    }
-    write_json_str(out, key);
-    out.push(':');
-    write_json_str(out, val);
-}
-
-fn write_kv_bool(out: &mut String, key: &str, val: bool, comma: bool) {
-    if comma {
-        out.push(',');
-    }
-    write_json_str(out, key);
-    out.push(':');
-    out.push_str(if val { "true" } else { "false" });
-}
-
-fn write_kv_f32(
-    out: &mut String,
-    key: &'static str,
-    val: f32,
-    comma: bool,
-) -> Result<(), SerializeError> {
-    if comma {
-        out.push(',');
-    }
-    write_json_str(out, key);
-    out.push(':');
-    write_f32(out, key, val)
-}
-
-fn write_kv_f32_arr(
-    out: &mut String,
-    key: &'static str,
-    vals: &[f32],
-    comma: bool,
-) -> Result<(), SerializeError> {
-    if comma {
-        out.push(',');
-    }
-    write_json_str(out, key);
-    out.push_str(":[");
-    for (i, &v) in vals.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
-        }
-        write_f32(out, key, v)?;
-    }
-    out.push(']');
-    Ok(())
-}
-
-fn req_obj<'a>(
-    map: &'a HashMap<String, JsonValue>,
-    key: &str,
-) -> Result<&'a HashMap<String, JsonValue>, SerializeError> {
-    map.get(key)
-        .ok_or_else(|| SerializeError::Schema(format!("missing field `{key}`")))?
-        .as_object(key)
-}
-
-fn opt_arr<'a>(
-    map: &'a HashMap<String, JsonValue>,
-    key: &str,
-) -> Result<Option<&'a [JsonValue]>, SerializeError> {
-    match map.get(key) {
-        None | Some(JsonValue::Null) => Ok(None),
-        Some(JsonValue::Array(a)) => Ok(Some(a.as_slice())),
-        _ => Err(SerializeError::Schema(format!("expected array `{key}`"))),
-    }
-}
-
-fn req_str<'a>(map: &'a HashMap<String, JsonValue>, key: &str) -> Result<&'a str, SerializeError> {
-    match map.get(key) {
-        Some(JsonValue::String(s)) => Ok(s.as_str()),
-        _ => Err(SerializeError::Schema(format!("expected string `{key}`"))),
-    }
-}
-
-fn req_bool(map: &HashMap<String, JsonValue>, key: &str) -> Result<bool, SerializeError> {
-    match map.get(key) {
-        Some(JsonValue::Bool(b)) => Ok(*b),
-        _ => Err(SerializeError::Schema(format!("expected bool `{key}`"))),
-    }
-}
-
-fn req_f32(map: &HashMap<String, JsonValue>, key: &str) -> Result<f32, SerializeError> {
-    match map.get(key) {
-        Some(JsonValue::Number(n)) if (*n as f32).is_finite() => Ok(*n as f32),
-        _ => Err(SerializeError::Schema(format!("expected number `{key}`"))),
-    }
-}
-
-fn req_u32(map: &HashMap<String, JsonValue>, key: &str) -> Result<u32, SerializeError> {
-    match map.get(key) {
-        Some(JsonValue::Number(n)) if *n >= 0.0 && *n <= f64::from(u32::MAX) => Ok(*n as u32),
-        _ => Err(SerializeError::Schema(format!("expected u32 `{key}`"))),
-    }
-}
-
-fn req_usize(map: &HashMap<String, JsonValue>, key: &str) -> Result<usize, SerializeError> {
-    match map.get(key) {
-        Some(JsonValue::Number(n)) if *n >= 0.0 => Ok(*n as usize),
-        _ => Err(SerializeError::Schema(format!("expected usize `{key}`"))),
-    }
-}
-
-fn req_f32_arr<const N: usize>(
-    map: &HashMap<String, JsonValue>,
-    key: &str,
-) -> Result<[f32; N], SerializeError> {
-    let arr = match map.get(key) {
-        Some(JsonValue::Array(a)) if a.len() == N => a,
-        _ => {
-            return Err(SerializeError::Schema(format!(
-                "expected array of {N} floats `{key}`"
-            )));
-        }
-    };
-    let mut out = [0.0_f32; N];
-    for (dst, item) in out.iter_mut().zip(arr) {
-        match item {
-            JsonValue::Number(n) if (*n as f32).is_finite() => *dst = *n as f32,
-            _ => {
-                return Err(SerializeError::Schema(format!(
-                    "expected finite float inside `{key}`"
-                )));
-            }
-        }
-    }
-    Ok(out)
 }
 
 #[cfg(test)]
