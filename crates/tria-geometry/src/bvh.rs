@@ -207,8 +207,8 @@ impl BoundsBvh {
         nearest.map(|(_, id, hit)| (id, hit))
     }
 
-    /// Visits the IDs in every leaf whose box touches `bounds`, until `visit` returns
-    /// `false`. A leaf may hold objects whose own box does not touch, so the callback
+    /// Visits the IDs in every leaf whose box `touches` accepts, until `visit` returns
+    /// `false`. A leaf may hold objects whose own box would not be accepted, so `visit`
     /// tests them.
     ///
     /// ```
@@ -220,17 +220,20 @@ impl BoundsBvh {
     /// };
     /// let tree = BoundsBvh::new((0..100).map(cell));
     /// let mut found = Vec::new();
-    /// tree.overlapping(cell(40).1, |id| {
-    ///     found.push(id);
-    ///     true
-    /// });
+    /// tree.search(
+    ///     |bounds| bounds.touches(cell(40).1),
+    ///     |id| {
+    ///         found.push(id);
+    ///         true
+    ///     },
+    /// );
     /// assert!(found.contains(&40) && found.len() < 10);
     /// ```
-    pub fn overlapping(&self, bounds: Aabb, mut visit: impl FnMut(usize) -> bool) {
+    pub fn search(&self, touches: impl Fn(Aabb) -> bool, mut visit: impl FnMut(usize) -> bool) {
         let mut open: Vec<usize> = self.nodes.len().checked_sub(1).into_iter().collect();
         while let Some(at) = open.pop() {
             let node = self.nodes[at];
-            if !node.bounds.touches(bounds) {
+            if !touches(node.bounds) {
                 continue;
             }
             match node.contents {
@@ -245,7 +248,7 @@ impl BoundsBvh {
     }
 
     /// Visits every pair of IDs whose leaves touch, each pair once and in no useful order.
-    /// As with [`Self::overlapping`], the callback tests the boxes of the two objects.
+    /// As with [`Self::search`], the callback tests the boxes of the two objects.
     ///
     /// The work grows with the objects and the overlaps between them, wherever they are
     /// and however much their sizes differ.
