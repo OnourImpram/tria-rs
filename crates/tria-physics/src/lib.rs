@@ -1,14 +1,17 @@
 //! Deterministic, `unsafe`-free 6-DOF 3D rigid-body physics, tree broadphase,
 //! narrowphase contact manifolds (Sphere, OBB, Capsule, Plane with OBB-OBB SAT),
 //! accumulated sequential impulse resolution with angular impulses, raycasting,
-//! ball, hinge and distance joints, fixed-timestep stepping, and [`tria_scene::Scene`]
+//! static triangle meshes, ball, hinge and distance joints, fixed-timestep stepping, and [`tria_scene::Scene`]
 //! synchronization.
 
 mod bridge;
 mod collision;
 mod joint;
+mod mesh;
 
-use tria_geometry::{Aabb, BoundsBvh};
+use std::sync::Arc;
+
+use tria_geometry::{Aabb, BoundsBvh, MeshData, MeshError, Topology};
 use tria_math::{Mat3, Quat, Vec3};
 
 pub use bridge::PhysicsBridge;
@@ -17,6 +20,10 @@ pub use joint::{Joint, JointError, JointId, JointKind};
 /// Unique identifier for a [`RigidBody`] in a [`PhysicsWorld`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct BodyId(pub usize);
+
+/// Unique identifier for the triangles of a [`ColliderShape::Mesh`] in a [`PhysicsWorld`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct MeshId(pub usize);
 
 /// Result of a raycast query against a [`PhysicsWorld`].
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -58,6 +65,9 @@ pub enum ColliderShape {
         /// Signed offset along `normal`.
         offset: f32,
     },
+    /// Triangles that were added with [`PhysicsWorld::add_static_mesh`] (static or kinematic
+    /// only). Other worlds do not know the ID, and the body collides with nothing there.
+    Mesh(MeshId),
 }
 
 /// Physical material parameters for contact resolution.
@@ -481,7 +491,8 @@ impl RigidBody {
         r.mul_mat3(&d).mul_mat3(&r.transpose())
     }
 
-    /// Computes a tight world-space AABB for finite colliders (`None` for infinite planes).
+    /// Computes a tight world-space AABB for finite colliders (`None` for infinite planes, and
+    /// for meshes, whose triangles only the world knows).
     #[must_use]
     pub fn world_aabb(&self) -> Option<Aabb> {
         match self.shape {
@@ -511,7 +522,7 @@ impl RigidBody {
                 let r = Vec3::new(radius, radius, radius);
                 Aabb::new(p0.min(p1) - r, p0.max(p1) + r)
             }
-            ColliderShape::Plane { .. } => None,
+            ColliderShape::Plane { .. } | ColliderShape::Mesh(_) => None,
         }
     }
 }
@@ -585,6 +596,7 @@ pub struct PhysicsWorld {
     accumulator: f32,
     bodies: Vec<RigidBody>,
     joints: Vec<Option<(Joint, joint::Impulse)>>,
+    meshes: Vec<Arc<mesh::TriangleMesh>>,
     broadphase: Broadphase,
     last_contacts: Vec<ContactManifold>,
     trigger_overlaps: Vec<(BodyId, BodyId)>,
@@ -610,6 +622,7 @@ impl PhysicsWorld {
             accumulator: 0.0,
             bodies: Vec::new(),
             joints: Vec::new(),
+            meshes: Vec::new(),
             broadphase: Broadphase::default(),
             last_contacts: Vec::new(),
             trigger_overlaps: Vec::new(),
@@ -621,6 +634,44 @@ impl PhysicsWorld {
         let id = BodyId(self.bodies.len());
         self.bodies.push(body);
         id
+    }
+
+    /// Adds a triangle mesh as fixed ground or walls for spheres, boxes and capsules.
+    ///
+    /// Only the front of the triangles is solid, where they turn counter-clockwise. Bodies
+    /// slide over edges between faces that share their corner positions. There is no check
+    /// between steps, so a body that moves further than its own size in one step can pass
+    /// through. Lines, points and meshes without area are errors.
+    ///
+    /// ```
+    /// use tria_geometry::MeshData;
+    /// use tria_math::{Quat, Vec3};
+    /// use tria_physics::{PhysicsWorld, RigidBody};
+    /// let mut world = PhysicsWorld::default();
+    /// let crate_mesh = MeshData::cuboid(2.0, 1.0, 2.0)?;
+    /// world.add_static_mesh(&crate_mesh, Vec3::ZERO, Quat::IDENTITY)?;
+    /// let ball = world.add_body(RigidBody::dynamic_sphere(Vec3::Y * 2.0, 0.25, 1.0));
+    /// for _ in 0..300 {
+    ///     world.step(1.0 / 60.0);
+    /// }
+    /// assert!((world.body(ball).unwrap().position.y - 0.75).abs() < 0.02);
+    /// # Ok::<(), tria_geometry::MeshError>(())
+    /// ```
+    pub fn add_static_mesh(
+        &mut self,
+        mesh: &MeshData,
+        position: Vec3,
+        rotation: Quat,
+    ) -> Result<BodyId, MeshError> {
+        if mesh.topology() != Topology::TriangleList {
+            return Err(MeshError::InvalidIndexCount);
+        }
+        let mesh = mesh::TriangleMesh::new(mesh).ok_or(MeshError::InvalidPrimitive)?;
+        self.meshes.push(Arc::new(mesh));
+        let mut body = RigidBody::static_sphere(position, 1.0);
+        body.rotation = rotation;
+        body.shape = ColliderShape::Mesh(MeshId(self.meshes.len() - 1));
+        Ok(self.add_body(body))
     }
 
     /// Returns a reference to a body by ID.
@@ -738,9 +789,8 @@ impl PhysicsWorld {
     /// A world-space point in the space of a body.
     fn local(&self, id: BodyId, at: Vec3) -> Result<Vec3, JointError> {
         let body = self.body(id).ok_or(JointError::MissingBody(id))?;
-        let q = body.rotation;
-        let back = Quat::new(q.w, -q.x, -q.y, -q.z);
-        back.rotate_vec3(at - body.position)
+        collision::unturned(body)
+            .rotate_vec3(at - body.position)
             .ok_or(JointError::InvalidFrame)
     }
 
@@ -849,7 +899,8 @@ impl PhysicsWorld {
                 continue;
             }
             let limit = best.map_or(max_dist, |h| h.distance);
-            if let Some(hit) = collision::raycast_body(BodyId(i), body, origin, unit_dir, limit)
+            if let Some(hit) =
+                collision::raycast_body(BodyId(i), body, &self.meshes, origin, unit_dir, limit)
                 && best.is_none_or(|b| hit.distance < b.distance)
             {
                 best = Some(hit);
@@ -904,7 +955,12 @@ impl PhysicsWorld {
         let mut planes = Vec::new();
         for (i, b) in self.bodies.iter().enumerate() {
             let id = BodyId(i);
-            if let Some(aabb) = b.world_aabb() {
+            let mesh = match b.shape {
+                ColliderShape::Mesh(id) => self.meshes.get(id.0),
+                _ => None,
+            };
+            let bounds = mesh.map_or_else(|| b.world_aabb(), |mesh| collision::mesh_aabb(b, mesh));
+            if let Some(aabb) = bounds {
                 self.broadphase.insert(id, aabb);
             } else if matches!(b.shape, ColliderShape::Plane { .. }) {
                 planes.push(id);
@@ -952,7 +1008,7 @@ impl PhysicsWorld {
                     continue;
                 }
                 sensor_probe.clear();
-                collision::collide_pair(a, ba, b, bb, &mut sensor_probe);
+                collision::collide_pair(a, ba, b, bb, &self.meshes, &mut sensor_probe);
                 if !sensor_probe.is_empty() {
                     self.trigger_overlaps.push((a, b));
                 }
@@ -963,7 +1019,7 @@ impl PhysicsWorld {
             if a_inactive && b_inactive {
                 continue;
             }
-            collision::collide_pair(a, ba, b, bb, &mut self.last_contacts);
+            collision::collide_pair(a, ba, b, bb, &self.meshes, &mut self.last_contacts);
         }
 
         // Wake sleeping dynamic bodies hit by sufficiently energetic awake or kinematic bodies.
