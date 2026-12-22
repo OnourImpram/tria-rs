@@ -85,6 +85,13 @@ impl Aabb {
             && point.z <= self.max.z
     }
 
+    /// Whether the boxes share at least one point.
+    #[must_use]
+    pub fn touches(self, other: Self) -> bool {
+        let below = |a: Vec3, b: Vec3| a.x <= b.x && a.y <= b.y && a.z <= b.z;
+        below(self.min, other.max) && below(other.min, self.max)
+    }
+
     /// Union of two boxes.
     #[must_use]
     pub fn union(self, other: Self) -> Self {

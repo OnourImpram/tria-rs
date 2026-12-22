@@ -1,10 +1,14 @@
 //! Camera models with explicit right-handed and WebGPU depth conventions.
 
 mod controls;
+mod controls_arcball;
 mod controls_extra;
+mod controls_pointer;
 
 pub use controls::OrbitControls;
+pub use controls_arcball::ArcballControls;
 pub use controls_extra::{CameraRig, CameraShake, FlyControls};
+pub use controls_pointer::{PanMode, PointerControls, TrackballControls};
 use tria_geometry::Ray;
 use tria_math::{Mat4, Vec3};
 
@@ -22,9 +26,9 @@ pub enum CameraError {
 impl std::fmt::Display for CameraError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
-            Self::InvalidView => "invalid camera pose or movement",
-            Self::InvalidProjection => "invalid projection",
-            Self::InvalidViewport => "invalid screen coordinates or viewport",
+            Self::InvalidView => "invalid camera pose: eye and target must differ, up must not be parallel to the view direction, and every value must be finite",
+            Self::InvalidProjection => "invalid projection: use 0 < fov_y < PI in radians, aspect = width / height > 0 and 0 < near < far",
+            Self::InvalidViewport => "invalid viewport: width and height must be above 0 and coordinates finite",
         })
     }
 }

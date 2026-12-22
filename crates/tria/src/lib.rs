@@ -10,7 +10,8 @@
 //! stage.attach(id, mesh, mat).unwrap();
 //! let eye = Vec3::Z * 4.;
 //! let camera = PerspectiveCamera::new(eye, Vec3::ZERO, Vec3::Y, 1., 1., 0.1, 100.).unwrap();
-//! let frame = stage.frame(camera.view_projection_matrix().unwrap(), eye).unwrap();
+//! let (view, projection) = (camera.view_matrix().unwrap(), camera.projection_matrix().unwrap());
+//! let frame = stage.extract_with_camera(view, projection, eye, true).unwrap();
 //! let mut surface = SoftwareFramebuffer::new(128, 128).unwrap();
 //! surface.render(&frame).unwrap();
 //! assert!(surface.depth()[64 * 128 + 64] < 1.);
@@ -43,6 +44,10 @@ pub use tria_splats as splats;
 pub use tria_text as text;
 
 pub mod app;
+pub mod export;
+pub mod inspect;
+mod json;
+pub mod mcp;
 pub mod serialize;
 
 #[cfg(feature = "assets")]
@@ -68,8 +73,8 @@ pub mod prelude {
     #[cfg(feature = "physics")]
     pub use crate::physics::{PhysicsWorld, RigidBody};
     pub use crate::serialize::{
-        SceneDocument, SerializeError, SerializedCamera, SerializedMaterial, SerializedNode,
-        SerializedSun,
+        SceneDocument, SerializeError, SerializedCamera, SerializedMatcap, SerializedMaterial,
+        SerializedNode, SerializedShading, SerializedSun, SerializedTexture,
     };
     #[cfg(feature = "shader")]
     pub use crate::shader::{
@@ -86,19 +91,25 @@ pub mod prelude {
     pub use crate::{
         animation::{Clip, Mixer, Playback, Skin, Track},
         camera::{
-            CameraRig, CameraShake, FlyControls, OrbitControls, OrthographicCamera,
-            PerspectiveCamera,
+            ArcballControls, CameraRig, CameraShake, FlyControls, OrbitControls,
+            OrthographicCamera, PanMode, PerspectiveCamera, PointerControls, TrackballControls,
         },
-        geometry::{Aabb, MeshData, MorphTarget, Ray, Topology, Vertex},
+        geometry::{Aabb, MeshData, MorphTarget, Ray, Solid, Topology, Vertex},
         math::{Color, Euler, EulerOrder, Mat3, Mat4, Quat, Vec2, Vec3, Vec4},
         render::{
             AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings,
-            CustomShaderSource, DebugLineBatch, DebugLineVertex, Draw, Effect, EffectChain,
-            EnvironmentMap, Fog, Frame, FrameError, IblData, LightingRig, Material, ParticleBatch,
-            ParticleInstance, Pick, PointLight, PostProcessConfig, ShaderHandle, ShadingModel,
+            CustomShaderSource, DebugLineBatch, DebugLineVertex, DirectionalLight, Draw, Effect,
+            EffectChain, EnvironmentMap, Fog, Frame, FrameError, IblData, LightShadow, LightingRig,
+            LineStyle, Material, NodeShadows, ParticleBatch, ParticleInstance, Pick, PointLight,
+            PointStyle, PostProcessConfig, RectAreaLight, ShaderHandle, ShadingModel, SizeUnit,
             SkinPalette, SoftwareFramebuffer, SplatBatch, SplatRecord, SpotLight, Stage, Sun,
             Texture, ToneMapMode, render_batch,
         },
         scene::{Node, NodeId, Scene, Transform},
     };
 }
+
+/// Compiles and runs the Rust blocks of the guide for coding agents.
+#[cfg(doctest)]
+#[doc = include_str!("../../../AGENTS.md")]
+struct AgentsGuide;

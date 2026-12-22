@@ -48,8 +48,8 @@ pub struct Primitive {
     pub mesh: MeshData,
     /// Source material index, or the default material.
     pub material: Option<usize>,
-    /// Untransformed glTF UV sets. The mesh contains the base-color UV
-    /// with its material's transform already applied.
+    /// Every glTF UV set as the file stores it. The mesh holds a copy of the set that
+    /// [`Material::uv_set`] names, also without a transform: [`Material::uv`] has those.
     pub uv_sets: std::collections::BTreeMap<usize, Vec<[f32; 2]>>,
     /// Optional linear RGBA vertex colors aligned with [`MeshData::vertices`].
     pub colors: Option<Vec<[f32; 4]>>,
@@ -191,6 +191,20 @@ impl Default for Material {
 }
 
 impl Material {
+    /// UV set that [`MeshData::vertices`] carry: the one of the base color texture, or without
+    /// one that of the first of the normal, metallic-roughness, occlusion and emissive textures.
+    #[must_use]
+    pub fn uv_set(&self) -> usize {
+        let used = [
+            (self.base_color_texture, self.uv.base_color),
+            (self.normal_texture, self.uv.normal),
+            (self.metallic_roughness_texture, self.uv.metallic_roughness),
+            (self.occlusion_texture, self.uv.occlusion),
+            (self.emissive_texture, self.uv.emissive),
+        ];
+        let first = used.into_iter().find(|(texture, _)| texture.is_some());
+        first.map_or(0, |(_, uv)| uv.set)
+    }
     /// Returns `emissive * pbr_extensions.emissive_strength` without clamping values above `1.0`.
     #[must_use]
     pub fn effective_emissive(&self) -> [f32; 3] {
@@ -315,48 +329,7 @@ impl Asset {
             Image::External(uri) => return Err(AssetError::MissingResource(uri.clone())),
             Image::Encoded(bytes) => bytes,
         };
-        if bytes.len() > limits.max_buffer_bytes {
-            return Err(AssetError::Limit("encoded image bytes"));
-        }
-        #[cfg(feature = "ktx2")]
-        if bytes.starts_with(crate::image_decoders::KTX2_MAGIC) {
-            return crate::image_decoders::decode_ktx2(bytes, limits);
-        }
-        let mut reader = image::ImageReader::new(Cursor::new(bytes))
-            .with_guessed_format()
-            .map_err(|e| AssetError::Decode(e.to_string()))?;
-        if reader.format().is_none() {
-            if crate::image_decoders::looks_like_tga(bytes) {
-                return crate::image_decoders::decode_tga(bytes, limits);
-            }
-            return Err(AssetError::Unsupported(
-                "unrecognized image encoding (expected PNG, JPEG, WebP or TGA)".into(),
-            ));
-        }
-        let mut bounds = image::Limits::default();
-        bounds.max_image_width = Some(limits.max_image_dimension);
-        bounds.max_image_height = Some(limits.max_image_dimension);
-        bounds.max_alloc = Some((limits.max_image_pixels as u64).saturating_mul(12));
-        reader.limits(bounds.clone());
-        use image::ImageDecoder;
-        let mut decoder = reader.into_decoder().map_err(decode_error)?;
-        let (width, height) = decoder.dimensions();
-        if (width as usize)
-            .checked_mul(height as usize)
-            .is_none_or(|n| n > limits.max_image_pixels)
-        {
-            return Err(AssetError::Limit("image pixels"));
-        }
-        decoder.set_limits(bounds).map_err(decode_error)?;
-        let pixels = image::DynamicImage::from_decoder(decoder)
-            .map_err(decode_error)?
-            .into_rgba8()
-            .into_raw();
-        Ok(RgbaImage {
-            width,
-            height,
-            pixels,
-        })
+        decode_image(bytes, limits)
     }
 
     /// Decode a Radiance RGBE (`.hdr`) texture into linear RGB `f32` pixels under `limits`.
@@ -375,6 +348,53 @@ impl Asset {
         };
         crate::image_decoders::decode_hdr(bytes, limits)
     }
+}
+
+/// Decode one PNG, JPEG, WebP or TGA image from memory within these limits. A KTX2 image needs
+/// the `ktx2` feature.
+pub fn decode_image(bytes: &[u8], limits: Limits) -> Result<RgbaImage> {
+    if bytes.len() > limits.max_buffer_bytes {
+        return Err(AssetError::Limit("encoded image bytes"));
+    }
+    #[cfg(feature = "ktx2")]
+    if bytes.starts_with(crate::image_decoders::KTX2_MAGIC) {
+        return crate::image_decoders::decode_ktx2(bytes, limits);
+    }
+    let mut reader = image::ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|e| AssetError::Decode(e.to_string()))?;
+    if reader.format().is_none() {
+        if crate::image_decoders::looks_like_tga(bytes) {
+            return crate::image_decoders::decode_tga(bytes, limits);
+        }
+        return Err(AssetError::Unsupported(
+            "unrecognized image encoding (expected PNG, JPEG, WebP or TGA)".into(),
+        ));
+    }
+    let mut bounds = image::Limits::default();
+    bounds.max_image_width = Some(limits.max_image_dimension);
+    bounds.max_image_height = Some(limits.max_image_dimension);
+    bounds.max_alloc = Some((limits.max_image_pixels as u64).saturating_mul(12));
+    reader.limits(bounds.clone());
+    use image::ImageDecoder;
+    let mut decoder = reader.into_decoder().map_err(decode_error)?;
+    let (width, height) = decoder.dimensions();
+    if (width as usize)
+        .checked_mul(height as usize)
+        .is_none_or(|n| n > limits.max_image_pixels)
+    {
+        return Err(AssetError::Limit("image pixels"));
+    }
+    decoder.set_limits(bounds).map_err(decode_error)?;
+    let pixels = image::DynamicImage::from_decoder(decoder)
+        .map_err(decode_error)?
+        .into_rgba8()
+        .into_raw();
+    Ok(RgbaImage {
+        width,
+        height,
+        pixels,
+    })
 }
 
 fn decode_error(error: image::ImageError) -> AssetError {

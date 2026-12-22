@@ -324,6 +324,7 @@ pub(crate) struct Cache {
     pub splat_instances: wgpu::Buffer,
     pub particle_instances: wgpu::Buffer,
     pub debug_lines: wgpu::Buffer,
+    pub flat_vertices: wgpu::Buffer,
     // Static unit quad buffer for splats and particles
     pub quad_vertices: wgpu::Buffer,
     pub quad_indices: wgpu::Buffer,
@@ -515,6 +516,12 @@ impl Cache {
                 256,
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             ),
+            flat_vertices: make_buffer(
+                device,
+                "Tria flat_vertices",
+                256,
+                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+            ),
             quad_vertices,
             quad_indices,
         })
@@ -550,12 +557,15 @@ impl Cache {
             self.custom_tex_groups.clear();
         }
 
-        for draw in &frame.draws {
+        for draw in frame.draws.iter().chain(&frame.shadow_casters) {
             if (draw.layer_mask & frame.layer_mask) == 0 || draw.mesh.indices().is_empty() {
                 continue;
             }
             let mesh_key = Arc::as_ptr(&draw.mesh) as usize;
-            if let Entry::Vacant(slot) = self.meshes.entry(mesh_key) {
+            // Wide lines and sized points come as triangles of their own.
+            if draw.spread().is_none()
+                && let Entry::Vacant(slot) = self.meshes.entry(mesh_key)
+            {
                 slot.insert(GpuMesh::upload(
                     device,
                     queue,
@@ -571,7 +581,7 @@ impl Cache {
                 &m.normal_texture,
                 &m.metallic_roughness_texture,
                 &m.occlusion_texture,
-                &m.emissive_texture,
+                crate::scene::emissive_slot(m),
             ]
             .into_iter()
             .flatten()
@@ -591,6 +601,9 @@ impl Cache {
             .iter()
             .chain(prepared.line_batches.iter())
             .chain(prepared.point_batches.iter())
+            .chain(prepared.flat_batches.iter())
+            .chain(prepared.caster_batches.iter())
+            .chain(prepared.selected_batches.iter())
         {
             self.ensure_material_group(device, &pipe.material_layout, batch.key.textures);
             let base_key = batch.key.textures[0];
@@ -764,6 +777,16 @@ impl Cache {
                 "Tria particle_instances",
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
                 bytemuck::cast_slice(&prepared.particle_instances),
+            )?;
+        }
+        if !prepared.flat_vertices.is_empty() {
+            upload_buffer(
+                device,
+                queue,
+                &mut self.flat_vertices,
+                "Tria flat_vertices",
+                wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                bytemuck::cast_slice(&prepared.flat_vertices),
             )?;
         }
         if !prepared.debug_line_vertices.is_empty() {
@@ -1254,7 +1277,7 @@ fn pack_draw_records_texels(records: &[DrawRecordV5]) -> Vec<[f32; 4]> {
 }
 
 fn pack_materials_texels(mats: &[PhysicalMaterialUniformV5]) -> Vec<[f32; 4]> {
-    let mut out = Vec::with_capacity(mats.len() * 14);
+    let mut out = Vec::with_capacity(mats.len() * 15);
     for m in mats {
         out.push(m.base_color);
         out.push(m.emissive_cutoff);
@@ -1275,6 +1298,7 @@ fn pack_materials_texels(mats: &[PhysicalMaterialUniformV5]) -> Vec<[f32; 4]> {
         out.push(m.uv_emissive);
         out.push(m.uv_rot0);
         out.push(m.uv_rot1);
+        out.push(m.anisotropy);
     }
     out
 }

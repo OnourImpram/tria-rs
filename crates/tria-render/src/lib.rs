@@ -10,26 +10,47 @@ pub use software::{RasterVertex, SoftwareFramebuffer};
 
 pub use world::{RenderNode, RenderWorld, WorldExtractError};
 
+mod bands;
+mod compare;
+mod culling;
+mod error;
+mod flat;
 mod frame;
+mod ibl;
+mod png;
+mod shared;
 mod store;
+pub use compare::ImageDiff;
+pub use error::{FieldIssue, FrameError};
+pub use flat::{FlatVertex, LineStyle, PointStyle, SizeUnit};
 pub use frame::{
     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
-    DebugLineBatch, DebugLineVertex, Draw, EnvironmentMap, Frame, FrameError, FramePicker, IblData,
-    Material, NodeBinding, ParticleBatch, ParticleInstance, Pick, PostProcessConfig, ShaderHandle,
-    ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage, Sun, Texture,
+    DebugLineBatch, DebugLineVertex, Draw, EnvironmentMap, Frame, FramePicker, IblData, Material,
+    NodeBinding, NodeShadows, ParticleBatch, ParticleInstance, Pick, PostProcessConfig,
+    ShaderHandle, ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage, Sun, Texture,
 };
+pub use ibl::{EnvironmentCube, split_sum_table};
+pub use png::encode_png;
+pub use shared::SharedBuffer;
 pub use store::{Handle, Store};
 mod effects;
+mod post;
 mod raster;
+mod surface;
 pub use effects::{Effect, EffectChain};
 
 mod batch;
 pub use batch::render_batch;
 
+mod local_lights;
+mod local_shadows;
+pub use local_lights::{LightShadow, LightShadowView, RectAreaLight, ShadowedLight};
+
 mod lighting;
 pub use lighting::{
-    AlphaMode, EnvironmentLighting, Fog, HemisphereLight, LightingRig, PbrSurface, PointLight,
-    PostProcessV4, SpotLight, TextureTransform, ToneMapMode, shade_pbr_surface,
+    AlphaMode, DirectionalLight, EnvironmentLighting, Fog, HemisphereLight, LightingRig,
+    PbrSurface, PointLight, PostProcessV4, SpotLight, TextureTransform, ToneMapMode,
+    shade_pbr_surface,
 };
 
 mod clustered;

@@ -1,26 +1,28 @@
 // Tria.rs v1.0.0 Full HDR Post-Processing WGSL Shader:
-// Screen-Space Depth SSAO (1x & 4x MSAA) + Bloom Downsample/Upsample Mip Pyramid +
+// Ambient occlusion (1x & 4x MSAA) + Bloom Downsample/Upsample Mip Pyramid +
 // Exposure + ACES/AgX/Reinhard/Linear Tone Map + Chromatic Aberration + Vignette + FXAA + sRGB
 
 struct PostUniform {
     exposure: f32,
     vignette: f32,
     chromatic_aberration: f32,
-    tone_map_mode: u32, // 0 = ACES, 1 = AgX, 2 = Reinhard, 3 = Linear/Passthrough
+    tone_map_mode: u32, // 0 = ACES, 1 = AgX, 2 = Reinhard, 3 = Linear/Passthrough, 4 = Cineon, 5 = Neutral
     bloom_threshold: f32,
     bloom_intensity: f32,
     texel_x: f32,
     texel_y: f32,
     flags: u32,         // bit0=encode_srgb, bit1=apply_bloom, bit2=apply_ssao, bit3=bloom_first_mip
+    grain_seed: u32,
+    film_grain: f32,
     _pad0: u32,
-    _pad1: u32,
-    _pad2: u32,
+    outline_color: vec4<f32>,
+    outline_hidden_color: vec4<f32>,
 };
 
 struct SsaoUniform {
-    projection: mat4x4<f32>,
-    inv_projection: mat4x4<f32>,
-    params: vec4<f32>,     // radius, bias, intensity, 0
+    view_proj: mat4x4<f32>,
+    inv_view_proj: mat4x4<f32>,
+    params: vec4<f32>,     // radius, bias, intensity, pixels per world unit at w = 1
     resolution: vec4<f32>, // src_w, src_h, inv_w, inv_h
 };
 
@@ -29,12 +31,15 @@ struct SsaoUniform {
 @group(0) @binding(2) var t_bloom: texture_2d<f32>;
 @group(0) @binding(3) var t_ao: texture_2d<f32>;
 @group(0) @binding(4) var s_linear: sampler;
+// Share of a pixel under a visible outline in red, under a hidden one in green.
+@group(0) @binding(5) var t_outline: texture_2d<f32>;
 
-// === TRIA_SSAO_BINDINGS_BEGIN ===
 @group(1) @binding(0) var<uniform> u_ssao: SsaoUniform;
-@group(1) @binding(1) var t_depth_1x: texture_depth_2d;
+// Read as plain numbers, because WebGL2 cannot load texels from a depth texture type.
+@group(1) @binding(1) var t_depth_1x: texture_2d<f32>;
+// === TRIA_MSAA_BINDINGS_BEGIN ===
 @group(1) @binding(2) var t_depth_ms: texture_depth_multisampled_2d;
-// === TRIA_SSAO_BINDINGS_END ===
+// === TRIA_MSAA_BINDINGS_END ===
 
 struct FsIn {
     @builtin(position) pos: vec4<f32>,
@@ -86,6 +91,28 @@ fn tonemap_agx(x: vec3<f32>) -> vec3<f32> {
     return clamp(t, vec3<f32>(0.0), vec3<f32>(1.0));
 }
 
+// Film print curve of Hejl and Burgess-Dawson, returned as linear light.
+fn tonemap_cineon(c: vec3<f32>) -> vec3<f32> {
+    let x = max(c - vec3<f32>(0.004), vec3<f32>(0.0));
+    return pow((x * (6.2 * x + 0.5)) / (x * (6.2 * x + 1.7) + 0.06), vec3<f32>(2.2));
+}
+
+// Khronos PBR Neutral: keeps base colors as authored and compresses highlights only.
+fn tonemap_neutral(c: vec3<f32>) -> vec3<f32> {
+    let start = 0.8 - 0.04;
+    var rgb = max(c, vec3<f32>(0.0));
+    let low = min(rgb.r, min(rgb.g, rgb.b));
+    rgb = rgb - select(0.04, low - 6.25 * low * low, low < 0.08);
+    let peak = max(rgb.r, max(rgb.g, rgb.b));
+    if (peak < start) {
+        return rgb;
+    }
+    let room = 1.0 - start;
+    let new_peak = 1.0 - room * room / (peak + room - start);
+    let white = 1.0 - 1.0 / (0.15 * (peak - new_peak) + 1.0);
+    return mix(rgb * new_peak / peak, vec3<f32>(new_peak), white);
+}
+
 // --- Bloom Downsample (soft-knee threshold on mip 0 + 13-tap Karis-weighted filter) ---
 fn prefilter_bright(c: vec3<f32>, threshold: f32) -> vec3<f32> {
     let lum = luma_rgb(max(c, vec3<f32>(0.0)));
@@ -131,82 +158,111 @@ fn fs_bloom_upsample(in: FsIn) -> @location(0) vec4<f32> {
     return vec4<f32>(sum / 16.0, 1.0);
 }
 
-// === TRIA_SSAO_DEPTH_BEGIN ===
-// --- Screen-Space Depth SSAO (1x and 4x MSAA) ---
-fn view_pos_from_depth(uv: vec2<f32>, depth: f32) -> vec3<f32> {
-    let ndc = vec4<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, depth, 1.0);
-    let v = u_ssao.inv_projection * ndc;
-    return v.xyz / max(abs(v.w), 1e-6) * sign(v.w + 1e-12);
+// --- Ambient occlusion from depth (McGuire, Mara and Luebke 2012, "Scalable Ambient
+// Obscurance"). `compute_ssao` in tria-render/src/raster.rs is the same code. ---
+const SSAO_TAPS: i32 = 16;
+
+fn ssao_point(at: vec2<i32>, depth: f32) -> vec3<f32> {
+    let uv = (vec2<f32>(at) + vec2<f32>(0.5)) * u_ssao.resolution.zw;
+    let h = u_ssao.inv_view_proj * vec4<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, depth, 1.0);
+    return h.xyz / h.w;
 }
 
-fn ssao_sample_kernel(i: u32) -> vec2<f32> {
-    let angle = f32(i) * 2.3999632; // Golden angle
-    let r = sqrt((f32(i) + 0.5) / 12.0);
-    return vec2<f32>(cos(angle) * r, sin(angle) * r);
+fn ssao_neighbor(i: i32) -> vec2<i32> {
+    if (i == 0) { return vec2<i32>(1, 0); }
+    if (i == 1) { return vec2<i32>(-1, 0); }
+    if (i == 2) { return vec2<i32>(0, -1); }
+    return vec2<i32>(0, 1);
+}
+
+// Steps to the nearer neighbor on each axis, so that edges keep the normal of their surface.
+fn ssao_normal(right: vec3<f32>, left: vec3<f32>, up: vec3<f32>, down: vec3<f32>) -> vec3<f32> {
+    let dx = select(-left, right, (dot(right, right) < dot(left, left) && dot(right, right) > 0.0) || dot(left, left) == 0.0);
+    let dy = select(-down, up, (dot(up, up) < dot(down, down) && dot(up, up) > 0.0) || dot(down, down) == 0.0);
+    let n = cross(dx, dy);
+    return n * inverseSqrt(max(dot(n, n), 1e-30));
+}
+
+// Radius on the image in pixels.
+fn ssao_spread(p: vec3<f32>) -> f32 {
+    let w = (u_ssao.view_proj * vec4<f32>(p, 1.0)).w;
+    return clamp(u_ssao.params.x * u_ssao.params.w / max(w, 1e-4), 2.0, 128.0);
+}
+
+fn ssao_turn(at: vec2<f32>) -> f32 {
+    let i = floor(at);
+    return fract(52.982918 * fract(0.06711056 * i.x + 0.00583715 * i.y)) * 6.2831853;
+}
+
+fn ssao_offset(i: i32, turn: f32, spread: f32) -> vec2<i32> {
+    let r = sqrt((f32(i) + 0.5) / f32(SSAO_TAPS)) * spread;
+    let angle = f32(i) * 2.3999632 + turn;
+    return vec2<i32>(round(vec2<f32>(cos(angle), sin(angle)) * r));
+}
+
+fn ssao_occlusion(v: vec3<f32>, n: vec3<f32>) -> f32 {
+    let vv = dot(v, v);
+    let near = max(1.0 - vv / (u_ssao.params.x * u_ssao.params.x), 0.0);
+    return near * near * max(dot(v, n) - u_ssao.params.y, 0.0) / sqrt(vv + 1e-6);
+}
+
+fn ssao_visibility(sum: f32) -> f32 {
+    return clamp(1.0 - 5.0 * u_ssao.params.z * sum / f32(SSAO_TAPS), 0.0, 1.0);
 }
 
 @fragment
 fn fs_ssao(in: FsIn) -> @location(0) vec4<f32> {
-    let src_dim = vec2<i32>(i32(u_ssao.resolution.x), i32(u_ssao.resolution.y));
-    let coord = clamp(vec2<i32>(in.uv * u_ssao.resolution.xy), vec2<i32>(0), src_dim - vec2<i32>(1));
-    let d0 = textureLoad(t_depth_1x, coord, 0);
-    if (d0 >= 0.9999) {
-        return vec4<f32>(1.0, 1.0, 1.0, 1.0);
+    let dim = vec2<i32>(u_ssao.resolution.xy);
+    let last = dim - vec2<i32>(1);
+    let at = clamp(vec2<i32>(in.uv * u_ssao.resolution.xy), vec2<i32>(0), last);
+    let d = textureLoad(t_depth_1x, at, 0).r;
+    if (d >= 0.99999) {
+        return vec4<f32>(1.0);
     }
-    let p0 = view_pos_from_depth(in.uv, d0);
-    let radius_px = clamp(u_ssao.params.x * 16.0, 2.0, 24.0);
-    let rot = fract(sin(dot(in.pos.xy, vec2<f32>(12.9898, 78.233))) * 43758.5453) * 6.2831853;
-    let cs = cos(rot);
-    let sn = sin(rot);
-    var occ = 0.0;
-    for (var i: u32 = 0u; i < 12u; i = i + 1u) {
-        let k = ssao_sample_kernel(i);
-        let rk = vec2<f32>(k.x * cs - k.y * sn, k.x * sn + k.y * cs) * radius_px;
-        let sc = clamp(coord + vec2<i32>(rk), vec2<i32>(0), src_dim - vec2<i32>(1));
-        let ds = textureLoad(t_depth_1x, sc, 0);
-        let ps = view_pos_from_depth((vec2<f32>(sc) + vec2<f32>(0.5)) * u_ssao.resolution.zw, ds);
-        let diff_z = ps.z - p0.z; // View space -Z is forward, closer surface has larger z
-        let dist = length(ps - p0);
-        let range_check = smoothstep(u_ssao.params.x * 2.0, 0.0, dist);
-        if (diff_z > u_ssao.params.y && dist < u_ssao.params.x * 2.0) {
-            occ = occ + range_check;
-        }
+    let p = ssao_point(at, d);
+    var side: array<vec3<f32>, 4>;
+    for (var i: i32 = 0; i < 4; i = i + 1) {
+        let q = clamp(at + ssao_neighbor(i), vec2<i32>(0), last);
+        side[i] = ssao_point(q, textureLoad(t_depth_1x, q, 0).r) - p;
     }
-    let ao = clamp(1.0 - (occ / 12.0) * u_ssao.params.z, 0.15, 1.0);
-    return vec4<f32>(ao, ao, ao, 1.0);
+    let n = ssao_normal(side[0], side[1], side[2], side[3]);
+    let spread = ssao_spread(p);
+    let turn = ssao_turn(in.pos.xy);
+    var sum = 0.0;
+    for (var i: i32 = 0; i < SSAO_TAPS; i = i + 1) {
+        let q = clamp(at + ssao_offset(i, turn, spread), vec2<i32>(0), last);
+        sum = sum + ssao_occlusion(ssao_point(q, textureLoad(t_depth_1x, q, 0).r) - p, n);
+    }
+    return vec4<f32>(vec3<f32>(ssao_visibility(sum)), 1.0);
 }
 
+// === TRIA_MSAA_BEGIN ===
 @fragment
 fn fs_ssao_msaa(in: FsIn) -> @location(0) vec4<f32> {
-    let src_dim = vec2<i32>(i32(u_ssao.resolution.x), i32(u_ssao.resolution.y));
-    let coord = clamp(vec2<i32>(in.uv * u_ssao.resolution.xy), vec2<i32>(0), src_dim - vec2<i32>(1));
-    let d0 = textureLoad(t_depth_ms, coord, 0);
-    if (d0 >= 0.9999) {
-        return vec4<f32>(1.0, 1.0, 1.0, 1.0);
+    let dim = vec2<i32>(u_ssao.resolution.xy);
+    let last = dim - vec2<i32>(1);
+    let at = clamp(vec2<i32>(in.uv * u_ssao.resolution.xy), vec2<i32>(0), last);
+    let d = textureLoad(t_depth_ms, at, 0);
+    if (d >= 0.99999) {
+        return vec4<f32>(1.0);
     }
-    let p0 = view_pos_from_depth(in.uv, d0);
-    let radius_px = clamp(u_ssao.params.x * 16.0, 2.0, 24.0);
-    let rot = fract(sin(dot(in.pos.xy, vec2<f32>(12.9898, 78.233))) * 43758.5453) * 6.2831853;
-    let cs = cos(rot);
-    let sn = sin(rot);
-    var occ = 0.0;
-    for (var i: u32 = 0u; i < 12u; i = i + 1u) {
-        let k = ssao_sample_kernel(i);
-        let rk = vec2<f32>(k.x * cs - k.y * sn, k.x * sn + k.y * cs) * radius_px;
-        let sc = clamp(coord + vec2<i32>(rk), vec2<i32>(0), src_dim - vec2<i32>(1));
-        let ds = textureLoad(t_depth_ms, sc, 0);
-        let ps = view_pos_from_depth((vec2<f32>(sc) + vec2<f32>(0.5)) * u_ssao.resolution.zw, ds);
-        let diff_z = ps.z - p0.z;
-        let dist = length(ps - p0);
-        let range_check = smoothstep(u_ssao.params.x * 2.0, 0.0, dist);
-        if (diff_z > u_ssao.params.y && dist < u_ssao.params.x * 2.0) {
-            occ = occ + range_check;
-        }
+    let p = ssao_point(at, d);
+    var side: array<vec3<f32>, 4>;
+    for (var i: i32 = 0; i < 4; i = i + 1) {
+        let q = clamp(at + ssao_neighbor(i), vec2<i32>(0), last);
+        side[i] = ssao_point(q, textureLoad(t_depth_ms, q, 0)) - p;
     }
-    let ao = clamp(1.0 - (occ / 12.0) * u_ssao.params.z, 0.15, 1.0);
-    return vec4<f32>(ao, ao, ao, 1.0);
+    let n = ssao_normal(side[0], side[1], side[2], side[3]);
+    let spread = ssao_spread(p);
+    let turn = ssao_turn(in.pos.xy);
+    var sum = 0.0;
+    for (var i: i32 = 0; i < SSAO_TAPS; i = i + 1) {
+        let q = clamp(at + ssao_offset(i, turn, spread), vec2<i32>(0), last);
+        sum = sum + ssao_occlusion(ssao_point(q, textureLoad(t_depth_ms, q, 0)) - p, n);
+    }
+    return vec4<f32>(vec3<f32>(ssao_visibility(sum)), 1.0);
 }
-// === TRIA_SSAO_DEPTH_END ===
+// === TRIA_MSAA_END ===
 
 @fragment
 fn fs_ssao_blur(in: FsIn) -> @location(0) vec4<f32> {
@@ -219,6 +275,20 @@ fn fs_ssao_blur(in: FsIn) -> @location(0) vec4<f32> {
     }
     let ao = sum / 9.0;
     return vec4<f32>(ao, ao, ao, 1.0);
+}
+
+fn scramble(v: u32) -> u32 {
+    let state = v * 747796405u + 2891336453u;
+    let word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+// `film_grain` in tria-render/src/post.rs is the same code.
+fn film_grain(color: vec3<f32>, at: vec2<u32>) -> vec3<f32> {
+    let bits = scramble(at.x + scramble(at.y + scramble(u_post.grain_seed)));
+    let noise = f32(bits >> 8u) / 16777216.0 - 0.5;
+    let v = max(sqrt(max(color, vec3<f32>(0.0))) + noise * u_post.film_grain * 0.25, vec3<f32>(0.0));
+    return v * v;
 }
 
 // --- Main HDR Post-Process Composite ---
@@ -248,6 +318,10 @@ fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
         col = tonemap_agx(col);
     } else if (u_post.tone_map_mode == 2u) {
         col = col / (col + vec3<f32>(1.0));
+    } else if (u_post.tone_map_mode == 4u) {
+        col = tonemap_cineon(col);
+    } else if (u_post.tone_map_mode == 5u) {
+        col = tonemap_neutral(col);
     } else {
         col = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));
     }
@@ -256,13 +330,26 @@ fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
     let vig = 1.0 - clamp(dist_sq * u_post.vignette * 1.8, 0.0, 0.85);
     col = col * vig;
 
+    if (u_post.film_grain > 0.0) {
+        col = film_grain(col, vec2<u32>(in.pos.xy));
+    }
+    var alpha = base_sample.a;
+    if ((u_post.flags & 16u) != 0u) {
+        let cover = textureLoad(t_outline, vec2<i32>(in.pos.xy), 0).rg
+            * vec2<f32>(u_post.outline_color.a, u_post.outline_hidden_color.a);
+        col = mix(col, u_post.outline_color.rgb, cover.x);
+        col = mix(col, u_post.outline_hidden_color.rgb, cover.y);
+        alpha = alpha + (1.0 - alpha) * (cover.x + cover.y);
+    }
+
     if ((u_post.flags & 1u) != 0u) {
         col = linear_to_srgb(col);
     }
-    return vec4<f32>(col, base_sample.a);
+    return vec4<f32>(col, alpha);
 }
 
 // --- FXAA 3.11-style Perceptual Luma Edge Smoothing ---
+// `fxaa` in tria-render/src/post.rs is the same code.
 @fragment
 fn fs_fxaa(in: FsIn) -> @location(0) vec4<f32> {
     let d = vec2<f32>(u_post.texel_x, u_post.texel_y);

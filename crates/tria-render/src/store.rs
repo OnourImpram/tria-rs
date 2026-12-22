@@ -47,6 +47,7 @@ pub struct Store<T> {
     slots: Vec<Slot<T>>,
     free: Vec<usize>,
     len: usize,
+    edits: u64,
 }
 impl<T> Default for Store<T> {
     fn default() -> Self {
@@ -63,10 +64,15 @@ impl<T> Default for Store<T> {
             slots: vec![],
             free: vec![],
             len: 0,
+            edits: 0,
         }
     }
 }
 impl<T> Store<T> {
+    /// Store and number of edits. Equal pairs stand for equal contents.
+    pub(crate) fn revision(&self) -> (usize, u64) {
+        (self.id, self.edits)
+    }
     /// Occupied slots.
     pub fn len(&self) -> usize {
         self.len
@@ -88,6 +94,7 @@ impl<T> Store<T> {
             });
             self.slots.len() - 1
         });
+        self.edits += 1;
         let target = &mut self.slots[slot];
         target.value = Some(value);
         self.len += 1;
@@ -110,12 +117,14 @@ impl<T> Store<T> {
     /// Replace in place, preserving all handles. Earlier frames keep the old value.
     pub fn replace(&mut self, key: Handle<T>, value: T) -> Option<Arc<T>> {
         self.get(key)?;
+        self.edits += 1;
         self.slots[key.slot].value.replace(Arc::new(value))
     }
     /// Retire the key. A generation that would wrap retires the slot permanently.
     pub fn remove(&mut self, key: Handle<T>) -> Option<Arc<T>> {
         self.get(key)?;
         self.len -= 1;
+        self.edits += 1;
         let slot = &mut self.slots[key.slot];
         if let Some(next) = slot.generation.checked_add(1) {
             slot.generation = next;

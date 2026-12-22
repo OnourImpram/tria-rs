@@ -1,21 +1,29 @@
-//! Deterministic, `unsafe`-free 6-DOF 3D rigid-body physics, spatial hash broadphase,
+//! Deterministic, `unsafe`-free 6-DOF 3D rigid-body physics, tree broadphase,
 //! narrowphase contact manifolds (Sphere, OBB, Capsule, Plane with OBB-OBB SAT),
 //! accumulated sequential impulse resolution with angular impulses, raycasting,
-//! fixed-timestep stepping, and [`tria_scene::Scene`] synchronization.
+//! static triangle meshes, ball, hinge and distance joints, fixed-timestep stepping, and [`tria_scene::Scene`]
+//! synchronization.
 
 mod bridge;
 mod collision;
+mod joint;
+mod mesh;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
-use tria_geometry::Aabb;
+use tria_geometry::{Aabb, BoundsBvh, MeshData, MeshError, Topology};
 use tria_math::{Mat3, Quat, Vec3};
 
 pub use bridge::PhysicsBridge;
+pub use joint::{Joint, JointError, JointId, JointKind};
 
 /// Unique identifier for a [`RigidBody`] in a [`PhysicsWorld`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct BodyId(pub usize);
+
+/// Unique identifier for the triangles of a [`ColliderShape::Mesh`] in a [`PhysicsWorld`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct MeshId(pub usize);
 
 /// Result of a raycast query against a [`PhysicsWorld`].
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -57,6 +65,9 @@ pub enum ColliderShape {
         /// Signed offset along `normal`.
         offset: f32,
     },
+    /// Triangles that were added with [`PhysicsWorld::add_static_mesh`] (static or kinematic
+    /// only). Other worlds do not know the ID, and the body collides with nothing there.
+    Mesh(MeshId),
 }
 
 /// Physical material parameters for contact resolution.
@@ -419,6 +430,61 @@ impl RigidBody {
         }
     }
 
+    /// Adds gravity, forces and damping of `dt` seconds to the velocity.
+    fn accelerate(&mut self, gravity: Vec3, dt: f32) {
+        if self.is_kinematic || self.inv_mass <= 0.0 || self.is_sleeping {
+            return;
+        }
+        let linear = gravity + self.force * self.inv_mass;
+        let angular = self.world_inv_inertia().mul_vec3(self.torque);
+        self.velocity += linear * dt;
+        self.angular_velocity += angular * dt;
+        self.velocity *= (1.0 - self.linear_damping * dt).clamp(0.0, 1.0);
+        self.angular_velocity *= (1.0 - self.angular_damping * dt).clamp(0.0, 1.0);
+    }
+
+    /// Moves and turns the body for `dt` seconds.
+    fn advance(&mut self, dt: f32) {
+        if self.is_kinematic {
+            if self.velocity.is_finite() {
+                self.position += self.velocity * dt;
+            }
+        } else if self.inv_mass <= 0.0 || self.is_sleeping {
+            return;
+        } else {
+            self.position += self.velocity * dt;
+        }
+        self.turn(self.angular_velocity, dt);
+    }
+
+    /// Smallest distance from the middle to the surface. Planes and meshes have none.
+    fn thickness(&self) -> f32 {
+        match self.shape {
+            ColliderShape::Sphere { radius } | ColliderShape::Capsule { radius, .. } => radius,
+            ColliderShape::Box { half_extents: h } => h.x.min(h.y).min(h.z),
+            ColliderShape::Plane { .. } | ColliderShape::Mesh(_) => f32::INFINITY,
+        }
+    }
+
+    /// Turns the body with an angular velocity for `dt` seconds.
+    fn turn(&mut self, velocity: Vec3, dt: f32) {
+        if !(velocity.length_squared() > 1e-12 && velocity.is_finite()) {
+            return;
+        }
+        let q = self.rotation;
+        let dq = Quat::new(0.0, velocity.x, velocity.y, velocity.z) * q;
+        let half_dt = 0.5 * dt;
+        let next = Quat::new(
+            q.w + dq.w * half_dt,
+            q.x + dq.x * half_dt,
+            q.y + dq.y * half_dt,
+            q.z + dq.z * half_dt,
+        );
+        if let Some(unit) = next.try_normalize() {
+            self.rotation = unit;
+        }
+    }
+
     /// Computes the world-space inverse inertia tensor `R * diag(inv_inertia_local) * R^T`.
     #[must_use]
     pub fn world_inv_inertia(&self) -> Mat3 {
@@ -434,7 +500,8 @@ impl RigidBody {
         r.mul_mat3(&d).mul_mat3(&r.transpose())
     }
 
-    /// Computes a tight world-space AABB for finite colliders (`None` for infinite planes).
+    /// Computes a tight world-space AABB for finite colliders (`None` for infinite planes, and
+    /// for meshes, whose triangles only the world knows).
     #[must_use]
     pub fn world_aabb(&self) -> Option<Aabb> {
         match self.shape {
@@ -464,7 +531,7 @@ impl RigidBody {
                 let r = Vec3::new(radius, radius, radius);
                 Aabb::new(p0.min(p1) - r, p0.max(p1) + r)
             }
-            ColliderShape::Plane { .. } => None,
+            ColliderShape::Plane { .. } | ColliderShape::Mesh(_) => None,
         }
     }
 }
@@ -484,68 +551,39 @@ pub struct ContactManifold {
     pub point: Vec3,
 }
 
-/// Deterministic 3D spatial hash grid for O(N) broadphase pair generation.
-#[derive(Clone, Debug)]
-pub struct SpatialHash3D {
-    cell_size: f32,
-    cells: BTreeMap<(i32, i32, i32), Vec<BodyId>>,
+/// Finds pairs of bodies whose boxes overlap, with a tree that is built for each query.
+///
+/// The cost grows with the number of bodies and overlaps. How large the bodies are, how far
+/// apart they lie and whether they form clusters matters little.
+#[derive(Clone, Debug, Default)]
+pub struct Broadphase {
+    boxes: Vec<(BodyId, Aabb)>,
 }
 
-impl SpatialHash3D {
-    /// Creates a spatial hash grid with uniform `cell_size`.
-    #[must_use]
-    pub fn new(cell_size: f32) -> Self {
-        Self {
-            cell_size: cell_size.max(0.1),
-            cells: BTreeMap::new(),
-        }
-    }
-
-    /// Clears all cells.
+impl Broadphase {
+    /// Removes all bodies.
     pub fn clear(&mut self) {
-        self.cells.clear();
+        self.boxes.clear();
     }
 
-    /// Inserts a body's AABB into overlapping grid cells.
+    /// Adds a body with its world bounds.
     pub fn insert(&mut self, id: BodyId, bounds: Aabb) {
-        let inv = 1.0 / self.cell_size;
-        let min_c = (
-            (bounds.min().x * inv).floor() as i32,
-            (bounds.min().y * inv).floor() as i32,
-            (bounds.min().z * inv).floor() as i32,
-        );
-        let max_c = (
-            (bounds.max().x * inv).floor() as i32,
-            (bounds.max().y * inv).floor() as i32,
-            (bounds.max().z * inv).floor() as i32,
-        );
-        for x in min_c.0..=max_c.0 {
-            for y in min_c.1..=max_c.1 {
-                for z in min_c.2..=max_c.2 {
-                    self.cells.entry((x, y, z)).or_default().push(id);
-                }
-            }
-        }
+        self.boxes.push((id, bounds));
     }
 
-    /// Returns deduplicated, deterministically ordered candidate pairs.
+    /// Returns every overlapping pair once, ordered by ID with the smaller one first.
     #[must_use]
     pub fn candidate_pairs(&self) -> Vec<(BodyId, BodyId)> {
-        let mut pairs = BTreeSet::new();
-        for bucket in self.cells.values() {
-            for i in 0..bucket.len() {
-                for j in (i + 1)..bucket.len() {
-                    let a = bucket[i];
-                    let b = bucket[j];
-                    if a < b {
-                        pairs.insert((a, b));
-                    } else if b < a {
-                        pairs.insert((b, a));
-                    }
-                }
+        let tree = BoundsBvh::new(self.boxes.iter().map(|b| b.1).enumerate());
+        let mut pairs = Vec::new();
+        tree.pairs(|i, j| {
+            let ((a, one), (b, two)) = (self.boxes[i], self.boxes[j]);
+            if one.touches(two) {
+                pairs.push((a.min(b), a.max(b)));
             }
-        }
-        pairs.into_iter().collect()
+        });
+        pairs.sort_unstable();
+        pairs
     }
 }
 
@@ -566,21 +604,23 @@ pub struct PhysicsWorld {
     pub sleep_time_threshold: f32,
     accumulator: f32,
     bodies: Vec<RigidBody>,
-    broadphase: SpatialHash3D,
+    joints: Vec<Option<(Joint, joint::Impulse)>>,
+    meshes: Vec<Arc<mesh::TriangleMesh>>,
+    broadphase: Broadphase,
     last_contacts: Vec<ContactManifold>,
     trigger_overlaps: Vec<(BodyId, BodyId)>,
 }
 
 impl Default for PhysicsWorld {
     fn default() -> Self {
-        Self::new(Vec3::new(0.0, -9.81, 0.0), 2.0)
+        Self::new(Vec3::new(0.0, -9.81, 0.0))
     }
 }
 
 impl PhysicsWorld {
-    /// Creates a new physics world with `gravity` and spatial hash `cell_size`.
+    /// Creates a new physics world with `gravity`.
     #[must_use]
-    pub fn new(gravity: Vec3, cell_size: f32) -> Self {
+    pub fn new(gravity: Vec3) -> Self {
         Self {
             gravity,
             solver_iterations: 10,
@@ -590,7 +630,9 @@ impl PhysicsWorld {
             sleep_time_threshold: 0.5,
             accumulator: 0.0,
             bodies: Vec::new(),
-            broadphase: SpatialHash3D::new(cell_size),
+            joints: Vec::new(),
+            meshes: Vec::new(),
+            broadphase: Broadphase::default(),
             last_contacts: Vec::new(),
             trigger_overlaps: Vec::new(),
         }
@@ -601,6 +643,45 @@ impl PhysicsWorld {
         let id = BodyId(self.bodies.len());
         self.bodies.push(body);
         id
+    }
+
+    /// Adds a triangle mesh as fixed ground or walls for spheres, boxes and capsules.
+    ///
+    /// Only the front of the triangles is solid, where they turn counter-clockwise. Bodies
+    /// slide over edges between faces that share their corner positions. There is no check
+    /// between steps, so a body that moves further than its own size in one step can pass
+    /// through. That is also the case for a resting body with less than the way of a fall in
+    /// one step from its middle to its surface, 3 mm at 60 steps per second. Lines, points and meshes without area are errors.
+    ///
+    /// ```
+    /// use tria_geometry::MeshData;
+    /// use tria_math::{Quat, Vec3};
+    /// use tria_physics::{PhysicsWorld, RigidBody};
+    /// let mut world = PhysicsWorld::default();
+    /// let crate_mesh = MeshData::cuboid(2.0, 1.0, 2.0)?;
+    /// world.add_static_mesh(&crate_mesh, Vec3::ZERO, Quat::IDENTITY)?;
+    /// let ball = world.add_body(RigidBody::dynamic_sphere(Vec3::Y * 2.0, 0.25, 1.0));
+    /// for _ in 0..300 {
+    ///     world.step(1.0 / 60.0);
+    /// }
+    /// assert!((world.body(ball).unwrap().position.y - 0.75).abs() < 0.02);
+    /// # Ok::<(), tria_geometry::MeshError>(())
+    /// ```
+    pub fn add_static_mesh(
+        &mut self,
+        mesh: &MeshData,
+        position: Vec3,
+        rotation: Quat,
+    ) -> Result<BodyId, MeshError> {
+        if mesh.topology() != Topology::TriangleList {
+            return Err(MeshError::InvalidIndexCount);
+        }
+        let mesh = mesh::TriangleMesh::new(mesh).ok_or(MeshError::InvalidPrimitive)?;
+        self.meshes.push(Arc::new(mesh));
+        let mut body = RigidBody::static_sphere(position, 1.0);
+        body.rotation = rotation;
+        body.shape = ColliderShape::Mesh(MeshId(self.meshes.len() - 1));
+        Ok(self.add_body(body))
     }
 
     /// Returns a reference to a body by ID.
@@ -618,6 +699,169 @@ impl PhysicsWorld {
     #[must_use]
     pub fn bodies(&self) -> &[RigidBody] {
         &self.bodies
+    }
+
+    /// Adds a joint. Joined bodies do not collide with each other.
+    ///
+    /// The shorthands [`Self::join_ball`], [`Self::join_hinge`] and [`Self::join_distance`]
+    /// take points and axes in world space.
+    pub fn add_joint(&mut self, joint: Joint) -> Result<JointId, JointError> {
+        joint.validate(self.bodies.len())?;
+        self.joints.push(Some((joint, joint::Impulse::default())));
+        for id in [joint.body_a, joint.body_b] {
+            self.bodies[id.0].wake();
+        }
+        Ok(JointId(self.joints.len() - 1))
+    }
+
+    /// Joins two bodies in their present pose with a ball joint at a world-space point.
+    ///
+    /// ```
+    /// use tria_math::Vec3;
+    /// use tria_physics::{PhysicsWorld, RigidBody};
+    /// let mut world = PhysicsWorld::default();
+    /// let hook = world.add_body(RigidBody::static_sphere(Vec3::ZERO, 0.1));
+    /// let bob = world.add_body(RigidBody::dynamic_sphere(Vec3::X, 0.1, 1.0));
+    /// world.join_ball(hook, bob, Vec3::ZERO)?;
+    /// for _ in 0..600 {
+    ///     world.step(1.0 / 60.0);
+    ///     assert!((world.body(bob).unwrap().position.length() - 1.0).abs() < 1e-3);
+    /// }
+    /// # Ok::<(), tria_physics::JointError>(())
+    /// ```
+    pub fn join_ball(&mut self, a: BodyId, b: BodyId, at: Vec3) -> Result<JointId, JointError> {
+        self.add_joint(Joint {
+            body_a: a,
+            body_b: b,
+            kind: JointKind::Ball {
+                anchor_a: self.local(a, at)?,
+                anchor_b: self.local(b, at)?,
+            },
+        })
+    }
+
+    /// Joins two bodies in their present pose with a hinge through a world-space point. They
+    /// turn against each other around `axis` only.
+    pub fn join_hinge(
+        &mut self,
+        a: BodyId,
+        b: BodyId,
+        at: Vec3,
+        axis: Vec3,
+    ) -> Result<JointId, JointError> {
+        let direction = |id: BodyId| Ok(self.local(id, at + axis)? - self.local(id, at)?);
+        self.add_joint(Joint {
+            body_a: a,
+            body_b: b,
+            kind: JointKind::Hinge {
+                anchor_a: self.local(a, at)?,
+                anchor_b: self.local(b, at)?,
+                axis_a: direction(a)?,
+                axis_b: direction(b)?,
+            },
+        })
+    }
+
+    /// Keeps the present distance between a world-space point on each body, like a rod.
+    pub fn join_distance(
+        &mut self,
+        a: BodyId,
+        b: BodyId,
+        at_a: Vec3,
+        at_b: Vec3,
+    ) -> Result<JointId, JointError> {
+        self.add_joint(Joint {
+            body_a: a,
+            body_b: b,
+            kind: JointKind::Distance {
+                anchor_a: self.local(a, at_a)?,
+                anchor_b: self.local(b, at_b)?,
+                length: at_a.distance(at_b),
+            },
+        })
+    }
+
+    /// Returns a joint by ID, or `None` after it was removed.
+    #[must_use]
+    pub fn joint(&self, id: JointId) -> Option<&Joint> {
+        self.joints.get(id.0)?.as_ref().map(|(joint, _)| joint)
+    }
+
+    /// Removes a joint and wakes its bodies. Other IDs stay valid.
+    pub fn remove_joint(&mut self, id: JointId) -> Option<Joint> {
+        let (joint, _) = self.joints.get_mut(id.0)?.take()?;
+        for id in [joint.body_a, joint.body_b] {
+            self.bodies[id.0].wake();
+        }
+        Some(joint)
+    }
+
+    /// A world-space point in the space of a body.
+    fn local(&self, id: BodyId, at: Vec3) -> Result<Vec3, JointError> {
+        let body = self.body(id).ok_or(JointError::MissingBody(id))?;
+        collision::unturned(body)
+            .rotate_vec3(at - body.position)
+            .ok_or(JointError::InvalidFrame)
+    }
+
+    /// Whether each body has a joint, or nothing in a world without joints.
+    fn joined_bodies(&self) -> Vec<bool> {
+        let mut joined = Vec::new();
+        for (joint, _) in self.joints.iter().flatten() {
+            joined.resize(self.bodies.len(), false);
+            joined[joint.body_a.0] = true;
+            joined[joint.body_b.0] = true;
+        }
+        joined
+    }
+
+    /// The first body of the group that joints hold together, for each body. A body that does
+    /// not move joins nothing.
+    fn joined_groups(&self) -> Vec<usize> {
+        let mut group: Vec<usize> = (0..self.bodies.len()).collect();
+        fn root(group: &mut [usize], mut i: usize) -> usize {
+            while group[i] != i {
+                group[i] = group[group[i]];
+                i = group[i];
+            }
+            i
+        }
+        for (joint, _) in self.joints.iter().flatten() {
+            let (a, b) = (joint.body_a.0, joint.body_b.0);
+            if self.bodies[a].inv_mass > 0.0 && self.bodies[b].inv_mass > 0.0 {
+                let (a, b) = (root(&mut group, a), root(&mut group, b));
+                group[a.max(b)] = a.min(b);
+            }
+        }
+        (0..group.len()).map(|i| root(&mut group, i)).collect()
+    }
+
+    /// Lets joined bodies fall asleep together only, since a sleeping one would hold the rest.
+    fn share_sleep_timers(&mut self, group: &[usize]) {
+        let moves = |body: &RigidBody| body.inv_mass > 0.0;
+        let pulls = |body: &RigidBody| {
+            body.is_kinematic && (body.velocity, body.angular_velocity) != (Vec3::ZERO, Vec3::ZERO)
+        };
+        for (joint, _) in self.joints.iter().flatten() {
+            let (a, b) = (joint.body_a.0, joint.body_b.0);
+            if pulls(&self.bodies[a]) || pulls(&self.bodies[b]) {
+                self.bodies[a].wake();
+                self.bodies[b].wake();
+            }
+        }
+        let mut least = vec![f32::INFINITY; self.bodies.len()];
+        for (i, body) in self.bodies.iter().enumerate().filter(|(_, b)| moves(b)) {
+            let r = group[i];
+            least[r] = least[r].min(body.sleep_timer);
+        }
+        for i in 0..self.bodies.len() {
+            let shared = least[group[i]];
+            let body = &mut self.bodies[i];
+            if moves(body) && shared < body.sleep_timer {
+                body.sleep_timer = shared;
+                body.is_sleeping &= shared >= self.sleep_time_threshold;
+            }
+        }
     }
 
     /// Contacts generated during the most recent [`Self::step`].
@@ -674,7 +918,8 @@ impl PhysicsWorld {
                 continue;
             }
             let limit = best.map_or(max_dist, |h| h.distance);
-            if let Some(hit) = collision::raycast_body(BodyId(i), body, origin, unit_dir, limit)
+            if let Some(hit) =
+                collision::raycast_body(BodyId(i), body, &self.meshes, origin, unit_dir, limit)
                 && best.is_none_or(|b| hit.distance < b.distance)
             {
                 best = Some(hit);
@@ -690,73 +935,43 @@ impl PhysicsWorld {
         }
 
         // 1. Integrate forces, torques, linear/angular velocities, positions, and quaternions.
+        // Joined bodies take smaller steps together with their joints.
+        let joined = self.joined_bodies();
+        let is_joined = |i: usize| joined.get(i).copied().unwrap_or(false);
+        for (i, b) in self.bodies.iter_mut().enumerate() {
+            if !is_joined(i) {
+                b.accelerate(self.gravity, dt);
+                b.advance(dt);
+            }
+        }
+        let joints: Vec<&Joint> = self.joints.iter().flatten().map(|(j, _)| j).collect();
+        let ease = joint::ease(&self.bodies, &joints);
+        let mut groups = Vec::new();
+        if !joined.is_empty() {
+            groups = self.joined_groups();
+            let mut brake = joint::Brake::new(&self.bodies, &joints, &groups, &ease);
+            let part = dt / joint::SUBSTEPS as f32;
+            for _ in 0..joint::SUBSTEPS {
+                let each = |bodies: &mut [RigidBody], run: &dyn Fn(&mut RigidBody)| {
+                    let own = bodies.iter_mut().enumerate().filter(|(i, _)| is_joined(*i));
+                    own.for_each(|(_, b)| run(b));
+                };
+                each(&mut self.bodies, &|b| b.accelerate(self.gravity, part));
+                brake.start(&self.bodies);
+                for (joint, impulse) in self.joints.iter_mut().flatten() {
+                    joint::warm_start(&mut self.bodies, joint, &ease, impulse);
+                }
+                for (joint, impulse) in self.joints.iter_mut().flatten() {
+                    joint::solve_velocity(&mut self.bodies, joint, &ease, impulse);
+                }
+                brake.stop(&mut self.bodies);
+                each(&mut self.bodies, &|b| b.advance(part));
+                for (joint, _) in self.joints.iter().flatten() {
+                    joint::solve_position(&mut self.bodies, joint, &ease);
+                }
+            }
+        }
         for b in &mut self.bodies {
-            if b.is_kinematic {
-                if b.velocity.is_finite() {
-                    b.position += b.velocity * dt;
-                }
-                if b.angular_velocity.length_squared() > 1e-12 && b.angular_velocity.is_finite() {
-                    let omega = Quat::new(
-                        0.0,
-                        b.angular_velocity.x,
-                        b.angular_velocity.y,
-                        b.angular_velocity.z,
-                    );
-                    let dq = omega * b.rotation;
-                    let half_dt = 0.5 * dt;
-                    let next_q = Quat::new(
-                        b.rotation.w + dq.w * half_dt,
-                        b.rotation.x + dq.x * half_dt,
-                        b.rotation.y + dq.y * half_dt,
-                        b.rotation.z + dq.z * half_dt,
-                    );
-                    if let Some(unit) = next_q.try_normalize() {
-                        b.rotation = unit;
-                    }
-                }
-                b.force = Vec3::ZERO;
-                b.torque = Vec3::ZERO;
-                continue;
-            }
-            if b.inv_mass <= 0.0 {
-                continue;
-            }
-            if b.is_sleeping {
-                b.force = Vec3::ZERO;
-                b.torque = Vec3::ZERO;
-                continue;
-            }
-            let inv_i = b.world_inv_inertia();
-            let linear_accel = self.gravity + b.force * b.inv_mass;
-            let angular_accel = inv_i.mul_vec3(b.torque);
-            b.velocity += linear_accel * dt;
-            b.angular_velocity += angular_accel * dt;
-
-            let lin_damp = (1.0 - b.linear_damping * dt).clamp(0.0, 1.0);
-            let ang_damp = (1.0 - b.angular_damping * dt).clamp(0.0, 1.0);
-            b.velocity = b.velocity * lin_damp;
-            b.angular_velocity = b.angular_velocity * ang_damp;
-
-            b.position += b.velocity * dt;
-            if b.angular_velocity.length_squared() > 1e-12 && b.angular_velocity.is_finite() {
-                let omega = Quat::new(
-                    0.0,
-                    b.angular_velocity.x,
-                    b.angular_velocity.y,
-                    b.angular_velocity.z,
-                );
-                let dq = omega * b.rotation;
-                let half_dt = 0.5 * dt;
-                let next_q = Quat::new(
-                    b.rotation.w + dq.w * half_dt,
-                    b.rotation.x + dq.x * half_dt,
-                    b.rotation.y + dq.y * half_dt,
-                    b.rotation.z + dq.z * half_dt,
-                );
-                if let Some(unit) = next_q.try_normalize() {
-                    b.rotation = unit;
-                }
-            }
             b.force = Vec3::ZERO;
             b.torque = Vec3::ZERO;
         }
@@ -766,7 +981,12 @@ impl PhysicsWorld {
         let mut planes = Vec::new();
         for (i, b) in self.bodies.iter().enumerate() {
             let id = BodyId(i);
-            if let Some(aabb) = b.world_aabb() {
+            let mesh = match b.shape {
+                ColliderShape::Mesh(id) => self.meshes.get(id.0),
+                _ => None,
+            };
+            let bounds = mesh.map_or_else(|| b.world_aabb(), |mesh| collision::mesh_aabb(b, mesh));
+            if let Some(aabb) = bounds {
                 self.broadphase.insert(id, aabb);
             } else if matches!(b.shape, ColliderShape::Plane { .. }) {
                 planes.push(id);
@@ -781,6 +1001,17 @@ impl PhysicsWorld {
                     pairs.push((id, plane_id));
                 }
             }
+        }
+
+        if !joined.is_empty() {
+            let mut held: Vec<(BodyId, BodyId)> = self
+                .joints
+                .iter()
+                .flatten()
+                .map(|(j, _)| (j.body_a.min(j.body_b), j.body_a.max(j.body_b)))
+                .collect();
+            held.sort_unstable();
+            pairs.retain(|&(a, b)| held.binary_search(&(a.min(b), a.max(b))).is_err());
         }
 
         // 3. Narrowphase (separate sensor triggers from solid contacts; keep kinematic pairs active).
@@ -803,7 +1034,7 @@ impl PhysicsWorld {
                     continue;
                 }
                 sensor_probe.clear();
-                collision::collide_pair(a, ba, b, bb, &mut sensor_probe);
+                collision::collide_pair(a, ba, b, bb, &self.meshes, &mut sensor_probe);
                 if !sensor_probe.is_empty() {
                     self.trigger_overlaps.push((a, b));
                 }
@@ -814,7 +1045,7 @@ impl PhysicsWorld {
             if a_inactive && b_inactive {
                 continue;
             }
-            collision::collide_pair(a, ba, b, bb, &mut self.last_contacts);
+            collision::collide_pair(a, ba, b, bb, &self.meshes, &mut self.last_contacts);
         }
 
         // Wake sleeping dynamic bodies hit by sufficiently energetic awake or kinematic bodies.
@@ -850,7 +1081,8 @@ impl PhysicsWorld {
         let inv_inertias: Vec<Mat3> = self
             .bodies
             .iter()
-            .map(RigidBody::world_inv_inertia)
+            .zip(&ease)
+            .map(|(body, ease)| ease.inv_inertia(body))
             .collect();
         let mut accum_normal = vec![0.0_f32; self.last_contacts.len()];
         let mut accum_t1 = vec![0.0_f32; self.last_contacts.len()];
@@ -891,12 +1123,12 @@ impl PhysicsWorld {
                 let inv_ma = if self.bodies[ia].is_sleeping {
                     0.0
                 } else {
-                    self.bodies[ia].inv_mass
+                    self.bodies[ia].inv_mass * ease[ia].mass
                 };
                 let inv_mb = if self.bodies[ib].is_sleeping {
                     0.0
                 } else {
-                    self.bodies[ib].inv_mass
+                    self.bodies[ib].inv_mass * ease[ib].mass
                 };
                 if inv_ma + inv_mb <= 0.0 {
                     continue;
@@ -970,27 +1202,51 @@ impl PhysicsWorld {
                     self.bodies[ib].angular_velocity += inv_ib.mul_vec3(rb.cross(f_imp));
                 }
             }
+            // Contacts push joined bodies apart, so the joints answer in the same round.
+            for (joint, _) in self.joints.iter().flatten() {
+                joint::solve_velocity(
+                    &mut self.bodies,
+                    joint,
+                    &ease,
+                    &mut joint::Impulse::default(),
+                );
+            }
         }
 
         // 5. Baumgarte positional correction (gentle relaxation avoids stack ejection jitter).
         const SLOP: f32 = 0.005;
         const PERCENT: f32 = 0.2;
+        // A resting body sinks by a step of its fall until the next one lifts it, about 2 cm in
+        // all with 60 steps per second. Smaller bodies would be through the surface by then, so
+        // they come back at once, up to a share of their size.
+        const SMALL: f32 = 0.05;
+        const SMALL_SLOP: f32 = 0.05;
+        let start: Vec<Vec3> = self.bodies.iter().map(|b| b.position).collect();
         for c in &self.last_contacts {
             let inv_a = if self.bodies[c.body_a.0].is_sleeping {
                 0.0
             } else {
-                self.bodies[c.body_a.0].inv_mass
+                self.bodies[c.body_a.0].inv_mass * ease[c.body_a.0].mass
             };
             let inv_b = if self.bodies[c.body_b.0].is_sleeping {
                 0.0
             } else {
-                self.bodies[c.body_b.0].inv_mass
+                self.bodies[c.body_b.0].inv_mass * ease[c.body_b.0].mass
             };
             let inv_sum = inv_a + inv_b;
             if inv_sum <= 0.0 {
                 continue;
             }
-            let corr = c.normal * (((c.penetration - SLOP).max(0.0) / inv_sum) * PERCENT);
+            let [a, b] = [c.body_a.0, c.body_b.0];
+            let thickness = self.bodies[a].thickness().min(self.bodies[b].thickness());
+            let depth = if thickness < SMALL {
+                let moved = |i: usize| self.bodies[i].position - start[i];
+                let left = c.penetration - (moved(b) - moved(a)).dot(c.normal);
+                (left - thickness * SMALL_SLOP).max(0.0)
+            } else {
+                (c.penetration - SLOP).max(0.0) * PERCENT
+            };
+            let corr = c.normal * (depth / inv_sum);
             if inv_a > 0.0 {
                 self.bodies[c.body_a.0].position -= corr * inv_a;
             }
@@ -1011,13 +1267,19 @@ impl PhysicsWorld {
                     && b.angular_velocity.length_squared() < ang_sq
                 {
                     b.sleep_timer += dt;
-                    if b.sleep_timer >= self.sleep_time_threshold {
-                        b.is_sleeping = true;
-                        b.velocity = Vec3::ZERO;
-                        b.angular_velocity = Vec3::ZERO;
-                    }
                 } else {
                     b.sleep_timer = 0.0;
+                }
+            }
+            if !joined.is_empty() {
+                self.share_sleep_timers(&groups);
+            }
+            for b in &mut self.bodies {
+                let slow = b.sleep_timer > 0.0 && b.sleep_timer >= self.sleep_time_threshold;
+                if slow && b.inv_mass > 0.0 && !b.is_sleeping {
+                    b.is_sleeping = true;
+                    b.velocity = Vec3::ZERO;
+                    b.angular_velocity = Vec3::ZERO;
                 }
             }
         }
@@ -1039,6 +1301,82 @@ fn orthonormal_basis(normal: Vec3) -> (Vec3, Vec3) {
 mod tests {
     use super::*;
     use tria_scene::{Node, Scene};
+
+    /// Deterministic numbers in [0, 1).
+    fn noise(seed: &mut u32) -> f32 {
+        *seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (*seed >> 8) as f32 / (1 << 24) as f32
+    }
+
+    #[test]
+    fn broadphase_matches_all_pairs_in_every_layout() {
+        let mut seed = 1;
+        for round in 0..240 {
+            let mut broad = Broadphase::default();
+            let mut all = Vec::new();
+            for i in 0..(round % 8) * 40 {
+                let mut n = || noise(&mut seed);
+                let (mut at, mut half) = (Vec3::new(n(), n(), n()) * 20.0, Vec3::splat(n()));
+                match round % 6 {
+                    // Two far clusters.
+                    0 => at.x = at.x * 0.1 + if i % 2 == 0 { -1e6 } else { 1e6 },
+                    // One body spans more cells than any grid could hold, and one is far off.
+                    1 if i == 7 => half = Vec3::splat(1e9),
+                    1 if i == 8 => at = Vec3::splat(1e18),
+                    // A tower of boxes that touch exactly.
+                    2 => (at, half) = (Vec3::Y * i as f32, Vec3::splat(0.5)),
+                    // Planks with one common center line.
+                    3 => (at.x, half) = (0.0, Vec3::new(50.0, 0.05, 1.0)),
+                    // Bodies in one place, and boxes without any size.
+                    4 => (at, half) = (Vec3::splat((i % 9) as f32), Vec3::splat((i % 2) as f32)),
+                    // Sizes over twelve orders of magnitude.
+                    _ => half = Vec3::splat(10.0_f32.powf(n() * 12.0 - 10.0)),
+                }
+                let bounds = Aabb::new(at - half, at + half).unwrap();
+                broad.insert(BodyId(i), bounds);
+                all.push(bounds);
+            }
+            let mut expected = Vec::new();
+            for a in 0..all.len() {
+                for b in a + 1..all.len() {
+                    let near = |x: Vec3, y: Vec3| x.x <= y.x && x.y <= y.y && x.z <= y.z;
+                    if near(all[a].min(), all[b].max()) && near(all[b].min(), all[a].max()) {
+                        expected.push((BodyId(a), BodyId(b)));
+                    }
+                }
+            }
+            assert_eq!(broad.candidate_pairs(), expected, "round {round}");
+        }
+    }
+
+    #[test]
+    fn clustered_bodies_cost_about_as_much_as_spread_ones() {
+        // A sweep along the axis between two walls compared every pair within a wall.
+        const COUNT: usize = 20_000;
+        let time = |place: &mut dyn FnMut(usize) -> Vec3| {
+            let mut broad = Broadphase::default();
+            for i in 0..COUNT {
+                let at = place(i);
+                broad.insert(BodyId(i), Aabb::new(at, at + Vec3::ONE).unwrap());
+            }
+            let run = || {
+                let start = std::time::Instant::now();
+                assert!(broad.candidate_pairs().len() < COUNT * 2);
+                start.elapsed()
+            };
+            (0..3).map(|_| run()).min().unwrap()
+        };
+        let mut seed = 3;
+        let mut n = || noise(&mut seed) * 40.0;
+        let spread = time(&mut |_| Vec3::new(n(), n(), n()));
+        let walls = time(&mut |i| {
+            let side = if i % 2 == 0 { -500.0 } else { 500.0 };
+            Vec3::new(side, (i / 2 % 100) as f32 * 1.1, (i / 200) as f32 * 1.1)
+        });
+        // The walls took nine times as long as the spread bodies with the sweep, and a third
+        // of their time with the tree.
+        assert!(walls < spread * 3, "walls {walls:?}, spread {spread:?}");
+    }
 
     #[test]
     fn falling_sphere_bounces_and_settles_on_ground_plane() {
@@ -1063,7 +1401,7 @@ mod tests {
 
     #[test]
     fn elastic_sphere_collision_conserves_momentum() {
-        let mut world = PhysicsWorld::new(Vec3::ZERO, 2.0);
+        let mut world = PhysicsWorld::new(Vec3::ZERO);
         world.sleep_enabled = false;
         let mut a = RigidBody::dynamic_sphere(Vec3::new(-1.0, 0.0, 0.0), 0.6, 1.0);
         a.velocity = Vec3::new(4.0, 0.0, 0.0);
@@ -1156,7 +1494,7 @@ mod tests {
 
     #[test]
     fn angular_spin_and_off_center_impulse() {
-        let mut world = PhysicsWorld::new(Vec3::ZERO, 2.0);
+        let mut world = PhysicsWorld::new(Vec3::ZERO);
         world.sleep_enabled = false;
         let b = RigidBody::dynamic_box(Vec3::ZERO, Vec3::new(1.0, 0.5, 0.5), 2.0);
         let id = world.add_body(b);
@@ -1291,7 +1629,7 @@ mod tests {
 
     #[test]
     fn sensor_trigger_fires_overlap_without_impulse_pushback() {
-        let mut world = PhysicsWorld::new(Vec3::ZERO, 2.0);
+        let mut world = PhysicsWorld::new(Vec3::ZERO);
         world.sleep_enabled = false;
         let sensor = world.add_body(RigidBody::sensor_sphere(Vec3::new(2.0, 0.0, 0.0), 0.8));
         let mut ball = RigidBody::dynamic_sphere(Vec3::new(0.0, 0.0, 0.0), 0.4, 1.0);

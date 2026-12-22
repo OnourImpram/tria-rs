@@ -1,8 +1,8 @@
 //! Bounded, in-memory imports of polygonal OBJ, glTF 2.0 and GLB assets.
 //!
 //! Loading never touches disk or the network. To allow sidecar files, resolve
-//! exact URI strings against your own trusted collection with [`load_gltf_with`]
-//! or [`load_obj_with`]. Image decoding is explicit and can be deferred.
+//! exact URI strings against your own trusted collection with [`load_gltf_with`],
+//! [`load_gltf_from`] or [`load_obj_with`]. Image decoding is explicit and can be deferred.
 //!
 //! ```
 //! let model = tria_assets::load_obj("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3")?;
@@ -21,7 +21,7 @@ mod obj;
 
 use std::fmt;
 
-pub use gltf::{Animation, AssetSkin, load_glb, load_gltf, load_gltf_with};
+pub use gltf::{Animation, AssetSkin, load_glb, load_gltf, load_gltf_from, load_gltf_with};
 pub use gltf_extensions::{
     GltfExtensionReport, GltfPunctualLight, MaterialPbrExtensions, PunctualLightKind,
 };
@@ -121,14 +121,19 @@ fn charge(remaining: &mut usize, amount: usize, kind: &'static str) -> Result<()
     Ok(())
 }
 
-fn finite_normal(
-    p: tria_math::Vec3,
-    q: tria_math::Vec3,
-    r: tria_math::Vec3,
-) -> Result<tria_math::Vec3> {
-    let area = (q - p).cross(r - p);
-    if [area.x, area.y, area.z].iter().any(|x| !x.is_finite()) {
-        return Err(AssetError::Invalid("normal overflow"));
+// In f64, where the largest f32 positions cannot overflow and the smallest do not vanish.
+fn face_normal(p: tria_math::Vec3, q: tria_math::Vec3, r: tria_math::Vec3) -> tria_math::Vec3 {
+    let [p, q, r] = [p, q, r].map(|v| v.to_array().map(f64::from));
+    let [a, b]: [[f64; 3]; 2] = [q, r].map(|v| std::array::from_fn(|i| v[i] - p[i]));
+    let n: [f64; 3] = std::array::from_fn(|i| {
+        let (j, k) = ((i + 1) % 3, (i + 2) % 3);
+        a[j] * b[k] - a[k] * b[j]
+    });
+    let length = n.iter().map(|x| x * x).sum::<f64>().sqrt();
+    if length > 0.0 {
+        let [x, y, z] = n.map(|x| (x / length) as f32);
+        tria_math::Vec3::new(x, y, z)
+    } else {
+        tria_math::Vec3::ZERO
     }
-    Ok(area)
 }

@@ -6,8 +6,9 @@ use bytemuck::{Pod, Zeroable};
 use tria_geometry::{Aabb, Topology};
 use tria_math::{Mat4, Quat, Vec3};
 use tria_render::{
-    ClusterGrid, ColorSpace, CustomShaderSource, Draw, Fog, Frame, LightingRig, Material,
-    PostProcessConfig, ShadingModel, TextureTransform, ToneMapMode,
+    ClusterGrid, ColorSpace, CustomShaderSource, DirectionalLight, Draw, Fog, Frame,
+    LightShadowView, LightingRig, Material, PostProcessConfig, RectAreaLight, ShadingModel,
+    ShadowedLight, TextureTransform, ToneMapMode,
 };
 use tria_shadows::{CsmConfig, compute_cascades_for_camera, extract_perspective_params};
 use tria_splats::{GaussianSplat, SplatCloud};
@@ -17,7 +18,7 @@ use crate::{
     gpu_types_v4::{GpuLightV4, ParticleCameraV4, PostUniformV4, SsaoUniformV4},
     gpu_types_v5::{
         CsmUniformV5, CustomFrameUniformV5, CustomParamsUniformV5, DrawRecordV5, GlobalsV5,
-        IblUniformV5, PhysicalMaterialUniformV5, SplatViewportV5,
+        IblUniformV5, LOCAL_SHADOW_VIEWS, PhysicalMaterialUniformV5, SplatViewportV5,
     },
     gpu_types_v6::{AdvancedPassUniformV6, FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
     ibl::ENV_MIP_COUNT,
@@ -36,6 +37,8 @@ pub(crate) struct BatchKey {
     pub textures: MaterialTexKey,
     pub double_sided: bool,
     pub topology: Topology,
+    /// Shadow passes draw the batch.
+    pub casts: bool,
 }
 
 impl BatchKey {
@@ -51,10 +54,11 @@ impl BatchKey {
                 ptr(&m.normal_texture),
                 ptr(&m.metallic_roughness_texture),
                 ptr(&m.occlusion_texture),
-                ptr(&m.emissive_texture),
+                ptr(emissive_slot(m)),
             ],
             double_sided: m.double_sided || upper3_det(draw.model) < 0.0,
             topology: draw.mesh.topology(),
+            casts: draw.shadows.cast,
         }
     }
 }
@@ -63,6 +67,28 @@ pub(crate) struct Batch {
     pub key: BatchKey,
     pub range: Range<u32>,
     pub transparent: bool,
+    /// The range counts vertices of [`Prepared::flat_vertices`], not instances of a mesh.
+    pub flat: bool,
+}
+
+/// Corner of a wide line, sized point or sprite with what its material adds.
+#[derive(Clone, Copy, Pod, Zeroable)]
+#[repr(C)]
+pub(crate) struct FlatVertexGpu {
+    pub clip: [f32; 4],
+    pub color: [f32; 4],
+    pub emissive_cutoff: [f32; 4],
+    pub uv: [f32; 2],
+}
+
+/// A transparent draw that waits for its place in the order.
+struct Blended {
+    distance: f32,
+    key: BatchKey,
+    record: DrawRecordV5,
+    material: PhysicalMaterialUniformV5,
+    /// Range in [`Prepared::flat_vertices`] when it is no mesh.
+    flat: Option<Range<u32>>,
 }
 
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -119,6 +145,8 @@ pub(crate) struct Prepared {
     pub globals: GlobalsV5,
     pub csm: CsmUniformV5,
     pub cascade_count: u32,
+    /// Shadow maps of point and spot lights, in the array layers after the cascades.
+    pub local_shadow_count: u32,
     pub shadow_res: u32,
     pub ibl: IblUniformV5,
     pub custom_frame: CustomFrameUniformV5,
@@ -134,6 +162,13 @@ pub(crate) struct Prepared {
     pub batches: Vec<Batch>,
     pub line_batches: Vec<Batch>,
     pub point_batches: Vec<Batch>,
+    /// Opaque wide lines, sized points and sprites. Blended ones are among [`Self::batches`].
+    pub flat_batches: Vec<Batch>,
+    pub flat_vertices: Vec<FlatVertexGpu>,
+    /// Off-camera opaque instances drawn only by the shadow pass.
+    pub caster_batches: Vec<Batch>,
+    /// Selected instances once more, drawn only by the outline mask pass.
+    pub selected_batches: Vec<Batch>,
     // Animation storage streams
     pub skin_matrices: Vec<[[f32; 4]; 4]>,
     pub morph_weights: Vec<f32>,
@@ -174,8 +209,23 @@ fn uv_pair(t: TextureTransform) -> [f32; 4] {
     [t.offset[0], t.offset[1], t.scale[0], t.scale[1]]
 }
 
+/// Texture bound to the emissive slot. A matcap surface emits no light, so its picture uses it.
+pub(crate) fn emissive_slot(m: &Material) -> &Option<Arc<tria_render::Texture>> {
+    match m.effective_shading_model() {
+        ShadingModel::Matcap => &m.matcap_texture,
+        _ => &m.emissive_texture,
+    }
+}
+
 fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
-    let has_sheen = m.sheen_color[0] > 0.0 || m.sheen_color[1] > 0.0 || m.sheen_color[2] > 0.0;
+    let model = m.effective_shading_model();
+    let toon_steps = match model {
+        ShadingModel::Toon { steps } => u32::from(steps),
+        _ => 0,
+    };
+    // A toon surface keeps the diffuse lobe alone, as in the CPU renderer.
+    let lobes = if toon_steps > 0 { 0.0 } else { 1.0 };
+    let has_sheen = toon_steps == 0 && m.sheen_color.iter().any(|c| *c > 0.0);
     let mut flags = 0u32;
     if m.is_unlit() {
         flags |= 1;
@@ -192,21 +242,35 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
     if m.double_sided {
         flags |= 16;
     }
+    flags |= match model {
+        ShadingModel::Matcap if m.matcap_texture.is_some() => 32 | 256,
+        ShadingModel::Matcap => 32,
+        ShadingModel::Normal => 64,
+        ShadingModel::Depth => 128,
+        _ => 0,
+    };
     PhysicalMaterialUniformV5 {
         base_color: m.base_color,
         emissive_cutoff: [
             m.emissive[0] * m.emissive_strength,
             m.emissive[1] * m.emissive_strength,
             m.emissive[2] * m.emissive_strength,
-            m.alpha_cutoff.unwrap_or(-1.0),
+            // Without holes 0 cuts nothing off and still makes an opaque surface solid.
+            m.alpha_cutoff
+                .unwrap_or(if m.transparent() { -1.0 } else { 0.0 }),
         ],
         pbr_params: [
-            m.metallic,
+            m.metallic * lobes,
             m.roughness,
             m.normal_scale,
             m.occlusion_strength,
         ],
-        clearcoat_ior_trans: [m.clearcoat, m.clearcoat_roughness, m.ior, m.transmission],
+        clearcoat_ior_trans: [
+            m.clearcoat * lobes,
+            m.clearcoat_roughness,
+            m.ior,
+            m.transmission * lobes,
+        ],
         sheen_color_rough: [
             m.sheen_color[0],
             m.sheen_color[1],
@@ -214,12 +278,12 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.sheen_roughness,
         ],
         iridescence_params: [
-            m.iridescence,
+            m.iridescence * lobes,
             m.iridescence_ior,
             m.iridescence_thickness,
-            0.0,
+            m.specular * lobes,
         ],
-        flags: [flags, 0, 0, 0],
+        flags: [flags, toon_steps, 0, 0],
         uv_base: uv_pair(m.base_color_uv),
         uv_normal: uv_pair(m.normal_uv),
         uv_mr: uv_pair(m.metallic_roughness_uv),
@@ -231,7 +295,18 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.metallic_roughness_uv.rotation,
             m.occlusion_uv.rotation,
         ],
-        uv_rot1: [m.emissive_uv.rotation, 0.0, 0.0, 0.0],
+        uv_rot1: [
+            m.emissive_uv.rotation,
+            m.specular_color[0],
+            m.specular_color[1],
+            m.specular_color[2],
+        ],
+        anisotropy: [
+            m.anisotropy * lobes,
+            m.anisotropy_rotation.cos(),
+            m.anisotropy_rotation.sin(),
+            0.0,
+        ],
     }
 }
 
@@ -241,6 +316,9 @@ pub(crate) fn is_neutral_post(p: &PostProcessConfig) -> bool {
         && (p.exposure - 1.0).abs() <= 1e-6
         && p.vignette == 0.0
         && p.chromatic_aberration == 0.0
+        && !p.dof_enabled
+        && !p.motion_blur_enabled
+        && p.film_grain == 0.0
         && p.tone_map == ToneMapMode::Reinhard
         && !p.fxaa_enabled
         && !p.taa_enabled
@@ -255,7 +333,7 @@ impl Prepared {
         width: u32,
         height: u32,
         output_is_srgb: bool,
-        allow_ssao: bool,
+        full_tier: bool,
         hdr_is_ldr: bool,
     ) -> Result<Self, GpuError> {
         frame.validate().map_err(GpuError::Frame)?;
@@ -284,13 +362,14 @@ impl Prepared {
         }
 
         let mut morph_weights = Vec::<f32>::new();
-        let mut bounds: Option<Aabb> = None;
 
         // Opaque triangle batches keyed by BatchKey (supports instancing across distinct materials!)
         let mut opaque_groups =
             Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
         let mut opaque_map = HashMap::<BatchKey, usize>::new();
-        let mut alpha_tris = Vec::<(f32, BatchKey, DrawRecordV5, PhysicalMaterialUniformV5)>::new();
+        let mut blended = Vec::<Blended>::new();
+        let mut flat_batches = Vec::<Batch>::new();
+        let mut flat_vertices = Vec::<FlatVertexGpu>::new();
         let mut line_groups =
             Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
         let mut line_map = HashMap::<BatchKey, usize>::new();
@@ -298,13 +377,21 @@ impl Prepared {
             Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
         let mut point_map = HashMap::<BatchKey, usize>::new();
 
+        let mut caster_groups =
+            Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
+        let mut caster_map = HashMap::<BatchKey, usize>::new();
+        let mut selected = Vec::<(BatchKey, DrawRecordV5, PhysicalMaterialUniformV5)>::new();
+        let outlined = |draw: &Draw| frame.post_process.outline_width > 0.0 && frame.outlines(draw);
+
         let mut custom_instances = Vec::<CustomInstance>::new();
         let mut custom_params = Vec::<CustomParamsUniformV5>::new();
         let mut custom_draws = Vec::<CustomDrawItem>::new();
 
         let mut stats = Stats::default();
 
-        for draw in &frame.draws {
+        let visible = frame.draws.iter().map(|draw| (draw, false));
+        let casters = frame.shadow_casters.iter().map(|draw| (draw, true));
+        for (draw, caster_only) in visible.chain(casters) {
             if (draw.layer_mask & frame.layer_mask) == 0 || draw.mesh.indices().is_empty() {
                 continue;
             }
@@ -314,7 +401,14 @@ impl Prepared {
                 .and_then(|b| b.transformed(draw.model))
                 .ok_or(GpuError::InvalidFrame("invalid world bounds"))?;
 
-            if let ShadingModel::CustomShader(handle) = draw.material.effective_shading_model() {
+            // Wide lines and sprites show their color whatever the shading model is.
+            if draw.spread().is_none()
+                && let ShadingModel::CustomShader(handle) = draw.material.effective_shading_model()
+            {
+                // Custom shaders have no depth-only variant, on or off camera.
+                if caster_only {
+                    continue;
+                }
                 let shader = frame
                     .custom_shaders
                     .get(&handle)
@@ -351,6 +445,16 @@ impl Prepared {
                     instance_index,
                     params_index,
                 });
+                if outlined(draw) {
+                    let mut key = BatchKey::from_draw(draw);
+                    key.textures = [base_tex_key, 0, 0, 0, 0];
+                    let record = DrawRecordV5 {
+                        model: mat4_cols(draw.model),
+                        normal: mat4_cols(draw.normal),
+                        ..DrawRecordV5::zeroed()
+                    };
+                    selected.push((key, record, pack_material(&draw.material)));
+                }
                 stats.instances += 1;
                 stats.triangles += draw.mesh.triangle_count() as u64;
                 continue;
@@ -378,15 +482,83 @@ impl Prepared {
                     0,
                 ],
             };
-            let mat_gpu = pack_material(&draw.material);
+            let mut mat_gpu = pack_material(&draw.material);
+            if !draw.shadows.receive {
+                mat_gpu.flags[0] |= 512;
+            }
             let key = BatchKey::from_draw(draw);
+
+            if caster_only {
+                if !draw.shadows.cast {
+                    continue;
+                }
+                let g = caster_map.entry(key).or_insert_with(|| {
+                    caster_groups.push((key, Vec::new()));
+                    caster_groups.len() - 1
+                });
+                caster_groups[*g].1.push((rec, mat_gpu));
+                continue;
+            }
+            if outlined(draw) {
+                selected.push((key, rec, mat_gpu));
+            }
+
+            let distance = (world.center() - frame.eye).length();
+            let size = [width, height];
+            if let Some(flat) = frame.flat_triangles(draw, frame.view_projection, size) {
+                let start = flat_vertices.len() as u32;
+                flat_vertices.extend(flat.iter().map(|v| FlatVertexGpu {
+                    clip: v.clip,
+                    color: v.color,
+                    emissive_cutoff: mat_gpu.emissive_cutoff,
+                    uv: v.uv,
+                }));
+                let range = start
+                    ..u32::try_from(flat_vertices.len())
+                        .map_err(|_| GpuError::InvalidFrame("too many lines or points"))?;
+                stats.instances += 1;
+                stats.triangles += flat.len() as u64 / 3;
+                if range.is_empty() {
+                    continue;
+                }
+                if draw.material.transparent() {
+                    blended.push(Blended {
+                        distance,
+                        key,
+                        record: rec,
+                        material: mat_gpu,
+                        flat: Some(range),
+                    });
+                    continue;
+                }
+                match flat_batches.last_mut() {
+                    Some(last)
+                        if last.key.textures[0] == key.textures[0]
+                            && last.range.end == range.start =>
+                    {
+                        last.range.end = range.end;
+                    }
+                    _ => flat_batches.push(Batch {
+                        key,
+                        range,
+                        transparent: false,
+                        flat: true,
+                    }),
+                }
+                continue;
+            }
 
             match draw.mesh.topology() {
                 Topology::TriangleList => {
                     if draw.material.transparent() {
-                        alpha_tris.push(((world.center() - frame.eye).length(), key, rec, mat_gpu));
+                        blended.push(Blended {
+                            distance,
+                            key,
+                            record: rec,
+                            material: mat_gpu,
+                            flat: None,
+                        });
                     } else {
-                        bounds = Some(bounds.map_or(world, |b| b.union(world)));
                         let g = opaque_map.entry(key).or_insert_with(|| {
                             opaque_groups.push((key, Vec::new()));
                             opaque_groups.len() - 1
@@ -420,7 +592,7 @@ impl Prepared {
         // Pack draw_records & materials linearly so draw_id == material_index!
         let mut draw_records = Vec::with_capacity(stats.instances as usize + 1);
         let mut materials = Vec::with_capacity(stats.instances as usize + 1);
-        let mut batches = Vec::with_capacity(opaque_groups.len() + alpha_tris.len());
+        let mut batches = Vec::with_capacity(opaque_groups.len() + blended.len());
         fn push_item(
             draw_records: &mut Vec<DrawRecordV5>,
             materials: &mut Vec<PhysicalMaterialUniformV5>,
@@ -442,19 +614,30 @@ impl Prepared {
                 key,
                 range: start..draw_records.len() as u32,
                 transparent: false,
+                flat: false,
             });
         }
-        let opaque_batch_count = batches.len() as u32;
+        let opaque_batch_count = batches.iter().filter(|b| b.key.casts).count() as u32;
 
-        // Sort transparent triangle draws back-to-front (stable for equal distances)
-        alpha_tris.sort_by(|a, b| b.0.total_cmp(&a.0));
-        for (_, key, rec, mat) in alpha_tris {
-            let start = draw_records.len() as u32;
-            push_item(&mut draw_records, &mut materials, rec, mat);
+        // Sort transparent draws back-to-front (stable for equal distances)
+        blended.sort_by(|a, b| b.distance.total_cmp(&a.distance));
+        for item in blended {
+            let flat = item.flat.is_some();
+            let range = item.flat.unwrap_or_else(|| {
+                let start = draw_records.len() as u32;
+                push_item(
+                    &mut draw_records,
+                    &mut materials,
+                    item.record,
+                    item.material,
+                );
+                start..start + 1
+            });
             batches.push(Batch {
-                key,
-                range: start..start + 1,
+                key: item.key,
+                range,
                 transparent: true,
+                flat,
             });
         }
 
@@ -468,6 +651,7 @@ impl Prepared {
                 key,
                 range: start..draw_records.len() as u32,
                 transparent: false,
+                flat: false,
             });
         }
 
@@ -481,8 +665,37 @@ impl Prepared {
                 key,
                 range: start..draw_records.len() as u32,
                 transparent: false,
+                flat: false,
             });
         }
+
+        let mut caster_batches = Vec::with_capacity(caster_groups.len());
+        for (key, items) in caster_groups {
+            let start = draw_records.len() as u32;
+            for (rec, mat) in items {
+                push_item(&mut draw_records, &mut materials, rec, mat);
+            }
+            caster_batches.push(Batch {
+                key,
+                range: start..draw_records.len() as u32,
+                transparent: false,
+                flat: false,
+            });
+        }
+
+        let selected_batches = selected
+            .into_iter()
+            .map(|(key, rec, mat)| {
+                let start = draw_records.len() as u32;
+                push_item(&mut draw_records, &mut materials, rec, mat);
+                Batch {
+                    key,
+                    range: start..start + 1,
+                    transparent: false,
+                    flat: false,
+                }
+            })
+            .collect::<Vec<_>>();
 
         if draw_records.is_empty() {
             draw_records.push(DrawRecordV5::zeroed());
@@ -490,14 +703,21 @@ impl Prepared {
         }
 
         // --- Pass 1: 4-Cascade CSM or single tight directional shadow ---
-        let (csm, cascade_count, shadow_res) = build_csm(frame, sun, bounds, default_shadow_size)?;
-        stats.shadow_draws = if cascade_count > 0 {
-            opaque_batch_count * cascade_count
+        let (mut csm, cascade_count, mut shadow_res) = build_csm(frame, sun, default_shadow_size)?;
+        let local_views = local_shadow_views(frame, default_shadow_size, &mut shadow_res);
+        let local_shadow_count = local_views.len() as u32;
+        pack_local_shadows(&mut csm, &local_views, cascade_count, shadow_res);
+        stats.shadow_draws = if cascade_count + local_shadow_count > 0 {
+            (opaque_batch_count + caster_batches.len() as u32)
+                * (cascade_count + local_shadow_count)
         } else {
             0
         };
-        stats.color_draws =
-            (batches.len() + line_batches.len() + point_batches.len() + custom_draws.len()) as u32;
+        stats.color_draws = (batches.len()
+            + line_batches.len()
+            + point_batches.len()
+            + flat_batches.len()
+            + custom_draws.len()) as u32;
 
         // --- Pass 2: Clustered Forward+ Dynamic Lights ---
         let mut lights =
@@ -522,6 +742,9 @@ impl Prepared {
             });
         }
         let total_dynamic_lights = lights.len() as u32;
+        link_local_shadows(&mut lights, &local_views, frame.lights.points.len());
+        lights.extend(frame.lights.rects.iter().map(pack_rect_light));
+        lights.extend(frame.lights.directionals.iter().map(pack_directional_light));
         if lights.is_empty() {
             lights.push(GpuLightV4::zeroed());
         }
@@ -564,7 +787,7 @@ impl Prepared {
         // --- IBL / Hemisphere / Fog ---
         let default_rig = LightingRig::default();
         let ibl = build_ibl_uniform(frame, &default_rig);
-        let allow_advanced = allow_ssao && !hdr_is_ldr;
+        let allow_advanced = full_tier && !hdr_is_ldr;
         let effective_fog = if frame.post_process.volumetric_fog_enabled && !allow_advanced {
             match frame.lights.fog {
                 Fog::None => Fog::Exp2 {
@@ -614,7 +837,12 @@ impl Prepared {
             fog_params: [fog_near, fog_far, fog_density, (ENV_MIP_COUNT - 1) as f32],
             cluster_params,
             cluster_depth,
-            light_counts: [total_dynamic_lights, 0, 0, 0],
+            light_counts: [
+                total_dynamic_lights,
+                frame.lights.rects.len() as u32,
+                frame.lights.directionals.len() as u32,
+                0,
+            ],
         };
 
         // Custom shader locked ABI FrameUniforms (`sun_dir` = light propagation dir, i.e., `-sun`)
@@ -631,7 +859,7 @@ impl Prepared {
         // Post-process & SSAO uniforms
         let pp = &frame.post_process;
         let bloom_active = pp.bloom_enabled && !hdr_is_ldr;
-        let ssao_active = pp.ssao_enabled && allow_ssao;
+        let ssao_active = pp.ssao_enabled;
         let tone_map_mode = if neutral_post || hdr_is_ldr {
             3u32 // Linear passthrough (PBR already applied per-fragment Reinhard; unlit/clear stay exact!)
         } else {
@@ -640,6 +868,8 @@ impl Prepared {
                 ToneMapMode::AgX => 1,
                 ToneMapMode::Reinhard => 2,
                 ToneMapMode::Linear => 3,
+                ToneMapMode::Cineon => 4,
+                ToneMapMode::Neutral => 5,
             }
         };
         let mut post_flags = 0u32;
@@ -649,8 +879,12 @@ impl Prepared {
         if bloom_active {
             post_flags |= 2;
         }
-        if ssao_active {
+        // Depth of field has the occlusion in its image already.
+        if ssao_active && !pp.dof_enabled {
             post_flags |= 4;
+        }
+        if !selected_batches.is_empty() {
+            post_flags |= 16;
         }
         let post_uniform = PostUniformV4 {
             exposure: pp.exposure,
@@ -662,16 +896,22 @@ impl Prepared {
             texel_x: 1.0 / width.max(1) as f32,
             texel_y: 1.0 / height.max(1) as f32,
             flags: post_flags,
+            grain_seed: (frame.time * 24.0).floor() as i32 as u32,
+            film_grain: pp.film_grain,
             _pad0: 0,
-            _pad1: 0,
-            _pad2: 0,
+            outline_color: pp.outline_color,
+            outline_hidden_color: pp.outline_hidden_color,
         };
 
-        let inv_proj = frame.projection.inverse().unwrap_or(Mat4::IDENTITY);
         let ssao_uniform = SsaoUniformV4 {
-            projection: mat4_cols(frame.projection),
-            inv_projection: mat4_cols(inv_proj),
-            params: [pp.ssao_radius, pp.ssao_bias, pp.ssao_intensity, 0.0],
+            view_proj: mat4_cols(frame.view_projection),
+            inv_view_proj: mat4_cols(frame.view_projection.inverse().unwrap_or(Mat4::IDENTITY)),
+            params: [
+                pp.ssao_radius,
+                pp.ssao_bias,
+                pp.ssao_intensity,
+                pixels_per_unit(frame.view_projection, height),
+            ],
             resolution: [
                 width as f32,
                 height as f32,
@@ -807,6 +1047,7 @@ impl Prepared {
             globals,
             csm,
             cascade_count,
+            local_shadow_count,
             shadow_res,
             ibl,
             custom_frame,
@@ -821,6 +1062,10 @@ impl Prepared {
             batches,
             line_batches,
             point_batches,
+            flat_batches,
+            flat_vertices,
+            caster_batches,
+            selected_batches,
             skin_matrices,
             morph_weights,
             lights,
@@ -839,10 +1084,84 @@ impl Prepared {
     }
 }
 
+impl Prepared {
+    /// Shadow maps to draw.
+    pub fn shadow_layers(&self) -> u32 {
+        self.cascade_count + self.local_shadow_count
+    }
+
+    /// Value of `u_cascade.x` in the depth shader for one array layer.
+    pub fn shadow_slot(&self, layer: u32) -> u32 {
+        if layer < self.cascade_count {
+            layer
+        } else {
+            4 + layer - self.cascade_count
+        }
+    }
+}
+
+/// Views of [`LightingRig::shadow_views`]. They share the array with the cascades and so
+/// their resolution. Without cascades it is the default size, or 1024 when that is 0.
+fn local_shadow_views(
+    frame: &Frame,
+    default_shadow_size: u32,
+    shadow_res: &mut u32,
+) -> Vec<LightShadowView> {
+    let rig = &frame.lights;
+    if rig.spot_shadows.is_empty() && rig.point_shadows.is_empty() {
+        return Vec::new();
+    }
+    if frame.csm.is_none() && default_shadow_size == 0 {
+        *shadow_res = 1024;
+    }
+    rig.shadow_views(*shadow_res)
+}
+
+fn pack_local_shadows(csm: &mut CsmUniformV5, views: &[LightShadowView], first: u32, res: u32) {
+    for (i, view) in views.iter().take(LOCAL_SHADOW_VIEWS).enumerate() {
+        csm.local_vp[i] = mat4_cols(view.view_projection);
+        csm.local_info[i] = [view.texel, view.bias, 0.0, 0.0];
+    }
+    csm.local_params = [1.0 / res as f32, first as f32, 0.0, 0.0];
+}
+
+/// Stores the first view of each light, plus one, in `spot_angles.z`.
+fn link_local_shadows(lights: &mut [GpuLightV4], views: &[LightShadowView], points: usize) {
+    for (i, view) in views.iter().enumerate().rev() {
+        let index = match view.light {
+            ShadowedLight::Point(p) => p,
+            ShadowedLight::Spot(s) => points + s,
+        };
+        lights[index].spot_angles[2] = (i + 1) as f32;
+    }
+}
+
+fn pack_rect_light(rect: &RectAreaLight) -> GpuLightV4 {
+    let [x, y] = rect.half_axes();
+    let [r, g, b] = rect.color.map(|c| c * rect.intensity);
+    let p = rect.position;
+    GpuLightV4 {
+        position_or_dir: [p.x, p.y, p.z, 3.0],
+        color_intensity: [r, g, b, 1.0],
+        spot_dir_range: [x.x, x.y, x.z, 0.0],
+        spot_angles: [y.x, y.y, y.z, 0.0],
+    }
+}
+
+fn pack_directional_light(light: &DirectionalLight) -> GpuLightV4 {
+    let d = light.direction.try_normalize().unwrap_or(Vec3::Y);
+    let [r, g, b] = light.radiance();
+    GpuLightV4 {
+        position_or_dir: [d.x, d.y, d.z, 0.0],
+        color_intensity: [r, g, b, 1.0],
+        spot_dir_range: [0.0; 4],
+        spot_angles: [0.0; 4],
+    }
+}
+
 fn build_csm(
     frame: &Frame,
     sun_to_light: Vec3,
-    opaque_bounds: Option<Aabb>,
     default_shadow_size: u32,
 ) -> Result<(CsmUniformV5, u32, u32), GpuError> {
     let mut light_vp = [mat4_cols(Mat4::IDENTITY); 4];
@@ -883,11 +1202,12 @@ fn build_csm(
                         actual as f32,
                     ],
                     texel_sizes,
+                    ..CsmUniformV5::zeroed()
                 },
                 actual as u32,
                 res,
             ));
-        } else if let Some(b) = opaque_bounds {
+        } else if let Some(b) = frame.shadow_bounds() {
             let m = shadow_projection(b, sun_to_light)?;
             light_vp[0] = mat4_cols(m);
             let radius = (b.half_extents().length() * 1.04).max(0.001);
@@ -898,6 +1218,7 @@ fn build_csm(
                     split_depths,
                     bias_params: [cfg.depth_bias, cfg.normal_bias, 1.0 / res as f32, 1.0],
                     texel_sizes,
+                    ..CsmUniformV5::zeroed()
                 },
                 1,
                 res,
@@ -908,7 +1229,7 @@ fn build_csm(
 
     // Legacy single directional shadow when `frame.csm` is None and `options.shadow_size > 0`
     if default_shadow_size > 0
-        && let Some(b) = opaque_bounds
+        && let Some(b) = frame.shadow_bounds()
     {
         let m = shadow_projection(b, sun_to_light)?;
         light_vp[0] = mat4_cols(m);
@@ -920,6 +1241,7 @@ fn build_csm(
                 split_depths,
                 bias_params: [0.0, 0.0, 1.0 / default_shadow_size as f32, 1.0],
                 texel_sizes,
+                ..CsmUniformV5::zeroed()
             },
             1,
             default_shadow_size,
@@ -966,6 +1288,12 @@ fn build_ibl_uniform(frame: &Frame, default_rig: &LightingRig) -> IblUniformV5 {
         out.flags[2] = 1;
     }
     out
+}
+
+/// Height in pixels of one world unit seen side-on where clip W is 1.
+fn pixels_per_unit(vp: Mat4, height: u32) -> f32 {
+    let e = vp.elements;
+    Vec3::new(e[1], e[5], e[9]).length() * 0.5 * height as f32
 }
 
 fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<SplatInstanceGpu> {
@@ -1090,7 +1418,7 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
 fn shadow_projection(bounds: Aabb, sun: Vec3) -> Result<Mat4, GpuError> {
     let center = bounds.center();
     let radius = (bounds.half_extents().length() * 1.04).max(0.001);
-    let up = if sun.y.abs() > 0.98 { Vec3::X } else { Vec3::Y };
+    let up = if sun.y.abs() > 0.98 { Vec3::Z } else { Vec3::Y };
     let error = || GpuError::InvalidFrame("cannot fit the directional shadow camera");
     let view = Mat4::look_at_rh(center + sun * (2.0 * radius), center, up).ok_or_else(error)?;
     let projection = Mat4::orthographic_rh_zo(-radius, radius, -radius, radius, 0.0, 4.0 * radius)
@@ -1127,10 +1455,39 @@ mod tests {
     }
 
     #[test]
+    fn culling_does_not_move_the_shadow_map() {
+        let mut stage = tria_render::Stage::default();
+        let mesh = tria_geometry::MeshData::cuboid(1.0, 1.0, 1.0).unwrap();
+        let mesh = stage.meshes.insert(mesh);
+        let material = stage.materials.insert(Material::default());
+        for x in [0.0, 60.0] {
+            let mut node = tria_scene::Node::new("box");
+            node.transform_mut().set_translation(Vec3::X * x);
+            let node = stage.scene.add_root(node).unwrap();
+            stage.attach(node, mesh, material).unwrap();
+        }
+        let view = Mat4::look_at_rh(Vec3::Z * 5.0, Vec3::ZERO, Vec3::Y).unwrap();
+        let ortho = Mat4::orthographic_rh_zo(-2.0, 2.0, -2.0, 2.0, 0.1, 20.0).unwrap();
+        for csm in [Some(tria_render::CsmSettings::default()), None] {
+            stage.csm = csm;
+            let shadow = |cull| {
+                let eye = Vec3::Z * 5.0;
+                let frame = stage.extract_with_camera(view, ortho, eye, cull).unwrap();
+                let data = Prepared::new(&frame, 256, 64, 64, true, true, false).unwrap();
+                (frame.draws.len(), data.csm.light_vp[0])
+            };
+            let (culled, full) = (shadow(true), shadow(false));
+            assert_eq!((culled.0, full.0), (1, 2));
+            assert_eq!(culled.1, full.1);
+        }
+    }
+
+    #[test]
     fn custom_and_splat_vertex_records_match_expected_sizes() {
         assert_eq!(size_of::<CustomInstance>(), 112);
         assert_eq!(size_of::<SplatInstanceGpu>(), 48);
         assert_eq!(size_of::<ParticleInstanceGpu>(), 32);
         assert_eq!(size_of::<DebugLineVertexGpu>(), 28);
+        assert_eq!(size_of::<FlatVertexGpu>(), 56);
     }
 }

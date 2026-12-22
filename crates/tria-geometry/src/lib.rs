@@ -7,12 +7,17 @@
 mod aabb;
 mod advanced;
 mod bvh;
+mod extrude;
+mod formats;
 mod frustum;
 mod mesh;
+mod polygon;
 mod primitives;
 mod procedural_v5;
 mod ray;
+mod shapes;
 mod tangent;
+mod tools;
 
 pub use aabb::Aabb;
 pub use advanced::{
@@ -20,8 +25,14 @@ pub use advanced::{
     torus_knot, tube_along_curve,
 };
 pub use bvh::{BoundsBvh, MeshBvh, MeshHit};
+pub use extrude::{Bevel, ExtrudeOptions, extrude_along_curve, extrude_with};
+pub use formats::{MeshFileError, parse_ply, parse_stl, to_obj, to_ply, to_stl};
 pub use frustum::Frustum;
 pub use mesh::{MeshData, MeshError, MorphTarget, Topology, Vertex};
-pub use procedural_v5::{extrude_polygon, fbm_heightmap, surface_nets_sdf, terrain_from_heightmap};
+pub use polygon::{extrude_polygon, extrude_shape, shape, triangulate};
+pub use primitives::{CylinderOptions, SphereOptions, cylinder, sphere};
+pub use procedural_v5::{fbm_heightmap, surface_nets_sdf, terrain_from_heightmap};
 pub use ray::{Ray, RayHit, RayTriangleHit};
+pub use shapes::{Solid, disc, polyhedron, ring, rounded_box};
 pub use tangent::compute_tangents;
+pub use tools::convex_hull;

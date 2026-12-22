@@ -30,7 +30,7 @@ impl SampleCurve3 for CubicBezierCurve3 {
     }
 }
 
-use crate::{MeshData, MeshError, Vertex};
+use crate::{MeshData, MeshError, Vertex, primitives::grid_budget};
 
 /// Builds a torus centered at the origin in the XZ plane.
 ///
@@ -51,6 +51,7 @@ pub fn torus(
     {
         return Err(MeshError::InvalidPrimitive);
     }
+    grid_budget(radial_segments, tubular_segments)?;
 
     let mut vertices =
         Vec::with_capacity(((radial_segments + 1) * (tubular_segments + 1)) as usize);
@@ -87,7 +88,7 @@ pub fn torus(
             let b = (j + 1) * stride + i;
             let c = (j + 1) * stride + (i + 1);
             let d = j * stride + (i + 1);
-            indices.extend_from_slice(&[a, d, b, b, d, c]);
+            indices.extend_from_slice(&[a, b, d, b, c, d]);
         }
     }
 
@@ -123,6 +124,8 @@ pub fn torus_knot(
     {
         return Err(MeshError::InvalidPrimitive);
     }
+
+    grid_budget(tubular_segments, radial_segments)?;
 
     let pf = p as f32;
     let qf = q as f32;
@@ -281,6 +284,8 @@ pub fn cone(radius: f32, height: f32, radial_segments: u32) -> Result<MeshData, 
         return Err(MeshError::InvalidPrimitive);
     }
 
+    grid_budget(radial_segments, 2)?;
+
     let half_h = height * 0.5;
     let slope = radius / height;
     let mut vertices = Vec::with_capacity((radial_segments as usize + 1) * 3 + 2);
@@ -358,6 +363,8 @@ pub fn capsule(
         return Err(MeshError::InvalidPrimitive);
     }
 
+    grid_budget(cap_segments, radial_segments)?;
+
     let half_h = cylinder_height * 0.5;
     let mut profile = Vec::with_capacity((cap_segments * 2 + 2) as usize);
 
@@ -389,6 +396,7 @@ pub fn lathe(profile: &[(f32, f32)], radial_segments: u32) -> Result<MeshData, M
     }
 
     let rings = profile.len();
+    grid_budget(u32::try_from(rings).unwrap_or(u32::MAX), radial_segments)?;
     let mut vertices = Vec::with_capacity(rings * (radial_segments as usize + 1));
     let mut indices = Vec::with_capacity((rings - 1) * radial_segments as usize * 6);
 
@@ -453,6 +461,7 @@ pub fn tube_along_curve<C: SampleCurve3>(
     if !radius.is_finite() || radius <= 0.0 || tubular_segments < 2 || radial_segments < 3 {
         return Err(MeshError::InvalidPrimitive);
     }
+    grid_budget(tubular_segments, radial_segments)?;
 
     let mut vertices =
         Vec::with_capacity(((tubular_segments + 1) * (radial_segments + 1)) as usize);
@@ -493,24 +502,32 @@ pub fn tube_along_curve<C: SampleCurve3>(
             let b = (i + 1) * stride + j;
             let c = (i + 1) * stride + (j + 1);
             let d = i * stride + (j + 1);
-            indices.extend_from_slice(&[a, b, d, b, c, d]);
+            indices.extend_from_slice(&[a, d, b, b, d, c]);
         }
     }
 
     MeshData::from_vertices(vertices, indices)
 }
 
-/// Merges multiple meshes into a single `MeshData` by offsetting triangle indices.
+/// Joins meshes of one topology into a single mesh.
+///
+/// Vertex colors and second UVs survive when any input has them, and the others count as
+/// white and as their first UVs. Tangents and skin weights survive only when every input
+/// has them. Morph targets are not supported and give an error.
 pub fn merge_meshes(meshes: &[&MeshData]) -> Result<MeshData, MeshError> {
-    if meshes.is_empty() {
-        return Err(MeshError::InvalidPrimitive);
-    }
-
+    let topology = meshes
+        .first()
+        .map(|m| m.topology())
+        .filter(|t| {
+            meshes
+                .iter()
+                .all(|m| m.topology() == *t && m.morph_targets().is_empty())
+        })
+        .ok_or(MeshError::InvalidPrimitive)?;
     let total_v: usize = meshes.iter().map(|m| m.vertices().len()).sum();
     let total_i: usize = meshes.iter().map(|m| m.indices().len()).sum();
     let mut vertices = Vec::with_capacity(total_v);
     let mut indices = Vec::with_capacity(total_i);
-
     for mesh in meshes {
         let base = u32::try_from(vertices.len()).map_err(|_| MeshError::TooManyVertices)?;
         vertices.extend_from_slice(mesh.vertices());
@@ -519,8 +536,38 @@ pub fn merge_meshes(meshes: &[&MeshData]) -> Result<MeshData, MeshError> {
             indices.push(offset);
         }
     }
-
-    MeshData::from_vertices(vertices, indices)
+    /// The joined stream, or `None` when an input lacks it.
+    fn all<'a, T: Copy + 'a>(
+        meshes: &[&'a MeshData],
+        stream: impl Fn(&'a MeshData) -> Option<&'a [T]>,
+    ) -> Option<Vec<T>> {
+        let parts: Option<Vec<&[T]>> = meshes.iter().map(|m| stream(m)).collect();
+        parts.map(|p| p.concat())
+    }
+    let mut out = MeshData::from_vertices_with_topology(vertices, indices, topology)?;
+    out.set_tangents(all(meshes, MeshData::tangents))?;
+    if meshes.iter().any(|m| m.colors().is_some()) {
+        let colors = meshes.iter().flat_map(|m| match m.colors() {
+            Some(colors) => colors.to_vec(),
+            None => vec![[1.0; 4]; m.vertices().len()],
+        });
+        out.set_colors(Some(colors.collect()))?;
+    }
+    if meshes.iter().any(|m| m.uv1().is_some()) {
+        let uv1 = meshes.iter().flat_map(|m| match m.uv1() {
+            Some(uv1) => uv1.to_vec(),
+            None => m.vertices().iter().map(|v| v.uv).collect(),
+        });
+        out.set_uv1(Some(uv1.collect()))?;
+    }
+    if let (Some(joints), Some(weights)) = (
+        all(meshes, MeshData::joints),
+        all(meshes, MeshData::weights),
+    ) {
+        out.set_joints(Some(joints))?;
+        out.set_weights(Some(weights))?;
+    }
+    Ok(out)
 }
 
 /// Recomputes area-weighted smooth vertex normals from triangle geometry.
@@ -550,6 +597,20 @@ pub fn compute_smooth_normals(mesh: &MeshData) -> Result<MeshData, MeshError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn huge_segment_counts_are_errors_and_not_crashes() {
+        // These overflowed or asked for hundreds of gigabytes.
+        const N: u32 = u32::MAX;
+        assert!(torus(1.0, 0.2, N, N).is_err());
+        assert!(torus_knot(1.0, 0.2, N, N, 2, 3).is_err());
+        assert!(cone(1.0, 1.0, N).is_err());
+        assert!(capsule(1.0, 1.0, N, N).is_err());
+        assert!(capsule(1.0, 1.0, 2, N).is_err());
+        assert!(lathe(&[(1.0, 0.0), (1.0, 1.0)], N).is_err());
+        assert!(crate::MeshData::cylinder(1.0, 1.0, N).is_err());
+    }
+
     use tria_math::{CatmullRomCurve3, CatmullRomType};
 
     #[test]
@@ -590,6 +651,14 @@ mod tests {
             merged.triangle_count(),
             ico0.triangle_count() + cn.triangle_count()
         );
+
+        // Joining used to drop vertex colors without a word.
+        let mut red = ico0.clone();
+        red.set_colors(Some(vec![[1.0, 0.0, 0.0, 1.0]; ico0.vertices().len()]))
+            .unwrap();
+        let colors = merge_meshes(&[&red, &cn]).unwrap();
+        let colors = colors.colors().unwrap();
+        assert_eq!((colors[0], colors[12]), ([1.0, 0.0, 0.0, 1.0], [1.0; 4]));
 
         let smoothed = compute_smooth_normals(&ico0).unwrap();
         assert_eq!(smoothed.triangle_count(), ico0.triangle_count());

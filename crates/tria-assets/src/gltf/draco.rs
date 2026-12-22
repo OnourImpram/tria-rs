@@ -111,7 +111,8 @@ pub(super) fn decode_primitive(
     ext: &raw::DracoExt,
     reader: &Reader<'_>,
     limits: &mut Limits,
-    base_uv: crate::UvTransform,
+    uv_set: usize,
+    needs_uv: bool,
 ) -> Result<Primitive> {
     if !p.targets.is_empty() {
         return Err(AssetError::Unsupported(
@@ -212,8 +213,8 @@ pub(super) fn decode_primitive(
             uv_sets.insert(set, remap(vals, order));
         }
     }
-    let uv = uv_sets.get(&base_uv.set);
-    if uv.is_none() && base_uv != crate::UvTransform::default() {
+    let uv = uv_sets.get(&uv_set);
+    if uv.is_none() && needs_uv {
         return Err(AssetError::Invalid(
             "UV transform references missing attribute",
         ));
@@ -228,11 +229,11 @@ pub(super) fn decode_primitive(
                 .as_ref()
                 .and_then(|data| vec3(data[i]).try_normalize())
                 .unwrap_or(Vec3::ZERO),
-            uv: uv.map_or([0.0; 2], |data| base_uv.apply(data[out])),
+            uv: uv.map_or([0.0; 2], |data| data[out]),
         });
     }
     if flat_normals {
-        super::geometry::flat(&mut vertices)?;
+        super::geometry::flat(&mut vertices);
     }
 
     let tangents = get_attr("TANGENT")?

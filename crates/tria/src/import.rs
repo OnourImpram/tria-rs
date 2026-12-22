@@ -1,3 +1,4 @@
+use crate::assets::Material as SourceMaterial;
 use crate::{
     assets::{AlphaMode, Asset, AssetError, PunctualLightKind, UvTransform, WrapMode},
     prelude::*,
@@ -67,6 +68,48 @@ fn uv_transform(uv: UvTransform) -> TextureTransform {
         scale: uv.scale,
         rotation: uv.rotation,
     }
+}
+
+/// Leave out the maps that read another UV set than the one [`uv_set`] put into the vertices,
+/// with a warning for each. A factor that only has a meaning with its map goes as well.
+///
+/// [`uv_set`]: crate::assets::Material::uv_set
+fn keep_one_uv_set(asset: &Asset, index: usize, warnings: &mut Vec<String>) -> SourceMaterial {
+    let mut m = asset.materials[index].clone();
+    let main = m.uv_set();
+    // Some exporters write the same coordinates twice, and then any of them will do.
+    let differs = |set: usize| {
+        let mut parts = asset.meshes.iter().flat_map(|mesh| &mesh.primitives);
+        set != main
+            && parts
+                .any(|p| p.material == Some(index) && p.uv_sets.get(&set) != p.uv_sets.get(&main))
+    };
+    let mut drop_map = |map: &mut Option<usize>, uv: UvTransform, name: &str| {
+        let gone = map.is_some() && differs(uv.set);
+        if gone {
+            *map = None;
+            warnings.push(format!(
+                "material {index} ({:?}): the {name} texture is ignored, it uses UV set {} and \
+                 the other textures use set {main}. A material can use one set",
+                m.name, uv.set
+            ));
+        }
+        gone
+    };
+    drop_map(&mut m.normal_texture, m.uv.normal, "normal");
+    drop_map(&mut m.occlusion_texture, m.uv.occlusion, "occlusion");
+    let metal = m.uv.metallic_roughness;
+    if drop_map(
+        &mut m.metallic_roughness_texture,
+        metal,
+        "metallic-roughness",
+    ) {
+        m.metallic = 0.0;
+    }
+    if drop_map(&mut m.emissive_texture, m.uv.emissive, "emissive") {
+        m.emissive = [0.0; 3];
+    }
+    m
 }
 
 /// Default aggregate decoded RGBA8 texture budget for [`Imported::from_asset`] (`512 MiB`).
@@ -149,6 +192,39 @@ impl Imported {
         let asset = crate::assets::load_gltf_with(bytes, limits, |_| None)?;
         Self::from_asset_with_texture_budget(&asset, max_stage_texture_bytes)
     }
+    /// Load a JSON glTF document (`.gltf`).
+    ///
+    /// `data:` URIs are decoded here. For every other buffer and image, `resolve` gets the URI
+    /// as the file spells it and returns the bytes, or `None` when the file may not have them.
+    /// Nothing is read from disk or the network, so a URI is only as safe as what `resolve`
+    /// does with it. A file from a stranger can name any path.
+    ///
+    /// ```
+    /// use tria::{ImportError, Imported, assets::AssetError};
+    /// let model = r#"{"asset": {"version": "2.0"}, "scenes": [{}],
+    ///     "buffers": [{"uri": "shape.bin", "byteLength": 4}]}"#;
+    /// assert!(Imported::gltf(model, |uri| (uri == "shape.bin").then(|| vec![0; 4])).is_ok());
+    /// let missing = Imported::gltf(model, |_| None).err().unwrap();
+    /// assert_eq!(missing.to_string(), "asset: missing resource \"shape.bin\"");
+    /// ```
+    pub fn gltf(
+        json: &str,
+        resolve: impl FnMut(&str) -> Option<Vec<u8>>,
+    ) -> Result<Self, ImportError> {
+        let limits = crate::assets::Limits::default();
+        Self::gltf_with_limits(json, limits, DEFAULT_MAX_STAGE_TEXTURE_BYTES, resolve)
+    }
+    /// Load a JSON glTF document with explicit import limits and decoded texture budget.
+    pub fn gltf_with_limits(
+        json: &str,
+        limits: crate::assets::Limits,
+        max_stage_texture_bytes: usize,
+        mut resolve: impl FnMut(&str) -> Option<Vec<u8>>,
+    ) -> Result<Self, ImportError> {
+        let find = |uri: &str| resolve(uri).map(Into::into);
+        let asset = crate::assets::load_gltf_from(json.as_bytes(), limits, find)?;
+        Self::from_asset_with_texture_budget(&asset, max_stage_texture_bytes)
+    }
     /// Load Wavefront geometry from memory.
     pub fn obj(source: &str) -> Result<Self, ImportError> {
         Self::from_asset(&crate::assets::load_obj(source)?)
@@ -165,7 +241,7 @@ impl Imported {
     ) -> Result<Self, ImportError> {
         let instance = asset.instantiate()?;
         let mut stage = Stage::new(instance.scene);
-        let warnings = asset.warnings.clone();
+        let mut warnings = asset.warnings.clone();
         let mut materials = HashMap::new();
         let mut tex_decoder = TextureDecoder {
             asset,
@@ -207,6 +283,7 @@ impl Imported {
                 .map_err(crate::animation::AnimationError::Scene)?;
             let world_map: HashMap<NodeId, Mat4> =
                 world_nodes.into_iter().map(|n| (n.id, n.world)).collect();
+            let mut has_sun = false;
             for (src_idx, src_node) in asset.nodes.iter().enumerate() {
                 let (Some(light_idx), Some(node_id)) = (
                     src_node.light,
@@ -227,7 +304,20 @@ impl Imported {
                     .try_normalize()
                     .unwrap_or(-Vec3::Z);
                 match light.kind {
+                    // The first one can cast shadows, so it takes the place of the sun.
+                    PunctualLightKind::Directional if has_sun => {
+                        tex_decoder
+                            .stage
+                            .lights
+                            .directionals
+                            .push(DirectionalLight {
+                                direction: -forward,
+                                color: light.color,
+                                intensity: light.intensity,
+                            });
+                    }
                     PunctualLightKind::Directional => {
+                        has_sun = true;
                         tex_decoder.stage.lights.sun = Some(Sun {
                             direction: -forward,
                             color: light.color.map(|c| c * light.intensity),
@@ -295,10 +385,10 @@ impl Imported {
                 } else {
                     let mut material = Material::default();
                     if let Some(i) = p.material {
-                        let m = asset
-                            .materials
-                            .get(i)
-                            .ok_or(AssetError::Invalid("missing material"))?;
+                        if i >= asset.materials.len() {
+                            return Err(AssetError::Invalid("missing material").into());
+                        }
+                        let m = keep_one_uv_set(asset, i, &mut warnings);
                         let ext = &m.pbr_extensions;
                         material.base_color = m.base_color;
                         material.metallic = m.metallic;
@@ -316,6 +406,10 @@ impl Imported {
                         material.iridescence_ior = ext.iridescence_ior;
                         material.iridescence_thickness = ext.iridescence_thickness_max;
                         material.transmission = ext.transmission_factor;
+                        material.specular = ext.specular_factor;
+                        material.specular_color = ext.specular_color_factor;
+                        material.anisotropy = ext.anisotropy_strength;
+                        material.anisotropy_rotation = ext.anisotropy_rotation;
                         material.double_sided = m.double_sided;
                         material.unlit = m.unlit;
                         material.shading_model = if m.unlit {
@@ -330,8 +424,7 @@ impl Imported {
                             AlphaMode::Blend => material.blend = true,
                             AlphaMode::Mask => material.alpha_cutoff = Some(m.alpha_cutoff),
                         }
-                        // `base_color_uv` is already baked into `MeshData` vertex UVs by `tria-assets`;
-                        // leave `material.base_color_uv` as identity to avoid double-transforming.
+                        material.base_color_uv = uv_transform(m.uv.base_color);
                         material.normal_uv = uv_transform(m.uv.normal);
                         material.metallic_roughness_uv = uv_transform(m.uv.metallic_roughness);
                         material.occlusion_uv = uv_transform(m.uv.occlusion);

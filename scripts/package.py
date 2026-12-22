@@ -5,7 +5,7 @@ import argparse, hashlib, json, os, sys, zipfile, tomllib
 ROOT=Path(__file__).resolve().parents[1]
 IGNORED={'.git','vendor','target','__pycache__','node_modules','.venv','.idea','.vscode','dist','.cargo'}
 BASE={'README.md','CONTRIBUTING.md','LICENSE-APACHE','LICENSE-MIT','Cargo.lock','Cargo.toml','CHANGELOG.md',
-      'SECURITY.md','rust-toolchain.toml','rustfmt.toml','.gitignore','BASLA.md'}
+      'SECURITY.md','rust-toolchain.toml','rustfmt.toml','.gitignore','BASLA.md','AGENTS.md'}
 CONFIG=b'[source.crates-io]\nreplace-with = "vendored-sources"\n\n[source.vendored-sources]\ndirectory = "vendor"\n'
 def project():
     for name in sorted(BASE):

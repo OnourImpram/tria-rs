@@ -1,7 +1,7 @@
 use super::{Reader, access::Usage, raw, vec3};
 use crate::{
     Asset, AssetError, Limits, Mesh, MorphTarget, Primitive, Result, SkinWeights, charge,
-    finite_normal,
+    face_normal,
 };
 use tria_geometry::{MeshData, MorphTarget as GeoMorphTarget, Topology, Vertex};
 use tria_math::Vec3;
@@ -36,14 +36,14 @@ pub(super) fn load(
                 return Err(AssetError::Invalid("inconsistent morph target count"));
             }
             more_joints |= p.attributes.contains_key("JOINTS_1");
-            let base_uv = p
-                .material
-                .map(|i| asset.materials[i].uv.base_color)
-                .unwrap_or_default();
+            let material = p.material.map(|i| &asset.materials[i]);
+            let uv_set = material.map_or(0, crate::Material::uv_set);
+            // Only a file that asks for coordinates by number or transform must have them.
+            let needs_uv = material.is_some_and(|m| m.uv.base_color != Default::default());
             #[cfg(feature = "draco")]
             if let Some(draco) = &p.extensions.draco {
                 primitives.push(super::draco::decode_primitive(
-                    p, draco, reader, limits, base_uv,
+                    p, draco, reader, limits, uv_set, needs_uv,
                 )?);
                 continue;
             }
@@ -52,7 +52,8 @@ pub(super) fn load(
                 &mesh.extras.target_names,
                 reader,
                 limits,
-                base_uv,
+                uv_set,
+                needs_uv,
             )?);
         }
         asset.meshes.push(Mesh {
@@ -177,7 +178,8 @@ fn primitive(
     target_names: &[String],
     reader: &Reader<'_>,
     limits: &mut Limits,
-    base_uv: crate::UvTransform,
+    uv_set: usize,
+    needs_uv: bool,
 ) -> Result<Primitive> {
     let attr = |key: &str| p.attributes.get(key).copied();
     let position = attr("POSITION").ok_or(AssetError::Invalid("missing POSITION"))?;
@@ -232,8 +234,8 @@ fn primitive(
             uv_sets.insert(set, remap(reader.values::<2>(id, Usage::Uv, count)?, order));
         }
     }
-    let uv = uv_sets.get(&base_uv.set);
-    if uv.is_none() && base_uv != crate::UvTransform::default() {
+    let uv = uv_sets.get(&uv_set);
+    if uv.is_none() && needs_uv {
         return Err(AssetError::Invalid(
             "UV transform references missing attribute",
         ));
@@ -247,12 +249,12 @@ fn primitive(
                     .as_ref()
                     .and_then(|data| vec3(data[i]).try_normalize())
                     .unwrap_or(Vec3::ZERO),
-                uv: uv.map_or([0.; 2], |data| base_uv.apply(data[out])),
+                uv: uv.map_or([0.; 2], |data| data[out]),
             }
         })
         .collect();
     if flat_normals {
-        flat(&mut vertices)?;
+        flat(&mut vertices);
     }
     let colors = if let Some(id) = attr("COLOR_0") {
         let values = if reader.at(id)?.shape == "VEC3" {
@@ -370,21 +372,19 @@ fn primitive(
     })
 }
 
-pub(super) fn flat(vertices: &mut [Vertex]) -> Result<()> {
+pub(super) fn flat(vertices: &mut [Vertex]) {
     for face in vertices.as_chunks_mut::<3>().0 {
-        let normal = finite_normal(face[0].position, face[1].position, face[2].position)?
-            .try_normalize()
-            .unwrap_or(Vec3::ZERO);
+        let normal = face_normal(face[0].position, face[1].position, face[2].position);
         for v in face {
             v.normal = normal;
         }
     }
-    Ok(())
 }
 
 impl Primitive {
     /// Apply finite, unrestricted local-space morph weights. This preserves
-    /// the original mesh and recomputes bounds and unit normals.
+    /// the original mesh and recomputes bounds and unit normals. Topology, colors,
+    /// tangents and the second UV set stay as they are.
     pub fn morphed(&self, weights: &[f32]) -> Result<MeshData> {
         if weights.len() != self.morph_targets.len() || weights.iter().any(|w| !w.is_finite()) {
             return Err(AssetError::Invalid("morph weights"));
@@ -412,7 +412,7 @@ impl Primitive {
             }
         }
         if self.flat_normals {
-            flat(&mut vertices)?;
+            flat(&mut vertices);
         } else {
             for v in &mut vertices {
                 if !v.normal.is_finite() {
@@ -421,7 +421,15 @@ impl Primitive {
                 v.normal = v.normal.try_normalize().unwrap_or(Vec3::ZERO);
             }
         }
-        MeshData::from_vertices(vertices, self.mesh.indices().to_vec())
+        let indices = self.mesh.indices().to_vec();
+        let topology = self.mesh.topology();
+        MeshData::from_vertices_with_topology(vertices, indices, topology)
+            .and_then(|mut mesh| {
+                mesh.set_tangents(self.mesh.tangents().map(<[_]>::to_vec))?;
+                mesh.set_uv1(self.mesh.uv1().map(<[_]>::to_vec))?;
+                mesh.set_colors(self.mesh.colors().map(<[_]>::to_vec))?;
+                Ok(mesh)
+            })
             .map_err(|_| AssetError::Invalid("morphed mesh"))
     }
 }

@@ -1,4 +1,4 @@
-> Historical round 1 record. See [current validation](VALIDATION_REPORT.md) and [the current comparison](THREEJS_REFERENCE.md) for this release.
+> Record of the first round of development, 14 December 2026. The current state is in the [README](../README.md) and in the [comparison with three.js](THREEJS_REFERENCE.md).
 
 # Development Round 1 — 14 December 2026
 

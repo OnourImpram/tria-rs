@@ -1,21 +1,21 @@
 # tria-wgpu
 
-Render a `tria_render::Frame` into a desktop window, WebGPU canvas, application texture or native RGBA buffer. Scene extraction, camera matrices and materials come from the same Tria.rs crates used by the CPU renderer. The GPU crate has its own Cargo workspace and lockfile so the core can build without downloading graphics dependencies.
+Draws a `tria_render::Frame` with wgpu into a desktop window, a canvas, a texture or an RGBA buffer. The CPU renderer in `tria-render` reads the same frame. This crate has its own Cargo workspace and lockfile, so that the core builds without graphics packages.
 
-Run these commands from `crates/tria-wgpu`. Use the Rust toolchain pinned in the repository root.
+Run these commands from `crates/tria-wgpu`.
 
-## Try the orrery
-
-The native example uses winit 0.30.12. Drag or use the arrows to orbit, scroll to zoom, press Space to pause, R to reset and Escape to exit. Set `TRIA_VIEWER_FRAMES=3` for a bounded presentation test.
+## Try it
 
 ```sh
 cargo run --locked --features window --example viewer
 cargo run --locked --features demo --example offscreen -- orrery.ppm
 ```
 
-The second command writes a 1280 × 800 binary PPM and prints the adapter identity and draw statistics. It needs a graphics adapter but no display server. A software Vulkan adapter is sufficient. For example, use `WGPU_BACKEND=vulkan` with Mesa lavapipe on a Linux CI host.
+The viewer has ten scenes. The keys 1 to 9 and 0 choose one, drag or the arrows turn the camera, the wheel zooms, R resets and Escape ends. `TRIA_VIEWER_FRAMES=3` ends it after three frames.
 
-## Run in a browser
+The second command writes a picture of 1280 x 800 and prints the adapter. It needs an adapter but no display. A software driver is enough, for example Mesa lavapipe with `WGPU_BACKEND=vulkan`.
+
+For a page of your own, use [`@tria-rs/web`](../../packages/tria-web/README.md). The small demo of this crate needs WebGPU:
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -24,13 +24,9 @@ cargo install wasm-bindgen-cli --version 0.2.105 --locked
 python3 -m http.server 8000 --bind 127.0.0.1 --directory web
 ```
 
-Open [the local viewer](http://127.0.0.1:8000/). WebGPU requires a browser that exposes an adapter on localhost or HTTPS. The script builds the Rust library and generates JavaScript bindings inside `web/pkg`. The demo uses requestAnimationFrame, pointer and pinch gestures, physical-pixel resizing and reduced-motion preferences. Rendering stays in Rust and WGSL.
-
-The optional smoke test uses Node and Playwright. Use a separate Node environment with `playwright` available and Chromium installed, or point `TRIA_CHROMIUM` to a Chrome headless shell executable. Run `node tests/browser.cjs` after building. The test serves only the demo files on a temporary loopback port. It starts a test browser with software Vulkan flags, checks actual image pixels, exercises zoom, reset, motion and portrait resizing, and destroys its test device when the canvas supports device inspection.
-
 ## Use from Rust
 
-Reuse one renderer across frames. For native snapshots, `pollster` is sufficient to drive the initialization future. Applications with an async runtime can await it directly.
+Keep one renderer for all frames. `pollster` can drive the future on native targets.
 
 ```rust
 use tria_render::Frame;
@@ -39,29 +35,49 @@ use tria_wgpu::{GpuError, Options, Renderer, RenderedImage};
 async fn capture(frame: &Frame) -> Result<RenderedImage, GpuError> {
     let mut renderer = Renderer::headless(Options {
         sample_count: 4,
-        shadow_size: 1024,
         ..Options::default()
     }).await?;
     renderer.render_to_rgba(frame, 1280, 720)
 }
 ```
 
-`render_to_rgba` waits for completion on native targets. The returned byte array is tightly packed, top row first, with sRGB color and linear alpha. Encoder copies use aligned rows. Readback removes padding and normalizes BGRA targets to RGBA.
+- `render_to_rgba` waits for the GPU. The bytes are tightly packed, top row first, with sRGB color and linear alpha. It exists on native targets only.
+- **Window or canvas:** pass an `Arc<winit::window::Window>` or `wgpu::SurfaceTarget::Canvas(canvas)` to `Presenter::new(target, width, height, options).await`. Call `resize` with physical pixels. `render(&frame)` returns `Ok(None)` when it skips a frame, for example at size zero. A lost surface is set up again once, a lost device needs a new presenter.
+- **Browser backends:** build with the feature `webgl` and call `Presenter::new_with_backends` to get WebGL2 where WebGPU is missing.
+- **Texture of your own:** use `Renderer::headless_with_format`, make a texture with `renderer.device()` and call `render(&frame, &texture)`. The format is 8-bit RGBA or BGRA, with or without sRGB.
+- `check_errors()` reports a lost device and errors that arrive later. On the web that can be a later call.
 
-For a surface, pass an owned `Arc<winit::window::Window>` or `wgpu::SurfaceTarget::Canvas(canvas)` to `Presenter::new(target, width, height, options).await`. Update the camera aspect and call `resize` with physical dimensions when they change. `render(&frame)` returns `Ok(Some(stats))` after a presentation, or `Ok(None)` on timeout or while suspended at zero dimensions. A lost or outdated surface is reconfigured and retried once. A lost device needs a fresh presenter. The native device callback and the browser canvas device's loss promise feed `check_errors()` where the platform provides them. On the web an asynchronous error may first be visible on a later call.
+## Two tiers
 
-For an existing application render target, use `Renderer::headless_with_format` and create a texture through `renderer.device()`. `render(&frame, &texture)` writes mip zero of a single-layer, single-sample 2D texture with `RENDER_ATTACHMENT` usage. Use the same device and output format. Supported output formats are 8-bit RGBA and BGRA with or without an sRGB suffix. Tria owns multisample attachments internally.
+`Renderer::tier()` tells which one runs. `Options::force_tier1` chooses the second one on any adapter.
 
-## Rendering contract
+| | `WebGpuFull` | `WebGl2Downlevel` |
+|---|---|---|
+| Adapters | Vulkan, Metal, DirectX 12, WebGPU | WebGL2, OpenGL ES, and others with fewer than four storage buffers |
+| Data in shaders | storage buffers | textures |
+| Samples per pixel | 1 or 4 | 1 |
+| Temporal smoothing, screen-space reflections, volumetric fog | yes | no. Volumetric fog becomes exponential fog |
+| Everything else in a frame | yes | yes. Bloom needs a 16-bit float target |
 
-- All matrices are column-major with WebGPU depth in [0, 1]. Triangles are two-sided. The shader transforms normals with the inverse transpose and reconstructs a geometric normal when needed.
-- Base textures contain sRGB bytes and linear alpha. Bilinear filtering respects independent repeat, mirror or clamp modes on each axis. Metallic and roughness are scalar factors. A GGX specular lobe, Schlick Fresnel, Smith masking, diffuse response, ambient fill and emission feed Reinhard tone mapping. Unlit surfaces bypass lighting and tone mapping.
-- `Renderer::plan()` exposes the actual compiled pass order. The directional shadow pass uses a fitted orthographic light camera, a depth texture and nine comparison samples per shaded fragment. Set `shadow_size` to zero to disable shadows. Use `stage.extract(view_projection, eye, false)` to retain off-camera casters.
-- Opaque and masked draws sharing both mesh and texture allocations are instanced even when their scalar factors differ. Surviving masked fragments have full coverage. Blended instances are sorted by center distance and drawn individually with depth testing and no depth writes or shadow casting.
-- Samples are resolved in linear light. Native sRGB targets handle output conversion. Plain unorm targets such as browser canvases receive a full-screen transfer from a linear RGBA16Float attachment. `Stats::color_draws` counts indexed scene draws, excluding the full-screen transfer and shadow draws.
-- Mesh and texture caches use weak references. Keep shared assets alive to reuse uploads. Expired entries are retired at the next frame. `clear_cache()` explicitly drops asset and screen attachment caches. The instance buffer grows as needed. Screen attachments change on resize.
+## What it draws
 
-This renderer supports one directional light, one shadow map, a single base-color texture per draw and 1× or 4× sampling. The single shadow map loses precision in very large scenes. Sorting by object center can misorder intersecting transparent geometry. Coplanar overlapping faces should be separated because opaque batching can change tie order. There is no WebGL fallback in this crate. The portable CPU rasterizer remains available through `tria-render`.
+- Matrices are column major, and clip depth goes from 0 to 1. Back faces are culled unless the material is `double_sided`.
+- Materials have base color, normal, metallic-roughness, occlusion and emissive maps, each with its own transform. All models of `ShadingModel` work, also shader graphs, which only the GPU runs. Textures get mipmaps and are always filtered.
+- The sun has up to four shadow cascades from `Stage::csm`, which the CPU renderer reads too. Up to 4 spot and 2 point lights cast shadows. `Options::shadow_size` adds one map over the whole scene for frames without `csm`. Only the GPU draws it, and it is 0 by default.
+- Point and spot lights are sorted into clusters of the view if the camera has a perspective projection. Rectangular and extra directional lights reach every pixel.
+- Skins and morph targets run in the vertex shader.
+- Opaque and masked draws with the same mesh and textures are one instanced draw, even if their colors differ. Blended draws are sorted by the distance of their centers and drawn one by one, without writing depth or casting shadows, so surfaces that cross each other can show in the wrong order.
+- Lighting is computed in linear color, samples are resolved before the image effects, and the last pass writes sRGB. `unlit` surfaces and the background are not tone mapped.
+- `Renderer::plan()` lists the passes in the order in which they ran. Passes that do not overlap share textures.
+- Meshes and textures stay on the GPU as long as you keep their `Arc`. `clear_cache()` drops them at once.
+- `Stats` counts what a frame submitted.
+
+## Limits
+
+- Sample counts are 1 and 4.
+- Culling happens on the CPU. There are no indirect draws and no occlusion queries.
+- `transmission` lowers the alpha of a surface and adds light from the environment. It does not bend what is behind it.
+- Metals, normals and shadows agree with the CPU renderer within the tolerances in `tests/`, not bit for bit.
 
 ## Verify
 
@@ -69,14 +85,9 @@ This renderer supports one directional light, one shadow map, a single base-colo
 cargo fmt --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo clippy --locked --target wasm32-unknown-unknown --features demo --lib -- -D warnings
+cargo clippy --locked --target wasm32-unknown-unknown --features webgl --lib -- -D warnings
 cargo test --locked --all-features
-cargo test --locked --all-features --test readback -- --ignored --test-threads=1
+cargo test --locked --all-features -- --ignored --test-threads=1
 ```
 
-The default tests parse and validate both WGSL programs through Naga and check shader packing, shadow bounds and pass order. The second test command requires an adapter and fails if none is available. It checks readback stride, depth, blending, mask coverage, texture sampling and addressing, cache lifetimes, shadow pixels, explicit and hardware sRGB transfers and CPU agreement at selected interior samples.
-
-## API references
-
-- [wgpu 24.0.5](https://docs.rs/wgpu/24.0.5/wgpu/) and [winit 0.30.12](https://docs.rs/winit/0.30.12/winit/)
-- [WebGPU specification](https://www.w3.org/TR/webgpu/) and [WGSL specification](https://www.w3.org/TR/WGSL/)
-- [Canvas configuration](https://developer.mozilla.org/en-US/docs/Web/API/GPUCanvasContext/getConfiguration) and [device loss](https://developer.mozilla.org/en-US/docs/Web/API/GPUDevice/lost)
+The first test command needs no adapter. It checks the shaders with naga, also in their WebGL2 form, the layout of uniforms and the order of passes. The second one needs an adapter and compares pictures of the GPU with the CPU renderer. On a tier 1 adapter the tests of tier 0 say that they did not run. `node tests/browser.cjs` opens the demo above in Chromium with Playwright.

@@ -45,8 +45,27 @@ pub fn load_glb(bytes: &[u8]) -> Result<Asset> {
 /// ```
 pub fn load_gltf_with<'a>(
     bytes: &'a [u8],
-    mut limits: Limits,
+    limits: Limits,
     mut resolve: impl FnMut(&str) -> Option<&'a [u8]>,
+) -> Result<Asset> {
+    load_gltf_from(bytes, limits, |uri| resolve(uri).map(Cow::Borrowed))
+}
+
+/// Same as [`load_gltf_with`] for resources that are produced on demand, such as files. The
+/// whole of an owned resource counts towards [`Limits::max_buffer_bytes`].
+///
+/// ```
+/// let model = br#"{"asset":{"version":"2.0"},"buffers":[{"uri":"a.bin","byteLength":4}]}"#;
+/// let asset = tria_assets::load_gltf_from(model, Default::default(), |uri| {
+///     (uri == "a.bin").then(|| vec![0; 4].into())
+/// })?;
+/// assert!(asset.meshes.is_empty());
+/// # Ok::<(), tria_assets::AssetError>(())
+/// ```
+pub fn load_gltf_from<'a>(
+    bytes: &'a [u8],
+    mut limits: Limits,
+    mut resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<Asset> {
     charge(&mut limits.max_file_bytes, bytes.len(), "source bytes")?;
     let (json, bin) = if bytes.starts_with(b"glTF") {
@@ -71,6 +90,7 @@ pub fn load_gltf_with<'a>(
         "KHR_materials_transmission",
         "KHR_materials_emissive_strength",
         "KHR_materials_specular",
+        "KHR_materials_anisotropy",
         "KHR_lights_punctual",
         "KHR_mesh_quantization",
         "EXT_texture_webp",
@@ -201,7 +221,7 @@ fn buffers<'a>(
     descriptions: &[raw::Buffer],
     bin: Option<&'a [u8]>,
     limits: &mut Limits,
-    resolve: &mut impl FnMut(&str) -> Option<&'a [u8]>,
+    resolve: &mut impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<Vec<Cow<'a, [u8]>>> {
     let mut resources = Vec::with_capacity(descriptions.len());
     for (index, buffer) in descriptions.iter().enumerate() {
@@ -231,11 +251,18 @@ fn buffers<'a>(
             Some(uri) => {
                 charge(&mut limits.max_buffer_bytes, n, "external buffer bytes")?;
                 let bytes = resolve(uri).ok_or_else(|| AssetError::MissingResource(uri.into()))?;
-                Cow::Borrowed(
-                    bytes
-                        .get(..n)
-                        .ok_or(AssetError::Invalid("short external buffer"))?,
-                )
+                if bytes.len() < n {
+                    return Err(AssetError::Invalid("short external buffer"));
+                }
+                match bytes {
+                    Cow::Borrowed(bytes) => Cow::Borrowed(&bytes[..n]),
+                    Cow::Owned(mut bytes) => {
+                        let rest = bytes.len() - n;
+                        charge(&mut limits.max_buffer_bytes, rest, "external buffer bytes")?;
+                        bytes.truncate(n);
+                        Cow::Owned(bytes)
+                    }
+                }
             }
             None => {
                 let bytes = bin.ok_or(AssetError::Invalid("missing GLB BIN chunk"))?;

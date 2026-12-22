@@ -837,7 +837,8 @@ fn pass5_gaussian_splatting_depth_tested_against_opaque() {
                 rotation: [0.0, 0.0, 0.0, 1.0],
                 color: [0.1, 1.0, 0.1, 0.95],
             },
-        ],
+        ]
+        .into(),
         projected: false,
         model: Mat4::IDENTITY,
     });
@@ -890,7 +891,8 @@ fn pass6_billboard_particles_additive_alpha_and_textured() {
                 position_size: [-0.7, 0.0, 0.0, 0.45],
                 color: [0.45, 0.25, 0.05, 0.9],
             },
-        ],
+        ]
+        .into(),
         additive: true,
         texture: None,
     });
@@ -898,7 +900,8 @@ fn pass6_billboard_particles_additive_alpha_and_textured() {
         instances: vec![ParticleInstance {
             position_size: [0.7, 0.0, 0.0, 0.45],
             color: [0.1, 0.8, 1.0, 0.85],
-        }],
+        }]
+        .into(),
         additive: false,
         texture: Some(sprite),
     });
@@ -1400,7 +1403,7 @@ fn cpu_gpu_pixel_parity_and_showcase_captures() {
             });
         }
         st.splat_batches.push(SplatBatch {
-            splats,
+            splats: splats.into(),
             projected: false,
             model: Mat4::IDENTITY,
         });
@@ -1419,7 +1422,7 @@ fn cpu_gpu_pixel_parity_and_showcase_captures() {
             });
         }
         st.particle_batches.push(ParticleBatch {
-            instances: parts,
+            instances: parts.into(),
             additive: true,
             texture: None,
         });

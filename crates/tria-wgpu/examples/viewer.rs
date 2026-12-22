@@ -1012,7 +1012,6 @@ impl NativeScene {
             }
             _ => {
                 let mut stage = base_stage();
-                stage.octree_enabled = true;
                 stage.csm = Some(CsmSettings {
                     max_distance: 64.0,
                     ..Default::default()
@@ -1508,6 +1507,8 @@ impl View {
             ToneMapMode::AgX => "AgX",
             ToneMapMode::Reinhard => "Reinhard",
             ToneMapMode::Linear => "Linear",
+            ToneMapMode::Cineon => "Cineon",
+            ToneMapMode::Neutral => "Neutral",
         }
     }
 
@@ -1622,6 +1623,8 @@ impl View {
                         self.tone_map = match self.tone_map {
                             ToneMapMode::Aces => ToneMapMode::AgX,
                             ToneMapMode::AgX => ToneMapMode::Reinhard,
+                            ToneMapMode::Reinhard => ToneMapMode::Cineon,
+                            ToneMapMode::Cineon => ToneMapMode::Neutral,
                             _ => ToneMapMode::Aces,
                         };
                         self.update_title(None);

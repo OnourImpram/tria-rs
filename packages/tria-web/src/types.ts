@@ -19,7 +19,15 @@ export type PrimitiveKind =
   | "torus"
   | "cone"
   | "capsule"
-  | "icosahedron";
+  | "icosahedron"
+  | "tetrahedron"
+  | "octahedron"
+  | "dodecahedron"
+  | "disc"
+  | "ring"
+  | "rounded_box"
+  | "torus_knot"
+  | "point";
 
 /** Built-in `tria-shader` procedural WGSL presets. */
 export type ShaderPreset =
@@ -36,60 +44,644 @@ export type ParticlePreset = "sparks" | "fire" | "smoke" | "snow" | "fountain";
 
 /** Perspective camera setup options. */
 export interface CameraOptions {
+  /** Position of the camera. */
   eye: Vec3Tuple;
+  /** Point that it looks at. */
   target: Vec3Tuple;
+  /** Vertical field of view in radians. Default: as before, 0.9 at first. */
   fovY?: number;
+  /** Nothing nearer is drawn. Default: as before, 0.1 at first. */
   near?: number;
+  /** Nothing farther is drawn. Default: as before, 250 at first. */
   far?: number;
 }
 
-/** Physical PBR material parameters. */
-export interface PhysicalMaterialOptions {
-  baseColor?: RgbaTuple;
+/** Column-major 4x4 matrix. */
+export type Mat4 = Float32Array;
+
+/** Numbers of a mesh stream. A typed array of the right kind is not converted. */
+export type NumberList = Float32Array | Uint32Array | Uint16Array | readonly number[];
+
+/** A node of the scene, returned by {@link Scene}. Ids are never used again after a removal. */
+export type NodeId = number;
+/** A mesh, returned by {@link Geometries}. */
+export type GeometryId = number;
+/** A material, returned by {@link Materials}. */
+export type MaterialId = number;
+/** An image, returned by {@link Textures}. */
+export type TextureId = number;
+/** A directional, point, spot or rect light, returned by {@link Lights}. */
+export type LightId = number;
+
+/** How indices form shapes: 3 for a triangle, 2 for a line, 1 for a point. */
+export type Topology = "triangles" | "lines" | "points";
+
+/** A mesh in flat lists. */
+export interface GeometryOptions {
+  /** `x, y, z` of each vertex. */
+  positions: NumberList;
+  /** Vertices of each shape, counted from 0. Default `0, 1, 2, ...`. Triangles turn counter-clockwise. */
+  indices?: NumberList;
+  /** `x, y, z` of each vertex. Computed for triangles when left out, smooth where they share vertices. */
+  normals?: NumberList;
+  /** `u, v` of each vertex, from the top left of the image. */
+  uvs?: NumberList;
+  /** Second `u, v` of each vertex, which built-in materials do not read. */
+  uvs1?: NumberList;
+  /** Linear `r, g, b` or `r, g, b, a` of each vertex, multiplied with the material's color. */
+  colors?: NumberList;
+  /** `x, y, z` and the side, 1 or -1, of each vertex, for normal maps and anisotropy. */
+  tangents?: NumberList;
+  /** Default `"triangles"`. */
+  topology?: Topology;
+}
+
+/** Size of a geometry. */
+export interface GeometryInfo {
+  /** Number of vertices. */
+  vertices: number;
+  /** Number of indices, 3 for each triangle. */
+  indices: number;
+  /** Box around the mesh in its own space, `null` for one without vertices. */
+  bounds: Bounds | null;
+}
+
+/** An axis-aligned box. */
+export interface Bounds {
+  /** Smallest x, y and z. */
+  min: Vec3Tuple;
+  /** Largest x, y and z. */
+  max: Vec3Tuple;
+  /** Middle. */
+  center: Vec3Tuple;
+  /** Length along x, y and z. */
+  size: Vec3Tuple;
+}
+
+/** How a texture is read. Filtering is always bilinear, with mipmaps on the GPU. */
+export interface TextureOptions {
+  /**
+   * `"srgb"` for colors, `"linear"` for numbers: normal, metallic-roughness and occlusion
+   * maps. Default `"srgb"`.
+   */
+  colorSpace?: "srgb" | "linear";
+  /** What is left and right of the image. Default `"repeat"`. */
+  wrapU?: "repeat" | "mirror" | "clamp";
+  /** What is above and below the image. Default `"repeat"`. */
+  wrapV?: "repeat" | "mirror" | "clamp";
+}
+
+/** Pixels in memory. `ImageData` fits. */
+export interface PixelSource {
+  /** Pixels in a row. */
+  width: number;
+  /** Number of rows. */
+  height: number;
+  /** Red, green, blue and alpha of each pixel, top row first, not premultiplied. */
+  data: Uint8Array | Uint8ClampedArray;
+}
+
+/** An image that a browser can draw, or pixels. */
+export type ImageSource =
+  | PixelSource
+  | ImageBitmap
+  | HTMLImageElement
+  | HTMLCanvasElement
+  | OffscreenCanvas
+  | HTMLVideoElement;
+
+/** Moves, turns and scales the UVs before an image is read. */
+export interface UvTransform {
+  /** Default `[0, 0]`. */
+  offset?: readonly [number, number];
+  /** Default `[1, 1]`. */
+  scale?: readonly [number, number];
+  /** Radians, counter-clockwise. Default 0. */
+  rotation?: number;
+}
+
+/**
+ * How light meets a surface.
+ *
+ * - `"standard"`: metallic-roughness. `"physical"`: the same with energy-preserving rough diffuse.
+ * - `"unlit"`: the base color, without lights and tone mapping.
+ * - `{ toon: 3 }`: light in 1 to 255 flat bands.
+ * - `"matcap"`: light painted into `matcapTexture`.
+ * - `"normal"`, `"depth"`: shows the normal or the depth as a color.
+ * - `{ shader }`: a shader of `engine.shaderGraph`.
+ */
+export type ShadingModel =
+  | "standard"
+  | "physical"
+  | "unlit"
+  | "matcap"
+  | "normal"
+  | "depth"
+  | ToonModel
+  | ShaderModel;
+
+/** Light in flat bands, as in a cartoon. */
+export interface ToonModel {
+  /** Bright levels above black, 1 to 255. */
+  readonly toon: number;
+}
+
+/** A shader in place of the built-in ones. */
+export interface ShaderModel {
+  /** Id from `engine.shaderGraph.compilePreset()`. */
+  readonly shader: number;
+}
+
+/** How bright light is brought into the range of the screen. */
+export type ToneMap = "reinhard" | "aces" | "agx" | "cineon" | "neutral" | "linear";
+
+/** Image effects. Everything is off at first. */
+export interface PostProcessOptions {
+  /** Default `"reinhard"`. */
+  toneMap?: ToneMap;
+  /** Brightness multiplier, above 0, default 1. */
+  exposure?: number;
+  /** Glow around bright pixels. */
+  bloomEnabled?: boolean;
+  /** Brightness where the glow starts, default 1. */
+  bloomThreshold?: number;
+  /** Default 0.25. */
+  bloomIntensity?: number;
+  /** Ambient occlusion in creases. */
+  ssaoEnabled?: boolean;
+  /** In world units, default 0.5. */
+  ssaoRadius?: number;
+  /** Default 0.025. */
+  ssaoBias?: number;
+  /** Default 1. */
+  ssaoIntensity?: number;
+  /** Depth of field. */
+  dofEnabled?: boolean;
+  /** Distance of the sharp plane along the view in world units, default 10. */
+  dofFocusDistance?: number;
+  /** Blur radius of a point far away, as a share of the image height. Default 0.02. */
+  dofAperture?: number;
+  /** Largest blur radius, 0 to 0.1 of the image height, default 0.03. */
+  dofMaxBlur?: number;
+  /** Blur along the movement of the camera. */
+  motionBlurEnabled?: boolean;
+  /** Share of the frame time that the shutter is open, 0 to 1, default 0.5. */
+  motionBlurShutter?: number;
+  /** Outline of selected nodes in pixels, 0 to 16, default 2. See `scene.setSelected()`. */
+  outlineWidth?: number;
+  /** Default orange. */
+  outlineColor?: RgbTuple | RgbaTuple;
+  /** Color of outlined parts behind other objects, opacity 0 for none. Default pale blue. */
+  outlineHiddenColor?: RgbTuple | RgbaTuple;
+  /** 0 to 1, default 0. */
+  filmGrain?: number;
+  /** Corner darkening, 0 to 1, default 0. */
+  vignette?: number;
+  /** Color fringes towards the edges, default 0. */
+  chromaticAberration?: number;
+  /** Edge smoothing. */
+  fxaaEnabled?: boolean;
+  /** Temporal edge smoothing, WebGPU only. */
+  taaEnabled?: boolean;
+  /** Share of the frames before, default 0.85. */
+  taaBlend?: number;
+  /** Screen-space reflections, WebGPU only. */
+  ssrEnabled?: boolean;
+  /** Default 0.55. */
+  ssrIntensity?: number;
+  /** Longest reflected ray in world units, default 16. */
+  ssrMaxDistance?: number;
+  /** Light shafts in fog, WebGPU only. */
+  volumetricFogEnabled?: boolean;
+  /** Default 0.04. */
+  volumetricFogDensity?: number;
+  /** Forward scattering, -0.95 to 0.95, default 0.55. */
+  volumetricFogAnisotropy?: number;
+}
+
+/** What a width or size counts: pixels at any distance, or world units, which look smaller far away. */
+export type SizeUnit = "pixels" | "world";
+
+/** Width and dashes of a mesh of lines. */
+export interface LineStyle {
+  /** Above 0, default 1. The scale of the node does not change it. */
+  width?: number;
+  /** Unit of `width`, default `"pixels"`. */
+  units?: SizeUnit;
+  /** Length of a dash in world units, default 0 for a solid line. */
+  dash?: number;
+  /** Length of the gap after each dash in world units, default 0. */
+  gap?: number;
+  /** World units by which the pattern has moved on, default 0. Change it to let the dashes walk. */
+  dashOffset?: number;
+}
+
+/** Size and placement of a sprite, or of every point of a mesh of points. */
+export interface PointStyle {
+  /** Width and height, or one number for both. Above 0, default `[1, 1]`. World sizes follow the scale of the node. */
+  size?: number | readonly [number, number];
+  /** Unit of `size`, default `"world"`. */
+  units?: SizeUnit;
+  /** Counter-clockwise turn on the screen in radians, default 0. */
+  rotation?: number;
+  /** Place in the image that lies on the point, default `[0.5, 0.5]`. `[0.5, 1]` is the middle of the lower edge. */
+  anchor?: readonly [number, number];
+}
+
+/** Every setting of a material. Colors are linear, see {@link rgb}. */
+export interface MaterialOptions {
+  /** Color and opacity, 0 to 1. Three numbers mean opaque. Default `[1, 1, 1, 1]`. */
+  baseColor?: RgbTuple | RgbaTuple;
+  /** 0 to 1, default 0. */
   metallic?: number;
+  /** 0 is a mirror, 1 is chalk. Default 0.55. */
   roughness?: number;
+  /** Light that the surface gives off, default black. */
+  emissive?: RgbTuple;
+  /** Multiplies `emissive`, default 1. */
+  emissiveStrength?: number;
+  /** Same as the shading model `"unlit"`, default false. */
+  unlit?: boolean;
+  /** Color image, multiplied with `baseColor`. */
+  texture?: TextureId | null;
+  /** Cuts out pixels with less opacity than this, 0 to 1. Default `null`, off. */
+  alphaCutoff?: number | null;
+  /** Mix with what is behind, even at full opacity. Below that it happens anyway. Default false. */
+  blend?: boolean;
+  /** Tangent-space normal map, linear. */
+  normalTexture?: TextureId | null;
+  /** Strength of the normal map, 0 or more, default 1. */
+  normalScale?: number;
+  /** Roughness in green and metallic in blue, linear, as in glTF. */
+  metallicRoughnessTexture?: TextureId | null;
+  /** Ambient occlusion in red, linear. */
+  occlusionTexture?: TextureId | null;
+  /** 0 to 1, default 1. */
+  occlusionStrength?: number;
+  /** Color image, multiplied with `emissive`. */
+  emissiveTexture?: TextureId | null;
+  /** UVs of `texture`. */
+  baseColorUv?: UvTransform;
+  /** UVs of `normalTexture`. */
+  normalUv?: UvTransform;
+  /** UVs of `metallicRoughnessTexture`. */
+  metallicRoughnessUv?: UvTransform;
+  /** UVs of `occlusionTexture`. */
+  occlusionUv?: UvTransform;
+  /** UVs of `emissiveTexture`. */
+  emissiveUv?: UvTransform;
+  /** Coat of varnish, 0 to 1, default 0. */
   clearcoat?: number;
+  /** 0 to 1, default 0. */
+  clearcoatRoughness?: number;
+  /** Shine of cloth, default black, off. */
+  sheenColor?: RgbTuple;
+  /** 0 to 1, default 0. */
+  sheenRoughness?: number;
+  /** Colors of a thin film, 0 to 1, default 0. */
   iridescence?: number;
+  /** Refraction of the film, 1 or more, default 1.3. */
+  iridescenceIor?: number;
+  /** Thickness of the film in nanometers, default 400. */
+  iridescenceThickness?: number;
+  /** Refraction of the material, 1 or more, default 1.5. */
+  ior?: number;
+  /** Strength of the reflection of non-metals, 0 to 1, default 1. */
+  specular?: number;
+  /** Tint of that reflection seen head-on, default white. */
+  specularColor?: RgbTuple;
+  /** Stretches highlights as on brushed metal, 0 to 1, default 0. */
+  anisotropy?: number;
+  /** Direction of the stretch, radians from the tangent, default 0. */
+  anisotropyRotation?: number;
+  /** Lets light through as glass does, 0 to 1, default 0. */
+  transmission?: number;
+  /** Picture of a lit ball for the shading model `"matcap"`. */
+  matcapTexture?: TextureId | null;
+  /** Draw back faces, default false. */
+  doubleSided?: boolean;
+  /** Default `"standard"`, or `"physical"` for a new material with clearcoat or iridescence. */
+  shadingModel?: ShadingModel;
+  /**
+   * Width and dashes when a mesh of lines has the material, such as one of `geometries.edges()`.
+   * These lines ignore lights, fog and shadows. Default `null`, one pixel wide.
+   */
+  line?: LineStyle | null;
+  /**
+   * Turns the primitive `"point"` into a sprite, and gives the points of a mesh a size. Each one
+   * shows `texture`, faces the camera and ignores lights, fog and shadows. Default `null`, one pixel.
+   */
+  point?: PointStyle | null;
+}
+
+/** A material as the engine holds it, with every setting. */
+export type MaterialValues = {
+  readonly [K in keyof MaterialOptions]-?: K extends `${string}Uv`
+    ? Readonly<Required<UvTransform>>
+    : K extends "baseColor"
+      ? RgbaTuple
+      : K extends "line"
+        ? Readonly<Required<LineStyle>> | null
+        : K extends "point"
+          ? Readonly<Required<PointStyle> & Record<"size", readonly [number, number]>> | null
+          : Exclude<MaterialOptions[K], undefined>;
+};
+
+/** A light that shines from the same direction everywhere, next to the sun. It casts no shadow. */
+export interface DirectionalLightOptions {
+  /** From surfaces towards the light, as for `setSun()`. Must not be zero. */
+  direction: Vec3Tuple;
+  /** Linear color, default white. */
+  color?: RgbTuple;
+  /** Multiplies `color`, default 1. */
+  intensity?: number;
+  /** Follow this node, along its -Z axis. Overrides direction. The light goes with it. */
+  node?: NodeId | null;
+}
+
+/** Settings of a shadow. */
+export interface LightShadowOptions {
+  /** Nothing nearer to the light casts a shadow, so a lamp does not block itself. Default 0.1. */
+  near?: number;
+  /** Raise it when a surface shades itself in stripes. World units, default 0. */
+  bias?: number;
+}
+
+/** What point and spot lights share. */
+interface LocalLightOptions {
+  /** Position in the world. */
+  position: Vec3Tuple;
+  /** Linear color. */
+  color: RgbTuple;
+  /** Brightness at one unit of distance. */
+  intensity: number;
+  /** The light ends at this distance, above 0. */
+  range: number;
+  /** Cast shadows. At most 2 point and 4 spot lights can. Default false. */
+  castShadow?: boolean | LightShadowOptions;
+  /** Follow this node, along its -Z axis. Overrides position and direction. The light goes with it. */
+  node?: NodeId | null;
 }
 
 /** Point light configuration. */
-export interface PointLightOptions {
-  position: Vec3Tuple;
-  color: RgbTuple;
-  intensity: number;
-  range: number;
-}
+export interface PointLightOptions extends LocalLightOptions {}
 
 /** Spot light configuration. */
-export interface SpotLightOptions {
-  position: Vec3Tuple;
+export interface SpotLightOptions extends LocalLightOptions {
+  /** Direction in which it shines. */
   direction: Vec3Tuple;
-  color: RgbTuple;
-  intensity: number;
-  range: number;
+  /** Half-angle of full light in radians. */
   innerAngle: number;
+  /** Half-angle where the light ends, at least `innerAngle` and at most PI. */
   outerAngle: number;
+}
+
+/** A glowing rectangle, like a window. It shines along its -Z axis and casts no shadow. */
+export interface RectLightOptions {
+  /** Center in the world. */
+  position: Vec3Tuple;
+  /** Default: no rotation, so it shines along -Z. */
+  rotation?: QuatTuple;
+  /** Linear color, default white. */
+  color?: RgbTuple;
+  /** Brightness of the surface, so a larger one gives more light. Default 1. */
+  intensity?: number;
+  /** Default 1. */
+  width?: number;
+  /** Default 1. */
+  height?: number;
+  /** Follow this node. Overrides position and rotation. The light goes with it. */
+  node?: NodeId | null;
+}
+
+/** Light from sky and ground. Image based lighting replaces it. */
+export interface HemisphereLightOptions {
+  /** Linear color from above. */
+  skyColor: RgbTuple;
+  /** Linear color from below. */
+  groundColor: RgbTuple;
+  /** Default 1. */
+  intensity?: number;
+}
+
+/** Cascaded shadow maps of the sun. */
+export interface SunShadowOptions {
+  /** 1 to 4 maps, near to far. Default 4. */
+  cascades?: number;
+  /** Texels on a side of each map, 16 or more. Shadows of other lights use it too. Default 1024. */
+  resolution?: number;
+  /** No sun shadows beyond this distance from the camera. Default 120. */
+  maxDistance?: number;
+  /** 0 for cascades of equal depth, 1 for more detail near the camera. Default 0.65. */
+  lambda?: number;
+  /** Raise it against stripes on lit surfaces. Default 0.0015. */
+  depthBias?: number;
+  /** The same along the normal. Default 0.02. */
+  normalBias?: number;
+}
+
+/** Rotation order of Euler angles, as in three.js. */
+export type EulerOrder = "XYZ" | "YXZ" | "ZXY" | "ZYX" | "YZX" | "XZY";
+
+/** Place of a new node. */
+export interface NodeOptions {
+  /** Node above it. Default: none, at the top of the scene. */
+  parent?: NodeId | null;
+  /** Default `[0, 0, 0]`. */
+  position?: Vec3Tuple;
+  /** Quaternion, default no rotation. */
+  rotation?: QuatTuple;
+  /** Angles in radians in the order XYZ, in place of `rotation`. */
+  euler?: Vec3Tuple;
+  /** One number for all axes, or three. Default 1. */
+  scale?: number | Vec3Tuple;
+  /** Default true. */
+  visible?: boolean;
+}
+
+/** Part of a node in shadows. */
+export interface NodeShadowOptions {
+  /** Darken other things, default true. */
+  cast?: boolean;
+  /** Get darkened by other things, default true. */
+  receive?: boolean;
+}
+
+/** Local transform of a node. */
+export interface NodeTransform {
+  /** Position. */
+  position: Vec3Tuple;
+  /** Quaternion. */
+  rotation: QuatTuple;
+  /** Size along each axis. */
+  scale: Vec3Tuple;
+}
+
+/** Place and choices of a loaded model. The node options go to its root. */
+export interface ModelOptions extends NodeOptions {
+  /** Name of the root node. Default `"model"`, or the file name after `load()`. */
+  name?: string;
+  /** Add the lights of the file. Its first directional light becomes the sun. Default true. */
+  lights?: boolean;
+}
+
+/** Bytes of a file. */
+export type FileData = ArrayBuffer | Uint8Array;
+
+/** Finds the files that a `.gltf` names. `null` makes loading fail with the name of the file. */
+export type FileResolver = (uri: string) => FileData | null | Promise<FileData | null>;
+
+/** An animation of a model. */
+export interface ClipInfo {
+  /** Name in the file, possibly empty. */
+  name: string;
+  /** Length in seconds. */
+  duration: number;
+}
+
+/** How a clip plays. */
+export interface PlayOptions {
+  /** After the end: start over, stay there, or go back and forth. Default `"repeat"`. */
+  loop?: "repeat" | "once" | "pingpong";
+  /** 1 as authored, 2 twice as fast, negative backwards, 0 stands still. Default 1. */
+  speed?: number;
+  /** Start here, in seconds. Default 0. */
+  time?: number;
+  /** Seconds in which this clip replaces the one that plays. Default 0. */
+  fade?: number;
+}
+
+/** The camera as it is now. */
+export type CameraState = Readonly<Required<CameraOptions>>;
+
+/** A world point in the picture. */
+export interface ScreenPoint {
+  /** Pixels from the left. */
+  x: number;
+  /** Pixels from the top. */
+  y: number;
+  /** 0 at the near plane, 1 at the far plane. */
+  depth: number;
+  /** Whether it is inside the picture. Something in front may still cover it. */
+  visible: boolean;
+}
+
+/** Mouse, pen and touch control of the camera. */
+export interface OrbitOptions {
+  /** Seconds until about two thirds of a movement is done, 0 for no inertia. Default 0.08. */
+  smoothing?: number;
+  /** Turns per second while nobody touches the view. Default 0. */
+  autoRotate?: number;
+  /** `"screen"` slides in the image plane, `"ground"` over the ground as on a map. Default `"screen"`. */
+  pan?: "screen" | "ground" | false;
+  /** Zoom with the wheel or two fingers, towards the pointer. Default true. */
+  zoom?: boolean;
+  /** Turn by dragging. Default true. */
+  rotate?: boolean;
+  /** Smallest distance to the target. Default 0.001. */
+  minDistance?: number;
+  /** Largest distance to the target. Default: no limit. */
+  maxDistance?: number;
+  /** Lowest elevation in radians. 0 keeps the camera above the target. Default: straight below the target. */
+  minElevation?: number;
+  /** Highest elevation in radians. Default: straight above the target. */
+  maxElevation?: number;
+}
+
+/** What {@link EngineBase.animate} needs besides the callback. */
+export interface AnimateOptions<Engine> {
+  /**
+   * Drawn after each callback, a `GpuRenderer` for example. The loop ends when it is freed.
+   * Without it the callback draws.
+   */
+  renderer?: FrameRenderer<Engine>;
+}
+
+/** Something that draws an engine. */
+export interface FrameRenderer<Engine> {
+  /** Draws the scene with its camera. */
+  render(engine: Engine): unknown;
+  /** `"freed"` ends the loop. */
+  readonly state?: string;
 }
 
 /** Raycast pick hit returned by `TriaEngine.pick()`. */
 export interface PickResult {
-  nodeId: number;
+  /** The node that was hit. */
+  nodeId: NodeId;
+  /** Distance from the camera's near plane in world units. */
   distance: number;
+  /** World position of the hit. */
   position: Vec3Tuple;
+  /** Texture coordinates there. */
   uv: readonly [number, number];
+  /** Number of the triangle in its mesh. */
+  triangle: number;
 }
 
 /** Structured telemetry snapshot returned by `TriaEngine.telemetry()`. */
 export interface EngineTelemetry {
+  /** Version of the engine. */
   version: string;
+  /** Frames drawn so far. */
   frame_count: number;
+  /** Width of the picture in pixels. */
   width: number;
+  /** Height of the picture in pixels. */
   height: number;
+  /** Nodes in the scene, groups included. */
   nodes: number;
+  /** Meshes inside the view in the last frame. */
   draws: number;
+  /** Triangles of those meshes. */
   triangles: number;
+  /** Bodies in the simulation. */
   physics_bodies: number;
+  /** Live particles of all emitters. */
   active_particles: number;
+  /** Loaded splats. */
   splats: number;
+  /** Compiled shaders. */
   shaders: number;
+}
+
+/** Graphics API of a `GpuRenderer`. */
+export type GpuBackend = "webgpu" | "webgl2";
+
+/** Life cycle of a `GpuRenderer`. */
+export type GpuRendererState = "ready" | "lost" | "restoring" | "freed";
+
+/** Choices fixed when a `GpuRenderer` is created. */
+export interface GpuRendererOptions {
+  /** `"auto"` tries WebGPU first and then WebGL2. The others force one. Default `"auto"`. */
+  backend?: "auto" | GpuBackend;
+  /** Samples per pixel on WebGPU. WebGL2 always draws with 1. Default 4. */
+  samples?: 1 | 4;
+  /**
+   * Side of a shadow map over the whole scene that only the GPU draws, for scenes without
+   * `enableCsm()`. Default 0, no such map: `enableCsm()` gives the same shadows as `render()`.
+   */
+  shadowMapSize?: number;
+  /** Bring a lost device back without being asked. Default true. */
+  autoRestore?: boolean;
+  /** The GPU device or context is gone. Called once per loss. */
+  onLost?: (error: Error) => void;
+  /** The renderer draws again after a loss. */
+  onRestored?: () => void;
+}
+
+/** Work of one frame, returned by `GpuRenderer.render()`. */
+export interface GpuStats {
+  /** Meshes drawn. */
+  instances: number;
+  /** Triangles before clipping. */
+  triangles: number;
+  /** Draw calls. Equal meshes with one material share one. */
+  drawCalls: number;
+  /** Draw calls of all shadow maps. */
+  shadowDrawCalls: number;
+  /** Meshes in GPU memory. */
+  residentMeshes: number;
+  /** Textures in GPU memory. */
+  residentTextures: number;
 }

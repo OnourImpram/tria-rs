@@ -1,4 +1,4 @@
-use core::ops::{Add, AddAssign, Div, Mul, Neg, Sub, SubAssign};
+use core::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 /// A three-component single-precision vector.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -28,6 +28,24 @@ impl Vec3 {
     #[must_use]
     pub const fn new(x: f32, y: f32, z: f32) -> Self {
         Self { x, y, z }
+    }
+
+    /// Creates a vector with every component set to `v`.
+    #[must_use]
+    pub const fn splat(v: f32) -> Self {
+        Self::new(v, v, v)
+    }
+
+    /// Creates a vector from `[x, y, z]`.
+    #[must_use]
+    pub const fn from_array(a: [f32; 3]) -> Self {
+        Self::new(a[0], a[1], a[2])
+    }
+
+    /// Distance to another point.
+    #[must_use]
+    pub fn distance(self, other: Self) -> f32 {
+        (self - other).length()
     }
 
     /// Whether all components are finite.
@@ -167,6 +185,32 @@ impl Div<f32> for Vec3 {
     }
 }
 
+impl From<[f32; 3]> for Vec3 {
+    fn from(a: [f32; 3]) -> Self {
+        Self::from_array(a)
+    }
+}
+impl From<Vec3> for [f32; 3] {
+    fn from(v: Vec3) -> Self {
+        v.to_array()
+    }
+}
+impl Mul<Vec3> for f32 {
+    type Output = Vec3;
+    fn mul(self, v: Vec3) -> Vec3 {
+        v * self
+    }
+}
+impl MulAssign<f32> for Vec3 {
+    fn mul_assign(&mut self, s: f32) {
+        *self = *self * s;
+    }
+}
+impl DivAssign<f32> for Vec3 {
+    fn div_assign(&mut self, s: f32) {
+        *self = *self / s;
+    }
+}
 impl Neg for Vec3 {
     type Output = Self;
 

@@ -2,7 +2,7 @@
 
 use tria_math::Vec3;
 
-use crate::Sun;
+use crate::{LightShadow, RectAreaLight, Sun};
 
 /// Omnidirectional point light with physically plausible inverse-square falloff.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -27,6 +27,51 @@ impl PointLight {
         let ratio = (distance / self.range).clamp(0.0, 1.0);
         let window = (1.0 - ratio * ratio * ratio * ratio).max(0.0);
         (window * window) / (distance * distance + 1.0)
+    }
+}
+
+/// Light that arrives everywhere from the same direction, like that of a distant star.
+///
+/// It works like [`Sun`] on every built-in shading model, but casts no shadow. Every surface
+/// pixel evaluates every one of them. Custom shaders and volumetric fog see only the sun.
+///
+/// ```
+/// use tria_render::{DirectionalLight, LightingRig};
+/// use tria_math::Vec3;
+/// let mut rig = LightingRig::default();
+/// // A cool light from behind, next to the sun of the rig.
+/// rig.directionals.push(DirectionalLight {
+///     direction: Vec3::new(0.0, 0.4, -1.0),
+///     color: [0.6, 0.8, 1.0],
+///     intensity: 2.0,
+/// });
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DirectionalLight {
+    /// World direction from surfaces towards the light, as in [`Sun::direction`], of any length
+    /// but zero (default straight up).
+    pub direction: Vec3,
+    /// Linear RGB color (`>= 0.0`, default white).
+    pub color: [f32; 3],
+    /// Radiance that `color` is multiplied by (`>= 0.0`, default `1.0`).
+    pub intensity: f32,
+}
+
+impl Default for DirectionalLight {
+    fn default() -> Self {
+        Self {
+            direction: Vec3::Y,
+            color: [1.0; 3],
+            intensity: 1.0,
+        }
+    }
+}
+
+impl DirectionalLight {
+    /// Linear RGB radiance that arrives from [`Self::direction`].
+    #[must_use]
+    pub fn radiance(&self) -> [f32; 3] {
+        self.color.map(|c| c * self.intensity)
     }
 }
 
@@ -220,10 +265,18 @@ impl EnvironmentLighting {
 pub struct LightingRig {
     /// Optional primary directional sun light.
     pub sun: Option<Sun>,
+    /// More directional lights, without shadows (default none).
+    pub directionals: Vec<DirectionalLight>,
     /// Punctual point lights.
     pub points: Vec<PointLight>,
     /// Focused spotlights.
     pub spots: Vec<SpotLight>,
+    /// Rectangular area lights (default none).
+    pub rects: Vec<RectAreaLight>,
+    /// Spot lights that cast shadows, by index into [`Self::spots`] (default none, at most 4).
+    pub spot_shadows: Vec<LightShadow>,
+    /// Point lights that cast shadows, by index into [`Self::points`] (default none, at most 2).
+    pub point_shadows: Vec<LightShadow>,
     /// Optional sky/ground hemisphere fill.
     pub hemisphere: Option<HemisphereLight>,
     /// Optional 9-band SH environment irradiance.
@@ -236,8 +289,12 @@ impl Default for LightingRig {
     fn default() -> Self {
         Self {
             sun: Some(Sun::default()),
+            directionals: Vec::new(),
             points: Vec::new(),
             spots: Vec::new(),
+            rects: Vec::new(),
+            spot_shadows: Vec::new(),
+            point_shadows: Vec::new(),
             hemisphere: Some(HemisphereLight {
                 sky_color: [0.32, 0.36, 0.42],
                 ground_color: [0.10, 0.09, 0.08],
@@ -267,6 +324,8 @@ pub struct PbrSurface {
 }
 
 /// Evaluates analytical Cook-Torrance GGX + Clearcoat + IBL + Fog for a world-space point.
+///
+/// Leaves out [`LightingRig::rects`] and shadows, which need the full renderer.
 #[must_use]
 pub fn shade_pbr_surface(
     rig: &LightingRig,
@@ -352,9 +411,14 @@ pub fn shade_pbr_surface(
     };
 
     if let Some(sun) = &rig.sun
-        && let Some(l_dir) = (-sun.direction).try_normalize()
+        && let Some(l_dir) = sun.direction.try_normalize()
     {
         accumulate_light(l_dir, sun.color);
+    }
+    for light in &rig.directionals {
+        if let Some(l_dir) = light.direction.try_normalize() {
+            accumulate_light(l_dir, light.radiance());
+        }
     }
     for pt in &rig.points {
         let to_light = pt.position - world_pos;
@@ -438,6 +502,10 @@ pub enum ToneMapMode {
     Reinhard,
     /// Linear clamped passthrough.
     Linear,
+    /// Film print curve with a strong contrast (Hejl and Burgess-Dawson 2010).
+    Cineon,
+    /// Khronos PBR Neutral: keeps base colors as authored and compresses highlights only.
+    Neutral,
 }
 
 /// Extended v0.4 post-processing configuration (ACES/AgX, Chromatic Aberration, FXAA-lite).
@@ -499,6 +567,21 @@ mod tests {
             clearcoat_roughness: 0.12,
             emissive: [0.0, 0.0, 0.0],
         };
+        // The sun shines on the side that its direction points to.
+        rig.sun = None;
+        let sunny = LightingRig {
+            sun: Some(crate::Sun {
+                direction: Vec3::Y,
+                color: [3.0; 3],
+            }),
+            ..rig.clone()
+        };
+        let lit = |rig: &LightingRig, n: Vec3| {
+            shade_pbr_surface(rig, &surf, Vec3::ZERO, n, Vec3::new(3.0, 0.0, 0.0))[0]
+        };
+        assert!(lit(&sunny, Vec3::Y) > lit(&rig, Vec3::Y) + 0.1);
+        assert_eq!(lit(&sunny, -Vec3::Y), lit(&rig, -Vec3::Y));
+
         let near = shade_pbr_surface(&rig, &surf, Vec3::ZERO, Vec3::Y, Vec3::new(0.0, 2.0, 3.0));
         let far = shade_pbr_surface(&rig, &surf, Vec3::ZERO, Vec3::Y, Vec3::new(0.0, 2.0, 40.0));
         assert!(near.iter().all(|c| c.is_finite() && *c >= 0.0));

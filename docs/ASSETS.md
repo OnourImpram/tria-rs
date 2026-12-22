@@ -15,7 +15,8 @@ cargo run --locked -p tria-assets --example inspect_asset -- \
 
 ## Choose a boundary
 
-Use `tria::Imported::glb(bytes)` or `tria::Imported::obj(text)` for a renderable stage.
+Use `tria::Imported::glb(bytes)`, `tria::Imported::gltf(json, resolver)` or
+`tria::Imported::obj(text)` for a renderable stage.
 Use `tria::assets` or the `tria-assets` crate directly to control resource resolution,
 inspect a hierarchy, select a different scene, or defer image decoding. Pass a parsed asset
 to `tria::Imported::from_asset(&asset)` when ready for the renderer.
@@ -52,18 +53,28 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | Wavefront OBJ | Objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit normals and smoothing groups | Polygon faces only. Each `o` or `g` starts a mesh and each `usemtl` starts a primitive. Smoothing spans UV seams within a batch. The fourth position weight is ignored. No continuation lines or free-form geometry. |
 | OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Author planar, non-self-intersecting faces with at most 256 corners. Degenerate triangles can have a zero normal. |
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm` and unadorned `map_Kd` | Whitespace separates library names. Texture option strings, spectral colors and alternate lighting models are ignored. Map names are resolved verbatim. |
-| glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, normalized and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans only. Draws without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
+| glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, normalized and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, lines and points. Draws without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
 | Nodes | TRS, decomposable column-major matrices, scene selection, shared mesh resources, instance TRS expansion | Sheared, projective or singular matrix decompositions fail. Instanced nodes generate child nodes sharing one mesh. This carries no guarantee about draw-call batching. Custom instance attributes are ignored. |
-| Materials | Metallic-roughness factors, emissive, alpha mode/cutoff, unlit, double-sided flag, five texture slots and wrapping modes | Inspect both asset and stage warnings. The stage uses the base-color map and scalar factors. Other maps, additional lighting models and vertex colors can require application shading. |
-| Textures | PNG, JPEG and WebP to unpremultiplied RGBA8 on request. UV sets are retained and base-color transforms baked into the mesh | No KTX2/Basis, AVIF or TGA decoding. No mip generation, ICC workflow or material-specific conversion in the decoder. |
+| Materials | Metallic-roughness, emissive, alpha mode/cutoff, unlit, double-sided flag, five texture slots with wrapping modes, and the factors of the material extensions below | Textures of the material extensions are not used. Those of `KHR_materials_specular` and `KHR_materials_anisotropy` give a warning. Filter modes of samplers are ignored, textures are always smooth. |
+| Textures | PNG, JPEG, WebP and TGA to unpremultiplied RGBA8 on request. KTX2 with BasisLZ or UASTC with the feature `ktx2` of `tria-assets`. UV sets are retained, and every map keeps its own UV transform | No AVIF decoder. A file with `EXT_texture_avif` parses, but its textures fail to decode. No ICC profiles. The GPU renderer makes the mipmaps. |
+| Lights | Directional, point and spot lights of `KHR_lights_punctual`. The first directional light becomes the sun | The lights take the place that their nodes have at import and do not follow them. |
+| Environment images | `decode_hdr` for Radiance `.hdr` and `decode_exr` for OpenEXR give linear pixels for `IblData::from_equirectangular_hdr` | |
 | Motion | Translation, rotation, scale and morph weights with STEP, LINEAR or CUBICSPLINE. Four joint indices and weights per vertex. Identity fallback for omitted inverse binds | Position and normal morph offsets only. The first influence set is normalized. Additional joint sets warn. The CPU skinning path needs an invertible palette. |
 
-The importer recognizes `KHR_materials_unlit`, `KHR_mesh_quantization`, `KHR_texture_transform`,
-`EXT_texture_webp` and `EXT_mesh_gpu_instancing` within the limits above. Unknown required
-extensions are rejected before sidecars are requested. Unknown optional extensions add a warning.
-Draco and meshopt streams require preprocessing. Tangents, camera and light definitions, custom
-attributes and arbitrary extras have no destination here. This importer checks consumed data
-and references. Use a full glTF validator for conformance auditing.
+The importer reads these extensions within the limits above:
+
+- Materials: `KHR_materials_unlit`, `_clearcoat`, `_sheen`, `_ior`, `_iridescence`, `_transmission`,
+  `_emissive_strength`, `_specular` and `_anisotropy`
+- Geometry: `KHR_mesh_quantization`, `EXT_mesh_gpu_instancing`, `EXT_meshopt_compression`, and
+  `KHR_draco_mesh_compression` with the feature `draco`, which is on by default
+- Textures and lights: `KHR_texture_transform`, `EXT_texture_webp`, `KHR_lights_punctual`, and
+  `KHR_texture_basisu` with the feature `ktx2`, which is off by default
+
+Unknown required extensions are rejected before sidecars are requested. Unknown optional extensions
+add a warning. Cameras, custom attributes and extras have no destination here. A second UV set is kept in the
+mesh. All maps of a material are read with one UV set, and a map on another set is left out with a
+warning. This importer checks
+consumed data and references. Use a full glTF validator for conformance auditing.
 
 Tria uses a right-handed, Y-up scene, column vectors and local translation × rotation × scale.
 The importer converts glTF XYZW rotations to scalar-first quaternions. UVs start at the top
@@ -147,7 +158,7 @@ cargo test --locked -p tria-assets --doc
 cargo clippy --locked -p tria-assets --all-targets -- -D warnings
 ```
 
-See the [archive compatibility report](ASSET_CORPUS.md) for per-file results on the
+See the [archive compatibility report](ASSET_CORPUS.md) of version 0.3 for per-file results on the
 separate reference ZIP. No bytes from the third-party model collection are included.
 
 ## Format references

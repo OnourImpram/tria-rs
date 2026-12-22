@@ -8,7 +8,7 @@ export function tria_wasm_version(): string;
  * Exposes the WASM linear memory object so JS/TS wrappers can create zero-copy
  * typed-array views over framebuffers and packed instance buffers.
  */
-export function wasm_memory(): any;
+export function wasm_memory(): WebAssembly.Memory;
 /**
  * Evaluates a simple transform round-trip using `tria::math` to verify WASM bridge liveness.
  */
@@ -86,11 +86,290 @@ export class TriaEngine {
   free(): void;
   [Symbol.dispose](): void;
   /**
-   * Enables Cascaded Shadow Maps.
+   * Changes the named image effects, all of them or, on an error, none.
+   *
+   * `names` is separated by commas and `values` holds the numbers of each in turn.
    */
-  enable_csm(cascade_count: number, resolution: number, max_distance: number): void;
+  set_post_process(names: string, values: Float64Array): void;
   /**
-   * Encodes the current framebuffer into a standards-compliant PNG byte buffer.
+   * Selects a node with everything below it, or takes it out of the selection. Selected
+   * nodes get an outline.
+   */
+  set_node_selected(id: number, selected: boolean): void;
+  /**
+   * Numbers of the named image effects, in the form that `set_post_process` takes.
+   */
+  post_process_values(names: string): Float64Array;
+  /**
+   * Nodes with exactly this name at or below `under`, or in the whole scene, in the order
+   * of the tree. All nodes without a name.
+   */
+  find_nodes(name?: string | null, under?: number | null): Uint32Array;
+  /**
+   * Column-major matrix from the space of a node to the world.
+   */
+  node_world(id: number): Float32Array;
+  /**
+   * Node above `id`, if any.
+   */
+  node_parent(id: number): number | undefined;
+  /**
+   * Position, rotation as `[x, y, z, w]` and scale of a node within its parent.
+   */
+  node_values(id: number): Float32Array;
+  /**
+   * Removes a node with everything below it and returns how many nodes that were.
+   *
+   * Lights and physics bodies that belong to them go too. The root of a loaded model also
+   * frees what the model brought, unless something else shows it.
+   */
+  remove_node(id: number): number;
+  /**
+   * Whether a node is switched on. It is drawn if all nodes above it are, too.
+   */
+  node_visible(id: number): boolean;
+  /**
+   * `[min x, y, z, max x, y, z]` in the world of a node with everything below it, or of the
+   * scene. Hidden nodes count. Empty if there is no mesh.
+   */
+  world_bounds(id?: number | null): Float32Array;
+  /**
+   * Nodes directly below `id`, or at the top without one.
+   */
+  node_children(id?: number | null): Uint32Array;
+  /**
+   * Where a world point is in the picture: `[x, y, depth]` in pixels from the top left and
+   * clip depth from 0 to 1. Empty for a point beside or behind the camera plane.
+   */
+  project_point(x: number, y: number, z: number): Float32Array;
+  /**
+   * Shows one mesh at a node in place of what it showed.
+   */
+  set_node_mesh(id: number, geometry: number, material: number): void;
+  /**
+   * Renames a node.
+   */
+  set_node_name(id: number, name: string): void;
+  /**
+   * Rotation `[x, y, z, w]` of three angles in radians, as three.js reads them.
+   */
+  euler_rotation(x: number, y: number, z: number, order: string): Float32Array;
+  /**
+   * Ids of the materials that a node shows, one for each part.
+   */
+  node_materials(id: number): Uint32Array;
+  /**
+   * Resizes a node within its parent.
+   */
+  set_node_scale(id: number, x: number, y: number, z: number): void;
+  /**
+   * Ids of the geometries that a node shows, one for each part.
+   */
+  node_geometries(id: number): Uint32Array;
+  /**
+   * Moves a node below another one, or to the top. With `keep_world` it stays where it is.
+   */
+  set_node_parent(id: number, parent: number | null | undefined, keep_world: boolean): void;
+  /**
+   * Lets the meshes of a node and of everything below it cast and receive shadows, or not.
+   * `None` keeps a setting.
+   */
+  set_node_shadows(id: number, cast?: boolean | null, receive?: boolean | null): void;
+  /**
+   * Shows or hides a node with everything below it.
+   */
+  set_node_visible(id: number, visible: boolean): void;
+  /**
+   * Whether the mesh of a node casts shadows.
+   */
+  node_casts_shadow(id: number): boolean;
+  /**
+   * Gives every part of a node this material.
+   */
+  set_node_material(id: number, material: number): void;
+  /**
+   * Moves a node within its parent.
+   */
+  set_node_position(id: number, x: number, y: number, z: number): void;
+  /**
+   * Turns a node within its parent.
+   */
+  set_node_rotation(id: number, x: number, y: number, z: number, w: number): void;
+  /**
+   * Whether shadows darken the mesh of a node.
+   */
+  node_receives_shadow(id: number): boolean;
+  /**
+   * Adds a node below `parent`, or at the top, and returns its id.
+   *
+   * Without a geometry it is a group. `trs` holds position, rotation as `[x, y, z, w]` and
+   * scale.
+   */
+  add_node(name: string, parent: number | null | undefined, geometry: number | null | undefined, material: number | null | undefined, trs: Float32Array, visible: boolean): number;
+  /**
+   * Casts a ray through normalized device coordinates, -1 to 1 with y up.
+   *
+   * Returns `[node id, distance, x, y, z, u, v, triangle]` of the nearest surface, as drawn
+   * with skins and morph targets, or an empty list.
+   */
+  pick_ndc(ndc_x: number, ndc_y: number): Float64Array;
+  /**
+   * Name of a node.
+   */
+  node_name(id: number): string;
+  /**
+   * `[width, height]` of a texture.
+   */
+  texture_size(id: number): Uint32Array;
+  /**
+   * Adds an image of RGBA bytes, top row first, and returns its id.
+   */
+  create_texture(width: number, height: number, rgba: Uint8Array, space: string, wrap_u: string, wrap_v: string): number;
+  /**
+   * Frees a texture. It must not be in use.
+   */
+  remove_texture(id: number): void;
+  /**
+   * Replaces the pixels, and the size if it differs, in every material that shows the
+   * texture.
+   */
+  update_texture(id: number, width: number, height: number, rgba: Uint8Array): void;
+  /**
+   * `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
+   * has no vertices.
+   */
+  geometry_info(id: number): Float64Array;
+  /**
+   * Adds a mesh from flat lists and returns its id. Missing normals of triangles are
+   * computed, missing indices count up from 0.
+   */
+  create_geometry(positions: Float32Array, indices?: Uint32Array | null, normals?: Float32Array | null, uvs?: Float32Array | null, uvs1?: Float32Array | null, colors?: Float32Array | null, tangents?: Float32Array | null, topology_name?: string | null): number;
+  /**
+   * Frees a mesh. It must not be in use.
+   */
+  remove_geometry(id: number): void;
+  /**
+   * Replaces the given streams of a mesh. All nodes that show it change.
+   */
+  update_geometry(id: number, positions?: Float32Array | null, indices?: Uint32Array | null, normals?: Float32Array | null, uvs?: Float32Array | null, uvs1?: Float32Array | null, colors?: Float32Array | null, tangents?: Float32Array | null, topology_name?: string | null): void;
+  /**
+   * Id of a built-in shape. All nodes with the same shape share it.
+   */
+  primitive_geometry(kind: string): number;
+  /**
+   * Moves the camera along its view direction until a node, or the scene, fits into the
+   * picture, `margin` times as far as needed. Returns false if there is no mesh.
+   */
+  fit_camera(id: number | null | undefined, margin: number): boolean;
+  /**
+   * Slides the view by a pointer movement in pixels.
+   */
+  pan_controls(dx: number, dy: number, height: number): void;
+  /**
+   * `[eye, target, fov y, near, far]` of the camera, 9 numbers.
+   */
+  camera_values(): Float32Array;
+  /**
+   * Ends orbit controls. The camera stays where it is.
+   */
+  stop_controls(): void;
+  /**
+   * Zooms by a factor, below 1 for closer, towards a point in normalized device coordinates.
+   */
+  zoom_controls(factor: number, ndc_x: number, ndc_y: number): void;
+  /**
+   * Starts orbit controls at the current view. Angles are radians.
+   */
+  start_controls(smoothing: number, auto_rotate: number, ground: boolean, min_distance: number, max_distance: number, min_elevation: number, max_elevation: number): void;
+  /**
+   * Turns the view by a pointer movement in pixels of an element `height` pixels high.
+   */
+  rotate_controls(dx: number, dy: number, height: number): void;
+  /**
+   * Advances animations and camera controls. Returns whether anything still moves.
+   */
+  update(dt: number): boolean;
+  /**
+   * Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
+   */
+  light_kind(id: number): string;
+  /**
+   * Sets the light that reaches every surface from everywhere.
+   */
+  set_ambient(r: number, g: number, b: number): void;
+  /**
+   * Lets a light follow a node, or stand still again without one.
+   */
+  attach_light(id: number, node?: number | null): void;
+  /**
+   * Numbers of a light in the order that `add_light` takes.
+   */
+  light_values(id: number): Float32Array;
+  /**
+   * Removes a light with its shadow.
+   */
+  remove_light(id: number): void;
+  /**
+   * Sets the light from sky and ground.
+   */
+  set_hemisphere(sky_r: number, sky_g: number, sky_b: number, ground_r: number, ground_g: number, ground_b: number, intensity: number): void;
+  /**
+   * Turns the light from sky and ground off.
+   */
+  clear_hemisphere(): void;
+  /**
+   * Turns the shadow of a point or spot light on or off.
+   */
+  set_light_shadow(id: number, on: boolean, near: number, bias: number): void;
+  /**
+   * Turns cascaded shadows of the sun on.
+   */
+  set_csm(cascades: number, resolution: number, max_distance: number, lambda: number, depth_bias: number, normal_bias: number): void;
+  /**
+   * Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
+   *
+   * Directional lights take the direction towards them, color and intensity. Points take position, color, intensity and range. Spots take position, direction, color,
+   * intensity, range, inner and outer angle. Rectangles take position, rotation as
+   * `[x, y, z, w]`, color, intensity, width and height.
+   */
+  add_light(kind: string, values: Float32Array): number;
+  /**
+   * Turns cascaded shadows off.
+   */
+  clear_csm(): void;
+  /**
+   * Turns image based lighting off.
+   */
+  clear_ibl(): void;
+  /**
+   * Turns the sun off.
+   */
+  clear_sun(): void;
+  /**
+   * Ids of all directional, point, spot and rect lights. The sun has none.
+   */
+  light_ids(): Uint32Array;
+  /**
+   * Replaces the numbers of a light.
+   */
+  set_light(id: number, values: Float32Array): void;
+  /**
+   * Changes the named fields of a material, or of a new one without `id`. Returns its id.
+   *
+   * `names` is separated by commas and `values` holds the numbers of each field in turn.
+   * An error changes nothing.
+   */
+  set_material(id: number | null | undefined, names: string, values: Float64Array): number;
+  /**
+   * Numbers of the named fields of a material, in the form that `set_material` takes.
+   */
+  material_values(id: number, names: string): Float64Array;
+  /**
+   * Frees a material. It must not be in use.
+   */
+  remove_material(id: number): void;
+  /**
+   * Encodes the latest CPU render into a standards-compliant PNG byte buffer.
    */
   export_png(): Uint8Array;
   /**
@@ -111,14 +390,6 @@ export class TriaEngine {
    */
   step_physics(dt: number): number;
   /**
-   * Adds a procedural primitive mesh node to the scene and returns its compact node index.
-   */
-  add_primitive(name: string, kind: string, material_id: number, tx: number, ty: number, tz: number, sx: number, sy: number, sz: number): number;
-  /**
-   * Appends a spotlight and returns its index.
-   */
-  add_spot_light(px: number, py: number, pz: number, dx: number, dy: number, dz: number, r: number, g: number, b: number, intensity: number, range: number, inner_angle: number, outer_angle: number): number;
-  /**
    * Renders a frame and returns the WASM linear memory pointer to the internal RGBA8 pixels
    * for zero-copy `Uint8ClampedArray` blitting.
    */
@@ -128,23 +399,15 @@ export class TriaEngine {
    */
   telemetry_json(): string;
   /**
-   * Binds a dynamic box rigid body to an existing scene node.
+   * Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
    */
   add_physics_box(node_idx: number, hx: number, hy: number, hz: number, mass: number): number;
-  /**
-   * Appends a point light and returns its index.
-   */
-  add_point_light(x: number, y: number, z: number, r: number, g: number, b: number, intensity: number, range: number): number;
-  /**
-   * Registers a physical PBR material and returns its compact handle index.
-   */
-  create_material(r: number, g: number, b: number, a: number, metallic: number, roughness: number, clearcoat: number, iridescence: number): number;
   /**
    * Returns the compiled WGSL text for a registered shader handle index.
    */
   get_shader_wgsl(shader_id: number): string | undefined;
   /**
-   * Sets the linear RGBA background clear color.
+   * Sets the linear RGBA background clear color. Finite values are clamped to `[0, 1]`.
    */
   set_clear_color(r: number, g: number, b: number, a: number): void;
   /**
@@ -157,6 +420,7 @@ export class TriaEngine {
   export_scene_json(): string;
   /**
    * Replaces the current stage and camera from a canonical `tria::serialize` JSON document.
+   * The camera keeps the aspect ratio of this viewport.
    */
   import_scene_json(json: string): number;
   /**
@@ -164,7 +428,7 @@ export class TriaEngine {
    */
   add_physics_ground(y: number): number;
   /**
-   * Binds a dynamic sphere rigid body to an existing scene node.
+   * Binds a dynamic sphere rigid body to an existing scene node. Mass 0 makes it immovable.
    */
   add_physics_sphere(node_idx: number, radius: number, mass: number): number;
   /**
@@ -191,14 +455,12 @@ export class TriaEngine {
   /**
    * Compiles a built-in `tria-shader` preset (`"hologram"`, `"marble"`, `"toon"`, `"water"`,
    * `"dissolve"`, `"iridescent_plasma"`, `"displaced_waves"`) to WGSL and registers it on the stage.
+   * `params` holds up to 16 uniform values, the rest are zero.
    */
   compile_shader_preset(preset: string, params: Float32Array): number;
   /**
-   * Creates a material backed by a registered custom shader handle index.
-   */
-  create_shader_material(shader_id: number): number;
-  /**
    * Packed batch transform update: `ids[i]` receives column-major `Mat4` from `matrices[i*16..i*16+16]`.
+   * An unknown id or a matrix that is not translation, rotation and scale changes nothing.
    */
   update_instances_batch(ids: Uint32Array, matrices: Float32Array): number;
   /**
@@ -206,7 +468,7 @@ export class TriaEngine {
    */
   set_post_process_cinematic(enabled: boolean): void;
   /**
-   * Creates a new engine with an internal `width x height` software framebuffer.
+   * Creates a new engine with a `width x height` viewport.
    */
   constructor(width: number, height: number);
   /**
@@ -218,19 +480,14 @@ export class TriaEngine {
    */
   height(): number;
   /**
-   * Resizes the internal framebuffer and updates the camera aspect ratio.
+   * Resizes the viewport and updates the camera aspect ratio.
    */
   resize(width: number, height: number): void;
   /**
-   * Configures the primary directional sun light.
+   * Configures the primary directional sun light. The direction points from the surface
+   * towards the sun and must not be zero.
    */
   set_sun(dx: number, dy: number, dz: number, r: number, g: number, b: number): void;
-  /**
-   * Performs raycast picking at NDC coordinates `(ndc_x, ndc_y)` in `[-1, 1]`.
-   *
-   * Returns `[node_idx, distance, hit_x, hit_y, hit_z, u, v]` on hit, or an empty vector on miss.
-   */
-  pick_ndc(ndc_x: number, ndc_y: number): Float32Array;
   /**
    * Sets elapsed scene time in seconds for animated shaders.
    */
@@ -255,56 +512,113 @@ export interface InitOutput {
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
   readonly tria_wasm_version: () => [number, number];
+  readonly triaengine_add_light: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+  readonly triaengine_add_node: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number];
   readonly triaengine_add_particle_preset: (a: number, b: number, c: number, d: number, e: number, f: number, g: bigint) => [number, number, number];
   readonly triaengine_add_physics_box: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
-  readonly triaengine_add_physics_ground: (a: number, b: number) => number;
+  readonly triaengine_add_physics_ground: (a: number, b: number) => [number, number, number];
   readonly triaengine_add_physics_sphere: (a: number, b: number, c: number, d: number) => [number, number, number];
-  readonly triaengine_add_point_light: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => number;
-  readonly triaengine_add_primitive: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number, number];
-  readonly triaengine_add_spot_light: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => number;
+  readonly triaengine_attach_light: (a: number, b: number, c: number) => [number, number];
+  readonly triaengine_camera_values: (a: number) => [number, number];
+  readonly triaengine_clear_csm: (a: number) => void;
   readonly triaengine_clear_fog: (a: number) => void;
+  readonly triaengine_clear_hemisphere: (a: number) => void;
+  readonly triaengine_clear_ibl: (a: number) => void;
+  readonly triaengine_clear_sun: (a: number) => void;
   readonly triaengine_compile_shader_preset: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
-  readonly triaengine_create_material: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number];
-  readonly triaengine_create_shader_material: (a: number, b: number) => [number, number, number];
-  readonly triaengine_enable_csm: (a: number, b: number, c: number, d: number) => void;
-  readonly triaengine_enable_studio_ibl: (a: number, b: number) => void;
+  readonly triaengine_create_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number) => [number, number, number];
+  readonly triaengine_create_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number];
+  readonly triaengine_enable_studio_ibl: (a: number, b: number) => [number, number];
+  readonly triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
   readonly triaengine_export_png: (a: number) => [number, number, number, number];
   readonly triaengine_export_scene_json: (a: number) => [number, number, number, number];
+  readonly triaengine_find_nodes: (a: number, b: number, c: number, d: number) => [number, number, number, number];
+  readonly triaengine_fit_camera: (a: number, b: number, c: number) => [number, number, number];
+  readonly triaengine_geometry_info: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_get_shader_wgsl: (a: number, b: number) => [number, number];
   readonly triaengine_height: (a: number) => number;
   readonly triaengine_import_scene_json: (a: number, b: number, c: number) => [number, number, number];
-  readonly triaengine_load_splats_packed: (a: number, b: number, c: number) => number;
+  readonly triaengine_light_ids: (a: number) => [number, number];
+  readonly triaengine_light_kind: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_light_values: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_load_splats_packed: (a: number, b: number, c: number) => [number, number, number];
+  readonly triaengine_material_values: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_new: (a: number, b: number) => [number, number, number];
+  readonly triaengine_node_casts_shadow: (a: number, b: number) => [number, number, number];
+  readonly triaengine_node_children: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_node_geometries: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_node_materials: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_node_name: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_node_parent: (a: number, b: number) => [number, number, number];
+  readonly triaengine_node_receives_shadow: (a: number, b: number) => [number, number, number];
+  readonly triaengine_node_values: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_node_visible: (a: number, b: number) => [number, number, number];
+  readonly triaengine_node_world: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_pick_ndc: (a: number, b: number, c: number) => [number, number, number, number];
+  readonly triaengine_post_process_values: (a: number, b: number, c: number) => [number, number, number, number];
+  readonly triaengine_primitive_geometry: (a: number, b: number, c: number) => [number, number, number];
+  readonly triaengine_project_point: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_project_splats_batch: (a: number) => [number, number, number];
+  readonly triaengine_remove_geometry: (a: number, b: number) => [number, number];
+  readonly triaengine_remove_light: (a: number, b: number) => [number, number];
+  readonly triaengine_remove_material: (a: number, b: number) => [number, number];
+  readonly triaengine_remove_node: (a: number, b: number) => [number, number, number];
+  readonly triaengine_remove_texture: (a: number, b: number) => [number, number];
   readonly triaengine_render_cpu: (a: number) => [number, number, number, number];
   readonly triaengine_render_cpu_ptr: (a: number) => [number, number, number];
   readonly triaengine_resize: (a: number, b: number, c: number) => [number, number];
+  readonly triaengine_rotate_controls: (a: number, b: number, c: number, d: number) => [number, number];
+  readonly triaengine_set_ambient: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
-  readonly triaengine_set_clear_color: (a: number, b: number, c: number, d: number, e: number) => void;
-  readonly triaengine_set_fog_exp2: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly triaengine_set_clear_color: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+  readonly triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
+  readonly triaengine_set_fog_exp2: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+  readonly triaengine_set_hemisphere: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
+  readonly triaengine_set_light: (a: number, b: number, c: number, d: number) => [number, number];
+  readonly triaengine_set_light_shadow: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+  readonly triaengine_set_material: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
+  readonly triaengine_set_node_material: (a: number, b: number, c: number) => [number, number];
+  readonly triaengine_set_node_mesh: (a: number, b: number, c: number, d: number) => [number, number];
+  readonly triaengine_set_node_name: (a: number, b: number, c: number, d: number) => [number, number];
+  readonly triaengine_set_node_parent: (a: number, b: number, c: number, d: number) => [number, number];
+  readonly triaengine_set_node_position: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+  readonly triaengine_set_node_rotation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+  readonly triaengine_set_node_scale: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+  readonly triaengine_set_node_selected: (a: number, b: number, c: number) => [number, number];
+  readonly triaengine_set_node_shadows: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_node_transform: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number];
+  readonly triaengine_set_node_visible: (a: number, b: number, c: number) => [number, number];
+  readonly triaengine_set_post_process: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_post_process_cinematic: (a: number, b: number) => void;
-  readonly triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
-  readonly triaengine_set_time: (a: number, b: number) => void;
-  readonly triaengine_step_particles_batch: (a: number, b: number) => number;
-  readonly triaengine_step_physics: (a: number, b: number) => number;
+  readonly triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
+  readonly triaengine_set_time: (a: number, b: number) => [number, number];
+  readonly triaengine_start_controls: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
+  readonly triaengine_step_particles_batch: (a: number, b: number) => [number, number, number];
+  readonly triaengine_step_physics: (a: number, b: number) => [number, number, number];
+  readonly triaengine_stop_controls: (a: number) => void;
   readonly triaengine_telemetry_json: (a: number) => [number, number];
+  readonly triaengine_texture_size: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_update: (a: number, b: number) => [number, number, number];
+  readonly triaengine_update_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => [number, number];
   readonly triaengine_update_instances_batch: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+  readonly triaengine_update_texture: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
   readonly triaengine_width: (a: number) => number;
+  readonly triaengine_world_bounds: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_zoom_controls: (a: number, b: number, c: number, d: number) => [number, number];
   readonly update_instances_10k: (a: number) => number;
   readonly bench_bezier3d_in_ptr: () => number;
   readonly bench_bezier3d_out_ptr: () => number;
   readonly bench_curve_in_ptr: () => number;
   readonly bench_curve_out_ptr: () => number;
   readonly bench_instances_ptr: () => number;
-  readonly wasm_memory: () => any;
   readonly reset_particles_100k: () => void;
+  readonly wasm_memory: () => any;
   readonly __wbindgen_externrefs: WebAssembly.Table;
   readonly __wbindgen_free: (a: number, b: number, c: number) => void;
   readonly __wbindgen_malloc: (a: number, b: number) => number;
-  readonly __externref_table_dealloc: (a: number) => void;
   readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+  readonly __externref_table_dealloc: (a: number) => void;
   readonly __wbindgen_start: () => void;
 }
 

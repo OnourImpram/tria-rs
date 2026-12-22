@@ -14,6 +14,8 @@ pub struct OrbitControls {
     radius: f32,
     min_radius: f32,
     max_radius: f32,
+    min_pitch: f32,
+    max_pitch: f32,
 }
 
 impl OrbitControls {
@@ -37,6 +39,8 @@ impl OrbitControls {
             radius: offset.length(),
             min_radius: f32::MIN_POSITIVE,
             max_radius: f32::MAX,
+            min_pitch: -Self::PITCH_LIMIT,
+            max_pitch: Self::PITCH_LIMIT,
         };
         state.validated()
     }
@@ -86,13 +90,71 @@ impl OrbitControls {
         Ok(())
     }
 
+    /// Limits the elevation in radians, clamping the current one to fit.
+    pub fn set_pitch_limits(&mut self, min: f32, max: f32) -> Result<(), CameraError> {
+        if min.is_nan() || max.is_nan() || min > max {
+            return Err(CameraError::InvalidView);
+        }
+        self.min_pitch = min.clamp(-Self::PITCH_LIMIT, Self::PITCH_LIMIT);
+        self.max_pitch = max.clamp(-Self::PITCH_LIMIT, Self::PITCH_LIMIT);
+        self.orbit(0.0, 0.0)
+    }
+
+    /// What leads from `self` to `other`, the short way around.
+    pub(crate) fn lag_of(&self, other: &Self) -> Lag {
+        let mut yaw = (other.yaw - self.yaw) % TAU;
+        if yaw.abs() > TAU / 2.0 {
+            yaw -= TAU.copysign(yaw);
+        }
+        Lag {
+            yaw,
+            pitch: other.pitch - self.pitch,
+            // Equal zoom steps feel equal, so distances blend by ratio.
+            zoom: (other.radius / self.radius).ln(),
+            slide: other.target - self.target,
+        }
+    }
+
+    /// This view moved by `lag`.
+    pub(crate) fn lagging(&self, lag: &Lag) -> Self {
+        Self {
+            yaw: self.yaw + lag.yaw,
+            pitch: self.pitch + lag.pitch,
+            radius: self.radius * lag.zoom.exp(),
+            target: self.target + lag.slide,
+            ..*self
+        }
+    }
+
+    /// Where a view ray meets the ground through the target, as steps to the right and
+    /// forward from there. The ray is given by its slopes to the right and up.
+    pub(crate) fn ground_point(&self, [x, y]: [f32; 2]) -> [f32; 2] {
+        let (sine, cosine) = self.pitch.sin_cos();
+        // Falls to 0 at the horizon, where the ground is endlessly far away. The floor of
+        // about 3 degrees keeps the step finite there.
+        let side = if sine < 0.0 { -1.0 } else { 1.0 };
+        let slope = ((sine - y * cosine) * side).max(0.05) * side;
+        let forward = y * self.radius / slope;
+        [x * (self.radius + forward * cosine), forward]
+    }
+
+    /// Translates the pivot and eye over the ground, to the right and forward.
+    pub fn pan_ground(&mut self, right: f32, forward: f32) -> Result<(), CameraError> {
+        let (sine, cosine) = self.yaw.sin_cos();
+        let target = self.target
+            + Vec3::new(cosine, 0.0, -sine) * right
+            + Vec3::new(-sine, 0.0, -cosine) * forward;
+        *self = Self { target, ..*self }.validated()?;
+        Ok(())
+    }
+
     /// Applies angular deltas in radians, clamping pitch short of the poles.
     pub fn orbit(&mut self, yaw_delta: f32, pitch_delta: f32) -> Result<(), CameraError> {
         if !yaw_delta.is_finite() || !pitch_delta.is_finite() {
             return Err(CameraError::InvalidView);
         }
         let yaw = (self.yaw + yaw_delta % TAU) % TAU;
-        let pitch = (self.pitch + pitch_delta).clamp(-Self::PITCH_LIMIT, Self::PITCH_LIMIT);
+        let pitch = (self.pitch + pitch_delta).clamp(self.min_pitch, self.max_pitch);
         *self = Self {
             yaw,
             pitch,
@@ -135,5 +197,44 @@ impl OrbitControls {
     /// Updates an orthographic camera without changing its projection.
     pub fn apply_orthographic(self, camera: &mut OrthographicCamera) -> Result<(), CameraError> {
         camera.set_view(self.eye(), self.target, Vec3::Y)
+    }
+}
+
+/// How far a smoothed view is behind its goal.
+///
+/// The rest itself is stored, not two views that approach each other. It shrinks with full
+/// precision at any place and any frame rate, while a coordinate of 1,000 cannot take a step
+/// below 0.00006.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Lag {
+    yaw: f32,
+    pitch: f32,
+    zoom: f32,
+    slide: Vec3,
+}
+
+impl Lag {
+    pub(crate) fn plus(self, other: Self) -> Self {
+        Self {
+            yaw: self.yaw + other.yaw,
+            pitch: self.pitch + other.pitch,
+            zoom: self.zoom + other.zoom,
+            slide: self.slide + other.slide,
+        }
+    }
+
+    pub(crate) fn scaled(self, keep: f32) -> Self {
+        Self {
+            yaw: self.yaw * keep,
+            pitch: self.pitch * keep,
+            zoom: self.zoom * keep,
+            slide: self.slide * keep,
+        }
+    }
+
+    /// True when nobody could see the rest from this distance to the target.
+    pub(crate) fn is_resting(self, radius: f32) -> bool {
+        self.yaw.abs().max(self.pitch.abs()).max(self.zoom.abs()) < 1e-5
+            && self.slide.length() <= radius * 1e-5
     }
 }

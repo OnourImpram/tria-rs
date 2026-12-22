@@ -1,5 +1,82 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- `tria` command: `new`, `schema`, `check`, `render` and `export` work on JSON scenes without a GPU or window. `check` and `render` also open `.glb` and `.gltf` models. `AGENTS.md` is a tested guide for coding agents.
+- `tria mcp` serves the scene tools to AI agents over the Model Context Protocol, also as `tria::mcp::serve`.
+- `tria::inspect` reports what the camera sees and why a node is missing. Errors name the field, its value and what is accepted, and have a stable `code()`.
+- Scene files need only `nodes`. Unknown fields and wrong types are errors with the full path and a suggestion, and `docs/scene.schema.json` describes every field.
+- Scene files hold meshes, hemisphere and ambient light, a procedural sky, rectangular lights, `cast_shadow` on spots and points, all built-in shading models, specular, anisotropy and every image effect. `SceneDocument::from_stage_with_left_out` lists what does not fit.
+- Materials in scene files name image files with `base_color_texture` and five more slots. `SceneDocument::into_stage_with` gets their bytes from a callback, and the command reads only files inside the folder of the scene.
+- `ShadingModel::{Toon, Matcap, Normal, Depth}`, `Material::{specular, specular_color, anisotropy, anisotropy_rotation, matcap_texture}` and `ToneMapMode::{Cineon, Neutral}`, on the CPU and the GPU.
+- `RectAreaLight` in `LightingRig::rects`, and shadows for spot and point lights with `LightingRig::{spot_shadows, point_shadows}`.
+- `LightingRig::directionals`: any number of directional lights without shadows next to the sun. glTF files keep all their directional lights, the first one is the sun.
+- `Stage::set_node_shadows` turns casting and receiving of shadows off for one node.
+- `PostProcessConfig` has depth of field, camera motion blur and film grain, and an outline around nodes chosen with `Stage::set_node_selected`, on the CPU and the GPU.
+- `Material::line` gives line meshes a width in pixels or world units and dashes. `Material::point` turns points into sprites with a size, rotation and anchor. Both renderers draw the triangles of `Frame::flat_triangles`.
+- `EnvironmentCube`, `split_sum_table` and `EnvironmentMap::sample`, the environment lighting tables of both renderers, `Scene::revision` and `Frame::shadow_bounds`.
+- `tria::export::GlbExport`, which reports a value that glTF cannot hold as `ExportError::Invalid`, `to_stl`, `parse_stl`, `to_ply`, `parse_ply`, `to_obj`, `encode_png`, `SoftwareFramebuffer::{to_png, write_png, compare, checksum}`.
+- `Imported::gltf` opens JSON glTF with files from a callback. `KHR_materials_specular` and `KHR_materials_anisotropy` are imported and exported, without their textures. `tria_assets::{load_gltf_from, decode_image}`.
+- `PointerControls` with inertia, zoom to the cursor, ground panning, limits and auto-rotation, `TrackballControls`, `ArcballControls` with roll and focus, and `DragControls`, which move nodes with the pointer.
+- `triangulate`, `shape`, `extrude_shape`, `polyhedron`, `disc`, `ring`, `rounded_box`, `convex_hull`, `MeshData::{welded, transformed, edges, wireframe}`, `Mat4 * Mat4`, `Vec3::{splat, from_array, distance}`.
+- `extrude_with` adds steps and a bevel, `extrude_along_curve` sweeps a shape, `cylinder` takes two radii, open ends and an angle, and `sphere` ranges of longitude and latitude.
+- Ball, hinge and distance joints with `PhysicsWorld::{join_ball, join_hinge, join_distance}`.
+- `PhysicsWorld::add_static_mesh`: triangle meshes that spheres, boxes, capsules and rays hit.
+- `@tria-rs/web/gpu` draws a `TriaEngine` on a canvas: `GpuRenderer.create(canvas)` with WebGPU or WebGL2, `render`, `resize`, `free`, errors with a `code`, and recovery from a lost device or context. It is a second WebAssembly module, `@tria-rs/web` stays CPU only.
+- `@tria-rs/web` builds scenes: `engine.geometries`, `engine.textures`, `engine.materials` with every material option, all lights and shadows, a scene graph with names, visibility and bounds, `engine.camera.orbit`, `engine.animate`, `engine.pickAt`, every image effect and `engine.scene.setSelected`. `engine.models` of `@tria-rs/web/gpu` loads GLB and glTF with clips, skins and morph targets.
+- `scripts/web_sources.py` tells whether the WebAssembly modules are current, and `--build` rebuilds them. `THIRD_PARTY.txt` of the web package has the licence notices.
+
+### Changed
+- **Breaking:** `tria_wgpu::Options::shadow_size` and `shadowMapSize` of `GpuRenderer` default to 0, so that the GPU draws the same picture as the CPU. Sun shadows come from `Stage::csm` or `enableCsm()`.
+- **Breaking:** `PhysicsWorld::new` takes only the gravity, without a cell size.
+- **Breaking:** `FrameError::{InvalidMaterial, InvalidEffect, Lighting}` hold a `FieldIssue`.
+- **Breaking:** `TextError` has the new variants `TooLong` and `GlyphTooComplex`, `SerializeError` has `Item` and `Image`.
+- **Breaking:** struct literals need the new fields of `Material`, `LightingRig`, `PostProcessConfig`, `Frame`, `Draw`, `SceneDocument`, `SerializedMaterial`, `SerializedNode`, `MaterialPbrExtensions` and `GltfExtensionReport`, or `..Default::default()` where there is one. A `match` on `ShadingModel`, `ToneMapMode` or `ColliderShape` needs the new variants.
+- **Breaking:** `extrude_polygon` refuses more than 16,384 points. It accepts concave contours and needs fewer cap triangles.
+- **Breaking:** HDR maps, splats and particles are shared between stage and frames through `SharedBuffer`. Build one with `vec.into()` and change it with `to_mut()`.
+- **Breaking:** the web package throws `Error` objects, not strings, and `exportPng` needs a CPU render at the current size.
+- **Breaking:** in the web package `PhysicalMaterial` is now `Materials`, the default roughness is 0.55 as in Rust, and `importSceneJson` gives new ids. The raw WebAssembly methods for lights, materials and primitives have new names.
+- **Breaking:** `tria_assets::Primitive::mesh` keeps the UVs of the file, and each glTF texture transform moves its own map only. A map on another UV set than the rest is left out with a warning.
+- **Breaking:** `SceneDocument::ambient` holds even light, also from `setAmbient` of the web package.
+- FXAA is the same filter on the CPU and the GPU, so CPU images with FXAA change slightly.
+- `check_scene` and `render_scene` of the MCP server refuse scenes that would take minutes and name a size that fits.
+- A node without a name in a scene file is called `node` and its index, such as `node 3`.
+- `IblData::intensity` scales the diffuse light on the CPU as on the GPU.
+- `Stage::extract` and the CPU renderer are faster. The CPU renderer uses all cores and gives the same bytes on any number of them.
+- `Stage` reuses world matrices and bounds while nothing on it changes, also when the camera moves.
+- `PhysicsWorld` finds body pairs with a tree, which stays fast for crowded worlds and gives the same simulation. The tree is `Broadphase`.
+- `SceneDocument::into_stage` shares meshes and materials between equal nodes, so renderers draw them as instances. Scene files may have 64 MiB.
+
+### Fixed
+- Culling changed the picture: objects outside the view lost their shadows, and skinned and morphed meshes were culled by their rest pose. `Frame::shadow_casters` now holds casters outside the view.
+- Shadows moved with culling for orthographic cameras and frames from `Stage::frame`. `Frame::caster_bounds` holds the box to fit the shadow map to.
+- The CPU renderer could leave a one pixel hole on the edge between two triangles.
+- The CPU and the GPU renderer agree on normal maps without tangents and on reflections of an environment.
+- Normal maps without authored tangents were turned on the GPU and ignored mirrored texture coordinates on the CPU.
+- Ambient occlusion darkened flat floors and was missing on WebGL2, and bloom differed between the CPU and the GPU.
+- A node with a scale of 0 failed the whole frame. It is now left out.
+- `torus` and `tube_along_curve` faced inward, so renderers showed their inside.
+- `merge_meshes` dropped topology, colors, second UVs, tangents and skin weights without an error, and `JointPalette::deform` dropped the same and failed on line meshes.
+- Vertex colors of OBJ files were taken as linear. They are sRGB, as other tools write them.
+- Huge segment counts, bodies and texts ran out of memory or never finished, and long strings in scene files took minutes.
+- The web SDK ignored, clamped or replaced wrong values, such as a sun without a direction, unknown node ids, NaN and splat data of the wrong length. They throw an `Error` at the call that names the value.
+- `importSceneJson` stretched the picture if the file had another aspect ratio, and splats kept their old size in pixels after `resize`.
+- A browser that has WebGPU without a usable device spoiled the canvas for WebGL2. `Presenter` opens the device before it touches the canvas.
+- CPU sun shadows put stripes on surfaces under a low sun.
+- Pixels at the rim of round shapes were lit as if seen from behind, which left bright dots on the outline.
+- Opaque materials with a see-through image made holes in the alpha of the picture.
+- GLB export writes images in the color space of their slot.
+- Lines and points of one pixel ignored `emissive` on the CPU and did not blend on the GPU.
+- `shade_pbr_surface` takes the sun direction as documented, towards the light.
+- Joints with small or very light parts between heavy ones blew up, and bodies of a few millimeters sank through mesh floors.
+- `inspect` finds glass behind any number of panes within a budget and says when it did not look.
+- `tria` ends quietly when its output is closed, and prints import warnings to stderr.
+
+### Removed
+- **Breaking:** `tria_physics::SpatialHash3D`. `Broadphase` finds the pairs without a cell size.
+- **Breaking:** `Stage::octree_enabled`, which nothing read.
+
 ## [1.0.0] - 2026-12-21
 
 ### Added

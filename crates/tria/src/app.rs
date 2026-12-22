@@ -10,8 +10,8 @@ use tria_camera::{CameraError, PerspectiveCamera};
 use tria_geometry::MeshData;
 use tria_math::Vec3;
 use tria_render::{
-    CsmSettings, Fog, Frame, FrameError, IblData, Material, PointLight, PostProcessConfig,
-    SoftwareFramebuffer, SpotLight, Stage, Sun,
+    CsmSettings, DirectionalLight, Fog, Frame, FrameError, IblData, Material, PointLight,
+    PostProcessConfig, SoftwareFramebuffer, SpotLight, Stage, Sun,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform};
 
@@ -333,6 +333,18 @@ impl SceneBuilder {
     #[must_use]
     pub fn sun(mut self, direction: Vec3, color: [f32; 3]) -> Self {
         self.stage.lights.sun = Some(Sun { direction, color });
+        self
+    }
+
+    /// Adds another directional light, without shadows. `direction` points from surfaces
+    /// towards it, as that of the sun.
+    #[must_use]
+    pub fn directional_light(mut self, direction: Vec3, color: [f32; 3], intensity: f32) -> Self {
+        self.stage.lights.directionals.push(DirectionalLight {
+            direction,
+            color,
+            intensity,
+        });
         self
     }
 

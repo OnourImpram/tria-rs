@@ -113,7 +113,7 @@ enum Contents {
 }
 
 /// Balanced bounding volume hierarchy over caller-supplied object IDs.
-/// Median splits along each node's longest axis bound recursive depth even
+/// Median splits along the widest spread of centers bound recursive depth even
 /// when many objects share a center. Leaves contain at most four IDs.
 #[derive(Clone, Debug, Default)]
 pub struct BoundsBvh {
@@ -154,7 +154,14 @@ impl BoundsBvh {
                 count: primitives.len(),
             }
         } else {
-            let extents = bounds.half_extents().to_array();
+            // The spread of the centers, since large objects around one center cannot be told
+            // apart along their own length.
+            let center = |p: &Primitive| p.bounds.center();
+            let (low, high) = primitives.iter().map(center).fold(
+                (center(&primitives[0]), center(&primitives[0])),
+                |(low, high), c| (low.min(c), high.max(c)),
+            );
+            let extents = (high * 0.5 - low * 0.5).to_array();
             let axis = if extents[0] >= extents[1] && extents[0] >= extents[2] {
                 0
             } else if extents[1] >= extents[2] {
@@ -198,6 +205,112 @@ impl BoundsBvh {
         let mut nearest = None;
         self.trace(root.contents, ray, &mut query, &mut nearest);
         nearest.map(|(_, id, hit)| (id, hit))
+    }
+
+    /// Visits the IDs in every leaf whose box `touches` accepts, until `visit` returns
+    /// `false`. A leaf may hold objects whose own box would not be accepted, so `visit`
+    /// tests them.
+    ///
+    /// ```
+    /// use tria_geometry::{Aabb, BoundsBvh};
+    /// use tria_math::Vec3;
+    /// let cell = |i: usize| {
+    ///     let at = Vec3::X * i as f32 * 2.0;
+    ///     (i, Aabb::new(at, at + Vec3::ONE).unwrap())
+    /// };
+    /// let tree = BoundsBvh::new((0..100).map(cell));
+    /// let mut found = Vec::new();
+    /// tree.search(
+    ///     |bounds| bounds.touches(cell(40).1),
+    ///     |id| {
+    ///         found.push(id);
+    ///         true
+    ///     },
+    /// );
+    /// assert!(found.contains(&40) && found.len() < 10);
+    /// ```
+    pub fn search(&self, touches: impl Fn(Aabb) -> bool, mut visit: impl FnMut(usize) -> bool) {
+        let mut open: Vec<usize> = self.nodes.len().checked_sub(1).into_iter().collect();
+        while let Some(at) = open.pop() {
+            let node = self.nodes[at];
+            if !touches(node.bounds) {
+                continue;
+            }
+            match node.contents {
+                Contents::Branch { left, right } => open.extend([right, left]),
+                Contents::Leaf { start, count } => {
+                    if !self.ids[start..start + count].iter().all(|id| visit(*id)) {
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    /// Visits every pair of IDs whose leaves touch, each pair once and in no useful order.
+    /// As with [`Self::search`], the callback tests the boxes of the two objects.
+    ///
+    /// The work grows with the objects and the overlaps between them, wherever they are
+    /// and however much their sizes differ.
+    pub fn pairs(&self, mut visit: impl FnMut(usize, usize)) {
+        let mut open: Vec<[usize; 2]> = Vec::new();
+        open.extend(self.nodes.len().checked_sub(1).map(|root| [root; 2]));
+        while let Some([a, b]) = open.pop() {
+            let (one, two) = (self.nodes[a], self.nodes[b]);
+            if a == b {
+                match one.contents {
+                    Contents::Branch { left, right } => {
+                        open.extend([[left, right], [left, left], [right, right]]);
+                    }
+                    Contents::Leaf { start, count } => {
+                        let ids = &self.ids[start..start + count];
+                        for (i, id) in ids.iter().enumerate() {
+                            ids[..i].iter().for_each(|other| visit(*other, *id));
+                        }
+                    }
+                }
+                continue;
+            }
+            if !one.bounds.touches(two.bounds) {
+                continue;
+            }
+            match (one.contents, two.contents) {
+                (
+                    Contents::Leaf { start, count },
+                    Contents::Leaf {
+                        start: from,
+                        count: length,
+                    },
+                ) => {
+                    for id in &self.ids[start..start + count] {
+                        for other in &self.ids[from..from + length] {
+                            visit(*id, *other);
+                        }
+                    }
+                }
+                (Contents::Branch { left, right }, Contents::Leaf { .. }) => {
+                    open.extend([[left, b], [right, b]]);
+                }
+                (Contents::Leaf { .. }, Contents::Branch { left, right }) => {
+                    open.extend([[a, left], [a, right]]);
+                }
+                (
+                    Contents::Branch { left, right },
+                    Contents::Branch {
+                        left: from,
+                        right: to,
+                    },
+                ) => {
+                    // Splitting the larger box first separates the two soonest.
+                    let size = |b: Aabb| b.half_extents().dot(Vec3::ONE);
+                    open.extend(if size(one.bounds) >= size(two.bounds) {
+                        [[left, b], [right, b]]
+                    } else {
+                        [[a, from], [a, to]]
+                    });
+                }
+            }
+        }
     }
 
     fn trace<T>(

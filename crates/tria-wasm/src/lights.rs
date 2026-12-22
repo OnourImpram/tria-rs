@@ -1,0 +1,533 @@
+//! Lights with ids, shadows of their own and an optional node to follow.
+use tria::math::{Quat, Vec3};
+use tria::render::{
+    CsmSettings, DirectionalLight, HemisphereLight, LightShadow, LightingRig, PointLight,
+    RectAreaLight, SpotLight,
+};
+use tria::scene::NodeId;
+use wasm_bindgen::prelude::*;
+
+use crate::{Failure, Result, TriaEngine, direction, finite, nonnegative, positive};
+
+/// Which light of the rig an id belongs to, and the node it follows.
+struct Lamp {
+    id: u32,
+    node: Option<NodeId>,
+}
+
+/// Ids of the lights in a [`LightingRig`], list by list in the same order.
+#[derive(Default)]
+pub(crate) struct LightIds {
+    next: u32,
+    directionals: Vec<Lamp>,
+    points: Vec<Lamp>,
+    spots: Vec<Lamp>,
+    rects: Vec<Lamp>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Directional,
+    Point,
+    Spot,
+    Rect,
+}
+
+impl LightIds {
+    fn add(&mut self, kind: Kind) -> u32 {
+        let id = self.next;
+        self.next += 1;
+        self.list(kind).push(Lamp { id, node: None });
+        id
+    }
+
+    fn list(&mut self, kind: Kind) -> &mut Vec<Lamp> {
+        match kind {
+            Kind::Directional => &mut self.directionals,
+            Kind::Point => &mut self.points,
+            Kind::Spot => &mut self.spots,
+            Kind::Rect => &mut self.rects,
+        }
+    }
+
+    fn lists(&self) -> [(Kind, &Vec<Lamp>); 4] {
+        [
+            (Kind::Directional, &self.directionals),
+            (Kind::Point, &self.points),
+            (Kind::Spot, &self.spots),
+            (Kind::Rect, &self.rects),
+        ]
+    }
+
+    fn all(&self) -> impl Iterator<Item = &Lamp> {
+        self.lists().into_iter().flat_map(|(_, list)| list)
+    }
+
+    fn find(&self, id: u32) -> Result<(Kind, usize)> {
+        self.lists()
+            .into_iter()
+            .find_map(|(kind, list)| {
+                let index = list.iter().position(|lamp| lamp.id == id)?;
+                Some((kind, index))
+            })
+            .ok_or_else(|| {
+                Failure(format!(
+                    "`lightId` is {id}, but this engine has no such light. It was removed, or the \
+                 id belongs to another engine or an earlier scene"
+                ))
+            })
+    }
+
+    /// Gives an id to every light of a rig that came from a file.
+    pub(crate) fn adopt(&mut self, rig: &LightingRig) {
+        for (kind, count) in [
+            (Kind::Directional, rig.directionals.len()),
+            (Kind::Point, rig.points.len()),
+            (Kind::Spot, rig.spots.len()),
+            (Kind::Rect, rig.rects.len()),
+        ] {
+            self.list(kind).clear();
+            for _ in 0..count {
+                self.add(kind);
+            }
+        }
+    }
+
+    /// Lights that follow one of `nodes`.
+    pub(crate) fn following(&self, nodes: &[NodeId]) -> Vec<u32> {
+        self.all()
+            .filter(|lamp| lamp.node.is_some_and(|node| nodes.contains(&node)))
+            .map(|lamp| lamp.id)
+            .collect()
+    }
+
+    /// Whether any light follows a node.
+    fn moves(&self) -> bool {
+        self.all().any(|lamp| lamp.node.is_some())
+    }
+}
+
+/// Numbers of a light, checked as they are read.
+struct Numbers<'a>(&'a [f32]);
+
+impl Numbers<'_> {
+    fn take<const N: usize>(&mut self) -> Result<[f32; N]> {
+        let (head, tail) = self
+            .0
+            .split_first_chunk::<N>()
+            .ok_or("too few numbers for a light")?;
+        self.0 = tail;
+        Ok(*head)
+    }
+
+    fn position(&mut self) -> Result<Vec3> {
+        let position = self.take::<3>()?;
+        finite("position", &position)?;
+        Ok(Vec3::from_array(position))
+    }
+
+    fn color_and_intensity(&mut self) -> Result<([f32; 3], f32)> {
+        let color = self.take::<3>()?;
+        nonnegative("color", &color)?;
+        let [intensity] = self.take()?;
+        nonnegative("intensity", &[intensity])?;
+        Ok((color, intensity))
+    }
+
+    fn above_zero(&mut self, name: &str) -> Result<f32> {
+        let value = self.take::<1>()?;
+        positive(name, &value)?;
+        Ok(value[0])
+    }
+}
+
+fn directional(values: &[f32]) -> Result<DirectionalLight> {
+    let mut values = Numbers(values);
+    let [x, y, z] = values.take()?;
+    let direction = direction("light direction", x, y, z)?;
+    let (color, intensity) = values.color_and_intensity()?;
+    Ok(DirectionalLight {
+        direction,
+        color,
+        intensity,
+    })
+}
+
+fn point(values: &[f32]) -> Result<PointLight> {
+    let mut values = Numbers(values);
+    let position = values.position()?;
+    let (color, intensity) = values.color_and_intensity()?;
+    Ok(PointLight {
+        position,
+        color,
+        intensity,
+        range: values.above_zero("range")?,
+    })
+}
+
+fn spot(values: &[f32]) -> Result<SpotLight> {
+    let mut values = Numbers(values);
+    let position = values.position()?;
+    let [x, y, z] = values.take()?;
+    let direction = direction("spot direction", x, y, z)?;
+    let (color, intensity) = values.color_and_intensity()?;
+    let range = values.above_zero("range")?;
+    let [inner_angle] = values.take()?;
+    nonnegative("innerAngle", &[inner_angle])?;
+    let outer_angle = values.above_zero("outerAngle")?;
+    if inner_angle > outer_angle || outer_angle > std::f32::consts::PI {
+        return Err(Failure(format!(
+            "spot angles are {inner_angle} and {outer_angle}, expected half-angles in radians \
+             with inner <= outer <= PI"
+        )));
+    }
+    Ok(SpotLight {
+        position,
+        direction,
+        color,
+        intensity,
+        range,
+        inner_angle,
+        outer_angle,
+    })
+}
+
+fn rect(values: &[f32]) -> Result<RectAreaLight> {
+    let mut values = Numbers(values);
+    let position = values.position()?;
+    let [x, y, z, w] = values.take()?;
+    let orientation = Quat::new(w, x, y, z)
+        .try_normalize()
+        .ok_or("`rotation` is not a finite [x, y, z, w] that is not zero")?;
+    let (color, intensity) = values.color_and_intensity()?;
+    Ok(RectAreaLight {
+        position,
+        orientation,
+        color,
+        intensity,
+        width: values.above_zero("width")?,
+        height: values.above_zero("height")?,
+    })
+}
+
+fn directional_numbers(light: &DirectionalLight) -> Vec<f32> {
+    let mut all = light.direction.to_array().to_vec();
+    all.extend(light.color);
+    all.push(light.intensity);
+    all
+}
+
+fn point_numbers(light: &PointLight) -> Vec<f32> {
+    let mut all = light.position.to_array().to_vec();
+    all.extend(light.color);
+    all.extend([light.intensity, light.range]);
+    all
+}
+
+fn spot_numbers(light: &SpotLight) -> Vec<f32> {
+    let mut all = light.position.to_array().to_vec();
+    all.extend(light.direction.to_array());
+    all.extend(light.color);
+    all.extend([
+        light.intensity,
+        light.range,
+        light.inner_angle,
+        light.outer_angle,
+    ]);
+    all
+}
+
+fn rect_numbers(light: &RectAreaLight) -> Vec<f32> {
+    let q = light.orientation;
+    let mut all = light.position.to_array().to_vec();
+    all.extend([q.x, q.y, q.z, q.w]);
+    all.extend(light.color);
+    all.extend([light.intensity, light.width, light.height]);
+    all
+}
+
+/// Drops the shadow of a removed light and moves the others along with their lights.
+fn forget_shadow(shadows: &mut Vec<LightShadow>, index: usize) {
+    shadows.retain(|shadow| shadow.light != index);
+    for shadow in shadows {
+        if shadow.light > index {
+            shadow.light -= 1;
+        }
+    }
+}
+
+#[wasm_bindgen]
+impl TriaEngine {
+    /// Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
+    ///
+    /// Directional lights take the direction towards them, color and intensity. Points take position, color, intensity and range. Spots take position, direction, color,
+    /// intensity, range, inner and outer angle. Rectangles take position, rotation as
+    /// `[x, y, z, w]`, color, intensity, width and height.
+    pub fn add_light(&mut self, kind: &str, values: &[f32]) -> Result<u32> {
+        let rig = &mut self.stage.lights;
+        let kind = match kind {
+            "directional" => {
+                rig.directionals.push(directional(values)?);
+                Kind::Directional
+            }
+            "point" => {
+                rig.points.push(point(values)?);
+                Kind::Point
+            }
+            "spot" => {
+                rig.spots.push(spot(values)?);
+                Kind::Spot
+            }
+            "rect" => {
+                rig.rects.push(rect(values)?);
+                Kind::Rect
+            }
+            _ => return Err(Failure(format!("unknown kind of light `{kind}`"))),
+        };
+        Ok(self.lights.add(kind))
+    }
+
+    /// Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
+    pub fn light_kind(&self, id: u32) -> Result<String> {
+        let name = match self.lights.find(id)?.0 {
+            Kind::Directional => "directional",
+            Kind::Point => "point",
+            Kind::Spot => "spot",
+            Kind::Rect => "rect",
+        };
+        Ok(name.to_string())
+    }
+
+    /// Numbers of a light in the order that `add_light` takes.
+    pub fn light_values(&self, id: u32) -> Result<Vec<f32>> {
+        let rig = &self.stage.lights;
+        Ok(match self.lights.find(id)? {
+            (Kind::Directional, i) => directional_numbers(&rig.directionals[i]),
+            (Kind::Point, i) => point_numbers(&rig.points[i]),
+            (Kind::Spot, i) => spot_numbers(&rig.spots[i]),
+            (Kind::Rect, i) => rect_numbers(&rig.rects[i]),
+        })
+    }
+
+    /// Replaces the numbers of a light.
+    pub fn set_light(&mut self, id: u32, values: &[f32]) -> Result<()> {
+        let rig = &mut self.stage.lights;
+        match self.lights.find(id)? {
+            (Kind::Directional, i) => rig.directionals[i] = directional(values)?,
+            (Kind::Point, i) => rig.points[i] = point(values)?,
+            (Kind::Spot, i) => rig.spots[i] = spot(values)?,
+            (Kind::Rect, i) => rig.rects[i] = rect(values)?,
+        }
+        Ok(())
+    }
+
+    /// Lets a light follow a node, or stand still again without one.
+    pub fn attach_light(&mut self, id: u32, node: Option<u32>) -> Result<()> {
+        let node = node.map(|node| self.nodes.get(node).copied()).transpose()?;
+        let (kind, index) = self.lights.find(id)?;
+        self.lights.list(kind)[index].node = node;
+        Ok(())
+    }
+
+    /// Turns the shadow of a point or spot light on or off.
+    pub fn set_light_shadow(&mut self, id: u32, on: bool, near: f32, bias: f32) -> Result<()> {
+        let (kind, light) = self.lights.find(id)?;
+        let rig = &mut self.stage.lights;
+        let (shadows, limit, name) = match kind {
+            Kind::Point => (&mut rig.point_shadows, 2, "point"),
+            Kind::Spot => (&mut rig.spot_shadows, 4, "spot"),
+            Kind::Directional | Kind::Rect if !on => return Ok(()),
+            Kind::Directional => {
+                let message = "a directional light cannot cast a shadow, only the sun can";
+                return Err(Failure(message.into()));
+            }
+            Kind::Rect => return Err(Failure("a rect light cannot cast a shadow".into())),
+        };
+        if !on {
+            shadows.retain(|shadow| shadow.light != light);
+            return Ok(());
+        }
+        positive("shadow.near", &[near])?;
+        nonnegative("shadow.bias", &[bias])?;
+        let settings = LightShadow { light, near, bias };
+        if let Some(shadow) = shadows.iter_mut().find(|shadow| shadow.light == light) {
+            *shadow = settings;
+        } else if shadows.len() < limit {
+            shadows.push(settings);
+        } else {
+            return Err(Failure(format!(
+                "{limit} {name} lights cast shadows already, which is the limit"
+            )));
+        }
+        Ok(())
+    }
+
+    /// Removes a light with its shadow.
+    pub fn remove_light(&mut self, id: u32) -> Result<()> {
+        let (kind, index) = self.lights.find(id)?;
+        let rig = &mut self.stage.lights;
+        match kind {
+            Kind::Directional => {
+                rig.directionals.remove(index);
+            }
+            Kind::Point => {
+                rig.points.remove(index);
+                forget_shadow(&mut rig.point_shadows, index);
+            }
+            Kind::Spot => {
+                rig.spots.remove(index);
+                forget_shadow(&mut rig.spot_shadows, index);
+            }
+            Kind::Rect => {
+                rig.rects.remove(index);
+            }
+        }
+        self.lights.list(kind).remove(index);
+        Ok(())
+    }
+
+    /// Ids of all directional, point, spot and rect lights. The sun has none.
+    #[must_use]
+    pub fn light_ids(&self) -> Vec<u32> {
+        let mut all: Vec<u32> = self.lights.all().map(|lamp| lamp.id).collect();
+        all.sort_unstable();
+        all
+    }
+
+    /// Turns the sun off.
+    pub fn clear_sun(&mut self) {
+        self.stage.lights.sun = None;
+    }
+
+    /// Sets the light from sky and ground.
+    #[allow(clippy::too_many_arguments)]
+    pub fn set_hemisphere(
+        &mut self,
+        sky_r: f32,
+        sky_g: f32,
+        sky_b: f32,
+        ground_r: f32,
+        ground_g: f32,
+        ground_b: f32,
+        intensity: f32,
+    ) -> Result<()> {
+        let light = HemisphereLight {
+            sky_color: [sky_r, sky_g, sky_b],
+            ground_color: [ground_r, ground_g, ground_b],
+            intensity,
+        };
+        nonnegative("skyColor", &light.sky_color)?;
+        nonnegative("groundColor", &light.ground_color)?;
+        nonnegative("intensity", &[intensity])?;
+        self.stage.lights.hemisphere = Some(light);
+        Ok(())
+    }
+
+    /// Turns the light from sky and ground off.
+    pub fn clear_hemisphere(&mut self) {
+        self.stage.lights.hemisphere = None;
+    }
+
+    /// Sets the light that reaches every surface from everywhere.
+    pub fn set_ambient(&mut self, r: f32, g: f32, b: f32) -> Result<()> {
+        nonnegative("ambient color", &[r, g, b])?;
+        self.ambient = Some([r, g, b]);
+        Ok(())
+    }
+
+    /// Turns image based lighting off.
+    pub fn clear_ibl(&mut self) {
+        self.stage.environment = None;
+    }
+
+    /// Turns cascaded shadows of the sun on.
+    pub fn set_csm(
+        &mut self,
+        cascades: u32,
+        resolution: u32,
+        max_distance: f32,
+        lambda: f32,
+        depth_bias: f32,
+        normal_bias: f32,
+    ) -> Result<()> {
+        let csm = CsmSettings {
+            cascade_count: cascades as usize,
+            resolution,
+            max_distance,
+            lambda,
+            depth_bias,
+            normal_bias,
+        };
+        csm.validate()?;
+        self.stage.csm = Some(csm);
+        Ok(())
+    }
+
+    /// Turns cascaded shadows off.
+    pub fn clear_csm(&mut self) {
+        self.stage.csm = None;
+    }
+
+    #[cfg(feature = "assets")]
+    pub(crate) fn push_directional(&mut self, light: DirectionalLight) -> u32 {
+        self.stage.lights.directionals.push(light);
+        self.lights.add(Kind::Directional)
+    }
+
+    #[cfg(feature = "assets")]
+    pub(crate) fn push_point(&mut self, light: PointLight) -> u32 {
+        self.stage.lights.points.push(light);
+        self.lights.add(Kind::Point)
+    }
+
+    #[cfg(feature = "assets")]
+    pub(crate) fn push_spot(&mut self, light: SpotLight) -> u32 {
+        self.stage.lights.spots.push(light);
+        self.lights.add(Kind::Spot)
+    }
+
+    /// Puts every light that follows a node where the node is now.
+    pub(crate) fn move_lights(&mut self) -> Result<()> {
+        if !self.lights.moves() {
+            return Ok(());
+        }
+        let scene = &self.stage.scene;
+        let rig = &mut self.stage.lights;
+        let place = |node: Option<NodeId>| -> Result<Option<(Vec3, Vec3, [Vec3; 3])>> {
+            let Some(node) = node else { return Ok(None) };
+            let world = scene.world_matrix(node)?;
+            let axis = |v: Vec3| world.transform_vector(v).try_normalize();
+            // A node without extent keeps the last direction.
+            let axes = match (axis(Vec3::X), axis(Vec3::Y), axis(Vec3::Z)) {
+                (Some(x), Some(y), Some(z)) => [x, y, z],
+                _ => return Ok(None),
+            };
+            let position = world.transform_point(Vec3::ZERO).ok_or("no position")?;
+            Ok(Some((position, axes[2] * -1.0, axes)))
+        };
+        for (lamp, light) in self.lights.directionals.iter().zip(&mut rig.directionals) {
+            if let Some((_, forward, _)) = place(lamp.node)? {
+                light.direction = forward * -1.0;
+            }
+        }
+        for (lamp, light) in self.lights.points.iter().zip(&mut rig.points) {
+            if let Some((position, ..)) = place(lamp.node)? {
+                light.position = position;
+            }
+        }
+        for (lamp, light) in self.lights.spots.iter().zip(&mut rig.spots) {
+            if let Some((position, forward, _)) = place(lamp.node)? {
+                (light.position, light.direction) = (position, forward);
+            }
+        }
+        for (lamp, light) in self.lights.rects.iter().zip(&mut rig.rects) {
+            if let Some((position, _, [x, y, z])) = place(lamp.node)? {
+                light.position = position;
+                if let Some(turn) = Quat::from_basis(x, y, z) {
+                    light.orientation = turn;
+                }
+            }
+        }
+        Ok(())
+    }
+}

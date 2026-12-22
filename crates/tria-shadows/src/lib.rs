@@ -128,7 +128,7 @@ pub fn compute_cascades(
             world_corners[i] = wc;
             center += wc;
         }
-        center = center / 8.0;
+        center /= 8.0;
 
         let mut radius = 0.0_f32;
         for wc in &world_corners {

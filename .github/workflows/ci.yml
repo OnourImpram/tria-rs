@@ -46,7 +46,7 @@ jobs:
           sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
           rustup target add wasm32-unknown-unknown
           cargo install wasm-bindgen-cli --version 0.2.105 --locked
-          npm install --no-save --no-package-lock playwright@1.62.1
+          npm install --no-save --no-package-lock playwright@1.62.1 typescript@6.0.2
           npx playwright install --with-deps chromium firefox
       - run: xvfb-run -a python3 scripts/check.py --group gpu --adapter --window --report dist/gpu-linux.json
       - run: python3 scripts/check.py --group studio --report dist/studio.json
@@ -67,6 +67,24 @@ jobs:
           TRIA_EXPECT_BACKEND: WebGL2
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: xvfb-run -a node scripts/browser-smoke.cjs dist/test-linux-firefox
+      - name: Web package is current, typechecks and passes its tests
+        run: |
+          python3 scripts/web_sources.py
+          cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml --target wasm32-unknown-unknown
+          python3 scripts/notices.py --web --check
+          npx tsc -p packages/tria-web
+          node --test packages/tria-web/test/*.test.mjs
+      - name: Web package draws on a canvas with WebGPU
+        env:
+          TRIA_PAGE: web
+          TRIA_EXPECT_BACKEND: WebGPU
+        run: node scripts/browser-smoke.cjs dist/test-web-package-webgpu
+      - name: Web package draws on a canvas with WebGL2
+        env:
+          TRIA_PAGE: web
+          TRIA_WEB_BACKEND: webgl2
+          TRIA_EXPECT_BACKEND: WebGL2
+        run: node scripts/browser-smoke.cjs dist/test-web-package-webgl2
       - run: python3 scripts/crate_bundle.py
       - run: python3 scripts/package.py dist/tria-rs-source.zip
       - uses: actions/upload-artifact@v4

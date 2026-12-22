@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use tria_geometry::{MeshData, Vertex};
+use tria_geometry::{MeshData, MeshError, MorphTarget, Vertex};
 use tria_math::{Mat4, Vec3};
 use tria_scene::{NodeId, Scene, WorldNode};
 
@@ -178,7 +178,10 @@ impl JointPalette {
     /// Linearly blends joint matrices for each rest vertex. Normals use the
     /// inverse transpose of that vertex's blended linear transform, holding
     /// its weights constant. A singular blend with a nonzero normal is an error.
-    /// Topology and UVs are preserved and bounds are recomputed.
+    ///
+    /// Topology, both UV sets, colors and skin weights are copied. Tangents and morph
+    /// targets turn with their vertex, so morphing the result equals morphing first. Bounds
+    /// are recomputed. The result is posed already, so do not skin it again.
     pub fn deform(
         &self,
         mesh: &MeshData,
@@ -188,6 +191,7 @@ impl JointPalette {
             return Err(AnimationError::InvalidInfluences);
         }
         let mut vertices = Vec::with_capacity(influences.len());
+        let mut blends = Vec::with_capacity(influences.len());
         for (rest, &influence) in mesh.vertices().iter().zip(influences) {
             let matrix = self.blend(influence)?;
             let position = matrix
@@ -205,7 +209,71 @@ impl JointPalette {
                 normal,
                 uv: rest.uv,
             });
+            blends.push(matrix);
         }
-        MeshData::from_vertices(vertices, mesh.indices().to_vec()).map_err(AnimationError::Mesh)
+        let posed = MeshData::from_vertices_with_topology(
+            vertices,
+            mesh.indices().to_vec(),
+            mesh.topology(),
+        );
+        posed
+            .and_then(|posed| copy_streams(posed, mesh, &blends))
+            .map_err(AnimationError::Mesh)
     }
+}
+
+/// Adds the optional streams of `rest` to its posed vertices. `blends` has the matrix of
+/// each vertex.
+fn copy_streams(
+    mut posed: MeshData,
+    rest: &MeshData,
+    blends: &[Mat4],
+) -> Result<MeshData, MeshError> {
+    let xyz = |t: [f32; 4]| Vec3::new(t[0], t[1], t[2]);
+    let tangents = rest.tangents().map(|tangents| {
+        let turned = tangents.iter().zip(blends).map(|(t, m)| {
+            let axis = |v: Vec3| m.transform_vector(v);
+            let v = axis(xyz(*t)).try_normalize().unwrap_or(Vec3::ZERO);
+            let mirrored = axis(Vec3::X).cross(axis(Vec3::Y)).dot(axis(Vec3::Z)) < 0.0;
+            [v.x, v.y, v.z, if mirrored { -t[3] } else { t[3] }]
+        });
+        turned.collect()
+    });
+    posed.set_tangents(tangents)?;
+    posed.set_uv1(rest.uv1().map(<[_]>::to_vec))?;
+    posed.set_colors(rest.colors().map(<[_]>::to_vec))?;
+    posed.set_joints(rest.joints().map(<[_]>::to_vec))?;
+    posed.set_weights(rest.weights().map(<[_]>::to_vec))?;
+
+    // Normals and tangents were normalized, so what is added to them shrinks alike.
+    let share = |m: Mat4, along: Vec3, delta: &[f32; 3]| {
+        let length = m.transform_vector(along).length();
+        let scale = if length > 0.0 { 1.0 / length } else { 1.0 };
+        (m.transform_vector(Vec3::from_array(*delta)) * scale).to_array()
+    };
+    let morphs = rest.morph_targets().iter().map(|target| {
+        let positions = target.position_deltas.iter().zip(blends);
+        let normals = target.normal_deltas.iter().zip(blends).enumerate();
+        let tangents = target.tangent_deltas.iter().zip(blends).enumerate();
+        MorphTarget {
+            name: target.name.clone(),
+            position_deltas: positions
+                .map(|(d, m)| m.transform_vector(Vec3::from_array(*d)).to_array())
+                .collect(),
+            normal_deltas: normals
+                .map(|(i, (d, m))| {
+                    m.inverse_transpose_affine()
+                        .map_or([0.0; 3], |m| share(m, rest.vertices()[i].normal, d))
+                })
+                .collect(),
+            tangent_deltas: tangents
+                .map(|(i, (d, m))| {
+                    let along = rest.tangents().map_or(Vec3::ZERO, |t| xyz(t[i]));
+                    share(*m, along, d)
+                })
+                .collect(),
+        }
+    });
+    posed.set_morph_targets(morphs.collect())?;
+    Ok(posed)
 }

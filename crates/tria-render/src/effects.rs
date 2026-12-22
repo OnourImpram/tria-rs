@@ -1,6 +1,8 @@
 //! Configurable display-space effects. All RGB math uses decoded linear values.
 use crate::{
-    FrameError, SoftwareFramebuffer, ToneMapMode,
+    FieldIssue, FrameError, SoftwareFramebuffer, ToneMapMode,
+    bands::for_rows,
+    error::{Span, check},
     raster::{decode, encode},
 };
 
@@ -42,6 +44,39 @@ pub fn tonemap_reinhard(rgb: [f32; 3]) -> [f32; 3] {
     })
 }
 
+/// Film print curve of Hejl and Burgess-Dawson, returned as linear light.
+#[must_use]
+pub fn tonemap_cineon(rgb: [f32; 3]) -> [f32; 3] {
+    rgb.map(|x| {
+        let x = (x - 0.004).max(0.0);
+        ((x * (6.2 * x + 0.5)) / (x * (6.2 * x + 1.7) + 0.06)).powf(2.2)
+    })
+}
+
+/// Khronos PBR Neutral tone mapping operator.
+#[must_use]
+pub fn tonemap_neutral(rgb: [f32; 3]) -> [f32; 3] {
+    // Peak where compression starts, less the 0.04 a dielectric reflects head-on.
+    const START: f32 = 0.8 - 0.04;
+    const DESATURATION: f32 = 0.15;
+    let rgb = rgb.map(|c| c.max(0.0));
+    let low = rgb[0].min(rgb[1]).min(rgb[2]);
+    let offset = if low < 0.08 {
+        low - 6.25 * low * low
+    } else {
+        0.04
+    };
+    let rgb = rgb.map(|c| c - offset);
+    let peak = rgb[0].max(rgb[1]).max(rgb[2]);
+    if peak < START {
+        return rgb;
+    }
+    let room = 1.0 - START;
+    let new_peak = 1.0 - room * room / (peak + room - START);
+    let white = 1.0 - 1.0 / (DESATURATION * (peak - new_peak) + 1.0);
+    rgb.map(|c| c * new_peak / peak * (1.0 - white) + new_peak * white)
+}
+
 /// Applies the selected [`ToneMapMode`] to linear HDR RGB.
 #[must_use]
 pub fn apply_tone_map(rgb: [f32; 3], mode: ToneMapMode) -> [f32; 3] {
@@ -50,6 +85,8 @@ pub fn apply_tone_map(rgb: [f32; 3], mode: ToneMapMode) -> [f32; 3] {
         ToneMapMode::AgX => tonemap_agx(rgb),
         ToneMapMode::Reinhard => tonemap_reinhard(rgb),
         ToneMapMode::Linear => rgb.map(|c| c.clamp(0.0, 1.0)),
+        ToneMapMode::Cineon => tonemap_cineon(rgb),
+        ToneMapMode::Neutral => tonemap_neutral(rgb),
     }
 }
 
@@ -85,23 +122,31 @@ impl EffectChain {
     /// Build an immutable sequence of effects.
     pub fn new(passes: Vec<Effect>) -> Result<Self, FrameError> {
         for effect in &passes {
-            let valid = match effect {
-                Effect::Exposure(x) => (-16.0..=16.).contains(x),
-                Effect::Monochrome(x) | Effect::Vignette(x) => (0.0..=1.).contains(x),
+            match *effect {
+                Effect::Exposure(x) if (-16.0..=16.).contains(&x) => Ok(()),
+                Effect::Exposure(value) => Err(FieldIssue {
+                    field: "Effect::Exposure",
+                    value,
+                    expected: "a number of stops from -16 to 16",
+                }),
+                Effect::Monochrome(x) => check(&[("Effect::Monochrome", x, Span::Unit)]),
+                Effect::Vignette(x) => check(&[("Effect::Vignette", x, Span::Unit)]),
+                Effect::Bloom { radius, .. } if !(1..=32).contains(&radius) => Err(FieldIssue {
+                    field: "Effect::Bloom.radius",
+                    value: f32::from(radius),
+                    expected: "a whole number of pixels from 1 to 32",
+                }),
                 Effect::Bloom {
                     threshold,
                     strength,
-                    radius,
-                } => {
-                    (0.0..=1.).contains(threshold)
-                        && (0.0..=1.).contains(strength)
-                        && (1..=32).contains(radius)
-                }
-                Effect::ToneMap(_) => true,
-            };
-            if !valid {
-                return Err(FrameError::InvalidEffect);
+                    ..
+                } => check(&[
+                    ("Effect::Bloom.threshold", threshold, Span::Unit),
+                    ("Effect::Bloom.strength", strength, Span::Unit),
+                ]),
+                Effect::ToneMap(_) => Ok(()),
             }
+            .map_err(FrameError::InvalidEffect)?;
         }
         Ok(Self {
             passes,
@@ -125,8 +170,8 @@ impl EffectChain {
                     let c = [decode(p[0]), decode(p[1]), decode(p[2])];
                     self.tmp[i] = c.map(|v| v * (luma(c) - threshold).max(0.))
                 }
-                blur(&self.tmp, &mut self.blur, w, h, radius as usize, false);
-                blur(&self.blur, &mut self.tmp, w, h, radius as usize, true);
+                blur_rows(&self.tmp, &mut self.blur, w, radius as usize, 1);
+                blur_columns(&self.blur, &mut self.tmp, w, radius as usize);
             }
             for (i, p) in fb.color.iter_mut().enumerate() {
                 let rgb = [decode(p[0]), decode(p[1]), decode(p[2])];
@@ -152,38 +197,89 @@ impl EffectChain {
 pub(crate) fn luma(c: [f32; 3]) -> f32 {
     c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722
 }
-pub(crate) fn box_blur_rgb(
+/// Horizontal box blur with a running sum per row.
+pub(crate) fn blur_rows(
     src: &[[f32; 3]],
     dst: &mut [[f32; 3]],
     w: usize,
-    h: usize,
     r: usize,
-    vertical: bool,
+    workers: usize,
 ) {
-    blur(src, dst, w, h, r, vertical);
-}
-fn blur(src: &[[f32; 3]], dst: &mut [[f32; 3]], w: usize, h: usize, r: usize, vertical: bool) {
-    let (rows, cols, stride, inc) = if vertical { (w, h, 1, w) } else { (h, w, w, 1) };
-    for y in 0..rows {
+    for_rows(dst, w, workers, |y, row| {
+        let line = &src[y * w..(y + 1) * w];
         let mut sum = [0.; 3];
-        let mut start = 0;
-        let mut end = 0;
-        for x in 0..cols {
-            while end < (x + r + 1).min(cols) {
-                let p = src[y * stride + end * inc];
-                for k in 0..3 {
-                    sum[k] += p[k]
-                }
+        let (mut start, mut end) = (0, 0);
+        for (x, out) in row.iter_mut().enumerate() {
+            while end < (x + r + 1).min(w) {
+                add(&mut sum, line[end], 1.0);
                 end += 1;
             }
             while start < x.saturating_sub(r) {
-                let p = src[y * stride + start * inc];
-                for k in 0..3 {
-                    sum[k] -= p[k]
-                }
+                add(&mut sum, line[start], -1.0);
                 start += 1;
             }
-            dst[y * stride + x * inc] = sum.map(|v| v / (end - start) as f32)
+            *out = sum.map(|v| v / (end - start) as f32);
         }
+    });
+}
+
+/// Vertical box blur. Keeps one running sum per column and walks memory row by row,
+/// which avoids a cache miss per texel.
+pub(crate) fn blur_columns(src: &[[f32; 3]], dst: &mut [[f32; 3]], w: usize, r: usize) {
+    let h = src.len() / w;
+    let mut sums = vec![[0.; 3]; w];
+    let (mut start, mut end) = (0, 0);
+    for (y, row) in dst.chunks_exact_mut(w).enumerate() {
+        while end < (y + r + 1).min(h) {
+            for (sum, p) in sums.iter_mut().zip(&src[end * w..]) {
+                add(sum, *p, 1.0);
+            }
+            end += 1;
+        }
+        while start < y.saturating_sub(r) {
+            for (sum, p) in sums.iter_mut().zip(&src[start * w..]) {
+                add(sum, *p, -1.0);
+            }
+            start += 1;
+        }
+        for (out, sum) in row.iter_mut().zip(&sums) {
+            *out = sum.map(|v| v / (end - start) as f32);
+        }
+    }
+}
+
+fn add(sum: &mut [f32; 3], p: [f32; 3], sign: f32) {
+    for (s, v) in sum.iter_mut().zip(p) {
+        *s += sign * v;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn close(a: [f32; 3], b: [f32; 3]) {
+        for (x, y) in a.iter().zip(b) {
+            assert!((x - y).abs() < 1e-4, "{a:?} is not {b:?}");
+        }
+    }
+
+    #[test]
+    fn film_print_curve_matches_values_by_hand() {
+        // 0.18 * (6.2 * 0.18 + 0.5) / (0.18 * (6.2 * 0.18 + 1.7) + 0.06) = 0.513124, ^2.2.
+        close(tonemap_cineon([0.184, 0.0, -1.0]), [0.230_404, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn neutral_keeps_base_colors_and_compresses_highlights() {
+        // 0.04 off, or 0.02 - 6.25 * 0.02^2 = 0.0175 off in the dark.
+        close(tonemap_neutral([0.5; 3]), [0.46; 3]);
+        close(tonemap_neutral([0.5, 0.02, 0.02]), [0.4825, 0.0025, 0.0025]);
+        // Peak 1.96 becomes 1 - 0.24^2 / 1.44 = 0.96, and 0.1304 of white is mixed in.
+        close(
+            tonemap_neutral([2.0, 1.0, 1.0]),
+            [0.96, 0.534_091, 0.534_091],
+        );
+        close(tonemap_neutral([0.0; 3]), [0.0; 3]);
     }
 }

@@ -122,7 +122,10 @@ fn required_uv_transform_uses_overridden_set_in_scale_rotate_translate_order() {
     );
     let p = &a.meshes[0].primitives[0];
     assert_eq!(p.uv_sets[&1][3], [1., 1.]);
-    let [x, y] = p.mesh.vertices()[3].uv;
+    // The mesh holds the chosen set as it is, and the material the transform.
+    assert_eq!(p.mesh.vertices()[3].uv, [1., 1.]);
+    assert_eq!(a.materials[0].uv_set(), 1);
+    let [x, y] = a.materials[0].uv.base_color.apply([1., 1.]);
     assert!((x + 0.15).abs() < 1e-6 && (y - 0.7).abs() < 1e-6);
     assert!(matches!(
         a.decode_texture(0),

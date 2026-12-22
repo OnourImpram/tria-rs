@@ -15,7 +15,7 @@ struct Globals {
     fog_params: vec4<f32>,    // near, far, density, max_env_mip
     cluster_params: vec4<u32>,// tiles_x, tiles_y, slices_z, cluster_mode (0=all, 1=clustered)
     cluster_depth: vec4<f32>, // near, far, viewport_w, viewport_h
-    light_counts: vec4<u32>,  // total_dynamic_lights, 0, 0, 0
+    light_counts: vec4<u32>,  // total_dynamic_lights, rect_lights, directional_lights, 0
 };
 
 struct CsmUniform {
@@ -23,6 +23,10 @@ struct CsmUniform {
     split_depths: vec4<f32>,
     bias_params: vec4<f32>,   // depth_bias, normal_bias, rcp_res, cascade_count
     texel_sizes: vec4<f32>,   // world texel sizes per cascade
+    // Point and spot light shadows. Spots use one view, points six.
+    local_vp: array<mat4x4<f32>, 16>,
+    local_info: array<vec4<f32>, 16>, // texel size at distance 1, bias, 0, 0
+    local_params: vec4<f32>,          // rcp_res, first layer, 0, 0
 };
 
 struct IblUniform {
@@ -33,10 +37,10 @@ struct IblUniform {
 };
 
 struct GpuLight {
-    position_or_dir: vec4<f32>, // xyz, w = kind (1=point, 2=spot)
+    position_or_dir: vec4<f32>, // xyz, w = kind (0=directional: unit vector to the light, 1=point, 2=spot, 3=rect)
     color_intensity: vec4<f32>, // rgb, w = intensity
-    spot_dir_range: vec4<f32>,  // xyz = spot dir, w = range
-    spot_angles: vec4<f32>,     // x = cos_inner, y = cos_outer
+    spot_dir_range: vec4<f32>,  // xyz = spot dir, w = range (rect: half axis x)
+    spot_angles: vec4<f32>,     // x = cos_inner, y = cos_outer, z = first shadow view + 1 (rect: half axis y)
 };
 
 struct DrawRecord {
@@ -52,15 +56,19 @@ struct PhysicalMaterial {
     pbr_params: vec4<f32>,
     clearcoat_ior_trans: vec4<f32>,
     sheen_color_rough: vec4<f32>,
-    iridescence_params: vec4<f32>,
-    flags: vec4<u32>, // bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided
+    iridescence_params: vec4<f32>, // iridescence, ior, thickness, specular
+    // x: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided,
+    // bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture,
+    // bit9=receives no shadows. y: toon bands
+    flags: vec4<u32>,
     uv_base: vec4<f32>,
     uv_normal: vec4<f32>,
     uv_mr: vec4<f32>,
     uv_ao: vec4<f32>,
     uv_emissive: vec4<f32>,
     uv_rot0: vec4<f32>,
-    uv_rot1: vec4<f32>,
+    uv_rot1: vec4<f32>, // emissive uv rotation, specular_color rgb
+    anisotropy: vec4<f32>, // strength, cos and sin of the rotation, 0
 };
 
 // === TRIA_BINDINGS_BEGIN ===
@@ -300,6 +308,102 @@ fn geometry_schlick(cosine: f32, k: f32) -> f32 {
     return cosine / max(cosine * (1.0 - k) + k, 1e-5);
 }
 
+fn srgb_to_linear(c: vec3<f32>) -> vec3<f32> {
+    let curve = pow((max(c, vec3<f32>(0.0)) + 0.055) / 1.055, vec3<f32>(2.4));
+    return select(curve, c / 12.92, c <= vec3<f32>(0.04045));
+}
+
+// World-space right, up and backward axis of the camera. The depth row of a view projection
+// points along the view, and removing its share also removes a shift of the image center.
+fn camera_axes() -> mat3x3<f32> {
+    let m = u_globals.view_proj;
+    let back = safe_unit(-vec3<f32>(m[0].z, m[1].z, m[2].z));
+    let row_x = vec3<f32>(m[0].x, m[1].x, m[2].x);
+    let row_y = vec3<f32>(m[0].y, m[1].y, m[2].y);
+    let right = safe_unit(row_x - back * dot(back, row_x));
+    let up = safe_unit(row_y - back * dot(back, row_y));
+    return mat3x3<f32>(right, up, back);
+}
+
+// Color of the matcap, normal and depth models, which no light reaches.
+fn view_shading(mat: PhysicalMaterial, base: vec3<f32>, depth: f32, n: vec3<f32>, v: vec3<f32>) -> vec3<f32> {
+    if ((mat.flags.x & 128u) != 0u) {
+        return srgb_to_linear(vec3<f32>(1.0 - depth));
+    }
+    let axes = camera_axes();
+    if ((mat.flags.x & 64u) != 0u) {
+        return srgb_to_linear((n * axes) * 0.5 + 0.5);
+    }
+    // Axes that face the eye, so the picture does not shear away from the image center.
+    let right = safe_unit(cross(axes[1], v));
+    let top = cross(v, right);
+    let uv = vec2<f32>(0.5 + 0.5 * dot(right, n), 0.5 - 0.5 * dot(top, n));
+    if ((mat.flags.x & 256u) == 0u) {
+        return base * mix(0.8, 0.2, uv.y);
+    }
+    // Stay on the texel centers, or a repeating texture bleeds in from the other side.
+    let edge = 0.5 / vec2<f32>(textureDimensions(t_emissive));
+    return base * textureSampleLevel(t_emissive, s_emissive, clamp(uv, edge, 1.0 - edge), 0.0).rgb;
+}
+
+// Head-on reflectance of the dielectric part, KHR_materials_specular on top of KHR_materials_ior.
+fn dielectric_f0(mat: PhysicalMaterial, ior: f32) -> vec3<f32> {
+    let f0 = pow((ior - 1.0) / (ior + 1.0), 2.0);
+    return min(vec3<f32>(f0) * mat.uv_rot1.yzw, vec3<f32>(1.0)) * mat.iridescence_params.w;
+}
+
+// Reflectance at a grazing angle: `specular` for a dielectric, 1 for a metal.
+fn grazing_reflectance(mat: PhysicalMaterial, metallic: f32) -> f32 {
+    return 1.0 - (1.0 - metallic) * (1.0 - mat.iridescence_params.w);
+}
+
+// Axes of a surface: growing U and falling V (up in a normal map), from the mesh tangent or
+// else from the texture coordinates of the triangle.
+fn surface_tangents(
+    n: vec3<f32>,
+    tangent: vec4<f32>,
+    dp1: vec3<f32>,
+    dp2: vec3<f32>,
+    duv1: vec2<f32>,
+    duv2: vec2<f32>,
+) -> mat2x3<f32> {
+    if (dot(tangent.xyz, tangent.xyz) > 0.25) {
+        let t_vec = safe_unit(tangent.xyz - n * dot(n, tangent.xyz));
+        let sign_w = select(1.0, -1.0, tangent.w < 0.0);
+        return mat2x3<f32>(t_vec, cross(n, t_vec) * sign_w);
+    }
+    let dp2perp = cross(dp2, n);
+    let dp1perp = cross(n, dp1);
+    let t_raw = dp2perp * duv1.x + dp1perp * duv2.x;
+    let b_raw = dp2perp * duv1.y + dp1perp * duv2.y;
+    // Screen Y runs down on some backends and up on others, which turns both axes
+    // around. The second axis points to falling V, which is up in a normal map.
+    let facing = select(-1.0, 1.0, dot(n, cross(dp1, dp2)) >= 0.0);
+    // One factor for both axes. The limit only stops a division by zero: seen from close by,
+    // these products of two small steps are tiny.
+    let inv_max = facing * inverseSqrt(max(max(dot(t_raw, t_raw), dot(b_raw, b_raw)), 1e-30));
+    return mat2x3<f32>(t_raw * inv_max, -b_raw * inv_max);
+}
+
+// Stretched reflection lobe of KHR_materials_anisotropy, set once per fragment: unit directions
+// of the stretch and across it, and the squared roughness in both. Zero roughness means off.
+var<private> aniso_along: vec3<f32>;
+var<private> aniso_across: vec3<f32>;
+var<private> aniso_alpha: vec2<f32>;
+
+// Distribution times visibility. The Fresnel factor is left to the caller.
+fn anisotropic_lobe(nl: f32, nv: f32, nh: f32, l: vec3<f32>, v: vec3<f32>, h: vec3<f32>) -> f32 {
+    let at = aniso_alpha.x;
+    let ab = aniso_alpha.y;
+    let a2 = at * ab;
+    let f = vec3<f32>(ab * dot(aniso_along, h), at * dot(aniso_across, h), a2 * nh);
+    let w = a2 / dot(f, f);
+    let distribution = a2 * w * w / PI;
+    let mask_v = length(vec3<f32>(at * dot(aniso_along, v), ab * dot(aniso_across, v), nv));
+    let mask_l = length(vec3<f32>(at * dot(aniso_along, l), ab * dot(aniso_across, l), nl));
+    return distribution * 0.5 / (nl * mask_v + nv * mask_l);
+}
+
 fn eval_direct_brdf(
     mat: PhysicalMaterial,
     albedo: vec3<f32>,
@@ -326,7 +430,7 @@ fn eval_direct_brdf(
     let k = (roughness + 1.0) * (roughness + 1.0) * 0.125;
     let g = geometry_schlick(nl, k) * geometry_schlick(nv, k);
     let f_pow = pow(1.0 - vh, 5.0);
-    var f = f0 + (vec3<f32>(1.0) - f0) * f_pow;
+    var f = f0 + (vec3<f32>(grazing_reflectance(mat, metallic)) - f0) * f_pow;
 
     let irid = clamp(mat.iridescence_params.x, 0.0, 1.0);
     if (irid > 0.0) {
@@ -339,7 +443,10 @@ fn eval_direct_brdf(
         f = mix(f, irid_rgb, irid);
     }
 
-    let spec = (d * g * f) / max(4.0 * nl * nv, 0.0001);
+    var spec = (d * g * f) / max(4.0 * nl * nv, 0.0001);
+    if (aniso_alpha.x > 0.0) {
+        spec = f * anisotropic_lobe(nl, nv, nh, l, v, h);
+    }
     let transmission = clamp(mat.clearcoat_ior_trans.w, 0.0, 1.0);
     let use_eon = (mat.flags.x & 2u) != 0u;
     var diff: vec3<f32>;
@@ -370,7 +477,12 @@ fn eval_direct_brdf(
         coat_atten = 1.0 - cc * f_cc;
     }
 
-    return ((diff + spec + sheen) * coat_atten + cc_spec) * radiance * nl;
+    var received = nl;
+    if (mat.flags.y > 0u) {
+        let steps = f32(mat.flags.y);
+        received = floor(nl * steps + 0.5) / steps;
+    }
+    return ((diff + spec + sheen) * coat_atten + cc_spec) * radiance * received;
 }
 
 fn eval_punctual_light(
@@ -403,6 +515,9 @@ fn eval_punctual_light(
             1.0,
         );
         atten = atten * ang * ang;
+    }
+    if (light.spot_angles.z > 0.5 && atten > 1e-6 && (mat.flags.x & 512u) == 0u) {
+        atten = atten * local_shadow(light, world_pos, n, l_dir, dist);
     }
     if (atten <= 1e-6) {
         return vec3<f32>(0.0);
@@ -468,7 +583,9 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     let cam_dist = length(to_cam);
     let v = safe_unit(to_cam);
     var n = safe_unit(select(fallback_n, p.world_normal, dot(p.world_normal, p.world_normal) > 1e-12));
-    if (dot(n, v) < 0.0) {
+    // Seen from behind when the normal and the side of the triangle that shows disagree. The
+    // normal alone cannot tell: at the rim of a round shape it points away from the eye.
+    if (dot(n, fallback_n) * dot(v, fallback_n) < 0.0) {
         n = -n;
     }
 
@@ -479,22 +596,12 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
             (tex_norm.y * 2.0 - 1.0) * mat.pbr_params.z,
             tex_norm.z * 2.0 - 1.0,
         );
-        var t_vec: vec3<f32>;
-        var b_vec: vec3<f32>;
-        if (dot(p.world_tangent.xyz, p.world_tangent.xyz) > 0.25) {
-            t_vec = safe_unit(p.world_tangent.xyz - n * dot(n, p.world_tangent.xyz));
-            let sign_w = select(1.0, -1.0, p.world_tangent.w < 0.0);
-            b_vec = cross(n, t_vec) * sign_w;
-        } else {
-            let dp2perp = cross(dp2, n);
-            let dp1perp = cross(n, dp1);
-            let t_raw = dp2perp * duv1.x + dp1perp * duv2.x;
-            let b_raw = dp2perp * duv1.y + dp1perp * duv2.y;
-            let inv_max = inverseSqrt(max(max(dot(t_raw, t_raw), dot(b_raw, b_raw)), 1e-12));
-            t_vec = t_raw * inv_max;
-            b_vec = b_raw * inv_max;
-        }
-        n = safe_unit(t_vec * map_n.x + b_vec * map_n.y + n * map_n.z);
+        let axes = surface_tangents(n, p.world_tangent, dp1, dp2, duv1, duv2);
+        n = safe_unit(axes * map_n.xy + n * map_n.z);
+    }
+
+    if ((mat.flags.x & 224u) != 0u) {
+        return vec4<f32>(view_shading(mat, base.rgb, p.clip_pos.z, n, v), final_alpha);
     }
 
     let albedo = base.rgb;
@@ -504,10 +611,24 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     let emissive = mat.emissive_cutoff.xyz * tex_em.rgb;
 
     let ior = max(mat.clearcoat_ior_trans.z, 1.0);
-    let f0_d = pow((ior - 1.0) / (ior + 1.0), 2.0);
-    let f0 = mix(vec3<f32>(f0_d), albedo, metallic);
+    let f0 = mix(dielectric_f0(mat, ior), albedo, metallic);
+    let f90 = grazing_reflectance(mat, metallic);
     let transmission = clamp(mat.clearcoat_ior_trans.w, 0.0, 1.0);
     let nv = max(dot(n, v), 0.0001);
+
+    // Normal that mirrors the environment, bent towards the eye across a stretched highlight.
+    var mirror_n = n;
+    let stretch = mat.anisotropy.x;
+    if (stretch > 0.0) {
+        let axes = surface_tangents(n, p.world_tangent, dp1, dp2, duv1, duv2);
+        let turn = mat.anisotropy.yz;
+        aniso_along = safe_unit(safe_unit(axes[0]) * turn.x + safe_unit(axes[1]) * turn.y);
+        aniso_across = cross(n, aniso_along);
+        let alpha = roughness * roughness;
+        aniso_alpha = vec2<f32>(mix(alpha, 1.0, stretch * stretch), alpha);
+        let bent = cross(cross(aniso_across, v), aniso_across);
+        mirror_n = safe_unit(mix(bent, n, pow(1.0 - stretch * (1.0 - roughness), 4.0)));
+    }
 
     var linear = emissive;
 
@@ -517,11 +638,11 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
         let irr = evaluate_sh9(n) * ibl_intensity;
         let refl = reflect(-v, n);
         let mip = roughness * u_globals.fog_params.w;
-        let prefiltered = textureSampleLevel(t_env, s_ibl, refl, mip).rgb * ibl_intensity;
+        let prefiltered = textureSampleLevel(t_env, s_ibl, reflect(-v, mirror_n), mip).rgb * ibl_intensity;
         let brdf = textureSampleLevel(t_brdf_lut, s_ibl, vec2<f32>(nv, roughness), 0.0).rg;
-        let f_rough = f0 + (max(vec3<f32>(1.0 - roughness), f0) - f0) * pow(1.0 - nv, 5.0);
+        let f_rough = f0 + (max(vec3<f32>(f90 * (1.0 - roughness)), f0) - f0) * pow(1.0 - nv, 5.0);
         let kd = (vec3<f32>(1.0) - f_rough) * (1.0 - metallic) * (1.0 - transmission);
-        let spec_ibl = prefiltered * (f_rough * brdf.x + vec3<f32>(brdf.y));
+        let spec_ibl = prefiltered * (f_rough * brdf.x + vec3<f32>(f90 * brdf.y));
         var cc_ibl = vec3<f32>(0.0);
         let cc = clamp(mat.clearcoat_ior_trans.x, 0.0, 1.0);
         if (cc > 0.0) {
@@ -556,7 +677,10 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     if (u_globals.sun_dir.w > 0.5) {
         let sun_l = u_globals.sun_dir.xyz;
         let nl = saturate(dot(n, sun_l));
-        let vis = csm_visibility(p.world_pos, n, p.view_depth, nl);
+        var vis = 1.0;
+        if ((mat.flags.x & 512u) == 0u) {
+            vis = csm_visibility(p.world_pos, n, p.view_depth, nl);
+        }
         if (vis > 0.0) {
             linear = linear + eval_direct_brdf(mat, albedo, metallic, roughness, f0, n, v, sun_l, u_globals.sun_color.rgb * vis);
         }
@@ -593,6 +717,18 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
         }
     }
 
+    // Rectangular area lights follow the point and spot lights in the buffer
+    for (var ri: u32 = 0u; ri < u_globals.light_counts.y; ri = ri + 1u) {
+        linear = linear + eval_rect_light(fetch_light(total_lights + ri), p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
+    }
+
+    // Directional lights without shadows come last in the buffer
+    let first_directional = total_lights + u_globals.light_counts.y;
+    for (var di: u32 = 0u; di < u_globals.light_counts.z; di = di + 1u) {
+        let light = fetch_light(first_directional + di);
+        linear = linear + eval_direct_brdf(mat, albedo, metallic, roughness, f0, n, v, light.position_or_dir.xyz, light.color_intensity.rgb);
+    }
+
     // Atmospheric fog
     linear = apply_fog(linear, cam_dist);
 
@@ -606,10 +742,22 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     return vec4<f32>(linear, out_alpha);
 }
 
+// Marks the pixels of a selected object for its outline.
+@fragment
+fn fs_selection(p: VertexOut) -> @location(0) vec4<f32> {
+    let mat = fetch_material(p.mat_index);
+    let uv = apply_uv_xform(p.uv, mat.uv_base, mat.uv_rot0.x);
+    let alpha = textureSample(t_base_color, s_base_color, uv).a * mat.base_color.a * p.vertex_color.a;
+    if (alpha < mat.emissive_cutoff.w) {
+        discard;
+    }
+    return vec4<f32>(1.0);
+}
+
 // Fragment entry point for LineList and PointList mesh draws (reusing full GPU morph/skin vertex path)
 @fragment
 fn fs_primitive(p: VertexOut) -> @location(0) vec4<f32> {
     let mat = fetch_material(p.mat_index);
     let col = mat.base_color * p.vertex_color;
-    return vec4<f32>(col.rgb + mat.emissive_cutoff.xyz, col.a);
+    return vec4<f32>(col.rgb + mat.emissive_cutoff.xyz, select(col.a, 1.0, mat.emissive_cutoff.w >= 0.0));
 }

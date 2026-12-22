@@ -1,0 +1,612 @@
+//! Joints that hold two bodies together.
+use tria_math::{Mat3, Vec3};
+
+use crate::{BodyId, RigidBody, collision::unturned, orthonormal_basis};
+
+/// Unique identifier for a [`Joint`] in a [`crate::PhysicsWorld`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct JointId(pub usize);
+
+/// What a [`Joint`] keeps. Anchors and axes are in the local space of their body.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum JointKind {
+    /// Both anchors stay in one place, and the bodies turn freely around it.
+    Ball {
+        /// Anchor on the first body.
+        anchor_a: Vec3,
+        /// Anchor on the second body.
+        anchor_b: Vec3,
+    },
+    /// Both anchors stay in one place and both axes parallel, like the hinge of a door.
+    Hinge {
+        /// Anchor on the first body.
+        anchor_a: Vec3,
+        /// Anchor on the second body.
+        anchor_b: Vec3,
+        /// Axis on the first body.
+        axis_a: Vec3,
+        /// Axis on the second body.
+        axis_b: Vec3,
+    },
+    /// The anchors keep their distance, as with a rigid rod between two ball joints.
+    Distance {
+        /// Anchor on the first body.
+        anchor_a: Vec3,
+        /// Anchor on the second body.
+        anchor_b: Vec3,
+        /// Distance between the anchors.
+        length: f32,
+    },
+}
+
+/// Holds two bodies together. Joined bodies do not collide with each other.
+///
+/// A body between two others can carry about 100 times its own mass. Beyond that it answers as
+/// if it were heavier, so that a chain of light links holds a load of 10,000 times their mass
+/// without flying apart, but the links then swing less freely than real ones. What hangs on a
+/// single joint can have any mass.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Joint {
+    /// First body.
+    pub body_a: BodyId,
+    /// Second body.
+    pub body_b: BodyId,
+    /// What the joint keeps.
+    pub kind: JointKind,
+}
+
+/// Why a [`Joint`] was not accepted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum JointError {
+    /// The world has no body with this ID.
+    MissingBody(BodyId),
+    /// Both ends are on the same body.
+    SameBody,
+    /// An anchor or axis is not finite, an axis has no direction, or a length is not positive.
+    InvalidFrame,
+}
+
+impl std::fmt::Display for JointError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::MissingBody(id) => write!(f, "missing body {}", id.0),
+            Self::SameBody => f.write_str("a joint needs two different bodies"),
+            Self::InvalidFrame => f.write_str(
+                "expected finite anchors, an axis with a direction and a positive length",
+            ),
+        }
+    }
+}
+
+impl std::error::Error for JointError {}
+
+impl Joint {
+    pub(crate) fn validate(&self, bodies: usize) -> Result<(), JointError> {
+        if let Some(id) = [self.body_a, self.body_b]
+            .into_iter()
+            .find(|id| id.0 >= bodies)
+        {
+            return Err(JointError::MissingBody(id));
+        }
+        if self.body_a == self.body_b {
+            return Err(JointError::SameBody);
+        }
+        let (a, b) = self.kind.anchors();
+        let shaped = match self.kind {
+            JointKind::Ball { .. } => true,
+            JointKind::Hinge { axis_a, axis_b, .. } => {
+                axis_a.try_normalize().is_some() && axis_b.try_normalize().is_some()
+            }
+            JointKind::Distance { length, .. } => length.is_finite() && length > 0.0,
+        };
+        if a.is_finite() && b.is_finite() && shaped {
+            Ok(())
+        } else {
+            Err(JointError::InvalidFrame)
+        }
+    }
+}
+
+impl JointKind {
+    fn anchors(&self) -> (Vec3, Vec3) {
+        match *self {
+            Self::Ball { anchor_a, anchor_b }
+            | Self::Hinge {
+                anchor_a, anchor_b, ..
+            }
+            | Self::Distance {
+                anchor_a, anchor_b, ..
+            } => (anchor_a, anchor_b),
+        }
+    }
+}
+
+/// Smaller steps for joined bodies within one step of the world. Joints lose energy with the
+/// square of the angle a body turns per step, and long chains stretch with it.
+pub(crate) const SUBSTEPS: usize = 8;
+
+/// How many times more mass a body may carry through its joints than it has. A light link
+/// between heavy parts would swing faster than the steps can follow, so it answers its joints
+/// and contacts as if it had this share of the load. What only hangs on one joint keeps its
+/// mass, however light it is.
+const MASS_RATIO: f32 = 100.0;
+
+/// The same for the turning of a body between joints: how much more its anchors may give by
+/// turning than by moving. Only a body far smaller than the way to its anchors is above it.
+const TURN_RATIO: f32 = 200.0;
+
+/// Largest turn in radians by which one correction of a joint moves a body. A small angle
+/// moves an anchor straight, a large one swings it to another wrong place.
+const MAX_TURN: f32 = 0.5;
+
+/// Impulses of the last solution, a good first guess for the next one.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Impulse {
+    /// Along the anchor row or rows.
+    push: Vec3,
+    /// Around the axis, for a hinge.
+    twist: Vec3,
+}
+
+/// The share of its inverse mass and inverse inertia with which a body answers.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Ease {
+    pub mass: f32,
+    pub inertia: f32,
+}
+
+impl Ease {
+    /// World-space inverse inertia with this share.
+    pub fn inv_inertia(self, body: &RigidBody) -> Mat3 {
+        let full = body.world_inv_inertia();
+        let [x, y, z] = [0, 1, 2].map(|i| full.col(i) * self.inertia);
+        Mat3::from_cols(x, y, z)
+    }
+}
+
+/// The masses that pull at one body.
+#[derive(Clone, Copy)]
+struct Load {
+    own: f32,
+    /// The two joints with the heaviest body behind them. A fixed body is infinitely heavy.
+    sides: [(f32, Option<usize>); 2],
+    /// The heaviest body that moves.
+    moving: f32,
+}
+
+impl Load {
+    fn new(body: &RigidBody) -> Self {
+        let own = 1.0 / body.inv_mass;
+        Self {
+            own,
+            sides: [(0.0, None); 2],
+            moving: if own.is_finite() { own } else { 0.0 },
+        }
+    }
+
+    /// The heaviest and the heaviest moving body on this side of `joint`.
+    fn behind(&self, joint: usize) -> [f32; 2] {
+        let other = self.sides.iter().find(|side| side.1 != Some(joint));
+        [
+            other.map_or(self.own, |side| side.0.max(self.own)),
+            self.moving,
+        ]
+    }
+
+    /// Takes in what is behind `joint`. Returns whether that was new.
+    fn add(&mut self, joint: usize, [mass, moving]: [f32; 2]) -> bool {
+        let before = (self.sides, self.moving);
+        self.moving = self.moving.max(moving);
+        let through = Some(joint);
+        let [first, second] = &mut self.sides;
+        if first.1 == through {
+            first.0 = first.0.max(mass);
+        } else if mass > first.0 {
+            (*first, *second) = ((mass, through), *first);
+        } else if mass > second.0 {
+            *second = (mass, through);
+        }
+        before != (self.sides, self.moving)
+    }
+
+    /// The mass that hangs on the rest through this body.
+    fn carried(&self) -> f32 {
+        self.sides[1].0.min(self.moving)
+    }
+}
+
+/// How each body answers its joints. The same numbers hold for everything in a step, so that
+/// one joint gives what the next one takes.
+pub(crate) fn ease(bodies: &[RigidBody], joints: &[&Joint]) -> Vec<Ease> {
+    let mut loads: Vec<Load> = bodies.iter().map(Load::new).collect();
+    // Forward and back again passes the loads along a chain. Few other orders need more, and
+    // a load that is not found leaves a body as it is.
+    for _ in 0..8 {
+        let mut news = false;
+        for i in (0..joints.len()).chain((0..joints.len()).rev()) {
+            let [a, b] = [joints[i].body_a.0, joints[i].body_b.0];
+            let sides = [loads[a].behind(i), loads[b].behind(i)];
+            news |= loads[b].add(i, sides[0]) | loads[a].add(i, sides[1]);
+        }
+        if !news {
+            break;
+        }
+    }
+    // The number of joints, and how far the anchors give by turning for the way they move.
+    let mut turning = vec![(0_usize, 0.0_f32); bodies.len()];
+    for joint in joints {
+        let (on_a, on_b) = joint.kind.anchors();
+        for (id, arm) in [(joint.body_a, on_a), (joint.body_b, on_b)] {
+            let body = &bodies[id.0];
+            let [x, y, z] = arm.to_array().map(|v| v * v);
+            let give = body.inv_inertia_local.dot(Vec3::new(y + z, x + z, x + y));
+            let (count, most) = &mut turning[id.0];
+            *count += 1;
+            *most = most.max(give / body.inv_mass);
+        }
+    }
+    let share = |((body, load), (count, give)): ((&RigidBody, Load), (usize, f32))| {
+        let mass = (MASS_RATIO / (load.carried() * body.inv_mass)).min(1.0);
+        let turn = if count > 1 {
+            (TURN_RATIO / give).min(1.0)
+        } else {
+            1.0
+        };
+        Ease {
+            mass,
+            inertia: mass * turn,
+        }
+    };
+    bodies.iter().zip(loads).zip(turning).map(share).collect()
+}
+
+/// The motion of a group of joined bodies as a whole, against which its energy counts.
+#[derive(Clone, Copy)]
+enum Frame {
+    /// Nothing holds the group, so it moves with its center of mass.
+    Free,
+    /// Every joint to a body that is not free ends at this one, or all those bodies rest.
+    Held(BodyId),
+    /// Several bodies that are not free move it, and may add any energy.
+    Driven,
+}
+
+/// Keeps the energy of joined bodies from growing while their joints are solved. Impulses that
+/// hold a joint only take energy, but those repeated from the last step can miss when the
+/// bodies have turned since.
+pub(crate) struct Brake<'a> {
+    /// The first body of its group for each body.
+    group: &'a [usize],
+    frames: Vec<Frame>,
+    ease: &'a [Ease],
+    /// Velocity, turning and center of the frame, then the energy, for each group.
+    before: Vec<([Vec3; 3], f64)>,
+}
+
+impl<'a> Brake<'a> {
+    pub fn new(
+        bodies: &[RigidBody],
+        joints: &[&Joint],
+        group: &'a [usize],
+        ease: &'a [Ease],
+    ) -> Self {
+        let mut frames = vec![Frame::Free; bodies.len()];
+        let rests = |id: BodyId| {
+            bodies[id.0].velocity == Vec3::ZERO && bodies[id.0].angular_velocity == Vec3::ZERO
+        };
+        for joint in joints {
+            for (free, fixed) in [(joint.body_a, joint.body_b), (joint.body_b, joint.body_a)] {
+                if bodies[free.0].inv_mass > 0.0 && bodies[fixed.0].inv_mass <= 0.0 {
+                    let frame = &mut frames[group[free.0]];
+                    *frame = match *frame {
+                        Frame::Free => Frame::Held(fixed),
+                        Frame::Held(id) if id == fixed || (rests(id) && rests(fixed)) => {
+                            Frame::Held(id)
+                        }
+                        _ => Frame::Driven,
+                    };
+                }
+            }
+        }
+        Self {
+            group,
+            frames,
+            ease,
+            before: Vec::new(),
+        }
+    }
+
+    fn moving<'b>(&self, bodies: &'b [RigidBody]) -> impl Iterator<Item = (usize, &'b RigidBody)> {
+        let moves = |(_, b): &(usize, &RigidBody)| b.inv_mass > 0.0 && !b.is_sleeping;
+        bodies.iter().enumerate().filter(moves)
+    }
+
+    /// Remembers the energy.
+    pub fn start(&mut self, bodies: &[RigidBody]) {
+        let mut sums = vec![(Vec3::ZERO, 0.0_f32); bodies.len()];
+        for (i, body) in self.moving(bodies) {
+            let mass = 1.0 / (body.inv_mass * self.ease[i].mass);
+            let (push, total) = &mut sums[self.group[i]];
+            *push += body.velocity * mass;
+            *total += mass;
+        }
+        let frame = |(frame, (push, mass)): (&Frame, (Vec3, f32))| match *frame {
+            Frame::Held(BodyId(id)) => {
+                let body = &bodies[id];
+                [body.velocity, body.angular_velocity, body.position]
+            }
+            _ => [push / mass, Vec3::ZERO, Vec3::ZERO],
+        };
+        let frames = self.frames.iter().zip(sums).map(frame);
+        self.before = frames.map(|frame| (frame, 0.0)).collect();
+        for (slot, energy) in self.energy(bodies).into_iter().enumerate() {
+            self.before[slot].1 = energy;
+        }
+    }
+
+    /// Velocity and turning of a body within the frame of its group.
+    fn relative(&self, i: usize, body: &RigidBody) -> [Vec3; 2] {
+        let [velocity, turning, center] = self.before[self.group[i]].0;
+        [
+            body.velocity - velocity - turning.cross(body.position - center),
+            body.angular_velocity - turning,
+        ]
+    }
+
+    /// Twice the energy of motion of each group.
+    fn energy(&self, bodies: &[RigidBody]) -> Vec<f64> {
+        let mut sums = vec![0.0; bodies.len()];
+        for (i, body) in self.moving(bodies) {
+            let [velocity, turning] = self.relative(i, body);
+            let ease = self.ease[i];
+            let turning = unturned(body).rotate_vec3(turning).unwrap_or(turning);
+            let round: f64 = (turning.to_array().into_iter())
+                .zip(body.inv_inertia_local.to_array())
+                .filter(|(_, inverse)| *inverse > 0.0)
+                .map(|(w, inverse)| f64::from(w).powi(2) / f64::from(inverse * ease.inertia))
+                .sum();
+            sums[self.group[i]] +=
+                f64::from(velocity.length()).powi(2) / f64::from(body.inv_mass * ease.mass) + round;
+        }
+        sums
+    }
+
+    /// Slows down every group that has gained energy since [`Self::start`].
+    pub fn stop(&self, bodies: &mut [RigidBody]) {
+        let after = self.energy(bodies);
+        for i in 0..bodies.len() {
+            let slot = self.group[i];
+            let (now, before) = (after[slot], self.before[slot].1);
+            let body = &mut bodies[i];
+            let idle = body.inv_mass <= 0.0 || body.is_sleeping;
+            let gained = now > before;
+            if idle || !gained || matches!(self.frames[slot], Frame::Driven) {
+                continue;
+            }
+            let cut = 1.0 - (before / now).sqrt() as f32;
+            let [velocity, turning] = self.relative(i, body);
+            body.velocity -= velocity * cut;
+            body.angular_velocity -= turning * cut;
+        }
+    }
+}
+
+/// One joint between two bodies in their present pose.
+struct Pair<'a> {
+    a: &'a mut RigidBody,
+    b: &'a mut RigidBody,
+    inv_mass: [f32; 2],
+    inv_inertia: [Mat3; 2],
+    /// From the centers to the anchors.
+    arms: [Vec3; 2],
+}
+
+fn turned(body: &RigidBody, v: Vec3) -> Vec3 {
+    body.rotation.rotate_vec3(v).unwrap_or(v)
+}
+
+/// Turns a body to where a joint holds. It keeps the axis in itself around which it spins, so
+/// that the correction does not change its energy.
+fn correct(body: &mut RigidBody, turn: Vec3) {
+    let angle = turn.length();
+    let turn = if angle > MAX_TURN {
+        turn * (MAX_TURN / angle)
+    } else {
+        turn
+    };
+    let spin = unturned(body).rotate_vec3(body.angular_velocity);
+    body.turn(turn, 1.0);
+    if let Some(spin) = spin {
+        body.angular_velocity = turned(body, spin);
+    }
+}
+
+/// Solves `m * x = v` for a symmetric matrix of any scale.
+fn solve(m: &Mat3, v: Vec3) -> Option<Vec3> {
+    let [a, b, c] = [m.col(0), m.col(1), m.col(2)];
+    let across = b.cross(c);
+    let x = Vec3::new(v.dot(across), a.dot(v.cross(c)), a.dot(b.cross(v))) / a.dot(across);
+    x.is_finite().then_some(x)
+}
+
+impl<'a> Pair<'a> {
+    fn new(bodies: &'a mut [RigidBody], joint: &Joint, ease: &[Ease]) -> Option<Self> {
+        let [a, b] = bodies
+            .get_disjoint_mut([joint.body_a.0, joint.body_b.0])
+            .ok()?;
+        let moves = |body: &RigidBody| body.inv_mass > 0.0 && !body.is_sleeping;
+        let sides = [(&*a, joint.body_a), (&*b, joint.body_b)];
+        let inv_mass = sides.map(|(body, id)| {
+            if moves(body) {
+                body.inv_mass * ease[id.0].mass
+            } else {
+                0.0
+            }
+        });
+        if inv_mass == [0.0; 2] {
+            return None;
+        }
+        let inv_inertia = sides.map(|(body, id)| {
+            if moves(body) {
+                ease[id.0].inv_inertia(body)
+            } else {
+                Mat3::ZERO
+            }
+        });
+        let (on_a, on_b) = joint.kind.anchors();
+        Some(Self {
+            inv_mass,
+            inv_inertia,
+            arms: [turned(a, on_a), turned(b, on_b)],
+            a,
+            b,
+        })
+    }
+
+    /// From the anchor on the first body to the one on the second.
+    fn gap(&self) -> Vec3 {
+        (self.b.position + self.arms[1]) - (self.a.position + self.arms[0])
+    }
+
+    /// Velocity of the second anchor seen from the first.
+    fn drift(&self) -> Vec3 {
+        (self.b.velocity + self.b.angular_velocity.cross(self.arms[1]))
+            - (self.a.velocity + self.a.angular_velocity.cross(self.arms[0]))
+    }
+
+    /// Change of the gap for a unit push along `v`.
+    fn give(&self, v: Vec3) -> Vec3 {
+        let part = |i: usize| {
+            self.inv_inertia[i]
+                .mul_vec3(self.arms[i].cross(v))
+                .cross(self.arms[i])
+        };
+        v * (self.inv_mass[0] + self.inv_mass[1]) + part(0) + part(1)
+    }
+
+    /// The push at the anchors that changes the gap by `change`.
+    fn push_for(&self, change: Vec3) -> Option<Vec3> {
+        let give = Mat3::from_cols(self.give(Vec3::X), self.give(Vec3::Y), self.give(Vec3::Z));
+        solve(&give, change)
+    }
+
+    /// The push along unit `along` that changes the length of the gap by `change`.
+    fn push_along(&self, along: Vec3, change: f32) -> Option<Vec3> {
+        let push = along * (change / self.give(along).dot(along));
+        push.is_finite().then_some(push)
+    }
+
+    /// The twist that changes how the bodies turn against each other by the part of `change`
+    /// across `axis`.
+    fn twist_for(&self, axis: Vec3, change: Vec3) -> Option<Vec3> {
+        let both = |v: Vec3| self.inv_inertia[0].mul_vec3(v) + self.inv_inertia[1].mul_vec3(v);
+        let (s, t) = orthonormal_basis(axis);
+        // Two equations for the parts along `s` and `t`.
+        let (gs, gt) = (both(s), both(t));
+        let (ss, st, tt) = (gs.dot(s), gs.dot(t), gt.dot(t));
+        let (cs, ct) = (change.dot(s), change.dot(t));
+        let det = ss * tt - st * st;
+        let twist = s * ((cs * tt - ct * st) / det) + t * ((ct * ss - cs * st) / det);
+        twist.is_finite().then_some(twist)
+    }
+
+    fn push(&mut self, push: Vec3, twist: Vec3) {
+        let [a, b] = self.arms.map(|arm| arm.cross(push) + twist);
+        self.a.velocity -= push * self.inv_mass[0];
+        self.a.angular_velocity -= self.inv_inertia[0].mul_vec3(a);
+        self.b.velocity += push * self.inv_mass[1];
+        self.b.angular_velocity += self.inv_inertia[1].mul_vec3(b);
+    }
+
+    fn shift(&mut self, push: Vec3, twist: Vec3) {
+        let [a, b] = self.arms.map(|arm| arm.cross(push) + twist);
+        self.a.position -= push * self.inv_mass[0];
+        correct(self.a, -self.inv_inertia[0].mul_vec3(a));
+        self.b.position += push * self.inv_mass[1];
+        correct(self.b, self.inv_inertia[1].mul_vec3(b));
+    }
+}
+
+/// Repeats the impulses of the last step, without the part that the joint leaves free now.
+/// That part would drive the bodies on.
+pub(crate) fn warm_start(
+    bodies: &mut [RigidBody],
+    joint: &Joint,
+    ease: &[Ease],
+    impulse: &mut Impulse,
+) {
+    let Some(mut pair) = Pair::new(bodies, joint, ease) else {
+        return;
+    };
+    match joint.kind {
+        JointKind::Ball { .. } => {}
+        JointKind::Hinge { axis_a, .. } => {
+            let axis = turned(pair.a, axis_a).try_normalize().unwrap_or(Vec3::Y);
+            impulse.twist -= axis * impulse.twist.dot(axis);
+        }
+        JointKind::Distance { .. } => {
+            let along = pair.gap().try_normalize().unwrap_or(Vec3::ZERO);
+            impulse.push = along * impulse.push.dot(along);
+        }
+    }
+    pair.push(impulse.push, impulse.twist);
+}
+
+/// Removes the velocity that would break the joint, and adds the impulse to `total`.
+pub(crate) fn solve_velocity(
+    bodies: &mut [RigidBody],
+    joint: &Joint,
+    ease: &[Ease],
+    total: &mut Impulse,
+) {
+    let Some(mut pair) = Pair::new(bodies, joint, ease) else {
+        return;
+    };
+    if let JointKind::Hinge { axis_a, .. } = joint.kind {
+        let axis = turned(pair.a, axis_a).try_normalize().unwrap_or(Vec3::Y);
+        let turning = pair.b.angular_velocity - pair.a.angular_velocity;
+        if let Some(twist) = pair.twist_for(axis, -turning) {
+            pair.push(Vec3::ZERO, twist);
+            total.twist += twist;
+        }
+    }
+    let push = if let JointKind::Distance { .. } = joint.kind {
+        let along = pair.gap().try_normalize();
+        along.and_then(|along| pair.push_along(along, -pair.drift().dot(along)))
+    } else {
+        pair.push_for(-pair.drift())
+    };
+    if let Some(push) = push {
+        pair.push(push, Vec3::ZERO);
+        total.push += push;
+    }
+}
+
+/// Moves the bodies back to where the joint holds, without a change of velocity.
+pub(crate) fn solve_position(bodies: &mut [RigidBody], joint: &Joint, ease: &[Ease]) {
+    let Some(mut pair) = Pair::new(bodies, joint, ease) else {
+        return;
+    };
+    if let JointKind::Hinge { axis_a, axis_b, .. } = joint.kind {
+        let unit = |v: Vec3| v.try_normalize().unwrap_or(Vec3::Y);
+        let axis = unit(turned(pair.a, axis_a));
+        let off = axis.cross(unit(turned(pair.b, axis_b)));
+        if let Some(twist) = pair.twist_for(axis, -off) {
+            pair.shift(Vec3::ZERO, twist);
+        }
+        let Some(turned) = Pair::new(bodies, joint, ease) else {
+            return;
+        };
+        pair = turned;
+    }
+    let gap = pair.gap();
+    let push = if let JointKind::Distance { length, .. } = joint.kind {
+        let along = gap.try_normalize();
+        along.and_then(|along| pair.push_along(along, length - gap.length()))
+    } else {
+        pair.push_for(-gap)
+    };
+    if let Some(push) = push {
+        pair.shift(push, Vec3::ZERO);
+    }
+}

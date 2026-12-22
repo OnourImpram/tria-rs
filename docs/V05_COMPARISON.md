@@ -1,3 +1,5 @@
+> Record of version 0.5.0, 21 December 2026, against three.js r187. Some statements about three.js do not hold for r188. The current state is in the [README](../README.md) and in the [comparison with three.js](THREEJS_REFERENCE.md).
+
 # Tria.rs v0.5.0 vs Three.js (r187) — Full Engine Architecture Matrix
 
 Tria.rs v0.5.0 expands the workspace to **15 Rust crates** (`unsafe_code = "forbid"`, zero external runtime CDNs, `wasm32-unknown-unknown` verified, `naga 24` WGSL verified) — covering every core pillar of Three.js r187 and adding first-class subsystems Three.js does not ship natively.
@@ -5,7 +7,7 @@ Tria.rs v0.5.0 expands the workspace to **15 Rust crates** (`unsafe_code = "forb
 | Engine Subsystem | Three.js (r187) | Tria.rs v0.5.0 | Structural Advantage |
 | --- | --- | --- | --- |
 | **Core Safety & Ownership** | JavaScript GC + manual `.dispose()` | Rust 2024 + `unsafe_code = "forbid"` (0 `unsafe` blocks) | Compile-time memory safety & thread safety |
-| **Rigid-Body 3D Physics** | Not included (requires Rapier/Cannon) | **`tria-physics`** (SpatialHash3D broadphase, Sphere/Box/Plane manifolds, sequential impulse + Coulomb friction + Baumgarte) | Bitwise-deterministic built-in physics engine |
+| **Rigid-Body 3D Physics** | Not included (requires Rapier/Cannon) | **`tria-physics`** (broadphase, Sphere/Box/Plane manifolds, sequential impulse + Coulomb friction + Baumgarte) | Bitwise-deterministic built-in physics engine |
 | **Cascaded Shadow Maps** | External addon (`CSM`) | **`tria-shadows`** (PSSM split scheme, texel-snapped anti-shimmering frustums, CPU PCF shadow map + `csm_shadow_v5.wgsl`) | Stabilized 4-cascade CSM in core + `naga 24` verified |
 | **3D Gaussian Splatting** | `GaussianSplatGroup` (r187) | **`tria-splats`** (3D covariance $\Sigma=RSS^TR^T$, 2D EWA projection, deterministic back-to-front sorting, bounded `.ply` loader + `gaussian_splat_v5.wgsl`) | Bounded-memory safe PLY parser & deterministic sorting |
 | **LOD, Octree & Instancing** | Manual `LOD` / external `SimplifyModifier` | **`tria-lod`** (vertex-clustering simplification, hysteresis `LodGroup`, hierarchical `Octree`, frustum-culled `InstancedBatch`) | Zero-popping hysteresis LOD + O(log N) Octree |

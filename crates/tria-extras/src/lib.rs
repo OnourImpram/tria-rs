@@ -4,6 +4,7 @@
 //! spatial 3D audio for Tria.rs.
 
 mod adapters;
+mod drag;
 mod gizmo;
 mod helpers;
 mod history;
@@ -13,6 +14,7 @@ pub use adapters::{
     push_particle_system, push_splat_cloud, splat_cloud_to_raw_batch, sync_audio_to_stage,
     sync_particle_system, sync_physics_to_stage, sync_projected_splats,
 };
+pub use drag::{DragControls, DragPlane};
 pub use gizmo::{
     GizmoAxis, GizmoBasis, GizmoMode, GizmoSpace, TransformGizmo, orthonormal_basis_from_mat4,
     sync_gizmo_to_physics,

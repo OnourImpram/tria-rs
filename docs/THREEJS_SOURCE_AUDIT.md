@@ -1,6 +1,6 @@
 # Three.js source audit
 
-This document records the initial design observations. Current implementation status is in [the capability matrix](THREEJS_REFERENCE.md).
+> Record of the first look at three.js 0.187.0, 14 December 2026. The current state is in the [README](../README.md) and in the [comparison with three.js](THREEJS_REFERENCE.md).
 
 ## Snapshot identity
 

@@ -1,12 +1,398 @@
 # `@tria-rs/web`
 
-TypeScript SDK and packed-batch WebAssembly bridge for **Tria.rs v1.0.0**.
+TypeScript SDK for **Tria.rs v1.0.0**. The scene, physics, particles and splats live in
+WebAssembly, and the picture is drawn on the GPU or on the CPU.
 
-## Batch-Boundary Architecture
+| Import | Draws with | glTF models | WebAssembly | gzip |
+|---|---|---|---|---|
+| `@tria-rs/web` | CPU, also in Node | no | 1.3 MB | 430 kB |
+| `@tria-rs/web/gpu` | WebGPU, WebGL2 and CPU | yes | 4.4 MB | 1521 kB |
 
-Single-call JS <-> WASM crossings carry per-call marshaling overhead. `@tria-rs/web` keeps all heavy 3D state (`Stage`, `PhysicsWorld`, `ParticleSystem`, `SplatCloud`, `SoftwareFramebuffer`) resident in Rust/WASM linear memory and crosses the boundary with coarse-grained methods or packed `Float32Array` / `Float64Array` / `Uint32Array` batches.
+Both have the same `TriaEngine`, but only the second one has `engine.models`, because the file
+and image decoders alone take 1.9 MB in the first. They are separate modules, so CPU users do
+not download the GPU renderer. In Node the second one works as well. Import everything from one of them, not from both. The sizes are those of the
+`.wasm` files on 22 December 2026, with `gzip -9`.
 
-## Quick Start
+## On a canvas with the GPU
+
+```ts
+import { GpuRenderer, initTria, rgb, TriaEngine } from "@tria-rs/web/gpu";
+
+await initTria();
+const canvas = document.querySelector("canvas")!;
+const engine = new TriaEngine(canvas.width, canvas.height);
+engine.camera.lookAt({ eye: [3, 2, 5], target: [0, 0, 0] });
+engine.camera.orbit(canvas);
+engine.lights.setSun([0.5, 0.8, 0.4], [3, 3, 3]);
+const copper = engine.materials.create({ baseColor: rgb("#e6a879"), metallic: 1, roughness: 0.3 });
+const ball = engine.scene.addPrimitive("ball", "sphere", copper);
+
+const renderer = await GpuRenderer.create(canvas);
+console.log(renderer.backend); // "webgpu" or "webgl2"
+
+engine.animate((dt, time) => {
+  engine.scene.setPosition(ball, 0, Math.sin(time * 2) / 2, 0);
+}, { renderer });
+```
+
+[`examples/gpu.html`](examples/gpu.html) is a complete page with resizing.
+
+- `GpuRenderer.create(canvas, options)` takes an `HTMLCanvasElement` or an `OffscreenCanvas`.
+  It tries WebGPU, then WebGL2. `backend: "webgpu"` or `"webgl2"` forces one, and
+  `renderer.fallbackReason` says why WebGPU was not used. Other options are `samples`,
+  `shadowMapSize`, `autoRestore`, `onLost` and `onRestored`.
+- `render(engine)` draws the engine's scene with its camera and returns the numbers of the
+  frame, or `null` if none was drawn. The engine takes the size of the canvas, so
+  `engine.pick()` fits the picture.
+- `resize(width, height)` takes physical pixels, that is CSS size times `devicePixelRatio`.
+- `free()` releases the GPU. Free the engine with `engine.dispose()`.
+- A canvas keeps its first context type for good, so do not call `getContext` on it yourself.
+
+### When the browser takes the GPU away
+
+`render()` returns `null` until the device or context is back, which happens by itself, and
+the next frame uploads the scene again. `onLost` and `onRestored` tell you about it. If the
+device cannot be opened again, or is lost four times in quick succession, `render()` throws,
+and `restore()` tries once more. With `autoRestore: false` every loss waits for `restore()`.
+
+### Errors
+
+Errors of the renderer are `TriaGpuError` with a stable `code`:
+
+```ts
+import { GpuRenderer, TriaGpuError } from "@tria-rs/web/gpu";
+
+try {
+  await GpuRenderer.create(canvas);
+} catch (error) {
+  if (error instanceof TriaGpuError && error.code === "no_backend") {
+    // Neither WebGPU nor WebGL2: engine.renderToCanvas() draws on the CPU, on a new canvas.
+  }
+}
+```
+
+## Building a scene
+
+An engine has one object for each kind of thing. What `create` and `add` return is a number, an
+id, for the other calls. An id is never used again, so an old one is an error. All of this works
+in both modules, only `engine.models` needs `@tria-rs/web/gpu`.
+
+| | |
+|---|---|
+| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `remove`, `find`, `setParent`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition` |
+| `engine.geometries` | `create` from flat lists, `update`, `info`, `primitive`, `remove` |
+| `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `update`, `remove` |
+| `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
+| `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setFogExp2` |
+| `engine.models` | `load`, `loadGlb`, `loadGltf`, then `model.play`, `model.find`, `model.remove` |
+| `engine.camera` | `lookAt`, `orbit`, `fit`, `toScreen`, `get` |
+| `engine` | `animate`, `update`, `pick`, `pickAt`, `dispose` |
+
+- Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
+- An option with a wrong name is an error that names the right one, also for names of three.js:
+  ``unknown material option `metalness`, did you mean `metallic`?``
+- `remove` frees memory at once. A geometry, texture or material that is still in use is an
+  error. Removing a node removes all nodes below it with their lights and physics bodies.
+- Normal, metallic-roughness and occlusion maps hold numbers, so create them with
+  `colorSpace: "linear"`. Textures are always filtered, there is no nearest-pixel mode.
+- Up to 4 spot and 2 point lights can have `castShadow`. A light with `node` follows that node.
+- While `enableStudioIbl()` is on, ambient and hemisphere light have no effect.
+- `engine.animate()` advances model clips and camera controls. With a loop of your own, call
+  `engine.update(dt)` for that. It returns false when nothing moves, so you can stop drawing.
+
+## Coming from three.js
+
+Both sides assume a `scene`, a `camera` and a `renderer`, or an `engine` and a `renderer`.
+
+<table>
+<tr><th>three.js</th><th>Tria.rs</th></tr>
+<tr><td colspan="2">A mesh</td></tr>
+<tr><td>
+
+```js
+const mesh = new THREE.Mesh(
+  new THREE.SphereGeometry(0.5),
+  new THREE.MeshStandardMaterial({
+    color: 0xe6a879, metalness: 1, roughness: 0.3,
+  }),
+);
+scene.add(mesh);
+```
+
+</td><td>
+
+```ts
+const copper = engine.materials.create({
+  baseColor: rgb(0xe6a879), metallic: 1, roughness: 0.3,
+});
+const mesh = engine.scene.addPrimitive("ball", "sphere", copper);
+```
+
+</td></tr>
+<tr><td colspan="2">Own geometry</td></tr>
+<tr><td>
+
+```js
+const geometry = new THREE.BufferGeometry();
+geometry.setAttribute("position",
+  new THREE.BufferAttribute(positions, 3));
+geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+geometry.computeVertexNormals();
+scene.add(new THREE.Mesh(geometry, material));
+```
+
+</td><td>
+
+```ts
+const geometry = engine.geometries.create({ positions, indices });
+const own = engine.scene.addMesh("own", geometry, material);
+```
+
+</td></tr>
+<tr><td colspan="2">Textures</td></tr>
+<tr><td>
+
+```js
+const loader = new THREE.TextureLoader();
+const map = await loader.loadAsync("wood.jpg");
+map.colorSpace = THREE.SRGBColorSpace;
+const normalMap = await loader.loadAsync("wood-normal.png");
+const wood = new THREE.MeshStandardMaterial({ map, normalMap });
+```
+
+</td><td>
+
+```ts
+const texture = await engine.textures.load("wood.jpg");
+const normalTexture = await engine.textures.load("wood-normal.png", {
+  colorSpace: "linear",
+});
+const wood = engine.materials.create({ texture, normalTexture });
+```
+
+</td></tr>
+<tr><td colspan="2">Sprites, wide and dashed lines</td></tr>
+<tr><td>
+
+```js
+const leaves = await loader.loadAsync("tree.png");
+const sprite = new THREE.Sprite(
+  new THREE.SpriteMaterial({ map: leaves, alphaTest: 0.5 }),
+);
+sprite.center.set(0.5, 0);
+sprite.scale.set(2, 3, 1);
+scene.add(sprite);
+const path = new LineSegments2(
+  new LineSegmentsGeometry().setPositions([0, 0, 0, 4, 0, 0]),
+  new LineMaterial({
+    color: 0xffaa00, linewidth: 4,
+    dashed: true, dashSize: 0.3, gapSize: 0.1,
+  }),
+);
+path.computeLineDistances();
+scene.add(path);
+```
+
+</td><td>
+
+```ts
+const leaves = await engine.textures.load("tree.png");
+const tree = engine.materials.create({
+  texture: leaves, alphaCutoff: 0.5,
+  point: { size: [2, 3], anchor: [0.5, 1] },
+});
+engine.scene.addPrimitive("tree", "point", tree);
+const segments = engine.geometries.create({
+  positions: [0, 0, 0, 4, 0, 0], topology: "lines",
+});
+const dashes = engine.materials.create({
+  baseColor: rgb(0xffaa00),
+  line: { width: 4, dash: 0.3, gap: 0.1 },
+});
+engine.scene.addMesh("path", segments, dashes);
+```
+
+</td></tr>
+<tr><td colspan="2">Lights and shadows</td></tr>
+<tr><td>
+
+```js
+renderer.shadowMap.enabled = true;
+const sun = new THREE.DirectionalLight(0xffffff, 3);
+sun.position.set(5, 8, 4);
+sun.castShadow = true;
+scene.add(sun);
+const lamp = new THREE.PointLight(0xffffff, 20, 10);
+lamp.position.set(0, 3, 0);
+lamp.castShadow = true;
+scene.add(lamp);
+mesh.castShadow = mesh.receiveShadow = true;
+```
+
+</td><td>
+
+```ts
+engine.lights.setSun([5, 8, 4], [3, 3, 3]).setSunShadow();
+const lamp = engine.lights.addPoint({
+  position: [0, 3, 0], color: [1, 1, 1],
+  intensity: 20, range: 10, castShadow: true,
+});
+```
+
+</td></tr>
+<tr><td colspan="2">Groups and transforms</td></tr>
+<tr><td>
+
+```js
+const arm = new THREE.Group();
+arm.position.set(0, 1, 0);
+arm.rotation.set(0, Math.PI / 4, 0);
+arm.add(mesh);
+scene.add(arm);
+const box = new THREE.Box3().setFromObject(arm);
+```
+
+</td><td>
+
+```ts
+const arm = engine.scene.addGroup("arm", {
+  position: [0, 1, 0], euler: [0, Math.PI / 4, 0],
+});
+engine.scene.setParent(mesh, arm);
+const box = engine.scene.worldBounds(arm);
+```
+
+</td></tr>
+<tr><td colspan="2">Animation loop</td></tr>
+<tr><td>
+
+```js
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  mesh.rotation.y += clock.getDelta();
+  renderer.render(scene, camera);
+});
+```
+
+</td><td>
+
+```ts
+const loop = engine.animate((dt, time) => {
+  engine.scene.setEuler(mesh, 0, time, 0);
+}, { renderer });
+```
+
+</td></tr>
+<tr><td colspan="2">Orbit controls</td></tr>
+<tr><td>
+
+```js
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI / 2;
+// and controls.update() in every frame
+```
+
+</td><td>
+
+```ts
+const controls = engine.camera.orbit(canvas, { minElevation: 0 });
+```
+
+</td></tr>
+<tr><td colspan="2">A model with animation</td></tr>
+<tr><td>
+
+```js
+const gltf = await new GLTFLoader().loadAsync("robot.glb");
+scene.add(gltf.scene);
+const mixer = new THREE.AnimationMixer(gltf.scene);
+const walk = THREE.AnimationClip.findByName(
+  gltf.animations, "Walk");
+mixer.clipAction(walk).play();
+const head = gltf.scene.getObjectByName("Head");
+// and mixer.update(dt) in every frame
+```
+
+</td><td>
+
+```ts
+const robot = await engine.models.load("robot.glb");
+robot.play("Walk");
+const head = robot.find("Head");
+engine.camera.fit(robot.root);
+```
+
+</td></tr>
+<tr><td colspan="2">Picking</td></tr>
+<tr><td>
+
+```js
+const raycaster = new THREE.Raycaster();
+canvas.addEventListener("click", (event) => {
+  const pointer = new THREE.Vector2(
+    (event.offsetX / canvas.clientWidth) * 2 - 1,
+    1 - (event.offsetY / canvas.clientHeight) * 2);
+  raycaster.setFromCamera(pointer, camera);
+  const [hit] = raycaster.intersectObjects(scene.children);
+  if (hit) console.log(hit.object.name, hit.point);
+});
+```
+
+</td><td>
+
+```ts
+canvas.addEventListener("click", (event) => {
+  const hit = engine.pickAt(event.offsetX, event.offsetY, canvas);
+  if (hit) console.log(engine.scene.getName(hit.nodeId), hit.position);
+});
+```
+
+</td></tr>
+<tr><td colspan="2">Cleaning up</td></tr>
+<tr><td>
+
+```js
+scene.remove(mesh);
+mesh.geometry.dispose();
+mesh.material.dispose();
+controls.dispose();
+renderer.setAnimationLoop(null);
+renderer.dispose();
+```
+
+</td><td>
+
+```ts
+engine.scene.remove(mesh);
+engine.materials.remove(copper);
+renderer.free();
+engine.dispose(); // ends the controls and the loop as well
+```
+
+</td></tr>
+</table>
+
+Differences to know: of the directional lights only the sun casts shadows. Lights are no objects of
+their own, so give a light a `node` to move it. UVs start at the top left as in glTF, so there is no
+`flipY`. Every mesh throws and receives shadows until `engine.scene.setShadows()` says otherwise.
+
+## Image effects
+
+```ts
+engine.postProcess.set({
+  toneMap: "neutral",
+  bloomEnabled: true,
+  dofEnabled: true,
+  dofFocusDistance: 4,
+});
+engine.scene.setSelected(mesh, true); // draws an outline around it
+```
+
+`PostProcessOptions` lists all of them. Temporal smoothing, reflections and light shafts need
+WebGPU, the others also work with WebGL2 and on the CPU.
+
+## On the CPU
 
 ```ts
 import { initTria, TriaEngine } from "@tria-rs/web";
@@ -31,6 +417,43 @@ const json = engine.exportSceneJson();
 engine.dispose();
 ```
 
-## Paired Benchmark Runner (`batch_sweep_bench.mjs`)
+In Node, pass the bytes yourself:
 
-`packages/tria-web/bench_runner.mjs` exports the full challenger contract (`sampleCurvesBatch`, `bezier3dBatch`, `traverseFlat10k`, `traverseHier10k`, `updateInstances10k`, `stepParticles100k`) backed by release-compiled `packages/tria-web/wasm/tria_wasm_bg.wasm`.
+```ts
+import { readFileSync } from "node:fs";
+import { initTriaSync } from "@tria-rs/web";
+
+initTriaSync(readFileSync(new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_bg.wasm"))));
+```
+
+Every method checks its arguments. A wrong value throws an `Error` at the call that names it,
+for example ``"`sun direction` is [0, 0, 0], expected a finite vector that is not zero"``.
+
+## Batches
+
+A call between JavaScript and WebAssembly has a fixed cost, so large data crosses in one packed
+`Float32Array`, `Float64Array` or `Uint32Array`: `scene.updateInstancesBatch`,
+`splats.loadPacked`, `particles.stepBatch`. `bench_runner.mjs` exports the benchmark functions
+(`sampleCurvesBatch`, `bezier3dBatch`, `traverseFlat10k`, `traverseHier10k`,
+`updateInstances10k`, `stepParticles100k`) for `batch_sweep_bench.mjs`.
+
+## Building
+
+```sh
+python3 scripts/web_sources.py --build   # both WebAssembly modules, from the repository root
+cd packages/tria-web
+npm run build                            # dist, needs TypeScript
+npm test                                 # Node 22.18 or newer, no browser
+```
+
+`npm test` also typechecks every TypeScript block of this file, and runs those of the table
+above, when it finds `tsc`.
+
+`python3 scripts/web_sources.py` tells whether the committed modules match the Rust sources.
+`TRIA_PAGE=web node scripts/browser-smoke.cjs` draws the example in a browser with Playwright.
+
+## Licences
+
+`@tria-rs/web` is MIT OR Apache-2.0. `THIRD_PARTY.txt` has the notices of the crates inside the
+WebAssembly files, wgpu, naga and others. `python3 scripts/notices.py --web` writes it from the
+lockfile and the crates, and `scripts/web_sources.py --build` runs that.

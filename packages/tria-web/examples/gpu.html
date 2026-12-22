@@ -1,0 +1,80 @@
+<!doctype html>
+<!--
+  A scene on the GPU with @tria-rs/web/gpu. Build the package once and serve its folder:
+
+    cd packages/tria-web && tsc && python3 -m http.server 8000 --bind 127.0.0.1
+
+  Then open http://127.0.0.1:8000/examples/gpu.html, with ?backend=webgl2 to force WebGL2.
+-->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Tria.rs on the GPU</title>
+<style>
+  body { margin: 0; background: #05070c; color: #cdd6e4; font: 14px system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  output { position: fixed; left: 12px; bottom: 12px; }
+</style>
+<canvas id="view"></canvas>
+<output id="status">Starting</output>
+<script type="module">
+  // With a bundler: from "@tria-rs/web/gpu"
+  import { GpuRenderer, initTria, rgb, TriaEngine } from "../dist/gpu.js";
+
+  const canvas = document.getElementById("view");
+  const status = document.getElementById("status");
+  const pixels = () => [canvas.clientWidth, canvas.clientHeight].map((v) => Math.round(v * devicePixelRatio));
+
+  /** A checkerboard with a border, to show UVs and filtering. */
+  function tiles() {
+    const image = new OffscreenCanvas(256, 256);
+    const context = image.getContext("2d");
+    for (let y = 0; y < 8; y += 1) {
+      for (let x = 0; x < 8; x += 1) {
+        context.fillStyle = (x + y) % 2 ? "#39414d" : "#7d8794";
+        context.fillRect(x * 32, y * 32, 32, 32);
+      }
+    }
+    return image;
+  }
+
+  addEventListener("error", (event) => { status.textContent = `Stopped: ${event.message}`; });
+  try {
+    await initTria();
+    [canvas.width, canvas.height] = pixels();
+
+    const engine = new TriaEngine(canvas.width, canvas.height);
+    const { geometries, lights, materials, scene, textures } = engine;
+    engine.camera.lookAt({ eye: [3, 2.2, 5], target: [0, 0.4, 0] });
+    engine.camera.orbit(canvas, { minElevation: 0.05, minDistance: 2, maxDistance: 30 });
+    lights.setSun([0.5, 0.8, 0.4], [3, 2.8, 2.5]).setSunShadow({ cascades: 2, maxDistance: 30 });
+    lights.enableStudioIbl(0.6);
+    lights.addPoint({ position: [-2, 1.5, 1], color: rgb("#ff8a3c"), intensity: 6, range: 8 });
+
+    const floor = geometries.create({
+      positions: [-4, -0.5, 4, 4, -0.5, 4, 4, -0.5, -4, -4, -0.5, -4],
+      indices: [0, 1, 2, 0, 2, 3],
+      uvs: [0, 2, 2, 2, 2, 0, 0, 0],
+    });
+    scene.addMesh("floor", floor, materials.create({ texture: textures.create(tiles()), roughness: 0.8 }));
+    const copper = materials.create({ baseColor: rgb("#f2ab7c"), metallic: 1, roughness: 0.25 });
+    const torus = scene.addPrimitive("torus", "torus", copper, [0, 0.6, 0]);
+
+    const renderer = await GpuRenderer.create(canvas, {
+      backend: new URLSearchParams(location.search).get("backend") ?? "auto",
+      onLost: (error) => { status.textContent = error.message; },
+      onRestored: () => { status.textContent = renderer.label; },
+    });
+    addEventListener("resize", () => renderer.resize(...pixels()));
+
+    let drawn = 0;
+    engine.animate((dt, time) => {
+      scene.setEuler(torus, 0, time, 0);
+      const stats = renderer.render(engine);
+      if (stats && ++drawn === 2) status.textContent = `${renderer.label} · ${stats.triangles} triangles`;
+    });
+  } catch (error) {
+    status.textContent = `Failed: ${error.message}`;
+  }
+</script>
+</html>

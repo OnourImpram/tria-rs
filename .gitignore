@@ -13,3 +13,4 @@ web/pkg/
 /vendor/
 /node_modules/
 /dist/
+/packages/tria-web/dist/

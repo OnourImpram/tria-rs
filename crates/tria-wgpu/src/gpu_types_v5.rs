@@ -10,10 +10,19 @@ pub const CSM_SHADOW_V5_WGSL: &str = include_str!("../shaders/csm_shadow_v5.wgsl
 pub const GAUSSIAN_SPLAT_V5_WGSL: &str = include_str!("../shaders/gaussian_splat_v5.wgsl");
 
 /// Unified Clustered Forward+ Physical PBR + EON + Clearcoat + Sheen + Iridescence + IBL WGSL source.
-pub const CLUSTERED_PBR_V5_WGSL: &str = include_str!("../shaders/clustered_pbr_v5.wgsl");
+pub const CLUSTERED_PBR_V5_WGSL: &str = concat!(
+    include_str!("../shaders/clustered_pbr_v5.wgsl"),
+    include_str!("../shaders/local_lights_v5.wgsl")
+);
+
+/// Shadow views of point and spot lights in one frame: 4 spots and 2 points with 6 faces.
+pub const LOCAL_SHADOW_VIEWS: usize = 16;
 
 /// LineList, PointList, DebugLineBatch, and built-in Custom Shader vertex stage WGSL source.
 pub const PRIMITIVES_V5_WGSL: &str = include_str!("../shaders/primitives.wgsl");
+
+/// Wide lines, sized points and sprites.
+pub const FLAT_WGSL: &str = include_str!("../shaders/flat.wgsl");
 
 /// 16-byte aligned 4-cascade CSM uniform shared by `csm_shadow_v5.wgsl` and `clustered_pbr_v5.wgsl`.
 #[repr(C)]
@@ -27,6 +36,12 @@ pub struct CsmUniformV5 {
     pub bias_params: [f32; 4],
     /// World-space texel size per cascade `0..3` for normal-offset bias scaling.
     pub texel_sizes: [f32; 4],
+    /// View-projection matrices of point and spot light shadows.
+    pub local_vp: [[[f32; 4]; 4]; LOCAL_SHADOW_VIEWS],
+    /// Per view `[texel size at distance 1, bias, 0.0, 0.0]`.
+    pub local_info: [[f32; 4]; LOCAL_SHADOW_VIEWS],
+    /// `[rcp_resolution, first array layer, 0.0, 0.0]`.
+    pub local_params: [f32; 4],
 }
 
 /// 16-byte aligned physical material storage record matching `clustered_pbr_v5.wgsl`.
@@ -35,7 +50,7 @@ pub struct CsmUniformV5 {
 pub struct PhysicalMaterialUniformV5 {
     /// Linear RGBA base color tint.
     pub base_color: [f32; 4],
-    /// `xyz` = `emissive * emissive_strength`, `w` = `alpha_cutoff` (`< 0.0` disables mask).
+    /// `xyz` = `emissive * emissive_strength`, `w` = `alpha_cutoff` (`< 0.0` keeps the alpha, for blending).
     pub emissive_cutoff: [f32; 4],
     /// `[metallic, roughness, normal_scale, occlusion_strength]`.
     pub pbr_params: [f32; 4],
@@ -43,9 +58,11 @@ pub struct PhysicalMaterialUniformV5 {
     pub clearcoat_ior_trans: [f32; 4],
     /// `xyz` = `sheen_color`, `w` = `sheen_roughness`.
     pub sheen_color_rough: [f32; 4],
-    /// `[iridescence, iridescence_ior, iridescence_thickness, 0.0]`.
+    /// `[iridescence, iridescence_ior, iridescence_thickness, specular]`.
     pub iridescence_params: [f32; 4],
-    /// `x`: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided.
+    /// `x`: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided,
+    /// bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture (in the emissive
+    /// slot), bit9=receives no shadows. `y`: bands of toon shading, 0 for every other model.
     pub flags: [u32; 4],
     /// Base color UV transform `[offset_x, offset_y, scale_x, scale_y]`.
     pub uv_base: [f32; 4],
@@ -59,8 +76,10 @@ pub struct PhysicalMaterialUniformV5 {
     pub uv_emissive: [f32; 4],
     /// UV rotations in radians `[base, normal, mr, ao]`.
     pub uv_rot0: [f32; 4],
-    /// UV rotations in radians `[emissive, 0.0, 0.0, 0.0]`.
+    /// `x` = emissive UV rotation in radians, `yzw` = `specular_color`.
     pub uv_rot1: [f32; 4],
+    /// `[anisotropy, cos(anisotropy_rotation), sin(anisotropy_rotation), 0.0]`.
+    pub anisotropy: [f32; 4],
 }
 
 /// Per-draw GPU transform, material index, and skin/morph offset record (`160` bytes).
@@ -101,7 +120,7 @@ pub struct GlobalsV5 {
     pub cluster_params: [u32; 4],
     /// `[cluster_near, cluster_far, viewport_w, viewport_h]`.
     pub cluster_depth: [f32; 4],
-    /// `[total_dynamic_lights, 0, 0, 0]`.
+    /// `[total_dynamic_lights, rect_lights, directional_lights, 0]`.
     pub light_counts: [u32; 4],
 }
 
@@ -176,8 +195,8 @@ mod tests {
 
     #[test]
     fn v5_uniform_structs_satisfy_wgsl_alignment() {
-        assert_eq!(size_of::<CsmUniformV5>(), 304);
-        assert_eq!(size_of::<PhysicalMaterialUniformV5>(), 224);
+        assert_eq!(size_of::<CsmUniformV5>(), 1600);
+        assert_eq!(size_of::<PhysicalMaterialUniformV5>(), 240);
         assert_eq!(size_of::<DrawRecordV5>(), 160);
         assert_eq!(size_of::<GlobalsV5>(), 272);
         assert_eq!(size_of::<IblUniformV5>(), 192);
@@ -192,5 +211,6 @@ mod tests {
         validate_wgsl("gaussian_splat_v5.wgsl", GAUSSIAN_SPLAT_V5_WGSL);
         validate_wgsl("clustered_pbr_v5.wgsl", CLUSTERED_PBR_V5_WGSL);
         validate_wgsl("primitives.wgsl", PRIMITIVES_V5_WGSL);
+        validate_wgsl("flat.wgsl", FLAT_WGSL);
     }
 }

@@ -3,7 +3,7 @@
 //! Parses `KHR_lights_punctual`, `KHR_texture_transform`, `KHR_materials_unlit`,
 //! `KHR_materials_clearcoat`, `KHR_materials_sheen`, `KHR_materials_ior`,
 //! `KHR_materials_iridescence`, `KHR_materials_transmission`,
-//! `KHR_materials_emissive_strength`, `KHR_materials_specular`,
+//! `KHR_materials_emissive_strength`, `KHR_materials_specular`, `KHR_materials_anisotropy`,
 //! `KHR_mesh_quantization`, `EXT_mesh_gpu_instancing`, `EXT_texture_webp`, and
 //! `EXT_meshopt_compression` directly from deserialized JSON documents.
 
@@ -35,6 +35,8 @@ pub struct GltfExtensionReport {
     pub materials_emissive_strength: bool,
     /// `KHR_materials_specular` is present.
     pub materials_specular: bool,
+    /// `KHR_materials_anisotropy` is present.
+    pub materials_anisotropy: bool,
     /// `KHR_mesh_quantization` is present.
     pub mesh_quantization: bool,
     /// `EXT_mesh_gpu_instancing` is present.
@@ -66,6 +68,7 @@ impl GltfExtensionReport {
                 "KHR_materials_transmission" => report.materials_transmission = true,
                 "KHR_materials_emissive_strength" => report.materials_emissive_strength = true,
                 "KHR_materials_specular" => report.materials_specular = true,
+                "KHR_materials_anisotropy" => report.materials_anisotropy = true,
                 "KHR_mesh_quantization" => report.mesh_quantization = true,
                 "EXT_mesh_gpu_instancing" => report.gpu_instancing = true,
                 "EXT_texture_webp" => report.texture_webp = true,
@@ -111,6 +114,7 @@ impl GltfExtensionReport {
             + self.materials_transmission as usize
             + self.materials_emissive_strength as usize
             + self.materials_specular as usize
+            + self.materials_anisotropy as usize
             + self.mesh_quantization as usize
             + self.gpu_instancing as usize
             + self.texture_webp as usize
@@ -181,6 +185,16 @@ pub struct MaterialPbrExtensions {
     pub specular_factor: f32,
     /// `KHR_materials_specular` linear RGB tint (`>= 0.0`, default `[1.0; 3]`).
     pub specular_color_factor: [f32; 3],
+    /// Optional `KHR_materials_specular` strength texture index.
+    pub specular_texture: Option<usize>,
+    /// Optional `KHR_materials_specular` color texture index.
+    pub specular_color_texture: Option<usize>,
+    /// `KHR_materials_anisotropy` strength in `[0, 1]`.
+    pub anisotropy_strength: f32,
+    /// `KHR_materials_anisotropy` rotation in radians, counter-clockwise from the tangent.
+    pub anisotropy_rotation: f32,
+    /// Optional `KHR_materials_anisotropy` direction and strength texture index.
+    pub anisotropy_texture: Option<usize>,
     /// `KHR_materials_unlit` flag.
     pub unlit: bool,
 }
@@ -207,6 +221,11 @@ impl Default for MaterialPbrExtensions {
             emissive_strength: 1.0,
             specular_factor: 1.0,
             specular_color_factor: [1.0; 3],
+            specular_texture: None,
+            specular_color_texture: None,
+            anisotropy_strength: 0.0,
+            anisotropy_rotation: 0.0,
+            anisotropy_texture: None,
             unlit: false,
         }
     }
@@ -221,6 +240,7 @@ impl MaterialPbrExtensions {
             || self.iridescence_factor > 0.0
             || self.transmission_factor > 0.0
             || (self.ior - 1.5).abs() > f32::EPSILON
+            || self.anisotropy_strength > 0.0
             || (self.specular_factor - 1.0).abs() > f32::EPSILON
             || self
                 .specular_color_factor
@@ -292,6 +312,15 @@ impl MaterialPbrExtensions {
                 .map_err(|_| AssetError::Invalid("KHR_materials_specular"))?;
             out.specular_factor = raw.specular_factor.unwrap_or(1.0);
             out.specular_color_factor = raw.specular_color_factor.unwrap_or([1.0; 3]);
+            out.specular_texture = check_tex(raw.specular_texture)?;
+            out.specular_color_texture = check_tex(raw.specular_color_texture)?;
+        }
+        if let Some(v) = map.get("KHR_materials_anisotropy") {
+            let raw: RawAnisotropy = serde_json::from_value(v.clone())
+                .map_err(|_| AssetError::Invalid("KHR_materials_anisotropy"))?;
+            out.anisotropy_strength = raw.anisotropy_strength.unwrap_or(0.0);
+            out.anisotropy_rotation = raw.anisotropy_rotation.unwrap_or(0.0);
+            out.anisotropy_texture = check_tex(raw.anisotropy_texture)?;
         }
 
         let unit_ok = [
@@ -301,11 +330,13 @@ impl MaterialPbrExtensions {
             out.iridescence_factor,
             out.transmission_factor,
             out.specular_factor,
+            out.anisotropy_strength,
         ]
         .into_iter()
         .chain(out.sheen_color_factor)
         .all(|v| (0.0..=1.0).contains(&v));
         if !unit_ok
+            || !out.anisotropy_rotation.is_finite()
             || !out.ior.is_finite()
             || out.ior < 1.0
             || !out.iridescence_ior.is_finite()
@@ -461,6 +492,16 @@ struct RawEmissiveStrength {
 struct RawSpecular {
     specular_factor: Option<f32>,
     specular_color_factor: Option<[f32; 3]>,
+    specular_texture: Option<TexRef>,
+    specular_color_texture: Option<TexRef>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawAnisotropy {
+    anisotropy_strength: Option<f32>,
+    anisotropy_rotation: Option<f32>,
+    anisotropy_texture: Option<TexRef>,
 }
 
 #[derive(Deserialize)]
@@ -525,7 +566,8 @@ mod tests {
                 "KHR_materials_iridescence": { "iridescenceFactor": 0.8, "iridescenceIor": 1.4, "iridescenceThicknessMinimum": 200.0, "iridescenceThicknessMaximum": 500.0 },
                 "KHR_materials_transmission": { "transmissionFactor": 0.45 },
                 "KHR_materials_emissive_strength": { "emissiveStrength": 8.5 },
-                "KHR_materials_specular": { "specularFactor": 0.9, "specularColorFactor": [1.0, 0.8, 0.6] },
+                "KHR_materials_specular": { "specularFactor": 0.9, "specularColorFactor": [1.0, 0.8, 0.6], "specularColorTexture": { "index": 1 } },
+                "KHR_materials_anisotropy": { "anisotropyStrength": 0.6, "anisotropyRotation": 1.57 },
                 "KHR_materials_unlit": {}
             }),
         )
@@ -538,6 +580,9 @@ mod tests {
         assert_eq!(ext.iridescence_factor, 0.8);
         assert_eq!(ext.transmission_factor, 0.45);
         assert_eq!(ext.specular_factor, 0.9);
+        assert_eq!(ext.specular_color_texture, Some(1));
+        assert_eq!(ext.anisotropy_strength, 0.6);
+        assert_eq!(ext.anisotropy_rotation, 1.57);
         assert!(ext.unlit);
         assert!(ext.has_physical_features());
     }

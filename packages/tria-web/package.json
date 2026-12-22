@@ -1,7 +1,7 @@
 {
   "name": "@tria-rs/web",
   "version": "1.0.0",
-  "description": "TypeScript SDK and packed-batch WebAssembly bridge for Tria.rs v1.0.0",
+  "description": "TypeScript SDK for Tria.rs: scenes in WebAssembly, drawn on the CPU, WebGPU or WebGL2",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -10,21 +10,31 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./gpu": {
+      "types": "./dist/gpu.d.ts",
+      "import": "./dist/gpu.js"
+    },
     "./wasm": {
       "types": "./wasm/tria_wasm.d.ts",
       "import": "./wasm/tria_wasm.js"
-    }
+    },
+    "./wasm/*": "./wasm/*"
   },
   "files": [
     "dist",
     "src",
     "wasm",
+    "examples",
     "bench_runner.mjs",
-    "README.md"
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "THIRD_PARTY.txt"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "tsc"
+    "build": "tsc",
+    "test": "node --test test/*.test.mjs"
   },
   "license": "MIT OR Apache-2.0"
 }

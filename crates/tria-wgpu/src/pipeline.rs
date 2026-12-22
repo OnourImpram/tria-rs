@@ -8,18 +8,23 @@ use crate::{
     cache::GpuVertex,
     gpu_types_v4::{PARTICLES_V4_WGSL, ParticleCameraV4, PostUniformV4, SsaoUniformV4},
     gpu_types_v5::{
-        CsmUniformV5, CustomFrameUniformV5, CustomParamsUniformV5, GAUSSIAN_SPLAT_V5_WGSL,
-        GlobalsV5, IblUniformV5, PRIMITIVES_V5_WGSL, SplatViewportV5,
+        CsmUniformV5, CustomFrameUniformV5, CustomParamsUniformV5, FLAT_WGSL,
+        GAUSSIAN_SPLAT_V5_WGSL, GlobalsV5, IblUniformV5, LOCAL_SHADOW_VIEWS, PRIMITIVES_V5_WGSL,
+        SplatViewportV5,
     },
     gpu_types_v6::{ADVANCED_V6_WGSL, AdvancedPassUniformV6},
-    scene::{CustomInstance, DebugLineVertexGpu, ParticleInstanceGpu, SplatInstanceGpu},
+    scene::{
+        CustomInstance, DebugLineVertexGpu, FlatVertexGpu, ParticleInstanceGpu, SplatInstanceGpu,
+    },
     shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose_post_wgsl},
 };
 
 pub(crate) const HDR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 pub(crate) const DEPTH_FORMAT: TextureFormat = TextureFormat::Depth32Float;
 
-const GPU_VERTEX_ATTRS: [wgpu::VertexAttribute; 8] = wgpu::vertex_attr_array![
+const SHADOW_SLOTS: u32 = 4 + LOCAL_SHADOW_VIEWS as u32;
+
+pub(crate) const GPU_VERTEX_ATTRS: [wgpu::VertexAttribute; 8] = wgpu::vertex_attr_array![
     0 => Float32x3,
     1 => Float32x3,
     2 => Float32x2,
@@ -30,7 +35,7 @@ const GPU_VERTEX_ATTRS: [wgpu::VertexAttribute; 8] = wgpu::vertex_attr_array![
     7 => Float32x2
 ];
 
-const DRAW_ID_ATTRS: [wgpu::VertexAttribute; 1] = wgpu::vertex_attr_array![8 => Uint32];
+pub(crate) const DRAW_ID_ATTRS: [wgpu::VertexAttribute; 1] = wgpu::vertex_attr_array![8 => Uint32];
 
 const CUSTOM_VERTEX_ATTRS: [wgpu::VertexAttribute; 3] = wgpu::vertex_attr_array![
     0 => Float32x3,
@@ -59,6 +64,13 @@ const PARTICLE_QUAD_ATTRS: [wgpu::VertexAttribute; 1] = wgpu::vertex_attr_array!
 const PARTICLE_INST_ATTRS: [wgpu::VertexAttribute; 2] = wgpu::vertex_attr_array![
     1 => Float32x4,
     2 => Float32x4
+];
+
+const FLAT_ATTRS: [wgpu::VertexAttribute; 4] = wgpu::vertex_attr_array![
+    0 => Float32x4,
+    1 => Float32x4,
+    2 => Float32x4,
+    3 => Float32x2
 ];
 
 const DEBUG_LINE_ATTRS: [wgpu::VertexAttribute; 2] = wgpu::vertex_attr_array![
@@ -116,7 +128,7 @@ pub(crate) struct Pipelines {
     pub custom_params_layout: BindGroupLayout,
     pub custom_pipeline_layout: wgpu::PipelineLayout,
     pub post_group_layout: BindGroupLayout,
-    pub ssao_1x_layout: Option<BindGroupLayout>,
+    pub ssao_1x_layout: BindGroupLayout,
     pub ssao_4x_layout: Option<BindGroupLayout>,
     // Static bind groups
     pub custom_frame_group: wgpu::BindGroup,
@@ -133,12 +145,14 @@ pub(crate) struct Pipelines {
     pub pbr_transparent_double: wgpu::RenderPipeline,
     pub pbr_lines: wgpu::RenderPipeline,
     pub pbr_points: wgpu::RenderPipeline,
+    pub flat_opaque: wgpu::RenderPipeline,
+    pub flat_transparent: wgpu::RenderPipeline,
     pub debug_lines_depth: wgpu::RenderPipeline,
     pub debug_lines_overlay: wgpu::RenderPipeline,
     pub splats: wgpu::RenderPipeline,
     pub particles_alpha: wgpu::RenderPipeline,
     pub particles_additive: wgpu::RenderPipeline,
-    pub ssao_1x: Option<wgpu::RenderPipeline>,
+    pub ssao_1x: wgpu::RenderPipeline,
     pub ssao_4x: Option<wgpu::RenderPipeline>,
     pub ssao_blur: wgpu::RenderPipeline,
     pub bloom_down: wgpu::RenderPipeline,
@@ -149,7 +163,7 @@ pub(crate) struct Pipelines {
     pub advanced: Option<AdvancedPipelines>,
 }
 
-fn uniform_entry(
+pub(crate) fn uniform_entry(
     binding: u32,
     visibility: wgpu::ShaderStages,
     size: u64,
@@ -207,7 +221,10 @@ fn data_stream_entry(
     }
 }
 
-fn tex2d_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGroupLayoutEntry {
+pub(crate) fn tex2d_entry(
+    binding: u32,
+    visibility: wgpu::ShaderStages,
+) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
         binding,
         visibility,
@@ -233,7 +250,10 @@ fn tex_cube_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGro
     }
 }
 
-fn sampler_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGroupLayoutEntry {
+pub(crate) fn sampler_entry(
+    binding: u32,
+    visibility: wgpu::ShaderStages,
+) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
         binding,
         visibility,
@@ -242,7 +262,7 @@ fn sampler_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGrou
     }
 }
 
-fn create_uniform(device: &Device, label: &str, size: u64) -> wgpu::Buffer {
+pub(crate) fn create_uniform(device: &Device, label: &str, size: u64) -> wgpu::Buffer {
     device.create_buffer(&wgpu::BufferDescriptor {
         label: Some(label),
         size,
@@ -271,10 +291,11 @@ impl Pipelines {
             "Tria CsmUniformV5",
             size_of::<CsmUniformV5>() as u64,
         );
-        // 4 dynamic uniform slots (256-byte stride) holding cascade index 0..3
-        let cascade_select_buf = create_uniform(device, "Tria cascade select", 256 * 4);
-        let mut cascade_bytes = vec![0u8; 256 * 4];
-        for c in 0..4u32 {
+        // Dynamic uniform slots (256-byte stride): cascade index 0..3, then 4 + local shadow view
+        let cascade_select_buf =
+            create_uniform(device, "Tria cascade select", 256 * u64::from(SHADOW_SLOTS));
+        let mut cascade_bytes = vec![0u8; 256 * SHADOW_SLOTS as usize];
+        for c in 0..SHADOW_SLOTS {
             let slot = [c, 0, 0, 0];
             cascade_bytes[(c as usize) * 256..(c as usize) * 256 + 16]
                 .copy_from_slice(bytemuck::bytes_of(&slot));
@@ -457,45 +478,33 @@ impl Pipelines {
                 tex2d_entry(2, f_only),
                 tex2d_entry(3, f_only),
                 sampler_entry(4, f_only),
+                tex2d_entry(5, f_only),
             ],
         });
-        let (ssao_1x_layout, ssao_4x_layout) = if tier == RenderTier::WebGpuFull {
-            let l1 = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                label: Some("Tria SSAO 1x layout"),
+        let ssao_layout = |multisampled| {
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("Tria SSAO layout"),
                 entries: &[
                     uniform_entry(0, f_only, size_of::<SsaoUniformV4>() as u64, false),
                     wgpu::BindGroupLayoutEntry {
-                        binding: 1,
+                        binding: if multisampled { 2 } else { 1 },
                         visibility: f_only,
                         ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Depth,
+                            sample_type: if multisampled {
+                                wgpu::TextureSampleType::Depth
+                            } else {
+                                wgpu::TextureSampleType::Float { filterable: false }
+                            },
                             view_dimension: wgpu::TextureViewDimension::D2,
-                            multisampled: false,
+                            multisampled,
                         },
                         count: None,
                     },
                 ],
-            });
-            let l4 = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                label: Some("Tria SSAO 4x MSAA layout"),
-                entries: &[
-                    uniform_entry(0, f_only, size_of::<SsaoUniformV4>() as u64, false),
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 2,
-                        visibility: f_only,
-                        ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Depth,
-                            view_dimension: wgpu::TextureViewDimension::D2,
-                            multisampled: true,
-                        },
-                        count: None,
-                    },
-                ],
-            });
-            (Some(l1), Some(l4))
-        } else {
-            (None, None)
+            })
         };
+        let ssao_1x_layout = ssao_layout(false);
+        let ssao_4x_layout = (tier == RenderTier::WebGpuFull).then(|| ssao_layout(true));
 
         // Static bind groups
         let custom_frame_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -664,7 +673,9 @@ impl Pipelines {
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format: hdr_format,
-                        blend: transparent.then_some(wgpu::BlendState::ALPHA_BLENDING),
+                        // Lines and points have one pipeline each. Opaque ones have alpha 1.
+                        blend: (transparent || topology != wgpu::PrimitiveTopology::TriangleList)
+                            .then_some(wgpu::BlendState::ALPHA_BLENDING),
                         write_mask: wgpu::ColorWrites::ALL,
                     })],
                 }),
@@ -714,6 +725,59 @@ impl Pipelines {
             true,
             "fs_primitive",
         );
+
+        // Wide lines, sized points and sprites
+        let flat_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("Tria wide line and sprite shader"),
+            source: wgpu::ShaderSource::Wgsl(FLAT_WGSL.into()),
+        });
+        let flat_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("Tria wide line and sprite layout"),
+            bind_group_layouts: &[&single_tex_layout],
+            push_constant_ranges: &[],
+        });
+        let make_flat = |label: &str, transparent: bool| {
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(&flat_layout),
+                vertex: wgpu::VertexState {
+                    module: &flat_module,
+                    entry_point: Some("vs_flat"),
+                    compilation_options: Default::default(),
+                    buffers: &[wgpu::VertexBufferLayout {
+                        array_stride: size_of::<FlatVertexGpu>() as u64,
+                        step_mode: wgpu::VertexStepMode::Vertex,
+                        attributes: &FLAT_ATTRS,
+                    }],
+                },
+                primitive: wgpu::PrimitiveState::default(),
+                depth_stencil: Some(wgpu::DepthStencilState {
+                    format: DEPTH_FORMAT,
+                    depth_write_enabled: !transparent,
+                    depth_compare: wgpu::CompareFunction::Less,
+                    stencil: Default::default(),
+                    bias: Default::default(),
+                }),
+                multisample: wgpu::MultisampleState {
+                    count: samples,
+                    ..Default::default()
+                },
+                fragment: Some(wgpu::FragmentState {
+                    module: &flat_module,
+                    entry_point: Some("fs_flat"),
+                    compilation_options: Default::default(),
+                    targets: &[Some(wgpu::ColorTargetState {
+                        format: hdr_format,
+                        blend: transparent.then_some(wgpu::BlendState::ALPHA_BLENDING),
+                        write_mask: wgpu::ColorWrites::ALL,
+                    })],
+                }),
+                multiview: None,
+                cache: None,
+            })
+        };
+        let flat_opaque = make_flat("Tria wide lines and sprites opaque", false);
+        let flat_transparent = make_flat("Tria wide lines and sprites transparent", true);
 
         // Debug wireframe lines pipelines (depth-tested & overlay)
         let debug_line_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -892,7 +956,7 @@ impl Pipelines {
             },
         );
 
-        // Pass 7: SSAO (Tier0 only), Bloom Downsample/Upsample, Post Composite, FXAA
+        // Pass 7: SSAO, Bloom Downsample/Upsample, Post Composite, FXAA
         let post_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Tria post-process layout"),
             bind_group_layouts: &[&post_group_layout],
@@ -931,37 +995,18 @@ impl Pipelines {
             })
         };
 
-        let (ssao_1x, ssao_4x) = match (&ssao_1x_layout, &ssao_4x_layout) {
-            (Some(l1), Some(l4)) => {
-                let p1_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                    label: Some("Tria SSAO 1x pipeline layout"),
-                    bind_group_layouts: &[&post_group_layout, l1],
-                    push_constant_ranges: &[],
-                });
-                let p4_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                    label: Some("Tria SSAO 4x pipeline layout"),
-                    bind_group_layouts: &[&post_group_layout, l4],
-                    push_constant_ranges: &[],
-                });
-                (
-                    Some(make_fullscreen(
-                        "Tria SSAO 1x",
-                        &p1_layout,
-                        "fs_ssao",
-                        hdr_format,
-                        None,
-                    )),
-                    Some(make_fullscreen(
-                        "Tria SSAO 4x",
-                        &p4_layout,
-                        "fs_ssao_msaa",
-                        hdr_format,
-                        None,
-                    )),
-                )
-            }
-            _ => (None, None),
+        let make_ssao = |layout: &BindGroupLayout, entry| {
+            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("Tria SSAO pipeline layout"),
+                bind_group_layouts: &[&post_group_layout, layout],
+                push_constant_ranges: &[],
+            });
+            make_fullscreen("Tria SSAO", &layout, entry, hdr_format, None)
         };
+        let ssao_1x = make_ssao(&ssao_1x_layout, "fs_ssao");
+        let ssao_4x = ssao_4x_layout
+            .as_ref()
+            .map(|l| make_ssao(l, "fs_ssao_msaa"));
         let ssao_blur = make_fullscreen(
             "Tria SSAO blur",
             &post_layout,
@@ -1282,6 +1327,8 @@ impl Pipelines {
             pbr_transparent_double,
             pbr_lines,
             pbr_points,
+            flat_opaque,
+            flat_transparent,
             debug_lines_depth,
             debug_lines_overlay,
             splats,
@@ -1396,6 +1443,7 @@ mod tests {
             PARTICLE_INST_ATTRS[1].offset + 16,
             size_of::<ParticleInstanceGpu>() as u64
         );
+        assert_eq!(FLAT_ATTRS[3].offset + 8, size_of::<FlatVertexGpu>() as u64);
         assert_eq!(
             DEBUG_LINE_ATTRS[1].offset + 16,
             size_of::<DebugLineVertexGpu>() as u64

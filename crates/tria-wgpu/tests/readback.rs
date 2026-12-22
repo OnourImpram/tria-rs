@@ -6,7 +6,7 @@ use tria_geometry::MeshData;
 use tria_math::{Mat4, Vec3};
 use tria_render::{Draw, Frame, Material, SoftwareFramebuffer, Texture};
 use tria_scene::{Node, Scene};
-use tria_wgpu::{GpuError, Options, Renderer};
+use tria_wgpu::{GpuError, Options, RenderTier, Renderer};
 
 fn renderer(samples: u32, shadows: u32) -> Renderer {
     let renderer = pollster::block_on(Renderer::headless(Options {
@@ -17,6 +17,23 @@ fn renderer(samples: u32, shadows: u32) -> Renderer {
     .unwrap();
     eprintln!("GPU test adapter {:?}", renderer.adapter_info());
     renderer
+}
+
+/// Whether the renderer has the full tier. If not, says on the terminal what does not run,
+/// past the output capture of the test harness.
+fn has_full_tier(gpu: &Renderer, skipped: &str) -> bool {
+    use std::io::Write;
+    let full = gpu.tier() == RenderTier::WebGpuFull;
+    if !full {
+        let adapter = &gpu.adapter_info().name;
+        writeln!(
+            std::io::stderr(),
+            "\nNOT RUN: {skipped}. It needs Tier 0 (WebGPU, Vulkan, Metal or DirectX 12), and \
+             {adapter:?} is Tier 1."
+        )
+        .unwrap();
+    }
+    full
 }
 
 fn plane(mesh: &Arc<MeshData>, material: Material, z: f32) -> Draw {
@@ -305,7 +322,6 @@ fn tier0_vs_tier1_matched_1x_parity_with_csm_ibl_64_lights() {
     use tria::camera::PerspectiveCamera;
     use tria_math::Quat;
     use tria_render::{CsmSettings, Fog, IblData, PointLight, PostProcessConfig, ToneMapMode};
-    use tria_wgpu::RenderTier;
 
     let mut tier0 = pollster::block_on(Renderer::headless(Options {
         sample_count: 1,
@@ -322,6 +338,8 @@ fn tier0_vs_tier1_matched_1x_parity_with_csm_ibl_64_lights() {
     }))
     .unwrap();
     assert_eq!(tier1.tier(), RenderTier::WebGl2Downlevel);
+    // On a Tier 1 adapter both pictures below come from Tier 1, and only their contrast counts.
+    has_full_tier(&tier0, "the comparison of Tier 0 with Tier 1");
 
     let eye = Vec3::new(0.0, 3.8, 9.5);
     let cam = PerspectiveCamera::new(
@@ -493,6 +511,9 @@ fn tier0_wave_b3_taa_hiz_ssr_and_volumetric_froxel_fog_on_moving_sequence() {
         ..Options::default()
     }))
     .unwrap();
+    if !has_full_tier(&tier0, "TAA, SSR and volumetric fog of Tier 0") {
+        return;
+    }
     let mut tier1 = pollster::block_on(Renderer::headless(Options {
         sample_count: 1,
         shadow_size: 256,

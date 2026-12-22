@@ -1,0 +1,891 @@
+//! Geometry, textures, materials, lights, the node tree, controls and models without a browser.
+use std::f32::consts::{FRAC_PI_2, PI};
+
+use super::*;
+
+const STILL: [f32; 10] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0];
+
+fn engine() -> TriaEngine {
+    let mut engine = TriaEngine::new(64, 64).unwrap();
+    engine
+        .set_camera(0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 0.9, 0.1, 100.0)
+        .unwrap();
+    engine
+}
+
+/// A quad of side 2 that faces the camera.
+fn quad(engine: &mut TriaEngine) -> u32 {
+    let corners = [
+        -1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, 1.0, 0.0, -1.0, 1.0, 0.0,
+    ];
+    let uvs = [0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0];
+    engine
+        .create_geometry(
+            corners.to_vec(),
+            Some(vec![0, 1, 2, 0, 2, 3]),
+            None,
+            Some(uvs.to_vec()),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap()
+}
+
+fn at(position: [f32; 3]) -> [f32; 10] {
+    let mut trs = STILL;
+    trs[..3].copy_from_slice(&position);
+    trs
+}
+
+fn center(engine: &mut TriaEngine) -> [u8; 3] {
+    let pixels = engine.render_cpu().unwrap();
+    let at = (32 * 64 + 32) * 4;
+    [pixels[at], pixels[at + 1], pixels[at + 2]]
+}
+
+fn unlit(engine: &mut TriaEngine, color: [f64; 3]) -> u32 {
+    let [r, g, b] = color;
+    engine
+        .set_material(None, "unlit,baseColor", &[1.0, r, g, b, 1.0])
+        .unwrap()
+}
+
+#[test]
+fn own_geometry_is_drawn_updated_and_removed() {
+    let mut engine = engine();
+    let red = unlit(&mut engine, [1.0, 0.0, 0.0]);
+    let quad = quad(&mut engine);
+    let node = engine
+        .add_node("quad", None, Some(quad), Some(red), &STILL, true)
+        .unwrap();
+    assert_eq!(center(&mut engine), [255, 0, 0]);
+    let geometry = engine.geometries.get(quad).unwrap().handle;
+    let normal = |engine: &TriaEngine| {
+        let mesh = engine.stage.meshes.get(geometry).unwrap();
+        mesh.vertices()[0].normal
+    };
+    assert_eq!(normal(&engine), Vec3::Z, "computed from the triangles");
+
+    // Same vertices elsewhere: UVs stay, normals follow.
+    let moved = [
+        5.0, -1.0, 1.0, 5.0, -1.0, -1.0, 5.0, 1.0, -1.0, 5.0, 1.0, 1.0,
+    ];
+    let update = |engine: &mut TriaEngine, positions: &[f32], indices: Option<Vec<u32>>| {
+        engine.update_geometry(
+            quad,
+            Some(positions.to_vec()),
+            indices,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+    };
+    update(&mut engine, &moved, None).unwrap();
+    assert_eq!(normal(&engine), Vec3::X);
+    assert_ne!(center(&mut engine), [255, 0, 0]);
+    let info = engine.geometry_info(quad).unwrap();
+    assert_eq!(info, [4.0, 6.0, 5.0, -1.0, -1.0, 5.0, 1.0, 1.0]);
+
+    // Another number of vertices needs the lists that it had.
+    let error = update(&mut engine, &moved[..9], Some(vec![0, 1, 2])).unwrap_err();
+    assert_eq!(
+        error.0,
+        "the geometry goes from 4 to 3 vertices, so pass `uvs` as well"
+    );
+    assert_eq!(engine.geometry_info(quad).unwrap()[0], 4.0);
+
+    let error = engine.remove_geometry(quad).unwrap_err();
+    assert!(error.0.contains("still used by 1 node"), "{error:?}");
+    assert_eq!(engine.remove_node(node).unwrap(), 1);
+    engine.remove_geometry(quad).unwrap();
+    assert!(engine.stage.meshes.is_empty());
+    assert!(engine.geometry_info(quad).is_err());
+}
+
+#[test]
+fn geometry_errors_name_the_list() {
+    let mut engine = engine();
+    let mut fail = |positions: &[f32],
+                    indices: Option<Vec<u32>>,
+                    normals: Option<Vec<f32>>,
+                    colors: Option<Vec<f32>>,
+                    topology: Option<&str>| {
+        engine
+            .create_geometry(
+                positions.to_vec(),
+                indices,
+                normals,
+                None,
+                None,
+                colors,
+                None,
+                topology.map(str::to_string),
+            )
+            .unwrap_err()
+            .0
+    };
+    let p = [0.0; 9];
+    assert!(fail(&p[..4], None, None, None, None).starts_with("`positions` has 4 numbers"));
+    assert!(fail(&[], None, None, None, None).starts_with("`positions` has 0 numbers"));
+    assert!(fail(&[f32::NAN; 3], None, None, None, None).starts_with("`positions` is NaN"));
+    assert!(fail(&p, Some(vec![0, 1]), None, None, None).contains("expected 3 for each triangle"));
+    assert!(fail(&p, Some(vec![0, 1, 3]), None, None, None).starts_with("`indices` has 3, but"));
+    assert_eq!(
+        fail(&p, None, Some(vec![0.0; 5]), None, None),
+        "`normals` has 5 numbers, expected 9, which is 3 for each of 3 vertices"
+    );
+    assert!(fail(&p, None, None, Some(vec![0.0; 5]), None).contains("9 for RGB or 12 for RGBA"));
+    assert!(fail(&p, None, None, None, Some("strip")).contains("use triangles, lines or points"));
+    assert!(fail(&p, None, None, None, Some("lines")).contains("expected 2 for each line"));
+    assert!(engine.stage.meshes.is_empty());
+}
+
+#[test]
+fn vertex_colors_and_lines_reach_the_mesh() {
+    let mut engine = engine();
+    let id = engine
+        .create_geometry(
+            vec![0.0; 6],
+            None,
+            None,
+            None,
+            None,
+            Some(vec![1.0, 0.5, 0.0, 0.0, 0.5, 1.0]),
+            None,
+            Some("lines".into()),
+        )
+        .unwrap();
+    let mesh = engine
+        .stage
+        .meshes
+        .get(engine.geometries.get(id).unwrap().handle)
+        .unwrap();
+    assert_eq!(mesh.colors().unwrap()[1], [0.0, 0.5, 1.0, 1.0]);
+    assert_eq!(mesh.primitive_count(), 1);
+}
+
+#[test]
+fn a_texture_shows_updates_and_is_freed() {
+    let mut engine = engine();
+    let quad = quad(&mut engine);
+    let red = [255, 0, 0, 255];
+    let id = engine
+        .create_texture(1, 1, red.to_vec(), "srgb", "repeat", "clamp")
+        .unwrap();
+    let material = engine
+        .set_material(None, "unlit,texture", &[1.0, f64::from(id)])
+        .unwrap();
+    engine
+        .add_node("quad", None, Some(quad), Some(material), &STILL, true)
+        .unwrap();
+    assert_eq!(center(&mut engine), [255, 0, 0]);
+    // A new size is fine, and the choices of the texture stay.
+    engine
+        .update_texture(id, 2, 1, [0, 255, 0, 255].repeat(2))
+        .unwrap();
+    assert_eq!(center(&mut engine), [0, 255, 0]);
+    assert_eq!(engine.texture_size(id).unwrap(), [2, 1]);
+    let texture = engine.textures.get(id).unwrap();
+    assert_eq!(
+        texture.address_modes()[1],
+        tria::render::AddressMode::ClampToEdge
+    );
+    assert_eq!(
+        engine.material_values(material, "texture").unwrap(),
+        [f64::from(id)]
+    );
+
+    assert!(
+        engine
+            .remove_texture(id)
+            .unwrap_err()
+            .0
+            .contains("1 material")
+    );
+    engine
+        .set_material(Some(material), "texture", &[-1.0])
+        .unwrap();
+    let weak = Arc::downgrade(engine.textures.get(id).unwrap());
+    engine.remove_texture(id).unwrap();
+    assert!(weak.upgrade().is_none(), "the pixels are gone");
+
+    let fail = |engine: &mut TriaEngine, bytes, space, wrap| {
+        let made = engine.create_texture(1, 1, vec![0; bytes], space, wrap, "repeat");
+        made.unwrap_err().0
+    };
+    assert!(fail(&mut engine, 3, "srgb", "repeat").starts_with("`data` has 3 bytes, expected 4"));
+    assert!(fail(&mut engine, 4, "rgb", "repeat").contains("use srgb or linear"));
+    assert!(fail(&mut engine, 4, "srgb", "clip").starts_with("`wrapU` is \"clip\""));
+    // A color image in a slot for numbers would light the surface wrongly without a word.
+    let color = engine
+        .create_texture(1, 1, vec![0; 4], "srgb", "repeat", "repeat")
+        .unwrap();
+    let error = engine.set_material(None, "normalTexture", &[f64::from(color)]);
+    assert!(error.unwrap_err().0.contains("colorSpace: \"linear\""));
+}
+
+/// Every option with a value unlike the default, in the form of `set_material`.
+const EVERY_FIELD: [(&str, &[f64]); 36] = [
+    ("baseColor", &[0.125, 0.25, 0.375, 0.5]),
+    ("metallic", &[0.5]),
+    ("roughness", &[0.25]),
+    ("emissive", &[1.0, 2.0, 3.0]),
+    ("emissiveStrength", &[4.0]),
+    ("unlit", &[1.0]),
+    ("texture", &[0.0]),
+    ("alphaCutoff", &[0.5]),
+    ("blend", &[1.0]),
+    ("normalTexture", &[1.0]),
+    ("normalScale", &[0.5]),
+    ("metallicRoughnessTexture", &[1.0]),
+    ("occlusionTexture", &[1.0]),
+    ("occlusionStrength", &[0.5]),
+    ("emissiveTexture", &[0.0]),
+    ("baseColorUv", &[0.5, 0.25, 2.0, 3.0, 1.0]),
+    ("normalUv", &[0.5, 0.25, 2.0, 3.0, 2.0]),
+    ("metallicRoughnessUv", &[0.5, 0.25, 2.0, 3.0, 3.0]),
+    ("occlusionUv", &[0.5, 0.25, 2.0, 3.0, 4.0]),
+    ("emissiveUv", &[0.5, 0.25, 2.0, 3.0, 5.0]),
+    ("clearcoat", &[0.5]),
+    ("clearcoatRoughness", &[0.5]),
+    ("sheenColor", &[0.5, 0.25, 0.125]),
+    ("sheenRoughness", &[0.5]),
+    ("iridescence", &[0.5]),
+    ("iridescenceIor", &[1.5]),
+    ("iridescenceThickness", &[300.0]),
+    ("ior", &[2.0]),
+    ("specular", &[0.5]),
+    ("specularColor", &[0.5, 0.25, 2.0]),
+    ("anisotropy", &[0.5]),
+    ("anisotropyRotation", &[-1.0]),
+    ("transmission", &[0.5]),
+    ("matcapTexture", &[0.0]),
+    ("doubleSided", &[1.0]),
+    ("shadingModel", &[6.0, 4.0]),
+];
+
+#[test]
+fn every_material_field_is_written_and_read_by_its_own_name() {
+    let mut engine = engine();
+    for space in ["srgb", "linear"] {
+        engine
+            .create_texture(1, 1, vec![0; 4], space, "repeat", "repeat")
+            .unwrap();
+    }
+    let names = EVERY_FIELD.map(|(name, _)| name).join(",");
+    let values: Vec<f64> = EVERY_FIELD.iter().flat_map(|(_, v)| *v).copied().collect();
+    let all = engine.set_material(None, &names, &values).unwrap();
+    assert_eq!(engine.material_values(all, &names).unwrap(), values);
+
+    let plain = engine.set_material(None, "", &[]).unwrap();
+    let default = engine.material_values(plain, &names).unwrap();
+    for (name, value) in EVERY_FIELD {
+        // Alone it changes this one and nothing else.
+        let one = engine.set_material(None, name, value).unwrap();
+        let mut at = 0;
+        for (other, numbers) in EVERY_FIELD {
+            let read = engine.material_values(one, other).unwrap();
+            let expected = if other == name {
+                value
+            } else {
+                &default[at..at + numbers.len()]
+            };
+            let same = |(a, b): (&f64, &f64)| a == b || a.is_nan() && b.is_nan();
+            assert!(
+                read.iter().zip(expected).all(same),
+                "{name} changed {other}"
+            );
+            if other == name {
+                assert_ne!(
+                    read,
+                    default[at..at + numbers.len()],
+                    "{name} needs another value"
+                );
+            }
+            at += numbers.len();
+        }
+    }
+}
+
+#[test]
+fn a_rejected_material_keeps_its_old_values_and_names_the_option() {
+    let mut engine = engine();
+    let id = engine.set_material(None, "metallic", &[0.5]).unwrap();
+    let mut fail = |names: &str, values: &[f64]| {
+        let error = engine.set_material(Some(id), names, values).unwrap_err().0;
+        assert_eq!(engine.material_values(id, "metallic").unwrap(), [0.5]);
+        error
+    };
+    assert_eq!(
+        fail("metallic,clearcoatRoughness", &[1.0, 1.5]),
+        "invalid material: `clearcoatRoughness` is 1.5, expected a number from 0 to 1"
+    );
+    assert!(fail("metallic,shine", &[1.0, 1.0]).contains("unknown material option `shine`"));
+    assert!(fail("metallic,shadingModel", &[1.0, 6.0, 0.0]).starts_with("`toon` is 0"));
+    assert!(fail("metallic,shadingModel", &[1.0, 7.0, 0.0]).starts_with("`shader` is 0"));
+    assert!(fail("metallic,texture", &[1.0, 9.0]).starts_with("`textureId` is 9"));
+    assert!(fail("metallic,texture", &[1.0]).contains("needs 1 numbers"));
+}
+
+const SPOT: [f32; 13] = [
+    0.0, 3.0, 0.0, 0.0, -1.0, 0.0, 1.0, 1.0, 1.0, 5.0, 9.0, 0.3, 0.5,
+];
+const POINT: [f32; 8] = [1.0, 2.0, 3.0, 1.0, 1.0, 1.0, 5.0, 9.0];
+
+#[test]
+fn shadows_stay_with_their_light_when_others_go() {
+    let mut engine = engine();
+    let spots: Vec<u32> = (0..5)
+        .map(|_| engine.add_light("spot", &SPOT).unwrap())
+        .collect();
+    for (i, id) in spots[1..].iter().enumerate() {
+        let near = 0.1 + i as f32;
+        engine.set_light_shadow(*id, true, near, 0.0).unwrap();
+    }
+    let error = engine.set_light_shadow(spots[0], true, 0.1, 0.0);
+    assert!(
+        error
+            .unwrap_err()
+            .0
+            .starts_with("4 spot lights cast shadows already")
+    );
+    engine.remove_light(spots[2]).unwrap();
+    engine.remove_light(spots[0]).unwrap();
+    let rig = &engine.stage.lights;
+    let shadows: Vec<_> = rig.spot_shadows.iter().map(|s| (s.light, s.near)).collect();
+    assert_eq!(shadows, [(0, 0.1), (1, 2.1), (2, 3.1)]);
+    assert_eq!(engine.light_ids(), [spots[1], spots[3], spots[4]]);
+    engine.render_cpu().unwrap();
+
+    let point = engine.add_light("point", &POINT).unwrap();
+    engine.set_light_shadow(point, true, 0.1, 0.0).unwrap();
+    engine.set_light_shadow(point, true, 0.5, 0.0).unwrap();
+    assert_eq!(engine.stage.lights.point_shadows.len(), 1);
+    engine.set_light_shadow(point, false, 0.1, 0.0).unwrap();
+    assert!(engine.stage.lights.point_shadows.is_empty());
+    let mut far = POINT;
+    far[7] = 0.0;
+    assert_eq!(
+        engine.set_light(point, &far).unwrap_err().0,
+        "`range` is 0, expected a finite number > 0"
+    );
+    assert_eq!(engine.light_values(point).unwrap(), POINT);
+    assert!(
+        engine
+            .light_values(spots[0])
+            .unwrap_err()
+            .0
+            .contains("`lightId` is 0")
+    );
+
+    let rect = [
+        0.0, 3.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 2.0, 3.0, 4.0,
+    ];
+    let rect = engine.add_light("rect", &rect).unwrap();
+    assert!(engine.set_light_shadow(rect, true, 0.1, 0.0).is_err());
+    assert_eq!(engine.stage.lights.rects[0].height, 4.0);
+    engine.render_cpu().unwrap();
+}
+
+#[test]
+fn a_light_follows_its_node_and_leaves_with_it() {
+    let mut engine = engine();
+    let group = engine
+        .add_node("arm", None, None, None, &at([5.0, 0.0, 0.0]), true)
+        .unwrap();
+    let lamp = engine
+        .add_node("lamp", Some(group), None, None, &at([0.0, 1.0, 0.0]), true)
+        .unwrap();
+    // -Z of the node looks down now.
+    let turn = engine.euler_rotation(-FRAC_PI_2, 0.0, 0.0, "XYZ").unwrap();
+    engine
+        .set_node_rotation(lamp, turn[0], turn[1], turn[2], turn[3])
+        .unwrap();
+    let light = engine.add_light("spot", &SPOT).unwrap();
+    engine.attach_light(light, Some(lamp)).unwrap();
+    engine.render_cpu().unwrap();
+    let spot = engine.stage.lights.spots[0];
+    assert!((spot.position - Vec3::new(5.0, 1.0, 0.0)).length() < 1e-5);
+    assert!((spot.direction - Vec3::new(0.0, -1.0, 0.0)).length() < 1e-5);
+    assert_eq!(engine.remove_node(group).unwrap(), 2);
+    assert!(engine.light_ids().is_empty());
+}
+
+#[test]
+fn the_tree_moves_hides_finds_and_removes_whole_branches() {
+    let mut engine = engine();
+    let red = unlit(&mut engine, [1.0, 0.0, 0.0]);
+    let ball = engine.primitive_geometry("sphere").unwrap();
+    assert_eq!(engine.primitive_geometry("sphere").unwrap(), ball);
+    let car = engine
+        .add_node("car", None, None, None, &at([1.0, 0.0, 0.0]), true)
+        .unwrap();
+    let wheels: Vec<u32> = (0..2)
+        .map(|i| {
+            let place = at([0.0, i as f32, 0.0]);
+            engine
+                .add_node("wheel", Some(car), Some(ball), Some(red), &place, true)
+                .unwrap()
+        })
+        .collect();
+    assert_eq!(
+        engine.find_nodes(Some("wheel".into()), None).unwrap(),
+        wheels
+    );
+    assert_eq!(engine.node_children(Some(car)).unwrap(), wheels);
+    assert_eq!(engine.node_children(None).unwrap(), [car]);
+    assert_eq!(engine.node_parent(wheels[0]).unwrap(), Some(car));
+    let bounds = engine.world_bounds(Some(car)).unwrap();
+    for (value, expected) in bounds.iter().zip([0.5, -0.5, -0.5, 1.5, 1.5, 0.5]) {
+        assert!((value - expected).abs() < 0.02, "{bounds:?}");
+    }
+
+    engine.set_node_visible(car, false).unwrap();
+    engine.render_cpu().unwrap();
+    assert_eq!(engine.last_draw_count, 0);
+    engine.set_node_visible(car, true).unwrap();
+
+    engine.set_node_parent(wheels[0], None, true).unwrap();
+    assert_eq!(
+        &engine.node_values(wheels[0]).unwrap()[..3],
+        [1.0, 0.0, 0.0]
+    );
+    assert!(engine.set_node_parent(car, Some(wheels[1]), false).is_err());
+    assert_eq!(engine.remove_node(car).unwrap(), 2);
+    assert_eq!(engine.find_nodes(None, None).unwrap(), [wheels[0]]);
+    assert!(engine.node_name(wheels[1]).is_err());
+    assert!(
+        engine
+            .set_node_position(wheels[0], f32::NAN, 0.0, 0.0)
+            .is_err()
+    );
+    engine.render_cpu().unwrap();
+}
+
+#[test]
+fn euler_angles_are_those_of_three_js() {
+    let engine = engine();
+    // new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, -0.7, 1.1, order)), by its formula.
+    let ([c1, c2, c3], [s1, s2, s3]) = (
+        [0.15_f32.cos(), 0.35_f32.cos(), 0.55_f32.cos()],
+        [0.15_f32.sin(), -0.35_f32.sin(), 0.55_f32.sin()],
+    );
+    let (a, b, c, d) = (s1 * c2 * c3, c1 * s2 * s3, c1 * s2 * c3, s1 * c2 * s3);
+    let (e, f, g, h) = (c1 * c2 * s3, s1 * s2 * c3, c1 * c2 * c3, s1 * s2 * s3);
+    for (order, [x, y, z, w]) in [
+        ("XYZ", [a + b, c - d, e + f, g - h]),
+        ("YXZ", [a + b, c - d, e - f, g + h]),
+        ("ZXY", [a - b, c + d, e + f, g - h]),
+        ("ZYX", [a - b, c + d, e - f, g + h]),
+        ("YZX", [a + b, c + d, e - f, g - h]),
+        ("XZY", [a - b, c - d, e + f, g + h]),
+    ] {
+        let q = engine.euler_rotation(0.3, -0.7, 1.1, order).unwrap();
+        for (value, expected) in q.iter().zip([x, y, z, w]) {
+            assert!((value - expected).abs() < 1e-6, "{order}: {q:?}");
+        }
+    }
+    assert!(engine.euler_rotation(0.0, 0.0, 0.0, "xyz").is_err());
+}
+
+#[test]
+fn bodies_of_removed_nodes_make_room_for_new_ones() {
+    let mut engine = engine();
+    let group = engine
+        .add_node("group", None, None, None, &at([10.0, 0.0, 0.0]), true)
+        .unwrap();
+    for _ in 0..50 {
+        let node = engine
+            .add_node("ball", Some(group), None, None, &at([0.0, 5.0, 0.0]), true)
+            .unwrap();
+        engine.add_physics_sphere(node, 0.5, 1.0).unwrap();
+        engine.step_physics(0.1).unwrap();
+        let place = engine.node_values(node).unwrap();
+        assert!(place[0].abs() < 1e-4, "relative to the group: {place:?}");
+        assert!(place[1] < 5.0, "it falls");
+        engine.remove_node(node).unwrap();
+        assert_eq!(engine.step_physics(0.1).unwrap(), 0);
+    }
+    assert_eq!(engine.physics.bodies().len(), 1);
+}
+
+#[test]
+fn points_go_to_pixels_and_back() {
+    let mut engine = TriaEngine::new(200, 100).unwrap();
+    engine
+        .set_camera(0.0, 0.0, 4.0, 0.0, 0.0, 0.0, FRAC_PI_2, 1.0, 10.0)
+        .unwrap();
+    let middle = engine.project_point(0.0, 0.0, 0.0).unwrap();
+    assert_eq!(middle[..2], [100.0, 50.0]);
+    let up = engine.project_point(0.0, 2.0, 0.0).unwrap();
+    assert!((up[1] - 25.0).abs() < 1e-3, "up is a smaller y: {up:?}");
+    assert!(engine.project_point(0.0, 0.0, 5.0).unwrap().is_empty());
+    let red = unlit(&mut engine, [1.0, 0.0, 0.0]);
+    let quad = quad(&mut engine);
+    let node = engine
+        .add_node("quad", None, Some(quad), Some(red), &STILL, true)
+        .unwrap();
+    let hit = engine.pick_ndc(0.1, 0.2).unwrap();
+    assert_eq!(hit[0], f64::from(node));
+    assert!(
+        (hit[3] - 0.8).abs() < 1e-4 && (hit[2] - 0.8).abs() < 1e-4,
+        "{hit:?}"
+    );
+    assert!(engine.pick_ndc(0.9, 0.0).unwrap().is_empty());
+}
+
+#[test]
+fn fit_shows_the_whole_box_from_the_same_side() {
+    let mut engine = TriaEngine::new(50, 200).unwrap();
+    assert!(!engine.fit_camera(None, 1.0).unwrap());
+    let red = unlit(&mut engine, [1.0, 0.0, 0.0]);
+    let ball = engine.primitive_geometry("box").unwrap();
+    let mut trs = at([30.0, 4.0, 0.0]);
+    trs[7] = 8.0;
+    let node = engine
+        .add_node("beam", None, Some(ball), Some(red), &trs, true)
+        .unwrap();
+    assert!(engine.fit_camera(Some(node), 1.0).unwrap());
+    assert_eq!(engine.camera.target(), Vec3::new(30.0, 4.0, 0.0));
+    for x in [26.0, 34.0] {
+        for y in [3.5, 4.5] {
+            for z in [-0.5, 0.5] {
+                let p = engine.project_point(x, y, z).unwrap();
+                assert!((0.0..=50.0).contains(&p[0]) && (0.0..=200.0).contains(&p[1]));
+                assert!((0.0..=1.0).contains(&p[2]));
+            }
+        }
+    }
+}
+
+#[test]
+fn controls_turn_zoom_and_follow_a_new_view() {
+    let mut engine = engine();
+    engine
+        .start_controls(0.0, 0.0, false, 1.0, 10.0, -PI, PI)
+        .unwrap();
+    engine.rotate_controls(16.0, 0.0, 64.0).unwrap();
+    assert_eq!(engine.camera.eye(), Vec3::Z * 4.0, "moves in update only");
+    engine.update(0.016).unwrap();
+    assert!((engine.camera.eye() - Vec3::X * -4.0).length() < 1e-4);
+    engine.zoom_controls(0.01, 0.0, 0.0).unwrap();
+    engine.update(0.016).unwrap();
+    assert!((engine.camera.eye().length() - 1.0).abs() < 1e-4, "limit");
+    // A view that the page sets counts, and the limits stay.
+    engine
+        .set_camera(0.0, 0.0, 6.0, 0.0, 0.0, 0.0, 0.9, 0.1, 100.0)
+        .unwrap();
+    engine.zoom_controls(100.0, 0.0, 0.0).unwrap();
+    while engine.update(0.016).unwrap() {}
+    assert!((engine.camera.eye() - Vec3::Z * 10.0).length() < 1e-3);
+    engine.stop_controls();
+    engine.rotate_controls(16.0, 0.0, 64.0).unwrap();
+    assert!(!engine.update(1.0).unwrap());
+    assert!((engine.camera.eye() - Vec3::Z * 10.0).length() < 1e-3);
+    let bad = engine.start_controls(0.0, 0.0, false, 5.0, 1.0, -PI, PI);
+    assert!(
+        bad.unwrap_err()
+            .0
+            .starts_with("distance limits are 5 and 1")
+    );
+}
+
+#[test]
+fn an_imported_document_has_ids_for_everything() {
+    let mut engine = engine();
+    let red = unlit(&mut engine, [1.0, 0.0, 0.0]);
+    let quad = quad(&mut engine);
+    engine
+        .add_node("quad", None, Some(quad), Some(red), &STILL, true)
+        .unwrap();
+    engine.add_light("point", &POINT).unwrap();
+    let json = engine.export_scene_json().unwrap();
+    assert_eq!(engine.import_scene_json(&json).unwrap(), 1);
+    assert!(engine.node_name(0).is_err(), "old ids are not valid");
+    let node = engine.find_nodes(Some("quad".into()), None).unwrap()[0];
+    let material = engine.node_materials(node).unwrap()[0];
+    assert!(engine.node_geometries(node).unwrap()[0] != quad);
+    engine
+        .set_material(Some(material), "baseColor", &[0.0, 0.0, 1.0, 1.0])
+        .unwrap();
+    assert_eq!(center(&mut engine), [0, 0, 255]);
+    let light = engine.light_ids()[0];
+    engine.remove_light(light).unwrap();
+    assert!(engine.stage.lights.points.is_empty());
+}
+
+#[cfg(feature = "assets")]
+mod models {
+    use super::*;
+    use tria::{Imported, animation::Playback};
+
+    const RIBBON: &[u8] = include_bytes!("../../tria-assets/fixtures/ribbon.glb");
+    const GALLERY: &[u8] = include_bytes!("../../tria-assets/fixtures/gallery.glb");
+
+    fn image(engine: &mut TriaEngine) -> Vec<u8> {
+        engine.render_cpu().unwrap()
+    }
+
+    /// The same view of the same file through the importer of the core.
+    fn reference(time: f32) -> Vec<u8> {
+        let mut model = Imported::glb(RIBBON).unwrap();
+        let play = Playback::Repeat;
+        model
+            .motion
+            .sample(&mut model.stage, 0, time, play)
+            .unwrap();
+        let mut engine = engine();
+        engine.stage = model.stage;
+        image(&mut engine)
+    }
+
+    fn different(a: &[u8], b: &[u8]) -> usize {
+        a.iter().zip(b).filter(|(a, b)| a.abs_diff(**b) > 2).count()
+    }
+
+    #[test]
+    fn a_skinned_and_morphed_clip_looks_like_the_core_importer() {
+        let mut engine = engine();
+        let model = engine.load_glb(RIBBON, "ribbon", true).unwrap();
+        assert_eq!(engine.model_clips(model).unwrap(), ["Lift and billow"]);
+        assert_eq!(engine.model_durations(model).unwrap(), [1.0]);
+        let still = image(&mut engine);
+        engine.play_clip(model, 0, "repeat", 1.0, 0.0, 0.0).unwrap();
+        for step in 1..=3 {
+            assert!(engine.update(0.3).unwrap());
+            let (seen, expected) = (image(&mut engine), reference(0.3 * step as f32));
+            let wrong = different(&seen, &expected);
+            assert!(wrong < 40, "{wrong} channels differ at step {step}");
+            assert!(different(&seen, &still) > 200, "it moves");
+        }
+        engine.stop_clips(model, 0.0).unwrap();
+        assert_eq!(image(&mut engine), still, "back in the pose of the file");
+    }
+
+    #[test]
+    fn picking_and_bounds_follow_the_pose() {
+        let mut engine = engine();
+        let model = engine.load_glb(RIBBON, "ribbon", true).unwrap();
+        engine.play_clip(model, 0, "once", 1.0, 1.0, 0.0).unwrap();
+        // The right corner of the pose is at (1, 1.5, 0) and at (1, 0.5, 0) at rest.
+        let top = engine.project_point(0.9, 1.3, 0.0).unwrap();
+        let ndc = |v: f32| v / 64.0 * 2.0 - 1.0;
+        let hit = engine.pick_ndc(ndc(top[0]), -ndc(top[1])).unwrap();
+        let ribbon = engine.find_nodes(Some("Ribbon".into()), None).unwrap()[0];
+        assert_eq!(hit.first(), Some(&f64::from(ribbon)));
+        let root = engine.model_root(model).unwrap();
+        assert!(engine.world_bounds(Some(root)).unwrap()[4] >= 1.5);
+        assert!(!engine.update(1.0).unwrap(), "a clip that plays once ends");
+        engine.stop_clips(model, 0.0).unwrap();
+        assert!(
+            engine
+                .pick_ndc(ndc(top[0]), -ndc(top[1]))
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn clips_fade_into_each_other_and_out() {
+        let mut engine = engine();
+        let model = engine.load_glb(RIBBON, "ribbon", true).unwrap();
+        let lift = engine.find_nodes(Some("Lift".into()), None).unwrap()[0];
+        let height = |engine: &TriaEngine| engine.node_values(lift).unwrap()[1];
+        let rest = height(&engine);
+        engine.play_clip(model, 0, "once", 0.0, 1.0, 0.0).unwrap();
+        let full = height(&engine);
+        assert_ne!(rest, full);
+        engine.stop_clips(model, 1.0).unwrap();
+        assert!(engine.update(0.25).unwrap());
+        let part = height(&engine);
+        assert!((part - (rest + (full - rest) * 0.75)).abs() < 1e-4);
+        while engine.update(0.25).unwrap() {}
+        engine.update(0.25).unwrap();
+        assert_eq!(height(&engine), rest);
+        assert!(engine.clip_state(model).unwrap().is_empty());
+        assert!(engine.set_clip_state(model, 0.0, 1.0).is_err());
+        assert!(engine.play_clip(model, 5, "once", 1.0, 0.0, 0.0).is_err());
+        assert!(engine.play_clip(model, 0, "twice", 1.0, 0.0, 0.0).is_err());
+    }
+
+    #[test]
+    fn two_models_and_own_nodes_share_one_scene() {
+        let mut engine = engine();
+        let first = engine.load_glb(RIBBON, "first", true).unwrap();
+        let second = engine.load_glb(RIBBON, "second", true).unwrap();
+        let [a, b] = [first, second].map(|id| engine.model_root(id).unwrap());
+        engine.set_node_position(b, 0.5, 0.0, 0.0).unwrap();
+        let hand = engine.find_nodes(Some("Lift".into()), Some(b)).unwrap()[0];
+        let red = unlit(&mut engine, [1.0, 0.0, 0.0]);
+        let ball = engine.primitive_geometry("sphere").unwrap();
+        let held = engine
+            .add_node("held", Some(hand), Some(ball), Some(red), &STILL, true)
+            .unwrap();
+        let before = engine.node_world(held).unwrap();
+        engine.play_clip(second, 0, "once", 0.0, 1.0, 0.0).unwrap();
+        assert_ne!(
+            engine.node_world(held).unwrap(),
+            before,
+            "it hangs on the bone"
+        );
+        engine.render_cpu().unwrap();
+        assert_eq!(engine.last_draw_count, 3);
+        assert_eq!(engine.stage.skin_palettes.len(), 2);
+
+        // Without one of its joints a mesh stands in its rest pose.
+        engine.remove_node(hand).unwrap();
+        engine.play_clip(second, 0, "once", 1.0, 0.5, 0.0).unwrap();
+        engine.update(0.1).unwrap();
+        engine.render_cpu().unwrap();
+        engine.remove_node(a).unwrap();
+        assert!(engine.model_clips(first).is_err());
+        engine.remove_node(b).unwrap();
+        assert!(engine.stage.skin_palettes.is_empty() && engine.free_palettes.is_empty());
+        // The shared ball and its material were not part of a model.
+        assert_eq!(engine.geometries.len(), 1);
+        assert_eq!(engine.materials.len(), 1);
+        assert_eq!(engine.stage.meshes.len(), 1);
+    }
+
+    #[test]
+    fn a_large_file_keeps_names_and_goes_away_completely() {
+        let mut engine = engine();
+        let model = engine.load_glb(GALLERY, "orrery", true).unwrap();
+        let root = engine.model_root(model).unwrap();
+        assert_eq!(engine.find_nodes(None, None).unwrap().len(), 13);
+        let pedestal = engine
+            .find_nodes(Some("Graduated pedestal".into()), Some(root))
+            .unwrap()[0];
+        assert_eq!(engine.node_materials(pedestal).unwrap().len(), 4);
+        let names = engine.model_material_names(model).unwrap();
+        assert_eq!(names.len(), 7);
+        let brass = names.iter().position(|n| n == "Satin brass").unwrap();
+        let brass = engine.model_materials(model).unwrap()[brass];
+        engine
+            .set_material(Some(brass), "roughness", &[1.0])
+            .unwrap();
+        assert_eq!(engine.textures.len(), 1);
+        engine.fit_camera(Some(root), 1.0).unwrap();
+        engine.render_cpu().unwrap();
+        assert!(engine.last_triangle_count > 1000);
+
+        // What another node shows stays.
+        let copy = engine.node_geometries(pedestal).unwrap()[0];
+        engine
+            .add_node("copy", None, Some(copy), Some(brass), &STILL, true)
+            .unwrap();
+        assert_eq!(engine.remove_node(root).unwrap(), 13);
+        assert_eq!((engine.geometries.len(), engine.materials.len()), (1, 1));
+        assert_eq!(engine.textures.len(), 0);
+        engine.render_cpu().unwrap();
+    }
+
+    #[test]
+    fn a_broken_file_leaves_no_trace() {
+        let mut engine = engine();
+        assert!(engine.load_glb(b"glTF", "x", true).is_err());
+        let missing = r#"{"asset": {"version": "2.0"}, "scenes": [{}],
+            "buffers": [{"uri": "shape.bin", "byteLength": 4}]}"#;
+        let error = engine.gltf_from(missing, "x", true, |_| None).unwrap_err();
+        assert_eq!(error.0, "missing resource \"shape.bin\"");
+        assert!(engine.find_nodes(None, None).unwrap().is_empty());
+        let id = engine
+            .gltf_from(missing, "x", true, |uri| {
+                (uri == "shape.bin").then(|| vec![0; 4])
+            })
+            .unwrap();
+        assert!(engine.model_warnings(id).unwrap().is_empty());
+    }
+
+    #[test]
+    fn lights_of_a_file_move_with_its_nodes() {
+        let json = r#"{"asset": {"version": "2.0"}, "scenes": [{"nodes": [0, 1, 2, 3]}],
+            "extensionsUsed": ["KHR_lights_punctual"],
+            "extensions": {"KHR_lights_punctual": {"lights": [
+                {"type": "spot", "spot": {}}, {"type": "point"}, {"type": "directional"}]}},
+            "nodes": [
+                {"extensions": {"KHR_lights_punctual": {"light": 0}}, "translation": [1, 0, 0]},
+                {"extensions": {"KHR_lights_punctual": {"light": 1}}, "translation": [0, 2, 0]},
+                {"extensions": {"KHR_lights_punctual": {"light": 2}}},
+                {"extensions": {"KHR_lights_punctual": {"light": 2}}}]}"#;
+        let mut engine = engine();
+        engine.clear_sun();
+        let id = engine.gltf_from(json, "lamps", true, |_| None).unwrap();
+        let root = engine.model_root(id).unwrap();
+        engine.set_node_position(root, 0.0, 0.0, 7.0).unwrap();
+        engine.render_cpu().unwrap();
+        assert_eq!(
+            engine.stage.lights.spots[0].position,
+            Vec3::new(1.0, 0.0, 7.0)
+        );
+        assert_eq!(
+            engine.stage.lights.points[0].position,
+            Vec3::new(0.0, 2.0, 7.0)
+        );
+        assert!(engine.stage.lights.sun.is_some());
+        // The second directional light turns with the model. Half a turn about Y sends it to +Z.
+        engine.set_node_rotation(root, 0.0, 1.0, 0.0, 0.0).unwrap();
+        engine.render_cpu().unwrap();
+        let [second] = engine.stage.lights.directionals[..] else {
+            panic!("expected one more directional light");
+        };
+        assert!((second.direction + Vec3::Z).length() < 1e-6);
+        engine.remove_node(root).unwrap();
+        assert!(engine.light_ids().is_empty());
+        engine.gltf_from(json, "dark", false, |_| None).unwrap();
+        assert!(engine.light_ids().is_empty());
+    }
+}
+
+/// Motion blur kept the view from when it was last on.
+#[test]
+fn motion_blur_does_not_remember_a_view_from_long_ago() {
+    let mut engine = engine();
+    let color = unlit(&mut engine, [1.0, 0.5, 0.0]);
+    let quad = quad(&mut engine);
+    engine
+        .add_node("quad", None, Some(quad), Some(color), &STILL, true)
+        .unwrap();
+    let blur = |engine: &mut TriaEngine, on: f64| {
+        engine.set_post_process("motionBlurEnabled", &[on]).unwrap();
+    };
+    blur(&mut engine, 1.0);
+    engine.render_cpu().unwrap();
+    blur(&mut engine, 0.0);
+    engine
+        .set_camera(1.0, 0.5, 4.0, 0.0, 0.0, 0.0, 0.9, 0.1, 100.0)
+        .unwrap();
+    for _ in 0..3 {
+        engine.render_cpu().unwrap();
+    }
+    blur(&mut engine, 1.0);
+    let first = engine.render_cpu().unwrap();
+    assert_eq!(first, engine.render_cpu().unwrap());
+}
+
+#[test]
+fn even_light_survives_a_scene_file() {
+    let mut engine = engine();
+    let clay = engine
+        .set_material(None, "baseColor", &[1.0, 1.0, 1.0, 1.0])
+        .unwrap();
+    let quad = quad(&mut engine);
+    engine
+        .add_node("quad", None, Some(quad), Some(clay), &STILL, true)
+        .unwrap();
+    let plain = engine.export_scene_json().unwrap();
+    assert!(!plain.contains("ambient"));
+    engine.set_ambient(1.5, 0.2, 0.0).unwrap();
+    let before = engine.render_cpu().unwrap();
+    let json = engine.export_scene_json().unwrap();
+    let mut other = TriaEngine::new(64, 64).unwrap();
+    other.import_scene_json(&json).unwrap();
+    assert_eq!(before, other.render_cpu().unwrap());
+    other.import_scene_json(&plain).unwrap();
+    assert_ne!(before, other.render_cpu().unwrap());
+}
