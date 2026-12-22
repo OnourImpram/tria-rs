@@ -1,6 +1,9 @@
 //! Command-line access to scene documents. Needs no GPU, window or extra packages.
+#[cfg(feature = "assets")]
+use std::path::Component;
 use std::{
     io::Read,
+    path::Path,
     process::ExitCode,
     time::{Duration, Instant},
 };
@@ -24,7 +27,8 @@ Usage:
                                     draw the scene on the CPU and report as `check` does
   tria export SCENE OUT.glb         save the scene for Blender, three.js or a game engine
 
-SCENE is a JSON file, or - for standard input.
+SCENE is a JSON file, or - for standard input. `check` and `render` also open a .glb or
+.gltf model and look at all of it. A .gltf can use only files inside its own folder.
 
 Options:
   --size WIDTHxHEIGHT               image size, default 960x540, also sets the aspect ratio
@@ -106,7 +110,16 @@ fn run(command: &str, args: impl Iterator<Item = String>) -> Result<ExitCode, Fa
         return Err(Failure::Usage(format!("`tria {command}` needs {files}")));
     }
     let [width, height] = options.size;
-    let (stage, camera) = load(&options.files[0], width as f32 / height as f32)?;
+    let (source, aspect) = (&options.files[0], width as f32 / height as f32);
+    let (stage, camera) = match model_kind(source) {
+        // Skins and clips would get lost on the way.
+        Some(_) if command == "export" => {
+            let hint = format!("`tria export` needs a scene document, and {source} is a model");
+            return Err(Failure::Usage(hint));
+        }
+        Some(json) => load_model(source, json, aspect)?,
+        None => load(source, aspect)?,
+    };
     if command == "export" {
         let path = &options.files[1];
         let glb = GlbExport::new(&stage)
@@ -174,6 +187,131 @@ fn load(path: &str, aspect: f32) -> Result<(Stage, PerspectiveCamera), Failure> 
     let mut document = SceneDocument::from_json(&text).map_err(scene)?;
     document.camera.aspect = aspect;
     document.into_stage().map_err(scene)
+}
+
+/// True for JSON glTF, false for GLB, and nothing for a scene document.
+fn model_kind(path: &str) -> Option<bool> {
+    let kind = Path::new(path).extension()?.to_str()?.to_ascii_lowercase();
+    match kind.as_str() {
+        "gltf" => Some(true),
+        "glb" => Some(false),
+        _ => None,
+    }
+}
+
+/// Opens a model with a camera that sees all of it.
+#[cfg(feature = "assets")]
+fn load_model(path: &str, json: bool, aspect: f32) -> Result<(Stage, PerspectiveCamera), Failure> {
+    use tria::{
+        Imported,
+        geometry::Aabb,
+        math::{Mat4, Vec3},
+    };
+    let bytes = std::fs::read(path).map_err(|e| scene(format!("cannot read {path}: {e}")))?;
+    let mut refused = None;
+    let model = if json {
+        let text =
+            String::from_utf8(bytes).map_err(|e| scene(format!("cannot read {path}: {e}")))?;
+        let folder = Path::new(path).parent().unwrap_or(Path::new(""));
+        Imported::gltf(&text, |uri| {
+            let file = sidecar(folder, uri);
+            file.map_err(|why| refused.get_or_insert(format!("`{uri}` {why}")).clone())
+                .ok()
+        })
+    } else {
+        Imported::glb(&bytes)
+    };
+    let stage = model
+        .map_err(|e| {
+            scene(format!(
+                "cannot open {path}: {}",
+                refused.unwrap_or(e.to_string())
+            ))
+        })?
+        .stage;
+    let frame = stage
+        .extract(Mat4::IDENTITY, Vec3::Z, false)
+        .map_err(scene)?;
+    let boxes = frame
+        .draws
+        .iter()
+        .filter_map(|d| d.mesh.bounds()?.transformed(d.model));
+    let bounds = boxes
+        .reduce(Aabb::union)
+        .ok_or_else(|| scene(format!("{path} has nothing to show")))?;
+    let (center, radius) = (bounds.center(), bounds.half_extents().length().max(1e-3));
+    let half = 0.4_f32;
+    let distance = radius / half.min((half.tan() * aspect).atan()).sin();
+    let away = Vec3::new(0.35, 0.25, 0.9)
+        .try_normalize()
+        .unwrap_or(Vec3::Z);
+    let camera = PerspectiveCamera::new(
+        center + away * distance * 1.05,
+        center,
+        Vec3::Y,
+        2.0 * half,
+        aspect,
+        radius * 0.02,
+        distance + radius * 2.0,
+    );
+    Ok((stage, camera.map_err(scene)?))
+}
+
+#[cfg(not(feature = "assets"))]
+fn load_model(path: &str, _: bool, _: f32) -> Result<(Stage, PerspectiveCamera), Failure> {
+    Err(scene(format!(
+        "cannot open {path}: this build has no `assets` feature"
+    )))
+}
+
+/// Reads a file that a model refers to. The URI may come from a stranger, so only a relative
+/// path to a file inside `folder` is followed, links included.
+#[cfg(feature = "assets")]
+fn sidecar(folder: &Path, uri: &str) -> Result<Vec<u8>, String> {
+    let limit = tria::assets::Limits::default().max_buffer_bytes as u64;
+    let name = unescape(uri).ok_or("is not a valid path")?;
+    let mut parts = Path::new(&name).components();
+    // A colon starts a URL scheme or a Windows drive.
+    let inside = !name.contains([':', '\\'])
+        && parts.all(|part| matches!(part, Component::Normal(_) | Component::CurDir));
+    if !inside {
+        return Err("is not a relative path inside the folder of the model".into());
+    }
+    let folder = if folder.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        folder
+    };
+    let read = || {
+        let file = folder.join(&name).canonicalize()?;
+        let inside = file.starts_with(folder.canonicalize()?);
+        let about = file.metadata()?;
+        if !inside || !about.is_file() || about.len() > limit {
+            return Ok(None);
+        }
+        std::fs::read(file).map(Some)
+    };
+    let bytes: std::io::Result<Option<Vec<u8>>> = read();
+    bytes
+        .map_err(|e| format!("cannot be read: {e}"))?
+        .ok_or_else(|| {
+            format!("is not a file of up to {limit} bytes inside the folder of the model")
+        })
+}
+
+/// Resolves `%20` and the like.
+#[cfg(feature = "assets")]
+fn unescape(uri: &str) -> Option<String> {
+    let mut parts = uri.split('%');
+    let mut out = parts.next()?.as_bytes().to_vec();
+    for part in parts {
+        let digits = part
+            .get(..2)
+            .filter(|d| d.bytes().all(|b| b.is_ascii_hexdigit()))?;
+        out.push(u8::from_str_radix(digits, 16).ok()?);
+        out.extend(&part.as_bytes()[2..]);
+    }
+    String::from_utf8(out).ok()
 }
 
 struct Picture {

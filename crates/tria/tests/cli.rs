@@ -102,3 +102,91 @@ fn the_scene_in_the_agent_guide_is_valid() {
     let output = tria(&["check", "-", "--strict"], scene);
     assert_eq!(output.status.code(), Some(0), "{}", text(&output.stdout));
 }
+
+/// A triangle in a separate buffer, with `uri` as the name of that buffer.
+#[cfg(feature = "assets")]
+fn triangle_gltf(uri: &str) -> String {
+    format!(
+        r#"{{"asset":{{"version":"2.0"}},"buffers":[{{"uri":"{uri}","byteLength":36}}],
+        "bufferViews":[{{"buffer":0,"byteLength":36}}],"accessors":[{{"bufferView":0,
+        "componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]}}],
+        "meshes":[{{"primitives":[{{"attributes":{{"POSITION":0}}}}]}}],
+        "nodes":[{{"name":"sail","mesh":0}}],"scenes":[{{"nodes":[0]}}],"scene":0}}"#
+    )
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn a_gltf_model_uses_files_in_its_own_folder_only() {
+    let outer = std::env::temp_dir().join(format!("tria-gltf-{}", std::process::id()));
+    let folder = outer.join("model");
+    std::fs::create_dir_all(folder.join("parts")).unwrap();
+    let corners = [0.0_f32, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
+    let bytes: Vec<u8> = corners.iter().flat_map(|v| v.to_le_bytes()).collect();
+    std::fs::write(folder.join("parts/my shape.bin"), &bytes).unwrap();
+    std::fs::write(outer.join("secret.bin"), &bytes).unwrap();
+    let path = folder.join("sail.gltf");
+    let path = path.to_str().unwrap();
+    let check = |uri: &str| {
+        std::fs::write(path, triangle_gltf(uri)).unwrap();
+        tria(&["check", path, "--json"], "")
+    };
+
+    let good = check("parts/my%20shape.bin");
+    assert_eq!(good.status.code(), Some(0), "{}", text(&good.stderr));
+    assert!(text(&good.stdout).contains("\"visible\""));
+    let picture = folder.join("sail.png");
+    let drawn = tria(&["render", path, picture.to_str().unwrap()], "");
+    assert_eq!(drawn.status.code(), Some(0), "{}", text(&drawn.stderr));
+
+    let absolute = outer.join("secret.bin");
+    for uri in [
+        "../secret.bin",
+        "parts/../../secret.bin",
+        "%2e%2e/secret.bin",
+        "..%2Fsecret.bin",
+        "..\\\\secret.bin",
+        absolute.to_str().unwrap(),
+        "file:///etc/hostname",
+        "https://example.com/shape.bin",
+        "",
+    ] {
+        let bad = check(uri);
+        assert_eq!(bad.status.code(), Some(1), "{uri}");
+        let expected = "inside the folder of the model";
+        assert!(
+            text(&bad.stderr).contains(expected),
+            "{uri}: {}",
+            text(&bad.stderr)
+        );
+    }
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(&absolute, folder.join("link.bin")).unwrap();
+        let bad = check("link.bin");
+        assert_eq!(bad.status.code(), Some(1));
+        assert!(text(&bad.stderr).contains("inside the folder of the model"));
+    }
+    let missing = check("gone.bin");
+    assert_eq!(missing.status.code(), Some(1));
+    assert!(text(&missing.stderr).contains("`gone.bin` cannot be read"));
+
+    std::fs::write(path, triangle_gltf("parts/my%20shape.bin")).unwrap();
+    let export = tria(&["export", path, "out.glb"], "");
+    assert_eq!(export.status.code(), Some(2));
+    std::fs::remove_dir_all(outer).unwrap();
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn an_exported_scene_can_be_checked_as_a_model() {
+    let scene = tria(&["new"], "");
+    let path = std::env::temp_dir().join(format!("tria-cli-model-{}.glb", std::process::id()));
+    let path = path.to_str().unwrap();
+    let output = tria(&["export", "-", path], text(&scene.stdout));
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+    let output = tria(&["check", path, "--json"], "");
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+    assert!(text(&output.stdout).contains("\"ball\""));
+    std::fs::remove_file(path).unwrap();
+}

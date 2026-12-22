@@ -149,6 +149,39 @@ impl Imported {
         let asset = crate::assets::load_gltf_with(bytes, limits, |_| None)?;
         Self::from_asset_with_texture_budget(&asset, max_stage_texture_bytes)
     }
+    /// Load a JSON glTF document (`.gltf`).
+    ///
+    /// `data:` URIs are decoded here. For every other buffer and image, `resolve` gets the URI
+    /// as the file spells it and returns the bytes, or `None` when the file may not have them.
+    /// Nothing is read from disk or the network, so a URI is only as safe as what `resolve`
+    /// does with it. A file from a stranger can name any path.
+    ///
+    /// ```
+    /// use tria::{ImportError, Imported, assets::AssetError};
+    /// let model = r#"{"asset": {"version": "2.0"}, "scenes": [{}],
+    ///     "buffers": [{"uri": "shape.bin", "byteLength": 4}]}"#;
+    /// assert!(Imported::gltf(model, |uri| (uri == "shape.bin").then(|| vec![0; 4])).is_ok());
+    /// let missing = Imported::gltf(model, |_| None).err().unwrap();
+    /// assert_eq!(missing.to_string(), "asset: missing resource \"shape.bin\"");
+    /// ```
+    pub fn gltf(
+        json: &str,
+        resolve: impl FnMut(&str) -> Option<Vec<u8>>,
+    ) -> Result<Self, ImportError> {
+        let limits = crate::assets::Limits::default();
+        Self::gltf_with_limits(json, limits, DEFAULT_MAX_STAGE_TEXTURE_BYTES, resolve)
+    }
+    /// Load a JSON glTF document with explicit import limits and decoded texture budget.
+    pub fn gltf_with_limits(
+        json: &str,
+        limits: crate::assets::Limits,
+        max_stage_texture_bytes: usize,
+        mut resolve: impl FnMut(&str) -> Option<Vec<u8>>,
+    ) -> Result<Self, ImportError> {
+        let find = |uri: &str| resolve(uri).map(Into::into);
+        let asset = crate::assets::load_gltf_from(json.as_bytes(), limits, find)?;
+        Self::from_asset_with_texture_budget(&asset, max_stage_texture_bytes)
+    }
     /// Load Wavefront geometry from memory.
     pub fn obj(source: &str) -> Result<Self, ImportError> {
         Self::from_asset(&crate::assets::load_obj(source)?)
