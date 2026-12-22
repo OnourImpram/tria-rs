@@ -174,7 +174,7 @@ fn imported_propagates_all_five_pbr_maps_color_spaces_extensions_and_lights() {
         m.occlusion_texture.as_ref().unwrap().color_space(),
         ColorSpace::Linear
     );
-    assert_eq!(m.base_color_uv.scale, [1.0, 1.0]);
+    assert_eq!(m.base_color_uv.scale, [2.0, 2.0]);
     assert_eq!(m.metallic_roughness_uv.offset, [0.1, 0.2]);
     assert_eq!(m.normal_scale, 1.4);
     assert_eq!(m.occlusion_strength, 0.7);

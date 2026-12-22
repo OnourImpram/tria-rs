@@ -1,3 +1,4 @@
+use crate::assets::Material as SourceMaterial;
 use crate::{
     assets::{AlphaMode, Asset, AssetError, PunctualLightKind, UvTransform, WrapMode},
     prelude::*,
@@ -67,6 +68,48 @@ fn uv_transform(uv: UvTransform) -> TextureTransform {
         scale: uv.scale,
         rotation: uv.rotation,
     }
+}
+
+/// Leave out the maps that read another UV set than the one [`uv_set`] put into the vertices,
+/// with a warning for each. A factor that only has a meaning with its map goes as well.
+///
+/// [`uv_set`]: crate::assets::Material::uv_set
+fn keep_one_uv_set(asset: &Asset, index: usize, warnings: &mut Vec<String>) -> SourceMaterial {
+    let mut m = asset.materials[index].clone();
+    let main = m.uv_set();
+    // Some exporters write the same coordinates twice, and then any of them will do.
+    let differs = |set: usize| {
+        let mut parts = asset.meshes.iter().flat_map(|mesh| &mesh.primitives);
+        set != main
+            && parts
+                .any(|p| p.material == Some(index) && p.uv_sets.get(&set) != p.uv_sets.get(&main))
+    };
+    let mut drop_map = |map: &mut Option<usize>, uv: UvTransform, name: &str| {
+        let gone = map.is_some() && differs(uv.set);
+        if gone {
+            *map = None;
+            warnings.push(format!(
+                "material {index} ({:?}): the {name} texture is ignored, it uses UV set {} and \
+                 the other textures use set {main}. A material can use one set",
+                m.name, uv.set
+            ));
+        }
+        gone
+    };
+    drop_map(&mut m.normal_texture, m.uv.normal, "normal");
+    drop_map(&mut m.occlusion_texture, m.uv.occlusion, "occlusion");
+    let metal = m.uv.metallic_roughness;
+    if drop_map(
+        &mut m.metallic_roughness_texture,
+        metal,
+        "metallic-roughness",
+    ) {
+        m.metallic = 0.0;
+    }
+    if drop_map(&mut m.emissive_texture, m.uv.emissive, "emissive") {
+        m.emissive = [0.0; 3];
+    }
+    m
 }
 
 /// Default aggregate decoded RGBA8 texture budget for [`Imported::from_asset`] (`512 MiB`).
@@ -198,7 +241,7 @@ impl Imported {
     ) -> Result<Self, ImportError> {
         let instance = asset.instantiate()?;
         let mut stage = Stage::new(instance.scene);
-        let warnings = asset.warnings.clone();
+        let mut warnings = asset.warnings.clone();
         let mut materials = HashMap::new();
         let mut tex_decoder = TextureDecoder {
             asset,
@@ -342,10 +385,10 @@ impl Imported {
                 } else {
                     let mut material = Material::default();
                     if let Some(i) = p.material {
-                        let m = asset
-                            .materials
-                            .get(i)
-                            .ok_or(AssetError::Invalid("missing material"))?;
+                        if i >= asset.materials.len() {
+                            return Err(AssetError::Invalid("missing material").into());
+                        }
+                        let m = keep_one_uv_set(asset, i, &mut warnings);
                         let ext = &m.pbr_extensions;
                         material.base_color = m.base_color;
                         material.metallic = m.metallic;
@@ -381,8 +424,7 @@ impl Imported {
                             AlphaMode::Blend => material.blend = true,
                             AlphaMode::Mask => material.alpha_cutoff = Some(m.alpha_cutoff),
                         }
-                        // `base_color_uv` is already baked into `MeshData` vertex UVs by `tria-assets`;
-                        // leave `material.base_color_uv` as identity to avoid double-transforming.
+                        material.base_color_uv = uv_transform(m.uv.base_color);
                         material.normal_uv = uv_transform(m.uv.normal);
                         material.metallic_roughness_uv = uv_transform(m.uv.metallic_roughness);
                         material.occlusion_uv = uv_transform(m.uv.occlusion);

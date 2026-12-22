@@ -48,8 +48,8 @@ pub struct Primitive {
     pub mesh: MeshData,
     /// Source material index, or the default material.
     pub material: Option<usize>,
-    /// Untransformed glTF UV sets. The mesh contains the base-color UV
-    /// with its material's transform already applied.
+    /// Every glTF UV set as the file stores it. The mesh holds a copy of the set that
+    /// [`Material::uv_set`] names, also without a transform: [`Material::uv`] has those.
     pub uv_sets: std::collections::BTreeMap<usize, Vec<[f32; 2]>>,
     /// Optional linear RGBA vertex colors aligned with [`MeshData::vertices`].
     pub colors: Option<Vec<[f32; 4]>>,
@@ -191,6 +191,20 @@ impl Default for Material {
 }
 
 impl Material {
+    /// UV set that [`MeshData::vertices`] carry: the one of the base color texture, or without
+    /// one that of the first of the normal, metallic-roughness, occlusion and emissive textures.
+    #[must_use]
+    pub fn uv_set(&self) -> usize {
+        let used = [
+            (self.base_color_texture, self.uv.base_color),
+            (self.normal_texture, self.uv.normal),
+            (self.metallic_roughness_texture, self.uv.metallic_roughness),
+            (self.occlusion_texture, self.uv.occlusion),
+            (self.emissive_texture, self.uv.emissive),
+        ];
+        let first = used.into_iter().find(|(texture, _)| texture.is_some());
+        first.map_or(0, |(_, uv)| uv.set)
+    }
     /// Returns `emissive * pbr_extensions.emissive_strength` without clamping values above `1.0`.
     #[must_use]
     pub fn effective_emissive(&self) -> [f32; 3] {

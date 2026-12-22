@@ -282,7 +282,35 @@ fn scenes() -> Vec<(&'static str, Stage, f64)> {
             }),
             0.3,
         ),
-        ("fxaa", post(|p| p.fxaa_enabled = true), 0.6),
+        ("fxaa", post(|p| p.fxaa_enabled = true), 0.3),
+        (
+            "fxaa grain",
+            post(|p| {
+                p.fxaa_enabled = true;
+                p.film_grain = 0.9;
+            }),
+            0.3,
+        ),
+        (
+            "low sun",
+            with(|stage| {
+                let height = 8_f32.to_radians();
+                stage.lights.sun = Some(Sun {
+                    direction: Vec3::new(-height.cos(), height.sin(), 0.3),
+                    color: [8.0; 3],
+                });
+                stage.csm = Some(CsmSettings::default());
+            }),
+            0.3,
+        ),
+        (
+            "holey opaque image",
+            ball(Material {
+                texture: Some(Arc::new(Texture::new(1, 1, vec![220, 140, 60, 0]).unwrap())),
+                ..Default::default()
+            }),
+            0.3,
+        ),
         (
             "scales",
             with(|stage| {
@@ -329,6 +357,21 @@ fn scenes() -> Vec<(&'static str, Stage, f64)> {
             }),
             1.6,
         ),
+        (
+            "glowing lines",
+            with(|stage| {
+                let glowing = |alpha| Material {
+                    base_color: [0.1, 0.1, 0.1, alpha],
+                    emissive: [0.2, 0.5, 1.0],
+                    ..Default::default()
+                };
+                let sphere = MeshData::uv_sphere(0.7, 12, 8).unwrap();
+                let wires = sphere.wireframe().unwrap();
+                add(stage, wires.clone(), glowing(1.0), Vec3::new(1.5, 0.9, 0.0));
+                add(stage, wires, glowing(0.3), Vec3::new(-1.6, 0.9, 0.0));
+            }),
+            1.6,
+        ),
     ]
 }
 
@@ -359,14 +402,15 @@ fn cpu_and_gpu_draw_the_same_picture() {
                 std::fs::write(format!("{folder}/{name}-{kind}.png"), png).unwrap();
             }
         }
-        let (mut sum, mut far) = (0_u64, 0_u32);
+        let (mut sum, mut alpha, mut far) = (0_u64, 0_u64, 0_u32);
         for (a, b) in cpu.pixels().iter().zip(image.rgba.as_chunks::<4>().0) {
             let apart = [0, 1, 2].map(|k| a[k].abs_diff(b[k]));
+            alpha += u64::from(a[3].abs_diff(b[3]));
             sum += apart.iter().map(|d| u64::from(*d)).sum::<u64>();
             far += u32::from(apart.iter().any(|d| *d > 16));
         }
         let pixels = f64::from(SIZE.0 * SIZE.1);
-        let mean = sum as f64 / pixels / 3.0;
+        let mean = (sum as f64 / pixels / 3.0).max(alpha as f64 / pixels);
         let share = f64::from(far) / pixels * 100.0;
         println!("{name:18} {mean:7.3} {limit:7.2} {share:8.2} %");
         if mean > limit {

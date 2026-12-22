@@ -841,3 +841,51 @@ mod models {
         assert!(engine.light_ids().is_empty());
     }
 }
+
+/// Motion blur kept the view from when it was last on.
+#[test]
+fn motion_blur_does_not_remember_a_view_from_long_ago() {
+    let mut engine = engine();
+    let color = unlit(&mut engine, [1.0, 0.5, 0.0]);
+    let quad = quad(&mut engine);
+    engine
+        .add_node("quad", None, Some(quad), Some(color), &STILL, true)
+        .unwrap();
+    let blur = |engine: &mut TriaEngine, on: f64| {
+        engine.set_post_process("motionBlurEnabled", &[on]).unwrap();
+    };
+    blur(&mut engine, 1.0);
+    engine.render_cpu().unwrap();
+    blur(&mut engine, 0.0);
+    engine
+        .set_camera(1.0, 0.5, 4.0, 0.0, 0.0, 0.0, 0.9, 0.1, 100.0)
+        .unwrap();
+    for _ in 0..3 {
+        engine.render_cpu().unwrap();
+    }
+    blur(&mut engine, 1.0);
+    let first = engine.render_cpu().unwrap();
+    assert_eq!(first, engine.render_cpu().unwrap());
+}
+
+#[test]
+fn even_light_survives_a_scene_file() {
+    let mut engine = engine();
+    let clay = engine
+        .set_material(None, "baseColor", &[1.0, 1.0, 1.0, 1.0])
+        .unwrap();
+    let quad = quad(&mut engine);
+    engine
+        .add_node("quad", None, Some(quad), Some(clay), &STILL, true)
+        .unwrap();
+    let plain = engine.export_scene_json().unwrap();
+    assert!(!plain.contains("ambient"));
+    engine.set_ambient(1.5, 0.2, 0.0).unwrap();
+    let before = engine.render_cpu().unwrap();
+    let json = engine.export_scene_json().unwrap();
+    let mut other = TriaEngine::new(64, 64).unwrap();
+    other.import_scene_json(&json).unwrap();
+    assert_eq!(before, other.render_cpu().unwrap());
+    other.import_scene_json(&plain).unwrap();
+    assert_ne!(before, other.render_cpu().unwrap());
+}

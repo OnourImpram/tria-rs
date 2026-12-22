@@ -13,7 +13,7 @@ pub(crate) struct Layer<const N: usize> {
 }
 
 impl<const N: usize> Layer<N> {
-    fn new(
+    pub(crate) fn new(
         width: usize,
         height: usize,
         workers: usize,
@@ -548,6 +548,38 @@ pub(crate) fn film_grain(
         let v = (c.max(0.0).sqrt() + noise * strength * 0.25).max(0.0);
         v * v
     })
+}
+
+/// Smooths steps in brightness along their edge. `image` has linear color and, as the last
+/// value, the brightness as the eye sees it. `fs_fxaa` in `post_v4.wgsl` is the same code.
+pub(crate) fn fxaa(image: &Layer<4>, x: usize, y: usize) -> [f32; 3] {
+    let (at_x, at_y) = (x as i32, y as i32);
+    let [r, g, b, middle] = image.texel(at_x, at_y);
+    let [nw, ne, sw, se] =
+        [(-1, -1), (1, -1), (-1, 1), (1, 1)].map(|(i, j)| image.texel(at_x + i, at_y + j)[3]);
+    let low = middle.min(nw.min(ne)).min(sw.min(se));
+    let high = middle.max(nw.max(ne)).max(sw.max(se));
+    if high - low <= 0.0312_f32.max(high * 0.125) {
+        return [r, g, b];
+    }
+    let along = [(sw + se) - (nw + ne), (nw + sw) - (ne + se)];
+    let spare = ((nw + ne + sw + se) * 0.03125).max(1.0 / 128.0);
+    let scale = 1.0 / (along[0].abs().min(along[1].abs()) + spare);
+    let along = along.map(|d| (d * scale).clamp(-8.0, 8.0));
+    let tap = |t: f32| {
+        let u = (x as f32 + 0.5 + along[0] * t) / image.width as f32;
+        let v = (y as f32 + 0.5 + along[1] * t) / image.height as f32;
+        image.sample(u, v)
+    };
+    let mean = |a: [f32; 4], b: [f32; 4]| [0, 1, 2].map(|k| (a[k] + b[k]) * 0.5);
+    let near = mean(tap(1.0 / 3.0 - 0.5), tap(2.0 / 3.0 - 0.5));
+    let far = mean(tap(-0.5), tap(0.5));
+    let wide = [0, 1, 2].map(|k| (near[k] + far[k]) * 0.5);
+    if (low..=high).contains(&luma(wide).max(0.0).sqrt()) {
+        wide
+    } else {
+        near
+    }
 }
 
 /// Light that spills out of bright areas, at half the image size, or `None` when nothing

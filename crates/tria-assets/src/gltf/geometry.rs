@@ -36,14 +36,14 @@ pub(super) fn load(
                 return Err(AssetError::Invalid("inconsistent morph target count"));
             }
             more_joints |= p.attributes.contains_key("JOINTS_1");
-            let base_uv = p
-                .material
-                .map(|i| asset.materials[i].uv.base_color)
-                .unwrap_or_default();
+            let material = p.material.map(|i| &asset.materials[i]);
+            let uv_set = material.map_or(0, crate::Material::uv_set);
+            // Only a file that asks for coordinates by number or transform must have them.
+            let needs_uv = material.is_some_and(|m| m.uv.base_color != Default::default());
             #[cfg(feature = "draco")]
             if let Some(draco) = &p.extensions.draco {
                 primitives.push(super::draco::decode_primitive(
-                    p, draco, reader, limits, base_uv,
+                    p, draco, reader, limits, uv_set, needs_uv,
                 )?);
                 continue;
             }
@@ -52,7 +52,8 @@ pub(super) fn load(
                 &mesh.extras.target_names,
                 reader,
                 limits,
-                base_uv,
+                uv_set,
+                needs_uv,
             )?);
         }
         asset.meshes.push(Mesh {
@@ -177,7 +178,8 @@ fn primitive(
     target_names: &[String],
     reader: &Reader<'_>,
     limits: &mut Limits,
-    base_uv: crate::UvTransform,
+    uv_set: usize,
+    needs_uv: bool,
 ) -> Result<Primitive> {
     let attr = |key: &str| p.attributes.get(key).copied();
     let position = attr("POSITION").ok_or(AssetError::Invalid("missing POSITION"))?;
@@ -232,8 +234,8 @@ fn primitive(
             uv_sets.insert(set, remap(reader.values::<2>(id, Usage::Uv, count)?, order));
         }
     }
-    let uv = uv_sets.get(&base_uv.set);
-    if uv.is_none() && base_uv != crate::UvTransform::default() {
+    let uv = uv_sets.get(&uv_set);
+    if uv.is_none() && needs_uv {
         return Err(AssetError::Invalid(
             "UV transform references missing attribute",
         ));
@@ -247,7 +249,7 @@ fn primitive(
                     .as_ref()
                     .and_then(|data| vec3(data[i]).try_normalize())
                     .unwrap_or(Vec3::ZERO),
-                uv: uv.map_or([0.; 2], |data| base_uv.apply(data[out])),
+                uv: uv.map_or([0.; 2], |data| data[out]),
             }
         })
         .collect();

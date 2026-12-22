@@ -2085,6 +2085,9 @@ impl Stage {
     }
     /// Clears temporal reprojection history (call on camera cut or scene reset).
     pub fn reset_temporal_history(&mut self) {
+        if self.prev_view_projection.is_none() && self.prev_world_matrices.is_empty() {
+            return;
+        }
         self.edits += 1;
         self.prev_world_matrices.clear();
         self.prev_view_projection = None;

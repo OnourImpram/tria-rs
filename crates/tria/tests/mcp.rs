@@ -245,3 +245,63 @@ fn mistakes_are_explained_and_the_session_goes_on() {
     assert!(session.ask(6, "ping", "{}").contains(r#""result":{}"#));
     session.finish();
 }
+
+/// `count` panes that fill the image, one behind the other.
+fn panes(count: usize, more: &str) -> String {
+    let pane = |i| {
+        let place = format!(
+            r#""translation":[0,0,{}],"scale":[9,9,1]"#,
+            i as f32 * -0.01
+        );
+        format!(r#"{{"name":"{i}","primitive":"plane","material":0,{place}}}"#)
+    };
+    let panes: Vec<String> = (0..count).map(pane).collect();
+    format!(
+        r#"{{"scene":{{"camera":{{"eye":[0,0,5]}},"materials":[{{"base_color":[1,1,1,0.05]}}],
+        "nodes":[{}]}}{more}}}"#,
+        panes.join(",")
+    )
+    .replace('\n', " ")
+}
+
+/// A request of 4 KiB with 50 panes took two minutes, and nothing can stop it.
+#[test]
+fn a_small_request_cannot_ask_for_minutes_of_work() {
+    let mut session = Session::start();
+    let start = std::time::Instant::now();
+    let large = r#","width":2048,"height":2048"#;
+    for (id, tool) in [(1, "render_scene"), (2, "check_scene")] {
+        let reply = session.tool(id, tool, &panes(50, large));
+        assert!(reply.contains(r#""isError":true"#), "{reply:.300}");
+        let text = string_after(&reply, r#""text":""#);
+        assert!(text.starts_with("too much to draw: "), "{text}");
+        // The size it names fits.
+        let size = text.rsplit("about ").next().unwrap().split(" x ").next();
+        let size: u32 = size.unwrap().parse().unwrap();
+        assert!((800..1400).contains(&size), "{text}");
+        if tool == "check_scene" {
+            let smaller = format!(r#","width":{size},"height":{size}"#);
+            let reply = session.tool(id, tool, &panes(50, &smaller));
+            assert!(reply.contains(r#""isError":false"#), "{reply:.300}");
+        }
+    }
+    // The messages of a batch share one limit.
+    let half = panes(10, r#","width":1024,"height":1024"#);
+    let call = |id| {
+        format!(
+            r#"{{"jsonrpc":"2.0","id":{id},"method":"tools/call","params":{{"name":"check_scene",
+            "arguments":{half}}}}}"#
+        )
+        .replace('\n', " ")
+    };
+    let calls: Vec<String> = (0..20).map(call).collect();
+    session.send(&format!("[{}]", calls.join(",")));
+    let mut line = String::new();
+    session.output.read_line(&mut line).unwrap();
+    let count = |text: &str| line.matches(text).count();
+    assert!(count(r#""isError":false"#) >= 3, "{line:.300}");
+    assert!(count("too much to draw") >= 10, "{line:.300}");
+    let time = start.elapsed().as_secs();
+    assert!(cfg!(debug_assertions) || time < 60, "{time} seconds");
+    session.finish();
+}

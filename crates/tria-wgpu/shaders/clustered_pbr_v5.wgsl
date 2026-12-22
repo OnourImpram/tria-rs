@@ -740,7 +740,6 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     return vec4<f32>(linear, out_alpha);
 }
 
-// Fragment entry point for LineList and PointList mesh draws (reusing full GPU morph/skin vertex path)
 // Marks the pixels of a selected object for its outline.
 @fragment
 fn fs_selection(p: VertexOut) -> @location(0) vec4<f32> {
@@ -753,9 +752,10 @@ fn fs_selection(p: VertexOut) -> @location(0) vec4<f32> {
     return vec4<f32>(1.0);
 }
 
+// Fragment entry point for LineList and PointList mesh draws (reusing full GPU morph/skin vertex path)
 @fragment
 fn fs_primitive(p: VertexOut) -> @location(0) vec4<f32> {
     let mat = fetch_material(p.mat_index);
     let col = mat.base_color * p.vertex_color;
-    return vec4<f32>(col.rgb + mat.emissive_cutoff.xyz, col.a);
+    return vec4<f32>(col.rgb + mat.emissive_cutoff.xyz, select(col.a, 1.0, mat.emissive_cutoff.w >= 0.0));
 }

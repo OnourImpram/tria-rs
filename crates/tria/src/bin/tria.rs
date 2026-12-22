@@ -2,7 +2,7 @@
 #[cfg(feature = "assets")]
 use std::path::Component;
 use std::{
-    io::Read,
+    io::{Read, Write},
     path::Path,
     process::ExitCode,
     time::{Duration, Instant},
@@ -74,33 +74,59 @@ fn main() -> ExitCode {
     match run(&command, args) {
         Ok(code) => code,
         Err(Failure::Usage(message)) => {
-            eprintln!("{message}\n\n{HELP}");
+            note(&format!("{message}\n\n{HELP}"));
             ExitCode::from(2)
         }
         Err(Failure::Scene(message)) => {
-            eprintln!("{message}");
+            note(&message);
             ExitCode::FAILURE
         }
     }
 }
 
+/// Writes text to standard output and ends the last line. A reader that has seen enough, as in `tria new | head -1`,
+/// is no error: the rest of the text has no use and the exit code stays the one of the work.
+fn say(text: &str) -> Result<(), Failure> {
+    let mut out = std::io::stdout().lock();
+    let end = if text.is_empty() || text.ends_with('\n') {
+        ""
+    } else {
+        "\n"
+    };
+    quiet(write!(out, "{text}{end}").and_then(|()| out.flush()))
+}
+
+fn quiet(written: std::io::Result<()>) -> Result<(), Failure> {
+    match written {
+        Err(e) if e.kind() != std::io::ErrorKind::BrokenPipe => {
+            Err(scene(format!("cannot write the output: {e}")))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Writes a line to standard error, which may be closed as well.
+fn note(text: &str) {
+    let _ = writeln!(std::io::stderr(), "{text}");
+}
+
 fn run(command: &str, args: impl Iterator<Item = String>) -> Result<ExitCode, Failure> {
     let wanted = match command {
         "" | "help" | "--help" | "-h" => {
-            println!("{HELP}");
+            say(HELP)?;
             return Ok(ExitCode::SUCCESS);
         }
         "new" => {
-            println!("{STARTER}");
+            say(STARTER)?;
             return Ok(ExitCode::SUCCESS);
         }
         "schema" => {
-            println!("{}", SceneDocument::json_schema());
+            say(&SceneDocument::json_schema())?;
             return Ok(ExitCode::SUCCESS);
         }
         "mcp" => {
             let served = tria::mcp::serve(std::io::stdin().lock(), std::io::stdout().lock());
-            return served.map(|()| ExitCode::SUCCESS).map_err(scene);
+            return quiet(served).map(|()| ExitCode::SUCCESS);
         }
         "check" => 1,
         "export" => 2,
@@ -135,7 +161,7 @@ fn run(command: &str, args: impl Iterator<Item = String>) -> Result<ExitCode, Fa
             .to_bytes()
             .map_err(scene)?;
         std::fs::write(path, &glb).map_err(|e| scene(format!("cannot write {path}: {e}")))?;
-        println!("wrote {path} ({} bytes)", glb.len());
+        say(&format!("wrote {path} ({} bytes)", glb.len()))?;
         return Ok(ExitCode::SUCCESS);
     }
     let report = inspect(stage, *camera, width, height).map_err(scene)?;
@@ -143,7 +169,7 @@ fn run(command: &str, args: impl Iterator<Item = String>) -> Result<ExitCode, Fa
         Some(path) => Some(draw(&opened, options.size, path)?),
         None => None,
     };
-    print(&report, picture.as_ref(), options.json);
+    say(&describe(&report, picture.as_ref(), options.json))?;
     if options.strict && !report.findings.is_empty() {
         return Ok(ExitCode::from(3));
     }
@@ -187,8 +213,8 @@ fn scene(error: impl std::fmt::Display) -> Failure {
 struct Opened {
     stage: Stage,
     camera: PerspectiveCamera,
-    /// Background of a scene document.
-    clear: Option<[f32; 4]>,
+    /// Background and even light of a scene document.
+    surroundings: Option<([f32; 4], [f32; 3])>,
 }
 
 fn load(path: &str, aspect: f32) -> Result<Opened, Failure> {
@@ -225,7 +251,7 @@ fn load(path: &str, aspect: f32) -> Result<Opened, Failure> {
     Ok(Opened {
         stage,
         camera,
-        clear: Some(document.clear),
+        surroundings: Some((document.clear, document.ambient)),
     })
 }
 
@@ -262,14 +288,16 @@ fn load_model(path: &str, json: bool, aspect: f32) -> Result<Opened, Failure> {
     } else {
         Imported::glb(&bytes)
     };
-    let stage = model
-        .map_err(|e| {
-            scene(format!(
-                "cannot open {path}: {}",
-                refused.unwrap_or(e.to_string())
-            ))
-        })?
-        .stage;
+    let model = model.map_err(|e| {
+        scene(format!(
+            "cannot open {path}: {}",
+            refused.unwrap_or(e.to_string())
+        ))
+    })?;
+    for warning in &model.warnings {
+        note(&format!("warning: {warning}"));
+    }
+    let stage = model.stage;
     let frame = stage
         .extract(Mat4::IDENTITY, Vec3::Z, false)
         .map_err(scene)?;
@@ -298,7 +326,7 @@ fn load_model(path: &str, json: bool, aspect: f32) -> Result<Opened, Failure> {
     Ok(Opened {
         stage,
         camera: camera.map_err(scene)?,
-        clear: None,
+        surroundings: None,
     })
 }
 
@@ -376,7 +404,7 @@ fn draw(opened: &Opened, [width, height]: [u32; 2], path: &str) -> Result<Pictur
         .stage
         .extract_with_camera(view, projection, camera.eye(), true)
         .map_err(scene)?;
-    frame.clear = opened.clear.unwrap_or(frame.clear);
+    (frame.clear, frame.ambient) = opened.surroundings.unwrap_or((frame.clear, frame.ambient));
     let mut image = SoftwareFramebuffer::new(width, height)
         .ok_or_else(|| scene(format!("{width}x{height} is too large for an image")))?;
     image.render(&frame).map_err(scene)?;
@@ -391,12 +419,12 @@ fn draw(opened: &Opened, [width, height]: [u32; 2], path: &str) -> Result<Pictur
     })
 }
 
-fn print(report: &SceneReport, picture: Option<&Picture>, json: bool) {
+fn describe(report: &SceneReport, picture: Option<&Picture>, json: bool) -> String {
     if !json {
-        print!("{report}");
+        let mut out = report.to_string();
         if let Some(p) = picture {
             let stats = inspect_image(&p.image);
-            println!(
+            out.push_str(&format!(
                 "wrote {} ({}x{}, {:.1} ms, mean brightness {:.2}, {:.1}% clipped, checksum {:016x})",
                 p.path,
                 report.width,
@@ -405,9 +433,9 @@ fn print(report: &SceneReport, picture: Option<&Picture>, json: bool) {
                 stats.mean,
                 stats.clipped * 100.0,
                 p.image.checksum()
-            );
+            ));
         }
-        return;
+        return out;
     }
     let mut out = report.to_json();
     if let Some(p) = picture {
@@ -422,5 +450,5 @@ fn print(report: &SceneReport, picture: Option<&Picture>, json: bool) {
             p.image.checksum()
         ));
     }
-    println!("{out}");
+    out
 }

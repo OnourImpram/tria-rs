@@ -673,7 +673,9 @@ impl Pipelines {
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format: hdr_format,
-                        blend: transparent.then_some(wgpu::BlendState::ALPHA_BLENDING),
+                        // Lines and points have one pipeline each. Opaque ones have alpha 1.
+                        blend: (transparent || topology != wgpu::PrimitiveTopology::TriangleList)
+                            .then_some(wgpu::BlendState::ALPHA_BLENDING),
                         write_mask: wgpu::ColorWrites::ALL,
                     })],
                 }),

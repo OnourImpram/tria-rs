@@ -457,6 +457,15 @@ impl RigidBody {
         self.turn(self.angular_velocity, dt);
     }
 
+    /// Smallest distance from the middle to the surface. Planes and meshes have none.
+    fn thickness(&self) -> f32 {
+        match self.shape {
+            ColliderShape::Sphere { radius } | ColliderShape::Capsule { radius, .. } => radius,
+            ColliderShape::Box { half_extents: h } => h.x.min(h.y).min(h.z),
+            ColliderShape::Plane { .. } | ColliderShape::Mesh(_) => f32::INFINITY,
+        }
+    }
+
     /// Turns the body with an angular velocity for `dt` seconds.
     fn turn(&mut self, velocity: Vec3, dt: f32) {
         if !(velocity.length_squared() > 1e-12 && velocity.is_finite()) {
@@ -641,7 +650,8 @@ impl PhysicsWorld {
     /// Only the front of the triangles is solid, where they turn counter-clockwise. Bodies
     /// slide over edges between faces that share their corner positions. There is no check
     /// between steps, so a body that moves further than its own size in one step can pass
-    /// through. Lines, points and meshes without area are errors.
+    /// through. That is also the case for a resting body with less than the way of a fall in
+    /// one step from its middle to its surface, 3 mm at 60 steps per second. Lines, points and meshes without area are errors.
     ///
     /// ```
     /// use tria_geometry::MeshData;
@@ -805,8 +815,9 @@ impl PhysicsWorld {
         joined
     }
 
-    /// Lets joined bodies fall asleep together only, since a sleeping one would hold the rest.
-    fn share_sleep_timers(&mut self) {
+    /// The first body of the group that joints hold together, for each body. A body that does
+    /// not move joins nothing.
+    fn joined_groups(&self) -> Vec<usize> {
         let mut group: Vec<usize> = (0..self.bodies.len()).collect();
         fn root(group: &mut [usize], mut i: usize) -> usize {
             while group[i] != i {
@@ -815,6 +826,18 @@ impl PhysicsWorld {
             }
             i
         }
+        for (joint, _) in self.joints.iter().flatten() {
+            let (a, b) = (joint.body_a.0, joint.body_b.0);
+            if self.bodies[a].inv_mass > 0.0 && self.bodies[b].inv_mass > 0.0 {
+                let (a, b) = (root(&mut group, a), root(&mut group, b));
+                group[a.max(b)] = a.min(b);
+            }
+        }
+        (0..group.len()).map(|i| root(&mut group, i)).collect()
+    }
+
+    /// Lets joined bodies fall asleep together only, since a sleeping one would hold the rest.
+    fn share_sleep_timers(&mut self, group: &[usize]) {
         let moves = |body: &RigidBody| body.inv_mass > 0.0;
         let pulls = |body: &RigidBody| {
             body.is_kinematic && (body.velocity, body.angular_velocity) != (Vec3::ZERO, Vec3::ZERO)
@@ -825,18 +848,14 @@ impl PhysicsWorld {
                 self.bodies[a].wake();
                 self.bodies[b].wake();
             }
-            if moves(&self.bodies[a]) && moves(&self.bodies[b]) {
-                let (a, b) = (root(&mut group, a), root(&mut group, b));
-                group[a.max(b)] = a.min(b);
-            }
         }
         let mut least = vec![f32::INFINITY; self.bodies.len()];
         for (i, body) in self.bodies.iter().enumerate().filter(|(_, b)| moves(b)) {
-            let r = root(&mut group, i);
+            let r = group[i];
             least[r] = least[r].min(body.sleep_timer);
         }
         for i in 0..self.bodies.len() {
-            let shared = least[root(&mut group, i)];
+            let shared = least[group[i]];
             let body = &mut self.bodies[i];
             if moves(body) && shared < body.sleep_timer {
                 body.sleep_timer = shared;
@@ -925,7 +944,12 @@ impl PhysicsWorld {
                 b.advance(dt);
             }
         }
+        let joints: Vec<&Joint> = self.joints.iter().flatten().map(|(j, _)| j).collect();
+        let ease = joint::ease(&self.bodies, &joints);
+        let mut groups = Vec::new();
         if !joined.is_empty() {
+            groups = self.joined_groups();
+            let mut brake = joint::Brake::new(&self.bodies, &joints, &groups, &ease);
             let part = dt / joint::SUBSTEPS as f32;
             for _ in 0..joint::SUBSTEPS {
                 let each = |bodies: &mut [RigidBody], run: &dyn Fn(&mut RigidBody)| {
@@ -933,15 +957,17 @@ impl PhysicsWorld {
                     own.for_each(|(_, b)| run(b));
                 };
                 each(&mut self.bodies, &|b| b.accelerate(self.gravity, part));
+                brake.start(&self.bodies);
                 for (joint, impulse) in self.joints.iter_mut().flatten() {
-                    joint::warm_start(&mut self.bodies, joint, impulse);
+                    joint::warm_start(&mut self.bodies, joint, &ease, impulse);
                 }
                 for (joint, impulse) in self.joints.iter_mut().flatten() {
-                    joint::solve_velocity(&mut self.bodies, joint, impulse);
+                    joint::solve_velocity(&mut self.bodies, joint, &ease, impulse);
                 }
+                brake.stop(&mut self.bodies);
                 each(&mut self.bodies, &|b| b.advance(part));
                 for (joint, _) in self.joints.iter().flatten() {
-                    joint::solve_position(&mut self.bodies, joint);
+                    joint::solve_position(&mut self.bodies, joint, &ease);
                 }
             }
         }
@@ -1055,7 +1081,8 @@ impl PhysicsWorld {
         let inv_inertias: Vec<Mat3> = self
             .bodies
             .iter()
-            .map(RigidBody::world_inv_inertia)
+            .zip(&ease)
+            .map(|(body, ease)| ease.inv_inertia(body))
             .collect();
         let mut accum_normal = vec![0.0_f32; self.last_contacts.len()];
         let mut accum_t1 = vec![0.0_f32; self.last_contacts.len()];
@@ -1096,12 +1123,12 @@ impl PhysicsWorld {
                 let inv_ma = if self.bodies[ia].is_sleeping {
                     0.0
                 } else {
-                    self.bodies[ia].inv_mass
+                    self.bodies[ia].inv_mass * ease[ia].mass
                 };
                 let inv_mb = if self.bodies[ib].is_sleeping {
                     0.0
                 } else {
-                    self.bodies[ib].inv_mass
+                    self.bodies[ib].inv_mass * ease[ib].mass
                 };
                 if inv_ma + inv_mb <= 0.0 {
                     continue;
@@ -1177,29 +1204,49 @@ impl PhysicsWorld {
             }
             // Contacts push joined bodies apart, so the joints answer in the same round.
             for (joint, _) in self.joints.iter().flatten() {
-                joint::solve_velocity(&mut self.bodies, joint, &mut joint::Impulse::default());
+                joint::solve_velocity(
+                    &mut self.bodies,
+                    joint,
+                    &ease,
+                    &mut joint::Impulse::default(),
+                );
             }
         }
 
         // 5. Baumgarte positional correction (gentle relaxation avoids stack ejection jitter).
         const SLOP: f32 = 0.005;
         const PERCENT: f32 = 0.2;
+        // A resting body sinks by a step of its fall until the next one lifts it, about 2 cm in
+        // all with 60 steps per second. Smaller bodies would be through the surface by then, so
+        // they come back at once, up to a share of their size.
+        const SMALL: f32 = 0.05;
+        const SMALL_SLOP: f32 = 0.05;
+        let start: Vec<Vec3> = self.bodies.iter().map(|b| b.position).collect();
         for c in &self.last_contacts {
             let inv_a = if self.bodies[c.body_a.0].is_sleeping {
                 0.0
             } else {
-                self.bodies[c.body_a.0].inv_mass
+                self.bodies[c.body_a.0].inv_mass * ease[c.body_a.0].mass
             };
             let inv_b = if self.bodies[c.body_b.0].is_sleeping {
                 0.0
             } else {
-                self.bodies[c.body_b.0].inv_mass
+                self.bodies[c.body_b.0].inv_mass * ease[c.body_b.0].mass
             };
             let inv_sum = inv_a + inv_b;
             if inv_sum <= 0.0 {
                 continue;
             }
-            let corr = c.normal * (((c.penetration - SLOP).max(0.0) / inv_sum) * PERCENT);
+            let [a, b] = [c.body_a.0, c.body_b.0];
+            let thickness = self.bodies[a].thickness().min(self.bodies[b].thickness());
+            let depth = if thickness < SMALL {
+                let moved = |i: usize| self.bodies[i].position - start[i];
+                let left = c.penetration - (moved(b) - moved(a)).dot(c.normal);
+                (left - thickness * SMALL_SLOP).max(0.0)
+            } else {
+                (c.penetration - SLOP).max(0.0) * PERCENT
+            };
+            let corr = c.normal * (depth / inv_sum);
             if inv_a > 0.0 {
                 self.bodies[c.body_a.0].position -= corr * inv_a;
             }
@@ -1225,7 +1272,7 @@ impl PhysicsWorld {
                 }
             }
             if !joined.is_empty() {
-                self.share_sleep_timers();
+                self.share_sleep_timers(&groups);
             }
             for b in &mut self.bodies {
                 let slow = b.sleep_timer > 0.0 && b.sleep_timer >= self.sleep_time_threshold;
