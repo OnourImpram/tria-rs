@@ -510,7 +510,7 @@ fn same_material(a: &Material, b: &Material) {
 fn varied_stages_come_back_the_same() {
     let (mut skins, mut clips, mut lights, mut meshes) = (0, 0, 0, 0);
     for seed in 1..=600 {
-        let case = case(&mut Random(seed * 0x9e37_79b9_7f4a_7c15 | 1));
+        let case = case(&mut Random((seed * 0x9e37_79b9_7f4a_7c15) | 1));
         let bytes = case.export().unwrap_or_else(|e| panic!("seed {seed}: {e}"));
         let back = Imported::glb(&bytes).unwrap_or_else(|e| panic!("seed {seed}: {e}"));
         println!("seed {seed}");
@@ -634,7 +634,7 @@ fn spoil(case: &mut Case, r: &mut Random) {
 fn a_bad_value_is_either_named_or_written_in_a_valid_form() {
     let (mut named, mut written) = (0, 0);
     for seed in 1..=3000 {
-        let mut r = Random(seed * 0x9e37_79b9_7f4a_7c15 | 1);
+        let mut r = Random((seed * 0x9e37_79b9_7f4a_7c15) | 1);
         let mut case = case(&mut r);
         spoil(&mut case, &mut r);
         match case.export() {
