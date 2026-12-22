@@ -1,16 +1,16 @@
-//! Flat shapes with holes: triangulation, faces and extrusion.
+//! Flat shapes with holes: triangulation, faces and plain extrusion.
 use std::collections::BTreeSet;
 
 use tria_math::Vec3;
 
-use crate::{Aabb, BoundsBvh, MeshData, MeshError, Vertex};
+use crate::{Aabb, BoundsBvh, ExtrudeOptions, MeshData, MeshError, Vertex, extrude_with};
 
 const MAX_POINTS: usize = 1 << 14;
 
-type Point = [f32; 2];
+pub(crate) type Point = [f32; 2];
 
 /// Twice the signed area of a triangle, positive when counter-clockwise.
-fn turn(a: Point, b: Point, c: Point) -> f64 {
+pub(crate) fn turn(a: Point, b: Point, c: Point) -> f64 {
     let [ax, ay] = a.map(f64::from);
     let [bx, by] = b.map(f64::from);
     let [cx, cy] = c.map(f64::from);
@@ -18,7 +18,7 @@ fn turn(a: Point, b: Point, c: Point) -> f64 {
 }
 
 /// Twice the signed area of a closed contour.
-fn area(points: &[Point]) -> f64 {
+pub(crate) fn area(points: &[Point]) -> f64 {
     let first = points[0];
     points.windows(2).map(|w| turn(first, w[0], w[1])).sum()
 }
@@ -343,19 +343,16 @@ fn clip_ears(outline: Vec<u32>, points: &[Point], work: &mut u64) -> Option<Vec<
 pub fn shape(contour: &[Point], holes: &[&[Point]]) -> Result<MeshData, MeshError> {
     let indices = triangulate(contour, holes)?;
     let points = contour.iter().chain(holes.iter().copied().flatten());
-    let vertices = points.map(|p| flat(*p, 0.0, Vec3::Z)).collect();
-    MeshData::from_vertices(vertices, indices)
+    let vertices = points.map(|p| Vertex {
+        position: place(*p),
+        normal: Vec3::Z,
+        uv: *p,
+    });
+    MeshData::from_vertices(vertices.collect(), indices)
 }
 
-fn flat(p: Point, z: f32, normal: Vec3) -> Vertex {
-    Vertex {
-        position: Vec3::new(p[0], p[1], z),
-        normal,
-        uv: p,
-    }
-}
-
-/// A solid between Z = 0 and Z = `depth` with walls around the contour and every hole.
+/// A solid between Z = 0 and Z = `depth` with walls around the contour and every hole. See
+/// [`extrude_with`] for beveled edges.
 ///
 /// ```
 /// use tria_geometry::extrude_shape;
@@ -368,53 +365,11 @@ pub fn extrude_shape(
     holes: &[&[Point]],
     depth: f32,
 ) -> Result<MeshData, MeshError> {
-    if !(depth.is_finite() && depth > 0.0) {
-        return Err(MeshError::InvalidPrimitive);
-    }
-    let caps = triangulate(contour, holes)?;
-    let rings = || std::iter::once(contour).chain(holes.iter().copied());
-    let count = rings().map(<[Point]>::len).sum::<usize>() as u32;
-    let mut vertices = Vec::with_capacity(count as usize * 6);
-    let mut indices = Vec::with_capacity(caps.len() * 2 + count as usize * 6);
-    vertices.extend(rings().flatten().map(|p| flat(*p, depth, Vec3::Z)));
-    vertices.extend(rings().flatten().map(|p| flat(*p, 0.0, -Vec3::Z)));
-    indices.extend(&caps);
-    for t in caps.as_chunks::<3>().0 {
-        indices.extend([t[0] + count, t[2] + count, t[1] + count]);
-    }
-    for (i, ring) in rings().enumerate() {
-        // Walk with the solid on the left, so the outside is on the right.
-        let forward = (area(ring) > 0.0) == (i == 0);
-        let n = ring.len();
-        let mut along = 0.0;
-        for k in 0..n {
-            let (a, b) = if forward {
-                (ring[k], ring[(k + 1) % n])
-            } else {
-                (ring[n - 1 - k], ring[(2 * n - 2 - k) % n])
-            };
-            let edge = Vec3::new(b[0] - a[0], b[1] - a[1], 0.0);
-            let Some(normal) = edge.cross(Vec3::Z).try_normalize() else {
-                continue;
-            };
-            let base = vertices.len() as u32;
-            let next = along + edge.length();
-            for (p, u, z) in [
-                (a, along, 0.0),
-                (b, next, 0.0),
-                (b, next, depth),
-                (a, along, depth),
-            ] {
-                vertices.push(Vertex {
-                    uv: [u, depth - z],
-                    ..flat(p, z, normal)
-                });
-            }
-            indices.extend([base, base + 1, base + 2, base, base + 2, base + 3]);
-            along = next;
-        }
-    }
-    MeshData::from_vertices(vertices, indices)
+    let options = ExtrudeOptions {
+        depth,
+        ..Default::default()
+    };
+    extrude_with(contour, holes, &options)
 }
 
 /// Extrudes a contour in the XZ plane along Y, centered on Y = 0.

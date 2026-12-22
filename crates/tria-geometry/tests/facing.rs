@@ -1,6 +1,7 @@
 //! Triangles must turn counter-clockwise seen from outside, or renderers cull them.
 use tria_geometry::{
-    MeshData, Solid, capsule, cone, disc, extrude_polygon, extrude_shape, icosahedron, lathe,
+    Bevel, CylinderOptions, ExtrudeOptions, MeshData, Solid, capsule, cone, cylinder, disc,
+    extrude_along_curve, extrude_polygon, extrude_shape, extrude_with, icosahedron, lathe,
     polyhedron, rounded_box, surface_nets_sdf, terrain_from_heightmap, torus, torus_knot,
     tube_along_curve,
 };
@@ -53,6 +54,29 @@ fn every_primitive_faces_outward() {
         ("rounded_box", rounded_box(1., 1., 1., 0.2, 3)),
         ("extrude_shape", extrude_shape(&square, &[], 1.)),
         ("extrude_polygon", extrude_polygon(&square, 1.)),
+        (
+            "extrude_with",
+            extrude_with(
+                &square,
+                &[],
+                &ExtrudeOptions {
+                    bevel: Some(Bevel::default()),
+                    ..Default::default()
+                },
+            ),
+        ),
+        (
+            "extrude_along_curve",
+            extrude_along_curve(&[[0., 0.], [0.2, 0.], [0., 0.2]], &[], &path, 16),
+        ),
+        (
+            "cylinder slice",
+            cylinder(&CylinderOptions {
+                top: 0.5,
+                sweep: 2.,
+                ..Default::default()
+            }),
+        ),
         (
             "surface_nets",
             surface_nets_sdf(|p| p.length() - 1., -one, one, 16),
