@@ -1,6 +1,6 @@
 //! Compile a mutable scene and typed resources into owned draw records.
 use crate::{
-    EnvironmentLighting, Handle, LightingRig, Store, TextureTransform, ToneMapMode,
+    EnvironmentLighting, Handle, LightingRig, SharedBuffer, Store, TextureTransform, ToneMapMode,
     WorldExtractError,
 };
 use std::{
@@ -664,7 +664,7 @@ pub enum EnvironmentMap {
         /// Image height in texels (`> 0`).
         height: u32,
         /// Tightly packed linear RGB `f32` texels.
-        data: Vec<f32>,
+        data: SharedBuffer<f32>,
     },
 }
 
@@ -762,7 +762,7 @@ impl IblData {
             map: EnvironmentMap::EquirectangularHdr {
                 width,
                 height,
-                data,
+                data: data.into(),
             },
             intensity,
             sh9: EnvironmentLighting {
@@ -805,7 +805,7 @@ impl IblData {
                 if pixels == 0
                     || pixels > 16 * 1024 * 1024
                     || pixels * 3 != data.len() as u64
-                    || !data.iter().all(|v| v.is_finite() && *v >= 0.0)
+                    || !data.validate_once(|all| all.iter().all(|v| v.is_finite() && *v >= 0.0))
                 {
                     return Err(FrameError::Lighting);
                 }
@@ -1020,7 +1020,7 @@ pub struct ParticleInstance {
 #[derive(Clone, Debug, Default)]
 pub struct ParticleBatch {
     /// Per-particle world positions, sizes, and linear RGBA colors.
-    pub instances: Vec<ParticleInstance>,
+    pub instances: SharedBuffer<ParticleInstance>,
     /// When `true`, use additive blending; otherwise standard alpha blending.
     pub additive: bool,
     /// Optional sprite texture sampled across the billboard quad.
@@ -1049,7 +1049,7 @@ pub struct SplatRecord {
 #[derive(Clone, Debug)]
 pub struct SplatBatch {
     /// Splat records (back-to-front sorted when [`Self::projected`] is `true`).
-    pub splats: Vec<SplatRecord>,
+    pub splats: SharedBuffer<SplatRecord>,
     /// `true` when records are pre-projected 2D EWA ellipses; `false` for raw 3D Gaussians.
     pub projected: bool,
     /// Object-to-world transform for raw 3D splats (identity for projected splats).
@@ -1059,7 +1059,7 @@ pub struct SplatBatch {
 impl Default for SplatBatch {
     fn default() -> Self {
         Self {
-            splats: Vec::new(),
+            splats: SharedBuffer::default(),
             projected: false,
             model: Mat4::IDENTITY,
         }
@@ -1514,22 +1514,26 @@ impl Frame {
             }
         }
         for batch in &self.particle_batches {
-            if !batch.instances.iter().all(|p| {
-                p.position_size.iter().all(|c| c.is_finite())
-                    && p.color.iter().all(|c| c.is_finite())
+            if !batch.instances.validate_once(|all| {
+                all.iter().all(|p| {
+                    p.position_size.iter().all(|c| c.is_finite())
+                        && p.color.iter().all(|c| c.is_finite())
+                })
             }) {
                 return Err(FrameError::InvalidBatch);
             }
         }
         for batch in &self.splat_batches {
             if !batch.model.elements.iter().all(|c| c.is_finite())
-                || !batch.splats.iter().all(|s| {
-                    s.position.iter().all(|c| c.is_finite())
-                        && s.opacity.is_finite()
-                        && s.scale_or_conic.iter().all(|c| c.is_finite())
-                        && s.radius_px.is_finite()
-                        && s.rotation.iter().all(|c| c.is_finite())
-                        && s.color.iter().all(|c| c.is_finite())
+                || !batch.splats.validate_once(|all| {
+                    all.iter().all(|s| {
+                        s.position.iter().all(|c| c.is_finite())
+                            && s.opacity.is_finite()
+                            && s.scale_or_conic.iter().all(|c| c.is_finite())
+                            && s.radius_px.is_finite()
+                            && s.rotation.iter().all(|c| c.is_finite())
+                            && s.color.iter().all(|c| c.is_finite())
+                    })
                 })
             {
                 return Err(FrameError::InvalidBatch);
@@ -1696,8 +1700,6 @@ pub struct Stage {
     pub splat_batches: Vec<SplatBatch>,
     /// World-space debug line batches.
     pub debug_lines: Vec<DebugLineBatch>,
-    /// Enables octree spatial acceleration for culling/queries when supported.
-    pub octree_enabled: bool,
     /// Elapsed scene time in seconds propagated to extracted frames.
     pub time: f32,
     /// Active camera layer bitmask used during extraction (default `u32::MAX`).
@@ -1724,7 +1726,6 @@ impl Default for Stage {
             particle_batches: Vec::new(),
             splat_batches: Vec::new(),
             debug_lines: Vec::new(),
-            octree_enabled: false,
             time: 0.0,
             layer_mask: u32::MAX,
             bindings: NodeMap::default(),
@@ -2127,7 +2128,8 @@ mod tests {
             instances: vec![ParticleInstance {
                 position_size: [0.0, 1.0, 0.0, 0.2],
                 color: [1.0, 0.8, 0.2, 1.0],
-            }],
+            }]
+            .into(),
             additive: true,
             texture: None,
         });
@@ -2139,7 +2141,8 @@ mod tests {
                 radius_px: 8.0,
                 rotation: [0.0, 0.0, 0.0, 1.0],
                 color: [1.0, 0.5, 0.2, 0.9],
-            }],
+            }]
+            .into(),
             projected: false,
             model: Mat4::IDENTITY,
         });

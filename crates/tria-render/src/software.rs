@@ -411,7 +411,8 @@ mod tests {
                 radius_px: 10.0,
                 rotation: [0.0, 0.0, 0.0, 1.0],
                 color: [0.1, 0.9, 1.0, 0.85],
-            }],
+            }]
+            .into(),
             projected: false,
             model: Mat4::IDENTITY,
         });
@@ -419,7 +420,8 @@ mod tests {
             instances: vec![ParticleInstance {
                 position_size: [1.4, 0.8, 0.5, 0.3],
                 color: [1.0, 0.6, 0.1, 0.9],
-            }],
+            }]
+            .into(),
             additive: true,
             texture: None,
         });

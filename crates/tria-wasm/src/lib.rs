@@ -17,8 +17,8 @@ use tria::particles::{ParticleSystem, presets as particle_presets};
 use tria::physics::{PhysicsWorld, RigidBody};
 use tria::render::{
     CsmSettings, Fog, Handle, IblData, Material, ParticleBatch, ParticleInstance, PointLight,
-    PostProcessConfig, ShaderHandle, ShadingModel, SoftwareFramebuffer, SplatBatch, SplatRecord,
-    SpotLight, Stage, Sun,
+    PostProcessConfig, ShaderHandle, ShadingModel, SharedBuffer, SoftwareFramebuffer, SplatBatch,
+    SplatRecord, SpotLight, Stage, Sun,
 };
 use tria::scene::{Node, NodeId, Transform};
 use tria::serialize::SceneDocument;
@@ -598,7 +598,7 @@ impl TriaEngine {
         self.stage.particle_batches.clear();
         for sys in &mut self.particles {
             sys.step(dt);
-            let instances: Vec<ParticleInstance> = sys
+            let instances: SharedBuffer<ParticleInstance> = sys
                 .particles()
                 .iter()
                 .map(|p| ParticleInstance {

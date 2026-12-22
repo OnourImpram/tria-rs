@@ -2,7 +2,8 @@
 use tria_geometry::{MeshData, MorphTarget};
 use tria_math::{Mat4, Vec3};
 use tria_render::{
-    CsmSettings, Draw, Frame, Material, SkinPalette, SoftwareFramebuffer, Stage, Sun,
+    CsmSettings, Draw, EnvironmentMap, Frame, IblData, Material, SkinPalette, SoftwareFramebuffer,
+    SplatBatch, SplatRecord, Stage, Sun,
 };
 use tria_scene::{Node, NodeId};
 
@@ -255,4 +256,46 @@ fn sort_is_stable_and_orders_opaque_then_transparent() {
     frame.draws.sort_by_key(|d| d.node);
     frame.sort();
     assert_eq!(names(&frame.draws), expected);
+}
+
+#[test]
+fn frames_share_large_payloads_with_the_stage() {
+    let mut stage = Stage::default();
+    stage.environment =
+        Some(IblData::from_equirectangular_hdr(8, 4, vec![0.5; 8 * 4 * 3], 1.0).unwrap());
+    stage.splat_batches.push(SplatBatch {
+        splats: vec![
+            SplatRecord {
+                position: [0.0; 3],
+                opacity: 1.0,
+                scale_or_conic: [0.1; 3],
+                radius_px: 1.0,
+                rotation: [0.0, 0.0, 0.0, 1.0],
+                color: [1.0; 4],
+            };
+            3
+        ]
+        .into(),
+        ..Default::default()
+    });
+    let lens = Lens::new(Vec3::Z * 5.0, Vec3::ZERO, 50.0);
+    let frame = lens.frame(&stage, true);
+    assert_eq!(
+        frame.splat_batches[0].splats.as_ptr(),
+        stage.splat_batches[0].splats.as_ptr()
+    );
+    let texels = |ibl: &Option<IblData>| match &ibl.as_ref().unwrap().map {
+        EnvironmentMap::EquirectangularHdr { data, .. } => data.as_ptr(),
+        EnvironmentMap::ProceduralSky { .. } => unreachable!(),
+    };
+    assert_eq!(texels(&frame.environment), texels(&stage.environment));
+
+    // Later edits stay invisible to the frame and are validated again.
+    stage.splat_batches[0].splats.to_mut()[0].opacity = f32::NAN;
+    assert_eq!(frame.splat_batches[0].splats[0].opacity, 1.0);
+    assert!(
+        stage
+            .extract_with_camera(lens.view, lens.projection, lens.eye, true)
+            .is_err()
+    );
 }

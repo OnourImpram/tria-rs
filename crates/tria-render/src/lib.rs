@@ -12,6 +12,7 @@ pub use world::{RenderNode, RenderWorld, WorldExtractError};
 
 mod culling;
 mod frame;
+mod shared;
 mod store;
 pub use frame::{
     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
@@ -19,6 +20,7 @@ pub use frame::{
     Material, NodeBinding, ParticleBatch, ParticleInstance, Pick, PostProcessConfig, ShaderHandle,
     ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage, Sun, Texture,
 };
+pub use shared::SharedBuffer;
 pub use store::{Handle, Store};
 mod effects;
 mod raster;

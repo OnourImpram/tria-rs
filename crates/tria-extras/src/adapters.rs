@@ -137,14 +137,14 @@ pub fn push_particle_system(
 /// Refreshes particle instances in `stage.particle_batches[batch_index]` in place.
 pub fn sync_particle_system(stage: &mut Stage, batch_index: usize, system: &ParticleSystem) {
     if let Some(slot) = stage.particle_batches.get_mut(batch_index) {
-        slot.instances.clear();
-        slot.instances.reserve(system.active_count());
-        for p in system.to_gpu_instances() {
-            slot.instances.push(ParticleInstance {
+        slot.instances = system
+            .to_gpu_instances()
+            .into_iter()
+            .map(|p| ParticleInstance {
                 position_size: p.position_size,
                 color: p.color,
-            });
-        }
+            })
+            .collect();
     }
 }
 

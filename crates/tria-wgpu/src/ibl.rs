@@ -498,12 +498,9 @@ fn hash_env(map: &EnvironmentMap) -> u64 {
             mix(&[2]);
             mix(&width.to_le_bytes());
             mix(&height.to_le_bytes());
-            mix(&(data.len() as u64).to_le_bytes());
-            // Sample stride across HDR buffer for fast deterministic cache invalidation
-            let step = (data.len() / 64).max(1);
-            for v in data.iter().step_by(step) {
-                mix(&v.to_bits().to_le_bytes());
-            }
+            // The revision changes with every edit, so two maps that agree on some
+            // texels can no longer be mistaken for each other.
+            mix(&data.revision().to_le_bytes());
         }
     }
     h
