@@ -1,7 +1,7 @@
 //! End-to-end animation, skinning, dynamic bounds and geometric query checks.
 
 use tria_animation::{AnimationError, Clip, Influences, Interpolation, Playback, Skin, Track};
-use tria_geometry::{MeshBvh, MeshData, Ray, Vertex};
+use tria_geometry::{MeshBvh, MeshData, MorphTarget, Ray, Topology, Vertex};
 use tria_math::{Mat4, Vec3};
 use tria_scene::{Node, Scene};
 
@@ -145,4 +145,76 @@ fn rejects_invalid_binds_nonfinite_weights_and_singular_normals() {
         skin.palette(&scene, mesh_node),
         Err(AnimationError::MissingTarget(joint))
     );
+}
+
+#[test]
+fn deforming_keeps_topology_and_every_stream() {
+    let mut scene = Scene::new();
+    let mesh_node = scene.add_root(Node::new("mesh")).unwrap();
+    let joint = scene.add_root(Node::new("bone")).unwrap();
+    let skin = Skin::new(vec![joint], vec![Mat4::IDENTITY]).unwrap();
+    let slope = Vec3::new(1.0, 1.0, 0.0).try_normalize().unwrap();
+    let vertex = |position| Vertex {
+        position,
+        normal: slope,
+        uv: [0.25, 0.75],
+    };
+    let mut line = MeshData::from_lines(vec![vertex(Vec3::X), vertex(Vec3::Y)], vec![0, 1])
+        .and_then(|m| m.with_colors(vec![[0.1, 0.2, 0.3, 0.4]; 2]))
+        .and_then(|m| m.with_uv1(vec![[0.5, 0.6]; 2]))
+        .and_then(|m| m.with_tangents(vec![[0.0, 0.0, 1.0, 1.0]; 2]))
+        .and_then(|m| m.with_skinning(vec![[0; 4]; 2], vec![[1.0, 0.0, 0.0, 0.0]; 2]))
+        .unwrap();
+    line.set_morph_targets(vec![MorphTarget {
+        name: Some("bend".into()),
+        position_deltas: vec![[1.0, 2.0, 3.0]; 2],
+        normal_deltas: vec![[0.5, 0.0, 0.25]; 2],
+        tangent_deltas: vec![[1.0, 0.0, 0.0]; 2],
+    }])
+    .unwrap();
+    // A mirror, a stretch and a shift.
+    {
+        let mut node = scene.node_mut(joint).unwrap();
+        node.transform_mut().set_scale(Vec3::new(-2.0, 1.0, 4.0));
+        node.transform_mut().set_translation(Vec3::ONE);
+    }
+    let weights = [influence(1.0, 0.0); 2];
+    let posed = skin.deform(&scene, mesh_node, &line, &weights).unwrap();
+    assert_eq!(posed.topology(), Topology::LineList);
+    assert_eq!(
+        (posed.colors(), posed.uv1(), posed.joints(), posed.weights()),
+        (line.colors(), line.uv1(), line.joints(), line.weights())
+    );
+    assert_eq!(posed.tangents().unwrap()[0], [0.0, 0.0, 1.0, -1.0]);
+    assert_eq!(posed.morph_targets()[0].name.as_deref(), Some("bend"));
+
+    // Morphing after the pose must equal posing the morphed mesh.
+    let morphed = |mesh: &MeshData| {
+        let target = &mesh.morph_targets()[0];
+        let add = |v: Vec3, d: [f32; 3]| v + Vec3::from_array(d) * 0.5;
+        let vertices = mesh.vertices().iter().enumerate().map(|(i, v)| Vertex {
+            position: add(v.position, target.position_deltas[i]),
+            normal: add(v.normal, target.normal_deltas[i]),
+            uv: v.uv,
+        });
+        let tangent = mesh.tangents().unwrap()[0];
+        let tangent = Vec3::new(tangent[0], tangent[1], tangent[2]);
+        let tangent = add(tangent, target.tangent_deltas[0]);
+        let lines = MeshData::from_lines(vertices.collect(), vec![0, 1]).unwrap();
+        let ends = [tangent.x, tangent.y, tangent.z, 1.0];
+        lines.with_tangents(vec![ends; 2]).unwrap()
+    };
+    let after = morphed(&posed);
+    let before = skin
+        .deform(&scene, mesh_node, &morphed(&line), &weights)
+        .unwrap();
+    for (a, b) in after.vertices().iter().zip(before.vertices()) {
+        assert!((a.position - b.position).length() < 1e-5);
+        assert!((a.normal.try_normalize().unwrap() - b.normal).length() < 1e-5);
+    }
+    let axis = |mesh: &MeshData| {
+        let t = mesh.tangents().unwrap()[0];
+        Vec3::new(t[0], t[1], t[2]).try_normalize().unwrap()
+    };
+    assert!((axis(&after) - axis(&before)).length() < 1e-5);
 }

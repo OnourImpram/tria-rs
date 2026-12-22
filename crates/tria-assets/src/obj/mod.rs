@@ -3,7 +3,7 @@ mod polygon;
 
 use std::collections::HashMap;
 use tria_geometry::{MeshData, Vertex};
-use tria_math::Vec3;
+use tria_math::{Color, Vec3};
 use tria_scene::Transform;
 
 use crate::{Asset, AssetError, AssetNode, AssetScene, Limits, Mesh, Primitive, Result, charge};
@@ -100,7 +100,12 @@ impl Tables {
             }
             let color = match n {
                 0 | 1 => None,
-                3 | 4 => Some(extra),
+                // Files hold display colors.
+                3 | 4 => {
+                    let [r, g, b, a] = extra;
+                    let c = Color::from_srgb(r, g, b, a);
+                    Some([c.r, c.g, c.b, c.a])
+                }
                 _ => return Err(malformed(line, "invalid vertex channel count")),
             };
             self.positions.push((vector, color));
@@ -250,7 +255,8 @@ fn finish_mesh(asset: &mut Asset, mesh: Mesh) {
 }
 
 /// Import a Wavefront OBJ polygon mesh with default limits. Missing material
-/// libraries retain named material slots and produce warnings.
+/// libraries retain named material slots and produce warnings. Vertex colors are
+/// taken as sRGB from 0 to 1, as other tools write them, and become linear.
 pub fn load_obj(text: &str) -> Result<Asset> {
     load_obj_with(text, Limits::default(), |_| None)
 }

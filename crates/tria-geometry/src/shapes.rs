@@ -298,12 +298,12 @@ pub fn rounded_box(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use std::collections::HashMap;
 
     /// Every edge must occur once in each direction, and the volume must be positive.
-    fn closed_volume(mesh: &MeshData) -> f32 {
+    pub(crate) fn closed_volume(mesh: &MeshData) -> f32 {
         let mut edges: HashMap<[[u32; 3]; 2], i32> = HashMap::new();
         let mut volume = 0.0;
         for t in mesh.indices().as_chunks::<3>().0 {

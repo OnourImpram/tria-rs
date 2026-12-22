@@ -1,9 +1,15 @@
 //! Narrowphase collision detection (including OBB-OBB SAT with face clipping
 //! and capsule manifolds) and analytic physics raycasting.
 
-use tria_math::{Mat3, Vec3};
+use std::sync::Arc;
 
-use crate::{BodyId, ColliderShape, ContactManifold, RaycastHit, RigidBody};
+use tria_geometry::Aabb;
+use tria_math::{Mat3, Quat, Vec3};
+
+use crate::{
+    BodyId, ColliderShape, ContactManifold, RaycastHit, RigidBody,
+    mesh::{Block, Touch, TriangleMesh, thin_out},
+};
 
 /// Computes the 3 orthonormal world axes of a rigid body.
 pub(crate) fn body_axes(body: &RigidBody) -> [Vec3; 3] {
@@ -27,6 +33,7 @@ pub(crate) fn collide_pair(
     ba: &RigidBody,
     b: BodyId,
     bb: &RigidBody,
+    meshes: &[Arc<TriangleMesh>],
     out: &mut Vec<ContactManifold>,
 ) {
     let start = out.len();
@@ -42,14 +49,14 @@ pub(crate) fn collide_pair(
             }
         }
         (ColliderShape::Plane { .. }, ColliderShape::Sphere { .. }) => {
-            collide_pair(b, bb, a, ba, out);
+            collide_pair(b, bb, a, ba, meshes, out);
             flip_range(out, start, a, b);
         }
         (ColliderShape::Box { half_extents }, ColliderShape::Plane { normal, offset }) => {
             obb_plane(a, ba, half_extents, b, normal, offset, out);
         }
         (ColliderShape::Plane { .. }, ColliderShape::Box { .. }) => {
-            collide_pair(b, bb, a, ba, out);
+            collide_pair(b, bb, a, ba, meshes, out);
             flip_range(out, start, a, b);
         }
         (
@@ -62,7 +69,7 @@ pub(crate) fn collide_pair(
             capsule_plane(a, ba, radius, half_height, b, normal, offset, out);
         }
         (ColliderShape::Plane { .. }, ColliderShape::Capsule { .. }) => {
-            collide_pair(b, bb, a, ba, out);
+            collide_pair(b, bb, a, ba, meshes, out);
             flip_range(out, start, a, b);
         }
         (ColliderShape::Sphere { radius }, ColliderShape::Box { half_extents }) => {
@@ -71,7 +78,7 @@ pub(crate) fn collide_pair(
             }
         }
         (ColliderShape::Box { .. }, ColliderShape::Sphere { .. }) => {
-            collide_pair(b, bb, a, ba, out);
+            collide_pair(b, bb, a, ba, meshes, out);
             flip_range(out, start, a, b);
         }
         (ColliderShape::Box { half_extents: ha }, ColliderShape::Box { half_extents: hb }) => {
@@ -89,7 +96,7 @@ pub(crate) fn collide_pair(
             }
         }
         (ColliderShape::Sphere { .. }, ColliderShape::Capsule { .. }) => {
-            collide_pair(b, bb, a, ba, out);
+            collide_pair(b, bb, a, ba, meshes, out);
             flip_range(out, start, a, b);
         }
         (
@@ -118,11 +125,84 @@ pub(crate) fn collide_pair(
             }
         }
         (ColliderShape::Box { .. }, ColliderShape::Capsule { .. }) => {
-            collide_pair(b, bb, a, ba, out);
+            collide_pair(b, bb, a, ba, meshes, out);
             flip_range(out, start, a, b);
         }
         (ColliderShape::Plane { .. }, ColliderShape::Plane { .. }) => {}
+        (ColliderShape::Mesh(_), ColliderShape::Mesh(_) | ColliderShape::Plane { .. })
+        | (ColliderShape::Plane { .. }, ColliderShape::Mesh(_)) => {}
+        (ColliderShape::Mesh(id), _) => {
+            if let Some(mesh) = meshes.get(id.0) {
+                mesh_contacts(a, ba, mesh, b, bb, out);
+            }
+        }
+        (_, ColliderShape::Mesh(_)) => {
+            collide_pair(b, bb, a, ba, meshes, out);
+            flip_range(out, start, a, b);
+        }
     }
+}
+
+/// The inverse of a body's rotation.
+pub(crate) fn unturned(body: &RigidBody) -> Quat {
+    let q = body.rotation;
+    Quat::new(q.w, -q.x, -q.y, -q.z)
+}
+
+/// World bounds of a mesh that takes the pose of `body`.
+pub(crate) fn mesh_aabb(body: &RigidBody, mesh: &TriangleMesh) -> Option<Aabb> {
+    let shape = ColliderShape::Box {
+        half_extents: mesh.bounds.half_extents(),
+    };
+    let position = body.position + body.rotation.rotate_vec3(mesh.bounds.center())?;
+    let hull = RigidBody {
+        position,
+        shape,
+        ..*body
+    };
+    hull.world_aabb()
+}
+
+fn mesh_contacts(
+    a: BodyId,
+    ba: &RigidBody,
+    mesh: &TriangleMesh,
+    b: BodyId,
+    bb: &RigidBody,
+    out: &mut Vec<ContactManifold>,
+) {
+    let back = unturned(ba);
+    let turn = |v: Vec3| back.rotate_vec3(v).unwrap_or(v);
+    let local = |p: Vec3| turn(p - ba.position);
+    let mut touches = Vec::new();
+    match bb.shape {
+        ColliderShape::Sphere { radius } => mesh.ball(local(bb.position), radius, &mut touches),
+        ColliderShape::Capsule {
+            radius,
+            half_height,
+        } => {
+            let (p, q) = capsule_segment(bb, half_height);
+            mesh.capsule(local(p), local(q), radius, &mut touches);
+        }
+        ColliderShape::Box { half_extents } => {
+            let block = Block {
+                center: local(bb.position),
+                axes: body_axes(bb).map(turn),
+                half: half_extents.to_array(),
+            };
+            mesh.block(&block, &mut touches);
+        }
+        ColliderShape::Plane { .. } | ColliderShape::Mesh(_) => {}
+    }
+    thin_out(&mut touches);
+    let forth = |v: Vec3| ba.rotation.rotate_vec3(v).unwrap_or(v);
+    out.extend(touches.iter().map(|t: &Touch| ContactManifold {
+        body_a: a,
+        body_b: b,
+        normal: forth(t.normal),
+        penetration: t.depth,
+        point: ba.position + forth(t.point),
+    }));
 }
 
 fn flip_range(out: &mut [ContactManifold], start: usize, a: BodyId, b: BodyId) {
@@ -704,6 +784,7 @@ fn obb_obb_sat(
 pub(crate) fn raycast_body(
     id: BodyId,
     body: &RigidBody,
+    meshes: &[Arc<TriangleMesh>],
     origin: Vec3,
     dir: Vec3,
     max_dist: f32,
@@ -716,6 +797,12 @@ pub(crate) fn raycast_body(
             radius,
             half_height,
         } => ray_capsule(origin, dir, body, radius, half_height),
+        ColliderShape::Mesh(id) => {
+            let back = unturned(body);
+            let start = back.rotate_vec3(origin - body.position)?;
+            let (distance, normal) = meshes.get(id.0)?.raycast(start, back.rotate_vec3(dir)?)?;
+            Some((distance, body.rotation.rotate_vec3(normal)?))
+        }
     }?;
     (hit.0 >= 0.0 && hit.0 <= max_dist).then(|| RaycastHit {
         body: id,

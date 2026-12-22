@@ -8,10 +8,15 @@ use std::{
 
 use tria_math::{Color, Vec3};
 
-use crate::{MeshData, MeshError, Topology, Vertex, triangulate};
+use crate::{MeshData, MeshError, Topology, Vertex, polygon::triangulate_within};
 
 /// Most triangles or vertices a file may announce.
 const MAX_ITEMS: usize = 1 << 25;
+
+/// Steps for cutting all polygons of a file into triangles, and more for each corner, so
+/// that only outlines made to be slow run out.
+const CUT_STEPS: u64 = 1 << 26;
+const CUT_STEPS_PER_CORNER: u64 = 64;
 
 /// Why a mesh file could not be read.
 #[derive(Clone, Debug, PartialEq)]
@@ -74,6 +79,9 @@ fn facets(triangles: Vec<([Vec3; 3], Vec3)>) -> Result<MeshData> {
 
 /// Reads a binary or text STL file. Facets keep hard edges.
 ///
+/// Bytes after the facets of a binary file are ignored, and keywords of a text file may be
+/// in upper case.
+///
 /// ```
 /// use tria_geometry::{MeshData, parse_stl, to_stl};
 /// let cube = MeshData::cuboid(1.0, 2.0, 3.0).unwrap();
@@ -81,11 +89,17 @@ fn facets(triangles: Vec<([Vec3; 3], Vec3)>) -> Result<MeshData> {
 /// assert_eq!((again.triangle_count(), again.bounds()), (12, cube.bounds()));
 /// ```
 pub fn parse_stl(bytes: &[u8]) -> Result<MeshData> {
-    // A binary file may also begin with "solid", so trust the announced length first.
+    let start = bytes.trim_ascii_start().get(..5);
+    let named_solid = start.is_some_and(|word| word.eq_ignore_ascii_case(b"solid"));
+    // A binary file may also begin with "solid", so trust the announced length first. With
+    // more bytes than announced, a zero in the head tells it from text.
     if let Some(count) = bytes.get(80..84) {
         let count = u32::from_le_bytes([count[0], count[1], count[2], count[3]]) as usize;
-        if count <= MAX_ITEMS && bytes.len() == 84 + count * 50 {
-            let triangles = bytes[84..].as_chunks::<50>().0.iter().map(|record| {
+        let size = 84 + count * 50;
+        let longer = bytes.len() > size && count > 0;
+        let is_binary = !named_solid || bytes[..84].contains(&0);
+        if count <= MAX_ITEMS && (bytes.len() == size || longer && is_binary) {
+            let triangles = bytes[84..size].as_chunks::<50>().0.iter().map(|record| {
                 let v = |at: usize| {
                     let n = |k: usize| {
                         let i = at + k * 4;
@@ -98,22 +112,22 @@ pub fn parse_stl(bytes: &[u8]) -> Result<MeshData> {
             return facets(triangles.collect());
         }
     }
-    let Some(text) = std::str::from_utf8(bytes)
-        .ok()
-        .filter(|t| t.trim_start().starts_with("solid"))
-    else {
+    if !named_solid {
         return bad(format!(
             "not an STL file: {} bytes match neither the binary size nor text that starts \
              with `solid`",
             bytes.len()
         ));
-    };
+    }
+    // Only the name of the solid can hold other characters, and nothing reads it.
+    let text = String::from_utf8_lossy(bytes);
     let mut triangles = Vec::new();
     let mut normal = Vec3::ZERO;
     let mut points = Vec::new();
     for (i, line) in text.lines().enumerate() {
         let mut words = line.split_whitespace();
-        match words.next().unwrap_or_default() {
+        let word = words.next().unwrap_or_default().to_ascii_lowercase();
+        match word.as_str() {
             "facet" => {
                 normal = vector(words.by_ref().skip(1), i + 1).unwrap_or(Vec3::ZERO);
             }
@@ -134,6 +148,9 @@ pub fn parse_stl(bytes: &[u8]) -> Result<MeshData> {
     }
     if !points.is_empty() {
         return bad("the last facet has no `endfacet`");
+    }
+    if triangles.is_empty() {
+        return bad("the STL file has no facets");
     }
     facets(triangles)
 }
@@ -171,7 +188,8 @@ fn srgb([r, g, b, a]: [f32; 4]) -> [f32; 4] {
 }
 
 /// Writes a Wavefront OBJ file with positions, normals, texture coordinates and colors.
-/// OBJ counts V upward, so the value is flipped.
+/// OBJ counts V upward, so the value is flipped, and holds vertex colors as sRGB from 0
+/// to 1 without alpha.
 pub fn to_obj(mesh: &MeshData) -> std::result::Result<String, MeshError> {
     let faces = corners(mesh)?;
     let mut out = String::from("# Tria.rs\n");
@@ -342,10 +360,12 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
     let mut colors: Vec<[f32; 4]> = Vec::new();
     let mut indices: Vec<u32> = Vec::new();
     let mut polygon = Vec::new();
+    let mut work = CUT_STEPS;
     let (mut has_normals, mut has_colors) = (false, false);
     for element in &elements {
         let is_vertex = element.name == "vertex";
         let is_face = matches!(element.name.as_str(), "face" | "tristrips");
+        let is_strip = element.name == "tristrips";
         if is_vertex {
             let has = |name: &str| element.properties.iter().any(|p| p.name == name);
             if !["x", "y", "z"].into_iter().all(has) {
@@ -372,7 +392,12 @@ pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
                         polygon.push(body.next(property.kind)?);
                     }
                     if is_face && property.name.starts_with("vertex_ind") {
-                        add_polygon(&polygon, &vertices, &mut indices)?;
+                        if is_strip {
+                            add_strips(&polygon, vertices.len(), &mut indices)?;
+                        } else {
+                            work += polygon.len() as u64 * CUT_STEPS_PER_CORNER;
+                            add_polygon(&polygon, &vertices, &mut work, &mut indices)?;
+                        }
                     }
                     continue;
                 }
@@ -480,18 +505,37 @@ fn ply_header(header: &str) -> Result<(Encoding, Vec<Element>)> {
     }
 }
 
-/// Splits one polygon. Concave ones are cut in the plane they face most.
-fn add_polygon(polygon: &[f64], vertices: &[Vertex], out: &mut Vec<u32>) -> Result<()> {
-    let ids: Vec<u32> = polygon.iter().map(|v| *v as u32).collect();
-    if let Some(at) = polygon
-        .iter()
-        .find(|v| !(0.0..vertices.len() as f64).contains(*v))
-    {
+fn vertex_ids(list: &[f64], count: usize) -> Result<Vec<u32>> {
+    if let Some(at) = list.iter().find(|v| !(0.0..count as f64).contains(*v)) {
         return bad(format!(
-            "a PLY face uses vertex {at}, but the file has {} before its faces",
-            vertices.len()
+            "a PLY face uses vertex {at}, but the file has {count} before its faces"
         ));
     }
+    Ok(list.iter().map(|v| *v as u32).collect())
+}
+
+/// Triangle strips, with -1 between two of them. Every second triangle turns the other way.
+fn add_strips(list: &[f64], count: usize, out: &mut Vec<u32>) -> Result<()> {
+    for strip in list.split(|v| *v == -1.0) {
+        for (k, t) in vertex_ids(strip, count)?.windows(3).enumerate() {
+            let [a, b, c] = [t[0], t[1 + k % 2], t[2 - k % 2]];
+            // Repeated corners only move the strip to another place.
+            if a != b && b != c && c != a {
+                out.extend([a, b, c]);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Splits one polygon. Concave ones are cut in the plane they face most.
+fn add_polygon(
+    polygon: &[f64],
+    vertices: &[Vertex],
+    work: &mut u64,
+    out: &mut Vec<u32>,
+) -> Result<()> {
+    let ids = vertex_ids(polygon, vertices.len())?;
     if ids.len() > 4 || (ids.len() == 4 && !convex(&ids, vertices)) {
         let p = |i: u32| vertices[i as usize].position;
         let area = ids.windows(2).fold(Vec3::ZERO, |sum, w| {
@@ -506,9 +550,15 @@ fn add_polygon(polygon: &[f64], vertices: &[Vertex], out: &mut Vec<u32>) -> Resu
                 v => [v.x * area.z.signum(), v.y],
             })
             .collect();
-        if let Ok(cut) = triangulate(&flat, &[]) {
-            out.extend(cut.into_iter().map(|k| ids[k as usize]));
-            return Ok(());
+        match triangulate_within(work, &flat, &[]) {
+            Ok(cut) => {
+                out.extend(cut.into_iter().map(|k| ids[k as usize]));
+                return Ok(());
+            }
+            Err(_) if *work == 0 => {
+                return bad("the polygons of the PLY file take too long to cut into triangles");
+            }
+            Err(_) => {}
         }
     }
     for k in 2..ids.len() {
@@ -593,6 +643,80 @@ mod tests {
         assert_eq!(parse_stl(&bytes).unwrap().triangle_count(), 12);
         bytes.pop();
         assert!(parse_stl(&bytes).is_err());
+    }
+
+    #[test]
+    fn stl_files_of_careless_writers_are_read() {
+        let mut bytes = to_stl(&MeshData::cuboid(1., 1., 1.).unwrap()).unwrap();
+        bytes.extend([0, 0]);
+        assert_eq!(parse_stl(&bytes).unwrap().triangle_count(), 12);
+        bytes[..5].copy_from_slice(b"solid");
+        assert_eq!(parse_stl(&bytes).unwrap().triangle_count(), 12);
+
+        let text = "SOLID part\nFACET NORMAL 0 0 1\nOUTER LOOP\nVERTEX 0 0 0\nVERTEX 1 0 0\n\
+                    VERTEX 0 1 0\nENDLOOP\nENDFACET\nENDSOLID part\n";
+        assert_eq!(parse_stl(text.as_bytes()).unwrap().triangle_count(), 1);
+        let mixed = text.replacen("SOLID", "solid", 1);
+        assert_eq!(parse_stl(mixed.as_bytes()).unwrap().triangle_count(), 1);
+        // 0xE9 is a letter in Latin-1 and not valid UTF-8.
+        let mut latin = text.to_ascii_lowercase().into_bytes();
+        latin[7] = 0xE9;
+        assert_eq!(parse_stl(&latin).unwrap().triangle_count(), 1);
+
+        let error = parse_stl(b"solid a\nendsolid a\n").unwrap_err();
+        assert_eq!(error.to_string(), "the STL file has no facets");
+    }
+
+    #[test]
+    fn triangle_strips_in_ply_keep_their_area_and_side() {
+        let head = "ply\nformat ascii 1.0\nelement vertex 6\nproperty float x\n\
+            property float y\nproperty float z\nelement tristrips 1\n\
+            property list int int vertex_indices\nend_header\n\
+            0 0 0\n0 1 0\n1 0 0\n1 1 0\n2 0 0\n2 1 0\n";
+        for (strip, expected) in [("6 1 0 3 2 5 4", 4), ("9 1 0 3 2 -1 3 2 5 4", 4)] {
+            let mesh = parse_ply(format!("{head}{strip}\n").as_bytes()).unwrap();
+            assert_eq!(mesh.triangle_count(), expected);
+            let p = |i: u32| mesh.vertices()[i as usize].position;
+            for t in corners(&mesh).unwrap() {
+                let face = (p(t[1]) - p(t[0])).cross(p(t[2]) - p(t[0]));
+                assert_eq!(face, Vec3::Z);
+            }
+        }
+        assert!(parse_ply(format!("{head}3 0 1 6\n").as_bytes()).is_err());
+    }
+
+    #[test]
+    fn polygons_of_a_file_share_one_budget() {
+        let vertices: Vec<Vertex> = crate::polygon::tests::spiral(2_000)
+            .iter()
+            .map(|p| Vertex {
+                position: Vec3::new(p[0], p[1], 0.0),
+                normal: Vec3::ZERO,
+                uv: [0.0; 2],
+            })
+            .collect();
+        let face: Vec<f64> = (0..2_000).map(f64::from).collect();
+        let (mut work, mut out) = (100_000, Vec::new());
+        let mut cut = || add_polygon(&face, &vertices, &mut work, &mut out);
+        cut().unwrap();
+        let error = (0..5).find_map(|_| cut().err()).unwrap().to_string();
+        assert!(error.contains("take too long"), "{error}");
+
+        // Twenty of these faces, 100 KiB in all, kept the reader busy for five seconds.
+        let mut file = b"ply\nformat binary_little_endian 1.0\nelement vertex 2000\n\
+            property float x\nproperty float y\nproperty float z\nelement face 20\n\
+            property list ushort ushort vertex_indices\nend_header\n"
+            .to_vec();
+        for v in &vertices {
+            file.extend(v.position.to_array().into_iter().flat_map(f32::to_le_bytes));
+        }
+        for _ in 0..20 {
+            file.extend(2_000_u16.to_le_bytes());
+            file.extend((0..2_000_u16).flat_map(u16::to_le_bytes));
+        }
+        let start = std::time::Instant::now();
+        assert_eq!(parse_ply(&file).unwrap().triangle_count(), 20 * 1_998);
+        assert!(start.elapsed().as_secs() < 3, "{:?}", start.elapsed());
     }
 
     #[test]

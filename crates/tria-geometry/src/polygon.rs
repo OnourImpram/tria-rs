@@ -1,14 +1,16 @@
-//! Flat shapes with holes: triangulation, faces and extrusion.
+//! Flat shapes with holes: triangulation, faces and plain extrusion.
+use std::collections::BTreeSet;
+
 use tria_math::Vec3;
 
-use crate::{MeshData, MeshError, Vertex};
+use crate::{Aabb, BoundsBvh, ExtrudeOptions, MeshData, MeshError, Vertex, extrude_with};
 
 const MAX_POINTS: usize = 1 << 14;
 
-type Point = [f32; 2];
+pub(crate) type Point = [f32; 2];
 
 /// Twice the signed area of a triangle, positive when counter-clockwise.
-fn turn(a: Point, b: Point, c: Point) -> f64 {
+pub(crate) fn turn(a: Point, b: Point, c: Point) -> f64 {
     let [ax, ay] = a.map(f64::from);
     let [bx, by] = b.map(f64::from);
     let [cx, cy] = c.map(f64::from);
@@ -16,7 +18,7 @@ fn turn(a: Point, b: Point, c: Point) -> f64 {
 }
 
 /// Twice the signed area of a closed contour.
-fn area(points: &[Point]) -> f64 {
+pub(crate) fn area(points: &[Point]) -> f64 {
     let first = points[0];
     points.windows(2).map(|w| turn(first, w[0], w[1])).sum()
 }
@@ -38,6 +40,16 @@ fn inside(p: Point, [a, b, c]: [Point; 3]) -> bool {
 /// assert_eq!(triangulate(&square, &[&hole]).unwrap().len(), 8 * 3);
 /// ```
 pub fn triangulate(contour: &[Point], holes: &[&[Point]]) -> Result<Vec<u32>, MeshError> {
+    triangulate_within(&mut { u64::MAX }, contour, holes)
+}
+
+/// [`triangulate`] that takes its steps from `work`. It fails with 0 left when they do not
+/// suffice.
+pub(crate) fn triangulate_within(
+    work: &mut u64,
+    contour: &[Point],
+    holes: &[&[Point]],
+) -> Result<Vec<u32>, MeshError> {
     let rings = std::iter::once(contour).chain(holes.iter().copied());
     let total: usize = rings.clone().map(<[Point]>::len).sum();
     if total > MAX_POINTS {
@@ -70,7 +82,7 @@ pub fn triangulate(contour: &[Point], holes: &[&[Point]]) -> Result<Vec<u32>, Me
     for hole in loops {
         bridge(&mut outline, &hole, &points).ok_or(MeshError::InvalidPrimitive)?;
     }
-    let indices = clip_ears(outline, &points).ok_or(MeshError::InvalidPrimitive)?;
+    let indices = clip_ears(outline, &points, work).ok_or(MeshError::InvalidPrimitive)?;
     let covered: f64 = indices
         .as_chunks::<3>()
         .0
@@ -162,45 +174,167 @@ fn opens_towards(before: Point, q: Point, after: Point, target: Point) -> bool {
     }
 }
 
-fn clip_ears(mut ring: Vec<u32>, points: &[Point]) -> Option<Vec<u32>> {
-    let at = |i: u32| points[i as usize];
-    let mut out = Vec::with_capacity(ring.len() * 3);
-    let (mut i, mut misses) = (0, 0);
-    while ring.len() > 2 {
-        let n = ring.len();
-        if misses > n {
-            return None;
+fn place(p: Point) -> Vec3 {
+    Vec3::new(p[0], p[1], 0.0)
+}
+
+/// An outline that loses its corners one by one.
+struct Ring<'a> {
+    points: Vec<Point>,
+    before: Vec<usize>,
+    after: Vec<usize>,
+    /// Corners that can lie inside an ear: still there, and straight or turning inward.
+    blocks: Vec<bool>,
+    /// The corners that block at the start.
+    tree: BoundsBvh,
+    /// Corners that began to block later, which needs corners that share a position.
+    late: Vec<usize>,
+    ears: BTreeSet<usize>,
+    straight: BTreeSet<usize>,
+    work: &'a mut u64,
+}
+
+impl Ring<'_> {
+    fn corner(&self, k: usize) -> [Point; 3] {
+        [self.before[k], k, self.after[k]].map(|i| self.points[i])
+    }
+
+    /// Whether another corner lies in the triangle at `k`. `None` when the work is used up.
+    fn blocked(&mut self, k: usize) -> Option<bool> {
+        let corner = self.corner(k);
+        let [a, b, c] = corner.map(place);
+        let bounds = Aabb::new(a.min(b).min(c), a.max(b).max(c))?;
+        // A box outside one side of the triangle cannot hold a blocking corner.
+        let touches = |area: Aabb| {
+            let (low, high) = (area.min(), area.max());
+            area.touches(bounds)
+                && [0, 1, 2].into_iter().all(|i| {
+                    let (p, q) = (corner[i], corner[(i + 1) % 3]);
+                    let x = if q[1] > p[1] { low.x } else { high.x };
+                    let y = if q[0] > p[0] { high.y } else { low.y };
+                    turn(p, q, [x, y]) >= 0.0
+                })
+        };
+        let (mut found, mut steps) = (false, 1);
+        let mut test = |i: usize| {
+            steps += 1;
+            let q = self.points[i];
+            found = self.blocks[i] && !corner.contains(&q) && inside(q, corner);
+            !found
+        };
+        if self.late.iter().all(|i| test(*i)) {
+            self.tree.search(touches, test);
         }
-        i %= n;
-        let ids = [ring[(i + n - 1) % n], ring[i], ring[(i + 1) % n]];
-        let corner = ids.map(at);
-        let size = turn(corner[0], corner[1], corner[2]);
+        let rest = self.work.checked_sub(steps);
+        *self.work = rest.unwrap_or(0);
+        rest.map(|_| found)
+    }
+
+    /// Sorts the corner at `k` into the sets after one of its neighbors changed.
+    fn update(&mut self, k: usize) -> Option<()> {
+        let [a, b, c] = self.corner(k);
+        let size = turn(a, b, c);
+        if size <= 0.0 && !self.blocks[k] {
+            self.late.push(k);
+        }
+        self.blocks[k] = size <= 0.0;
+        self.ears.remove(&k);
+        self.straight.remove(&k);
         if size == 0.0 {
-            // A straight corner encloses nothing. Dropping it is exact, but a lone corner
-            // on a straight side still belongs to a neighbor, so prefer real ears first.
-            if misses < n / 2 && n > 3 {
-                (i, misses) = (i + 1, misses + 1);
+            self.straight.insert(k);
+        } else if size > 0.0 && !self.blocked(k)? {
+            self.ears.insert(k);
+        }
+        Some(())
+    }
+}
+
+/// Cuts every second corner off a convex outline until nothing is left.
+fn clip_convex(mut outline: Vec<u32>, points: &[Point]) -> Option<Vec<u32>> {
+    let mut out = Vec::with_capacity(outline.len() * 3);
+    while outline.len() > 2 {
+        let n = outline.len();
+        for k in (1..n).step_by(2) {
+            let ids = [k - 1, k, (k + 1) % n].map(|k| outline[k]);
+            let [a, b, c] = ids.map(|i| points[i as usize]);
+            if turn(a, b, c) <= 0.0 {
+                return None;
+            }
+            out.extend(ids);
+        }
+        let mut k = 0;
+        outline.retain(|_| {
+            k += 1;
+            k % 2 == 1
+        });
+    }
+    Some(out)
+}
+
+fn clip_ears(outline: Vec<u32>, points: &[Point], work: &mut u64) -> Option<Vec<u32>> {
+    let n = outline.len();
+    let at = |k: usize| points[outline[k % n] as usize];
+    let turns = |k| turn(at(k + n - 1), at(k), at(k + 1));
+    let blocks: Vec<bool> = (0..n).map(|k| turns(k) <= 0.0).collect();
+    if !blocks.contains(&true) {
+        return clip_convex(outline, points);
+    }
+    let points: Vec<Point> = (0..n).map(at).collect();
+    let tree = BoundsBvh::new((0..n).filter(|k| blocks[*k]).filter_map(|k| {
+        let p = place(points[k]);
+        Some((k, Aabb::new(p, p)?))
+    }));
+    let mut ring = Ring {
+        points,
+        before: (0..n).map(|k| (k + n - 1) % n).collect(),
+        after: (0..n).map(|k| (k + 1) % n).collect(),
+        blocks,
+        tree,
+        late: Vec::new(),
+        ears: BTreeSet::new(),
+        straight: BTreeSet::new(),
+        work,
+    };
+    for k in 0..n {
+        ring.update(k)?;
+    }
+    let mut out = Vec::with_capacity(n * 3);
+    let (mut left, mut from, mut searched) = (n, 0, false);
+    while left > 2 {
+        let next = ring.ears.range(from..).next().or(ring.ears.first());
+        let k = if let Some(&k) = next {
+            // Corners that share a position can block an ear after it was found.
+            if ring.blocked(k)? {
+                ring.ears.remove(&k);
                 continue;
             }
-            ring.remove(i);
-            misses = 0;
+            out.extend([ring.before[k], k, ring.after[k]].map(|i| outline[i]));
+            k
+        } else if !searched {
+            // Cutting an ear only changes its two neighbors, except where corners share a
+            // position, so look at every corner again before giving up.
+            searched = true;
+            let mut k = from;
+            for _ in 0..left {
+                ring.update(k)?;
+                k = ring.after[k];
+            }
             continue;
-        }
-        let blocked = size < 0.0
-            || (0..n).any(|k| {
-                let q = at(ring[k]);
-                !corner.contains(&q)
-                    && inside(q, corner)
-                    && turn(at(ring[(k + n - 1) % n]), q, at(ring[(k + 1) % n])) <= 0.0
-            });
-        if blocked {
-            (i, misses) = (i + 1, misses + 1);
         } else {
-            out.extend(ids);
-            ring.remove(i);
-            // Skipping one corner avoids long fans of thin triangles.
-            (i, misses) = (i + 1, 0);
-        }
+            // A straight corner encloses nothing. Dropping it is exact, but a lone corner
+            // on a straight side still belongs to a neighbor, so real ears go first.
+            *ring.straight.first()?
+        };
+        let (before, after) = (ring.before[k], ring.after[k]);
+        (ring.after[before], ring.before[after]) = (after, before);
+        ring.blocks[k] = false;
+        ring.ears.remove(&k);
+        ring.straight.remove(&k);
+        left -= 1;
+        ring.update(before)?;
+        ring.update(after)?;
+        // Skipping one corner avoids long fans of thin triangles.
+        (from, searched) = (ring.after[after], false);
     }
     Some(out)
 }
@@ -209,19 +343,16 @@ fn clip_ears(mut ring: Vec<u32>, points: &[Point]) -> Option<Vec<u32>> {
 pub fn shape(contour: &[Point], holes: &[&[Point]]) -> Result<MeshData, MeshError> {
     let indices = triangulate(contour, holes)?;
     let points = contour.iter().chain(holes.iter().copied().flatten());
-    let vertices = points.map(|p| flat(*p, 0.0, Vec3::Z)).collect();
-    MeshData::from_vertices(vertices, indices)
+    let vertices = points.map(|p| Vertex {
+        position: place(*p),
+        normal: Vec3::Z,
+        uv: *p,
+    });
+    MeshData::from_vertices(vertices.collect(), indices)
 }
 
-fn flat(p: Point, z: f32, normal: Vec3) -> Vertex {
-    Vertex {
-        position: Vec3::new(p[0], p[1], z),
-        normal,
-        uv: p,
-    }
-}
-
-/// A solid between Z = 0 and Z = `depth` with walls around the contour and every hole.
+/// A solid between Z = 0 and Z = `depth` with walls around the contour and every hole. See
+/// [`extrude_with`] for beveled edges.
 ///
 /// ```
 /// use tria_geometry::extrude_shape;
@@ -234,53 +365,11 @@ pub fn extrude_shape(
     holes: &[&[Point]],
     depth: f32,
 ) -> Result<MeshData, MeshError> {
-    if !(depth.is_finite() && depth > 0.0) {
-        return Err(MeshError::InvalidPrimitive);
-    }
-    let caps = triangulate(contour, holes)?;
-    let rings = || std::iter::once(contour).chain(holes.iter().copied());
-    let count = rings().map(<[Point]>::len).sum::<usize>() as u32;
-    let mut vertices = Vec::with_capacity(count as usize * 6);
-    let mut indices = Vec::with_capacity(caps.len() * 2 + count as usize * 6);
-    vertices.extend(rings().flatten().map(|p| flat(*p, depth, Vec3::Z)));
-    vertices.extend(rings().flatten().map(|p| flat(*p, 0.0, -Vec3::Z)));
-    indices.extend(&caps);
-    for t in caps.as_chunks::<3>().0 {
-        indices.extend([t[0] + count, t[2] + count, t[1] + count]);
-    }
-    for (i, ring) in rings().enumerate() {
-        // Walk with the solid on the left, so the outside is on the right.
-        let forward = (area(ring) > 0.0) == (i == 0);
-        let n = ring.len();
-        let mut along = 0.0;
-        for k in 0..n {
-            let (a, b) = if forward {
-                (ring[k], ring[(k + 1) % n])
-            } else {
-                (ring[n - 1 - k], ring[(2 * n - 2 - k) % n])
-            };
-            let edge = Vec3::new(b[0] - a[0], b[1] - a[1], 0.0);
-            let Some(normal) = edge.cross(Vec3::Z).try_normalize() else {
-                continue;
-            };
-            let base = vertices.len() as u32;
-            let next = along + edge.length();
-            for (p, u, z) in [
-                (a, along, 0.0),
-                (b, next, 0.0),
-                (b, next, depth),
-                (a, along, depth),
-            ] {
-                vertices.push(Vertex {
-                    uv: [u, depth - z],
-                    ..flat(p, z, normal)
-                });
-            }
-            indices.extend([base, base + 1, base + 2, base, base + 2, base + 3]);
-            along = next;
-        }
-    }
-    MeshData::from_vertices(vertices, indices)
+    let options = ExtrudeOptions {
+        depth,
+        ..Default::default()
+    };
+    extrude_with(contour, holes, &options)
 }
 
 /// Extrudes a contour in the XZ plane along Y, centered on Y = 0.
@@ -300,7 +389,7 @@ pub fn extrude_polygon(contour: &[Point], depth: f32) -> Result<MeshData, MeshEr
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// Signed volume, which is positive only for a closed mesh that faces outward.
@@ -370,6 +459,36 @@ mod tests {
             let hole = circle(0.1, 0.0, 0.8, 5 + n % 9);
             triangulate(&star, &[&hole]).unwrap_or_else(|e| panic!("{n}: {e}"));
         }
+    }
+
+    /// A long band rolled up, so ears are soon left at both ends only.
+    pub(crate) fn spiral(n: usize) -> Vec<Point> {
+        let at = |i: usize, wide: f32| {
+            let angle = i as f32 * 0.05;
+            let r = 1.0 + angle * 0.1 + wide;
+            [r * angle.cos(), r * angle.sin()]
+        };
+        let out = (0..n / 2).map(|i| at(i, 0.0));
+        out.chain((0..n / 2).rev().map(|i| at(i, 0.2))).collect()
+    }
+
+    #[test]
+    fn long_outlines_take_little_more_than_linear_work() {
+        // 8,000 corners took half a minute.
+        let start = std::time::Instant::now();
+        let used = |n: usize| {
+            let mut work = u64::MAX;
+            let spiral = spiral(n);
+            let cut = triangulate_within(&mut work, &spiral, &[]).unwrap();
+            assert_eq!(cut.len(), (n - 2) * 3);
+            u64::MAX - work
+        };
+        let (short, long) = (used(1_000), used(16_000));
+        assert!(long < short * 32, "{short} steps, then {long}");
+        assert!(start.elapsed().as_secs() < 10, "{:?}", start.elapsed());
+        let mut little = 1_000;
+        let stopped = triangulate_within(&mut little, &spiral(1_000), &[]);
+        assert_eq!((stopped, little), (Err(MeshError::InvalidPrimitive), 0));
     }
 
     #[test]
