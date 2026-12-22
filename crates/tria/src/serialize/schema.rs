@@ -131,7 +131,10 @@ const FIELDS: &[Row] = &[
         "post_process.chromatic_aberration",
         "Color fringing towards the edges",
     ),
-    row("post_process.tone_map", "aces, agx, reinhard or linear"),
+    row(
+        "post_process.tone_map",
+        "How bright light fits the image. neutral keeps base colors, reinhard is the default",
+    ),
     row("post_process.fxaa_enabled", "Edge smoothing"),
     row("post_process.taa_enabled", "Temporal smoothing, GPU only"),
     (
@@ -620,7 +623,10 @@ fn schema_of(out: &mut String, sample: &JsonValue, field: &str) {
             out.push_str(&kind("string"));
             match field {
                 "fog.mode" => options(out, &["none", "linear", "exp", "exp2"]),
-                "post_process.tone_map" => options(out, &["aces", "agx", "reinhard", "linear"]),
+                "post_process.tone_map" => options(
+                    out,
+                    &["aces", "agx", "reinhard", "linear", "cineon", "neutral"],
+                ),
                 "meshes[].topology" => options(out, &["triangles", "lines", "points"]),
                 "nodes[].primitive" => options(out, &PRIMITIVES),
                 _ => {}

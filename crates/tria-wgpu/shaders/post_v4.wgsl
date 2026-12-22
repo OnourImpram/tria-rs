@@ -6,7 +6,7 @@ struct PostUniform {
     exposure: f32,
     vignette: f32,
     chromatic_aberration: f32,
-    tone_map_mode: u32, // 0 = ACES, 1 = AgX, 2 = Reinhard, 3 = Linear/Passthrough
+    tone_map_mode: u32, // 0 = ACES, 1 = AgX, 2 = Reinhard, 3 = Linear/Passthrough, 4 = Cineon, 5 = Neutral
     bloom_threshold: f32,
     bloom_intensity: f32,
     texel_x: f32,
@@ -85,6 +85,28 @@ fn tonemap_agx(x: vec3<f32>) -> vec3<f32> {
     let logged = clamp((log2(v) + 12.47393) / 16.5, vec3<f32>(0.0), vec3<f32>(1.0));
     let t = logged * logged * (vec3<f32>(3.0) - 2.0 * logged);
     return clamp(t, vec3<f32>(0.0), vec3<f32>(1.0));
+}
+
+// Film print curve of Hejl and Burgess-Dawson, returned as linear light.
+fn tonemap_cineon(c: vec3<f32>) -> vec3<f32> {
+    let x = max(c - vec3<f32>(0.004), vec3<f32>(0.0));
+    return pow((x * (6.2 * x + 0.5)) / (x * (6.2 * x + 1.7) + 0.06), vec3<f32>(2.2));
+}
+
+// Khronos PBR Neutral: keeps base colors as authored and compresses highlights only.
+fn tonemap_neutral(c: vec3<f32>) -> vec3<f32> {
+    let start = 0.8 - 0.04;
+    var rgb = max(c, vec3<f32>(0.0));
+    let low = min(rgb.r, min(rgb.g, rgb.b));
+    rgb = rgb - select(0.04, low - 6.25 * low * low, low < 0.08);
+    let peak = max(rgb.r, max(rgb.g, rgb.b));
+    if (peak < start) {
+        return rgb;
+    }
+    let room = 1.0 - start;
+    let new_peak = 1.0 - room * room / (peak + room - start);
+    let white = 1.0 - 1.0 / (0.15 * (peak - new_peak) + 1.0);
+    return mix(rgb * new_peak / peak, vec3<f32>(new_peak), white);
 }
 
 // --- Bloom Downsample (soft-knee threshold on mip 0 + 13-tap Karis-weighted filter) ---
@@ -278,6 +300,10 @@ fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
         col = tonemap_agx(col);
     } else if (u_post.tone_map_mode == 2u) {
         col = col / (col + vec3<f32>(1.0));
+    } else if (u_post.tone_map_mode == 4u) {
+        col = tonemap_cineon(col);
+    } else if (u_post.tone_map_mode == 5u) {
+        col = tonemap_neutral(col);
     } else {
         col = clamp(col, vec3<f32>(0.0), vec3<f32>(1.0));
     }

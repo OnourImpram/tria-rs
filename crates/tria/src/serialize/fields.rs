@@ -238,6 +238,8 @@ impl Field for ToneMapMode {
                 Self::AgX => "agx",
                 Self::Reinhard => "reinhard",
                 Self::Linear => "linear",
+                Self::Cineon => "cineon",
+                Self::Neutral => "neutral",
             },
         );
         Ok(())
@@ -248,6 +250,8 @@ impl Field for ToneMapMode {
             "agx" => Ok(Self::AgX),
             "reinhard" => Ok(Self::Reinhard),
             "linear" => Ok(Self::Linear),
+            "cineon" => Ok(Self::Cineon),
+            "neutral" => Ok(Self::Neutral),
             other => Err(SerializeError::Schema(format!(
                 "unknown {key} mode `{other}`"
             ))),

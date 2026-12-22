@@ -723,6 +723,8 @@ impl Prepared {
                 ToneMapMode::AgX => 1,
                 ToneMapMode::Reinhard => 2,
                 ToneMapMode::Linear => 3,
+                ToneMapMode::Cineon => 4,
+                ToneMapMode::Neutral => 5,
             }
         };
         let mut post_flags = 0u32;
