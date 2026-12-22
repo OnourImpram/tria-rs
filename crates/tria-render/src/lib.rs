@@ -10,6 +10,7 @@ pub use software::{RasterVertex, SoftwareFramebuffer};
 
 pub use world::{RenderNode, RenderWorld, WorldExtractError};
 
+mod bands;
 mod culling;
 mod frame;
 mod shared;

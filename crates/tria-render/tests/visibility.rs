@@ -2,8 +2,8 @@
 use tria_geometry::{MeshData, MorphTarget};
 use tria_math::{Mat4, Vec3};
 use tria_render::{
-    CsmSettings, Draw, EnvironmentMap, Frame, IblData, Material, SkinPalette, SoftwareFramebuffer,
-    SplatBatch, SplatRecord, Stage, Sun,
+    CsmSettings, DebugLineBatch, Draw, EnvironmentMap, Frame, IblData, Material, PostProcessConfig,
+    SkinPalette, SoftwareFramebuffer, SplatBatch, SplatRecord, Stage, Sun,
 };
 use tria_scene::{Node, NodeId};
 
@@ -298,4 +298,51 @@ fn frames_share_large_payloads_with_the_stage() {
             .extract_with_camera(lens.view, lens.projection, lens.eye, true)
             .is_err()
     );
+}
+
+#[test]
+fn picture_does_not_depend_on_thread_count() {
+    let mut stage = shadowed_stage(Vec3::new(0.4, 1.0, 0.3));
+    for i in 0..40 {
+        let at = Vec3::new((i % 8) as f32 - 4.0, 0.6, (i / 8) as f32 - 2.0);
+        let node = add(
+            &mut stage,
+            "ball",
+            MeshData::uv_sphere(0.45, 12, 8).unwrap(),
+            at,
+        );
+        if i % 3 == 0 {
+            let binding = stage.node_bindings(node)[0];
+            stage.materials.replace(
+                binding.material,
+                Material {
+                    base_color: [0.2, 0.5, 1.0, 0.4],
+                    emissive: [2.0, 0.5, 0.1],
+                    ..Default::default()
+                },
+            );
+        }
+    }
+    stage.post_process = PostProcessConfig {
+        chromatic_aberration: 0.5,
+        ..PostProcessConfig::cinematic()
+    };
+    let mut lines = DebugLineBatch::default();
+    lines.push_line(
+        Vec3::new(-4.0, 1.0, 0.0),
+        Vec3::new(4.0, 2.0, 1.0),
+        [1.0; 4],
+    );
+    stage.debug_lines.push(lines);
+    let lens = Lens::new(Vec3::new(0.0, 4.0, 7.0), Vec3::ZERO, 60.0);
+    let frame = lens.frame(&stage, true);
+    let render = |workers| {
+        let mut target = SoftwareFramebuffer::new(151, 97).unwrap();
+        target.render_with_workers(&frame, workers).unwrap();
+        target
+    };
+    let serial = render(1);
+    for workers in [2, 3, 8] {
+        assert_eq!(render(workers), serial, "{workers} workers");
+    }
 }

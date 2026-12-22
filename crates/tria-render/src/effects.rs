@@ -1,6 +1,7 @@
 //! Configurable display-space effects. All RGB math uses decoded linear values.
 use crate::{
     FrameError, SoftwareFramebuffer, ToneMapMode,
+    bands::for_rows,
     raster::{decode, encode},
 };
 
@@ -125,8 +126,8 @@ impl EffectChain {
                     let c = [decode(p[0]), decode(p[1]), decode(p[2])];
                     self.tmp[i] = c.map(|v| v * (luma(c) - threshold).max(0.))
                 }
-                blur(&self.tmp, &mut self.blur, w, h, radius as usize, false);
-                blur(&self.blur, &mut self.tmp, w, h, radius as usize, true);
+                blur_rows(&self.tmp, &mut self.blur, w, radius as usize, 1);
+                blur_columns(&self.blur, &mut self.tmp, w, radius as usize);
             }
             for (i, p) in fb.color.iter_mut().enumerate() {
                 let rgb = [decode(p[0]), decode(p[1]), decode(p[2])];
@@ -152,38 +153,59 @@ impl EffectChain {
 pub(crate) fn luma(c: [f32; 3]) -> f32 {
     c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722
 }
-pub(crate) fn box_blur_rgb(
+/// Horizontal box blur with a running sum per row.
+pub(crate) fn blur_rows(
     src: &[[f32; 3]],
     dst: &mut [[f32; 3]],
     w: usize,
-    h: usize,
     r: usize,
-    vertical: bool,
+    workers: usize,
 ) {
-    blur(src, dst, w, h, r, vertical);
-}
-fn blur(src: &[[f32; 3]], dst: &mut [[f32; 3]], w: usize, h: usize, r: usize, vertical: bool) {
-    let (rows, cols, stride, inc) = if vertical { (w, h, 1, w) } else { (h, w, w, 1) };
-    for y in 0..rows {
+    for_rows(dst, w, workers, |y, row| {
+        let line = &src[y * w..(y + 1) * w];
         let mut sum = [0.; 3];
-        let mut start = 0;
-        let mut end = 0;
-        for x in 0..cols {
-            while end < (x + r + 1).min(cols) {
-                let p = src[y * stride + end * inc];
-                for k in 0..3 {
-                    sum[k] += p[k]
-                }
+        let (mut start, mut end) = (0, 0);
+        for (x, out) in row.iter_mut().enumerate() {
+            while end < (x + r + 1).min(w) {
+                add(&mut sum, line[end], 1.0);
                 end += 1;
             }
             while start < x.saturating_sub(r) {
-                let p = src[y * stride + start * inc];
-                for k in 0..3 {
-                    sum[k] -= p[k]
-                }
+                add(&mut sum, line[start], -1.0);
                 start += 1;
             }
-            dst[y * stride + x * inc] = sum.map(|v| v / (end - start) as f32)
+            *out = sum.map(|v| v / (end - start) as f32);
         }
+    });
+}
+
+/// Vertical box blur. Keeps one running sum per column and walks memory row by row,
+/// which avoids a cache miss per texel.
+pub(crate) fn blur_columns(src: &[[f32; 3]], dst: &mut [[f32; 3]], w: usize, r: usize) {
+    let h = src.len() / w;
+    let mut sums = vec![[0.; 3]; w];
+    let (mut start, mut end) = (0, 0);
+    for (y, row) in dst.chunks_exact_mut(w).enumerate() {
+        while end < (y + r + 1).min(h) {
+            for (sum, p) in sums.iter_mut().zip(&src[end * w..]) {
+                add(sum, *p, 1.0);
+            }
+            end += 1;
+        }
+        while start < y.saturating_sub(r) {
+            for (sum, p) in sums.iter_mut().zip(&src[start * w..]) {
+                add(sum, *p, -1.0);
+            }
+            start += 1;
+        }
+        for (out, sum) in row.iter_mut().zip(&sums) {
+            *out = sum.map(|v| v / (end - start) as f32);
+        }
+    }
+}
+
+fn add(sum: &mut [f32; 3], p: [f32; 3], sign: f32) {
+    for (s, v) in sum.iter_mut().zip(p) {
+        *s += sign * v;
     }
 }

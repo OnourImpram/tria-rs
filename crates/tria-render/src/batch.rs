@@ -1,5 +1,5 @@
 //! Bounded parallel rendering of independent cameras or animation frames.
-use crate::{Frame, FrameError, SoftwareFramebuffer};
+use crate::{Frame, FrameError, SoftwareFramebuffer, bands::auto_workers};
 
 /// Frame-level parallelism. Each worker receives disjoint caller-owned targets,
 /// with stable result order and no implicit framebuffer allocations. On WebAssembly
@@ -30,7 +30,7 @@ pub fn render_batch(
                 let n = frames.len().div_ceil(limit);
                 for (f, t) in frames.chunks(n).zip(targets.chunks_mut(n)) {
                     let job = std::thread::Builder::new()
-                        .spawn_scoped(scope, move || serial(f, t))
+                        .spawn_scoped(scope, move || serial(f, t, 1))
                         .map_err(|_| FrameError::Size)?;
                     joins.push(job);
                 }
@@ -42,11 +42,16 @@ pub fn render_batch(
             });
         }
     }
-    serial(frames, targets)
+    let each = targets[0].pixels().len();
+    serial(frames, targets, workers.min(auto_workers(each)))
 }
-fn serial(frames: &[Frame], targets: &mut [SoftwareFramebuffer]) -> Result<(), FrameError> {
+fn serial(
+    frames: &[Frame],
+    targets: &mut [SoftwareFramebuffer],
+    workers: usize,
+) -> Result<(), FrameError> {
     for (f, t) in frames.iter().zip(targets) {
-        t.render(f)?
+        t.render_with_workers(f, workers)?
     }
     Ok(())
 }
