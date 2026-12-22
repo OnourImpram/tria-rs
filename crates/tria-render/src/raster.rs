@@ -61,7 +61,13 @@ fn clip_triangle(tri: [Corner; 3], mut emit: impl FnMut([Corner; 3])) {
                 if next == scratch.len() {
                     return;
                 }
-                scratch[next] = prev.mix(p, d0 / (d0 - d));
+                // Always from the inside out. Two triangles walk their shared edge in opposite
+                // directions and have to cut it at the same point.
+                scratch[next] = if d0 > 0. {
+                    prev.mix(p, d0 / (d0 - d))
+                } else {
+                    p.mix(prev, d / (d - d0))
+                };
                 next += 1;
             }
             if d >= 0. {
@@ -1038,12 +1044,23 @@ fn receiver(position: Vec3, normal: Vec3, to_light: Vec3, distance: f32) -> Rece
     }
 }
 
-type Point = [f32; 2];
+/// Steps per pixel to which corners are rounded, about as fine as `f32` in an image. Whole
+/// numbers make every test against an edge exact, so neighbours that share the edge can
+/// neither both cover a pixel nor both miss it.
+///
+/// An image has at most `1 << 24` pixels, so a product of two distances in it needs 56 bits.
+const SUBPIXEL: i64 = 1 << 16;
 
-fn edge(a: Point, b: Point, p: Point) -> f32 {
+/// Image position in [`SUBPIXEL`] steps.
+type Point = [i64; 2];
+
+/// Twice the signed area of the triangle `a`, `b`, `p`.
+fn edge(a: Point, b: Point, p: Point) -> i64 {
     (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
 }
 
+/// Whether pixels exactly on this edge belong to the triangle. The answer turns around with
+/// the edge, so they belong to one of two neighbours.
 fn inclusive(a: Point, b: Point) -> bool {
     a[1] > b[1] || (a[1] == b[1] && a[0] < b[0])
 }
@@ -1410,47 +1427,30 @@ impl Band<'_> {
             return;
         }
         let (width, height) = (self.width, self.height);
+        let snap = |v: f32, size: usize| (v * 0.5 * size as f32 * SUBPIXEL as f32 + 0.5) as i64;
         let mut p = tri.map(|v| {
             [
-                (v.clip[0] / v.clip[3] + 1.0) * 0.5 * width as f32,
-                (1.0 - v.clip[1] / v.clip[3]) * 0.5 * height as f32,
+                snap(v.clip[0] / v.clip[3] + 1.0, width),
+                snap(1.0 - v.clip[1] / v.clip[3], height),
             ]
         });
         let raw_area = edge(p[0], p[1], p[2]);
-        if raw_area.abs() < 1e-7 {
-            return;
-        }
         // In screen space (+Y down), CCW in NDC has negative signed area.
-        let front_facing = raw_area < 0.0;
+        let front_facing = raw_area < 0;
         let allow_both = draw.material.double_sided || upper3_det(draw.model) < 0.0;
-        if !allow_both && !front_facing {
+        if raw_area == 0 || (!allow_both && !front_facing) {
             return;
         }
-        if raw_area < 0.0 {
+        if raw_area < 0 {
             p.swap(1, 2);
             tri.swap(1, 2);
         }
-        let area = raw_area.abs();
-        let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
-        let rules = pairs.map(|(a, b)| inclusive(a, b));
-        let lo = |k: usize| {
-            p.iter()
-                .map(|q| q[k])
-                .fold(f32::INFINITY, f32::min)
-                .floor()
-                .max(0.0) as usize
-        };
-        let hi = |k: usize| {
-            p.iter()
-                .map(|q| q[k])
-                .fold(f32::NEG_INFINITY, f32::max)
-                .ceil()
-                .max(0.0) as usize
-        };
-        let min_x = lo(0).min(width);
-        let max_x = hi(0).min(width);
-        let rows = lo(1).min(height).max(self.top)..hi(1).min(height).min(self.bottom());
-        if rows.is_empty() || min_x >= max_x {
+        let low = |k: usize| (p[0][k].min(p[1][k]).min(p[2][k]) / SUBPIXEL) as usize;
+        let high =
+            |k: usize| ((p[0][k].max(p[1][k]).max(p[2][k]) + SUBPIXEL - 1) / SUBPIXEL) as usize;
+        let columns = low(0)..high(0).min(width);
+        let rows = low(1).max(self.top)..high(1).min(height).min(self.bottom());
+        if rows.is_empty() || columns.is_empty() {
             return;
         }
         let e1 = tri[1].world - tri[0].world;
@@ -1472,21 +1472,34 @@ impl Band<'_> {
             up_v.try_normalize().unwrap_or(Vec3::Y),
         ];
 
+        // One less on an edge whose pixels belong to the neighbour, so the sign decides.
+        let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
+        let excluded = pairs.map(|(a, b)| i64::from(!inclusive(a, b)));
+        let step = pairs.map(|(a, b)| (a[1] - b[1]) * SUBPIXEL);
+        let per_area = 1.0 / raw_area.abs() as f32;
         let iw = tri.map(|v| 1.0 / v.clip[3]);
-        let z = tri.map(|v| v.clip[2] / v.clip[3]);
+        let z = tri.map(|v| v.clip[2] / v.clip[3] * per_area);
+        let center = |pixel: usize| pixel as i64 * SUBPIXEL + SUBPIXEL / 2;
         for y in rows {
+            let first = [center(columns.start), center(y)];
+            let mut inside: [i64; 3] =
+                std::array::from_fn(|i| edge(pairs[i].0, pairs[i].1, first) - excluded[i]);
             // Coverage along a row is one run of pixels, so stop where it ends.
             let mut covered = false;
-            for x in min_x..max_x {
-                let e = pairs.map(|(a, b)| edge(a, b, [x as f32 + 0.5, y as f32 + 0.5]));
-                if (0..3).any(|i| e[i] < 0.0 || (e[i] == 0.0 && !rules[i])) {
+            for x in columns.clone() {
+                let here = inside;
+                for (value, step) in inside.iter_mut().zip(step) {
+                    *value += step;
+                }
+                if here[0] | here[1] | here[2] < 0 {
                     if covered {
                         break;
                     }
                     continue;
                 }
                 covered = true;
-                let depth = (e[0] * z[0] + e[1] * z[1] + e[2] * z[2]) / area;
+                let e: [f32; 3] = std::array::from_fn(|i| (here[i] + excluded[i]) as f32);
+                let depth = e[0] * z[0] + e[1] * z[1] + e[2] * z[2];
                 let i = self.index(x, y);
                 if !(0.0..self.depth[i]).contains(&depth) {
                     continue;
@@ -1835,6 +1848,9 @@ fn project_splats(frame: &Frame, width: usize, height: usize) -> Vec<DrawSplat> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
+    use tria_geometry::{MeshData, Vertex};
+    use tria_scene::{Node, Scene};
 
     #[test]
     fn srgb_table_equals_the_curve() {
@@ -1852,6 +1868,89 @@ mod tests {
         }
         for c in [-1.0, -0.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
             assert_eq!(encode(c), encode_reference(c), "{c}");
+        }
+    }
+
+    #[test]
+    fn shared_edges_leave_no_hole_and_no_double_coverage() {
+        const SIZE: usize = 61;
+        let mut state = 0x6C07_8965_u32;
+        let mut unit = || {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            state as f32 / u32::MAX as f32
+        };
+        // Half of the blended color on black.
+        let glass = Arc::new(Material {
+            base_color: [1.0, 1.0, 1.0, 0.5],
+            unlit: true,
+            double_sided: true,
+            ..Default::default()
+        });
+        let node = Scene::new().add_root(Node::new("sheet")).unwrap();
+        for round in 0..400 {
+            // A sheet that reaches over the image on all sides, cut again and again at random
+            // points. Some corners lie on pixel centers and their grid.
+            let mut corners: Vec<[f32; 2]> =
+                vec![[-9.0, -9.0], [9.0, -9.0], [9.0, 9.0], [-9.0, 9.0]];
+            let mut triangles = vec![[0, 1, 2], [0, 2, 3]];
+            for cut in 0..60 {
+                let pick = (unit() * 0.999 * triangles.len() as f32) as usize;
+                let [a, b, c] = triangles[pick];
+                let mut weights = [unit(), unit(), unit()].map(|w| w + 0.2);
+                let sum: f32 = weights.iter().sum();
+                weights = weights.map(|w| w / sum);
+                let mut point = [0, 1].map(|k| {
+                    let [a, b, c] = [a, b, c].map(|i| corners[i as usize][k]);
+                    a * weights[0] + b * weights[1] + c * weights[2]
+                });
+                if cut < 4 {
+                    // Close to the middle of the image at first.
+                    point = [0, 1].map(|_| ((unit() - 0.5) * SIZE as f32).round());
+                    point = point.map(|v| v * 2.0 / SIZE as f32);
+                    let turn = |i: u32, j: u32| {
+                        let [i, j] = [i, j].map(|i| corners[i as usize]);
+                        (j[0] - i[0]) * (point[1] - i[1]) - (j[1] - i[1]) * (point[0] - i[0])
+                    };
+                    if turn(a, b) <= 1e-3 || turn(b, c) <= 1e-3 || turn(c, a) <= 1e-3 {
+                        continue;
+                    }
+                }
+                let new = corners.len() as u32;
+                corners.push(point);
+                triangles[pick] = [a, b, new];
+                triangles.extend([[b, c, new], [c, a, new]]);
+            }
+            let vertices = corners.iter().map(|&[x, y]| Vertex {
+                position: Vec3::new(x, y, 0.0),
+                normal: Vec3::Z,
+                uv: [x, y],
+            });
+            let indices = triangles.into_iter().flatten().collect();
+            let mesh = MeshData::from_vertices(vertices.collect(), indices).unwrap();
+            // Flat on the image, or tilted so that the image border and the planes cut it.
+            let eye = Vec3::Z * 3.0;
+            let (projection, tilt) = if round % 4 == 0 {
+                let flat = Mat4::orthographic_rh_zo(-1.0, 1.0, -1.0, 1.0, 0.1, 100.0);
+                (flat, Quat::IDENTITY)
+            } else {
+                let axis = Vec3::new(unit() - 0.5, unit() - 0.5, unit() - 0.5);
+                let tilt = Quat::from_axis_angle(axis, unit() * 0.9 - 0.45).unwrap();
+                (Mat4::perspective_rh_zo(0.7, 1.0, 0.1, 100.0), tilt)
+            };
+            let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+            let mut frame = Frame::new_with_camera(view, projection.unwrap(), eye);
+            frame.clear = [0.0, 0.0, 0.0, 1.0];
+            let model = Mat4::from_quat(tilt).unwrap();
+            frame.draws = vec![Draw::new(node, Arc::new(mesh), glass.clone(), model).unwrap()];
+            let mut image = SoftwareFramebuffer::new(SIZE as u32, SIZE as u32).unwrap();
+            image.render_with_workers(&frame, 1).unwrap();
+            // Half of white is 188 in sRGB. A hole is 0 and two layers are 225.
+            for (i, pixel) in image.pixels().iter().enumerate() {
+                let at = (i % SIZE, i / SIZE);
+                assert_eq!(pixel[0], 188, "sheet {round}, pixel {at:?}");
+            }
         }
     }
 
