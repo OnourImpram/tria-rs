@@ -7,8 +7,8 @@ use crate::{
     primitives::budget,
 };
 
-/// Longest way of a corner, as a multiple of the way of its sides. Corners sharper than 60
-/// degrees would reach further, up to infinity for a spike.
+/// Longest way of a corner that points outward, as a multiple of the way of its sides.
+/// Corners sharper than 60 degrees would reach further, up to infinity for a spike.
 const MITER_LIMIT: f32 = 2.0;
 
 /// Settings of [`extrude_with`].
@@ -89,8 +89,8 @@ fn oriented(contour: &[Point], holes: &[&[Point]]) -> Vec<Vec<Point>> {
         .collect()
 }
 
-/// Way of each corner when the sides of a ring move by one unit away from the solid.
-fn ways(ring: &[Point]) -> Vec<Point> {
+/// Moves the sides of a ring by `shift` away from the solid, or into it when negative.
+fn moved(ring: &[Point], shift: f32) -> Vec<Point> {
     let n = ring.len();
     let side = |k: usize| {
         let (a, b) = (ring[k % n], ring[(k + 1) % n]);
@@ -102,39 +102,34 @@ fn ways(ring: &[Point]) -> Vec<Point> {
         .map(|k| {
             let (before, after) = (side(k + n - 1), side(k));
             let (out, next) = (before.cross(Vec3::Z), after.cross(Vec3::Z));
-            // 1 plus the cosine of the turn. The full way is 2 / open for each unit of out + next.
+            // Both sides stay parallel to themselves when the corner moves by `way`.
             let open = 1.0 + out.dot(next);
             let way = (out + next) * (1.0 / open.max(1e-6));
-            let way = if way.length() <= MITER_LIMIT {
-                way
-            } else {
+            // Only a corner that points where it moves becomes a longer spike.
+            let grows = (before.cross(after).z > 0.0) == (shift > 0.0);
+            let way = if grows && way.length() > MITER_LIMIT {
                 let along = way.try_normalize().or((before - after).try_normalize());
                 along.unwrap_or(out) * MITER_LIMIT
+            } else {
+                way
             };
-            [way.x, way.y]
+            [ring[k][0] + way.x * shift, ring[k][1] + way.y * shift]
         })
         .collect()
 }
 
-fn moved(rings: &[Vec<Point>], ways: &[Vec<Point>], shift: f32) -> Vec<Vec<Point>> {
-    let one = |(p, way): (&Point, &Point)| [p[0] + way[0] * shift, p[1] + way[1] * shift];
-    let pairs = rings.iter().zip(ways);
-    pairs
-        .map(|(ring, ways)| ring.iter().zip(ways).map(one).collect())
-        .collect()
-}
-
-/// Whether moved rings still have every side of the original, and no sides that cross.
-fn intact(rings: &[Vec<Point>], moved: &[Vec<Point>]) -> bool {
+/// Whether the rings moved by `shift` still have every side, and no sides that cross.
+fn intact(rings: &[Vec<Point>], shift: f32) -> bool {
     let mut sides: Vec<(usize, usize, [Point; 2])> = Vec::new();
-    for (r, (ring, moved)) in rings.iter().zip(moved).enumerate() {
+    for (r, ring) in rings.iter().enumerate() {
+        let moved = moved(ring, shift);
         let n = ring.len();
         for k in 0..n {
             let side = |ring: &[Point]| {
                 let (a, b) = (ring[k], ring[(k + 1) % n]);
                 Vec3::new(b[0] - a[0], b[1] - a[1], 0.0)
             };
-            if side(ring).dot(side(moved)) <= 0.0 {
+            if side(ring).dot(side(&moved)) <= 0.0 {
                 return false;
             }
             sides.push((r, k, [moved[k], moved[(k + 1) % n]]));
@@ -171,11 +166,11 @@ fn sweep(rings: &[Vec<Point>], levels: &[Level]) -> Result<MeshData, MeshError> 
     };
     let count = rings.iter().map(Vec::len).sum::<usize>();
     budget((count as u64 * 2).saturating_mul(levels.len() as u64 + 1))?;
-    let ways: Vec<Vec<Point>> = rings.iter().map(|r| ways(r)).collect();
     let place =
         |level: &Level, p: Point| level.origin + level.axes[0] * p[0] + level.axes[1] * p[1];
 
-    let face = moved(rings, &ways, first.shift);
+    let shifted = |shift: f32| -> Vec<_> { rings.iter().map(|r| moved(r, shift)).collect() };
+    let face = shifted(first.shift);
     let holes: Vec<&[Point]> = face[1..].iter().map(Vec::as_slice).collect();
     let caps = triangulate(&face[0], &holes)?;
     let mut vertices = Vec::with_capacity(count * 2 * (levels.len() + 1));
@@ -200,10 +195,7 @@ fn sweep(rings: &[Vec<Point>], levels: &[Level]) -> Result<MeshData, MeshError> 
         let way = (a.origin - b.origin).length();
         v[k] = v[k + 1] + way.hypot(a.shift - b.shift);
     }
-    let contours: Vec<_> = levels
-        .iter()
-        .map(|l| moved(rings, &ways, l.shift))
-        .collect();
+    let contours: Vec<_> = levels.iter().map(|l| shifted(l.shift)).collect();
     for (r, ring) in rings.iter().enumerate() {
         let n = ring.len();
         let mut along = 0.0;
@@ -300,9 +292,8 @@ pub fn extrude_with(
         if rings.iter().any(|ring| ring.len() < 3) {
             return Err(MeshError::InvalidPrimitive);
         }
-        let ways: Vec<Vec<Point>> = rings.iter().map(|r| ways(r)).collect();
         for shift in [offset, wide] {
-            if shift != 0.0 && !intact(&rings, &moved(&rings, &ways, shift)) {
+            if shift != 0.0 && !intact(&rings, shift) {
                 return Err(MeshError::InvalidPrimitive);
             }
         }
@@ -491,20 +482,23 @@ mod tests {
             .enumerate()
             .map(|(i, p)| p.map(|v| if i % 2 == 0 { v * 3.0 } else { v * 0.6 }))
             .collect();
-        let bevel = Bevel {
-            thickness: 0.1,
-            size: 0.1,
-            offset: 0.0,
-            segments: 4,
-        };
-        let mesh = extrude_with(&star, &[], &beveled(0.5, bevel)).unwrap();
-        assert!(closed_volume(&mesh) > 0.0);
-        check_normals(&mesh);
-        let reach = mesh.vertices().iter().map(|v| {
-            let p = v.position;
-            p.x.hypot(p.y)
-        });
-        assert!(reach.fold(0.0, f32::max) <= 3.2 + 1e-5);
+        for offset in [0.0, -0.1] {
+            let bevel = Bevel {
+                thickness: 0.1,
+                size: 0.1,
+                offset,
+                segments: 4,
+            };
+            let mesh = extrude_with(&star, &[], &beveled(0.5, bevel)).unwrap();
+            assert!(closed_volume(&mesh) > 0.0);
+            check_normals(&mesh);
+            let reach = mesh.vertices().iter().map(|v| {
+                let p = v.position;
+                p.x.hypot(p.y)
+            });
+            let reach = reach.fold(0.0, f32::max);
+            assert!(reach <= 3.2 + offset * 2.0 + 1e-5, "{offset}: {reach}");
+        }
     }
 
     #[test]
