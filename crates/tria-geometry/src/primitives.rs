@@ -2,15 +2,21 @@ use crate::{MeshData, MeshError, Vertex};
 use core::f32::consts::{PI, TAU};
 use tria_math::Vec3;
 
-// Reject huge caller-controlled counts before arithmetic or allocation.
-// With <= 6 indices per vertex, the two output buffers use at most 56 MiB.
-const MAX_VERTICES: u64 = 1 << 20;
+/// Largest vertex count of a generated mesh. With at most 6 indices per vertex, the two
+/// output buffers use up to 224 MiB.
+const MAX_VERTICES: u64 = 1 << 22;
 
-fn budget(vertices: u64) -> Result<(), MeshError> {
+/// Reject huge caller-controlled counts before arithmetic or allocation.
+pub(crate) fn budget(vertices: u64) -> Result<(), MeshError> {
     if vertices > MAX_VERTICES {
         return Err(MeshError::TooManyVertices);
     }
     Ok(())
+}
+
+/// [`budget`] of a grid with this many segments along each side.
+pub(crate) fn grid_budget(a: u32, b: u32) -> Result<(), MeshError> {
+    budget((u64::from(a) + 1).saturating_mul(u64::from(b) + 1))
 }
 
 fn dimensions(values: &[f32]) -> Result<(), MeshError> {

@@ -158,32 +158,53 @@ impl<'a> JsonParser<'a> {
                     b'r' => out.push('\r'),
                     b't' => out.push('\t'),
                     b'u' => {
-                        let hex = self
-                            .bytes
-                            .get(self.pos..self.pos + 4)
-                            .ok_or_else(|| self.err("truncated \\u escape"))?;
-                        let s = std::str::from_utf8(hex)
-                            .map_err(|_| self.err("invalid UTF-8 in \\u escape"))?;
-                        let code = u32::from_str_radix(s, 16)
-                            .map_err(|_| self.err("invalid hex in \\u escape"))?;
-                        let ch = char::from_u32(code)
-                            .ok_or_else(|| self.err("invalid unicode scalar"))?;
+                        let ch = self.escaped_char()?;
                         out.push(ch);
-                        self.pos += 4;
                     }
                     _ => return Err(self.err("invalid escape sequence")),
                 }
             } else if b < 0x20 {
                 return Err(self.err("unescaped control character in string"));
             } else {
-                let rest = std::str::from_utf8(&self.bytes[self.pos..])
-                    .map_err(|_| self.err("invalid UTF-8"))?;
-                let ch = rest.chars().next().ok_or_else(|| self.err("eof"))?;
-                out.push(ch);
-                self.pos += ch.len_utf8();
+                // The source is a `str`, and none of these stop bytes lie inside a character.
+                let run = &self.bytes[self.pos..];
+                let stop = |b: &u8| matches!(b, b'"' | b'\\') || *b < 0x20;
+                let run = &run[..run.iter().position(stop).unwrap_or(run.len())];
+                out.push_str(std::str::from_utf8(run).map_err(|_| self.err("invalid UTF-8"))?);
+                self.pos += run.len();
             }
         }
         Err(self.err("unterminated string"))
+    }
+
+    /// Reads the hexadecimal digits of a `\u` escape, and the second half of a pair.
+    fn escaped_char(&mut self) -> Result<char, SerializeError> {
+        let high = self.hex4()?;
+        let code = if (0xD800..0xDC00).contains(&high) {
+            if self.bytes.get(self.pos..self.pos + 2) != Some(b"\\u") {
+                return Err(self.err("unpaired surrogate in \\u escape"));
+            }
+            self.pos += 2;
+            let low = self.hex4()?;
+            if !(0xDC00..0xE000).contains(&low) {
+                return Err(self.err("unpaired surrogate in \\u escape"));
+            }
+            0x10000 + ((high - 0xD800) << 10) + (low - 0xDC00)
+        } else {
+            high
+        };
+        char::from_u32(code).ok_or_else(|| self.err("unpaired surrogate in \\u escape"))
+    }
+
+    fn hex4(&mut self) -> Result<u32, SerializeError> {
+        let digits = self
+            .bytes
+            .get(self.pos..self.pos + 4)
+            .filter(|d| d.iter().all(u8::is_ascii_hexdigit))
+            .and_then(|d| std::str::from_utf8(d).ok())
+            .ok_or_else(|| self.err("expected 4 hexadecimal digits after \\u"))?;
+        self.pos += 4;
+        u32::from_str_radix(digits, 16).map_err(|_| self.err("invalid hex in \\u escape"))
     }
 
     fn parse_number(&mut self) -> Result<f64, SerializeError> {
@@ -197,6 +218,9 @@ impl<'a> JsonParser<'a> {
         }
         if self.pos == int_start {
             return Err(self.err("expected digit"));
+        }
+        if self.bytes[int_start] == b'0' && self.pos > int_start + 1 {
+            return Err(self.err("a number must not start with 0"));
         }
         if self.bytes.get(self.pos) == Some(&b'.') {
             self.pos += 1;
@@ -269,6 +293,9 @@ impl<'a> JsonParser<'a> {
             }
             self.pos += 1;
             let val = self.parse_value(depth)?;
+            if map.contains_key(&key) {
+                return Err(self.err(format!("field `{key}` appears twice in one object")));
+            }
             map.insert(key, val);
             self.skip_ws();
             match self.bytes.get(self.pos) {
@@ -280,5 +307,40 @@ impl<'a> JsonParser<'a> {
                 _ => return Err(self.err("expected ',' or '}'")),
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn strings_take_linear_time_and_keep_every_character() {
+        // Checking the rest of the document again for each character made this take minutes.
+        let long = "aÇ漢😀".repeat(200_000);
+        assert_eq!(
+            parse(&format!("\"{long}\"")).unwrap(),
+            JsonValue::String(long)
+        );
+        // Python and JavaScript write characters beyond 16 bits as two escapes.
+        let escaped = parse(r#""\ud83d\ude00 \u00e7 \n""#).unwrap();
+        assert_eq!(escaped, JsonValue::String("😀 ç \n".into()));
+        for bad in [
+            r#""\ud83d""#,
+            r#""\ud83d\u0041""#,
+            r#""\ude00""#,
+            r#""\u+123""#,
+            "\"\u{1}\"",
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn repeated_fields_and_leading_zeros_are_errors() {
+        let twice = parse(r#"{"a": 1, "a": 2}"#).unwrap_err().to_string();
+        assert!(twice.contains("`a` appears twice"), "{twice}");
+        assert!(parse("[012]").is_err());
+        assert!(parse("[0, 0.5, -0, 10]").is_ok());
     }
 }

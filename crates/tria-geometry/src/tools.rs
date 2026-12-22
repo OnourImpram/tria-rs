@@ -1,5 +1,5 @@
 //! Operations that turn one mesh into another.
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use tria_math::{Mat4, Vec3};
 
@@ -27,20 +27,23 @@ impl MeshData {
         if !(tolerance.is_finite() && tolerance >= 0.0) {
             return Err(MeshError::InvalidPrimitive);
         }
-        let snap = |v: f32| -> i64 {
-            if tolerance > 0.0 {
-                (f64::from(v) / f64::from(tolerance)).round() as i64
+        // Bits of the rounded number, since a tiny tolerance leaves the range of any integer.
+        let snap = |v: f32| -> u64 {
+            let v = f64::from(v);
+            let cell = if tolerance > 0.0 {
+                (v / f64::from(tolerance)).round()
             } else {
-                i64::from((v + 0.0).to_bits())
-            }
+                v
+            };
+            (cell + 0.0).to_bits()
         };
-        let mut seen: HashMap<Vec<i64>, u32> = HashMap::with_capacity(self.vertices().len());
+        let mut seen: HashMap<Vec<u64>, u32> = HashMap::with_capacity(self.vertices().len());
         let mut keep: Vec<usize> = Vec::new();
         let mut indices = Vec::with_capacity(self.indices().len());
         for &index in self.indices() {
             let i = index as usize;
             let v = &self.vertices()[i];
-            let mut id: Vec<i64> = Vec::with_capacity(8);
+            let mut id: Vec<u64> = Vec::with_capacity(8);
             let mut add = |values: &[f32]| id.extend(values.iter().map(|v| snap(*v)));
             add(&v.position.to_array());
             add(&v.normal.to_array());
@@ -54,7 +57,7 @@ impl MeshData {
                     deltas.get(i).inspect(|d| add(*d));
                 }
             }
-            self.joints().inspect(|s| id.extend(s[i].map(i64::from)));
+            self.joints().inspect(|s| id.extend(s[i].map(u64::from)));
             indices.push(*seen.entry(id).or_insert_with(|| {
                 keep.push(i);
                 keep.len() as u32 - 1
@@ -253,6 +256,8 @@ fn dot(a: Double, b: Double) -> f64 {
 
 struct Face {
     corners: [usize; 3],
+    /// Face across the edge from corner `k` to the next one.
+    across: [usize; 3],
     normal: Double,
     offset: f64,
     /// Points in front of this face, not yet inside the hull.
@@ -288,6 +293,7 @@ fn hull_faces(points: &[Vec3]) -> Option<Vec<[usize; 3]>> {
         let normal = n.map(|v| v * scale);
         Face {
             corners,
+            across: [0; 3],
             normal,
             offset: dot(normal, p[i]),
             outside: Vec::new(),
@@ -305,6 +311,12 @@ fn hull_faces(points: &[Vec3]) -> Option<Vec<[usize; 3]>> {
         make([b, d, c]),
         make([c, d, a]),
     ];
+    for (face, across) in [[1, 2, 3], [3, 2, 0], [1, 3, 0], [2, 1, 0]]
+        .into_iter()
+        .enumerate()
+    {
+        faces[face].across = across;
+    }
     let height = |f: &Face, i: usize| dot(f.normal, p[i]) - f.offset;
     let assign = |faces: &mut [Face], i: usize| {
         if let Some(face) = faces.iter_mut().find(|f| f.alive && height(f, i) > eps) {
@@ -325,26 +337,58 @@ fn hull_faces(points: &[Vec3]) -> Option<Vec<[usize; 3]>> {
             next += 1;
             continue;
         };
-        // Remove every face that sees the peak and close the hole with a fan.
-        let mut loose = Vec::new();
-        let mut border: Vec<[usize; 2]> = Vec::new();
-        for f in &mut faces {
-            if f.alive && height(f, peak) > eps {
-                f.alive = false;
-                loose.append(&mut f.outside);
-                let [i, j, k] = f.corners;
-                for edge in [[i, j], [j, k], [k, i]] {
-                    let twin = [edge[1], edge[0]];
-                    if let Some(at) = border.iter().position(|e| *e == twin) {
-                        border.swap_remove(at);
-                    } else {
-                        border.push(edge);
-                    }
+        // Faces that see the peak, found by walking outward from this one. `border` has the
+        // edge of each side of the hole they leave, and the face beyond it.
+        let mut border: Vec<([usize; 2], usize)> = Vec::new();
+        let mut seen = vec![next];
+        let mut visible = HashSet::from([next]);
+        while let Some(at) = seen.pop() {
+            let (corners, across) = (faces[at].corners, faces[at].across);
+            for (k, beyond) in across.into_iter().enumerate() {
+                if visible.contains(&beyond) {
+                    continue;
+                }
+                if height(&faces[beyond], peak) > eps {
+                    visible.insert(beyond);
+                    seen.push(beyond);
+                } else {
+                    border.push(([corners[k], corners[(k + 1) % 3]], beyond));
                 }
             }
         }
         let first = faces.len();
-        faces.extend(border.into_iter().map(|[i, j]| make([i, j, peak])));
+        // Every border corner starts one edge and ends another, so new faces meet there.
+        let starts: HashMap<usize, usize> = border
+            .iter()
+            .enumerate()
+            .map(|(n, (edge, _))| (edge[0], first + n))
+            .collect();
+        if starts.len() != border.len() || border.iter().any(|(e, _)| !starts.contains_key(&e[1])) {
+            // Rounding tore the hole, which happens only within `eps` of the hull.
+            faces[next].outside.retain(|i| *i != peak);
+            continue;
+        }
+        let mut loose = Vec::new();
+        for at in visible {
+            faces[at].alive = false;
+            loose.append(&mut faces[at].outside);
+        }
+        // The set above has no fixed order, and the result must not depend on it.
+        loose.sort_unstable();
+        for (n, ([i, j], beyond)) in border.iter().copied().enumerate() {
+            let mut face = make([i, j, peak]);
+            let after = starts[&j];
+            face.across = [beyond, after, first];
+            faces.push(face);
+            let side = (0..3).find(|k| {
+                faces[beyond].corners[*k] == j && faces[beyond].corners[(*k + 1) % 3] == i
+            })?;
+            faces[beyond].across[side] = first + n;
+        }
+        for n in first..faces.len() {
+            let after = faces[n].across[1];
+            faces[after].across[2] = n;
+        }
         for i in loose.into_iter().filter(|i| *i != peak) {
             assign(&mut faces[first..], i);
         }
@@ -460,5 +504,73 @@ mod tests {
         }
         assert!(convex_hull(&[Vec3::ZERO, Vec3::X, Vec3::Y, Vec3::X + Vec3::Y]).is_err());
         assert!(convex_hull(&[Vec3::ZERO; 9]).is_err());
+    }
+
+    /// Deterministic points in [-1, 1].
+    fn noise(seed: &mut u32) -> f32 {
+        *seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (*seed >> 8) as f32 / (1 << 23) as f32 - 1.0
+    }
+
+    #[test]
+    fn hulls_are_closed_and_hold_every_point() {
+        let mut seed = 7;
+        for round in 0..60 {
+            let count = 4 + round * 9;
+            let points: Vec<Vec3> = (0..count)
+                .map(|_| {
+                    let p = Vec3::new(noise(&mut seed), noise(&mut seed), noise(&mut seed));
+                    // Grids and balls have many points on or near common planes.
+                    match round % 3 {
+                        0 => p,
+                        1 => Vec3::from_array(p.to_array().map(|v| (v * 3.0).round())),
+                        _ => p.try_normalize().unwrap(),
+                    }
+                })
+                .collect();
+            let Ok(hull) = convex_hull(&points) else {
+                assert!(count < 14, "{count} points");
+                continue;
+            };
+            let mut edges = std::collections::HashMap::new();
+            for t in hull.indices().as_chunks::<3>().0 {
+                let v = t.map(|i| hull.vertices()[i as usize].position);
+                let normal = (v[1] - v[0]).cross(v[2] - v[0]).try_normalize().unwrap();
+                for p in &points {
+                    assert!(normal.dot(*p - v[0]) < 2e-5, "round {round}");
+                }
+                for k in 0..3 {
+                    let bits = |p: Vec3| p.to_array().map(|v| (v + 0.0).to_bits());
+                    let (a, b) = (bits(v[k]), bits(v[(k + 1) % 3]));
+                    *edges.entry((a.min(b), a.max(b))).or_insert(0) += if a < b { 1 } else { -1 };
+                }
+            }
+            assert!(edges.values().all(|n| *n == 0), "round {round} has a hole");
+        }
+    }
+
+    #[test]
+    fn large_hulls_do_not_take_quadratic_time() {
+        let mut seed = 3;
+        let ball: Vec<Vec3> = std::iter::repeat_with(|| {
+            Vec3::new(noise(&mut seed), noise(&mut seed), noise(&mut seed)).try_normalize()
+        })
+        .flatten()
+        .take(30_000)
+        .collect();
+        // Every point is a corner, and a closed hull of n corners has 2n - 4 faces.
+        assert!(convex_hull(&ball).unwrap().triangle_count() > 55_000);
+    }
+
+    #[test]
+    fn a_tiny_weld_tolerance_merges_nothing_distinct() {
+        // Rounded coordinates left the range of 64-bit integers and all became one of two.
+        let ball = MeshData::uv_sphere(1.0, 24, 12).unwrap();
+        let exact = ball.welded(0.0).unwrap().vertices().len();
+        assert_eq!(ball.welded(1e-30).unwrap().vertices().len(), exact);
+        assert_eq!(
+            ball.welded(f32::MIN_POSITIVE).unwrap().vertices().len(),
+            exact
+        );
     }
 }

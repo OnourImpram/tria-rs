@@ -30,7 +30,7 @@ impl SampleCurve3 for CubicBezierCurve3 {
     }
 }
 
-use crate::{MeshData, MeshError, Vertex};
+use crate::{MeshData, MeshError, Vertex, primitives::grid_budget};
 
 /// Builds a torus centered at the origin in the XZ plane.
 ///
@@ -51,6 +51,7 @@ pub fn torus(
     {
         return Err(MeshError::InvalidPrimitive);
     }
+    grid_budget(radial_segments, tubular_segments)?;
 
     let mut vertices =
         Vec::with_capacity(((radial_segments + 1) * (tubular_segments + 1)) as usize);
@@ -123,6 +124,8 @@ pub fn torus_knot(
     {
         return Err(MeshError::InvalidPrimitive);
     }
+
+    grid_budget(tubular_segments, radial_segments)?;
 
     let pf = p as f32;
     let qf = q as f32;
@@ -281,6 +284,8 @@ pub fn cone(radius: f32, height: f32, radial_segments: u32) -> Result<MeshData, 
         return Err(MeshError::InvalidPrimitive);
     }
 
+    grid_budget(radial_segments, 2)?;
+
     let half_h = height * 0.5;
     let slope = radius / height;
     let mut vertices = Vec::with_capacity((radial_segments as usize + 1) * 3 + 2);
@@ -358,6 +363,8 @@ pub fn capsule(
         return Err(MeshError::InvalidPrimitive);
     }
 
+    grid_budget(cap_segments, radial_segments)?;
+
     let half_h = cylinder_height * 0.5;
     let mut profile = Vec::with_capacity((cap_segments * 2 + 2) as usize);
 
@@ -389,6 +396,7 @@ pub fn lathe(profile: &[(f32, f32)], radial_segments: u32) -> Result<MeshData, M
     }
 
     let rings = profile.len();
+    grid_budget(u32::try_from(rings).unwrap_or(u32::MAX), radial_segments)?;
     let mut vertices = Vec::with_capacity(rings * (radial_segments as usize + 1));
     let mut indices = Vec::with_capacity((rings - 1) * radial_segments as usize * 6);
 
@@ -453,6 +461,7 @@ pub fn tube_along_curve<C: SampleCurve3>(
     if !radius.is_finite() || radius <= 0.0 || tubular_segments < 2 || radial_segments < 3 {
         return Err(MeshError::InvalidPrimitive);
     }
+    grid_budget(tubular_segments, radial_segments)?;
 
     let mut vertices =
         Vec::with_capacity(((tubular_segments + 1) * (radial_segments + 1)) as usize);
@@ -588,6 +597,20 @@ pub fn compute_smooth_normals(mesh: &MeshData) -> Result<MeshData, MeshError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn huge_segment_counts_are_errors_and_not_crashes() {
+        // These overflowed or asked for hundreds of gigabytes.
+        const N: u32 = u32::MAX;
+        assert!(torus(1.0, 0.2, N, N).is_err());
+        assert!(torus_knot(1.0, 0.2, N, N, 2, 3).is_err());
+        assert!(cone(1.0, 1.0, N).is_err());
+        assert!(capsule(1.0, 1.0, N, N).is_err());
+        assert!(capsule(1.0, 1.0, 2, N).is_err());
+        assert!(lathe(&[(1.0, 0.0), (1.0, 1.0)], N).is_err());
+        assert!(crate::MeshData::cylinder(1.0, 1.0, N).is_err());
+    }
+
     use tria_math::{CatmullRomCurve3, CatmullRomType};
 
     #[test]
