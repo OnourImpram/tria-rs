@@ -613,6 +613,41 @@ export function sceneTests(name, load) {
     other.dispose();
   });
 
+  test(`${name}: image effects are set, read back and drawn`, () => {
+    const { TriaEngine } = load();
+    const engine = new TriaEngine(48, 32);
+    engine.camera.lookAt({ eye: [0, 0, 4], target: [0, 0, 0] });
+    const node = engine.scene.addPrimitive("box", "cube", engine.materials.create());
+    const plain = engine.renderCpu();
+    const before = engine.postProcess.get();
+    assert.equal(before.toneMap, "reinhard");
+    engine.postProcess.set({ outlineColor: [1, 0, 0], outlineWidth: 3 });
+    assert.deepEqual(engine.renderCpu(), plain, "no outline without a selection");
+    engine.scene.setSelected(node, true);
+    const outlined = engine.renderCpu();
+    let red = 0;
+    for (let i = 0; i < outlined.length; i += 4) {
+      if (outlined[i] === 255 && outlined[i + 1] === 0 && outlined[i + 2] === 0) red += 1;
+    }
+    assert.ok(red > 40, `${red} red pixels`);
+    engine.scene.setSelected(node, false);
+    assert.deepEqual(engine.renderCpu(), plain);
+    const all = Object.fromEntries(
+      Object.entries(before).map(([key, value]) => [key, typeof value === "boolean" ? true : value]),
+    );
+    engine.postProcess.set({ ...all, toneMap: "neutral", dofFocusDistance: 2.5 });
+    const now = engine.postProcess.get();
+    assert.equal(now.toneMap, "neutral");
+    assert.equal(now.dofFocusDistance, 2.5);
+    assert.ok(Object.values(now).every((value) => value !== false));
+    assert.notDeepEqual(engine.renderCpu(), plain);
+    assert.throws(() => engine.postProcess.set({ bloom: true }), /did you mean `bloomEnabled`/);
+    assert.throws(() => engine.postProcess.set({ toneMap: "filmic" }), /"neutral"/);
+    assert.throws(() => engine.postProcess.set({ exposure: 2, dofMaxBlur: 5 }), /dofMaxBlur/);
+    assert.equal(engine.postProcess.get().exposure, before.exposure, "an error changes nothing");
+    engine.dispose();
+  });
+
   test(`${name}: an imported scene has ids that work`, () => {
     const { engine } = make();
     const group = engine.scene.addGroup("group");

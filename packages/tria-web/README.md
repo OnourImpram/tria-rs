@@ -335,6 +335,21 @@ Differences to know: one sun, no lights as objects of their own (give a light a 
 UVs start at the top left as in glTF, so there is no `flipY`, and every mesh throws and receives
 shadows.
 
+## Image effects
+
+```ts
+engine.postProcess.set({
+  toneMap: "neutral",
+  bloomEnabled: true,
+  dofEnabled: true,
+  dofFocusDistance: 4,
+});
+engine.scene.setSelected(mesh, true); // draws an outline around it
+```
+
+`PostProcessOptions` lists all of them. Temporal smoothing, reflections and light shafts need
+WebGPU, the others also work with WebGL2 and on the CPU.
+
 ## On the CPU
 
 ```ts

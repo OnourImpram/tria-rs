@@ -17,6 +17,7 @@ mod lights;
 mod materials;
 #[cfg(feature = "assets")]
 mod models;
+mod post;
 mod textures;
 
 use std::{
@@ -670,6 +671,10 @@ impl TriaEngine {
         let mut frame = self
             .stage
             .extract_with_camera(view, proj, self.camera.eye(), true)?;
+        let effects = &frame.post_process;
+        if effects.taa_enabled || effects.ssr_enabled || effects.motion_blur_enabled {
+            self.stage.record_temporal_history(proj.mul_mat4(view))?;
+        }
         frame.clear = self.clear_color;
         if let Some(ambient) = self.ambient {
             frame.ambient = ambient;

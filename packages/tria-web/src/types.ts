@@ -191,6 +191,73 @@ export interface ShaderModel {
   readonly shader: number;
 }
 
+/** How bright light is brought into the range of the screen. */
+export type ToneMap = "reinhard" | "aces" | "agx" | "cineon" | "neutral" | "linear";
+
+/** Image effects. Everything is off at first. */
+export interface PostProcessOptions {
+  /** Default `"reinhard"`. */
+  toneMap?: ToneMap;
+  /** Brightness multiplier, above 0, default 1. */
+  exposure?: number;
+  /** Glow around bright pixels. */
+  bloomEnabled?: boolean;
+  /** Brightness where the glow starts, default 1. */
+  bloomThreshold?: number;
+  /** Default 0.25. */
+  bloomIntensity?: number;
+  /** Ambient occlusion in creases. */
+  ssaoEnabled?: boolean;
+  /** In world units, default 0.5. */
+  ssaoRadius?: number;
+  /** Default 0.025. */
+  ssaoBias?: number;
+  /** Default 1. */
+  ssaoIntensity?: number;
+  /** Depth of field. */
+  dofEnabled?: boolean;
+  /** Distance of the sharp plane along the view in world units, default 10. */
+  dofFocusDistance?: number;
+  /** Blur radius of a point far away, as a share of the image height. Default 0.02. */
+  dofAperture?: number;
+  /** Largest blur radius, 0 to 0.1 of the image height, default 0.03. */
+  dofMaxBlur?: number;
+  /** Blur along the movement of the camera. */
+  motionBlurEnabled?: boolean;
+  /** Share of the frame time that the shutter is open, 0 to 1, default 0.5. */
+  motionBlurShutter?: number;
+  /** Outline of selected nodes in pixels, 0 to 16, default 2. See `scene.setSelected()`. */
+  outlineWidth?: number;
+  /** Default orange. */
+  outlineColor?: RgbTuple | RgbaTuple;
+  /** Color of outlined parts behind other objects, opacity 0 for none. Default pale blue. */
+  outlineHiddenColor?: RgbTuple | RgbaTuple;
+  /** 0 to 1, default 0. */
+  filmGrain?: number;
+  /** Corner darkening, 0 to 1, default 0. */
+  vignette?: number;
+  /** Color fringes towards the edges, default 0. */
+  chromaticAberration?: number;
+  /** Edge smoothing. */
+  fxaaEnabled?: boolean;
+  /** Temporal edge smoothing, WebGPU only. */
+  taaEnabled?: boolean;
+  /** Share of the frames before, default 0.85. */
+  taaBlend?: number;
+  /** Screen-space reflections, WebGPU only. */
+  ssrEnabled?: boolean;
+  /** Default 0.55. */
+  ssrIntensity?: number;
+  /** Longest reflected ray in world units, default 16. */
+  ssrMaxDistance?: number;
+  /** Light shafts in fog, WebGPU only. */
+  volumetricFogEnabled?: boolean;
+  /** Default 0.04. */
+  volumetricFogDensity?: number;
+  /** Forward scattering, -0.95 to 0.95, default 0.55. */
+  volumetricFogAnisotropy?: number;
+}
+
 /** Every setting of a material. Colors are linear, see {@link rgb}. */
 export interface MaterialOptions {
   /** Color and opacity, 0 to 1. Three numbers mean opaque. Default `[1, 1, 1, 1]`. */

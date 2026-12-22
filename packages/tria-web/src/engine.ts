@@ -13,6 +13,8 @@ import {
   type Keys,
 } from "./options.ts";
 import type {
+  PostProcessOptions,
+  ToneMap,
   AnimateOptions,
   Bounds,
   CameraOptions,
@@ -908,6 +910,15 @@ export class Scene {
     return this;
   }
 
+  /**
+   * Selects a node with everything below it, or takes it out of the selection. Selected nodes
+   * get the outline of {@link PostProcessOptions}. Scene files do not hold the selection.
+   */
+  setSelected(nodeId: NodeId, selected: boolean): this {
+    this.raw.set_node_selected(checkId("nodeId", nodeId), selected);
+    return this;
+  }
+
   /** The node above, or `null` at the top. */
   getParent(nodeId: NodeId): NodeId | null {
     return this.raw.node_parent(checkId("nodeId", nodeId)) ?? null;
@@ -1051,7 +1062,43 @@ export class ShaderGraph {
   }
 }
 
-/** Post-processing facade (ACES/Reinhard, Bloom, SSAO, FXAA). */
+/** In the order of `TONE_MAPS` in `crates/tria-wasm/src/post.rs`. */
+const TONE_MAPS = ["reinhard", "aces", "agx", "cineon", "neutral", "linear"] as const;
+type EffectKind = "number" | "flag" | "rgba" | "toneMap";
+const EFFECT_FIELDS: Readonly<Record<keyof PostProcessOptions, EffectKind>> = {
+  toneMap: "toneMap",
+  exposure: "number",
+  bloomEnabled: "flag",
+  bloomThreshold: "number",
+  bloomIntensity: "number",
+  ssaoEnabled: "flag",
+  ssaoRadius: "number",
+  ssaoBias: "number",
+  ssaoIntensity: "number",
+  dofEnabled: "flag",
+  dofFocusDistance: "number",
+  dofAperture: "number",
+  dofMaxBlur: "number",
+  motionBlurEnabled: "flag",
+  motionBlurShutter: "number",
+  outlineWidth: "number",
+  outlineColor: "rgba",
+  outlineHiddenColor: "rgba",
+  filmGrain: "number",
+  vignette: "number",
+  chromaticAberration: "number",
+  fxaaEnabled: "flag",
+  taaEnabled: "flag",
+  taaBlend: "number",
+  ssrEnabled: "flag",
+  ssrIntensity: "number",
+  ssrMaxDistance: "number",
+  volumetricFogEnabled: "flag",
+  volumetricFogDensity: "number",
+  volumetricFogAnisotropy: "number",
+};
+
+/** Image effects, `engine.postProcess`. */
 export class PostProcess {
   private readonly raw: RawEngine;
   constructor(raw: RawEngine) {
@@ -1062,6 +1109,44 @@ export class PostProcess {
   setCinematic(enabled: boolean): this {
     this.raw.set_post_process_cinematic(enabled);
     return this;
+  }
+
+  /** Changes the given effects. The others stay as they are. */
+  set(options: PostProcessOptions): this {
+    checkOptions("post process", options, EFFECT_FIELDS);
+    const names: string[] = [];
+    const values: number[] = [];
+    for (const [name, value] of Object.entries(options)) {
+      if (value === undefined) continue;
+      const kind = EFFECT_FIELDS[name as keyof PostProcessOptions];
+      names.push(name);
+      if (kind === "toneMap") {
+        const index = TONE_MAPS.indexOf(value as ToneMap);
+        if (index < 0) {
+          const known = TONE_MAPS.map((mode) => `"${mode}"`).join(", ");
+          throw new TypeError(`\`toneMap\` is ${JSON.stringify(value)}, use one of ${known}`);
+        }
+        values.push(index);
+      } else {
+        values.push(...Array.from(fieldNumbers(name, kind, value)));
+      }
+    }
+    this.raw.set_post_process(names.join(","), Float64Array.from(values));
+    return this;
+  }
+
+  /** All effects as they are now. */
+  get(): Required<PostProcessOptions> {
+    const fields = Object.entries(EFFECT_FIELDS);
+    const values = this.raw.post_process_values(fields.map(([name]) => name).join(","));
+    let at = 0;
+    const entries = fields.map(([name, kind]) => {
+      if (kind === "toneMap") return [name, TONE_MAPS[values[at++]]];
+      const start = at;
+      at += FIELD_SIZE[kind];
+      return [name, fieldValue(kind, values.subarray(start, at))];
+    });
+    return Object.fromEntries(entries) as Required<PostProcessOptions>;
   }
 }
 
