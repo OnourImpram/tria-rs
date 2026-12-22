@@ -2,7 +2,7 @@
 use std::sync::Arc;
 
 use tria::prelude::*;
-use tria::render::{EnvironmentLighting, HemisphereLight};
+use tria::render::{DirectionalLight, EnvironmentLighting, HemisphereLight};
 use tria::serialize::{MAX_JSON_BYTES, PRIMITIVES, primitive_mesh};
 
 /// Small deterministic generator, so that a failing seed can be run again.
@@ -161,6 +161,13 @@ fn random_stage(r: &mut Random) -> Stage {
             range: 20.0,
             inner_angle: 0.2,
             outer_angle: r.range(0.3, 0.9),
+        });
+    }
+    for _ in 0..r.below(3) {
+        stage.lights.directionals.push(DirectionalLight {
+            direction: r.vec3(1.0) + Vec3::Y * 2.0,
+            color: r.rgb(),
+            intensity: r.range(0.0, 2.0),
         });
     }
     for _ in 0..r.below(3) {

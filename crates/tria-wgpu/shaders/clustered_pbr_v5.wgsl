@@ -15,7 +15,7 @@ struct Globals {
     fog_params: vec4<f32>,    // near, far, density, max_env_mip
     cluster_params: vec4<u32>,// tiles_x, tiles_y, slices_z, cluster_mode (0=all, 1=clustered)
     cluster_depth: vec4<f32>, // near, far, viewport_w, viewport_h
-    light_counts: vec4<u32>,  // total_dynamic_lights, rect_lights, 0, 0
+    light_counts: vec4<u32>,  // total_dynamic_lights, rect_lights, directional_lights, 0
 };
 
 struct CsmUniform {
@@ -37,7 +37,7 @@ struct IblUniform {
 };
 
 struct GpuLight {
-    position_or_dir: vec4<f32>, // xyz, w = kind (1=point, 2=spot, 3=rect)
+    position_or_dir: vec4<f32>, // xyz, w = kind (0=directional: unit vector to the light, 1=point, 2=spot, 3=rect)
     color_intensity: vec4<f32>, // rgb, w = intensity
     spot_dir_range: vec4<f32>,  // xyz = spot dir, w = range (rect: half axis x)
     spot_angles: vec4<f32>,     // x = cos_inner, y = cos_outer, z = first shadow view + 1 (rect: half axis y)
@@ -714,6 +714,13 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     // Rectangular area lights follow the point and spot lights in the buffer
     for (var ri: u32 = 0u; ri < u_globals.light_counts.y; ri = ri + 1u) {
         linear = linear + eval_rect_light(fetch_light(total_lights + ri), p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
+    }
+
+    // Directional lights without shadows come last in the buffer
+    let first_directional = total_lights + u_globals.light_counts.y;
+    for (var di: u32 = 0u; di < u_globals.light_counts.z; di = di + 1u) {
+        let light = fetch_light(first_directional + di);
+        linear = linear + eval_direct_brdf(mat, albedo, metallic, roughness, f0, n, v, light.position_or_dir.xyz, light.color_intensity.rgb);
     }
 
     // Atmospheric fog

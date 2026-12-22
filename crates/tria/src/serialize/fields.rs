@@ -7,8 +7,8 @@ use std::{collections::HashMap, fmt::Write as _};
 
 use tria_math::{Quat, Vec3};
 use tria_render::{
-    CsmSettings, EnvironmentLighting, Fog, HemisphereLight, LightShadow, PointLight,
-    PostProcessConfig, RectAreaLight, SpotLight, ToneMapMode,
+    CsmSettings, DirectionalLight, EnvironmentLighting, Fog, HemisphereLight, LightShadow,
+    PointLight, PostProcessConfig, RectAreaLight, SpotLight, ToneMapMode,
 };
 
 use super::{
@@ -454,6 +454,11 @@ record!(SerializedCamera {
     far,
 });
 record!(SerializedSun { direction, color });
+record!(DirectionalLight {
+    direction,
+    color,
+    intensity
+});
 record!(PointLight {
     position,
     color,

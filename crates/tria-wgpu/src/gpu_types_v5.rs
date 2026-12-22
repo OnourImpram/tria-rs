@@ -117,7 +117,7 @@ pub struct GlobalsV5 {
     pub cluster_params: [u32; 4],
     /// `[cluster_near, cluster_far, viewport_w, viewport_h]`.
     pub cluster_depth: [f32; 4],
-    /// `[total_dynamic_lights, rect_lights, 0, 0]`.
+    /// `[total_dynamic_lights, rect_lights, directional_lights, 0]`.
     pub light_counts: [u32; 4],
 }
 

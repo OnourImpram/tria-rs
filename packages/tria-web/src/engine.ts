@@ -19,6 +19,7 @@ import type {
   Bounds,
   CameraOptions,
   CameraState,
+  DirectionalLightOptions,
   EngineTelemetry,
   EulerOrder,
   GeometryId,
@@ -458,6 +459,12 @@ export class Materials {
   }
 }
 
+const DIRECTIONAL_KEYS: Keys<DirectionalLightOptions> = {
+  direction: true,
+  color: true,
+  intensity: true,
+  node: true,
+};
 const POINT_KEYS: Keys<PointLightOptions> = {
   position: true,
   color: true,
@@ -494,6 +501,7 @@ const HEMISPHERE_KEYS: Keys<HemisphereLightOptions> = { skyColor: true, groundCo
 
 /** Option names and sizes of each kind of light, in the order of `add_light` in Rust. */
 const LIGHT_LAYOUT = {
+  directional: [["direction", 3], ["color", 3], ["intensity", 1]],
   point: [["position", 3], ["color", 3], ["intensity", 1], ["range", 1]],
   spot: [
     ["position", 3],
@@ -507,7 +515,7 @@ const LIGHT_LAYOUT = {
   rect: [["position", 3], ["rotation", 4], ["color", 3], ["intensity", 1], ["width", 1], ["height", 1]],
 } as const;
 type LightKind = keyof typeof LIGHT_LAYOUT;
-type AnyLight = Partial<PointLightOptions & SpotLightOptions & RectLightOptions>;
+type AnyLight = Partial<DirectionalLightOptions & PointLightOptions & SpotLightOptions & RectLightOptions>;
 
 /** Lights, shadows, fog and image based lighting, `engine.lights`. */
 export class Lights {
@@ -606,6 +614,19 @@ export class Lights {
     return this.setSunShadow({ cascades: cascadeCount, resolution, maxDistance });
   }
 
+  /** Adds a directional light without a shadow. The sun is the one that can cast shadows. */
+  addDirectional(options: DirectionalLightOptions): LightId {
+    checkOptions("directional light", options, DIRECTIONAL_KEYS);
+    checkTuple("direction", options.direction, 3);
+    return this.add("directional", options, [0, 1, 0, 1, 1, 1, 1]);
+  }
+
+  /** Changes the given options of a directional light. */
+  updateDirectional(id: LightId, options: Partial<DirectionalLightOptions>): this {
+    checkOptions("directional light", options, DIRECTIONAL_KEYS);
+    return this.change("directional", id, options);
+  }
+
   /** Adds a point light. `range` must be greater than 0, the light ends there. */
   addPoint(options: PointLightOptions): LightId {
     checkOptions("point light", options, POINT_KEYS);
@@ -643,12 +664,12 @@ export class Lights {
     return this.change("rect", id, options);
   }
 
-  /** Removes a point, spot or rect light with its shadow. */
+  /** Removes a directional, point, spot or rect light with its shadow. */
   remove(id: LightId): void {
     this.raw.remove_light(checkId("lightId", id));
   }
 
-  /** All point, spot and rect lights, also those of loaded models. */
+  /** All directional, point, spot and rect lights, also those of loaded models, but not the sun. */
   ids(): LightId[] {
     return [...this.raw.light_ids()];
   }

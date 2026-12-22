@@ -150,7 +150,7 @@ fn matcap_uv(n: Vec3, v: Vec3, up: Vec3) -> [f32; 2] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Draw, SoftwareFramebuffer, Texture};
+    use crate::{DirectionalLight, Draw, SoftwareFramebuffer, Texture};
     use std::sync::Arc;
     use tria_geometry::MeshData;
     use tria_scene::{Node, Scene};
@@ -257,6 +257,45 @@ mod tests {
                 .to_string(),
             "invalid material: `shading_model.steps` is 0, expected a whole number from 1 to 255"
         );
+    }
+
+    #[test]
+    fn directional_lights_add_up_on_every_lit_model() {
+        let gray = |shading_model| Material {
+            base_color: [0.5, 0.5, 0.5, 1.0],
+            specular: 0.0,
+            ..model(shading_model)
+        };
+        let lights = |frame: &mut Frame| {
+            frame.lights.directionals = vec![
+                DirectionalLight {
+                    direction: Vec3::Z * 7.0,
+                    color: [1.0, 0.0, 1.0],
+                    intensity: std::f32::consts::PI,
+                },
+                // 60 degrees off the normal: half of the light arrives.
+                DirectionalLight {
+                    direction: Vec3::new(3.0_f32.sqrt() * 0.5, 0.0, 0.5),
+                    color: [0.0, 1.0, 1.0],
+                    intensity: std::f32::consts::PI,
+                },
+                // From behind.
+                DirectionalLight {
+                    direction: -Vec3::Z,
+                    intensity: 100.0,
+                    ..Default::default()
+                },
+            ];
+        };
+        // Red 0.5, green 0.25 and blue 0.75, then x / (1 + x) and the sRGB curve:
+        // 0.3333 -> 156, 0.2 -> 124, 0.42857 -> 175.
+        let standard = pixel(gray(ShadingModel::Standard), 0.0, lights);
+        assert_eq!(standard, [156, 124, 175]);
+        // One toon band rounds the half up, so green is 0.5 and blue 1.0 -> 0.5 -> 188.
+        let toon = pixel(gray(ShadingModel::Toon { steps: 1 }), 0.0, lights);
+        assert_eq!(toon, [156, 156, 188]);
+        let unlit = pixel(gray(ShadingModel::Unlit), 0.0, lights);
+        assert_eq!(unlit, [188; 3]);
     }
 
     #[test]

@@ -53,7 +53,7 @@ files. A file is a relative path inside the folder of the scene:
 ```
 
 `matcap` (with `matcap_texture`), `normal` and `depth` ignore the lights. `csm` turns on sun
-shadows. Up to 4 spots and 2 points cast shadows with `cast_shadow`. A rectangle in `rects`
+shadows. `directionals` are more lights like the sun, without shadows. Up to 4 spots and 2 points cast shadows with `cast_shadow`. A rectangle in `rects`
 shines along its local -Z and casts none:
 
 ```json

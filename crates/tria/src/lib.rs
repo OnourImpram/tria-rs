@@ -98,11 +98,11 @@ pub mod prelude {
         math::{Color, Euler, EulerOrder, Mat3, Mat4, Quat, Vec2, Vec3, Vec4},
         render::{
             AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings,
-            CustomShaderSource, DebugLineBatch, DebugLineVertex, Draw, Effect, EffectChain,
-            EnvironmentMap, Fog, Frame, FrameError, IblData, LightShadow, LightingRig, Material,
-            ParticleBatch, ParticleInstance, Pick, PointLight, PostProcessConfig, RectAreaLight,
-            ShaderHandle, ShadingModel, SkinPalette, SoftwareFramebuffer, SplatBatch, SplatRecord,
-            SpotLight, Stage, Sun, Texture, ToneMapMode, render_batch,
+            CustomShaderSource, DebugLineBatch, DebugLineVertex, DirectionalLight, Draw, Effect,
+            EffectChain, EnvironmentMap, Fog, Frame, FrameError, IblData, LightShadow, LightingRig,
+            Material, ParticleBatch, ParticleInstance, Pick, PointLight, PostProcessConfig,
+            RectAreaLight, ShaderHandle, ShadingModel, SkinPalette, SoftwareFramebuffer,
+            SplatBatch, SplatRecord, SpotLight, Stage, Sun, Texture, ToneMapMode, render_batch,
         },
         scene::{Node, NodeId, Scene, Transform},
     };

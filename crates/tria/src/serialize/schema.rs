@@ -52,6 +52,16 @@ const FIELDS: &[Row] = &[
     row("sun", "Directional light, null for none"),
     row("sun.direction", "Direction from surfaces towards the sun"),
     min("sun.color", "Linear RGB radiance", 0.0),
+    row(
+        "directionals",
+        "More lights that shine from one direction everywhere, without shadows",
+    ),
+    row(
+        "directionals[].direction",
+        "Direction from surfaces towards the light",
+    ),
+    min("directionals[].color", "Linear RGB", 0.0),
+    min("directionals[].intensity", "Brightness multiplier", 0.0),
     row("points", "Point lights"),
     row("points[].position", "World position"),
     min("points[].color", "Linear RGB", 0.0),
@@ -518,7 +528,9 @@ fn when_missing(path: &str, sample: &JsonValue) -> JsonValue {
         | "spots[].cast_shadow"
         | "sky" => JsonValue::Null,
         _ if path.starts_with("materials[]") && path.ends_with("_texture") => JsonValue::Null,
-        "points" | "spots" | "rects" | "materials" | "meshes" => JsonValue::Array(Vec::new()),
+        "directionals" | "points" | "spots" | "rects" | "materials" | "meshes" => {
+            JsonValue::Array(Vec::new())
+        }
         _ if numbers_per_vertex(path).is_some() => JsonValue::Null,
         _ => sample.clone(),
     }
@@ -915,8 +927,8 @@ mod tests {
     use tria_geometry::MeshData;
     use tria_math::Vec3;
     use tria_render::{
-        CsmSettings, Fog, IblData, LightShadow, LightingRig, Material, PointLight,
-        PostProcessConfig, RectAreaLight, SpotLight, Sun,
+        CsmSettings, DirectionalLight, Fog, IblData, LightShadow, LightingRig, Material,
+        PointLight, PostProcessConfig, RectAreaLight, SpotLight, Sun,
     };
 
     fn paths(value: &JsonValue, at: &str, out: &mut Vec<String>) {
@@ -962,6 +974,7 @@ mod tests {
             clear: crate::app::AppConfig::default().clear_color,
             time: 0.0,
             sun: Some(SerializedSun::from(Sun::default())),
+            directionals: vec![DirectionalLight::default()],
             points: vec![PointLight {
                 position: Vec3::ZERO,
                 color: [1.0; 3],

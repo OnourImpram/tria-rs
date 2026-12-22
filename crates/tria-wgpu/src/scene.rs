@@ -6,9 +6,9 @@ use bytemuck::{Pod, Zeroable};
 use tria_geometry::{Aabb, Topology};
 use tria_math::{Mat4, Quat, Vec3};
 use tria_render::{
-    ClusterGrid, ColorSpace, CustomShaderSource, Draw, Fog, Frame, LightShadowView, LightingRig,
-    Material, PostProcessConfig, RectAreaLight, ShadingModel, ShadowedLight, TextureTransform,
-    ToneMapMode,
+    ClusterGrid, ColorSpace, CustomShaderSource, DirectionalLight, Draw, Fog, Frame,
+    LightShadowView, LightingRig, Material, PostProcessConfig, RectAreaLight, ShadingModel,
+    ShadowedLight, TextureTransform, ToneMapMode,
 };
 use tria_shadows::{CsmConfig, compute_cascades_for_camera, extract_perspective_params};
 use tria_splats::{GaussianSplat, SplatCloud};
@@ -634,6 +634,7 @@ impl Prepared {
         let total_dynamic_lights = lights.len() as u32;
         link_local_shadows(&mut lights, &local_views, frame.lights.points.len());
         lights.extend(frame.lights.rects.iter().map(pack_rect_light));
+        lights.extend(frame.lights.directionals.iter().map(pack_directional_light));
         if lights.is_empty() {
             lights.push(GpuLightV4::zeroed());
         }
@@ -726,7 +727,12 @@ impl Prepared {
             fog_params: [fog_near, fog_far, fog_density, (ENV_MIP_COUNT - 1) as f32],
             cluster_params,
             cluster_depth,
-            light_counts: [total_dynamic_lights, frame.lights.rects.len() as u32, 0, 0],
+            light_counts: [
+                total_dynamic_lights,
+                frame.lights.rects.len() as u32,
+                frame.lights.directionals.len() as u32,
+                0,
+            ],
         };
 
         // Custom shader locked ABI FrameUniforms (`sun_dir` = light propagation dir, i.e., `-sun`)
@@ -1027,6 +1033,17 @@ fn pack_rect_light(rect: &RectAreaLight) -> GpuLightV4 {
         color_intensity: [r, g, b, 1.0],
         spot_dir_range: [x.x, x.y, x.z, 0.0],
         spot_angles: [y.x, y.y, y.z, 0.0],
+    }
+}
+
+fn pack_directional_light(light: &DirectionalLight) -> GpuLightV4 {
+    let d = light.direction.try_normalize().unwrap_or(Vec3::Y);
+    let [r, g, b] = light.radiance();
+    GpuLightV4 {
+        position_or_dir: [d.x, d.y, d.z, 0.0],
+        color_intensity: [r, g, b, 1.0],
+        spot_dir_range: [0.0; 4],
+        spot_angles: [0.0; 4],
     }
 }
 

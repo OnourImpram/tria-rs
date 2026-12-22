@@ -19,9 +19,10 @@ use tria_camera::{CameraError, PerspectiveCamera};
 use tria_geometry::{MeshData, Solid, polyhedron};
 use tria_math::{Quat, Vec3};
 use tria_render::{
-    ColorSpace, CsmSettings, EnvironmentLighting, EnvironmentMap, FieldIssue, Fog, FrameError,
-    HemisphereLight, IblData, LightShadow, LightingRig, Material, PointLight, PostProcessConfig,
-    RectAreaLight, ShadingModel, SpotLight, Stage, Sun, Texture, TextureTransform,
+    ColorSpace, CsmSettings, DirectionalLight, EnvironmentLighting, EnvironmentMap, FieldIssue,
+    Fog, FrameError, HemisphereLight, IblData, LightShadow, LightingRig, Material, PointLight,
+    PostProcessConfig, RectAreaLight, ShadingModel, SpotLight, Stage, Sun, Texture,
+    TextureTransform,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform};
 
@@ -786,6 +787,8 @@ pub struct SceneDocument {
     pub time: f32,
     /// Optional directional sun light.
     pub sun: Option<SerializedSun>,
+    /// More directional lights, without shadows.
+    pub directionals: Vec<DirectionalLight>,
     /// Punctual point lights.
     pub points: Vec<PointLight>,
     /// Focused spotlights.
@@ -953,6 +956,7 @@ impl SceneDocument {
         // Names every field, so that a new kind of light cannot be forgotten here.
         let LightingRig {
             sun,
+            directionals,
             points,
             spots,
             hemisphere,
@@ -975,6 +979,7 @@ impl SceneDocument {
             clear,
             time: stage.time,
             sun: sun.map(SerializedSun::from),
+            directionals: directionals.clone(),
             points: points.clone(),
             spots: spots.clone(),
             rects: rects.clone(),
@@ -1059,6 +1064,7 @@ impl SceneDocument {
         let mut stage = Stage::default();
         stage.time = self.time;
         stage.lights.sun = self.sun.map(Sun::from);
+        stage.lights.directionals = self.directionals.clone();
         stage.lights.points = self.points.clone();
         stage.lights.spots = self.spots.clone();
         stage.lights.rects = self.rects.clone();
@@ -1200,6 +1206,9 @@ impl SceneDocument {
         write_lamps(&mut out, "spots", &self.spots, &self.spot_shadows)?;
         // Newer fields appear only when they say something, so older scenes keep their bytes.
         let default = LightingRig::default();
+        if !self.directionals.is_empty() {
+            write_member(&mut out, "directionals", &self.directionals)?;
+        }
         if !self.rects.is_empty() {
             write_member(&mut out, "rects", &self.rects)?;
         }
@@ -1260,6 +1269,7 @@ impl SceneDocument {
             clear: member(obj, "clear")?,
             time: member(obj, "time")?,
             sun: member(obj, "sun")?,
+            directionals: member(obj, "directionals")?,
             points,
             spots,
             rects: member(obj, "rects")?,

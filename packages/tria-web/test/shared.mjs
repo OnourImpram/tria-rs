@@ -385,6 +385,20 @@ export function sceneTests(name, load) {
     assert.deepEqual(center(engine), [0, 0, 0], "its back is dark");
     engine.lights.remove(window);
 
+    const key = engine.lights.addDirectional({ direction: [0, 0, 2], color: [1, 0, 0], intensity: 3 });
+    const fill = engine.lights.addDirectional({ direction: [0, 0, 1], color: [0, 1, 0] });
+    const both = center(engine);
+    assert.ok(both[0] > both[1] && both[1] > 60 && both[2] < 20, "both shine next to each other");
+    engine.lights.updateDirectional(key, { direction: [0, 0, -1] });
+    assert.ok(center(engine)[0] < 20, "from behind it lights nothing");
+    const holder = engine.scene.addGroup("holder");
+    engine.lights.updateDirectional(key, { node: holder });
+    assert.equal(center(engine)[0], both[0], "it shines along the -Z axis of the node");
+    assert.throws(() => engine.lights.updatePoint(fill, { range: 1 }), /is a directional light, not a point/);
+    engine.scene.remove(holder);
+    assert.deepEqual(engine.lights.ids(), [fill], "the light goes with its node");
+    engine.lights.remove(fill);
+
     engine.lights.setHemisphere({ skyColor: [0, 0, 1], groundColor: [0, 0, 1] });
     assert.ok(center(engine)[2] > 60);
     engine.lights.clearHemisphere();
@@ -401,6 +415,9 @@ export function sceneTests(name, load) {
       [() => engine.lights.addPoint({ position: [0, 0], color: [1, 1, 1], range: 1, intensity: 1 }), /`position` is \[0,0\], expected 3/],
       [() => engine.lights.addSpot({ ...spot, castShadow: { neer: 1 } }), /unknown castShadow option `neer`, did you mean `near`/],
       [() => engine.lights.addSpot({ ...spot, node: 77 }), /`nodeId` is 77/],
+      [() => engine.lights.addDirectional({ direction: [0, 0, 0] }), /`light direction`/],
+      [() => engine.lights.addDirectional({}), /`direction` is undefined/],
+      [() => engine.lights.addDirectional({ direction: [0, 1, 0], intensity: -1 }), /`intensity` is -1/],
       [() => engine.lights.addRect({ position: [0, 0, 0], width: 0 }), /`width` is 0/],
       [() => engine.lights.addRect({}), /`position` is undefined/],
       [() => engine.lights.setSunShadow({ cascades: 9 }), /cascade_count/],

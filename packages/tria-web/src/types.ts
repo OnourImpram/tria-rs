@@ -69,7 +69,7 @@ export type GeometryId = number;
 export type MaterialId = number;
 /** An image, returned by {@link Textures}. */
 export type TextureId = number;
-/** A point, spot or rect light, returned by {@link Lights}. */
+/** A directional, point, spot or rect light, returned by {@link Lights}. */
 export type LightId = number;
 
 /** How indices form shapes: 3 for a triangle, 2 for a line, 1 for a point. */
@@ -343,6 +343,18 @@ export type MaterialValues = {
       : Exclude<MaterialOptions[K], undefined>;
 };
 
+/** A light that shines from the same direction everywhere, next to the sun. It casts no shadow. */
+export interface DirectionalLightOptions {
+  /** From surfaces towards the light, as for `setSun()`. Must not be zero. */
+  direction: Vec3Tuple;
+  /** Linear color, default white. */
+  color?: RgbTuple;
+  /** Multiplies `color`, default 1. */
+  intensity?: number;
+  /** Follow this node, along its -Z axis. Overrides direction. The light goes with it. */
+  node?: NodeId | null;
+}
+
 /** Settings of a shadow. */
 export interface LightShadowOptions {
   /** Nothing nearer to the light casts a shadow, so a lamp does not block itself. Default 0.1. */
@@ -457,7 +469,7 @@ export interface NodeTransform {
 export interface ModelOptions extends NodeOptions {
   /** Name of the root node. Default `"model"`, or the file name after `load()`. */
   name?: string;
-  /** Add the lights of the file. Its directional light becomes the sun. Default true. */
+  /** Add the lights of the file. Its first directional light becomes the sun. Default true. */
   lights?: boolean;
 }
 

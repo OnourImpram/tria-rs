@@ -8,8 +8,8 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, for_each, for_rows, split};
 use crate::{
-    CsmSettings, Draw, EnvironmentLighting, Frame, FrameError, HemisphereLight, LightingRig,
-    Material, PostProcessConfig, ShadingModel, SoftwareFramebuffer, ToneMapMode,
+    CsmSettings, DirectionalLight, Draw, EnvironmentLighting, Frame, FrameError, HemisphereLight,
+    LightingRig, Material, PostProcessConfig, ShadingModel, SoftwareFramebuffer, ToneMapMode,
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
     frame::casts_shadow,
@@ -647,6 +647,7 @@ fn shade(
         sky,
         ref local,
         ref rects,
+        ref directionals,
         ref environment,
     } = *light;
     let uv_base = m.base_color_uv.apply(uv);
@@ -886,6 +887,10 @@ fn shade(
                 ],
             );
         }
+    }
+
+    for (direction, radiance) in directionals {
+        eval_light(*direction, *radiance);
     }
 
     // Dynamic point lights
@@ -1157,6 +1162,7 @@ impl SoftwareFramebuffer {
                     .collect()
             }),
             rects: frame.lights.rects.iter().map(RectEmitter::new).collect(),
+            directionals: directions(&frame.lights.directionals),
             environment: frame
                 .environment
                 .as_ref()
@@ -1323,7 +1329,14 @@ struct Lighting<'a> {
     sky: Option<&'a EnvironmentLighting>,
     local: Option<LocalShadows>,
     rects: Vec<RectEmitter>,
+    // Unit direction towards the light and its radiance.
+    directionals: Vec<(Vec3, [f32; 3])>,
     environment: Option<Environment<'a>>,
+}
+
+fn directions(lights: &[DirectionalLight]) -> Vec<(Vec3, [f32; 3])> {
+    let unit = |l: &DirectionalLight| Some((l.direction.try_normalize()?, l.radiance()));
+    lights.iter().filter_map(unit).collect()
 }
 
 /// One draw after morphing, skinning and projection.

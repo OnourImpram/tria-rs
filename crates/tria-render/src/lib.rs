@@ -46,8 +46,9 @@ pub use local_lights::{LightShadow, LightShadowView, RectAreaLight, ShadowedLigh
 
 mod lighting;
 pub use lighting::{
-    AlphaMode, EnvironmentLighting, Fog, HemisphereLight, LightingRig, PbrSurface, PointLight,
-    PostProcessV4, SpotLight, TextureTransform, ToneMapMode, shade_pbr_surface,
+    AlphaMode, DirectionalLight, EnvironmentLighting, Fog, HemisphereLight, LightingRig,
+    PbrSurface, PointLight, PostProcessV4, SpotLight, TextureTransform, ToneMapMode,
+    shade_pbr_surface,
 };
 
 mod clustered;

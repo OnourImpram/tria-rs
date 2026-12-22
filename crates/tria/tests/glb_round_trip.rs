@@ -8,7 +8,7 @@ use tria::{
     export::{ExportError, GlbExport},
     geometry::{MorphTarget, Topology, Vertex},
     prelude::*,
-    render::{PointLight, SpotLight, TextureTransform},
+    render::{DirectionalLight, LightingRig, PointLight, SpotLight, TextureTransform},
 };
 
 /// Xorshift, so every run builds the same stages.
@@ -289,6 +289,13 @@ fn case(r: &mut Random) -> Case {
         });
     }
     for _ in 0..r.below(3) {
+        stage.lights.directionals.push(DirectionalLight {
+            direction: r.direction(),
+            color: r.color(),
+            intensity: r.pick(&[0.0, 1.0, 5e4]),
+        });
+    }
+    for _ in 0..r.below(3) {
         stage.lights.points.push(PointLight {
             position: r.vector(50.0),
             color: [r.pick(&[0.0, 3.0]), 0.0, r.pick(&[0.0, 0.2])],
@@ -380,10 +387,21 @@ fn compare(case: &Case, back: &Imported) {
         }
     }
     let (rig, new) = (&stage.lights, &copy.lights);
-    if let Some(sun) = rig.sun {
-        let new = new.sun.unwrap();
-        same_way(sun.direction, new.direction, 3e-3, "sun");
-        all_near(sun.color, new.color, "sun color");
+    // The first directional light of a file is the sun.
+    let all = |rig: &LightingRig, sun: Option<Sun>| {
+        let more = rig.directionals.iter().map(|l| (l.direction, l.radiance()));
+        sun.map(|s| (s.direction, s.color))
+            .into_iter()
+            .chain(more)
+            .collect::<Vec<_>>()
+    };
+    let old = all(rig, rig.sun);
+    let new_sun = new.sun.filter(|_| !old.is_empty());
+    let copies = all(new, new_sun);
+    assert_eq!(old.len(), copies.len());
+    for ((direction, color), (new_direction, new_color)) in old.into_iter().zip(copies) {
+        same_way(direction, new_direction, 3e-3, "directional light");
+        all_near(color, new_color, "directional color");
     }
     assert_eq!(rig.points.len(), new.points.len());
     for (a, b) in rig.points.iter().zip(&new.points) {

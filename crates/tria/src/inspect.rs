@@ -710,6 +710,7 @@ fn findings(
     let rig = &stage.lights;
     if lit
         && rig.sun.is_none()
+        && rig.directionals.is_empty()
         && rig.points.is_empty()
         && rig.spots.is_empty()
         && rig.rects.is_empty()

@@ -10,6 +10,7 @@
 - Materials in scene files name image files with `base_color_texture` and five more slots. `SceneDocument::into_stage_with` gets their bytes from a callback, and the command reads only files inside the folder of the scene.
 - `ShadingModel::{Toon, Matcap, Normal, Depth}`, `Material::{specular, specular_color, anisotropy, anisotropy_rotation, matcap_texture}`, `ToneMapMode::{Cineon, Neutral}`, on the CPU and the GPU.
 - `RectAreaLight`, and shadows for spot and point lights with `LightingRig::{spot_shadows, point_shadows}`.
+- `LightingRig::directionals`: any number of directional lights without shadows next to the sun, in scene files as `directionals` and in JavaScript as `engine.lights.addDirectional()`. glTF files keep all their directional lights, the first one is the sun.
 - `tria::export::GlbExport`, which reports a value that glTF cannot hold as `ExportError::Invalid`, `to_stl`, `parse_stl`, `to_ply`, `parse_ply`, `to_obj`, `encode_png`, `SoftwareFramebuffer::{to_png, write_png, compare, checksum}`.
 - `Imported::gltf` opens JSON glTF with files from a callback. `KHR_materials_specular` and `KHR_materials_anisotropy` are imported and exported, without their textures. `tria_assets::{load_gltf_from, decode_image}`.
 - `@tria-rs/web/gpu` draws a `TriaEngine` on a canvas: `GpuRenderer.create(canvas)` with WebGPU or WebGL2, `render`, `resize`, `free`, errors with a `code`, and recovery from a lost device or context. It is a second WebAssembly module, `@tria-rs/web` stays CPU only. `scripts/web_sources.py --build` rebuilds both.

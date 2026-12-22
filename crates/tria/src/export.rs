@@ -1003,6 +1003,12 @@ impl Writer {
             let along = Some(-sun.direction);
             self.light("lights.sun", Vec3::ZERO, along, sun.color, body)?;
         }
+        for (i, d) in rig.directionals.iter().enumerate() {
+            let place = format!("lights.directionals[{i}]");
+            let body = "\"type\":\"directional\"".to_owned();
+            let body = ("directional light", d.intensity, body);
+            self.light(&place, Vec3::ZERO, Some(-d.direction), d.color, body)?;
+        }
         for (i, p) in rig.points.iter().enumerate() {
             let place = format!("lights.points[{i}]");
             reach(&place, p.range)?;
