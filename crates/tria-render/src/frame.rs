@@ -980,36 +980,77 @@ pub struct PostProcessConfig {
     pub volumetric_fog_density: f32,
     /// Henyey-Greenstein phase anisotropy `g` in `[-0.95, 0.95]` (default `0.55`).
     pub volumetric_fog_anisotropy: f32,
+    /// Blur what lies in front of or behind the focus distance, like a camera lens.
+    pub dof_enabled: bool,
+    /// Distance that is sharp, in world units along the view direction from the eye
+    /// (`> 0.0`, default `10.0`).
+    pub dof_focus_distance: f32,
+    /// Blur radius of an infinitely far point, as a share of the image height (`>= 0.0`,
+    /// default `0.02`). A point at distance `d` gets `dof_aperture * |1 - focus / d|`.
+    pub dof_aperture: f32,
+    /// Largest blur radius as a share of the image height, in `[0.0, 0.1]` (default `0.03`).
+    /// The radius never exceeds 64 pixels.
+    pub dof_max_blur: f32,
+    /// Smear the image along the way that the camera moved since
+    /// [`Frame::prev_view_projection`]. Moving objects do not smear.
+    pub motion_blur_enabled: bool,
+    /// Share of the time between two frames that the shutter is open, in `[0.0, 1.0]`
+    /// (default `0.5`). A streak is at most a twentieth of the image height long.
+    pub motion_blur_shutter: f32,
+    /// Film grain strength in `[0.0, 1.0]` (default `0.0`). The pattern follows from the pixel
+    /// and [`Frame::time`] in steps of 1/24 second, so equal frames stay equal.
+    pub film_grain: f32,
+    /// Width in pixels of the line around selected draws, in `[0.0, 16.0]` (default `2.0`).
+    /// Nothing is drawn while no draw is selected, see [`Stage::set_node_selected`].
+    pub outline_width: f32,
+    /// Linear RGBA of the outline where the selected object can be seen, each in
+    /// `[0.0, 1.0]`. Shown as given, without tone mapping.
+    pub outline_color: [f32; 4],
+    /// Linear RGBA of the outline where another object hides the selected one, each in
+    /// `[0.0, 1.0]`. Alpha `0.0` leaves hidden parts without an outline.
+    pub outline_hidden_color: [f32; 4],
 }
 
 impl Default for PostProcessConfig {
     fn default() -> Self {
-        Self {
-            bloom_enabled: false,
-            bloom_threshold: 1.0,
-            bloom_intensity: 0.25,
-            ssao_enabled: false,
-            ssao_radius: 0.5,
-            ssao_bias: 0.025,
-            ssao_intensity: 1.0,
-            exposure: 1.0,
-            vignette: 0.0,
-            chromatic_aberration: 0.0,
-            tone_map: ToneMapMode::Reinhard,
-            fxaa_enabled: false,
-            taa_enabled: false,
-            taa_blend: 0.85,
-            ssr_enabled: false,
-            ssr_intensity: 0.55,
-            ssr_max_distance: 16.0,
-            volumetric_fog_enabled: false,
-            volumetric_fog_density: 0.04,
-            volumetric_fog_anisotropy: 0.55,
-        }
+        Self::NEUTRAL
     }
 }
 
 impl PostProcessConfig {
+    const NEUTRAL: Self = Self {
+        bloom_enabled: false,
+        bloom_threshold: 1.0,
+        bloom_intensity: 0.25,
+        ssao_enabled: false,
+        ssao_radius: 0.5,
+        ssao_bias: 0.025,
+        ssao_intensity: 1.0,
+        exposure: 1.0,
+        vignette: 0.0,
+        chromatic_aberration: 0.0,
+        tone_map: ToneMapMode::Reinhard,
+        fxaa_enabled: false,
+        taa_enabled: false,
+        taa_blend: 0.85,
+        ssr_enabled: false,
+        ssr_intensity: 0.55,
+        ssr_max_distance: 16.0,
+        volumetric_fog_enabled: false,
+        volumetric_fog_density: 0.04,
+        volumetric_fog_anisotropy: 0.55,
+        dof_enabled: false,
+        dof_focus_distance: 10.0,
+        dof_aperture: 0.02,
+        dof_max_blur: 0.03,
+        motion_blur_enabled: false,
+        motion_blur_shutter: 0.5,
+        film_grain: 0.0,
+        outline_width: 2.0,
+        outline_color: [1.0, 0.5, 0.08, 1.0],
+        outline_hidden_color: [0.15, 0.35, 0.8, 0.6],
+    };
+
     /// Preset enabling ACES filmic tone mapping, bloom, SSAO, subtle vignette, and FXAA.
     #[must_use]
     pub const fn cinematic() -> Self {
@@ -1026,14 +1067,7 @@ impl PostProcessConfig {
             chromatic_aberration: 0.0,
             tone_map: ToneMapMode::Aces,
             fxaa_enabled: true,
-            taa_enabled: false,
-            taa_blend: 0.85,
-            ssr_enabled: false,
-            ssr_intensity: 0.55,
-            ssr_max_distance: 16.0,
-            volumetric_fog_enabled: false,
-            volumetric_fog_density: 0.04,
-            volumetric_fog_anisotropy: 0.55,
+            ..Self::NEUTRAL
         }
     }
 
@@ -1065,7 +1099,26 @@ impl PostProcessConfig {
                 self.volumetric_fog_anisotropy,
                 Span::Between(-0.95, 0.95),
             ),
+            (
+                "dof_focus_distance",
+                self.dof_focus_distance,
+                Span::Positive,
+            ),
+            ("dof_aperture", self.dof_aperture, Span::NonNegative),
+            ("dof_max_blur", self.dof_max_blur, Span::Between(0.0, 0.1)),
+            ("motion_blur_shutter", self.motion_blur_shutter, Span::Unit),
+            ("film_grain", self.film_grain, Span::Unit),
+            (
+                "outline_width",
+                self.outline_width,
+                Span::Between(0.0, 16.0),
+            ),
         ])
+        .and_then(|()| check(&self.outline_color.map(|v| ("outline_color", v, Span::Unit))))
+        .and_then(|()| {
+            let hidden = self.outline_hidden_color;
+            check(&hidden.map(|v| ("outline_hidden_color", v, Span::Unit)))
+        })
         .map_err(FrameError::InvalidEffect)?;
         Ok(())
     }
@@ -1261,6 +1314,8 @@ pub struct Draw {
     pub morph_weights: Vec<f32>,
     /// 32-bit visibility layer bitmask (default `u32::MAX` = all layers).
     pub layer_mask: u32,
+    /// Outlined with [`PostProcessConfig::outline_color`]. Applies to triangle meshes.
+    pub selected: bool,
 }
 impl Draw {
     /// Construct an instance with validated normal transform.
@@ -1284,6 +1339,7 @@ impl Draw {
             skin_index: None,
             morph_weights: Vec::new(),
             layer_mask: u32::MAX,
+            selected: false,
         })
     }
     /// Overrides the previous-frame object-to-world matrix used for motion vectors.
@@ -1308,6 +1364,12 @@ impl Draw {
     #[must_use]
     pub const fn with_layer_mask(mut self, layer_mask: u32) -> Self {
         self.layer_mask = layer_mask;
+        self
+    }
+    /// Marks this draw as selected, which outlines it.
+    #[must_use]
+    pub const fn with_selected(mut self, selected: bool) -> Self {
+        self.selected = selected;
         self
     }
     /// Atomically updates the model and its inverse transpose. Invalid
@@ -1486,6 +1548,43 @@ impl Frame {
         } else {
             self.view_projection
         }
+    }
+    /// Two rows that turn a point of clip space into its distance from the eye along the view
+    /// direction: `dot(rows[0], p) / dot(rows[1], p)` with `p = [ndc_x, ndc_y, depth, 1]`.
+    ///
+    /// Derived from [`Self::view_projection`] and [`Self::eye`] alone, so [`Self::view`] may be
+    /// the identity. Works for perspective and orthographic cameras.
+    #[must_use]
+    pub fn view_distance_rows(&self) -> [[f32; 4]; 2] {
+        let e = self.view_projection.elements;
+        let row = |i: usize| [e[i], e[i + 4], e[i + 8], e[i + 12]];
+        let length = |r: [f32; 4]| Vec3::new(r[0], r[1], r[2]).length();
+        // Clip w grows along the view of a perspective camera and depth along any view.
+        let (w, z) = (row(3), row(2));
+        let plane = if length(w) > 1e-6 {
+            w.map(|v| v / length(w))
+        } else {
+            let [x, y, z, _] = z.map(|v| v / length(z).max(1e-30));
+            [x, y, z, -Vec3::new(x, y, z).dot(self.eye)]
+        };
+        let inverse = self.view_projection.inverse().unwrap_or(Mat4::IDENTITY);
+        let columns = inverse.elements.as_chunks::<4>().0;
+        let distance =
+            std::array::from_fn(|c| (0..4).map(|r| plane[r] * columns[c][r]).sum::<f32>());
+        [distance, std::array::from_fn(|c| columns[c][3])]
+    }
+    /// Whether any draw gets an outline.
+    #[must_use]
+    pub fn has_outline(&self) -> bool {
+        self.post_process.outline_width > 0.0 && self.draws.iter().any(|d| self.outlines(d))
+    }
+    /// Whether this draw is one of those that [`Self::has_outline`] looks for.
+    #[must_use]
+    pub fn outlines(&self, draw: &Draw) -> bool {
+        draw.selected
+            && (draw.layer_mask & self.layer_mask) != 0
+            && draw.mesh.topology() == Topology::TriangleList
+            && !draw.mesh.indices().is_empty()
     }
     /// Applies a subpixel NDC jitter offset to [`Self::projection`] and [`Self::view_projection`]
     /// while preserving [`Self::unjittered_projection`] for shadows, culling, picking, and CPU rasterization.
@@ -1780,6 +1879,7 @@ pub struct Stage {
     morph_weights: NodeMap<Vec<f32>>,
     prev_world_matrices: NodeMap<Mat4>,
     prev_view_projection: Option<Mat4>,
+    selected: NodeMap<()>,
 }
 
 impl Default for Stage {
@@ -1804,6 +1904,7 @@ impl Default for Stage {
             morph_weights: NodeMap::default(),
             prev_world_matrices: NodeMap::default(),
             prev_view_projection: None,
+            selected: NodeMap::default(),
         }
     }
 }
@@ -1914,6 +2015,34 @@ impl Stage {
             }
         }
     }
+    /// Selects a node together with everything below it, or takes it out of the selection.
+    /// Selected objects get an outline, see [`PostProcessConfig::outline_width`].
+    ///
+    /// The selection belongs to the program, so scene files do not store it.
+    pub fn set_node_selected(&mut self, node: NodeId, selected: bool) -> Result<(), FrameError> {
+        if self.scene.node(node).is_none() {
+            return Err(FrameError::StaleResource(node));
+        }
+        if selected {
+            self.selected.insert(node, ());
+        } else {
+            self.selected.remove(&node);
+        }
+        Ok(())
+    }
+    /// Whether this node itself was selected. False for a node that is only below one.
+    #[must_use]
+    pub fn is_node_selected(&self, node: NodeId) -> bool {
+        self.selected.contains_key(&node)
+    }
+    /// Nodes given to [`Self::set_node_selected`], in no particular order.
+    pub fn selected_nodes(&self) -> impl Iterator<Item = NodeId> + '_ {
+        self.selected.keys().copied()
+    }
+    /// Empties the selection.
+    pub fn clear_selection(&mut self) {
+        self.selected.clear();
+    }
     /// Stores active morph-target weights applied to draws emitted for `node`.
     pub fn set_node_morph_weights(&mut self, node: NodeId, weights: Vec<f32>) {
         if weights.is_empty() {
@@ -1934,6 +2063,8 @@ impl Stage {
         self.morph_weights
             .retain(|node, _| self.scene.node(*node).is_some());
         self.prev_world_matrices
+            .retain(|node, _| self.scene.node(*node).is_some());
+        self.selected
             .retain(|node, _| self.scene.node(*node).is_some());
     }
     /// Take a scene snapshot, cull bounds and sort draws.
@@ -2000,8 +2131,13 @@ impl Stage {
         let mut shadow_only: Vec<DrawItem<'_>> = Vec::new();
         let mut checked = CheckedMaterials::default();
         let mut failure = None;
+        // Parents come before their children, so one pass spreads the selection downwards.
+        let mut selected = self.selected.clone();
         self.scene
             .visit_world(|n, _| {
+                if !selected.is_empty() && n.parent.is_some_and(|p| selected.contains_key(&p)) {
+                    selected.insert(n.id, ());
+                }
                 if !n.visible || failure.is_some() {
                     return;
                 }
@@ -2031,6 +2167,7 @@ impl Stage {
                         mesh,
                         material,
                         morph_weights,
+                        selected: !selected.is_empty() && selected.contains_key(&n.id),
                     };
                     if let Some(view) = &view {
                         let skin = binding
@@ -2139,6 +2276,7 @@ impl Stage {
             skin_index,
             morph_weights: item.morph_weights.to_vec(),
             layer_mask: item.binding.layer_mask,
+            selected: item.selected,
         });
         Ok(())
     }
@@ -2150,6 +2288,7 @@ struct DrawItem<'a> {
     mesh: &'a Arc<MeshData>,
     material: &'a Arc<Material>,
     morph_weights: &'a [f32],
+    selected: bool,
 }
 
 #[cfg(test)]

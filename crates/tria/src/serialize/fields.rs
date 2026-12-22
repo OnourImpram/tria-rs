@@ -303,9 +303,11 @@ impl Field for Fog {
 }
 
 /// Lists the fields of a struct in the order of the file. Those after `when_set` are written
-/// only when they differ from their default, so that files without them keep their bytes.
+/// only when they differ from their default, so that files without them keep their bytes. Fields
+/// that the file does not hold yet come from the value after `left_out`.
 macro_rules! record {
-    ($type:ty { $($field:ident),* $(,)? } $(when_set { $($rare:ident),* $(,)? })?) => {
+    ($type:ty { $($field:ident),* $(,)? } $(when_set { $($rare:ident),* $(,)? })?
+        $(left_out $rest:expr)?) => {
         impl Field for $type {
             fn write(&self, out: &mut String, _: &'static str) -> Result<(), SerializeError> {
                 out.push('{');
@@ -319,6 +321,7 @@ macro_rules! record {
                 Ok(Self {
                     $($field: member(map, stringify!($field))?,)*
                     $($($rare: member(map, stringify!($rare))?,)*)?
+                    $(..$rest)?
                 })
             }
         }
@@ -387,7 +390,7 @@ record!(PostProcessConfig {
     volumetric_fog_enabled,
     volumetric_fog_density,
     volumetric_fog_anisotropy,
-});
+} left_out PostProcessConfig::default());
 record!(CsmSettings {
     cascade_count,
     lambda,
