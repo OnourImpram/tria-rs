@@ -8,11 +8,12 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, for_each, for_rows, split};
 use crate::{
-    CsmSettings, Draw, EnvironmentMap, Frame, FrameError, IblData, LightingRig, Material,
-    PostProcessConfig, ShadingModel, SoftwareFramebuffer, ToneMapMode,
+    CsmSettings, Draw, Frame, FrameError, LightingRig, Material, PostProcessConfig, ShadingModel,
+    SoftwareFramebuffer, ToneMapMode,
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
     frame::casts_shadow,
+    ibl::{Environment, EnvironmentSurface},
     local_lights::{RectEmitter, RectSurface, rect_light},
     local_shadows::{LocalShadows, Receiver},
     post::{ambient_occlusion, bloom},
@@ -590,96 +591,6 @@ fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f32; 4])> {
     out
 }
 
-fn sample_env_map(map: &EnvironmentMap, dir: Vec3) -> [f32; 3] {
-    let d = dir.try_normalize().unwrap_or(Vec3::Y);
-    match map {
-        EnvironmentMap::ProceduralSky {
-            zenith,
-            horizon,
-            ground,
-        } => {
-            if d.y >= 0.0 {
-                let t = d.y.powf(0.6);
-                std::array::from_fn(|k| horizon[k] * (1.0 - t) + zenith[k] * t)
-            } else {
-                let t = (-d.y).powf(0.6);
-                std::array::from_fn(|k| horizon[k] * (1.0 - t) + ground[k] * t)
-            }
-        }
-        EnvironmentMap::EquirectangularHdr {
-            width,
-            height,
-            data,
-        } => {
-            let u = (d.z.atan2(d.x) / std::f32::consts::TAU).rem_euclid(1.0);
-            let v = (d.y.clamp(-1.0, 1.0).acos() / PI).clamp(0.0, 1.0);
-            let x = ((u * *width as f32).floor() as u32).min(width.saturating_sub(1)) as usize;
-            let y = ((v * *height as f32).floor() as u32).min(height.saturating_sub(1)) as usize;
-            let off = 3 * (y * (*width as usize) + x);
-            if off + 2 < data.len() {
-                [data[off], data[off + 1], data[off + 2]]
-            } else {
-                [0.0; 3]
-            }
-        }
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn evaluate_ibl(
-    ibl: &IblData,
-    albedo: [f32; 3],
-    metallic: f32,
-    roughness: f32,
-    f0: [f32; 3],
-    f90: f32,
-    n: Vec3,
-    mirror: Vec3,
-    v: Vec3,
-    clearcoat: f32,
-    clearcoat_roughness: f32,
-    transmission: f32,
-) -> [f32; 3] {
-    let nv = n.dot(v).max(0.0001);
-    let irr = ibl.sh9.evaluate_irradiance(n);
-    let reflected = |n: Vec3| {
-        let r = (n * (2.0 * n.dot(v)) - v)
-            .try_normalize()
-            .unwrap_or(Vec3::Y);
-        sample_env_map(&ibl.map, r)
-    };
-    let env_spec = reflected(mirror);
-    // The coat lies smooth on a brushed base.
-    let env_coat = if clearcoat > 0.0 && mirror != n {
-        reflected(n)
-    } else {
-        env_spec
-    };
-    let env_diffuse_fallback = irr;
-    // Roughness blurs reflection toward diffuse irradiance
-    let rough_mix = (roughness * roughness).clamp(0.0, 1.0);
-    let spec_sample: [f32; 3] = std::array::from_fn(|c| {
-        (env_spec[c] * (1.0 - rough_mix) + env_diffuse_fallback[c] * rough_mix) * ibl.intensity
-    });
-    let f_pow = (1.0 - nv).powi(5);
-    let one_minus_r = f90 * (1.0 - roughness);
-    let mut out = [0.0_f32; 3];
-    for c in 0..3 {
-        let f_rough = f0[c] + (one_minus_r.max(f0[c]) - f0[c]) * f_pow;
-        let kd = (1.0 - f_rough) * (1.0 - metallic) * (1.0 - transmission);
-        let diff = kd * irr[c] * albedo[c];
-        let spec = spec_sample[c] * (f_rough * (1.0 - 0.35 * roughness));
-        let cc = if clearcoat > 0.0 {
-            let f_cc = 0.04 + 0.96 * f_pow;
-            clearcoat * f_cc * (1.0 - 0.35 * clearcoat_roughness) * env_coat[c] * ibl.intensity
-        } else {
-            0.0
-        };
-        out[c] = diff + spec + cc;
-    }
-    out
-}
-
 /// Texture coordinates of a triangle against its edges `a` and `b`. Nothing is unit length.
 #[derive(Clone, Copy)]
 struct UvSlope {
@@ -732,6 +643,7 @@ fn shade(
         ref default_rig,
         ref local,
         ref rects,
+        ref environment,
     } = *light;
     let uv_base = m.base_color_uv.apply(uv);
     let mut base = m.base_color;
@@ -848,21 +760,20 @@ fn shade(
     let mut linear = emissive;
 
     // Ambient / IBL term
-    if let Some(ibl) = &frame.environment {
-        let ibl_rgb = evaluate_ibl(
-            ibl,
+    if let Some(environment) = environment {
+        let ibl_rgb = environment.shade(&EnvironmentSurface {
+            material: m,
+            normal: n,
+            mirror: anisotropy.map_or(n, |a| a.reflection_normal(n, view)),
+            view,
             albedo,
             metallic,
             roughness,
             f0,
             f90,
-            n,
-            anisotropy.map_or(n, |a| a.reflection_normal(n, view)),
-            view,
             clearcoat,
-            cc_rough,
             transmission,
-        );
+        });
         for c in 0..3 {
             linear[c] += ibl_rgb[c] * ao;
         }
@@ -1216,6 +1127,10 @@ impl SoftwareFramebuffer {
                     .collect()
             }),
             rects: frame.lights.rects.iter().map(RectEmitter::new).collect(),
+            environment: frame
+                .environment
+                .as_ref()
+                .map(|ibl| Environment::new(ibl, workers)),
         };
 
         // Transform a bounded number of vertices, then let every strip draw them all in
@@ -1304,6 +1219,7 @@ struct Lighting<'a> {
     default_rig: LightingRig,
     local: Option<LocalShadows>,
     rects: Vec<RectEmitter>,
+    environment: Option<Environment<'a>>,
 }
 
 /// One draw after morphing, skinning and projection.
