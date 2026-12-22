@@ -600,16 +600,16 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_2603(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2603(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_2660(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2660(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_1729(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_1729(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_1786(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_1786(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_8160(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8160(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_8219(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_8219(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -695,7 +695,7 @@ export class GpuRenderer {
      * Opens `canvas` with `"webgpu"` or `"webgl2"` and compiles the pipelines.
      *
      * If WebGPU is not usable the canvas is untouched, so the same one can be opened
-     * with WebGL2. `shadow_size` 0 disables shadows without cascades.
+     * with WebGL2. `shadow_size` 0 draws no shadow for scenes without cascades.
      * @param {HTMLCanvasElement | OffscreenCanvas} canvas
      * @param {string} backend
      * @param {number} width
@@ -797,6 +797,74 @@ export class TriaEngine {
     free() {
         const ptr = this.__destroy_into_raw();
         wasm.__wbg_triaengine_free(ptr, 0);
+    }
+    /**
+     * Changes the named image effects, all of them or, on an error, none.
+     *
+     * `names` is separated by commas and `values` holds the numbers of each in turn.
+     * @param {string} names
+     * @param {Float64Array} values
+     */
+    set_post_process(names, values) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(names, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF64ToWasm0(values, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_set_post_process(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Selects a node with everything below it, or takes it out of the selection. Selected
+     * nodes get an outline.
+     * @param {number} id
+     * @param {boolean} selected
+     */
+    set_node_selected(id, selected) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_set_node_selected(retptr, this.__wbg_ptr, id, selected);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Numbers of the named image effects, in the form that `set_post_process` takes.
+     * @param {string} names
+     * @returns {Float64Array}
+     */
+    post_process_values(names) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(names, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_post_process_values(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v2 = getArrayF64FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 8, 8);
+            return v2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
     }
     /**
      * Nodes with exactly this name at or below `under`, or in the whole scene, in the order
@@ -1160,6 +1228,26 @@ export class TriaEngine {
         }
     }
     /**
+     * Lets the meshes of a node and of everything below it cast and receive shadows, or not.
+     * `None` keeps a setting.
+     * @param {number} id
+     * @param {boolean | null} [cast]
+     * @param {boolean | null} [receive]
+     */
+    set_node_shadows(id, cast, receive) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_set_node_shadows(retptr, this.__wbg_ptr, id, isLikeNone(cast) ? 0xFFFFFF : cast ? 1 : 0, isLikeNone(receive) ? 0xFFFFFF : receive ? 1 : 0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Shows or hides a node with everything below it.
      * @param {number} id
      * @param {boolean} visible
@@ -1173,6 +1261,26 @@ export class TriaEngine {
             if (r1) {
                 throw takeObject(r0);
             }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Whether the mesh of a node casts shadows.
+     * @param {number} id
+     * @returns {boolean}
+     */
+    node_casts_shadow(id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_node_casts_shadow(retptr, this.__wbg_ptr, id);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 !== 0;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -1232,6 +1340,26 @@ export class TriaEngine {
             if (r1) {
                 throw takeObject(r0);
             }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Whether shadows darken the mesh of a node.
+     * @param {number} id
+     * @returns {boolean}
+     */
+    node_receives_shadow(id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_node_receives_shadow(retptr, this.__wbg_ptr, id);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 !== 0;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -1714,7 +1842,7 @@ export class TriaEngine {
         }
     }
     /**
-     * Kind of a light: `"point"`, `"spot"` or `"rect"`.
+     * Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
      * @param {number} id
      * @returns {string}
      */
@@ -1891,9 +2019,9 @@ export class TriaEngine {
         }
     }
     /**
-     * Adds a `"point"`, `"spot"` or `"rect"` light and returns its id.
+     * Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
      *
-     * Points take position, color, intensity and range. Spots take position, direction, color,
+     * Directional lights take the direction towards them, color and intensity. Points take position, color, intensity and range. Spots take position, direction, color,
      * intensity, range, inner and outer angle. Rectangles take position, rotation as
      * `[x, y, z, w]`, color, intensity, width and height.
      * @param {string} kind
@@ -1938,7 +2066,7 @@ export class TriaEngine {
         wasm.triaengine_clear_sun(this.__wbg_ptr);
     }
     /**
-     * Ids of all point, spot and rect lights.
+     * Ids of all directional, point, spot and rect lights. The sun has none.
      * @returns {Uint32Array}
      */
     light_ids() {
@@ -3972,7 +4100,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8160(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_8219(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -4948,7 +5076,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_9dcb84b614991925 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 103, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 199, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1641, __wasm_bindgen_func_elem_1729);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1698, __wasm_bindgen_func_elem_1786);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_bbb4883c6389f1de = function(arg0, arg1) {
@@ -4958,7 +5086,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_c105e0f4e08916b2 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 475, function: Function { arguments: [Externref], shim_idx: 476, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2594, __wasm_bindgen_func_elem_2603);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2651, __wasm_bindgen_func_elem_2660);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_cb9088102bce6b30 = function(arg0, arg1) {

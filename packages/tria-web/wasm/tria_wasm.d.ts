@@ -86,6 +86,21 @@ export class TriaEngine {
   free(): void;
   [Symbol.dispose](): void;
   /**
+   * Changes the named image effects, all of them or, on an error, none.
+   *
+   * `names` is separated by commas and `values` holds the numbers of each in turn.
+   */
+  set_post_process(names: string, values: Float64Array): void;
+  /**
+   * Selects a node with everything below it, or takes it out of the selection. Selected
+   * nodes get an outline.
+   */
+  set_node_selected(id: number, selected: boolean): void;
+  /**
+   * Numbers of the named image effects, in the form that `set_post_process` takes.
+   */
+  post_process_values(names: string): Float64Array;
+  /**
    * Nodes with exactly this name at or below `under`, or in the whole scene, in the order
    * of the tree. All nodes without a name.
    */
@@ -156,9 +171,18 @@ export class TriaEngine {
    */
   set_node_parent(id: number, parent: number | null | undefined, keep_world: boolean): void;
   /**
+   * Lets the meshes of a node and of everything below it cast and receive shadows, or not.
+   * `None` keeps a setting.
+   */
+  set_node_shadows(id: number, cast?: boolean | null, receive?: boolean | null): void;
+  /**
    * Shows or hides a node with everything below it.
    */
   set_node_visible(id: number, visible: boolean): void;
+  /**
+   * Whether the mesh of a node casts shadows.
+   */
+  node_casts_shadow(id: number): boolean;
   /**
    * Gives every part of a node this material.
    */
@@ -171,6 +195,10 @@ export class TriaEngine {
    * Turns a node within its parent.
    */
   set_node_rotation(id: number, x: number, y: number, z: number, w: number): void;
+  /**
+   * Whether shadows darken the mesh of a node.
+   */
+  node_receives_shadow(id: number): boolean;
   /**
    * Adds a node below `parent`, or at the top, and returns its id.
    *
@@ -262,7 +290,7 @@ export class TriaEngine {
    */
   update(dt: number): boolean;
   /**
-   * Kind of a light: `"point"`, `"spot"` or `"rect"`.
+   * Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
    */
   light_kind(id: number): string;
   /**
@@ -298,9 +326,9 @@ export class TriaEngine {
    */
   set_csm(cascades: number, resolution: number, max_distance: number, lambda: number, depth_bias: number, normal_bias: number): void;
   /**
-   * Adds a `"point"`, `"spot"` or `"rect"` light and returns its id.
+   * Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
    *
-   * Points take position, color, intensity and range. Spots take position, direction, color,
+   * Directional lights take the direction towards them, color and intensity. Points take position, color, intensity and range. Spots take position, direction, color,
    * intensity, range, inner and outer angle. Rectangles take position, rotation as
    * `[x, y, z, w]`, color, intensity, width and height.
    */
@@ -318,7 +346,7 @@ export class TriaEngine {
    */
   clear_sun(): void;
   /**
-   * Ids of all point, spot and rect lights.
+   * Ids of all directional, point, spot and rect lights. The sun has none.
    */
   light_ids(): Uint32Array;
   /**
@@ -516,16 +544,19 @@ export interface InitOutput {
   readonly triaengine_load_splats_packed: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_material_values: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_new: (a: number, b: number) => [number, number, number];
+  readonly triaengine_node_casts_shadow: (a: number, b: number) => [number, number, number];
   readonly triaengine_node_children: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_geometries: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_materials: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_name: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_parent: (a: number, b: number) => [number, number, number];
+  readonly triaengine_node_receives_shadow: (a: number, b: number) => [number, number, number];
   readonly triaengine_node_values: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_node_visible: (a: number, b: number) => [number, number, number];
   readonly triaengine_node_world: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_pick_ndc: (a: number, b: number, c: number) => [number, number, number, number];
+  readonly triaengine_post_process_values: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_primitive_geometry: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_project_point: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_project_splats_batch: (a: number) => [number, number, number];
@@ -554,8 +585,11 @@ export interface InitOutput {
   readonly triaengine_set_node_position: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_node_rotation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
   readonly triaengine_set_node_scale: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+  readonly triaengine_set_node_selected: (a: number, b: number, c: number) => [number, number];
+  readonly triaengine_set_node_shadows: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_node_transform: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number];
   readonly triaengine_set_node_visible: (a: number, b: number, c: number) => [number, number];
+  readonly triaengine_set_post_process: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_post_process_cinematic: (a: number, b: number) => void;
   readonly triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
   readonly triaengine_set_time: (a: number, b: number) => [number, number];

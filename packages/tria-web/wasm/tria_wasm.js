@@ -300,14 +300,14 @@ function passStringToWasm0(arg, malloc, realloc) {
     return ptr;
 }
 
-function isLikeNone(x) {
-    return x === undefined || x === null;
-}
-
 function takeFromExternrefTable0(idx) {
     const value = wasm.__wbindgen_externrefs.get(idx);
     wasm.__externref_table_dealloc(idx);
     return value;
+}
+
+function isLikeNone(x) {
+    return x === undefined || x === null;
 }
 
 let cachedUint32ArrayMemory0 = null;
@@ -369,6 +369,51 @@ export class TriaEngine {
     free() {
         const ptr = this.__destroy_into_raw();
         wasm.__wbg_triaengine_free(ptr, 0);
+    }
+    /**
+     * Changes the named image effects, all of them or, on an error, none.
+     *
+     * `names` is separated by commas and `values` holds the numbers of each in turn.
+     * @param {string} names
+     * @param {Float64Array} values
+     */
+    set_post_process(names, values) {
+        const ptr0 = passStringToWasm0(names, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF64ToWasm0(values, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_post_process(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Selects a node with everything below it, or takes it out of the selection. Selected
+     * nodes get an outline.
+     * @param {number} id
+     * @param {boolean} selected
+     */
+    set_node_selected(id, selected) {
+        const ret = wasm.triaengine_set_node_selected(this.__wbg_ptr, id, selected);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Numbers of the named image effects, in the form that `set_post_process` takes.
+     * @param {string} names
+     * @returns {Float64Array}
+     */
+    post_process_values(names) {
+        const ptr0 = passStringToWasm0(names, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_post_process_values(this.__wbg_ptr, ptr0, len0);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v2 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v2;
     }
     /**
      * Nodes with exactly this name at or below `under`, or in the whole scene, in the order
@@ -599,6 +644,19 @@ export class TriaEngine {
         }
     }
     /**
+     * Lets the meshes of a node and of everything below it cast and receive shadows, or not.
+     * `None` keeps a setting.
+     * @param {number} id
+     * @param {boolean | null} [cast]
+     * @param {boolean | null} [receive]
+     */
+    set_node_shadows(id, cast, receive) {
+        const ret = wasm.triaengine_set_node_shadows(this.__wbg_ptr, id, isLikeNone(cast) ? 0xFFFFFF : cast ? 1 : 0, isLikeNone(receive) ? 0xFFFFFF : receive ? 1 : 0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Shows or hides a node with everything below it.
      * @param {number} id
      * @param {boolean} visible
@@ -608,6 +666,18 @@ export class TriaEngine {
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
+    }
+    /**
+     * Whether the mesh of a node casts shadows.
+     * @param {number} id
+     * @returns {boolean}
+     */
+    node_casts_shadow(id) {
+        const ret = wasm.triaengine_node_casts_shadow(this.__wbg_ptr, id);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] !== 0;
     }
     /**
      * Gives every part of a node this material.
@@ -646,6 +716,18 @@ export class TriaEngine {
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
+    }
+    /**
+     * Whether shadows darken the mesh of a node.
+     * @param {number} id
+     * @returns {boolean}
+     */
+    node_receives_shadow(id) {
+        const ret = wasm.triaengine_node_receives_shadow(this.__wbg_ptr, id);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] !== 0;
     }
     /**
      * Adds a node below `parent`, or at the top, and returns its id.
@@ -981,7 +1063,7 @@ export class TriaEngine {
         return ret[0] !== 0;
     }
     /**
-     * Kind of a light: `"point"`, `"spot"` or `"rect"`.
+     * Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
      * @param {number} id
      * @returns {string}
      */
@@ -1101,9 +1183,9 @@ export class TriaEngine {
         }
     }
     /**
-     * Adds a `"point"`, `"spot"` or `"rect"` light and returns its id.
+     * Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
      *
-     * Points take position, color, intensity and range. Spots take position, direction, color,
+     * Directional lights take the direction towards them, color and intensity. Points take position, color, intensity and range. Spots take position, direction, color,
      * intensity, range, inner and outer angle. Rectangles take position, rotation as
      * `[x, y, z, w]`, color, intensity, width and height.
      * @param {string} kind
@@ -1140,7 +1222,7 @@ export class TriaEngine {
         wasm.triaengine_clear_sun(this.__wbg_ptr);
     }
     /**
-     * Ids of all point, spot and rect lights.
+     * Ids of all directional, point, spot and rect lights. The sun has none.
      * @returns {Uint32Array}
      */
     light_ids() {

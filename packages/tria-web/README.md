@@ -5,8 +5,8 @@ WebAssembly, and the picture is drawn on the GPU or on the CPU.
 
 | Import | Draws with | glTF models | WebAssembly | gzip |
 |---|---|---|---|---|
-| `@tria-rs/web` | CPU, also in Node | no | 1.0 MB | 344 kB |
-| `@tria-rs/web/gpu` | WebGPU, WebGL2 and CPU | yes | 4.2 MB | 1437 kB |
+| `@tria-rs/web` | CPU, also in Node | no | 1.3 MB | 430 kB |
+| `@tria-rs/web/gpu` | WebGPU, WebGL2 and CPU | yes | 4.4 MB | 1521 kB |
 
 Both have the same `TriaEngine`, but only the second one has `engine.models`, because the file
 and image decoders alone take 1.9 MB in the first. They are separate modules, so CPU users do
