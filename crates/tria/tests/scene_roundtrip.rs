@@ -382,7 +382,7 @@ fn what_does_not_fit_is_reported() {
     assert_eq!(
         left_out(&stage),
         "layers nodes[0], textures materials[1], skinning nodes[1], morph_targets nodes[1], \
-         custom_shader materials[2], environment_image stage, debug_lines stage, layers stage"
+         shading_model materials[2], environment_image stage, debug_lines stage, layers stage"
     );
     // The rest pose equals a built-in shape once the skin is gone.
     let document = SceneDocument::from_stage(&stage, camera()).unwrap();

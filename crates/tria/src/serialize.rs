@@ -469,7 +469,7 @@ pub struct SerializedNode {
 /// A part of a [`Stage`] that a [`SceneDocument`] cannot hold.
 #[derive(Clone, Debug, PartialEq)]
 pub struct LeftOut {
-    /// Stable identifier: `textures`, `custom_shader`, `skinning`, `morph_targets`, `layers`,
+    /// Stable identifier: `textures`, `shading_model`, `skinning`, `morph_targets`, `layers`,
     /// `environment_image`, `particles`, `splats` or `debug_lines`.
     pub code: &'static str,
     /// Where it was: `stage`, or a place in the document such as `materials[2]`.
@@ -510,11 +510,14 @@ fn material_left_out(m: &Material, index: usize, left_out: &mut Vec<LeftOut>) {
             "image textures and their UV transforms are not stored",
         ));
     }
-    if let ShadingModel::CustomShader(_) = m.effective_shading_model() {
+    if !matches!(
+        m.effective_shading_model(),
+        ShadingModel::Standard | ShadingModel::Physical | ShadingModel::Unlit
+    ) {
         left_out.push(LeftOut::new(
-            "custom_shader",
+            "shading_model",
             path(),
-            "the custom shader is not stored, the standard one takes its place",
+            "the custom shading model is not stored, the standard one takes its place",
         ));
     }
 }
