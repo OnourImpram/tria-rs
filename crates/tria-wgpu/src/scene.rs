@@ -219,7 +219,7 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.iridescence,
             m.iridescence_ior,
             m.iridescence_thickness,
-            0.0,
+            m.specular,
         ],
         flags: [flags, 0, 0, 0],
         uv_base: uv_pair(m.base_color_uv),
@@ -233,7 +233,12 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.metallic_roughness_uv.rotation,
             m.occlusion_uv.rotation,
         ],
-        uv_rot1: [m.emissive_uv.rotation, 0.0, 0.0, 0.0],
+        uv_rot1: [
+            m.emissive_uv.rotation,
+            m.specular_color[0],
+            m.specular_color[1],
+            m.specular_color[2],
+        ],
     }
 }
 

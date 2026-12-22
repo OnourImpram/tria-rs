@@ -504,6 +504,12 @@ pub struct Material {
     pub iridescence_thickness: f32,
     /// Dielectric index of refraction (`>= 1.0`, default `1.5`, `KHR_materials_ior`).
     pub ior: f32,
+    /// Strength of the reflection of a dielectric in `[0.0, 1.0]` (default `1.0`,
+    /// `KHR_materials_specular`). Metals keep their full reflection.
+    pub specular: f32,
+    /// Linear RGB tint of the dielectric reflection seen head-on (`>= 0.0`, default white,
+    /// `KHR_materials_specular`). Grazing reflections stay white, and metals ignore it.
+    pub specular_color: [f32; 3],
     /// Optical transmission factor in `[0.0, 1.0]` (`KHR_materials_transmission`).
     pub transmission: f32,
     /// Disable backface culling when `true`.
@@ -542,6 +548,8 @@ impl Default for Material {
             iridescence_ior: 1.3,
             iridescence_thickness: 400.0,
             ior: 1.5,
+            specular: 1.0,
+            specular_color: [1.0; 3],
             transmission: 0.0,
             double_sided: false,
             shading_model: ShadingModel::Standard,
@@ -573,6 +581,7 @@ impl Material {
         let [r, g, b, a] = self.base_color;
         let [er, eg, eb] = self.emissive;
         let [sr, sg, sb] = self.sheen_color;
+        let [spec_r, spec_g, spec_b] = self.specular_color;
         check(&[
             ("base_color[0]", r, Span::Unit),
             ("base_color[1]", g, Span::Unit),
@@ -605,6 +614,10 @@ impl Material {
                 Span::NonNegative,
             ),
             ("ior", self.ior, Span::AtLeastOne),
+            ("specular", self.specular, Span::Unit),
+            ("specular_color[0]", spec_r, Span::NonNegative),
+            ("specular_color[1]", spec_g, Span::NonNegative),
+            ("specular_color[2]", spec_b, Span::NonNegative),
             ("transmission", self.transmission, Span::Unit),
         ])
         .map_err(FrameError::InvalidMaterial)?;

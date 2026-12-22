@@ -43,7 +43,7 @@ pub struct PhysicalMaterialUniformV5 {
     pub clearcoat_ior_trans: [f32; 4],
     /// `xyz` = `sheen_color`, `w` = `sheen_roughness`.
     pub sheen_color_rough: [f32; 4],
-    /// `[iridescence, iridescence_ior, iridescence_thickness, 0.0]`.
+    /// `[iridescence, iridescence_ior, iridescence_thickness, specular]`.
     pub iridescence_params: [f32; 4],
     /// `x`: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided.
     pub flags: [u32; 4],
@@ -59,7 +59,7 @@ pub struct PhysicalMaterialUniformV5 {
     pub uv_emissive: [f32; 4],
     /// UV rotations in radians `[base, normal, mr, ao]`.
     pub uv_rot0: [f32; 4],
-    /// UV rotations in radians `[emissive, 0.0, 0.0, 0.0]`.
+    /// `x` = emissive UV rotation in radians, `yzw` = `specular_color`.
     pub uv_rot1: [f32; 4],
 }
 

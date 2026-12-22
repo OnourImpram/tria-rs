@@ -52,7 +52,7 @@ struct PhysicalMaterial {
     pbr_params: vec4<f32>,
     clearcoat_ior_trans: vec4<f32>,
     sheen_color_rough: vec4<f32>,
-    iridescence_params: vec4<f32>,
+    iridescence_params: vec4<f32>, // iridescence, ior, thickness, specular
     flags: vec4<u32>, // bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided
     uv_base: vec4<f32>,
     uv_normal: vec4<f32>,
@@ -60,7 +60,7 @@ struct PhysicalMaterial {
     uv_ao: vec4<f32>,
     uv_emissive: vec4<f32>,
     uv_rot0: vec4<f32>,
-    uv_rot1: vec4<f32>,
+    uv_rot1: vec4<f32>, // emissive uv rotation, specular_color rgb
 };
 
 // === TRIA_BINDINGS_BEGIN ===
@@ -300,6 +300,17 @@ fn geometry_schlick(cosine: f32, k: f32) -> f32 {
     return cosine / max(cosine * (1.0 - k) + k, 1e-5);
 }
 
+// Head-on reflectance of the dielectric part, KHR_materials_specular on top of KHR_materials_ior.
+fn dielectric_f0(mat: PhysicalMaterial, ior: f32) -> vec3<f32> {
+    let f0 = pow((ior - 1.0) / (ior + 1.0), 2.0);
+    return min(vec3<f32>(f0) * mat.uv_rot1.yzw, vec3<f32>(1.0)) * mat.iridescence_params.w;
+}
+
+// Reflectance at a grazing angle: `specular` for a dielectric, 1 for a metal.
+fn grazing_reflectance(mat: PhysicalMaterial, metallic: f32) -> f32 {
+    return 1.0 - (1.0 - metallic) * (1.0 - mat.iridescence_params.w);
+}
+
 fn eval_direct_brdf(
     mat: PhysicalMaterial,
     albedo: vec3<f32>,
@@ -326,7 +337,7 @@ fn eval_direct_brdf(
     let k = (roughness + 1.0) * (roughness + 1.0) * 0.125;
     let g = geometry_schlick(nl, k) * geometry_schlick(nv, k);
     let f_pow = pow(1.0 - vh, 5.0);
-    var f = f0 + (vec3<f32>(1.0) - f0) * f_pow;
+    var f = f0 + (vec3<f32>(grazing_reflectance(mat, metallic)) - f0) * f_pow;
 
     let irid = clamp(mat.iridescence_params.x, 0.0, 1.0);
     if (irid > 0.0) {
@@ -507,8 +518,8 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     let emissive = mat.emissive_cutoff.xyz * tex_em.rgb;
 
     let ior = max(mat.clearcoat_ior_trans.z, 1.0);
-    let f0_d = pow((ior - 1.0) / (ior + 1.0), 2.0);
-    let f0 = mix(vec3<f32>(f0_d), albedo, metallic);
+    let f0 = mix(dielectric_f0(mat, ior), albedo, metallic);
+    let f90 = grazing_reflectance(mat, metallic);
     let transmission = clamp(mat.clearcoat_ior_trans.w, 0.0, 1.0);
     let nv = max(dot(n, v), 0.0001);
 
@@ -522,9 +533,9 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
         let mip = roughness * u_globals.fog_params.w;
         let prefiltered = textureSampleLevel(t_env, s_ibl, refl, mip).rgb * ibl_intensity;
         let brdf = textureSampleLevel(t_brdf_lut, s_ibl, vec2<f32>(nv, roughness), 0.0).rg;
-        let f_rough = f0 + (max(vec3<f32>(1.0 - roughness), f0) - f0) * pow(1.0 - nv, 5.0);
+        let f_rough = f0 + (max(vec3<f32>(f90 * (1.0 - roughness)), f0) - f0) * pow(1.0 - nv, 5.0);
         let kd = (vec3<f32>(1.0) - f_rough) * (1.0 - metallic) * (1.0 - transmission);
-        let spec_ibl = prefiltered * (f_rough * brdf.x + vec3<f32>(brdf.y));
+        let spec_ibl = prefiltered * (f_rough * brdf.x + vec3<f32>(f90 * brdf.y));
         var cc_ibl = vec3<f32>(0.0);
         let cc = clamp(mat.clearcoat_ior_trans.x, 0.0, 1.0);
         if (cc > 0.0) {

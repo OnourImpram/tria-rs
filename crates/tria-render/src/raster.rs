@@ -13,6 +13,7 @@ use crate::{
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
     post::{ambient_occlusion, bloom},
+    surface::{dielectric_f0, grazing_reflectance},
 };
 
 #[derive(Clone, Copy, Default)]
@@ -641,6 +642,7 @@ fn evaluate_ibl(
     metallic: f32,
     roughness: f32,
     f0: [f32; 3],
+    f90: f32,
     n: Vec3,
     v: Vec3,
     clearcoat: f32,
@@ -660,7 +662,7 @@ fn evaluate_ibl(
         (env_spec[c] * (1.0 - rough_mix) + env_diffuse_fallback[c] * rough_mix) * ibl.intensity
     });
     let f_pow = (1.0 - nv).powi(5);
-    let one_minus_r = 1.0 - roughness;
+    let one_minus_r = f90 * (1.0 - roughness);
     let mut out = [0.0_f32; 3];
     for c in 0..3 {
         let f_rough = f0[c] + (one_minus_r.max(f0[c]) - f0[c]) * f_pow;
@@ -787,12 +789,13 @@ fn shade(
 
     let albedo = [base[0], base[1], base[2]];
     let ior = m.ior.max(1.0);
-    let f0_d = ((ior - 1.0) / (ior + 1.0)).powi(2);
+    let f0_d = dielectric_f0(ior, m.specular, m.specular_color);
     let f0 = [
-        f0_d * (1.0 - metallic) + albedo[0] * metallic,
-        f0_d * (1.0 - metallic) + albedo[1] * metallic,
-        f0_d * (1.0 - metallic) + albedo[2] * metallic,
+        f0_d[0] * (1.0 - metallic) + albedo[0] * metallic,
+        f0_d[1] * (1.0 - metallic) + albedo[1] * metallic,
+        f0_d[2] * (1.0 - metallic) + albedo[2] * metallic,
     ];
+    let f90 = grazing_reflectance(m.specular, metallic);
     let use_eon = matches!(m.effective_shading_model(), ShadingModel::Physical);
     let has_sheen = m.sheen_color[0] > 0.0 || m.sheen_color[1] > 0.0 || m.sheen_color[2] > 0.0;
     let sheen_inv_r = 1.0 / m.sheen_roughness.clamp(0.04, 1.0);
@@ -815,6 +818,7 @@ fn shade(
             metallic,
             roughness,
             f0,
+            f90,
             n,
             view,
             clearcoat,
@@ -895,7 +899,7 @@ fn shade(
         };
 
         for c in 0..3 {
-            let mut f = f0[c] + (1.0 - f0[c]) * f_pow;
+            let mut f = f0[c] + (f90 - f0[c]) * f_pow;
             if irid > 0.0 {
                 f = f * (1.0 - irid) + irid_rgb[c] * irid;
             }

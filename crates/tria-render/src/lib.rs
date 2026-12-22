@@ -32,6 +32,7 @@ pub use store::{Handle, Store};
 mod effects;
 mod post;
 mod raster;
+mod surface;
 pub use effects::{Effect, EffectChain};
 
 mod batch;
