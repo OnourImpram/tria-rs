@@ -3,10 +3,15 @@ use crate::{
     EnvironmentLighting, Handle, LightingRig, Store, TextureTransform, ToneMapMode,
     WorldExtractError,
 };
-use std::{collections::HashMap, sync::Arc};
-use tria_geometry::{Aabb, BoundsBvh, MeshBvh, MeshData, MeshHit, Ray};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Arc,
+};
+use tria_geometry::{Aabb, BoundsBvh, MeshBvh, MeshData, MeshHit, Ray, Topology};
 use tria_math::{Mat4, Vec3};
-use tria_scene::{NodeId, Scene};
+use tria_scene::{NodeId, NodeMap, Scene};
+
+use crate::culling::{CasterVolume, ViewVolume, WorldBounds, posed_bounds};
 
 /// Errors when validating scene and frame data.
 #[derive(Clone, Debug, PartialEq)]
@@ -1202,10 +1207,8 @@ impl Draw {
     ) -> Result<Self, FrameError> {
         material.validate()?;
         let normal = model
-            .inverse()
-            .filter(|_| model.is_affine())
-            .ok_or(FrameError::Transform(node))?
-            .transpose();
+            .inverse_transpose_affine()
+            .ok_or(FrameError::Transform(node))?;
         Ok(Self {
             node,
             mesh,
@@ -1246,19 +1249,47 @@ impl Draw {
     /// transforms leave the original draw intact.
     pub fn set_model(&mut self, model: Mat4) -> Result<(), FrameError> {
         let normal = model
-            .inverse()
-            .filter(|_| model.is_affine())
-            .ok_or(FrameError::Transform(self.node))?
-            .transpose();
+            .inverse_transpose_affine()
+            .ok_or(FrameError::Transform(self.node))?;
         self.model = model;
         self.normal = normal;
         Ok(())
     }
-    fn center(&self) -> Vec3 {
-        self.mesh
-            .bounds()
-            .and_then(|b| self.model.transform_point(b.center()))
-            .unwrap_or(Vec3::ZERO)
+    fn sort_key(&self, eye: Vec3, index: usize) -> u64 {
+        sort_key(&self.mesh, &self.material, self.model, eye, index)
+    }
+}
+// Opaque first, near to far, then transparent, far to near. Ties keep their index
+// order, so an unstable sort of these integers equals the stable sort of the draws.
+fn sort_key(mesh: &MeshData, material: &Material, model: Mat4, eye: Vec3, index: usize) -> u64 {
+    let center = mesh.bounds().map_or(Vec3::ZERO, |b| {
+        let [x, y, z, _] = model.transform_vec4([b.center().x, b.center().y, b.center().z, 1.0]);
+        Vec3::new(x, y, z)
+    });
+    // Nonnegative floats order like their bits. The mask also sends any NaN last.
+    let distance = (center - eye).length_squared().to_bits() & 0x7FFF_FFFF;
+    let depth = if material.transparent() {
+        0xFFFF_FFFF - distance
+    } else {
+        distance
+    };
+    (u64::from(depth) << 32) | (index as u64 & 0xFFFF_FFFF)
+}
+#[derive(Default)]
+struct CheckedMaterials {
+    last: Option<*const Material>,
+    seen: HashSet<*const Material>,
+}
+impl CheckedMaterials {
+    fn check(&mut self, material: &Arc<Material>) -> Result<(), FrameError> {
+        let key = Arc::as_ptr(material);
+        if self.last != Some(key) {
+            if self.seen.insert(key) {
+                material.validate()?;
+            }
+            self.last = Some(key);
+        }
+        Ok(())
     }
 }
 /// Nearest visible triangle in a frame.
@@ -1312,6 +1343,12 @@ pub struct Frame {
     pub post_process: PostProcessConfig,
     /// Opaque then transparent mesh instances.
     pub draws: Vec<Draw>,
+    /// Opaque instances outside the camera whose sun shadow can still fall inside it.
+    ///
+    /// [`Stage::extract`] fills this when culling. Shadow passes draw it together with
+    /// [`Self::draws`], color passes and picking ignore it. The list is built for
+    /// [`Self::sun`] and [`Self::csm`] as extracted, so change those on the [`Stage`].
+    pub shadow_casters: Vec<Draw>,
     /// GPU skeletal skinning joint-matrix palettes referenced by [`Draw::skin_index`].
     pub skin_palettes: Vec<SkinPalette>,
     /// GPU/CPU billboard particle batches.
@@ -1345,6 +1382,7 @@ impl Frame {
             csm: None,
             post_process: PostProcessConfig::default(),
             draws: vec![],
+            shadow_casters: vec![],
             skin_palettes: Vec::new(),
             particle_batches: Vec::new(),
             splat_batches: Vec::new(),
@@ -1406,6 +1444,35 @@ impl Frame {
     }
     /// Validate projection, lighting, post-processing, materials, world transforms, and batches.
     pub fn validate(&self) -> Result<(), FrameError> {
+        self.validate_globals()?;
+        // Instances share materials, so check each allocation once.
+        let mut checked = CheckedMaterials::default();
+        for d in self.draws.iter().chain(&self.shadow_casters) {
+            checked.check(&d.material)?;
+            if !d.prev_model.is_affine() || d.model.inverse_transpose_affine() != Some(d.normal) {
+                return Err(FrameError::Transform(d.node));
+            }
+            self.validate_attachments(d)?;
+        }
+        Ok(())
+    }
+    fn validate_attachments(&self, d: &Draw) -> Result<(), FrameError> {
+        if let Some(skin_idx) = d.skin_index
+            && (skin_idx as usize) >= self.skin_palettes.len()
+        {
+            return Err(FrameError::StaleResource(d.node));
+        }
+        if !d.morph_weights.iter().all(|w| w.is_finite()) {
+            return Err(FrameError::InvalidBatch);
+        }
+        if let ShadingModel::CustomShader(handle) = d.material.effective_shading_model()
+            && !self.custom_shaders.contains_key(&handle)
+        {
+            return Err(FrameError::StaleResource(d.node));
+        }
+        Ok(())
+    }
+    fn validate_globals(&self) -> Result<(), FrameError> {
         if !self.eye.is_finite()
             || !self.time.is_finite()
             || !self.jitter_offset[0].is_finite()
@@ -1468,43 +1535,23 @@ impl Frame {
                 return Err(FrameError::InvalidBatch);
             }
         }
-        for d in &self.draws {
-            d.material.validate()?;
-            if !d.model.is_affine()
-                || !d.prev_model.is_affine()
-                || d.model.inverse().map(Mat4::transpose) != Some(d.normal)
-            {
-                return Err(FrameError::Transform(d.node));
-            }
-            if let Some(skin_idx) = d.skin_index
-                && (skin_idx as usize) >= self.skin_palettes.len()
-            {
-                return Err(FrameError::StaleResource(d.node));
-            }
-            if !d.morph_weights.iter().all(|w| w.is_finite()) {
-                return Err(FrameError::InvalidBatch);
-            }
-            if let ShadingModel::CustomShader(handle) = d.material.effective_shading_model()
-                && !self.custom_shaders.contains_key(&handle)
-            {
-                return Err(FrameError::StaleResource(d.node));
-            }
-        }
         Ok(())
     }
     /// Stable front-to-back opaque and back-to-front transparent order, measured from the eye.
     pub fn sort(&mut self) {
-        let eye = self.eye;
-        self.draws.sort_by(|a, b| {
-            let ta = a.material.transparent();
-            let tb = b.material.transparent();
-            ta.cmp(&tb).then_with(|| {
-                let cmp = (a.center() - eye)
-                    .length_squared()
-                    .total_cmp(&(b.center() - eye).length_squared());
-                if ta { cmp.reverse() } else { cmp }
-            })
-        })
+        let mut keys: [Vec<u64>; 2] = [Vec::new(), Vec::new()];
+        for (i, d) in self.draws.iter().enumerate() {
+            keys[usize::from(d.material.transparent())].push(d.sort_key(self.eye, i));
+        }
+        let mut slots: Vec<Option<Draw>> = std::mem::take(&mut self.draws)
+            .into_iter()
+            .map(Some)
+            .collect();
+        for keys in &mut keys {
+            keys.sort_unstable();
+            self.draws
+                .extend(keys.iter().filter_map(|&k| slots[k as u32 as usize].take()));
+        }
     }
     /// One-off nearest triangle query. Ignores alpha and accepts both
     /// windings. Equal distances prefer the earlier draw, then triangle.
@@ -1655,9 +1702,9 @@ pub struct Stage {
     pub time: f32,
     /// Active camera layer bitmask used during extraction (default `u32::MAX`).
     pub layer_mask: u32,
-    bindings: HashMap<NodeId, Vec<NodeBinding>>,
-    morph_weights: HashMap<NodeId, Vec<f32>>,
-    prev_world_matrices: HashMap<NodeId, Mat4>,
+    bindings: NodeMap<Vec<NodeBinding>>,
+    morph_weights: NodeMap<Vec<f32>>,
+    prev_world_matrices: NodeMap<Mat4>,
     prev_view_projection: Option<Mat4>,
 }
 
@@ -1680,9 +1727,9 @@ impl Default for Stage {
             octree_enabled: false,
             time: 0.0,
             layer_mask: u32::MAX,
-            bindings: HashMap::new(),
-            morph_weights: HashMap::new(),
-            prev_world_matrices: HashMap::new(),
+            bindings: NodeMap::default(),
+            morph_weights: NodeMap::default(),
+            prev_world_matrices: NodeMap::default(),
             prev_view_projection: None,
         }
     }
@@ -1834,12 +1881,13 @@ impl Stage {
         frame.unjittered_projection = projection;
         Ok(frame)
     }
-    /// Disable culling to retain off-camera shadow casters or perform full-scene queries.
+    /// Snapshot the stage for one camera.
+    ///
+    /// With `cull`, objects outside the camera leave [`Frame::draws`]. Those that can
+    /// still cast a sun shadow into view move to [`Frame::shadow_casters`], so culling
+    /// does not change the picture. Skinned and morphed meshes are tested in their
+    /// current pose. Disable culling for full-scene queries such as picking.
     pub fn extract(&self, vp: Mat4, eye: Vec3, cull: bool) -> Result<Frame, FrameError> {
-        let world = self
-            .scene
-            .world_nodes()
-            .map_err(|source| FrameError::Scene(WorldExtractError::InvalidScene { source }))?;
         let mut frame = Frame::new(vp, eye);
         frame.prev_view_projection = self.prev_view_projection.unwrap_or(vp);
         frame.time = self.time;
@@ -1856,67 +1904,163 @@ impl Stage {
         frame.debug_lines = self.debug_lines.clone();
         frame.layer_mask = self.layer_mask;
 
-        for n in world.iter().filter(|n| n.visible) {
-            let Some(bindings) = self.bindings.get(&n.id) else {
-                continue;
-            };
-            let morphs = self.morph_weights.get(&n.id);
-            for binding in bindings {
-                let err = FrameError::StaleResource(n.id);
-                let mesh = self.meshes.get(binding.mesh).ok_or(err.clone())?;
-                let mat = self.materials.get(binding.material).ok_or(err.clone())?;
-                if (binding.layer_mask & self.layer_mask) == 0 {
-                    continue;
+        let view = cull.then(|| ViewVolume::new(vp));
+        let casters = view
+            .as_ref()
+            .filter(|_| self.lights.sun.is_some())
+            .map(|view| CasterVolume::new(view, vp, eye, frame.sun.direction, self.csm.as_ref()));
+
+        // Order small records first and build each large draw once, in its final place.
+        let mut items: Vec<DrawItem<'_>> = Vec::with_capacity(self.bindings.len());
+        let mut keys: [Vec<u64>; 2] = [Vec::with_capacity(self.bindings.len()), Vec::new()];
+        let mut shadow_only: Vec<DrawItem<'_>> = Vec::new();
+        let mut checked = CheckedMaterials::default();
+        let mut failure = None;
+        self.scene
+            .visit_world(|n, _| {
+                if !n.visible || failure.is_some() {
+                    return;
                 }
-                if mesh.indices().is_empty() || cull && outside(mesh, vp.mul_mat4(n.world)) {
-                    continue;
+                let Some(bindings) = self.bindings.get(&n.id) else {
+                    return;
+                };
+                let morph_weights = if self.morph_weights.is_empty() {
+                    &[]
+                } else {
+                    self.node_morph_weights(n.id).unwrap_or(&[])
+                };
+                for binding in bindings {
+                    let (Some(mesh), Some(material)) = (
+                        self.meshes.get(binding.mesh),
+                        self.materials.get(binding.material),
+                    ) else {
+                        failure = Some(FrameError::StaleResource(n.id));
+                        return;
+                    };
+                    if (binding.layer_mask & self.layer_mask) == 0 || mesh.indices().is_empty() {
+                        continue;
+                    }
+                    let item = DrawItem {
+                        node: n.id,
+                        world: n.world,
+                        binding,
+                        mesh,
+                        material,
+                        morph_weights,
+                    };
+                    if let Some(view) = &view {
+                        let skin = binding
+                            .skin_index
+                            .and_then(|i| self.skin_palettes.get(i as usize));
+                        // An unknown extent is drawn rather than guessed at.
+                        let bounds = posed_bounds(mesh, morph_weights, skin)
+                            .map(|b| WorldBounds::new(b, n.world));
+                        if bounds.as_ref().is_some_and(|b| !view.may_contain(b)) {
+                            if let (Some(casters), Some(bounds)) = (&casters, &bounds)
+                                && !material.transparent()
+                                && mesh.topology() == Topology::TriangleList
+                                && casters.may_shadow_view(bounds)
+                            {
+                                shadow_only.push(item);
+                            }
+                            continue;
+                        }
+                    }
+                    if let Err(error) = checked.check(material) {
+                        failure = Some(error);
+                        return;
+                    }
+                    let key = sort_key(mesh, material, n.world, eye, items.len());
+                    keys[usize::from(material.transparent())].push(key);
+                    items.push(item);
                 }
-                if let ShadingModel::CustomShader(handle) = mat.effective_shading_model() {
-                    let shader = self.custom_shaders.get(handle).ok_or(err)?.clone();
-                    frame.custom_shaders.entry(handle).or_insert(shader);
-                }
-                let mut draw = Draw::new(n.id, mesh.clone(), mat.clone(), n.world)?;
-                draw.prev_model = self
-                    .prev_world_matrices
-                    .get(&n.id)
-                    .copied()
-                    .unwrap_or(n.world);
-                draw.skin_index = binding.skin_index;
-                draw.layer_mask = binding.layer_mask;
-                if let Some(weights) = morphs {
-                    draw.morph_weights = weights.clone();
-                }
-                frame.draws.push(draw);
+            })
+            .map_err(|source| FrameError::Scene(WorldExtractError::InvalidScene { source }))?;
+        if let Some(error) = failure {
+            return Err(error);
+        }
+
+        let mut shaders = HashMap::new();
+        let mut draws = Vec::with_capacity(items.len());
+        for keys in &mut keys {
+            keys.sort_unstable();
+            for &key in keys.iter() {
+                self.push_draw(
+                    &items[key as u32 as usize],
+                    &frame,
+                    &mut shaders,
+                    &mut draws,
+                )?;
             }
         }
-        frame.validate()?;
-        frame.sort();
+        let mut shadow_casters = Vec::with_capacity(shadow_only.len());
+        for item in &shadow_only {
+            checked.check(item.material)?;
+            self.push_draw(item, &frame, &mut shaders, &mut shadow_casters)?;
+        }
+        frame.draws = draws;
+        frame.shadow_casters = shadow_casters;
+        frame.custom_shaders = shaders;
+        frame.validate_globals()?;
         Ok(frame)
     }
-}
-// Reject only when all eight corners violate the same homogeneous plane.
-fn outside(mesh: &MeshData, m: Mat4) -> bool {
-    let Some(b) = mesh.bounds() else { return true };
-    let lo = b.min();
-    let hi = b.max();
-    let mut mask = 63u8;
-    for x in [lo.x, hi.x] {
-        for y in [lo.y, hi.y] {
-            for z in [lo.z, hi.z] {
-                let [a, b, c, w] = m.transform_vec4([x, y, z, 1.]);
-                mask &= u8::from(a < -w)
-                    | (u8::from(a > w) << 1)
-                    | (u8::from(b < -w) << 2)
-                    | (u8::from(b > w) << 3)
-                    | (u8::from(c < 0.) << 4)
-                    | (u8::from(c > w) << 5);
-                if mask == 0 {
-                    return false;
-                }
-            }
+
+    // Builds in place. A draw is 256 bytes, so returning one by value costs several copies.
+    fn push_draw(
+        &self,
+        item: &DrawItem<'_>,
+        frame: &Frame,
+        shaders: &mut HashMap<ShaderHandle, Arc<CustomShaderSource>>,
+        draws: &mut Vec<Draw>,
+    ) -> Result<(), FrameError> {
+        let stale = || FrameError::StaleResource(item.node);
+        if let ShadingModel::CustomShader(handle) = item.material.effective_shading_model() {
+            let shader = self.custom_shaders.get(handle).ok_or_else(stale)?;
+            shaders.entry(handle).or_insert_with(|| shader.clone());
         }
+        let skin_index = item.binding.skin_index;
+        if skin_index.is_some_and(|i| i as usize >= frame.skin_palettes.len()) {
+            return Err(stale());
+        }
+        if !item.morph_weights.iter().all(|w| w.is_finite()) {
+            return Err(FrameError::InvalidBatch);
+        }
+        let normal = item
+            .world
+            .inverse_transpose_affine()
+            .ok_or(FrameError::Transform(item.node))?;
+        let prev_model = if self.prev_world_matrices.is_empty() {
+            item.world
+        } else {
+            self.prev_world_matrices
+                .get(&item.node)
+                .copied()
+                .unwrap_or(item.world)
+        };
+        if !prev_model.is_affine() {
+            return Err(FrameError::Transform(item.node));
+        }
+        draws.push(Draw {
+            node: item.node,
+            mesh: item.mesh.clone(),
+            material: item.material.clone(),
+            model: item.world,
+            prev_model,
+            normal,
+            skin_index,
+            morph_weights: item.morph_weights.to_vec(),
+            layer_mask: item.binding.layer_mask,
+        });
+        Ok(())
     }
-    true
+}
+struct DrawItem<'a> {
+    node: NodeId,
+    world: Mat4,
+    binding: &'a NodeBinding,
+    mesh: &'a Arc<MeshData>,
+    material: &'a Arc<Material>,
+    morph_weights: &'a [f32],
 }
 
 #[cfg(test)]

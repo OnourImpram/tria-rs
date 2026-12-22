@@ -78,6 +78,10 @@ pub struct MeshData {
     joints: Option<Vec<[u16; 4]>>,
     weights: Option<Vec<[f32; 4]>>,
     morph_targets: Vec<MorphTarget>,
+    // Smallest and largest position delta per target, so posed bounds cost no vertex scan.
+    morph_extents: Vec<[Vec3; 2]>,
+    // True when every vertex carries skin weight, so no vertex stays in the rest pose.
+    fully_weighted: bool,
 }
 
 /// Mesh construction error.
@@ -197,6 +201,8 @@ impl MeshData {
             joints: None,
             weights: None,
             morph_targets: Vec::new(),
+            morph_extents: Vec::new(),
+            fully_weighted: false,
         })
     }
 
@@ -309,9 +315,8 @@ impl MeshData {
         if joints.len() != self.vertices.len() {
             return Err(MeshError::AttributeLengthMismatch);
         }
-        validate_f32_stream(self.vertices.len(), &weights)?;
         self.joints = Some(joints);
-        self.weights = Some(weights);
+        self.set_weights(Some(weights))?;
         Ok(self)
     }
 
@@ -331,6 +336,9 @@ impl MeshData {
         if let Some(ref stream) = weights {
             validate_f32_stream(self.vertices.len(), stream)?;
         }
+        self.fully_weighted = weights
+            .as_ref()
+            .is_some_and(|all| all.iter().all(|w| w.iter().sum::<f32>() > 1e-5));
         self.weights = weights;
         Ok(())
     }
@@ -349,6 +357,19 @@ impl MeshData {
         for target in &morph_targets {
             target.validate(self.vertices.len())?;
         }
+        self.morph_extents = morph_targets
+            .iter()
+            .map(|target| {
+                target
+                    .position_deltas
+                    .iter()
+                    .map(|&[x, y, z]| Vec3::new(x, y, z))
+                    .fold(None, |range: Option<[Vec3; 2]>, d| {
+                        Some(range.map_or([d, d], |[lo, hi]| [lo.min(d), hi.max(d)]))
+                    })
+                    .unwrap_or([Vec3::ZERO; 2])
+            })
+            .collect();
         self.morph_targets = morph_targets;
         Ok(())
     }
@@ -435,6 +456,12 @@ impl MeshData {
         self.weights.as_deref()
     }
 
+    /// True when every vertex has nonzero total skin weight.
+    #[must_use]
+    pub const fn is_fully_weighted(&self) -> bool {
+        self.fully_weighted
+    }
+
     /// Optional per-vertex morph targets.
     #[must_use]
     pub fn morph_targets(&self) -> &[MorphTarget] {
@@ -445,6 +472,25 @@ impl MeshData {
     #[must_use]
     pub const fn bounds(&self) -> Option<Aabb> {
         self.bounds
+    }
+
+    /// Conservative bounds with morph targets blended by `weights`.
+    ///
+    /// Every blended vertex lies inside the result. Weights beyond the last
+    /// target are ignored. Returns `None` for an empty mesh or when a weight
+    /// is so large that the bounds overflow.
+    #[must_use]
+    pub fn morphed_bounds(&self, weights: &[f32]) -> Option<Aabb> {
+        let rest = self.bounds?;
+        let (mut min, mut max) = (rest.min(), rest.max());
+        for (&weight, &[lo, hi]) in weights.iter().zip(&self.morph_extents) {
+            if weight != 0.0 {
+                let (a, b) = (lo * weight, hi * weight);
+                min += a.min(b);
+                max += a.max(b);
+            }
+        }
+        Aabb::new(min, max)
     }
 
     /// Primitive count according to [`Self::topology`].

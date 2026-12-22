@@ -266,7 +266,7 @@ impl CpuCsm {
             // Scene-bounds fallback for non-perspective cameras
             let mut min = Vec3::new(f32::INFINITY, f32::INFINITY, f32::INFINITY);
             let mut max = Vec3::new(f32::NEG_INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY);
-            for d in &frame.draws {
+            for d in frame.draws.iter().chain(&frame.shadow_casters) {
                 if d.material.transparent() || d.mesh.topology() != Topology::TriangleList {
                     continue;
                 }
@@ -297,7 +297,7 @@ impl CpuCsm {
         }
 
         // Rasterize all opaque/masked triangles into each cascade
-        for draw in &frame.draws {
+        for draw in frame.draws.iter().chain(&frame.shadow_casters) {
             if draw.material.transparent()
                 || draw.mesh.topology() != Topology::TriangleList
                 || draw.mesh.indices().is_empty()
