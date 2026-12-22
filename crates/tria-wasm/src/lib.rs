@@ -5,13 +5,11 @@
 //! Rust/WASM memory and cross the JS<->WASM boundary via packed typed arrays.
 
 mod bench;
-mod png;
 
 use std::fmt::Write as _;
 
 use tria::app::custom_shader_source;
 use tria::camera::PerspectiveCamera;
-use tria::geometry::{MeshData, capsule, cone, icosahedron, torus};
 use tria::math::{Mat4, Quat, Vec3};
 use tria::particles::{ParticleSystem, presets as particle_presets};
 use tria::physics::{PhysicsWorld, RigidBody};
@@ -21,7 +19,7 @@ use tria::render::{
     SplatRecord, SpotLight, Stage, Sun,
 };
 use tria::scene::{Node, NodeId, Transform};
-use tria::serialize::SceneDocument;
+use tria::serialize::{PRIMITIVES, SceneDocument, primitive_mesh};
 use tria::shader::presets as shader_presets;
 use tria::splats::{GaussianSplat, SplatCloud};
 use wasm_bindgen::prelude::*;
@@ -405,18 +403,11 @@ impl TriaEngine {
         sy: f32,
         sz: f32,
     ) -> Result<u32, JsValue> {
-        let mesh = match kind {
-            "box" => MeshData::cuboid(1.0, 1.0, 1.0),
-            "sphere" => MeshData::uv_sphere(0.5, 24, 12),
-            "plane" => MeshData::plane(2.0, 2.0),
-            "cylinder" => MeshData::cylinder(0.5, 1.0, 24),
-            "torus" => torus(0.7, 0.25, 16, 24),
-            "cone" => cone(0.5, 1.2, 20),
-            "capsule" => capsule(0.35, 0.8, 6, 12),
-            "icosahedron" => icosahedron(0.6, 1),
-            other => return Err(js_err(format!("unknown primitive `{other}`"))),
-        }
-        .map_err(js_err)?;
+        let mesh = primitive_mesh(kind).ok_or_else(|| {
+            js_err(format!(
+                "unknown primitive `{kind}`, use one of {PRIMITIVES:?}"
+            ))
+        })?;
 
         let mat_h = *self
             .materials
@@ -761,12 +752,7 @@ impl TriaEngine {
 
     /// Encodes the current framebuffer into a standards-compliant PNG byte buffer.
     pub fn export_png(&self) -> Result<Vec<u8>, JsValue> {
-        let mut rgba = Vec::with_capacity(self.framebuffer.pixels().len() * 4);
-        for px in self.framebuffer.pixels() {
-            rgba.extend_from_slice(px);
-        }
-        png::encode_rgba_png(self.framebuffer.width(), self.framebuffer.height(), &rgba)
-            .ok_or_else(|| js_err("failed to encode PNG"))
+        Ok(self.framebuffer.to_png())
     }
 
     /// Returns a JSON telemetry snapshot of live engine statistics.

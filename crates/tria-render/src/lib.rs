@@ -11,11 +11,14 @@ pub use software::{RasterVertex, SoftwareFramebuffer};
 pub use world::{RenderNode, RenderWorld, WorldExtractError};
 
 mod bands;
+mod compare;
 mod culling;
 mod error;
 mod frame;
+mod png;
 mod shared;
 mod store;
+pub use compare::ImageDiff;
 pub use error::{FieldIssue, FrameError};
 pub use frame::{
     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
@@ -23,6 +26,7 @@ pub use frame::{
     NodeBinding, ParticleBatch, ParticleInstance, Pick, PostProcessConfig, ShaderHandle,
     ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage, Sun, Texture,
 };
+pub use png::encode_png;
 pub use shared::SharedBuffer;
 pub use store::{Handle, Store};
 mod effects;
