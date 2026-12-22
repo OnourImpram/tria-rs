@@ -89,6 +89,83 @@ test("with the module loaded", async (t) => {
     }
   });
 
+  await t.test("draws through a stand-in for WebGPU that takes every call", async () => {
+    const limits = new Proxy({}, { get: (_, key) => (/^min/.test(String(key)) ? 256 : key === "then" ? undefined : 2 ** 28) });
+    const order = [];
+    let lose;
+    /** An object with every WebGPU method. What the renderer reads back is listed here. */
+    const stub = (name) => {
+      const known = { limits, features: new Set(), label: "", size: 2 ** 20, width: 64, height: 64, mapState: "unmapped", then: undefined };
+      known.popErrorScope = known.mapAsync = async () => null;
+      known.getMappedRange = (_, size) => new ArrayBuffer(size);
+      known.configure = (config) => (known.config = config);
+      known.getConfiguration = () => known.config;
+      known.destroy = () => order.push(`destroy ${name}`);
+      if (name === "device") {
+        known.queue = stub("queue");
+        known.lost = new Promise((resolve) => (lose = resolve));
+      }
+      return new Proxy(known, {
+        get: (_, key) => (key in known || typeof key === "symbol" ? known[key] : () => stub(String(key))),
+      });
+    };
+    const saved = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+    globalThis.GPUCanvasContext = class {};
+    globalThis.GPUAdapter = class {
+      features = new Set();
+      limits = limits;
+      info = {};
+      async requestDevice() {
+        order.push("device");
+        return stub("device");
+      }
+    };
+    const gpu = { requestAdapter: async () => new GPUAdapter(), getPreferredCanvasFormat: () => "bgra8unorm" };
+    Object.defineProperty(globalThis, "navigator", { value: { gpu }, configurable: true });
+    globalThis.Window = class {};
+    globalThis.window = globalThis;
+    try {
+      const canvas = new Canvas();
+      const context = Object.setPrototypeOf(stub("context"), GPUCanvasContext.prototype);
+      canvas.getContext = (type) => {
+        order.push(type);
+        return type === "webgpu" ? context : null;
+      };
+      const engine = new TriaEngine(10, 10);
+      engine.lights.setSun([0, 1, 0], [1, 1, 1]);
+      engine.scene.addPrimitive("ball", "sphere", engine.materials.create());
+      let restored;
+      const back = new Promise((resolve) => (restored = resolve));
+      const renderer = await GpuRenderer.create(canvas, { samples: 1, onRestored: () => restored() });
+      assert.equal(renderer.backend, "webgpu");
+      assert.equal(order[0], "device", "the device comes before the canvas context");
+      assert.equal(order[1], "webgpu");
+      const stats = renderer.render(engine);
+      assert.equal(stats.instances, 1);
+      assert.equal(stats.drawCalls, 1);
+      assert.equal(stats.shadowDrawCalls, 1);
+      assert.deepEqual([engine.width, engine.height], [40, 30], "the engine takes the canvas size");
+      renderer.resize(100, 50);
+      assert.deepEqual([canvas.width, canvas.height], [100, 50]);
+      assert.ok(renderer.render(engine));
+      assert.equal(engine.width, 100);
+
+      lose({ reason: "unknown", message: "driver reset" });
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(renderer.render(engine), null);
+      assert.match(renderer.error.message, /driver reset/);
+      await back;
+      assert.ok(renderer.render(engine));
+      const before = order.length;
+      renderer.free();
+      assert.ok(order.slice(before).includes("destroy device"));
+      engine.dispose();
+    } finally {
+      Object.defineProperty(globalThis, "navigator", saved);
+      for (const name of ["window", "Window", "GPUAdapter", "GPUCanvasContext"]) delete globalThis[name];
+    }
+  });
+
   await t.test("life cycle around a lost device", async (t) => {
     const open = RawRenderer.create;
     t.after(() => {
