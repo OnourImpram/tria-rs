@@ -9,6 +9,9 @@
 - `importSceneJson` stretched the picture if the file had another aspect ratio, and splats kept their old size in pixels after `resize`.
 - A browser that has WebGPU without a usable device spoiled the canvas for WebGL2. `Presenter` opens the device before it touches the canvas.
 - `merge_meshes` dropped topology, colors, second UVs, tangents and skin weights without an error.
+- Shadows moved with culling for orthographic cameras and frames from `Stage::frame`. `Frame::caster_bounds` holds the box to fit the shadow map to.
+- The CPU renderer could leave a one pixel hole on the edge between two triangles.
+- The CPU and the GPU renderer agree on normal maps without tangents, on reflections of an environment and on toon surfaces under area lights, which were not banded.
 
 ### Added
 - `@tria-rs/web/gpu` draws a `TriaEngine` on a canvas: `GpuRenderer.create(canvas)` with WebGPU or WebGL2, `render`, `resize`, `free`, errors with a `code`, and recovery from a lost device or context. It is a second WebAssembly module, `@tria-rs/web` stays CPU only.
@@ -18,11 +21,14 @@
 - `tria::inspect` reports what the camera sees and why a node is missing. Errors name the field, its value and what is accepted, and have a stable `code()`.
 - `tria::export::GlbExport`, `to_stl`, `parse_stl`, `to_ply`, `parse_ply`, `to_obj`, `encode_png`, `SoftwareFramebuffer::{to_png, write_png, compare, checksum}`.
 - `PointerControls` with inertia, zoom to the cursor, ground panning, limits and auto-rotation, and `TrackballControls`.
+- `EnvironmentCube`, `split_sum_table` and `EnvironmentMap::sample`, the environment lighting tables of both renderers, `Scene::revision` and `Frame::shadow_bounds`.
 - `triangulate`, `shape`, `extrude_shape`, `polyhedron`, `disc`, `ring`, `rounded_box`, `convex_hull`, `MeshData::{welded, transformed, edges, wireframe}`, `Mat4 * Mat4`.
 
 ### Changed
 - The web package throws `Error` objects, not strings, and `exportPng` needs a CPU render at the current size.
 - `Stage::extract` and the CPU renderer are faster, see the commits for numbers. The CPU renderer uses all cores and gives the same bytes as before.
+- **Breaking:** `tria_wgpu::Options::shadow_size` and `shadowMapSize` of `GpuRenderer` default to 0, so that the GPU draws the same picture as the CPU. Sun shadows come from `Stage::csm` or `enableCsm()`.
+- `Stage::frame` reuses world matrices while the stage stands still.
 - HDR maps, splats and particles are shared between stage and frames through `SharedBuffer`. Change them with `to_mut()`.
 - `extrude_polygon` accepts concave contours and needs fewer cap triangles.
 
