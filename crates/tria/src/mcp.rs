@@ -22,11 +22,11 @@ use std::{
 };
 
 use tria_camera::PerspectiveCamera;
-use tria_render::{SoftwareFramebuffer, Stage, encode_png};
+use tria_render::{Frame, SoftwareFramebuffer, Stage, encode_png};
 
 use crate::{
     export::GlbExport,
-    inspect::{inspect, inspect_image},
+    inspect::{drawing_work, inspect, inspect_image},
     json::{JsonValue, parse, write_json_str},
     serialize::SceneDocument,
 };
@@ -35,6 +35,11 @@ use crate::{
 pub const MAX_MESSAGE_BYTES: usize = 16 * 1024 * 1024;
 /// Largest width and height in pixels.
 pub const MAX_IMAGE_SIDE: u32 = 2048;
+/// Most work that one message may ask for, in pixels: every surface that covers a pixel counts,
+/// so a glass pane in front of a wall counts twice. More than one lamp and very many triangles
+/// add to it. This is 16 images of the largest size or about 130 of the default size, and takes
+/// some 10 seconds on two cores. Nothing can stop a tool once it runs.
+pub const MAX_SHADED_PIXELS: u64 = 1 << 26;
 /// Largest PNG or GLB file that fits into a reply, in bytes before base64.
 pub const MAX_FILE_BYTES: usize = 8 * 1024 * 1024;
 /// Most requests in one batch.
@@ -185,6 +190,7 @@ fn answer_line(line: &[u8]) -> Option<String> {
     if line.trim_ascii().is_empty() {
         return None;
     }
+    let mut budget = MAX_SHADED_PIXELS as f64;
     let text = std::str::from_utf8(line).map_err(|e| e.to_string());
     let message = text.and_then(|text| parse(text).map_err(|e| e.to_string()));
     let batch = match message {
@@ -192,18 +198,21 @@ fn answer_line(line: &[u8]) -> Option<String> {
         Ok(JsonValue::Array(batch)) => batch,
         // The parser keeps a list of numbers in another form. None of them is a request.
         Ok(JsonValue::Numbers(numbers)) => numbers.into_iter().map(JsonValue::Number).collect(),
-        Ok(single) => return answer(&single),
+        Ok(single) => return answer(&single, &mut budget),
     };
     if batch.is_empty() || batch.len() > MAX_BATCH {
         let message = format!("a batch holds 1 to {MAX_BATCH} messages");
         return Some(error_reply("null", &Fault(INVALID_REQUEST, message)));
     }
-    let replies: Vec<String> = batch.iter().filter_map(answer).collect();
+    let replies: Vec<String> = batch
+        .iter()
+        .filter_map(|message| answer(message, &mut budget))
+        .collect();
     (!replies.is_empty()).then(|| format!("[{}]", replies.join(",")))
 }
 
-/// Answers one message. Notifications and replies to the server get none.
-fn answer(message: &JsonValue) -> Option<String> {
+/// Answers one message and takes its work off the `budget`. Notifications and replies to the server get none.
+fn answer(message: &JsonValue, budget: &mut f64) -> Option<String> {
     let invalid =
         |id: &str, text: &str| Some(error_reply(id, &Fault(INVALID_REQUEST, text.to_owned())));
     let JsonValue::Object(fields) = message else {
@@ -243,7 +252,7 @@ fn answer(message: &JsonValue) -> Option<String> {
         }
     };
     // Scenes are untrusted input. Should one of them hit a bug, the session goes on.
-    let result = catch_unwind(AssertUnwindSafe(|| call(method, params)));
+    let result = catch_unwind(AssertUnwindSafe(|| call(method, params, budget)));
     let result = result.unwrap_or_else(|_| {
         let message = "internal error, please report the request that caused it";
         Err(Fault(INTERNAL_ERROR, message.into()))
@@ -277,12 +286,12 @@ fn error_reply(id: &str, Fault(code, message): &Fault) -> String {
 
 type Fields = HashMap<String, JsonValue>;
 
-fn call(method: &str, params: &Fields) -> Result<String, Fault> {
+fn call(method: &str, params: &Fields, budget: &mut f64) -> Result<String, Fault> {
     match method {
         "initialize" => initialize(params),
         "ping" => Ok("{}".into()),
         "tools/list" => Ok(format!("{{\"tools\":{}}}", TOOLS.replace('\n', ""))),
-        "tools/call" => call_tool(params),
+        "tools/call" => call_tool(params, budget),
         _ => Err(Fault(
             METHOD_NOT_FOUND,
             format!("unknown method `{method}`"),
@@ -307,7 +316,7 @@ fn initialize(params: &Fields) -> Result<String, Fault> {
     Ok(out)
 }
 
-fn call_tool(params: &Fields) -> Result<String, Fault> {
+fn call_tool(params: &Fields, budget: &mut f64) -> Result<String, Fault> {
     let Some(JsonValue::String(name)) = params.get("name") else {
         return Err(Fault(INVALID_PARAMS, "`name` must be a string".into()));
     };
@@ -338,7 +347,7 @@ fn call_tool(params: &Fields) -> Result<String, Fault> {
                 allowed.join(", ")
             }
         )),
-        None => run_tool(name, arguments),
+        None => run_tool(name, arguments, budget),
     };
     // The model that made the call can act on these errors, so they are results.
     let (content, failed) = match content {
@@ -348,7 +357,7 @@ fn call_tool(params: &Fields) -> Result<String, Fault> {
     Ok(format!("{{\"content\":[{content}],\"isError\":{failed}}}"))
 }
 
-fn run_tool(name: &str, arguments: &Fields) -> Result<String, String> {
+fn run_tool(name: &str, arguments: &Fields, budget: &mut f64) -> Result<String, String> {
     match name {
         "scene_schema" => return Ok(text_content(&SceneDocument::json_schema())),
         "scene_example" => return Ok(text_content(EXAMPLE)),
@@ -373,12 +382,29 @@ fn run_tool(name: &str, arguments: &Fields) -> Result<String, String> {
     ];
     document.camera.aspect = size[0] as f32 / size[1] as f32;
     let (stage, camera) = document.into_stage().map_err(|e| show(&e))?;
+    let mut frame = view(&stage, camera)?;
+    (frame.clear, frame.ambient) = (document.clear, document.ambient);
+    // `inspect` looks at the same surfaces, so the limit is for both tools.
+    let work = drawing_work(&frame, size);
+    if work > *budget {
+        let limit = MAX_SHADED_PIXELS as f64;
+        let fits = (limit / work).sqrt().min(1.0);
+        let [width, height] = size.map(|side| (f64::from(side) * fits).max(1.0) as u32);
+        return Err(format!(
+            "too much to draw: every surface that covers a pixel and every lamp count, which is \
+             about {:.0} million pixels here, and a message may ask for {:.0} million. Use fewer \
+             surfaces behind each other, or a smaller image of about {width} x {height}",
+            work / 1e6,
+            limit / 1e6
+        ));
+    }
+    *budget -= work;
     let report = inspect(&stage, camera, size[0], size[1]).map_err(|e| show(&e))?;
     let mut report = report.to_json();
     if name == "check_scene" {
         return Ok(text_content(&report));
     }
-    let image = draw(&stage, camera, size, document.clear)?;
+    let image = draw(&frame, size)?;
     let png = encode_png(size[0], size[1], image.rgba8()).ok_or("cannot encode the image")?;
     let file = file_text(&png, "choose a smaller width and height")?;
     let stats = inspect_image(&image);
@@ -398,19 +424,16 @@ fn run_tool(name: &str, arguments: &Fields) -> Result<String, String> {
     ))
 }
 
-fn draw(
-    stage: &Stage,
-    camera: PerspectiveCamera,
-    [width, height]: [u32; 2],
-    clear: [f32; 4],
-) -> Result<SoftwareFramebuffer, String> {
+fn view(stage: &Stage, camera: PerspectiveCamera) -> Result<Frame, String> {
     let view_projection = camera.view_projection_matrix().map_err(|e| e.to_string())?;
-    let mut frame = stage
+    stage
         .frame(view_projection, camera.eye())
-        .map_err(|e| e.to_string())?;
-    frame.clear = clear;
+        .map_err(|e| e.to_string())
+}
+
+fn draw(frame: &Frame, [width, height]: [u32; 2]) -> Result<SoftwareFramebuffer, String> {
     let mut image = SoftwareFramebuffer::new(width, height).ok_or("the image is too large")?;
-    image.render(&frame).map_err(|e| e.to_string())?;
+    image.render(frame).map_err(|e| e.to_string())?;
     Ok(image)
 }
 

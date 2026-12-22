@@ -317,3 +317,50 @@ fn an_exported_scene_can_be_checked_as_a_model() {
     assert!(text(&output.stdout).contains("\"ball\""));
     std::fs::remove_file(path).unwrap();
 }
+
+/// `tria new | head -1` closes the pipe before everything is written.
+#[test]
+fn a_reader_that_stops_early_is_no_error() {
+    let starter = tria(&["new"], "");
+    let folder = std::env::temp_dir().join(format!("tria-cli-pipe-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let file = |name: &str| folder.join(name).to_str().unwrap().to_owned();
+    std::fs::write(file("s.json"), &starter.stdout).unwrap();
+    let away = r#"{"camera":{"eye":[0,0,5],"target":[0,0,9]},"nodes":[{"primitive":"box"}]}"#;
+    std::fs::write(file("away.json"), away).unwrap();
+    let (scene, away) = (file("s.json"), file("away.json"));
+    let (png, glb) = (file("o.png"), file("o.glb"));
+    for (args, code) in [
+        (vec![], 0),
+        (vec!["new"], 0),
+        (vec!["schema"], 0),
+        (vec!["check", &scene, "--size", "64x36"], 0),
+        (vec!["check", &scene, "--size", "64x36", "--json"], 0),
+        (vec!["check", &away, "--size", "64x36", "--strict"], 3),
+        (vec!["render", &scene, &png, "--size", "64x36"], 0),
+        (vec!["export", &scene, &glb], 0),
+        (vec!["mcp"], 0),
+        // Usage errors go to the other stream, which is closed as well.
+        (vec!["dance"], 2),
+    ] {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_tria"))
+            .args(&args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        drop(child.stdout.take());
+        let errors = child.stderr.take().filter(|_| code != 2);
+        if args == ["mcp"] {
+            let ping = b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n";
+            child.stdin.as_mut().unwrap().write_all(ping).unwrap();
+        }
+        drop(child.stdin.take());
+        let errors = errors.map(|e| std::io::read_to_string(e).unwrap());
+        assert_eq!(child.wait().unwrap().code(), Some(code), "{args:?}");
+        assert_eq!(errors.unwrap_or_default(), "", "{args:?}");
+    }
+    assert!(std::fs::read(&png).is_ok() && std::fs::read(&glb).is_ok());
+    std::fs::remove_dir_all(&folder).unwrap();
+}

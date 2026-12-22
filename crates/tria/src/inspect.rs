@@ -19,7 +19,7 @@
 //! assert_eq!(report.findings[0].code, "nothing_visible");
 //! ```
 use std::{
-    collections::{HashMap, hash_map::Entry},
+    collections::{BTreeMap, HashMap, HashSet, hash_map::Entry},
     fmt::{self, Write as _},
     sync::Arc,
 };
@@ -39,7 +39,8 @@ use crate::{app::AppError, json::write_json_str};
 pub enum NodeStatus {
     /// Part of the node is seen.
     Visible,
-    /// Inside the view, but nothing of it is seen: covered, very small, or edge-on.
+    /// Inside the view, but nothing of it is seen: covered, very small, or edge-on. Also a
+    /// transparent node behind so many others that [`inspect`] did not look for it.
     Covered,
     /// Shows the camera nothing but its back faces, which are not drawn unless the material
     /// is `double_sided`.
@@ -208,7 +209,10 @@ impl InspectCamera {
 /// Explains how `camera` sees `stage` at the given image size.
 ///
 /// Fails with the same errors as rendering would, so a successful report also means the
-/// scene renders. Takes about as long as [`SoftwareFramebuffer::render`] or less.
+/// scene renders. Takes about as long as [`SoftwareFramebuffer::render`] or less, and longer
+/// when many objects lie behind each other without a reason to be seen or hidden at once. The
+/// work for transparent objects is limited: behind more than about 70 layers at 1280 by 720
+/// pixels, or 16 at 2048 by 2048, a node is [`NodeStatus::Covered`] with a finding that says so.
 pub fn inspect(
     stage: &Stage,
     camera: impl Into<InspectCamera>,
@@ -228,6 +232,7 @@ pub fn inspect(
         slots.insert(item.id, slots.len());
     })?;
     let survey = Survey::new(stage, camera, [width, height], &slots, true)?;
+    let missed = survey.missed.clone();
 
     let mut parts: HashMap<NodeId, Part> = HashMap::new();
     for draw in &frame.draws {
@@ -280,7 +285,7 @@ pub fn inspect(
         findings: Vec::new(),
         background: survey.background,
     };
-    report.findings = findings(&report, stage, &frame, camera, &slots)?;
+    report.findings = findings(&report, stage, &frame, camera, &slots, &missed)?;
     Ok(report)
 }
 
@@ -316,11 +321,16 @@ struct Survey {
     coverage: Vec<f32>,
     /// Would appear if back faces were drawn.
     facing_away: Vec<bool>,
+    /// Transparent nodes behind too many others to look for them.
+    missed: Vec<usize>,
     background: f32,
 }
 
-/// Transparent layers that are looked through one after the other.
-const LAYERS: usize = 8;
+/// Pixels to draw while looking for transparent and for turned nodes, as a bound for scenes
+/// with very many of them behind each other.
+const EXTRA_PIXELS: usize = 1 << 26;
+/// Pixels of the images that try views for a hint. Up to 29 of them are tried.
+const HINT_PIXELS: u32 = 1 << 19;
 
 impl Survey {
     fn new(
@@ -330,6 +340,13 @@ impl Survey {
         slots: &NodeMap<usize>,
         explain: bool,
     ) -> Result<Self, AppError> {
+        let [width, height] = size.map(f64::from);
+        let shrink = (width * height / f64::from(HINT_PIXELS)).sqrt().max(1.0);
+        let size = if explain {
+            size
+        } else {
+            size.map(|side| (f64::from(side) / shrink).max(1.0) as u32)
+        };
         // The draws of the real picture, in its order.
         let frame = stage.frame(camera.view_projection()?, camera.view()[0])?;
         let mut painter = Painter::new(&frame, size, slots)?;
@@ -341,23 +358,32 @@ impl Survey {
                 .collect::<Result<Vec<_>, _>>()
         };
         let solid = paint(&mut painter, false)?;
-        painter.render(solid.clone())?;
+        painter.render(solid)?;
         let opaque: Vec<Option<usize>> = painter.nodes().collect();
+        let depth = painter.image.depth().to_vec();
+        let extra = if explain {
+            EXTRA_PIXELS
+        } else {
+            EXTRA_PIXELS / 8
+        };
+        let images = (extra / opaque.len()).clamp(4, 256);
         let mut pixels = vec![0_u32; slots.len()];
         for node in opaque.iter().flatten() {
             pixels[*node] += 1;
         }
 
-        // Glass hides nothing behind it, so take off one layer at a time.
+        // Glass hides nothing behind it.
         let mut empty = opaque.iter().filter(|node| node.is_none()).count();
-        let glass = paint(&mut painter, true)?;
+        let mut glass = paint(&mut painter, true)?;
+        // Nearest first, so that what lies behind is skipped early.
+        glass.reverse();
         let mut first = true;
-        painter.peel(&solid, glass, |wanted, shown| {
+        let missed = painter.peel(&depth, glass, images, |wanted, shown| {
             let mut uncovered = 0;
             for (node, behind) in shown.zip(&opaque) {
                 match node {
                     Some(node) if wanted[node] && *behind != Some(node) => pixels[node] += 1,
-                    None => uncovered += 1,
+                    None if behind.is_none() => uncovered += 1,
                     _ => {}
                 }
             }
@@ -371,11 +397,13 @@ impl Survey {
             let missing = frame.draws.iter().filter(|d| {
                 !d.material.double_sided
                     && d.mesh.topology() == Topology::TriangleList
-                    && slots.get(&d.node).is_some_and(|node| pixels[*node] == 0)
+                    && slots.get(&d.node).is_some_and(|node| {
+                        pixels[*node] == 0 && missed.binary_search(node).is_err()
+                    })
             });
             let turned = missing.map(|d| painter.paint(d, true));
             let turned = turned.collect::<Result<Vec<_>, _>>()?;
-            painter.peel(&solid, turned, |wanted, shown| {
+            painter.peel(&depth, turned, images, |wanted, shown| {
                 for node in shown.flatten().filter(|node| wanted[*node]) {
                     facing_away[node] = true;
                 }
@@ -385,6 +413,7 @@ impl Survey {
         Ok(Self {
             coverage: pixels.iter().map(|n| *n as f32 / total).collect(),
             facing_away,
+            missed,
             background: empty as f32 / total,
         })
     }
@@ -503,36 +532,245 @@ impl<'a> Painter<'a> {
         })
     }
 
-    /// Draws `rest` in front of or behind `solid`, takes off what is seen and starts again until
-    /// nothing new appears. `look` gets the nodes still wanted and the node at every pixel.
+    /// Shows `look` every node of `rest` that `solid`, the depth of the opaque scene, leaves in
+    /// sight, together with the node at every pixel. Nodes that did not fit into `images` images
+    /// come back.
+    ///
+    /// While each image takes off a good part of the nodes, the next one has the rest of them.
+    /// Many layers behind each other are taken off one by one that way, so nodes that do not
+    /// overlap on screen share an image from then on. Those hide nothing from each other, and
+    /// one look is enough.
     fn peel(
         &mut self,
-        solid: &[Draw],
+        solid: &[f32],
         mut rest: Vec<Draw>,
+        mut images: usize,
         mut look: impl FnMut(&[bool], &mut dyn Iterator<Item = Option<usize>>),
-    ) -> Result<(), FrameError> {
+    ) -> Result<Vec<usize>, FrameError> {
         let slots = self.slots;
-        for _ in 0..LAYERS {
-            if rest.is_empty() {
-                break;
+        let count = |draws: &[Draw]| {
+            let nodes = draws.iter().map(|d| slots[&d.node]);
+            nodes.collect::<HashSet<_>>().len()
+        };
+        let mut left = count(&rest);
+        while left > 0 && images > 0 {
+            images -= 1;
+            let seen = self.show(solid, rest.clone(), &mut look)?;
+            if !seen.contains(&true) {
+                // Nothing of the nearest is in sight, so nothing behind it is either.
+                return Ok(Vec::new());
             }
-            let mut wanted = vec![false; slots.len()];
-            for draw in &rest {
-                wanted[slots[&draw.node]] = true;
-            }
-            self.render(solid.iter().chain(&rest).cloned().collect())?;
-            look(&wanted, &mut self.nodes());
-            for node in self.nodes().flatten() {
-                wanted[node] = false;
-            }
-            let before = rest.len();
-            rest.retain(|draw| wanted[slots[&draw.node]]);
-            if rest.len() == before {
+            rest.retain(|draw| !seen[slots[&draw.node]]);
+            let before = std::mem::replace(&mut left, count(&rest));
+            if left * 4 > before * 3 {
                 break;
             }
         }
-        Ok(())
+        let mut sheets: Vec<(Tiles, Vec<Draw>)> = Vec::new();
+        let mut missed = Vec::new();
+        for (node, draws) in by_node(rest, slots) {
+            let mut tiles = Tiles::default();
+            for draw in &draws {
+                tiles.add(self.reach(draw), [self.image.width(), self.image.height()]);
+            }
+            let free = sheets.iter_mut().find(|sheet| !sheet.0.overlaps(&tiles));
+            if let Some((taken, sheet)) = free {
+                taken.join(&tiles);
+                sheet.extend(draws);
+            } else if sheets.len() < images {
+                sheets.push((tiles, draws));
+            } else {
+                missed.push(node);
+            }
+        }
+        for (_, draws) in sheets {
+            self.show(solid, draws, &mut look)?;
+        }
+        Ok(missed)
     }
+
+    /// Draws one image for [`Self::peel`] and returns which nodes are in it.
+    fn show(
+        &mut self,
+        solid: &[f32],
+        draws: Vec<Draw>,
+        look: &mut impl FnMut(&[bool], &mut dyn Iterator<Item = Option<usize>>),
+    ) -> Result<Vec<bool>, FrameError> {
+        let mut wanted = vec![false; self.slots.len()];
+        // Lines and points of one pixel win against a surface at the same depth.
+        let mut thin = vec![false; self.slots.len()];
+        for draw in &draws {
+            let node = self.slots[&draw.node];
+            wanted[node] = true;
+            thin[node] = draw.mesh.topology() == Topology::LineList && draw.spread().is_none();
+        }
+        self.render(draws)?;
+        let depths = self.image.depth().iter().zip(solid);
+        let mut seen = vec![false; self.slots.len()];
+        let mut in_sight = self.nodes().zip(depths).map(|(node, (depth, solid))| {
+            let node = node.filter(|node| depth < solid || (thin[*node] && depth == solid))?;
+            seen[node] = true;
+            Some(node)
+        });
+        look(&wanted, &mut in_sight);
+        in_sight.for_each(drop);
+        Ok(seen)
+    }
+
+    /// The part of the image that a draw can touch, as in [`NodeReport::screen`].
+    fn reach(&self, draw: &Draw) -> [f32; 4] {
+        let size = [self.image.width(), self.image.height()];
+        let [w, h] = size.map(|n| n as f32);
+        // The box of a mesh is that of its rest pose.
+        let posed = draw.skin_index.is_some() || !draw.morph_weights.is_empty();
+        let vp = self.pass.view_projection;
+        let corners = match self.pass.flat_triangles(draw, vp, size) {
+            Some(corners) => Some(corners.iter().map(|v| v.clip).collect()),
+            None => {
+                let bounds = draw.mesh.bounds().filter(|_| !posed);
+                let world = bounds.and_then(|b| b.transformed(draw.model));
+                world.map(|b| clip(b, vp).to_vec())
+            }
+        };
+        match corners {
+            // Nothing, a little off the image.
+            Some(corners) => screen_box(&corners, size[0], size[1]).unwrap_or([-2.0; 4]),
+            None => [0.0, 0.0, w, h],
+        }
+    }
+}
+
+/// The draws of every node, in the order of the nodes.
+fn by_node(draws: Vec<Draw>, slots: &NodeMap<usize>) -> BTreeMap<usize, Vec<Draw>> {
+    let mut out: BTreeMap<usize, Vec<Draw>> = BTreeMap::new();
+    for draw in draws {
+        out.entry(slots[&draw.node]).or_default().push(draw);
+    }
+    out
+}
+
+/// Which parts of an image are taken, in 64 columns and 64 rows.
+struct Tiles([u64; 64]);
+
+impl Default for Tiles {
+    fn default() -> Self {
+        Self([0; 64])
+    }
+}
+
+impl Tiles {
+    /// Takes a rectangle in pixels and one more pixel on every side.
+    fn add(&mut self, [left, top, right, bottom]: [f32; 4], [width, height]: [u32; 2]) {
+        let tile = |at: f32, size: u32| (at * 64.0 / size as f32).clamp(0.0, 63.0) as u32;
+        let (first, last) = (tile(left - 1.0, width), tile(right + 1.0, width));
+        let columns = (u64::MAX >> (63 - (last - first))) << first;
+        for row in tile(top - 1.0, height)..=tile(bottom + 1.0, height) {
+            self.0[row as usize] |= columns;
+        }
+    }
+
+    fn overlaps(&self, other: &Self) -> bool {
+        self.0.iter().zip(other.0).any(|(a, b)| a & b != 0)
+    }
+
+    fn join(&mut self, other: &Self) {
+        for (a, b) in self.0.iter_mut().zip(other.0) {
+            *a |= b;
+        }
+    }
+}
+
+/// The part of a triangle in the view, from -1 to 1 on both axes.
+fn clipped(triangle: [[f32; 4]; 3]) -> Vec<[f64; 2]> {
+    let mut shape = triangle.map(|c| c.map(f64::from)).to_vec();
+    let sides: [fn(&[f64; 4]) -> f64; 5] = [
+        |c| c[2],
+        |c| c[3] - c[0],
+        |c| c[3] + c[0],
+        |c| c[3] - c[1],
+        |c| c[3] + c[1],
+    ];
+    for inside in sides {
+        let mut kept = Vec::with_capacity(shape.len() + 1);
+        for (i, a) in shape.iter().enumerate() {
+            let b = &shape[(i + 1) % shape.len()];
+            let (from, to) = (inside(a), inside(b));
+            if from >= 0.0 {
+                kept.push(*a);
+            }
+            if (from < 0.0) != (to < 0.0) {
+                let t = from / (from - to);
+                kept.push(std::array::from_fn(|k| a[k] + (b[k] - a[k]) * t));
+            }
+        }
+        shape = kept;
+    }
+    let flat = shape.into_iter().filter(|c| c[3] > 0.0);
+    flat.map(|[x, y, _, w]| [x / w, y / w]).collect()
+}
+
+/// The work to draw a frame, about, in pixels with one light. Triangles that turn away or lie
+/// outside cost little, and an opaque object that others may hide a thirtieth, as only its
+/// depth is compared.
+pub(crate) fn drawing_work(frame: &Frame, size: [u32; 2]) -> f64 {
+    let vp = frame.view_projection;
+    let (mut sum, mut triangles) = (1.0, 0);
+    for draw in &frame.draws {
+        triangles += draw.mesh.triangle_count();
+        let whole = draw.model.elements;
+        let axis = |k: usize| Vec3::new(whole[k], whole[k + 1], whole[k + 2]);
+        let mirrored = axis(0).cross(axis(4)).dot(axis(8)) < 0.0;
+        let flat = frame.flat_triangles(draw, vp, size);
+        let both = flat.is_some() || mirrored || draw.material.double_sided;
+        let (corners, indices): (Vec<[f32; 4]>, _) = match &flat {
+            Some(corners) => (corners.iter().map(|v| v.clip).collect(), None),
+            // Lines and points of one pixel.
+            None if draw.mesh.topology() != Topology::TriangleList => continue,
+            None => {
+                let vp = vp.mul_mat4(draw.model);
+                let place = |p: Vec3| vp.transform_vec4([p.x, p.y, p.z, 1.0]);
+                let vertices = draw.mesh.vertices().iter();
+                let corners = vertices.map(|v| place(v.position)).collect();
+                (corners, Some(draw.mesh.indices()))
+            }
+        };
+        let mut area = 0.0;
+        let mut around = [f64::INFINITY, f64::INFINITY, -f64::INFINITY, -f64::INFINITY];
+        for i in (0..indices.map_or(corners.len(), <[u32]>::len)).step_by(3) {
+            let corner = |k: usize| corners[indices.map_or(i + k, |ids| ids[i + k] as usize)];
+            let shown = clipped([corner(0), corner(1), corner(2)]);
+            let next = shown.iter().cycle().skip(1);
+            let turn: f64 = shown
+                .iter()
+                .zip(next)
+                .map(|(a, b)| a[0] * b[1] - a[1] * b[0])
+                .sum();
+            if turn <= 0.0 && !both {
+                continue;
+            }
+            // The view is 2 by 2, and the sum is twice the area.
+            area += turn.abs() / 8.0;
+            for [x, y] in shown {
+                around = [
+                    around[0].min(x),
+                    around[1].min(y),
+                    around[2].max(x),
+                    around[3].max(y),
+                ];
+            }
+        }
+        if draw.material.transparent() {
+            sum += area;
+        } else if area > 0.0 {
+            // The nearest objects come first, but the triangles of one in any order.
+            let around = (around[2] - around[0]) * (around[3] - around[1]) / 4.0;
+            sum += (area - around).max(0.0) + area / 32.0;
+        }
+    }
+    let rig = &frame.lights;
+    let lamps = rig.points.len() + rig.spots.len() + rig.rects.len() + rig.directionals.len();
+    let pixels = f64::from(size[0]) * f64::from(size[1]);
+    pixels * sum * (1.0 + lamps as f64 / 4.0) + triangles as f64 * 4.0
 }
 
 fn corners(b: Aabb) -> [Vec3; 8] {
@@ -604,6 +842,7 @@ fn findings(
     frame: &Frame,
     camera: InspectCamera,
     slots: &NodeMap<usize>,
+    missed: &[usize],
 ) -> Result<Vec<Finding>, AppError> {
     let mut out = Vec::new();
     let mut add = |code, node, message| {
@@ -696,7 +935,10 @@ fn findings(
                 let tiny = node
                     .screen
                     .is_some_and(|[l, t, r, b]| (r - l) * (b - t) < 4.0);
-                let reason = if tiny {
+                let reason = if missed.binary_search(&node.index).is_ok() {
+                    "lies behind more transparent objects than were looked through, so it may \
+                     still shimmer through them. Fewer of them or a smaller image give an answer"
+                } else if tiny {
                     "covers less than 4 pixels, so enlarge it or move the camera closer"
                 } else {
                     "is in view but hidden by other objects or edge-on"
@@ -1269,6 +1511,84 @@ mod tests {
         assert_eq!(outcome(&report), (vec![], vec!["visible"; 3]));
         let pane = report.nodes[0].coverage + report.background;
         assert!((pane - 1.0).abs() < 1e-6, "{report}");
+    }
+
+    /// `count` parallel panes in front of the camera, the last ones farthest away.
+    fn panes(count: usize) -> String {
+        let pane = |i| {
+            let place = format!("[0,0,{}]", i as f32 * -0.02);
+            format!(r#"{{"name":"{i}","primitive":"plane","material":0,"translation":{place}}}"#)
+        };
+        let panes: Vec<String> = (0..count).map(pane).collect();
+        let material = r#"{"base_color":[1,1,1,0.05]}"#;
+        format!(
+            r#"{{"camera":{{"eye":[0,0,6]}},"materials":[{material}],"nodes":[{}]}}"#,
+            panes.join(",")
+        )
+    }
+
+    #[test]
+    fn many_panes_behind_each_other_are_all_visible() {
+        // The ninth was said to turn its back to the camera.
+        for count in [8, 9, 11, 60] {
+            let report = report(&panes(count));
+            assert_eq!(outcome(&report), (vec![], vec!["visible"; count]));
+            // The perspective makes the last ones a little smaller.
+            let share = report.nodes.iter().map(|n| n.coverage);
+            assert!(share.fold(1.0, f32::min) > 0.02, "{report}");
+        }
+    }
+
+    #[test]
+    fn what_is_not_looked_for_is_said_so() {
+        // More layers than images to look at.
+        let report = report(&panes(300));
+        let (seen, rest) = report.nodes.split_at(200);
+        assert!(seen.iter().all(|n| n.status == NodeStatus::Visible));
+        let missed = rest.iter().filter(|n| n.status == NodeStatus::Covered);
+        let missed = missed.count();
+        assert!(missed > 0);
+        assert_eq!(report.findings.len(), missed);
+        for finding in &report.findings {
+            assert_eq!(finding.code, "node_covered");
+            let text = "behind more transparent objects than were looked through";
+            assert!(finding.message.contains(text), "{}", finding.message);
+        }
+    }
+
+    #[test]
+    fn work_counts_every_surface_that_can_be_shaded() {
+        let work = |scene: &str| {
+            let document = SceneDocument::from_json(scene).unwrap();
+            let (stage, camera) = document.into_stage().unwrap();
+            let frame = stage.frame(camera.view_projection_matrix().unwrap(), camera.eye());
+            let work = drawing_work(&frame.unwrap(), [100, 100]);
+            (work / 100.0).round() / 100.0
+        };
+        let scene = |nodes: &str| {
+            let glass =
+                r#"[{"base_color":[1,1,1,0.5]},{"base_color":[1,1,1,0.5],"double_sided":true}]"#;
+            format!(
+                r#"{{"camera":{{"eye":[0,0,5],"aspect":1}},"materials":{glass},"nodes":[{nodes}]}}"#
+            )
+        };
+        let pane = |more: &str| {
+            let glass = if more.contains("material") {
+                ""
+            } else {
+                r#","material":0"#
+            };
+            scene(&format!(
+                r#"{{"primitive":"plane","scale":[9,9,1]{more}{glass}}}"#
+            ))
+        };
+        let empty = scene("");
+        assert_eq!(work(&empty), 1.0);
+        assert_eq!(work(&pane("")), 2.0);
+        // Its back is not drawn unless the material says so, and nothing behind the camera is.
+        assert_eq!(work(&pane(r#","rotation":[0,1,0,0]"#)), 1.0);
+        assert_eq!(work(&pane(r#","rotation":[0,1,0,0],"material":1"#)), 2.0);
+        assert_eq!(work(&pane(r#","translation":[0,0,9]"#)), 1.0);
     }
 
     #[test]
