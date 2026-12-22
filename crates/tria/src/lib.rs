@@ -46,6 +46,7 @@ pub mod app;
 pub mod export;
 pub mod inspect;
 mod json;
+pub mod mcp;
 pub mod serialize;
 
 #[cfg(feature = "assets")]
