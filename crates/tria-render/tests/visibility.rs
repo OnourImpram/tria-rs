@@ -156,6 +156,50 @@ fn culling_is_pixel_exact_for_scattered_scenes() {
 }
 
 #[test]
+fn shadows_ignore_culling_for_every_camera_and_route() {
+    let mut state = 0x2545_F491_u32;
+    let mut unit = || {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        state as f32 / u32::MAX as f32
+    };
+    let mut culled_objects = 0;
+    for scene in 0..60 {
+        let sun = Vec3::new(unit() * 2.0 - 1.0, 0.25 + unit(), unit() * 2.0 - 1.0);
+        let mut stage = shadowed_stage(sun);
+        // Shorter than the scene, so that surfaces behind the last cascade are in view.
+        stage.csm.as_mut().unwrap().max_distance = 6.0;
+        for _ in 0..20 {
+            let at = Vec3::new(unit() * 40.0 - 20.0, unit() * 9.0, unit() * 40.0 - 20.0);
+            let size = 0.5 + unit() * 2.0;
+            let mesh = MeshData::cuboid(size, size, size).unwrap();
+            add(&mut stage, "object", mesh, at);
+        }
+        let angle = unit() * std::f32::consts::TAU;
+        let eye = Vec3::new(angle.cos() * 9.0, 2.0 + unit() * 5.0, angle.sin() * 9.0);
+        let mut lens = Lens::new(eye, Vec3::ZERO, 60.0);
+        let ortho = Mat4::orthographic_rh_zo(-5.0, 5.0, -5.0, 5.0, 0.1, 60.0).unwrap();
+        for (camera, projection) in [("perspective", lens.projection), ("orthographic", ortho)] {
+            lens.projection = projection;
+            let vp = projection.mul_mat4(lens.view);
+            let full = lens.frame(&stage, false);
+            culled_objects += full.draws.len() - lens.frame(&stage, true).draws.len();
+            assert!(
+                pixels(&lens.frame(&stage, true)) == pixels(&full),
+                "scene {scene}, {camera}, extract_with_camera"
+            );
+            assert!(
+                pixels(&stage.frame(vp, eye).unwrap())
+                    == pixels(&stage.extract(vp, eye, false).unwrap()),
+                "scene {scene}, {camera}, frame"
+            );
+        }
+    }
+    assert!(culled_objects > 400, "too little culled: {culled_objects}");
+}
+
+#[test]
 fn posed_skin_is_culled_by_where_it_is_drawn() {
     let mut stage = Stage::default();
     let mesh = MeshData::cuboid(1.0, 1.0, 1.0).unwrap();

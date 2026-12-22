@@ -8,10 +8,12 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, for_each, for_rows, split};
 use crate::{
-    CsmSettings, Draw, EnvironmentMap, Frame, FrameError, IblData, LightingRig, Material,
-    PostProcessConfig, ShadingModel, SoftwareFramebuffer, ToneMapMode,
+    CsmSettings, Draw, EnvironmentLighting, Frame, FrameError, HemisphereLight, LightingRig,
+    Material, PostProcessConfig, ShadingModel, SoftwareFramebuffer, ToneMapMode,
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
+    frame::casts_shadow,
+    ibl::{Environment, EnvironmentSurface},
     local_lights::{RectEmitter, RectSurface, rect_light},
     local_shadows::{LocalShadows, Receiver},
     post::{ambient_occlusion, bloom},
@@ -60,7 +62,13 @@ fn clip_triangle(tri: [Corner; 3], mut emit: impl FnMut([Corner; 3])) {
                 if next == scratch.len() {
                     return;
                 }
-                scratch[next] = prev.mix(p, d0 / (d0 - d));
+                // Always from the inside out. Two triangles walk their shared edge in opposite
+                // directions and have to cut it at the same point.
+                scratch[next] = if d0 > 0. {
+                    prev.mix(p, d0 / (d0 - d))
+                } else {
+                    p.mix(prev, d / (d - d0))
+                };
                 next += 1;
             }
             if d >= 0. {
@@ -205,7 +213,7 @@ fn is_neutral_post(p: &PostProcessConfig) -> bool {
         && !p.fxaa_enabled
 }
 
-fn extract_perspective(proj: Mat4) -> Option<(f32, f32, f32, f32)> {
+pub(crate) fn extract_perspective(proj: Mat4) -> Option<(f32, f32, f32, f32)> {
     let e = proj.elements;
     if (e[11] + 1.0).abs() > 1e-4 || e[15].abs() > 1e-4 || e[0] <= 1e-6 || e[5] <= 1e-6 {
         return None;
@@ -230,10 +238,6 @@ fn extract_perspective(proj: Mat4) -> Option<(f32, f32, f32, f32)> {
     } else {
         None
     }
-}
-
-fn casts_shadow(draw: &Draw) -> bool {
-    !draw.material.transparent() && draw.mesh.topology() == Topology::TriangleList
 }
 
 struct CpuCascade {
@@ -333,24 +337,9 @@ impl CpuCsm {
             }
         } else {
             // Scene-bounds fallback for non-perspective cameras
-            let mut min = Vec3::new(f32::INFINITY, f32::INFINITY, f32::INFINITY);
-            let mut max = Vec3::new(f32::NEG_INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY);
-            for d in frame.draws.iter().chain(&frame.shadow_casters) {
-                if d.material.transparent() || d.mesh.topology() != Topology::TriangleList {
-                    continue;
-                }
-                if let Some(b) = d.mesh.bounds().and_then(|b| b.transformed(d.model)) {
-                    min = min.min(b.min());
-                    max = max.max(b.max());
-                }
-            }
-            let (center, radius) = if min.x.is_finite() {
-                let c = (min + max) * 0.5;
-                let r = ((max - min).length() * 0.52).max(0.5);
-                (c, r)
-            } else {
-                (Vec3::ZERO, 5.0)
-            };
+            let (center, radius) = frame.shadow_bounds().map_or((Vec3::ZERO, 5.0), |b| {
+                (b.center(), (b.half_extents().length() * 1.04).max(0.001))
+            });
             let lv = Mat4::look_at_rh(center - l_dir * (radius * 2.0), center, up)
                 .unwrap_or(Mat4::IDENTITY);
             let ortho =
@@ -371,7 +360,7 @@ impl CpuCsm {
         let rows = casters.len().div_ceil(workers * 4).max(1);
         for_each(casters.chunks_mut(rows).collect(), workers, |chunk| {
             for (draw, positions) in chunk {
-                if casts_shadow(draw) {
+                if casts_shadow(&draw.mesh, &draw.material) {
                     *positions = deform_vertices(frame, draw)
                         .iter()
                         .map(|(p, _, _)| draw.model.transform_point(*p).unwrap_or(*p))
@@ -602,111 +591,37 @@ fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f32; 4])> {
     out
 }
 
-fn sample_env_map(map: &EnvironmentMap, dir: Vec3) -> [f32; 3] {
-    let d = dir.try_normalize().unwrap_or(Vec3::Y);
-    match map {
-        EnvironmentMap::ProceduralSky {
-            zenith,
-            horizon,
-            ground,
-        } => {
-            if d.y >= 0.0 {
-                let t = d.y.powf(0.6);
-                std::array::from_fn(|k| horizon[k] * (1.0 - t) + zenith[k] * t)
-            } else {
-                let t = (-d.y).powf(0.6);
-                std::array::from_fn(|k| horizon[k] * (1.0 - t) + ground[k] * t)
-            }
-        }
-        EnvironmentMap::EquirectangularHdr {
-            width,
-            height,
-            data,
-        } => {
-            let u = (d.z.atan2(d.x) / std::f32::consts::TAU).rem_euclid(1.0);
-            let v = (d.y.clamp(-1.0, 1.0).acos() / PI).clamp(0.0, 1.0);
-            let x = ((u * *width as f32).floor() as u32).min(width.saturating_sub(1)) as usize;
-            let y = ((v * *height as f32).floor() as u32).min(height.saturating_sub(1)) as usize;
-            let off = 3 * (y * (*width as usize) + x);
-            if off + 2 < data.len() {
-                [data[off], data[off + 1], data[off + 2]]
-            } else {
-                [0.0; 3]
-            }
-        }
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn evaluate_ibl(
-    ibl: &IblData,
-    albedo: [f32; 3],
-    metallic: f32,
-    roughness: f32,
-    f0: [f32; 3],
-    f90: f32,
-    n: Vec3,
-    mirror: Vec3,
+/// Texture coordinates of a triangle against its edges `a` and `b`. Nothing is unit length.
+#[derive(Clone, Copy)]
+struct UvSlope {
+    // `b * du(a) - a * du(b)`, a quarter turn from the direction in which U grows.
+    u: Vec3,
     v: Vec3,
-    clearcoat: f32,
-    clearcoat_roughness: f32,
-    transmission: f32,
-) -> [f32; 3] {
-    let nv = n.dot(v).max(0.0001);
-    let irr = ibl.sh9.evaluate_irradiance(n);
-    let reflected = |n: Vec3| {
-        let r = (n * (2.0 * n.dot(v)) - v)
-            .try_normalize()
-            .unwrap_or(Vec3::Y);
-        sample_env_map(&ibl.map, r)
-    };
-    let env_spec = reflected(mirror);
-    // The coat lies smooth on a brushed base.
-    let env_coat = if clearcoat > 0.0 && mirror != n {
-        reflected(n)
-    } else {
-        env_spec
-    };
-    let env_diffuse_fallback = irr;
-    // Roughness blurs reflection toward diffuse irradiance
-    let rough_mix = (roughness * roughness).clamp(0.0, 1.0);
-    let spec_sample: [f32; 3] = std::array::from_fn(|c| {
-        (env_spec[c] * (1.0 - rough_mix) + env_diffuse_fallback[c] * rough_mix) * ibl.intensity
-    });
-    let f_pow = (1.0 - nv).powi(5);
-    let one_minus_r = f90 * (1.0 - roughness);
-    let mut out = [0.0_f32; 3];
-    for c in 0..3 {
-        let f_rough = f0[c] + (one_minus_r.max(f0[c]) - f0[c]) * f_pow;
-        let kd = (1.0 - f_rough) * (1.0 - metallic) * (1.0 - transmission);
-        let diff = kd * irr[c] * albedo[c];
-        let spec = spec_sample[c] * (f_rough * (1.0 - 0.35 * roughness));
-        let cc = if clearcoat > 0.0 {
-            let f_cc = 0.04 + 0.96 * f_pow;
-            clearcoat * f_cc * (1.0 - 0.35 * clearcoat_roughness) * env_coat[c] * ibl.intensity
-        } else {
-            0.0
-        };
-        out[c] = diff + spec + cc;
-    }
-    out
+    // `a cross b`.
+    winding: Vec3,
 }
 
-/// Directions of growing U and of falling V in the plane across `n`, from the mesh tangent or
-/// else from the texture coordinates of the triangle.
-fn surface_tangents(n: Vec3, tangent: [f32; 4], tri_frame: [Vec3; 2]) -> Option<[Vec3; 2]> {
-    let raw_t = Vec3::new(tangent[0], tangent[1], tangent[2]);
-    let authored = raw_t.length_squared() > 0.25;
-    let t_vec = if authored { raw_t } else { tri_frame[0] };
-    let t_ortho = (t_vec - n * n.dot(t_vec)).try_normalize()?;
-    let across = n.cross(t_ortho);
-    // Mirrored texture coordinates turn the second axis around.
-    let mirrored = if authored {
-        tangent[3] < 0.0
+/// Axes of a surface for a normal map: growing U and falling V, across `n`.
+///
+/// A mesh tangent gives unit axes. Without one they follow the texture coordinates of the
+/// triangle, and one factor scales both so that the longer has unit length, as in three.js.
+/// Bumps are then weaker along the axis that stretches the texture more.
+fn surface_tangents(n: Vec3, tangent: [f32; 4], slope: &UvSlope) -> Option<[Vec3; 2]> {
+    let authored = Vec3::new(tangent[0], tangent[1], tangent[2]);
+    if authored.length_squared() > 0.25 {
+        let along = (authored - n * n.dot(authored)).try_normalize()?;
+        let across = n.cross(along);
+        return Some([along, if tangent[3] < 0.0 { -across } else { across }]);
+    }
+    let (along, up) = (slope.u.cross(n), n.cross(slope.v));
+    let longest = along.length_squared().max(up.length_squared());
+    let facing = if n.dot(slope.winding) < 0.0 {
+        -1.0
     } else {
-        across.dot(tri_frame[1]) < 0.0
+        1.0
     };
-    Some([t_ortho, if mirrored { -across } else { across }])
+    let scale = facing / longest.sqrt();
+    (longest > 0.0 && scale.is_finite()).then(|| [along * scale, up * scale])
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -716,7 +631,7 @@ fn shade(
     pos: Vec3,
     normal: Vec3,
     tangent: [f32; 4],
-    tri_frame: [Vec3; 2],
+    slope: &UvSlope,
     uv: [f32; 2],
     vertex_color: [f32; 4],
 ) -> Option<[f32; 4]> {
@@ -725,9 +640,11 @@ fn shade(
         sun: sun_dir,
         csm,
         inline_reinhard,
-        ref default_rig,
+        hemisphere,
+        sky,
         ref local,
         ref rects,
+        ref environment,
     } = *light;
     let uv_base = m.base_color_uv.apply(uv);
     let mut base = m.base_color;
@@ -768,7 +685,7 @@ fn shade(
             (ns[1] * 2.0 - 1.0) * m.normal_scale,
             ns[2] * 2.0 - 1.0,
         );
-        if let Some([t_ortho, b_vec]) = surface_tangents(n, tangent, tri_frame)
+        if let Some([t_ortho, b_vec]) = surface_tangents(n, tangent, slope)
             && let Some(perturbed) =
                 (t_ortho * map_n.x + b_vec * map_n.y + n * map_n.z).try_normalize()
         {
@@ -776,11 +693,12 @@ fn shade(
         }
     }
 
-    if let Some([r, g, b]) = view_shading(frame, m, base, pos, n, view) {
-        return Some([r, g, b, base[3]]);
-    }
     let toon = match m.effective_shading_model() {
         ShadingModel::Toon { steps } => Some(steps),
+        ShadingModel::Matcap | ShadingModel::Normal | ShadingModel::Depth => {
+            let color = view_shading(frame, m, base, pos, n, view);
+            return color.map(|[r, g, b]| [r, g, b, base[3]]);
+        }
         _ => None,
     };
     // A toon surface keeps the diffuse lobe alone. `pack_material` in `tria-wgpu` agrees.
@@ -833,7 +751,7 @@ fn shade(
     let cc_rough = m.clearcoat_roughness.clamp(0.045, 1.0);
     let irid = m.iridescence.clamp(0.0, 1.0) * lobes;
     let anisotropy = (m.anisotropy * lobes > 0.0)
-        .then(|| surface_tangents(n, tangent, tri_frame))
+        .then(|| surface_tangents(n, tangent, slope))
         .flatten()
         .map(|axes| Anisotropy::new(m.anisotropy, m.anisotropy_rotation, roughness, n, axes));
     let nv = n.dot(view).max(0.0001);
@@ -844,21 +762,20 @@ fn shade(
     let mut linear = emissive;
 
     // Ambient / IBL term
-    if let Some(ibl) = &frame.environment {
-        let ibl_rgb = evaluate_ibl(
-            ibl,
+    if let Some(environment) = environment {
+        let ibl_rgb = environment.shade(&EnvironmentSurface {
+            material: m,
+            normal: n,
+            mirror: anisotropy.map_or(n, |a| a.reflection_normal(n, view)),
+            view,
             albedo,
             metallic,
             roughness,
             f0,
             f90,
-            n,
-            anisotropy.map_or(n, |a| a.reflection_normal(n, view)),
-            view,
             clearcoat,
-            cc_rough,
             transmission,
-        );
+        });
         for c in 0..3 {
             linear[c] += ibl_rgb[c] * ao;
         }
@@ -866,17 +783,13 @@ fn shade(
         for c in 0..3 {
             linear[c] += frame.ambient[c] * albedo[c] * ao;
         }
-        if frame.lights.hemisphere != default_rig.hemisphere
-            && let Some(hemi) = &frame.lights.hemisphere
-        {
+        if let Some(hemi) = hemisphere {
             let h = hemi.evaluate(n);
             for c in 0..3 {
                 linear[c] += h[c] * albedo[c] * (1.0 - metallic * 0.5) * ao;
             }
         }
-        if frame.lights.environment != default_rig.environment
-            && let Some(env) = &frame.lights.environment
-        {
+        if let Some(env) = sky {
             let irr = env.evaluate_irradiance(n);
             for c in 0..3 {
                 linear[c] += irr[c] * albedo[c] * (1.0 - metallic * 0.5) * ao;
@@ -1022,6 +935,7 @@ fn shade(
             metallic,
             roughness,
             f0,
+            f90,
         };
         for (sum, light) in linear.iter_mut().zip(rect_light(rect, &surface)) {
             *sum += light;
@@ -1055,12 +969,23 @@ fn receiver(position: Vec3, normal: Vec3, to_light: Vec3, distance: f32) -> Rece
     }
 }
 
-type Point = [f32; 2];
+/// Steps per pixel to which corners are rounded, about as fine as `f32` in an image. Whole
+/// numbers make every test against an edge exact, so neighbours that share the edge can
+/// neither both cover a pixel nor both miss it.
+///
+/// An image has at most `1 << 24` pixels, so a product of two distances in it needs 56 bits.
+const SUBPIXEL: i64 = 1 << 16;
 
-fn edge(a: Point, b: Point, p: Point) -> f32 {
+/// Image position in [`SUBPIXEL`] steps.
+type Point = [i64; 2];
+
+/// Twice the signed area of the triangle `a`, `b`, `p`.
+fn edge(a: Point, b: Point, p: Point) -> i64 {
     (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
 }
 
+/// Whether pixels exactly on this edge belong to the triangle. The answer turns around with
+/// the edge, so they belong to one of two neighbours.
 fn inclusive(a: Point, b: Point) -> bool {
     a[1] > b[1] || (a[1] == b[1] && a[0] < b[0])
 }
@@ -1187,12 +1112,18 @@ impl SoftwareFramebuffer {
             .csm
             .map(|cfg| CpuCsm::build(frame, cfg, sun_dir, workers));
         let inline_reinhard = is_neutral_post(&frame.post_process);
+        let (rig, default_rig) = (&frame.lights, LightingRig::default());
+        let unset = (
+            default_rig.hemisphere.as_ref(),
+            default_rig.environment.as_ref(),
+        );
         let light = Lighting {
             frame,
             sun: sun_dir,
             csm: csm.as_ref(),
             inline_reinhard,
-            default_rig: LightingRig::default(),
+            hemisphere: rig.hemisphere.as_ref().filter(|h| Some(*h) != unset.0),
+            sky: rig.environment.as_ref().filter(|e| Some(*e) != unset.1),
             local: LocalShadows::build(frame, workers, |draw| {
                 deform_vertices(frame, draw)
                     .into_iter()
@@ -1200,6 +1131,10 @@ impl SoftwareFramebuffer {
                     .collect()
             }),
             rects: frame.lights.rects.iter().map(RectEmitter::new).collect(),
+            environment: frame
+                .environment
+                .as_ref()
+                .map(|ibl| Environment::new(ibl, workers)),
         };
 
         // Transform a bounded number of vertices, then let every strip draw them all in
@@ -1285,9 +1220,12 @@ struct Lighting<'a> {
     sun: Vec3,
     csm: Option<&'a CpuCsm>,
     inline_reinhard: bool,
-    default_rig: LightingRig,
+    // Ambient light that was set. The defaults of the rig stand for `Frame::ambient`.
+    hemisphere: Option<&'a HemisphereLight>,
+    sky: Option<&'a EnvironmentLighting>,
     local: Option<LocalShadows>,
     rects: Vec<RectEmitter>,
+    environment: Option<Environment<'a>>,
 }
 
 /// One draw after morphing, skinning and projection.
@@ -1427,83 +1365,70 @@ impl Band<'_> {
             return;
         }
         let (width, height) = (self.width, self.height);
+        let snap = |v: f32, size: usize| (v * 0.5 * size as f32 * SUBPIXEL as f32 + 0.5) as i64;
         let mut p = tri.map(|v| {
             [
-                (v.clip[0] / v.clip[3] + 1.0) * 0.5 * width as f32,
-                (1.0 - v.clip[1] / v.clip[3]) * 0.5 * height as f32,
+                snap(v.clip[0] / v.clip[3] + 1.0, width),
+                snap(1.0 - v.clip[1] / v.clip[3], height),
             ]
         });
         let raw_area = edge(p[0], p[1], p[2]);
-        if raw_area.abs() < 1e-7 {
-            return;
-        }
         // In screen space (+Y down), CCW in NDC has negative signed area.
-        let front_facing = raw_area < 0.0;
+        let front_facing = raw_area < 0;
         let allow_both = draw.material.double_sided || upper3_det(draw.model) < 0.0;
-        if !allow_both && !front_facing {
+        if raw_area == 0 || (!allow_both && !front_facing) {
             return;
         }
-        if raw_area < 0.0 {
+        if raw_area < 0 {
             p.swap(1, 2);
             tri.swap(1, 2);
         }
-        let area = raw_area.abs();
-        let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
-        let rules = pairs.map(|(a, b)| inclusive(a, b));
-        let lo = |k: usize| {
-            p.iter()
-                .map(|q| q[k])
-                .fold(f32::INFINITY, f32::min)
-                .floor()
-                .max(0.0) as usize
-        };
-        let hi = |k: usize| {
-            p.iter()
-                .map(|q| q[k])
-                .fold(f32::NEG_INFINITY, f32::max)
-                .ceil()
-                .max(0.0) as usize
-        };
-        let min_x = lo(0).min(width);
-        let max_x = hi(0).min(width);
-        let rows = lo(1).min(height).max(self.top)..hi(1).min(height).min(self.bottom());
-        if rows.is_empty() || min_x >= max_x {
+        let low = |k: usize| (p[0][k].min(p[1][k]).min(p[2][k]) / SUBPIXEL) as usize;
+        let high =
+            |k: usize| ((p[0][k].max(p[1][k]).max(p[2][k]) + SUBPIXEL - 1) / SUBPIXEL) as usize;
+        let columns = low(0)..high(0).min(width);
+        let rows = low(1).max(self.top)..high(1).min(height).min(self.bottom());
+        if rows.is_empty() || columns.is_empty() {
             return;
         }
         let e1 = tri[1].world - tri[0].world;
         let e2 = tri[2].world - tri[0].world;
-        let flat = e1.cross(e2).try_normalize().unwrap_or(Vec3::Y);
-        // Directions of growing U and of falling V, which is up in a normal map.
         let uv = tri.map(|v| draw.material.normal_uv.apply(v.uv));
-        let [du1, dv1] = [0, 1].map(|k| uv[1][k] - uv[0][k]);
-        let [du2, dv2] = [0, 1].map(|k| uv[2][k] - uv[0][k]);
-        let det_uv = du1 * dv2 - du2 * dv1;
-        let (along_u, up_v) = if det_uv.abs() > 1e-12 {
-            let sign = det_uv.signum();
-            ((e1 * dv2 - e2 * dv1) * sign, (e1 * du2 - e2 * du1) * sign)
-        } else {
-            (e1, flat.cross(e1))
+        let [[du1, dv1], [du2, dv2]] = [1, 2].map(|i| [uv[i][0] - uv[0][0], uv[i][1] - uv[0][1]]);
+        let slope = UvSlope {
+            u: e2 * du1 - e1 * du2,
+            v: e2 * dv1 - e1 * dv2,
+            winding: e1.cross(e2),
         };
-        let tri_frame = [
-            along_u.try_normalize().unwrap_or(Vec3::X),
-            up_v.try_normalize().unwrap_or(Vec3::Y),
-        ];
 
+        // One less on an edge whose pixels belong to the neighbour, so the sign decides.
+        let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
+        let excluded = pairs.map(|(a, b)| i64::from(!inclusive(a, b)));
+        let step = pairs.map(|(a, b)| (a[1] - b[1]) * SUBPIXEL);
+        let per_area = 1.0 / raw_area.abs() as f32;
         let iw = tri.map(|v| 1.0 / v.clip[3]);
-        let z = tri.map(|v| v.clip[2] / v.clip[3]);
+        let z = tri.map(|v| v.clip[2] / v.clip[3] * per_area);
+        let center = |pixel: usize| pixel as i64 * SUBPIXEL + SUBPIXEL / 2;
         for y in rows {
+            let first = [center(columns.start), center(y)];
+            let mut inside: [i64; 3] =
+                std::array::from_fn(|i| edge(pairs[i].0, pairs[i].1, first) - excluded[i]);
             // Coverage along a row is one run of pixels, so stop where it ends.
             let mut covered = false;
-            for x in min_x..max_x {
-                let e = pairs.map(|(a, b)| edge(a, b, [x as f32 + 0.5, y as f32 + 0.5]));
-                if (0..3).any(|i| e[i] < 0.0 || (e[i] == 0.0 && !rules[i])) {
+            for x in columns.clone() {
+                let here = inside;
+                for (value, step) in inside.iter_mut().zip(step) {
+                    *value += step;
+                }
+                if here[0] | here[1] | here[2] < 0 {
                     if covered {
                         break;
                     }
                     continue;
                 }
                 covered = true;
-                let depth = (e[0] * z[0] + e[1] * z[1] + e[2] * z[2]) / area;
+                let e: [f32; 3] = std::array::from_fn(|i| (here[i] + excluded[i]) as f32);
+                let depth = e[0] * z[0] + e[1] * z[1] + e[2] * z[2];
                 let i = self.index(x, y);
                 if !(0.0..self.depth[i]).contains(&depth) {
                     continue;
@@ -1528,9 +1453,11 @@ impl Band<'_> {
                     light,
                     &draw.material,
                     pos,
-                    n.try_normalize().unwrap_or(flat),
+                    n.try_normalize()
+                        .or_else(|| slope.winding.try_normalize())
+                        .unwrap_or(Vec3::Y),
                     tang,
-                    tri_frame,
+                    &slope,
                     uv,
                     vcol,
                 ) else {
@@ -1852,6 +1779,9 @@ fn project_splats(frame: &Frame, width: usize, height: usize) -> Vec<DrawSplat> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
+    use tria_geometry::{MeshData, Vertex};
+    use tria_scene::{Node, Scene};
 
     #[test]
     fn srgb_table_equals_the_curve() {
@@ -1870,6 +1800,130 @@ mod tests {
         for c in [-1.0, -0.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
             assert_eq!(encode(c), encode_reference(c), "{c}");
         }
+    }
+
+    #[test]
+    fn shared_edges_leave_no_hole_and_no_double_coverage() {
+        const SIZE: usize = 61;
+        let mut state = 0x6C07_8965_u32;
+        let mut unit = || {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            state as f32 / u32::MAX as f32
+        };
+        // Half of the blended color on black.
+        let glass = Arc::new(Material {
+            base_color: [1.0, 1.0, 1.0, 0.5],
+            unlit: true,
+            double_sided: true,
+            ..Default::default()
+        });
+        let node = Scene::new().add_root(Node::new("sheet")).unwrap();
+        for round in 0..400 {
+            // A sheet that reaches over the image on all sides, cut again and again at random
+            // points. Some corners lie on pixel centers and their grid.
+            let mut corners: Vec<[f32; 2]> =
+                vec![[-9.0, -9.0], [9.0, -9.0], [9.0, 9.0], [-9.0, 9.0]];
+            let mut triangles = vec![[0, 1, 2], [0, 2, 3]];
+            for cut in 0..60 {
+                let pick = (unit() * 0.999 * triangles.len() as f32) as usize;
+                let [a, b, c] = triangles[pick];
+                let mut weights = [unit(), unit(), unit()].map(|w| w + 0.2);
+                let sum: f32 = weights.iter().sum();
+                weights = weights.map(|w| w / sum);
+                let mut point = [0, 1].map(|k| {
+                    let [a, b, c] = [a, b, c].map(|i| corners[i as usize][k]);
+                    a * weights[0] + b * weights[1] + c * weights[2]
+                });
+                if cut < 4 {
+                    // Close to the middle of the image at first.
+                    point = [0, 1].map(|_| ((unit() - 0.5) * SIZE as f32).round());
+                    point = point.map(|v| v * 2.0 / SIZE as f32);
+                    let turn = |i: u32, j: u32| {
+                        let [i, j] = [i, j].map(|i| corners[i as usize]);
+                        (j[0] - i[0]) * (point[1] - i[1]) - (j[1] - i[1]) * (point[0] - i[0])
+                    };
+                    if turn(a, b) <= 1e-3 || turn(b, c) <= 1e-3 || turn(c, a) <= 1e-3 {
+                        continue;
+                    }
+                }
+                let new = corners.len() as u32;
+                corners.push(point);
+                triangles[pick] = [a, b, new];
+                triangles.extend([[b, c, new], [c, a, new]]);
+            }
+            let vertices = corners.iter().map(|&[x, y]| Vertex {
+                position: Vec3::new(x, y, 0.0),
+                normal: Vec3::Z,
+                uv: [x, y],
+            });
+            let indices = triangles.into_iter().flatten().collect();
+            let mesh = MeshData::from_vertices(vertices.collect(), indices).unwrap();
+            // Flat on the image, or tilted so that the image border and the planes cut it.
+            let eye = Vec3::Z * 3.0;
+            let (projection, tilt) = if round % 4 == 0 {
+                let flat = Mat4::orthographic_rh_zo(-1.0, 1.0, -1.0, 1.0, 0.1, 100.0);
+                (flat, Quat::IDENTITY)
+            } else {
+                let axis = Vec3::new(unit() - 0.5, unit() - 0.5, unit() - 0.5);
+                let tilt = Quat::from_axis_angle(axis, unit() * 0.9 - 0.45).unwrap();
+                (Mat4::perspective_rh_zo(0.7, 1.0, 0.1, 100.0), tilt)
+            };
+            let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+            let mut frame = Frame::new_with_camera(view, projection.unwrap(), eye);
+            frame.clear = [0.0, 0.0, 0.0, 1.0];
+            let model = Mat4::from_quat(tilt).unwrap();
+            frame.draws = vec![Draw::new(node, Arc::new(mesh), glass.clone(), model).unwrap()];
+            let mut image = SoftwareFramebuffer::new(SIZE as u32, SIZE as u32).unwrap();
+            image.render_with_workers(&frame, 1).unwrap();
+            // Half of white is 188 in sRGB. A hole is 0 and two layers are 225.
+            for (i, pixel) in image.pixels().iter().enumerate() {
+                let at = (i % SIZE, i / SIZE);
+                assert_eq!(pixel[0], 188, "sheet {round}, pixel {at:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn bumps_without_tangents_keep_the_proportions_of_the_texture() {
+        // U runs twice as fast as V over this triangle.
+        let (a, b) = (Vec3::X, Vec3::Y);
+        let slope = |du: [f32; 2], dv: [f32; 2]| UvSlope {
+            u: b * du[0] - a * du[1],
+            v: b * dv[0] - a * dv[1],
+            winding: a.cross(b),
+        };
+        let close = |axes: Option<[Vec3; 2]>, expected: [Vec3; 2]| {
+            let axes = axes.unwrap();
+            for (axis, expected) in axes.iter().zip(expected) {
+                assert!((*axis - expected).length() < 1e-6, "{axes:?}");
+            }
+        };
+        let none = [0.0; 4];
+        let stretched = slope([2.0, 0.0], [0.0, -1.0]);
+        close(
+            surface_tangents(Vec3::Z, none, &stretched),
+            [Vec3::X, Vec3::Y * 0.5],
+        );
+        // The size of the triangle does not matter, mirrored coordinates turn an axis around.
+        let tiny = slope([-2e-6, 0.0], [0.0, -1e-6]);
+        close(
+            surface_tangents(Vec3::Z, none, &tiny),
+            [-Vec3::X, Vec3::Y * 0.5],
+        );
+        // Seen from the back, the normal faces the eye and the axes stay.
+        close(
+            surface_tangents(-Vec3::Z, none, &stretched),
+            [Vec3::X, Vec3::Y * 0.5],
+        );
+        let missing = slope([0.0; 2], [0.0; 2]);
+        assert!(surface_tangents(Vec3::Z, none, &missing).is_none());
+        // Tangents of the mesh are unit axes.
+        close(
+            surface_tangents(Vec3::Z, [3.0, 0.0, 0.0, -1.0], &stretched),
+            [Vec3::X, -Vec3::Y],
+        );
     }
 
     #[test]

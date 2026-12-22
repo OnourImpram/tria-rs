@@ -25,8 +25,12 @@ pub struct Options {
     pub force_fallback_adapter: bool,
     /// Color and depth sample count. Supported values are 1 and 4.
     pub sample_count: u32,
-    /// Default width and height of the square directional shadow texture when `Frame::csm` is `None`.
-    /// Zero disables fallback directional shadows (explicit `Frame::csm = Some(...)` still renders CSM).
+    /// Side in texels of a shadow map that covers the whole scene, for frames without
+    /// [`Frame::csm`] (default 0, no such map).
+    ///
+    /// Shadows of the sun belong to the scene: set `csm` on the stage or the frame, which the
+    /// CPU renderer reads too. This option adds a shadow that only the GPU draws, so a frame
+    /// without `csm` no longer looks the same on both.
     pub shadow_size: u32,
     /// Force the WebGL2 / GLES 3.00 downlevel shader and data-texture tier even on full
     /// WebGPU/Vulkan/DX12/Metal adapters. Enables deterministic Tier0-vs-Tier1 parity testing.
@@ -38,7 +42,7 @@ impl Default for Options {
         Self {
             force_fallback_adapter: false,
             sample_count: 1,
-            shadow_size: 1024,
+            shadow_size: 0,
             force_tier1: false,
         }
     }

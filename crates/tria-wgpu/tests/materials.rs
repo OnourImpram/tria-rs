@@ -30,14 +30,20 @@ fn scene(floor: Material, ball: Material) -> Stage {
         .transformed(Mat4::from_quat(down).unwrap())
         .unwrap();
     add(&mut stage, plane, floor, Vec3::ZERO);
-    let mut sphere = MeshData::uv_sphere(0.8, 64, 40).unwrap();
-    if ball.normal_texture.is_some() {
-        // Without tangents the renderers scale bumps along U and V differently.
-        let tangents = compute_tangents(&sphere);
-        let tangents = tangents.iter().map(|t| [t.x, t.y, t.z, t.w]).collect();
-        sphere.set_tangents(Some(tangents)).unwrap();
-    }
+    let sphere = MeshData::uv_sphere(0.8, 64, 40).unwrap();
     add(&mut stage, sphere, ball, Vec3::new(0.0, 0.9, 0.0));
+    stage
+}
+
+/// Gives the ball of a [`stage`] the tangents that an importer computes.
+fn with_tangents(mut stage: Stage) -> Stage {
+    let ball = stage.scene.roots()[1];
+    let mesh = stage.node_bindings(ball)[0].mesh;
+    let mut sphere = MeshData::clone(stage.meshes.get(mesh).unwrap());
+    let tangents = compute_tangents(&sphere);
+    let tangents = tangents.iter().map(|t| [t.x, t.y, t.z, t.w]).collect();
+    sphere.set_tangents(Some(tangents)).unwrap();
+    stage.meshes.replace(mesh, sphere);
     stage
 }
 
@@ -166,7 +172,20 @@ fn specular_strength_and_color_agree() {
     };
     let mut studio = stage(glossy(0.4, [1.0, 0.4, 0.1], 0.0));
     studio.environment = Some(IblData::procedural_studio(1.0));
+    let metal = |roughness| {
+        let mut metal = stage(Material {
+            base_color: [0.95, 0.8, 0.5, 1.0],
+            metallic: 1.0,
+            roughness,
+            ..Default::default()
+        });
+        metal.environment = Some(IblData::procedural_studio(1.0));
+        metal
+    };
     assert_alike(vec![
+        ("mirror", metal(0.0)),
+        ("metal", metal(0.35)),
+        ("rough metal", metal(0.9)),
         ("off", stage(glossy(0.0, [1.0; 3], 0.0))),
         ("tinted", stage(glossy(1.0, [4.0, 1.0, 0.2], 0.0))),
         ("half metal", stage(glossy(0.5, [0.2, 0.4, 1.0], 0.5))),
@@ -190,11 +209,22 @@ fn stylized_models_agree() {
         range: 8.0,
     });
     lamps.environment = Some(IblData::procedural_studio(1.0));
+    let mut window = stage(model(ShadingModel::Toon { steps: 3 }));
+    window.lights.sun = None;
+    window.lights.rects.push(RectAreaLight {
+        position: Vec3::new(1.4, 1.6, 1.4),
+        orientation: Quat::from_axis_angle(Vec3::Y, std::f32::consts::FRAC_PI_4).unwrap(),
+        width: 1.5,
+        height: 1.0,
+        intensity: 6.0,
+        ..Default::default()
+    });
     let mut filmic = stage(model(ShadingModel::Normal));
     filmic.post_process.tone_map = ToneMapMode::Aces;
     assert_alike(vec![
         ("toon", stage(model(ShadingModel::Toon { steps: 3 }))),
         ("toon lamps", lamps),
+        ("toon window", window),
         (
             "matcap",
             stage(Material {
@@ -213,6 +243,13 @@ fn stylized_models_agree() {
                 ..model(ShadingModel::Normal)
             }),
         ),
+        (
+            "with tangents",
+            with_tangents(stage(Material {
+                normal_texture: Some(normal_map()),
+                ..model(ShadingModel::Normal)
+            })),
+        ),
         ("depth", stage(model(ShadingModel::Depth))),
     ]);
 }
@@ -228,11 +265,7 @@ fn anisotropic_highlights_agree() {
         anisotropy_rotation,
         ..Default::default()
     };
-    // Not a metal: the CPU blurs a mirrored environment in a simpler way.
-    let mut studio = stage(Material {
-        metallic: 0.0,
-        ..brushed(0.7, 0.4)
-    });
+    let mut studio = stage(brushed(0.7, 0.4));
     studio.environment = Some(IblData::procedural_studio(1.0));
     let bumpy = Material {
         normal_texture: Some(normal_map()),

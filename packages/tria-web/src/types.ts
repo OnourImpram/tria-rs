@@ -106,7 +106,10 @@ export interface GpuRendererOptions {
   backend?: "auto" | GpuBackend;
   /** Samples per pixel on WebGPU. WebGL2 always draws with 1. Default 4. */
   samples?: 1 | 4;
-  /** Side of the sun's shadow map without `enableCsm()`, 0 for no shadows. Default 1024. */
+  /**
+   * Side of a shadow map over the whole scene that only the GPU draws, for scenes without
+   * `enableCsm()`. Default 0, no such map: `enableCsm()` gives the same shadows as `render()`.
+   */
   shadowMapSize?: number;
   /** Bring a lost device back without being asked. Default true. */
   autoRestore?: boolean;

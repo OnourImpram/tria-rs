@@ -15,6 +15,7 @@ mod compare;
 mod culling;
 mod error;
 mod frame;
+mod ibl;
 mod png;
 mod shared;
 mod store;
@@ -26,6 +27,7 @@ pub use frame::{
     NodeBinding, ParticleBatch, ParticleInstance, Pick, PostProcessConfig, ShaderHandle,
     ShadingModel, SkinPalette, SplatBatch, SplatRecord, Stage, Sun, Texture,
 };
+pub use ibl::{EnvironmentCube, split_sum_table};
 pub use png::encode_png;
 pub use shared::SharedBuffer;
 pub use store::{Handle, Store};

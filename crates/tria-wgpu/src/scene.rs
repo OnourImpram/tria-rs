@@ -327,7 +327,6 @@ impl Prepared {
         }
 
         let mut morph_weights = Vec::<f32>::new();
-        let mut bounds: Option<Aabb> = None;
 
         // Opaque triangle batches keyed by BatchKey (supports instancing across distinct materials!)
         let mut opaque_groups =
@@ -435,7 +434,6 @@ impl Prepared {
             let key = BatchKey::from_draw(draw);
 
             if caster_only {
-                bounds = Some(bounds.map_or(world, |b| b.union(world)));
                 let g = caster_map.entry(key).or_insert_with(|| {
                     caster_groups.push((key, Vec::new()));
                     caster_groups.len() - 1
@@ -449,7 +447,6 @@ impl Prepared {
                     if draw.material.transparent() {
                         alpha_tris.push(((world.center() - frame.eye).length(), key, rec, mat_gpu));
                     } else {
-                        bounds = Some(bounds.map_or(world, |b| b.union(world)));
                         let g = opaque_map.entry(key).or_insert_with(|| {
                             opaque_groups.push((key, Vec::new()));
                             opaque_groups.len() - 1
@@ -566,8 +563,7 @@ impl Prepared {
         }
 
         // --- Pass 1: 4-Cascade CSM or single tight directional shadow ---
-        let (mut csm, cascade_count, mut shadow_res) =
-            build_csm(frame, sun, bounds, default_shadow_size)?;
+        let (mut csm, cascade_count, mut shadow_res) = build_csm(frame, sun, default_shadow_size)?;
         let local_views = local_shadow_views(frame, default_shadow_size, &mut shadow_res);
         let local_shadow_count = local_views.len() as u32;
         pack_local_shadows(&mut csm, &local_views, cascade_count, shadow_res);
@@ -997,7 +993,6 @@ fn pack_rect_light(rect: &RectAreaLight) -> GpuLightV4 {
 fn build_csm(
     frame: &Frame,
     sun_to_light: Vec3,
-    opaque_bounds: Option<Aabb>,
     default_shadow_size: u32,
 ) -> Result<(CsmUniformV5, u32, u32), GpuError> {
     let mut light_vp = [mat4_cols(Mat4::IDENTITY); 4];
@@ -1043,7 +1038,7 @@ fn build_csm(
                 actual as u32,
                 res,
             ));
-        } else if let Some(b) = opaque_bounds {
+        } else if let Some(b) = frame.shadow_bounds() {
             let m = shadow_projection(b, sun_to_light)?;
             light_vp[0] = mat4_cols(m);
             let radius = (b.half_extents().length() * 1.04).max(0.001);
@@ -1065,7 +1060,7 @@ fn build_csm(
 
     // Legacy single directional shadow when `frame.csm` is None and `options.shadow_size > 0`
     if default_shadow_size > 0
-        && let Some(b) = opaque_bounds
+        && let Some(b) = frame.shadow_bounds()
     {
         let m = shadow_projection(b, sun_to_light)?;
         light_vp[0] = mat4_cols(m);
@@ -1254,7 +1249,7 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
 fn shadow_projection(bounds: Aabb, sun: Vec3) -> Result<Mat4, GpuError> {
     let center = bounds.center();
     let radius = (bounds.half_extents().length() * 1.04).max(0.001);
-    let up = if sun.y.abs() > 0.98 { Vec3::X } else { Vec3::Y };
+    let up = if sun.y.abs() > 0.98 { Vec3::Z } else { Vec3::Y };
     let error = || GpuError::InvalidFrame("cannot fit the directional shadow camera");
     let view = Mat4::look_at_rh(center + sun * (2.0 * radius), center, up).ok_or_else(error)?;
     let projection = Mat4::orthographic_rh_zo(-radius, radius, -radius, radius, 0.0, 4.0 * radius)
@@ -1287,6 +1282,34 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+
+    #[test]
+    fn culling_does_not_move_the_shadow_map() {
+        let mut stage = tria_render::Stage::default();
+        let mesh = tria_geometry::MeshData::cuboid(1.0, 1.0, 1.0).unwrap();
+        let mesh = stage.meshes.insert(mesh);
+        let material = stage.materials.insert(Material::default());
+        for x in [0.0, 60.0] {
+            let mut node = tria_scene::Node::new("box");
+            node.transform_mut().set_translation(Vec3::X * x);
+            let node = stage.scene.add_root(node).unwrap();
+            stage.attach(node, mesh, material).unwrap();
+        }
+        let view = Mat4::look_at_rh(Vec3::Z * 5.0, Vec3::ZERO, Vec3::Y).unwrap();
+        let ortho = Mat4::orthographic_rh_zo(-2.0, 2.0, -2.0, 2.0, 0.1, 20.0).unwrap();
+        for csm in [Some(tria_render::CsmSettings::default()), None] {
+            stage.csm = csm;
+            let shadow = |cull| {
+                let eye = Vec3::Z * 5.0;
+                let frame = stage.extract_with_camera(view, ortho, eye, cull).unwrap();
+                let data = Prepared::new(&frame, 256, 64, 64, true, true, false).unwrap();
+                (frame.draws.len(), data.csm.light_vp[0])
+            };
+            let (culled, full) = (shadow(true), shadow(false));
+            assert_eq!((culled.0, full.0), (1, 2));
+            assert_eq!(culled.1, full.1);
         }
     }
 

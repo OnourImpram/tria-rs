@@ -46,11 +46,31 @@ pub struct WorldNode {
     pub visible: bool,
 }
 
+/// State of a [`Scene`] for caches. Equal values stand for the same scene without an edit in
+/// between, in this process.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct SceneRevision {
+    scene: u64,
+    edits: u64,
+}
+
+impl Default for SceneRevision {
+    fn default() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        Self {
+            scene: NEXT.fetch_add(1, Ordering::Relaxed),
+            edits: 0,
+        }
+    }
+}
+
 /// Forest with stable, process-local identifiers and ordered siblings.
 #[derive(Debug, Default)]
 pub struct Scene {
     nodes: NodeMap<Node>,
     roots: Vec<NodeId>,
+    // Every method that takes `&mut self` and may edit counts up.
+    revision: SceneRevision,
 }
 
 impl Scene {
@@ -58,6 +78,13 @@ impl Scene {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Changes with every edit of a node or of the hierarchy, also with [`Self::node_mut`]
+    /// alone. A cache of world transforms is valid while this stays equal.
+    #[must_use]
+    pub const fn revision(&self) -> SceneRevision {
+        self.revision
     }
 
     /// Inserts a root. Cloning an existing node copies only its authored properties.
@@ -92,6 +119,7 @@ impl Scene {
     }
 
     fn link(&mut self, id: NodeId, parent: Option<NodeId>) {
+        self.revision.edits += 1;
         if let Some(parent) = parent {
             self.nodes
                 .get_mut(&parent)
@@ -103,6 +131,7 @@ impl Scene {
     }
 
     fn unlink(&mut self, id: NodeId, parent: Option<NodeId>) {
+        self.revision.edits += 1;
         if let Some(parent) = parent {
             self.nodes
                 .get_mut(&parent)
@@ -199,6 +228,7 @@ impl Scene {
 
     /// Mutably accesses authored properties without exposing structural mutation.
     pub fn node_mut(&mut self, id: NodeId) -> Option<NodeMut<'_>> {
+        self.revision.edits += 1;
         self.nodes.get_mut(&id).map(NodeMut)
     }
 
@@ -305,6 +335,33 @@ mod tests {
         assert_eq!(scene.node(child).unwrap().parent(), Some(root));
         assert_eq!(scene.node(root).unwrap().children(), &[child]);
         assert_eq!(scene.len(), 2);
+    }
+
+    #[test]
+    fn every_edit_changes_the_revision() {
+        let mut scene = Scene::new();
+        let mut last = scene.revision();
+        let mut changed = |scene: &Scene| {
+            let now = scene.revision();
+            std::mem::replace(&mut last, now) != now
+        };
+        assert!(!changed(&scene));
+        let a = scene.add_root(Node::new("a")).unwrap();
+        assert!(changed(&scene));
+        let b = scene.add_child(a, Node::new("b")).unwrap();
+        assert!(changed(&scene));
+        scene.node_mut(b).unwrap().set_visible(false);
+        assert!(changed(&scene));
+        scene.reparent(b, None).unwrap();
+        assert!(changed(&scene));
+        scene.reparent_preserving_world(b, Some(a)).unwrap();
+        assert!(changed(&scene));
+        scene.remove_subtree(a).unwrap();
+        assert!(changed(&scene));
+
+        // Reading does not count, and two scenes never agree.
+        assert!(scene.world_nodes().unwrap().is_empty() && !changed(&scene));
+        assert_ne!(Scene::new().revision(), Scene::new().revision());
     }
 
     #[test]
