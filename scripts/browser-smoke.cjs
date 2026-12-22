@@ -58,14 +58,27 @@ function startLocalServer(htmlBytes) {
     executablePath: browserName === 'chromium' ? (process.env.CHROME_BIN || undefined) : undefined,
   };
   if (browserName === 'chromium') {
-    launchOpts.args = [
-      '--enable-unsafe-webgpu',
-      '--enable-unsafe-swiftshader',
-      '--use-angle=vulkan',
-      '--enable-features=Vulkan',
-      '--use-vulkan=swiftshader',
-      '--disable-vulkan-surface',
-    ];
+    if (process.platform === 'win32') {
+      launchOpts.args = [
+        '--enable-unsafe-webgpu',
+        '--enable-unsafe-swiftshader',
+        '--use-gl=angle',
+        '--use-angle=swiftshader',
+      ];
+    } else {
+      launchOpts.args = [
+        '--enable-unsafe-webgpu',
+        '--enable-unsafe-swiftshader',
+        '--use-angle=vulkan',
+        '--enable-features=Vulkan',
+        '--use-vulkan=swiftshader',
+        '--disable-vulkan-surface',
+      ];
+    }
+  } else if (browserName === 'firefox') {
+    launchOpts.firefoxUserPrefs = {
+      'webgl.force-enabled': true,
+    };
   }
 
   const browser = await playwright[browserName].launch(launchOpts);
