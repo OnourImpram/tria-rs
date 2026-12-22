@@ -47,6 +47,14 @@ impl TextureClassDesc {
     }
 }
 
+/// Size of the shadow array. At least 4, so that adding cascades keeps the texture. The GL
+/// backend turns a square array with a multiple of 6 layers into a cube map, which cannot be
+/// bound as an array, so such counts get one spare layer.
+fn shadow_array_layers(used: u32) -> u32 {
+    let layers = used.max(4);
+    layers + u32::from(layers.is_multiple_of(6))
+}
+
 /// Configuration key for a compiled multi-pass frame graph and its physical transient pool.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub(crate) struct GraphKey {
@@ -56,6 +64,8 @@ pub(crate) struct GraphKey {
     pub hdr_format: TextureFormat,
     pub shadow_res: u32,
     pub shadows_enabled: bool,
+    /// Maps in use: cascades, then point and spot light views.
+    pub shadow_layers: u32,
     pub ssao_enabled: bool,
     pub ssr_enabled: bool,
     pub volumetric_fog_enabled: bool,
@@ -136,7 +146,7 @@ impl FrameGraphPlan {
                     key.shadow_res.max(16),
                     TextureFormat::Depth32Float,
                     1,
-                    4,
+                    shadow_array_layers(key.shadow_layers),
                     true,
                 ),
             )?)
@@ -678,6 +688,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn shadow_arrays_never_look_like_cube_maps() {
+        assert_eq!([0, 1, 4, 5].map(shadow_array_layers), [4, 4, 4, 5]);
+        assert_eq!(
+            [6, 7, 12, 18, 20].map(shadow_array_layers),
+            [7, 7, 13, 19, 20]
+        );
+    }
+
+    #[test]
     fn render_graph_physically_aliases_ssao_and_bloom_slots() {
         let plan = FrameGraphPlan::build(GraphKey {
             width: 512,
@@ -686,6 +705,7 @@ mod tests {
             hdr_format: TextureFormat::Rgba16Float,
             shadow_res: 512,
             shadows_enabled: true,
+            shadow_layers: 4,
             ssao_enabled: true,
             ssr_enabled: false,
             volumetric_fog_enabled: false,

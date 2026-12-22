@@ -6,8 +6,9 @@ use bytemuck::{Pod, Zeroable};
 use tria_geometry::{Aabb, Topology};
 use tria_math::{Mat4, Quat, Vec3};
 use tria_render::{
-    ClusterGrid, ColorSpace, CustomShaderSource, Draw, Fog, Frame, LightingRig, Material,
-    PostProcessConfig, ShadingModel, TextureTransform, ToneMapMode,
+    ClusterGrid, ColorSpace, CustomShaderSource, Draw, Fog, Frame, LightShadowView, LightingRig,
+    Material, PostProcessConfig, RectAreaLight, ShadingModel, ShadowedLight, TextureTransform,
+    ToneMapMode,
 };
 use tria_shadows::{CsmConfig, compute_cascades_for_camera, extract_perspective_params};
 use tria_splats::{GaussianSplat, SplatCloud};
@@ -17,7 +18,7 @@ use crate::{
     gpu_types_v4::{GpuLightV4, ParticleCameraV4, PostUniformV4, SsaoUniformV4},
     gpu_types_v5::{
         CsmUniformV5, CustomFrameUniformV5, CustomParamsUniformV5, DrawRecordV5, GlobalsV5,
-        IblUniformV5, PhysicalMaterialUniformV5, SplatViewportV5,
+        IblUniformV5, LOCAL_SHADOW_VIEWS, PhysicalMaterialUniformV5, SplatViewportV5,
     },
     gpu_types_v6::{AdvancedPassUniformV6, FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
     ibl::ENV_MIP_COUNT,
@@ -119,6 +120,8 @@ pub(crate) struct Prepared {
     pub globals: GlobalsV5,
     pub csm: CsmUniformV5,
     pub cascade_count: u32,
+    /// Shadow maps of point and spot lights, in the array layers after the cascades.
+    pub local_shadow_count: u32,
     pub shadow_res: u32,
     pub ibl: IblUniformV5,
     pub custom_frame: CustomFrameUniformV5,
@@ -525,9 +528,14 @@ impl Prepared {
         }
 
         // --- Pass 1: 4-Cascade CSM or single tight directional shadow ---
-        let (csm, cascade_count, shadow_res) = build_csm(frame, sun, bounds, default_shadow_size)?;
-        stats.shadow_draws = if cascade_count > 0 {
-            (opaque_batch_count + caster_batches.len() as u32) * cascade_count
+        let (mut csm, cascade_count, mut shadow_res) =
+            build_csm(frame, sun, bounds, default_shadow_size)?;
+        let local_views = local_shadow_views(frame, default_shadow_size, &mut shadow_res);
+        let local_shadow_count = local_views.len() as u32;
+        pack_local_shadows(&mut csm, &local_views, cascade_count, shadow_res);
+        stats.shadow_draws = if cascade_count + local_shadow_count > 0 {
+            (opaque_batch_count + caster_batches.len() as u32)
+                * (cascade_count + local_shadow_count)
         } else {
             0
         };
@@ -557,6 +565,8 @@ impl Prepared {
             });
         }
         let total_dynamic_lights = lights.len() as u32;
+        link_local_shadows(&mut lights, &local_views, frame.lights.points.len());
+        lights.extend(frame.lights.rects.iter().map(pack_rect_light));
         if lights.is_empty() {
             lights.push(GpuLightV4::zeroed());
         }
@@ -649,7 +659,7 @@ impl Prepared {
             fog_params: [fog_near, fog_far, fog_density, (ENV_MIP_COUNT - 1) as f32],
             cluster_params,
             cluster_depth,
-            light_counts: [total_dynamic_lights, 0, 0, 0],
+            light_counts: [total_dynamic_lights, frame.lights.rects.len() as u32, 0, 0],
         };
 
         // Custom shader locked ABI FrameUniforms (`sun_dir` = light propagation dir, i.e., `-sun`)
@@ -846,6 +856,7 @@ impl Prepared {
             globals,
             csm,
             cascade_count,
+            local_shadow_count,
             shadow_res,
             ibl,
             custom_frame,
@@ -876,6 +887,70 @@ impl Prepared {
             debug_line_batches,
             stats,
         })
+    }
+}
+
+impl Prepared {
+    /// Shadow maps to draw.
+    pub fn shadow_layers(&self) -> u32 {
+        self.cascade_count + self.local_shadow_count
+    }
+
+    /// Value of `u_cascade.x` in the depth shader for one array layer.
+    pub fn shadow_slot(&self, layer: u32) -> u32 {
+        if layer < self.cascade_count {
+            layer
+        } else {
+            4 + layer - self.cascade_count
+        }
+    }
+}
+
+/// Views of [`LightingRig::shadow_views`]. They share the array with the cascades and so
+/// their resolution. Without cascades it is the default size, or 1024 when that is 0.
+fn local_shadow_views(
+    frame: &Frame,
+    default_shadow_size: u32,
+    shadow_res: &mut u32,
+) -> Vec<LightShadowView> {
+    let rig = &frame.lights;
+    if rig.spot_shadows.is_empty() && rig.point_shadows.is_empty() {
+        return Vec::new();
+    }
+    if frame.csm.is_none() && default_shadow_size == 0 {
+        *shadow_res = 1024;
+    }
+    rig.shadow_views(*shadow_res)
+}
+
+fn pack_local_shadows(csm: &mut CsmUniformV5, views: &[LightShadowView], first: u32, res: u32) {
+    for (i, view) in views.iter().take(LOCAL_SHADOW_VIEWS).enumerate() {
+        csm.local_vp[i] = mat4_cols(view.view_projection);
+        csm.local_info[i] = [view.texel, view.bias, 0.0, 0.0];
+    }
+    csm.local_params = [1.0 / res as f32, first as f32, 0.0, 0.0];
+}
+
+/// Stores the first view of each light, plus one, in `spot_angles.z`.
+fn link_local_shadows(lights: &mut [GpuLightV4], views: &[LightShadowView], points: usize) {
+    for (i, view) in views.iter().enumerate().rev() {
+        let index = match view.light {
+            ShadowedLight::Point(p) => p,
+            ShadowedLight::Spot(s) => points + s,
+        };
+        lights[index].spot_angles[2] = (i + 1) as f32;
+    }
+}
+
+fn pack_rect_light(rect: &RectAreaLight) -> GpuLightV4 {
+    let [x, y] = rect.half_axes();
+    let [r, g, b] = rect.color.map(|c| c * rect.intensity);
+    let p = rect.position;
+    GpuLightV4 {
+        position_or_dir: [p.x, p.y, p.z, 3.0],
+        color_intensity: [r, g, b, 1.0],
+        spot_dir_range: [x.x, x.y, x.z, 0.0],
+        spot_angles: [y.x, y.y, y.z, 0.0],
     }
 }
 
@@ -923,6 +998,7 @@ fn build_csm(
                         actual as f32,
                     ],
                     texel_sizes,
+                    ..CsmUniformV5::zeroed()
                 },
                 actual as u32,
                 res,
@@ -938,6 +1014,7 @@ fn build_csm(
                     split_depths,
                     bias_params: [cfg.depth_bias, cfg.normal_bias, 1.0 / res as f32, 1.0],
                     texel_sizes,
+                    ..CsmUniformV5::zeroed()
                 },
                 1,
                 res,
@@ -960,6 +1037,7 @@ fn build_csm(
                 split_depths,
                 bias_params: [0.0, 0.0, 1.0 / default_shadow_size as f32, 1.0],
                 texel_sizes,
+                ..CsmUniformV5::zeroed()
             },
             1,
             default_shadow_size,

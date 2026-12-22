@@ -13,13 +13,15 @@ pub const PARTICLES_V4_WGSL: &str = include_str!("../shaders/particles_v4.wgsl")
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct GpuLightV4 {
-    /// Position (point/spot) or direction (directional) in `xyz`, light kind in `w` (`1=point`, `2=spot`).
+    /// Position (point/spot) or direction (directional) in `xyz`, light kind in `w` (`1=point`, `2=spot`,
+    /// `3=rect`). For a rect the last two fields hold the half axes X and Y.
     pub position_or_dir: [f32; 4],
     /// Linear RGB color in `xyz`, intensity in `w`.
     pub color_intensity: [f32; 4],
     /// Spotlight direction in `xyz`, range in `w`.
     pub spot_dir_range: [f32; 4],
-    /// `cos(inner_angle)` in `x`, `cos(outer_angle)` in `y`, reserved `z..w`.
+    /// `cos(inner_angle)` in `x`, `cos(outer_angle)` in `y`, first shadow view plus one in
+    /// `z` (`0` without a shadow), reserved `w`.
     pub spot_angles: [f32; 4],
 }
 

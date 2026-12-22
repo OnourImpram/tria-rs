@@ -12,6 +12,8 @@ use crate::{
     PostProcessConfig, ShadingModel, SoftwareFramebuffer, ToneMapMode,
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
+    local_lights::{RectEmitter, RectSurface, rect_light},
+    local_shadows::{LocalShadows, Receiver},
     post::{ambient_occlusion, bloom},
 };
 
@@ -695,6 +697,8 @@ fn shade(
         csm,
         inline_reinhard,
         ref default_rig,
+        ref local,
+        ref rects,
     } = *light;
     let uv_base = m.base_color_uv.apply(uv);
     let mut base = m.base_color;
@@ -931,11 +935,16 @@ fn shade(
     }
 
     // Dynamic point lights
-    for pt in &frame.lights.points {
+    for (i, pt) in frame.lights.points.iter().enumerate() {
         let to_l = pt.position - pos;
         let dist = to_l.length();
         if let Some(l_dir) = to_l.try_normalize() {
-            let att = pt.attenuation(dist) * pt.intensity;
+            let mut att = pt.attenuation(dist) * pt.intensity;
+            if let Some(local) = local
+                && att > 0.0
+            {
+                att *= local.point(i, &receiver(pos, n, l_dir, dist));
+            }
             if att > 0.0 {
                 eval_light(
                     l_dir,
@@ -946,16 +955,38 @@ fn shade(
     }
 
     // Dynamic spot lights
-    for sp in &frame.lights.spots {
+    for (i, sp) in frame.lights.spots.iter().enumerate() {
         let to_l = sp.position - pos;
         if let Some(l_dir) = to_l.try_normalize() {
-            let att = sp.attenuation_at(pos) * sp.intensity;
+            let mut att = sp.attenuation_at(pos) * sp.intensity;
+            if let Some(local) = local
+                && att > 0.0
+            {
+                att *= local.spot(i, &receiver(pos, n, l_dir, to_l.length()));
+            }
             if att > 0.0 {
                 eval_light(
                     l_dir,
                     [sp.color[0] * att, sp.color[1] * att, sp.color[2] * att],
                 );
             }
+        }
+    }
+
+    // Rectangular area lights
+    for rect in rects {
+        let surface = RectSurface {
+            material: m,
+            position: pos,
+            normal: n,
+            view,
+            albedo,
+            metallic,
+            roughness,
+            f0,
+        };
+        for (sum, light) in linear.iter_mut().zip(rect_light(rect, &surface)) {
+            *sum += light;
         }
     }
 
@@ -974,6 +1005,16 @@ fn shade(
         base[3]
     };
     Some([linear[0], linear[1], linear[2], out_alpha])
+}
+
+fn receiver(position: Vec3, normal: Vec3, to_light: Vec3, distance: f32) -> Receiver {
+    Receiver {
+        position,
+        normal,
+        to_light,
+        distance,
+        facing: normal.dot(to_light).clamp(0.0, 1.0),
+    }
 }
 
 type Point = [f32; 2];
@@ -1114,6 +1155,13 @@ impl SoftwareFramebuffer {
             csm: csm.as_ref(),
             inline_reinhard,
             default_rig: LightingRig::default(),
+            local: LocalShadows::build(frame, workers, |draw| {
+                deform_vertices(frame, draw)
+                    .into_iter()
+                    .map(|(position, _, _)| position)
+                    .collect()
+            }),
+            rects: frame.lights.rects.iter().map(RectEmitter::new).collect(),
         };
 
         // Transform a bounded number of vertices, then let every strip draw them all in
@@ -1200,6 +1248,8 @@ struct Lighting<'a> {
     csm: Option<&'a CpuCsm>,
     inline_reinhard: bool,
     default_rig: LightingRig,
+    local: Option<LocalShadows>,
+    rects: Vec<RectEmitter>,
 }
 
 /// One draw after morphing, skinning and projection.

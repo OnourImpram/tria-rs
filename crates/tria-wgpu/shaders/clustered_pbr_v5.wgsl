@@ -15,7 +15,7 @@ struct Globals {
     fog_params: vec4<f32>,    // near, far, density, max_env_mip
     cluster_params: vec4<u32>,// tiles_x, tiles_y, slices_z, cluster_mode (0=all, 1=clustered)
     cluster_depth: vec4<f32>, // near, far, viewport_w, viewport_h
-    light_counts: vec4<u32>,  // total_dynamic_lights, 0, 0, 0
+    light_counts: vec4<u32>,  // total_dynamic_lights, rect_lights, 0, 0
 };
 
 struct CsmUniform {
@@ -23,6 +23,10 @@ struct CsmUniform {
     split_depths: vec4<f32>,
     bias_params: vec4<f32>,   // depth_bias, normal_bias, rcp_res, cascade_count
     texel_sizes: vec4<f32>,   // world texel sizes per cascade
+    // Point and spot light shadows. Spots use one view, points six.
+    local_vp: array<mat4x4<f32>, 16>,
+    local_info: array<vec4<f32>, 16>, // texel size at distance 1, bias, 0, 0
+    local_params: vec4<f32>,          // rcp_res, first layer, 0, 0
 };
 
 struct IblUniform {
@@ -33,10 +37,10 @@ struct IblUniform {
 };
 
 struct GpuLight {
-    position_or_dir: vec4<f32>, // xyz, w = kind (1=point, 2=spot)
+    position_or_dir: vec4<f32>, // xyz, w = kind (1=point, 2=spot, 3=rect)
     color_intensity: vec4<f32>, // rgb, w = intensity
-    spot_dir_range: vec4<f32>,  // xyz = spot dir, w = range
-    spot_angles: vec4<f32>,     // x = cos_inner, y = cos_outer
+    spot_dir_range: vec4<f32>,  // xyz = spot dir, w = range (rect: half axis x)
+    spot_angles: vec4<f32>,     // x = cos_inner, y = cos_outer, z = first shadow view + 1 (rect: half axis y)
 };
 
 struct DrawRecord {
@@ -404,6 +408,9 @@ fn eval_punctual_light(
         );
         atten = atten * ang * ang;
     }
+    if (light.spot_angles.z > 0.5 && atten > 1e-6) {
+        atten = atten * local_shadow(light, world_pos, n, l_dir, dist);
+    }
     if (atten <= 1e-6) {
         return vec3<f32>(0.0);
     }
@@ -594,6 +601,11 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
                 linear = linear + eval_punctual_light(fetch_light(li), p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
             }
         }
+    }
+
+    // Rectangular area lights follow the point and spot lights in the buffer
+    for (var ri: u32 = 0u; ri < u_globals.light_counts.y; ri = ri + 1u) {
+        linear = linear + eval_rect_light(fetch_light(total_lights + ri), p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
     }
 
     // Atmospheric fog

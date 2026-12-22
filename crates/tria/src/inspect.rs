@@ -445,6 +445,7 @@ fn findings(
         && rig.sun.is_none()
         && rig.points.is_empty()
         && rig.spots.is_empty()
+        && rig.rects.is_empty()
         && stage.environment.is_none()
     {
         add(

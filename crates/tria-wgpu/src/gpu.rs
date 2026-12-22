@@ -282,6 +282,7 @@ impl Renderer {
             hdr_format,
             shadow_res: options.shadow_size.max(16),
             shadows_enabled: options.shadow_size > 0,
+            shadow_layers: 4,
             ssao_enabled: false,
             ssr_enabled: false,
             volumetric_fog_enabled: false,
@@ -609,7 +610,7 @@ impl Renderer {
             full_tier,
             hdr_is_ldr,
         )?;
-        if data.cascade_count > 0 {
+        if data.shadow_layers() > 0 {
             check_extent(&self.device, data.shadow_res, data.shadow_res)?;
         }
 
@@ -669,7 +670,8 @@ impl Renderer {
             sample_count: self.effective_samples,
             hdr_format: self.hdr_format,
             shadow_res: data.shadow_res.max(16),
-            shadows_enabled: data.cascade_count > 0,
+            shadows_enabled: data.shadow_layers() > 0,
+            shadow_layers: data.shadow_layers(),
             ssao_enabled: frame.post_process.ssao_enabled,
             ssr_enabled,
             volumetric_fog_enabled,
@@ -865,7 +867,7 @@ impl Renderer {
             // --- Pass 1: 4-Cascade CSM Shadow Depth ---
             if Some(pass_id) == plan.pass_csm {
                 if let Some(shadow_res) = plan.res_shadow_array {
-                    for c in 0..data.cascade_count as usize {
+                    for c in 0..data.shadow_layers() as usize {
                         let layer_view = pool.layer_view(shadow_res, c);
                         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                             label: Some("Tria Pass 1: CSM shadow cascade"),
@@ -884,7 +886,11 @@ impl Renderer {
                             occlusion_query_set: None,
                         });
                         pass.set_pipeline(&pipe.csm_depth);
-                        pass.set_bind_group(0, csm_global_group, &[(c * 256) as u32]);
+                        pass.set_bind_group(
+                            0,
+                            csm_global_group,
+                            &[data.shadow_slot(c as u32) * 256],
+                        );
                         if self.supports_first_instance {
                             pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
                         }
@@ -1885,6 +1891,7 @@ mod tests {
             hdr_format: HDR_FORMAT,
             shadow_res: 256,
             shadows_enabled: false,
+            shadow_layers: 0,
             ssao_enabled: false,
             ssr_enabled: false,
             volumetric_fog_enabled: false,
@@ -1905,6 +1912,7 @@ mod tests {
             hdr_format: HDR_FORMAT,
             shadow_res: 512,
             shadows_enabled: true,
+            shadow_layers: 4,
             ssao_enabled: true,
             ssr_enabled: true,
             volumetric_fog_enabled: true,

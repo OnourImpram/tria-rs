@@ -2,7 +2,7 @@
 
 use tria_math::Vec3;
 
-use crate::Sun;
+use crate::{LightShadow, RectAreaLight, Sun};
 
 /// Omnidirectional point light with physically plausible inverse-square falloff.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -224,6 +224,12 @@ pub struct LightingRig {
     pub points: Vec<PointLight>,
     /// Focused spotlights.
     pub spots: Vec<SpotLight>,
+    /// Rectangular area lights (default none).
+    pub rects: Vec<RectAreaLight>,
+    /// Spot lights that cast shadows, by index into [`Self::spots`] (default none, at most 4).
+    pub spot_shadows: Vec<LightShadow>,
+    /// Point lights that cast shadows, by index into [`Self::points`] (default none, at most 2).
+    pub point_shadows: Vec<LightShadow>,
     /// Optional sky/ground hemisphere fill.
     pub hemisphere: Option<HemisphereLight>,
     /// Optional 9-band SH environment irradiance.
@@ -238,6 +244,9 @@ impl Default for LightingRig {
             sun: Some(Sun::default()),
             points: Vec::new(),
             spots: Vec::new(),
+            rects: Vec::new(),
+            spot_shadows: Vec::new(),
+            point_shadows: Vec::new(),
             hemisphere: Some(HemisphereLight {
                 sky_color: [0.32, 0.36, 0.42],
                 ground_color: [0.10, 0.09, 0.08],
@@ -267,6 +276,8 @@ pub struct PbrSurface {
 }
 
 /// Evaluates analytical Cook-Torrance GGX + Clearcoat + IBL + Fog for a world-space point.
+///
+/// Leaves out [`LightingRig::rects`] and shadows, which need the full renderer.
 #[must_use]
 pub fn shade_pbr_surface(
     rig: &LightingRig,
