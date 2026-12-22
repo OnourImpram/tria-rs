@@ -77,3 +77,14 @@ fn the_committed_schema_is_current() {
     };
     assert_eq!(saved.trim(), text(&tria(&["schema"], "").stdout).trim());
 }
+
+#[test]
+fn a_scene_file_becomes_a_glb() {
+    let scene = tria(&["new"], "");
+    let path = std::env::temp_dir().join(format!("tria-cli-{}.glb", std::process::id()));
+    let path = path.to_str().unwrap();
+    let output = tria(&["export", "-", path], text(&scene.stdout));
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+    assert_eq!(&std::fs::read(path).unwrap()[..4], b"glTF");
+    std::fs::remove_file(path).unwrap();
+}

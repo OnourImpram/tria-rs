@@ -207,6 +207,13 @@ impl Track {
         &self.times
     }
 
+    /// Raw key values. Rotations are `[w, x, y, z]`, vectors are `[x, y, z, 0]`, and cubic
+    /// tracks hold incoming tangent, value and outgoing tangent for every key.
+    #[must_use]
+    pub fn values(&self) -> &[[f32; 4]] {
+        &self.values
+    }
+
     /// Interpolation between keys.
     #[must_use]
     pub const fn interpolation(&self) -> Interpolation {

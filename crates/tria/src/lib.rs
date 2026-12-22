@@ -43,6 +43,7 @@ pub use tria_splats as splats;
 pub use tria_text as text;
 
 pub mod app;
+pub mod export;
 pub mod inspect;
 mod json;
 pub mod serialize;
@@ -91,7 +92,7 @@ pub mod prelude {
             CameraRig, CameraShake, FlyControls, OrbitControls, OrthographicCamera,
             PerspectiveCamera,
         },
-        geometry::{Aabb, MeshData, MorphTarget, Ray, Topology, Vertex},
+        geometry::{Aabb, MeshData, MorphTarget, Ray, Solid, Topology, Vertex},
         math::{Color, Euler, EulerOrder, Mat3, Mat4, Quat, Vec2, Vec3, Vec4},
         render::{
             AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings,

@@ -7,6 +7,7 @@ use std::{
 
 use tria::{
     camera::PerspectiveCamera,
+    export::GlbExport,
     inspect::{SceneReport, inspect, inspect_image},
     prelude::{SoftwareFramebuffer, Stage},
     serialize::SceneDocument,
@@ -21,6 +22,7 @@ Usage:
   tria check SCENE [options]        report what the camera sees, and likely mistakes
   tria render SCENE OUT.png [options]
                                     draw the scene on the CPU and report as `check` does
+  tria export SCENE OUT.glb         save the scene for Blender, three.js or a game engine
 
 SCENE is a JSON file, or - for standard input.
 
@@ -90,6 +92,7 @@ fn run(command: &str, args: impl Iterator<Item = String>) -> Result<ExitCode, Fa
             return Ok(ExitCode::SUCCESS);
         }
         "check" => 1,
+        "export" => 2,
         "render" => 2,
         other => return Err(Failure::Usage(format!("unknown command `{other}`"))),
     };
@@ -98,12 +101,22 @@ fn run(command: &str, args: impl Iterator<Item = String>) -> Result<ExitCode, Fa
         let files = if wanted == 1 {
             "SCENE"
         } else {
-            "SCENE and OUT.png"
+            "SCENE and an output file"
         };
         return Err(Failure::Usage(format!("`tria {command}` needs {files}")));
     }
     let [width, height] = options.size;
     let (stage, camera) = load(&options.files[0], width as f32 / height as f32)?;
+    if command == "export" {
+        let path = &options.files[1];
+        let glb = GlbExport::new(&stage)
+            .camera(camera)
+            .to_bytes()
+            .map_err(scene)?;
+        std::fs::write(path, &glb).map_err(|e| scene(format!("cannot write {path}: {e}")))?;
+        println!("wrote {path} ({} bytes)", glb.len());
+        return Ok(ExitCode::SUCCESS);
+    }
     let report = inspect(&stage, camera, width, height).map_err(scene)?;
     let picture = match options.files.get(1) {
         Some(path) => Some(draw(&stage, camera, options.size, path)?),

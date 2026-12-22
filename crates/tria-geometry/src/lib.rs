@@ -7,6 +7,7 @@
 mod aabb;
 mod advanced;
 mod bvh;
+mod formats;
 mod frustum;
 mod mesh;
 mod polygon;
@@ -23,6 +24,7 @@ pub use advanced::{
     torus_knot, tube_along_curve,
 };
 pub use bvh::{BoundsBvh, MeshBvh, MeshHit};
+pub use formats::{MeshFileError, parse_ply, parse_stl, to_obj, to_ply, to_stl};
 pub use frustum::Frustum;
 pub use mesh::{MeshData, MeshError, MorphTarget, Topology, Vertex};
 pub use polygon::{extrude_polygon, extrude_shape, shape, triangulate};

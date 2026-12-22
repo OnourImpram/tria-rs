@@ -1,0 +1,652 @@
+//! STL and PLY import and export, and OBJ export, for triangle meshes.
+//!
+//! OBJ import with materials lives in `tria-assets`, and GLB export in `tria`.
+use std::{
+    fmt::{self, Write as _},
+    str::SplitWhitespace,
+};
+
+use tria_math::Vec3;
+
+use crate::{MeshData, MeshError, Topology, Vertex, triangulate};
+
+/// Most triangles or vertices a file may announce.
+const MAX_ITEMS: usize = 1 << 25;
+
+/// Why a mesh file could not be read.
+#[derive(Clone, Debug, PartialEq)]
+pub enum MeshFileError {
+    /// The content breaks the format. The text says where and what was expected.
+    Format(String),
+    /// The numbers do not form a valid mesh.
+    Mesh(MeshError),
+}
+
+impl fmt::Display for MeshFileError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Format(text) => f.write_str(text),
+            Self::Mesh(error) => write!(f, "invalid mesh data: {error}"),
+        }
+    }
+}
+
+impl std::error::Error for MeshFileError {}
+
+impl From<MeshError> for MeshFileError {
+    fn from(error: MeshError) -> Self {
+        Self::Mesh(error)
+    }
+}
+
+type Result<T> = std::result::Result<T, MeshFileError>;
+
+fn bad<T>(text: impl Into<String>) -> Result<T> {
+    Err(MeshFileError::Format(text.into()))
+}
+
+fn corners(mesh: &MeshData) -> std::result::Result<&[[u32; 3]], MeshError> {
+    if mesh.topology() == Topology::TriangleList {
+        Ok(mesh.indices().as_chunks::<3>().0)
+    } else {
+        Err(MeshError::InvalidIndexCount)
+    }
+}
+
+/// Triangles with flat normals. A zero or missing file normal is computed.
+fn facets(triangles: Vec<([Vec3; 3], Vec3)>) -> Result<MeshData> {
+    let vertices = triangles.into_iter().flat_map(|(p, given)| {
+        let normal = (p[1] - p[0])
+            .cross(p[2] - p[0])
+            .try_normalize()
+            .or(given.try_normalize())
+            .unwrap_or(Vec3::ZERO);
+        p.map(|position| Vertex {
+            position,
+            normal,
+            uv: [0.0; 2],
+        })
+    });
+    let vertices: Vec<Vertex> = vertices.collect();
+    let indices = (0..vertices.len() as u32).collect();
+    Ok(MeshData::from_vertices(vertices, indices)?.welded(0.0)?)
+}
+
+/// Reads a binary or text STL file. Facets keep hard edges.
+///
+/// ```
+/// use tria_geometry::{MeshData, parse_stl, to_stl};
+/// let cube = MeshData::cuboid(1.0, 2.0, 3.0).unwrap();
+/// let again = parse_stl(&to_stl(&cube).unwrap()).unwrap();
+/// assert_eq!((again.triangle_count(), again.bounds()), (12, cube.bounds()));
+/// ```
+pub fn parse_stl(bytes: &[u8]) -> Result<MeshData> {
+    // A binary file may also begin with "solid", so trust the announced length first.
+    if let Some(count) = bytes.get(80..84) {
+        let count = u32::from_le_bytes([count[0], count[1], count[2], count[3]]) as usize;
+        if count <= MAX_ITEMS && bytes.len() == 84 + count * 50 {
+            let triangles = bytes[84..].as_chunks::<50>().0.iter().map(|record| {
+                let v = |at: usize| {
+                    let n = |k: usize| {
+                        let i = at + k * 4;
+                        f32::from_le_bytes([record[i], record[i + 1], record[i + 2], record[i + 3]])
+                    };
+                    Vec3::new(n(0), n(1), n(2))
+                };
+                ([v(12), v(24), v(36)], v(0))
+            });
+            return facets(triangles.collect());
+        }
+    }
+    let Some(text) = std::str::from_utf8(bytes)
+        .ok()
+        .filter(|t| t.trim_start().starts_with("solid"))
+    else {
+        return bad(format!(
+            "not an STL file: {} bytes match neither the binary size nor text that starts \
+             with `solid`",
+            bytes.len()
+        ));
+    };
+    let mut triangles = Vec::new();
+    let mut normal = Vec3::ZERO;
+    let mut points = Vec::new();
+    for (i, line) in text.lines().enumerate() {
+        let mut words = line.split_whitespace();
+        match words.next().unwrap_or_default() {
+            "facet" => {
+                normal = vector(words.by_ref().skip(1), i + 1).unwrap_or(Vec3::ZERO);
+            }
+            "vertex" => points.push(vector(words, i + 1)?),
+            "endfacet" => {
+                let [a, b, c] = points[..] else {
+                    return bad(format!(
+                        "line {}: a facet has {} corners, expected 3",
+                        i + 1,
+                        points.len()
+                    ));
+                };
+                triangles.push(([a, b, c], normal));
+                points.clear();
+            }
+            _ => {}
+        }
+    }
+    if !points.is_empty() {
+        return bad("the last facet has no `endfacet`");
+    }
+    facets(triangles)
+}
+
+fn vector<'a>(mut words: impl Iterator<Item = &'a str>, line: usize) -> Result<Vec3> {
+    let mut next = || words.next().and_then(|w| w.parse::<f32>().ok());
+    match (next(), next(), next()) {
+        (Some(x), Some(y), Some(z)) => Ok(Vec3::new(x, y, z)),
+        _ => bad(format!("line {line}: expected three numbers")),
+    }
+}
+
+/// Writes a binary STL file. STL keeps positions only.
+pub fn to_stl(mesh: &MeshData) -> std::result::Result<Vec<u8>, MeshError> {
+    let faces = corners(mesh)?;
+    let mut out = vec![0; 80];
+    out[..14].copy_from_slice(b"Tria.rs binary");
+    out.reserve(4 + faces.len() * 50);
+    out.extend((faces.len() as u32).to_le_bytes());
+    for face in faces {
+        let p = face.map(|i| mesh.vertices()[i as usize].position);
+        let normal = (p[1] - p[0]).cross(p[2] - p[0]);
+        let normal = normal.try_normalize().unwrap_or(Vec3::ZERO);
+        for v in [normal, p[0], p[1], p[2]] {
+            out.extend(v.to_array().into_iter().flat_map(f32::to_le_bytes));
+        }
+        out.extend([0; 2]);
+    }
+    Ok(out)
+}
+
+/// Writes a Wavefront OBJ file with positions, normals and texture coordinates.
+/// OBJ counts V upward, so the value is flipped.
+pub fn to_obj(mesh: &MeshData) -> std::result::Result<String, MeshError> {
+    let faces = corners(mesh)?;
+    let mut out = String::from("# Tria.rs\n");
+    // Writing to a String cannot fail.
+    for (i, v) in mesh.vertices().iter().enumerate() {
+        let p = v.position;
+        let _ = write!(out, "v {} {} {}", p.x, p.y, p.z);
+        if let Some([r, g, b, _]) = mesh.colors().map(|c| c[i]) {
+            let _ = write!(out, " {r} {g} {b}");
+        }
+        out.push('\n');
+    }
+    for v in mesh.vertices() {
+        let _ = writeln!(out, "vt {} {}", v.uv[0], 1.0 - v.uv[1]);
+    }
+    for v in mesh.vertices() {
+        let _ = writeln!(out, "vn {} {} {}", v.normal.x, v.normal.y, v.normal.z);
+    }
+    for face in faces {
+        let [a, b, c] = face.map(|i| i + 1);
+        let _ = writeln!(out, "f {a}/{a}/{a} {b}/{b}/{b} {c}/{c}/{c}");
+    }
+    Ok(out)
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Encoding {
+    Text,
+    Little,
+    Big,
+}
+
+#[derive(Clone, Copy)]
+enum Scalar {
+    I8,
+    U8,
+    I16,
+    U16,
+    I32,
+    U32,
+    F32,
+    F64,
+}
+
+impl Scalar {
+    fn named(name: &str) -> Option<Self> {
+        Some(match name {
+            "char" | "int8" => Self::I8,
+            "uchar" | "uint8" => Self::U8,
+            "short" | "int16" => Self::I16,
+            "ushort" | "uint16" => Self::U16,
+            "int" | "int32" => Self::I32,
+            "uint" | "uint32" => Self::U32,
+            "float" | "float32" => Self::F32,
+            "double" | "float64" => Self::F64,
+            _ => return None,
+        })
+    }
+
+    /// Full intensity of a color channel stored in this type.
+    fn full(self) -> f64 {
+        match self {
+            Self::I8 => 127.0,
+            Self::U8 => 255.0,
+            Self::I16 => 32_767.0,
+            Self::U16 => 65_535.0,
+            Self::I32 => f64::from(i32::MAX),
+            Self::U32 => f64::from(u32::MAX),
+            Self::F32 | Self::F64 => 1.0,
+        }
+    }
+}
+
+struct Property {
+    name: String,
+    kind: Scalar,
+    /// Type of the length in front of a list.
+    count: Option<Scalar>,
+}
+
+struct Element {
+    name: String,
+    count: usize,
+    properties: Vec<Property>,
+}
+
+enum Body<'a> {
+    Text(SplitWhitespace<'a>),
+    Binary(&'a [u8], bool),
+}
+
+impl Body<'_> {
+    fn next(&mut self, kind: Scalar) -> Result<f64> {
+        let ended = || MeshFileError::Format("the PLY file ends too early".into());
+        match self {
+            Self::Text(words) => {
+                let word = words.next().ok_or_else(ended)?;
+                word.parse()
+                    .or_else(|_| bad(format!("`{word}` in the PLY data is not a number")))
+            }
+            Self::Binary(bytes, big) => {
+                macro_rules! read {
+                    ($t:ty) => {{
+                        let (head, tail) = bytes.split_first_chunk().ok_or_else(ended)?;
+                        *bytes = tail;
+                        f64::from(if *big {
+                            <$t>::from_be_bytes(*head)
+                        } else {
+                            <$t>::from_le_bytes(*head)
+                        })
+                    }};
+                }
+                Ok(match kind {
+                    Scalar::I8 => read!(i8),
+                    Scalar::U8 => read!(u8),
+                    Scalar::I16 => read!(i16),
+                    Scalar::U16 => read!(u16),
+                    Scalar::I32 => read!(i32),
+                    Scalar::U32 => read!(u32),
+                    Scalar::F32 => read!(f32),
+                    Scalar::F64 => read!(f64),
+                })
+            }
+        }
+    }
+}
+
+/// Reads a text or binary PLY file with polygons, normals, UVs and colors.
+///
+/// Color values are taken as linear. Scans usually store sRGB, so convert them with
+/// `Color::from_srgb` if colors look too bright. A file without faces gives a point
+/// cloud, and missing normals are computed.
+///
+/// ```
+/// use tria_geometry::{MeshData, parse_ply, to_ply};
+/// let mut ball = MeshData::uv_sphere(1.0, 12, 6).unwrap();
+/// ball.set_colors(Some(vec![[1.0, 0.5, 0.0, 1.0]; ball.vertices().len()])).unwrap();
+/// let again = parse_ply(&to_ply(&ball).unwrap()).unwrap();
+/// assert!(again.indices() == ball.indices() && again.colors() == ball.colors());
+/// ```
+pub fn parse_ply(bytes: &[u8]) -> Result<MeshData> {
+    let marker = b"end_header";
+    let Some(at) = bytes
+        .windows(marker.len())
+        .position(|w| w == marker)
+        .filter(|_| bytes.starts_with(b"ply"))
+    else {
+        return bad("not a PLY file: expected `ply` at the start and an `end_header` line");
+    };
+    let rest = &bytes[at + marker.len()..];
+    let body = match rest {
+        [b'\r', b'\n', tail @ ..] | [b'\n' | b'\r', tail @ ..] => tail,
+        _ => return bad("`end_header` must end its line"),
+    };
+    let Ok(header) = std::str::from_utf8(&bytes[..at]) else {
+        return bad("the PLY header is not text");
+    };
+    let (encoding, elements) = ply_header(header)?;
+    let mut body = if encoding == Encoding::Text {
+        let Ok(text) = std::str::from_utf8(body) else {
+            return bad("the PLY data is not text although the header says `ascii`");
+        };
+        Body::Text(text.split_whitespace())
+    } else {
+        Body::Binary(body, encoding == Encoding::Big)
+    };
+
+    let mut vertices: Vec<Vertex> = Vec::new();
+    let mut colors: Vec<[f32; 4]> = Vec::new();
+    let mut indices: Vec<u32> = Vec::new();
+    let mut polygon = Vec::new();
+    let (mut has_normals, mut has_colors) = (false, false);
+    for element in &elements {
+        let is_vertex = element.name == "vertex";
+        let is_face = matches!(element.name.as_str(), "face" | "tristrips");
+        if is_vertex {
+            let has = |name: &str| element.properties.iter().any(|p| p.name == name);
+            if !["x", "y", "z"].into_iter().all(has) {
+                return bad("PLY element `vertex` needs the properties x, y and z");
+            }
+            has_normals = ["nx", "ny", "nz"].into_iter().all(has);
+            has_colors = has("red") || has("r") || has("diffuse_red");
+        }
+        for _ in 0..element.count {
+            let mut vertex = Vertex {
+                position: Vec3::ZERO,
+                normal: Vec3::ZERO,
+                uv: [0.0; 2],
+            };
+            let mut color = [1.0; 4];
+            for property in &element.properties {
+                if let Some(count) = property.count {
+                    let count = body.next(count)?;
+                    if !(0.0..=65_536.0).contains(&count) {
+                        return bad(format!("a PLY list has {count} entries"));
+                    }
+                    polygon.clear();
+                    for _ in 0..count as usize {
+                        polygon.push(body.next(property.kind)?);
+                    }
+                    if is_face && property.name.starts_with("vertex_ind") {
+                        add_polygon(&polygon, &vertices, &mut indices)?;
+                    }
+                    continue;
+                }
+                let value = body.next(property.kind)?;
+                let share = (value / property.kind.full()) as f32;
+                let plain = value as f32;
+                if !is_vertex {
+                    continue;
+                }
+                match property.name.as_str() {
+                    "x" => vertex.position.x = plain,
+                    "y" => vertex.position.y = plain,
+                    "z" => vertex.position.z = plain,
+                    "nx" => vertex.normal.x = plain,
+                    "ny" => vertex.normal.y = plain,
+                    "nz" => vertex.normal.z = plain,
+                    "u" | "s" | "texture_u" => vertex.uv[0] = plain,
+                    "v" | "t" | "texture_v" => vertex.uv[1] = 1.0 - plain,
+                    "red" | "r" | "diffuse_red" => color[0] = share,
+                    "green" | "g" | "diffuse_green" => color[1] = share,
+                    "blue" | "b" | "diffuse_blue" => color[2] = share,
+                    "alpha" | "a" => color[3] = share,
+                    _ => {}
+                }
+            }
+            if is_vertex {
+                vertices.push(vertex);
+                colors.push(color);
+            }
+        }
+    }
+    let mut mesh = if indices.is_empty() {
+        let points = (0..vertices.len() as u32).collect();
+        MeshData::from_points(vertices, points)?
+    } else if has_normals {
+        MeshData::from_vertices(vertices, indices)?
+    } else {
+        let smooth = MeshData::from_positions(
+            vertices.iter().map(|v| v.position).collect(),
+            indices.clone(),
+        )?;
+        for (v, s) in vertices.iter_mut().zip(smooth.vertices()) {
+            v.normal = s.normal;
+        }
+        MeshData::from_vertices(vertices, indices)?
+    };
+    if has_colors {
+        mesh.set_colors(Some(colors))?;
+    }
+    Ok(mesh)
+}
+
+fn ply_header(header: &str) -> Result<(Encoding, Vec<Element>)> {
+    let mut encoding = None;
+    let mut elements: Vec<Element> = Vec::new();
+    for (i, line) in header.lines().enumerate().skip(1) {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        let wrong = || MeshFileError::Format(format!("PLY header line {}: `{line}`", i + 1));
+        match words[..] {
+            ["format", name, _] => {
+                encoding = Some(match name {
+                    "ascii" => Encoding::Text,
+                    "binary_little_endian" => Encoding::Little,
+                    "binary_big_endian" => Encoding::Big,
+                    _ => return Err(wrong()),
+                });
+            }
+            ["element", name, count] => {
+                let count = count.parse().ok().filter(|n| *n <= MAX_ITEMS);
+                elements.push(Element {
+                    name: name.into(),
+                    count: count.ok_or_else(wrong)?,
+                    properties: Vec::new(),
+                });
+            }
+            ["property", "list", count, kind, name] => {
+                let property = Property {
+                    name: name.into(),
+                    kind: Scalar::named(kind).ok_or_else(wrong)?,
+                    count: Some(Scalar::named(count).ok_or_else(wrong)?),
+                };
+                let element = elements.last_mut().ok_or_else(wrong)?;
+                element.properties.push(property);
+            }
+            ["property", kind, name] => {
+                let property = Property {
+                    name: name.into(),
+                    kind: Scalar::named(kind).ok_or_else(wrong)?,
+                    count: None,
+                };
+                let element = elements.last_mut().ok_or_else(wrong)?;
+                element.properties.push(property);
+            }
+            [] | ["comment" | "obj_info", ..] => {}
+            _ => return Err(wrong()),
+        }
+    }
+    // Elements without data would loop without reading anything.
+    elements.retain(|e| !e.properties.is_empty());
+    match encoding {
+        Some(encoding) => Ok((encoding, elements)),
+        None => bad("the PLY header has no `format` line"),
+    }
+}
+
+/// Splits one polygon. Concave ones are cut in the plane they face most.
+fn add_polygon(polygon: &[f64], vertices: &[Vertex], out: &mut Vec<u32>) -> Result<()> {
+    let ids: Vec<u32> = polygon.iter().map(|v| *v as u32).collect();
+    if let Some(at) = polygon
+        .iter()
+        .find(|v| !(0.0..vertices.len() as f64).contains(*v))
+    {
+        return bad(format!(
+            "a PLY face uses vertex {at}, but the file has {} before its faces",
+            vertices.len()
+        ));
+    }
+    if ids.len() > 4 || (ids.len() == 4 && !convex(&ids, vertices)) {
+        let p = |i: u32| vertices[i as usize].position;
+        let area = ids.windows(2).fold(Vec3::ZERO, |sum, w| {
+            sum + (p(w[0]) - p(ids[0])).cross(p(w[1]) - p(ids[0]))
+        });
+        let (x, y, z) = (area.x.abs(), area.y.abs(), area.z.abs());
+        let flat: Vec<[f32; 2]> = ids
+            .iter()
+            .map(|i| match p(*i) {
+                v if x >= y && x >= z => [v.y * area.x.signum(), v.z],
+                v if y >= z => [v.z * area.y.signum(), v.x],
+                v => [v.x * area.z.signum(), v.y],
+            })
+            .collect();
+        if let Ok(cut) = triangulate(&flat, &[]) {
+            out.extend(cut.into_iter().map(|k| ids[k as usize]));
+            return Ok(());
+        }
+    }
+    for k in 2..ids.len() {
+        out.extend([ids[0], ids[k - 1], ids[k]]);
+    }
+    Ok(())
+}
+
+fn convex(ids: &[u32], vertices: &[Vertex]) -> bool {
+    let p = |k: usize| vertices[ids[k % 4] as usize].position;
+    let turn = |k: usize| (p(k + 1) - p(k)).cross(p(k + 2) - p(k + 1));
+    (1..4).all(|k| turn(k).dot(turn(0)) >= 0.0)
+}
+
+/// Writes a binary PLY file with positions, normals, UVs and, when present, colors.
+/// Line meshes are not supported, and point clouds are written without faces.
+pub fn to_ply(mesh: &MeshData) -> std::result::Result<Vec<u8>, MeshError> {
+    let faces = match mesh.topology() {
+        Topology::PointList => &[],
+        _ => corners(mesh)?,
+    };
+    let mut head = format!(
+        "ply\nformat binary_little_endian 1.0\ncomment Tria.rs\nelement vertex {}\n",
+        mesh.vertices().len()
+    );
+    for name in ["x", "y", "z", "nx", "ny", "nz", "s", "t"] {
+        let _ = writeln!(head, "property float {name}");
+    }
+    if mesh.colors().is_some() {
+        for name in ["red", "green", "blue", "alpha"] {
+            let _ = writeln!(head, "property float {name}");
+        }
+    }
+    if !faces.is_empty() {
+        let _ = write!(
+            head,
+            "element face {}\nproperty list uchar uint vertex_indices\n",
+            faces.len()
+        );
+    }
+    head.push_str("end_header\n");
+    let mut out = head.into_bytes();
+    for (i, v) in mesh.vertices().iter().enumerate() {
+        let (p, n) = (v.position, v.normal);
+        let values = [p.x, p.y, p.z, n.x, n.y, n.z, v.uv[0], 1.0 - v.uv[1]];
+        let color = mesh.colors().map(|c| c[i]);
+        let all = values.into_iter().chain(color.into_iter().flatten());
+        out.extend(all.flat_map(f32::to_le_bytes));
+    }
+    for face in faces {
+        out.push(3);
+        out.extend(face.iter().flat_map(|i| i.to_le_bytes()));
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn text_stl_is_read_and_errors_give_the_line() {
+        let good = "solid a\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\n\
+                    vertex 0 1 0\nendloop\nendfacet\nendsolid a\n";
+        let mesh = parse_stl(good.as_bytes()).unwrap();
+        assert_eq!(
+            (mesh.triangle_count(), mesh.vertices()[0].normal),
+            (1, Vec3::Z)
+        );
+        let broken = good.replace("vertex 1 0 0", "vertex 1 zero 0");
+        let error = parse_stl(broken.as_bytes()).unwrap_err().to_string();
+        assert_eq!(error, "line 5: expected three numbers");
+        let short = good.replace("vertex 1 0 0\n", "");
+        let error = parse_stl(short.as_bytes()).unwrap_err().to_string();
+        assert_eq!(error, "line 7: a facet has 2 corners, expected 3");
+    }
+
+    #[test]
+    fn a_binary_stl_that_starts_with_solid_is_still_binary() {
+        let mut bytes = to_stl(&MeshData::cuboid(1., 1., 1.).unwrap()).unwrap();
+        bytes[..5].copy_from_slice(b"solid");
+        assert_eq!(parse_stl(&bytes).unwrap().triangle_count(), 12);
+        bytes.pop();
+        assert!(parse_stl(&bytes).is_err());
+    }
+
+    #[test]
+    fn text_ply_cuts_concave_polygons_and_reads_bytes_as_colors() {
+        // An L shape with six corners, stored as a single face.
+        let text = "ply\nformat ascii 1.0\nelement vertex 6\nproperty float x\n\
+            property float y\nproperty float z\nproperty uchar red\nproperty uchar green\n\
+            property uchar blue\nelement face 1\nproperty list uchar int vertex_indices\n\
+            end_header\n0 0 0 255 0 0\n0 0 3 0 255 0\n0 1 3 0 0 255\n0 1 1 0 0 0\n\
+            0 3 1 0 0 0\n0 3 0 51 0 0\n6 5 4 3 2 1 0\n";
+        let mesh = parse_ply(text.as_bytes()).unwrap();
+        assert_eq!(mesh.triangle_count(), 4);
+        let p = |i: u32| mesh.vertices()[i as usize].position;
+        let area: f32 = corners(&mesh)
+            .unwrap()
+            .iter()
+            .map(|t| (p(t[1]) - p(t[0])).cross(p(t[2]) - p(t[0])).x * 0.5)
+            .sum();
+        assert_eq!(area, 5.0);
+        assert_eq!(mesh.vertices()[3].normal, Vec3::X);
+        assert_eq!(mesh.colors().unwrap()[5], [0.2, 0.0, 0.0, 1.0]);
+    }
+
+    #[test]
+    fn big_endian_ply_and_point_clouds_are_read() {
+        let mut bytes = b"ply\nformat binary_big_endian 1.0\nelement vertex 2\n\
+            property double x\nproperty short y\nproperty float z\nend_header\n"
+            .to_vec();
+        for (x, y, z) in [(1.5_f64, -2_i16, 0.25_f32), (4.0, 7, 8.0)] {
+            bytes.extend(x.to_be_bytes());
+            bytes.extend(y.to_be_bytes());
+            bytes.extend(z.to_be_bytes());
+        }
+        let cloud = parse_ply(&bytes).unwrap();
+        assert_eq!(cloud.topology(), Topology::PointList);
+        assert_eq!(cloud.vertices()[0].position, Vec3::new(1.5, -2.0, 0.25));
+        bytes.pop();
+        let error = parse_ply(&bytes).unwrap_err().to_string();
+        assert_eq!(error, "the PLY file ends too early");
+    }
+
+    #[test]
+    fn hostile_files_fail_without_a_panic() {
+        let good = to_ply(&MeshData::cuboid(1., 1., 1.).unwrap()).unwrap();
+        for i in 0..good.len() {
+            let mut bytes = good.clone();
+            bytes[i] ^= 0x5a;
+            let _ = parse_ply(&bytes);
+            let _ = parse_ply(&good[..i]);
+            let _ = parse_stl(&bytes);
+        }
+        let huge = b"ply\nformat ascii 1.0\nelement vertex 99999999999\nend_header\n";
+        assert!(parse_ply(huge).is_err());
+    }
+
+    #[test]
+    fn obj_text_holds_every_corner() {
+        let text = to_obj(&MeshData::plane(2.0, 2.0).unwrap()).unwrap();
+        let count = |key: &str| text.lines().filter(|l| l.starts_with(key)).count();
+        assert_eq!((count("v "), count("vt "), count("vn ")), (4, 4, 4));
+        assert!(text.contains("f 1/1/1 2/2/2 3/3/3"));
+    }
+}
