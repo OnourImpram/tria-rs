@@ -214,7 +214,9 @@ impl MeshData {
 
 /// Smallest convex solid around a set of points, with flat normals.
 ///
-/// Fails when the points are fewer than four or lie on one plane.
+/// Points within about a millionth of the size of the cloud above a face, or within the
+/// rounding of `f32` far from the origin, count as part of that face. Fails when the points
+/// are fewer than four or lie on one plane.
 ///
 /// ```
 /// use tria_geometry::{MeshData, convex_hull};
@@ -226,15 +228,12 @@ pub fn convex_hull(points: &[Vec3]) -> Result<MeshData, MeshError> {
     if points.iter().any(|p| !p.is_finite()) {
         return Err(MeshError::NonFiniteVertex);
     }
-    let faces = hull_faces(points).ok_or(MeshError::InvalidPrimitive)?;
+    let faces = hull_faces(points, &mut 0).ok_or(MeshError::InvalidPrimitive)?;
     let mut vertices = Vec::with_capacity(faces.len() * 3);
     for face in &faces {
-        let p = face.map(|i| points[i]);
-        let normal = (p[1] - p[0]).cross(p[2] - p[0]);
-        let normal = normal.try_normalize().unwrap_or(Vec3::ZERO);
-        vertices.extend(p.map(|position| Vertex {
-            position,
-            normal,
+        vertices.extend(face.corners.map(|i| Vertex {
+            position: points[i],
+            normal: Vec3::from_array(face.normal.map(|v| v as f32)),
             uv: [0.0; 2],
         }));
     }
@@ -242,73 +241,105 @@ pub fn convex_hull(points: &[Vec3]) -> Result<MeshData, MeshError> {
     MeshData::from_vertices(vertices, indices)
 }
 
-type Double = [f64; 3];
+/// A point as whole steps of a grid across the cloud. Sides of a plane are exact there.
+type Step = [i64; 3];
 
-fn sub(a: Double, b: Double) -> Double {
-    [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+/// Grid steps along the longest side of the cloud, as a power of two. The volume of a
+/// tetrahedron in this grid still fits into 128 bits, and rounding to it moves a coordinate
+/// far less than `f32` does.
+const GRID_BITS: i32 = 40;
+
+fn sub(a: Step, b: Step) -> [i128; 3] {
+    [0, 1, 2].map(|k| i128::from(a[k] - b[k]))
 }
-fn cross(a: Double, b: Double) -> Double {
+fn cross(a: [i128; 3], b: [i128; 3]) -> [i128; 3] {
     [
         a[1] * b[2] - a[2] * b[1],
         a[2] * b[0] - a[0] * b[2],
         a[0] * b[1] - a[1] * b[0],
     ]
 }
-fn dot(a: Double, b: Double) -> f64 {
+fn dot(a: [i128; 3], b: [i128; 3]) -> i128 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+}
+fn length(a: [i128; 3]) -> f64 {
+    a.map(|v| v as f64)
+        .iter()
+        .map(|v| v * v)
+        .sum::<f64>()
+        .sqrt()
 }
 
 struct Face {
     corners: [usize; 3],
     /// Face across the edge from corner `k` to the next one.
     across: [usize; 3],
-    normal: Double,
-    offset: f64,
+    /// Outward, and as long as twice the area.
+    exact: [i128; 3],
+    /// Outward, of length one.
+    normal: [f64; 3],
     /// Points in front of this face, not yet inside the hull.
     outside: Vec<usize>,
     alive: bool,
 }
 
-/// Quickhull (Barber, Dobkin and Huhdanpaa, 1996) in double precision.
-fn hull_faces(points: &[Vec3]) -> Option<Vec<[usize; 3]>> {
-    let p: Vec<Double> = points.iter().map(|v| v.to_array().map(f64::from)).collect();
-    let farthest = |score: &dyn Fn(Double) -> f64| {
+/// Quickhull (Barber, Dobkin and Huhdanpaa, 1996). `steps` counts the points held against
+/// a face.
+///
+/// Whether a face sees a point is decided without rounding, so the result is convex. Only
+/// the choice of points that are worth a corner has a tolerance.
+fn hull_faces(points: &[Vec3], steps: &mut u64) -> Option<Vec<Face>> {
+    let (mut low, mut high) = (*points.first()?, *points.first()?);
+    for p in points {
+        (low, high) = (low.min(*p), high.max(*p));
+    }
+    let wide = |v: Vec3| v.to_array().map(f64::from);
+    let (low, high) = (wide(low), wide(high));
+    let size = (0..3).map(|k| high[k] - low[k]).fold(0.0, f64::max);
+    if size == 0.0 {
+        return None;
+    }
+    let scale = 2.0_f64.powi(GRID_BITS - size.log2().ceil() as i32);
+    let p: Vec<Step> = points
+        .iter()
+        .map(|v| {
+            let v = wide(*v);
+            [0, 1, 2].map(|k| ((v[k] - low[k]) * scale).round() as i64)
+        })
+        .collect();
+    let farthest = |score: &dyn Fn(Step) -> f64| {
         (0..p.len()).max_by(|a, b| score(p[*a]).total_cmp(&score(p[*b])))
     };
-    let a = farthest(&|q| -q[0])?;
-    let b = farthest(&|q| dot(sub(q, p[a]), sub(q, p[a])))?;
+    let a = farthest(&|q| -q[0] as f64)?;
+    let b = farthest(&|q| length(sub(q, p[a])))?;
     let line = sub(p[b], p[a]);
-    let c = farthest(&|q| {
-        let n = cross(line, sub(q, p[a]));
-        dot(n, n)
-    })?;
+    let c = farthest(&|q| length(cross(line, sub(q, p[a]))))?;
     let plane = cross(line, sub(p[c], p[a]));
-    let d = farthest(&|q| dot(plane, sub(q, p[a])).abs())?;
-    let size = dot(line, line).sqrt();
-    let length = dot(plane, plane).sqrt();
-    let eps = size * 1e-6;
-    if length <= size * eps || dot(plane, sub(p[d], p[a])).abs() <= length * eps {
+    let d = farthest(&|q| dot(plane, sub(q, p[a])).unsigned_abs() as f64)?;
+    let largest = [low, high]
+        .concat()
+        .into_iter()
+        .fold(0.0, |m: f64, v| m.max(v.abs()));
+    let rounding = largest * scale * 4.0 * f64::from(f32::EPSILON);
+    let eps = (length(line) * 1e-6).max(rounding);
+    let above = dot(plane, sub(p[d], p[a]));
+    if length(plane) <= length(line) * eps || above.unsigned_abs() as f64 <= length(plane) * eps {
         return None;
     }
     let make = |corners: [usize; 3]| {
         let [i, j, k] = corners;
-        let n = cross(sub(p[j], p[i]), sub(p[k], p[i]));
-        let scale = 1.0 / dot(n, n).sqrt().max(f64::MIN_POSITIVE);
-        let normal = n.map(|v| v * scale);
+        let exact = cross(sub(p[j], p[i]), sub(p[k], p[i]));
+        let scale = 1.0 / length(exact);
         Face {
             corners,
             across: [0; 3],
-            normal,
-            offset: dot(normal, p[i]),
+            exact,
+            normal: exact.map(|v| v as f64 * scale),
             outside: Vec::new(),
             alive: true,
         }
     };
-    let (b, c) = if dot(plane, sub(p[d], p[a])) > 0.0 {
-        (c, b)
-    } else {
-        (b, c)
-    };
+    let (b, c) = if above > 0 { (c, b) } else { (b, c) };
     let mut faces = vec![
         make([a, b, c]),
         make([a, d, b]),
@@ -321,9 +352,17 @@ fn hull_faces(points: &[Vec3]) -> Option<Vec<[usize; 3]>> {
     {
         faces[face].across = across;
     }
-    let height = |f: &Face, i: usize| dot(f.normal, p[i]) - f.offset;
-    let assign = |faces: &mut [Face], i: usize| {
-        if let Some(face) = faces.iter_mut().find(|f| f.alive && height(f, i) > eps) {
+    let height = |f: &Face, i: usize| {
+        let along = sub(p[i], p[f.corners[0]]).map(|v| v as f64);
+        (0..3).map(|k| f.normal[k] * along[k]).sum::<f64>()
+    };
+    let sees = |f: &Face, i: usize| dot(f.exact, sub(p[i], p[f.corners[0]])) > 0;
+    let mut assign = |faces: &mut [Face], i: usize| {
+        let mut held = faces.iter_mut().filter(|f| f.alive);
+        if let Some(face) = held.find(|f| {
+            *steps += 1;
+            height(f, i) > eps
+        }) {
             face.outside.push(i);
         }
     };
@@ -352,7 +391,7 @@ fn hull_faces(points: &[Vec3]) -> Option<Vec<[usize; 3]>> {
                 if visible.contains(&beyond) {
                     continue;
                 }
-                if height(&faces[beyond], peak) > eps {
+                if sees(&faces[beyond], peak) {
                     visible.insert(beyond);
                     seen.push(beyond);
                 } else {
@@ -367,11 +406,6 @@ fn hull_faces(points: &[Vec3]) -> Option<Vec<[usize; 3]>> {
             .enumerate()
             .map(|(n, (edge, _))| (edge[0], first + n))
             .collect();
-        if starts.len() != border.len() || border.iter().any(|(e, _)| !starts.contains_key(&e[1])) {
-            // Rounding tore the hole, which happens only within `eps` of the hull.
-            faces[next].outside.retain(|i| *i != peak);
-            continue;
-        }
         let mut loose = Vec::new();
         for at in visible {
             faces[at].alive = false;
@@ -381,7 +415,7 @@ fn hull_faces(points: &[Vec3]) -> Option<Vec<[usize; 3]>> {
         loose.sort_unstable();
         for (n, ([i, j], beyond)) in border.iter().copied().enumerate() {
             let mut face = make([i, j, peak]);
-            let after = starts[&j];
+            let after = *starts.get(&j)?;
             face.across = [beyond, after, first];
             faces.push(face);
             let side = (0..3).find(|k| {
@@ -397,8 +431,8 @@ fn hull_faces(points: &[Vec3]) -> Option<Vec<[usize; 3]>> {
             assign(&mut faces[first..], i);
         }
     }
-    let alive = faces.into_iter().filter(|f| f.alive);
-    Some(alive.map(|f| f.corners).collect())
+    faces.retain(|f| f.alive);
+    Some(faces)
 }
 
 #[cfg(test)]
@@ -508,9 +542,9 @@ mod tests {
         let soft = rounded_box(3.0, 2.0, 1.0, 0.3, 5).unwrap();
         let soft: Vec<Vec3> = soft.vertices().iter().map(|v| v.position).collect();
         for points in [&cloud, &grid, &soft] {
-            let faces = hull_faces(points).unwrap();
+            let faces = hull_faces(points, &mut 0).unwrap();
             let mut edges: HashMap<[usize; 2], i32> = HashMap::new();
-            for f in &faces {
+            for f in faces.iter().map(|f| f.corners) {
                 let [a, b, c] = f.map(|i| points[i]);
                 let normal = (b - a).cross(c - a).try_normalize().unwrap();
                 for p in points {
@@ -571,16 +605,49 @@ mod tests {
     }
 
     #[test]
-    fn large_hulls_do_not_take_quadratic_time() {
-        let mut seed = 3;
-        let ball: Vec<Vec3> = std::iter::repeat_with(|| {
-            Vec3::new(noise(&mut seed), noise(&mut seed), noise(&mut seed)).try_normalize()
-        })
-        .flatten()
-        .take(30_000)
-        .collect();
-        // Every point is a corner, and a closed hull of n corners has 2n - 4 faces.
-        assert!(convex_hull(&ball).unwrap().triangle_count() > 55_000);
+    fn large_hulls_take_little_more_than_linear_work() {
+        let work = |count: usize| {
+            let mut seed = 3;
+            let ball: Vec<Vec3> = std::iter::repeat_with(|| {
+                Vec3::new(noise(&mut seed), noise(&mut seed), noise(&mut seed)).try_normalize()
+            })
+            .flatten()
+            .take(count)
+            .collect();
+            let mut steps = 0;
+            // Nearly every point is a corner, and a closed hull of n corners has 2n - 4 faces.
+            assert!(hull_faces(&ball, &mut steps).unwrap().len() > count * 18 / 10);
+            steps
+        };
+        let (small, large) = (work(3_000), work(30_000));
+        assert!(large < small * 20, "{small} steps, then {large}");
+    }
+
+    #[test]
+    fn hulls_far_from_the_origin_face_outward() {
+        // Rounding far from the origin is larger than a tolerance made from the size alone,
+        // and folded faces of nearly flat sides into the solid.
+        let mut seed = 5;
+        for round in 0..400 {
+            let far = [0.0, 1e2, 1e3, 1e4][round % 4];
+            let mut n = || noise(&mut seed);
+            let (at, axis) = (Vec3::new(n(), n(), n()) * far, Vec3::new(n(), n(), n()));
+            let turn = Quat::from_axis_angle(axis, n() * 3.0).and_then(Mat4::from_quat);
+            let turn = turn.unwrap();
+            // Close to a lattice, with noise around the tolerance.
+            let rough = [0.0, 1e-5, 1e-6][round % 3];
+            let points: Vec<Vec3> = (0..125)
+                .map(|i| Vec3::new((i % 5) as f32, (i / 5 % 5) as f32, (i / 25) as f32))
+                .map(|p| p + Vec3::new(n(), n(), n()) * rough)
+                .map(|p| turn.transform_vector(p) + at)
+                .collect();
+            let hull = convex_hull(&points).unwrap();
+            for v in hull.vertices() {
+                let front = points.iter().map(|p| (*p - v.position).dot(v.normal));
+                let front = front.fold(0.0, f32::max);
+                assert!(front < 1e-4 + far * 1e-6, "round {round}: {front} in front");
+            }
+        }
     }
 
     #[test]
