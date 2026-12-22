@@ -69,7 +69,7 @@ struct PhysicalMaterial {
 @group(0) @binding(2) var t_shadow: texture_depth_2d_array;
 @group(0) @binding(3) var s_shadow: sampler_comparison;
 @group(0) @binding(4) var<uniform> u_ibl: IblUniform;
-@group(0) @binding(5) var t_env: texture_2d<f32>;
+@group(0) @binding(5) var t_env: texture_cube<f32>;
 @group(0) @binding(6) var t_brdf_lut: texture_2d<f32>;
 @group(0) @binding(7) var s_ibl: sampler;
 @group(0) @binding(8) var<storage, read> lights: array<GpuLight>;
@@ -283,12 +283,6 @@ fn evaluate_sh9(n: vec3<f32>) -> vec3<f32> {
     irr = irr + u_ibl.sh[7].xyz * (1.092548 * x * z);
     irr = irr + u_ibl.sh[8].xyz * (0.546274 * (x * x - y * y));
     return max(irr, vec3<f32>(0.0));
-}
-
-fn dir_to_equirect_uv(d: vec3<f32>) -> vec2<f32> {
-    let u = fract(atan2(d.z, d.x) / TAU + 1.0);
-    let v = clamp(acos(clamp(d.y, -1.0, 1.0)) / PI, 0.0, 1.0);
-    return vec2<f32>(u, v);
 }
 
 fn eon_diffuse(albedo: vec3<f32>, roughness: f32, n: vec3<f32>, l: vec3<f32>, v: vec3<f32>) -> vec3<f32> {
@@ -517,14 +511,13 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
 
     var linear = emissive;
 
-    // Ambient / Split-Sum IBL
+    // Ambient / Split-Sum IBL (SH9 diffuse irradiance + 6-face GGX specular cubemap)
     if (u_ibl.flags.x != 0u) {
         let ibl_intensity = u_ibl.hemi_ground.w;
         let irr = evaluate_sh9(n) * ibl_intensity;
         let refl = reflect(-v, n);
-        let env_uv = dir_to_equirect_uv(refl);
         let mip = roughness * u_globals.fog_params.w;
-        let prefiltered = textureSampleLevel(t_env, s_ibl, env_uv, mip).rgb * ibl_intensity;
+        let prefiltered = textureSampleLevel(t_env, s_ibl, refl, mip).rgb * ibl_intensity;
         let brdf = textureSampleLevel(t_brdf_lut, s_ibl, vec2<f32>(nv, roughness), 0.0).rg;
         let f_rough = f0 + (max(vec3<f32>(1.0 - roughness), f0) - f0) * pow(1.0 - nv, 5.0);
         let kd = (vec3<f32>(1.0) - f_rough) * (1.0 - metallic) * (1.0 - transmission);
@@ -533,7 +526,7 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
         let cc = clamp(mat.clearcoat_ior_trans.x, 0.0, 1.0);
         if (cc > 0.0) {
             let cr = clamp(mat.clearcoat_ior_trans.y, 0.045, 1.0);
-            let cc_env = textureSampleLevel(t_env, s_ibl, env_uv, cr * u_globals.fog_params.w).rgb * ibl_intensity;
+            let cc_env = textureSampleLevel(t_env, s_ibl, refl, cr * u_globals.fog_params.w).rgb * ibl_intensity;
             let cc_brdf = textureSampleLevel(t_brdf_lut, s_ibl, vec2<f32>(nv, cr), 0.0).rg;
             let f_cc = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
             cc_ibl = cc_env * (cc * (f_cc * cc_brdf.x + cc_brdf.y));
@@ -542,7 +535,7 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
         if (transmission > 0.0) {
             let refr = refract(-v, n, 1.0 / ior);
             let refr_dir = select(refl, refr, dot(refr, refr) > 1e-4);
-            let refr_env = textureSampleLevel(t_env, s_ibl, dir_to_equirect_uv(refr_dir), roughness * u_globals.fog_params.w).rgb * ibl_intensity;
+            let refr_env = textureSampleLevel(t_env, s_ibl, refr_dir, roughness * u_globals.fog_params.w).rgb * ibl_intensity;
             trans_ibl = refr_env * albedo * transmission * (1.0 - metallic);
         }
         linear = linear + (kd * irr * albedo + spec_ibl + cc_ibl + trans_ibl) * ao;

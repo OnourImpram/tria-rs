@@ -196,6 +196,19 @@ fn tex2d_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGroupL
     }
 }
 
+fn tex_cube_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGroupLayoutEntry {
+    wgpu::BindGroupLayoutEntry {
+        binding,
+        visibility,
+        ty: wgpu::BindingType::Texture {
+            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+            view_dimension: wgpu::TextureViewDimension::Cube,
+            multisampled: false,
+        },
+        count: None,
+    }
+}
+
 fn sampler_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
         binding,
@@ -351,7 +364,7 @@ impl Pipelines {
                     count: None,
                 },
                 uniform_entry(4, f_only, size_of::<IblUniformV5>() as u64, false),
-                tex2d_entry(5, f_only),
+                tex_cube_entry(5, f_only),
                 tex2d_entry(6, f_only),
                 sampler_entry(7, f_only),
                 data_stream_entry(tier, 8, f_only),

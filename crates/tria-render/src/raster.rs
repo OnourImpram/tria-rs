@@ -192,7 +192,9 @@ impl CpuCsm {
         };
 
         let mut cascades = Vec::with_capacity(n);
-        if let Some((fov_y, aspect, near, far)) = extract_perspective(frame.projection) {
+        if let Some((fov_y, aspect, near, far)) =
+            extract_perspective(frame.unjittered_projection_matrix())
+        {
             let clamped_far = far.min(cfg.max_distance.max(near + 1.0));
             let inv_view = frame.view.inverse().unwrap_or(Mat4::IDENTITY);
             let lambda = cfg.lambda.clamp(0.0, 1.0);
@@ -1089,6 +1091,7 @@ impl SoftwareFramebuffer {
             .direction
             .try_normalize()
             .ok_or(FrameError::Lighting)?;
+        let cpu_vp = frame.unjittered_view_projection();
         let csm = frame.csm.map(|cfg| CpuCsm::build(frame, cfg, sun_dir));
         let inline_reinhard = is_neutral_post(&frame.post_process);
         let default_rig = LightingRig::default();
@@ -1111,7 +1114,7 @@ impl SoftwareFramebuffer {
                     .model
                     .transform_point(pos)
                     .ok_or(FrameError::Transform(draw.node))?;
-                let clip = frame.view_projection.transform_vec4([p.x, p.y, p.z, 1.0]);
+                let clip = cpu_vp.transform_vec4([p.x, p.y, p.z, 1.0]);
                 if clip.iter().any(|x| !x.is_finite()) {
                     return Err(FrameError::Transform(draw.node));
                 }
@@ -1212,9 +1215,7 @@ impl SoftwareFramebuffer {
         for batch in &frame.debug_lines {
             for seg in batch.vertices.as_chunks::<2>().0 {
                 let make_corner = |p: [f32; 3], col: [f32; 4]| {
-                    let clip = frame
-                        .view_projection
-                        .transform_vec4([p[0], p[1], p[2], 1.0]);
+                    let clip = cpu_vp.transform_vec4([p[0], p[1], p[2], 1.0]);
                     Corner {
                         clip,
                         world: Vec3::new(p[0], p[1], p[2]),
@@ -1480,14 +1481,16 @@ impl SoftwareFramebuffer {
         }
         let w = self.width() as f32;
         let h = self.height() as f32;
-        let is_persp = extract_perspective(frame.projection).is_some();
+        let cpu_proj = frame.unjittered_projection_matrix();
+        let cpu_vp = frame.unjittered_view_projection();
+        let is_persp = extract_perspective(cpu_proj).is_some();
         let fx = if is_persp {
-            frame.projection.elements[0] * w * 0.5
+            cpu_proj.elements[0] * w * 0.5
         } else {
             w * 0.5
         };
         let fy = if is_persp {
-            frame.projection.elements[5] * h * 0.5
+            cpu_proj.elements[5] * h * 0.5
         } else {
             h * 0.5
         };
@@ -1500,8 +1503,7 @@ impl SoftwareFramebuffer {
                 if batch.projected {
                     let ndc_z = if is_persp && s.position[2] > 1e-4 {
                         let d = s.position[2];
-                        ((-d * frame.projection.elements[10] + frame.projection.elements[14]) / d)
-                            .clamp(0.0, 1.0)
+                        ((-d * cpu_proj.elements[10] + cpu_proj.elements[14]) / d).clamp(0.0, 1.0)
                     } else {
                         s.position[2].clamp(0.0, 1.0)
                     };
@@ -1517,7 +1519,7 @@ impl SoftwareFramebuffer {
                 } else {
                     let local_pos = Vec3::new(s.position[0], s.position[1], s.position[2]);
                     let world_pos = batch.model.transform_point(local_pos).unwrap_or(local_pos);
-                    let Some(ndc) = frame.view_projection.transform_point(world_pos) else {
+                    let Some(ndc) = cpu_vp.transform_point(world_pos) else {
                         continue;
                     };
                     if ndc.x.abs() > 1.3 || ndc.y.abs() > 1.3 || !(0.0..=1.0).contains(&ndc.z) {
@@ -1615,6 +1617,7 @@ impl SoftwareFramebuffer {
         };
         let (w_u, h_u) = (self.width() as usize, self.height() as usize);
         let (w_f, h_f) = (w_u as f32, h_u as f32);
+        let cpu_vp = frame.unjittered_view_projection();
 
         for batch in &frame.particle_batches {
             for p in &batch.instances {
@@ -1623,17 +1626,16 @@ impl SoftwareFramebuffer {
                 if size <= 0.0 {
                     continue;
                 }
-                let Some(ndc_c) = frame.view_projection.transform_point(center) else {
+                let Some(ndc_c) = cpu_vp.transform_point(center) else {
                     continue;
                 };
                 if !(0.0..=1.0).contains(&ndc_c.z) {
                     continue;
                 }
-                let Some(ndc_r) = frame.view_projection.transform_point(center + right * size)
-                else {
+                let Some(ndc_r) = cpu_vp.transform_point(center + right * size) else {
                     continue;
                 };
-                let Some(ndc_u) = frame.view_projection.transform_point(center + up * size) else {
+                let Some(ndc_u) = cpu_vp.transform_point(center + up * size) else {
                     continue;
                 };
                 let cx = (ndc_c.x * 0.5 + 0.5) * w_f;

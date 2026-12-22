@@ -1,20 +1,28 @@
-//! Higher-level scene helpers, debug `LineList` wireframes, and [`tria_render::Stage`]
-//! bridge adapters connecting physics, Gaussian splats, particles, LOD/octree culling,
-//! and spatial 3D audio for Tria.rs.
+//! Higher-level scene helpers, interactive 3D transform gizmo, authoritative Stage
+//! undo/redo history, debug `LineList` wireframes, and [`tria_render::Stage`] bridge
+//! adapters connecting physics, Gaussian splats, particles, LOD/octree culling, and
+//! spatial 3D audio for Tria.rs.
 
 mod adapters;
+mod gizmo;
 mod helpers;
+mod history;
 
 pub use adapters::{
     StageLodBinding, StageLodManager, particle_system_to_batch, projected_splats_to_batch,
     push_particle_system, push_splat_cloud, splat_cloud_to_raw_batch, sync_audio_to_stage,
     sync_particle_system, sync_physics_to_stage, sync_projected_splats,
 };
+pub use gizmo::{
+    GizmoAxis, GizmoBasis, GizmoMode, GizmoSpace, TransformGizmo, orthonormal_basis_from_mat4,
+    sync_gizmo_to_physics,
+};
 pub use helpers::{
     LightGizmoDesc, aabb_helper, attach_helper, axes_helper, axes_line_mesh, bounding_box_helper,
     camera_frustum_batch, camera_frustum_helper, grid_helper, grid_line_mesh, light_gizmo,
     push_debug_batch, skeleton_batch, skeleton_helper,
 };
+pub use history::{EditCommand, EditHistory, EditHistoryError, TombstoneEntry};
 
 #[cfg(test)]
 mod tests {

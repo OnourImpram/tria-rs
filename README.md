@@ -23,8 +23,8 @@ Tria.rs is an 18-crate pure-Rust 3D engine, asset pipeline, and multi-tier rende
 
 | Tier | Backends | Transport & Lighting | Verified Parity |
 |---|---|---|---|
-| **Tier 0 (`WebGpuFull`)** | Vulkan, DX12, Metal, Browser WebGPU | SSBO Clustered Forward+ (`64` to `128+` lights), 4-cascade CSM, Split-Sum IBL + SH9, 4× MSAA, depth SSAO, Bloom, ACES/AgX/Reinhard, FXAA | Reference GPU tier (`4× MSAA` & `1×`) |
-| **Tier 1 (`WebGl2Downlevel`)** | Browser WebGL2 (`GLES 3.00`), Downlevel GL | Single-source WGSL composer (`0` SSBOs, `<= 12` fragment textures, `<= 3` UBOs/stage), 2D-wrapped `Rgba32Float` `textureLoad` data tables (`width <= 2048`), byte-offset instance slicing (`first_instance = 0`), automatic `Rgba16Float` / `Rgba8Unorm` negotiation | **Bit-exact `MAE = 0.0000`, `PSNR = 99.00 dB`** vs Tier 0 (`1×` matched, 64-light CSM+IBL+Bloom+FXAA) |
+| **Tier 0 (`WebGpuFull`)** | Vulkan, DX12, Metal, Browser WebGPU | SSBO Clustered Forward+ (`64` to `128+` lights), 4-cascade CSM, SH9 + 6-face GGX specular cubemap IBL, temporal frame contract, 4× MSAA, depth SSAO, Bloom, ACES/AgX/Reinhard, FXAA | Reference GPU tier (`4× MSAA` & `1×`) |
+| **Tier 1 (`WebGl2Downlevel`)** | Browser WebGL2 (`GLES 3.00`), Downlevel GL | Single-source WGSL composer (`0` SSBOs, `<= 12` fragment textures, `<= 3` UBOs/stage), shared 6-face GGX cubemap IBL, 2D-wrapped `Rgba32Float` `textureLoad` data tables (`width <= 2048`), byte-offset instance slicing (`first_instance = 0`), automatic `Rgba16Float` / `Rgba8Unorm` negotiation | **Bit-exact `MAE = 0.0000`, `PSNR = 99.00 dB`** vs Tier 0 (`1×` matched, 64-light CSM+IBL+Bloom+FXAA) |
 | **Tier 2 (`SoftwareFramebuffer`)** | Pure-Rust CPU (Native & WASM) | Deterministic zero-dependency CPU rasterizer & raycast picker | **`PSNR = 60.79 dB`, `SSIM = 1.0000`** vs RTX 5080 Vulkan & DX12 |
 
 In the browser, `apps/studio` cascades cleanly across **`WebGPU -> WebGL2 -> CPU/WASM`** using pristine `<canvas>` cloning (preventing `getContext("webgpu")` poisoning) with `webglcontextlost` / `webglcontextrestored` lifecycle recovery.
@@ -41,8 +41,9 @@ Full protocol, raw JSON samples, and caveats live in [docs/THREEJS_V1_BENCHMARK_
 | **10k scene traversal (hier, depth 4)** | **`1.84×` faster** in WASM (`0.895 ms` vs `1.690 ms`), **`2.67×`** native (`0.632 ms`) | 5/5 alternating-order paired wins (`Node v24`, `+simd128`) |
 | **10k instance matrix updates** | **`1.94×` faster** in WASM (`0.314 ms` vs `0.571 ms`), **`13.8×`** native (`0.041 ms`) | 5/5 paired wins; state lives in linear memory (small JS-packed curve batches remain faster in V8 JS) |
 | **6-DOF rigid-body physics** | Built-in `tria-physics` (`0.061 ms/step` 20-box stack) | 15-axis OBB SAT, spheres, capsules, kinematic moving platforms, non-solid sensor triggers, raycast |
-| **Rendering & world stack** | `tria-shadows`, `tria-shader` (DAG to WGSL), `tria-splats` (3DGS EWA), `tria-lod` (QEM + Octree), `tria-particles`, `tria-audio`, `tria-animation` (GPU skin/morph/IK) | Wired end-to-end and enforced by `scripts/wiring_gate.py` |
-| **Cross-platform CI matrix** | Linux (`ubuntu-24.04`), Windows (`windows-latest`), macOS/iOS (`macos-latest`) | Vulkan `llvmpipe`, DX12 WARP, Metal, `aarch64-apple-ios` / sim, Chromium WebGPU & WebGL2, Firefox, Apple WebKit |
+| **Rendering & world stack** | `tria-shadows`, `tria-shader` (DAG to WGSL + deterministic RFC 8259 JSON), `tria-splats` (3DGS EWA), `tria-lod` (QEM + Octree), `tria-particles`, `tria-audio`, `tria-animation` (GPU skin/morph/IK) | Wired end-to-end and enforced by `scripts/wiring_gate.py` |
+| **Editor core** | `tria-extras`: `TransformGizmo` (Translate/Rotate/Scale, grazing guards, shear-free orthonormal parent basis, physics lock) + Tombstone `EditHistory` Undo/Redo | Live in `apps/studio` (`G`/`E`/`S` gizmo, `X` World/Local, `Ctrl+Z`/`Ctrl+Y` undo/redo, `Delete` soft-delete) |
+| **Cross-platform CI matrix** | Linux (`ubuntu-24.04`), Windows (`windows-latest`), macOS/iOS (`macos-latest`) | **6/6 green**: Vulkan `llvmpipe`, DX12 WARP, Metal, `aarch64-apple-ios` / sim, Chromium WebGPU & ANGLE WebGL2, Firefox WebGL2, Apple WebKit WebGPU & WebGL2 |
 
 ## Quick Start (Rust API)
 

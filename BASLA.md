@@ -1,41 +1,45 @@
-# Tria.rs · Başlangıç kılavuzu
+# Tria.rs · Başlangıç Kılavuzu
 
-**0.3.0-alpha.1 · 15 Aralık 2026**  
-Bu sürümde sahne grafiği, materyal, animasyon, model yükleme, ışıklandırma ve nesne seçimi aynı çizim akışında çalışıyor. API geliştirme aşamasında. Kapsam ve test sınırları için [doğrulama raporuna](docs/VALIDATION_REPORT.md) bakın.
+**1.0.0** · Saf Rust 3B motoru ve WebGPU / WebGL2 / CPU görüntüleyici · [English README](README.md)
 
-![Tria Studio ekran görüntüsü](docs/evidence/images/studio.png)
+Tria.rs, birinci taraf tüm 20 paketinde sıfır `unsafe` (`forbid(unsafe_code)`) kullanan, sahne düzenleme katmanını değişmez `Frame` anlık görüntülerinden ayıran 18 crate'lik bir 3B motordur. Aynı sahne yerel GPU'larda (Vulkan, DX12, Metal), tarayıcıda **WebGPU** (Tier 0) ve **WebGL2 / GLES 3.00** (Tier 1) üzerinde, ayrıca yerleşik deterministik **CPU/WASM** referans rasterizer'ında (Tier 2) çalışır.
 
-## Kurulum yapmadan deneyin
+![Tria Studio çevrimdışı 10 sahneli Rust/WASM uygulaması](docs/evidence/images/studio.png)
 
-1. ZIP'i bir klasöre açın. Windows'ta uzun dosya yollarını önlemek için kısa bir ana klasör seçin.
-2. **dist/Tria-Studio.html** dosyasını masaüstü Chrome veya Edge ile açın. Dosyanın içinde Rust'tan derlenmiş WebAssembly, WebGPU kodu ve örnek sahneler var. Çalıştırmak için sunucu veya internet bağlantısı gerekmez.
-3. **Atlas** sahnesinde bir parçaya tıklayın. Adı sağda görünür, seçili parça renk değiştirir. Boşluğa tıklayarak seçimi kaldırın.
-4. **Yüzeyler** sahnesinde ışığı döndürüp pürüzlülük ve metal oranının yansımayı nasıl etkilediğini izleyin. **Hareket** sahnesi aynı geometriden 648 örnek üretir. WebGPU seçiliyken renk çizim sayacını kontrol edin. **Şerit** sahnesinde iskelet hareketi ile şekil değişimi birleşir.
-5. Çizim motorunu **CPU · Wasm** olarak değiştirerek parıltı veya siyah beyaz efektini deneyin. Kamera düğmesi görünen karenin PNG çıktısını kaydeder.
+## Tarayıcıda Hemen Deneyin
 
-WebGPU açılamadığında Studio CPU yolunu seçer. Sorunlu bir sürücüde doğrudan CPU ile açmak için dosya adresinin sonuna `#cpu` ekleyin. CPU çiziminde gölge ve MSAA yoktur. Uzun kenar 800 piksel ile sınırlıdır. Sisteminiz hareketi azaltmayı tercih ediyorsa sahne duraklatılmış başlar.
+1. `python3 scripts/studio.py` komutuyla tek dosyalık çevrimdışı **dist/Tria-Studio.html** paketini üretin (`~2.4 MiB`, sunucu veya internet bağlantısı gerektirmez).
+2. Dosyayı Chrome, Edge, Firefox veya Safari'de açın. Studio donanım yeteneğine göre otomatik olarak **WebGPU -> WebGL2 -> CPU/WASM** kademesinde başlar.
+3. Tier 1 WebGL2 / GLES 3.00 boru hattını doğrudan sınamak için adresin sonuna `#webgl2`, saf CPU/WASM referans yolunu açmak için `#cpu` ekleyin.
+4. `1` ile `0` tuşları arasında 10 yerleşik sahneyi gezin (glTF PBR Galerisi, Fiziksel PBR Matrisi, 4 Kademeli CSM Gölgeler, 64 Işıklı Clustered Forward+, GPU Skinning/Morph/IK, 6-DOF Fizik, 3B Gaussian Splatting, Canlı Shader Grafiği, Deterministik Parçacıklar ve SDF/QEM LOD Arazi).
 
 | Kontrol | İşlev |
 |---|---|
 | Sürükleme veya yön tuşları | Kamerayı nesne çevresinde döndürür |
-| Fare tekerleği, iki parmak veya + ve − | Yaklaştırır veya uzaklaştırır |
+| Fare tekerleği, iki parmak veya `+` / `-` | Yaklaştırır veya uzaklaştırır |
+| Tıklama | 3B sahne nesnesini ışın izleme ile seçer |
+| `G` / `E` / `S` ve `X` | Seçili nesne için Taşı / Döndür / Ölçekle gizmosunu ve Dünya/Yerel eksenini açar |
+| `Ctrl+Z` / `Ctrl+Y` / `Delete` | Yetkili `Stage` üzerinde geri al, yinele ve kurtarılabilir silme |
 | Boşluk | Oynatır veya duraklatır |
-| R | Kamerayı, zamanı, ışığı ve hızı sıfırlar |
-| Model aç veya dosyayı bırak | Yerel GLB, kaynakları gömülü glTF ya da OBJ yükler |
+| `R` | Kamerayı, zamanı, ışığı ve hızı sıfırlar |
+| Dosya bırakma | Yerel `.glb`, `.gltf`, `.obj`, 3DGS `.ply` veya `.hdr` IBL ortam haritası yükler |
 
-Dosya sınırı 32 MiB, sahne sınırı 700.000 üçgen ve 4.096 çizilebilir parçadır. Studio tek dosya açar. Bağımsız doku veya MTL dosyaları gerektiren modeller için Rust'taki kaynak çözümleyiciyi kullanın. Yerel modelde ilk animasyon oynatılır. Bir modelin açılması bütün materyal uzantılarının işlendiğini göstermez. [Kaynak arşivde test edilen modeller](docs/ASSET_CORPUS.md) ve [özellik karşılaştırması](docs/THREEJS_REFERENCE.md) kapsamı gösterir.
+## Rust ile Çalışın ve Doğrulayın
 
-## Rust ile çalışın
-
-Derleme için Rust 1.88.0, Cargo ve hedef platformun C bağlayıcısı gerekir. Çevrimdışı paketteki `vendor` klasörü, üç Cargo kilit dosyasındaki harici bağımlılıkların kaynaklarını içerir. Derleyici, işletim sistemi paketleri ve tarayıcı bu klasörde bulunmaz. `.cargo/config.toml` Cargo'yu yerel kaynaklara yönlendirir. Komutları arşivden çıkan `tria-rs` klasöründe çalıştırın. Kaynak paketini kullanıyorsanız ilk bağımlılık indirmesi için `--offline` seçeneğini kaldırın.
+Derleme için Rust 1.88+ ve Cargo gerekir. Tüm 5 çalışma alanını ve doğrulama kapılarını yerel olarak çalıştırmak için:
 
 ```sh
-python scripts/verify_bundle.py
-cargo test --locked --offline --workspace
-cargo run --locked --offline --release -p tria --example atlas -- atlas.ppm
-cargo run --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --features window --example viewer
+# Tüm çalışma alanları (format, clippy -D warnings, birim/entegrasyon ve GPU parite testleri)
+python3 scripts/check.py --group all --adapter
+python3 scripts/wiring_gate.py
+python3 scripts/consumer.py
+
+# Oynanabilir 3B Marble Obstacle Course dikey kesiti (600 kare deterministik test + PPM çıktı)
+cargo run --locked --release --manifest-path apps/showcase-game/Cargo.toml -- --frames 480 --out marble.ppm
+
+# Yerel pencere görüntüleyici ve CPU/GPU parite yakalama
+cargo run --locked --manifest-path crates/tria-wgpu/Cargo.toml --features window --example viewer
+cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- captures
 ```
 
-İlk komut Python 3.11 veya daha yeni sürümle arşiv içindeki SHA-256 listesini denetler. Son komut grafik sürücüsü ve ekran gerektirir. Windows ile macOS üzerinde yerel pencere çalışması bu teslimde sınanmadı.
-
-Yeni bir Rust projesine eklemek, kendi sahnenizi oluşturmak ve Studio'yu yeniden derlemek için [README](README.md) ile başlayın.
+Kapsam, ölçüm protokolü ve Three.js karşılaştırma verileri için [README.md](README.md), [docs/THREEJS_V1_BENCHMARK_REPORT.md](docs/THREEJS_V1_BENCHMARK_REPORT.md) ve [docs/V2_EXPANSION_PLAN.md](docs/V2_EXPANSION_PLAN.md) belgelerine bakın.

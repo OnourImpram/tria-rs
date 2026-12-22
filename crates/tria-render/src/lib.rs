@@ -14,9 +14,9 @@ mod frame;
 mod store;
 pub use frame::{
     AddressMode, ColorSpace, CsmSettings, CustomShaderSource, DebugLineBatch, DebugLineVertex,
-    Draw, EnvironmentMap, Frame, FrameError, FramePicker, IblData, Material, ParticleBatch,
-    ParticleInstance, Pick, PostProcessConfig, ShaderHandle, ShadingModel, SkinPalette, SplatBatch,
-    SplatRecord, Stage, Sun, Texture,
+    Draw, EnvironmentMap, Frame, FrameError, FramePicker, IblData, Material, NodeBinding,
+    ParticleBatch, ParticleInstance, Pick, PostProcessConfig, ShaderHandle, ShadingModel,
+    SkinPalette, SplatBatch, SplatRecord, Stage, Sun, Texture,
 };
 pub use store::{Handle, Store};
 mod effects;

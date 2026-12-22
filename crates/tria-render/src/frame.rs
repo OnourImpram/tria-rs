@@ -1005,6 +1005,8 @@ pub struct Draw {
     /// Object-to-world matrix. Use [`Draw::set_model`] to edit this and the
     /// derived normal matrix together.
     pub model: Mat4,
+    /// Previous frame's object-to-world matrix for temporal velocity / reprojection.
+    pub prev_model: Mat4,
     /// Inverse-transpose for normals.
     pub normal: Mat4,
     /// Optional index into [`Frame::skin_palettes`] for GPU skeletal skinning.
@@ -1033,11 +1035,18 @@ impl Draw {
             mesh,
             material,
             model,
+            prev_model: model,
             normal,
             skin_index: None,
             morph_weights: Vec::new(),
             layer_mask: u32::MAX,
         })
+    }
+    /// Overrides the previous-frame object-to-world matrix used for motion vectors.
+    #[must_use]
+    pub const fn with_prev_model(mut self, prev_model: Mat4) -> Self {
+        self.prev_model = prev_model;
+        self
     }
     /// Associates this draw with a [`Frame::skin_palettes`] entry.
     #[must_use]
@@ -1101,6 +1110,12 @@ pub struct Frame {
     pub view: Mat4,
     /// Camera view-to-clip projection matrix (defaults to [`Mat4::IDENTITY`] when built via [`Frame::new`]).
     pub projection: Mat4,
+    /// Unjittered camera view-to-clip projection matrix (always used by CSM, culling, picking, and CPU reference).
+    pub unjittered_projection: Mat4,
+    /// Subpixel NDC camera jitter offset `[dx, dy]` applied to [`Self::projection`] / [`Self::view_projection`].
+    pub jitter_offset: [f32; 2],
+    /// Previous frame's unjittered view-projection matrix for temporal reprojection.
+    pub prev_view_projection: Mat4,
     /// Camera world position.
     pub eye: Vec3,
     /// Elapsed scene time in seconds for animated shaders and particles.
@@ -1141,6 +1156,9 @@ impl Frame {
             view_projection,
             view: Mat4::IDENTITY,
             projection: Mat4::IDENTITY,
+            unjittered_projection: Mat4::IDENTITY,
+            jitter_offset: [0.0, 0.0],
+            prev_view_projection: view_projection,
             eye,
             time: 0.0,
             clear: [0.006, 0.012, 0.025, 1.],
@@ -1164,12 +1182,60 @@ impl Frame {
         let mut frame = Self::new(projection.mul_mat4(view), eye);
         frame.view = view;
         frame.projection = projection;
+        frame.unjittered_projection = projection;
         frame
+    }
+    /// Returns the unjittered projection matrix (falling back to [`Self::projection`]).
+    #[must_use]
+    pub fn unjittered_projection_matrix(&self) -> Mat4 {
+        if self.unjittered_projection != Mat4::IDENTITY {
+            self.unjittered_projection
+        } else {
+            self.projection
+        }
+    }
+    /// Returns the unjittered view-projection matrix used by CSM, culling, picking, and CPU reference rendering.
+    #[must_use]
+    pub fn unjittered_view_projection(&self) -> Mat4 {
+        if (self.jitter_offset[0] != 0.0 || self.jitter_offset[1] != 0.0)
+            && self.unjittered_projection != Mat4::IDENTITY
+            && self.view != Mat4::IDENTITY
+        {
+            self.unjittered_projection.mul_mat4(self.view)
+        } else {
+            self.view_projection
+        }
+    }
+    /// Applies a subpixel NDC jitter offset to [`Self::projection`] and [`Self::view_projection`]
+    /// while preserving [`Self::unjittered_projection`] for shadows, culling, picking, and CPU rasterization.
+    pub fn apply_subpixel_jitter(&mut self, offset_ndc: [f32; 2]) -> Result<(), FrameError> {
+        if !offset_ndc[0].is_finite() || !offset_ndc[1].is_finite() {
+            return Err(FrameError::InvalidCamera);
+        }
+        let base_proj = if self.unjittered_projection != Mat4::IDENTITY {
+            self.unjittered_projection
+        } else {
+            self.unjittered_projection = self.projection;
+            self.projection
+        };
+        let shift = Mat4::from_translation(Vec3::new(offset_ndc[0], offset_ndc[1], 0.0));
+        self.jitter_offset = offset_ndc;
+        if base_proj != Mat4::IDENTITY && self.view != Mat4::IDENTITY {
+            self.projection = shift.mul_mat4(base_proj);
+            self.view_projection = self.projection.mul_mat4(self.view);
+        } else {
+            self.view_projection = shift.mul_mat4(self.view_projection);
+        }
+        Ok(())
     }
     /// Validate projection, lighting, post-processing, materials, world transforms, and batches.
     pub fn validate(&self) -> Result<(), FrameError> {
         if !self.eye.is_finite()
             || !self.time.is_finite()
+            || !self.jitter_offset[0].is_finite()
+            || !self.jitter_offset[1].is_finite()
+            || !self.unjittered_projection.is_finite()
+            || !self.prev_view_projection.is_finite()
             || self.view_projection.inverse().is_none()
         {
             return Err(FrameError::InvalidCamera);
@@ -1228,7 +1294,10 @@ impl Frame {
         }
         for d in &self.draws {
             d.material.validate()?;
-            if !d.model.is_affine() || d.model.inverse().map(Mat4::transpose) != Some(d.normal) {
+            if !d.model.is_affine()
+                || !d.prev_model.is_affine()
+                || d.model.inverse().map(Mat4::transpose) != Some(d.normal)
+            {
                 return Err(FrameError::Transform(d.node));
             }
             if let Some(skin_idx) = d.skin_index
@@ -1362,12 +1431,17 @@ impl<'a> FramePicker<'a> {
     }
 }
 
-#[derive(Clone, Copy)]
-struct Binding {
-    mesh: Handle<MeshData>,
-    material: Handle<Material>,
-    skin_index: Option<u32>,
-    layer_mask: u32,
+/// Primitive attachment linking a scene node to mesh, material, skin, and render layers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NodeBinding {
+    /// Attached geometry handle.
+    pub mesh: Handle<MeshData>,
+    /// Attached material handle.
+    pub material: Handle<Material>,
+    /// Optional index into [`Stage::skin_palettes`].
+    pub skin_index: Option<u32>,
+    /// 32-bit visibility layer bitmask.
+    pub layer_mask: u32,
 }
 
 /// Authoring container with typed mesh/material/shader ownership and frame-level rendering state.
@@ -1405,8 +1479,10 @@ pub struct Stage {
     pub time: f32,
     /// Active camera layer bitmask used during extraction (default `u32::MAX`).
     pub layer_mask: u32,
-    bindings: HashMap<NodeId, Vec<Binding>>,
+    bindings: HashMap<NodeId, Vec<NodeBinding>>,
     morph_weights: HashMap<NodeId, Vec<f32>>,
+    prev_world_matrices: HashMap<NodeId, Mat4>,
+    prev_view_projection: Option<Mat4>,
 }
 
 impl Default for Stage {
@@ -1430,6 +1506,8 @@ impl Default for Stage {
             layer_mask: u32::MAX,
             bindings: HashMap::new(),
             morph_weights: HashMap::new(),
+            prev_world_matrices: HashMap::new(),
+            prev_view_projection: None,
         }
     }
 }
@@ -1469,13 +1547,68 @@ impl Stage {
         {
             return Err(FrameError::StaleResource(node));
         }
-        self.bindings.entry(node).or_default().push(Binding {
+        self.bindings.entry(node).or_default().push(NodeBinding {
             mesh,
             material,
             skin_index,
             layer_mask: u32::MAX,
         });
         Ok(())
+    }
+    /// Returns all primitive bindings currently attached to `node`.
+    #[must_use]
+    pub fn node_bindings(&self, node: NodeId) -> &[NodeBinding] {
+        self.bindings.get(&node).map_or(&[], Vec::as_slice)
+    }
+    /// Replaces primitive bindings for `node` after validating all handles.
+    pub fn restore_node_bindings(
+        &mut self,
+        node: NodeId,
+        bindings: Vec<NodeBinding>,
+    ) -> Result<(), FrameError> {
+        if self.scene.node(node).is_none() {
+            return Err(FrameError::StaleResource(node));
+        }
+        for binding in &bindings {
+            if self.meshes.get(binding.mesh).is_none()
+                || self.materials.get(binding.material).is_none()
+            {
+                return Err(FrameError::StaleResource(node));
+            }
+        }
+        if bindings.is_empty() {
+            self.bindings.remove(&node);
+        } else {
+            self.bindings.insert(node, bindings);
+        }
+        Ok(())
+    }
+    /// Returns active morph-target weights attached to `node`, if any.
+    #[must_use]
+    pub fn node_morph_weights(&self, node: NodeId) -> Option<&[f32]> {
+        self.morph_weights.get(&node).map(Vec::as_slice)
+    }
+    /// Snapshots current world transforms and camera `unjittered_vp` as the previous-frame
+    /// temporal history for subsequent [`Self::extract`] / [`Self::extract_with_camera`] calls.
+    pub fn record_temporal_history(&mut self, unjittered_vp: Mat4) -> Result<(), FrameError> {
+        if !unjittered_vp.is_finite() {
+            return Err(FrameError::InvalidCamera);
+        }
+        let world = self
+            .scene
+            .world_nodes()
+            .map_err(|source| FrameError::Scene(WorldExtractError::InvalidScene { source }))?;
+        self.prev_world_matrices.clear();
+        for node in world {
+            self.prev_world_matrices.insert(node.id, node.world);
+        }
+        self.prev_view_projection = Some(unjittered_vp);
+        Ok(())
+    }
+    /// Clears temporal reprojection history (call on camera cut or scene reset).
+    pub fn reset_temporal_history(&mut self) {
+        self.prev_world_matrices.clear();
+        self.prev_view_projection = None;
     }
     /// Updates the layer bitmask on all draw bindings attached to `node`.
     pub fn set_node_layer_mask(&mut self, node: NodeId, layer_mask: u32) {
@@ -1504,6 +1637,8 @@ impl Stage {
             .retain(|node, _| self.scene.node(*node).is_some());
         self.morph_weights
             .retain(|node, _| self.scene.node(*node).is_some());
+        self.prev_world_matrices
+            .retain(|node, _| self.scene.node(*node).is_some());
     }
     /// Take a scene snapshot, cull bounds and sort draws.
     pub fn frame(&self, vp: Mat4, eye: Vec3) -> Result<Frame, FrameError> {
@@ -1520,6 +1655,7 @@ impl Stage {
         let mut frame = self.extract(projection.mul_mat4(view), eye, cull)?;
         frame.view = view;
         frame.projection = projection;
+        frame.unjittered_projection = projection;
         Ok(frame)
     }
     /// Disable culling to retain off-camera shadow casters or perform full-scene queries.
@@ -1529,6 +1665,7 @@ impl Stage {
             .world_nodes()
             .map_err(|source| FrameError::Scene(WorldExtractError::InvalidScene { source }))?;
         let mut frame = Frame::new(vp, eye);
+        frame.prev_view_projection = self.prev_view_projection.unwrap_or(vp);
         frame.time = self.time;
         frame.lights = self.lights.clone();
         if let Some(sun) = self.lights.sun {
@@ -1563,6 +1700,11 @@ impl Stage {
                     frame.custom_shaders.entry(handle).or_insert(shader);
                 }
                 let mut draw = Draw::new(n.id, mesh.clone(), mat.clone(), n.world)?;
+                draw.prev_model = self
+                    .prev_world_matrices
+                    .get(&n.id)
+                    .copied()
+                    .unwrap_or(n.world);
                 draw.skin_index = binding.skin_index;
                 draw.layer_mask = binding.layer_mask;
                 if let Some(weights) = morphs {
@@ -1696,5 +1838,79 @@ mod tests {
         assert!(frame.csm.is_some());
         assert!(frame.environment.is_some());
         frame.validate().unwrap();
+    }
+
+    #[test]
+    fn temporal_history_tracks_prev_matrices_and_jitter_is_excluded_from_cpu_reference() {
+        use crate::SoftwareFramebuffer;
+
+        let mut stage = Stage::default();
+        let node = stage.scene.add_root(Node::new("mover")).unwrap();
+        let mesh = stage.meshes.insert(MeshData::plane(1.2, 1.2).unwrap());
+        let mat = stage.materials.insert(Material {
+            base_color: [0.9, 0.3, 0.2, 1.0],
+            unlit: true,
+            ..Default::default()
+        });
+        stage.attach(node, mesh, mat).unwrap();
+        assert_eq!(stage.node_bindings(node).len(), 1);
+
+        let view = Mat4::look_at_rh(Vec3::new(0.0, 0.0, 3.0), Vec3::ZERO, Vec3::Y).unwrap();
+        let proj = Mat4::perspective_rh_zo(1.0, 1.0, 0.1, 20.0).unwrap();
+        let vp0 = proj.mul_mat4(view);
+
+        let f0 = stage
+            .extract_with_camera(view, proj, Vec3::new(0.0, 0.0, 3.0), false)
+            .unwrap();
+        assert_eq!(f0.unjittered_projection, proj);
+        assert_eq!(f0.prev_view_projection, vp0);
+        assert_eq!(f0.draws[0].prev_model, f0.draws[0].model);
+
+        // Snapshot frame 0 history, then move node and camera
+        stage.record_temporal_history(vp0).unwrap();
+        stage
+            .scene
+            .node_mut(node)
+            .unwrap()
+            .transform_mut()
+            .set_translation(Vec3::new(0.4, 0.0, 0.0));
+        let view1 = Mat4::look_at_rh(Vec3::new(0.2, 0.0, 3.0), Vec3::ZERO, Vec3::Y).unwrap();
+        let mut f1 = stage
+            .extract_with_camera(view1, proj, Vec3::new(0.2, 0.0, 3.0), false)
+            .unwrap();
+        assert_eq!(f1.prev_view_projection, vp0);
+        assert_eq!(f1.draws[0].prev_model, Mat4::IDENTITY);
+        assert_ne!(f1.draws[0].model, f1.draws[0].prev_model);
+
+        // Render unjittered CPU reference, apply significant subpixel jitter, and verify CPU output is bit-exact!
+        let mut fb_clean = SoftwareFramebuffer::new(32, 32).unwrap();
+        fb_clean.render(&f1).unwrap();
+
+        f1.apply_subpixel_jitter([0.08, -0.06]).unwrap();
+        assert_eq!(f1.jitter_offset, [0.08, -0.06]);
+        assert_eq!(f1.unjittered_projection_matrix(), proj);
+        assert_ne!(f1.projection, proj);
+        assert_eq!(f1.unjittered_view_projection(), proj.mul_mat4(view1));
+
+        let mut fb_jittered = SoftwareFramebuffer::new(32, 32).unwrap();
+        fb_jittered.render(&f1).unwrap();
+        assert_eq!(
+            fb_clean.pixels(),
+            fb_jittered.pixels(),
+            "camera jitter must never alter SoftwareFramebuffer reference output"
+        );
+
+        // Verify node_bindings detach + restore round-trip
+        let saved = stage.node_bindings(node).to_vec();
+        stage.detach(node);
+        assert!(stage.node_bindings(node).is_empty());
+        stage.restore_node_bindings(node, saved.clone()).unwrap();
+        assert_eq!(stage.node_bindings(node), saved.as_slice());
+
+        stage.reset_temporal_history();
+        let f2 = stage
+            .extract_with_camera(view1, proj, Vec3::new(0.2, 0.0, 3.0), false)
+            .unwrap();
+        assert_eq!(f2.draws[0].prev_model, f2.draws[0].model);
     }
 }

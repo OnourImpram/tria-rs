@@ -9,8 +9,9 @@ use tria::prelude::*;
 use tria_animation::{apply_fabrik_to_scene, apply_two_bone_ik_to_scene};
 use tria_assets::Limits;
 use tria_extras::{
-    aabb_helper, camera_frustum_batch, skeleton_batch, sync_audio_to_stage, sync_particle_system,
-    sync_physics_to_stage, sync_projected_splats,
+    EditCommand, EditHistory, GizmoMode, GizmoSpace, TransformGizmo, aabb_helper,
+    camera_frustum_batch, skeleton_batch, sync_audio_to_stage, sync_gizmo_to_physics,
+    sync_particle_system, sync_physics_to_stage, sync_projected_splats,
 };
 use tria_physics::{PhysicsMaterial, RigidBody};
 use tria_splats::SplatCloud;
@@ -103,6 +104,9 @@ pub struct Exhibit {
     distance: f32,
     clear: [f32; 4],
     chosen: Option<NodeId>,
+    gizmo: TransformGizmo,
+    gizmo_visible: bool,
+    history: EditHistory,
     custom_ibl: Option<IblData>,
     last_time: Option<f32>,
     last_camera: Option<PerspectiveCamera>,
@@ -140,6 +144,9 @@ impl Exhibit {
             distance: built.distance,
             clear: built.clear,
             chosen: None,
+            gizmo: TransformGizmo::new(),
+            gizmo_visible: false,
+            history: EditHistory::new(),
             custom_ibl: None,
             last_time: None,
             last_camera: None,
@@ -216,6 +223,9 @@ impl Exhibit {
             distance,
             clear: [0.008, 0.011, 0.018, 1.0],
             chosen: None,
+            gizmo: TransformGizmo::new(),
+            gizmo_visible: false,
+            history: EditHistory::new(),
             custom_ibl: None,
             last_time: None,
             last_camera: None,
@@ -254,6 +264,9 @@ impl Exhibit {
             distance: built.distance,
             clear: built.clear,
             chosen: None,
+            gizmo: TransformGizmo::new(),
+            gizmo_visible: false,
+            history: EditHistory::new(),
             custom_ibl: None,
             last_time: None,
             last_camera: None,
@@ -356,7 +369,7 @@ impl Exhibit {
             return Ok(());
         };
         let clamped_idx = preset_index.min((SHADER_PRESET_NAMES.len() - 1) as u32);
-        let (compiled, source, mut custom_mat) =
+        let (compiled, source, mut custom_mat, graph_json) =
             scenes::compile_shader_preset(clamped_idx, param0)?;
         let hash = source.hash;
         let shader_handle = self.stage.register_shader(source);
@@ -369,6 +382,41 @@ impl Exhibit {
         sg.preset_index = clamped_idx;
         sg.param0 = param0;
         sg.compiled_wgsl = compiled.wgsl;
+        sg.graph_json = graph_json;
+        sg.live_nodes = compiled.live_node_count;
+        sg.eliminated_nodes = compiled.eliminated_node_count;
+        sg.has_vertex_stage = compiled.has_vertex_stage;
+        sg.hash = hash;
+        Ok(())
+    }
+
+    /// Return the canonical deterministic JSON serialization of the active `tria-shader` graph.
+    #[must_use]
+    pub fn shader_graph_json(&self) -> &str {
+        self.shader_graph
+            .as_ref()
+            .map_or("", |sg| sg.graph_json.as_str())
+    }
+
+    /// Transactional live reload of a JSON `tria-shader` graph in Scene 7 (preserves the
+    /// previous valid shader on parse, schema, cycle, or port-type validation failure).
+    pub fn load_shader_graph_json(&mut self, json: &str, param0: f32) -> Result<()> {
+        let Some(sg) = &mut self.shader_graph else {
+            return Err("Current scene does not have an active shader graph".into());
+        };
+        let (compiled, source, mut custom_mat, canonical_json) =
+            scenes::compile_shader_graph_json(json, param0)?;
+        let hash = source.hash;
+        let shader_handle = self.stage.register_shader(source);
+        custom_mat.shading_model = ShadingModel::CustomShader(shader_handle);
+        let mat_handle = self.stage.materials.insert(custom_mat);
+        for (&node_id, &mesh_handle) in sg.target_nodes.iter().zip(sg.target_meshes.iter()) {
+            self.stage.detach(node_id);
+            self.stage.attach(node_id, mesh_handle, mat_handle)?;
+        }
+        sg.param0 = param0;
+        sg.compiled_wgsl = compiled.wgsl;
+        sg.graph_json = canonical_json;
         sg.live_nodes = compiled.live_node_count;
         sg.eliminated_nodes = compiled.eliminated_node_count;
         sg.has_vertex_stage = compiled.has_vertex_stage;
@@ -496,8 +544,11 @@ impl Exhibit {
                 .sample_gpu(&mut self.stage, self.active_clip, time, Playback::PingPong)?;
         }
 
-        // 2. Turntable / kinetic node spins
+        // 2. Turntable / kinetic node spins (paused for any node currently locked by TransformGizmo)
         for &(id, axis, bias, speed) in &self.spin {
+            if self.gizmo.dragged_node() == Some(id) {
+                continue;
+            }
             if let Some(mut node) = self.stage.scene.node_mut(id) {
                 node.transform_mut().set_rotation(
                     Quat::from_axis_angle(axis, bias + time * speed).ok_or("Invalid time")?,
@@ -609,8 +660,14 @@ impl Exhibit {
 
         // 5. 6-DOF Deterministic Rigid-Body Physics (Scene 5)
         if let Some(phys) = &mut self.physics {
+            if self.gizmo.is_dragging() {
+                sync_gizmo_to_physics(&self.gizmo, &self.stage, &phys.bridge, &mut phys.world);
+            }
             if dt > 0.0 {
                 phys.world.step_fixed(dt, 1.0 / 120.0, 4);
+            }
+            if self.gizmo.is_dragging() {
+                sync_gizmo_to_physics(&self.gizmo, &self.stage, &phys.bridge, &mut phys.world);
             }
             sync_physics_to_stage(&phys.bridge, &phys.world, &mut self.stage);
         }
@@ -731,6 +788,12 @@ impl Exhibit {
         self.stage.post_process = self.settings.post;
 
         let mut f = self.stage.extract_with_camera(view, proj, eye, false)?;
+        let _ = self.stage.record_temporal_history(proj.mul_mat4(view));
+        if self.gizmo_visible
+            && let Some(batch) = self.gizmo.debug_batch(&self.stage, eye)
+        {
+            f.debug_lines.push(batch);
+        }
         f.sun.direction = sun_dir;
         f.sun.color = sun_color;
         f.ambient = if self.mode == 3 {
@@ -808,24 +871,135 @@ impl Exhibit {
     /// Pick a node using normalized device coordinates `[-1, 1]`.
     pub fn select(&mut self, f: &Frame, cam: PerspectiveCamera, x: f32, y: f32) -> Result<String> {
         let ray = cam.ray_from_ndc(x, y)?;
+        self.gizmo.cancel_drag(&mut self.stage);
         self.chosen = f.pick(ray).map(|h| h.node);
+        self.gizmo.target = self.chosen;
         Ok(self.selected_name())
     }
 
     /// Select a node explicitly from the Studio hierarchy tree using its raw `NodeId::get()`.
     pub fn select_node_raw(&mut self, raw_id: u64) -> String {
+        self.gizmo.cancel_drag(&mut self.stage);
         if raw_id == 0 {
             self.chosen = None;
+            self.gizmo.target = None;
             return String::new();
         }
         let found = self.stage.scene.world_nodes().ok().and_then(|nodes| {
             nodes
                 .into_iter()
-                .find(|n| n.id.get() == raw_id)
+                .find(|n| n.id.get() == raw_id && !self.history.is_tombstoned(n.id))
                 .map(|n| n.id)
         });
         self.chosen = found;
+        self.gizmo.target = found;
         self.selected_name()
+    }
+
+    /// Sets the active [`TransformGizmo`] mode (`Translate`, `Rotate`, or `Scale`).
+    pub fn set_gizmo_mode(&mut self, mode: GizmoMode) {
+        self.gizmo.mode = mode;
+    }
+
+    /// Sets the active [`TransformGizmo`] coordinate space (`World` or `Local`).
+    pub fn set_gizmo_space(&mut self, space: GizmoSpace) {
+        self.gizmo.space = space;
+    }
+
+    /// Controls whether the selected node renders an interactive 3D gizmo overlay.
+    pub fn set_gizmo_visible(&mut self, visible: bool) {
+        self.gizmo_visible = visible;
+    }
+
+    /// Pointer down on NDC `(x, y)`: returns `true` if a gizmo handle captured the pointer
+    /// (preventing orbit-camera capture).
+    pub fn gizmo_pointer_down(
+        &mut self,
+        cam: PerspectiveCamera,
+        ndc_x: f32,
+        ndc_y: f32,
+    ) -> Result<bool> {
+        if !self.gizmo_visible || self.gizmo.target.is_none() {
+            return Ok(false);
+        }
+        let ray = cam.ray_from_ndc(ndc_x, ndc_y)?;
+        Ok(self.gizmo.begin_drag(&self.stage, ray, cam.eye()).is_some())
+    }
+
+    /// Pointer move on NDC `(x, y)`: updates drag or hover highlight, returning `true` while dragging.
+    pub fn gizmo_pointer_move(
+        &mut self,
+        cam: PerspectiveCamera,
+        ndc_x: f32,
+        ndc_y: f32,
+    ) -> Result<bool> {
+        if !self.gizmo_visible || self.gizmo.target.is_none() {
+            return Ok(false);
+        }
+        let ray = cam.ray_from_ndc(ndc_x, ndc_y)?;
+        if self.gizmo.is_dragging() {
+            let changed = self.gizmo.update_drag(&mut self.stage, ray);
+            if changed && let Some(phys) = &mut self.physics {
+                sync_gizmo_to_physics(&self.gizmo, &self.stage, &phys.bridge, &mut phys.world);
+            }
+            return Ok(true);
+        }
+        self.gizmo.update_hover(&self.stage, ray, cam.eye());
+        Ok(false)
+    }
+
+    /// Finishes an active gizmo drag and commits one atomic [`EditCommand::SetTransform`] to [`EditHistory`].
+    pub fn gizmo_pointer_up(&mut self) -> bool {
+        let Some((node, before, after)) = self.gizmo.end_drag(&self.stage) else {
+            return false;
+        };
+        if before != after {
+            let tx = self.history.begin_transaction();
+            self.history.record_applied(EditCommand::SetTransform {
+                node,
+                before,
+                after,
+                transaction_id: Some(tx),
+            });
+        }
+        true
+    }
+
+    /// Soft-deletes the currently selected node via tombstone undo/redo.
+    pub fn delete_selected(&mut self) -> Result<bool> {
+        let Some(node) = self.chosen else {
+            return Ok(false);
+        };
+        self.gizmo.cancel_drag(&mut self.stage);
+        let cmd = EditCommand::delete_node(&self.stage, node)?;
+        self.history.execute(&mut self.stage, cmd)?;
+        self.chosen = None;
+        self.gizmo.target = None;
+        Ok(true)
+    }
+
+    /// Undoes the most recent authoritative `Stage` edit.
+    pub fn undo(&mut self) -> Result<bool> {
+        self.gizmo.cancel_drag(&mut self.stage);
+        Ok(self.history.undo(&mut self.stage)?)
+    }
+
+    /// Redoes the most recently undone authoritative `Stage` edit.
+    pub fn redo(&mut self) -> Result<bool> {
+        self.gizmo.cancel_drag(&mut self.stage);
+        Ok(self.history.redo(&mut self.stage)?)
+    }
+
+    /// Returns `true` if the per-Exhibit undo stack has at least one command.
+    #[must_use]
+    pub fn can_undo(&self) -> bool {
+        self.history.can_undo()
+    }
+
+    /// Returns `true` if the per-Exhibit redo stack has at least one command.
+    #[must_use]
+    pub fn can_redo(&self) -> bool {
+        self.history.can_redo()
     }
 
     /// Currently selected node ID (`0` when none).
@@ -850,7 +1024,11 @@ impl Exhibit {
             return "[]".to_string();
         };
         let mut out = String::from("[");
-        for (idx, wn) in world.iter().enumerate() {
+        let mut emitted = 0usize;
+        for wn in &world {
+            if self.history.is_tombstoned(wn.id) {
+                continue;
+            }
             let Some(node) = self.stage.scene.node(wn.id) else {
                 continue;
             };
@@ -863,9 +1041,10 @@ impl Exhibit {
                     break;
                 }
             }
-            if idx > 0 {
+            if emitted > 0 {
                 out.push(',');
             }
+            emitted += 1;
             let selected = self.chosen == Some(wn.id);
             let _ = write!(
                 out,
@@ -1180,5 +1359,60 @@ mod tests {
                 ..
             })
         ));
+    }
+
+    #[test]
+    fn wave_b_editor_gizmo_undo_redo_tombstone_and_shader_json_live_roundtrip() {
+        // 1. Live shader graph JSON export + transactional reload in Scene 7
+        let mut s7 = Exhibit::new(7).unwrap();
+        let json = s7.shader_graph_json().to_owned();
+        assert!(json.contains("\"schema_version\":1"));
+        let orig_wgsl = s7.shader_wgsl().to_owned();
+        // Invalid JSON fails transactionally without corrupting active shader
+        assert!(
+            s7.load_shader_graph_json("{\"schema_version\":999}", 0.0)
+                .is_err()
+        );
+        assert_eq!(s7.shader_wgsl(), orig_wgsl);
+        // Valid JSON reloads with bitwise-identical WGSL
+        s7.load_shader_graph_json(&json, 0.25).unwrap();
+        assert_eq!(s7.shader_wgsl(), orig_wgsl);
+
+        // 2. TransformGizmo + Tombstone Undo/Redo on Exhibit (Scene 0)
+        let mut ex = Exhibit::new(0).unwrap();
+        let (f0, cam) = ex
+            .frame_sized(160, 120, 0.1, 0.65, 0.28, 1.0, -0.28)
+            .unwrap();
+        let first_node = f0.draws[0].node;
+        ex.select_node_raw(first_node.get());
+        ex.set_gizmo_visible(true);
+        ex.set_gizmo_mode(GizmoMode::Translate);
+        ex.set_gizmo_space(GizmoSpace::World);
+        let (f1, _) = ex
+            .frame_sized(160, 120, 0.12, 0.65, 0.28, 1.0, -0.28)
+            .unwrap();
+        assert!(
+            !f1.debug_lines.is_empty(),
+            "enabled gizmo must emit overlay debug lines"
+        );
+        // Temporal history tracked across consecutive frames
+        assert_eq!(f1.prev_view_projection, f0.view_projection);
+
+        // Tombstone delete + undo restores exact draw count & NodeId
+        let draw_count_before = f1.draws.len();
+        assert!(ex.delete_selected().unwrap());
+        assert!(ex.can_undo());
+        let (f_del, _) = ex
+            .frame_sized(160, 120, 0.14, 0.65, 0.28, 1.0, -0.28)
+            .unwrap();
+        assert!(f_del.draws.len() < draw_count_before);
+        assert!(ex.undo().unwrap());
+        assert!(ex.can_redo());
+        let (f_restored, _) = ex
+            .frame_sized(160, 120, 0.16, 0.65, 0.28, 1.0, -0.28)
+            .unwrap();
+        assert_eq!(f_restored.draws.len(), draw_count_before);
+        // Verify gizmo_pointer_down returns cleanly on miss
+        assert!(!ex.gizmo_pointer_down(cam, -0.99, -0.99).unwrap());
     }
 }

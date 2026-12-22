@@ -180,6 +180,7 @@ pub struct ShaderGraphState {
     pub preset_index: u32,
     pub param0: f32,
     pub compiled_wgsl: String,
+    pub graph_json: String,
     pub live_nodes: usize,
     pub eliminated_nodes: usize,
     pub has_vertex_stage: bool,
@@ -1244,41 +1245,44 @@ pub fn build_splat_scene_from_cloud(cloud: SplatCloud, label: &str) -> Result<Bu
     Ok(state)
 }
 
-/// Compile one of the 7 `tria-shader` presets into a `(CompiledShader, CustomShaderSource, Material)`.
+/// Compile one of the 7 `tria-shader` presets into a `(CompiledShader, CustomShaderSource, Material, String)`.
 pub fn compile_shader_preset(
     preset_index: u32,
     param0: f32,
-) -> Result<(CompiledShader, CustomShaderSource, Material)> {
+) -> Result<(CompiledShader, CustomShaderSource, Material, String)> {
     let idx = preset_index.min((SHADER_PRESET_NAMES.len() - 1) as u32);
     let name = SHADER_PRESET_NAMES[idx as usize];
-    let compiled = match idx {
+    let (compiled, graph_json) = match idx {
         0 => {
             let (g, out) = shader_presets::hologram();
-            g.compile_wgsl(out)?
+            (g.compile_wgsl(out)?, g.to_json(out, None)?)
         }
         1 => {
             let (g, out) = shader_presets::marble();
-            g.compile_wgsl(out)?
+            (g.compile_wgsl(out)?, g.to_json(out, None)?)
         }
         2 => {
             let (g, out) = shader_presets::toon();
-            g.compile_wgsl(out)?
+            (g.compile_wgsl(out)?, g.to_json(out, None)?)
         }
         3 => {
             let (g, out) = shader_presets::water();
-            g.compile_wgsl(out)?
+            (g.compile_wgsl(out)?, g.to_json(out, None)?)
         }
         4 => {
             let (g, out) = shader_presets::dissolve();
-            g.compile_wgsl(out)?
+            (g.compile_wgsl(out)?, g.to_json(out, None)?)
         }
         5 => {
             let (g, out) = shader_presets::iridescent_plasma();
-            g.compile_wgsl(out)?
+            (g.compile_wgsl(out)?, g.to_json(out, None)?)
         }
         _ => {
             let (g, out, disp) = shader_presets::displaced_waves();
-            g.compile_wgsl_with_displacement(out, disp)?
+            (
+                g.compile_wgsl_with_displacement(out, disp)?,
+                g.to_json(out, Some(disp))?,
+            )
         }
     };
 
@@ -1354,7 +1358,31 @@ pub fn compile_shader_preset(
         double_sided,
         ..Default::default()
     };
-    Ok((compiled, source, material))
+    Ok((compiled, source, material, graph_json))
+}
+
+/// Parses, validates, and compiles a deterministic JSON shader graph document for live Studio reload.
+pub fn compile_shader_graph_json(
+    json: &str,
+    param0: f32,
+) -> Result<(CompiledShader, CustomShaderSource, Material, String)> {
+    let doc = tria_shader::ShaderGraph::from_json(json)?;
+    let compiled = match doc.displacement {
+        Some(disp) => doc.graph.compile_wgsl_with_displacement(doc.output, disp)?,
+        None => doc.graph.compile_wgsl(doc.output)?,
+    };
+    let canonical_json = doc.graph.to_json(doc.output, doc.displacement)?;
+    let mut params = [0.0_f32; 16];
+    params[0] = param0;
+    let source = tria::app::custom_shader_source("custom_json_graph", &compiled, params);
+    let material = Material {
+        base_color: [0.5, 0.7, 0.9, 1.0],
+        metallic: 0.25,
+        roughness: 0.25,
+        double_sided: true,
+        ..Default::default()
+    };
+    Ok((compiled, source, material, canonical_json))
 }
 
 /// Scene 7: Live Shader Graph (switchable across all 7 `tria-shader` presets + real WGSL inspector).
@@ -1366,7 +1394,7 @@ fn build_live_shader_graph(preset_index: u32) -> Result<BuiltSceneState> {
 
     let root = stage.scene.add_root(Node::new("Live Shader Stage"))?;
 
-    let (compiled, source, mut custom_mat) = compile_shader_preset(preset_index, 0.0)?;
+    let (compiled, source, mut custom_mat, graph_json) = compile_shader_preset(preset_index, 0.0)?;
     let shader_hash = source.hash;
     let shader_handle = stage.register_shader(source);
     custom_mat.shading_model = ShadingModel::CustomShader(shader_handle);
@@ -1435,6 +1463,7 @@ fn build_live_shader_graph(preset_index: u32) -> Result<BuiltSceneState> {
         preset_index,
         param0: 0.0,
         compiled_wgsl: compiled.wgsl,
+        graph_json,
         live_nodes: compiled.live_node_count,
         eliminated_nodes: compiled.eliminated_node_count,
         has_vertex_stage: compiled.has_vertex_stage,

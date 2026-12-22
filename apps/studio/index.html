@@ -846,9 +846,15 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
-// Orbit, zoom, and raycast pick
+// Orbit, zoom, gizmo manipulation (priority over orbit), and raycast pick
 const pointers = new Map();
 let moved = false;
+let gizmoDragging = false;
+let gizmoSpace = 0; // 0=World, 1=Local
+const pointerNdc = e => {
+  const b = vp.getBoundingClientRect();
+  return [(e.x - b.left) * 2 / b.width - 1, 1 - (e.y - b.top) * 2 / b.height];
+};
 const pinchSpan = () => {
   const [a, b] = [...pointers.values()];
   return Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
@@ -862,10 +868,34 @@ vp.onpointerdown = e => {
   vp.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, e);
   moved = pointers.size > 1;
+  if (pointers.size === 1 && studio) {
+    const [ndcX, ndcY] = pointerNdc(e);
+    try {
+      if (studio.gizmo_pointer_down(ndcX, ndcY)) {
+        gizmoDragging = true;
+        moved = true;
+        dirty = true;
+      }
+    } catch (_) {}
+  }
 };
 vp.onpointermove = e => {
+  if (gizmoDragging && studio) {
+    const [ndcX, ndcY] = pointerNdc(e);
+    try {
+      studio.gizmo_pointer_move(ndcX, ndcY);
+      dirty = true;
+    } catch (_) {}
+    return;
+  }
   const prev = pointers.get(e.pointerId);
-  if (!prev) return;
+  if (!prev) {
+    if (studio && e.target.tagName === 'CANVAS') {
+      const [ndcX, ndcY] = pointerNdc(e);
+      try { studio.gizmo_pointer_move(ndcX, ndcY); } catch (_) {}
+    }
+    return;
+  }
   const span0 = pointers.size === 2 ? pinchSpan() : 0;
   if (!moved && Math.hypot(e.x - prev.x, e.y - prev.y) < 3) return;
   moved = true;
@@ -873,12 +903,24 @@ vp.onpointermove = e => {
   if (span0) scaleZoom(span0 / pinchSpan());
   else orbitBy(e.x - prev.x, e.y - prev.y);
 };
-vp.onpointercancel = vp.onlostpointercapture = e => pointers.delete(e.pointerId);
+vp.onpointercancel = vp.onlostpointercapture = e => {
+  pointers.delete(e.pointerId);
+  if (gizmoDragging && studio) {
+    gizmoDragging = false;
+    studio.gizmo_pointer_up();
+    dirty = true;
+  }
+};
 vp.onpointerup = e => {
+  if (gizmoDragging && studio) {
+    pointers.delete(e.pointerId);
+    gizmoDragging = false;
+    studio.gizmo_pointer_up();
+    dirty = true;
+    return;
+  }
   if (!pointers.delete(e.pointerId) || moved || !studio) return;
-  const b = vp.getBoundingClientRect();
-  const ndcX = (e.x - b.left) * 2 / b.width - 1;
-  const ndcY = 1 - (e.y - b.top) * 2 / b.height;
+  const [ndcX, ndcY] = pointerNdc(e);
   try {
     $('picked').textContent = studio.pick(ndcX, ndcY) || '—';
     dirty = true;
@@ -1023,14 +1065,40 @@ vp.ondragover = () => vp.classList.add('over');
 vp.ondragleave = () => vp.classList.remove('over');
 addEventListener('drop', e => { e.preventDefault(); vp.classList.remove('over'); loadAssetFile(e.dataTransfer.files[0]); });
 
-// Keyboard shortcuts (1-9, 0 switch scenes; Space play/pause; R reset; +/- zoom; Arrows orbit)
+// Keyboard shortcuts (1-9, 0 switch scenes; Space play/pause; R reset; G/E/S gizmo; X world/local; Ctrl+Z/Y undo/redo; Del soft-delete; +/- zoom; Arrows orbit)
 addEventListener('keydown', e => {
   if (e.target.closest('button,select,input,textarea')) return;
+  if ((e.ctrlKey || e.metaKey) && studio) {
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      try { if (studio.undo()) { dirty = true; refreshTree(); signal('Undo applied.'); } } catch (err) { signal(fmtErr(err)); }
+      return;
+    }
+    if (k === 'y' || (k === 'z' && e.shiftKey)) {
+      e.preventDefault();
+      try { if (studio.redo()) { dirty = true; refreshTree(); signal('Redo applied.'); } } catch (err) { signal(fmtErr(err)); }
+      return;
+    }
+  }
   if (e.key >= '1' && e.key <= '9') { e.preventDefault(); selectScene(Number(e.key) - 1); return; }
   if (e.key === '0') { e.preventDefault(); selectScene(9); return; }
+  const setGizmo = (m, label) => {
+    if (!studio) return;
+    studio.set_gizmo_mode(m);
+    studio.set_gizmo_visible(true);
+    dirty = true;
+    signal(`Gizmo: ${label} (${gizmoSpace ? 'Local' : 'World'})`);
+  };
   const actions = {
     ' ': () => $('play').click(),
     r: resetCamera, R: resetCamera,
+    g: () => setGizmo(0, 'Translate'), G: () => setGizmo(0, 'Translate'),
+    e: () => setGizmo(1, 'Rotate'), E: () => setGizmo(1, 'Rotate'),
+    s: () => setGizmo(2, 'Scale'), S: () => setGizmo(2, 'Scale'),
+    x: () => { if (!studio) return; gizmoSpace = gizmoSpace ? 0 : 1; studio.set_gizmo_space(gizmoSpace); dirty = true; signal(`Gizmo space: ${gizmoSpace ? 'Local' : 'World'}`); },
+    X: () => { if (!studio) return; gizmoSpace = gizmoSpace ? 0 : 1; studio.set_gizmo_space(gizmoSpace); dirty = true; signal(`Gizmo space: ${gizmoSpace ? 'Local' : 'World'}`); },
+    Delete: () => { if (!studio) return; try { if (studio.delete_selected()) { $('picked').textContent = '—'; dirty = true; refreshTree(); signal('Node hidden (Ctrl+Z to restore).'); } } catch (err) { signal(fmtErr(err)); } },
     '+': () => scaleZoom(0.85), '=': () => scaleZoom(0.85),
     '-': () => scaleZoom(1.18),
     ArrowLeft: () => orbitBy(-14, 0),

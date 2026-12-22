@@ -6,8 +6,16 @@
 //! live `tria-wgpu` custom shader ABI (`@group(0)` `FrameUniforms`, `@group(1)`
 //! `CustomParams` + optional texture/sampler) that validate cleanly with `naga 24`.
 
+mod json;
+
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::fmt::{self, Write as _};
+
+/// Schema version emitted and accepted by [`ShaderGraph::to_json`] and [`ShaderGraph::from_json`].
+pub const SHADER_GRAPH_SCHEMA_VERSION: u32 = 1;
+
+/// Maximum number of nodes permitted in a single [`ShaderGraph`] (guards against DoS / runaway graphs).
+pub const MAX_SHADER_GRAPH_NODES: usize = 4096;
 
 /// WGSL value types supported inside a [`ShaderGraph`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -63,6 +71,15 @@ pub enum ShaderError {
     InvalidUniformSlot(u8),
     /// A fragment-only node (such as `SampleTexture2D`) was reached from a vertex displacement output.
     VertexStageUnsupported(&'static str),
+    /// Graph exceeds [`MAX_SHADER_GRAPH_NODES`].
+    NodeLimitExceeded {
+        /// Actual node count.
+        count: usize,
+        /// Maximum allowed node count.
+        max: usize,
+    },
+    /// Malformed or schema-invalid JSON shader graph document.
+    InvalidJson(String),
 }
 
 impl fmt::Display for ShaderError {
@@ -88,6 +105,10 @@ impl fmt::Display for ShaderError {
             Self::VertexStageUnsupported(node) => {
                 write!(f, "node `{node}` is not supported in the vertex stage")
             }
+            Self::NodeLimitExceeded { count, max } => {
+                write!(f, "shader graph has {count} nodes (limit {max})")
+            }
+            Self::InvalidJson(msg) => write!(f, "invalid shader graph JSON: {msg}"),
         }
     }
 }
@@ -318,8 +339,21 @@ impl CompiledShader {
     }
 }
 
+/// Serializable, schema-versioned shader graph document.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ShaderGraphDocument {
+    /// Format schema version ([`SHADER_GRAPH_SCHEMA_VERSION`]).
+    pub schema_version: u32,
+    /// Expression DAG.
+    pub graph: ShaderGraph,
+    /// Fragment PBR surface output bindings.
+    pub output: PbrSurfaceOutput,
+    /// Optional vertex displacement output (`vec3<f32>` or scalar `f32`).
+    pub displacement: Option<ShaderNodeId>,
+}
+
 /// Strongly-typed DAG of [`ShaderNode`] expressions compiling to standalone WGSL.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct ShaderGraph {
     nodes: Vec<ShaderNode>,
 }
@@ -352,6 +386,81 @@ impl ShaderGraph {
     #[must_use]
     pub fn node_count(&self) -> usize {
         self.nodes.len()
+    }
+
+    /// Read-only slice of all registered nodes indexed by [`ShaderNodeId`].
+    #[must_use]
+    pub fn nodes(&self) -> &[ShaderNode] {
+        &self.nodes
+    }
+
+    /// Validates node limits, reachability, acyclicity, finite literals, uniform slots,
+    /// port types, and stage constraints without emitting WGSL.
+    pub fn validate(
+        &self,
+        output: PbrSurfaceOutput,
+        displacement: Option<ShaderNodeId>,
+    ) -> Result<(), ShaderError> {
+        if self.nodes.len() > MAX_SHADER_GRAPH_NODES {
+            return Err(ShaderError::NodeLimitExceeded {
+                count: self.nodes.len(),
+                max: MAX_SHADER_GRAPH_NODES,
+            });
+        }
+        let frag_roots = [
+            output.base_color,
+            output.metallic,
+            output.roughness,
+            output.emissive,
+            output.alpha,
+        ];
+        let frag_order = self.collect_sorted_subgraph(&frag_roots)?;
+        let frag_types = self.infer_types(&frag_order, false)?;
+        let check_out = |ctx: &'static str, id: ShaderNodeId, expected: ValueType| {
+            let actual = frag_types[&id];
+            if actual != expected {
+                Err(ShaderError::TypeMismatch {
+                    context: ctx,
+                    expected,
+                    actual,
+                })
+            } else {
+                Ok(())
+            }
+        };
+        check_out("output.base_color", output.base_color, ValueType::Vec3)?;
+        check_out("output.metallic", output.metallic, ValueType::Float)?;
+        check_out("output.roughness", output.roughness, ValueType::Float)?;
+        check_out("output.emissive", output.emissive, ValueType::Vec3)?;
+        check_out("output.alpha", output.alpha, ValueType::Float)?;
+
+        if let Some(disp_id) = displacement {
+            let vert_order = self.collect_sorted_subgraph(&[disp_id])?;
+            let vert_types = self.infer_types(&vert_order, true)?;
+            let disp_ty = vert_types[&disp_id];
+            if disp_ty != ValueType::Vec3 && disp_ty != ValueType::Float {
+                return Err(ShaderError::TypeMismatch {
+                    context: "output.displacement",
+                    expected: ValueType::Vec3,
+                    actual: disp_ty,
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// Serializes a validated shader graph document to canonical deterministic RFC 8259 JSON.
+    pub fn to_json(
+        &self,
+        output: PbrSurfaceOutput,
+        displacement: Option<ShaderNodeId>,
+    ) -> Result<String, ShaderError> {
+        json::serialize_graph(self, output, displacement)
+    }
+
+    /// Parses and validates a deterministic JSON shader graph document.
+    pub fn from_json(input: &str) -> Result<ShaderGraphDocument, ShaderError> {
+        json::deserialize_graph(input)
     }
 
     fn collect_sorted_subgraph(
@@ -954,6 +1063,12 @@ impl ShaderGraph {
         output: PbrSurfaceOutput,
         displacement: Option<ShaderNodeId>,
     ) -> Result<CompiledShader, ShaderError> {
+        if self.nodes.len() > MAX_SHADER_GRAPH_NODES {
+            return Err(ShaderError::NodeLimitExceeded {
+                count: self.nodes.len(),
+                max: MAX_SHADER_GRAPH_NODES,
+            });
+        }
         let frag_roots = [
             output.base_color,
             output.metallic,
@@ -1866,5 +1981,139 @@ mod tests {
             ),
             Err(ShaderError::VertexStageUnsupported("SampleTexture2D"))
         );
+    }
+
+    #[test]
+    fn json_round_trip_preserves_exact_wgsl_hash_for_all_seven_presets() {
+        for (name, (graph, out)) in [
+            ("hologram", presets::hologram()),
+            ("marble", presets::marble()),
+            ("toon", presets::toon()),
+            ("water", presets::water()),
+            ("dissolve", presets::dissolve()),
+            ("iridescent_plasma", presets::iridescent_plasma()),
+        ] {
+            let expected = graph.compile_wgsl(out).unwrap();
+            let json1 = graph.to_json(out, None).unwrap();
+            let json2 = graph.to_json(out, None).unwrap();
+            assert_eq!(json1, json2, "JSON output for {name} must be deterministic");
+
+            let doc = ShaderGraph::from_json(&json1)
+                .unwrap_or_else(|e| panic!("failed parsing JSON for {name}: {e}"));
+            assert_eq!(doc.schema_version, SHADER_GRAPH_SCHEMA_VERSION);
+            assert_eq!(doc.displacement, None);
+            assert_eq!(doc.output, out);
+            let recompiled = doc.graph.compile_wgsl(doc.output).unwrap();
+            assert_eq!(
+                expected.hash(),
+                recompiled.hash(),
+                "WGSL hash diverged after JSON round-trip for {name}"
+            );
+            assert_eq!(expected.wgsl, recompiled.wgsl);
+        }
+
+        // Vertex displacement preset round-trip
+        let (graph, out, disp) = presets::displaced_waves();
+        let expected = graph.compile_wgsl_with_displacement(out, disp).unwrap();
+        let json = graph.to_json(out, Some(disp)).unwrap();
+        let doc = ShaderGraph::from_json(&json).unwrap();
+        assert_eq!(doc.displacement, Some(disp));
+        let recompiled = doc
+            .graph
+            .compile_wgsl_with_displacement(doc.output, doc.displacement.unwrap())
+            .unwrap();
+        assert_eq!(expected.hash(), recompiled.hash());
+        assert_eq!(expected.wgsl, recompiled.wgsl);
+    }
+
+    #[test]
+    fn json_rejects_bad_schema_unknown_fields_cycles_type_errors_and_node_caps() {
+        // Unsupported schema version
+        let err = ShaderGraph::from_json(
+            r#"{"schema_version":99,"nodes":[],"output":{"base_color":0,"metallic":0,"roughness":0,"emissive":0,"alpha":0}}"#,
+        )
+        .unwrap_err();
+        assert!(matches!(err, ShaderError::InvalidJson(_)));
+
+        // Unknown top-level field
+        let err = ShaderGraph::from_json(
+            r#"{"schema_version":1,"evil":true,"nodes":[],"output":{"base_color":0,"metallic":0,"roughness":0,"emissive":0,"alpha":0}}"#,
+        )
+        .unwrap_err();
+        assert!(matches!(err, ShaderError::InvalidJson(_)));
+
+        // Unknown shader op
+        let err = ShaderGraph::from_json(
+            r#"{"schema_version":1,"nodes":[{"op":"InjectWgsl"}],"output":{"base_color":0,"metallic":0,"roughness":0,"emissive":0,"alpha":0}}"#,
+        )
+        .unwrap_err();
+        assert!(matches!(err, ShaderError::InvalidJson(_)));
+
+        // Cycle in JSON graph
+        let err = ShaderGraph::from_json(
+            r#"{"schema_version":1,"nodes":[
+                {"op":"Sin","input":1},
+                {"op":"Cos","input":0},
+                {"op":"ConstVec3","value":[1,1,1]}
+            ],"output":{"base_color":2,"metallic":0,"roughness":1,"emissive":2,"alpha":0}}"#,
+        )
+        .unwrap_err();
+        assert_eq!(err, ShaderError::CycleDetected);
+
+        // Type mismatch in JSON graph
+        let err = ShaderGraph::from_json(
+            r#"{"schema_version":1,"nodes":[
+                {"op":"ConstFloat","value":0.5}
+            ],"output":{"base_color":0,"metallic":0,"roughness":0,"emissive":0,"alpha":0}}"#,
+        )
+        .unwrap_err();
+        assert!(matches!(err, ShaderError::TypeMismatch { .. }));
+
+        // Duplicate JSON keys rejected
+        let err = ShaderGraph::from_json(
+            r#"{"schema_version":1,"schema_version":1,"nodes":[],"output":{"base_color":0,"metallic":0,"roughness":0,"emissive":0,"alpha":0}}"#,
+        )
+        .unwrap_err();
+        assert!(matches!(err, ShaderError::InvalidJson(_)));
+
+        // Non-finite literal rejected by to_json
+        let mut bad = ShaderGraph::new();
+        let nan = bad.add_node(ShaderNode::ConstFloat(f32::NAN));
+        let v3 = bad.add_node(ShaderNode::ConstVec3([1.0, 1.0, 1.0]));
+        let c1 = bad.add_node(ShaderNode::ConstFloat(1.0));
+        assert_eq!(
+            bad.to_json(
+                PbrSurfaceOutput {
+                    base_color: v3,
+                    metallic: nan,
+                    roughness: c1,
+                    emissive: v3,
+                    alpha: c1,
+                },
+                None,
+            ),
+            Err(ShaderError::NonFiniteLiteral)
+        );
+
+        // Node cap enforcement
+        let mut huge = ShaderGraph::new();
+        let v3 = huge.add_node(ShaderNode::ConstVec3([1.0, 1.0, 1.0]));
+        let c1 = huge.add_node(ShaderNode::ConstFloat(1.0));
+        for _ in 0..MAX_SHADER_GRAPH_NODES {
+            huge.add_node(ShaderNode::ConstFloat(0.0));
+        }
+        assert!(matches!(
+            huge.validate(
+                PbrSurfaceOutput {
+                    base_color: v3,
+                    metallic: c1,
+                    roughness: c1,
+                    emissive: v3,
+                    alpha: c1,
+                },
+                None,
+            ),
+            Err(ShaderError::NodeLimitExceeded { .. })
+        ));
     }
 }

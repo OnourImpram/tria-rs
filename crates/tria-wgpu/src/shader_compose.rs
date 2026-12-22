@@ -58,7 +58,7 @@ const TIER1_PBR_BINDINGS: &str = r#"
 @group(0) @binding(2) var t_shadow: texture_depth_2d_array;
 @group(0) @binding(3) var s_shadow: sampler_comparison;
 @group(0) @binding(4) var<uniform> u_ibl: IblUniform;
-@group(0) @binding(5) var t_env: texture_2d<f32>;
+@group(0) @binding(5) var t_env: texture_cube<f32>;
 @group(0) @binding(6) var t_brdf_lut: texture_2d<f32>;
 @group(0) @binding(7) var s_ibl: sampler;
 @group(0) @binding(8) var t_lights: texture_2d<f32>;

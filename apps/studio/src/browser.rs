@@ -169,6 +169,92 @@ impl Studio {
         self.exhibit.shader_info_json()
     }
 
+    /// Canonical deterministic RFC 8259 JSON representation of the active `tria-shader` graph.
+    pub fn shader_graph_json(&self) -> String {
+        self.exhibit.shader_graph_json().to_owned()
+    }
+
+    /// Transactionally validate and hot-reload a JSON shader graph in Scene 7.
+    pub fn load_shader_graph_json(
+        &mut self,
+        json: &str,
+        param0: f32,
+    ) -> std::result::Result<(), JsValue> {
+        self.exhibit
+            .load_shader_graph_json(json, param0)
+            .map_err(js)
+    }
+
+    /// Configure 3D transform gizmo mode (`0=Translate`, `1=Rotate`, `2=Scale`).
+    pub fn set_gizmo_mode(&mut self, mode: u32) {
+        let m = match mode {
+            1 => tria_extras::GizmoMode::Rotate,
+            2 => tria_extras::GizmoMode::Scale,
+            _ => tria_extras::GizmoMode::Translate,
+        };
+        self.exhibit.set_gizmo_mode(m);
+    }
+
+    /// Configure 3D transform gizmo space (`0=World`, `1=Local`).
+    pub fn set_gizmo_space(&mut self, space: u32) {
+        let s = match space {
+            1 => tria_extras::GizmoSpace::Local,
+            _ => tria_extras::GizmoSpace::World,
+        };
+        self.exhibit.set_gizmo_space(s);
+    }
+
+    /// Toggle 3D transform gizmo overlay visibility for the selected node.
+    pub fn set_gizmo_visible(&mut self, visible: bool) {
+        self.exhibit.set_gizmo_visible(visible);
+    }
+
+    /// Pointer down on NDC `(x, y)`: returns `true` if a gizmo handle captured the drag.
+    pub fn gizmo_pointer_down(&mut self, x: f32, y: f32) -> std::result::Result<bool, JsValue> {
+        let Some((_, cam)) = self.last.as_ref() else {
+            return Ok(false);
+        };
+        self.exhibit.gizmo_pointer_down(*cam, x, y).map_err(js)
+    }
+
+    /// Pointer move on NDC `(x, y)`: returns `true` while actively dragging a gizmo handle.
+    pub fn gizmo_pointer_move(&mut self, x: f32, y: f32) -> std::result::Result<bool, JsValue> {
+        let Some((_, cam)) = self.last.as_ref() else {
+            return Ok(false);
+        };
+        self.exhibit.gizmo_pointer_move(*cam, x, y).map_err(js)
+    }
+
+    /// Complete an active gizmo drag and commit one atomic undo command.
+    pub fn gizmo_pointer_up(&mut self) -> bool {
+        self.exhibit.gizmo_pointer_up()
+    }
+
+    /// Soft-delete the currently selected node (recoverable via `undo()`).
+    pub fn delete_selected(&mut self) -> std::result::Result<bool, JsValue> {
+        self.exhibit.delete_selected().map_err(js)
+    }
+
+    /// Undo the latest Stage edit.
+    pub fn undo(&mut self) -> std::result::Result<bool, JsValue> {
+        self.exhibit.undo().map_err(js)
+    }
+
+    /// Redo the latest undone Stage edit.
+    pub fn redo(&mut self) -> std::result::Result<bool, JsValue> {
+        self.exhibit.redo().map_err(js)
+    }
+
+    /// Whether undo is available for the active scene.
+    pub fn can_undo(&self) -> bool {
+        self.exhibit.can_undo()
+    }
+
+    /// Whether redo is available for the active scene.
+    pub fn can_redo(&self) -> bool {
+        self.exhibit.can_redo()
+    }
+
     /// Switch deterministic particle preset (`0..6`) and seed in Scene 8.
     pub fn set_particle_preset(&mut self, preset: u32, seed: u32) {
         self.exhibit.set_particle_preset(preset, u64::from(seed));

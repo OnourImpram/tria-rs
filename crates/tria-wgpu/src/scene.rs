@@ -521,7 +521,8 @@ impl Prepared {
             lights.push(GpuLightV4::zeroed());
         }
 
-        let persp = extract_perspective_params(frame.projection);
+        let unjittered_proj = frame.unjittered_projection_matrix();
+        let persp = extract_perspective_params(unjittered_proj);
         let (cluster_cells, cluster_indices, cluster_params, cluster_depth) =
             if let Some((_, _, near, far)) = persp
                 && total_dynamic_lights > 0
@@ -535,7 +536,7 @@ impl Prepared {
                 );
                 grid.assign_lights(
                     frame.view,
-                    frame.projection,
+                    unjittered_proj,
                     &frame.lights.points,
                     &frame.lights.spots,
                 );
@@ -789,7 +790,8 @@ fn build_csm(
     if let Some(cfg) = frame.csm {
         let res = cfg.resolution.max(16);
         let count = cfg.cascade_count.clamp(1, 4);
-        if extract_perspective_params(frame.projection).is_some() {
+        let unjittered_proj = frame.unjittered_projection_matrix();
+        if extract_perspective_params(unjittered_proj).is_some() {
             let shadow_cfg = CsmConfig {
                 cascade_count: count,
                 lambda: cfg.lambda,
@@ -799,12 +801,9 @@ fn build_csm(
                 normal_bias: cfg.normal_bias,
             };
             // `tria-shadows` expects light propagation direction (from sun toward surface = `-sun_to_light`).
-            let cascades = compute_cascades_for_camera(
-                frame.view,
-                frame.projection,
-                -sun_to_light,
-                shadow_cfg,
-            );
+            // Always pass unjittered projection so TAA camera jitter never shakes shadow cascades.
+            let cascades =
+                compute_cascades_for_camera(frame.view, unjittered_proj, -sun_to_light, shadow_cfg);
             let actual = cascades.len().min(4);
             for (i, c) in cascades.iter().take(4).enumerate() {
                 light_vp[i] = mat4_cols(c.light_view_proj);
