@@ -257,7 +257,7 @@ impl Prepared {
         width: u32,
         height: u32,
         output_is_srgb: bool,
-        allow_ssao: bool,
+        full_tier: bool,
         hdr_is_ldr: bool,
     ) -> Result<Self, GpuError> {
         frame.validate().map_err(GpuError::Frame)?;
@@ -599,7 +599,7 @@ impl Prepared {
         // --- IBL / Hemisphere / Fog ---
         let default_rig = LightingRig::default();
         let ibl = build_ibl_uniform(frame, &default_rig);
-        let allow_advanced = allow_ssao && !hdr_is_ldr;
+        let allow_advanced = full_tier && !hdr_is_ldr;
         let effective_fog = if frame.post_process.volumetric_fog_enabled && !allow_advanced {
             match frame.lights.fog {
                 Fog::None => Fog::Exp2 {
@@ -666,7 +666,7 @@ impl Prepared {
         // Post-process & SSAO uniforms
         let pp = &frame.post_process;
         let bloom_active = pp.bloom_enabled && !hdr_is_ldr;
-        let ssao_active = pp.ssao_enabled && allow_ssao;
+        let ssao_active = pp.ssao_enabled;
         let tone_map_mode = if neutral_post || hdr_is_ldr {
             3u32 // Linear passthrough (PBR already applied per-fragment Reinhard; unlit/clear stay exact!)
         } else {
@@ -702,11 +702,15 @@ impl Prepared {
             _pad2: 0,
         };
 
-        let inv_proj = frame.projection.inverse().unwrap_or(Mat4::IDENTITY);
         let ssao_uniform = SsaoUniformV4 {
-            projection: mat4_cols(frame.projection),
-            inv_projection: mat4_cols(inv_proj),
-            params: [pp.ssao_radius, pp.ssao_bias, pp.ssao_intensity, 0.0],
+            view_proj: mat4_cols(frame.view_projection),
+            inv_view_proj: mat4_cols(frame.view_projection.inverse().unwrap_or(Mat4::IDENTITY)),
+            params: [
+                pp.ssao_radius,
+                pp.ssao_bias,
+                pp.ssao_intensity,
+                pixels_per_unit(frame.view_projection, height),
+            ],
             resolution: [
                 width as f32,
                 height as f32,
@@ -1002,6 +1006,12 @@ fn build_ibl_uniform(frame: &Frame, default_rig: &LightingRig) -> IblUniformV5 {
         out.flags[2] = 1;
     }
     out
+}
+
+/// Height in pixels of one world unit seen side-on where clip W is 1.
+fn pixels_per_unit(vp: Mat4, height: u32) -> f32 {
+    let e = vp.elements;
+    Vec3::new(e[1], e[5], e[9]).length() * 0.5 * height as f32
 }
 
 fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<SplatInstanceGpu> {

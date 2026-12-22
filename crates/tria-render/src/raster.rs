@@ -11,7 +11,8 @@ use crate::{
     CsmSettings, Draw, EnvironmentMap, Frame, FrameError, IblData, LightingRig, Material,
     PostProcessConfig, ShadingModel, SoftwareFramebuffer, ToneMapMode,
     clustered::evaluate_eon_diffuse,
-    effects::{apply_tone_map, blur_columns, blur_rows, luma},
+    effects::{apply_tone_map, luma},
+    post::{ambient_occlusion, bloom},
 };
 
 #[derive(Clone, Copy, Default)]
@@ -991,85 +992,22 @@ fn upper3_det(m: Mat4) -> f32 {
         + e[8] * (e[1] * e[6] - e[5] * e[2])
 }
 
-fn compute_ssao_cpu(
-    depth: &[f32],
-    width: usize,
-    height: usize,
-    cfg: &PostProcessConfig,
-    workers: usize,
-) -> Vec<f32> {
-    let mut ao = vec![1.0_f32; width * height];
-    let radius_px = (cfg.ssao_radius * 8.0).clamp(1.0, 12.0) as isize;
-    let offsets = [
-        (1, 0),
-        (-1, 0),
-        (0, 1),
-        (0, -1),
-        (1, 1),
-        (-1, 1),
-        (1, -1),
-        (-1, -1),
-    ];
-    for_rows(&mut ao, width, workers, |y, row| {
-        for x in 0..width {
-            let d0 = depth[y * width + x];
-            if d0 >= 0.9999 {
-                continue;
-            }
-            let mut occ = 0.0_f32;
-            for (ox, oy) in offsets {
-                let sx = (x as isize + ox * radius_px).clamp(0, width as isize - 1) as usize;
-                let sy = (y as isize + oy * radius_px).clamp(0, height as isize - 1) as usize;
-                let ds = depth[sy * width + sx];
-                let diff = d0 - ds;
-                if diff > cfg.ssao_bias * 0.02 && diff < 0.05 {
-                    occ += 1.0;
-                }
-            }
-            let factor = 1.0 - (occ / offsets.len() as f32) * cfg.ssao_intensity;
-            row[x] = factor.clamp(0.15, 1.0);
-        }
-    });
-    ao
-}
-
 fn apply_post_process_hdr(
     hdr: &[[f32; 4]],
     depth: &[f32],
-    width: usize,
-    height: usize,
+    view_projection: Mat4,
+    [width, height]: [usize; 2],
     cfg: &PostProcessConfig,
     out_color: &mut [[u8; 4]],
     workers: usize,
 ) {
     let n = width * height;
-    let ao = if cfg.ssao_enabled {
-        compute_ssao_cpu(depth, width, height, cfg, workers)
-    } else {
-        vec![1.0_f32; n]
-    };
-
-    // `None` when nothing glows, which also skips both blurs.
+    let size = [width, height];
+    let ao = cfg
+        .ssao_enabled
+        .then(|| ambient_occlusion(depth, size, view_projection, cfg, workers));
     let bloom = (cfg.bloom_enabled && cfg.bloom_intensity > 0.0)
-        .then(|| {
-            let glows = |c: &[f32; 4]| luma([c[0], c[1], c[2]]) > cfg.bloom_threshold;
-            if !hdr.iter().any(glows) {
-                return None;
-            }
-            let mut bright = vec![[0.0_f32; 3]; n];
-            let mut blur_tmp = vec![[0.0_f32; 3]; n];
-            for (out, c) in bright.iter_mut().zip(hdr) {
-                let lum = luma([c[0], c[1], c[2]]);
-                if lum > cfg.bloom_threshold {
-                    let scale = (lum - cfg.bloom_threshold) / lum.max(1e-5);
-                    *out = [c[0] * scale, c[1] * scale, c[2] * scale];
-                }
-            }
-            let r = (width.min(height) / 16).clamp(2, 16);
-            blur_rows(&bright, &mut blur_tmp, width, r, workers);
-            blur_columns(&blur_tmp, &mut bright, width, r);
-            Some(bright)
-        })
+        .then(|| bloom(hdr, size, cfg.bloom_threshold, workers))
         .flatten();
 
     let sample_hdr_channel = |u: f32, v: f32, ch: usize| -> f32 {
@@ -1097,11 +1035,12 @@ fn apply_post_process_hdr(
             } else {
                 [hdr[i][0], hdr[i][1], hdr[i][2]]
             };
-            let glow = bloom.as_ref().map_or([0.0; 3], |b| b[i]);
+            let glow = bloom.as_ref().map_or([0.0; 3], |b| b.sample(u, v));
+            let open = ao.as_ref().map_or(1.0, |ao| ao.sample(u, v)[0]);
             let combined = [
-                (rgb_raw[0] * ao[i] + glow[0] * cfg.bloom_intensity) * cfg.exposure,
-                (rgb_raw[1] * ao[i] + glow[1] * cfg.bloom_intensity) * cfg.exposure,
-                (rgb_raw[2] * ao[i] + glow[2] * cfg.bloom_intensity) * cfg.exposure,
+                (rgb_raw[0] * open + glow[0] * cfg.bloom_intensity) * cfg.exposure,
+                (rgb_raw[1] * open + glow[1] * cfg.bloom_intensity) * cfg.exposure,
+                (rgb_raw[2] * open + glow[2] * cfg.bloom_intensity) * cfg.exposure,
             ];
             let mut col = apply_tone_map(combined, cfg.tone_map);
             let dist_sq = cx * cx + cy * cy;
@@ -1235,8 +1174,8 @@ impl SoftwareFramebuffer {
             apply_post_process_hdr(
                 &hdr,
                 &self.depth,
-                width,
-                height,
+                frame.view_projection,
+                [width, height],
                 &frame.post_process,
                 &mut self.color,
                 workers,
@@ -1453,10 +1392,7 @@ impl Band<'_> {
         let det_uv = du1 * dv2 - du2 * dv1;
         let (along_u, up_v) = if det_uv.abs() > 1e-12 {
             let sign = det_uv.signum();
-            (
-                (e1 * dv2 - e2 * dv1) * sign,
-                (e1 * du2 - e2 * du1) * sign,
-            )
+            ((e1 * dv2 - e2 * dv1) * sign, (e1 * du2 - e2 * du1) * sign)
         } else {
             (e1, flat.cross(e1))
         };

@@ -30,6 +30,7 @@ pub use png::encode_png;
 pub use shared::SharedBuffer;
 pub use store::{Handle, Store};
 mod effects;
+mod post;
 mod raster;
 pub use effects::{Effect, EffectChain};
 

@@ -28,10 +28,10 @@ pub enum RenderTier {
 
 const BINDINGS_BEGIN: &str = "// === TRIA_BINDINGS_BEGIN ===";
 const BINDINGS_END: &str = "// === TRIA_BINDINGS_END ===";
-const SSAO_BINDINGS_BEGIN: &str = "// === TRIA_SSAO_BINDINGS_BEGIN ===";
-const SSAO_BINDINGS_END: &str = "// === TRIA_SSAO_BINDINGS_END ===";
-const SSAO_DEPTH_BEGIN: &str = "// === TRIA_SSAO_DEPTH_BEGIN ===";
-const SSAO_DEPTH_END: &str = "// === TRIA_SSAO_DEPTH_END ===";
+const MSAA_BINDINGS_BEGIN: &str = "// === TRIA_MSAA_BINDINGS_BEGIN ===";
+const MSAA_BINDINGS_END: &str = "// === TRIA_MSAA_BINDINGS_END ===";
+const MSAA_BEGIN: &str = "// === TRIA_MSAA_BEGIN ===";
+const MSAA_END: &str = "// === TRIA_MSAA_END ===";
 
 const TIER1_COMMON_HELPERS: &str = r#"
 fn tria_texel_coord(idx: u32) -> vec2<i32> {
@@ -316,21 +316,19 @@ pub fn compose_csm_wgsl(tier: RenderTier) -> Cow<'static, str> {
 
 /// Compose the HDR post-processing WGSL module for the active [`RenderTier`].
 ///
-/// On [`RenderTier::WebGl2Downlevel`], depth-texture `textureLoad` SSAO entry points and
-/// `texture_depth_multisampled_2d` bindings are stripped so the module lowers cleanly to
-/// GLSL ES 3.00 (`is_webgl = true`), while Bloom, Exposure, ACES/AgX/Reinhard/Linear,
-/// Chromatic Aberration, Vignette, and FXAA remain identical.
+/// [`RenderTier::WebGl2Downlevel`] leaves out only the ambient occlusion entry point that
+/// reads a multisampled depth texture, which GLSL ES 3.00 does not have.
 #[must_use]
 pub fn compose_post_wgsl(tier: RenderTier) -> Cow<'static, str> {
     match tier {
         RenderTier::WebGpuFull => Cow::Borrowed(POST_V4_WGSL),
         RenderTier::WebGl2Downlevel => {
             let without_bindings =
-                replace_marker_block(POST_V4_WGSL, SSAO_BINDINGS_BEGIN, SSAO_BINDINGS_END, "");
+                replace_marker_block(POST_V4_WGSL, MSAA_BINDINGS_BEGIN, MSAA_BINDINGS_END, "");
             Cow::Owned(replace_marker_block(
                 &without_bindings,
-                SSAO_DEPTH_BEGIN,
-                SSAO_DEPTH_END,
+                MSAA_BEGIN,
+                MSAA_END,
                 "",
             ))
         }

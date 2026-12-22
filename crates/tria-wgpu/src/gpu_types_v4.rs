@@ -57,11 +57,11 @@ pub struct PostUniformV4 {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct SsaoUniformV4 {
-    /// Camera projection matrix.
-    pub projection: [[f32; 4]; 4],
-    /// Inverse camera projection matrix.
-    pub inv_projection: [[f32; 4]; 4],
-    /// `[radius, bias, intensity, 0.0]`.
+    /// World to clip space.
+    pub view_proj: [[f32; 4]; 4],
+    /// Clip to world space.
+    pub inv_view_proj: [[f32; 4]; 4],
+    /// `[radius, bias, intensity, pixels per world unit at clip w = 1]`.
     pub params: [f32; 4],
     /// `[src_width, src_height, inv_width, inv_height]`.
     pub resolution: [f32; 4],

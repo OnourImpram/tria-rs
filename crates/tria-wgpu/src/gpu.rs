@@ -598,7 +598,7 @@ impl Renderer {
         self.check_errors()?;
         check_extent(&self.device, width, height)?;
 
-        let allow_ssao = self.tier == RenderTier::WebGpuFull;
+        let full_tier = self.tier == RenderTier::WebGpuFull;
         let hdr_is_ldr = self.hdr_format == TextureFormat::Rgba8Unorm;
         let mut data = Prepared::new(
             frame,
@@ -606,7 +606,7 @@ impl Renderer {
             width,
             height,
             self.format.is_srgb(),
-            allow_ssao,
+            full_tier,
             hdr_is_ldr,
         )?;
         if data.cascade_count > 0 {
@@ -670,7 +670,7 @@ impl Renderer {
             hdr_format: self.hdr_format,
             shadow_res: data.shadow_res.max(16),
             shadows_enabled: data.cascade_count > 0,
-            ssao_enabled: allow_ssao && frame.post_process.ssao_enabled,
+            ssao_enabled: frame.post_process.ssao_enabled,
             ssr_enabled,
             volumetric_fog_enabled,
             taa_enabled,
@@ -1494,7 +1494,7 @@ impl Renderer {
                 continue;
             }
 
-            // --- Pass 7a: Screen-Space Depth SSAO (Tier 0 only) ---
+            // --- Pass 7a: Screen-Space Depth SSAO ---
             if Some(pass_id) == plan.pass_ssao {
                 let raw_view = pool.view(plan.res_ssao_raw.unwrap());
                 let depth_view = pool.view(plan.res_depth);
@@ -1503,18 +1503,11 @@ impl Renderer {
                     &self.cache.black_view,
                     self.cache.white_view(),
                 );
-                let is_msaa = self.effective_samples > 1;
-                let (ssao_layout, ssao_pipe) = if is_msaa {
-                    (
-                        pipe.ssao_4x_layout.as_ref().unwrap(),
-                        pipe.ssao_4x.as_ref().unwrap(),
-                    )
-                } else {
-                    (
-                        pipe.ssao_1x_layout.as_ref().unwrap(),
-                        pipe.ssao_1x.as_ref().unwrap(),
-                    )
-                };
+                let msaa = pipe.ssao_4x_layout.as_ref().zip(pipe.ssao_4x.as_ref());
+                let msaa = msaa.filter(|_| self.effective_samples > 1);
+                let is_msaa = msaa.is_some();
+                let (ssao_layout, ssao_pipe) =
+                    msaa.unwrap_or((&pipe.ssao_1x_layout, &pipe.ssao_1x));
                 let ssao_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                     label: Some("Tria SSAO depth bind group"),
                     layout: ssao_layout,

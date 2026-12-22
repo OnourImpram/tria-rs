@@ -116,7 +116,7 @@ pub(crate) struct Pipelines {
     pub custom_params_layout: BindGroupLayout,
     pub custom_pipeline_layout: wgpu::PipelineLayout,
     pub post_group_layout: BindGroupLayout,
-    pub ssao_1x_layout: Option<BindGroupLayout>,
+    pub ssao_1x_layout: BindGroupLayout,
     pub ssao_4x_layout: Option<BindGroupLayout>,
     // Static bind groups
     pub custom_frame_group: wgpu::BindGroup,
@@ -138,7 +138,7 @@ pub(crate) struct Pipelines {
     pub splats: wgpu::RenderPipeline,
     pub particles_alpha: wgpu::RenderPipeline,
     pub particles_additive: wgpu::RenderPipeline,
-    pub ssao_1x: Option<wgpu::RenderPipeline>,
+    pub ssao_1x: wgpu::RenderPipeline,
     pub ssao_4x: Option<wgpu::RenderPipeline>,
     pub ssao_blur: wgpu::RenderPipeline,
     pub bloom_down: wgpu::RenderPipeline,
@@ -459,43 +459,30 @@ impl Pipelines {
                 sampler_entry(4, f_only),
             ],
         });
-        let (ssao_1x_layout, ssao_4x_layout) = if tier == RenderTier::WebGpuFull {
-            let l1 = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                label: Some("Tria SSAO 1x layout"),
+        let ssao_layout = |multisampled| {
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("Tria SSAO layout"),
                 entries: &[
                     uniform_entry(0, f_only, size_of::<SsaoUniformV4>() as u64, false),
                     wgpu::BindGroupLayoutEntry {
-                        binding: 1,
+                        binding: if multisampled { 2 } else { 1 },
                         visibility: f_only,
                         ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Depth,
+                            sample_type: if multisampled {
+                                wgpu::TextureSampleType::Depth
+                            } else {
+                                wgpu::TextureSampleType::Float { filterable: false }
+                            },
                             view_dimension: wgpu::TextureViewDimension::D2,
-                            multisampled: false,
+                            multisampled,
                         },
                         count: None,
                     },
                 ],
-            });
-            let l4 = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                label: Some("Tria SSAO 4x MSAA layout"),
-                entries: &[
-                    uniform_entry(0, f_only, size_of::<SsaoUniformV4>() as u64, false),
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 2,
-                        visibility: f_only,
-                        ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Depth,
-                            view_dimension: wgpu::TextureViewDimension::D2,
-                            multisampled: true,
-                        },
-                        count: None,
-                    },
-                ],
-            });
-            (Some(l1), Some(l4))
-        } else {
-            (None, None)
+            })
         };
+        let ssao_1x_layout = ssao_layout(false);
+        let ssao_4x_layout = (tier == RenderTier::WebGpuFull).then(|| ssao_layout(true));
 
         // Static bind groups
         let custom_frame_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -892,7 +879,7 @@ impl Pipelines {
             },
         );
 
-        // Pass 7: SSAO (Tier0 only), Bloom Downsample/Upsample, Post Composite, FXAA
+        // Pass 7: SSAO, Bloom Downsample/Upsample, Post Composite, FXAA
         let post_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Tria post-process layout"),
             bind_group_layouts: &[&post_group_layout],
@@ -931,37 +918,18 @@ impl Pipelines {
             })
         };
 
-        let (ssao_1x, ssao_4x) = match (&ssao_1x_layout, &ssao_4x_layout) {
-            (Some(l1), Some(l4)) => {
-                let p1_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                    label: Some("Tria SSAO 1x pipeline layout"),
-                    bind_group_layouts: &[&post_group_layout, l1],
-                    push_constant_ranges: &[],
-                });
-                let p4_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                    label: Some("Tria SSAO 4x pipeline layout"),
-                    bind_group_layouts: &[&post_group_layout, l4],
-                    push_constant_ranges: &[],
-                });
-                (
-                    Some(make_fullscreen(
-                        "Tria SSAO 1x",
-                        &p1_layout,
-                        "fs_ssao",
-                        hdr_format,
-                        None,
-                    )),
-                    Some(make_fullscreen(
-                        "Tria SSAO 4x",
-                        &p4_layout,
-                        "fs_ssao_msaa",
-                        hdr_format,
-                        None,
-                    )),
-                )
-            }
-            _ => (None, None),
+        let make_ssao = |layout: &BindGroupLayout, entry| {
+            let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("Tria SSAO pipeline layout"),
+                bind_group_layouts: &[&post_group_layout, layout],
+                push_constant_ranges: &[],
+            });
+            make_fullscreen("Tria SSAO", &layout, entry, hdr_format, None)
         };
+        let ssao_1x = make_ssao(&ssao_1x_layout, "fs_ssao");
+        let ssao_4x = ssao_4x_layout
+            .as_ref()
+            .map(|l| make_ssao(l, "fs_ssao_msaa"));
         let ssao_blur = make_fullscreen(
             "Tria SSAO blur",
             &post_layout,

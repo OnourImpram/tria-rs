@@ -724,8 +724,8 @@ impl PhysicsWorld {
 
             let lin_damp = (1.0 - b.linear_damping * dt).clamp(0.0, 1.0);
             let ang_damp = (1.0 - b.angular_damping * dt).clamp(0.0, 1.0);
-            b.velocity = b.velocity * lin_damp;
-            b.angular_velocity = b.angular_velocity * ang_damp;
+            b.velocity *= lin_damp;
+            b.angular_velocity *= ang_damp;
 
             b.position += b.velocity * dt;
             if b.angular_velocity.length_squared() > 1e-12 && b.angular_velocity.is_finite() {
