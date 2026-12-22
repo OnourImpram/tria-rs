@@ -12,6 +12,7 @@ use crate::{
     PostProcessConfig, ShadingModel, SoftwareFramebuffer, ToneMapMode,
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
+    frame::casts_shadow,
     local_lights::{RectEmitter, RectSurface, rect_light},
     local_shadows::{LocalShadows, Receiver},
     post::{ambient_occlusion, bloom},
@@ -205,7 +206,7 @@ fn is_neutral_post(p: &PostProcessConfig) -> bool {
         && !p.fxaa_enabled
 }
 
-fn extract_perspective(proj: Mat4) -> Option<(f32, f32, f32, f32)> {
+pub(crate) fn extract_perspective(proj: Mat4) -> Option<(f32, f32, f32, f32)> {
     let e = proj.elements;
     if (e[11] + 1.0).abs() > 1e-4 || e[15].abs() > 1e-4 || e[0] <= 1e-6 || e[5] <= 1e-6 {
         return None;
@@ -230,10 +231,6 @@ fn extract_perspective(proj: Mat4) -> Option<(f32, f32, f32, f32)> {
     } else {
         None
     }
-}
-
-fn casts_shadow(draw: &Draw) -> bool {
-    !draw.material.transparent() && draw.mesh.topology() == Topology::TriangleList
 }
 
 struct CpuCascade {
@@ -333,24 +330,9 @@ impl CpuCsm {
             }
         } else {
             // Scene-bounds fallback for non-perspective cameras
-            let mut min = Vec3::new(f32::INFINITY, f32::INFINITY, f32::INFINITY);
-            let mut max = Vec3::new(f32::NEG_INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY);
-            for d in frame.draws.iter().chain(&frame.shadow_casters) {
-                if d.material.transparent() || d.mesh.topology() != Topology::TriangleList {
-                    continue;
-                }
-                if let Some(b) = d.mesh.bounds().and_then(|b| b.transformed(d.model)) {
-                    min = min.min(b.min());
-                    max = max.max(b.max());
-                }
-            }
-            let (center, radius) = if min.x.is_finite() {
-                let c = (min + max) * 0.5;
-                let r = ((max - min).length() * 0.52).max(0.5);
-                (c, r)
-            } else {
-                (Vec3::ZERO, 5.0)
-            };
+            let (center, radius) = frame.shadow_bounds().map_or((Vec3::ZERO, 5.0), |b| {
+                (b.center(), (b.half_extents().length() * 1.04).max(0.001))
+            });
             let lv = Mat4::look_at_rh(center - l_dir * (radius * 2.0), center, up)
                 .unwrap_or(Mat4::IDENTITY);
             let ortho =
@@ -371,7 +353,7 @@ impl CpuCsm {
         let rows = casters.len().div_ceil(workers * 4).max(1);
         for_each(casters.chunks_mut(rows).collect(), workers, |chunk| {
             for (draw, positions) in chunk {
-                if casts_shadow(draw) {
+                if casts_shadow(&draw.mesh, &draw.material) {
                     *positions = deform_vertices(frame, draw)
                         .iter()
                         .map(|(p, _, _)| draw.model.transform_point(*p).unwrap_or(*p))

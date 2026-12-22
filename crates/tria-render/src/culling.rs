@@ -29,6 +29,8 @@ impl Plane {
 pub(crate) struct WorldBounds {
     center: Vec3,
     axes: [Vec3; 3],
+    // Half size of the world-aligned box around them.
+    reach: Vec3,
 }
 
 impl WorldBounds {
@@ -38,10 +40,21 @@ impl WorldBounds {
         let e = world.elements;
         let column = |i: usize| Vec3::new(e[i], e[i + 1], e[i + 2]);
         let axes = [column(0) * h.x, column(4) * h.y, column(8) * h.z];
+        let [x, y, z] = axes;
         Self {
             center: column(0) * c.x + column(4) * c.y + column(8) * c.z + column(12),
             axes,
+            reach: Vec3::new(
+                x.x.abs() + y.x.abs() + z.x.abs(),
+                x.y.abs() + y.y.abs() + z.y.abs(),
+                x.z.abs() + y.z.abs() + z.z.abs(),
+            ),
         }
+    }
+
+    /// Lowest and highest corner of the world-aligned box around these bounds.
+    pub(crate) fn corners(&self) -> [Vec3; 2] {
+        [self.center - self.reach, self.center + self.reach]
     }
 }
 
@@ -146,45 +159,60 @@ impl ViewVolume {
 /// behind, and that the sweep never approaches, rules the caster out.
 #[derive(Clone, Debug)]
 pub(crate) struct CasterVolume {
-    // Plane, world-space slack scaled to the plane, and whether the sweep recedes from it.
-    planes: Vec<(Plane, f32, bool)>,
+    // Planes with unit normals from which the sweep recedes.
+    planes: Vec<Plane>,
+    /// Reach of the shadow filter in world units. `None` for one map over the whole scene,
+    /// whose texels grow with the scene.
+    pub(crate) slack: Option<f32>,
 }
 
 impl CasterVolume {
     /// `to_light` points from a surface to the sun, as in [`crate::Sun::direction`].
+    ///
+    /// `cascades` are the settings of cascades that follow the camera. They end at a depth,
+    /// while the map over the whole scene reaches every surface.
     pub(crate) fn new(
         view: &ViewVolume,
         view_projection: Mat4,
         eye: Vec3,
         to_light: Vec3,
-        csm: Option<&CsmSettings>,
+        cascades: Option<&CsmSettings>,
     ) -> Self {
         let mut planes = view.planes.to_vec();
-        let mut slack = 0.0;
+        let mut slack = None;
         if let Some((depth_limit, filter)) =
-            csm.and_then(|csm| csm_reach(view_projection, eye, csm))
+            cascades.and_then(|csm| csm_reach(view_projection, eye, csm))
         {
             let w = plane(row(view_projection, 3));
             planes.push(Plane {
                 normal: -w.normal,
                 offset: depth_limit - w.offset,
             });
-            slack = filter;
+            slack = Some(filter);
         }
-        Self {
-            planes: planes
-                .into_iter()
-                .map(|p| (p, slack * p.normal.length(), p.normal.dot(-to_light) <= 0.0))
-                .collect(),
+        planes.retain(|p| p.normal.dot(-to_light) <= 0.0);
+        for plane in &mut planes {
+            let scale = 1.0 / plane.normal.length().max(1e-30);
+            plane.normal *= scale;
+            plane.offset *= scale;
         }
+        Self { planes, slack }
     }
 
-    pub(crate) fn may_shadow_view(&self, bounds: &WorldBounds) -> bool {
-        !self
-            .planes
-            .iter()
-            .any(|&(p, slack, recedes)| recedes && p.support(bounds) < -slack)
+    /// Distance in world units by which the shadow of a box misses the view, 0 for a hit.
+    pub(crate) fn gap(&self, bounds: &WorldBounds) -> f32 {
+        let gaps = self.planes.iter().map(|p| -p.support(bounds));
+        gaps.fold(0.0, f32::max)
     }
+}
+
+/// [`CasterVolume::slack`] for one map over `scene`: three texels of a coarse map, which is
+/// wider than any filter in use.
+pub(crate) fn fitted_slack(scene: Option<Aabb>, normal_bias: f32) -> f32 {
+    /// Side of the coarsest shadow map to expect.
+    const TEXELS: f32 = 256.0;
+    let radius = scene.map_or(0.0, |b| b.half_extents().length());
+    3.0 * 2.0 * radius / TEXELS + normal_bias
 }
 
 /// View depth beyond which no cascade is sampled, and the widest PCF footprint
