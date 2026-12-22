@@ -9,6 +9,8 @@ use tria::{
 };
 
 const SIZE: [u32; 2] = [96, 64];
+/// Random scenes per test. An unoptimized build is about ten times slower.
+const ROUNDS: usize = if cfg!(debug_assertions) { 80 } else { 400 };
 
 struct Random(u64);
 
@@ -159,7 +161,7 @@ fn set_double_sided(stage: &mut Stage, node: NodeId, value: bool) {
 fn every_status_agrees_with_the_picture() {
     let mut random = Random(0x5EED_1234_ABCD_0001);
     let mut counts = [0; 4];
-    for round in 0..400 {
+    for round in 0..ROUNDS {
         let (mut stage, nodes) = stage(&mut random);
         let camera = camera(&mut random, round % 2 == 0);
         let report = inspect(&stage, camera, SIZE[0], SIZE[1]).unwrap();
@@ -199,14 +201,14 @@ fn every_status_agrees_with_the_picture() {
         }
     }
     // The scenes hold plenty of every case.
-    assert!(counts.iter().all(|n| *n > 100), "{counts:?}");
+    assert!(counts.iter().all(|n| *n > ROUNDS / 4), "{counts:?}");
 }
 
 #[test]
 fn the_view_in_nothing_visible_shows_something_every_time() {
     let mut random = Random(0xC0FF_EE00_1234_5678);
     let mut planes = 0;
-    for round in 0..300 {
+    for round in 0..ROUNDS {
         let scale = 10_f32.powf(random.range(-5.0, 5.0));
         let spread = scale * 10_f32.powf(random.range(0.0, 2.5));
         let offset = random.vector(spread);
@@ -274,5 +276,8 @@ fn the_view_in_nothing_visible_shows_something_every_time() {
         };
         assert!(!after.nodes.iter().any(|n| outside(n.status)), "{after}");
     }
-    assert!(planes > 100, "{planes} scenes needed other clip planes");
+    assert!(
+        planes > ROUNDS / 4,
+        "{planes} scenes needed other clip planes"
+    );
 }
