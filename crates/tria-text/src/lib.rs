@@ -9,7 +9,7 @@ use std::fmt;
 use skrifa::{
     FontRef, MetadataProvider,
     instance::{LocationRef, Size},
-    outline::{DrawSettings, OutlinePen},
+    outline::{DrawError, DrawSettings, OutlinePen},
 };
 use tria_geometry::{MeshData, Vertex};
 use tria_math::Vec3;
@@ -58,12 +58,17 @@ pub enum TextError {
     EmptyGeometry,
     /// The outlines have more points than one mesh can hold.
     TooLong,
+    /// One shape of this character has more points than can be triangulated in a sensible time.
+    GlyphTooComplex(char),
     /// Constructed mesh failed [`tria_geometry::MeshData`] invariants.
     Geometry(String),
 }
 
 /// Points in all outlines together. Caps, walls and bevels use several vertices for each.
 const MAX_OUTLINE_POINTS: usize = 1 << 19;
+
+/// Points of one outer contour and its holes. Ear clipping takes quadratic time.
+const MAX_SHAPE_POINTS: usize = 1 << 15;
 
 impl fmt::Display for TextError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -75,6 +80,11 @@ impl fmt::Display for TextError {
                 f,
                 "text outlines need more than {MAX_OUTLINE_POINTS} points: split the text or \
                  lower curve_segments"
+            ),
+            Self::GlyphTooComplex(glyph) => write!(
+                f,
+                "one shape of the glyph {glyph:?} has more than {MAX_SHAPE_POINTS} points: lower \
+                 curve_segments or use a font with a simpler outline"
             ),
             Self::Geometry(msg) => write!(f, "text mesh error: {msg}"),
         }
@@ -158,15 +168,28 @@ pub fn extrude_text(
                 contours: Vec::new(),
                 cursor: [0.0, 0.0],
             };
-            let _ = outline.draw(DrawSettings::unhinted(size, loc), &mut pen);
+            let drawn = outline.draw(DrawSettings::unhinted(size, loc), &mut pen);
+            if matches!(drawn, Err(DrawError::TooManyPoints(_))) {
+                return Err(TextError::GlyphTooComplex(ch));
+            }
             pen.finish_contour();
             let solid = |c: &Contour| c.len() >= 3 && polygon_signed_area(c).abs() > 1e-8;
             pen.contours.retain(solid);
+            if pen.contours.iter().any(|c| c.len() > MAX_SHAPE_POINTS) {
+                return Err(TextError::GlyphTooComplex(ch));
+            }
             points += pen.contours.iter().map(Vec::len).sum::<usize>();
             if points > MAX_OUTLINE_POINTS {
                 return Err(TextError::TooLong);
             }
-            groups.extend(classify_outer_and_holes(pen.contours));
+            let shapes = classify_outer_and_holes(pen.contours);
+            let size = |(outer, holes): &ContourGroup| {
+                outer.len() + holes.iter().map(Vec::len).sum::<usize>()
+            };
+            if shapes.iter().any(|shape| size(shape) > MAX_SHAPE_POINTS) {
+                return Err(TextError::GlyphTooComplex(ch));
+            }
+            groups.extend(shapes);
         }
         pen_x += advance + opts.letter_spacing;
     }
@@ -752,6 +775,11 @@ mod tests {
     /// Constructs a minimal, spec-compliant TrueType (`.ttf`) font binary in memory containing
     /// `.notdef`, `'I'` (single rectangular outer contour), and `'O'` (outer square + inner hole).
     fn build_minimal_ttf_with_i_and_o() -> Vec<u8> {
+        build_minimal_ttf(&[(100, 0), (100, 700), (300, 700), (300, 0)])
+    }
+
+    /// The same font with another outline for `'I'`.
+    fn build_minimal_ttf(i_contour: &[(i16, i16)]) -> Vec<u8> {
         let upem: u16 = 1000;
         // Helper to encode a simple TrueType glyph (`glyf` record) from closed integer contours
         let encode_simple_glyph = |contours: &[&[(i16, i16)]]| -> Vec<u8> {
@@ -801,7 +829,7 @@ mod tests {
 
         // Glyph 0: .notdef (empty), Glyph 1: 'I', Glyph 2: 'O' (CW outer + CCW inner hole)
         let g0: Vec<u8> = Vec::new();
-        let g_i = encode_simple_glyph(&[&[(100, 0), (100, 700), (300, 700), (300, 0)]]);
+        let g_i = encode_simple_glyph(&[i_contour]);
         let g_o = encode_simple_glyph(&[
             &[(50, 0), (50, 700), (650, 700), (650, 0)],
             &[(200, 150), (500, 150), (500, 550), (200, 550)],
@@ -988,6 +1016,22 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_glyph_with_too_many_points_is_named() {
+        // A comb: 49,997 points along the top and three at the bottom, all on one contour.
+        let teeth = (0..49_997_i32).map(|x| ((x - 25_000) as i16, 100 + (x % 2) as i16 * 100));
+        let comb: Vec<_> = teeth.chain([(25_000, 0), (0, 0), (-25_000, 0)]).collect();
+        let ttf = build_minimal_ttf(&comb);
+        let error = extrude_text(&ttf, "OI", TextOptions::default()).unwrap_err();
+        assert_eq!(error, TextError::GlyphTooComplex('I'));
+        assert_eq!(
+            error.to_string(),
+            "one shape of the glyph 'I' has more than 32768 points: lower curve_segments or use \
+             a font with a simpler outline"
+        );
+        assert!(extrude_text(&ttf, "O", TextOptions::default()).is_ok());
     }
 
     #[test]
