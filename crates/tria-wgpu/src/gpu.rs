@@ -54,7 +54,8 @@ pub struct Stats {
     pub triangles: u64,
     /// Indexed color draws after instancing.
     pub color_draws: u32,
-    /// Indexed draws in the CSM shadow pass across active cascades.
+    /// Indexed draws in the CSM shadow pass across active cascades, including
+    /// casters outside the camera.
     pub shadow_draws: u32,
     /// Mesh uploads this frame.
     pub mesh_uploads: u32,
@@ -887,10 +888,9 @@ impl Renderer {
                         if self.supports_first_instance {
                             pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
                         }
-                        for batch in &data.batches {
-                            if batch.transparent {
-                                break;
-                            }
+                        // Opaque batches come first in the visible list.
+                        let opaque = data.batches.iter().take_while(|b| !b.transparent);
+                        for batch in opaque.chain(&data.caster_batches) {
                             let mesh = self.cache.mesh(batch.key.mesh);
                             let tex_bg = self.cache.single_tex_group(batch.key.textures[0]);
                             pass.set_bind_group(1, &mesh.morph_group, &[]);

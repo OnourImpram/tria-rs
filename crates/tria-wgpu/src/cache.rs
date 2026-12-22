@@ -550,7 +550,7 @@ impl Cache {
             self.custom_tex_groups.clear();
         }
 
-        for draw in &frame.draws {
+        for draw in frame.draws.iter().chain(&frame.shadow_casters) {
             if (draw.layer_mask & frame.layer_mask) == 0 || draw.mesh.indices().is_empty() {
                 continue;
             }
@@ -591,6 +591,7 @@ impl Cache {
             .iter()
             .chain(prepared.line_batches.iter())
             .chain(prepared.point_batches.iter())
+            .chain(prepared.caster_batches.iter())
         {
             self.ensure_material_group(device, &pipe.material_layout, batch.key.textures);
             let base_key = batch.key.textures[0];

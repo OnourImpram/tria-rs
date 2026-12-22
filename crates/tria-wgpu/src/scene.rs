@@ -134,6 +134,8 @@ pub(crate) struct Prepared {
     pub batches: Vec<Batch>,
     pub line_batches: Vec<Batch>,
     pub point_batches: Vec<Batch>,
+    /// Off-camera opaque instances drawn only by the shadow pass.
+    pub caster_batches: Vec<Batch>,
     // Animation storage streams
     pub skin_matrices: Vec<[[f32; 4]; 4]>,
     pub morph_weights: Vec<f32>,
@@ -298,13 +300,19 @@ impl Prepared {
             Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
         let mut point_map = HashMap::<BatchKey, usize>::new();
 
+        let mut caster_groups =
+            Vec::<(BatchKey, Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>)>::new();
+        let mut caster_map = HashMap::<BatchKey, usize>::new();
+
         let mut custom_instances = Vec::<CustomInstance>::new();
         let mut custom_params = Vec::<CustomParamsUniformV5>::new();
         let mut custom_draws = Vec::<CustomDrawItem>::new();
 
         let mut stats = Stats::default();
 
-        for draw in &frame.draws {
+        let visible = frame.draws.iter().map(|draw| (draw, false));
+        let casters = frame.shadow_casters.iter().map(|draw| (draw, true));
+        for (draw, caster_only) in visible.chain(casters) {
             if (draw.layer_mask & frame.layer_mask) == 0 || draw.mesh.indices().is_empty() {
                 continue;
             }
@@ -315,6 +323,10 @@ impl Prepared {
                 .ok_or(GpuError::InvalidFrame("invalid world bounds"))?;
 
             if let ShadingModel::CustomShader(handle) = draw.material.effective_shading_model() {
+                // Custom shaders have no depth-only variant, on or off camera.
+                if caster_only {
+                    continue;
+                }
                 let shader = frame
                     .custom_shaders
                     .get(&handle)
@@ -380,6 +392,16 @@ impl Prepared {
             };
             let mat_gpu = pack_material(&draw.material);
             let key = BatchKey::from_draw(draw);
+
+            if caster_only {
+                bounds = Some(bounds.map_or(world, |b| b.union(world)));
+                let g = caster_map.entry(key).or_insert_with(|| {
+                    caster_groups.push((key, Vec::new()));
+                    caster_groups.len() - 1
+                });
+                caster_groups[*g].1.push((rec, mat_gpu));
+                continue;
+            }
 
             match draw.mesh.topology() {
                 Topology::TriangleList => {
@@ -484,6 +506,19 @@ impl Prepared {
             });
         }
 
+        let mut caster_batches = Vec::with_capacity(caster_groups.len());
+        for (key, items) in caster_groups {
+            let start = draw_records.len() as u32;
+            for (rec, mat) in items {
+                push_item(&mut draw_records, &mut materials, rec, mat);
+            }
+            caster_batches.push(Batch {
+                key,
+                range: start..draw_records.len() as u32,
+                transparent: false,
+            });
+        }
+
         if draw_records.is_empty() {
             draw_records.push(DrawRecordV5::zeroed());
             materials.push(PhysicalMaterialUniformV5::zeroed());
@@ -492,7 +527,7 @@ impl Prepared {
         // --- Pass 1: 4-Cascade CSM or single tight directional shadow ---
         let (csm, cascade_count, shadow_res) = build_csm(frame, sun, bounds, default_shadow_size)?;
         stats.shadow_draws = if cascade_count > 0 {
-            opaque_batch_count * cascade_count
+            (opaque_batch_count + caster_batches.len() as u32) * cascade_count
         } else {
             0
         };
@@ -821,6 +856,7 @@ impl Prepared {
             batches,
             line_batches,
             point_batches,
+            caster_batches,
             skin_matrices,
             morph_weights,
             lights,
