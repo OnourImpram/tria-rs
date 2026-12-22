@@ -93,3 +93,35 @@ export interface EngineTelemetry {
   splats: number;
   shaders: number;
 }
+
+/** Graphics API of a `GpuRenderer`. */
+export type GpuBackend = "webgpu" | "webgl2";
+
+/** Life cycle of a `GpuRenderer`. */
+export type GpuRendererState = "ready" | "lost" | "restoring" | "freed";
+
+/** Choices fixed when a `GpuRenderer` is created. */
+export interface GpuRendererOptions {
+  /** `"auto"` tries WebGPU first and then WebGL2. The others force one. Default `"auto"`. */
+  backend?: "auto" | GpuBackend;
+  /** Samples per pixel on WebGPU. WebGL2 always draws with 1. Default 4. */
+  samples?: 1 | 4;
+  /** Side of the sun's shadow map without `enableCsm()`, 0 for no shadows. Default 1024. */
+  shadowMapSize?: number;
+  /** Bring a lost device back without being asked. Default true. */
+  autoRestore?: boolean;
+  /** The GPU device or context is gone. Called once per loss. */
+  onLost?: (error: Error) => void;
+  /** The renderer draws again after a loss. */
+  onRestored?: () => void;
+}
+
+/** Work of one frame, returned by `GpuRenderer.render()`. */
+export interface GpuStats {
+  instances: number;
+  triangles: number;
+  drawCalls: number;
+  shadowDrawCalls: number;
+  residentMeshes: number;
+  residentTextures: number;
+}

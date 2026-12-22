@@ -125,6 +125,22 @@ python3 scripts/studio.py
 
 Open `dist/Tria-Studio.html` in any modern browser (append `#webgl2` to test the Tier 1 WebGL2 / GLES 3.00 pipeline directly, or `#cpu` for the Rust/WASM CPU rasterizer).
 
+### In JavaScript and TypeScript
+
+[`packages/tria-web`](packages/tria-web/README.md) draws a scene on a canvas with WebGPU, or WebGL2 where there is no WebGPU:
+
+```ts
+import { GpuRenderer, initTria, TriaEngine } from "@tria-rs/web/gpu";
+
+await initTria();
+const engine = new TriaEngine(canvas.width, canvas.height);
+engine.scene.addPrimitive("ball", "sphere", engine.materials.create({ baseColor: [0.9, 0.4, 0.2, 1] }));
+const renderer = await GpuRenderer.create(canvas);
+renderer.render(engine);
+```
+
+`python3 scripts/web_sources.py --build` rebuilds its two WebAssembly modules after a change in Rust, and without `--build` tells whether they are current.
+
 ## Verify Everything Locally
 
 ```sh

@@ -1,0 +1,64 @@
+<!doctype html>
+<!--
+  A scene on the GPU with @tria-rs/web/gpu. Build the package once and serve its folder:
+
+    cd packages/tria-web && tsc && python3 -m http.server 8000 --bind 127.0.0.1
+
+  Then open http://127.0.0.1:8000/examples/gpu.html, with ?backend=webgl2 to force WebGL2.
+-->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Tria.rs on the GPU</title>
+<style>
+  body { margin: 0; background: #05070c; color: #cdd6e4; font: 14px system-ui, sans-serif; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  output { position: fixed; left: 12px; bottom: 12px; }
+</style>
+<canvas id="view"></canvas>
+<output id="status">Starting</output>
+<script type="module">
+  // With a bundler: from "@tria-rs/web/gpu"
+  import { GpuRenderer, initTria, TriaEngine } from "../dist/gpu.js";
+
+  const canvas = document.getElementById("view");
+  const status = document.getElementById("status");
+  const pixels = () => [canvas.clientWidth, canvas.clientHeight].map((v) => Math.round(v * devicePixelRatio));
+
+  try {
+    await initTria();
+    [canvas.width, canvas.height] = pixels();
+
+    const engine = new TriaEngine(canvas.width, canvas.height);
+    engine.camera.lookAt({ eye: [3, 2.2, 5], target: [0, 0.4, 0] });
+    engine.lights.setSun([0.5, 0.8, 0.4], [3, 2.8, 2.5]);
+    engine.lights.enableStudioIbl(0.6);
+    const copper = engine.materials.create({ baseColor: [0.9, 0.42, 0.2, 1], metallic: 1, roughness: 0.25 });
+    const stone = engine.materials.create({ baseColor: [0.25, 0.28, 0.33, 1], roughness: 0.8 });
+    engine.scene.addPrimitive("floor", "box", stone, [0, -0.6, 0], [8, 0.2, 8]);
+    const torus = engine.scene.addPrimitive("torus", "torus", copper, [0, 0.6, 0]);
+
+    const renderer = await GpuRenderer.create(canvas, {
+      backend: new URLSearchParams(location.search).get("backend") ?? "auto",
+      onLost: (error) => { status.textContent = error.message; },
+      onRestored: () => { status.textContent = renderer.label; },
+    });
+    addEventListener("resize", () => renderer.resize(...pixels()));
+
+    let drawn = 0;
+    const frame = (ms) => {
+      try {
+        engine.scene.setTransform(torus, [0, 0.6, 0], [0, Math.sin(ms / 2000), 0, Math.cos(ms / 2000)]);
+        const stats = renderer.render(engine);
+        if (stats && ++drawn === 2) status.textContent = `${renderer.label} · ${stats.triangles} triangles`;
+        requestAnimationFrame(frame);
+      } catch (error) {
+        status.textContent = `Stopped: ${error.message}`;
+      }
+    };
+    requestAnimationFrame(frame);
+  } catch (error) {
+    status.textContent = `Failed: ${error.message}`;
+  }
+</script>
+</html>

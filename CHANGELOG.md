@@ -5,9 +5,14 @@
 ### Fixed
 - Culling changed the picture: objects outside the view lost their shadows, and skinned and morphed meshes were culled by their rest pose. `Frame::shadow_casters` now holds casters outside the view.
 - `torus` and `tube_along_curve` faced inward, so renderers showed their inside.
+- The web SDK ignored, clamped or replaced wrong values, such as a sun without a direction, unknown node ids, NaN and splat data of the wrong length. They throw an `Error` at the call that names the value.
+- `importSceneJson` stretched the picture if the file had another aspect ratio, and splats kept their old size in pixels after `resize`.
+- A browser that has WebGPU without a usable device spoiled the canvas for WebGL2. `Presenter` opens the device before it touches the canvas.
 - `merge_meshes` dropped topology, colors, second UVs, tangents and skin weights without an error.
 
 ### Added
+- `@tria-rs/web/gpu` draws a `TriaEngine` on a canvas: `GpuRenderer.create(canvas)` with WebGPU or WebGL2, `render`, `resize`, `free`, errors with a `code`, and recovery from a lost device or context. It is a second WebAssembly module, `@tria-rs/web` stays CPU only.
+- `scripts/web_sources.py --build` rebuilds both modules of the web package.
 - `tria` command: `new`, `schema`, `check`, `render` and `export` work on JSON scenes without a GPU or window. `AGENTS.md` is a tested guide for coding agents.
 - Scene files need only `nodes`. Unknown fields and wrong types are errors with the full path and a suggestion, and `docs/scene.schema.json` describes every field.
 - `tria::inspect` reports what the camera sees and why a node is missing. Errors name the field, its value and what is accepted, and have a stable `code()`.
@@ -16,6 +21,7 @@
 - `triangulate`, `shape`, `extrude_shape`, `polyhedron`, `disc`, `ring`, `rounded_box`, `convex_hull`, `MeshData::{welded, transformed, edges, wireframe}`, `Mat4 * Mat4`.
 
 ### Changed
+- The web package throws `Error` objects, not strings, and `exportPng` needs a CPU render at the current size.
 - `Stage::extract` and the CPU renderer are faster, see the commits for numbers. The CPU renderer uses all cores and gives the same bytes as before.
 - HDR maps, splats and particles are shared between stage and frames through `SharedBuffer`. Change them with `to_mut()`.
 - `extrude_polygon` accepts concave contours and needs fewer cap triangles.

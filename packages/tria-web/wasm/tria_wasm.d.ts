@@ -86,11 +86,11 @@ export class TriaEngine {
   free(): void;
   [Symbol.dispose](): void;
   /**
-   * Enables Cascaded Shadow Maps.
+   * Enables Cascaded Shadow Maps with 1 to 4 cascades of at least 16 texels.
    */
   enable_csm(cascade_count: number, resolution: number, max_distance: number): void;
   /**
-   * Encodes the current framebuffer into a standards-compliant PNG byte buffer.
+   * Encodes the latest CPU render into a standards-compliant PNG byte buffer.
    */
   export_png(): Uint8Array;
   /**
@@ -115,7 +115,8 @@ export class TriaEngine {
    */
   add_primitive(name: string, kind: string, material_id: number, tx: number, ty: number, tz: number, sx: number, sy: number, sz: number): number;
   /**
-   * Appends a spotlight and returns its index.
+   * Appends a spotlight and returns its index. The angles are half-angles in radians,
+   * `0 <= inner <= outer <= PI`.
    */
   add_spot_light(px: number, py: number, pz: number, dx: number, dy: number, dz: number, r: number, g: number, b: number, intensity: number, range: number, inner_angle: number, outer_angle: number): number;
   /**
@@ -128,7 +129,7 @@ export class TriaEngine {
    */
   telemetry_json(): string;
   /**
-   * Binds a dynamic box rigid body to an existing scene node.
+   * Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
    */
   add_physics_box(node_idx: number, hx: number, hy: number, hz: number, mass: number): number;
   /**
@@ -144,7 +145,7 @@ export class TriaEngine {
    */
   get_shader_wgsl(shader_id: number): string | undefined;
   /**
-   * Sets the linear RGBA background clear color.
+   * Sets the linear RGBA background clear color. Finite values are clamped to `[0, 1]`.
    */
   set_clear_color(r: number, g: number, b: number, a: number): void;
   /**
@@ -157,6 +158,7 @@ export class TriaEngine {
   export_scene_json(): string;
   /**
    * Replaces the current stage and camera from a canonical `tria::serialize` JSON document.
+   * The camera keeps the aspect ratio of this viewport.
    */
   import_scene_json(json: string): number;
   /**
@@ -164,7 +166,7 @@ export class TriaEngine {
    */
   add_physics_ground(y: number): number;
   /**
-   * Binds a dynamic sphere rigid body to an existing scene node.
+   * Binds a dynamic sphere rigid body to an existing scene node. Mass 0 makes it immovable.
    */
   add_physics_sphere(node_idx: number, radius: number, mass: number): number;
   /**
@@ -191,6 +193,7 @@ export class TriaEngine {
   /**
    * Compiles a built-in `tria-shader` preset (`"hologram"`, `"marble"`, `"toon"`, `"water"`,
    * `"dissolve"`, `"iridescent_plasma"`, `"displaced_waves"`) to WGSL and registers it on the stage.
+   * `params` holds up to 16 uniform values, the rest are zero.
    */
   compile_shader_preset(preset: string, params: Float32Array): number;
   /**
@@ -199,6 +202,7 @@ export class TriaEngine {
   create_shader_material(shader_id: number): number;
   /**
    * Packed batch transform update: `ids[i]` receives column-major `Mat4` from `matrices[i*16..i*16+16]`.
+   * An unknown id or a matrix that is not translation, rotation and scale changes nothing.
    */
   update_instances_batch(ids: Uint32Array, matrices: Float32Array): number;
   /**
@@ -206,7 +210,7 @@ export class TriaEngine {
    */
   set_post_process_cinematic(enabled: boolean): void;
   /**
-   * Creates a new engine with an internal `width x height` software framebuffer.
+   * Creates a new engine with a `width x height` viewport.
    */
   constructor(width: number, height: number);
   /**
@@ -218,11 +222,12 @@ export class TriaEngine {
    */
   height(): number;
   /**
-   * Resizes the internal framebuffer and updates the camera aspect ratio.
+   * Resizes the viewport and updates the camera aspect ratio.
    */
   resize(width: number, height: number): void;
   /**
-   * Configures the primary directional sun light.
+   * Configures the primary directional sun light. The direction points from the surface
+   * towards the sun and must not be zero.
    */
   set_sun(dx: number, dy: number, dz: number, r: number, g: number, b: number): void;
   /**
@@ -257,23 +262,23 @@ export interface InitOutput {
   readonly tria_wasm_version: () => [number, number];
   readonly triaengine_add_particle_preset: (a: number, b: number, c: number, d: number, e: number, f: number, g: bigint) => [number, number, number];
   readonly triaengine_add_physics_box: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number];
-  readonly triaengine_add_physics_ground: (a: number, b: number) => number;
+  readonly triaengine_add_physics_ground: (a: number, b: number) => [number, number, number];
   readonly triaengine_add_physics_sphere: (a: number, b: number, c: number, d: number) => [number, number, number];
-  readonly triaengine_add_point_light: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => number;
+  readonly triaengine_add_point_light: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number];
   readonly triaengine_add_primitive: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number, number];
-  readonly triaengine_add_spot_light: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => number;
+  readonly triaengine_add_spot_light: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => [number, number, number];
   readonly triaengine_clear_fog: (a: number) => void;
   readonly triaengine_compile_shader_preset: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_create_material: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => [number, number, number];
   readonly triaengine_create_shader_material: (a: number, b: number) => [number, number, number];
-  readonly triaengine_enable_csm: (a: number, b: number, c: number, d: number) => void;
-  readonly triaengine_enable_studio_ibl: (a: number, b: number) => void;
+  readonly triaengine_enable_csm: (a: number, b: number, c: number, d: number) => [number, number];
+  readonly triaengine_enable_studio_ibl: (a: number, b: number) => [number, number];
   readonly triaengine_export_png: (a: number) => [number, number, number, number];
   readonly triaengine_export_scene_json: (a: number) => [number, number, number, number];
   readonly triaengine_get_shader_wgsl: (a: number, b: number) => [number, number];
   readonly triaengine_height: (a: number) => number;
   readonly triaengine_import_scene_json: (a: number, b: number, c: number) => [number, number, number];
-  readonly triaengine_load_splats_packed: (a: number, b: number, c: number) => number;
+  readonly triaengine_load_splats_packed: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_new: (a: number, b: number) => [number, number, number];
   readonly triaengine_pick_ndc: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_project_splats_batch: (a: number) => [number, number, number];
@@ -281,14 +286,14 @@ export interface InitOutput {
   readonly triaengine_render_cpu_ptr: (a: number) => [number, number, number];
   readonly triaengine_resize: (a: number, b: number, c: number) => [number, number];
   readonly triaengine_set_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number];
-  readonly triaengine_set_clear_color: (a: number, b: number, c: number, d: number, e: number) => void;
-  readonly triaengine_set_fog_exp2: (a: number, b: number, c: number, d: number, e: number) => void;
+  readonly triaengine_set_clear_color: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+  readonly triaengine_set_fog_exp2: (a: number, b: number, c: number, d: number, e: number) => [number, number];
   readonly triaengine_set_node_transform: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => [number, number];
   readonly triaengine_set_post_process_cinematic: (a: number, b: number) => void;
-  readonly triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
-  readonly triaengine_set_time: (a: number, b: number) => void;
-  readonly triaengine_step_particles_batch: (a: number, b: number) => number;
-  readonly triaengine_step_physics: (a: number, b: number) => number;
+  readonly triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
+  readonly triaengine_set_time: (a: number, b: number) => [number, number];
+  readonly triaengine_step_particles_batch: (a: number, b: number) => [number, number, number];
+  readonly triaengine_step_physics: (a: number, b: number) => [number, number, number];
   readonly triaengine_telemetry_json: (a: number) => [number, number];
   readonly triaengine_update_instances_batch: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_width: (a: number) => number;
@@ -298,8 +303,8 @@ export interface InitOutput {
   readonly bench_curve_in_ptr: () => number;
   readonly bench_curve_out_ptr: () => number;
   readonly bench_instances_ptr: () => number;
-  readonly wasm_memory: () => any;
   readonly reset_particles_100k: () => void;
+  readonly wasm_memory: () => any;
   readonly __wbindgen_externrefs: WebAssembly.Table;
   readonly __wbindgen_free: (a: number, b: number, c: number) => void;
   readonly __wbindgen_malloc: (a: number, b: number) => number;
