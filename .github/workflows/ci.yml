@@ -70,6 +70,8 @@ jobs:
       - name: Web package is current, typechecks and passes its tests
         run: |
           python3 scripts/web_sources.py
+          cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml --target wasm32-unknown-unknown
+          python3 scripts/notices.py --web --check
           npx tsc -p packages/tria-web
           node --test packages/tria-web/test/*.test.mjs
       - name: Web package draws on a canvas with WebGPU

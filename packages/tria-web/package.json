@@ -26,7 +26,10 @@
     "wasm",
     "examples",
     "bench_runner.mjs",
-    "README.md"
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+    "THIRD_PARTY.txt"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
