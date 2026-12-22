@@ -243,3 +243,34 @@ fn a_moving_mesh_carries_a_body() {
     let place = world.body(load).unwrap().position;
     assert!(place.distance(Vec3::new(2.0, 4.8, 0.0)) < 0.1, "{place:?}");
 }
+
+/// Bodies of a few millimeters sank through, because less than 5 millimeters were let be.
+#[test]
+fn small_bodies_rest_on_a_mesh_too() {
+    let mut seed = 5;
+    for i in 0..90 {
+        let mut world = PhysicsWorld::default();
+        let floor = ground(1 + 7 * (i % 2), 4.0, |_, _| 0.0);
+        world
+            .add_static_mesh(&floor, Vec3::ZERO, Quat::IDENTITY)
+            .unwrap();
+        // The smallest just stays above the way of a fall in one step.
+        let size = 0.0035 + 0.0025 * (1.0 + noise(&mut seed));
+        let mass = size * size * size * 4000.0;
+        let at = Vec3::new(noise(&mut seed), size * 3.0, noise(&mut seed));
+        let mut body = match i % 3 {
+            0 => RigidBody::dynamic_sphere(at, size, mass),
+            1 => RigidBody::dynamic_box(at, Vec3::new(size * 1.6, size, size * 1.2), mass),
+            _ => RigidBody::dynamic_capsule(at, size, size, mass),
+        };
+        let axis = Vec3::new(noise(&mut seed), noise(&mut seed), 1.0);
+        body.rotation = Quat::from_axis_angle(axis, noise(&mut seed) * 3.0).unwrap();
+        let id = world.add_body(body);
+        for _ in 0..600 {
+            world.step(DT);
+        }
+        let low = world.body(id).unwrap().world_aabb().unwrap().min().y;
+        assert!(low > -0.5 * size, "body {i} of {size} lies at {low}");
+        assert!(low < 0.5 * size, "body {i} of {size} floats at {low}");
+    }
+}

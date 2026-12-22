@@ -258,3 +258,82 @@ fn heavy_and_light_bodies_can_be_joined() {
         assert!(off < 1e-4, "{mass}: {off}");
     }
 }
+
+/// Boxes in a row along X, each held at half way to the next. Returns the joints.
+fn row(world: &mut PhysicsWorld, kind: usize, parts: &[(f32, f32)]) -> Vec<JointId> {
+    let mut last = world.add_body(RigidBody::static_box(Vec3::ZERO, Vec3::splat(0.05)));
+    let (mut at, mut joints) = (Vec3::ZERO, Vec::new());
+    for &(size, mass) in parts {
+        let next = at + Vec3::X * size * 2.4;
+        let part = RigidBody::dynamic_box(next, Vec3::splat(size), mass);
+        let (part, middle) = (world.add_body(part), (at + next) * 0.5);
+        let joint = match kind {
+            0 => world.join_ball(last, part, middle),
+            1 => world.join_hinge(last, part, middle, Vec3::Z),
+            _ => world.join_distance(last, part, at, next),
+        };
+        joints.push(joint.unwrap());
+        (last, at) = (part, next);
+    }
+    joints
+}
+
+/// Small, light and overloaded parts made the bodies fly off with up to 1e34 units per second.
+#[test]
+fn light_and_small_parts_between_heavy_ones_hold() {
+    let mut rope = [(0.25, 1.0); 10];
+    rope[9].1 = 1e4;
+    let cases: [&[(f32, f32)]; 5] = [
+        &rope,
+        // A body of 5 millimeters with the mass of its neighbours, and one of 2.
+        &[(0.25, 1.0), (0.005, 1.0), (0.25, 1.0)],
+        &[(0.25, 1.0), (0.002, 1.0), (0.25, 1.0)],
+        // Two centimeters, and as heavy as it should be for that.
+        &[(0.25, 1.0), (0.02, 5.12e-4), (0.25, 1.0)],
+        // Links that weigh nothing in comparison.
+        &[
+            (0.2, 100.0),
+            (0.2, 1e-3),
+            (0.2, 1e-2),
+            (0.2, 1e-3),
+            (0.2, 100.0),
+        ],
+    ];
+    for (i, parts) in cases.into_iter().enumerate() {
+        for kind in 0..3 {
+            let mut world = PhysicsWorld::default();
+            let joints = row(&mut world, kind, parts);
+            let length: f32 = parts.iter().map(|(size, _)| size * 2.4).sum();
+            for step in 0..600 {
+                world.step(DT);
+                let fastest = world.bodies().iter().map(|b| b.velocity.length());
+                let fastest = fastest.fold(0.0, f32::max);
+                // The end of a whip is faster than a body that falls this deep.
+                let limit = 3.0 * (2.0 * 9.81 * length).sqrt();
+                assert!(
+                    fastest < limit,
+                    "case {i}, kind {kind}, step {step}: {fastest}"
+                );
+            }
+            let off = joints
+                .iter()
+                .map(|id| error(&world, *id))
+                .fold(0.0, f32::max);
+            assert!(off < 0.05 * length, "case {i}, kind {kind}: {off}");
+        }
+    }
+}
+
+/// What hangs on one joint alone pulls with its own weight and no more.
+#[test]
+fn a_light_pendant_does_not_pull_like_a_heavy_one() {
+    let mut world = PhysicsWorld::new(Vec3::ZERO);
+    let heavy = world.add_body(free(RigidBody::dynamic_sphere(Vec3::ZERO, 0.5, 1000.0)));
+    let mut light = free(RigidBody::dynamic_sphere(Vec3::X, 0.2, 0.01));
+    light.velocity = Vec3::X * 10.0;
+    let light = world.add_body(light);
+    world.join_ball(heavy, light, Vec3::X * 0.6).unwrap();
+    world.step(DT);
+    let speed = world.body(heavy).unwrap().velocity.x;
+    assert!((speed - 1e-4).abs() < 1e-5, "{speed}");
+}
