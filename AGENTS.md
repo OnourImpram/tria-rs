@@ -18,10 +18,11 @@ Work in this loop: write the scene, run `check`, fix what `findings` says, then 
 
 - Exit code 0 is fine, 1 an invalid scene or file, 2 wrong usage, 3 findings with `--strict`.
 - Each node has a `status`: `visible`, `covered`, `behind_camera`, `too_far`, `off_left`,
-  `off_right`, `off_top`, `off_bottom`, `hidden`,
+  `off_right`, `off_top`, `off_bottom`, `hidden`, `facing_away` (only back faces),
   `collapsed` (scale 0) or `group`. `coverage` is its share of the
   image after occlusion, and `screen` its rectangle in pixels.
-- `nothing_visible` includes a camera that shows every object. Copy its numbers.
+- `nothing_visible` includes a camera that was tried and works. Copy all its numbers, `near`
+  and `far` too when given.
 - `checksum` is equal for equal images on one machine and build. Across machines compare
   images with `SoftwareFramebuffer::compare` and a tolerance.
 
@@ -71,6 +72,20 @@ custom shaders, skins, morph targets, HDR images, particles and splats do not fi
 In Rust, a scene with image files needs `into_stage_with`, which asks you for the bytes.
 `SceneDocument::from_stage_with_left_out` lists what was left out, each with a `code` and
 a `path` such as `materials[2]`.
+
+## Use it as an MCP server
+
+`tria mcp` gives an AI agent these tools over the Model Context Protocol, without a GPU, a
+window, files or network: `scene_schema`, `scene_example`, `check_scene`, `render_scene`
+(returns a PNG) and `export_scene` (returns a GLB). Build it with
+`cargo build --release -p tria`, then add it to the client, for example in `.mcp.json`:
+
+```text
+{"mcpServers": {"tria": {"command": "/path/to/target/release/tria", "args": ["mcp"]}}}
+```
+
+Pass the scene as the argument `scene`, and `width` and `height` up to 2048. Mistakes in a
+scene come back as a result with `isError: true` and the text of the fix.
 
 ## The same in Rust
 

@@ -1071,6 +1071,19 @@ mod tests {
         rare.hemisphere.as_mut().unwrap().intensity = 2.0;
         rare.environment.as_mut().unwrap().intensity = 2.0;
         rare.materials[0].physical = true;
+        rare.post_process = PostProcessConfig {
+            dof_enabled: true,
+            dof_focus_distance: 5.0,
+            dof_aperture: 0.03,
+            dof_max_blur: 0.05,
+            motion_blur_enabled: true,
+            motion_blur_shutter: 0.25,
+            film_grain: 0.5,
+            outline_width: 3.0,
+            outline_color: [0.5; 4],
+            outline_hidden_color: [0.5; 4],
+            ..Default::default()
+        };
         let turned = |file: &str| SerializedTexture {
             offset: [0.5; 2],
             scale: [2.0; 2],
