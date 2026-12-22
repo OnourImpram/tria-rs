@@ -63,7 +63,12 @@ fn validate_all_six_live_wgsl_shaders_with_naga() {
         "primitives.wgsl",
     ];
     for name in expected {
-        let src = fs::read_to_string(dir.join(name)).expect("read wgsl shader");
+        let mut src = fs::read_to_string(dir.join(name)).expect("read wgsl shader");
+        if name == "clustered_pbr_v5.wgsl" {
+            // Shipped as one module with the local light functions.
+            let lights = fs::read_to_string(dir.join("local_lights_v5.wgsl"));
+            src += &lights.expect("read local light functions");
+        }
         let module = wgsl::parse_str(&src).unwrap_or_else(|e| panic!("failed parsing {name}: {e}"));
         let _info = Validator::new(ValidationFlags::all(), Capabilities::empty())
             .validate(&module)
