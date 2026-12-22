@@ -1,6 +1,6 @@
 # Scene editing, animation and picking
 
-The five foundation crates use workspace path dependencies and the Rust standard library. Applications can use them without a rendering device. The example below exercises skeletal deformation and picking in the same loop.
+The crates for math, scenes, cameras, geometry, animation and rendering use only the Rust standard library and need no GPU. The example below exercises skeletal deformation and picking in the same loop.
 
 ```sh
 cargo run --locked -p tria-animation --example skinned_strip
@@ -23,7 +23,7 @@ A `NodeId` is process-local, unique across scenes and never reused after removal
 | `scene.world_nodes()` | Returns an owned snapshot of all transforms and inherited visibility, or an error. |
 | `Transform::from_matrix(matrix)` | Rejects projective transforms, singular axes and shear beyond the orthogonality tolerance. Reflections use a negative X scale. |
 
-All move validation precedes mutation. Moving beneath a descendant fails. A changed parent may require a sheared local matrix to preserve world pose. In that case the preserving operation returns an error and leaves links and local transforms intact. The scene recomputes transforms when queried. It has no dirty-transform cache.
+All move validation precedes mutation. Moving beneath a descendant fails. A changed parent may require a sheared local matrix to preserve world pose. In that case the preserving operation returns an error and leaves links and local transforms intact. The scene recomputes transforms when queried. A `Stage` keeps them while nothing on it changes, which `Scene::revision` and counters of its own tell.
 
 ## Clips and animation layers
 
@@ -45,13 +45,13 @@ inverse(mesh world) × joint world × inverse bind
 
 Apply animation to the scene before computing the palette. Use each frame's undeformed rest geometry as input. If an asset has morph targets, apply its current morph weights before skinning. Each vertex supports four joint indices and weights. Positive weights are normalized. Zero-weight slots are ignored. An invalid active index, negative weight or zero total fails.
 
-The CPU path blends matrices per vertex. Normals use the inverse transpose of that blended transform, treating the weights as locally constant. Singular blends with nonzero normals fail explicitly. The result preserves UVs and triangle indices and recomputes bounds. It allocates a new mesh, so rebuild any spatial index for the result. This path does not perform GPU skinning or dual-quaternion deformation.
+The CPU path blends matrices per vertex. Normals use the inverse transpose of that blended transform, treating the weights as locally constant. Singular blends with nonzero normals fail explicitly. The result preserves UVs and triangle indices and recomputes bounds. It allocates a new mesh, so rebuild any spatial index for the result. There is no dual-quaternion deformation. To skin on the GPU, put the palette in `Stage::skin_palettes`, or use `Motion::sample_gpu` for an imported model. The mesh then stays in its rest pose, also for picking.
 
 ## Geometry and interaction
 
-`MeshData` provides an XY plane facing +Z, a flat-shaded box, a UV sphere, a ring torus, a capped cylinder and a capped cone. The curved solids use +Y as the vertical axis. Primitives face outward with counter-clockwise winding. UVs increase right and down from the top left. Generated shapes have a limit of 1,048,576 vertices. Imported buffers are validated by `from_vertices`, which preserves all finite attributes, including UVs outside the unit square.
+`MeshData` and `tria::geometry` provide an XY plane facing +Z, a flat-shaded box and many more shapes. Cylinder, cone, capsule and sphere have +Y as their vertical axis. Primitives face outward with counter-clockwise winding. UVs increase right and down from the top left. Generated shapes have a limit of 4,194,304 vertices. Imported buffers are validated by `from_vertices`, which preserves all finite attributes, including UVs outside the unit square.
 
-`OrbitControls` accepts yaw and pitch deltas in radians, world-unit panning and a multiplicative distance factor. Apply the resulting pose to either camera. For a pointer measured from the viewport's top left, call `screen_to_ndc(x, y, width, height)` and pass the resulting coordinates to `ray_from_ndc`. Rays originate on the near plane and are unbounded. An application that requires an exact far clip must reject hits beyond its chosen range.
+`PointerControls` takes movements of a pointer and adds inertia, limits, panning and zoom to the cursor. `TrackballControls` and `ArcballControls` have no fixed up axis. The plainer `OrbitControls` accepts yaw and pitch deltas in radians, world-unit panning and a multiplicative distance factor. Apply the resulting pose to either camera. For a pointer measured from the viewport's top left, call `screen_to_ndc(x, y, width, height)` and pass the resulting coordinates to `ray_from_ndc`. Rays originate on the near plane and are unbounded. An application that requires an exact far clip must reject hits beyond its chosen range.
 
 | Query | Use |
 |---|---|
@@ -60,7 +60,7 @@ The CPU path blends matrices per vertex. Normals use the inverse transpose of th
 | `Frame::pick` | One world-space query across the frame. |
 | `Frame::picker` | Repeated queries over a snapshot. One hierarchy indexes instance bounds and each shared mesh allocation has one triangle hierarchy. |
 
-The frame picker borrows its frame, preventing edits that could invalidate its acceleration structures. Hit tests accept both windings and ignore alpha. They cover the draws retained at extraction. Use `Stage::extract` with culling disabled when off-camera geometry matters. Ties prefer the earlier draw and then the smaller original triangle ordinal. Masked materials use the combined texture and tint alpha for rendering. Passing fragments write opaque color and depth. When editing a draw, `Draw::set_model` keeps its inverse transpose synchronized.
+The frame picker borrows its frame, preventing edits that could invalidate its acceleration structures. Hit tests accept both windings and ignore alpha. Lines, points, splats and particles are never hit. Queries cover the draws retained at extraction. Use `Stage::extract` with culling disabled when off-camera geometry matters. Ties prefer the earlier draw and then the smaller original triangle ordinal. Masked materials use the combined texture and tint alpha for rendering. Passing fragments write opaque color and depth. When editing a draw, `Draw::set_model` keeps its inverse transpose synchronized.
 
 ## Verification
 

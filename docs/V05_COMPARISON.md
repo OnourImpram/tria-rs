@@ -1,3 +1,5 @@
+> Record of version 0.5.0, 21 December 2026, against three.js r187. Some statements about three.js do not hold for r188. The current state is in the [README](../README.md) and in the [comparison with three.js](THREEJS_REFERENCE.md).
+
 # Tria.rs v0.5.0 vs Three.js (r187) — Full Engine Architecture Matrix
 
 Tria.rs v0.5.0 expands the workspace to **15 Rust crates** (`unsafe_code = "forbid"`, zero external runtime CDNs, `wasm32-unknown-unknown` verified, `naga 24` WGSL verified) — covering every core pillar of Three.js r187 and adding first-class subsystems Three.js does not ship natively.

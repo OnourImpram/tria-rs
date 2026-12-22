@@ -1,18 +1,16 @@
-# Release boundaries
+# Plans
 
-## Delivered in 0.3.0-alpha.1
+What works today is in the [README](../README.md) and in the [comparison with three.js](THREEJS_REFERENCE.md). There are no dates.
 
-See [the current coverage matrix](THREEJS_REFERENCE.md) for the shipped surface, [the reproducible checks](VALIDATION_REPORT.md) for evidence and [the asset corpus](ASSET_CORPUS.md) for model-specific outcomes.
-
-## Required evidence for broader support
-
-| Gap | Acceptance evidence |
+| Gap | What has to exist before it counts as done |
 |---|---|
-| Hardware and platform coverage | Real Windows DX12, macOS Metal, Linux discrete or integrated GPU and mobile browser runs. Include resize, suspension, sustained rendering and recovery |
-| Compressed assets | Bounded decoders with compatible licenses, malformed-input tests and fresh per-path outcomes on the pinned archive |
-| Material and lighting fidelity | Reference images for normal, occlusion, emissive and packed metallic/roughness maps, mipmapping, multiple lights and environment lighting |
-| Large scenes and animation | GPU skinning, large-pose and repeated-upload profiles, long cache churn and memory ceilings on constrained adapters |
-| Extensibility | Stable shader customization interface, material compatibility policy and tested GPU effects composition |
-| Security and publication | Continuous fuzzing, independent dependency and licensing review, package name ownership, registry dependency order, hosted CI receipts and versioned API compatibility checks |
+| Real devices | Recorded runs of this version on graphics cards of several makers, on macOS and on phones, with resizing, sleep and a lost device |
+| Tier 0 against the CPU | The picture comparisons in `crates/tria-wgpu/tests` run in CI on Vulkan, not only `readback.rs` |
+| Refraction | `transmission` that bends what is behind the surface, compared with reference pictures |
+| Picking | Lines, points, sprites and GPU skins in their pose |
+| Large scenes | Indirect draws or GPU culling, with measurements against the present CPU culling |
+| Web package | Joints, mesh colliders, sound, text and HDR environments in JavaScript |
+| Security | Fuzzing in CI and a fresh advisory check of all five lockfiles |
+| Publication | Owned package names on crates.io and npm, and API checks between versions |
 
-No release date or registry availability is implied. Record a new decision when changing handedness, color spaces, depth, pose ownership or public handle semantics.
+Write a new [decision](decisions) when you change handedness, color spaces, depth, who owns a pose, or the meaning of public handles.

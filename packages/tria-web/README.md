@@ -373,9 +373,9 @@ engine.dispose(); // ends the controls and the loop as well
 </td></tr>
 </table>
 
-Differences to know: one sun, no lights as objects of their own (give a light a `node` instead),
-UVs start at the top left as in glTF, so there is no `flipY`, and every mesh throws and receives
-shadows.
+Differences to know: of the directional lights only the sun casts shadows. Lights are no objects of
+their own, so give a light a `node` to move it. UVs start at the top left as in glTF, so there is no
+`flipY`. Every mesh throws and receives shadows until `engine.scene.setShadows()` says otherwise.
 
 ## Image effects
 

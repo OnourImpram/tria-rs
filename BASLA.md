@@ -1,46 +1,52 @@
-# Tria.rs · Başlangıç Kılavuzu
+# Tria.rs: Başlangıç
 
-**1.0.0** · Saf Rust 3B motoru ve WebGPU / WebGL2 / CPU görüntüleyici · [Canlı Studio Demosu](https://onourimpram.github.io/tria-rs/) ([WebGL2 Tier 1](https://onourimpram.github.io/tria-rs/#webgl2) · [CPU/WASM Tier 2](https://onourimpram.github.io/tria-rs/#cpu)) · [English README](README.md)
+Tria.rs, güvenli Rust ile yazılmış bir 3B motordur. Yerel programlarda, tarayıcıda ve ekran kartı olmayan sunucularda çalışır. [Canlı demo](https://onourimpram.github.io/tria-rs/) · [English README](README.md)
 
-Tria.rs, birinci taraf tüm 21 paketinde sıfır `unsafe` (`forbid(unsafe_code)`) kullanan, sahne düzenleme katmanını değişmez `Frame` anlık görüntülerinden ayıran 19 crate'lik bir 3B motordur. Aynı sahne yerel GPU'larda (Vulkan, DX12, Metal), tarayıcıda **WebGPU** (Tier 0: Hi-Z SSR, 3B hacimsel froxel sis, TAA, donanımsal BC7/ETC2/ASTC) ve **WebGL2 / GLES 3.00** (Tier 1) üzerinde, ayrıca yerleşik deterministik **CPU/WASM** referans rasterizer'ında (Tier 2) çalışır.
+Düğümler, ağlar, malzemeler ve ışıklarla bir `Stage` kurar, ondan bir `Frame` alırsınız. `Frame` değişmeyen bir anlık görüntüdür. CPU ve GPU görüntüleyicileri aynı `Frame`'i okur. Projenin kendi paketlerinde `unsafe` kod yasaktır.
 
-![Tria Studio çevrimdışı 10 sahneli Rust/WASM uygulaması](docs/evidence/images/studio.png)
+![Tria Studio, sürüm 1.0.0](docs/evidence/images/studio.png)
 
-## Tarayıcıda Hemen Deneyin
+## Tarayıcıda deneyin
 
-1. Doğrudan [https://onourimpram.github.io/tria-rs/](https://onourimpram.github.io/tria-rs/) adresinden canlı Studio demosunu açın (veya `python3 scripts/studio.py` komutuyla tek dosyalık çevrimdışı **dist/Tria-Studio.html** paketini yerel olarak üretin; `2.79 MiB`, `8.0 MiB` bütçe kapılı).
-2. Dosyayı Chrome, Edge, Firefox veya Safari'de açın. Studio donanım yeteneğine göre otomatik olarak **WebGPU -> WebGL2 -> CPU/WASM** kademesinde başlar.
-3. Tier 1 WebGL2 / GLES 3.00 boru hattını doğrudan sınamak için adresin sonuna `#webgl2`, saf CPU/WASM referans yolunu açmak için `#cpu` ekleyin.
-4. `1` ile `0` tuşları arasında 10 yerleşik sahneyi gezin (glTF PBR Galerisi, Fiziksel PBR Matrisi, 4 Kademeli CSM Gölgeler, 64 Işıklı Clustered Forward+, GPU Skinning/Morph/IK, 6-DOF Fizik, 3B Gaussian Splatting, Canlı Shader Grafiği, Deterministik Parçacıklar ve SDF/QEM LOD Arazi).
+1. [Canlı demoyu](https://onourimpram.github.io/tria-rs/) açın. İsterseniz `python3 scripts/studio.py` ile tek dosyalık `dist/Tria-Studio.html` sayfasını kendiniz üretin. Bu sayfa ağ bağlantısı istemez.
+2. Demo önce WebGPU'yu, sonra WebGL2'yi, en son CPU'yu dener. Adresin sonuna `#webgl2` ya da `#cpu` ekleyerek yolu siz seçebilirsiniz.
+3. `1` ile `9` ve `0` tuşları on sahne arasında geçiş yapar.
 
 | Kontrol | İşlev |
 |---|---|
-| Sürükleme veya yön tuşları | Kamerayı nesne çevresinde döndürür |
-| Fare tekerleği, iki parmak veya `+` / `-` | Yaklaştırır veya uzaklaştırır |
-| Tıklama | 3B sahne nesnesini ışın izleme ile seçer |
-| `G` / `E` / `S` ve `X` | Seçili nesne için Taşı / Döndür / Ölçekle gizmosunu ve Dünya/Yerel eksenini açar |
-| `Ctrl+Z` / `Ctrl+Y` / `Delete` | Yetkili `Stage` üzerinde geri al, yinele ve kurtarılabilir silme |
+| Sürükleme veya yön tuşları | Kamerayı döndürür |
+| Fare tekerleği, iki parmak veya `+` / `-` | Yaklaştırır, uzaklaştırır |
+| Tıklama | Nesne seçer |
+| `G` / `E` / `S` ve `X` | Taşır, döndürür, ölçekler. `X` dünya ve yerel eksen arasında geçer |
+| `Ctrl+Z` / `Ctrl+Y` / `Delete` | Geri alır, yineler, siler |
 | Boşluk | Oynatır veya duraklatır |
-| `R` | Kamerayı, zamanı, ışığı ve hızı sıfırlar |
-| Dosya bırakma | Yerel `.glb`, `.gltf`, `.obj`, 3DGS `.ply`, `.hdr`/`.exr` IBL veya `.ttf`/`.otf` 3B metin yükler |
-| Ses ve Shader Düğüm Editörü | Üst çubuktan 3B uzamsal WebAudio (`AudioWorklet`) açılır; Sahne 08'de güvenli SVG düğüm editörü canlı WGSL derler |
+| `R` | Kamerayı ve zamanı sıfırlar |
+| Dosya bırakma | `.glb`, `.gltf`, `.obj`, Gaussian splat `.ply`, `.hdr`, `.exr`, `.ttf` ve `.otf` dosyalarını açar |
 
-## Rust ile Çalışın ve Doğrulayın
+## Ekran kartı olmadan komut satırında
 
-Derleme için Rust 1.88+ ve Cargo gerekir. Tüm 5 çalışma alanını ve doğrulama kapılarını yerel olarak çalıştırmak için:
+Derlemek için Rust 1.88 veya daha yenisi gerekir.
 
 ```sh
-# Tüm çalışma alanları (format, clippy -D warnings, birim/entegrasyon ve GPU parite testleri)
-python3 scripts/check.py --group all --adapter
-python3 scripts/wiring_gate.py
-python3 scripts/consumer.py
-
-# Oynanabilir 3B Marble Obstacle Course dikey kesiti (10 dk / 36.000 kare 60 FPS soak + PPM çıktı)
-cargo run --locked --release --manifest-path apps/showcase-game/Cargo.toml -- --soak-seconds 600 --out marble.ppm
-
-# Yerel pencere görüntüleyici ve CPU/GPU parite yakalama
-cargo run --locked --manifest-path crates/tria-wgpu/Cargo.toml --features window --example viewer
-cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- captures
+cargo run -p tria -- new > sahne.json
+cargo run -p tria -- check sahne.json
+cargo run -p tria -- render sahne.json sahne.png --size 1280x720
 ```
 
-Kapsam, ölçüm protokolü ve Three.js karşılaştırma verileri için [README.md](README.md), [docs/THREEJS_V1_BENCHMARK_REPORT.md](docs/THREEJS_V1_BENCHMARK_REPORT.md) ve [docs/V2_EXPANSION_PLAN.md](docs/V2_EXPANSION_PLAN.md) belgelerine bakın.
+`check`, kameranın ne gördüğünü ve olası hataları yazar. `tria mcp` aynı araçları yapay zeka ajanlarına sunar. Ajanlar için rehber [AGENTS.md](AGENTS.md) dosyasındadır.
+
+## Yerel pencere ve küçük oyun
+
+```sh
+cargo run --manifest-path crates/tria-wgpu/Cargo.toml --features window --example viewer
+cargo run --release --manifest-path apps/showcase-game/Cargo.toml -- --out marble.ppm
+```
+
+## Doğrulama
+
+```sh
+python3 scripts/check.py --group core
+python3 scripts/check.py --group all --adapter   # GPU veya yazılımsal bir sürücü ister
+```
+
+Bugün neyin çalıştığı, neyin nerede test edildiği ve three.js'te olup burada olmayanlar [README.md](README.md) içindedir. Özellik tablosu [docs/THREEJS_REFERENCE.md](docs/THREEJS_REFERENCE.md) dosyasındadır.
