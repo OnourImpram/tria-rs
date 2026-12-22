@@ -21,22 +21,51 @@ pub struct Presenter<'window> {
 }
 
 impl<'window> Presenter<'window> {
-    /// Create a compatible device and FIFO surface. Zero-size windows start suspended.
+    /// Create a compatible device and FIFO surface using the default backend set.
+    /// Zero-size windows start suspended.
     pub async fn new(
         target: impl Into<wgpu::SurfaceTarget<'window>>,
         width: u32,
         height: u32,
         options: Options,
     ) -> Result<Self, GpuError> {
-        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::from_env_or_default());
+        Self::new_with_backends(
+            target,
+            width,
+            height,
+            options,
+            wgpu::InstanceDescriptor::from_env_or_default().backends,
+        )
+        .await
+    }
+
+    /// Create a compatible device and FIFO surface constrained to specific `wgpu::Backends`.
+    ///
+    /// On the web, this allows a clean `BROWSER_WEBGPU` -> `GL` (WebGL2) cascade using
+    /// separate `<canvas>` elements without ever calling `canvas.getContext("webgpu")` on a
+    /// canvas destined for WebGL2.
+    pub async fn new_with_backends(
+        target: impl Into<wgpu::SurfaceTarget<'window>>,
+        width: u32,
+        height: u32,
+        options: Options,
+        backends: wgpu::Backends,
+    ) -> Result<Self, GpuError> {
+        let mut desc = wgpu::InstanceDescriptor::from_env_or_default();
+        desc.backends = backends;
+        let instance = wgpu::Instance::new(&desc);
         let target = target.into();
         #[cfg(target_arch = "wasm32")]
-        let pending_context = match &target {
-            wgpu::SurfaceTarget::Canvas(canvas) => canvas.get_context("webgpu").ok().flatten(),
-            wgpu::SurfaceTarget::OffscreenCanvas(canvas) => {
-                canvas.get_context("webgpu").ok().flatten()
+        let pending_context = if backends.contains(wgpu::Backends::BROWSER_WEBGPU) {
+            match &target {
+                wgpu::SurfaceTarget::Canvas(canvas) => canvas.get_context("webgpu").ok().flatten(),
+                wgpu::SurfaceTarget::OffscreenCanvas(canvas) => {
+                    canvas.get_context("webgpu").ok().flatten()
+                }
+                _ => None,
             }
-            _ => None,
+        } else {
+            None
         };
         let surface = instance
             .create_surface(target)

@@ -285,7 +285,7 @@ impl Studio {
     }
 }
 
-/// Real WebGPU canvas presenter powered by `tria-wgpu` 7-pass pipeline.
+/// Real WebGPU / WebGL2 canvas presenter powered by `tria-wgpu` 7-pass pipeline.
 #[wasm_bindgen]
 pub struct GpuCanvas {
     presenter: Presenter<'static>,
@@ -294,11 +294,18 @@ pub struct GpuCanvas {
 
 #[wasm_bindgen]
 impl GpuCanvas {
-    /// Open a 4x MSAA WebGPU surface bound to `canvas`.
+    /// Open a 4x MSAA Tier 0 WebGPU surface bound to `canvas`.
     pub async fn create(canvas: HtmlCanvasElement) -> std::result::Result<GpuCanvas, JsValue> {
+        Self::create_webgpu(canvas).await
+    }
+
+    /// Open a Tier 0 WebGPU (`BROWSER_WEBGPU`) surface bound to `canvas`.
+    pub async fn create_webgpu(
+        canvas: HtmlCanvasElement,
+    ) -> std::result::Result<GpuCanvas, JsValue> {
         let size = (canvas.width().max(1), canvas.height().max(1));
         let surface = wgpu::SurfaceTarget::Canvas(canvas);
-        let presenter = Presenter::new(
+        let presenter = Presenter::new_with_backends(
             surface,
             size.0,
             size.1,
@@ -307,13 +314,49 @@ impl GpuCanvas {
                 shadow_size: 1024,
                 ..Default::default()
             },
+            wgpu::Backends::BROWSER_WEBGPU,
         )
         .await
         .map_err(js)?;
         Ok(Self { presenter, size })
     }
 
-    /// Render the current `Studio` frame to the WebGPU surface and record real `Stats`.
+    /// Open a Tier 1 WebGL2 / GLES 3.00 (`GL`) surface bound to a pristine `canvas`.
+    pub async fn create_webgl2(
+        canvas: HtmlCanvasElement,
+    ) -> std::result::Result<GpuCanvas, JsValue> {
+        let size = (canvas.width().max(1), canvas.height().max(1));
+        let surface = wgpu::SurfaceTarget::Canvas(canvas);
+        let presenter = Presenter::new_with_backends(
+            surface,
+            size.0,
+            size.1,
+            Options {
+                sample_count: 1,
+                shadow_size: 1024,
+                ..Default::default()
+            },
+            wgpu::Backends::GL,
+        )
+        .await
+        .map_err(js)?;
+        Ok(Self { presenter, size })
+    }
+
+    /// Human-readable active GPU backend label (`WebGPU · 4× MSAA`, `WebGL2 · GLES HDR`, etc.).
+    pub fn backend_label(&self) -> String {
+        self.presenter.renderer().backend_label()
+    }
+
+    /// Active renderer capability tier (`"webgpu"` or `"webgl2"`).
+    pub fn tier(&self) -> String {
+        match self.presenter.renderer().tier() {
+            tria_wgpu::RenderTier::WebGpuFull => "webgpu".to_owned(),
+            tria_wgpu::RenderTier::WebGl2Downlevel => "webgl2".to_owned(),
+        }
+    }
+
+    /// Render the current `Studio` frame to the GPU surface and record real `Stats`.
     pub fn draw(
         &mut self,
         studio: &mut Studio,

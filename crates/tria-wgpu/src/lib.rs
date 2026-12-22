@@ -6,6 +6,7 @@ mod ibl;
 mod pipeline;
 mod presenter;
 mod scene;
+mod shader_compose;
 mod transient;
 
 #[cfg(feature = "demo")]
@@ -20,6 +21,7 @@ mod readback;
 pub use presenter::Presenter;
 #[cfg(not(target_arch = "wasm32"))]
 pub use readback::RenderedImage;
+pub use shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose_post_wgsl};
 pub use wgpu;
 
 pub mod gpu_types_v4;

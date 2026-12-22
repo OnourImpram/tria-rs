@@ -63,6 +63,7 @@ struct PhysicalMaterial {
     uv_rot1: vec4<f32>,
 };
 
+// === TRIA_BINDINGS_BEGIN ===
 @group(0) @binding(0) var<uniform> u_globals: Globals;
 @group(0) @binding(1) var<uniform> u_csm: CsmUniform;
 @group(0) @binding(2) var t_shadow: texture_depth_2d_array;
@@ -92,6 +93,16 @@ struct PhysicalMaterial {
 @group(2) @binding(9) var s_emissive: sampler;
 
 @group(3) @binding(0) var<storage, read> morph_deltas: array<vec4<f32>>;
+
+fn fetch_draw_record(idx: u32) -> DrawRecord { return draw_records[idx]; }
+fn fetch_material(idx: u32) -> PhysicalMaterial { return materials[idx]; }
+fn fetch_skin_matrix(idx: u32) -> mat4x4<f32> { return skin_matrices[idx]; }
+fn fetch_morph_weight(idx: u32) -> f32 { return morph_weights[idx]; }
+fn fetch_morph_delta(idx: u32) -> vec4<f32> { return morph_deltas[idx]; }
+fn fetch_light(idx: u32) -> GpuLight { return lights[idx]; }
+fn fetch_cluster_cell(idx: u32) -> vec2<u32> { return cluster_cells[idx]; }
+fn fetch_cluster_index(idx: u32) -> u32 { return cluster_indices[idx]; }
+// === TRIA_BINDINGS_END ===
 
 struct VertexIn {
     @location(0) position: vec3<f32>,
@@ -130,7 +141,7 @@ fn apply_uv_xform(uv: vec2<f32>, off_scale: vec4<f32>, rot: f32) -> vec2<f32> {
 
 @vertex
 fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
-    let rec = draw_records[v.draw_id];
+    let rec = fetch_draw_record(v.draw_id);
     var pos = v.position;
     var norm = v.normal;
     var tang = v.tangent;
@@ -140,12 +151,12 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     let vert_count = rec.morph_meta.y;
     let mw_offset = rec.draw_info.w;
     for (var t: u32 = 0u; t < morph_count; t = t + 1u) {
-        let w = morph_weights[mw_offset + t];
+        let w = fetch_morph_weight(mw_offset + t);
         if (abs(w) > 1e-6) {
             let idx = (t * vert_count + vid) * 3u;
-            pos = pos + morph_deltas[idx].xyz * w;
-            norm = norm + morph_deltas[idx + 1u].xyz * w;
-            tang = vec4<f32>(tang.xyz + morph_deltas[idx + 2u].xyz * w, tang.w);
+            pos = pos + fetch_morph_delta(idx).xyz * w;
+            norm = norm + fetch_morph_delta(idx + 1u).xyz * w;
+            tang = vec4<f32>(tang.xyz + fetch_morph_delta(idx + 2u).xyz * w, tang.w);
         }
     }
 
@@ -158,10 +169,10 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
         if (w_sum > 1e-5) {
             let nw = w / w_sum;
             let max_j = skin_count - 1u;
-            let m0 = skin_matrices[skin_offset + min(v.joints.x, max_j)];
-            let m1 = skin_matrices[skin_offset + min(v.joints.y, max_j)];
-            let m2 = skin_matrices[skin_offset + min(v.joints.z, max_j)];
-            let m3 = skin_matrices[skin_offset + min(v.joints.w, max_j)];
+            let m0 = fetch_skin_matrix(skin_offset + min(v.joints.x, max_j));
+            let m1 = fetch_skin_matrix(skin_offset + min(v.joints.y, max_j));
+            let m2 = fetch_skin_matrix(skin_offset + min(v.joints.z, max_j));
+            let m3 = fetch_skin_matrix(skin_offset + min(v.joints.w, max_j));
             let p_skin = (m0 * vec4<f32>(pos, 1.0)) * nw.x
                 + (m1 * vec4<f32>(pos, 1.0)) * nw.y
                 + (m2 * vec4<f32>(pos, 1.0)) * nw.z
@@ -425,7 +436,7 @@ fn apply_fog(color: vec3<f32>, cam_dist: f32) -> vec3<f32> {
 
 @fragment
 fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
-    let mat = materials[p.mat_index];
+    let mat = fetch_material(p.mat_index);
 
     // Evaluate derivatives & texture samples BEFORE any non-uniform discard
     let dp1 = dpdx(p.world_pos);
@@ -575,16 +586,16 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
             let log_ratio = max(log(far / near), 1e-5);
             let tz = min(u32(floor((log(d_clamped / near) / log_ratio) * f32(slices_z))), slices_z - 1u);
             let c_idx = (tz * tiles_y + ty) * tiles_x + tx;
-            let cell = cluster_cells[c_idx];
+            let cell = fetch_cluster_cell(c_idx);
             for (var i: u32 = 0u; i < cell.y; i = i + 1u) {
-                let li = cluster_indices[cell.x + i];
+                let li = fetch_cluster_index(cell.x + i);
                 if (li < total_lights) {
-                    linear = linear + eval_punctual_light(lights[li], p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
+                    linear = linear + eval_punctual_light(fetch_light(li), p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
                 }
             }
         } else {
             for (var li: u32 = 0u; li < total_lights; li = li + 1u) {
-                linear = linear + eval_punctual_light(lights[li], p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
+                linear = linear + eval_punctual_light(fetch_light(li), p.world_pos, mat, albedo, metallic, roughness, f0, n, v);
             }
         }
     }
@@ -605,7 +616,7 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
 // Fragment entry point for LineList and PointList mesh draws (reusing full GPU morph/skin vertex path)
 @fragment
 fn fs_primitive(p: VertexOut) -> @location(0) vec4<f32> {
-    let mat = materials[p.mat_index];
+    let mat = fetch_material(p.mat_index);
     let col = mat.base_color * p.vertex_color;
     return vec4<f32>(col.rgb + mat.emissive_cutoff.xyz, col.a);
 }

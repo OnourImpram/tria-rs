@@ -250,6 +250,8 @@ impl Prepared {
         width: u32,
         height: u32,
         output_is_srgb: bool,
+        allow_ssao: bool,
+        hdr_is_ldr: bool,
     ) -> Result<Self, GpuError> {
         frame.validate().map_err(GpuError::Frame)?;
         let sun = frame
@@ -578,7 +580,7 @@ impl Prepared {
                 frame.sun.color[0],
                 frame.sun.color[1],
                 frame.sun.color[2],
-                if neutral_post { 1.0 } else { 0.0 },
+                if neutral_post || hdr_is_ldr { 1.0 } else { 0.0 },
             ],
             ambient: [
                 frame.ambient[0],
@@ -610,7 +612,9 @@ impl Prepared {
 
         // Post-process & SSAO uniforms
         let pp = &frame.post_process;
-        let tone_map_mode = if neutral_post {
+        let bloom_active = pp.bloom_enabled && !hdr_is_ldr;
+        let ssao_active = pp.ssao_enabled && allow_ssao;
+        let tone_map_mode = if neutral_post || hdr_is_ldr {
             3u32 // Linear passthrough (PBR already applied per-fragment Reinhard; unlit/clear stay exact!)
         } else {
             match pp.tone_map {
@@ -624,10 +628,10 @@ impl Prepared {
         if !output_is_srgb && !pp.fxaa_enabled {
             post_flags |= 1; // Final pass encodes linear -> sRGB
         }
-        if pp.bloom_enabled {
+        if bloom_active {
             post_flags |= 2;
         }
-        if pp.ssao_enabled {
+        if ssao_active {
             post_flags |= 4;
         }
         let post_uniform = PostUniformV4 {

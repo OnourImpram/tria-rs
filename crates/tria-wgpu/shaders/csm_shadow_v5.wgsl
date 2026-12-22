@@ -31,6 +31,7 @@ struct PhysicalMaterial {
     uv_rot1: vec4<f32>,
 };
 
+// === TRIA_BINDINGS_BEGIN ===
 @group(0) @binding(0) var<uniform> u_csm: CsmUniform;
 @group(0) @binding(1) var<uniform> u_cascade: vec4<u32>;
 @group(0) @binding(2) var<storage, read> draw_records: array<DrawRecord>;
@@ -42,6 +43,13 @@ struct PhysicalMaterial {
 
 @group(2) @binding(0) var t_base_color: texture_2d<f32>;
 @group(2) @binding(1) var s_base_color: sampler;
+
+fn fetch_draw_record(idx: u32) -> DrawRecord { return draw_records[idx]; }
+fn fetch_material(idx: u32) -> PhysicalMaterial { return materials[idx]; }
+fn fetch_skin_matrix(idx: u32) -> mat4x4<f32> { return skin_matrices[idx]; }
+fn fetch_morph_weight(idx: u32) -> f32 { return morph_weights[idx]; }
+fn fetch_morph_delta(idx: u32) -> vec4<f32> { return morph_deltas[idx]; }
+// === TRIA_BINDINGS_END ===
 
 struct VertexIn {
     @location(0) position: vec3<f32>,
@@ -72,18 +80,18 @@ fn apply_uv_xform(uv: vec2<f32>, off_scale: vec4<f32>, rot: f32) -> vec2<f32> {
 
 @vertex
 fn vs_csm_depth(@builtin(vertex_index) vid: u32, v: VertexIn) -> ShadowOut {
-    let rec = draw_records[v.draw_id];
-    let mat = materials[rec.draw_info.x];
+    let rec = fetch_draw_record(v.draw_id);
+    let mat = fetch_material(rec.draw_info.x);
     var pos = v.position;
 
     let morph_count = rec.morph_meta.x;
     let vert_count = rec.morph_meta.y;
     let mw_offset = rec.draw_info.w;
     for (var t: u32 = 0u; t < morph_count; t = t + 1u) {
-        let w = morph_weights[mw_offset + t];
+        let w = fetch_morph_weight(mw_offset + t);
         if (abs(w) > 1e-6) {
             let idx = (t * vert_count + vid) * 3u;
-            pos = pos + morph_deltas[idx].xyz * w;
+            pos = pos + fetch_morph_delta(idx).xyz * w;
         }
     }
 
@@ -95,10 +103,10 @@ fn vs_csm_depth(@builtin(vertex_index) vid: u32, v: VertexIn) -> ShadowOut {
         if (w_sum > 1e-5) {
             let nw = w / w_sum;
             let max_j = skin_count - 1u;
-            let m0 = skin_matrices[skin_offset + min(v.joints.x, max_j)];
-            let m1 = skin_matrices[skin_offset + min(v.joints.y, max_j)];
-            let m2 = skin_matrices[skin_offset + min(v.joints.z, max_j)];
-            let m3 = skin_matrices[skin_offset + min(v.joints.w, max_j)];
+            let m0 = fetch_skin_matrix(skin_offset + min(v.joints.x, max_j));
+            let m1 = fetch_skin_matrix(skin_offset + min(v.joints.y, max_j));
+            let m2 = fetch_skin_matrix(skin_offset + min(v.joints.z, max_j));
+            let m3 = fetch_skin_matrix(skin_offset + min(v.joints.w, max_j));
             let skinned = (m0 * vec4<f32>(pos, 1.0)) * nw.x
                 + (m1 * vec4<f32>(pos, 1.0)) * nw.y
                 + (m2 * vec4<f32>(pos, 1.0)) * nw.z

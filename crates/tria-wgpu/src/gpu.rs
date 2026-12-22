@@ -8,11 +8,12 @@ use tria_render::{CompiledGraph, Frame, FrameError, RenderGraphError};
 use wgpu::{Device, Queue, TextureFormat};
 
 use crate::{
-    cache::{Cache, CustomPipelineKey},
+    cache::{Cache, CustomPipelineKey, FrameDataStore},
     gpu_types_v4::PostUniformV4,
     ibl::IblGpu,
     pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines},
-    scene::Prepared,
+    scene::{CustomInstance, ParticleInstanceGpu, Prepared},
+    shader_compose::RenderTier,
     transient::{FrameGraphPlan, GraphKey, TransientPool},
 };
 
@@ -26,6 +27,9 @@ pub struct Options {
     /// Default width and height of the square directional shadow texture when `Frame::csm` is `None`.
     /// Zero disables fallback directional shadows (explicit `Frame::csm = Some(...)` still renders CSM).
     pub shadow_size: u32,
+    /// Force the WebGL2 / GLES 3.00 downlevel shader and data-texture tier even on full
+    /// WebGPU/Vulkan/DX12/Metal adapters. Enables deterministic Tier0-vs-Tier1 parity testing.
+    pub force_tier1: bool,
 }
 
 impl Default for Options {
@@ -34,6 +38,7 @@ impl Default for Options {
             force_fallback_adapter: false,
             sample_count: 1,
             shadow_size: 1024,
+            force_tier1: false,
         }
     }
 }
@@ -159,6 +164,10 @@ pub struct Renderer {
     device: Device,
     queue: Queue,
     adapter: wgpu::AdapterInfo,
+    tier: RenderTier,
+    hdr_format: TextureFormat,
+    effective_samples: u32,
+    supports_first_instance: bool,
     format: TextureFormat,
     options: Options,
     pipelines: Pipelines,
@@ -227,10 +236,45 @@ impl Renderer {
         format: TextureFormat,
         options: Options,
     ) -> Result<Self, GpuError> {
+        let adapter_info = adapter.get_info();
+        let adapter_limits = adapter.limits();
+        let downlevel = adapter.get_downlevel_capabilities();
+        let tier = if options.force_tier1
+            || adapter_info.backend == wgpu::Backend::Gl
+            || adapter_limits.max_storage_buffers_per_shader_stage < 4
+        {
+            RenderTier::WebGl2Downlevel
+        } else {
+            RenderTier::WebGpuFull
+        };
+
+        let hdr16_features = adapter.get_texture_format_features(HDR_FORMAT);
+        let hdr_filterable = hdr16_features
+            .flags
+            .contains(wgpu::TextureFormatFeatureFlags::FILTERABLE);
+        let hdr_render_blend = hdr16_features.allowed_usages.contains(
+            wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+        ) && hdr16_features.flags.contains(
+            wgpu::TextureFormatFeatureFlags::BLENDABLE
+                | wgpu::TextureFormatFeatureFlags::FILTERABLE,
+        );
+        let hdr_format = if hdr_render_blend {
+            HDR_FORMAT
+        } else {
+            TextureFormat::Rgba8Unorm
+        };
+
+        let effective_samples = if tier == RenderTier::WebGl2Downlevel {
+            1
+        } else {
+            options.sample_count
+        };
+
         let default_plan = FrameGraphPlan::build(GraphKey {
             width: 64,
             height: 64,
-            sample_count: options.sample_count,
+            sample_count: effective_samples,
+            hdr_format,
             shadow_res: options.shadow_size.max(16),
             shadows_enabled: options.shadow_size > 0,
             ssao_enabled: false,
@@ -239,16 +283,33 @@ impl Renderer {
         })
         .map_err(GpuError::Graph)?;
 
-        for target in [HDR_FORMAT, DEPTH_FORMAT] {
-            if !adapter
-                .get_texture_format_features(target)
-                .flags
-                .sample_count_supported(options.sample_count)
-            {
-                return Err(GpuError::SampleCount(options.sample_count));
+        if effective_samples > 1 {
+            for target in [hdr_format, DEPTH_FORMAT] {
+                if !adapter
+                    .get_texture_format_features(target)
+                    .flags
+                    .sample_count_supported(effective_samples)
+                {
+                    return Err(GpuError::SampleCount(effective_samples));
+                }
             }
         }
-        let limits = wgpu::Limits::default().using_resolution(adapter.limits());
+        let base_limits = match tier {
+            RenderTier::WebGpuFull => wgpu::Limits::default(),
+            RenderTier::WebGl2Downlevel => wgpu::Limits::downlevel_webgl2_defaults(),
+        };
+        let limits = base_limits.using_resolution(adapter_limits);
+        let anisotropy_clamp = if downlevel
+            .flags
+            .contains(wgpu::DownlevelFlags::ANISOTROPIC_FILTERING)
+        {
+            8
+        } else {
+            1
+        };
+        let supports_first_instance = tier == RenderTier::WebGpuFull
+            && downlevel.flags.contains(wgpu::DownlevelFlags::BASE_VERTEX);
+
         let (device, queue) = adapter
             .request_device(
                 &wgpu::DeviceDescriptor {
@@ -282,9 +343,10 @@ impl Renderer {
             });
         }
         device.push_error_scope(wgpu::ErrorFilter::Validation);
-        let pipelines = Pipelines::new(&device, &queue, format, options.sample_count);
-        let cache = Cache::new(&device, &queue, &pipelines);
-        let ibl = IblGpu::new(&device, &queue);
+        let pipelines =
+            Pipelines::new(&device, &queue, format, hdr_format, effective_samples, tier);
+        let cache = Cache::new(&device, &queue, &pipelines, anisotropy_clamp)?;
+        let ibl = IblGpu::new(&device, &queue, hdr_filterable);
         let dummy_shadow_tex = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Tria dummy 4-layer shadow depth"),
             size: wgpu::Extent3d {
@@ -311,7 +373,11 @@ impl Renderer {
         let renderer = Self {
             device,
             queue,
-            adapter: adapter.get_info(),
+            adapter: adapter_info,
+            tier,
+            hdr_format,
+            effective_samples,
+            supports_first_instance,
             _adapter: adapter,
             _instance: instance,
             format,
@@ -381,6 +447,53 @@ impl Renderer {
     /// Color view format used to create the pipelines.
     pub fn format(&self) -> TextureFormat {
         self.format
+    }
+
+    /// Active shader and data-transport capability tier (`WebGpuFull` or `WebGl2Downlevel`).
+    #[must_use]
+    pub fn tier(&self) -> RenderTier {
+        self.tier
+    }
+
+    /// Negotiated scene render-target format (`Rgba16Float` HDR or `Rgba8Unorm` fallback).
+    #[must_use]
+    pub fn hdr_format(&self) -> TextureFormat {
+        self.hdr_format
+    }
+
+    /// Effective MSAA sample count negotiated for the active adapter and tier.
+    #[must_use]
+    pub fn sample_count(&self) -> u32 {
+        self.effective_samples
+    }
+
+    /// Human-readable backend and tier label for HUD telemetry and diagnostics.
+    #[must_use]
+    pub fn backend_label(&self) -> String {
+        match (self.adapter.backend, self.tier) {
+            (wgpu::Backend::BrowserWebGpu, RenderTier::WebGpuFull) => {
+                if self.effective_samples > 1 {
+                    format!("WebGPU · {}× MSAA", self.effective_samples)
+                } else {
+                    "WebGPU · 1×".to_owned()
+                }
+            }
+            (wgpu::Backend::Gl, _) => {
+                if self.hdr_format == HDR_FORMAT {
+                    "WebGL2 · GLES HDR".to_owned()
+                } else {
+                    "WebGL2 · GLES".to_owned()
+                }
+            }
+            (backend, RenderTier::WebGl2Downlevel) => format!("{backend:?} · Tier1"),
+            (backend, RenderTier::WebGpuFull) => {
+                if self.effective_samples > 1 {
+                    format!("{backend:?} · {}× MSAA", self.effective_samples)
+                } else {
+                    format!("{backend:?} · 1×")
+                }
+            }
+        }
     }
 
     /// Compiled `RenderGraph` for the most recently executed frame (or initial default).
@@ -457,12 +570,16 @@ impl Renderer {
         self.check_errors()?;
         check_extent(&self.device, width, height)?;
 
+        let allow_ssao = self.tier == RenderTier::WebGpuFull;
+        let hdr_is_ldr = self.hdr_format == TextureFormat::Rgba8Unorm;
         let mut data = Prepared::new(
             frame,
             self.options.shadow_size,
             width,
             height,
             self.format.is_srgb(),
+            allow_ssao,
+            hdr_is_ldr,
         )?;
         if data.cascade_count > 0 {
             check_extent(&self.device, data.shadow_res, data.shadow_res)?;
@@ -516,11 +633,12 @@ impl Renderer {
         let graph_key = GraphKey {
             width,
             height,
-            sample_count: self.options.sample_count,
+            sample_count: self.effective_samples,
+            hdr_format: self.hdr_format,
             shadow_res: data.shadow_res.max(16),
             shadows_enabled: data.cascade_count > 0,
-            ssao_enabled: frame.post_process.ssao_enabled,
-            bloom_enabled: frame.post_process.bloom_enabled,
+            ssao_enabled: allow_ssao && frame.post_process.ssao_enabled,
+            bloom_enabled: !hdr_is_ldr && frame.post_process.bloom_enabled,
             fxaa_enabled: frame.post_process.fxaa_enabled,
         };
         let mut pool_rebuilt = false;
@@ -668,7 +786,9 @@ impl Renderer {
                         });
                         pass.set_pipeline(&pipe.csm_depth);
                         pass.set_bind_group(0, csm_global_group, &[(c * 256) as u32]);
-                        pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
+                        if self.supports_first_instance {
+                            pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
+                        }
                         for batch in &data.batches {
                             if batch.transparent {
                                 break;
@@ -682,7 +802,17 @@ impl Renderer {
                                 mesh.indices.slice(..),
                                 wgpu::IndexFormat::Uint32,
                             );
-                            pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
+                            if self.supports_first_instance {
+                                pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
+                            } else {
+                                let off = u64::from(batch.range.start) * 4;
+                                pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
+                                pass.draw_indexed(
+                                    0..mesh.count,
+                                    0,
+                                    0..(batch.range.end - batch.range.start),
+                                );
+                            }
                         }
                     }
                 }
@@ -729,7 +859,9 @@ impl Renderer {
                 // 3a. Opaque PBR Triangle draws
                 pass.set_bind_group(0, pbr_global_group, &[]);
                 pass.set_bind_group(1, pbr_draw_group, &[]);
-                pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
+                if self.supports_first_instance {
+                    pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
+                }
                 let mut cur_pbr_state: Option<(bool, bool)> = None;
                 for batch in &data.batches {
                     if batch.transparent {
@@ -750,7 +882,17 @@ impl Renderer {
                     pass.set_bind_group(3, &mesh.morph_group, &[]);
                     pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                     pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
-                    pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
+                    if self.supports_first_instance {
+                        pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
+                    } else {
+                        let off = u64::from(batch.range.start) * 4;
+                        pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
+                        pass.draw_indexed(
+                            0..mesh.count,
+                            0,
+                            0..(batch.range.end - batch.range.start),
+                        );
+                    }
                 }
 
                 // 3b. LineList & PointList mesh draws
@@ -763,7 +905,17 @@ impl Renderer {
                         pass.set_bind_group(3, &mesh.morph_group, &[]);
                         pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
-                        pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
+                        if self.supports_first_instance {
+                            pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
+                        } else {
+                            let off = u64::from(batch.range.start) * 4;
+                            pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
+                            pass.draw_indexed(
+                                0..mesh.count,
+                                0,
+                                0..(batch.range.end - batch.range.start),
+                            );
+                        }
                     }
                 }
                 if !data.point_batches.is_empty() {
@@ -775,21 +927,33 @@ impl Renderer {
                         pass.set_bind_group(3, &mesh.morph_group, &[]);
                         pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
-                        pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
+                        if self.supports_first_instance {
+                            pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
+                        } else {
+                            let off = u64::from(batch.range.start) * 4;
+                            pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
+                            pass.draw_indexed(
+                                0..mesh.count,
+                                0,
+                                0..(batch.range.end - batch.range.start),
+                            );
+                        }
                     }
                 }
 
                 // 4a. Opaque Custom `tria-shader` draws
                 if data.custom_draws.iter().any(|d| !d.transparent) {
                     pass.set_bind_group(0, &pipe.custom_frame_group, &[]);
-                    pass.set_vertex_buffer(1, self.cache.custom_instances.slice(..));
+                    if self.supports_first_instance {
+                        pass.set_vertex_buffer(1, self.cache.custom_instances.slice(..));
+                    }
                     for item in data.custom_draws.iter().filter(|d| !d.transparent) {
                         let cpipe = self.cache.custom_pipeline(CustomPipelineKey {
                             hash: item.shader.hash,
                             transparent: false,
                             double_sided: item.double_sided,
                             sample_count: pipe.samples,
-                            format: HDR_FORMAT,
+                            format: pipe.hdr_format,
                         });
                         let mesh = self.cache.mesh(item.mesh_key);
                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
@@ -797,11 +961,18 @@ impl Renderer {
                         pass.set_bind_group(1, pbg, &[item.params_index * 256]);
                         pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
-                        pass.draw_indexed(
-                            0..mesh.count,
-                            0,
-                            item.instance_index..item.instance_index + 1,
-                        );
+                        if self.supports_first_instance {
+                            pass.draw_indexed(
+                                0..mesh.count,
+                                0,
+                                item.instance_index..item.instance_index + 1,
+                            );
+                        } else {
+                            let off =
+                                u64::from(item.instance_index) * size_of::<CustomInstance>() as u64;
+                            pass.set_vertex_buffer(1, self.cache.custom_instances.slice(off..));
+                            pass.draw_indexed(0..mesh.count, 0, 0..1);
+                        }
                     }
                 }
 
@@ -809,7 +980,9 @@ impl Renderer {
                 if data.batches.iter().any(|b| b.transparent) {
                     pass.set_bind_group(0, pbr_global_group, &[]);
                     pass.set_bind_group(1, pbr_draw_group, &[]);
-                    pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
+                    if self.supports_first_instance {
+                        pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
+                    }
                     let mut cur_t_double: Option<bool> = None;
                     for batch in data.batches.iter().filter(|b| b.transparent) {
                         if cur_t_double != Some(batch.key.double_sided) {
@@ -826,21 +999,33 @@ impl Renderer {
                         pass.set_bind_group(3, &mesh.morph_group, &[]);
                         pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
-                        pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
+                        if self.supports_first_instance {
+                            pass.draw_indexed(0..mesh.count, 0, batch.range.clone());
+                        } else {
+                            let off = u64::from(batch.range.start) * 4;
+                            pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
+                            pass.draw_indexed(
+                                0..mesh.count,
+                                0,
+                                0..(batch.range.end - batch.range.start),
+                            );
+                        }
                     }
                 }
 
                 // 4b. Transparent Custom `tria-shader` draws
                 if data.custom_draws.iter().any(|d| d.transparent) {
                     pass.set_bind_group(0, &pipe.custom_frame_group, &[]);
-                    pass.set_vertex_buffer(1, self.cache.custom_instances.slice(..));
+                    if self.supports_first_instance {
+                        pass.set_vertex_buffer(1, self.cache.custom_instances.slice(..));
+                    }
                     for item in data.custom_draws.iter().filter(|d| d.transparent) {
                         let cpipe = self.cache.custom_pipeline(CustomPipelineKey {
                             hash: item.shader.hash,
                             transparent: true,
                             double_sided: item.double_sided,
                             sample_count: pipe.samples,
-                            format: HDR_FORMAT,
+                            format: pipe.hdr_format,
                         });
                         let mesh = self.cache.mesh(item.mesh_key);
                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
@@ -848,11 +1033,18 @@ impl Renderer {
                         pass.set_bind_group(1, pbg, &[item.params_index * 256]);
                         pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
-                        pass.draw_indexed(
-                            0..mesh.count,
-                            0,
-                            item.instance_index..item.instance_index + 1,
-                        );
+                        if self.supports_first_instance {
+                            pass.draw_indexed(
+                                0..mesh.count,
+                                0,
+                                item.instance_index..item.instance_index + 1,
+                            );
+                        } else {
+                            let off =
+                                u64::from(item.instance_index) * size_of::<CustomInstance>() as u64;
+                            pass.set_vertex_buffer(1, self.cache.custom_instances.slice(off..));
+                            pass.draw_indexed(0..mesh.count, 0, 0..1);
+                        }
                     }
                 }
 
@@ -872,7 +1064,9 @@ impl Renderer {
                 // 6. GPU Instanced Billboard Particles (additive & alpha)
                 if !data.particle_batches.is_empty() {
                     pass.set_vertex_buffer(0, self.cache.quad_vertices.slice(..));
-                    pass.set_vertex_buffer(1, self.cache.particle_instances.slice(..));
+                    if self.supports_first_instance {
+                        pass.set_vertex_buffer(1, self.cache.particle_instances.slice(..));
+                    }
                     pass.set_index_buffer(
                         self.cache.quad_indices.slice(..),
                         wgpu::IndexFormat::Uint16,
@@ -893,7 +1087,14 @@ impl Renderer {
                             &[],
                         );
                         pass.set_bind_group(1, self.cache.single_tex_group(pb.texture_key), &[]);
-                        pass.draw_indexed(0..6, 0, pb.range.clone());
+                        if self.supports_first_instance {
+                            pass.draw_indexed(0..6, 0, pb.range.clone());
+                        } else {
+                            let off =
+                                u64::from(pb.range.start) * size_of::<ParticleInstanceGpu>() as u64;
+                            pass.set_vertex_buffer(1, self.cache.particle_instances.slice(off..));
+                            pass.draw_indexed(0..6, 0, 0..(pb.range.end - pb.range.start));
+                        }
                     }
                 }
 
@@ -913,7 +1114,7 @@ impl Renderer {
                 continue;
             }
 
-            // --- Pass 7a: Screen-Space Depth SSAO ---
+            // --- Pass 7a: Screen-Space Depth SSAO (Tier 0 only) ---
             if Some(pass_id) == plan.pass_ssao {
                 let raw_view = pool.view(plan.res_ssao_raw.unwrap());
                 let depth_view = pool.view(plan.res_depth);
@@ -922,14 +1123,21 @@ impl Renderer {
                     &self.cache.black_view,
                     self.cache.white_view(),
                 );
-                let is_msaa = self.options.sample_count > 1;
+                let is_msaa = self.effective_samples > 1;
+                let (ssao_layout, ssao_pipe) = if is_msaa {
+                    (
+                        pipe.ssao_4x_layout.as_ref().unwrap(),
+                        pipe.ssao_4x.as_ref().unwrap(),
+                    )
+                } else {
+                    (
+                        pipe.ssao_1x_layout.as_ref().unwrap(),
+                        pipe.ssao_1x.as_ref().unwrap(),
+                    )
+                };
                 let ssao_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
                     label: Some("Tria SSAO depth bind group"),
-                    layout: if is_msaa {
-                        &pipe.ssao_4x_layout
-                    } else {
-                        &pipe.ssao_1x_layout
-                    },
+                    layout: ssao_layout,
                     entries: &[
                         wgpu::BindGroupEntry {
                             binding: 0,
@@ -953,11 +1161,7 @@ impl Renderer {
                     })],
                     ..Default::default()
                 });
-                pass.set_pipeline(if is_msaa {
-                    &pipe.ssao_4x
-                } else {
-                    &pipe.ssao_1x
-                });
+                pass.set_pipeline(ssao_pipe);
                 pass.set_bind_group(0, &dummy_post_bg, &[main_post_offset]);
                 pass.set_bind_group(1, &ssao_bg, &[]);
                 pass.draw(0..3, 0..1);
@@ -1106,6 +1310,35 @@ impl Renderer {
             .and_then(|p| p.plan.res_shadow_array.map(|r| p.view(r)))
             .unwrap_or(&self.dummy_shadow_view);
 
+        let (
+            r_draw_records,
+            r_materials,
+            r_skin_matrices,
+            r_morph_weights,
+            r_lights,
+            r_cluster_cells,
+            r_cluster_indices,
+        ) = match &self.cache.frame_data {
+            FrameDataStore::StorageBuffers(s) => (
+                s.draw_records.as_entire_binding(),
+                s.materials.as_entire_binding(),
+                s.skin_matrices.as_entire_binding(),
+                s.morph_weights.as_entire_binding(),
+                s.lights.as_entire_binding(),
+                s.cluster_cells.as_entire_binding(),
+                s.cluster_indices.as_entire_binding(),
+            ),
+            FrameDataStore::DataTextures(t) => (
+                wgpu::BindingResource::TextureView(&t.draw_records.view),
+                wgpu::BindingResource::TextureView(&t.materials.view),
+                wgpu::BindingResource::TextureView(&t.skin_matrices.view),
+                wgpu::BindingResource::TextureView(&t.morph_weights.view),
+                wgpu::BindingResource::TextureView(&t.lights.view),
+                wgpu::BindingResource::TextureView(&t.cluster_cells.view),
+                wgpu::BindingResource::TextureView(&t.cluster_indices.view),
+            ),
+        };
+
         self.csm_global_group = Some(self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("Tria CSM global group"),
             layout: &pipe.csm_global_layout,
@@ -1124,19 +1357,19 @@ impl Renderer {
                 },
                 wgpu::BindGroupEntry {
                     binding: 2,
-                    resource: self.cache.draw_records.as_entire_binding(),
+                    resource: r_draw_records.clone(),
                 },
                 wgpu::BindGroupEntry {
                     binding: 3,
-                    resource: self.cache.materials.as_entire_binding(),
+                    resource: r_materials.clone(),
                 },
                 wgpu::BindGroupEntry {
                     binding: 4,
-                    resource: self.cache.skin_matrices.as_entire_binding(),
+                    resource: r_skin_matrices.clone(),
                 },
                 wgpu::BindGroupEntry {
                     binding: 5,
-                    resource: self.cache.morph_weights.as_entire_binding(),
+                    resource: r_morph_weights.clone(),
                 },
             ],
         }));
@@ -1179,15 +1412,15 @@ impl Renderer {
                 },
                 wgpu::BindGroupEntry {
                     binding: 8,
-                    resource: self.cache.lights.as_entire_binding(),
+                    resource: r_lights,
                 },
                 wgpu::BindGroupEntry {
                     binding: 9,
-                    resource: self.cache.cluster_cells.as_entire_binding(),
+                    resource: r_cluster_cells,
                 },
                 wgpu::BindGroupEntry {
                     binding: 10,
-                    resource: self.cache.cluster_indices.as_entire_binding(),
+                    resource: r_cluster_indices,
                 },
             ],
         }));
@@ -1198,19 +1431,19 @@ impl Renderer {
             entries: &[
                 wgpu::BindGroupEntry {
                     binding: 0,
-                    resource: self.cache.draw_records.as_entire_binding(),
+                    resource: r_draw_records,
                 },
                 wgpu::BindGroupEntry {
                     binding: 1,
-                    resource: self.cache.materials.as_entire_binding(),
+                    resource: r_materials,
                 },
                 wgpu::BindGroupEntry {
                     binding: 2,
-                    resource: self.cache.skin_matrices.as_entire_binding(),
+                    resource: r_skin_matrices,
                 },
                 wgpu::BindGroupEntry {
                     binding: 3,
-                    resource: self.cache.morph_weights.as_entire_binding(),
+                    resource: r_morph_weights,
                 },
             ],
         }));
@@ -1252,6 +1485,7 @@ mod tests {
             width: 128,
             height: 128,
             sample_count: 1,
+            hdr_format: HDR_FORMAT,
             shadow_res: 256,
             shadows_enabled: false,
             ssao_enabled: false,
@@ -1268,6 +1502,7 @@ mod tests {
             width: 256,
             height: 256,
             sample_count: 4,
+            hdr_format: HDR_FORMAT,
             shadow_res: 512,
             shadows_enabled: true,
             ssao_enabled: true,

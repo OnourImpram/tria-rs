@@ -20,6 +20,7 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: python scripts/check.py --group core
       - run: python scripts/check.py --group wasm
+      - run: python scripts/check.py --group game
       - run: python scripts/consumer.py
       - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --all-targets --all-features --locked
       - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown --locked
@@ -51,8 +52,17 @@ jobs:
       - run: python3 scripts/check.py --group studio --report dist/studio.json
       - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
       - run: python3 scripts/studio.py
-      - run: node scripts/browser-smoke.cjs dist/test-linux-chromium
-      - env:
+      - name: Chromium WebGPU 4x MSAA smoke (10 scenes)
+        env:
+          TRIA_EXPECT_BACKEND: WebGPU
+        run: node scripts/browser-smoke.cjs dist/test-linux-chromium
+      - name: Chromium Tier1 WebGL2 smoke (10 scenes)
+        env:
+          TRIA_HASH: '#webgl2'
+          TRIA_EXPECT_BACKEND: WebGL2
+        run: node scripts/browser-smoke.cjs dist/test-linux-chromium-webgl2
+      - name: Firefox auto-cascade smoke (10 scenes)
+        env:
           TRIA_BROWSER: firefox
         run: node scripts/browser-smoke.cjs dist/test-linux-firefox
       - run: python3 scripts/crate_bundle.py
@@ -88,7 +98,13 @@ jobs:
           cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | Tee-Object -FilePath dist/win-dx12-readback.log
           exit $LASTEXITCODE
       - run: python scripts/studio.py
-      - run: node scripts/browser-smoke.cjs dist/test-win-chromium
+      - name: Windows Chromium auto-cascade smoke (10 scenes)
+        run: node scripts/browser-smoke.cjs dist/test-win-chromium
+      - name: Windows Chromium Tier1 WebGL2 smoke (10 scenes)
+        env:
+          TRIA_HASH: '#webgl2'
+          TRIA_EXPECT_BACKEND: WebGL2
+        run: node scripts/browser-smoke.cjs dist/test-win-chromium-webgl2
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -139,6 +155,12 @@ jobs:
         env:
           TRIA_BROWSER: webkit
         run: node scripts/browser-smoke.cjs dist/test-macos-webkit
+      - name: Desktop Apple WebKit Tier1 WebGL2 smoke
+        env:
+          TRIA_BROWSER: webkit
+          TRIA_HASH: '#webgl2'
+          TRIA_EXPECT_BACKEND: WebGL2
+        run: node scripts/browser-smoke.cjs dist/test-macos-webkit-webgl2
       - name: iOS Mobile WebKit viewport smoke
         env:
           TRIA_BROWSER: webkit

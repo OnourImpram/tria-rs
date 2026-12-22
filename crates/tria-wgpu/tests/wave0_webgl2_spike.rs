@@ -244,3 +244,178 @@ fn fs_main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         "expected GLSL ES 3.00 texelFetch in lowered shader, got:\n{glsl}"
     );
 }
+
+#[test]
+fn wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets() {
+    use tria_wgpu::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose_post_wgsl};
+
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("shaders");
+    let pbr_t1 = compose_pbr_wgsl(RenderTier::WebGl2Downlevel);
+    let csm_t1 = compose_csm_wgsl(RenderTier::WebGl2Downlevel);
+    let post_t1 = compose_post_wgsl(RenderTier::WebGl2Downlevel);
+    let particles = fs::read_to_string(dir.join("particles_v4.wgsl")).expect("read particles");
+    let splats = fs::read_to_string(dir.join("gaussian_splat_v5.wgsl")).expect("read splats");
+    let primitives = fs::read_to_string(dir.join("primitives.wgsl")).expect("read primitives");
+
+    let cases: [(&str, &str, &str, naga::ShaderStage); 18] = [
+        ("pbr_tier1", &pbr_t1, "vs_main", naga::ShaderStage::Vertex),
+        ("pbr_tier1", &pbr_t1, "fs_main", naga::ShaderStage::Fragment),
+        (
+            "pbr_tier1",
+            &pbr_t1,
+            "fs_primitive",
+            naga::ShaderStage::Fragment,
+        ),
+        (
+            "csm_tier1",
+            &csm_t1,
+            "vs_csm_depth",
+            naga::ShaderStage::Vertex,
+        ),
+        (
+            "csm_tier1",
+            &csm_t1,
+            "fs_csm_depth",
+            naga::ShaderStage::Fragment,
+        ),
+        (
+            "post_tier1",
+            &post_t1,
+            "vs_fullscreen",
+            naga::ShaderStage::Vertex,
+        ),
+        (
+            "post_tier1",
+            &post_t1,
+            "fs_bloom_downsample",
+            naga::ShaderStage::Fragment,
+        ),
+        (
+            "post_tier1",
+            &post_t1,
+            "fs_bloom_upsample",
+            naga::ShaderStage::Fragment,
+        ),
+        (
+            "post_tier1",
+            &post_t1,
+            "fs_ssao_blur",
+            naga::ShaderStage::Fragment,
+        ),
+        (
+            "post_tier1",
+            &post_t1,
+            "fs_main",
+            naga::ShaderStage::Fragment,
+        ),
+        (
+            "post_tier1",
+            &post_t1,
+            "fs_fxaa",
+            naga::ShaderStage::Fragment,
+        ),
+        (
+            "particles_v4",
+            &particles,
+            "vs_main",
+            naga::ShaderStage::Vertex,
+        ),
+        (
+            "particles_v4",
+            &particles,
+            "fs_main",
+            naga::ShaderStage::Fragment,
+        ),
+        (
+            "gaussian_splat_v5",
+            &splats,
+            "vs_splat",
+            naga::ShaderStage::Vertex,
+        ),
+        (
+            "gaussian_splat_v5",
+            &splats,
+            "fs_splat",
+            naga::ShaderStage::Fragment,
+        ),
+        (
+            "primitives",
+            &primitives,
+            "vs_debug_line",
+            naga::ShaderStage::Vertex,
+        ),
+        (
+            "primitives",
+            &primitives,
+            "fs_debug_line",
+            naga::ShaderStage::Fragment,
+        ),
+        (
+            "primitives",
+            &primitives,
+            "vs_custom",
+            naga::ShaderStage::Vertex,
+        ),
+    ];
+
+    for (name, src, entry, stage) in cases {
+        let module = wgsl::parse_str(src).unwrap_or_else(|e| panic!("parse {name}::{entry}: {e}"));
+        let info = Validator::new(ValidationFlags::all(), Capabilities::empty())
+            .validate(&module)
+            .unwrap_or_else(|e| panic!("validate {name}::{entry}: {e}"));
+        let ep_idx = module
+            .entry_points
+            .iter()
+            .position(|ep| ep.name == entry && ep.stage == stage)
+            .unwrap_or_else(|| panic!("missing entry {name}::{entry}"));
+        let ep_info = info.get_entry_point(ep_idx);
+
+        let mut storage_count = 0usize;
+        let mut uniform_count = 0usize;
+        let mut texture_count = 0usize;
+        for (handle, var) in module.global_variables.iter() {
+            if ep_info[handle].is_empty() {
+                continue;
+            }
+            match var.space {
+                naga::AddressSpace::Storage { .. } => storage_count += 1,
+                naga::AddressSpace::Uniform => uniform_count += 1,
+                naga::AddressSpace::Handle => {
+                    if matches!(module.types[var.ty].inner, naga::TypeInner::Image { .. }) {
+                        texture_count += 1;
+                    }
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(
+            storage_count, 0,
+            "{name}::{entry} must have 0 storage buffers on WebGL2 Tier 1"
+        );
+        assert!(
+            uniform_count <= 11,
+            "{name}::{entry} exceeds WebGL2 11-UBO budget ({uniform_count})"
+        );
+        assert!(
+            texture_count <= 16,
+            "{name}::{entry} exceeds WebGL2 16-texture budget ({texture_count})"
+        );
+
+        let glsl = compile_wgsl_to_glsl_es300(src, entry, stage)
+            .unwrap_or_else(|e| panic!("GLSL ES 3.00 lowering failed for {name}::{entry}: {e}"));
+        assert!(
+            glsl.contains("#version 300 es"),
+            "{name}::{entry} did not emit GLSL ES 3.00"
+        );
+        if name == "pbr_tier1" || (name == "csm_tier1" && stage == naga::ShaderStage::Vertex) {
+            assert!(
+                glsl.contains("texelFetch"),
+                "{name}::{entry} must fetch Tier 1 data textures via texelFetch"
+            );
+        }
+        println!(
+            "[TIER1 ES300 OK] {name}::{entry} (ubos={uniform_count}, tex={texture_count}, storage={storage_count}, glsl={} B)",
+            glsl.len()
+        );
+    }
+}

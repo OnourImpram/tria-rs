@@ -23,7 +23,7 @@ def project():
 
 def external(vendor):
     targets=set()
-    for name in ('Cargo.lock','apps/studio/Cargo.lock','crates/tria-wgpu/Cargo.lock','crates/tria-wasm/Cargo.lock'):
+    for name in ('Cargo.lock','apps/studio/Cargo.lock','apps/showcase-game/Cargo.lock','crates/tria-wgpu/Cargo.lock','crates/tria-wasm/Cargo.lock'):
         for pkg in tomllib.loads((ROOT/name).read_text())['package']:
             if 'source' in pkg:
                 targets.add((pkg['name']+'-'+pkg['version'],pkg['checksum']))

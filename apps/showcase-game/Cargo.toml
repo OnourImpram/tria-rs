@@ -1,0 +1,24 @@
+[package]
+name = "tria-showcase-game"
+version = "1.0.0"
+edition = "2024"
+rust-version = "1.88"
+publish = false
+license = "MIT OR Apache-2.0"
+description = "Playable 3D Marble Obstacle Course vertical slice built on Tria.rs GameLoop, Physics, Particles, Audio, CSM, and IBL"
+
+[workspace]
+resolver = "3"
+
+[dependencies]
+tria = { path = "../../crates/tria" }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+lto = "thin"

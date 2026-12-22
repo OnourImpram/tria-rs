@@ -6,15 +6,13 @@ use wgpu::{BindGroupLayout, Device, TextureFormat};
 use crate::{
     GpuError,
     cache::GpuVertex,
-    gpu_types_v4::{
-        PARTICLES_V4_WGSL, POST_V4_WGSL, ParticleCameraV4, PostUniformV4, SsaoUniformV4,
-    },
+    gpu_types_v4::{PARTICLES_V4_WGSL, ParticleCameraV4, PostUniformV4, SsaoUniformV4},
     gpu_types_v5::{
-        CLUSTERED_PBR_V5_WGSL, CSM_SHADOW_V5_WGSL, CsmUniformV5, CustomFrameUniformV5,
-        CustomParamsUniformV5, GAUSSIAN_SPLAT_V5_WGSL, GlobalsV5, IblUniformV5, PRIMITIVES_V5_WGSL,
-        SplatViewportV5,
+        CsmUniformV5, CustomFrameUniformV5, CustomParamsUniformV5, GAUSSIAN_SPLAT_V5_WGSL,
+        GlobalsV5, IblUniformV5, PRIMITIVES_V5_WGSL, SplatViewportV5,
     },
     scene::{CustomInstance, DebugLineVertexGpu, ParticleInstanceGpu, SplatInstanceGpu},
+    shader_compose::{RenderTier, compose_csm_wgsl, compose_pbr_wgsl, compose_post_wgsl},
 };
 
 pub(crate) const HDR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
@@ -68,6 +66,8 @@ const DEBUG_LINE_ATTRS: [wgpu::VertexAttribute; 2] = wgpu::vertex_attr_array![
 ];
 
 pub(crate) struct Pipelines {
+    pub tier: RenderTier,
+    pub hdr_format: TextureFormat,
     pub samples: u32,
     // Uniform buffers
     pub globals_buf: wgpu::Buffer,
@@ -93,8 +93,8 @@ pub(crate) struct Pipelines {
     pub custom_params_layout: BindGroupLayout,
     pub custom_pipeline_layout: wgpu::PipelineLayout,
     pub post_group_layout: BindGroupLayout,
-    pub ssao_1x_layout: BindGroupLayout,
-    pub ssao_4x_layout: BindGroupLayout,
+    pub ssao_1x_layout: Option<BindGroupLayout>,
+    pub ssao_4x_layout: Option<BindGroupLayout>,
     // Static bind groups
     pub custom_frame_group: wgpu::BindGroup,
     pub splat_vp_group: wgpu::BindGroup,
@@ -115,8 +115,8 @@ pub(crate) struct Pipelines {
     pub splats: wgpu::RenderPipeline,
     pub particles_alpha: wgpu::RenderPipeline,
     pub particles_additive: wgpu::RenderPipeline,
-    pub ssao_1x: wgpu::RenderPipeline,
-    pub ssao_4x: wgpu::RenderPipeline,
+    pub ssao_1x: Option<wgpu::RenderPipeline>,
+    pub ssao_4x: Option<wgpu::RenderPipeline>,
     pub ssao_blur: wgpu::RenderPipeline,
     pub bloom_down: wgpu::RenderPipeline,
     pub bloom_up: wgpu::RenderPipeline,
@@ -156,6 +156,33 @@ fn storage_ro_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindG
     }
 }
 
+fn unfilterable_tex2d_entry(
+    binding: u32,
+    visibility: wgpu::ShaderStages,
+) -> wgpu::BindGroupLayoutEntry {
+    wgpu::BindGroupLayoutEntry {
+        binding,
+        visibility,
+        ty: wgpu::BindingType::Texture {
+            sample_type: wgpu::TextureSampleType::Float { filterable: false },
+            view_dimension: wgpu::TextureViewDimension::D2,
+            multisampled: false,
+        },
+        count: None,
+    }
+}
+
+fn data_stream_entry(
+    tier: RenderTier,
+    binding: u32,
+    visibility: wgpu::ShaderStages,
+) -> wgpu::BindGroupLayoutEntry {
+    match tier {
+        RenderTier::WebGpuFull => storage_ro_entry(binding, visibility),
+        RenderTier::WebGl2Downlevel => unfilterable_tex2d_entry(binding, visibility),
+    }
+}
+
 fn tex2d_entry(binding: u32, visibility: wgpu::ShaderStages) -> wgpu::BindGroupLayoutEntry {
     wgpu::BindGroupLayoutEntry {
         binding,
@@ -192,7 +219,9 @@ impl Pipelines {
         device: &Device,
         queue: &wgpu::Queue,
         output_format: TextureFormat,
+        hdr_format: TextureFormat,
         samples: u32,
+        tier: RenderTier,
     ) -> Self {
         let vf = wgpu::ShaderStages::VERTEX_FRAGMENT;
         let v_only = wgpu::ShaderStages::VERTEX;
@@ -268,7 +297,7 @@ impl Pipelines {
         // --- Bind Group Layouts ---
         let morph_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Tria morph deltas layout"),
-            entries: &[storage_ro_entry(0, v_only)],
+            entries: &[data_stream_entry(tier, 0, v_only)],
         });
         let single_tex_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Tria single tex layout"),
@@ -294,10 +323,10 @@ impl Pipelines {
             entries: &[
                 uniform_entry(0, v_only, size_of::<CsmUniformV5>() as u64, false),
                 uniform_entry(1, v_only, 16, true),
-                storage_ro_entry(2, v_only),
-                storage_ro_entry(3, v_only),
-                storage_ro_entry(4, v_only),
-                storage_ro_entry(5, v_only),
+                data_stream_entry(tier, 2, v_only),
+                data_stream_entry(tier, 3, v_only),
+                data_stream_entry(tier, 4, v_only),
+                data_stream_entry(tier, 5, v_only),
             ],
         });
         let pbr_global_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -325,18 +354,18 @@ impl Pipelines {
                 tex2d_entry(5, f_only),
                 tex2d_entry(6, f_only),
                 sampler_entry(7, f_only),
-                storage_ro_entry(8, f_only),
-                storage_ro_entry(9, f_only),
-                storage_ro_entry(10, f_only),
+                data_stream_entry(tier, 8, f_only),
+                data_stream_entry(tier, 9, f_only),
+                data_stream_entry(tier, 10, f_only),
             ],
         });
         let pbr_draw_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Tria PBR draw+skin+morph layout"),
             entries: &[
-                storage_ro_entry(0, vf),
-                storage_ro_entry(1, vf),
-                storage_ro_entry(2, v_only),
-                storage_ro_entry(3, v_only),
+                data_stream_entry(tier, 0, v_only),
+                data_stream_entry(tier, 1, f_only),
+                data_stream_entry(tier, 2, v_only),
+                data_stream_entry(tier, 3, v_only),
             ],
         });
         let custom_frame_layout =
@@ -393,38 +422,43 @@ impl Pipelines {
                 sampler_entry(4, f_only),
             ],
         });
-        let ssao_1x_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("Tria SSAO 1x layout"),
-            entries: &[
-                uniform_entry(0, f_only, size_of::<SsaoUniformV4>() as u64, false),
-                wgpu::BindGroupLayoutEntry {
-                    binding: 1,
-                    visibility: f_only,
-                    ty: wgpu::BindingType::Texture {
-                        sample_type: wgpu::TextureSampleType::Depth,
-                        view_dimension: wgpu::TextureViewDimension::D2,
-                        multisampled: false,
+        let (ssao_1x_layout, ssao_4x_layout) = if tier == RenderTier::WebGpuFull {
+            let l1 = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("Tria SSAO 1x layout"),
+                entries: &[
+                    uniform_entry(0, f_only, size_of::<SsaoUniformV4>() as u64, false),
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 1,
+                        visibility: f_only,
+                        ty: wgpu::BindingType::Texture {
+                            sample_type: wgpu::TextureSampleType::Depth,
+                            view_dimension: wgpu::TextureViewDimension::D2,
+                            multisampled: false,
+                        },
+                        count: None,
                     },
-                    count: None,
-                },
-            ],
-        });
-        let ssao_4x_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("Tria SSAO 4x MSAA layout"),
-            entries: &[
-                uniform_entry(0, f_only, size_of::<SsaoUniformV4>() as u64, false),
-                wgpu::BindGroupLayoutEntry {
-                    binding: 2,
-                    visibility: f_only,
-                    ty: wgpu::BindingType::Texture {
-                        sample_type: wgpu::TextureSampleType::Depth,
-                        view_dimension: wgpu::TextureViewDimension::D2,
-                        multisampled: true,
+                ],
+            });
+            let l4 = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("Tria SSAO 4x MSAA layout"),
+                entries: &[
+                    uniform_entry(0, f_only, size_of::<SsaoUniformV4>() as u64, false),
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 2,
+                        visibility: f_only,
+                        ty: wgpu::BindingType::Texture {
+                            sample_type: wgpu::TextureSampleType::Depth,
+                            view_dimension: wgpu::TextureViewDimension::D2,
+                            multisampled: true,
+                        },
+                        count: None,
                     },
-                    count: None,
-                },
-            ],
-        });
+                ],
+            });
+            (Some(l1), Some(l4))
+        } else {
+            (None, None)
+        };
 
         // Static bind groups
         let custom_frame_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -460,14 +494,17 @@ impl Pipelines {
             }],
         });
 
-        // Compile all 6 live shader modules
+        // Compile all 6 live shader modules (composed for active RenderTier)
+        let csm_wgsl = compose_csm_wgsl(tier);
+        let pbr_wgsl = compose_pbr_wgsl(tier);
+        let post_wgsl = compose_post_wgsl(tier);
         let csm_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Tria CSM shadow shader"),
-            source: wgpu::ShaderSource::Wgsl(CSM_SHADOW_V5_WGSL.into()),
+            source: wgpu::ShaderSource::Wgsl(csm_wgsl),
         });
         let pbr_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Tria Clustered Physical PBR shader"),
-            source: wgpu::ShaderSource::Wgsl(CLUSTERED_PBR_V5_WGSL.into()),
+            source: wgpu::ShaderSource::Wgsl(pbr_wgsl),
         });
         let primitives_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Tria primitives & custom VS shader"),
@@ -483,7 +520,7 @@ impl Pipelines {
         });
         let post_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Tria HDR post-process shader"),
-            source: wgpu::ShaderSource::Wgsl(POST_V4_WGSL.into()),
+            source: wgpu::ShaderSource::Wgsl(post_wgsl),
         });
 
         let gpu_vertex_buffers = [
@@ -589,7 +626,7 @@ impl Pipelines {
                     entry_point: Some(fs_entry),
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
-                        format: HDR_FORMAT,
+                        format: hdr_format,
                         blend: transparent.then_some(wgpu::BlendState::ALPHA_BLENDING),
                         write_mask: wgpu::ColorWrites::ALL,
                     })],
@@ -685,7 +722,7 @@ impl Pipelines {
                     entry_point: Some("fs_debug_line"),
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
-                        format: HDR_FORMAT,
+                        format: hdr_format,
                         blend: Some(wgpu::BlendState::ALPHA_BLENDING),
                         write_mask: wgpu::ColorWrites::ALL,
                     })],
@@ -740,7 +777,7 @@ impl Pipelines {
                 entry_point: Some("fs_splat"),
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
-                    format: HDR_FORMAT,
+                    format: hdr_format,
                     blend: Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING),
                     write_mask: wgpu::ColorWrites::ALL,
                 })],
@@ -793,7 +830,7 @@ impl Pipelines {
                     entry_point: Some("fs_main"),
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
-                        format: HDR_FORMAT,
+                        format: hdr_format,
                         blend: Some(blend),
                         write_mask: wgpu::ColorWrites::ALL,
                     })],
@@ -818,20 +855,10 @@ impl Pipelines {
             },
         );
 
-        // Pass 7: SSAO, Bloom Downsample/Upsample, Post Composite, FXAA
+        // Pass 7: SSAO (Tier0 only), Bloom Downsample/Upsample, Post Composite, FXAA
         let post_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("Tria post-process layout"),
             bind_group_layouts: &[&post_group_layout],
-            push_constant_ranges: &[],
-        });
-        let ssao_1x_pipe_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Tria SSAO 1x pipeline layout"),
-            bind_group_layouts: &[&post_group_layout, &ssao_1x_layout],
-            push_constant_ranges: &[],
-        });
-        let ssao_4x_pipe_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Tria SSAO 4x pipeline layout"),
-            bind_group_layouts: &[&post_group_layout, &ssao_4x_layout],
             push_constant_ranges: &[],
         });
 
@@ -867,39 +894,56 @@ impl Pipelines {
             })
         };
 
-        let ssao_1x = make_fullscreen(
-            "Tria SSAO 1x",
-            &ssao_1x_pipe_layout,
-            "fs_ssao",
-            HDR_FORMAT,
-            None,
-        );
-        let ssao_4x = make_fullscreen(
-            "Tria SSAO 4x",
-            &ssao_4x_pipe_layout,
-            "fs_ssao_msaa",
-            HDR_FORMAT,
-            None,
-        );
+        let (ssao_1x, ssao_4x) = match (&ssao_1x_layout, &ssao_4x_layout) {
+            (Some(l1), Some(l4)) => {
+                let p1_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                    label: Some("Tria SSAO 1x pipeline layout"),
+                    bind_group_layouts: &[&post_group_layout, l1],
+                    push_constant_ranges: &[],
+                });
+                let p4_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                    label: Some("Tria SSAO 4x pipeline layout"),
+                    bind_group_layouts: &[&post_group_layout, l4],
+                    push_constant_ranges: &[],
+                });
+                (
+                    Some(make_fullscreen(
+                        "Tria SSAO 1x",
+                        &p1_layout,
+                        "fs_ssao",
+                        hdr_format,
+                        None,
+                    )),
+                    Some(make_fullscreen(
+                        "Tria SSAO 4x",
+                        &p4_layout,
+                        "fs_ssao_msaa",
+                        hdr_format,
+                        None,
+                    )),
+                )
+            }
+            _ => (None, None),
+        };
         let ssao_blur = make_fullscreen(
             "Tria SSAO blur",
             &post_layout,
             "fs_ssao_blur",
-            HDR_FORMAT,
+            hdr_format,
             None,
         );
         let bloom_down = make_fullscreen(
             "Tria Bloom downsample",
             &post_layout,
             "fs_bloom_downsample",
-            HDR_FORMAT,
+            hdr_format,
             None,
         );
         let bloom_up = make_fullscreen(
             "Tria Bloom upsample",
             &post_layout,
             "fs_bloom_upsample",
-            HDR_FORMAT,
+            hdr_format,
             Some(wgpu::BlendState {
                 color: wgpu::BlendComponent {
                     src_factor: wgpu::BlendFactor::One,
@@ -920,7 +964,7 @@ impl Pipelines {
             "Tria Post -> LDR pre-FXAA",
             &post_layout,
             "fs_main",
-            HDR_FORMAT,
+            hdr_format,
             None,
         );
         let fxaa_to_target = make_fullscreen(
@@ -932,6 +976,8 @@ impl Pipelines {
         );
 
         Self {
+            tier,
+            hdr_format,
             samples,
             globals_buf,
             csm_buf,
@@ -1047,7 +1093,7 @@ impl Pipelines {
                 entry_point: Some("fs_main"),
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
-                    format: HDR_FORMAT,
+                    format: self.hdr_format,
                     blend: transparent.then_some(wgpu::BlendState::ALPHA_BLENDING),
                     write_mask: wgpu::ColorWrites::ALL,
                 })],

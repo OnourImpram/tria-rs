@@ -53,6 +53,7 @@ pub(crate) struct GraphKey {
     pub width: u32,
     pub height: u32,
     pub sample_count: u32,
+    pub hdr_format: TextureFormat,
     pub shadow_res: u32,
     pub shadows_enabled: bool,
     pub ssao_enabled: bool,
@@ -138,7 +139,7 @@ impl FrameGraphPlan {
                 TextureFormat::Depth32Float,
                 key.sample_count,
                 1,
-                true,
+                key.ssao_enabled,
             ),
         )?;
 
@@ -149,7 +150,7 @@ impl FrameGraphPlan {
                 TextureClassDesc::d2(
                     key.width,
                     key.height,
-                    TextureFormat::Rgba16Float,
+                    key.hdr_format,
                     key.sample_count,
                     1,
                     false,
@@ -159,14 +160,7 @@ impl FrameGraphPlan {
             None
         };
 
-        let full_hdr_desc = TextureClassDesc::d2(
-            key.width,
-            key.height,
-            TextureFormat::Rgba16Float,
-            1,
-            1,
-            true,
-        );
+        let full_hdr_desc = TextureClassDesc::d2(key.width, key.height, key.hdr_format, 1, 1, true);
         let res_hdr_color = add_transient(&mut graph, "hdr_color", full_hdr_desc)?;
 
         // Pass 1: 4-Cascade CSM shadow map pass
@@ -188,11 +182,10 @@ impl FrameGraphPlan {
         }
         let pass_scene = graph.add_pass(scene_pass)?;
 
-        // Pass 7a: SSAO + SSAO blur (half resolution, Rgba16Float)
+        // Pass 7a: SSAO + SSAO blur (half resolution, active HDR/scene format)
         let half_w = (key.width / 2).max(1);
         let half_h = (key.height / 2).max(1);
-        let half_hdr_desc =
-            TextureClassDesc::d2(half_w, half_h, TextureFormat::Rgba16Float, 1, 1, true);
+        let half_hdr_desc = TextureClassDesc::d2(half_w, half_h, key.hdr_format, 1, 1, true);
 
         let (pass_ssao, pass_ssao_blur, res_ssao_raw, res_ssao_blur) = if key.ssao_enabled {
             let raw = add_transient(&mut graph, "ssao_raw", half_hdr_desc)?;
@@ -225,7 +218,7 @@ impl FrameGraphPlan {
             let mut mw = half_w;
             let mut mh = half_h;
             for level in 0..4usize {
-                let desc = TextureClassDesc::d2(mw, mh, TextureFormat::Rgba16Float, 1, 1, true);
+                let desc = TextureClassDesc::d2(mw, mh, key.hdr_format, 1, 1, true);
                 res_bloom_mips.push(add_transient(
                     &mut graph,
                     &format!("bloom_mip_{level}"),
@@ -551,6 +544,7 @@ mod tests {
             width: 512,
             height: 512,
             sample_count: 4,
+            hdr_format: TextureFormat::Rgba16Float,
             shadow_res: 512,
             shadows_enabled: true,
             ssao_enabled: true,

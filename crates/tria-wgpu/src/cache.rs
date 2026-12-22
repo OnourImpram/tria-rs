@@ -12,11 +12,144 @@ use wgpu::util::DeviceExt;
 
 use crate::{
     GpuError, Stats,
-    gpu::extent,
-    gpu_types_v5::CustomParamsUniformV5,
+    gpu::{check_extent, extent},
+    gpu_types_v4::GpuLightV4,
+    gpu_types_v5::{CustomParamsUniformV5, DrawRecordV5, PhysicalMaterialUniformV5},
     pipeline::Pipelines,
     scene::{MaterialTexKey, Prepared, texture_wgpu_format},
+    shader_compose::{DATA_TEX_WIDTH, RenderTier},
 };
+
+/// 2D-wrapped unfilterable `Rgba32Float` data texture backing Tier 1 (`WebGl2Downlevel`)
+/// frame tables without storage buffers (`width <= 2048`, `coord = (idx & 2047, idx >> 11)`).
+pub(crate) struct DataTexture2D {
+    texture: wgpu::Texture,
+    pub view: wgpu::TextureView,
+    width: u32,
+    height: u32,
+}
+
+impl DataTexture2D {
+    fn alloc(
+        device: &wgpu::Device,
+        label: &str,
+        width: u32,
+        height: u32,
+    ) -> Result<Self, GpuError> {
+        check_extent(device, width, height)?;
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some(label),
+            size: extent(width, height),
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba32Float,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let view = texture.create_view(&Default::default());
+        Ok(Self {
+            texture,
+            view,
+            width,
+            height,
+        })
+    }
+
+    fn new_from_texels(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        label: &str,
+        texels: &[[f32; 4]],
+    ) -> Result<Self, GpuError> {
+        let mut dt = Self::alloc(device, label, 16, 1)?;
+        dt.upload(device, queue, label, texels)?;
+        Ok(dt)
+    }
+
+    fn upload(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        label: &str,
+        texels: &[[f32; 4]],
+    ) -> Result<bool, GpuError> {
+        if texels.is_empty() {
+            return Ok(false);
+        }
+        let needed = u32::try_from(texels.len())
+            .map_err(|_| GpuError::InvalidFrame("data texture texel count exceeds u32"))?;
+        let (req_w, req_h) = if needed <= DATA_TEX_WIDTH {
+            (needed.next_power_of_two().clamp(16, DATA_TEX_WIDTH), 1)
+        } else {
+            (DATA_TEX_WIDTH, needed.div_ceil(DATA_TEX_WIDTH))
+        };
+        let mut reallocated = false;
+        if req_w > self.width || req_h > self.height {
+            let new_w = if req_h > 1 {
+                DATA_TEX_WIDTH
+            } else {
+                req_w.max(self.width)
+            };
+            let new_h = req_h.max(self.height).next_power_of_two();
+            *self = Self::alloc(device, label, new_w, new_h)?;
+            reallocated = true;
+        }
+        if req_h == 1 {
+            queue.write_texture(
+                self.texture.as_image_copy(),
+                bytemuck::cast_slice(texels),
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(needed * 16),
+                    rows_per_image: Some(1),
+                },
+                extent(needed, 1),
+            );
+        } else {
+            let total = (DATA_TEX_WIDTH as usize) * (req_h as usize);
+            let mut padded = Vec::with_capacity(total);
+            padded.extend_from_slice(texels);
+            padded.resize(total, [0.0; 4]);
+            queue.write_texture(
+                self.texture.as_image_copy(),
+                bytemuck::cast_slice(&padded),
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(DATA_TEX_WIDTH * 16),
+                    rows_per_image: Some(req_h),
+                },
+                extent(DATA_TEX_WIDTH, req_h),
+            );
+        }
+        Ok(reallocated)
+    }
+}
+
+pub(crate) struct StorageBufferSet {
+    pub draw_records: wgpu::Buffer,
+    pub materials: wgpu::Buffer,
+    pub skin_matrices: wgpu::Buffer,
+    pub morph_weights: wgpu::Buffer,
+    pub lights: wgpu::Buffer,
+    pub cluster_cells: wgpu::Buffer,
+    pub cluster_indices: wgpu::Buffer,
+}
+
+pub(crate) struct DataTextureSet {
+    pub draw_records: DataTexture2D,
+    pub materials: DataTexture2D,
+    pub skin_matrices: DataTexture2D,
+    pub morph_weights: DataTexture2D,
+    pub lights: DataTexture2D,
+    pub cluster_cells: DataTexture2D,
+    pub cluster_indices: DataTexture2D,
+}
+
+pub(crate) enum FrameDataStore {
+    StorageBuffers(Box<StorageBufferSet>),
+    DataTextures(Box<DataTextureSet>),
+}
 
 /// 96-byte full PBR + Skinning + Vertex Color GPU vertex matching `clustered_pbr_v5.wgsl`
 /// and `csm_shadow_v5.wgsl`. First 32 bytes (`position`, `normal`, `uv0`) also match
@@ -45,6 +178,8 @@ pub(crate) struct GpuMesh {
 impl GpuMesh {
     fn upload(
         device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        tier: RenderTier,
         morph_layout: &wgpu::BindGroupLayout,
         source: &Arc<MeshData>,
     ) -> Result<Self, GpuError> {
@@ -105,20 +240,40 @@ impl GpuMesh {
             }
             packed
         };
-        check_buffer(device, size_of_val(morph_data.as_slice()) as u64)?;
-        let morph_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Tria morph target deltas"),
-            contents: bytemuck::cast_slice(&morph_data),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
-        let morph_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("Tria mesh morph bind group"),
-            layout: morph_layout,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: morph_buf.as_entire_binding(),
-            }],
-        });
+        let morph_group = match tier {
+            RenderTier::WebGpuFull => {
+                check_buffer(device, size_of_val(morph_data.as_slice()) as u64)?;
+                let morph_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("Tria morph target deltas"),
+                    contents: bytemuck::cast_slice(&morph_data),
+                    usage: wgpu::BufferUsages::STORAGE,
+                });
+                device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("Tria mesh morph bind group"),
+                    layout: morph_layout,
+                    entries: &[wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: morph_buf.as_entire_binding(),
+                    }],
+                })
+            }
+            RenderTier::WebGl2Downlevel => {
+                let morph_tex = DataTexture2D::new_from_texels(
+                    device,
+                    queue,
+                    "Tria morph target deltas tex",
+                    &morph_data,
+                )?;
+                device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("Tria mesh morph tex bind group"),
+                    layout: morph_layout,
+                    entries: &[wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: wgpu::BindingResource::TextureView(&morph_tex.view),
+                    }],
+                })
+            }
+        };
 
         Ok(Self {
             source: Arc::downgrade(source),
@@ -147,6 +302,8 @@ pub(crate) struct CustomPipelineKey {
 }
 
 pub(crate) struct Cache {
+    tier: RenderTier,
+    anisotropy_clamp: u16,
     meshes: HashMap<usize, GpuMesh>,
     textures: HashMap<usize, GpuTexture>,
     material_groups: HashMap<MaterialTexKey, wgpu::BindGroup>,
@@ -159,15 +316,9 @@ pub(crate) struct Cache {
     flat_normal_view: wgpu::TextureView,
     pub black_view: wgpu::TextureView,
     pub white_single_group: wgpu::BindGroup,
-    // Dynamic per-frame storage/vertex buffers (auto-grown, retained across frames)
+    // Dynamic per-frame storage buffers (Tier 0) or Rgba32Float data textures (Tier 1)
     pub draw_ids: wgpu::Buffer,
-    pub draw_records: wgpu::Buffer,
-    pub materials: wgpu::Buffer,
-    pub skin_matrices: wgpu::Buffer,
-    pub morph_weights: wgpu::Buffer,
-    pub lights: wgpu::Buffer,
-    pub cluster_cells: wgpu::Buffer,
-    pub cluster_indices: wgpu::Buffer,
+    pub frame_data: FrameDataStore,
     pub custom_instances: wgpu::Buffer,
     pub custom_params: wgpu::Buffer,
     pub splat_instances: wgpu::Buffer,
@@ -179,9 +330,14 @@ pub(crate) struct Cache {
 }
 
 impl Cache {
-    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, pipe: &Pipelines) -> Self {
+    pub fn new(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        pipe: &Pipelines,
+        anisotropy_clamp: u16,
+    ) -> Result<Self, GpuError> {
         let default_modes = [AddressMode::Repeat; 2];
-        let sampler = make_sampler(device, default_modes);
+        let sampler = make_sampler(device, default_modes, anisotropy_clamp);
         let (_, white_view) =
             create_1x1_texture(device, queue, wgpu::TextureFormat::Rgba8UnormSrgb, [255; 4]);
         let (_, flat_normal_view) = create_1x1_texture(
@@ -219,7 +375,103 @@ impl Cache {
             wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
         );
 
-        Self {
+        let frame_data = match pipe.tier {
+            RenderTier::WebGpuFull => FrameDataStore::StorageBuffers(Box::new(StorageBufferSet {
+                draw_records: make_buffer(
+                    device,
+                    "Tria draw_records",
+                    1024,
+                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                ),
+                materials: make_buffer(
+                    device,
+                    "Tria materials",
+                    1024,
+                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                ),
+                skin_matrices: make_buffer(
+                    device,
+                    "Tria skin_matrices",
+                    1024,
+                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                ),
+                morph_weights: make_buffer(
+                    device,
+                    "Tria morph_weights",
+                    256,
+                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                ),
+                lights: make_buffer(
+                    device,
+                    "Tria lights",
+                    1024,
+                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                ),
+                cluster_cells: make_buffer(
+                    device,
+                    "Tria cluster_cells",
+                    1024,
+                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                ),
+                cluster_indices: make_buffer(
+                    device,
+                    "Tria cluster_indices",
+                    1024,
+                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                ),
+            })),
+            RenderTier::WebGl2Downlevel => {
+                let zero = [[0.0_f32; 4]; 16];
+                FrameDataStore::DataTextures(Box::new(DataTextureSet {
+                    draw_records: DataTexture2D::new_from_texels(
+                        device,
+                        queue,
+                        "Tria draw_records tex",
+                        &zero,
+                    )?,
+                    materials: DataTexture2D::new_from_texels(
+                        device,
+                        queue,
+                        "Tria materials tex",
+                        &zero,
+                    )?,
+                    skin_matrices: DataTexture2D::new_from_texels(
+                        device,
+                        queue,
+                        "Tria skin_matrices tex",
+                        &zero,
+                    )?,
+                    morph_weights: DataTexture2D::new_from_texels(
+                        device,
+                        queue,
+                        "Tria morph_weights tex",
+                        &zero,
+                    )?,
+                    lights: DataTexture2D::new_from_texels(
+                        device,
+                        queue,
+                        "Tria lights tex",
+                        &zero,
+                    )?,
+                    cluster_cells: DataTexture2D::new_from_texels(
+                        device,
+                        queue,
+                        "Tria cluster_cells tex",
+                        &zero,
+                    )?,
+                    cluster_indices: DataTexture2D::new_from_texels(
+                        device,
+                        queue,
+                        "Tria cluster_indices tex",
+                        &zero,
+                    )?,
+                }))
+            }
+        };
+
+        Ok(Self {
+            tier: pipe.tier,
+            anisotropy_clamp,
             meshes: HashMap::new(),
             textures: HashMap::new(),
             material_groups: HashMap::new(),
@@ -237,48 +489,7 @@ impl Cache {
                 256,
                 wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
             ),
-            draw_records: make_buffer(
-                device,
-                "Tria draw_records",
-                1024,
-                wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            ),
-            materials: make_buffer(
-                device,
-                "Tria materials",
-                1024,
-                wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            ),
-            skin_matrices: make_buffer(
-                device,
-                "Tria skin_matrices",
-                1024,
-                wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            ),
-            morph_weights: make_buffer(
-                device,
-                "Tria morph_weights",
-                256,
-                wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            ),
-            lights: make_buffer(
-                device,
-                "Tria lights",
-                1024,
-                wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            ),
-            cluster_cells: make_buffer(
-                device,
-                "Tria cluster_cells",
-                1024,
-                wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            ),
-            cluster_indices: make_buffer(
-                device,
-                "Tria cluster_indices",
-                1024,
-                wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            ),
+            frame_data,
             custom_instances: make_buffer(
                 device,
                 "Tria custom_instances",
@@ -306,7 +517,7 @@ impl Cache {
             ),
             quad_vertices,
             quad_indices,
-        }
+        })
     }
 
     pub fn white_view(&self) -> &wgpu::TextureView {
@@ -345,7 +556,13 @@ impl Cache {
             }
             let mesh_key = Arc::as_ptr(&draw.mesh) as usize;
             if let Entry::Vacant(slot) = self.meshes.entry(mesh_key) {
-                slot.insert(GpuMesh::upload(device, &pipe.morph_layout, &draw.mesh)?);
+                slot.insert(GpuMesh::upload(
+                    device,
+                    queue,
+                    self.tier,
+                    &pipe.morph_layout,
+                    &draw.mesh,
+                )?);
                 prepared.stats.mesh_uploads += 1;
             }
             let m = &draw.material;
@@ -402,62 +619,94 @@ impl Cache {
         )?;
 
         let mut reallocated = false;
-        reallocated |= upload_buffer(
-            device,
-            queue,
-            &mut self.draw_records,
-            "Tria draw_records",
-            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            bytemuck::cast_slice(&prepared.draw_records),
-        )?;
-        reallocated |= upload_buffer(
-            device,
-            queue,
-            &mut self.materials,
-            "Tria materials",
-            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            bytemuck::cast_slice(&prepared.materials),
-        )?;
-        reallocated |= upload_buffer(
-            device,
-            queue,
-            &mut self.skin_matrices,
-            "Tria skin_matrices",
-            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            bytemuck::cast_slice(&prepared.skin_matrices),
-        )?;
-        reallocated |= upload_buffer(
-            device,
-            queue,
-            &mut self.morph_weights,
-            "Tria morph_weights",
-            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            bytemuck::cast_slice(&prepared.morph_weights),
-        )?;
-        reallocated |= upload_buffer(
-            device,
-            queue,
-            &mut self.lights,
-            "Tria lights",
-            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            bytemuck::cast_slice(&prepared.lights),
-        )?;
-        reallocated |= upload_buffer(
-            device,
-            queue,
-            &mut self.cluster_cells,
-            "Tria cluster_cells",
-            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            bytemuck::cast_slice(&prepared.cluster_cells),
-        )?;
-        reallocated |= upload_buffer(
-            device,
-            queue,
-            &mut self.cluster_indices,
-            "Tria cluster_indices",
-            wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-            bytemuck::cast_slice(&prepared.cluster_indices),
-        )?;
+        match &mut self.frame_data {
+            FrameDataStore::StorageBuffers(s) => {
+                reallocated |= upload_buffer(
+                    device,
+                    queue,
+                    &mut s.draw_records,
+                    "Tria draw_records",
+                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                    bytemuck::cast_slice(&prepared.draw_records),
+                )?;
+                reallocated |= upload_buffer(
+                    device,
+                    queue,
+                    &mut s.materials,
+                    "Tria materials",
+                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                    bytemuck::cast_slice(&prepared.materials),
+                )?;
+                reallocated |= upload_buffer(
+                    device,
+                    queue,
+                    &mut s.skin_matrices,
+                    "Tria skin_matrices",
+                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                    bytemuck::cast_slice(&prepared.skin_matrices),
+                )?;
+                reallocated |= upload_buffer(
+                    device,
+                    queue,
+                    &mut s.morph_weights,
+                    "Tria morph_weights",
+                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                    bytemuck::cast_slice(&prepared.morph_weights),
+                )?;
+                reallocated |= upload_buffer(
+                    device,
+                    queue,
+                    &mut s.lights,
+                    "Tria lights",
+                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                    bytemuck::cast_slice(&prepared.lights),
+                )?;
+                reallocated |= upload_buffer(
+                    device,
+                    queue,
+                    &mut s.cluster_cells,
+                    "Tria cluster_cells",
+                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                    bytemuck::cast_slice(&prepared.cluster_cells),
+                )?;
+                reallocated |= upload_buffer(
+                    device,
+                    queue,
+                    &mut s.cluster_indices,
+                    "Tria cluster_indices",
+                    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
+                    bytemuck::cast_slice(&prepared.cluster_indices),
+                )?;
+            }
+            FrameDataStore::DataTextures(t) => {
+                let dr = pack_draw_records_texels(&prepared.draw_records);
+                reallocated |=
+                    t.draw_records
+                        .upload(device, queue, "Tria draw_records tex", &dr)?;
+                let mt = pack_materials_texels(&prepared.materials);
+                reallocated |= t
+                    .materials
+                    .upload(device, queue, "Tria materials tex", &mt)?;
+                let sm = pack_skin_matrices_texels(&prepared.skin_matrices);
+                reallocated |=
+                    t.skin_matrices
+                        .upload(device, queue, "Tria skin_matrices tex", &sm)?;
+                let mw = pack_morph_weights_texels(&prepared.morph_weights);
+                reallocated |=
+                    t.morph_weights
+                        .upload(device, queue, "Tria morph_weights tex", &mw)?;
+                let lt = pack_lights_texels(&prepared.lights);
+                reallocated |= t.lights.upload(device, queue, "Tria lights tex", &lt)?;
+                let cc = pack_cluster_cells_texels(&prepared.cluster_cells);
+                reallocated |=
+                    t.cluster_cells
+                        .upload(device, queue, "Tria cluster_cells tex", &cc)?;
+                let ci = pack_cluster_indices_texels(&prepared.cluster_indices);
+                reallocated |=
+                    t.cluster_indices
+                        .upload(device, queue, "Tria cluster_indices tex", &ci)?;
+            }
+        }
 
         if !prepared.custom_instances.is_empty() {
             upload_buffer(
@@ -545,7 +794,7 @@ impl Cache {
             let modes = source.address_modes();
             self.samplers
                 .entry(modes)
-                .or_insert_with(|| make_sampler(device, modes));
+                .or_insert_with(|| make_sampler(device, modes, self.anisotropy_clamp));
             let (texture, view) = upload_texture_with_mips(device, queue, source);
             slot.insert(GpuTexture {
                 source: Arc::downgrade(source),
@@ -702,7 +951,7 @@ impl Cache {
             transparent,
             double_sided,
             sample_count: pipe.samples,
-            format: wgpu::TextureFormat::Rgba16Float,
+            format: pipe.hdr_format,
         };
         if self.custom_pipelines.contains_key(&key) {
             return Ok(());
@@ -893,7 +1142,122 @@ pub(crate) fn single_texture_group(
     })
 }
 
-fn make_sampler(device: &wgpu::Device, modes: [AddressMode; 2]) -> wgpu::Sampler {
+fn pack_draw_records_texels(records: &[DrawRecordV5]) -> Vec<[f32; 4]> {
+    let mut out = Vec::with_capacity(records.len() * 10);
+    for r in records {
+        out.extend_from_slice(&r.model);
+        out.extend_from_slice(&r.normal);
+        out.push([
+            r.meta[0] as f32,
+            r.meta[1] as f32,
+            r.meta[2] as f32,
+            r.meta[3] as f32,
+        ]);
+        out.push([
+            r.morph_meta[0] as f32,
+            r.morph_meta[1] as f32,
+            r.morph_meta[2] as f32,
+            r.morph_meta[3] as f32,
+        ]);
+    }
+    out
+}
+
+fn pack_materials_texels(mats: &[PhysicalMaterialUniformV5]) -> Vec<[f32; 4]> {
+    let mut out = Vec::with_capacity(mats.len() * 14);
+    for m in mats {
+        out.push(m.base_color);
+        out.push(m.emissive_cutoff);
+        out.push(m.pbr_params);
+        out.push(m.clearcoat_ior_trans);
+        out.push(m.sheen_color_rough);
+        out.push(m.iridescence_params);
+        out.push([
+            m.flags[0] as f32,
+            m.flags[1] as f32,
+            m.flags[2] as f32,
+            m.flags[3] as f32,
+        ]);
+        out.push(m.uv_base);
+        out.push(m.uv_normal);
+        out.push(m.uv_mr);
+        out.push(m.uv_ao);
+        out.push(m.uv_emissive);
+        out.push(m.uv_rot0);
+        out.push(m.uv_rot1);
+    }
+    out
+}
+
+fn pack_skin_matrices_texels(mats: &[[[f32; 4]; 4]]) -> Vec<[f32; 4]> {
+    let mut out = Vec::with_capacity(mats.len() * 4);
+    for m in mats {
+        out.extend_from_slice(m);
+    }
+    out
+}
+
+fn pack_morph_weights_texels(weights: &[f32]) -> Vec<[f32; 4]> {
+    let (chunks, rem) = weights.as_chunks::<4>();
+    let mut out = Vec::with_capacity(chunks.len() + usize::from(!rem.is_empty()));
+    out.extend_from_slice(chunks);
+    if !rem.is_empty() {
+        let mut tail = [0.0_f32; 4];
+        tail[..rem.len()].copy_from_slice(rem);
+        out.push(tail);
+    }
+    out
+}
+
+fn pack_lights_texels(lights: &[GpuLightV4]) -> Vec<[f32; 4]> {
+    let mut out = Vec::with_capacity(lights.len() * 4);
+    for l in lights {
+        out.push(l.position_or_dir);
+        out.push(l.color_intensity);
+        out.push(l.spot_dir_range);
+        out.push(l.spot_angles);
+    }
+    out
+}
+
+fn pack_cluster_cells_texels(cells: &[[u32; 2]]) -> Vec<[f32; 4]> {
+    let (chunks, rem) = cells.as_chunks::<2>();
+    let mut out = Vec::with_capacity(chunks.len() + usize::from(!rem.is_empty()));
+    for pair in chunks {
+        out.push([
+            pair[0][0] as f32,
+            pair[0][1] as f32,
+            pair[1][0] as f32,
+            pair[1][1] as f32,
+        ]);
+    }
+    if let Some(last) = rem.first() {
+        out.push([last[0] as f32, last[1] as f32, 0.0, 0.0]);
+    }
+    out
+}
+
+fn pack_cluster_indices_texels(indices: &[u32]) -> Vec<[f32; 4]> {
+    let (chunks, rem) = indices.as_chunks::<4>();
+    let mut out = Vec::with_capacity(chunks.len() + usize::from(!rem.is_empty()));
+    for c in chunks {
+        out.push([c[0] as f32, c[1] as f32, c[2] as f32, c[3] as f32]);
+    }
+    if !rem.is_empty() {
+        let mut tail = [0.0_f32; 4];
+        for (dst, &src) in tail.iter_mut().zip(rem.iter()) {
+            *dst = src as f32;
+        }
+        out.push(tail);
+    }
+    out
+}
+
+fn make_sampler(
+    device: &wgpu::Device,
+    modes: [AddressMode; 2],
+    anisotropy_clamp: u16,
+) -> wgpu::Sampler {
     let [u, v] = modes.map(|mode| match mode {
         AddressMode::Repeat => wgpu::AddressMode::Repeat,
         AddressMode::MirrorRepeat => wgpu::AddressMode::MirrorRepeat,
@@ -906,7 +1270,7 @@ fn make_sampler(device: &wgpu::Device, modes: [AddressMode; 2]) -> wgpu::Sampler
         mag_filter: wgpu::FilterMode::Linear,
         min_filter: wgpu::FilterMode::Linear,
         mipmap_filter: wgpu::FilterMode::Linear,
-        anisotropy_clamp: 8,
+        anisotropy_clamp: anisotropy_clamp.max(1),
         ..Default::default()
     })
 }

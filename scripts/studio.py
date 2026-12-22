@@ -3,9 +3,11 @@
 from pathlib import Path
 import argparse
 import base64
+import gzip
 import hashlib
 import html
 import json
+import os
 import subprocess
 import tempfile
 
@@ -21,9 +23,14 @@ def main() -> None:
     options = parser.parse_args()
     manifest = ["--manifest-path", str(APP / "Cargo.toml"), "--locked"]
     if not options.no_build:
+        env = dict(os.environ)
+        home = str(Path.home())
+        remap = f"--remap-path-prefix={ROOT}=/tria --remap-path-prefix={home}=/home"
+        env["RUSTFLAGS"] = (env.get("RUSTFLAGS", "") + " " + remap).strip()
         subprocess.run(
             ["cargo", "build", *manifest, "--lib", "--release", "--target", TARGET],
             check=True,
+            env=env,
         )
     target = Path(
         json.loads(
@@ -49,7 +56,9 @@ def main() -> None:
             check=True,
         )
         js = (Path(pkg) / "studio.js").read_text(encoding="utf8")
-        data = base64.b64encode((Path(pkg) / "studio_bg.wasm").read_bytes()).decode("ascii")
+        raw_wasm = (Path(pkg) / "studio_bg.wasm").read_bytes()
+        gz_wasm = gzip.compress(raw_wasm, compresslevel=9, mtime=0)
+        data = base64.b64encode(gz_wasm).decode("ascii")
     template = (APP / "index.html").read_text(encoding="utf8")
     assert template.count("/*GLUE*/") == template.count("__WASM__") == 1
     content = template.replace("/*GLUE*/", js.replace("</script", r"<\/script")).replace(

@@ -526,6 +526,167 @@ impl SceneBuilder {
     }
 }
 
+/// Portable per-frame player input state for [`GameLoop`] implementations.
+///
+/// Works identically across native windows (`winit`), browser events (`wasm-bindgen`),
+/// and deterministic scripted soak tests.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct InputState {
+    /// Planar movement axis `[right, forward]` in `[-1.0, 1.0]`.
+    pub move_axis: [f32; 2],
+    /// Relative pointer/camera look delta `[dx, dy]` accumulated since the last tick.
+    pub look_delta: [f32; 2],
+    /// Edge-triggered jump or boost button state.
+    pub jump_pressed: bool,
+    /// Edge-triggered respawn / reset button state.
+    pub reset_pressed: bool,
+    /// Edge-triggered secondary action button state.
+    pub action_pressed: bool,
+}
+
+impl InputState {
+    /// Returns `[right, forward]` clamped to the unit disk so diagonal movement
+    /// never exceeds unit magnitude.
+    #[must_use]
+    pub fn normalized_move(&self) -> [f32; 2] {
+        let x = if self.move_axis[0].is_finite() {
+            self.move_axis[0].clamp(-1.0, 1.0)
+        } else {
+            0.0
+        };
+        let y = if self.move_axis[1].is_finite() {
+            self.move_axis[1].clamp(-1.0, 1.0)
+        } else {
+            0.0
+        };
+        let len_sq = x * x + y * y;
+        if len_sq > 1.0 {
+            let inv = len_sq.sqrt().recip();
+            [x * inv, y * inv]
+        } else {
+            [x, y]
+        }
+    }
+
+    /// Clears transient per-frame pointer deltas and one-shot button flags.
+    pub fn clear_edges(&mut self) {
+        self.look_delta = [0.0, 0.0];
+        self.jump_pressed = false;
+        self.reset_pressed = false;
+        self.action_pressed = false;
+    }
+}
+
+/// Fixed-timestep game-loop contract decoupled from platform event loops and GPU backends.
+pub trait GameLoop {
+    /// Advances deterministic simulation state by a constant `fixed_dt` seconds.
+    fn fixed_update(&mut self, fixed_dt: f32, input: &InputState);
+
+    /// Extracts an owned [`Frame`] for the current viewport dimensions using
+    /// sub-step interpolation factor `alpha` in `[0.0, 1.0]`.
+    fn render(&mut self, alpha: f32, width: u32, height: u32) -> Result<Frame, AppError>;
+}
+
+/// Deterministic fixed-timestep accumulator driver with spiral-of-death clamping.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LoopRunner {
+    fixed_dt: f32,
+    max_frame_dt: f32,
+    max_substeps: usize,
+    accumulator: f32,
+    elapsed: f64,
+    tick_count: u64,
+}
+
+impl Default for LoopRunner {
+    fn default() -> Self {
+        Self::new(1.0 / 60.0)
+    }
+}
+
+impl LoopRunner {
+    /// Creates a runner targeting `fixed_dt` seconds per simulation substep.
+    #[must_use]
+    pub fn new(fixed_dt: f32) -> Self {
+        let dt = if fixed_dt.is_finite() && fixed_dt > 1e-5 {
+            fixed_dt
+        } else {
+            1.0 / 60.0
+        };
+        Self {
+            fixed_dt: dt,
+            max_frame_dt: 0.1,
+            max_substeps: 8,
+            accumulator: 0.0,
+            elapsed: 0.0,
+            tick_count: 0,
+        }
+    }
+
+    /// Configures the maximum wall-clock frame delta accepted per step and maximum substeps.
+    #[must_use]
+    pub fn with_clamps(mut self, max_frame_dt: f32, max_substeps: usize) -> Self {
+        if max_frame_dt.is_finite() && max_frame_dt > 0.0 {
+            self.max_frame_dt = max_frame_dt;
+        }
+        self.max_substeps = max_substeps.max(1);
+        self
+    }
+
+    /// Configured fixed simulation timestep in seconds.
+    #[must_use]
+    pub const fn fixed_dt(&self) -> f32 {
+        self.fixed_dt
+    }
+
+    /// Total simulated time accumulated across all completed fixed updates.
+    #[must_use]
+    pub const fn elapsed_seconds(&self) -> f64 {
+        self.elapsed
+    }
+
+    /// Total number of [`GameLoop::fixed_update`] ticks executed.
+    #[must_use]
+    pub const fn tick_count(&self) -> u64 {
+        self.tick_count
+    }
+
+    /// Advances `game` by `frame_dt` wall-clock seconds and extracts the rendered [`Frame`].
+    ///
+    /// Returns `(frame, substeps_executed)`. Non-finite or negative `frame_dt` values are
+    /// safely clamped to `0.0`.
+    pub fn step_frame<G: GameLoop>(
+        &mut self,
+        game: &mut G,
+        frame_dt: f32,
+        input: &InputState,
+        width: u32,
+        height: u32,
+    ) -> Result<(Frame, usize), AppError> {
+        let clamped_dt = if frame_dt.is_finite() && frame_dt > 0.0 {
+            frame_dt.min(self.max_frame_dt)
+        } else {
+            0.0
+        };
+        self.accumulator += clamped_dt;
+        let mut steps = 0usize;
+        while self.accumulator + 1e-7 >= self.fixed_dt && steps < self.max_substeps {
+            game.fixed_update(self.fixed_dt, input);
+            self.accumulator = (self.accumulator - self.fixed_dt).max(0.0);
+            self.elapsed += f64::from(self.fixed_dt);
+            self.tick_count += 1;
+            steps += 1;
+        }
+        if steps == self.max_substeps && self.accumulator > self.fixed_dt {
+            // Spiral-of-death guard: discard residual backlog after hitting substep cap.
+            self.accumulator = 0.0;
+        }
+        let alpha = (self.accumulator / self.fixed_dt).clamp(0.0, 1.0);
+        let frame = game.render(alpha, width, height)?;
+        Ok((frame, steps))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -589,5 +750,40 @@ mod tests {
         let shader = frame.custom_shaders.values().next().unwrap();
         assert_eq!(shader.uniform_params[0], 1.25);
         assert!(shader.wgsl.contains("tria_voronoi2"));
+    }
+
+    #[test]
+    fn loop_runner_enforces_fixed_timestep_and_spiral_clamp() {
+        struct CounterGame {
+            ticks: u32,
+            last_alpha: f32,
+        }
+        impl GameLoop for CounterGame {
+            fn fixed_update(&mut self, _fixed_dt: f32, input: &InputState) {
+                let m = input.normalized_move();
+                assert!(m[0] * m[0] + m[1] * m[1] <= 1.0001);
+                self.ticks += 1;
+            }
+            fn render(&mut self, alpha: f32, _w: u32, _h: u32) -> Result<Frame, AppError> {
+                self.last_alpha = alpha;
+                Ok(Frame::new(tria_math::Mat4::IDENTITY, Vec3::Z * 3.0))
+            }
+        }
+        let mut runner = LoopRunner::new(1.0 / 60.0).with_clamps(0.05, 4);
+        let mut game = CounterGame {
+            ticks: 0,
+            last_alpha: -1.0,
+        };
+        let input = InputState {
+            move_axis: [1.0, 1.0],
+            jump_pressed: true,
+            ..Default::default()
+        };
+        // Huge 5-second hitch must be clamped to max_frame_dt=0.05 (3 ticks at 60Hz).
+        let (_frame, steps) = runner.step_frame(&mut game, 5.0, &input, 64, 64).unwrap();
+        assert_eq!(steps, 3);
+        assert_eq!(game.ticks, 3);
+        assert_eq!(runner.tick_count(), 3);
+        assert!((0.0..=1.0).contains(&game.last_alpha));
     }
 }

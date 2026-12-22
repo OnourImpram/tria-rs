@@ -10,6 +10,8 @@ const os = require('node:os');
 
 const browserName = (process.env.TRIA_BROWSER || 'chromium').toLowerCase();
 const mobileMode = process.env.TRIA_MOBILE === '1';
+const urlHash = process.env.TRIA_HASH || (mobileMode ? '#cpu' : '');
+const expectBackend = process.env.TRIA_EXPECT_BACKEND ? new RegExp(process.env.TRIA_EXPECT_BACKEND) : /WebGPU|WebGL2|CPU/;
 const useHttp = process.env.TRIA_HTTP === '1' || browserName !== 'chromium';
 const htmlPath = resolve('dist/Tria-Studio.html');
 const output = resolve(process.argv[2] || 'dist/test');
@@ -109,7 +111,7 @@ function startLocalServer(htmlBytes) {
     };
     const counts = async () => Promise.all(['backend', 'instances', 'draw', 'tri'].map(read));
 
-    await page.goto(target + (mobileMode ? '#cpu' : ''));
+    await page.goto(target + urlHash);
     try {
       await wait('instances', '16');
     } catch (e) {
@@ -118,8 +120,8 @@ function startLocalServer(htmlBytes) {
     }
 
     const gallery = await counts();
-    console.log(`[${browserName}${mobileMode ? ':mobile' : ''}] Scene 01 (glTF PBR Gallery):`, gallery);
-    assert.match(gallery[0], /WebGPU|CPU/);
+    console.log(`[${browserName}${mobileMode ? ':mobile' : ''}${urlHash}] Scene 01 (glTF PBR Gallery):`, gallery);
+    assert.match(gallery[0], expectBackend);
     await snap('studio-01-gallery');
 
     let hit = 'skipped';

@@ -30,9 +30,11 @@ struct SsaoUniform {
 @group(0) @binding(3) var t_ao: texture_2d<f32>;
 @group(0) @binding(4) var s_linear: sampler;
 
+// === TRIA_SSAO_BINDINGS_BEGIN ===
 @group(1) @binding(0) var<uniform> u_ssao: SsaoUniform;
 @group(1) @binding(1) var t_depth_1x: texture_depth_2d;
 @group(1) @binding(2) var t_depth_ms: texture_depth_multisampled_2d;
+// === TRIA_SSAO_BINDINGS_END ===
 
 struct FsIn {
     @builtin(position) pos: vec4<f32>,
@@ -129,6 +131,7 @@ fn fs_bloom_upsample(in: FsIn) -> @location(0) vec4<f32> {
     return vec4<f32>(sum / 16.0, 1.0);
 }
 
+// === TRIA_SSAO_DEPTH_BEGIN ===
 // --- Screen-Space Depth SSAO (1x and 4x MSAA) ---
 fn view_pos_from_depth(uv: vec2<f32>, depth: f32) -> vec3<f32> {
     let ndc = vec4<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, depth, 1.0);
@@ -203,6 +206,7 @@ fn fs_ssao_msaa(in: FsIn) -> @location(0) vec4<f32> {
     let ao = clamp(1.0 - (occ / 12.0) * u_ssao.params.z, 0.15, 1.0);
     return vec4<f32>(ao, ao, ao, 1.0);
 }
+// === TRIA_SSAO_DEPTH_END ===
 
 @fragment
 fn fs_ssao_blur(in: FsIn) -> @location(0) vec4<f32> {

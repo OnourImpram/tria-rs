@@ -104,6 +104,12 @@ pub struct RigidBody {
     pub is_sleeping: bool,
     /// Accumulated seconds spent below linear and angular sleep thresholds.
     pub sleep_timer: f32,
+    /// Whether this zero-inverse-mass body moves under scripted `velocity` / `angular_velocity`
+    /// and transfers contact momentum to dynamic bodies without being pushed back.
+    pub is_kinematic: bool,
+    /// Whether this body acts as a non-solid trigger volume that records overlaps in
+    /// [`PhysicsWorld::trigger_overlaps`] without impulse pushback or position separation.
+    pub is_sensor: bool,
     /// Collision shape.
     pub shape: ColliderShape,
     /// Surface restitution and friction.
@@ -192,6 +198,8 @@ impl RigidBody {
             angular_damping: 0.05,
             is_sleeping: false,
             sleep_timer: 0.0,
+            is_kinematic: false,
+            is_sensor: false,
             shape: ColliderShape::Sphere { radius: r },
             material: PhysicsMaterial::default(),
         }
@@ -223,6 +231,8 @@ impl RigidBody {
             angular_damping: 0.05,
             is_sleeping: false,
             sleep_timer: 0.0,
+            is_kinematic: false,
+            is_sensor: false,
             shape: ColliderShape::Box { half_extents: h },
             material: PhysicsMaterial::default(),
         }
@@ -251,6 +261,8 @@ impl RigidBody {
             angular_damping: 0.05,
             is_sleeping: false,
             sleep_timer: 0.0,
+            is_kinematic: false,
+            is_sensor: false,
             shape: ColliderShape::Capsule {
                 radius: r,
                 half_height: hh,
@@ -293,12 +305,67 @@ impl RigidBody {
             angular_damping: 0.0,
             is_sleeping: false,
             sleep_timer: 0.0,
+            is_kinematic: false,
+            is_sensor: false,
             shape: ColliderShape::Plane {
                 normal: normal.try_normalize().unwrap_or(Vec3::Y),
                 offset,
             },
             material: PhysicsMaterial::default(),
         }
+    }
+
+    /// Creates a kinematic (scripted-velocity, infinite-mass) oriented box body
+    /// suitable for moving platforms, elevators, and sweeping obstacles.
+    #[must_use]
+    pub fn kinematic_box(position: Vec3, half_extents: Vec3) -> Self {
+        let mut b = Self::static_box(position, half_extents);
+        b.is_kinematic = true;
+        b
+    }
+
+    /// Creates a kinematic (scripted-velocity, infinite-mass) capsule body.
+    #[must_use]
+    pub fn kinematic_capsule(position: Vec3, radius: f32, half_height: f32) -> Self {
+        let mut b = Self::dynamic_capsule(position, radius, half_height, 0.0);
+        b.linear_damping = 0.0;
+        b.angular_damping = 0.0;
+        b.is_kinematic = true;
+        b
+    }
+
+    /// Creates a non-solid spherical trigger/sensor volume.
+    #[must_use]
+    pub fn sensor_sphere(position: Vec3, radius: f32) -> Self {
+        let mut b = Self::static_sphere(position, radius);
+        b.is_sensor = true;
+        b
+    }
+
+    /// Creates a non-solid oriented box trigger/sensor volume.
+    #[must_use]
+    pub fn sensor_box(position: Vec3, half_extents: Vec3) -> Self {
+        let mut b = Self::static_box(position, half_extents);
+        b.is_sensor = true;
+        b
+    }
+
+    /// Marks this body as kinematic (`inv_mass = 0`, integrated from scripted velocity).
+    #[must_use]
+    pub const fn with_kinematic(mut self, kinematic: bool) -> Self {
+        self.is_kinematic = kinematic;
+        if kinematic {
+            self.inv_mass = 0.0;
+            self.inv_inertia_local = Vec3::ZERO;
+        }
+        self
+    }
+
+    /// Marks this body as a non-solid overlap sensor/trigger.
+    #[must_use]
+    pub const fn with_sensor(mut self, sensor: bool) -> Self {
+        self.is_sensor = sensor;
+        self
     }
 
     /// Wakes a sleeping dynamic body.
@@ -501,6 +568,7 @@ pub struct PhysicsWorld {
     bodies: Vec<RigidBody>,
     broadphase: SpatialHash3D,
     last_contacts: Vec<ContactManifold>,
+    trigger_overlaps: Vec<(BodyId, BodyId)>,
 }
 
 impl Default for PhysicsWorld {
@@ -524,6 +592,7 @@ impl PhysicsWorld {
             bodies: Vec::new(),
             broadphase: SpatialHash3D::new(cell_size),
             last_contacts: Vec::new(),
+            trigger_overlaps: Vec::new(),
         }
     }
 
@@ -555,6 +624,12 @@ impl PhysicsWorld {
     #[must_use]
     pub fn last_contacts(&self) -> &[ContactManifold] {
         &self.last_contacts
+    }
+
+    /// Non-solid sensor/trigger body pairs overlapping during the most recent [`Self::step`].
+    #[must_use]
+    pub fn trigger_overlaps(&self) -> &[(BodyId, BodyId)] {
+        &self.trigger_overlaps
     }
 
     /// Remaining sub-frame time held by the fixed-timestep accumulator.
@@ -595,6 +670,9 @@ impl PhysicsWorld {
         let unit_dir = dir.try_normalize()?;
         let mut best: Option<RaycastHit> = None;
         for (i, body) in self.bodies.iter().enumerate() {
+            if body.is_sensor {
+                continue;
+            }
             let limit = best.map_or(max_dist, |h| h.distance);
             if let Some(hit) = collision::raycast_body(BodyId(i), body, origin, unit_dir, limit)
                 && best.is_none_or(|b| hit.distance < b.distance)
@@ -613,6 +691,33 @@ impl PhysicsWorld {
 
         // 1. Integrate forces, torques, linear/angular velocities, positions, and quaternions.
         for b in &mut self.bodies {
+            if b.is_kinematic {
+                if b.velocity.is_finite() {
+                    b.position += b.velocity * dt;
+                }
+                if b.angular_velocity.length_squared() > 1e-12 && b.angular_velocity.is_finite() {
+                    let omega = Quat::new(
+                        0.0,
+                        b.angular_velocity.x,
+                        b.angular_velocity.y,
+                        b.angular_velocity.z,
+                    );
+                    let dq = omega * b.rotation;
+                    let half_dt = 0.5 * dt;
+                    let next_q = Quat::new(
+                        b.rotation.w + dq.w * half_dt,
+                        b.rotation.x + dq.x * half_dt,
+                        b.rotation.y + dq.y * half_dt,
+                        b.rotation.z + dq.z * half_dt,
+                    );
+                    if let Some(unit) = next_q.try_normalize() {
+                        b.rotation = unit;
+                    }
+                }
+                b.force = Vec3::ZERO;
+                b.torque = Vec3::ZERO;
+                continue;
+            }
             if b.inv_mass <= 0.0 {
                 continue;
             }
@@ -678,28 +783,51 @@ impl PhysicsWorld {
             }
         }
 
-        // 3. Narrowphase (skip static-static and sleeping-sleeping/static pairs).
+        // 3. Narrowphase (separate sensor triggers from solid contacts; keep kinematic pairs active).
         self.last_contacts.clear();
+        self.trigger_overlaps.clear();
+        let mut sensor_probe = Vec::new();
         for (a, b) in pairs {
             let ba = &self.bodies[a.0];
             let bb = &self.bodies[b.0];
-            let a_inactive = ba.inv_mass == 0.0 || ba.is_sleeping;
-            let b_inactive = bb.inv_mass == 0.0 || bb.is_sleeping;
+            if ba.is_sensor || bb.is_sensor {
+                if ba.is_sensor && bb.is_sensor {
+                    continue;
+                }
+                let other_movable = if ba.is_sensor {
+                    bb.inv_mass > 0.0 || bb.is_kinematic
+                } else {
+                    ba.inv_mass > 0.0 || ba.is_kinematic
+                };
+                if !other_movable {
+                    continue;
+                }
+                sensor_probe.clear();
+                collision::collide_pair(a, ba, b, bb, &mut sensor_probe);
+                if !sensor_probe.is_empty() {
+                    self.trigger_overlaps.push((a, b));
+                }
+                continue;
+            }
+            let a_inactive = (ba.inv_mass == 0.0 && !ba.is_kinematic) || ba.is_sleeping;
+            let b_inactive = (bb.inv_mass == 0.0 && !bb.is_kinematic) || bb.is_sleeping;
             if a_inactive && b_inactive {
                 continue;
             }
             collision::collide_pair(a, ba, b, bb, &mut self.last_contacts);
         }
 
-        // Wake sleeping dynamic bodies hit by sufficiently energetic awake bodies.
+        // Wake sleeping dynamic bodies hit by sufficiently energetic awake or kinematic bodies.
         let wake_lin_sq = self.sleep_linear_threshold * self.sleep_linear_threshold * 4.0;
         let wake_ang_sq = self.sleep_angular_threshold * self.sleep_angular_threshold * 4.0;
         for c in &self.last_contacts {
-            let a_active = self.bodies[c.body_a.0].inv_mass > 0.0
+            let a_active = (self.bodies[c.body_a.0].inv_mass > 0.0
+                || self.bodies[c.body_a.0].is_kinematic)
                 && !self.bodies[c.body_a.0].is_sleeping
                 && (self.bodies[c.body_a.0].velocity.length_squared() > wake_lin_sq
                     || self.bodies[c.body_a.0].angular_velocity.length_squared() > wake_ang_sq);
-            let b_active = self.bodies[c.body_b.0].inv_mass > 0.0
+            let b_active = (self.bodies[c.body_b.0].inv_mass > 0.0
+                || self.bodies[c.body_b.0].is_kinematic)
                 && !self.bodies[c.body_b.0].is_sleeping
                 && (self.bodies[c.body_b.0].velocity.length_squared() > wake_lin_sq
                     || self.bodies[c.body_b.0].angular_velocity.length_squared() > wake_ang_sq);
@@ -1113,5 +1241,94 @@ mod tests {
         let tr = *scene.node(node).unwrap().transform();
         assert_eq!(tr.translation(), world.body(sid).unwrap().position);
         assert_eq!(tr.scale(), Vec3::new(2.0, 2.0, 2.0));
+    }
+
+    #[test]
+    fn kinematic_moving_platform_carries_dynamic_sphere_without_deflecting() {
+        let mut world = PhysicsWorld {
+            sleep_enabled: false,
+            ..Default::default()
+        };
+        let mut platform =
+            RigidBody::kinematic_box(Vec3::new(0.0, 0.0, 0.0), Vec3::new(3.0, 0.5, 3.0));
+        platform.velocity = Vec3::new(2.4, 0.0, 0.0);
+        platform.material.friction = 0.85;
+        let pid = world.add_body(platform);
+
+        let mut ball = RigidBody::dynamic_sphere(Vec3::new(0.0, 1.05, 0.0), 0.5, 1.0);
+        ball.material.friction = 0.85;
+        ball.material.restitution = 0.0;
+        let bid = world.add_body(ball);
+
+        for _ in 0..90 {
+            world.step(1.0 / 60.0);
+        }
+        let p = world.body(pid).unwrap();
+        let b = world.body(bid).unwrap();
+        assert!(
+            (p.velocity.x - 2.4).abs() < 1e-5 && p.velocity.y.abs() < 1e-5,
+            "kinematic platform velocity must remain unaffected: {:?}",
+            p.velocity
+        );
+        assert!(
+            (p.position.x - 3.6).abs() < 0.02,
+            "kinematic platform advanced to x={}",
+            p.position.x
+        );
+        // Analytical no-slip rolling of a solid sphere (I = 2/5 m R^2) on a platform moving
+        // at v_p gives v_cm = (2/7) v_p (~1.03 m in 1.5 s) plus non-zero rolling spin omega_z!
+        assert!(
+            b.position.x > 0.85 && b.position.y > 0.7 && b.position.y < 1.3,
+            "dynamic rolling sphere should ride moving kinematic platform: pos={:?}",
+            b.position
+        );
+        assert!(
+            b.angular_velocity.z.abs() > 1.0,
+            "kinematic friction must induce rolling angular velocity: ang_vel={:?}",
+            b.angular_velocity
+        );
+    }
+
+    #[test]
+    fn sensor_trigger_fires_overlap_without_impulse_pushback() {
+        let mut world = PhysicsWorld::new(Vec3::ZERO, 2.0);
+        world.sleep_enabled = false;
+        let sensor = world.add_body(RigidBody::sensor_sphere(Vec3::new(2.0, 0.0, 0.0), 0.8));
+        let mut ball = RigidBody::dynamic_sphere(Vec3::new(0.0, 0.0, 0.0), 0.4, 1.0);
+        ball.velocity = Vec3::new(4.0, 0.0, 0.0);
+        ball.linear_damping = 0.0;
+        let bid = world.add_body(ball);
+
+        // Sensor must not block solid raycasts.
+        assert!(
+            world
+                .raycast(Vec3::new(-2.0, 0.0, 0.0), Vec3::X, 10.0)
+                .is_some()
+        );
+        let ray_hit = world.raycast(Vec3::new(0.5, 0.0, 0.0), Vec3::X, 10.0);
+        assert!(
+            ray_hit.is_none(),
+            "sensor volume must not block solid raycasts"
+        );
+
+        let mut triggered = false;
+        for _ in 0..60 {
+            world.step(1.0 / 60.0);
+            if world
+                .trigger_overlaps()
+                .iter()
+                .any(|&(a, b)| (a == sensor && b == bid) || (a == bid && b == sensor))
+            {
+                triggered = true;
+            }
+        }
+        assert!(triggered, "ball passing through sensor must fire overlap");
+        let b = world.body(bid).unwrap();
+        assert!(
+            (b.velocity.x - 4.0).abs() < 1e-4 && b.position.x > 3.8,
+            "sensor must not push back dynamic body: pos={:?}, vel={:?}",
+            b.position,
+            b.velocity
+        );
     }
 }

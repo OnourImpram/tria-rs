@@ -15,7 +15,13 @@ import sys
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKSPACES = (ROOT, ROOT / "crates/tria-wgpu", ROOT / "crates/tria-wasm", ROOT / "apps/studio")
+WORKSPACES = (
+    ROOT,
+    ROOT / "crates/tria-wgpu",
+    ROOT / "crates/tria-wasm",
+    ROOT / "apps/studio",
+    ROOT / "apps/showcase-game",
+)
 EXCLUDE = {".git", "target", "vendor", "node_modules", "__pycache__"}
 
 

@@ -154,7 +154,7 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
   </div>
   <div class="hdr-actions">
     <select id="engine" aria-label="Render backend">
-      <option value="auto">WebGPU · 4× MSAA</option>
+      <option value="auto">GPU (WebGPU / WebGL2)</option>
       <option value="cpu">CPU · Rust/WASM</option>
     </select>
     <button id="open" class="hdr-btn btn-amber" title="Open .glb, .gltf, .obj, .ply (3DGS), or .hdr (IBL)">
@@ -420,10 +420,12 @@ const SCENES = [
 ];
 
 let t = 0, yaw = 0.65, pitch = 0.28, zoom = 1.0, mode = 0;
-let studio = null, gpu = null, busy = false, dirty = true, shot = false;
+let studio = null, gpu = null, gpuLabel = 'GPU', gpuState = 'Init', gpuGen = 0;
+let busy = false, dirty = true, shot = false;
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastNow = 0, fpsStart = 0, fpsFrames = 0, noticeTimer = null;
 const forcedCpu = location.hash === '#cpu';
+const forcedWebGl2 = location.hash === '#webgl2';
 
 // Pure RGBA putImageData blit target for Rust/WASM SoftwareFramebuffer (zero 2D draw calls).
 const cpuCtx = $('cpu').getContext('2d', { alpha: false });
@@ -641,9 +643,87 @@ function selectScene(i) {
   }
 }
 
-function useCpuOnly() {
+function resetGpuCanvas() {
+  const old = $('gpu');
+  const fresh = old.cloneNode(false);
+  fresh.id = 'gpu';
+  old.replaceWith(fresh);
+  attachGpuContextListeners(fresh);
+  return fresh;
+}
+
+function attachGpuContextListeners(canvas) {
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    gpuGen++;
+    if (gpu) { try { gpu.free(); } catch {} gpu = null; }
+    gpuState = 'Lost';
+    $('engine').value = 'cpu';
+    dirty = true;
+    signal('WebGL2 context lost; temporarily rendering on CPU/WASM while waiting for restore.');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (forcedCpu) return;
+    gpuState = 'Rebuilding';
+    acquireGpu(true);
+  });
+}
+
+async function acquireGpu(preferWebGl2Only = forcedWebGl2) {
+  const gen = ++gpuGen;
+  gpuState = 'Rebuilding';
+  if (gpu) { try { gpu.free(); } catch {} gpu = null; }
+  let lastErr = '';
+  const withTimeout = (p, label) => Promise.race([
+    p,
+    new Promise((_, reject) => setTimeout(() => reject(label + ' init timeout'), 8000))
+  ]);
+
+  if (!preferWebGl2Only && navigator.gpu) {
+    try {
+      const canvas = resetGpuCanvas();
+      const created = await withTimeout(wasm_bindgen.GpuCanvas.create_webgpu(canvas), 'WebGPU');
+      if (gen !== gpuGen) { created.free(); return false; }
+      gpu = created;
+      gpuLabel = gpu.backend_label() || 'WebGPU · 4× MSAA';
+      gpuState = 'Ready';
+      $('engine').options[0].disabled = false;
+      $('engine').options[0].textContent = gpuLabel;
+      $('engine').value = 'auto';
+      dirty = true;
+      return true;
+    } catch (e) {
+      lastErr = fmtErr(e);
+    }
+  }
+
+  try {
+    const canvas = resetGpuCanvas();
+    const created = await withTimeout(wasm_bindgen.GpuCanvas.create_webgl2(canvas), 'WebGL2');
+    if (gen !== gpuGen) { created.free(); return false; }
+    gpu = created;
+    gpuLabel = gpu.backend_label() || 'WebGL2 · GLES';
+    gpuState = 'Ready';
+    $('engine').options[0].disabled = false;
+    $('engine').options[0].textContent = gpuLabel;
+    $('engine').value = 'auto';
+    dirty = true;
+    return true;
+  } catch (e) {
+    lastErr = lastErr ? `${lastErr}; WebGL2: ${fmtErr(e)}` : fmtErr(e);
+  }
+
+  if (gen === gpuGen) {
+    gpuState = 'Failed';
+    useCpuOnly(true);
+    if (lastErr) signal('GPU unavailable; running real Rust/WASM CPU renderer. ' + lastErr);
+  }
+  return false;
+}
+
+function useCpuOnly(permanent = false) {
   $('engine').value = 'cpu';
-  $('engine').options[0].disabled = true;
+  $('engine').options[0].disabled = permanent;
   dirty = true;
 }
 
@@ -701,8 +781,10 @@ function renderFrame() {
     try {
       gpu.draw(studio, w, h);
     } catch (e) {
-      useCpuOnly();
-      signal('WebGPU error — switched to CPU/WASM fallback. ' + fmtErr(e));
+      if (gpu) { try { gpu.free(); } catch {} gpu = null; }
+      gpuState = 'Lost';
+      useCpuOnly(false);
+      signal('GPU frame error; switched to CPU/WASM fallback (re-select GPU to retry). ' + fmtErr(e));
       return;
     }
   } else {
@@ -713,7 +795,7 @@ function renderFrame() {
   $('ms').textContent = dtMs.toFixed(1) + ' ms';
   $('cpu').hidden = hw;
   $('gpu').hidden = !hw;
-  $('backend').textContent = hw ? 'WebGPU · 4× MSAA' : 'CPU · Rust/WASM';
+  $('backend').textContent = hw ? gpuLabel : 'CPU · Rust/WASM';
   $('bdot').className = hw ? 'dot' : 'dot cpu';
   $('res').textContent = `${w} × ${h}`;
   updateTelemetryUI();
@@ -822,7 +904,12 @@ $('scrub').oninput = () => {
   $('timeval').textContent = t.toFixed(2) + 's';
   dirty = true;
 };
-$('engine').onchange = () => { dirty = true; };
+$('engine').onchange = () => {
+  if ($('engine').value === 'auto' && !gpu && gpuState !== 'Rebuilding') {
+    acquireGpu(forcedWebGl2);
+  }
+  dirty = true;
+};
 $('clip').onchange = () => { if (studio) { studio.set_clip(Number($('clip').value)); dirty = true; } };
 $('light').oninput = $('elev').oninput = $('ibl').oninput = $('speed').oninput = syncLighting;
 $('tonemap').onchange = $('pp-bloom').onchange = $('pp-ssao').onchange = $('pp-fxaa').onchange =
@@ -955,25 +1042,22 @@ addEventListener('keydown', e => {
 });
 new ResizeObserver(() => { dirty = true; }).observe(vp);
 
-// Boot real Rust/WASM module
+// Boot real Rust/WASM module (gzip-compressed embedded binary via native DecompressionStream)
 (async () => {
-  const wasmBytes = Uint8Array.from(atob('__WASM__'), c => c.charCodeAt(0));
-  await wasm_bindgen({ module_or_path: wasmBytes });
+  const wasmGz = Uint8Array.from(atob('__WASM__'), c => c.charCodeAt(0));
+  const wasmBuf = await new Response(
+    new Blob([wasmGz]).stream().pipeThrough(new DecompressionStream('gzip'))
+  ).arrayBuffer();
+  await wasm_bindgen({ module_or_path: new Uint8Array(wasmBuf) });
   studio = new wasm_bindgen.Studio(0);
   syncSceneHeader(0);
   updatePlayIcon();
   signal('');
-  if (!forcedCpu && navigator.gpu) {
-    try {
-      gpu = await Promise.race([
-        wasm_bindgen.GpuCanvas.create($('gpu')),
-        new Promise((_, reject) => setTimeout(() => reject('WebGPU init timeout'), 8000))
-      ]);
-    } catch (e) {
-      signal('WebGPU unavailable — running real Rust/WASM CPU renderer. ' + fmtErr(e));
-    }
+  if (!forcedCpu) {
+    await acquireGpu(forcedWebGl2);
+  } else {
+    useCpuOnly(false);
   }
-  if (!gpu) useCpuOnly();
   requestAnimationFrame(tick);
 })().catch(e => signal('Studio boot error: ' + fmtErr(e), true));
 </script>

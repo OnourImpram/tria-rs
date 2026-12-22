@@ -56,7 +56,9 @@ pub use motion::Motion;
 pub mod prelude {
     #[cfg(feature = "shader")]
     pub use crate::app::custom_shader_source;
-    pub use crate::app::{AppConfig, AppError, BuiltScene, SceneBuilder};
+    pub use crate::app::{
+        AppConfig, AppError, BuiltScene, GameLoop, InputState, LoopRunner, SceneBuilder,
+    };
     #[cfg(feature = "lod")]
     pub use crate::lod::{InstancedBatch, LodGroup, LodLevel, Octree};
     #[cfg(feature = "particles")]

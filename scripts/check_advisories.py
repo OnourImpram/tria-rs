@@ -23,7 +23,7 @@ def main():
     parser.add_argument('--report',type=Path,default=ROOT/'dist/advisories.json')
     opts=parser.parse_args()
     packages=set()
-    for name in ('Cargo.lock','apps/studio/Cargo.lock','crates/tria-wgpu/Cargo.lock','crates/tria-wasm/Cargo.lock'):
+    for name in ('Cargo.lock','apps/studio/Cargo.lock','apps/showcase-game/Cargo.lock','crates/tria-wgpu/Cargo.lock','crates/tria-wasm/Cargo.lock'):
         for p in tomllib.loads((ROOT/name).read_text())['package']:
             if 'source' in p:packages.add((p['name'],p['version']))
     dbbytes=opts.db.read_bytes()

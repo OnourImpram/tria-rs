@@ -298,3 +298,183 @@ fn texture_address_modes_wrap_independently() {
         assert_eq!(&image.rgba[16..20], &expected, "U={u:?}, V={v:?}");
     }
 }
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
+fn tier0_vs_tier1_matched_1x_parity_with_csm_ibl_64_lights() {
+    use tria::camera::PerspectiveCamera;
+    use tria_math::Quat;
+    use tria_render::{CsmSettings, Fog, IblData, PointLight, PostProcessConfig, ToneMapMode};
+    use tria_wgpu::RenderTier;
+
+    let mut tier0 = pollster::block_on(Renderer::headless(Options {
+        sample_count: 1,
+        shadow_size: 512,
+        force_tier1: false,
+        ..Default::default()
+    }))
+    .unwrap();
+    let mut tier1 = pollster::block_on(Renderer::headless(Options {
+        sample_count: 1,
+        shadow_size: 512,
+        force_tier1: true,
+        ..Default::default()
+    }))
+    .unwrap();
+    assert_eq!(tier1.tier(), RenderTier::WebGl2Downlevel);
+
+    let eye = Vec3::new(0.0, 3.8, 9.5);
+    let cam = PerspectiveCamera::new(
+        eye,
+        Vec3::new(0.0, 0.8, 0.0),
+        Vec3::Y,
+        std::f32::consts::FRAC_PI_4,
+        16.0 / 9.0,
+        0.1,
+        100.0,
+    )
+    .unwrap();
+    let mut frame = Frame::new(cam.view_projection_matrix().unwrap(), eye);
+    frame.view = cam.view_matrix().unwrap();
+    frame.projection = cam.projection_matrix().unwrap();
+    frame.clear = [0.02, 0.03, 0.05, 1.0];
+    frame.csm = Some(CsmSettings {
+        cascade_count: 4,
+        resolution: 512,
+        ..Default::default()
+    });
+    frame.environment = Some(IblData::procedural_studio(0.75));
+    frame.lights.fog = Fog::Exp2 {
+        color: [0.03, 0.04, 0.07],
+        density: 0.025,
+    };
+    frame.post_process = PostProcessConfig {
+        exposure: 1.15,
+        bloom_enabled: true,
+        bloom_intensity: 0.35,
+        ssao_enabled: false, // Matched 1x vs 1x parity (Tier 1 disables depth-load SSAO)
+        tone_map: ToneMapMode::Aces,
+        fxaa_enabled: true,
+        vignette: 0.12,
+        ..Default::default()
+    };
+
+    // 64 dynamic point lights (exceeds WebGL2 16 KiB UBO budget on naive designs)
+    for i in 0..64u32 {
+        let a = (i as f32 / 64.0) * std::f32::consts::TAU;
+        let ring = 2.0 + (i % 4) as f32 * 1.1;
+        frame.lights.points.push(PointLight {
+            position: Vec3::new(a.cos() * ring, 0.8 + (i % 3) as f32 * 0.6, a.sin() * ring),
+            color: [
+                0.5 + 0.5 * (a * 2.0).sin(),
+                0.5 + 0.5 * (a * 3.0 + 1.0).sin(),
+                0.5 + 0.5 * (a * 5.0 + 2.0).sin(),
+            ],
+            intensity: 2.2,
+            range: 5.5,
+        });
+    }
+
+    // Multiple meshes & instanced batches (exercises non-zero first_instance byte-offset slicing!)
+    let floor_mesh = Arc::new(MeshData::plane(16.0, 16.0).unwrap());
+    let sphere_mesh = Arc::new(MeshData::uv_sphere(0.55, 24, 16).unwrap());
+    let box_mesh = Arc::new(MeshData::cuboid(0.8, 0.8, 0.8).unwrap());
+    let mut scene = Scene::new();
+
+    let floor_id = scene.add_root(Node::new("floor")).unwrap();
+    frame.draws.push(
+        Draw::new(
+            floor_id,
+            floor_mesh,
+            Arc::new(Material {
+                base_color: [0.32, 0.34, 0.38, 1.0],
+                roughness: 0.55,
+                metallic: 0.1,
+                ..Default::default()
+            }),
+            Mat4::from_quat(Quat::from_axis_angle(Vec3::X, -std::f32::consts::FRAC_PI_2).unwrap())
+                .unwrap(),
+        )
+        .unwrap(),
+    );
+    for i in 0..8 {
+        let id = scene.add_root(Node::new(format!("sphere_{i}"))).unwrap();
+        let x = (i as f32 - 3.5) * 1.25;
+        frame.draws.push(
+            Draw::new(
+                id,
+                sphere_mesh.clone(),
+                Arc::new(Material {
+                    base_color: [0.85, 0.35 + 0.07 * i as f32, 0.25, 1.0],
+                    metallic: (i as f32) / 7.0,
+                    roughness: (0.12 + 0.1 * i as f32).min(0.95),
+                    clearcoat: if i % 2 == 0 { 0.8 } else { 0.0 },
+                    ..Default::default()
+                }),
+                Mat4::from_translation(Vec3::new(x, 0.65, -0.5)),
+            )
+            .unwrap(),
+        );
+    }
+    for i in 0..4 {
+        let id = scene.add_root(Node::new(format!("glass_{i}"))).unwrap();
+        let x = (i as f32 - 1.5) * 1.6;
+        frame.draws.push(
+            Draw::new(
+                id,
+                box_mesh.clone(),
+                Arc::new(Material {
+                    base_color: [0.25, 0.72, 0.95, 0.55],
+                    roughness: 0.15,
+                    metallic: 0.0,
+                    blend: true,
+                    ..Default::default()
+                }),
+                Mat4::from_translation(Vec3::new(x, 0.6, 2.0)),
+            )
+            .unwrap(),
+        );
+    }
+
+    let img0 = tier0.render_to_rgba(&frame, 320, 180).unwrap();
+    let img1 = tier1.render_to_rgba(&frame, 320, 180).unwrap();
+    assert_eq!(img0.rgba.len(), img1.rgba.len());
+
+    let mut sum_abs = 0.0_f64;
+    let mut sum_sq = 0.0_f64;
+    let mut luma_sum = 0.0_f64;
+    let mut luma_sq = 0.0_f64;
+    for (a, b) in img0.rgba.iter().zip(img1.rgba.iter()) {
+        let d = (*a as f64) - (*b as f64);
+        sum_abs += d.abs();
+        sum_sq += d * d;
+    }
+    let px_slice = img1.rgba.as_chunks::<4>().0;
+    for px in px_slice {
+        let l = 0.2126 * px[0] as f64 + 0.7152 * px[1] as f64 + 0.0722 * px[2] as f64;
+        luma_sum += l;
+        luma_sq += l * l;
+    }
+    let px_n = px_slice.len() as f64;
+    let luma_mean = luma_sum / px_n;
+    let luma_std = (luma_sq / px_n - luma_mean * luma_mean).max(0.0).sqrt();
+    let n = img0.rgba.len() as f64;
+    let mae = sum_abs / n;
+    let mse = sum_sq / n;
+    let psnr = if mse == 0.0 {
+        99.0
+    } else {
+        10.0 * ((255.0_f64 * 255.0_f64) / mse).log10()
+    };
+    eprintln!(
+        "[TIER0_VS_TIER1_PARITY] 320x180 64-lights CSM+IBL+Bloom+FXAA: mae={mae:.4}, psnr={psnr:.2} dB, luma_mean={luma_mean:.2}, luma_std={luma_std:.2}"
+    );
+    assert!(
+        luma_std > 12.0,
+        "Tier1 image lacks visible scene contrast (luma_std={luma_std:.2})"
+    );
+    assert!(
+        mae <= 1.0 && psnr >= 40.0,
+        "Tier0 vs Tier1 parity regression: mae={mae:.4}, psnr={psnr:.2} dB"
+    );
+}

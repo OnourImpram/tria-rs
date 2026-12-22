@@ -7,7 +7,7 @@ WASM='wasm32-unknown-unknown'
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--group',choices=('all','core','gpu','wasm','studio'),default='all')
+    p.add_argument('--group',choices=('all','core','gpu','wasm','studio','game'),default='all')
     p.add_argument('--adapter',action='store_true',help='Also require a working native GPU or software Vulkan adapter')
     p.add_argument('--window',action='store_true',help='Open the winit window for three frames')
     p.add_argument('--report',type=Path,default=ROOT/'dist/check.json')
@@ -34,7 +34,7 @@ def main():
             raise SystemExit('No successful tests in '+name)
     if opts.group in ('core','all'):
         run('structure',[sys.executable,'scripts/validate_workspace.py'])
-    for label,path in [('core','Cargo.toml'),('gpu','crates/tria-wgpu/Cargo.toml'),('wasm','crates/tria-wasm/Cargo.toml'),('studio','apps/studio/Cargo.toml')]:
+    for label,path in [('core','Cargo.toml'),('gpu','crates/tria-wgpu/Cargo.toml'),('wasm','crates/tria-wasm/Cargo.toml'),('studio','apps/studio/Cargo.toml'),('game','apps/showcase-game/Cargo.toml')]:
         if opts.group not in ('all',label):continue
         manifest=['--manifest-path',path]
         common=manifest+['--locked','--workspace','--all-features']

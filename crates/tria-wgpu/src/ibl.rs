@@ -90,24 +90,17 @@ pub(crate) struct IblGpu {
     pub _env_tex: Texture,
     pub env_view: TextureView,
     pub sampler: wgpu::Sampler,
+    hdr_filterable: bool,
     last_env_hash: u64,
 }
 
 impl IblGpu {
-    pub fn new(device: &Device, queue: &Queue) -> Self {
-        // Generate 128x128 GGX split-sum BRDF LUT (Rgba16Float: R=scale, G=bias)
-        let mut lut_half = Vec::with_capacity((BRDF_LUT_SIZE * BRDF_LUT_SIZE * 4) as usize);
-        for y in 0..BRDF_LUT_SIZE {
-            let roughness = ((y as f32 + 0.5) / BRDF_LUT_SIZE as f32).clamp(0.02, 1.0);
-            for x in 0..BRDF_LUT_SIZE {
-                let n_dot_v = ((x as f32 + 0.5) / BRDF_LUT_SIZE as f32).clamp(0.01, 1.0);
-                let (s, b) = integrate_brdf(n_dot_v, roughness);
-                lut_half.push(f32_to_f16(s));
-                lut_half.push(f32_to_f16(b));
-                lut_half.push(0);
-                lut_half.push(f32_to_f16(1.0));
-            }
-        }
+    pub fn new(device: &Device, queue: &Queue, hdr_filterable: bool) -> Self {
+        let format = if hdr_filterable {
+            TextureFormat::Rgba16Float
+        } else {
+            TextureFormat::Rgba8Unorm
+        };
         let brdf_tex = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Tria GGX BRDF LUT"),
             size: wgpu::Extent3d {
@@ -118,20 +111,58 @@ impl IblGpu {
             mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
-            format: TextureFormat::Rgba16Float,
+            format,
             usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
             view_formats: &[],
         });
-        queue.write_texture(
-            brdf_tex.as_image_copy(),
-            bytemuck::cast_slice(&lut_half),
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(BRDF_LUT_SIZE * 8),
-                rows_per_image: Some(BRDF_LUT_SIZE),
-            },
-            brdf_tex.size(),
-        );
+        if hdr_filterable {
+            // Generate 128x128 GGX split-sum BRDF LUT (Rgba16Float: R=scale, G=bias)
+            let mut lut_half = Vec::with_capacity((BRDF_LUT_SIZE * BRDF_LUT_SIZE * 4) as usize);
+            for y in 0..BRDF_LUT_SIZE {
+                let roughness = ((y as f32 + 0.5) / BRDF_LUT_SIZE as f32).clamp(0.02, 1.0);
+                for x in 0..BRDF_LUT_SIZE {
+                    let n_dot_v = ((x as f32 + 0.5) / BRDF_LUT_SIZE as f32).clamp(0.01, 1.0);
+                    let (s, b) = integrate_brdf(n_dot_v, roughness);
+                    lut_half.push(f32_to_f16(s));
+                    lut_half.push(f32_to_f16(b));
+                    lut_half.push(0);
+                    lut_half.push(f32_to_f16(1.0));
+                }
+            }
+            queue.write_texture(
+                brdf_tex.as_image_copy(),
+                bytemuck::cast_slice(&lut_half),
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(BRDF_LUT_SIZE * 8),
+                    rows_per_image: Some(BRDF_LUT_SIZE),
+                },
+                brdf_tex.size(),
+            );
+        } else {
+            let mut lut_u8 = Vec::with_capacity((BRDF_LUT_SIZE * BRDF_LUT_SIZE * 4) as usize);
+            for y in 0..BRDF_LUT_SIZE {
+                let roughness = ((y as f32 + 0.5) / BRDF_LUT_SIZE as f32).clamp(0.02, 1.0);
+                for x in 0..BRDF_LUT_SIZE {
+                    let n_dot_v = ((x as f32 + 0.5) / BRDF_LUT_SIZE as f32).clamp(0.01, 1.0);
+                    let (s, b) = integrate_brdf(n_dot_v, roughness);
+                    lut_u8.push((s.clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+                    lut_u8.push((b.clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+                    lut_u8.push(0);
+                    lut_u8.push(255);
+                }
+            }
+            queue.write_texture(
+                brdf_tex.as_image_copy(),
+                &lut_u8,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(BRDF_LUT_SIZE * 4),
+                    rows_per_image: Some(BRDF_LUT_SIZE),
+                },
+                brdf_tex.size(),
+            );
+        }
         let brdf_view = brdf_tex.create_view(&Default::default());
 
         let env_tex = device.create_texture(&wgpu::TextureDescriptor {
@@ -144,7 +175,7 @@ impl IblGpu {
             mip_level_count: ENV_MIP_COUNT,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
-            format: TextureFormat::Rgba16Float,
+            format,
             usage: TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST,
             view_formats: &[],
         });
@@ -165,6 +196,7 @@ impl IblGpu {
             _env_tex: env_tex,
             env_view,
             sampler,
+            hdr_filterable,
             last_env_hash: 0,
         };
         let default_ibl = IblData::procedural_studio(1.0);
@@ -204,32 +236,61 @@ impl IblGpu {
 
         // Upload mip pyramid (successive box + angular prefilter blur for higher roughness mips)
         for mip in 0..ENV_MIP_COUNT {
-            let mut half = Vec::with_capacity(cur_w * cur_h * 4);
-            for rgb in &cur {
-                half.push(f32_to_f16(rgb[0]));
-                half.push(f32_to_f16(rgb[1]));
-                half.push(f32_to_f16(rgb[2]));
-                half.push(f32_to_f16(1.0));
+            if self.hdr_filterable {
+                let mut half = Vec::with_capacity(cur_w * cur_h * 4);
+                for rgb in &cur {
+                    half.push(f32_to_f16(rgb[0]));
+                    half.push(f32_to_f16(rgb[1]));
+                    half.push(f32_to_f16(rgb[2]));
+                    half.push(f32_to_f16(1.0));
+                }
+                queue.write_texture(
+                    wgpu::TexelCopyTextureInfo {
+                        texture: &self._env_tex,
+                        mip_level: mip,
+                        origin: wgpu::Origin3d::ZERO,
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    bytemuck::cast_slice(&half),
+                    wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some((cur_w as u32) * 8),
+                        rows_per_image: Some(cur_h as u32),
+                    },
+                    wgpu::Extent3d {
+                        width: cur_w as u32,
+                        height: cur_h as u32,
+                        depth_or_array_layers: 1,
+                    },
+                );
+            } else {
+                let mut ldr = Vec::with_capacity(cur_w * cur_h * 4);
+                for rgb in &cur {
+                    ldr.push((rgb[0].clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+                    ldr.push((rgb[1].clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+                    ldr.push((rgb[2].clamp(0.0, 1.0) * 255.0 + 0.5) as u8);
+                    ldr.push(255);
+                }
+                queue.write_texture(
+                    wgpu::TexelCopyTextureInfo {
+                        texture: &self._env_tex,
+                        mip_level: mip,
+                        origin: wgpu::Origin3d::ZERO,
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    &ldr,
+                    wgpu::TexelCopyBufferLayout {
+                        offset: 0,
+                        bytes_per_row: Some((cur_w as u32) * 4),
+                        rows_per_image: Some(cur_h as u32),
+                    },
+                    wgpu::Extent3d {
+                        width: cur_w as u32,
+                        height: cur_h as u32,
+                        depth_or_array_layers: 1,
+                    },
+                );
             }
-            queue.write_texture(
-                wgpu::TexelCopyTextureInfo {
-                    texture: &self._env_tex,
-                    mip_level: mip,
-                    origin: wgpu::Origin3d::ZERO,
-                    aspect: wgpu::TextureAspect::All,
-                },
-                bytemuck::cast_slice(&half),
-                wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some((cur_w as u32) * 8),
-                    rows_per_image: Some(cur_h as u32),
-                },
-                wgpu::Extent3d {
-                    width: cur_w as u32,
-                    height: cur_h as u32,
-                    depth_or_array_layers: 1,
-                },
-            );
             if mip + 1 < ENV_MIP_COUNT {
                 let next_w = (cur_w / 2).max(1);
                 let next_h = (cur_h / 2).max(1);

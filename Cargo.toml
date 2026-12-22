@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["crates/tria-*", "crates/tria"]
-exclude = ["crates/tria-wgpu", "crates/tria-wasm", "apps/studio"]
+exclude = ["crates/tria-wgpu", "crates/tria-wasm", "apps/studio", "apps/showcase-game"]
 
 [workspace.package]
 version = "1.0.0"

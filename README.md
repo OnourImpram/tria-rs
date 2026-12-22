@@ -1,25 +1,60 @@
 # Tria.rs
 
-**1.0.0** · Rust 2024 · MIT or Apache-2.0 · [Türkçe başlangıç](BASLA.md)
+[![CI](https://github.com/OnourImpram/tria-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/OnourImpram/tria-rs/actions/workflows/ci.yml)
+![Rust 2024](https://img.shields.io/badge/Rust-2024%20Edition-orange)
+![Unsafe Free](https://img.shields.io/badge/first--party%20unsafe-0%20(forbid)-brightgreen)
+![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)
 
-Tria is an 18-crate pure-Rust 3D engine and renderer with zero first-party `unsafe` code (`forbid(unsafe_code)` across all 19 manifests). It builds editable scenes and extracts owned frames for a deterministic CPU reference rasterizer, a native `wgpu` renderer (Vulkan/DX12/Metal), or a browser WebGPU canvas, alongside built-in CSM shadows, Clustered Forward+ PBR, split-sum IBL, 3D Gaussian Splatting, rigid-body physics, particles, spatial audio, QEM LOD, and a typed WGSL shader graph. The Rust API has no JavaScript runtime dependency.
+**1.0.0** · Pure-Rust 3D Engine & WebGPU / WebGL2 / CPU Renderer · [Türkçe başlangıç](BASLA.md)
 
-![The original Atlas sample running in Studio](docs/evidence/images/studio.png)
+Tria.rs is an 18-crate pure-Rust 3D engine, asset pipeline, and multi-tier renderer with zero first-party `unsafe` code (`forbid(unsafe_code)` across all 20 manifests). Authoring scenes are decoupled from immutable owned `Frame` snapshots that render identically on native GPUs (Vulkan, DX12, Metal), browser **WebGPU** (Tier 0), browser **WebGL2 / GLES 3.00** (Tier 1), and a built-in deterministic **CPU reference rasterizer** (Tier 2).
 
-Build or open **dist/Tria-Studio.html** to run the offline 10-scene Rust/WASM Studio (glTF PBR Gallery, Physical PBR Matrix, 4-Cascade CSM, Clustered Forward+ 64 Lights, GPU Skinning/Morph/IK, 6-DOF Physics Sandbox, 3D Gaussian Splatting, Live Shader Graph, Deterministic Particles, and SDF/fBm Terrain + QEM LOD + Octree). It loads local `.glb`/`.gltf`/`.obj`/`.ply` models and exports PNGs and canonical JSON scenes with zero external requests.
+![Tria.rs PBR, 4-Cascade CSM, Split-Sum IBL, and HDR Bloom](docs/evidence/images/v1_pbr_csm_ibl_bloom.png)
 
-## Use the API
+## Visual Showcase
 
-The source distribution supports path dependencies. For a project beside the extracted folder, add the following to its manifest.
+| Live Shader Graph, 3D Gaussian Splatting & Particles | CPU vs RTX 5080 Vulkan/DX12 Parity (`PSNR 60.79 dB`) |
+|---|---|
+| ![Tria.rs Shader Graph, 3DGS, and Particles](docs/evidence/images/v1_shaders_splats_particles.png) | ![Tria.rs CPU vs GPU Parity](docs/evidence/images/v1_cpu_gpu_parity.png) |
+
+![Tria Studio offline 10-scene Rust/WASM application](docs/evidence/images/studio.png)
+
+## 3-Tier Rendering Architecture
+
+| Tier | Backends | Transport & Lighting | Verified Parity |
+|---|---|---|---|
+| **Tier 0 (`WebGpuFull`)** | Vulkan, DX12, Metal, Browser WebGPU | SSBO Clustered Forward+ (`64` to `128+` lights), 4-cascade CSM, Split-Sum IBL + SH9, 4× MSAA, depth SSAO, Bloom, ACES/AgX/Reinhard, FXAA | Reference GPU tier (`4× MSAA` & `1×`) |
+| **Tier 1 (`WebGl2Downlevel`)** | Browser WebGL2 (`GLES 3.00`), Downlevel GL | Single-source WGSL composer (`0` SSBOs, `<= 12` fragment textures, `<= 3` UBOs/stage), 2D-wrapped `Rgba32Float` `textureLoad` data tables (`width <= 2048`), byte-offset instance slicing (`first_instance = 0`), automatic `Rgba16Float` / `Rgba8Unorm` negotiation | **Bit-exact `MAE = 0.0000`, `PSNR = 99.00 dB`** vs Tier 0 (`1×` matched, 64-light CSM+IBL+Bloom+FXAA) |
+| **Tier 2 (`SoftwareFramebuffer`)** | Pure-Rust CPU (Native & WASM) | Deterministic zero-dependency CPU rasterizer & raycast picker | **`PSNR = 60.79 dB`, `SSIM = 1.0000`** vs RTX 5080 Vulkan & DX12 |
+
+In the browser, `apps/studio` cascades cleanly across **`WebGPU -> WebGL2 -> CPU/WASM`** using pristine `<canvas>` cloning (preventing `getContext("webgpu")` poisoning) with `webglcontextlost` / `webglcontextrestored` lifecycle recovery.
+
+## Built-In Subsystems & Verified Benchmarks vs Three.js `0.187.0` (`188dev`)
+
+Full protocol, raw JSON samples, and caveats live in [docs/THREEJS_V1_BENCHMARK_REPORT.md](docs/THREEJS_V1_BENCHMARK_REPORT.md).
+
+| Area | Tria.rs Measurement | Notes |
+|---|---|---|
+| **Memory safety** | `0` first-party `unsafe` blocks | `forbid(unsafe_code)` across all 20 Cargo manifests |
+| **Math & curve oracle parity** | `Mat4`, `Quat`, `Euler`, `CubicBezier`, `CatmullRom` (`615/615` incl. `tension`), `PerspectiveCamera`, `Scene 10k` | Differential vectors verified against Three.js `three.core.js` (`<= 5.4e-6`) |
+| **Three.js 72-asset corpus** | `65/72` default (`draco`), **`68/72`** strict / **`70/72`** lenient (`draco+ktx2`) | `.glb`, `.gltf`, `.obj` + 3DGS `.ply` + Radiance `.hdr`, zero crashes |
+| **10k scene traversal (hier, depth 4)** | **`1.84×` faster** in WASM (`0.895 ms` vs `1.690 ms`), **`2.67×`** native (`0.632 ms`) | 5/5 alternating-order paired wins (`Node v24`, `+simd128`) |
+| **10k instance matrix updates** | **`1.94×` faster** in WASM (`0.314 ms` vs `0.571 ms`), **`13.8×`** native (`0.041 ms`) | 5/5 paired wins; state lives in linear memory (small JS-packed curve batches remain faster in V8 JS) |
+| **6-DOF rigid-body physics** | Built-in `tria-physics` (`0.061 ms/step` 20-box stack) | 15-axis OBB SAT, spheres, capsules, kinematic moving platforms, non-solid sensor triggers, raycast |
+| **Rendering & world stack** | `tria-shadows`, `tria-shader` (DAG to WGSL), `tria-splats` (3DGS EWA), `tria-lod` (QEM + Octree), `tria-particles`, `tria-audio`, `tria-animation` (GPU skin/morph/IK) | Wired end-to-end and enforced by `scripts/wiring_gate.py` |
+| **Cross-platform CI matrix** | Linux (`ubuntu-24.04`), Windows (`windows-latest`), macOS/iOS (`macos-latest`) | Vulkan `llvmpipe`, DX12 WARP, Metal, `aarch64-apple-ios` / sim, Chromium WebGPU & WebGL2, Firefox, Apple WebKit |
+
+## Quick Start (Rust API)
+
+Add `tria` (and `tria-wgpu` when targeting GPU/surfaces) as path dependencies:
 
 ```toml
 [dependencies]
 tria = { path = "../tria-rs/crates/tria" }
-# Add this when creating a device or surface.
 tria-wgpu = { path = "../tria-rs/crates/tria-wgpu" }
 ```
 
-The default facade enables asset loading. Use `default-features = false` on `tria` to keep only the standard-library-based foundation and renderer. The graphics backend has its own manifest. Path dependencies resolve using the consuming application's Cargo config. To build an external app without registry access, point its Cargo source replacement at the absolute path to the bundled vendor directory.
+Use `default-features = false` on `tria` for a lean stdlib-only core without asset decoders.
 
 ```rust
 use tria::prelude::*;
@@ -47,57 +82,59 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-Use `Imported::glb(&bytes)?` to create a stage from a binary glTF file. The following path samples a clip from its rest geometry on each call. It preserves the previous frame on success and rolls back scene transforms if deformation fails.
+For fixed-timestep games, implement `tria::app::GameLoop` and drive it with `LoopRunner`:
 
 ```rust
 use tria::prelude::*;
-
-fn pose(model: &mut Imported, seconds: f32) -> Result<(), tria::ImportError> {
-    if model.motion.clips().len() != 0 {
-        model.motion.sample(&mut model.stage, 0, seconds, Playback::Repeat)?;
-    }
-    Ok(())
-}
 ```
 
-## Run examples
+See the complete playable vertical slice in [apps/showcase-game/src/lib.rs](apps/showcase-game/src/lib.rs) (3D Marble Obstacle Course with kinematic moving bridge, capsule bumpers, coin/checkpoint/goal sensor triggers, particle trails, and 3D spatial audio).
 
-From the project root with the pinned Rust toolchain, use the following commands. Append `--offline` to the Cargo options when working with the vendored distribution.
+## Run Examples, Studio & Showcase Game
 
 ```sh
+# Core CPU & asset examples
 cargo run --locked --release -p tria --example atlas -- atlas.ppm
 cargo run --locked -p tria-animation --example skinned_strip
 cargo run --locked -p tria-assets --example inspect_asset -- crates/tria-assets/fixtures/gallery.glb --exercise
+
+# GPU offscreen render, live window viewer, and CPU/GPU parity capture
 cargo run --locked --manifest-path crates/tria-wgpu/Cargo.toml --features demo --example offscreen -- scene.ppm
 cargo run --locked --manifest-path crates/tria-wgpu/Cargo.toml --features window --example viewer
 cargo run --locked --manifest-path apps/studio/Cargo.toml --release --example capture -- captures
-```
 
-The final command renders all three comparison scenes, checks image agreement and writes CPU and GPU PNGs. The fourth Studio scene is covered by the motion and Studio tests. For camera, shadow and surface configuration see [the backend guide](crates/tria-wgpu/README.md).
+# Playable 3D Marble Obstacle Course vertical slice (600-frame deterministic soak + CLI render)
+cargo run --locked --release --manifest-path apps/showcase-game/Cargo.toml -- --frames 480 --out marble.ppm
 
-## Build and verify
-
-Python utilities require Python 3.11+. Studio's build uses the matching wasm-bindgen **CLI**. Install build tools outside any directory that replaces the Cargo registry with vendored dependencies. The distribution bundles the Wasm application and its library dependencies. Install the CLI separately only to rebuild the application.
-
-```sh
+# Build self-contained offline Studio (WebGPU + WebGL2 + CPU/WASM)
 rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.105 --locked
 python3 scripts/studio.py
-python3 scripts/check.py --adapter --window
+```
+
+Open `dist/Tria-Studio.html` in any modern browser (append `#webgl2` to test the Tier 1 WebGL2 / GLES 3.00 pipeline directly, or `#cpu` for the Rust/WASM CPU rasterizer).
+
+## Verify Everything Locally
+
+```sh
+python3 scripts/check.py --group all --adapter --window
+python3 scripts/wiring_gate.py
+python3 scripts/test_wiring_gate.py
 python3 scripts/consumer.py
 ```
 
-Omit `--window` on a headless host and `--adapter` if there is no GPU or Vulkan software driver. A root `cargo test --workspace` exercises eight packages. The GPU and Studio manifests are independent workspaces. The check script covers all three. For the viewer test install Playwright, its Chromium browser or set `CHROME_BIN`, then run `node scripts/browser-smoke.cjs`. CI includes the exact commands. Software adapter flags in the tests apply only to disposable browser profiles.
+Omit `--window` on a headless host and `--adapter` if no GPU or software Vulkan driver is installed. For end-to-end browser testing across WebGPU and WebGL2, run `node scripts/browser-smoke.cjs` (set `TRIA_HASH=#webgl2` or `TRIA_BROWSER=firefox|webkit`).
 
-## Evidence and scope
+## Documentation & Evidence
 
-- [Validation report](docs/VALIDATION_REPORT.md) and [measurement protocol](docs/BENCHMARK_PROTOCOL.md)
-- [Three.js v1 Benchmark Report](docs/THREEJS_V1_BENCHMARK_REPORT.md) and [v2.0 Expansion Plan](docs/V2_EXPANSION_PLAN.md)
-- [Three.js coverage matrix](docs/THREEJS_REFERENCE.md) and [numerical comparisons](docs/NUMERICAL_VALIDATION.md)
-- [Scene editing, animation and picking](docs/SCENE_AND_ANIMATION.md)
-- [Asset loading and limits](docs/ASSETS.md) and [corpus outcomes](docs/ASSET_CORPUS.md)
-- [Architecture](docs/ARCHITECTURE.md), [decisions](docs/decisions), [release boundaries](docs/ROADMAP.md) and [contribution guide](CONTRIBUTING.md)
+- [v2.0 Expansion Plan](docs/V2_EXPANSION_PLAN.md) & [Wave 0 Naga WebGL2 Spike](docs/evidence/wave0_naga_webgl2_spike.md)
+- [Three.js v1 Benchmark & Parity Report](docs/THREEJS_V1_BENCHMARK_REPORT.md)
+- [Validation Report](docs/VALIDATION_REPORT.md) & [Measurement Protocol](docs/BENCHMARK_PROTOCOL.md)
+- [Three.js Coverage Matrix](docs/THREEJS_REFERENCE.md) & [Numerical Comparisons](docs/NUMERICAL_VALIDATION.md)
+- [Scene Editing, Animation & Picking](docs/SCENE_AND_ANIMATION.md)
+- [Asset Loading & Limits](docs/ASSETS.md) & [Corpus Outcomes](docs/ASSET_CORPUS.md)
+- [Architecture](docs/ARCHITECTURE.md), [Backend Guide](crates/tria-wgpu/README.md), [Decisions](docs/decisions), [Roadmap](docs/ROADMAP.md), and [Contributing](CONTRIBUTING.md)
 
-Tria is distributed as source and a locally runnable Studio build. The public API can still change. The comparison matrix records unsupported capabilities. No package publication or remote CI run is implied by this archive.
+## License
 
-Original Tria code and generated fixtures are available under either [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Dependencies retain their own terms. See the [registry inventory](docs/DEPENDENCIES.csv) and [Studio notices](docs/STUDIO-LICENSES.txt). The Three.js reference archive is an external test input.
+Original Tria.rs code and generated fixtures are dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE). Third-party dependencies retain their respective licenses; see [docs/DEPENDENCIES.csv](docs/DEPENDENCIES.csv) and [docs/STUDIO-LICENSES.txt](docs/STUDIO-LICENSES.txt).
