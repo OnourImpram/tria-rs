@@ -23,6 +23,10 @@ const fn min(path: &'static str, text: &'static str, low: f64) -> Row {
     (path, text, Some(low), None)
 }
 
+/// Meaning of the `file` of every texture.
+const FILE: &str =
+    "PNG, JPEG, WebP or TGA image, as a path relative to the folder of the scene file";
+
 /// Every field of the document. A test compares this list with what `to_json` writes.
 const FIELDS: &[Row] = &[
     row("version", "Format version, 1.0.0"),
@@ -53,6 +57,20 @@ const FIELDS: &[Row] = &[
     min("points[].color", "Linear RGB", 0.0),
     min("points[].intensity", "Brightness multiplier", 0.0),
     min("points[].range", "Distance where the light ends", 0.0),
+    row(
+        "points[].cast_shadow",
+        "Shadow of this light, {} with defaults or null for none. At most 2 points can have one",
+    ),
+    min(
+        "points[].cast_shadow.near",
+        "Distance from the light where shadows start, above 0",
+        0.0,
+    ),
+    min(
+        "points[].cast_shadow.bias",
+        "Offset towards the light against stripes, in world units",
+        0.0,
+    ),
     row("spots", "Spot lights"),
     row("spots[].position", "World position"),
     row("spots[].direction", "Direction the light travels"),
@@ -67,6 +85,38 @@ const FIELDS: &[Row] = &[
     min(
         "spots[].outer_angle",
         "Half angle where the light ends, in radians",
+        0.0,
+    ),
+    row(
+        "spots[].cast_shadow",
+        "Shadow of this light, {} with defaults or null for none. At most 4 spots can have one",
+    ),
+    min(
+        "spots[].cast_shadow.near",
+        "Distance from the light where shadows start, above 0",
+        0.0,
+    ),
+    min(
+        "spots[].cast_shadow.bias",
+        "Offset towards the light against stripes, in world units",
+        0.0,
+    ),
+    row(
+        "rects",
+        "Rectangles that shine from their front, without shadows",
+    ),
+    row("rects[].position", "World position of the center"),
+    row(
+        "rects[].rotation",
+        "Quaternion as x, y, z, w. Unturned it shines along -Z, [-0.7071068, 0, 0, 0.7071068] \
+         turns it down",
+    ),
+    min("rects[].width", "Size along local X, above 0", 0.0),
+    min("rects[].height", "Size along local Y, above 0", 0.0),
+    min("rects[].color", "Linear RGB", 0.0),
+    min(
+        "rects[].intensity",
+        "Emitted radiance. A larger rectangle gives more light",
         0.0,
     ),
     row(
@@ -237,6 +287,124 @@ const FIELDS: &[Row] = &[
         "materials[].physical",
         "Energy-preserving diffuse shading for rough surfaces",
     ),
+    row(
+        "materials[].shading",
+        "Lighting model. toon has flat bands, matcap takes light from matcap_texture, normal and \
+         depth show those values. unlit and physical do the same as the fields of that name",
+    ),
+    (
+        "materials[].toon_steps",
+        "Bright bands of toon shading",
+        Some(1.0),
+        Some(255.0),
+    ),
+    unit(
+        "materials[].specular",
+        "Strength of the reflection on non-metals",
+    ),
+    min(
+        "materials[].specular_color",
+        "Linear RGB tint of the reflection on non-metals",
+        0.0,
+    ),
+    unit(
+        "materials[].anisotropy",
+        "Stretch of the highlight along the tangent, as on brushed metal",
+    ),
+    row(
+        "materials[].anisotropy_rotation",
+        "Turn of that stretch in radians, counter-clockwise from the tangent",
+    ),
+    row(
+        "materials[].base_color_texture",
+        "Image that multiplies base_color, null for none",
+    ),
+    row("materials[].base_color_texture.file", FILE),
+    row(
+        "materials[].base_color_texture.offset",
+        "Moves the image, in image sizes",
+    ),
+    row(
+        "materials[].base_color_texture.scale",
+        "Repeats of the image along u and v",
+    ),
+    row(
+        "materials[].base_color_texture.rotation",
+        "Turns the image, in radians",
+    ),
+    row(
+        "materials[].normal_texture",
+        "Normal map with +Y up, null for none",
+    ),
+    row("materials[].normal_texture.file", FILE),
+    row(
+        "materials[].normal_texture.offset",
+        "Moves the image, in image sizes",
+    ),
+    row(
+        "materials[].normal_texture.scale",
+        "Repeats of the image along u and v",
+    ),
+    row(
+        "materials[].normal_texture.rotation",
+        "Turns the image, in radians",
+    ),
+    row(
+        "materials[].metallic_roughness_texture",
+        "Image with roughness in green and metallic in blue, null for none",
+    ),
+    row("materials[].metallic_roughness_texture.file", FILE),
+    row(
+        "materials[].metallic_roughness_texture.offset",
+        "Moves the image, in image sizes",
+    ),
+    row(
+        "materials[].metallic_roughness_texture.scale",
+        "Repeats of the image along u and v",
+    ),
+    row(
+        "materials[].metallic_roughness_texture.rotation",
+        "Turns the image, in radians",
+    ),
+    row(
+        "materials[].occlusion_texture",
+        "Image with ambient occlusion in red, null for none",
+    ),
+    row("materials[].occlusion_texture.file", FILE),
+    row(
+        "materials[].occlusion_texture.offset",
+        "Moves the image, in image sizes",
+    ),
+    row(
+        "materials[].occlusion_texture.scale",
+        "Repeats of the image along u and v",
+    ),
+    row(
+        "materials[].occlusion_texture.rotation",
+        "Turns the image, in radians",
+    ),
+    row(
+        "materials[].emissive_texture",
+        "Image that multiplies emissive, null for none",
+    ),
+    row("materials[].emissive_texture.file", FILE),
+    row(
+        "materials[].emissive_texture.offset",
+        "Moves the image, in image sizes",
+    ),
+    row(
+        "materials[].emissive_texture.scale",
+        "Repeats of the image along u and v",
+    ),
+    row(
+        "materials[].emissive_texture.rotation",
+        "Turns the image, in radians",
+    ),
+    row(
+        "materials[].matcap_texture",
+        "Image of a lit sphere for matcap shading, null for a gray ramp",
+    ),
+    row("materials[].matcap_texture.file", FILE),
     row("meshes", "Geometry that nodes refer to by index"),
     row("meshes[].topology", "What the indices form"),
     row("meshes[].positions", "x, y, z of each vertex in one list"),
@@ -257,7 +425,10 @@ const FIELDS: &[Row] = &[
         "x, y, z and handedness 1 or -1 per vertex",
     ),
     row("nodes", "Objects. A parent comes before its children"),
-    row("nodes[].name", "Label for people and reports"),
+    row(
+        "nodes[].name",
+        "Label for people and reports. Left out, it is node and the index, such as node 3",
+    ),
     min(
         "nodes[].parent",
         "Index of the parent node, null for a root",
@@ -306,8 +477,11 @@ fn when_missing(path: &str, sample: &JsonValue) -> JsonValue {
         | "nodes[].material"
         | "nodes[].primitive"
         | "nodes[].mesh"
+        | "points[].cast_shadow"
+        | "spots[].cast_shadow"
         | "sky" => JsonValue::Null,
-        "points" | "spots" | "materials" | "meshes" => JsonValue::Array(Vec::new()),
+        _ if path.starts_with("materials[]") && path.ends_with("_texture") => JsonValue::Null,
+        "points" | "spots" | "rects" | "materials" | "meshes" => JsonValue::Array(Vec::new()),
         _ if numbers_per_vertex(path).is_some() => JsonValue::Null,
         _ => sample.clone(),
     }
@@ -325,21 +499,41 @@ fn numbers_per_vertex(path: &str) -> Option<usize> {
 }
 
 /// Numbers without a fraction.
-const WHOLE: [&str; 6] = [
+const WHOLE: [&str; 7] = [
     "csm.cascade_count",
     "csm.resolution",
+    "materials[].toon_steps",
     "meshes[].indices",
     "nodes[].parent",
     "nodes[].material",
     "nodes[].mesh",
 ];
 
-/// A field that has no default although its object may be left out.
-const REQUIRED: &str = "meshes[].positions";
+/// Fields without a default. Their object may still be left out.
+fn required(path: &str) -> bool {
+    matches!(path, "nodes" | "meshes[].positions") || path.ends_with("_texture.file")
+}
+
+/// Left out, it is `node` and the position in the list, so that every node has its own name.
+const NAME: &str = "nodes[].name";
+
+/// The accepted texts of a field that does not take any text.
+fn words(path: &str) -> Option<&'static [&'static str]> {
+    Some(match path {
+        "fog.mode" => &["none", "linear", "exp", "exp2"],
+        "post_process.tone_map" => &["aces", "agx", "reinhard", "linear", "cineon", "neutral"],
+        "materials[].shading" => &[
+            "standard", "physical", "unlit", "toon", "matcap", "normal", "depth",
+        ],
+        "meshes[].topology" => &["triangles", "lines", "points"],
+        "nodes[].primitive" => &PRIMITIVES,
+        _ => return None,
+    })
+}
 
 fn nullable(path: &str) -> bool {
     matches!(path, "sun" | "hemisphere" | "environment")
-        || path != REQUIRED && matches!(when_missing(path, &JsonValue::Bool(true)), JsonValue::Null)
+        || !required(path) && matches!(when_missing(path, &JsonValue::Bool(true)), JsonValue::Null)
 }
 
 fn kind(value: &JsonValue) -> &'static str {
@@ -422,11 +616,15 @@ fn merge(
                 let field = join(field, key);
                 match map.get_mut(key) {
                     Some(child) => merge(child, &known[key], &join(path, key), &field)?,
-                    None if field == REQUIRED => {
+                    None if required(&field) => {
                         return Err(SerializeError::Schema(format!(
                             "missing field `{}`",
                             join(path, key)
                         )));
+                    }
+                    None if field == NAME => {
+                        let index = path.trim_matches(|c: char| !c.is_ascii_digit());
+                        map.insert(key.clone(), JsonValue::String(format!("node {index}")));
                     }
                     None => {
                         map.insert(key.clone(), when_missing(&field, &known[key]));
@@ -479,9 +677,14 @@ fn merge(
             Ok(())
         }
         (JsonValue::Number(n), JsonValue::Number(_)) => check_number(*n, field, || path.to_owned()),
-        (JsonValue::String(_), JsonValue::String(_)) | (JsonValue::Bool(_), JsonValue::Bool(_)) => {
-            Ok(())
-        }
+        (JsonValue::String(text), JsonValue::String(_)) => match words(field) {
+            Some(words) if !words.contains(&text.as_str()) => Err(SerializeError::Schema(format!(
+                "`{path}` is `{text}`, expected one of {}",
+                words.join(", ")
+            ))),
+            _ => Ok(()),
+        },
+        (JsonValue::Bool(_), JsonValue::Bool(_)) => Ok(()),
         (found, expected) => mismatch(found, kind(expected)),
     }
 }
@@ -570,26 +773,27 @@ fn schema_of(out: &mut String, sample: &JsonValue, field: &str) {
         JsonValue::Object(map) => {
             out.push_str(&kind("object"));
             out.push_str(",\"additionalProperties\":false,");
-            if field.is_empty() {
-                out.push_str("\"required\":[\"nodes\"],");
-            } else if field == "meshes[]" {
-                out.push_str("\"required\":[\"positions\"],");
-            }
-            out.push_str("\"properties\":{");
+            let join = |key: &str| {
+                if field.is_empty() {
+                    key.to_owned()
+                } else {
+                    format!("{field}.{key}")
+                }
+            };
             let mut names: Vec<_> = map.keys().collect();
             names.sort();
+            // No object has more than one.
+            if let Some(key) = names.iter().find(|key| required(&join(key))) {
+                let _ = write!(out, "\"required\":[\"{key}\"],");
+            }
+            out.push_str("\"properties\":{");
             for (i, key) in names.into_iter().enumerate() {
                 if i > 0 {
                     out.push(',');
                 }
                 write_json_str(out, key);
                 out.push_str(":{");
-                let child = if field.is_empty() {
-                    key.clone()
-                } else {
-                    format!("{field}.{key}")
-                };
-                schema_of(out, &map[key], &child);
+                schema_of(out, &map[key], &join(key));
                 out.push('}');
             }
             out.push('}');
@@ -621,17 +825,12 @@ fn schema_of(out: &mut String, sample: &JsonValue, field: &str) {
         }
         JsonValue::String(_) => {
             out.push_str(&kind("string"));
-            match field {
-                "fog.mode" => options(out, &["none", "linear", "exp", "exp2"]),
-                "post_process.tone_map" => options(
-                    out,
-                    &["aces", "agx", "reinhard", "linear", "cineon", "neutral"],
-                ),
-                "meshes[].topology" => options(out, &["triangles", "lines", "points"]),
-                "nodes[].primitive" => options(out, &PRIMITIVES),
-                _ => {}
+            if let Some(words) = words(field) {
+                options(out, words);
             }
-            write_default(out, sample, field);
+            if !required(field) && field != NAME {
+                write_default(out, sample, field);
+            }
         }
         JsonValue::Bool(_) => {
             out.push_str(&kind("boolean"));
@@ -673,13 +872,14 @@ fn write_value(out: &mut String, value: &JsonValue) {
 mod tests {
     use super::*;
     use crate::serialize::{
-        SerializedCamera, SerializedMaterial, SerializedNode, SerializedSky, SerializedSun,
+        SerializedCamera, SerializedMatcap, SerializedMaterial, SerializedNode, SerializedShading,
+        SerializedSky, SerializedSun, SerializedTexture,
     };
     use tria_geometry::MeshData;
     use tria_math::Vec3;
     use tria_render::{
-        CsmSettings, Fog, IblData, LightingRig, Material, PointLight, PostProcessConfig, SpotLight,
-        Sun,
+        CsmSettings, Fog, IblData, LightShadow, LightingRig, Material, PointLight,
+        PostProcessConfig, RectAreaLight, SpotLight, Sun,
     };
 
     fn paths(value: &JsonValue, at: &str, out: &mut Vec<String>) {
@@ -740,6 +940,9 @@ mod tests {
                 inner_angle: 0.3,
                 outer_angle: 0.5,
             }],
+            rects: vec![RectAreaLight::default()],
+            spot_shadows: vec![LightShadow::default()],
+            point_shadows: vec![LightShadow::default()],
             hemisphere: LightingRig::default().hemisphere,
             environment: LightingRig::default().environment,
             sky: SerializedSky::new(&IblData::procedural_studio(1.0)),
@@ -748,6 +951,14 @@ mod tests {
             csm: Some(CsmSettings::default()),
             materials: vec![SerializedMaterial {
                 alpha_cutoff: Some(0.5),
+                base_color_texture: Some(SerializedTexture::new("image.png")),
+                normal_texture: Some(SerializedTexture::new("image.png")),
+                metallic_roughness_texture: Some(SerializedTexture::new("image.png")),
+                occlusion_texture: Some(SerializedTexture::new("image.png")),
+                emissive_texture: Some(SerializedTexture::new("image.png")),
+                matcap_texture: Some(SerializedMatcap {
+                    file: "image.png".into(),
+                }),
                 ..SerializedMaterial::from(&Material::default())
             }],
             meshes: vec![triangle().into()],
@@ -823,16 +1034,36 @@ mod tests {
         rare.hemisphere.as_mut().unwrap().intensity = 2.0;
         rare.environment.as_mut().unwrap().intensity = 2.0;
         rare.materials[0].physical = true;
+        let turned = |file: &str| SerializedTexture {
+            offset: [0.5; 2],
+            scale: [2.0; 2],
+            rotation: 1.0,
+            ..SerializedTexture::new(file)
+        };
+        rare.materials.push(SerializedMaterial {
+            physical: false,
+            shading: SerializedShading::Toon,
+            toon_steps: 4,
+            specular: 0.5,
+            specular_color: [0.5; 3],
+            anisotropy: 0.5,
+            anisotropy_rotation: 0.5,
+            base_color_texture: Some(turned("a.png")),
+            normal_texture: Some(turned("a.png")),
+            metallic_roughness_texture: Some(turned("a.png")),
+            occlusion_texture: Some(turned("a.png")),
+            emissive_texture: Some(turned("a.png")),
+            ..rare.materials[0].clone()
+        });
         let points = MeshData::from_points(triangle().vertices().to_vec(), vec![0]).unwrap();
         rare.meshes.push(points.into());
         let json = parse(&rare.to_json().unwrap()).unwrap();
         written.extend(sorted_paths(&json));
-        if let JsonValue::Array(meshes) = &json.as_object("").unwrap()["meshes"] {
-            written.extend(
-                sorted_paths(&meshes[1])
-                    .iter()
-                    .map(|p| format!("meshes[].{p}")),
-            );
+        for list in ["meshes", "materials"] {
+            if let JsonValue::Array(items) = &json.as_object("").unwrap()[list] {
+                let paths = sorted_paths(&items[1]);
+                written.extend(paths.iter().map(|p| format!("{list}[].{p}")));
+            }
         }
         written.sort();
         written.dedup();
@@ -875,6 +1106,7 @@ mod tests {
         assert_eq!(short.csm, None);
         assert_eq!(short.post_process, PostProcessConfig::default());
         assert_eq!(short.nodes[0].scale, [1.0; 3]);
+        assert_eq!(short.nodes[0].name, "node 0");
         // Writing and reading again is a fixed point.
         let json = short.to_json().unwrap();
         assert_eq!(SceneDocument::from_json(&json).unwrap(), short);

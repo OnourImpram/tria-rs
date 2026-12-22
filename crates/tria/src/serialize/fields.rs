@@ -2,17 +2,18 @@
 //!
 //! The `record!` lists at the end hold the fields of every object in a scene file. To add a
 //! field, add its name there, a row to `FIELDS` and a value to `sample.json` for the schema.
+//! A field that older files do not have goes into `when_set` with its default.
 use std::{collections::HashMap, fmt::Write as _};
 
-use tria_math::Vec3;
+use tria_math::{Quat, Vec3};
 use tria_render::{
-    CsmSettings, EnvironmentLighting, Fog, HemisphereLight, PointLight, PostProcessConfig,
-    SpotLight, ToneMapMode,
+    CsmSettings, EnvironmentLighting, Fog, HemisphereLight, LightShadow, PointLight,
+    PostProcessConfig, RectAreaLight, SpotLight, ToneMapMode,
 };
 
 use super::{
-    SerializeError, SerializedCamera, SerializedMaterial, SerializedNode, SerializedSky,
-    SerializedSun,
+    DEFAULT_TOON_STEPS, SerializeError, SerializedCamera, SerializedMatcap, SerializedMaterial,
+    SerializedNode, SerializedShading, SerializedSky, SerializedSun, SerializedTexture,
 };
 use crate::json::{JsonValue, write_json_str};
 
@@ -33,12 +34,13 @@ pub(super) fn write_member(
 }
 
 /// Leaves out a value that equals its default.
-fn write_when_set<T: Field + Default + PartialEq>(
+fn write_when_set<T: Field + PartialEq>(
     out: &mut String,
     key: &'static str,
     value: &T,
+    default: &T,
 ) -> Result<(), SerializeError> {
-    if *value == T::default() {
+    if value == default {
         return Ok(());
     }
     write_member(out, key, value)
@@ -191,6 +193,16 @@ impl Field for Vec3 {
     }
 }
 
+impl Field for Quat {
+    fn write(&self, out: &mut String, key: &'static str) -> Result<(), SerializeError> {
+        [self.x, self.y, self.z, self.w].write(out, key)
+    }
+    fn read(value: &JsonValue, key: &str) -> Result<Self, SerializeError> {
+        let [x, y, z, w] = <[f32; 4]>::read(value, key)?;
+        Ok(Self::new(w, x, y, z))
+    }
+}
+
 impl<T: Field> Field for Option<T> {
     fn write(&self, out: &mut String, key: &'static str) -> Result<(), SerializeError> {
         match self {
@@ -259,6 +271,106 @@ impl Field for ToneMapMode {
     }
 }
 
+impl Field for SerializedShading {
+    fn write(&self, out: &mut String, _: &'static str) -> Result<(), SerializeError> {
+        let name = Self::ALL.iter().find(|(_, model)| model == self);
+        write_json_str(out, name.map_or("", |(name, _)| name));
+        Ok(())
+    }
+    fn read(value: &JsonValue, key: &str) -> Result<Self, SerializeError> {
+        let name = String::read(value, key)?;
+        let found = Self::ALL.iter().find(|(known, _)| *known == name);
+        found.map(|(_, model)| *model).ok_or_else(|| {
+            SerializeError::Schema(format!("`{key}` is `{name}`, which is no shading model"))
+        })
+    }
+}
+
+/// A light with its `cast_shadow` object. The document keeps shadows in a list of their own, as
+/// `LightingRig` does.
+struct Lamp<L>(L, Option<LightShadow>);
+
+impl<L: Field> Field for Lamp<L> {
+    fn write(&self, out: &mut String, key: &'static str) -> Result<(), SerializeError> {
+        self.0.write(out, key)?;
+        if let Some(shadow) = &self.1 {
+            out.pop();
+            write_key(out, "cast_shadow");
+            out.push('{');
+            write_member(out, "near", &shadow.near)?;
+            write_member(out, "bias", &shadow.bias)?;
+            out.push_str("}}");
+        }
+        Ok(())
+    }
+    fn read(value: &JsonValue, key: &str) -> Result<Self, SerializeError> {
+        let shadow = match value.as_object(key)?.get("cast_shadow") {
+            None | Some(JsonValue::Null) => None,
+            Some(shadow) => {
+                let map = shadow.as_object("cast_shadow")?;
+                Some(LightShadow {
+                    light: 0,
+                    near: member(map, "near")?,
+                    bias: member(map, "bias")?,
+                })
+            }
+        };
+        Ok(Self(L::read(value, key)?, shadow))
+    }
+}
+
+/// Writes lights, each with the shadow that names it.
+pub(super) fn write_lamps<L: Field + Copy>(
+    out: &mut String,
+    key: &'static str,
+    lights: &[L],
+    shadows: &[LightShadow],
+) -> Result<(), SerializeError> {
+    let shadow = |i| shadows.iter().copied().find(|s| s.light == i);
+    let lamps = lights.iter().enumerate().map(|(i, l)| Lamp(*l, shadow(i)));
+    write_member(out, key, &lamps.collect::<Vec<_>>())
+}
+
+/// Reads what [`write_lamps`] writes.
+pub(super) fn read_lamps<L: Field>(
+    map: &HashMap<String, JsonValue>,
+    key: &str,
+) -> Result<(Vec<L>, Vec<LightShadow>), SerializeError> {
+    let lamps: Vec<Lamp<L>> = member(map, key)?;
+    let mut shadows = Vec::new();
+    let split = |(light, Lamp(lamp, shadow)): (usize, Lamp<L>)| {
+        shadows.extend(shadow.map(|s| LightShadow { light, ..s }));
+        lamp
+    };
+    Ok((lamps.into_iter().enumerate().map(split).collect(), shadows))
+}
+
+/// The quaternion is called `rotation`, as in a node.
+impl Field for RectAreaLight {
+    fn write(&self, out: &mut String, _: &'static str) -> Result<(), SerializeError> {
+        out.push('{');
+        write_member(out, "position", &self.position)?;
+        write_member(out, "rotation", &self.orientation)?;
+        write_member(out, "width", &self.width)?;
+        write_member(out, "height", &self.height)?;
+        write_member(out, "color", &self.color)?;
+        write_member(out, "intensity", &self.intensity)?;
+        out.push('}');
+        Ok(())
+    }
+    fn read(value: &JsonValue, key: &str) -> Result<Self, SerializeError> {
+        let map = value.as_object(key)?;
+        Ok(Self {
+            position: member(map, "position")?,
+            orientation: member(map, "rotation")?,
+            width: member(map, "width")?,
+            height: member(map, "height")?,
+            color: member(map, "color")?,
+            intensity: member(map, "intensity")?,
+        })
+    }
+}
+
 impl Field for Fog {
     fn write(&self, out: &mut String, _: &'static str) -> Result<(), SerializeError> {
         out.push('{');
@@ -307,14 +419,17 @@ impl Field for Fog {
 }
 
 /// Lists the fields of a struct in the order of the file. Those after `when_set` are written
-/// only when they differ from their default, so that files without them keep their bytes.
+/// only when they differ from the given default, so that files without them keep their bytes.
 macro_rules! record {
-    ($type:ty { $($field:ident),* $(,)? } $(when_set { $($rare:ident),* $(,)? })?) => {
+    (
+        $type:ty { $($field:ident),* $(,)? }
+        $(when_set { $($rare:ident = $default:expr),* $(,)? })?
+    ) => {
         impl Field for $type {
             fn write(&self, out: &mut String, _: &'static str) -> Result<(), SerializeError> {
                 out.push('{');
                 $(write_member(out, stringify!($field), &self.$field)?;)*
-                $($(write_when_set(out, stringify!($rare), &self.$rare)?;)*)?
+                $($(write_when_set(out, stringify!($rare), &self.$rare, &$default)?;)*)?
                 out.push('}');
                 Ok(())
             }
@@ -405,7 +520,27 @@ record!(SerializedMaterial {
     occlusion_strength, emissive_strength, clearcoat, clearcoat_roughness, sheen_color,
     sheen_roughness, iridescence, iridescence_ior, iridescence_thickness, ior, transmission,
     double_sided,
-} when_set { physical });
+} when_set {
+    physical = false,
+    shading = SerializedShading::Standard,
+    toon_steps = DEFAULT_TOON_STEPS,
+    specular = 1.0,
+    specular_color = [1.0; 3],
+    anisotropy = 0.0,
+    anisotropy_rotation = 0.0,
+    base_color_texture = None,
+    normal_texture = None,
+    metallic_roughness_texture = None,
+    occlusion_texture = None,
+    emissive_texture = None,
+    matcap_texture = None,
+});
+record!(SerializedTexture { file } when_set {
+    offset = [0.0; 2],
+    scale = [1.0; 2],
+    rotation = 0.0,
+});
+record!(SerializedMatcap { file });
 record!(SerializedNode {
     name, parent, visible, translation, rotation, scale, material, primitive,
-} when_set { mesh });
+} when_set { mesh = None });

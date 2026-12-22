@@ -44,6 +44,54 @@ fn the_starter_scene_renders_without_findings_and_repeats_exactly() {
     assert!(text(&first.stdout).contains("\"checksum\":\""));
 }
 
+/// Renders a scene from standard input and returns the line with the report.
+fn picture(scene: &str) -> String {
+    let path = std::env::temp_dir().join(format!("tria-cli-view-{}.png", std::process::id()));
+    let args = ["render", "-", path.to_str().unwrap(), "--size", "160x90"];
+    let output = tria(&args, scene);
+    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+    let report = text(&output.stdout);
+    let checksum = report.find("checksum").unwrap();
+    report[checksum..].to_owned()
+}
+
+// One test, because `picture` writes to one path.
+#[test]
+fn background_and_cascades_of_the_file_reach_the_image() {
+    let starter = tria(&["new"], "");
+    let starter = text(&starter.stdout);
+    let first = picture(starter);
+    let edited = |from: &str, to: &str| {
+        assert_eq!(starter.matches(from).count(), 1);
+        picture(&starter.replace(from, to))
+    };
+    let csm = r#"{"max_distance": 30}"#;
+    assert_eq!(
+        first,
+        edited(csm, r#"{"max_distance": 30, "cascade_count": 4}"#)
+    );
+    let others = [
+        edited(csm, r#"{"max_distance": 30, "cascade_count": 1}"#),
+        edited(csm, r#"{"max_distance": 30, "lambda": 0}"#),
+        edited(csm, r#"{"max_distance": 3.7}"#),
+        edited(csm, "null"),
+        edited(r#""csm""#, r#""clear": [1, 1, 1, 1], "csm""#),
+    ];
+    for (i, other) in others.iter().enumerate() {
+        assert!(*other != first && !others[..i].contains(other), "{i}");
+    }
+}
+
+#[test]
+fn nodes_without_names_are_told_apart() {
+    let scene = r#"{"camera":{"eye":[0,0,6]},"nodes":[{"primitive":"box"},
+        {"primitive":"box","translation":[2,0,0]},{"name":"","primitive":"box","translation":[-2,0,0]}]}"#;
+    let report = tria(&["check", "-", "--strict"], scene);
+    let report_text = text(&report.stdout);
+    assert_eq!(report.status.code(), Some(0), "{report_text}");
+    assert!(report_text.contains("node 0") && report_text.contains("node 1"));
+}
+
 #[test]
 fn mistakes_are_named_and_change_the_exit_code() {
     let typo = tria(&["check", "-"], r#"{"nodes":[{"primitve":"box"}]}"#);
@@ -90,17 +138,31 @@ fn a_scene_file_becomes_a_glb() {
 }
 
 #[test]
-fn the_scene_in_the_agent_guide_is_valid() {
+fn the_scenes_in_the_agent_guide_are_valid() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../AGENTS.md");
     let Ok(guide) = std::fs::read_to_string(path) else {
         return; // The published crate does not contain the guide.
     };
     // A checkout on Windows may use CRLF line ends.
     let guide = guide.replace("\r\n", "\n");
-    let scene = guide.split("```json\n").nth(1).unwrap();
-    let scene = scene.split("```").next().unwrap();
-    let output = tria(&["check", "-", "--strict"], scene);
-    assert_eq!(output.status.code(), Some(0), "{}", text(&output.stdout));
+    let folder = std::env::temp_dir().join(format!("tria-guide-{}", std::process::id()));
+    std::fs::create_dir_all(folder.join("textures")).unwrap();
+    let wood = tria::render::encode_png(1, 1, &[150, 100, 50, 255]).unwrap();
+    std::fs::write(folder.join("textures/wood.png"), wood).unwrap();
+    let path = folder.join("scene.json");
+    let scenes: Vec<&str> = guide.split("```json\n").skip(1).collect();
+    assert_eq!(scenes.len(), 3);
+    for scene in scenes {
+        let scene = scene.split("```").next().unwrap();
+        if scene.contains("\"file\"") && cfg!(not(feature = "assets")) {
+            continue;
+        }
+        std::fs::write(&path, scene).unwrap();
+        let output = tria(&["check", path.to_str().unwrap(), "--strict"], "");
+        let report = [text(&output.stdout), text(&output.stderr)];
+        assert_eq!(output.status.code(), Some(0), "{report:?}");
+    }
+    std::fs::remove_dir_all(folder).unwrap();
 }
 
 /// A triangle in a separate buffer, with `uri` as the name of that buffer.
@@ -153,7 +215,7 @@ fn a_gltf_model_uses_files_in_its_own_folder_only() {
     ] {
         let bad = check(uri);
         assert_eq!(bad.status.code(), Some(1), "{uri}");
-        let expected = "inside the folder of the model";
+        let expected = "inside the folder of the file that names it";
         assert!(
             text(&bad.stderr).contains(expected),
             "{uri}: {}",
@@ -165,7 +227,7 @@ fn a_gltf_model_uses_files_in_its_own_folder_only() {
         std::os::unix::fs::symlink(&absolute, folder.join("link.bin")).unwrap();
         let bad = check("link.bin");
         assert_eq!(bad.status.code(), Some(1));
-        assert!(text(&bad.stderr).contains("inside the folder of the model"));
+        assert!(text(&bad.stderr).contains("inside the folder of the file that names it"));
     }
     let missing = check("gone.bin");
     assert_eq!(missing.status.code(), Some(1));
@@ -174,6 +236,71 @@ fn a_gltf_model_uses_files_in_its_own_folder_only() {
     std::fs::write(path, triangle_gltf("parts/my%20shape.bin")).unwrap();
     let export = tria(&["export", path, "out.glb"], "");
     assert_eq!(export.status.code(), Some(2));
+    std::fs::remove_dir_all(outer).unwrap();
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn a_scene_uses_images_in_its_own_folder_only() {
+    use tria::render::encode_png;
+    let outer = std::env::temp_dir().join(format!("tria-scene-{}", std::process::id()));
+    let folder = outer.join("scene");
+    std::fs::create_dir_all(folder.join("img")).unwrap();
+    let green = encode_png(1, 1, &[0, 255, 0, 255]).unwrap();
+    std::fs::write(folder.join("img/my%20leaf.png"), &green).unwrap();
+    std::fs::write(outer.join("secret.png"), &green).unwrap();
+    std::fs::write(folder.join("notes.png"), "no image").unwrap();
+    let path = folder.join("wall.json");
+    let path = path.to_str().unwrap();
+    let render = |file: &str| {
+        let scene = format!(
+            r#"{{"camera":{{"eye":[0,0,1]}},"nodes":[{{"primitive":"plane","material":0}}],
+            "materials":[{{"unlit":true,"base_color_texture":{{"file":"{file}"}}}}]}}"#
+        );
+        std::fs::write(path, scene).unwrap();
+        let picture = folder.join("wall.png");
+        let args = [
+            "render",
+            path,
+            picture.to_str().unwrap(),
+            "--size",
+            "8x8",
+            "--strict",
+        ];
+        (tria(&args, ""), picture)
+    };
+
+    // A file name is not a URI, so the percent sign stands for itself.
+    let (good, picture) = render("img/my%20leaf.png");
+    let picture = std::fs::read(picture).unwrap();
+    let picture = tria::assets::decode_image(&picture, Default::default()).unwrap();
+    assert_eq!(picture.pixels[4 * 27..4 * 28], [0, 255, 0, 255]);
+    assert!(text(&good.stderr).is_empty());
+
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(outer.join("secret.png"), folder.join("link.png")).unwrap();
+    for (file, message) in [
+        ("../secret.png", "`materials[0].base_color_texture.file` is"),
+        ("/etc/hostname", "`materials[0].base_color_texture.file` is"),
+        #[cfg(unix)]
+        ("link.png", "`link.png` is not a file of up to"),
+        ("img", "`img` is not a file of up to"),
+        ("gone.png", "`gone.png` cannot be read"),
+        ("notes.png", "names `notes.png`, which cannot be used"),
+    ] {
+        let (bad, _) = render(file);
+        assert_eq!(bad.status.code(), Some(1), "{file}");
+        let error = text(&bad.stderr);
+        assert!(error.contains(message), "{file}: {error}");
+    }
+
+    // The exported model carries the image.
+    render("img/my%20leaf.png");
+    let model = folder.join("wall.glb");
+    let export = tria(&["export", path, model.to_str().unwrap()], "");
+    assert_eq!(export.status.code(), Some(0), "{}", text(&export.stderr));
+    let model = tria::Imported::glb(&std::fs::read(model).unwrap()).unwrap();
+    assert_eq!(model.stage.textures.len(), 1);
     std::fs::remove_dir_all(outer).unwrap();
 }
 

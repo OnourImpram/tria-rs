@@ -10,7 +10,8 @@
 //! stage.attach(id, mesh, mat).unwrap();
 //! let eye = Vec3::Z * 4.;
 //! let camera = PerspectiveCamera::new(eye, Vec3::ZERO, Vec3::Y, 1., 1., 0.1, 100.).unwrap();
-//! let frame = stage.frame(camera.view_projection_matrix().unwrap(), eye).unwrap();
+//! let (view, projection) = (camera.view_matrix().unwrap(), camera.projection_matrix().unwrap());
+//! let frame = stage.extract_with_camera(view, projection, eye, true).unwrap();
 //! let mut surface = SoftwareFramebuffer::new(128, 128).unwrap();
 //! surface.render(&frame).unwrap();
 //! assert!(surface.depth()[64 * 128 + 64] < 1.);
@@ -71,8 +72,8 @@ pub mod prelude {
     #[cfg(feature = "physics")]
     pub use crate::physics::{PhysicsWorld, RigidBody};
     pub use crate::serialize::{
-        SceneDocument, SerializeError, SerializedCamera, SerializedMaterial, SerializedNode,
-        SerializedSun,
+        SceneDocument, SerializeError, SerializedCamera, SerializedMatcap, SerializedMaterial,
+        SerializedNode, SerializedShading, SerializedSun, SerializedTexture,
     };
     #[cfg(feature = "shader")]
     pub use crate::shader::{

@@ -11,6 +11,7 @@ cargo run -p tria -- schema                        # every field with meaning, d
 cargo run -p tria -- check scene.json --json       # what is visible, and likely mistakes
 cargo run -p tria -- render scene.json out.png --size 1280x720 --json
 cargo run -p tria -- export scene.json scene.glb   # for Blender, three.js or an engine
+cargo run -p tria -- check model.glb --json        # also render, and .gltf with its files
 ```
 
 Work in this loop: write the scene, run `check`, fix what `findings` says, then `render`.
@@ -35,8 +36,39 @@ A node shows a built-in shape (`primitive`) or your own geometry (`mesh`, an ind
 `meshes`). A mesh needs only `positions`, one flat list of x, y, z. Nodes with the same shape
 and material are drawn as instances.
 
+Materials have four special looks (`shading`), brushed metal, tinted reflections and image
+files. A file is a relative path inside the folder of the scene:
+
+```json
+{"camera": {"eye": [0, 1, 7]}, "materials": [
+  {"base_color": [0.2, 0.5, 0.9, 1], "shading": "toon", "toon_steps": 3},
+  {"base_color": [0.9, 0.9, 0.9, 1], "metallic": 1, "roughness": 0.35, "anisotropy": 0.8},
+  {"base_color": [0.6, 0.1, 0.1, 1], "specular": 0.6, "specular_color": [1, 0.8, 0.5]},
+  {"base_color_texture": {"file": "textures/wood.png", "scale": [2, 2]}}],
+ "nodes": [{"primitive": "sphere", "material": 0, "translation": [-2, 0, 0]},
+  {"primitive": "sphere", "material": 1, "translation": [-0.7, 0, 0]},
+  {"primitive": "sphere", "material": 2, "translation": [0.7, 0, 0]},
+  {"primitive": "box", "material": 3, "translation": [2, 0, 0]}]}
+```
+
+`matcap` (with `matcap_texture`), `normal` and `depth` ignore the lights. `csm` turns on sun
+shadows. Up to 4 spots and 2 points cast shadows with `cast_shadow`. A rectangle in `rects`
+shines along its local -Z and casts none:
+
+```json
+{"camera": {"eye": [3, 4, 8]}, "sun": null,
+ "spots": [{"position": [0, 5, 2], "direction": [0, -1, -0.4], "intensity": 60,
+            "cast_shadow": {}}],
+ "rects": [{"position": [-3, 1.5, 0], "rotation": [0, -0.7071068, 0, 0.7071068],
+            "width": 2, "height": 2, "intensity": 4}],
+ "nodes": [{"name": "floor", "primitive": "plane", "scale": [3, 3, 1],
+            "rotation": [-0.7071068, 0, 0, 0.7071068]},
+  {"name": "ball", "primitive": "sphere", "translation": [0, 0.5, 0]}]}
+```
+
 `SceneDocument::from_stage` turns a stage back into a scene file, meshes included. Textures,
 custom shaders, skins, morph targets, HDR images, particles and splats do not fit into one.
+In Rust, a scene with image files needs `into_stage_with`, which asks you for the bytes.
 `SceneDocument::from_stage_with_left_out` lists what was left out, each with a `code` and
 a `path` such as `materials[2]`.
 
@@ -76,7 +108,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert!(report.findings.is_empty(), "{report}");
 
     // Then pixels. A frame is an immutable snapshot of the stage.
-    let frame = stage.frame(camera.view_projection_matrix()?, camera.eye())?;
+    // View and projection apart, or the shadow cascades of `stage.csm` cannot follow the camera.
+    let (view, projection) = (camera.view_matrix()?, camera.projection_matrix()?);
+    let frame = stage.extract_with_camera(view, projection, camera.eye(), true)?;
     let mut image = SoftwareFramebuffer::new(width, height).ok_or("bad size")?;
     image.render(&frame)?;
     image.write_png(std::env::temp_dir().join("ball.png"))?;
@@ -130,7 +164,8 @@ Branch on `code()`, not on the text.
 
 `tria-wgpu`, `tria-wasm`, `apps/studio` and `apps/showcase-game` are workspaces of their own,
 so pass `--manifest-path`. From three.js: `Object3D` is `Node`, `BufferGeometry` is
-`MeshData`, `MeshPhysicalMaterial` is `Material`, `WebGLRenderer` is `SoftwareFramebuffer` or
+`MeshData`, `MeshPhysicalMaterial` is `Material`, `MeshToonMaterial` and the matcap, normal
+and depth materials are its `shading_model`, `WebGLRenderer` is `SoftwareFramebuffer` or
 the renderer in `tria-wgpu`, `Raycaster` is `Frame::picker`.
 
 ## Before you hand in a change

@@ -83,7 +83,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     stage.attach(id, shape, paint)?;
     let eye = Vec3::Z * 4.0;
     let camera = PerspectiveCamera::new(eye, Vec3::ZERO, Vec3::Y, 1.0, 1.0, 0.1, 100.0)?;
-    let frame = stage.frame(camera.view_projection_matrix()?, eye)?;
+    let (view, projection) = (camera.view_matrix()?, camera.projection_matrix()?);
+    let frame = stage.extract_with_camera(view, projection, eye, true)?;
     let mut image = SoftwareFramebuffer::new(512, 512).ok_or("bad dimensions")?;
     image.render(&frame)?;
     image.write_ppm("copper.ppm")?;
