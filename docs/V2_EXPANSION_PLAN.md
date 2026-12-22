@@ -1,3 +1,5 @@
+> Plan (in Turkish) written for version 1.0.0 on 21 December 2026. Parts of it are built, others are not. The current state is in the [README](../README.md) and in the [comparison with three.js](THREEJS_REFERENCE.md).
+
 # Tria.rs v2.0 Ek Geliştirme Planı (3 Modelli AutoFusion Sentezi)
 
 > [!IMPORTANT]

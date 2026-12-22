@@ -1,3 +1,5 @@
+> Record of version 0.4.0, 21 December 2026, against three.js r187. Some statements about three.js do not hold for r188. The current state is in the [README](../README.md) and in the [comparison with three.js](THREEJS_REFERENCE.md).
+
 # Tria.rs v0.4.0 vs Three.js (r187) — Technical Architecture Comparison
 
 Tria.rs v0.4.0 is a Rust-native, `unsafe_code = "forbid"`, zero-external-CDN 3D graphics engine designed to match and surpass Three.js in safety, determinism, compile-time shader validation, and offline reproducibility.

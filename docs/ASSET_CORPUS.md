@@ -1,3 +1,5 @@
+> Record of version 0.3.0-alpha.1. Version 1.0.0 opened more of these files, for example with Draco, see its [report](THREEJS_V1_BENCHMARK_REPORT.md). What the importer reads now is in [ASSETS.md](ASSETS.md).
+
 # Asset compatibility on the supplied reference archive
 
 The December 15, 2026 run used the 378,711,180-byte ZIP in the [source audit](THREEJS_SOURCE_AUDIT.md).

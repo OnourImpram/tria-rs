@@ -1,3 +1,5 @@
+> Record of version 1.0.0, 21 December 2026. It says nothing about later changes. The current state is in the [README](../README.md) and in the [comparison with three.js](THREEJS_REFERENCE.md).
+
 # Tria.rs 1.0.0 · Validation Report
 
 **Run date:** 2026-12-21  
@@ -38,7 +40,7 @@
 
 - Single-file offline Studio: `dist/Tria-Studio.html` (`6,023,215` B, SHA-256 `e5a0fe95e4259cc709cfe329d13bc57f7f0eadef6d92cd139b2be27caaf044e3`)
 - WebAssembly SDK binary: `packages/tria-web/wasm/tria_wasm_bg.wasm` (`527,364` B, SHA-256 `7e46793c70ff791b9fe61be8b21e77f48190aa92308e9c8db86076c02d195af3`)
-- Checksums: [SHA256SUMS](../SHA256SUMS)
+- Checksums: the file `SHA256SUMS` of commit `cf91f5d`
 - GPU rendered evidence: [v1_pbr_csm_ibl_bloom.png](evidence/images/v1_pbr_csm_ibl_bloom.png), [v1_shaders_splats_particles.png](evidence/images/v1_shaders_splats_particles.png), [v1_cpu_gpu_parity.png](evidence/images/v1_cpu_gpu_parity.png)
 
 ## Honest Limitations & Platform Boundaries

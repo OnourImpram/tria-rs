@@ -1,3 +1,5 @@
+> Record of version 0.3.0-alpha.1. The current state is in the [README](../README.md) and in the [comparison with three.js](THREEJS_REFERENCE.md).
+
 # Round 3 integration record
 
 The three requested specialist sessions ran with the model setting `gpt-6.3-astra` and reasoning setting `persistent`. The settings describe this development session. The package has no agent or OpenAI runtime dependency.

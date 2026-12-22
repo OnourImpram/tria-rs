@@ -1,3 +1,5 @@
+> Record of version 0.3.0-alpha.1. The commands below repeat it. Later measurements are in the [report of version 1.0.0](THREEJS_V1_BENCHMARK_REPORT.md). The current state is in the [README](../README.md) and in the [comparison with three.js](THREEJS_REFERENCE.md).
+
 # Measurements for 0.3.0-alpha.1
 
 The two experiments answer different questions. Times are wall-clock observations on a shared Linux x86-64 execution host. Frequency, process scheduling and competing work were uncontrolled. Retain raw samples and use a dedicated machine before setting regression budgets.

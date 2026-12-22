@@ -1,3 +1,5 @@
+> Record from the time of version 0.3.0-alpha.1, against three.js 0.187.0. The commands below repeat it. A later comparison is in the [report of version 1.0.0](THREEJS_V1_BENCHMARK_REPORT.md). The current state is in the [README](../README.md) and in the [comparison with three.js](THREEJS_REFERENCE.md).
+
 # Numerical comparison against the supplied Three.js snapshot
 
 This test exercises the same generated inputs through two independent implementations. Tria uses its public Rust APIs. Node loads the core module from the supplied archive, package `0.187.0`, runtime revision `188dev`. The test checks the SHA-256 of the entire archive before reading the module into a temporary directory. No Three.js runtime is linked into the framework.
