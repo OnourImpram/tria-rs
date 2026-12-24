@@ -1,0 +1,223 @@
+name: R38 targeted native assets oracle-corrected diagnostic (temporary)
+on:
+  push:
+    branches:
+      - hezarfen/r38-guarded-assets-v2
+permissions:
+  contents: read
+jobs:
+  assets:
+    name: Native implicit glTF material default guarded baseline
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r38-assets-baseline-v2"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach full test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r38-assets-baseline-v2"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "6a46762b8fe26465a9b886227fb7d743009e9da3"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r38-guarded-assets-v2.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "6a46762b8fe26465a9b886227fb7d743009e9da3"
+          test "$(git rev-parse HEAD)" = "6a46762b8fe26465a9b886227fb7d743009e9da3"
+          test "$(git rev-parse HEAD^{tree})" = "521c34568d51e20d3bb277a0dc2218ed8ac0b6f4"
+          test "$(git rev-parse HEAD^)" = "58eaa7fb9463174b0f5016a80c0ca83383078588"
+          test "$(git rev-parse HEAD^^)" = "ad9391c249681ae1e474d73f525ccce0743fa429"
+          test "$(git diff --name-only HEAD^ HEAD)" = "crates/tria/tests/r38_gltf_default_material.rs"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          crates/tria/tests/r38_gltf_default_material.rs
+          docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          packages/tria-web/test/r38-default-material-raw.test.mjs
+          packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          scripts/verify-r38-legacy-texture-owner.py
+          scripts/verify-r38-shared-relocation-receipt.py
+          scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          scripts/verify-webgpu-reentrant-loss-resize.cjs
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          8bc5d981b8c9eca443f450109d143d249cdf88d953aec0fdbdb2505e876ff7b3  crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          e38db834366e6994fac7bec56854c2d3ef5ca0b41d1260ff8dfb2ecb9817eade  crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          26f09cd67360857ad9b346f2868833deb8d48ab17f37f02ca48ac60c59d8da6e  crates/tria/tests/r38_gltf_default_material.rs
+          6649fa86cfdeb164d11ca370777c1a8961e201d853e89cf6995c1a8d5ceb0251  docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          144080a0dd006be0a700474c4bfd0e9f126e31e01eb5f2463c3062789c2ebf0d  packages/tria-web/test/r38-default-material-raw.test.mjs
+          b30a1fc881d42d24dde0314e9e68aaebbb3c3d04e28a7cc2d273f6098f77bb2d  packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          e143ca79980576ab0ba915ac108fad5f5d22aee359737fa6128677bcc96665ca  scripts/verify-r38-legacy-texture-owner.py
+          52c6884120305140086f84991dc09ca00f8faf69e989ea11c25da0a948a98402  scripts/verify-r38-shared-relocation-receipt.py
+          09881ad474b525eecb1c541452a7b5ce1c48ec50a830f0977d0c1c69a25e7a3a  scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          ee3a8bb3ba617d79af9fc36f9db16d15cb37ef28ea6f9aca8e8455d07a77bd5f  scripts/verify-webgpu-reentrant-loss-resize.cjs
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r38_distance_joint_zero_gap.rs crates/tria-wgpu/tests/r38_static_small_tangent.rs crates/tria/tests/r38_gltf_default_material.rs docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md packages/tria-web/test/r38-default-material-raw.test.mjs packages/tria-web/test/r38-legacy-texture-owner.test.mjs scripts/verify-r38-legacy-texture-owner.py scripts/verify-r38-shared-relocation-receipt.py scripts/verify-webgpu-reentrant-loss-resize-receipt.py scripts/verify-webgpu-reentrant-loss-resize.cjs > "$e/source-fixtures.git-tree.txt"
+          cat <<'GIT_TREE' | LC_ALL=C sort | diff -u - <(LC_ALL=C sort "$e/source-fixtures.git-tree.txt")
+          100644 blob 41b0dd23e5417dc3bc7a86ea6f3814de3ba2e25c	crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          100644 blob c668b053556bffda7c98d8e4752972379648a363	crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          100644 blob 08bc26a2302adbbb838ec67ee463f80484f46314	crates/tria/tests/r38_gltf_default_material.rs
+          100644 blob 6c145ac4f585603c4262e90397dd6c76478637cc	docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          100644 blob 50824e504116176e40671d3db644707b0a57d472	packages/tria-web/test/r38-default-material-raw.test.mjs
+          100644 blob 9710d68872b43877c567a8880acd5509593116f3	packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          100644 blob 2118742ede3787869a58e8dadc4f1a8a889a756b	scripts/verify-r38-legacy-texture-owner.py
+          100644 blob 6d8d96b6a5030435a1b86868d6467e762daa2856	scripts/verify-r38-shared-relocation-receipt.py
+          100644 blob bbbd4d040b126d5f4243ca0c17ce62938fa81618	scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          100644 blob 5fd1c1a19e2482c7be81d46c407d725e4e40dd47	scripts/verify-webgpu-reentrant-loss-resize.cjs
+          GIT_TREE
+          git diff --exit-code HEAD^^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm
+          for file in crates/tria-physics/tests/r38_distance_joint_zero_gap.rs crates/tria-wgpu/tests/r38_static_small_tangent.rs crates/tria/tests/r38_gltf_default_material.rs docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md packages/tria-web/test/r38-default-material-raw.test.mjs packages/tria-web/test/r38-legacy-texture-owner.test.mjs scripts/verify-r38-legacy-texture-owner.py scripts/verify-r38-shared-relocation-receipt.py scripts/verify-webgpu-reentrant-loss-resize-receipt.py scripts/verify-webgpu-reentrant-loss-resize.cjs; do
+            if git cat-file -e "HEAD^^:$file" 2>/dev/null; then echo "Unexpected existing path $file"; exit 1; fi
+          done
+          printf '%s\n' 'Test-only source checkpoint: newly added fixture and guard paths only. Prior R37 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh Web build. No production code modified.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record exact Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r38-assets-baseline-v2/toolchain.txt"
+      - name: Run exact eight native tests and preserve actual exit
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r38-assets-baseline-v2"
+          set +e
+          cargo test --locked -p tria --no-default-features --features assets --test r38_gltf_default_material -- --test-threads=1 --color never > "$e/assets.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/assets.exit"
+          cat "$e/assets.log"
+      - name: Require exact three positive controls and five named specific red assertions or observed no-gap
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r38-assets-baseline-v2"
+          cat <<'GUARD' > "$e/assets-guard.py"
+          import json,re
+          NATIVE_POS=["r38_gltf_default_material_legacy_asset_and_obj_defaults_unchanged","r38_gltf_default_material_explicit_empty_and_nondefault_controls","r38_gltf_default_material_explicit_pbr_frame_and_export_control"]
+          NATIVE_RED={"r38_gltf_default_material_json_omission_matches_empty":["JSON glTF omitted material used native defaults","left: [0.0, 0.55]","right: [1.0, 1.0]"],"r38_gltf_default_material_glb_omission_matches_empty":["GLB omitted material used native defaults","left: [0.0, 0.55]","right: [1.0, 1.0]"],"r38_gltf_default_material_parsed_omission_matches_empty":["filter-aware parsed glTF omitted material used native defaults","left: [0.0, 0.55]","right: [1.0, 1.0]"],"r38_gltf_default_material_omitted_pbr_frame_matches_empty":["glTF implicit material changed covered CPU PBR frame at pixel <index>; omitted [R,G,B,255]; empty [R,G,B,255]","Actual fixture same depth arrays, first differing pixel checked covered by both and alpha255; guard require distinct tuple, valid pixel index 0..5102, named panic. Do not force assumed numeric pixel."],"r38_gltf_default_material_omitted_export_matches_empty":["glTF implicit material became incorrect authored GLB factors","left: [0.0, 0.55]","right: [1.0, 1.0]"]}
+          NATIVE_ALL=set(NATIVE_POS)|set(NATIVE_RED)
+          RAW_POS=["R38 base CPU raw entry still has no asset-model ABI","R38 raw asset entry explicit empty and nondefault material controls"]
+          RAW_RED=["R38 raw asset entry JSON omitted material matches explicit empty","R38 raw asset entry GLB omitted material matches explicit empty"]
+          RAW_ALL=set(RAW_POS)|set(RAW_RED)
+          TARGET="r38_gltf_default_material"
+          
+          def require(value,why):
+              if not value:
+                  raise ValueError(why)
+          
+          def exact_names(rows,names):
+              n=[row[0] for row in rows]
+              return len(n)==len(names) and len(set(n))==len(names) and set(n)==set(names)
+          
+          def classify_native(log,rc):
+              try:
+                  require(rc in (0,101),"unexpected native exit")
+                  require(len(re.findall(r"(?m)^\s*Running tests/"+TARGET+r"\.rs \([^\n]+\)\s*$",log))==1,"exact native harness")
+                  require(len(re.findall(r"(?m)^running 8 tests\s*$",log))==1,"eight native test inventory")
+                  rows=re.findall(r"(?m)^test (\w+) \.\.\. (ok|FAILED|ignored)\s*$",log)
+                  require(exact_names(rows,NATIVE_ALL),"exact eight native rows")
+                  states=dict(rows)
+                  require(all(states[n]=="ok" for n in NATIVE_POS),"three positive native controls")
+                  require("could not compile" not in log and not re.search(r"(?m)^error(?:\[E\d+\])?: (?!test failed, to rerun pass `-p tria --test "+TARGET+r"`\s*$)",log),"no compile/setup error")
+                  require(log.count("test result: ")==1,"one native harness summary")
+                  if rc==0:
+                      require(all(v=="ok" for v in states.values()) and log.count("test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;")==1 and "panicked at " not in log,"exact native no-gap")
+                      return {"status":"observed_no_gap","exit":rc,"rows":rows}
+                  require(all(states[n]=="FAILED" for n in NATIVE_RED),"five intended native failures")
+                  require(log.count("test result: FAILED. 3 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out;")==1,"exact native red summary")
+                  require(log.count("panicked at ")==5,"five exact native panics")
+                  blocks=re.findall(r"(?ms)^---- (r38_gltf_default_material_\w+) stdout ----\s*\n(.*?)(?=^---- r38_gltf_default_material_\w+ stdout ----|^failures:\s*$|\Z)",log)
+                  require(exact_names(blocks,NATIVE_RED),"five named native blocks")
+                  pixel=None
+                  for name,block in blocks:
+                      require(len(re.findall(r"(?m)^thread '"+re.escape(name)+r"'[^\r\n]* panicked at crates/tria/tests/"+TARGET+r"\.rs:\d+:\d+:\s*$",block))==1,name+" exact fixture panic")
+                      if name.endswith("_omitted_pbr_frame_matches_empty"):
+                          hits=re.findall(r"(?m)^glTF implicit material changed covered CPU PBR frame at pixel (\d+); omitted \[(\d+), (\d+), (\d+), (\d+)\]; empty \[(\d+), (\d+), (\d+), (\d+)\]\s*$",block)
+                          require(len(hits)==1,"exact covered CPU pixel sentinel")
+                          i,*rgba=map(int,hits[0])
+                          a,b=rgba[:4],rgba[4:]
+                          require(0<=i<81*63 and all(0<=v<=255 for v in rgba) and a[3]==b[3]==255 and a!=b,"opaque same-geometry CPU pixel must differ")
+                          pixel={"index":i,"omitted":a,"empty":b}
+                      else:
+                          marker,left,right=NATIVE_RED[name]
+                          require(len(re.findall(r"(?m)^assertion `left == right` failed: "+re.escape(marker)+r"\s*$",block))==1,name+" exact factor assertion")
+                          require(len(re.findall(r"(?m)^\s*"+re.escape(left)+r"\s*$",block))==1,name+" exact native default factors")
+                          require(len(re.findall(r"(?m)^\s*"+re.escape(right)+r"\s*$",block))==1,name+" exact glTF default factors")
+                  require(pixel is not None,"actual CPU differential pixel")
+                  failures=re.findall(r"(?m)^ {4}(r38_gltf_default_material_\w+)\s*$",log)
+                  require(len(failures)==5 and set(failures)==set(NATIVE_RED),"exact native harness failure list")
+                  require(log.count("error: test failed, to rerun pass `-p tria --test "+TARGET+"`")==1,"exact Cargo failure footer")
+                  return {"status":"confirmed_guarded_red","exit":rc,"rows":rows,"pixelEvidence":pixel}
+              except Exception as e:
+                  return {"status":"inconclusive","exit":rc,"reason":str(e)}
+          
+          def classify_raw(log,rc):
+              try:
+                  require(rc in (0,1),"unexpected Node exit")
+                  require(len(re.findall(r"(?m)^TAP version 13\s*$",log))==1,"exact TAP reporter")
+                  rows=[(n.strip(),state,int(i)) for state,i,n in re.findall(r"(?m)^(ok|not ok) (\d+) - (R38 [^\n]+)\s*$",log)]
+                  require(exact_names(rows,RAW_ALL) and [r[2] for r in rows]==[1,2,3,4],"exact four TAP rows")
+                  states={name:state for name,state,_ in rows}
+                  require(all(states[n]=="ok" for n in RAW_POS),"two raw controls")
+                  require(len(re.findall(r"(?m)^1\.\.4\s*$",log))==1,"exact TAP plan")
+                  def count(label,n):
+                      require(len(re.findall(r"(?m)^# "+label+" "+str(n)+r"\s*$",log))==1,"exact TAP "+label)
+                  for key,num in [("tests",4),("suites",0),("cancelled",0),("skipped",0),("todo",0)]:
+                      count(key,num)
+                  # The --test child runner prefixes stdout with '# '; direct Node TAP
+                  # synthetic exercises may leave stdout unprefixed. Both are exact
+                  # machine-readable reporter receipts, not generic error text.
+                  witness=[json.loads(s) for s in re.findall(r"(?m)^(?:# )?R38 raw default material witness (\{[^\n]+\})\s*$",log)]
+                  require(len(witness)==2 and sorted(v["route"] for v in witness)==["GLB","JSON"],"one raw material receipt per route")
+                  require(all(set(v)=={"route","actual","reference"} and v["reference"]==[1,1] for v in witness),"exact explicit empty factors")
+                  if rc==0:
+                      count("pass",4);count("fail",0)
+                      require(all(v=="ok" for v in states.values()) and all(v["actual"]==[1,1] for v in witness),"raw no-gap exact factors")
+                      return {"status":"observed_no_gap","exit":rc,"rows":rows,"witness":witness}
+                  count("pass",2);count("fail",2)
+                  require(all(states[n]=="not ok" for n in RAW_RED) and all(v["actual"]==[0,0.550000011920929] for v in witness),"exact raw native defaults, both routes")
+                  blocks=[(n.strip(),b) for n,b in re.findall(r"(?ms)^not ok \d+ - (R38 [^\n]+)\s*\n(.*?)(?=^# Subtest:|^(?:not )?ok \d+ - |^1\.\.4\s*$|\Z)",log)]
+                  require(exact_names(blocks,RAW_RED),"two exact raw failure blocks")
+                  for n,b in blocks:
+                      route="JSON" if " JSON " in n else "GLB"
+                      require("R38 "+route+" omitted material used native defaults" in b and re.search(r"(?m)^  failureType: ['\"]?testCodeFailure",b) and re.search(r"(?m)^  code: ['\"]?ERR_ASSERTION",b) and re.search(r"(?m)^  operator: ['\"]?deepStrictEqual",b),"exact raw material mismatch "+route)
+                  return {"status":"confirmed_guarded_red","exit":rc,"rows":rows,"witness":witness}
+              except Exception as e:
+                  return {"status":"inconclusive","exit":rc,"reason":str(e)}
+          GUARD
+          test "$(sha256sum "$e/assets-guard.py" | cut -d' ' -f1)" = "b39da4619e2ac2048e25a681dc86b9da80266bb1a628f47aa6d9c14143023b2f"
+          python3 - "$e" <<'PY'
+          import json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);assert __debug__
+          ns={};exec(compile((root/"assets-guard.py").read_text(),"assets-guard.py","exec"),ns)
+          report=ns["classify_native"]((root/"assets.log").read_text(errors="strict"),int((root/"assets.exit").read_text()))
+          (root/"assets-classification.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2));sys.exit(0 if report["status"] in ("confirmed_guarded_red","observed_no_gap") else 1)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r38-assets-baseline-v2"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r38-assets-v2
+          path: ${{ runner.temp }}/r38-assets-baseline-v2
+          if-no-files-found: error
