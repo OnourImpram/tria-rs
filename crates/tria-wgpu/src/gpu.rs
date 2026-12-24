@@ -3245,4 +3245,376 @@ mod constrained_limit_tests {
             );
         }
     }
+
+    // R31: bounded raw MASK lifecycle witnesses. These inspect actual wgpu
+    // Buffer::size() values, not driver RSS or physical-memory residency.
+    const R31_RAW_CACHE_MODES: [(bool, u32, RenderTier); 3] = [
+        (false, 1, RenderTier::WebGpuFull),
+        (false, 4, RenderTier::WebGpuFull),
+        (true, 1, RenderTier::WebGl2Downlevel),
+    ];
+    const R31_RAW_CACHE_SIZE: u32 = 65;
+    const R31_RAW_VERTEX_BYTES: u64 = 96;
+
+    fn r31_raw_cache_renderer(
+        force_tier1: bool,
+        samples: u32,
+        tier: RenderTier,
+        limited: bool,
+    ) -> Renderer {
+        TEST_LIMITS.with(|test| test.set(limited.then_some((STORAGE_LIMIT, BUFFER_LIMIT))));
+        let result = pollster::block_on(Renderer::headless(Options {
+            force_tier1,
+            sample_count: samples,
+            shadow_size: 0,
+            ..Default::default()
+        }));
+        TEST_LIMITS.with(|test| test.set(None));
+        let gpu = result.unwrap();
+        assert_eq!(gpu.tier(), tier);
+        assert_eq!(gpu.sample_count(), samples);
+        if limited {
+            assert_eq!(gpu.device().limits().max_buffer_size, BUFFER_LIMIT);
+        }
+        eprintln!(
+            "R31_RAW_CACHE_ADAPTER {tier:?} samples={samples} limited={limited} {:?}",
+            gpu.adapter_info()
+        );
+        gpu
+    }
+
+    fn r31_raw_line(y: f32, rgb: [f32; 3], index_count: usize) -> MeshData {
+        use tria_geometry::Vertex;
+
+        assert!(index_count > 0 && index_count.is_multiple_of(2));
+        let mut indices = Vec::with_capacity(index_count);
+        for _ in 0..index_count / 2 {
+            indices.extend([0, 1]);
+        }
+        MeshData::from_lines(
+            vec![
+                Vertex {
+                    position: Vec3::new(-0.6, y, 0.3),
+                    normal: Vec3::Z,
+                    uv: [0.0, 0.0],
+                },
+                Vertex {
+                    position: Vec3::new(0.6, y, 0.3),
+                    normal: Vec3::Z,
+                    uv: [1.0, 0.0],
+                },
+            ],
+            indices,
+        )
+        .unwrap()
+        .with_colors(vec![
+            [rgb[0], rgb[1], rgb[2], 0.2],
+            [rgb[0], rgb[1], rgb[2], 0.8],
+        ])
+        .unwrap()
+    }
+
+    fn r31_raw_material(mask: bool) -> Material {
+        Material {
+            unlit: true,
+            base_color: [1.0; 4],
+            alpha_cutoff: mask.then_some(0.0),
+            double_sided: true,
+            ..Default::default()
+        }
+    }
+
+    fn r31_stage_snapshot(stage: &tria_render::Stage) -> Frame {
+        let mut frame = stage.extract(Mat4::IDENTITY, Vec3::Z * 3.0, false).unwrap();
+        frame.clear = [0.0, 0.0, 0.0, 1.0];
+        frame.lights.sun = None;
+        frame
+    }
+
+    fn r31_single_line_frame(index_count: usize, mask: bool) -> Frame {
+        let mut stage = tria_render::Stage::default();
+        let node = stage.scene.add_root(Node::new("raw index budget")).unwrap();
+        let mesh = stage
+            .meshes
+            .insert(r31_raw_line(0.0, [1.0, 0.2, 0.1], index_count));
+        let material = stage.materials.insert(r31_raw_material(mask));
+        stage.attach(node, mesh, material).unwrap();
+        r31_stage_snapshot(&stage)
+    }
+
+    fn r31_render(gpu: &mut Renderer, frame: &Frame) -> crate::RenderedImage {
+        gpu.render_to_rgba(frame, R31_RAW_CACHE_SIZE, R31_RAW_CACHE_SIZE)
+            .unwrap()
+    }
+
+    fn r31_raw_buffer_sizes(gpu: &Renderer, key: usize) -> (u64, u64, Option<u64>) {
+        let mesh = gpu.cache.mesh(key);
+        (
+            mesh.vertices.size(),
+            mesh.indices.size(),
+            mesh.raw_mask_lines.as_ref().map(wgpu::Buffer::size),
+        )
+    }
+
+    #[test]
+    #[ignore = "requires a real adapter"]
+    fn raw_mask_stage_churn_respects_snapshot_ownership_and_exact_color() {
+        for (force_tier1, samples, tier) in R31_RAW_CACHE_MODES {
+            let mut gpu = r31_raw_cache_renderer(force_tier1, samples, tier, false);
+            let mut stage = tria_render::Stage::default();
+            let mask = stage.materials.insert(r31_raw_material(true));
+            let opaque = stage.materials.insert(r31_raw_material(false));
+            let anchor = stage.scene.add_root(Node::new("stable anchor")).unwrap();
+            let anchor_mesh = stage
+                .meshes
+                .insert(r31_raw_line(-0.65, [0.0, 1.0, 0.2], 2));
+            stage.attach(anchor, anchor_mesh, mask).unwrap();
+            let anchor_key = Arc::as_ptr(stage.meshes.get(anchor_mesh).unwrap()) as usize;
+            let anchor_frame = r31_stage_snapshot(&stage);
+            let anchor_image = r31_render(&mut gpu, &anchor_frame);
+            assert_eq!(anchor_image.stats.mesh_uploads, 2);
+            assert_eq!(anchor_image.stats.resident_meshes, 1);
+            assert_eq!(
+                r31_raw_buffer_sizes(&gpu, anchor_key),
+                (192, 8, Some(192))
+            );
+            assert!(
+                anchor_image
+                    .rgba
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .any(|p| p[1] > 0)
+            );
+
+            let mut previous = Vec::with_capacity(12);
+            for cycle in 0_usize..12 {
+                let level = (cycle as f32 + 1.0) / 16.0;
+                let rgb = if cycle.is_multiple_of(2) {
+                    [1.0, level, 0.0]
+                } else {
+                    [0.0, level, 1.0]
+                };
+                let mesh = stage.meshes.insert(r31_raw_line(0.05, rgb, 2));
+                let key = Arc::as_ptr(stage.meshes.get(mesh).unwrap()) as usize;
+                let weak = Arc::downgrade(stage.meshes.get(mesh).unwrap());
+                let first = stage.scene.add_root(Node::new("streamed A")).unwrap();
+                let mut second_node = Node::new("streamed B");
+                second_node
+                    .transform_mut()
+                    .set_translation(Vec3::new(0.0, 0.45, 0.0));
+                let second = stage.scene.add_root(second_node).unwrap();
+                for node in [first, second] {
+                    stage.attach(node, mesh, opaque).unwrap();
+                }
+                let ordinary = r31_stage_snapshot(&stage);
+                assert_eq!(ordinary.draws.len(), 3);
+                let reference = r31_render(&mut gpu, &ordinary);
+                assert_eq!(reference.stats.mesh_uploads, 1);
+                assert_eq!(reference.stats.resident_meshes, 2);
+                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (192, 8, None));
+                assert_ne!(reference.rgba, anchor_image.rgba);
+                assert!(
+                    previous.iter().all(|last| last != &reference.rgba),
+                    "fresh source must differ from every earlier image"
+                );
+                // Both disjoint transient lines are really drawn, rather
+                // than comparing two accidentally missing instances.
+                let stride = R31_RAW_CACHE_SIZE as usize * 4;
+                for (start, end) in [(12, 22), (27, 37)] {
+                    assert!(
+                        reference.rgba[start * stride..end * stride]
+                            .as_chunks::<4>()
+                            .0
+                            .iter()
+                            .any(|pixel| pixel[0] > 0 || pixel[2] > 0)
+                    );
+                }
+                drop(ordinary);
+
+                for node in [first, second] {
+                    stage.detach(node);
+                    stage.attach(node, mesh, mask).unwrap();
+                }
+                // This frame remains an intentional owner after both scene
+                // nodes and the original Store handle have been removed.
+                let held = r31_stage_snapshot(&stage);
+                assert_eq!(held.draws.len(), 3);
+                let revealed = r31_render(&mut gpu, &held);
+                assert_eq!(revealed.rgba, reference.rgba);
+                assert_eq!(revealed.stats.mesh_uploads, 1);
+                assert_eq!(revealed.stats.resident_meshes, 2);
+                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (192, 8, Some(192)));
+                let repeat = r31_render(&mut gpu, &held);
+                assert_eq!(repeat.rgba, reference.rgba);
+                assert_eq!(repeat.stats.mesh_uploads, 0);
+
+                for node in [first, second] {
+                    stage.set_node_layer_mask(node, 0);
+                }
+                let hidden = r31_stage_snapshot(&stage);
+                assert_eq!(hidden.draws.len(), 1);
+                let hidden_image = r31_render(&mut gpu, &hidden);
+                assert_eq!(hidden_image.rgba, anchor_image.rgba);
+                assert_eq!(hidden_image.stats.mesh_uploads, 0);
+                assert_eq!(hidden_image.stats.resident_meshes, 2);
+                assert_eq!(r31_raw_buffer_sizes(&gpu, key), (192, 8, Some(192)));
+                drop(hidden);
+
+                for node in [first, second] {
+                    let _ = stage.scene.remove_subtree(node).unwrap();
+                }
+                stage.prune();
+                drop(stage.meshes.remove(mesh).unwrap());
+                assert!(stage.meshes.get(mesh).is_none());
+                assert!(weak.strong_count() > 0, "held Frame still owns old mesh");
+                let retained = r31_render(&mut gpu, &held);
+                assert_eq!(retained.rgba, reference.rgba);
+                assert_eq!(retained.stats.mesh_uploads, 0);
+                assert_eq!(retained.stats.resident_meshes, 2);
+
+                let only_anchor = r31_stage_snapshot(&stage);
+                assert_eq!(only_anchor.draws.len(), 1);
+                let owned = r31_render(&mut gpu, &only_anchor);
+                assert_eq!(owned.rgba, anchor_image.rgba);
+                assert_eq!(owned.stats.resident_meshes, 2);
+                drop(held);
+                assert_eq!(weak.strong_count(), 0);
+                let retired = r31_render(&mut gpu, &only_anchor);
+                assert_eq!(retired.rgba, anchor_image.rgba);
+                assert_eq!(retired.stats.resident_meshes, 1);
+                assert_eq!(retired.stats.mesh_uploads, 0);
+                assert_eq!(
+                    r31_raw_buffer_sizes(&gpu, anchor_key),
+                    (192, 8, Some(192))
+                );
+                drop(weak);
+                previous.push(reference.rgba);
+                gpu.check_errors().unwrap();
+                eprintln!(
+                    "R31_RAW_CHURN {tier:?} samples={samples} cycle={cycle} base=1 alternate=1 reuse=0 held=2 retired=1 bytes=192 exact_rgba=true"
+                );
+            }
+
+            // Explicit clear with an otherwise-live anchor forces exactly
+            // the original and alternate uploads, not one per former owner.
+            gpu.clear_cache();
+            let cold = r31_render(&mut gpu, &anchor_frame);
+            assert_eq!(cold.rgba, anchor_image.rgba);
+            assert_eq!(cold.stats.mesh_uploads, 2);
+            assert_eq!(cold.stats.resident_meshes, 1);
+            let warm = r31_render(&mut gpu, &anchor_frame);
+            assert_eq!(warm.rgba, anchor_image.rgba);
+            assert_eq!(warm.stats.mesh_uploads, 0);
+            drop(anchor_frame);
+            drop(stage);
+            let empty = r31_render(&mut gpu, &Frame::new(Mat4::IDENTITY, Vec3::Z));
+            assert_eq!(empty.stats.resident_meshes, 0);
+            assert_eq!(empty.stats.mesh_uploads, 0);
+            gpu.check_errors().unwrap();
+        }
+    }
+
+    #[test]
+    #[ignore = "requires a real adapter"]
+    fn raw_mask_index_occurrence_bytes_and_constrained_recovery() {
+        const OCCURRENCES: usize = 32_768;
+        for (force_tier1, samples, tier) in R31_RAW_CACHE_MODES {
+            assert_eq!(std::mem::size_of::<crate::cache::GpuVertex>(), 96);
+            let mut gpu = r31_raw_cache_renderer(force_tier1, samples, tier, false);
+            let control = r31_single_line_frame(2, false);
+            let expected = r31_render(&mut gpu, &control);
+            assert!(expected.rgba.as_chunks::<4>().0.iter().any(|p| p[0] > 0));
+
+            // All segments are coincident and at equal depth. Repeating a
+            // validated pair does not change its opaque color or coverage.
+            let expanded = r31_single_line_frame(OCCURRENCES, true);
+            let key = Arc::as_ptr(&expanded.draws[0].mesh) as usize;
+            let count = OCCURRENCES as u64;
+            let bytes = count * R31_RAW_VERTEX_BYTES;
+            assert!(bytes <= gpu.device().limits().max_buffer_size);
+            let actual = r31_render(&mut gpu, &expanded);
+            assert_eq!(actual.rgba, expected.rgba);
+            assert_eq!(actual.stats.mesh_uploads, 2);
+            assert_eq!(actual.stats.resident_meshes, 2);
+            assert_eq!(
+                r31_raw_buffer_sizes(&gpu, key),
+                (192, count * 4, Some(bytes))
+            );
+            drop(control);
+            let repeat = r31_render(&mut gpu, &expanded);
+            assert_eq!(repeat.rgba, expected.rgba);
+            assert_eq!(repeat.stats.mesh_uploads, 0);
+            assert_eq!(repeat.stats.resident_meshes, 1);
+            drop(expanded);
+            let empty = r31_render(&mut gpu, &Frame::new(Mat4::IDENTITY, Vec3::Z));
+            assert_eq!(empty.stats.resident_meshes, 0);
+            gpu.check_errors().unwrap();
+            eprintln!(
+                "R31_RAW_BYTES {tier:?} samples={samples} occurrences={count} alternate_bytes={bytes} uploads=2 reuse=0 retired=0 exact_rgba=true"
+            );
+            drop(gpu);
+
+            // Exercise the actual per-device guard at a deliberately small
+            // limit. Compute the last even count fitting max_buffer_size
+            // analytically; reject the next pair before alternate allocation.
+            // Original vertices/indices fit easily, Opaque remains valid.
+            let mut limited = r31_raw_cache_renderer(force_tier1, samples, tier, true);
+            let control = r31_single_line_frame(2, false);
+            let expected = r31_render(&mut limited, &control);
+            let max = limited.device().limits().max_buffer_size;
+            let fit = (max / R31_RAW_VERTEX_BYTES / 2) * 2;
+            let rejected_count = fit + 2;
+            let rejected_bytes = rejected_count * R31_RAW_VERTEX_BYTES;
+            assert!(fit * R31_RAW_VERTEX_BYTES <= max && rejected_bytes > max);
+            assert!(rejected_count < u64::from(u32::MAX));
+            let rejected = r31_single_line_frame(rejected_count as usize, true);
+            let rejected_key = Arc::as_ptr(&rejected.draws[0].mesh) as usize;
+            let error = limited.render_to_rgba(&rejected, R31_RAW_CACHE_SIZE, R31_RAW_CACHE_SIZE);
+            assert!(matches!(
+                error,
+                Err(GpuError::BufferTooLarge { size, max: limit })
+                    if size == rejected_bytes && limit == max
+            ));
+            assert_eq!(
+                r31_raw_buffer_sizes(&limited, rejected_key),
+                (192, rejected_count * 4, None)
+            );
+
+            // Reuse the rejected mesh as ordinary LineList on the same
+            // device after the error. There must be no stale alternate state
+            // or poisoned cache, and its already-uploaded base remains valid.
+            let mut ordinary = rejected.clone();
+            ordinary.draws[0].material = Arc::new(r31_raw_material(false));
+            let recovered = r31_render(&mut limited, &ordinary);
+            assert_eq!(recovered.rgba, expected.rgba);
+            assert_eq!(recovered.stats.mesh_uploads, 0);
+            assert_eq!(r31_raw_buffer_sizes(&limited, rejected_key).2, None);
+            drop(ordinary);
+            drop(rejected);
+
+            let exact_fit = r31_single_line_frame(fit as usize, true);
+            let exact_key = Arc::as_ptr(&exact_fit.draws[0].mesh) as usize;
+            let valid = r31_render(&mut limited, &exact_fit);
+            assert_eq!(valid.rgba, expected.rgba);
+            assert_eq!(valid.stats.mesh_uploads, 2);
+            assert_eq!(valid.stats.resident_meshes, 2);
+            assert_eq!(
+                r31_raw_buffer_sizes(&limited, exact_key),
+                (192, fit * 4, Some(fit * R31_RAW_VERTEX_BYTES))
+            );
+            let warm = r31_render(&mut limited, &exact_fit);
+            assert_eq!(warm.rgba, expected.rgba);
+            assert_eq!(warm.stats.mesh_uploads, 0);
+            drop(exact_fit);
+            drop(control);
+            let empty = r31_render(&mut limited, &Frame::new(Mat4::IDENTITY, Vec3::Z));
+            assert_eq!(empty.stats.resident_meshes, 0);
+            limited.check_errors().unwrap();
+            eprintln!(
+                "R31_RAW_LIMIT {tier:?} samples={samples} max={max} fit={fit} fit_bytes={} rejected={rejected_count} rejected_bytes={rejected_bytes} recovery_uploads=0 exact_rgba=true",
+                fit * R31_RAW_VERTEX_BYTES
+            );
+        }
+    }
 }
