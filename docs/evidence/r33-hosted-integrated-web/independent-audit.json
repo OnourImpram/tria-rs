@@ -1,0 +1,56 @@
+{
+  "actualRawExportSplit": true,
+  "allExact": true,
+  "artifact": "e636013a08206adc908f42e8d46971948d88214a2d3dfaf32c6d4a3ea0493e99",
+  "base": "192e8e306df2a4d963b7bf609ad126c648b54b9c",
+  "bindingSha256": "2adf1bd4358a617d0fbc9b1489eb1b7e9b276a96b82f32765c1470e1deab16ab",
+  "cpuWasm": {
+    "bytes": 1529154,
+    "sha256": "43d1be13dd688b937d9d43fbc760100e744972b5bd1a2bd188bbfce2fc59b01c"
+  },
+  "crate_input_count": 392,
+  "crate_input_digest": "6b9f3359fdf4dafc515718fefc1b7c211af61b2176cc6da7d4ce1eaedb55cc3d",
+  "gpuWasm": {
+    "bytes": 4682930,
+    "sha256": "c825ab6a4617e99fede9172f04ef06f9be6e634094f2bb8101b647296d98bac2"
+  },
+  "helper": "eb91431899b43c2861e4f574183dddb8a12bd129",
+  "helperTree": "c6fdd4ab293c8706e4e8f3f3a9290547b5ba5e6e",
+  "installedActualTests": 39,
+  "job": 159645814208,
+  "manifestRows": 101,
+  "manifestSha256": "b132d18e7feb208c85616cdc8ece4684afd60bb913437e6da54eb4c25411c6d5",
+  "manifest_rows": 101,
+  "manifest_sha256": "b132d18e7feb208c85616cdc8ece4684afd60bb913437e6da54eb4c25411c6d5",
+  "members": 102,
+  "npm": {
+    "bytes": 2412035,
+    "files": 65,
+    "reportSha256": "253c5286fadd9fa863394f4421ad5c17f6458b700ec7a94ac08eaee42282ef6d",
+    "sha256": "fd756c096b89a607ae0a689325fb3ad2f7065285c8616d94dcd60bd25fd1f52b",
+    "unpacked": 7485989
+  },
+  "r33AssetsFeatureInventory": {
+    "all-features": 100,
+    "allClippy": true,
+    "default": 91,
+    "namedCasesPerProfile": 7,
+    "no-default": 85
+  },
+  "r33TextureInstalledTests": 14,
+  "retainedInstalledTests": 25,
+  "run": 51647747491,
+  "scope": "independent byte, archive, binding, ABI export and hosted receipt audit; no new runtime or browser claim",
+  "source": "82e7f0468bae70c8f3e8e8654cd549df044dfa68",
+  "sourceSdkTests": 305,
+  "stampSha256": "81e5efde9bb011dafaa1c85f1c92095ba35db70e0dc698283edaec3d6ac39668",
+  "studio_input_count": 188,
+  "studio_input_digest": "c689363e4b040c63fe0f7cb62f6b01ce30e02e78608471e2f80c103ed3438da9",
+  "tree": "36515ec9fa019cd885dece1d92a44009cf1065c6",
+  "web_input_count": 208,
+  "web_input_digest": "dd03a5b72f237ad8c376a58390e271397328e5e03300a2e2916a34c0cbe413ad",
+  "workerSyntaxOnlyInHelper": true,
+  "zip_bytes": 4799095,
+  "zip_members": 102,
+  "zip_sha256": "e636013a08206adc908f42e8d46971948d88214a2d3dfaf32c6d4a3ea0493e99"
+}
