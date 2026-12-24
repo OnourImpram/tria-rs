@@ -1,6 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore: [hezarfen/r33-worker-relative-model-url-fixed]
   pull_request:
   workflow_dispatch:
 permissions:
