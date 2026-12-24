@@ -1,0 +1,195 @@
+name: R33 opt-in standalone texture transport correction (temporary)
+on:
+  push:
+    branches:
+      - hezarfen/r33-texture-transport-corrected-v2
+permissions:
+  contents: read
+jobs:
+  web:
+    name: Existing R32 bound modules and scoped texture transport correction
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Initialize diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r33-texture-transport"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Verify exact helper-only lineage and corrected source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-texture-transport"
+          base=192e8e306df2a4d963b7bf609ad126c648b54b9c
+          test_source=863823ac913e2a53f951ed734fb2892b0727448f
+          fixed=2c7f64246e877214934b736752bc1e48cbd1c545
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$fixed"
+          test "$(git rev-parse "$base^{tree}")" = 16434b943721271697573126157a31fe11f302b4
+          test "$(git rev-parse "$test_source^{tree}")" = eb8b52bd2d165101f7cf5772ece746c2037774ad
+          test "$(git rev-parse "$fixed^{tree}")" = 0f6892f59421ec961bc9aca23faa8eb3e6e0c22f
+          test "$(git rev-parse "$test_source^")" = "$base"
+          test "$(git rev-parse "$fixed^")" = "$test_source"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r33-texture-transport-corrected.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "$fixed"
+          test "$(git rev-parse HEAD)" = "$fixed"
+          test "$(git rev-parse HEAD^{tree})" = 0f6892f59421ec961bc9aca23faa8eb3e6e0c22f
+          git diff --name-only "$base" "$test_source" | diff -u <(printf '%s\n' 'packages/tria-web/test/r33-texture-transport.test.mjs') -
+          git diff --name-only "$test_source" "$fixed" | LC_ALL=C sort | diff -u <(printf '%s\n' packages/tria-web/README.md packages/tria-web/src/asset-transport.ts packages/tria-web/src/engine.ts packages/tria-web/src/types.ts | LC_ALL=C sort) -
+          test "$(git rev-parse HEAD:packages/tria-web/src/engine.ts)" = 224c5bf59c6d6599b0eabb6098f2c84fa01c1c57
+          test "$(git rev-parse HEAD:packages/tria-web/src/asset-transport.ts)" = f795347482a6d43af4bc4cd0b3418a5219e34e6e
+          test "$(git rev-parse HEAD:packages/tria-web/src/types.ts)" = c4b37b75b269eaaa9974dbce2ddeb2bccfcea948
+          test "$(git rev-parse HEAD:packages/tria-web/README.md)" = 766512ce85aabd7edcb2b945274313e9c689943d
+          test "$(git rev-parse HEAD:packages/tria-web/test/r33-texture-transport.test.mjs)" = 1b02a06eebfacf9cd920c846e6fba4d31dcd2182
+          printf '%s\n' 'e13971b06ea78834b8302823028aff1fe2c21d862b30808db939a6593486a2e1  packages/tria-web/test/r33-texture-transport.test.mjs' | sha256sum -c -
+          git diff --exit-code "$base" HEAD -- packages/tria-web/wasm
+          git diff --check "$base" HEAD
+          printf '%s\n' "$base" "$test_source" "$fixed" "$(git rev-parse HEAD^{tree})" >> "$e/source.txt"
+          git diff "$test_source" "$fixed" > "$e/texture-transport.patch"
+          cat "$e/source.txt" "$e/texture-transport.patch"
+      - name: Verify exact existing R32 raw modules and source binding (no native build)
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-texture-transport"
+          node --version | tee "$e/node-version.txt"
+          test "$(node --version)" = v24.22.3
+          cat <<'HASHES' > "$e/runtime.sha256"
+          d8b6ae8eeafcf0aa5ed84a05b278109d21a1dc80dd92445cec03a3629c94aec3  packages/tria-web/wasm/tria_wasm_bg.wasm
+          7a371e7c370357aa0b42b904812e70d86c232e68f04c288f098636283966dcaa  packages/tria-web/wasm/tria_wasm_gpu_bg.wasm
+          676dace3db593929f51a324fe3cdf7e5b735f0f6e311f279670624cb3dbf0355  packages/tria-web/wasm/BUILD_BINDING.json
+          c5a2897880abb22bc2a944fbf20f08ac9101163b27569467e4f7eecbf3babce4  packages/tria-web/wasm/SOURCES.sha256
+          HASHES
+          sha256sum -c "$e/runtime.sha256" | tee "$e/runtime-check.log"
+          python3 -B scripts/web_sources.py | tee "$e/web-binding.log"
+          grep -Fx 'Bound 208 source files and 11 generated files' "$e/web-binding.log"
+          printf '%s\n' 'Additive opt-in standalone texture URL API. Existing R32 modules; real live engine and synthetic finite response/bitmap controls, no actual image decoder/browser/GPU, no native rebuild/installed-package or release claim.' > "$e/scope.txt"
+      - name: Pinned strict TypeScript, declarations and compile-only public option consumer
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-texture-transport"
+          npm --version | tee "$e/npm-version.txt"
+          npm ci --prefix packages/tria-web --ignore-scripts --no-audit --no-fund 2>&1 | tee "$e/npm-ci.log"
+          node packages/tria-web/node_modules/typescript/bin/tsc --version | tee "$e/typescript-version.txt"
+          grep -Fx 'Version 6.0.2' "$e/typescript-version.txt"
+          npm run build --prefix packages/tria-web 2>&1 | tee "$e/typescript-build.log"
+          grep -F 'transport?: TextureTransportOptions' packages/tria-web/dist/engine.d.ts | tee "$e/texture-declarations.log"
+          grep -F 'export interface TextureTransportOptions' packages/tria-web/dist/types.d.ts | tee -a "$e/texture-declarations.log"
+          consumer=packages/tria-web/.r33-texture-options-check.ts
+          bundler=packages/tria-web/.r33-texture-bundler.json
+          nodenext=packages/tria-web/.r33-texture-nodenext.json
+          test ! -e "$consumer" && test ! -e "$bundler" && test ! -e "$nodenext"
+          trap 'rm -f "$consumer" "$bundler" "$nodenext"' EXIT
+          cat <<'TS' > "$consumer"
+          import type { TextureId, TextureOptions, TextureTransportOptions, TriaEngine as CpuEngine } from "@tria-rs/web";
+          import type { TextureTransportOptions as GpuTransport, TriaEngine as GpuEngine } from "@tria-rs/web/gpu";
+          declare const cpu: CpuEngine, gpu: GpuEngine, url: URL;
+          const material: TextureOptions = { filter: "nearest", colorSpace: "linear" };
+          const transport: TextureTransportOptions = { signal: new AbortController().signal, maxSourceBytes: 7 };
+          const gpuTransport: GpuTransport = transport;
+          const oldCpu: Promise<TextureId> = cpu.textures.load(url, material);
+          const oldGpu: Promise<TextureId> = gpu.textures.load(url);
+          const optCpu: Promise<TextureId> = cpu.textures.load(url, material, transport);
+          const optGpu: Promise<TextureId> = gpu.textures.load(url, {}, gpuTransport);
+          // @ts-expect-error signal is separate from the texture material options
+          cpu.textures.load(url, { signal: transport.signal });
+          // @ts-expect-error model dependency options do not belong to standalone texture transfer
+          gpu.textures.load(url, {}, { maxDependencyBytes: 1 });
+          void [oldCpu, oldGpu, optCpu, optGpu];
+          TS
+          cp "$consumer" "$e/texture-options-consumer.ts"
+          printf '%s\n' '{"compilerOptions":{"target":"ES2022","lib":["ES2022","DOM","ESNext.Disposable"],"module":"ESNext","moduleResolution":"Bundler","strict":true,"skipLibCheck":false,"noEmit":true,"types":[]},"include":[".r33-texture-options-check.ts"]}' > "$bundler"
+          printf '%s\n' '{"compilerOptions":{"target":"ES2022","lib":["ES2022","DOM","ESNext.Disposable"],"module":"NodeNext","moduleResolution":"NodeNext","strict":true,"skipLibCheck":false,"noEmit":true,"types":[]},"include":[".r33-texture-options-check.ts"]}' > "$nodenext"
+          cp "$bundler" "$e/texture-consumer-bundler.json"
+          cp "$nodenext" "$e/texture-consumer-nodenext.json"
+          node packages/tria-web/node_modules/typescript/bin/tsc -p "$bundler" 2>&1 | tee "$e/consumer-bundler.log"
+          node packages/tria-web/node_modules/typescript/bin/tsc -p "$nodenext" 2>&1 | tee "$e/consumer-nodenext.log"
+      - name: Run new 14 and prior relevant transport, texture, owner and documentation controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-texture-transport"
+          fail=0
+          for spec in \
+            'new-texture 14 packages/tria-web/test/r33-texture-transport.test.mjs' \
+            'cpu 22 packages/tria-web/test/cpu.test.mjs' \
+            'gpu 37 packages/tria-web/test/gpu.test.mjs' \
+            'model-transport 14 packages/tria-web/test/r31-asset-transport.test.mjs' \
+            'transport-helper 11 packages/tria-web/test/r31-transport-helper.test.mjs' \
+            'glb-transport 7 packages/tria-web/test/r32-glb-external-sidecars.test.mjs' \
+            'glb-abi 2 packages/tria-web/test/r32-glb-manifest-abi.test.mjs' \
+            'image-scratch 5 packages/tria-web/test/r21-image-scratch-cleanup.test.mjs' \
+            'cross-realm-pixels 10 packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs' \
+            'pixel-dimensions 7 packages/tria-web/test/r12-pixel-dimensions.test.mjs' \
+            'disposed-splats 2 packages/tria-web/test/r31-splat-disposal.test.mjs' \
+            'disposed-render 2 packages/tria-web/test/r32-render-disposed-engine.test.mjs' \
+            'renderer-loops 5 packages/tria-web/test/r28-renderer-loop-disposal.test.mjs' \
+            'co-retired-textures 5 packages/tria-web/test/r29-co-retired-model-textures.test.mjs' \
+            'readme 10 packages/tria-web/test/readme.test.mjs'; do
+            read -r label count path <<< "$spec"
+            set +e
+            node --test --test-reporter=tap "$path" > "$e/$label.log" 2>&1
+            rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$e/$label.exit"
+            cat "$e/$label.log"
+            if [[ "$rc" != 0 ]] || ! grep -Fxq "# tests $count" "$e/$label.log" || ! grep -Fxq "# pass $count" "$e/$label.log" || ! grep -Fxq '# fail 0' "$e/$label.log" || ! grep -Fxq '# cancelled 0' "$e/$label.log" || ! grep -Fxq '# skipped 0' "$e/$label.log" || ! grep -Fxq '# todo 0' "$e/$label.log"; then
+              fail=1
+            fi
+          done
+          python3 -B - "$e/new-texture.log" <<'PY'
+          import pathlib,re,sys
+          text=pathlib.Path(sys.argv[1]).read_text()
+          suffixes=[
+              'legacy two-argument texture URL load retains exact pixels, bytes, close and HTTP error',
+              'opt-in texture exact bytes, HTTP rejection and original decode error are preserved',
+              'opt-in invalid limits and pre-aborted texture signal reject before fetching',
+              'opt-in texture source limit charges actual stream bytes and stops before decoding',
+              'aborting texture source body cancels the reader before decode or upload',
+              'abort while bitmap decoding is pending rejects promptly and closes the late result once',
+              'bitmap fulfillment microtask races cancel before upload and transfer cleanup once',
+          ]
+          want=[f'{prefix}: {suffix}' for prefix in ('cpu','asset-enabled CPU') for suffix in suffixes]
+          found=re.findall(r'(?m)^(ok|not ok) (\d+) - (.+)$',text)
+          assert found==[('ok',str(i+1),name) for i,name in enumerate(want)],found
+          PY
+          grep -F 'the published types have a comment everywhere and no any' "$e/readme.log"
+          test "$fail" = 0
+          printf '%s\n' '14 feature tests + 139 unchanged controls = 153 actual passes, no skipped/cancelled/todo' > "$e/result.txt"
+          cat "$e/result.txt"
+      - name: Verify no tracked source or raw runtime changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-texture-transport"
+          test "$(git rev-parse HEAD)" = 2c7f64246e877214934b736752bc1e48cbd1c545
+          git diff --exit-code -- packages/tria-web/src packages/tria-web/test packages/tria-web/wasm packages/tria-web/README.md packages/tria-web/package.json packages/tria-web/package-lock.json
+          sha256sum -c "$e/runtime.sha256" | tee "$e/runtime-after.log"
+          python3 -B scripts/web_sources.py | tee "$e/web-binding-after.log"
+          grep -Fx 'Bound 208 source files and 11 generated files' "$e/web-binding-after.log"
+      - name: Hash exact original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r33-texture-transport"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r33-texture-transport-corrected
+          path: ${{ runner.temp }}/r33-texture-transport
+          if-no-files-found: error
