@@ -32,7 +32,7 @@ STUDIO_CONTRACT={
 }
 CRATE_CONTRACT={
     'cargo_package':['package','--locked','--offline','--allow-dirty','--no-verify','--exclude-lockfile'],
-    'validation':['extracted-include-inventory','extracted-consumer','tria-doctests','tria-cli-tests','wasm-assets-tests','wgpu-viewer-compile'],
+    'validation':['extracted-include-inventory','extracted-consumer','tria-doctests','tria-cli-tests','wasm-assets-tests','wgpu-viewer-compile','wgpu-point-shadow-seam-compile'],
     'local_dependencies':'exact workspace package version; normalize manifests with approved shared includes',
 }
 WEB_CONTRACT={

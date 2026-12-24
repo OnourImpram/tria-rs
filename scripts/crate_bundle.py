@@ -4,11 +4,16 @@ from pathlib import Path
 import argparse,hashlib,json,os,re,shutil,subprocess,tarfile,tempfile,tomllib
 from package import project,ROOT,SHARED,CRATES
 from artifact_inputs import (input_snapshot,build_options,tool_versions,make_binding,
-                             INCLUDE_ANY,tracked_path,PATH_ATTR)
+                             INCLUDE_ANY,tracked_path)
 from verify_bundle import validate_inventory
 VERSION=tomllib.loads((ROOT/'Cargo.toml').read_text())['workspace']['package']['version']
 
 INCLUDE = re.compile(r'(\binclude(?:_bytes|_str)?!\s*\(\s*")([^"\n]+)(")')
+PATH_MODULE = re.compile(r'(#\s*\[\s*path\s*=\s*")([^"\n]+)("\s*\])')
+
+
+def external_path_is_rust(source_name, dest_name):
+    return Path(source_name).suffix == Path(dest_name).suffix == '.rs'
 # Copy only explicitly approved shared project assets into archive staging. Do not
 # maintain duplicate fixtures or rewrite live source files.
 
@@ -37,14 +42,12 @@ def preflight_shared_includes(root, source_names):
         matches=list(INCLUDE.finditer(text))
         if len(matches)!=len(list(INCLUDE_ANY.finditer(text))):
             problems.append(f"{name}: unsupported nonliteral include")
-        for path_ref in PATH_ATTR.findall(text):
-            try:
-                ref=tracked_path(root,names,source.parent/path_ref)
-                if not (root/ref).is_relative_to(crate):
-                    problems.append(f"{name}: unsupported external #[path] {ref}")
-            except ValueError as exc:
-                problems.append(f"{name}: {exc}")
-        for match in matches:
+        # A literal #[path] module can be shared too, but only through the
+        # same explicit allowlist and regular tracked input checks. No path
+        # is approved automatically; relocation is only in archive staging.
+        references=[(match,False) for match in matches]
+        references.extend((match,True) for match in PATH_MODULE.finditer(text))
+        for match,is_module in references:
             try:
                 target_name=tracked_path(root,names,source.parent/match[2])
             except ValueError as exc:
@@ -57,6 +60,9 @@ def preflight_shared_includes(root, source_names):
             external+=1
             if target_name not in SHARED:
                 unmapped.setdefault(target_name,set()).add(name)
+                continue
+            if is_module and not external_path_is_rust(target_name,SHARED[target_name]):
+                problems.append(f"{name}: external #[path] must map a Rust module: {target_name}")
                 continue
             dest=crate/SHARED[target_name]
             dest_name=dest.relative_to(root).as_posix()
@@ -102,7 +108,7 @@ def prepare_shared_includes(stage, crate):
             raise ValueError("nonlocal crate source: " + str(source))
         text = source.read_text(encoding="utf8")
 
-        def replace(match):
+        def replace(match, is_module=False):
             target = (source.parent / match[2]).resolve()
             if target.is_relative_to(crate):
                 return match[0]
@@ -111,6 +117,8 @@ def prepare_shared_includes(stage, crate):
             name = target.relative_to(stage).as_posix()
             if name not in SHARED:
                 raise ValueError(f"undeclared shared include: {name}")
+            if is_module and not external_path_is_rust(name,SHARED[name]):
+                raise ValueError(f"external #[path] must map a Rust module: {name}")
             dest = crate / SHARED[name]
             dest.parent.mkdir(parents=True, exist_ok=True)
             if dest.exists() and dest.read_bytes() != target.read_bytes():
@@ -122,6 +130,7 @@ def prepare_shared_includes(stage, crate):
             return match[1] + local + match[3]
 
         rewritten = INCLUDE.sub(replace, text)
+        rewritten = PATH_MODULE.sub(lambda match: replace(match, True), rewritten)
         if rewritten != text:
             source.write_text(rewritten, encoding="utf8", newline="\n")
     return changed
@@ -129,13 +138,16 @@ def prepare_shared_includes(stage, crate):
 
 def verify_include_inventory(crate):
     crate = crate.resolve()
-    # Catch omitted compile-time assets in the actual normalized archive, even
-    # when present behind cfg(test), cfg(doctest), or a disabled example feature.
+    # Catch omitted compile-time assets and explicit modules in the normalized
+    # archive, even behind cfg(test), cfg(doctest), or disabled features.
     for source in sorted(crate.rglob("*.rs")):
-        for match in INCLUDE.finditer(source.read_text(encoding="utf8")):
-            target = (source.parent / match[2]).resolve()
-            if not target.is_relative_to(crate.resolve()) or not target.is_file():
-                raise ValueError(f"{crate.name}: missing or nonlocal {source.relative_to(crate)} include {match[2]}")
+        text=source.read_text(encoding="utf8")
+        for reference in (INCLUDE,PATH_MODULE):
+            for match in reference.finditer(text):
+                lexical=Path(os.path.abspath(source.parent / match[2]))
+                target=lexical.resolve()
+                if lexical!=target or not target.is_relative_to(crate) or not target.is_file():
+                    raise ValueError(f"{crate.name}: missing or nonlocal {source.relative_to(crate)} include/module {match[2]}")
 
 
 def run(command,env,cwd=ROOT):
@@ -247,6 +259,8 @@ fn main(){
                                    str(final/f'tria-wasm-{VERSION}/Cargo.toml')],
             'wgpu-viewer-compile': ['cargo','check','--offline','--features','window','--example','viewer','--manifest-path',
                                     str(final/f'tria-wgpu-{VERSION}/Cargo.toml')],
+            'wgpu-point-shadow-seam-compile': ['cargo','test','--offline','--no-run','--test','r28_point_shadow_seam_gpu',
+                                               '--manifest-path',str(final/f'tria-wgpu-{VERSION}/Cargo.toml')],
         }
         for gate in gates.values():
             run(gate,env,cwd=final)

@@ -121,6 +121,69 @@ class CrateIncludeTests(unittest.TestCase):
                 verify_include_inventory(crate)
 
 
+    def test_explicit_shared_path_module_is_copied_only_into_archive(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory).resolve()/"source"
+            stage=Path(directory).resolve()/"stage"
+            canonical="crates/tria-render/tests/support/r28_point_shadow_seam.rs"
+            consumer="crates/tria-wgpu/tests/r28_point_shadow_seam_gpu.rs"
+            dest="crates/tria-wgpu/tests/support/r28_point_shadow_seam.rs"
+            fixture={canonical:b"//! shared module\npub fn helper() {}\n",
+                     consumer:b'#[path = "../../tria-render/tests/support/r28_point_shadow_seam.rs"]\nmod seam;\n'
+                              b'#[path = "local.rs"]\nmod local;\n',
+                     "crates/tria-wgpu/tests/local.rs":b"pub fn local() {}\n"}
+            for name,data in fixture.items():
+                path=root/name
+                path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_bytes(data)
+            plan=preflight_shared_includes(root,set(fixture))
+            self.assertEqual(plan['shared_destinations'],{dest:canonical})
+            self.assertFalse((root/dest).exists())
+            stage_project_sources([(name,root/name) for name in fixture],stage)
+            crate=stage/'crates/tria-wgpu'
+            self.assertEqual(prepare_shared_includes(stage,crate),[
+                {'file':'tests/r28_point_shadow_seam_gpu.rs','source':canonical,
+                 'local':'tests/support/r28_point_shadow_seam.rs'}])
+            self.assertIn('#[path = "support/r28_point_shadow_seam.rs"]',(stage/consumer).read_text())
+            self.assertIn('#[path = "local.rs"]',(stage/consumer).read_text())
+            self.assertEqual((stage/dest).read_bytes(),fixture[canonical])
+            self.assertEqual((root/consumer).read_bytes(),fixture[consumer])
+            self.assertFalse((root/dest).exists())
+            verify_include_inventory(crate)
+            (stage/dest).unlink()
+            with self.assertRaisesRegex(ValueError,'missing or nonlocal'):
+                verify_include_inventory(crate)
+            (stage/consumer).write_bytes(fixture[consumer])
+            with self.assertRaisesRegex(ValueError,'missing or nonlocal'):
+                verify_include_inventory(crate)
+
+    def test_external_path_modules_reject_unmapped_conflict_and_missing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory).resolve()
+            canonical="crates/tria-render/tests/support/r28_point_shadow_seam.rs"
+            dest="crates/tria-wgpu/tests/support/r28_point_shadow_seam.rs"
+            consumer="crates/tria-wgpu/tests/example.rs"
+            unknown="crates/tria-render/tests/support/unapproved.rs"
+            fixture={canonical:b"pub fn helper() {}\n",dest:b"conflicting copy\n",unknown:b"pub fn other() {}\n",
+                     "AGENTS.md":b"not a Rust module\n",
+                     consumer:b'#[path = "../../tria-render/tests/support/r28_point_shadow_seam.rs"] mod seam;\n'
+                              b'#[path = "../../tria-render/tests/support/unapproved.rs"] mod unknown;\n'
+                              b'#[path = "../../../AGENTS.md"] mod not_rust;\n'
+                              b'#[path = "absent.rs"] mod absent;\n'}
+            for name,data in fixture.items():
+                path=root/name
+                path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_bytes(data)
+            with self.assertRaises(ValueError) as caught:
+                preflight_shared_includes(root,set(fixture))
+            message=str(caught.exception)
+            self.assertIn('undeclared shared include: '+unknown,message)
+            self.assertIn('conflicting shared include destination: '+dest,message)
+            self.assertIn('external #[path] must map a Rust module: AGENTS.md',message)
+            self.assertIn('Untracked or missing build input: crates/tria-wgpu/tests/absent.rs',message)
+            self.assertEqual((root/dest).read_bytes(),fixture[dest])
+            self.assertEqual((root/consumer).read_bytes(),fixture[consumer])
+
     def test_canonical_cli_schema_and_guide_are_staged_and_required(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory).resolve()/'source'
