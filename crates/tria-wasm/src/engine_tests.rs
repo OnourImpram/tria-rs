@@ -2457,6 +2457,65 @@ fn explicit_model_mesh_replacement_releases_only_its_deformation_driver() {
 
 #[cfg(feature = "assets")]
 #[test]
+fn co_retired_imported_models_free_cross_referenced_textures() {
+    let gallery = include_bytes!("../../tria-assets/fixtures/gallery.glb");
+    for retained in [false, true] {
+        let mut e = engine();
+        let group = e
+            .add_node("imports", None, None, None, &STILL, true)
+            .unwrap();
+        let a = e.load_glb(gallery, "a", false).unwrap();
+        let b = e.load_glb(gallery, "b", false).unwrap();
+        for model in [a, b] {
+            let root = e.model_root(model).unwrap();
+            e.set_node_parent(root, Some(group), false).unwrap();
+        }
+        let painted = |e: &TriaEngine, model| {
+            let names = e.model_material_names(model).unwrap();
+            let index = names
+                .iter()
+                .position(|name| name == "Painted atlas")
+                .unwrap();
+            e.model_materials(model).unwrap()[index]
+        };
+        let am = painted(&e, a);
+        let bm = painted(&e, b);
+        let texture = |e: &TriaEngine, id| {
+            let v = e.material_values(id, "texture").unwrap()[0];
+            assert!(v >= 0.0 && v.fract() == 0.0);
+            v as u32
+        };
+        let at = texture(&e, am);
+        let bt = texture(&e, bm);
+        assert_ne!(at, bt);
+        assert_eq!(e.texture_size(at).unwrap(), [512, 256]);
+        assert_eq!(e.texture_size(bt).unwrap(), [512, 256]);
+        e.set_material(Some(am), "texture", &[f64::from(bt)])
+            .unwrap();
+        e.set_material(Some(bm), "texture", &[f64::from(at)])
+            .unwrap();
+        assert_eq!([texture(&e, am), texture(&e, bm)], [bt, at]);
+        let kept = retained.then(|| {
+            e.set_material(None, "texture", &[f64::from(at)])
+                .unwrap()
+        });
+        e.remove_node(group).unwrap();
+        assert!(e.nodes.iter().next().is_none() && e.models.iter().next().is_none());
+        assert!(e.materials.get(am).is_err() && e.materials.get(bm).is_err());
+        assert!(e.texture_size(bt).is_err());
+        if let Some(kept) = kept {
+            assert_eq!(texture(&e, kept), at);
+            assert_eq!(e.texture_size(at).unwrap(), [512, 256]);
+            assert!(e.remove_texture(at).is_err());
+            e.remove_material(kept).unwrap();
+            e.remove_texture(at).unwrap();
+        }
+        assert!(e.texture_size(at).is_err());
+    }
+}
+
+#[cfg(feature = "assets")]
+#[test]
 fn retired_model_material_is_removed_from_both_name_and_id_lists() {
     let mut e = engine();
     let model = e
