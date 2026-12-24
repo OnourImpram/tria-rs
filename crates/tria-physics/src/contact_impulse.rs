@@ -144,7 +144,13 @@ mod tests {
             if masses[1] > 0.0 {
                 expected[1].position += corr * masses[1];
             }
-            assert!(correct_positions(&mut bodies, [0, 1], masses, normal, depth));
+            assert!(correct_positions(
+                &mut bodies,
+                [0, 1],
+                masses,
+                normal,
+                depth
+            ));
             assert_eq!(bodies, expected);
             assert_eq!(
                 bodies.map(|b| b.position.to_array().map(f32::to_bits)),
@@ -209,7 +215,13 @@ mod tests {
             ([1.0, 1.0], Vec3::X, -1.0),
         ] {
             let mut bodies = initial;
-            assert!(!correct_positions(&mut bodies, [0, 1], masses, normal, depth));
+            assert!(!correct_positions(
+                &mut bodies,
+                [0, 1],
+                masses,
+                normal,
+                depth
+            ));
             assert_eq!(bodies, initial);
         }
     }

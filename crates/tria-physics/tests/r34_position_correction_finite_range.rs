@@ -48,10 +48,7 @@ fn near_positions(a: [Vec3; 2], b: [Vec3; 2]) -> bool {
     a.into_iter().zip(b).all(|(x, y)| {
         x.is_finite()
             && y.is_finite()
-            && (x - y)
-                .to_array()
-                .into_iter()
-                .all(|d| d.abs() <= TOLERANCE)
+            && (x - y).to_array().into_iter().all(|d| d.abs() <= TOLERANCE)
     })
 }
 
