@@ -1,0 +1,270 @@
+{
+  "schema": 1,
+  "workflowRun": "51644361212",
+  "workflowHead": "3ea0a837d476ba806592aca41326753c4edb0e35",
+  "boundCommit": "192e8e306df2a4d963b7bf609ad126c648b54b9c",
+  "boundTree": "16434b943721271697573126157a31fe11f302b4",
+  "testCommit": "3c101034b12797966a893dc6dd77e3ac383c57db",
+  "testTree": "e7b3554289f581431fbcbc090ad4e201a7759b54",
+  "workerVerifierBlob": "b17041fb51dc786cccb43de3551c221c3aeb47e6",
+  "workerFixtureBlob": "a860678b160bd1ff0b0628dc7158d32d92758263",
+  "workerDocBlob": "25641cdd5a197fcaa6c4da775a3ef2297cc7c960",
+  "buildSourceCommit": "1ca63fe12453eb465340b5c1dbaeb1032c779f13",
+  "buildSourceTree": "cc7f379a600b1f7afca324a908ce079baaac46a0",
+  "buildRunHead": "8e001396df050134930d1a46911cddd087f04fb5",
+  "buildHelperTree": "a39f0bc59ada166a8f032852dd9770a83501cbee",
+  "buildRunId": 51637544491,
+  "buildJobId": 159611858713,
+  "artifactId": 17789087431,
+  "artifactSha256": "eaea04c309751865dde34d044874bd7bb40c3cfcdb8da7352b347def78ce831c",
+  "bindingSha256": "676dace3db593929f51a324fe3cdf7e5b735f0f6e311f279670624cb3dbf0355",
+  "bindingInputSha256": "2b6fdb315d58e12a5fcc488726a9a945e73ab76104f010b4303be709e07b1976",
+  "bindingInputs": 208,
+  "bindingOutputs": 11,
+  "archiveFiles": 85,
+  "archiveManifestFiles": 84,
+  "npmFiles": 65,
+  "npmArchiveSha256": "263a7b9fa7c055e5d81afb852fb499c2eb1d15d4bdd9f4f9e08e5e63fd196759",
+  "freshBuildReceipt": true,
+  "recompiledInThisJob": false,
+  "outcomes": {
+    "checkout": "success",
+    "source": "success",
+    "download": "success",
+    "artifact": "success",
+    "install": "success",
+    "probe": "success"
+  },
+  "classification": "OBSERVED_RELATIVE_WORKER_PREFETCH_REJECTION",
+  "classificationVerified": true,
+  "targetPass": false,
+  "qualification": "Actual nested HTTP module Worker, asset-enabled SDK CPU pixels only. No worker GPU renderer, BFCache, external asset, performance or physical GPU claim.",
+  "inputReceiptSha256": "3607ea38518fd267ba69b69cb3dc90dd60064a640f4c6413f68adb1eda93fec3",
+  "probeExit": 1,
+  "rawReportSha256": "56ade38beb8e3c0a51af419311ee27680b8aba224454dbb0e9d4240f6b1897dc",
+  "rawStatus": "OBSERVED_RELATIVE_WORKER_PREFETCH_REJECTION",
+  "rawTargetPass": false,
+  "browser": "151.0.7922.34",
+  "verifiedNativeControls": 3,
+  "verifiedSDKAbsoluteWindowControls": 3,
+  "verifiedRelativeTargets": 2,
+  "verifiedPreAbortControl": 1,
+  "actualRequestCount": 18,
+  "verifiedRgbaFiles": 12,
+  "verifiedSceneFiles": 12,
+  "verifiedNativeSourceFiles": 3,
+  "priorImageSha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+  "positiveImageSha256": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+  "worker": {
+    "href": "http://127.0.0.1:41693/worker/nested/engine-worker.mjs",
+    "windowType": "undefined",
+    "documentType": "undefined",
+    "workerScope": true,
+    "moduleVersion": "1.0.0",
+    "baseURI": null,
+    "hasOffscreenCanvas": true,
+    "hasNavigatorGpu": true,
+    "secureContext": true
+  },
+  "window": {
+    "href": "http://127.0.0.1:41693/main/index.html",
+    "windowType": "object",
+    "documentType": "object",
+    "workerScope": false,
+    "moduleVersion": "1.0.0",
+    "baseURI": "http://127.0.0.1:41693/page-base/",
+    "hasOffscreenCanvas": true,
+    "hasNavigatorGpu": true,
+    "secureContext": true
+  },
+  "verifiedCases": [
+    {
+      "case": "native-dot",
+      "kind": "native-positive"
+    },
+    {
+      "case": "native-root",
+      "kind": "native-positive"
+    },
+    {
+      "case": "native-absolute",
+      "kind": "native-positive"
+    },
+    {
+      "case": "absolute-object",
+      "kind": "sdk-positive-control",
+      "before": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "after": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+      "center": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/worker/nested/assets/entry.gltf?case=absolute-object"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/absolute-object/model.gltf"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/absolute-object/mesh%20data.bin?rev=1"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/absolute-object/pixel.png?rev=1"
+        }
+      ],
+      "rejection": null
+    },
+    {
+      "case": "absolute-string",
+      "kind": "sdk-positive-control",
+      "before": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "after": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+      "center": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/worker/nested/assets/entry.gltf?case=absolute-string"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/absolute-string/model.gltf"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/absolute-string/mesh%20data.bin?rev=1"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/absolute-string/pixel.png?rev=1"
+        }
+      ],
+      "rejection": null
+    },
+    {
+      "case": "window-base",
+      "kind": "sdk-positive-control",
+      "before": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "after": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+      "center": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/page-base/assets/entry.gltf?case=window-base"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/window-base/model.gltf"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/window-base/mesh%20data.bin?rev=1"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/window-base/pixel.png?rev=1"
+        }
+      ],
+      "rejection": null
+    },
+    {
+      "case": "worker-dot",
+      "kind": "specific-target-rejection",
+      "before": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "after": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "center": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "requests": [],
+      "rejection": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to construct 'URL': Invalid URL"
+      }
+    },
+    {
+      "case": "worker-root",
+      "kind": "specific-target-rejection",
+      "before": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "after": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "center": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "requests": [],
+      "rejection": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to construct 'URL': Invalid URL"
+      }
+    },
+    {
+      "case": "pre-abort",
+      "kind": "pre-abort-control",
+      "before": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "after": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "center": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "requests": [],
+      "rejection": {
+        "name": "AbortError",
+        "code": 20,
+        "message": "asset transport aborted"
+      }
+    }
+  ],
+  "verifiedRawFiles": {
+    "native-dot-source.json": "80067e33a7eed08902dd26c2474a029957aa57429a6a7262df1c1fc0ec455188",
+    "native-root-source.json": "80067e33a7eed08902dd26c2474a029957aa57429a6a7262df1c1fc0ec455188",
+    "native-absolute-source.json": "80067e33a7eed08902dd26c2474a029957aa57429a6a7262df1c1fc0ec455188",
+    "absolute-object-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "absolute-object-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "absolute-object-after.rgba": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+    "absolute-object-after.scene.json": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+    "absolute-string-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "absolute-string-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "absolute-string-after.rgba": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+    "absolute-string-after.scene.json": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+    "window-base-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "window-base-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "window-base-after.rgba": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+    "window-base-after.scene.json": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+    "worker-dot-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "worker-dot-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "worker-dot-after.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "worker-dot-after.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "worker-root-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "worker-root-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "worker-root-after.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "worker-root-after.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "pre-abort-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "pre-abort-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "pre-abort-after.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "pre-abort-after.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959"
+  }
+}

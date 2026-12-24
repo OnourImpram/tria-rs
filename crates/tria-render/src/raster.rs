@@ -2317,6 +2317,44 @@ impl LineDepth {
     }
 }
 
+/// A single accepted DDA sample. For a non-writing line, the existing
+/// traversal may visit one pixel more than once; defer its source-over operation
+/// until the run of samples at that pixel ends.
+#[derive(Clone, Copy)]
+struct LineSample {
+    index: usize,
+    screen: [f32; 2],
+    depth: f32,
+    color: [f32; 4],
+}
+
+impl LineSample {
+    /// Select one of the accepted represented samples, not a newly
+    /// interpolated point. Rank by nearest pixel center, then spatial
+    /// coordinates, nearer depth, and RGBA for exactly coincident ties.
+    fn preferred_to(&self, other: &Self, pixel: [isize; 2]) -> bool {
+        let distance = |sample: &Self| {
+            let dx = f64::from(sample.screen[0]) - (pixel[0] as f64 + 0.5);
+            let dy = f64::from(sample.screen[1]) - (pixel[1] as f64 + 0.5);
+            dx * dx + dy * dy
+        };
+        distance(self)
+            .total_cmp(&distance(other))
+            .then_with(|| self.screen[0].total_cmp(&other.screen[0]))
+            .then_with(|| self.screen[1].total_cmp(&other.screen[1]))
+            .then_with(|| self.depth.total_cmp(&other.depth))
+            .then_with(|| {
+                self.color
+                    .into_iter()
+                    .zip(other.color)
+                    .map(|(a, b)| a.total_cmp(&b))
+                    .find(|order| !order.is_eq())
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
+            .is_lt()
+    }
+}
+
 /// Explicit MASK coverage for an unstyled line or point. The raw primitive
 /// path has no texture sample; its authored coverage is tint times vertex alpha.
 #[derive(Clone, Copy)]
@@ -2620,10 +2658,13 @@ impl Band<'_> {
         let bz = b.clip[2] / b.clip[3];
 
         let steps = (bx - ax).abs().max((by - ay).abs()).ceil().max(1.0) as usize;
+        let mut pending: Option<LineSample> = None;
         for s in 0..=steps {
             let t = s as f32 / steps as f32;
-            let px = (ax + (bx - ax) * t).floor() as isize;
-            let py = (ay + (by - ay) * t).floor() as isize;
+            let sx = ax + (bx - ax) * t;
+            let sy = ay + (by - ay) * t;
+            let px = sx.floor() as isize;
+            let py = sy.floor() as isize;
             let pz = az + (bz - az) * t;
             if px < 0 || px as usize >= self.width || !self.owns(py) {
                 continue;
@@ -2651,17 +2692,56 @@ impl Band<'_> {
                 }
                 col[3] = 1.0;
             }
-            let alpha = col[3].clamp(0.0, 1.0);
-            let dst = self.hdr[idx];
-            self.hdr[idx] = [
-                col[0] * alpha + dst[0] * (1.0 - alpha),
-                col[1] * alpha + dst[1] * (1.0 - alpha),
-                col[2] * alpha + dst[2] * (1.0 - alpha),
-                alpha + dst[3] * (1.0 - alpha),
-            ];
+            let sample = LineSample {
+                index: idx,
+                screen: [sx, sy],
+                depth: pz,
+                color: col,
+            };
             if depth.writes() {
-                self.depth[idx] = pz;
+                // Preserve immediate opaque/MASK depth and color writes.
+                self.composite_line_sample(sample, depth);
+            } else {
+                // Finite straight-line DDA samples are monotone in each
+                // coordinate, so visits to a pixel are contiguous. Only
+                // consider samples that already passed depth and clipping.
+                // The pending sample is local to this source segment.
+                match pending {
+                    Some(previous) if previous.index == idx => {
+                        if sample.preferred_to(&previous, [px, py]) {
+                            pending = Some(sample);
+                        }
+                    }
+                    Some(previous) => {
+                        self.composite_line_sample(previous, depth);
+                        pending = Some(sample);
+                    }
+                    None => pending = Some(sample),
+                }
             }
+        }
+        if let Some(sample) = pending {
+            self.composite_line_sample(sample, depth);
+        }
+    }
+
+    fn composite_line_sample(&mut self, sample: LineSample, depth: LineDepth) {
+        let LineSample {
+            index: idx,
+            depth: pz,
+            color: col,
+            ..
+        } = sample;
+        let alpha = col[3].clamp(0.0, 1.0);
+        let dst = self.hdr[idx];
+        self.hdr[idx] = [
+            col[0] * alpha + dst[0] * (1.0 - alpha),
+            col[1] * alpha + dst[1] * (1.0 - alpha),
+            col[2] * alpha + dst[2] * (1.0 - alpha),
+            alpha + dst[3] * (1.0 - alpha),
+        ];
+        if depth.writes() {
+            self.depth[idx] = pz;
         }
     }
 

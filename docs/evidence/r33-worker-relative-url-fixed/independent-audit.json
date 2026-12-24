@@ -1,0 +1,504 @@
+{
+  "schema": 1,
+  "workflowHead": "7d39b5af7922c5b461e8d6eccfdad5055012ad96",
+  "run": "51646151393",
+  "job": 159640476051,
+  "artifactId": 17792333939,
+  "artifactBytes": 86044,
+  "artifactSha256": "987df40331a91a77325e3d9dadc0c7dcc6aa2a9a9f08770d40b8722d128d9228",
+  "zipFiles": 58,
+  "manifestFiles": 57,
+  "manifestSha256": "76571ed8e9c320128cc07cb374e69202a22e1700dff5f18f1dd38cd1b878e7c0",
+  "receiptSha256": "070d65c7934a09df3ad6a3e00789d0dfde8dfc66000fea1aff88250983a568a8",
+  "reportSha256": "1b4055705dfb755b00ce9863c36fe73672aac824a4eeefa92b1f013eb253f345",
+  "inputReceiptSha256": "5062f904903dd425f066f7b29e2fe9e3d6e6c670e2741fd6179c3973f7bde24c",
+  "classification": "OBSERVED_RELATIVE_WORKER_FIXED",
+  "targetPass": true,
+  "browser": "151.0.7922.34",
+  "workerScope": {
+    "href": "http://127.0.0.1:39025/worker/nested/engine-worker.mjs",
+    "windowType": "undefined",
+    "documentType": "undefined",
+    "workerScope": true,
+    "moduleVersion": "1.0.0",
+    "baseURI": null,
+    "hasOffscreenCanvas": true,
+    "hasNavigatorGpu": true,
+    "secureContext": true
+  },
+  "windowScope": {
+    "href": "http://127.0.0.1:39025/main/index.html",
+    "windowType": "object",
+    "documentType": "object",
+    "workerScope": false,
+    "moduleVersion": "1.0.0",
+    "baseURI": "http://127.0.0.1:39025/page-base/",
+    "hasOffscreenCanvas": true,
+    "hasNavigatorGpu": true,
+    "secureContext": true
+  },
+  "nativeControls": 3,
+  "sdkControls": 3,
+  "relativeTargets": 2,
+  "abortControl": 1,
+  "requests": 26,
+  "rawRgbaFiles": 12,
+  "sceneFiles": 12,
+  "nativeSourceFiles": 3,
+  "priorSha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+  "successSha256": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+  "cases": [
+    {
+      "case": "absolute-object",
+      "ok": true,
+      "rejection": null,
+      "beforeSha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "afterSha256": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+      "beforeSceneSha256": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+      "afterSceneSha256": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+      "beforeNonblank": 52,
+      "afterNonblank": 180,
+      "center": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "nodeCounts": [
+        1,
+        3
+      ],
+      "frameCounts": [
+        1,
+        2
+      ],
+      "requestCount": 4,
+      "progressCount": 7
+    },
+    {
+      "case": "absolute-string",
+      "ok": true,
+      "rejection": null,
+      "beforeSha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "afterSha256": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+      "beforeSceneSha256": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+      "afterSceneSha256": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+      "beforeNonblank": 52,
+      "afterNonblank": 180,
+      "center": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "nodeCounts": [
+        1,
+        3
+      ],
+      "frameCounts": [
+        1,
+        2
+      ],
+      "requestCount": 4,
+      "progressCount": 7
+    },
+    {
+      "case": "window-base",
+      "ok": true,
+      "rejection": null,
+      "beforeSha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "afterSha256": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+      "beforeSceneSha256": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+      "afterSceneSha256": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+      "beforeNonblank": 52,
+      "afterNonblank": 180,
+      "center": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "nodeCounts": [
+        1,
+        3
+      ],
+      "frameCounts": [
+        1,
+        2
+      ],
+      "requestCount": 4,
+      "progressCount": 7
+    },
+    {
+      "case": "worker-dot",
+      "ok": true,
+      "rejection": null,
+      "beforeSha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "afterSha256": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+      "beforeSceneSha256": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+      "afterSceneSha256": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+      "beforeNonblank": 52,
+      "afterNonblank": 180,
+      "center": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "nodeCounts": [
+        1,
+        3
+      ],
+      "frameCounts": [
+        1,
+        2
+      ],
+      "requestCount": 4,
+      "progressCount": 7
+    },
+    {
+      "case": "worker-root",
+      "ok": true,
+      "rejection": null,
+      "beforeSha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "afterSha256": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+      "beforeSceneSha256": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+      "afterSceneSha256": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+      "beforeNonblank": 52,
+      "afterNonblank": 180,
+      "center": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "nodeCounts": [
+        1,
+        3
+      ],
+      "frameCounts": [
+        1,
+        2
+      ],
+      "requestCount": 4,
+      "progressCount": 7
+    },
+    {
+      "case": "pre-abort",
+      "ok": false,
+      "rejection": {
+        "name": "AbortError",
+        "code": 20,
+        "message": "asset transport aborted"
+      },
+      "beforeSha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "afterSha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "beforeSceneSha256": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+      "afterSceneSha256": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+      "beforeNonblank": 52,
+      "afterNonblank": 52,
+      "center": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "nodeCounts": [
+        1,
+        1
+      ],
+      "frameCounts": [
+        1,
+        2
+      ],
+      "requestCount": 0,
+      "progressCount": 0
+    }
+  ],
+  "rawHashes": {
+    "absolute-object-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "absolute-object-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "absolute-object-after.rgba": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+    "absolute-object-after.scene.json": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+    "absolute-string-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "absolute-string-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "absolute-string-after.rgba": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+    "absolute-string-after.scene.json": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+    "window-base-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "window-base-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "window-base-after.rgba": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+    "window-base-after.scene.json": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+    "worker-dot-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "worker-dot-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "worker-dot-after.rgba": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+    "worker-dot-after.scene.json": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+    "worker-root-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "worker-root-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "worker-root-after.rgba": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+    "worker-root-after.scene.json": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+    "pre-abort-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "pre-abort-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "pre-abort-after.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "pre-abort-after.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959"
+  },
+  "allManifestHashesVerified": true,
+  "caseLogMatchesReport": true,
+  "compileTsReceiptSha256": "e238b94da62463a226f87dc0681574681ebab430f72a47ef709f4f60ff11323e",
+  "boundaryReceiptSha256": "f1e77d0ae328196b5c1970e4c80fa2f925aa55b3096c57fca9194f5ab47700cf",
+  "correctedModelsJsSha256": "605a346f3045da0b3cf0e6a9d6a7eb267c7716633e19c52f6bf17efd057370ef",
+  "typescriptVersion": "Version 6.0.2",
+  "changedPackageFiles": [
+    "dist/models.d.ts",
+    "dist/models.js",
+    "dist/models.js.map",
+    "src/models.ts"
+  ],
+  "originalPackageHashMapVerified": true,
+  "correctedPackageHashMapCompared": true,
+  "wasmRebuilt": false,
+  "boundaryRequests": 5,
+  "boundaryCases": [
+    {
+      "name": "node-no-base",
+      "requestCount": 0,
+      "error": {
+        "name": "TypeError",
+        "message": "Invalid URL",
+        "code": "ERR_INVALID_URL"
+      },
+      "status": null,
+      "before": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 1
+      },
+      "after": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 2
+      }
+    },
+    {
+      "name": "node-polyfill-dot",
+      "requestCount": 0,
+      "error": {
+        "name": "TypeError",
+        "message": "Invalid URL",
+        "code": "ERR_INVALID_URL"
+      },
+      "status": null,
+      "before": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 3
+      },
+      "after": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 4
+      }
+    },
+    {
+      "name": "node-polyfill-root",
+      "requestCount": 0,
+      "error": {
+        "name": "TypeError",
+        "message": "Invalid URL",
+        "code": "ERR_INVALID_URL"
+      },
+      "status": null,
+      "before": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 5
+      },
+      "after": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 6
+      }
+    },
+    {
+      "name": "absolute-object",
+      "requestCount": 1,
+      "error": {
+        "name": "Error",
+        "message": "http://127.0.0.1:45675/node/absolute-object.gltf answered 404 Not Found",
+        "code": null
+      },
+      "status": null,
+      "before": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 7
+      },
+      "after": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 8
+      }
+    },
+    {
+      "name": "absolute-string",
+      "requestCount": 1,
+      "error": {
+        "name": "Error",
+        "message": "http://127.0.0.1:45675/node/absolute-string.gltf answered 404 Not Found",
+        "code": null
+      },
+      "status": null,
+      "before": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 9
+      },
+      "after": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 10
+      }
+    },
+    {
+      "name": "native-dot",
+      "requestCount": 0,
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to construct 'Request': Failed to parse URL from ./relative.gltf"
+      },
+      "status": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "name": "native-root",
+      "requestCount": 0,
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to construct 'Request': Failed to parse URL from /relative.gltf"
+      },
+      "status": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "name": "native-absolute",
+      "requestCount": 1,
+      "error": null,
+      "status": 404,
+      "before": null,
+      "after": null
+    },
+    {
+      "name": "sdk-dot",
+      "requestCount": 0,
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to construct 'URL': Invalid URL"
+      },
+      "status": null,
+      "before": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 1
+      },
+      "after": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 2
+      }
+    },
+    {
+      "name": "sdk-root",
+      "requestCount": 0,
+      "error": {
+        "name": "TypeError",
+        "code": null,
+        "message": "Failed to construct 'URL': Invalid URL"
+      },
+      "status": null,
+      "before": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 1
+      },
+      "after": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 2
+      }
+    },
+    {
+      "name": "sdk-absolute-object",
+      "requestCount": 1,
+      "error": {
+        "name": "Error",
+        "code": null,
+        "message": "http://127.0.0.1:45675/opaque/sdk-absolute-object.gltf answered 404 Not Found"
+      },
+      "status": null,
+      "before": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 1
+      },
+      "after": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 2
+      }
+    },
+    {
+      "name": "sdk-absolute-string",
+      "requestCount": 1,
+      "error": {
+        "name": "Error",
+        "code": null,
+        "message": "http://127.0.0.1:45675/opaque/sdk-absolute-string.gltf answered 404 Not Found"
+      },
+      "status": null,
+      "before": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 1
+      },
+      "after": {
+        "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+        "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+        "nodes": 1,
+        "frame": 2
+      }
+    }
+  ],
+  "opaqueWorkerScope": {
+    "href": "blob:http://127.0.0.1:45675/8ac58d08-dbb0-4d92-a68f-62a0806bbb24",
+    "windowType": "undefined",
+    "documentType": "undefined",
+    "workerScope": true,
+    "moduleVersion": "1.0.0",
+    "baseURI": null,
+    "hasOffscreenCanvas": true,
+    "hasNavigatorGpu": true,
+    "secureContext": true
+  },
+  "qualification": "Actual hosted corrected TypeScript emission receipt and dedicated HTTP Worker, exact original audited R32 WASMs. Verified raw CPU images and boundary-control receipt/log; corrected generated JS bytes are not attached separately, its emitted SHA is receipt-recorded. No new release, GPU renderer, hardware, BFCache or performance claim."
+}

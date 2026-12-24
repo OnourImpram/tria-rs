@@ -1,0 +1,507 @@
+{
+  "scope": "Independent actual review of exact external archive, no rerun, no hardware or editor UI",
+  "run": 51644553178,
+  "job": 159635177461,
+  "artifact": 17790614146,
+  "originalArtifactName": "original-run.zip",
+  "archiveBytes": 21374,
+  "sha256": "6a6713a8d09bf1fe9f459a5457c57089115967591c1da787ede5de34b1718424",
+  "zipCrcPassed": true,
+  "memberCount": 22,
+  "memberHashes": {
+    "actual-external-classic.log": "77a931e5d8cc1b4c2e88ffbe71dcee2325e8d463e44d2c72af62d004245425e2",
+    "archive-preparation.log": "a001f4fdf03d8ee6b1a2c4ac49980e4efd7668b183e8a9969bd7df1018a37eda",
+    "back.png": "2a36c9b7913005c15f14401acd5a36d14a13f2f61d6c4dd5f97765840945398b",
+    "back.rgba": "2550278c851fc868a1fea2ac174625589148ec6e1c8e2b3db84875f5938fd7bf",
+    "consumer-package-lock.json": "1add7e85b036ee5de76f2d17dea2e4b3227dc0f4d38f6095c3b0b84b694cc6a0",
+    "consumer-package.json": "24f91e893d21cd1f51e2a055627944802f632fb5bcaa29e01cb7e1aea20b3581",
+    "external-classic.ply": "4b09c439070339a711329d307ec15d2130389ad576e0121def67b1962de35972",
+    "external-dependency-receipt.json": "8a6bf8b76114fa5b2167ce4242a30b47dbc54b2fefc6da6d741298cd52d3b6ea",
+    "front.png": "f9b250494bb5c6c03645e231eb21044b2619a249bb62f0d87755054dc3648434",
+    "front.rgba": "58b698b8ad1b4eaae335bc668a930a793f80809591e73a3bc89644c6a944b4ef",
+    "installed-dependencies.json": "f2a88be0efcaf52e341059e093d8cc0810e42fc402da797a13bf09f3e0fc9f8e",
+    "offline-install.log": "c14acfaacab7514b1c429046d3fd4afe531afbe72b5a012dfd6d5d8f88d392fc",
+    "r32-archive.log": "3c63c8d1a192b26c035a91617ee85c2c7b3b259578444be3d6ac364b7f867d78",
+    "serializer-receipt.json": "b111a97607d04aca15dc4cbbe0a76ee2d590faad6c3bcf75373b17df18b229c0",
+    "side.png": "fdf1889670a98f4243860500ad54fc22d54d812f0992cdc4299211c926b73ee8",
+    "side.rgba": "483b4f45106949443c13695ff131a9e5491c2bd28110397112f6fae2080fbece",
+    "source-clean.log": "4f8e3f98ec4167e9f8febff9c4e0932d5f6fe9e01912cd891e07b5df14944051",
+    "source-receipt.json": "3c556d4c7d44b5c72c9ff55a7a15a71ab584c5735f07127499855426bb6e072f",
+    "source-setup.log": "76c2307dc111d1a9d5e676eff062dc21468c2aea42290ba715dc69893a4150cd",
+    "test-source.sha256": "936481be69ccd0bceaa66a3ee4798379efcabd94d5c7468289e64b2d24fd9d4a",
+    "tria-cpu-receipt.json": "5e123429d8c56d23265fcf5cdeee3137a1bd053f8fbdcc9e50f0193ff99682c4"
+  },
+  "plyBytes": 1774,
+  "plySha256": "4b09c439070339a711329d307ec15d2130389ad576e0121def67b1962de35972",
+  "plyFields": 62,
+  "plyRowBytes": 248,
+  "plyRow": {
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "nx": 0,
+    "ny": 0,
+    "nz": 0,
+    "f_dc_0": 0,
+    "f_dc_1": 0,
+    "f_dc_2": 0,
+    "f_rest_0": 0,
+    "f_rest_1": 0.30000001192092896,
+    "f_rest_2": 0,
+    "f_rest_3": 0,
+    "f_rest_4": 0,
+    "f_rest_5": 0,
+    "f_rest_6": 0,
+    "f_rest_7": 0,
+    "f_rest_8": 0,
+    "f_rest_9": 0,
+    "f_rest_10": 0,
+    "f_rest_11": 0.10000000149011612,
+    "f_rest_12": 0,
+    "f_rest_13": 0,
+    "f_rest_14": 0,
+    "f_rest_15": 0,
+    "f_rest_16": 0,
+    "f_rest_17": 0.11999999731779099,
+    "f_rest_18": 0,
+    "f_rest_19": 0,
+    "f_rest_20": 0,
+    "f_rest_21": 0,
+    "f_rest_22": 0,
+    "f_rest_23": 0,
+    "f_rest_24": 0,
+    "f_rest_25": 0,
+    "f_rest_26": 0,
+    "f_rest_27": 0,
+    "f_rest_28": 0,
+    "f_rest_29": 0,
+    "f_rest_30": 0,
+    "f_rest_31": 0,
+    "f_rest_32": 0,
+    "f_rest_33": 0,
+    "f_rest_34": 0,
+    "f_rest_35": 0,
+    "f_rest_36": 0,
+    "f_rest_37": 0,
+    "f_rest_38": 0,
+    "f_rest_39": 0,
+    "f_rest_40": 0,
+    "f_rest_41": 0,
+    "f_rest_42": 0,
+    "f_rest_43": 0,
+    "f_rest_44": 0,
+    "opacity": 2.1972243785858154,
+    "scale_0": -0.7985076904296875,
+    "scale_1": -2.9004220962524414,
+    "scale_2": -2.525728702545166,
+    "rot_0": 0.9238795042037964,
+    "rot_1": 0,
+    "rot_2": 0,
+    "rot_3": 0.3826834261417389
+  },
+  "source": {
+    "source": "192e8e306df2a4d963b7bf609ad126c648b54b9c",
+    "tree": "16434b943721271697573126157a31fe11f302b4",
+    "helper": "a3b4769bb54010baf22de12a2c2b5639c4d6e5c8",
+    "run": "51644553178",
+    "attempt": "1"
+  },
+  "dependencyReceipt": {
+    "scope": "Read exact pre-verified R32 npm artifact; download exact official lock closure only",
+    "r32": {
+      "source": "192e8e306df2a4d963b7bf609ad126c648b54b9c",
+      "run": 51637544491,
+      "artifact": 17789087431,
+      "archiveBytes": 4763487,
+      "archiveSha256": "eaea04c309751865dde34d044874bd7bb40c3cfcdb8da7352b347def78ce831c",
+      "archiveCRC": true,
+      "tarMember": "npm/tria-rs-web-1.0.0.tgz",
+      "tarMembers": 65,
+      "tarBytes": 2405144,
+      "tarSha256": "263a7b9fa7c055e5d81afb852fb499c2eb1d15d4bdd9f4f9e08e5e63fd196759",
+      "tarIntegrity": "sha512-sR3Sxd8CjRXbhpvfkbbQugXUB4MzRWcKrsSDHvQ8fNKMRTQp6ZwlELk+teE4P2sL6cSVG483FweMjsnDf7hgBA==",
+      "bindingSha256": "676dace3db593929f51a324fe3cdf7e5b735f0f6e311f279670624cb3dbf0355",
+      "cpuSha256": "d8b6ae8eeafcf0aa5ed84a05b278109d21a1dc80dd92445cec03a3629c94aec3",
+      "assetSha256": "7a371e7c370357aa0b42b904812e70d86c232e68f04c288f098636283966dcaa"
+    },
+    "officialLock": {
+      "source": "ad944eb8aca6eb0eff8c8e9f0e1848b269761b13",
+      "blob": "a5afe4de9290355e9d89655ecd74d10908bcd6bd"
+    },
+    "archives": [
+      {
+        "name": "@playcanvas/splat-transform",
+        "version": "3.13.1",
+        "url": "https://registry.npmjs.org/@playcanvas/splat-transform/-/splat-transform-3.13.1.tgz",
+        "bytes": 11335988,
+        "sha256": "cb40f249375f5089618120340018ff03dc49822a1b9644c4cc6b66f0674d673f",
+        "integrity": "sha512-jnFLBzm8qA4EHPc7H/uQl1FSIGZQJc6xpcFzrhq6y7BnImQzvwKeuMTy1vWaxAnhbnqck8MwYqH2dn2CKVyQ/g==",
+        "license": "MIT",
+        "hasInstallScript": false
+      },
+      {
+        "name": "playcanvas",
+        "version": "2.24.3",
+        "url": "https://registry.npmjs.org/playcanvas/-/playcanvas-2.24.3.tgz",
+        "bytes": 13352427,
+        "sha256": "eef45e6e249d0595bad064a763886aaba4493a839a5bdca8b6eea24de31fa5ac",
+        "integrity": "sha512-ai+kWEg3ERFk4ktSmPe/bN+fBb0PObWp1rZI1dixaDbv1NxP6SkwHKVHn9YoKNBNxCJqYs1DCpAicO+HAQ904A==",
+        "license": "MIT",
+        "hasInstallScript": false
+      },
+      {
+        "name": "@adobe/spz",
+        "version": "0.3.2",
+        "url": "https://registry.npmjs.org/@adobe/spz/-/spz-0.3.2.tgz",
+        "bytes": 301573,
+        "sha256": "48963af3365a05fb11d69086997b5b36a190f766f91c751a7ea9386c406b9431",
+        "integrity": "sha512-TL6m1qiGiV4hPVG/eEVsdVVsejL+DkERMq2fT5vHgKEGThp651TE8hIxGb8wkN8BMhlQN8q//z5Ky2nZ/OmCeA==",
+        "license": "ISC",
+        "hasInstallScript": false
+      },
+      {
+        "name": "webgpu",
+        "version": "0.6.2",
+        "url": "https://registry.npmjs.org/webgpu/-/webgpu-0.6.2.tgz",
+        "bytes": 51264151,
+        "sha256": "77a6be6513b9f7c2e94425620ce603efb38cdc5d0393e1b31a1b0c8479330ffd",
+        "integrity": "sha512-3L4GfmqJLvYUIEWJngEQY+2HQiUlAFkg8+P8NDDj3Xx5hHHIFO/r8JW+ynfqBj7kHN4mbnwO74uB+lrRtLhp4Q==",
+        "license": "MIT",
+        "hasInstallScript": true
+      },
+      {
+        "name": "@types/webxr",
+        "version": "0.5.24",
+        "url": "https://registry.npmjs.org/@types/webxr/-/webxr-0.5.24.tgz",
+        "bytes": 11239,
+        "sha256": "3c846cf2797369ab971b6c89c9eb3089efb967261536c0f9bf31d6c250c9487a",
+        "integrity": "sha512-h8fgEd/DpoS9CBrjEQXR+dIDraopAEfu4wYVNY2tEPwk60stPWhvZMf4Foo5FakuQ7HFZoa8WceaWFervK2Ovg==",
+        "license": "MIT",
+        "hasInstallScript": false
+      },
+      {
+        "name": "@webgpu/types",
+        "version": "0.1.74",
+        "url": "https://registry.npmjs.org/@webgpu/types/-/types-0.1.74.tgz",
+        "bytes": 28681,
+        "sha256": "338b7fd717168ed7fdab61c124bf426cb90e2ffa30f61539e5c7cc6ea0a28062",
+        "integrity": "sha512-lgiI4hbuLcI9unnm2cL/tvCaQU45dp0xcLWJh5uB/9MBGvIA4F8XIk7nSiBeg+K4xWGYwgZKn80LmERI5CxoTA==",
+        "license": "BSD-3-Clause",
+        "hasInstallScript": false
+      },
+      {
+        "name": "debug",
+        "version": "4.4.3",
+        "url": "https://registry.npmjs.org/debug/-/debug-4.4.3.tgz",
+        "bytes": 13449,
+        "sha256": "89c1ac9c946ee8905a875837114528e97eeae35e03be3190584b2216af43e4a7",
+        "integrity": "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==",
+        "license": "MIT",
+        "hasInstallScript": false
+      },
+      {
+        "name": "ms",
+        "version": "2.1.3",
+        "url": "https://registry.npmjs.org/ms/-/ms-2.1.3.tgz",
+        "bytes": 2967,
+        "sha256": "f6616e15e530ed552f9daa2d3ce71963947c6bc7c98c9b64fd3e673fd02622c6",
+        "integrity": "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==",
+        "license": "MIT",
+        "hasInstallScript": false
+      }
+    ],
+    "totalExternalArchiveBytes": 76310475
+  },
+  "serializerReceipt": {
+    "scope": "Actual pinned SuperSplat shared uncompressed Classic writer backend (not editor UI)",
+    "supersplat": {
+      "version": "3.10.2",
+      "source": "ad944eb8aca6eb0eff8c8e9f0e1848b269761b13"
+    },
+    "exporter": {
+      "version": "3.13.1",
+      "source": "6a750f9a468ec3560a86a37d137d4132f6167938"
+    },
+    "bytes": 1774,
+    "sha256": "4b09c439070339a711329d307ec15d2130389ad576e0121def67b1962de35972",
+    "header": "ply\nformat binary_little_endian 1.0\nelement vertex 1\nproperty float x\nproperty float y\nproperty float z\nproperty float nx\nproperty float ny\nproperty float nz\nproperty float f_dc_0\nproperty float f_dc_1\nproperty float f_dc_2\nproperty float f_rest_0\nproperty float f_rest_1\nproperty float f_rest_2\nproperty float f_rest_3\nproperty float f_rest_4\nproperty float f_rest_5\nproperty float f_rest_6\nproperty float f_rest_7\nproperty float f_rest_8\nproperty float f_rest_9\nproperty float f_rest_10\nproperty float f_rest_11\nproperty float f_rest_12\nproperty float f_rest_13\nproperty float f_rest_14\nproperty float f_rest_15\nproperty float f_rest_16\nproperty float f_rest_17\nproperty float f_rest_18\nproperty float f_rest_19\nproperty float f_rest_20\nproperty float f_rest_21\nproperty float f_rest_22\nproperty float f_rest_23\nproperty float f_rest_24\nproperty float f_rest_25\nproperty float f_rest_26\nproperty float f_rest_27\nproperty float f_rest_28\nproperty float f_rest_29\nproperty float f_rest_30\nproperty float f_rest_31\nproperty float f_rest_32\nproperty float f_rest_33\nproperty float f_rest_34\nproperty float f_rest_35\nproperty float f_rest_36\nproperty float f_rest_37\nproperty float f_rest_38\nproperty float f_rest_39\nproperty float f_rest_40\nproperty float f_rest_41\nproperty float f_rest_42\nproperty float f_rest_43\nproperty float f_rest_44\nproperty float opacity\nproperty float scale_0\nproperty float scale_1\nproperty float scale_2\nproperty float rot_0\nproperty float rot_1\nproperty float rot_2\nproperty float rot_3\nend_header\n",
+    "row": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "nx": 0,
+      "ny": 0,
+      "nz": 0,
+      "f_dc_0": 0,
+      "f_dc_1": 0,
+      "f_dc_2": 0,
+      "f_rest_0": 0,
+      "f_rest_1": 0.30000001192092896,
+      "f_rest_2": 0,
+      "f_rest_3": 0,
+      "f_rest_4": 0,
+      "f_rest_5": 0,
+      "f_rest_6": 0,
+      "f_rest_7": 0,
+      "f_rest_8": 0,
+      "f_rest_9": 0,
+      "f_rest_10": 0,
+      "f_rest_11": 0.10000000149011612,
+      "f_rest_12": 0,
+      "f_rest_13": 0,
+      "f_rest_14": 0,
+      "f_rest_15": 0,
+      "f_rest_16": 0,
+      "f_rest_17": 0.11999999731779099,
+      "f_rest_18": 0,
+      "f_rest_19": 0,
+      "f_rest_20": 0,
+      "f_rest_21": 0,
+      "f_rest_22": 0,
+      "f_rest_23": 0,
+      "f_rest_24": 0,
+      "f_rest_25": 0,
+      "f_rest_26": 0,
+      "f_rest_27": 0,
+      "f_rest_28": 0,
+      "f_rest_29": 0,
+      "f_rest_30": 0,
+      "f_rest_31": 0,
+      "f_rest_32": 0,
+      "f_rest_33": 0,
+      "f_rest_34": 0,
+      "f_rest_35": 0,
+      "f_rest_36": 0,
+      "f_rest_37": 0,
+      "f_rest_38": 0,
+      "f_rest_39": 0,
+      "f_rest_40": 0,
+      "f_rest_41": 0,
+      "f_rest_42": 0,
+      "f_rest_43": 0,
+      "f_rest_44": 0,
+      "opacity": 2.1972243785858154,
+      "scale_0": -0.7985076904296875,
+      "scale_1": -2.9004220962524414,
+      "scale_2": -2.525728702545166,
+      "rot_0": 0.9238795042037964,
+      "rot_1": 0,
+      "rot_2": 0,
+      "rot_3": 0.3826834261417389
+    },
+    "scales": [
+      0.45000000260463785,
+      0.05499999986234736,
+      0.07999999534104729
+    ],
+    "opacity": 0.8999999821124621,
+    "normalizedQuaternion": [
+      0.9238795305660376,
+      0,
+      0,
+      0.3826834370613369
+    ],
+    "covariance": [
+      [
+        0.10276249913658093,
+        0.0997375011796579,
+        0
+      ],
+      [
+        0.0997375011796579,
+        0.10276250319245135,
+        0
+      ],
+      [
+        0,
+        0,
+        0.006399999254567588
+      ]
+    ],
+    "count": 1,
+    "shDegree": 3
+  },
+  "cpuReceipt": {
+    "scope": "Actual installed R32 Tria asset-enabled module CPU only",
+    "artifactSha256": "4b09c439070339a711329d307ec15d2130389ad576e0121def67b1962de35972",
+    "moduleSha256": "7a371e7c370357aa0b42b904812e70d86c232e68f04c288f098636283966dcaa",
+    "bindingSha256": "676dace3db593929f51a324fe3cdf7e5b735f0f6e311f279670624cb3dbf0355",
+    "width": 65,
+    "height": 65,
+    "results": [
+      {
+        "name": "front",
+        "eye": [
+          0,
+          0,
+          3
+        ],
+        "analyticRawColor": [
+          0.278784,
+          0.5,
+          0.5
+        ],
+        "projected": 1,
+        "degree": 3,
+        "center": [
+          137,
+          179,
+          179,
+          255
+        ],
+        "redBlue": 0.7653631284916201,
+        "greenBlue": 1,
+        "changed": 369,
+        "centroid": [
+          32,
+          32
+        ],
+        "moments": [
+          63.05874240399948,
+          -60.73637029694436,
+          63.05874240399948
+        ],
+        "correlation": -0.9631712904742638,
+        "verticalRatio": 1,
+        "rgbaSha256": "58b698b8ad1b4eaae335bc668a930a793f80809591e73a3bc89644c6a944b4ef",
+        "pngSha256": "f9b250494bb5c6c03645e231eb21044b2619a249bb62f0d87755054dc3648434"
+      },
+      {
+        "name": "back",
+        "eye": [
+          0,
+          0,
+          -3
+        ],
+        "analyticRawColor": [
+          0.721216,
+          0.5,
+          0.5
+        ],
+        "projected": 1,
+        "degree": 3,
+        "center": [
+          211,
+          179,
+          179,
+          255
+        ],
+        "redBlue": 1.1787709497206704,
+        "greenBlue": 1,
+        "changed": 369,
+        "centroid": [
+          32,
+          32
+        ],
+        "moments": [
+          63.05874240399948,
+          60.73637029694436,
+          63.05874240399948
+        ],
+        "correlation": 0.9631712904742638,
+        "verticalRatio": 1,
+        "rgbaSha256": "2550278c851fc868a1fea2ac174625589148ec6e1c8e2b3db84875f5938fd7bf",
+        "pngSha256": "2a36c9b7913005c15f14401acd5a36d14a13f2f61d6c4dd5f97765840945398b"
+      },
+      {
+        "name": "side",
+        "eye": [
+          3,
+          0,
+          0
+        ],
+        "analyticRawColor": [
+          0.5,
+          0.5586323,
+          0.5
+        ],
+        "projected": 1,
+        "degree": 3,
+        "center": [
+          179,
+          188,
+          179,
+          255
+        ],
+        "redBlue": 1,
+        "greenBlue": 1.0502793296089385,
+        "changed": 363,
+        "centroid": [
+          32,
+          32
+        ],
+        "moments": [
+          4.403742258532086,
+          0,
+          63.06505029208943
+        ],
+        "correlation": 0,
+        "verticalRatio": 14.320785956513067,
+        "rgbaSha256": "483b4f45106949443c13695ff131a9e5491c2bd28110397112f6fae2080fbece",
+        "pngSha256": "fdf1889670a98f4243860500ad54fc22d54d812f0992cdc4299211c926b73ee8"
+      }
+    ],
+    "allSemanticAssertionsPassed": true,
+    "noGpuRendererCreated": true
+  },
+  "independentPngRawAndMomentsVerified": true,
+  "observations": [
+    {
+      "name": "front",
+      "center": [
+        137,
+        179,
+        179,
+        255
+      ],
+      "changed": 369,
+      "moments": [
+        63.05874240399948,
+        -60.73637029694436,
+        63.05874240399948
+      ],
+      "correlation": -0.9631712904742638,
+      "verticalRatio": 1,
+      "pngSha256": "f9b250494bb5c6c03645e231eb21044b2619a249bb62f0d87755054dc3648434",
+      "rgbaSha256": "58b698b8ad1b4eaae335bc668a930a793f80809591e73a3bc89644c6a944b4ef"
+    },
+    {
+      "name": "back",
+      "center": [
+        211,
+        179,
+        179,
+        255
+      ],
+      "changed": 369,
+      "moments": [
+        63.05874240399948,
+        60.73637029694436,
+        63.05874240399948
+      ],
+      "correlation": 0.9631712904742638,
+      "verticalRatio": 1,
+      "pngSha256": "2a36c9b7913005c15f14401acd5a36d14a13f2f61d6c4dd5f97765840945398b",
+      "rgbaSha256": "2550278c851fc868a1fea2ac174625589148ec6e1c8e2b3db84875f5938fd7bf"
+    },
+    {
+      "name": "side",
+      "center": [
+        179,
+        188,
+        179,
+        255
+      ],
+      "changed": 363,
+      "moments": [
+        4.403742258532086,
+        0,
+        63.06505029208943
+      ],
+      "correlation": 0,
+      "verticalRatio": 14.320785956513067,
+      "pngSha256": "fdf1889670a98f4243860500ad54fc22d54d812f0992cdc4299211c926b73ee8",
+      "rgbaSha256": "483b4f45106949443c13695ff131a9e5491c2bd28110397112f6fae2080fbece"
+    }
+  ]
+}

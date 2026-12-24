@@ -1,0 +1,50 @@
+{
+  "schema": 2,
+  "workflowRun": "51639435153",
+  "workflowHead": "a6af7d624ff05407a41f907ce03f084a73047103",
+  "boundCommit": "192e8e306df2a4d963b7bf609ad126c648b54b9c",
+  "boundTree": "16434b943721271697573126157a31fe11f302b4",
+  "freshArtifactSha256": "eaea04c309751865dde34d044874bd7bb40c3cfcdb8da7352b347def78ce831c",
+  "bindingSha256": "676dace3db593929f51a324fe3cdf7e5b735f0f6e311f279670624cb3dbf0355",
+  "npmArchiveSha256": "263a7b9fa7c055e5d81afb852fb499c2eb1d15d4bdd9f4f9e08e5e63fd196759",
+  "outcomes": {
+    "visual": "success",
+    "recovery": "success",
+    "first_resize": "success"
+  },
+  "receipts": {
+    "visual": {
+      "sha256": "a91d6a6750bc106b7757feea0f7b255c6da3aa8885db1ecc47ba941ae555b121",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "webgpu": 22,
+        "webgl2": 22
+      },
+      "pass": true
+    },
+    "recovery": {
+      "sha256": "03b44b704961a488dedf8b520114f3e0eb9ee4af4827092658564161926d370c",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "webgpu": 5,
+        "webgl2": 4
+      },
+      "pass": true
+    },
+    "first-resize": {
+      "sha256": "64bacdac90f76e0a79af71307f27cd13b921f950627c654937f007634a2a4552",
+      "reportedPass": true,
+      "status": "OBSERVED_NO_HARM",
+      "barrierObserved": true,
+      "verifiedRawStages": {
+        "webgl2": 6
+      },
+      "pass": true
+    }
+  },
+  "expectedVisibleStages": 59,
+  "expectedRawRgbaFiles": 121,
+  "qualification": "Actual hosted software-browser replay only, not physical GPU, broad parity, performance or BFCache proof. BFCache manual NOT RUN.",
+  "inputReceiptSha256": "df1194971717e2809e5823e9e3a93728cbb97e4ff406433fa32f65f6985929e4",
+  "pass": true
+}

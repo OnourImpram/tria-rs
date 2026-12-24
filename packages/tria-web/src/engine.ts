@@ -1,6 +1,7 @@
 /// <reference lib="esnext.disposable" preserve="true" />
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm.js";
 import { FrameLoop, OrbitControls, trackRendererLoop, untrackRendererLoop } from "./controls.ts";
+import { AssetTransfer } from "./asset-transport.ts";
 import { fetchBytes, readPixels } from "./images.ts";
 import { arrayBufferBytes, localTypedView, requiredTypedView } from "./views.ts";
 import {
@@ -64,6 +65,7 @@ import type {
   SunShadowOptions,
   TextureId,
   TextureOptions,
+  TextureTransportOptions,
   UvTransform,
   Vec3Tuple,
 } from "./types.ts";
@@ -281,6 +283,7 @@ export class Geometries {
 }
 
 const TEXTURE_KEYS: Keys<TextureOptions> = { colorSpace: true, wrapU: true, wrapV: true, filter: true };
+const TEXTURE_TRANSPORT_KEYS: Keys<TextureTransportOptions> = { signal: true, maxSourceBytes: true };
 
 function textureFilter(options: TextureOptions): "linear" | "nearest" {
   checkOptions("texture", options, TEXTURE_KEYS);
@@ -309,9 +312,25 @@ export class Textures {
     return this.raw.create_texture_with_filter(width, height, data, colorSpace, wrapU, wrapV, filter);
   }
 
-  /** Downloads and decodes an image, and adds it. Needs a browser. */
-  async load(url: string | URL, options: TextureOptions = {}): Promise<TextureId> {
+  /**
+   * Downloads and decodes an image, and adds it. Needs a browser.
+   * Separate opt-in transport options bound source bytes and cancel before adoption.
+   * Without them, loading keeps its previous transport behavior.
+   */
+  async load(
+    url: string | URL,
+    options: TextureOptions = {},
+    transport?: TextureTransportOptions,
+  ): Promise<TextureId> {
     textureFilter(options);
+    if (transport !== undefined) {
+      checkOptions("texture transport", transport, TEXTURE_TRANSPORT_KEYS);
+      const transfer = new AssetTransfer(transport, () => assertEngineLive(this.raw));
+      return transfer.run(async () => {
+        const { bytes } = await transfer.fetchSource(url);
+        return transfer.withImageBitmap(bytes, image => this.create(image, options));
+      });
+    }
     const blob = new Blob([await fetchBytes(url)]);
     const image = await createImageBitmap(blob, {
       premultiplyAlpha: "none",

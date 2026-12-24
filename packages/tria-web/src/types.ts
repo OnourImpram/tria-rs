@@ -154,6 +154,14 @@ export interface TextureOptions {
   filter?: "linear" | "nearest";
 }
 
+/** Opt-in transport bounds for standalone textures.load(). */
+export interface TextureTransportOptions {
+  /** Cancels before upload; late results of non-abortable bitmap decoding are closed and ignored. */
+  signal?: AbortSignal;
+  /** Actual fetched source bytes before image decoding, 0–64 MiB. Default 64 MiB when opting in. */
+  maxSourceBytes?: number;
+}
+
 /** Pixels in memory. `ImageData` fits. */
 export interface PixelSource {
   /** Pixels in a row. */

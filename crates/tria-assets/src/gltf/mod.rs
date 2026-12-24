@@ -91,6 +91,7 @@ pub fn load_gltf_from<'a>(
     mut resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<Asset> {
     let (doc, bin) = parse_document(bytes, &mut limits)?;
+    let inferred = meshopt_inferred_placeholders(&doc, bin.is_some())?;
     let mut asset = Asset::default();
     for ext in &doc.extensions_used {
         if !SUPPORTED_EXTENSIONS.contains(&ext.as_str()) {
@@ -99,7 +100,7 @@ pub fn load_gltf_from<'a>(
                 .push(format!("optional extension ignored: {ext}"));
         }
     }
-    let buffers = buffers(&doc.buffers, bin, &mut limits, &mut resolve)?;
+    let buffers = buffers(&doc.buffers, bin, &inferred, &mut limits, &mut resolve)?;
     let reader = Reader::new(&doc, &buffers, &mut limits)?;
     material::load(&doc, &reader, &mut asset, &mut limits, &mut resolve)?;
     geometry::load(&doc, &reader, &mut asset, &mut limits)?;
@@ -132,7 +133,8 @@ pub fn load_gltf_from<'a>(
 /// to the same URI. This is only a lower bound: actual resource lengths and other import
 /// limits are checked on import, and image decoding has separate limits. URI strings are
 /// returned once, in first-occurrence order (buffers then images), without path or URL
-/// normalization. Embedded resources are omitted; GLB BIN length and padding are checked.
+/// normalization. Embedded resources are omitted; GLB BIN length and padding and
+/// `EXT_meshopt_compression` parent view bounds and stride agreement are checked.
 ///
 /// This function does not resolve resources, decode embedded data or images, or validate
 /// accessor contents. A successful manifest is not a guarantee that the full asset loads.
@@ -146,11 +148,12 @@ pub fn load_gltf_from<'a>(
 pub fn inspect_gltf_dependencies(bytes: &[u8], mut limits: Limits) -> Result<Vec<String>> {
     let is_glb = bytes.starts_with(b"glTF");
     let (doc, bin) = parse_document(bytes, &mut limits)?;
+    let inferred = meshopt_inferred_placeholders(&doc, bin.is_some())?;
     let mut names = Vec::new();
     let mut seen = HashSet::new();
     for (index, buffer) in doc.buffers.iter().enumerate() {
         let length = buffer_length(buffer)?;
-        if meshopt_placeholder(buffer) {
+        if meshopt_placeholder(buffer, inferred.get(index).copied().unwrap_or(false)) {
             continue;
         }
         match buffer.uri.as_deref() {
@@ -307,13 +310,70 @@ fn buffer_length(buffer: &raw::Buffer) -> Result<usize> {
     Ok(buffer.byte_length)
 }
 
-fn meshopt_placeholder(buffer: &raw::Buffer) -> bool {
+// Validate both representations' declared layout before any resource is
+// resolved. EXT permits a required compressed view's absent fallback buffer
+// to omit the optional fallback marker. Infer only buffers used exclusively
+// as such parents, never the compressed sources or a real GLB BIN buffer.
+fn meshopt_inferred_placeholders(doc: &raw::Document, has_bin: bool) -> Result<Vec<bool>> {
+    const PARENT: u8 = 1;
+    const OTHER: u8 = 2;
+    let required = doc
+        .extensions_required
+        .iter()
+        .any(|ext| ext == "EXT_meshopt_compression");
+    let mut usage = if required {
+        vec![0_u8; doc.buffers.len()]
+    } else {
+        Vec::new()
+    };
+    for view in &doc.buffer_views {
+        if let Some(ext) = &view.extensions.meshopt {
+            let parent = doc
+                .buffers
+                .get(view.buffer)
+                .ok_or(AssetError::Invalid("meshopt parent buffer index"))?;
+            if view
+                .byte_offset
+                .checked_add(view.byte_length)
+                .is_none_or(|end| end > parent.byte_length)
+            {
+                return Err(AssetError::Invalid(
+                    "meshopt parent bufferView outside buffer",
+                ));
+            }
+            if view
+                .byte_stride
+                .is_some_and(|stride| stride != ext.byte_stride)
+            {
+                return Err(AssetError::Invalid("meshopt parent byteStride mismatch"));
+            }
+            if let Some(flags) = usage.get_mut(view.buffer) {
+                *flags |= PARENT;
+            }
+            if let Some(flags) = usage.get_mut(ext.buffer) {
+                *flags |= OTHER;
+            }
+        } else if let Some(flags) = usage.get_mut(view.buffer) {
+            *flags |= OTHER;
+        }
+    }
+    Ok(usage
+        .into_iter()
+        .enumerate()
+        .map(|(index, flags)| {
+            flags == PARENT && doc.buffers[index].uri.is_none() && !(has_bin && index == 0)
+        })
+        .collect())
+}
+
+fn meshopt_placeholder(buffer: &raw::Buffer, inferred: bool) -> bool {
     buffer.uri.is_none()
-        && buffer
-            .extensions
-            .meshopt
-            .as_ref()
-            .is_some_and(|m| m.fallback)
+        && (inferred
+            || buffer
+                .extensions
+                .meshopt
+                .as_ref()
+                .is_some_and(|m| m.fallback))
 }
 
 // A GLB may contain one embedded buffer, with up to three zero padding bytes.
@@ -335,13 +395,14 @@ fn glb_buffer<'a>(
 fn buffers<'a>(
     descriptions: &[raw::Buffer],
     bin: Option<&'a [u8]>,
+    inferred: &[bool],
     limits: &mut Limits,
     resolve: &mut impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<Vec<Cow<'a, [u8]>>> {
     let mut resources = Vec::with_capacity(descriptions.len());
     for (index, buffer) in descriptions.iter().enumerate() {
         let n = buffer_length(buffer)?;
-        if meshopt_placeholder(buffer) {
+        if meshopt_placeholder(buffer, inferred.get(index).copied().unwrap_or(false)) {
             resources.push(Cow::Borrowed(&[][..]));
             continue;
         }

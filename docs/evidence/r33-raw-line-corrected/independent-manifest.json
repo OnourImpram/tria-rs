@@ -1,0 +1,2203 @@
+{
+  "runtime_source": "06618767cbcc3cb5c09977358f9e8bd9d27c7330",
+  "runtime_tree": "242fd36dc57f296761f0ee593ebfe3e9ebfee8f9",
+  "format_only_source": "01ca3f60a5ae87209398a923abc2514835d07e98",
+  "format_only_tree": "a3ca70da227e6853ad7623eca182a9826bc7e154",
+  "unchanged_production_blob": "ab9dbda84aaf2881b988303cfbf5882abadb5318",
+  "helper": "596b65ca8fa575b225c9dd7083848e8a169f7310",
+  "run": 51646429399,
+  "job": 159641415906,
+  "original_conclusion": "failure",
+  "artifact_id": 17793256775,
+  "artifact": {
+    "path": "docs/evidence/r33-raw-line-corrected/17793256775-runtime-fmt-failure.zip",
+    "bytes": 22626,
+    "sha256": "e2fdfc61397c5bb926f695ac0921489616d4e366a7dc476f898c9f42ba440570",
+    "crc_verified": true,
+    "unique_safe_paths": true,
+    "checksum_manifest_members": 35,
+    "members": [
+      {
+        "path": "SHA256SUMS",
+        "bytes": 2928,
+        "sha256": "9a06f21e7ee698c83d57ff68a41dfd0eb524a0f4f2f68c70d4eb595c99970795"
+      },
+      {
+        "path": "clippy.log",
+        "bytes": 825,
+        "sha256": "b3d3a4b205fc4824eb58ffc610fc6babcd4a62344a55a8697fbe308abe56e415"
+      },
+      {
+        "path": "clippy.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "correction-receipt.json",
+        "bytes": 33839,
+        "sha256": "58100cc8dc2f692aaa86e8a54efd04023b31fcc73e746788405cfbf13eb9d97d"
+      },
+      {
+        "path": "coverage/render-classification.json",
+        "bytes": 11449,
+        "sha256": "8a7b9b177700cffec4d05975ede030c8587d92f9493867d979e4b465c132e2cc"
+      },
+      {
+        "path": "coverage/render.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "coverage/render.log",
+        "bytes": 13000,
+        "sha256": "4d487d9b869c9f2ab51af307d66de0f533c23173297a16e2f54ae93191748135"
+      },
+      {
+        "path": "coverage-guard.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "coverage-guard.log",
+        "bytes": 11449,
+        "sha256": "8a7b9b177700cffec4d05975ede030c8587d92f9493867d979e4b465c132e2cc"
+      },
+      {
+        "path": "cpu-old.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "cpu-old.log",
+        "bytes": 14796,
+        "sha256": "dcd18af611b9bbdf4d0a53f5d8d670375c585f5917cd45719ac2e508bdb53f86"
+      },
+      {
+        "path": "cross-cpu.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "cross-cpu.log",
+        "bytes": 12059,
+        "sha256": "883325fbc3e845a83f08625225c7d81facb25251c41127206f535615e8e5ad25"
+      },
+      {
+        "path": "environment.txt",
+        "bytes": 497,
+        "sha256": "c96351a68ba2c2c856fe576e4e4ce7c9c6182f1d22c1678cd8486c539f5d9f3d"
+      },
+      {
+        "path": "fmt.exit",
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      {
+        "path": "fmt.log",
+        "bytes": 1527,
+        "sha256": "ccc4a38f1b24dda073aad37f22b435114aabe9c82776e684571709f367938444"
+      },
+      {
+        "path": "guard.log",
+        "bytes": 235,
+        "sha256": "af4449d1edd815294a3edfe4ed5e9fc0c908f65aaf6167da1b24e4e5db1a2cc2"
+      },
+      {
+        "path": "helper-paths.txt",
+        "bytes": 70,
+        "sha256": "8d03503bc1b671bace6af328629a10814d36dec0a29c790b2f253d174e7ed17f"
+      },
+      {
+        "path": "r32/new-cache.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "r32/new-cache.log",
+        "bytes": 1527,
+        "sha256": "9bc5a9725cd197dbc98d9e7898a1215cc9e03e5579df7427551d7932d5ac9f13"
+      },
+      {
+        "path": "r32/new-cpu.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "r32/new-cpu.log",
+        "bytes": 2277,
+        "sha256": "3674e4d8ea27a257ec8f3f9a7e602783c155f2c245abd685cc9e2e2a64df9997"
+      },
+      {
+        "path": "r32/new-gpu.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "r32/new-gpu.log",
+        "bytes": 7688,
+        "sha256": "e93951ce5f6102dd780d85dab708023afc49d064efa8530d0497e0a060714907"
+      },
+      {
+        "path": "r32/rc.txt",
+        "bytes": 32,
+        "sha256": "cb825e8bb44b934e08b626faad8fb390aa80853f7d86f617331b3850c622b3e9"
+      },
+      {
+        "path": "r32/receipt.json",
+        "bytes": 12450,
+        "sha256": "d652eec446671f7ca8f8eed9e7dce7b03e427f7b6a12ee6b64e7cfcff7448cd3"
+      },
+      {
+        "path": "r32/status.json",
+        "bytes": 129,
+        "sha256": "7725e8b0da4a679beccbb150f51673e896209b6225401df8f180a452b3fd9fac"
+      },
+      {
+        "path": "r32-guard.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "r32-guard.log",
+        "bytes": 148,
+        "sha256": "f761aeb45becebdf6672f1d900b9e051b8797209fcf66bbaff27a016c21aff74"
+      },
+      {
+        "path": "rc.txt",
+        "bytes": 108,
+        "sha256": "4ae2e84f28727358f26fe2678c6d14f1d9a675b4f41847d8b715e50cf152489c"
+      },
+      {
+        "path": "sample.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "sample.log",
+        "bytes": 7423,
+        "sha256": "81bbdbb072ecf8ad01aaf197372edfc106af062e441ae8c836916ef7e0702385"
+      },
+      {
+        "path": "source-fixtures.sha256",
+        "bytes": 545,
+        "sha256": "2ddbcf9552982359c9f131d3c780a18f245ad42d67658d0a29767016a9d62cdc"
+      },
+      {
+        "path": "source-paths.txt",
+        "bytes": 215,
+        "sha256": "17dfaaad6876a2e8c7ee01cbb088623005fed66615fd1ffa83f54298ae5d82bf"
+      },
+      {
+        "path": "source.txt",
+        "bytes": 192,
+        "sha256": "394e5f7e8e39c036e29e535e09ea9bc3d41e271d683f6fa5c520a950e428ecd0"
+      },
+      {
+        "path": "toolchain.txt",
+        "bytes": 235,
+        "sha256": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+      }
+    ]
+  },
+  "source": "596b65ca8fa575b225c9dd7083848e8a169f7310\n9ed2ca71a3b103eba38df71b36ef207429ddd7b7\n06618767cbcc3cb5c09977358f9e8bd9d27c7330\n242fd36dc57f296761f0ee593ebfe3e9ebfee8f9\ntracked_worktree_clean=true\n",
+  "environment": "VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json\nVK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json\nXDG_RUNTIME_DIR=/home/runner/work/_temp/tria-r33-corrected-xdg\nLinux runnervmdxvd2 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:36:36 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux\nlibgl1-mesa-dri:amd64\t25.2.8-0ubuntu0.24.04.5\nmesa-vulkan-drivers:amd64\t25.2.8-0ubuntu0.24.04.5\n70d49f7fd41a7593a4e283543ed4855c139c700e5c1b31792f56e9576ede2398  /usr/share/vulkan/icd.d/lvp_icd.json\n",
+  "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\n",
+  "rc": {
+    "coverage/render": 0,
+    "sample": 0,
+    "cpu-old": 0,
+    "cross-cpu": 0,
+    "r32/new-cpu": 0,
+    "r32/new-gpu": 0,
+    "r32/new-cache": 0,
+    "clippy": 0,
+    "fmt": 1
+  },
+  "actual_receipt": {
+    "tested_source": "06618767cbcc3cb5c09977358f9e8bd9d27c7330",
+    "source_tree": "242fd36dc57f296761f0ee593ebfe3e9ebfee8f9",
+    "rc": {
+      "coverage/render": 0,
+      "sample": 0,
+      "cpu-old": 0,
+      "cross-cpu": 0,
+      "r32/new-cpu": 0,
+      "r32/new-gpu": 0,
+      "r32/new-cache": 0,
+      "clippy": 0,
+      "fmt": 1
+    },
+    "original_60_row_corrected": {
+      "status": "observed_no_gap",
+      "exit": 0,
+      "witnesses": [
+        [
+          "subpixel",
+          "RawBlend",
+          "false",
+          "1",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "RawBlend",
+          "false",
+          "2",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "RawBlend",
+          "true",
+          "1",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "RawBlend",
+          "true",
+          "2",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugScene",
+          "false",
+          "1",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugScene",
+          "false",
+          "2",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugScene",
+          "true",
+          "1",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugScene",
+          "true",
+          "2",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugOverlay",
+          "false",
+          "1",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugOverlay",
+          "false",
+          "2",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugOverlay",
+          "true",
+          "1",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugOverlay",
+          "true",
+          "2",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "RawBlend",
+          "false",
+          "1",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "RawBlend",
+          "false",
+          "2",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "RawBlend",
+          "true",
+          "1",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "RawBlend",
+          "true",
+          "2",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "DebugScene",
+          "false",
+          "1",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "DebugScene",
+          "false",
+          "2",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "DebugScene",
+          "true",
+          "1",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "DebugScene",
+          "true",
+          "2",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "DebugOverlay",
+          "false",
+          "1",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "DebugOverlay",
+          "false",
+          "2",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "DebugOverlay",
+          "true",
+          "1",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "DebugOverlay",
+          "true",
+          "2",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ]
+      ],
+      "controls": [
+        [
+          "integer_horizontal",
+          "RawBlend",
+          "false",
+          "1",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "integer_horizontal",
+          "RawBlend",
+          "false",
+          "2",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "integer_horizontal",
+          "RawBlend",
+          "true",
+          "1",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "integer_horizontal",
+          "RawBlend",
+          "true",
+          "2",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "integer_horizontal",
+          "DebugScene",
+          "false",
+          "1",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "integer_horizontal",
+          "DebugScene",
+          "false",
+          "2",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "integer_horizontal",
+          "DebugScene",
+          "true",
+          "1",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "integer_horizontal",
+          "DebugScene",
+          "true",
+          "2",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "integer_horizontal",
+          "DebugOverlay",
+          "false",
+          "1",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "integer_horizontal",
+          "DebugOverlay",
+          "false",
+          "2",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "integer_horizontal",
+          "DebugOverlay",
+          "true",
+          "1",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "188, 0, 0, 255",
+          "188, 0, 0, 255"
+        ],
+        [
+          "integer_horizontal",
+          "DebugOverlay",
+          "true",
+          "2",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "225, 0, 0, 255",
+          "225, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "RawBlend",
+          "false",
+          "1",
+          "00000000",
+          "0",
+          "0",
+          "0",
+          "true",
+          "0, 0, 0, 255",
+          "0, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "RawBlend",
+          "false",
+          "1",
+          "3f800000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "255, 0, 0, 255",
+          "255, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "RawBlend",
+          "true",
+          "1",
+          "00000000",
+          "0",
+          "0",
+          "0",
+          "true",
+          "0, 0, 0, 255",
+          "0, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "RawBlend",
+          "true",
+          "1",
+          "3f800000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "255, 0, 0, 255",
+          "255, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugScene",
+          "false",
+          "1",
+          "00000000",
+          "0",
+          "0",
+          "0",
+          "true",
+          "0, 0, 0, 255",
+          "0, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugScene",
+          "false",
+          "1",
+          "3f800000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "255, 0, 0, 255",
+          "255, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugScene",
+          "true",
+          "1",
+          "00000000",
+          "0",
+          "0",
+          "0",
+          "true",
+          "0, 0, 0, 255",
+          "0, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugScene",
+          "true",
+          "1",
+          "3f800000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "255, 0, 0, 255",
+          "255, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugOverlay",
+          "false",
+          "1",
+          "00000000",
+          "0",
+          "0",
+          "0",
+          "true",
+          "0, 0, 0, 255",
+          "0, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugOverlay",
+          "false",
+          "1",
+          "3f800000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "255, 0, 0, 255",
+          "255, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugOverlay",
+          "true",
+          "1",
+          "00000000",
+          "0",
+          "0",
+          "0",
+          "true",
+          "0, 0, 0, 255",
+          "0, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "DebugOverlay",
+          "true",
+          "1",
+          "3f800000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "255, 0, 0, 255",
+          "255, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "Opaque",
+          "false",
+          "1",
+          "3f800000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "255, 0, 0, 255",
+          "255, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "Opaque",
+          "true",
+          "1",
+          "3f800000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "255, 0, 0, 255",
+          "255, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "Mask",
+          "false",
+          "1",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "255, 0, 0, 255",
+          "255, 0, 0, 255"
+        ],
+        [
+          "subpixel",
+          "Mask",
+          "true",
+          "1",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "true",
+          "255, 0, 0, 255",
+          "255, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "Opaque",
+          "false",
+          "1",
+          "3f800000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "255, 0, 0, 255",
+          "255, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "Opaque",
+          "true",
+          "1",
+          "3f800000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "255, 0, 0, 255",
+          "255, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "Mask",
+          "false",
+          "1",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "255, 0, 0, 255",
+          "255, 0, 0, 255"
+        ],
+        [
+          "fractional_diagonal",
+          "Mask",
+          "true",
+          "1",
+          "3f000000",
+          "5",
+          "0",
+          "0",
+          "true",
+          "255, 0, 0, 255",
+          "255, 0, 0, 255"
+        ]
+      ],
+      "depth_controls": [
+        [
+          "RawBlend",
+          "false",
+          "0",
+          "0",
+          "188, 0, 188, 255",
+          "188, 0, 188, 255"
+        ],
+        [
+          "RawBlend",
+          "true",
+          "0",
+          "0",
+          "188, 0, 188, 255",
+          "188, 0, 188, 255"
+        ],
+        [
+          "DebugScene",
+          "false",
+          "0",
+          "0",
+          "188, 0, 188, 255",
+          "188, 0, 188, 255"
+        ],
+        [
+          "DebugScene",
+          "true",
+          "0",
+          "0",
+          "188, 0, 188, 255",
+          "188, 0, 188, 255"
+        ]
+      ],
+      "summary": "R33_DDA_SUMMARY witnesses=24 differing=0 controls=36"
+    },
+    "new_varying_42_rows": [
+      [
+        "nearest",
+        "RawBlend",
+        "false",
+        "0",
+        "0",
+        "true",
+        "0, 225, 0, 255",
+        "0, 225, 0, 255"
+      ],
+      [
+        "nearest",
+        "RawBlend",
+        "true",
+        "0",
+        "0",
+        "true",
+        "0, 225, 0, 255",
+        "0, 225, 0, 255"
+      ],
+      [
+        "nearest",
+        "DebugScene",
+        "false",
+        "0",
+        "0",
+        "true",
+        "0, 225, 0, 255",
+        "0, 225, 0, 255"
+      ],
+      [
+        "nearest",
+        "DebugScene",
+        "true",
+        "0",
+        "0",
+        "true",
+        "0, 225, 0, 255",
+        "0, 225, 0, 255"
+      ],
+      [
+        "nearest",
+        "DebugOverlay",
+        "false",
+        "0",
+        "0",
+        "true",
+        "0, 225, 0, 255",
+        "0, 225, 0, 255"
+      ],
+      [
+        "nearest",
+        "DebugOverlay",
+        "true",
+        "0",
+        "0",
+        "true",
+        "0, 225, 0, 255",
+        "0, 225, 0, 255"
+      ],
+      [
+        "spatial_tie",
+        "RawBlend",
+        "false",
+        "0",
+        "0",
+        "true",
+        "137, 0, 0, 255",
+        "137, 0, 0, 255"
+      ],
+      [
+        "spatial_tie",
+        "RawBlend",
+        "true",
+        "0",
+        "0",
+        "true",
+        "137, 0, 0, 255",
+        "137, 0, 0, 255"
+      ],
+      [
+        "spatial_tie",
+        "DebugScene",
+        "false",
+        "0",
+        "0",
+        "true",
+        "137, 0, 0, 255",
+        "137, 0, 0, 255"
+      ],
+      [
+        "spatial_tie",
+        "DebugScene",
+        "true",
+        "0",
+        "0",
+        "true",
+        "137, 0, 0, 255",
+        "137, 0, 0, 255"
+      ],
+      [
+        "spatial_tie",
+        "DebugOverlay",
+        "false",
+        "0",
+        "0",
+        "true",
+        "137, 0, 0, 255",
+        "137, 0, 0, 255"
+      ],
+      [
+        "spatial_tie",
+        "DebugOverlay",
+        "true",
+        "0",
+        "0",
+        "true",
+        "137, 0, 0, 255",
+        "137, 0, 0, 255"
+      ],
+      [
+        "depth_tie",
+        "RawBlend",
+        "false",
+        "0",
+        "0",
+        "true",
+        "137, 0, 0, 255",
+        "137, 0, 0, 255"
+      ],
+      [
+        "depth_tie",
+        "RawBlend",
+        "true",
+        "0",
+        "0",
+        "true",
+        "137, 0, 0, 255",
+        "137, 0, 0, 255"
+      ],
+      [
+        "depth_tie",
+        "DebugScene",
+        "false",
+        "0",
+        "0",
+        "true",
+        "137, 0, 0, 255",
+        "137, 0, 0, 255"
+      ],
+      [
+        "depth_tie",
+        "DebugScene",
+        "true",
+        "0",
+        "0",
+        "true",
+        "137, 0, 0, 255",
+        "137, 0, 0, 255"
+      ],
+      [
+        "depth_tie",
+        "DebugOverlay",
+        "false",
+        "0",
+        "0",
+        "true",
+        "137, 0, 0, 255",
+        "137, 0, 0, 255"
+      ],
+      [
+        "depth_tie",
+        "DebugOverlay",
+        "true",
+        "0",
+        "0",
+        "true",
+        "137, 0, 0, 255",
+        "137, 0, 0, 255"
+      ],
+      [
+        "rgba_tie",
+        "RawBlend",
+        "false",
+        "0",
+        "0",
+        "true",
+        "0, 225, 0, 255",
+        "0, 225, 0, 255"
+      ],
+      [
+        "rgba_tie",
+        "RawBlend",
+        "true",
+        "0",
+        "0",
+        "true",
+        "0, 225, 0, 255",
+        "0, 225, 0, 255"
+      ],
+      [
+        "rgba_tie",
+        "DebugScene",
+        "false",
+        "0",
+        "0",
+        "true",
+        "0, 225, 0, 255",
+        "0, 225, 0, 255"
+      ],
+      [
+        "rgba_tie",
+        "DebugScene",
+        "true",
+        "0",
+        "0",
+        "true",
+        "0, 225, 0, 255",
+        "0, 225, 0, 255"
+      ],
+      [
+        "rgba_tie",
+        "DebugOverlay",
+        "false",
+        "0",
+        "0",
+        "true",
+        "0, 225, 0, 255",
+        "0, 225, 0, 255"
+      ],
+      [
+        "rgba_tie",
+        "DebugOverlay",
+        "true",
+        "0",
+        "0",
+        "true",
+        "0, 225, 0, 255",
+        "0, 225, 0, 255"
+      ],
+      [
+        "zero_alpha",
+        "RawBlend",
+        "false",
+        "0",
+        "0",
+        "true",
+        "0, 0, 0, 255",
+        "0, 0, 0, 255"
+      ],
+      [
+        "zero_alpha",
+        "RawBlend",
+        "true",
+        "0",
+        "0",
+        "true",
+        "0, 0, 0, 255",
+        "0, 0, 0, 255"
+      ],
+      [
+        "zero_alpha",
+        "DebugScene",
+        "false",
+        "0",
+        "0",
+        "true",
+        "0, 0, 0, 255",
+        "0, 0, 0, 255"
+      ],
+      [
+        "zero_alpha",
+        "DebugScene",
+        "true",
+        "0",
+        "0",
+        "true",
+        "0, 0, 0, 255",
+        "0, 0, 0, 255"
+      ],
+      [
+        "zero_alpha",
+        "DebugOverlay",
+        "false",
+        "0",
+        "0",
+        "true",
+        "0, 0, 0, 255",
+        "0, 0, 0, 255"
+      ],
+      [
+        "zero_alpha",
+        "DebugOverlay",
+        "true",
+        "0",
+        "0",
+        "true",
+        "0, 0, 0, 255",
+        "0, 0, 0, 255"
+      ],
+      [
+        "perspective",
+        "RawBlend",
+        "false",
+        "0",
+        "0",
+        "true",
+        "144, 104, 0, 255",
+        "144, 104, 0, 255"
+      ],
+      [
+        "perspective",
+        "RawBlend",
+        "true",
+        "0",
+        "0",
+        "true",
+        "144, 104, 0, 255",
+        "144, 104, 0, 255"
+      ],
+      [
+        "perspective",
+        "DebugScene",
+        "false",
+        "0",
+        "0",
+        "true",
+        "144, 104, 0, 255",
+        "144, 104, 0, 255"
+      ],
+      [
+        "perspective",
+        "DebugScene",
+        "true",
+        "0",
+        "0",
+        "true",
+        "144, 104, 0, 255",
+        "144, 104, 0, 255"
+      ],
+      [
+        "perspective",
+        "DebugOverlay",
+        "false",
+        "0",
+        "0",
+        "true",
+        "144, 104, 0, 255",
+        "144, 104, 0, 255"
+      ],
+      [
+        "perspective",
+        "DebugOverlay",
+        "true",
+        "0",
+        "0",
+        "true",
+        "144, 104, 0, 255",
+        "144, 104, 0, 255"
+      ],
+      [
+        "near_clipped",
+        "RawBlend",
+        "false",
+        "0",
+        "0",
+        "true",
+        "137, 137, 0, 255",
+        "137, 137, 0, 255"
+      ],
+      [
+        "near_clipped",
+        "RawBlend",
+        "true",
+        "0",
+        "0",
+        "true",
+        "137, 137, 0, 255",
+        "137, 137, 0, 255"
+      ],
+      [
+        "near_clipped",
+        "DebugScene",
+        "false",
+        "0",
+        "0",
+        "true",
+        "137, 137, 0, 255",
+        "137, 137, 0, 255"
+      ],
+      [
+        "near_clipped",
+        "DebugScene",
+        "true",
+        "0",
+        "0",
+        "true",
+        "137, 137, 0, 255",
+        "137, 137, 0, 255"
+      ],
+      [
+        "near_clipped",
+        "DebugOverlay",
+        "false",
+        "0",
+        "0",
+        "true",
+        "137, 137, 0, 255",
+        "137, 137, 0, 255"
+      ],
+      [
+        "near_clipped",
+        "DebugOverlay",
+        "true",
+        "0",
+        "0",
+        "true",
+        "137, 137, 0, 255",
+        "137, 137, 0, 255"
+      ]
+    ],
+    "old_cpu_result_counts": [
+      [
+        "92",
+        "0",
+        "0"
+      ],
+      [
+        "2",
+        "0",
+        "0"
+      ],
+      [
+        "2",
+        "0",
+        "0"
+      ]
+    ],
+    "old_mask_rows": 28,
+    "old_cross_rows": [
+      "0.7853982",
+      "-0.7853982"
+    ],
+    "r32_exact_named": {
+      "tested_source": "06618767cbcc3cb5c09977358f9e8bd9d27c7330",
+      "source_tree": "242fd36dc57f296761f0ee593ebfe3e9ebfee8f9",
+      "rc": {
+        "new-cpu": 0,
+        "new-gpu": 0,
+        "new-cache": 0
+      },
+      "libtest_counts": {
+        "new-cpu": [
+          1,
+          0,
+          0
+        ],
+        "new-gpu": [
+          1,
+          0,
+          0
+        ],
+        "new-cache": [
+          1,
+          0,
+          0
+        ]
+      },
+      "raw_blend": {
+        "new-cpu": {
+          "controls": [
+            [
+              "CPU",
+              "Line",
+              "49",
+              "49"
+            ],
+            [
+              "CPU",
+              "Point",
+              "1",
+              "1"
+            ]
+          ],
+          "depth": [
+            [
+              "CPU",
+              "Line",
+              "00000000",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "CPU",
+              "Line",
+              "3f000000",
+              "49",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "CPU",
+              "Line",
+              "3f7fbe77",
+              "49",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "CPU",
+              "Line",
+              "3f800000",
+              "49",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "CPU",
+              "Point",
+              "00000000",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "CPU",
+              "Point",
+              "3f000000",
+              "1",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "CPU",
+              "Point",
+              "3f7fbe77",
+              "1",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "CPU",
+              "Point",
+              "3f800000",
+              "1",
+              "0",
+              "0",
+              "0",
+              "0"
+            ]
+          ],
+          "order": [
+            [
+              "CPU",
+              "Line",
+              "true",
+              "0",
+              "0",
+              "0",
+              "0",
+              "188, 0, 137, 255",
+              "188, 0, 137, 255"
+            ],
+            [
+              "CPU",
+              "Line",
+              "false",
+              "0",
+              "0",
+              "0",
+              "0",
+              "188, 0, 137, 255",
+              "188, 0, 137, 255"
+            ],
+            [
+              "CPU",
+              "Point",
+              "true",
+              "0",
+              "0",
+              "0",
+              "0",
+              "188, 0, 137, 255",
+              "188, 0, 137, 255"
+            ],
+            [
+              "CPU",
+              "Point",
+              "false",
+              "0",
+              "0",
+              "0",
+              "0",
+              "188, 0, 137, 255",
+              "188, 0, 137, 255"
+            ]
+          ],
+          "adapters": []
+        },
+        "new-gpu": {
+          "controls": [
+            [
+              "GPU WebGpuFull samples=1",
+              "Line",
+              "48",
+              "48"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Point",
+              "1",
+              "1"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Line",
+              "49",
+              "49"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Point",
+              "1",
+              "1"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Line",
+              "48",
+              "48"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Point",
+              "1",
+              "1"
+            ]
+          ],
+          "depth": [
+            [
+              "GPU WebGpuFull samples=1",
+              "Line",
+              "00000000",
+              "0",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Line",
+              "3f000000",
+              "48",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Line",
+              "3f7fbe77",
+              "48",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Line",
+              "3f800000",
+              "48",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Point",
+              "00000000",
+              "0",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Point",
+              "3f000000",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Point",
+              "3f7fbe77",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Point",
+              "3f800000",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Line",
+              "00000000",
+              "0",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Line",
+              "3f000000",
+              "49",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Line",
+              "3f7fbe77",
+              "49",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Line",
+              "3f800000",
+              "49",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Point",
+              "00000000",
+              "0",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Point",
+              "3f000000",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Point",
+              "3f7fbe77",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Point",
+              "3f800000",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Line",
+              "00000000",
+              "0",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Line",
+              "3f000000",
+              "48",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Line",
+              "3f7fbe77",
+              "48",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Line",
+              "3f800000",
+              "48",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Point",
+              "00000000",
+              "0",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Point",
+              "3f000000",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Point",
+              "3f7fbe77",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Point",
+              "3f800000",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ]
+          ],
+          "order": [
+            [
+              "GPU WebGpuFull samples=1",
+              "Line",
+              "true",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Line",
+              "false",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Point",
+              "true",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Point",
+              "false",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Line",
+              "true",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Line",
+              "false",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Point",
+              "true",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Point",
+              "false",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Line",
+              "true",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Line",
+              "false",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Point",
+              "true",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Point",
+              "false",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ]
+          ],
+          "adapters": [
+            [
+              "WebGpuFull",
+              "1",
+              "Rgba16Float",
+              "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+            ],
+            [
+              "WebGpuFull",
+              "4",
+              "Rgba16Float",
+              "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+            ],
+            [
+              "WebGl2Downlevel",
+              "1",
+              "Rgba16Float",
+              "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+            ]
+          ]
+        }
+      },
+      "raw_blend_cache_modes": [
+        [
+          "WebGpuFull",
+          "1"
+        ],
+        [
+          "WebGpuFull",
+          "4"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1"
+        ]
+      ],
+      "cache_adapters": [
+        [
+          "WebGpuFull",
+          "1",
+          "Rgba16Float",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "Rgba16Float",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "Rgba16Float",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ]
+      ],
+      "scope": "actual named native CPU and software Vulkan Full1x/4x/Tier1, no broad parity, browser, performance or physical GPU claim"
+    },
+    "scope": "native CPU line fix, prior R32 actual software Vulkan named controls only; no browser or physical GPU claim"
+  },
+  "exact_198_marker_lines": {
+    "coverage/render.log": {
+      "count": 61,
+      "exact_hosted": true
+    },
+    "sample.log": {
+      "count": 42,
+      "exact_hosted": true
+    },
+    "cpu-old.log": {
+      "count": 28,
+      "exact_hosted": true
+    },
+    "cross-cpu.log": {
+      "count": 2,
+      "exact_hosted": true
+    },
+    "r32/new-cpu.log": {
+      "count": 14,
+      "exact_hosted": true,
+      "exact_prior_final_same_driver": true
+    },
+    "r32/new-gpu.log": {
+      "count": 45,
+      "exact_hosted": true,
+      "exact_prior_final_same_driver": true
+    },
+    "r32/new-cache.log": {
+      "count": 6,
+      "exact_hosted": true,
+      "exact_prior_final_same_driver": true
+    },
+    "baseline_positive_controls_exact": true,
+    "exact_only_duplicate_pixel_difference": true
+  },
+  "independent_exact_guard_replay": {
+    "coverage_guard_rc": 0,
+    "r32_guard_rc": 0,
+    "original_summary_rc": 1,
+    "all_three_guard_logs_byte_identical": true,
+    "all_receipt_and_status_bytes_identical": true,
+    "original_overall_failure": "fmt=1",
+    "additional_runtime": 0,
+    "correction_receipt_sha256": "58100cc8dc2f692aaa86e8a54efd04023b31fcc73e746788405cfbf13eb9d97d"
+  },
+  "original_formatter_log": "Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/tests/r33_raw_line_coverage.rs:95:\n \n fn add(frame: &mut Frame, scene: &mut Scene, mesh: MeshData, material: Material) {\n     let node = scene.add_root(Node::new(\"DDA probe\")).unwrap();\n-    frame.draws.push(\n-        Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY).unwrap(),\n-    );\n+    frame\n+        .draws\n+        .push(Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY).unwrap());\n }\n \n fn base_frame(blocker: bool) -> (Frame, Scene) {\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/tests/r33_raw_line_sample.rs:46:\n         Mat4::perspective_rh_zo(core::f32::consts::FRAC_PI_2, 1.0, near, far).unwrap();\n     projection.elements[0] = 1.0;\n     projection.elements[5] = 1.0;\n-    neutral(Frame::new_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO))\n+    neutral(Frame::new_with_camera(\n+        Mat4::IDENTITY,\n+        projection,\n+        Vec3::ZERO,\n+    ))\n }\n \n fn ndc([x, y]: [f32; 2]) -> [f32; 2] {\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/tests/r33_raw_line_sample.rs:265:\n                 .iter()\n                 .filter(|&&rgba| rgba != [0, 0, 0, 255])\n                 .count(),\n-            case.reference.iter().filter(|(_, rgba)| rgba[3] > 0.0).count(),\n+            case.reference\n+                .iter()\n+                .filter(|(_, rgba)| rgba[3] > 0.0)\n+                .count(),\n             \"independent analytic coverage {}\",\n             case.name\n         );\n",
+  "three_exact_applied_formatter_hunks": [
+    {
+      "path": "crates/tria-render/tests/r33_raw_line_coverage.rs",
+      "old": "\nfn add(frame: &mut Frame, scene: &mut Scene, mesh: MeshData, material: Material) {\n    let node = scene.add_root(Node::new(\"DDA probe\")).unwrap();\n    frame.draws.push(\n        Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY).unwrap(),\n    );\n}\n\nfn base_frame(blocker: bool) -> (Frame, Scene) {",
+      "new": "\nfn add(frame: &mut Frame, scene: &mut Scene, mesh: MeshData, material: Material) {\n    let node = scene.add_root(Node::new(\"DDA probe\")).unwrap();\n    frame\n        .draws\n        .push(Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY).unwrap());\n}\n\nfn base_frame(blocker: bool) -> (Frame, Scene) {"
+    },
+    {
+      "path": "crates/tria-render/tests/r33_raw_line_sample.rs",
+      "old": "        Mat4::perspective_rh_zo(core::f32::consts::FRAC_PI_2, 1.0, near, far).unwrap();\n    projection.elements[0] = 1.0;\n    projection.elements[5] = 1.0;\n    neutral(Frame::new_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO))\n}\n\nfn ndc([x, y]: [f32; 2]) -> [f32; 2] {",
+      "new": "        Mat4::perspective_rh_zo(core::f32::consts::FRAC_PI_2, 1.0, near, far).unwrap();\n    projection.elements[0] = 1.0;\n    projection.elements[5] = 1.0;\n    neutral(Frame::new_with_camera(\n        Mat4::IDENTITY,\n        projection,\n        Vec3::ZERO,\n    ))\n}\n\nfn ndc([x, y]: [f32; 2]) -> [f32; 2] {"
+    },
+    {
+      "path": "crates/tria-render/tests/r33_raw_line_sample.rs",
+      "old": "                .iter()\n                .filter(|&&rgba| rgba != [0, 0, 0, 255])\n                .count(),\n            case.reference.iter().filter(|(_, rgba)| rgba[3] > 0.0).count(),\n            \"independent analytic coverage {}\",\n            case.name\n        );",
+      "new": "                .iter()\n                .filter(|&&rgba| rgba != [0, 0, 0, 255])\n                .count(),\n            case.reference\n                .iter()\n                .filter(|(_, rgba)| rgba[3] > 0.0)\n                .count(),\n            \"independent analytic coverage {}\",\n            case.name\n        );"
+    }
+  ],
+  "format_only_child_diff": {
+    "base": "06618767cbcc3cb5c09977358f9e8bd9d27c7330",
+    "base_tree": "242fd36dc57f296761f0ee593ebfe3e9ebfee8f9",
+    "format_only_no_ref": "01ca3f60a5ae87209398a923abc2514835d07e98",
+    "tree": "a3ca70da227e6853ad7623eca182a9826bc7e154",
+    "files": [
+      {
+        "path": "crates/tria-render/tests/r33_raw_line_coverage.rs",
+        "mode": "100644",
+        "blob": "8efac5d1987f7a0b2303608ee67f78d6bbf55151",
+        "sha256": "3293e515cc89366eee855196eeeee68681f9b00f0cc225f13cb0067dcdefe318",
+        "bytes": 11894,
+        "old": "cfbd4ec972e96283b07a9fedd75cb11c04df17c1"
+      },
+      {
+        "path": "crates/tria-render/tests/r33_raw_line_sample.rs",
+        "mode": "100644",
+        "blob": "d9ee6f49106b835be268ebca5bfb317033458dda",
+        "sha256": "61ad7ef872547925c76afc6605865cbeed3e59d37b9ee093e15c672f1978d867",
+        "bytes": 9585,
+        "old": "b5b67b450a1b6d85c8b2ecdec198e43cc262f606"
+      }
+    ],
+    "compare": [
+      {
+        "filename": "crates/tria-render/tests/r33_raw_line_coverage.rs",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 3,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "crates/tria-render/tests/r33_raw_line_sample.rs",
+        "status": "modified",
+        "additions": 9,
+        "deletions": 2,
+        "changes": 11,
+        "previous_filename": null
+      }
+    ],
+    "actual_original_fmt_hunks": 3,
+    "production_blob": "ab9dbda84aaf2881b988303cfbf5882abadb5318",
+    "additional_runtime": 0,
+    "final_fmt_check": "pending integrated"
+  },
+  "original_guard_log": "Traceback (most recent call last):\n  File \"<stdin>\", line 44, in <module>\nAssertionError: {'coverage/render': 0, 'sample': 0, 'cpu-old': 0, 'cross-cpu': 0, 'r32/new-cpu': 0, 'r32/new-gpu': 0, 'r32/new-cache': 0, 'clippy': 0, 'fmt': 1}\n",
+  "baseline_common": "docs/evidence/r33-guarded-baselines/tria-r33-render-baseline.zip and tria-r33-render-fixture-corrected-baseline.zip are release-owned original incomplete and complete guarded red archives, not duplicated here.",
+  "qualification": "Seven actual runtime commands, strict Clippy and both original subguards passed. Overall original workflow failed only rustfmt; three actually emitted test-only hunks were applied after execution. Final integrated strict format and named runtime gate still required. CPU line correction, actual prior R32 software Vulkan controls on llvmpipe CPU, no browser/hardware/general parity/performance or raw PNG claims. Worker budgets 1/4 only, no physical threading proof. Retains existing finite/t/W checks, no newly exhaustive nonfinite robustness."
+}

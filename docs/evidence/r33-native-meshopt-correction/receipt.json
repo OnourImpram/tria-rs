@@ -1,0 +1,305 @@
+{
+  "scope": "Actual native correction tested, wrapper fmt-only failure, exact formatter-only source later, no rerun",
+  "run": 51645691395,
+  "job": 159638964822,
+  "artifact": 17792895542,
+  "archiveBytes": 21771,
+  "sha256": "5c985d381ee1a9df66a2b69611eb900115c7a1bfc6750bc4f532e06546901cde",
+  "archiveCrc": true,
+  "memberCount": 19,
+  "memberHashes": {
+    "clippy-all-features.log": "c6c8fc1476013bdff69f6f391a13128d20321311ede687595a62872bf29a0252",
+    "clippy-default.log": "f0a807c8aafbf7d08b7913f02d1b1aefe3e259b1494862179bf01af37090d969",
+    "clippy-no-default.log": "a1ed9cb152aaae47afb5f20b7df95314d813a7b2228499e3654e12adb4d39212",
+    "commands.tsv": "845897e838a39d2d146efd05f488e58cebd75ba952353af1bd13a26d03f1a336",
+    "fmt-assets.log": "a0ac4e02d43b288f7961bcadf5d98aaee94ef5c868f0675de4d8e718d2374a89",
+    "manifest-all-features.log": "c15ad893b3fa294d69bb214a391cb9a367d95ab5f7e0d9d8c30d9ee58520f94c",
+    "manifest-default.log": "dccbded1ad91a4e8ee35128168c3f0a9cc226495aeb351936ccd0bfb89f38a50",
+    "manifest-no-default.log": "d8d545ebc18fe1e02e016698263702dd64f537b25d21d4b9937767257965fd5d",
+    "manifest-witness.tsv": "6ec7b106bed62c8918e2180e532da0d9780c5a0813e0eec371a5aee32495fe8d",
+    "source-clean.log": "b6626df152fd8b201405e35b058eb3eb9dd85dfc0f3803931fb9673398570f96",
+    "source-files.sha256": "11103a74fa80c662fd6d70607c20d7ff03463c3b7fa5298820cc3a6ee4fb6ee4",
+    "source-receipt.json": "ba949f1f51b1418a2552da48e2ff88a2913f359ba5fe8f05042c3f6af7704a0a",
+    "source-setup.log": "74d5a8d963c5e394293dfa1a134da1e9f9fb3be1a477b03de36a37d0034e7994",
+    "status.tsv": "3ca173a0d79fb6ff40d7dc07b51be2cc4e456606d759158debc96b1cec3c8334",
+    "suite-all-features.log": "607ed4e958aa88f7474b33b6ecf0196fd9f36777f7aa3f051743325301e59214",
+    "suite-default.log": "41a9cd1004977ce2017500440c7b10359f920bbbdd494c43afdee18a8a766893",
+    "suite-no-default.log": "7e6ff1a29a4d141fe833f9875ce242fd3573ffaf08bd58f7fdf5720d9f2167c5",
+    "suite-witness.tsv": "afaae82f53d35c77af38f0ed7789b89cce078ecb304e49214f0d0036a765e365"
+  },
+  "source": {
+    "helper": "dfbf33a735eab1cd558438a3fac98608b845e16d",
+    "source": "9b4728e5a77c3f78a52e3beb6ca117e227ab0ceb",
+    "tree": "5b7f8a23f870c679d4e57228160578cb699bdff0",
+    "run_id": "51645691395",
+    "run_attempt": "1"
+  },
+  "sourceFileHashes": "40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98  Cargo.toml\nb20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90  Cargo.lock\n84ff5e330690bfdb937c84a9fca5010abaf489ff381ff8adb3ce1d957fa672de  rust-toolchain.toml\n36819d367a91e44f7da3681c0e8cba82f2c771e663d283473ed93ff08e41f193  crates/tria-assets/src/gltf/mod.rs\n36eff1dc0270fb8eaea532e8c845679ccf083b59bfafd2104f2e0336358fb5d4  crates/tria-assets/src/gltf/access.rs\n1e1ef42964e7253c5b180d63c1d9622db6af9e55bb6ace773f32f6cf6e9df188  crates/tria-assets/src/gltf/raw.rs\neef4b317345bccb5d4363f4b9b5ff53fd61e442691805077670a1edddfec2144  crates/tria-assets/src/gltf/meshopt.rs\n733d987fee3f0eb55e944afeb8dbb85f791458efded469025343574686057ada  crates/tria-assets/tests/r31_gltf_dependency_manifest.rs\na3292a8f0dbeff1735a22417c4b3a4ca8ddd167cf5ec0f38b3f1f7f69a988faa  crates/tria-assets/tests/r32_glb_dependency_manifest.rs\nc90455748c8431dac4889faef81950d83df87f18151fc401ad21b140eef19c22  crates/tria-assets/tests/r33_meshopt_fallback.rs\n52075aaf8016cfcdf294afd71dec919aebf3de8e87cd109391e4848cc1b95c34  docs/ASSETS.md\n",
+  "status": "gate\tcommand_exit\tlog_exit\nfmt-assets\t1\t0\nmanifest-default\t0\t0\nnamed-witness-default\t0\t0\nsuite-default\t0\t0\nsuite-witness-default\t0\t0\nclippy-default\t0\t0\nmanifest-no-default\t0\t0\nnamed-witness-no-default\t0\t0\nsuite-no-default\t0\t0\nsuite-witness-no-default\t0\t0\nclippy-no-default\t0\t0\nmanifest-all-features\t0\t0\nnamed-witness-all-features\t0\t0\nsuite-all-features\t0\t0\nsuite-witness-all-features\t0\t0\nclippy-all-features\t0\t0\nsource-clean\t0\t0\n",
+  "namedWitness": "feature\ttest\tobserved_ok\ndefault\tr32_controls_plain_tagged_meshopt_triangle_and_exact_budget\t1\ndefault\tr33_desired_untagged_required_meshopt_json_matches_tagged\t1\ndefault\tr33_desired_untagged_required_meshopt_glb_manifest_and_import_match_tagged\t1\ndefault\tr33_desired_meshopt_parent_stride_mismatch_rejects_not_wrong_geometry\t1\ndefault\tr33_desired_meshopt_declared_parent_span_is_checked\t1\ndefault\tr33_desired_meshopt_parent_buffer_index_is_checked\t1\ndefault\tr32_controls_unusable_uri_less_buffers_must_not_be_inferred_as_fallback\t1\nno-default\tr32_controls_plain_tagged_meshopt_triangle_and_exact_budget\t1\nno-default\tr33_desired_untagged_required_meshopt_json_matches_tagged\t1\nno-default\tr33_desired_untagged_required_meshopt_glb_manifest_and_import_match_tagged\t1\nno-default\tr33_desired_meshopt_parent_stride_mismatch_rejects_not_wrong_geometry\t1\nno-default\tr33_desired_meshopt_declared_parent_span_is_checked\t1\nno-default\tr33_desired_meshopt_parent_buffer_index_is_checked\t1\nno-default\tr32_controls_unusable_uri_less_buffers_must_not_be_inferred_as_fallback\t1\nall-features\tr32_controls_plain_tagged_meshopt_triangle_and_exact_budget\t1\nall-features\tr33_desired_untagged_required_meshopt_json_matches_tagged\t1\nall-features\tr33_desired_untagged_required_meshopt_glb_manifest_and_import_match_tagged\t1\nall-features\tr33_desired_meshopt_parent_stride_mismatch_rejects_not_wrong_geometry\t1\nall-features\tr33_desired_meshopt_declared_parent_span_is_checked\t1\nall-features\tr33_desired_meshopt_parent_buffer_index_is_checked\t1\nall-features\tr32_controls_unusable_uri_less_buffers_must_not_be_inferred_as_fallback\t1\n",
+  "suiteWitness": "feature\tprevious_r32_passed\texpected_r33_passed\tobserved_passed\ndefault\t84\t91\t91\nno-default\t78\t85\t85\nall-features\t93\t100\t100\n",
+  "observed": {
+    "default": {
+      "named": 7,
+      "suite": 91,
+      "successfulTestGroups": [
+        6,
+        4,
+        6,
+        2,
+        13,
+        5,
+        0,
+        2,
+        10,
+        5,
+        7,
+        7,
+        3,
+        11,
+        6,
+        4
+      ],
+      "strictClippyExit0": true,
+      "cargoManifestWarnings": [
+        "warning: unused field `authors` in `workspace.package`",
+        "warning: workspace (manifest) generated 1 warning"
+      ]
+    },
+    "no-default": {
+      "named": 7,
+      "suite": 85,
+      "successfulTestGroups": [
+        6,
+        4,
+        1,
+        2,
+        13,
+        5,
+        0,
+        2,
+        10,
+        5,
+        7,
+        7,
+        3,
+        10,
+        6,
+        4
+      ],
+      "strictClippyExit0": true,
+      "cargoManifestWarnings": [
+        "warning: unused field `authors` in `workspace.package`",
+        "warning: workspace (manifest) generated 1 warning"
+      ]
+    },
+    "all-features": {
+      "named": 7,
+      "suite": 100,
+      "successfulTestGroups": [
+        6,
+        4,
+        6,
+        2,
+        13,
+        5,
+        7,
+        3,
+        10,
+        5,
+        7,
+        7,
+        3,
+        12,
+        6,
+        4
+      ],
+      "strictClippyExit0": true,
+      "cargoManifestWarnings": [
+        "warning: unused field `authors` in `workspace.package`",
+        "warning: workspace (manifest) generated 1 warning"
+      ]
+    }
+  },
+  "formatter": "Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-assets/src/gltf/mod.rs:337:\n                 .checked_add(view.byte_length)\n                 .is_none_or(|end| end > parent.byte_length)\n             {\n-                return Err(AssetError::Invalid(\"meshopt parent bufferView outside buffer\"));\n+                return Err(AssetError::Invalid(\n+                    \"meshopt parent bufferView outside buffer\",\n+                ));\n             }\n-            if view.byte_stride.is_some_and(|stride| stride != ext.byte_stride) {\n+            if view\n+                .byte_stride\n+                .is_some_and(|stride| stride != ext.byte_stride)\n+            {\n                 return Err(AssetError::Invalid(\"meshopt parent byteStride mismatch\"));\n             }\n             if let Some(flags) = usage.get_mut(view.buffer) {\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-assets/tests/r33_meshopt_fallback.rs:90:\n }\n \n fn glb_with_bin(mut document: Value, data: &[u8]) -> Vec<u8> {\n-    document[\"buffers\"][0].as_object_mut().unwrap().remove(\"uri\");\n+    document[\"buffers\"][0]\n+        .as_object_mut()\n+        .unwrap()\n+        .remove(\"uri\");\n     let mut json = as_json(&document);\n     while !json.len().is_multiple_of(4) {\n         json.push(b' ');\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-assets/tests/r33_meshopt_fallback.rs:174:\n     plain.as_object_mut().unwrap().remove(\"extensionsRequired\");\n     plain[\"buffers\"] = json!([{\"uri\": URI, \"byteLength\": DECODED_LEN}]);\n     plain[\"bufferViews\"][0][\"buffer\"] = json!(0);\n-    plain[\"bufferViews\"][0].as_object_mut().unwrap().remove(\"extensions\");\n+    plain[\"bufferViews\"][0]\n+        .as_object_mut()\n+        .unwrap()\n+        .remove(\"extensions\");\n     let (control, calls) = load_sidecar(&plain, &bytes, DECODED_LEN);\n     exact_triangle(&control.expect(\"plain positive must decode exact triangle\"));\n     assert_eq!(calls, vec![URI.to_owned()]);\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-assets/tests/r33_meshopt_fallback.rs:183:\n     tagged_control();\n     let document = doc();\n     let (rejected, calls) = load_sidecar(&document, &COMPRESSED, LOGICAL_BYTES - 1);\n-    assert_eq!(rejected.unwrap_err(), AssetError::Limit(\"meshopt decoded bytes\"));\n+    assert_eq!(\n+        rejected.unwrap_err(),\n+        AssetError::Limit(\"meshopt decoded bytes\")\n+    );\n     assert_eq!(calls, vec![URI.to_owned()]);\n     assert_eq!(\n         inspect_gltf_dependencies(&as_json(&document), budget(LOGICAL_BYTES)).unwrap(),\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-assets/tests/r33_meshopt_fallback.rs:233:\n         if n == exact {\n             exact_triangle(&loaded.unwrap());\n         } else {\n-            assert_eq!(loaded.unwrap_err(), AssetError::Limit(\"meshopt decoded bytes\"));\n+            assert_eq!(\n+                loaded.unwrap_err(),\n+                AssetError::Limit(\"meshopt decoded bytes\")\n+            );\n         }\n     }\n }\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-assets/tests/r33_meshopt_fallback.rs:256:\n     exact_triangle(&loaded.unwrap());\n     assert_eq!(calls, vec![URI.to_owned()]);\n     let (rejected, calls) = load_sidecar(&document, &COMPRESSED, LOGICAL_BYTES - 1);\n-    assert_eq!(rejected.unwrap_err(), AssetError::Limit(\"meshopt decoded bytes\"));\n+    assert_eq!(\n+        rejected.unwrap_err(),\n+        AssetError::Limit(\"meshopt decoded bytes\")\n+    );\n     assert_eq!(calls, vec![URI.to_owned()]);\n \n     // Multiple parent views can share the same absent fallback and the same\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-assets/tests/r33_meshopt_fallback.rs:274:\n     exact_triangle(&loaded.unwrap());\n     assert_eq!(calls, vec![URI.to_owned()]);\n     let (rejected, calls) = load_sidecar(&document, &COMPRESSED, exact - 1);\n-    assert_eq!(rejected.unwrap_err(), AssetError::Limit(\"meshopt decoded bytes\"));\n+    assert_eq!(\n+        rejected.unwrap_err(),\n+        AssetError::Limit(\"meshopt decoded bytes\")\n+    );\n     assert_eq!(calls, vec![URI.to_owned()]);\n }\n \nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-assets/tests/r33_meshopt_fallback.rs:316:\n         ),\n         Err(error) => {\n             assert_eq!(error, expected, \"{label}: wrong rejection\");\n-            assert!(calls.is_empty(), \"{label}: descriptor must fail before resolution\");\n+            assert!(\n+                calls.is_empty(),\n+                \"{label}: descriptor must fail before resolution\"\n+            );\n             assert_eq!(\n                 inspect_gltf_dependencies(&as_json(document), budget(LOGICAL_BYTES)).unwrap_err(),\n                 expected,\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-assets/tests/r33_meshopt_fallback.rs:394:\n     let mut source_ref = required.clone();\n     source_ref[\"bufferViews\"][0][\"extensions\"][EXT][\"buffer\"] = json!(1);\n     let mut unreferenced = required;\n-    for key in [\"bufferViews\", \"accessors\", \"meshes\", \"nodes\", \"scenes\", \"scene\"] {\n+    for key in [\n+        \"bufferViews\",\n+        \"accessors\",\n+        \"meshes\",\n+        \"nodes\",\n+        \"scenes\",\n+        \"scene\",\n+    ] {\n         unreferenced.as_object_mut().unwrap().remove(key);\n     }\n     for document in [optional, core_ref, source_ref, unreferenced] {\n",
+  "toolchain": "Helper: dfbf33a735eab1cd558438a3fac98608b845e16d\nSource parent: 9b4728e5a77c3f78a52e3beb6ca117e227ab0ceb\nSource tree: 5b7f8a23f870c679d4e57228160578cb699bdff0\nM\t.github/workflows/ci.yml\nA\t.github/workflows/r33-native-meshopt-correction.yml\nHEAD is now at 9b4728e R33: admit required EXT meshopt untagged fallbacks and validate parent descriptors\n40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98  Cargo.toml\nb20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90  Cargo.lock\n84ff5e330690bfdb937c84a9fca5010abaf489ff381ff8adb3ce1d957fa672de  rust-toolchain.toml\n36819d367a91e44f7da3681c0e8cba82f2c771e663d283473ed93ff08e41f193  crates/tria-assets/src/gltf/mod.rs\n36eff1dc0270fb8eaea532e8c845679ccf083b59bfafd2104f2e0336358fb5d4  crates/tria-assets/src/gltf/access.rs\n1e1ef42964e7253c5b180d63c1d9622db6af9e55bb6ace773f32f6cf6e9df188  crates/tria-assets/src/gltf/raw.rs\neef4b317345bccb5d4363f4b9b5ff53fd61e442691805077670a1edddfec2144  crates/tria-assets/src/gltf/meshopt.rs\n733d987fee3f0eb55e944afeb8dbb85f791458efded469025343574686057ada  crates/tria-assets/tests/r31_gltf_dependency_manifest.rs\na3292a8f0dbeff1735a22417c4b3a4ca8ddd167cf5ec0f38b3f1f7f69a988faa  crates/tria-assets/tests/r32_glb_dependency_manifest.rs\nc90455748c8431dac4889faef81950d83df87f18151fc401ad21b140eef19c22  crates/tria-assets/tests/r33_meshopt_fallback.rs\n52075aaf8016cfcdf294afd71dec919aebf3de8e87cd109391e4848cc1b95c34  docs/ASSETS.md\nLinux runnervmdxvd2 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:36:36 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux\ninfo: syncing channel updates for stable-x86_64-unknown-linux-gnu\ninfo: latest update on 2026-12-24 for version 1.101.0 (4fe83d837 2026-12-22)\ninfo: removing previous version of component rustfmt\ninfo: removing previous version of component clippy\ninfo: removing previous version of component cargo\ninfo: removing previous version of component rust-std\ninfo: removing previous version of component rustc\ninfo: downloading 6 components\nstable-x86_64-unknown-linux-gnu (overridden by '/home/runner/work/tria-rs/tria-rs/rust-toolchain.toml')\nrustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\nrustfmt 1.12.0-stable (4fe83d837d 2026-12-22)\nclippy 0.1.101 (4fe83d837d 2026-12-22)\n",
+  "commands": "gate\tcommand\nfmt-assets\tcargo fmt -p tria-assets -- --check \nmanifest-default\tcargo test --locked -p tria-assets --test r33_meshopt_fallback -- --color never \nsuite-default\tcargo test --locked -p tria-assets \nclippy-default\tcargo clippy --locked -p tria-assets --all-targets -- -D warnings \nmanifest-no-default\tcargo test --locked -p tria-assets --no-default-features --test r33_meshopt_fallback -- --color never \nsuite-no-default\tcargo test --locked -p tria-assets --no-default-features \nclippy-no-default\tcargo clippy --locked -p tria-assets --no-default-features --all-targets -- -D warnings \nmanifest-all-features\tcargo test --locked -p tria-assets --all-features --test r33_meshopt_fallback -- --color never \nsuite-all-features\tcargo test --locked -p tria-assets --all-features \nclippy-all-features\tcargo clippy --locked -p tria-assets --all-features --all-targets -- -D warnings \nsource-clean\tbash -euo pipefail -c $'\\n  git rev-parse HEAD\\n  git rev-parse \"HEAD^{tree}\"\\n  git status --porcelain --untracked-files=all\\n  test \"$(git rev-parse HEAD)\" = \"$EXPECTED_SOURCE\"\\n  test \"$(git rev-parse \"HEAD^{tree}\")\" = \"$EXPECTED_TREE\"\\n  test -z \"$(git status --porcelain --untracked-files=all)\"\\n' \n",
+  "auditQualification": "The first audit rejected any warning string; re-read same returned file reference (no repeat artifact acquisition) and verified exact two pre-existing Cargo workspace-manifest warning lines in each Clippy command. Strict rustc/Clippy -D warnings exited 0. No native rerun.",
+  "formattedSource": {
+    "base": "192e8e306df2a4d963b7bf609ad126c648b54b9c",
+    "baseTree": "16434b943721271697573126157a31fe11f302b4",
+    "testedSource": "9b4728e5a77c3f78a52e3beb6ca117e227ab0ceb",
+    "testedTree": "5b7f8a23f870c679d4e57228160578cb699bdff0",
+    "commit": "da187b54cbc92d3ef90ea0812b18c68581e74afd",
+    "tree": "f0478f403325fdbee0e426176500d5a0b6362e16",
+    "formatter": [
+      {
+        "path": "crates/tria-assets/src/gltf/mod.rs",
+        "mode": "100644",
+        "baseBlob": "1b60a8a35c43c9c7c3febe7f6b1e18b3329697e1",
+        "bytes": 22744,
+        "gitBlob": "bd06ae45b45048872de514aabb335b9f7e50f2e4",
+        "sha256": "168b31c46ca52969a8ef98b2ba1ae3af2b2e503fb501a6990efcb3490eb92192",
+        "exactFormatterOnly": true,
+        "appliedFormatterHunks": [
+          337
+        ],
+        "originalSha256": "36819d367a91e44f7da3681c0e8cba82f2c771e663d283473ed93ff08e41f193"
+      },
+      {
+        "path": "crates/tria-assets/tests/r33_meshopt_fallback.rs",
+        "mode": "100644",
+        "baseBlob": "4cfe2b0831bb926be8cf578c1c30753d1b0e0ef5",
+        "bytes": 16292,
+        "gitBlob": "84a9174aec25b9171ad19e5d79fea422608e2f1c",
+        "sha256": "7d48edc17890849b85bfcc62eba6a20eac63e9173e164b1cd3956a2b16d2db9f",
+        "exactFormatterOnly": true,
+        "appliedFormatterHunks": [
+          90,
+          174,
+          183,
+          233,
+          256,
+          274,
+          316,
+          394
+        ],
+        "originalSha256": "c90455748c8431dac4889faef81950d83df87f18151fc401ad21b140eef19c22"
+      }
+    ],
+    "checked": [
+      {
+        "path": "crates/tria-assets/src/gltf/mod.rs",
+        "line": 337,
+        "strictWhitespace": false,
+        "onlyAdditionalToken": "trailing comma after Invalid string argument"
+      },
+      {
+        "path": "crates/tria-assets/tests/r33_meshopt_fallback.rs",
+        "line": 90,
+        "strictWhitespace": true,
+        "onlyAdditionalToken": null
+      },
+      {
+        "path": "crates/tria-assets/tests/r33_meshopt_fallback.rs",
+        "line": 174,
+        "strictWhitespace": true,
+        "onlyAdditionalToken": null
+      },
+      {
+        "path": "crates/tria-assets/tests/r33_meshopt_fallback.rs",
+        "line": 183,
+        "strictWhitespace": true,
+        "onlyAdditionalToken": null
+      },
+      {
+        "path": "crates/tria-assets/tests/r33_meshopt_fallback.rs",
+        "line": 233,
+        "strictWhitespace": true,
+        "onlyAdditionalToken": null
+      },
+      {
+        "path": "crates/tria-assets/tests/r33_meshopt_fallback.rs",
+        "line": 256,
+        "strictWhitespace": true,
+        "onlyAdditionalToken": null
+      },
+      {
+        "path": "crates/tria-assets/tests/r33_meshopt_fallback.rs",
+        "line": 274,
+        "strictWhitespace": true,
+        "onlyAdditionalToken": null
+      },
+      {
+        "path": "crates/tria-assets/tests/r33_meshopt_fallback.rs",
+        "line": 316,
+        "strictWhitespace": true,
+        "onlyAdditionalToken": null
+      },
+      {
+        "path": "crates/tria-assets/tests/r33_meshopt_fallback.rs",
+        "line": 394,
+        "strictWhitespace": false,
+        "onlyAdditionalToken": "trailing comma after final array item"
+      }
+    ],
+    "formatterSha256": "a0ac4e02d43b288f7961bcadf5d98aaee94ef5c868f0675de4d8e718d2374a89",
+    "files": [
+      {
+        "path": "crates/tria-assets/src/gltf/mod.rs",
+        "mode": "100644",
+        "baseBlob": "34750306e954d47f940f754f939cc622c495f63c",
+        "bytes": 22744,
+        "gitBlob": "bd06ae45b45048872de514aabb335b9f7e50f2e4",
+        "sha256": "168b31c46ca52969a8ef98b2ba1ae3af2b2e503fb501a6990efcb3490eb92192",
+        "testFirstBlob": "34750306e954d47f940f754f939cc622c495f63c",
+        "exactFormatterOnly": true,
+        "appliedFormatterHunks": [
+          337
+        ],
+        "originalSha256": "36819d367a91e44f7da3681c0e8cba82f2c771e663d283473ed93ff08e41f193"
+      },
+      {
+        "path": "docs/ASSETS.md",
+        "mode": "100644",
+        "baseBlob": "ebcb4326c70250df861a77d42a44ce9d332eeacc",
+        "bytes": 41726,
+        "gitBlob": "965e08bc75e06ac71b037210342119503b913777",
+        "sha256": "52075aaf8016cfcdf294afd71dec919aebf3de8e87cd109391e4848cc1b95c34",
+        "testFirstBlob": "ebcb4326c70250df861a77d42a44ce9d332eeacc"
+      },
+      {
+        "path": "crates/tria-assets/tests/r33_meshopt_fallback.rs",
+        "mode": "100644",
+        "baseBlob": null,
+        "bytes": 16292,
+        "gitBlob": "84a9174aec25b9171ad19e5d79fea422608e2f1c",
+        "sha256": "7d48edc17890849b85bfcc62eba6a20eac63e9173e164b1cd3956a2b16d2db9f",
+        "testFirstBlob": "275bb5b1a3bc9d616a5e1073a0a3c530451207e4",
+        "exactFormatterOnly": true,
+        "appliedFormatterHunks": [
+          90,
+          174,
+          183,
+          233,
+          256,
+          274,
+          316,
+          394
+        ],
+        "originalSha256": "c90455748c8431dac4889faef81950d83df87f18151fc401ad21b140eef19c22"
+      }
+    ],
+    "actualRun": 51645691395,
+    "actualJob": 159638964822,
+    "artifact": 17792895542,
+    "exactRefetch": true,
+    "compare": [
+      {
+        "filename": "crates/tria-assets/src/gltf/mod.rs",
+        "status": "modified",
+        "additions": 71,
+        "deletions": 10,
+        "changes": 81,
+        "previous_filename": null
+      },
+      {
+        "filename": "crates/tria-assets/tests/r33_meshopt_fallback.rs",
+        "status": "added",
+        "additions": 439,
+        "deletions": 0,
+        "changes": 439,
+        "previous_filename": null
+      },
+      {
+        "filename": "docs/ASSETS.md",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 4,
+        "changes": 11,
+        "previous_filename": null
+      }
+    ],
+    "status": "21/21 named, 91/85/100 full, 3/3 strict Clippy passed original; wrapper failed fmt. Exact 9 emitted hunks applied only; 7 whitespace-only, 2 formatter-added trailing commas. Corrected-formatted bytes not yet rerun."
+  }
+}

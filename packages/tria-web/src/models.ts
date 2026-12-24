@@ -17,6 +17,19 @@ import type {
 const MODEL_KEYS: Keys<ModelOptions> = { ...NODE_KEYS, name: true, lights: true };
 const PLAY_KEYS: Keys<PlayOptions> = { loop: true, speed: true, time: true, fade: true };
 
+/** Ambient API base for a model URL, without inventing a base in Node. */
+function modelUrlBase(): string | undefined {
+  if (typeof document !== "undefined") return document.baseURI;
+  // The SDK's DOM-only TS library omits WorkerGlobalScope. Its actual browser
+  // constructor still identifies worker realms (including module workers).
+  const scope = (globalThis as typeof globalThis & {
+    WorkerGlobalScope?: abstract new (...args: never[]) => object;
+  }).WorkerGlobalScope;
+  // Let URL itself reject relative references against opaque worker URLs.
+  return typeof scope === "function" && globalThis instanceof scope
+    ? globalThis.location.href : undefined;
+}
+
 /**
  * A loaded model. Its nodes are part of `engine.scene`, so move it with
  * `engine.scene.setPosition(model.root, ...)`.
@@ -204,14 +217,14 @@ export class Models {
 
   /**
    * Downloads a `.glb` or `.gltf`, with bounded external reads relative to its final URL
-   * after redirects. Optional transport cancellation applies before native adoption.
+   * after redirects. A relative initial URL uses the document base or worker script URL;
+   * in other environments, pass an absolute URL. Optional cancellation applies before adoption.
    */
   async load(url: string | URL, options: ModelOptions = {}, transport: AssetTransportOptions = {}): Promise<Model> {
     checkOptions("model", options, MODEL_KEYS);
     const transfer = new AssetTransfer(transport, () => assertEngineLive(this.raw));
     return transfer.run(async () => {
-      const page = typeof document === "undefined" ? undefined : document.baseURI;
-      const base = new URL(url, page);
+      const base = new URL(url, modelUrlBase());
       const { response, bytes } = await transfer.fetchSource(base);
       // Keep the caller-visible name based on the originally requested URL.
       const named = { name: base.pathname.split("/").pop() || "model", ...options };

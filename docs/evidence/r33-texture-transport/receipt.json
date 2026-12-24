@@ -1,0 +1,239 @@
+{
+  "scope": "Actual standalone texture opt-in transport feature and bitmap lifetime controls using real live R32 WASM engines, synthetic finite Fetch/Response streams and synthetic bitmaps. No real browser, native image decoder, GPU device, stale owner invocation, peak memory or existing-contract vulnerability claim.",
+  "baseline": {
+    "source": "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd",
+    "helper": "71fe5d4fedecf2ae095871ff58c8b971bc3199a5",
+    "run": 51644291908,
+    "job": 159634314210,
+    "artifact": 17791991729,
+    "bytes": 5530,
+    "sha256": "3a0ed7ead7cc1f854172c94a521d7778173187dc5087be91df577a746a680488",
+    "canonicalIntegratedPath": "docs/evidence/r33-guarded-baselines/tria-r33-web-baseline.zip",
+    "webLogSha256": "dc54440d2584f7c1a4e02718e1cf1cdda314168f87ae0194156f63a2e7dccdfe",
+    "classification": "confirmed_guarded_red",
+    "exit": 1,
+    "tests": 14,
+    "legacyPass": 2,
+    "expectedNewFail": 12,
+    "skip": 0,
+    "qualification": "New optional third argument feature tests only. Existing two-argument legacy positives passed."
+  },
+  "source": "2c7f64246e877214934b736752bc1e48cbd1c545",
+  "sourceTree": "0f6892f59421ec961bc9aca23faa8eb3e6e0c22f",
+  "sourceParent": "863823ac913e2a53f951ed734fb2892b0727448f",
+  "sourcePaths": [
+    {
+      "path": "packages/tria-web/src/engine.ts",
+      "oldBlob": "6276724e8f866b5c19e0270c63fae4094475998e",
+      "newBlob": "224c5bf59c6d6599b0eabb6098f2c84fa01c1c57",
+      "mode": "100644"
+    },
+    {
+      "path": "packages/tria-web/src/asset-transport.ts",
+      "oldBlob": "2fe15f9563170c0c1fc7897472ea32775153554d",
+      "newBlob": "f795347482a6d43af4bc4cd0b3418a5219e34e6e",
+      "mode": "100644"
+    },
+    {
+      "path": "packages/tria-web/src/types.ts",
+      "oldBlob": "9198c23347083e92eb2d3aacde91b8d4a04da85d",
+      "newBlob": "c4b37b75b269eaaa9974dbce2ddeb2bccfcea948",
+      "mode": "100644"
+    },
+    {
+      "path": "packages/tria-web/README.md",
+      "oldBlob": "9cb95e59c3628fea0da6b3ad622304707e6de2e9",
+      "newBlob": "766512ce85aabd7edcb2b945274313e9c689943d",
+      "mode": "100644"
+    }
+  ],
+  "existingRuntime": {
+    "base": "192e8e306df2a4d963b7bf609ad126c648b54b9c",
+    "cpuSha256": "d8b6ae8eeafcf0aa5ed84a05b278109d21a1dc80dd92445cec03a3629c94aec3",
+    "assetSha256": "7a371e7c370357aa0b42b904812e70d86c232e68f04c288f098636283966dcaa",
+    "bindingSha256": "676dace3db593929f51a324fe3cdf7e5b735f0f6e311f279670624cb3dbf0355",
+    "catalogSha256": "c5a2897880abb22bc2a944fbf20f08ac9101163b27569467e4f7eecbf3babce4",
+    "bindingSourceFiles": 208,
+    "bindingGeneratedFiles": 11,
+    "node": "v24.22.3",
+    "typescript": "6.0.2"
+  },
+  "v1": {
+    "entries": 49,
+    "manifestDigests": 48,
+    "manifestSha256": "6e423c277d10213c17469a44a201c15367a3512006b8c8d8c29e49a9c02dcb29",
+    "artifactBytes": 21853,
+    "artifactSha256": "8225c7e53dff8fc3259cac324e3766c9d996ef71b8030249a8e39274228a0cb9",
+    "sourceAfterChecked": false,
+    "newLogSha256": "6a770732de3bc6b80ea2efe1ac9c0f7e903559b8cff34207a67d2441a7d9ce98",
+    "rows": {
+      "new-texture": {
+        "tests": 14,
+        "sha256": "6a770732de3bc6b80ea2efe1ac9c0f7e903559b8cff34207a67d2441a7d9ce98"
+      },
+      "cpu": {
+        "tests": 22,
+        "sha256": "b0cf3b75c9c1ed2550a6351876d7fcaa1de6e383ee604b3eb024e7825586e4a9"
+      },
+      "gpu": {
+        "tests": 37,
+        "sha256": "96e87a3c5d73a796e6ed3440865498575afa789e81104cf33e004beeec257fbf"
+      },
+      "model-transport": {
+        "tests": 14,
+        "sha256": "903f17018d54ac53ad3c2f4474db539f4b0b8bf29c973d713c7b4e207aa5fbdd"
+      },
+      "transport-helper": {
+        "tests": 11,
+        "sha256": "b78cddc6b1f11b91085ff1e9154c6af9d3d26808b6839949b5cf5704442251b9"
+      },
+      "glb-transport": {
+        "tests": 7,
+        "sha256": "c6ab784f4113c5cbec7a027a197e7f123bbbc6b94cc4c8793a560fbab7a882d8"
+      },
+      "glb-abi": {
+        "tests": 2,
+        "sha256": "5c3b3db14334709c1c62dcc475fb572b2e857106966438def2e89c629de2fafe"
+      },
+      "image-scratch": {
+        "tests": 5,
+        "sha256": "4bc09697134823b5211e608fe671d642dae7b6d1cbe40dc784af813952d4b577"
+      },
+      "cross-realm-pixels": {
+        "tests": 10,
+        "sha256": "11057a0445b38108a2d41aeaa14cdc76d91d0cb0c1e8a1dd3b0071eac9b08f7f"
+      },
+      "pixel-dimensions": {
+        "tests": 7,
+        "sha256": "c4e1b7fc3e651ed06eb608f1908bbaba5aa119595a929c5a1250ab8eb2478b69"
+      },
+      "disposed-splats": {
+        "tests": 2,
+        "sha256": "af01e4d9009fe63127021516594e64cd2f897deb145d407bb967ad83b8761087"
+      },
+      "disposed-render": {
+        "tests": 2,
+        "sha256": "14a07006e29919c0da311b4ce70bd9cd524a1d472cc2dfed3152776f6fe9b65a"
+      },
+      "renderer-loops": {
+        "tests": 5,
+        "sha256": "55520dc0304c883f7d29effc068322c27b0e3967711919ddd6172dae23d27ecb"
+      },
+      "co-retired-textures": {
+        "tests": 5,
+        "sha256": "76d901598eb74367b27416c41fae8846c64aaaa1db47e0ace1847251624f8794"
+      },
+      "readme": {
+        "tests": 10,
+        "sha256": "6890e341e9ed68d274da5d44112d215bfa5d6b8b44b7c9da5050958a6b82810f"
+      }
+    },
+    "helper": "fd4545fb71d753bf0fbddbec3b619ea5bbbeeba9",
+    "helperTree": "83396203a0ede36a89b12bb0f65adbddd0d03b05",
+    "run": 51645225873,
+    "job": 159637397260,
+    "artifact": 17793190029,
+    "archive": "tria-r33-texture-transport-corrected-v1-inventory-mismatch.zip",
+    "jobConclusion": "failure",
+    "actualRuntimeTotal": 153,
+    "actualPass": 153,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "strictTypeScript": true,
+    "compileOnlyBundlerAndNodeNext": true,
+    "reason": "Workflow retained-suite expected counts 4 vs actual5 scratch and 6 vs actual7 dimensions; no failing runtime case. Final tracked-source/raw-after check skipped."
+  },
+  "v2": {
+    "entries": 52,
+    "manifestDigests": 51,
+    "manifestSha256": "cdfb48f6e37633762dd25d0ca8d05ae2b79129e340620583a8e943f34dc0f418",
+    "artifactBytes": 22560,
+    "artifactSha256": "49e9400a9a42e51ceeb9221892f90a6fe697480436d749f5974817aef91ec1b2",
+    "sourceAfterChecked": true,
+    "newLogSha256": "83d5b143f7e641136181098423bfd90e5b314bd62424f469f94e6e86054b5054",
+    "rows": {
+      "new-texture": {
+        "tests": 14,
+        "sha256": "83d5b143f7e641136181098423bfd90e5b314bd62424f469f94e6e86054b5054"
+      },
+      "cpu": {
+        "tests": 22,
+        "sha256": "3483837ce0352f7a589c52a9b20d22181c45f0986385b5ea06c6fd5b4a50ad43"
+      },
+      "gpu": {
+        "tests": 37,
+        "sha256": "d1d7215a3b621099fe51e94ab1d7cb60fe02b93fa5a84d383c0312c198bbdf9d"
+      },
+      "model-transport": {
+        "tests": 14,
+        "sha256": "38df6c6381696ee7ba0191578c82bb636531b6878d0a87ea5dacd431d97375ef"
+      },
+      "transport-helper": {
+        "tests": 11,
+        "sha256": "9a58918a9f2bd771fe94b6c1a51bf733c384978d905ad6e0d30458c726c70cbd"
+      },
+      "glb-transport": {
+        "tests": 7,
+        "sha256": "438246fe3d20ebcbba36adeb1fa6680d73d515ca9d2f8cd466762ff6d09357e5"
+      },
+      "glb-abi": {
+        "tests": 2,
+        "sha256": "393f7fa86720856f2c3016aa52af1ca498bf225278ca0f5e83449b2299173508"
+      },
+      "image-scratch": {
+        "tests": 5,
+        "sha256": "951560f3ed3659cde1f312eadfe9c6dbf32e97e27d023b1102e5f550552698ff"
+      },
+      "cross-realm-pixels": {
+        "tests": 10,
+        "sha256": "a293070db293d6435f73b2483417b655b235b963ac3640be4086a3d638b5fe57"
+      },
+      "pixel-dimensions": {
+        "tests": 7,
+        "sha256": "e656ed809a05c54e7bb94b796118263d1c2004a4d6f44837bc627470368bfe47"
+      },
+      "disposed-splats": {
+        "tests": 2,
+        "sha256": "0180271923234f772003dc0fc2c0884c678dffe6a8126d46908c7252ea4b7b55"
+      },
+      "disposed-render": {
+        "tests": 2,
+        "sha256": "393a765a2873cdbbdc8157a8698b5f2f50fb2de1e7421b371733df88725a8f20"
+      },
+      "renderer-loops": {
+        "tests": 5,
+        "sha256": "d289ba8afd438f80fc042dc1f15a1b3ca36ebec7fdb16092d1237012ea4b43d9"
+      },
+      "co-retired-textures": {
+        "tests": 5,
+        "sha256": "56770f22328365d498a6999d66b51ab89b5282bd5869ca580a9412fd2ae0eb77"
+      },
+      "readme": {
+        "tests": 10,
+        "sha256": "a49bb0e60030af0c068be5a3c8a5abfec117b8f2e6d2ac332d73d2b004f3bfb8"
+      }
+    },
+    "helper": "76c2ec3dd966d7f6d760dbd3106213b70f69184a",
+    "helperTree": "0344032d96b35ea56b5ab26dbf30d46faaf292bc",
+    "run": 51645472129,
+    "job": 159638217018,
+    "artifact": 17791693462,
+    "archive": "tria-r33-texture-transport-corrected-v2.zip",
+    "jobConclusion": "success",
+    "actualRuntimeTotal": 153,
+    "actualPass": 153,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "strictTypeScript": true,
+    "compileOnlyBundlerAndNodeNext": true,
+    "docCoverage": true,
+    "trackedSourceUnchanged": true,
+    "runtimeBindingBeforeAfterExact": true,
+    "helperChange": "Only branch suffix, actual expected scratch/pixel counts 5/7 and total 153; same exact production source and all tests/gates."
+  },
+  "qualification": "Both corrected original provider ZIPs are byte-exact and independently verified all manifest entries. The common baseline raw ZIP is preserved separately once and not duplicated. Final integrated R33 quality gates and installed package/actual browser coverage remain separate."
+}
