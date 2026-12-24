@@ -1,0 +1,580 @@
+# Temporary workflow-only R33 worker URL witness. No production change or rebuild.
+# Checkout the separately pinned test-only child of final R32, NOT this helper.
+# A verified expected-red target is an audit result, never a passing regression.
+name: R33 real dedicated-worker relative model URL witness
+on:
+  push:
+    branches: [hezarfen/r33-worker-relative-model-url]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-worker-relative-model-url:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      TEST_COMMIT: '3c101034b12797966a893dc6dd77e3ac383c57db'
+      TEST_TREE: 'e7b3554289f581431fbcbc090ad4e201a7759b54'
+      WORKER_VERIFIER_BLOB: 'b17041fb51dc786cccb43de3551c221c3aeb47e6'
+      WORKER_FIXTURE_BLOB: 'a860678b160bd1ff0b0628dc7158d32d92758263'
+      WORKER_DOC_BLOB: '25641cdd5a197fcaa6c4da775a3ef2297cc7c960'
+      BOUND_COMMIT: '192e8e306df2a4d963b7bf609ad126c648b54b9c'
+      BOUND_TREE: '16434b943721271697573126157a31fe11f302b4'
+      BUILD_SOURCE_COMMIT: '1ca63fe12453eb465340b5c1dbaeb1032c779f13'
+      BUILD_RUN_HEAD: '8e001396df050134930d1a46911cddd087f04fb5'
+      BUILD_RUN_ID: '51637544491'
+      BUILD_RUN_CONCLUSION: 'success'
+      BUILD_JOB_ID: '159611858713'
+      BUILD_ARTIFACT_ID: '17789087431'
+      BUILD_ARTIFACT_NAME: 'tria-r32-clippy-first-fresh-web'
+      BUILD_ARTIFACT_SHA256: 'eaea04c309751865dde34d044874bd7bb40c3cfcdb8da7352b347def78ce831c'
+      NPM_ARCHIVE_SHA256: '263a7b9fa7c055e5d81afb852fb499c2eb1d15d4bdd9f4f9e08e5e63fd196759'
+      BINDING_SHA256: '676dace3db593929f51a324fe3cdf7e5b735f0f6e311f279670624cb3dbf0355'
+      BINDING_INPUT_SHA256: '2b6fdb315d58e12a5fcc488726a9a945e73ab76104f010b4303be709e07b1976'
+      BINDING_INPUT_COUNT: '208'
+      CPU_WASM_SHA256: 'd8b6ae8eeafcf0aa5ed84a05b278109d21a1dc80dd92445cec03a3629c94aec3'
+      GPU_WASM_SHA256: '7a371e7c370357aa0b42b904812e70d86c232e68f04c288f098636283966dcaa'
+      VERIFIER_BLOB: '1330bfbfd892afe07404536c1841d5201a816094'
+      LAUNCH_BLOB: '950dd5063f6c077b1ed0f212f87172bb787b96be'
+      FENCE_BLOB: 'a892ff92195d409f054048dc991d1744ae55b5f5'
+      BUILD_SOURCE_TREE: 'cc7f379a600b1f7afca324a908ce079baaac46a0'
+      BUILD_HELPER_TREE: 'a39f0bc59ada166a8f032852dd9770a83501cbee'
+      BUILD_RUN_ATTEMPT: '1'
+      BUILD_ARTIFACT_BYTES: '4763487'
+      ARCHIVE_FILE_COUNT: '85'
+      ARCHIVE_MANIFEST_COUNT: '84'
+      ARCHIVE_PATHS_SHA256: '4e6cc86fdf3666727b3704a25066347325074124e429c3301bb9bfd534487c93'
+      NPM_ARCHIVE_BYTES: '2405144'
+      NPM_FILE_COUNT: '65'
+      NPM_PATHS_SHA256: '5419a75fa8b79c8128ddb4a2b24861e96e252daaa9553458c73ef41497a2cfe0'
+      BINDING_OUTPUT_COUNT: '11'
+      INHERITED_BINDING_INPUT_SHA256: '039b1a6a7048b286c325d6a665342904d5ac47b0d847551797cf6de0ec9d000b'
+      BUILD_HELPER_PATHS_SHA256: 'ee710fb9d51173a0f77ade39f98c34656ef940dd91e6cda93fefc4a3666c223f'
+      RECOVERY_VERIFIER_BLOB: '84bde0d26a346cc32abdd9dfe85edadfa0b9dc44'
+      RECOVERY_DOC_BLOB: 'dcda5565248ba386f021aada01be5179b4d72d11'
+      TYPESCRIPT_VERSION: 'Version 6.0.2'
+      PACKAGE_VERSION: '1.0.0'
+      FIRST_RESIZE_VERIFIER_BLOB: '7752648b36b6f347d4ab74e36cba3124d82c5935'
+      FIRST_RESIZE_DOC_BLOB: 'e32a64502fb97098651942e8b79b054c5b31c0d0'
+      PLAYWRIGHT_VERSION: '1.62.1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Start evidence receipt before checkout
+        run: |
+          set -euo pipefail
+          export EVIDENCE="$RUNNER_TEMP/r33-worker-relative-model-url-evidence" TRIA_PACKAGE_DIR="$RUNNER_TEMP/r33-worker-relative-model-url-sdk/package"
+          printf 'EVIDENCE=%s\nTRIA_PACKAGE_DIR=%s\n' "$EVIDENCE" "$TRIA_PACKAGE_DIR" >> "$GITHUB_ENV"
+          mkdir -p "$EVIDENCE/probe"
+          printf 'workflow_head=%s\nworkflow_run=%s\nworkflow_attempt=%s\nworkflow_ref=%s\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_REF" > "$EVIDENCE/workflow.txt"
+          printf '%s\n' 'No actual browser evidence before all exact source and artifact gates pass.' >> "$EVIDENCE/workflow.txt"
+          # Template-only guard before checkout or any dependency/install operation.
+          for key in TEST_COMMIT TEST_TREE WORKER_VERIFIER_BLOB WORKER_FIXTURE_BLOB WORKER_DOC_BLOB BOUND_COMMIT BOUND_TREE BUILD_SOURCE_COMMIT BUILD_RUN_HEAD BUILD_RUN_ID BUILD_JOB_ID BUILD_ARTIFACT_ID BUILD_ARTIFACT_NAME BUILD_ARTIFACT_SHA256 NPM_ARCHIVE_SHA256 BINDING_SHA256 BINDING_INPUT_SHA256 BINDING_INPUT_COUNT CPU_WASM_SHA256 GPU_WASM_SHA256 VERIFIER_BLOB LAUNCH_BLOB FENCE_BLOB BUILD_SOURCE_TREE BUILD_HELPER_TREE BUILD_RUN_ATTEMPT BUILD_ARTIFACT_BYTES ARCHIVE_FILE_COUNT ARCHIVE_MANIFEST_COUNT ARCHIVE_PATHS_SHA256 NPM_ARCHIVE_BYTES NPM_FILE_COUNT NPM_PATHS_SHA256 BINDING_OUTPUT_COUNT INHERITED_BINDING_INPUT_SHA256 BUILD_HELPER_PATHS_SHA256 RECOVERY_VERIFIER_BLOB RECOVERY_DOC_BLOB TYPESCRIPT_VERSION PACKAGE_VERSION FIRST_RESIZE_VERIFIER_BLOB FIRST_RESIZE_DOC_BLOB; do
+            value="${!key}"
+            [[ -n "$value" && "$value" != *@* ]] || { echo "Unresolved exact pin: $key" >&2; exit 1; }
+          done
+      - uses: actions/checkout@v4
+        id: checkout
+        with:
+          ref: ${{ env.TEST_COMMIT }}
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify exact test-only child and untouched final bound package
+        id: source
+        run: |
+          set -euo pipefail
+          {
+            test "$GITHUB_REPOSITORY" = OnourImpram/tria-rs
+            test "$GITHUB_REF" = refs/heads/hezarfen/r33-worker-relative-model-url
+            for value in "$TEST_COMMIT" "$TEST_TREE" "$WORKER_VERIFIER_BLOB" "$WORKER_FIXTURE_BLOB" "$WORKER_DOC_BLOB" "$BOUND_COMMIT" "$BOUND_TREE" "$BUILD_SOURCE_COMMIT" "$BUILD_SOURCE_TREE" "$BUILD_RUN_HEAD" "$BUILD_HELPER_TREE" "$VERIFIER_BLOB" "$RECOVERY_VERIFIER_BLOB" "$RECOVERY_DOC_BLOB" "$FIRST_RESIZE_VERIFIER_BLOB" "$FIRST_RESIZE_DOC_BLOB" "$LAUNCH_BLOB" "$FENCE_BLOB"; do
+              [[ "$value" =~ ^[0-9a-f]{40}$ ]]
+            done
+            for value in "$BUILD_ARTIFACT_SHA256" "$NPM_ARCHIVE_SHA256" "$BINDING_SHA256" "$BINDING_INPUT_SHA256" "$CPU_WASM_SHA256" "$GPU_WASM_SHA256" "$ARCHIVE_PATHS_SHA256" "$NPM_PATHS_SHA256" "$INHERITED_BINDING_INPUT_SHA256" "$BUILD_HELPER_PATHS_SHA256"; do
+              [[ "$value" =~ ^[0-9a-f]{64}$ ]]
+            done
+            for value in "$BUILD_RUN_ID" "$BUILD_JOB_ID" "$BUILD_ARTIFACT_ID" "$BINDING_INPUT_COUNT" "$BINDING_OUTPUT_COUNT" "$BUILD_RUN_ATTEMPT" "$BUILD_ARTIFACT_BYTES" "$ARCHIVE_FILE_COUNT" "$ARCHIVE_MANIFEST_COUNT" "$NPM_ARCHIVE_BYTES" "$NPM_FILE_COUNT"; do
+              [[ "$value" =~ ^[1-9][0-9]*$ ]]
+            done
+            # Do not permit the already verified R30/R31 build archives to masquerade as R32.
+            for value in "$BUILD_ARTIFACT_NAME" "$TYPESCRIPT_VERSION" "$PACKAGE_VERSION"; do
+              [[ -n "$value" && "$value" != *@* ]]
+            done
+            [[ "$PACKAGE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]
+            [[ "$TYPESCRIPT_VERSION" =~ ^Version\ [0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]
+            test "$BUILD_RUN_CONCLUSION" = success
+            test "$BOUND_COMMIT" != 8a15dc8e8f639b41ebd7b7a6259104af2d0b24c9
+            test "$BUILD_SOURCE_COMMIT" != 12480113842e2fc53a88d96aa76bfde30dd6ecb4
+            test "$BUILD_RUN_HEAD" != 60ddb7a24486cd562842476163e4e5892b640f51
+            test "$BUILD_ARTIFACT_ID" != 17777869713
+            test "$BUILD_ARTIFACT_SHA256" != efe9f523321a638ed23455b4bc4e77ca1236c0ca9b635ed960332eee1e8260bf
+            test "$BINDING_SHA256" != d34913982868b974fb051589db9eeb5f2cc074b82e7dbac1494c02b1c5fe36e0
+            test "$NPM_ARCHIVE_SHA256" != 2e32296bc792fcb596745695353a5c5053920a909a2fcf22c54ddfffa44674a1
+            test "$BOUND_COMMIT" != 48734171d9287bd3a319a27a0b11ced4e0eda9f5
+            test "$BUILD_SOURCE_COMMIT" != 30ee1b00da16d30e5b641be131cc517b10335eb4
+            test "$BUILD_RUN_HEAD" != 71e5a306c59e8456bb64901f2738a59d06a70d4b
+            test "$BUILD_RUN_ID" != 51626605558
+            test "$BUILD_ARTIFACT_ID" != 17785247319
+            test "$BUILD_ARTIFACT_SHA256" != 0e045b0a25efdee009e5fa590afc02ab30fee5c5a22fd1a3cdc7d922f030d131
+            test "$BINDING_SHA256" != 1b7f88750dc5a1bf88a2c1e3163c801a7bce0ea046d4a52d7d34b519be0aa066
+            test "$NPM_ARCHIVE_SHA256" != 4bcca002808e308ab298e2d1d63e8c93c69ba1b219b97fe336de03e86a92d9df
+            test "$INHERITED_BINDING_INPUT_SHA256" = 039b1a6a7048b286c325d6a665342904d5ac47b0d847551797cf6de0ec9d000b
+            test "$BINDING_INPUT_SHA256" != 1b17f0ed6db8f717a5c82ec480d7b05dd6a6eef1175dbebe61adc01f081449a3
+            test "$BINDING_INPUT_SHA256" != "$INHERITED_BINDING_INPUT_SHA256"
+            test "$BINDING_INPUT_SHA256" != 2c1af547edd1d4f8e8c12dae61ae87a03e9f9ec051c3ce8d510d2b0e76980635
+            test "$BINDING_INPUT_SHA256" != 857d359c4c78ff68c4d4c0c6c3caa69f085876c0d599980074be4e3cb7d1ed46
+            test "$(git rev-parse HEAD)" = "$TEST_COMMIT"
+            test "$(git rev-parse HEAD^{tree})" = "$TEST_TREE"
+            test "$(git rev-parse HEAD^)" = "$BOUND_COMMIT"
+            test "$(git rev-parse "$BOUND_COMMIT^{tree}")" = "$BOUND_TREE"
+            test "$(git rev-parse "$BOUND_COMMIT^")" = "$BUILD_SOURCE_COMMIT"
+            printf '%s\n' $'A\tdocs/R33_WORKER_RELATIVE_MODEL_URL.md' $'A\tscripts/verify-worker-relative-model-url.cjs' $'A\tscripts/worker-relative-model-fixture.mjs' > "$EVIDENCE/expected-test-paths.txt"
+            git diff --name-status "$BOUND_COMMIT" "$TEST_COMMIT" > "$EVIDENCE/test-paths.txt"
+            cmp "$EVIDENCE/expected-test-paths.txt" "$EVIDENCE/test-paths.txt"
+            test "$(git rev-parse HEAD:docs/R33_WORKER_RELATIVE_MODEL_URL.md)" = "$WORKER_DOC_BLOB"
+            test "$(git rev-parse HEAD:scripts/verify-worker-relative-model-url.cjs)" = "$WORKER_VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:scripts/worker-relative-model-fixture.mjs)" = "$WORKER_FIXTURE_BLOB"
+            test "$(git rev-parse "$BUILD_SOURCE_COMMIT^{tree}")" = "$BUILD_SOURCE_TREE"
+            test -z "$(git status --porcelain --untracked-files=normal)"
+            test "$(git rev-parse HEAD:scripts/verify-web-splat-ply.cjs)" = "$VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:scripts/verify-web-splat-recovery.cjs)" = "$RECOVERY_VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:docs/R31_BROWSER_PLY_RECOVERY.md)" = "$RECOVERY_DOC_BLOB"
+            test "$(git rev-parse HEAD:scripts/verify-webgl2-loss-first-resize.cjs)" = "$FIRST_RESIZE_VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:docs/R32_WEBGL2_FIRST_LOST_RESIZE.md)" = "$FIRST_RESIZE_DOC_BLOB"
+            test "$(git rev-parse HEAD:scripts/browser-launch.cjs)" = "$LAUNCH_BLOB"
+            test "$(git rev-parse HEAD:scripts/studio-gpu-fence.cjs)" = "$FENCE_BLOB"
+            git show -s --format='%H%n%T%n%P' HEAD
+            # Strict source and both-module binding; deliberately never --build/--update.
+            python3 scripts/web_sources.py
+            node packages/tria-web/check-wasm-binding.mjs
+            node --check scripts/verify-worker-relative-model-url.cjs
+            node --check scripts/worker-relative-model-fixture.mjs
+            node --check scripts/verify-web-splat-ply.cjs
+            node --check scripts/verify-web-splat-recovery.cjs
+            node --check scripts/verify-webgl2-loss-first-resize.cjs
+            test -z "$(git status --porcelain --untracked-files=normal)"
+          } 2>&1 | tee "$EVIDENCE/checkout-binding.log"
+      - name: Fetch immutable successful fresh-build artifact (read-only)
+        id: download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          {
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" > "$EVIDENCE/build-run.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$BUILD_JOB_ID" > "$EVIDENCE/build-job.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BUILD_ARTIFACT_ID" > "$EVIDENCE/build-artifact.json"
+            gh api "repos/$GITHUB_REPOSITORY/git/commits/$BUILD_SOURCE_COMMIT" > "$EVIDENCE/build-source-object.json"
+            gh api "repos/$GITHUB_REPOSITORY/git/commits/$BUILD_RUN_HEAD" > "$EVIDENCE/build-helper-object.json"
+            python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          e=Path(os.environ['EVIDENCE'])
+          get=lambda k:os.environ[k]
+          run=json.loads((e/'build-run.json').read_text())
+          job=json.loads((e/'build-job.json').read_text())
+          artifact=json.loads((e/'build-artifact.json').read_text())
+          source=json.loads((e/'build-source-object.json').read_text())
+          helper=json.loads((e/'build-helper-object.json').read_text())
+          assert source['sha']==get('BUILD_SOURCE_COMMIT') and helper['sha']==get('BUILD_RUN_HEAD')
+          assert source['tree']['sha']==get('BUILD_SOURCE_TREE') and helper['tree']['sha']==get('BUILD_HELPER_TREE')
+          assert [p['sha'] for p in helper['parents']]==[source['sha']]
+          assert str(run['id'])==get('BUILD_RUN_ID')
+          assert run['head_sha']==get('BUILD_RUN_HEAD') and run['status']=='completed'
+          assert run['conclusion']==get('BUILD_RUN_CONCLUSION')
+          assert str(run['run_attempt'])==get('BUILD_RUN_ATTEMPT')
+          assert str(job['id'])==get('BUILD_JOB_ID') and str(job['run_id'])==get('BUILD_RUN_ID')
+          assert job['head_sha']==get('BUILD_RUN_HEAD') and job['status']=='completed' and job['conclusion']=='success'
+          if 'run_attempt' in job: assert str(job['run_attempt'])==get('BUILD_RUN_ATTEMPT')
+          assert str(artifact['id'])==get('BUILD_ARTIFACT_ID') and artifact['name']==get('BUILD_ARTIFACT_NAME')
+          assert not artifact['expired'] and str(artifact['workflow_run']['id'])==get('BUILD_RUN_ID')
+          assert artifact['workflow_run']['head_sha']==get('BUILD_RUN_HEAD')
+          assert artifact['size_in_bytes']==int(get('BUILD_ARTIFACT_BYTES'))
+          assert artifact['digest']=='sha256:'+get('BUILD_ARTIFACT_SHA256')
+          print('Verified exact prior build run, successful producing job, and artifact metadata.')
+          PY
+            # The authenticated REST endpoint redirects to the stored ZIP. Do not print the signed URL.
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BUILD_ARTIFACT_ID/zip" > "$RUNNER_TEMP/r32-fresh-web.zip"
+            test "$(wc -c < "$RUNNER_TEMP/r32-fresh-web.zip")" = "$BUILD_ARTIFACT_BYTES"
+            printf '%s  %s\n' "$BUILD_ARTIFACT_SHA256" "$RUNNER_TEMP/r32-fresh-web.zip" | sha256sum --check --strict
+          } 2>&1 | tee "$EVIDENCE/download.log"
+      - name: Verify original fresh ZIP, npm bytes and exact final checkout, extract read-only SDK
+        id: artifact
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' 2>&1 | tee "$EVIDENCE/artifact-binding.log"
+          import hashlib, io, json, os, re, stat, subprocess, tarfile, zipfile
+          from pathlib import Path, PurePosixPath
+          get=lambda k:os.environ[k]
+          e=Path(get('EVIDENCE')); repo=Path.cwd(); package=repo/'packages/tria-web'
+          target=Path(get('TRIA_PACKAGE_DIR')); source=Path(get('RUNNER_TEMP'))/'r32-fresh-web.zip'
+          digest=lambda b:hashlib.sha256(b).hexdigest()
+          load=lambda b:json.loads(b.decode('utf-8'))
+          def path_ok(name):
+              p=PurePosixPath(name)
+              return (bool(p.parts) and str(p)==name and not p.is_absolute() and
+                      all(c not in ('','.','..') for c in p.parts) and '\\' not in name)
+          # The exact independently reviewed inventory is pinned by sorted UTF-8 path list.
+          # No count or digest is derived from the same runtime archive as an expectation.
+          count=lambda k:int(get(k))
+          paths_digest=lambda names:digest((''.join(n+'\n' for n in sorted(names))).encode('utf8'))
+          def exact_zip_inventory(z):
+              module_names={n+s for n in ('tria_wasm','tria_wasm_gpu') for s in ('.js','.d.ts','_bg.wasm','_bg.wasm.d.ts')}
+              required={'LICENSE-MIT','LICENSE-APACHE','THIRD_PARTY.txt','SHA256SUMS','source-commit.txt',
+                        'npm/tria-rs-web-'+get('PACKAGE_VERSION')+'.tgz','npm/web-package-report.json'}
+              required|={'evidence/'+n for n in ('source.txt','helper-paths.txt','web-binding-inventory.json','web-inputs-before.json','ply-declarations.log')}
+              required|={'wasm/'+n for n in module_names|{'BUILD_BINDING.json','SOURCES.sha256'}}
+              normalized=set(); folded=set(); files=set()
+              for entry in z.infolist():
+                  name=entry.filename.rstrip('/') if entry.is_dir() else entry.filename
+                  assert path_ok(name) and name not in normalized and name.casefold() not in folded
+                  normalized.add(name); folded.add(name.casefold())
+                  file_type=stat.S_IFMT(entry.external_attr>>16)
+                  assert file_type in (0,stat.S_IFDIR if entry.is_dir() else stat.S_IFREG)
+                  if not entry.is_dir(): files.add(name)
+              assert sum(x.file_size for x in z.infolist() if not x.is_dir())<=256*1024*1024
+              assert required<=files, sorted(required-files)
+              assert len(files)==count('ARCHIVE_FILE_COUNT') and paths_digest(files)==get('ARCHIVE_PATHS_SHA256')
+              assert z.testzip() is None
+              return files
+          def exact_binding_provenance(record,inventory,before):
+              source_commit=get('BUILD_SOURCE_COMMIT')
+              expected_digest=get('BINDING_INPUT_SHA256')
+              inherited_digest=get('INHERITED_BINDING_INPUT_SHA256')
+              assert expected_digest!=inherited_digest
+              assert record['schema']=='tria-build-input-binding-v1' and record['kind']=='web' and record['mode']=='fresh_build'
+              assert record['inputs']['sha256']==expected_digest and len(record['inputs']['files'])==count('BINDING_INPUT_COUNT')
+              canonical=json.dumps(record['inputs']['files'],sort_keys=True,separators=(',',':')).encode('utf8')
+              assert digest(canonical)==expected_digest
+              assert before['expected_input_count']==count('BINDING_INPUT_COUNT') and before['inherited_binding_sha256']==inherited_digest
+              assert before['source_snapshot']==record['inputs']
+              assert inventory['mode']=='fresh_build' and inventory['verified_exact_source']==source_commit
+              assert inventory['bound_input_sha256']==expected_digest and inventory['inputs']==count('BINDING_INPUT_COUNT') and inventory['outputs']==count('BINDING_OUTPUT_COUNT')
+              assert inventory['verified_all_input_output_sha256'] is True
+          assert source.stat().st_size==count('BUILD_ARTIFACT_BYTES') and digest(source.read_bytes())==get('BUILD_ARTIFACT_SHA256')
+          with zipfile.ZipFile(source) as z:
+              names=exact_zip_inventory(z)
+              manifest={}
+              for line in z.read('SHA256SUMS').decode().splitlines():
+                  m=re.fullmatch(r'([0-9a-f]{64})  (?:\./)?(.+)',line)
+                  assert m and path_ok(m[2]) and m[2] not in manifest
+                  manifest[m[2]]=m[1]
+              assert len(manifest)==count('ARCHIVE_MANIFEST_COUNT')==count('ARCHIVE_FILE_COUNT')-1 and set(manifest)==names-{'SHA256SUMS'}
+              assert all(digest(z.read(n))==h for n,h in manifest.items())
+              assert z.read('source-commit.txt').decode().strip()==get('BUILD_SOURCE_COMMIT')
+              build_source=load((e/'build-source-object.json').read_bytes())
+              build_helper=load((e/'build-helper-object.json').read_bytes())
+              assert z.read('evidence/source.txt').decode().splitlines()[:4]==[
+                  get('BUILD_RUN_HEAD'),build_helper['tree']['sha'],get('BUILD_SOURCE_COMMIT'),build_source['tree']['sha']]
+              helper_paths=z.read('evidence/helper-paths.txt').decode().splitlines()
+              assert len(helper_paths)==len(set(helper_paths)) and all(path_ok(n) for n in helper_paths)
+              assert paths_digest(helper_paths)==get('BUILD_HELPER_PATHS_SHA256')
+              assert all(n.startswith('.github/workflows/') for n in helper_paths)
+              inventory=load(z.read('evidence/web-binding-inventory.json'))
+              assert inventory['mode']=='fresh_build' and inventory['verified_exact_source']==get('BUILD_SOURCE_COMMIT')
+              assert inventory['bound_input_sha256']==get('BINDING_INPUT_SHA256') and inventory['inputs']==int(get('BINDING_INPUT_COUNT'))
+              assert inventory['outputs']==count('BINDING_OUTPUT_COUNT')
+              record=load(z.read('wasm/BUILD_BINDING.json'))
+              exact_binding_provenance(record,inventory,load(z.read('evidence/web-inputs-before.json')))
+              assert record['schema']=='tria-build-input-binding-v1' and record['kind']=='web' and record['mode']=='fresh_build'
+              assert record['inputs']['sha256']==get('BINDING_INPUT_SHA256')
+              assert len(record['inputs']['files'])==int(get('BINDING_INPUT_COUNT')) and len(record['outputs'])==count('BINDING_OUTPUT_COUNT')
+              assert digest(z.read('wasm/BUILD_BINDING.json'))==get('BINDING_SHA256')
+              assert record['options']['contract']['modules']==[
+                  {'name':'tria_wasm','profile':'release','features':[]},
+                  {'name':'tria_wasm_gpu','profile':'gpu','features':['gpu','assets']}]
+              modules={n+s for n in ('tria_wasm','tria_wasm_gpu') for s in ('.js','.d.ts','_bg.wasm','_bg.wasm.d.ts')}
+              generated={'wasm/'+n for n in modules|{'BUILD_BINDING.json','SOURCES.sha256'}}
+              generated|={'LICENSE-MIT','LICENSE-APACHE','THIRD_PARTY.txt'}
+              assert {n for n in names if n.startswith('wasm/')}=={n for n in generated if n.startswith('wasm/')}
+              assert set(record['outputs'])=={'packages/tria-web/'+n for n in generated-{'wasm/BUILD_BINDING.json','wasm/SOURCES.sha256'}}
+              changed=set(inventory['changed_generated_paths'])
+              assert changed<={'packages/tria-web/'+n for n in generated}
+              stamped={}
+              for row in z.read('wasm/SOURCES.sha256').decode().splitlines():
+                  m=re.fullmatch(r'([0-9a-f]{64})  (.+)',row)
+                  assert m and path_ok(m[2]) and m[2] not in stamped
+                  stamped[m[2]]=m[1]
+              assert len(stamped)==count('BINDING_INPUT_COUNT')+count('BINDING_OUTPUT_COUNT') and stamped=={**record['inputs']['files'],**record['outputs']}
+              for name in sorted(generated):
+                  actual=z.read(name)
+                  assert (package/name).read_bytes()==actual, f'Final candidate/hosted bytes mismatch: {name}'
+                  if 'packages/tria-web/'+name in record['outputs']:
+                      assert digest(actual)==record['outputs']['packages/tria-web/'+name]
+              for file,key in [('tria_wasm_bg.wasm','CPU_WASM_SHA256'),('tria_wasm_gpu_bg.wasm','GPU_WASM_SHA256')]:
+                  raw=z.read('wasm/'+file)
+                  assert raw.startswith(b'\0asm\x01\0\0\0') and digest(raw)==get(key)
+              npm=load(z.read('npm/web-package-report.json'))
+              archive_name=npm['archive']
+              assert archive_name=='tria-rs-web-'+get('PACKAGE_VERSION')+'.tgz'
+              assert npm['name']=='@tria-rs/web' and npm['version']==get('PACKAGE_VERSION')
+              npm_bytes=z.read('npm/'+archive_name)
+              assert digest(npm_bytes)==get('NPM_ARCHIVE_SHA256')==npm['archiveSha256']
+              assert len(npm_bytes)==npm['archiveBytes']==count('NPM_ARCHIVE_BYTES')
+              assert npm['toolchain']['typescript']==get('TYPESCRIPT_VERSION')
+              rows={}
+              for row in npm['files']:
+                  name=row['path']
+                  assert path_ok(name) and name not in rows
+                  rows[name]=row
+              assert len(rows)==count('NPM_FILE_COUNT') and len({n.casefold() for n in rows})==len(rows) and generated<=rows.keys()
+              assert paths_digest(rows)==get('NPM_PATHS_SHA256')
+              assert {'dist/gpu.js','dist/index.js','dist/engine.js','package.json','check-wasm-binding.mjs'}<=rows.keys()
+              assert sum(r['bytes'] for r in rows.values())==npm['unpackedBytes']<=256*1024*1024
+              assert not target.exists()
+              with tarfile.open(fileobj=io.BytesIO(npm_bytes),mode='r:gz') as t:
+                  members=t.getmembers()
+                  entries=[m for m in members if not m.isdir()]
+                  assert all(path_ok(m.name) and PurePosixPath(m.name).parts[0]=='package' for m in members)
+                  names=[m.name.removeprefix('package/') for m in entries]
+                  assert len(set(names))==len(names) and set(names)==rows.keys()
+                  assert all(m.isfile() for m in entries)
+                  assert sum(m.size for m in entries)==npm['unpackedBytes']
+                  for member,name in zip(entries,names):
+                      raw=t.extractfile(member).read()
+                      assert len(raw)==rows[name]['bytes'] and digest(raw)==rows[name]['sha256']
+                      # Non-generated TS/metadata/examples must be the exact bound checkout.
+                      if not name.startswith('dist/'):
+                          assert (package/name).read_bytes()==raw, f'Final candidate/npm bytes mismatch: {name}'
+                      destination=target/name
+                      destination.parent.mkdir(parents=True,exist_ok=True)
+                      destination.write_bytes(raw)
+              assert load((target/'package.json').read_bytes())['name']=='@tria-rs/web'
+              assert load((target/'package.json').read_bytes())['version']==get('PACKAGE_VERSION')
+              for name in ('tria_wasm','tria_wasm_gpu'):
+                  declaration=(target/'wasm'/(name+'.d.ts')).read_text()
+                  assert 'load_splats_ply(' in declaration and 'splat_sh_degree(' in declaration
+              declaration=(target/'dist/engine.d.ts').read_text()
+              assert 'loadPly(data: FileData, maxSplats?: number): number' in declaration
+              assert 'shDegree(): number' in declaration
+              assert (target/'wasm/BUILD_BINDING.json').read_bytes()==z.read('wasm/BUILD_BINDING.json')
+              assert (target/'wasm/SOURCES.sha256').read_bytes()==z.read('wasm/SOURCES.sha256')
+              for n in generated:
+                  assert (target/n).read_bytes()==z.read(n)
+              for n,out in [('wasm/BUILD_BINDING.json','BUILD_BINDING.json'),('wasm/SOURCES.sha256','SOURCES.sha256'),
+                            ('npm/web-package-report.json','npm-package-report.json'),('SHA256SUMS','fresh-archive-SHA256SUMS'),
+                            ('source-commit.txt','build-source-commit.txt'),('evidence/web-binding-inventory.json','web-binding-inventory.json'),
+                            ('evidence/web-inputs-before.json','web-inputs-before.json'),('evidence/ply-declarations.log','ply-declarations.log')]:
+                  (e/out).write_bytes(z.read(n))
+              receipt={'schema':1,'boundCommit':get('BOUND_COMMIT'),'boundTree':get('BOUND_TREE'),
+                  'testCommit':get('TEST_COMMIT'),'testTree':get('TEST_TREE'),
+                  'workerVerifierBlob':get('WORKER_VERIFIER_BLOB'),'workerFixtureBlob':get('WORKER_FIXTURE_BLOB'),'workerDocBlob':get('WORKER_DOC_BLOB'),
+                  'buildSourceCommit':get('BUILD_SOURCE_COMMIT'),'buildSourceTree':build_source['tree']['sha'],
+                  'buildRunHead':get('BUILD_RUN_HEAD'),'buildHelperTree':build_helper['tree']['sha'],
+                  'buildRunId':int(get('BUILD_RUN_ID')),'buildJobId':int(get('BUILD_JOB_ID')),
+                  'artifactId':int(get('BUILD_ARTIFACT_ID')),'artifactSha256':get('BUILD_ARTIFACT_SHA256'),
+                  'archiveManifestFiles':len(manifest),'npmArchiveSha256':get('NPM_ARCHIVE_SHA256'),
+                  'npmFiles':len(rows),'bindingSha256':get('BINDING_SHA256'),'bindingInputSha256':get('BINDING_INPUT_SHA256'),
+                  'bindingInputs':len(record['inputs']['files']),'bindingOutputs':len(record['outputs']),
+                  'modules':{n:{'sha256':digest((target/'wasm'/n).read_bytes()),'bytes':(target/'wasm'/n).stat().st_size} for n in sorted(modules)},
+                  'dist':{n:rows[n]['sha256'] for n in sorted(rows) if n.startswith('dist/')},
+                  'verifierBlob':get('VERIFIER_BLOB'),'recoveryVerifierBlob':get('RECOVERY_VERIFIER_BLOB'),'recoveryDocBlob':get('RECOVERY_DOC_BLOB'),
+                  'firstResizeVerifierBlob':get('FIRST_RESIZE_VERIFIER_BLOB'),'firstResizeDocBlob':get('FIRST_RESIZE_DOC_BLOB'),
+                  'launchBlob':get('LAUNCH_BLOB'),'fenceBlob':get('FENCE_BLOB'),
+                  'buildRunAttempt':count('BUILD_RUN_ATTEMPT'),'archiveFiles':count('ARCHIVE_FILE_COUNT'),
+                  'archivePathsSha256':get('ARCHIVE_PATHS_SHA256'),'npmPathsSha256':get('NPM_PATHS_SHA256'),
+                  'npmToolchain':npm['toolchain'],'freshBuildReceipt':True,'recompiledInThisJob':False}
+              (e/'input-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
+              print(json.dumps(receipt))
+          PY
+          # Standalone npm binding verifies the complete generated output inventory, not only two WASMs.
+          node "$TRIA_PACKAGE_DIR/check-wasm-binding.mjs" 2>&1 | tee -a "$EVIDENCE/artifact-binding.log"
+          chmod -R a-w "$TRIA_PACKAGE_DIR"
+          test -z "$(git status --porcelain --untracked-files=normal)"
+      - name: Install pinned browser test dependencies only (no Tria compilation)
+        id: install
+        run: |
+          set -euo pipefail
+          {
+            npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION"
+            test "$(node -p "require('playwright/package.json').version")" = "$PLAYWRIGHT_VERSION"
+            node node_modules/playwright/cli.js install --with-deps chromium
+            node --version
+            npm --version
+            node node_modules/playwright/cli.js --version
+            cp node_modules/playwright-core/browsers.json "$EVIDENCE/playwright-browsers.json"
+            chromium="$(node -e 'console.log(require("playwright").chromium.executablePath())')"
+            test -x "$chromium"
+            "$chromium" --version
+            sha256sum "$chromium"
+            # CPU pixel readout from the worker; no GPU/compositor dependency.
+            test -z "$(git status --porcelain --untracked-files=normal)"
+          } 2>&1 | tee "$EVIDENCE/launch-profile.log"
+      - name: Actual nested dedicated module worker (specific red or no-gap witness)
+        id: probe
+        run: |
+          set -euo pipefail
+          export TRIA_WORKER_URL_EVIDENCE_DIR="$EVIDENCE/probe"
+          set +e
+          timeout --signal=TERM --kill-after=10s 300s node scripts/verify-worker-relative-model-url.cjs 2>&1 | tee "$EVIDENCE/probe.log"
+          outcomes=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${outcomes[0]}" > "$EVIDENCE/probe-exit.txt"
+          test "${outcomes[1]}" -eq 0
+          # Independent receipt below verifies the narrowly named red (exit 1)
+          # or actual no-gap (exit 0). Generic exit, timeout or absent report
+          # never constitutes proof, and an observed red is not a passing target.
+      - name: Independent worker receipt and strict raw RGBA/request proof
+        if: always()
+        env:
+          OUTCOME_CHECKOUT: ${{ steps.checkout.outcome }}
+          OUTCOME_SOURCE: ${{ steps.source.outcome }}
+          OUTCOME_DOWNLOAD: ${{ steps.download.outcome }}
+          OUTCOME_ARTIFACT: ${{ steps.artifact.outcome }}
+          OUTCOME_INSTALL: ${{ steps.install.outcome }}
+          OUTCOME_PROBE: ${{ steps.probe.outcome }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,os,re,sys
+          from pathlib import Path
+          get=lambda k:os.environ[k]
+          e=Path(get('EVIDENCE'));p=e/'probe'
+          e.mkdir(parents=True,exist_ok=True)
+          digest=lambda b:hashlib.sha256(b).hexdigest()
+          load=lambda path:json.loads(path.read_bytes())
+          outcomes={k:get('OUTCOME_'+k.upper()) for k in ('checkout','source','download','artifact','install','probe')}
+          expected={'boundCommit':get('BOUND_COMMIT'),'boundTree':get('BOUND_TREE'),
+                    'testCommit':get('TEST_COMMIT'),'testTree':get('TEST_TREE'),
+                    'workerVerifierBlob':get('WORKER_VERIFIER_BLOB'),'workerFixtureBlob':get('WORKER_FIXTURE_BLOB'),'workerDocBlob':get('WORKER_DOC_BLOB'),
+                    'buildSourceCommit':get('BUILD_SOURCE_COMMIT'),'buildSourceTree':get('BUILD_SOURCE_TREE'),
+                    'buildRunHead':get('BUILD_RUN_HEAD'),'buildHelperTree':get('BUILD_HELPER_TREE'),
+                    'buildRunId':int(get('BUILD_RUN_ID')),'buildJobId':int(get('BUILD_JOB_ID')),'artifactId':int(get('BUILD_ARTIFACT_ID')),
+                    'artifactSha256':get('BUILD_ARTIFACT_SHA256'),'bindingSha256':get('BINDING_SHA256'),
+                    'bindingInputSha256':get('BINDING_INPUT_SHA256'),'bindingInputs':int(get('BINDING_INPUT_COUNT')),
+                    'bindingOutputs':int(get('BINDING_OUTPUT_COUNT')),'archiveFiles':int(get('ARCHIVE_FILE_COUNT')),
+                    'archiveManifestFiles':int(get('ARCHIVE_MANIFEST_COUNT')),'npmFiles':int(get('NPM_FILE_COUNT')),
+                    'npmArchiveSha256':get('NPM_ARCHIVE_SHA256'),'freshBuildReceipt':True,'recompiledInThisJob':False}
+          result={'schema':1,'workflowRun':get('GITHUB_RUN_ID'),'workflowHead':get('GITHUB_SHA'),**expected,
+                  'outcomes':outcomes,'classification':'INCONCLUSIVE','classificationVerified':False,'targetPass':False,
+                  'qualification':'Actual nested HTTP module Worker, asset-enabled SDK CPU pixels only. No worker GPU renderer, BFCache, external asset, performance or physical GPU claim.'}
+          fixture={'sourceSha256':'80067e33a7eed08902dd26c2474a029957aa57429a6a7262df1c1fc0ec455188','sourceBytes':1045,
+                   'meshSha256':'01b11a7117e0378bc7ea70211e19b73ea130cc6e0143cbed351f99b344f2e3bb','meshBytes':96,
+                   'pngSha256':'6a34118ba2e0bf5da5ab14cb63b121e2e8b2987a876668a9b2f9c30e1357470b','pngBytes':70}
+          natives=['native-dot','native-root','native-absolute']
+          models=['absolute-object','absolute-string','window-base','worker-dot','worker-root','pre-abort']
+          rels=['worker-dot','worker-root']
+          verified=[];raw_files={}
+          def expected_paths(name,model):
+              base='/page-base/' if name=='window-base' else '/worker/nested/'
+              original=base+'assets/entry.gltf?case='+name
+              final='/resolved/'+name+'/model.gltf'
+              side=['/resolved/'+name+'/mesh%20data.bin?rev=1','/resolved/'+name+'/pixel.png?rev=1'] if model else []
+              return [original,final,*side]
+          def paths(rows,name,model):
+              exp=expected_paths(name,model)
+              assert all(set(x)=={'method','url'} and x['method']=='GET' for x in rows),(name,'unexpected HTTP method')
+              got=[x['url'] for x in rows]
+              assert len(got)==len(exp) and got[:2]==exp[:2] and sorted(got[2:])==sorted(exp[2:]),(name,'wrong HTTP routes',got,exp)
+          def snapshot(name,phase,row):
+              prefix=name+'-'+phase
+              raw=(p/(prefix+'.rgba')).read_bytes();scene=(p/(prefix+'.scene.json')).read_bytes()
+              assert len(raw)==64*64*4,(prefix,'wrong RGBA extent')
+              center=list(raw[4*(32*64+32):4*(32*64+32)+4])
+              nonblank=sum(raw[i:i+4]!=b'\x00\x00\x00\xff' for i in range(0,len(raw),4))
+              assert row['pixels']=={'sha256':digest(raw),'center':center,'nonBlank':nonblank},(prefix,'reported pixel digest/sample mismatch')
+              assert digest(scene)==row['sceneSha256'] and isinstance(json.loads(scene),dict),(prefix,'scene receipt mismatch')
+              assert isinstance(row['nodes'],int) and row['nodes']>0 and isinstance(row['frameCount'],int) and row['frameCount']>=1
+              assert row['prior']=='prior' and nonblank>0,(prefix,'missing visible independent prior control')
+              raw_files[prefix+'.rgba']=digest(raw);raw_files[prefix+'.scene.json']=digest(scene)
+              return {'rgba':raw,'scene':scene,'center':center,'sha256':digest(raw),'nonBlank':nonblank,
+                      'nodes':row['nodes'],'frameCount':row['frameCount'],'prior':row['prior']}
+          def positive(name,row,before,after,positive_digest=None):
+              assert row['ok'] is True and 'rejection' not in row,(name,'SDK positive failed',row.get('rejection'))
+              assert row['model']=={'name':'entry.gltf','width':1,'childName':'triangle'}
+              assert after['center']==[0,0,255,255] and after['nodes']>before['nodes'] and after['rgba']!=before['rgba']
+              assert after['scene']!=before['scene']
+              if positive_digest is not None: assert after['sha256']==positive_digest,(name,'different successful image')
+              paths(row['requests'],name,True)
+              progress=row['progress']
+              assert len(progress)>0 and progress[-1]=={'phase':'import','sourceBytes':fixture['sourceBytes'],
+                  'dependencyBytes':fixture['meshBytes']+fixture['pngBytes'],'resourcesCompleted':2,'resourcesTotal':2},(name,'wrong import progress',progress)
+          def rejected(name,row,before,after,abort=False):
+              assert row['ok'] is False and 'model' not in row and row['requests']==[] and row['progress']==[],(name,'rejection touched network/progress')
+              rejection=row['rejection'];assert rejection['name']==('AbortError' if abort else 'TypeError')
+              if not abort: assert re.search(r'URL|Invalid URL',rejection['message'],re.I),(name,'unrelated TypeError',rejection)
+              assert before['rgba']==after['rgba'] and before['scene']==after['scene'] and before['nodes']==after['nodes'] and before['prior']==after['prior'],(name,'rejection mutated prior')
+          try:
+              assert all(v=='success' for v in outcomes.values()),('input or probe step failure',outcomes)
+              inputs=load(e/'input-receipt.json');assert all(inputs[k]==v for k,v in expected.items())
+              result['inputReceiptSha256']=digest((e/'input-receipt.json').read_bytes())
+              assert inputs['modules']['tria_wasm_bg.wasm']['sha256']==get('CPU_WASM_SHA256')
+              assert inputs['modules']['tria_wasm_gpu_bg.wasm']['sha256']==get('GPU_WASM_SHA256')
+              assert 'dist/models.js' in inputs['dist'] and 'dist/gpu.js' in inputs['dist']
+              exit_code=int((e/'probe-exit.txt').read_text().strip());result['probeExit']=exit_code
+              report=load(p/'report.json');result['rawReportSha256']=digest((p/'report.json').read_bytes())
+              result['rawStatus']=report['status'];result['rawTargetPass']=report['pass'];result['browser']=report.get('browser')
+              assert report['schema']==1 and report['fixture']==fixture and report['reached']=='verify-worker-cleanup'
+              assert re.fullmatch(r'\d+\.\d+\.\d+\.\d+',report['browser'])
+              origin=report['origin'];assert re.fullmatch(r'http://127\.0\.0\.1:\d+',origin)
+              worker=report['worker'];window=report['window']
+              assert worker['workerScope'] is True and worker['documentType']==worker['windowType']=='undefined' and worker['baseURI'] is None
+              assert worker['href']==origin+'/worker/nested/engine-worker.mjs' and worker['secureContext'] is True
+              assert window['workerScope'] is False and window['documentType']==window['windowType']=='object'
+              assert window['href']==origin+'/main/index.html' and window['baseURI']==origin+'/page-base/' and window['secureContext'] is True
+              assert worker['moduleVersion']==window['moduleVersion']==get('PACKAGE_VERSION')
+              assert report['pageErrors']==report['workerErrors']==[]
+              assert [r['name'] for r in report['native']]==natives and [r['name'] for r in report['models']]==models
+              all_requests=[]
+              for row in report['native']:
+                  name=row['name'];raw=(p/(name+'-source.json')).read_bytes()
+                  assert row['ok'] is True and row['status']==200 and row['redirected'] is True
+                  exp=expected_paths(name,False)
+                  assert row['requestUrl']==origin+exp[0] and row['responseUrl']==origin+exp[1]
+                  assert digest(raw)==row['sourceSha256']==fixture['sourceSha256'] and len(raw)==row['sourceBytes']==fixture['sourceBytes']
+                  source=json.loads(raw);assert source['buffers'][0]=={'uri':'./mesh%20data.bin?rev=1','byteLength':96} and source['images']==[{'uri':'pixel.png?rev=1'}]
+                  paths(row['requests'],name,False);all_requests+=row['requests'];raw_files[name+'-source.json']=digest(raw);verified.append({'case':name,'kind':'native-positive'})
+              if report['status']=='OBSERVED_RELATIVE_WORKER_PREFETCH_REJECTION':
+                  assert exit_code==1 and report['pass'] is False
+                  expected_class='OBSERVED_RELATIVE_WORKER_PREFETCH_REJECTION'
+              elif report['status']=='RELATIVE_WORKER_GREEN':
+                  assert exit_code==0 and report['pass'] is True
+                  expected_class='OBSERVED_NO_GAP'
+              else: raise AssertionError(('inconclusive runner status',report['status'],exit_code))
+              prior_digest=positive_digest=None
+              for row in report['models']:
+                  name=row['name'];before=snapshot(name,'before',row['before']);after=snapshot(name,'after',row['after'])
+                  assert before['center']==[0,0,0,255] and after['frameCount']==before['frameCount']+1
+                  if prior_digest is None: prior_digest=before['sha256'];prior_nodes=before['nodes']
+                  assert prior_digest==before['sha256'] and prior_nodes==before['nodes']
+                  if name=='pre-abort' or (name in rels and expected_class=='OBSERVED_RELATIVE_WORKER_PREFETCH_REJECTION'):
+                      rejected(name,row,before,after,abort=name=='pre-abort')
+                      kind='pre-abort-control' if name=='pre-abort' else 'specific-target-rejection'
+                  else:
+                      positive(name,row,before,after,positive_digest)
+                      if positive_digest is None: positive_digest=after['sha256']
+                      kind='sdk-relative-positive' if name in rels else 'sdk-positive-control'
+                  all_requests+=row['requests'];verified.append({'case':name,'kind':kind,'before':before['sha256'],'after':after['sha256'],
+                       'center':after['center'],'requests':row['requests'],'rejection':row.get('rejection')})
+              assert report['requests']==all_requests,'uncounted model requests'
+              expected_count=18 if expected_class=='OBSERVED_RELATIVE_WORKER_PREFETCH_REJECTION' else 26
+              assert len(all_requests)==expected_count
+              assert set(raw_files)=={n+'-source.json' for n in natives}|{n+'-'+ph+suffix for n in models for ph in ('before','after') for suffix in ('.rgba','.scene.json')}
+              assert {x.name for x in p.iterdir() if x.is_file()}==set(raw_files)|{'report.json'}
+              assert len(verified)==9 and len(raw_files)==27
+              result.update(classification=expected_class,classificationVerified=True,targetPass=expected_class=='OBSERVED_NO_GAP',
+                    verifiedNativeControls=3,verifiedSDKAbsoluteWindowControls=3,verifiedRelativeTargets=2,verifiedPreAbortControl=1,
+                    actualRequestCount=len(all_requests),verifiedRgbaFiles=12,verifiedSceneFiles=12,verifiedNativeSourceFiles=3,
+                    priorImageSha256=prior_digest,positiveImageSha256=positive_digest,worker=worker,window=window)
+          except Exception as exc:
+              result['validationError']=str(exc) or type(exc).__name__
+          result['verifiedCases']=verified;result['verifiedRawFiles']=raw_files
+          (e/'worker-receipt.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps(result,indent=2))
+          files={x.relative_to(e).as_posix():digest(x.read_bytes()) for x in sorted(e.rglob('*')) if x.is_file() and x!=e/'SHA256SUMS'}
+          (e/'SHA256SUMS').write_text(''.join(h+'  '+n+'\n' for n,h in files.items()))
+          # Successful audit only if all evidence validates; red target remains red.
+          sys.exit(0 if result['classificationVerified'] else 1)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r33-worker-relative-model-url-evidence
+          path: ${{ runner.temp }}/r33-worker-relative-model-url-evidence/
+          if-no-files-found: error
+          retention-days: 14
