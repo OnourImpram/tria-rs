@@ -153,7 +153,7 @@ export class Models {
     return model;
   }
 
-  /** Adds a binary glTF file to the scene. Images inside may be PNG, JPEG or WebP. */
+  /** Adds a standalone binary glTF file to the scene. Images inside may be PNG, JPEG or WebP. */
   loadGlb(data: FileData, options: ModelOptions = {}): Model {
     return this.place(options, (name, lights) => this.raw.load_glb(sourceFileBytes(data), name, lights));
   }
@@ -203,7 +203,7 @@ export class Models {
   }
 
   /**
-   * Downloads a `.glb`, or a `.gltf` with bounded external reads relative to its final URL
+   * Downloads a `.glb` or `.gltf`, with bounded external reads relative to its final URL
    * after redirects. Optional transport cancellation applies before native adoption.
    */
   async load(url: string | URL, options: ModelOptions = {}, transport: AssetTransportOptions = {}): Promise<Model> {
@@ -215,15 +215,24 @@ export class Models {
       const { response, bytes } = await transfer.fetchSource(base);
       // Keep the caller-visible name based on the originally requested URL.
       const named = { name: base.pathname.split("/").pop() || "model", ...options };
-      if (String.fromCharCode(...bytes.subarray(0, 4)) === "glTF") {
-        transfer.beforeImport();
-        return this.place(named, (name, lights) => this.raw.load_glb(bytes, name, lights), () => transfer.check());
-      }
-      const text = transfer.decodeSourceJson(bytes);
       // RFC 3986 §5.1.3: after redirects the final retrieval URI is the
       // base for relative references. A synthetic Response may have no URL.
       const sidecarBase = response.url || base;
-      return this.loadJson(text, named, transfer, uri => transfer.fetchDependency(new URL(uri, sidecarBase), uri));
+      const read = (uri: string) => transfer.fetchDependency(new URL(uri, sidecarBase), uri);
+      if (String.fromCharCode(...bytes.subarray(0, 4)) === "glTF") {
+        transfer.check();
+        const names = this.raw.glb_dependency_names(bytes);
+        // Keep the standalone GLB progress sequence and synchronous import path.
+        if (names.length === 0) {
+          transfer.beforeImport();
+          return this.place(named, (name, lights) => this.raw.load_glb(bytes, name, lights), () => transfer.check());
+        }
+        const files = await transfer.dependencies(names, read);
+        transfer.beforeImport();
+        return this.place(named, (name, lights) => this.raw.load_glb_with(bytes, files, name, lights), () => transfer.check());
+      }
+      const text = transfer.decodeSourceJson(bytes);
+      return this.loadJson(text, named, transfer, read);
     });
   }
 }
