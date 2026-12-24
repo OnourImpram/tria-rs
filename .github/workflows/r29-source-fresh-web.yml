@@ -1,0 +1,172 @@
+name: R29 exact integrated source fresh Web validation
+on:
+  push:
+    branches: [hezarfen/r29-source-fresh-web]
+permissions:
+  contents: read
+jobs:
+  fresh-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify helper-only lineage and exact source checkout; formatting
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=505f0c74520c44e9fd0a460dda41e828eb5524c7
+          test "$(git rev-parse "$base^{tree}")" = 10c2e1f1fb7964bfbd894381b1e06491e85da47c
+          test "$(git rev-parse HEAD^)" = "$base"
+          mkdir -p dist/r29-source-fresh
+          git diff --name-only "$base" HEAD | tee dist/r29-source-fresh/helper-paths.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          paths=set(Path('dist/r29-source-fresh/helper-paths.txt').read_text().splitlines())
+          assert paths=={'.github/workflows/ci.yml','.github/workflows/r29-source-fresh-web.yml'}, paths
+          PY
+          {
+            git rev-parse HEAD HEAD^{tree}
+            git rev-parse "$base" "$base^{tree}"
+            rustc -Vv
+            cargo -V
+            node -v
+            npm --version
+            python3 --version
+          } | tee dist/r29-source-fresh/source.txt
+          git switch --detach "$base"
+          test "$(git rev-parse HEAD)" = "$base"
+          test "$(git rev-parse HEAD^{tree})" = 10c2e1f1fb7964bfbd894381b1e06491e85da47c
+          test -z "$(git status --porcelain --untracked-files=no)"
+          sha256sum scripts/package.py scripts/artifact_inputs.py scripts/crate_bundle.py scripts/test_release_quality.py docs/RELEASE_VALIDATION.md crates/tria-physics/src/lib.rs crates/tria-physics/src/mesh.rs crates/tria-wasm/src/models.rs crates/tria-wasm/src/engine_tests.rs | tee -a dist/r29-source-fresh/source.txt
+          rustup target add wasm32-unknown-unknown
+          cargo fmt --all --check 2>&1 | tee dist/r29-source-fresh/format-core.log
+          for manifest in crates/tria-wgpu/Cargo.toml crates/tria-wasm/Cargo.toml apps/studio/Cargo.toml apps/showcase-game/Cargo.toml; do
+            label="$(basename "$(dirname "$manifest")")"
+            cargo fmt --manifest-path "$manifest" --all --check 2>&1 | tee "dist/r29-source-fresh/format-$label.log"
+          done
+      - name: Full Python release and inventory controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          for suite in release_quality package_inventory web_sources dependency_inventory native_readback_evidence offline_gate npm_package_inventory; do
+            python3 -B "scripts/test_${suite}.py" 2>&1 | tee "dist/r29-source-fresh/test-${suite}.log"
+          done
+      - name: Actual exact checkout preflight and 19 staged archive path inventories
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/crate_bundle.py --preflight 2>&1 | tee dist/r29-source-fresh/preflight.json
+          python3 -B - <<'PY' | tee dist/r29-source-fresh/staging.json
+          import hashlib,json,sys,tempfile
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from package import ROOT,project
+          from crate_bundle import stage_project_sources,prepare_shared_includes,verify_include_inventory,preflight_shared_includes
+          sources=list(project())
+          plan=preflight_shared_includes(ROOT,{n for n,_ in sources})
+          canonical='crates/tria-render/tests/support/r28_point_shadow_seam.rs'
+          target='tests/support/r28_point_shadow_seam.rs'
+          test='tests/r28_point_shadow_seam_gpu.rs'
+          expected='crates/tria-wgpu/'+target
+          assert plan['shared_destinations'][expected]==canonical
+          assert not (ROOT/expected).exists()
+          original=(ROOT/'crates/tria-wgpu'/test).read_bytes()
+          assert b'#[path = "../../tria-render/tests/support/r28_point_shadow_seam.rs"]' in original
+          with tempfile.TemporaryDirectory() as work:
+              stage=Path(work).resolve()/'staged'
+              stage_project_sources(sources,stage)
+              report={}
+              for crate in sorted(p.parent for p in (stage/'crates').glob('*/Cargo.toml')):
+                  report[crate.name]=prepare_shared_includes(stage,crate)
+                  verify_include_inventory(crate)
+              assert len(report)==19
+              gpu=stage/'crates/tria-wgpu'
+              assert any(r=={'file':test,'source':canonical,'local':target} for r in report['tria-wgpu'])
+              copied=(gpu/target).read_bytes()
+              assert copied==(ROOT/canonical).read_bytes()
+              assert b'#[path = "support/r28_point_shadow_seam.rs"]' in (gpu/test).read_bytes()
+              assert (ROOT/'crates/tria-wgpu'/test).read_bytes()==original and not (ROOT/expected).exists()
+              print(json.dumps({'staged_crate_inventories_passed':len(report),'shared_destinations':len(plan['shared_destinations']),'canonical_module':canonical,'archive_local_module':target,'module_sha256':hashlib.sha256(copied).hexdigest(),'checkout_unchanged':True,'shared_rewrites':report},indent=2))
+          PY
+      - name: Fresh rebuild both actual Web modules and verify binding and notices
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 505f0c74520c44e9fd0a460dda41e828eb5524c7
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked 2>&1 | tee dist/r29-source-fresh/bindgen-install.log
+          npm ci --prefix packages/tria-web --no-audit --no-fund 2>&1 | tee dist/r29-source-fresh/npm-ci.log
+          python3 scripts/web_sources.py --build 2>&1 | tee dist/r29-source-fresh/web-rebuild.log
+          python3 scripts/web_sources.py 2>&1 | tee dist/r29-source-fresh/binding.log
+          python3 scripts/notices.py --web --check 2>&1 | tee dist/r29-source-fresh/notices.log
+          python3 -B - <<'PY' | tee dist/r29-source-fresh/web-binding-inventory.json
+          import hashlib,json,sys,subprocess
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from artifact_inputs import WEB_REBUILD_FILES,WEB_OUTPUT_NAMES
+          b=json.loads(Path('packages/tria-web/wasm/BUILD_BINDING.json').read_text())
+          assert b['mode']=='fresh_build'
+          assert set(b['outputs'])==WEB_OUTPUT_NAMES and len(b['outputs'])==11
+          changed=set(subprocess.check_output(['git','diff','--name-only'],text=True).splitlines())
+          assert changed<=WEB_REBUILD_FILES, sorted(changed-WEB_REBUILD_FILES)
+          for path in ('crates/tria-physics/src/lib.rs','crates/tria-physics/src/mesh.rs','crates/tria-wasm/src/models.rs','crates/tria-wasm/src/engine_tests.rs'):
+              assert b['inputs']['files'][path]==hashlib.sha256(Path(path).read_bytes()).hexdigest()
+          print(json.dumps({'inputs':len(b['inputs']['files']),'outputs':len(b['outputs']),'mode':b['mode'],'changed_generated_paths':sorted(changed),'bound_input_sha256':b['inputs']['sha256'],'verified_exact_source':'505f0c74520c44e9fd0a460dda41e828eb5524c7'},indent=2))
+          PY
+      - name: Actual SDK, pure lifecycle controls, and installed npm package
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build --prefix packages/tria-web 2>&1 | tee dist/r29-source-fresh/typescript.log
+          node --test --test-reporter=tap packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs 2>&1 | tee dist/r29-source-fresh/sdk.log
+          grep -Fxq '# tests 247' dist/r29-source-fresh/sdk.log
+          grep -Fxq '# pass 247' dist/r29-source-fresh/sdk.log
+          grep -Fxq '# fail 0' dist/r29-source-fresh/sdk.log
+          grep -Fxq '# skipped 0' dist/r29-source-fresh/sdk.log
+          node --test --test-reporter=tap scripts/test_browser_launch.cjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs 2>&1 | tee dist/r29-source-fresh/pure-lifecycle.log
+          grep -Fxq '# tests 15' dist/r29-source-fresh/pure-lifecycle.log
+          grep -Fxq '# pass 15' dist/r29-source-fresh/pure-lifecycle.log
+          grep -Fxq '# fail 0' dist/r29-source-fresh/pure-lifecycle.log
+          grep -Fxq '# skipped 0' dist/r29-source-fresh/pure-lifecycle.log
+          python3 scripts/npm_consumer.py --out dist/npm 2>&1 | tee dist/r29-source-fresh/npm.log
+          python3 -B - <<'PY' | tee dist/r29-source-fresh/npm-inventory.json
+          import json
+          from pathlib import Path
+          p=json.loads(Path('dist/npm/web-package-report.json').read_text())
+          assert p['name']=='@tria-rs/web' and p['version']=='1.0.0'
+          assert len(p['files'])==61
+          print(json.dumps({'name':p['name'],'version':p['version'],'members':len(p['files']),'archiveBytes':p['archiveBytes'],'unpackedBytes':p['unpackedBytes']},indent=2))
+          PY
+      - name: Record exact fresh output inventory and digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 505f0c74520c44e9fd0a460dda41e828eb5524c7
+          mkdir -p /tmp/r29-source-fresh-web
+          cp -r packages/tria-web/wasm /tmp/r29-source-fresh-web/
+          cp packages/tria-web/{THIRD_PARTY.txt,LICENSE-MIT,LICENSE-APACHE} /tmp/r29-source-fresh-web/
+          cp -r dist/r29-source-fresh /tmp/r29-source-fresh-web/evidence
+          cp -r dist/npm /tmp/r29-source-fresh-web/npm
+          git rev-parse HEAD > /tmp/r29-source-fresh-web/source-commit.txt
+          (cd /tmp/r29-source-fresh-web; find . -type f -not -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tria-r29-source-fresh-web
+          path: /tmp/r29-source-fresh-web/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: tria-r29-source-fresh-web-failure-logs
+          path: dist/r29-source-fresh/
+          if-no-files-found: ignore
