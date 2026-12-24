@@ -1,6 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore: ['hezarfen/r33-physics-obb-separation-corrected-v2']
   pull_request:
   workflow_dispatch:
 permissions:
