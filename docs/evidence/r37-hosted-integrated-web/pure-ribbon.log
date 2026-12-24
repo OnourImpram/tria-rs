@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: predeclared fixture and camera pose constants are exact
+ok 1 - predeclared fixture and camera pose constants are exact
+  ---
+  duration_ms: 1.515638
+  type: 'test'
+  ...
+# Subtest: deterministic injected protocol times separate phases and only approved cycles
+ok 2 - deterministic injected protocol times separate phases and only approved cycles
+  ---
+  duration_ms: 28.96166
+  type: 'test'
+  ...
+# Subtest: wrong fixture and wrong bound module bytes reject before use
+ok 3 - wrong fixture and wrong bound module bytes reject before use
+  ---
+  duration_ms: 1.590394
+  type: 'test'
+  ...
+# Subtest: preflight rejects blank before warm-up or measured frames
+ok 4 - preflight rejects blank before warm-up or measured frames
+  ---
+  duration_ms: 4.589705
+  type: 'test'
+  ...
+# Subtest: preflight rejects clipped before warm-up or measured frames
+ok 5 - preflight rejects clipped before warm-up or measured frames
+  ---
+  duration_ms: 0.794419
+  type: 'test'
+  ...
+# Subtest: preflight rejects duplicate before warm-up or measured frames
+ok 6 - preflight rejects duplicate before warm-up or measured frames
+  ---
+  duration_ms: 1.099318
+  type: 'test'
+  ...
+# Subtest: preflight rejects bounds before warm-up or measured frames
+ok 7 - preflight rejects bounds before warm-up or measured frames
+  ---
+  duration_ms: 0.973493
+  type: 'test'
+  ...
+# Subtest: preflight rejects lift before warm-up or measured frames
+ok 8 - preflight rejects lift before warm-up or measured frames
+  ---
+  duration_ms: 0.905099
+  type: 'test'
+  ...
+# Subtest: preflight rejects triangle before warm-up or measured frames
+ok 9 - preflight rejects triangle before warm-up or measured frames
+  ---
+  duration_ms: 0.97529
+  type: 'test'
+  ...
+# Subtest: preflight rejects node before warm-up or measured frames
+ok 10 - preflight rejects node before warm-up or measured frames
+  ---
+  duration_ms: 0.930981
+  type: 'test'
+  ...
+# Subtest: preflight rejects short-frame before warm-up or measured frames
+ok 11 - preflight rejects short-frame before warm-up or measured frames
+  ---
+  duration_ms: 0.842834
+  type: 'test'
+  ...
+# Subtest: preflight rejects picked-background before warm-up or measured frames
+ok 12 - preflight rejects picked-background before warm-up or measured frames
+  ---
+  duration_ms: 0.760835
+  type: 'test'
+  ...
+# Subtest: failed warm-up prevents any steady clock readings; failed timed frame prevents a report
+ok 13 - failed warm-up prevents any steady clock readings; failed timed frame prevents a report
+  ---
+  duration_ms: 2.882237
+  type: 'test'
+  ...
+# Subtest: invalid process metric cannot become a report
+ok 14 - invalid process metric cannot become a report
+  ---
+  duration_ms: 0.294028
+  type: 'test'
+  ...
+# Subtest: installed binding demands fresh manifest and actual raw glue/WASM digests
+ok 15 - installed binding demands fresh manifest and actual raw glue/WASM digests
+  ---
+  duration_ms: 0.471581
+  type: 'test'
+  ...
+# Subtest: WASM linear memory growth is observed, not inferred from process metrics or disposal
+ok 16 - WASM linear memory growth is observed, not inferred from process metrics or disposal
+  ---
+  duration_ms: 22.487581
+  type: 'test'
+  ...
+# Subtest: invalid clock ending engine creation still disposes the created engine
+ok 17 - invalid clock ending engine creation still disposes the created engine
+  ---
+  duration_ms: 0.448384
+  type: 'test'
+  ...
+# Subtest: archive receipt matches exact local archive, package identity, and all used JS/WASM bytes
+ok 18 - archive receipt matches exact local archive, package identity, and all used JS/WASM bytes
+  ---
+  duration_ms: 1.443388
+  type: 'test'
+  ...
+# Subtest: CLI without a real local installation fails without producing a timing report
+ok 19 - CLI without a real local installation fails without producing a timing report
+  ---
+  duration_ms: 35.827674
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 167.111147

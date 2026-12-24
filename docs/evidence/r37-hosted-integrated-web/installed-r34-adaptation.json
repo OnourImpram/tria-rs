@@ -1,0 +1,40 @@
+{
+  "archiveSha256": "f9d87a9b4f9ad3603427730bc4a7f260a1a1690e01fb970a8ac0363fd67dceae",
+  "installedMembers": 65,
+  "tests": [
+    {
+      "source": "r34-cpu-canvas-admission.test.mjs",
+      "sourceSha256": "0557122877114651bd9ee904a2aa54509538ed2a8731e9e66487578f4d44f539",
+      "adaptedSha256": "420ce3129f1494104260f8512e714ca896c2478394e909c503a867e1f7718d04",
+      "changedLines": [
+        6,
+        7,
+        8,
+        9,
+        16
+      ],
+      "bytes": 3028,
+      "declaredTests": 2,
+      "literalImportAndWasmUrlChangesOnly": true
+    },
+    {
+      "source": "r34-orbit-capture-cleanup.test.mjs",
+      "sourceSha256": "595c17fde86ae187820d671f1b6d5fede9339fe8ca2c4b4b0162a561809c772e",
+      "adaptedSha256": "4cec7fc69a5f1977e1724bffcf4d235b0ab637c923bf5fabdc688c05a08e9c4b",
+      "changedLines": [
+        4,
+        5,
+        8
+      ],
+      "bytes": 4659,
+      "declaredTests": 2,
+      "literalImportAndWasmUrlChangesOnly": true
+    }
+  ],
+  "sharedTestHelper": {
+    "bytes": 44376,
+    "sha256": "2a47f948998c2c0eab993068c21dd2b86dac47cfdb089edc58e1f7711049e8df",
+    "copiedUnchanged": true
+  },
+  "scope": "same synthetic Node owner/capture boundary tests via installed CPU/GPU and actual raw modules; no real DOM/canvas or hardware renderer claim"
+}

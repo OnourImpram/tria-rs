@@ -1,0 +1,498 @@
+{
+  "schema": 1,
+  "classification": "no_gap_observed",
+  "classificationVerified": true,
+  "targetPass": true,
+  "originalExit": 0,
+  "actualModuleAdmissionCases": 6,
+  "actualControlledSchedulerCases": 6,
+  "structuralCustomControl": true,
+  "targetRows": [
+    {
+      "schema": 1,
+      "owner": "engine",
+      "entry": "cpu",
+      "hidden": false,
+      "before": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 1,
+        "removed": 0,
+        "requested": 2,
+        "canceled": 0
+      },
+      "afterAdmission": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 1,
+        "removed": 0,
+        "requested": 2,
+        "canceled": 0
+      },
+      "afterRepeatedDisposal": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 1,
+        "removed": 0,
+        "requested": 2,
+        "canceled": 0
+      },
+      "result": {
+        "kind": "error",
+        "error": {
+          "name": "Error",
+          "message": "TriaEngine has been disposed"
+        }
+      },
+      "afterVisibleTick": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 1,
+        "removed": 0,
+        "requested": 3,
+        "canceled": 0
+      },
+      "runningAfterTick": null,
+      "healthyBefore": 1,
+      "healthyAfter": 2,
+      "targetCalls": 0,
+      "nativeAfterAdmission": {
+        "contextCalls": 0,
+        "staleUpdateCalls": 0
+      },
+      "nativeAfterTick": {
+        "contextCalls": 0,
+        "staleUpdateCalls": 0
+      },
+      "initialPixels": 64,
+      "final": {
+        "hidden": false,
+        "listeners": 0,
+        "frames": 0,
+        "added": 1,
+        "removed": 1,
+        "requested": 3,
+        "canceled": 1
+      },
+      "controlsPass": true,
+      "classification": "no_gap_observed"
+    },
+    {
+      "schema": 1,
+      "owner": "engine",
+      "entry": "cpu",
+      "hidden": true,
+      "before": {
+        "hidden": true,
+        "listeners": 1,
+        "frames": 0,
+        "added": 1,
+        "removed": 0,
+        "requested": 2,
+        "canceled": 1
+      },
+      "afterAdmission": {
+        "hidden": true,
+        "listeners": 1,
+        "frames": 0,
+        "added": 1,
+        "removed": 0,
+        "requested": 2,
+        "canceled": 1
+      },
+      "afterRepeatedDisposal": {
+        "hidden": true,
+        "listeners": 1,
+        "frames": 0,
+        "added": 1,
+        "removed": 0,
+        "requested": 2,
+        "canceled": 1
+      },
+      "result": {
+        "kind": "error",
+        "error": {
+          "name": "Error",
+          "message": "TriaEngine has been disposed"
+        }
+      },
+      "afterVisibleTick": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 1,
+        "removed": 0,
+        "requested": 4,
+        "canceled": 1
+      },
+      "runningAfterTick": null,
+      "healthyBefore": 1,
+      "healthyAfter": 2,
+      "targetCalls": 0,
+      "nativeAfterAdmission": {
+        "contextCalls": 0,
+        "staleUpdateCalls": 0
+      },
+      "nativeAfterTick": {
+        "contextCalls": 0,
+        "staleUpdateCalls": 0
+      },
+      "initialPixels": 64,
+      "final": {
+        "hidden": false,
+        "listeners": 0,
+        "frames": 0,
+        "added": 1,
+        "removed": 1,
+        "requested": 4,
+        "canceled": 2
+      },
+      "controlsPass": true,
+      "classification": "no_gap_observed"
+    },
+    {
+      "schema": 1,
+      "owner": "engine",
+      "entry": "asset-module",
+      "hidden": false,
+      "before": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 1,
+        "removed": 0,
+        "requested": 2,
+        "canceled": 0
+      },
+      "afterAdmission": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 1,
+        "removed": 0,
+        "requested": 2,
+        "canceled": 0
+      },
+      "afterRepeatedDisposal": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 1,
+        "removed": 0,
+        "requested": 2,
+        "canceled": 0
+      },
+      "result": {
+        "kind": "error",
+        "error": {
+          "name": "Error",
+          "message": "TriaEngine has been disposed"
+        }
+      },
+      "afterVisibleTick": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 1,
+        "removed": 0,
+        "requested": 3,
+        "canceled": 0
+      },
+      "runningAfterTick": null,
+      "healthyBefore": 1,
+      "healthyAfter": 2,
+      "targetCalls": 0,
+      "nativeAfterAdmission": {
+        "contextCalls": 0,
+        "staleUpdateCalls": 0
+      },
+      "nativeAfterTick": {
+        "contextCalls": 0,
+        "staleUpdateCalls": 0
+      },
+      "initialPixels": 64,
+      "final": {
+        "hidden": false,
+        "listeners": 0,
+        "frames": 0,
+        "added": 1,
+        "removed": 1,
+        "requested": 3,
+        "canceled": 1
+      },
+      "controlsPass": true,
+      "classification": "no_gap_observed"
+    },
+    {
+      "schema": 1,
+      "owner": "engine",
+      "entry": "asset-module",
+      "hidden": true,
+      "before": {
+        "hidden": true,
+        "listeners": 1,
+        "frames": 0,
+        "added": 1,
+        "removed": 0,
+        "requested": 2,
+        "canceled": 1
+      },
+      "afterAdmission": {
+        "hidden": true,
+        "listeners": 1,
+        "frames": 0,
+        "added": 1,
+        "removed": 0,
+        "requested": 2,
+        "canceled": 1
+      },
+      "afterRepeatedDisposal": {
+        "hidden": true,
+        "listeners": 1,
+        "frames": 0,
+        "added": 1,
+        "removed": 0,
+        "requested": 2,
+        "canceled": 1
+      },
+      "result": {
+        "kind": "error",
+        "error": {
+          "name": "Error",
+          "message": "TriaEngine has been disposed"
+        }
+      },
+      "afterVisibleTick": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 1,
+        "removed": 0,
+        "requested": 4,
+        "canceled": 1
+      },
+      "runningAfterTick": null,
+      "healthyBefore": 1,
+      "healthyAfter": 2,
+      "targetCalls": 0,
+      "nativeAfterAdmission": {
+        "contextCalls": 0,
+        "staleUpdateCalls": 0
+      },
+      "nativeAfterTick": {
+        "contextCalls": 0,
+        "staleUpdateCalls": 0
+      },
+      "initialPixels": 64,
+      "final": {
+        "hidden": false,
+        "listeners": 0,
+        "frames": 0,
+        "added": 1,
+        "removed": 1,
+        "requested": 4,
+        "canceled": 2
+      },
+      "controlsPass": true,
+      "classification": "no_gap_observed"
+    },
+    {
+      "schema": 1,
+      "owner": "renderer",
+      "entry": "asset-module",
+      "hidden": false,
+      "before": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 1,
+        "removed": 0,
+        "requested": 2,
+        "canceled": 0
+      },
+      "afterAdmission": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 2,
+        "removed": 1,
+        "requested": 3,
+        "canceled": 1
+      },
+      "afterRepeatedDisposal": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 2,
+        "removed": 1,
+        "requested": 3,
+        "canceled": 1
+      },
+      "result": {
+        "kind": "loop",
+        "running": false
+      },
+      "afterVisibleTick": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 2,
+        "removed": 1,
+        "requested": 4,
+        "canceled": 1
+      },
+      "runningAfterTick": false,
+      "healthyBefore": 1,
+      "healthyAfter": 2,
+      "targetCalls": 0,
+      "nativeAfterAdmission": {
+        "oldDraws": 1,
+        "oldFrees": 1,
+        "replacementDraws": 1,
+        "replacementFrees": 0,
+        "oldState": "freed",
+        "replacementState": "ready"
+      },
+      "nativeAfterTick": {
+        "oldDraws": 1,
+        "oldFrees": 1,
+        "replacementDraws": 1,
+        "replacementFrees": 0,
+        "oldState": "freed",
+        "replacementState": "ready"
+      },
+      "initialPixels": 64,
+      "final": {
+        "hidden": false,
+        "listeners": 0,
+        "frames": 0,
+        "added": 2,
+        "removed": 2,
+        "requested": 4,
+        "canceled": 2
+      },
+      "controlsPass": true,
+      "classification": "no_gap_observed"
+    },
+    {
+      "schema": 1,
+      "owner": "renderer",
+      "entry": "asset-module",
+      "hidden": true,
+      "before": {
+        "hidden": true,
+        "listeners": 1,
+        "frames": 0,
+        "added": 1,
+        "removed": 0,
+        "requested": 2,
+        "canceled": 1
+      },
+      "afterAdmission": {
+        "hidden": true,
+        "listeners": 1,
+        "frames": 0,
+        "added": 2,
+        "removed": 1,
+        "requested": 2,
+        "canceled": 1
+      },
+      "afterRepeatedDisposal": {
+        "hidden": true,
+        "listeners": 1,
+        "frames": 0,
+        "added": 2,
+        "removed": 1,
+        "requested": 2,
+        "canceled": 1
+      },
+      "result": {
+        "kind": "loop",
+        "running": false
+      },
+      "afterVisibleTick": {
+        "hidden": false,
+        "listeners": 1,
+        "frames": 1,
+        "added": 2,
+        "removed": 1,
+        "requested": 4,
+        "canceled": 1
+      },
+      "runningAfterTick": false,
+      "healthyBefore": 1,
+      "healthyAfter": 2,
+      "targetCalls": 0,
+      "nativeAfterAdmission": {
+        "oldDraws": 1,
+        "oldFrees": 1,
+        "replacementDraws": 1,
+        "replacementFrees": 0,
+        "oldState": "freed",
+        "replacementState": "ready"
+      },
+      "nativeAfterTick": {
+        "oldDraws": 1,
+        "oldFrees": 1,
+        "replacementDraws": 1,
+        "replacementFrees": 0,
+        "oldState": "freed",
+        "replacementState": "ready"
+      },
+      "initialPixels": 64,
+      "final": {
+        "hidden": false,
+        "listeners": 0,
+        "frames": 0,
+        "added": 2,
+        "removed": 2,
+        "requested": 4,
+        "canceled": 2
+      },
+      "controlsPass": true,
+      "classification": "no_gap_observed"
+    }
+  ],
+  "customControl": {
+    "schema": 1,
+    "before": {
+      "hidden": true,
+      "listeners": 1,
+      "frames": 0,
+      "added": 1,
+      "removed": 0,
+      "requested": 2,
+      "canceled": 1
+    },
+    "admission": {
+      "hidden": true,
+      "listeners": 2,
+      "frames": 0,
+      "added": 2,
+      "removed": 0,
+      "requested": 2,
+      "canceled": 1
+    },
+    "reads": 1,
+    "calls": 0,
+    "draws": 0,
+    "healthyCalls": 2,
+    "final": {
+      "hidden": false,
+      "listeners": 0,
+      "frames": 0,
+      "added": 2,
+      "removed": 2,
+      "requested": 5,
+      "canceled": 2
+    },
+    "verified": true
+  },
+  "scope": "Actual CPU and GPU-asset WASM engine owners; controlled JS DOM/RAF and intercepted GPU native factory only. No real native GPU/browser visibility claim.",
+  "testSha256": "0b9d063f8b347efeb4698ceaea8c5b09acdb5e734587f5bc48fa2cecefbbe0de",
+  "logSha256": "d20f701d201c4408811ff5b4078d3a2d62af9b4a11dd4444b0e4422c88c1cabd"
+}

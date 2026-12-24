@@ -1,0 +1,1 @@
+web build inputs changed; regenerate artifacts: crates/tria-assets/src/obj/mod.rs, crates/tria-physics/src/collision.rs, crates/tria-render/src/frame.rs, crates/tria-render/src/raster.rs, crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl, crates/tria-wgpu/src/gpu_types_v5.rs, crates/tria-wgpu/src/scene.rs
