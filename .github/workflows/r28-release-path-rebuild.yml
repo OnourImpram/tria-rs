@@ -1,0 +1,121 @@
+name: R28 archive path correction and fresh Web validation
+on:
+  push:
+    branches: [hezarfen/r28-release-path-rebuild]
+permissions:
+  contents: read
+jobs:
+  corrected-fresh-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify exact packaging correction lineage and formatting
+        run: |
+          set -euo pipefail
+          base=249ad264d8368138f5a47b3aaa7417c2599c607e
+          test "$(git rev-parse "$base^{tree}")" = d450d26c820a7f9b572ced2aa3dc895841cc9bcb
+          git diff --exit-code "$base" HEAD -- crates apps packages scripts docs
+          mkdir -p dist/r28-path-fresh
+          git diff --name-only "$base" HEAD | tee dist/r28-path-fresh/helper-paths.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          paths=set(Path('dist/r28-path-fresh/helper-paths.txt').read_text().splitlines())
+          assert paths=={'.github/workflows/ci.yml','.github/workflows/r28-release-path-rebuild.yml'}, paths
+          PY
+          {
+            git rev-parse HEAD HEAD^{tree}
+            git rev-parse "$base" "$base^{tree}"
+            rustc -Vv
+            sha256sum scripts/package.py scripts/artifact_inputs.py scripts/crate_bundle.py scripts/test_release_quality.py docs/RELEASE_VALIDATION.md
+          } | tee dist/r28-path-fresh/source.txt
+          rustup target add wasm32-unknown-unknown
+          cargo fmt --all --check 2>&1 | tee dist/r28-path-fresh/format-core.log
+          for manifest in crates/tria-wgpu/Cargo.toml crates/tria-wasm/Cargo.toml apps/studio/Cargo.toml apps/showcase-game/Cargo.toml; do
+            cargo fmt --manifest-path "$manifest" --check
+          done
+      - name: Full Python release and inventory controls
+        run: |
+          set -euo pipefail
+          for suite in release_quality package_inventory web_sources dependency_inventory native_readback_evidence offline_gate npm_package_inventory; do
+            python3 -B "scripts/test_${suite}.py" 2>&1 | tee "dist/r28-path-fresh/test-${suite}.log"
+          done
+      - name: Actual exact checkout preflight and 19 staged archive path inventories
+        run: |
+          set -euo pipefail
+          python3 -B scripts/crate_bundle.py --preflight 2>&1 | tee dist/r28-path-fresh/preflight.json
+          python3 -B - <<'PY' | tee dist/r28-path-fresh/staging.json
+          import hashlib,json,sys,tempfile
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from package import ROOT,project
+          from crate_bundle import stage_project_sources,prepare_shared_includes,verify_include_inventory,preflight_shared_includes
+          sources=list(project())
+          plan=preflight_shared_includes(ROOT,{n for n,_ in sources})
+          canonical='crates/tria-render/tests/support/r28_point_shadow_seam.rs'
+          target='tests/support/r28_point_shadow_seam.rs'
+          test='tests/r28_point_shadow_seam_gpu.rs'
+          expected='crates/tria-wgpu/'+target
+          assert plan['shared_destinations'][expected]==canonical
+          assert not (ROOT/expected).exists()
+          original=(ROOT/'crates/tria-wgpu'/test).read_bytes()
+          assert b'#[path = "../../tria-render/tests/support/r28_point_shadow_seam.rs"]' in original
+          with tempfile.TemporaryDirectory() as work:
+              stage=Path(work).resolve()/'staged'
+              stage_project_sources(sources,stage)
+              report={}
+              for crate in sorted(p.parent for p in (stage/'crates').glob('*/Cargo.toml')):
+                  report[crate.name]=prepare_shared_includes(stage,crate)
+                  verify_include_inventory(crate)
+              assert len(report)==19
+              gpu=stage/'crates/tria-wgpu'
+              assert any(r=={'file':test,'source':canonical,'local':target} for r in report['tria-wgpu'])
+              copied=(gpu/target).read_bytes()
+              assert copied==(ROOT/canonical).read_bytes()
+              assert b'#[path = "support/r28_point_shadow_seam.rs"]' in (gpu/test).read_bytes()
+              assert (ROOT/'crates/tria-wgpu'/test).read_bytes()==original and not (ROOT/expected).exists()
+              print(json.dumps({'staged_crate_inventories_passed':len(report),'shared_destinations':len(plan['shared_destinations']),'canonical_module':canonical,'archive_local_module':target,'module_sha256':hashlib.sha256(copied).hexdigest(),'checkout_unchanged':True,'shared_rewrites':report},indent=2))
+          PY
+      - name: Fresh rebuild both real Web modules
+        run: |
+          set -euo pipefail
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          npm install --no-save --no-package-lock typescript@6.0.2
+          python3 scripts/web_sources.py --build 2>&1 | tee dist/r28-path-fresh/web-rebuild.log
+          python3 scripts/web_sources.py 2>&1 | tee dist/r28-path-fresh/binding.log
+          python3 scripts/notices.py --web --check
+      - name: Actual SDK and installed package
+        run: |
+          set -euo pipefail
+          npx tsc -p packages/tria-web
+          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs 2>&1 | tee dist/r28-path-fresh/sdk.log
+          python3 scripts/npm_consumer.py --out dist/npm 2>&1 | tee dist/r28-path-fresh/npm.log
+      - name: Record output inventory and exact digests
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/r28-path-rebuild
+          cp -r packages/tria-web/wasm /tmp/r28-path-rebuild/
+          cp packages/tria-web/{THIRD_PARTY.txt,LICENSE-MIT,LICENSE-APACHE} /tmp/r28-path-rebuild/
+          cp -r dist/r28-path-fresh /tmp/r28-path-rebuild/evidence
+          cp -r dist/npm /tmp/r28-path-rebuild/npm
+          git rev-parse HEAD > /tmp/r28-path-rebuild/source-commit.txt
+          (cd /tmp/r28-path-rebuild; find . -type f -not -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r28-path-rebuilt-web
+          path: /tmp/r28-path-rebuild/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: r28-path-rebuild-failure-logs
+          path: dist/r28-path-fresh/
+          if-no-files-found: ignore
