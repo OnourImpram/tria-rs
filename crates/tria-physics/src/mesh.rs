@@ -581,7 +581,7 @@ impl TriangleMesh {
                 if across.length_squared() < 1e-6 * edge.length_squared() {
                     continue;
                 }
-                let Some(ways) = across.try_normalize().map(&spans) else {
+                let Some(ways) = across.try_normalize().map(spans) else {
                     continue;
                 };
                 let Some(ways) = ways else {
