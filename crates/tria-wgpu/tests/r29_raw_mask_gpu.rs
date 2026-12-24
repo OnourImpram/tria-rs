@@ -142,3 +142,78 @@ fn raw_points_and_lines_apply_explicit_mask_before_color_and_depth() {
         "R29 raw MASK coverage failures: {failures:?}"
     );
 }
+
+#[test]
+#[ignore = "requires a real adapter; diagnostic only"]
+fn raw_mask_msaa_varying_alpha_observation() {
+    use std::sync::Arc;
+    for (force_tier1, sample_count, tier) in [
+        (false, 1, RenderTier::WebGpuFull),
+        (false, 4, RenderTier::WebGpuFull),
+        (true, 1, RenderTier::WebGl2Downlevel),
+    ] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            force_tier1,
+            sample_count,
+            shadow_size: 0,
+            ..Default::default()
+        }))
+        .unwrap();
+        assert_eq!(gpu.tier(), tier);
+        assert_eq!(gpu.sample_count(), sample_count);
+        eprintln!("R29_DIAG {tier:?} {sample_count}x {:?}", gpu.adapter_info());
+        for shape in [Shape::Line, Shape::NearClipped, Shape::NearClippedReversed] {
+            let alpha = Alpha {
+                name: "gradient",
+                factor: 1.,
+                vertex: Some([0.2, 0.8]),
+            };
+            let raw = Raw::masked(shape, alpha, 0.);
+            let back = image(&mut gpu, &frame(None, false));
+            let full = image(&mut gpu, &frame(Some(raw), false));
+            let empty = image(&mut gpu, &frame(Some(raw.with_cutoff(Some(1.))), false));
+            // Actual alpha channel from an isolated transparent-background
+            // render. A factor of 0.25 keeps extrapolated alpha in range.
+            // Dividing resolved blend alpha by opaque coverage and the
+            // factor estimates the interpolant to RGBA8 precision.
+            let mut solo = |factor: f32| {
+                let mut f = frame(Some(raw.with_cutoff(None)), false);
+                f.draws.remove(0);
+                f.clear = [0.; 4];
+                let mut material = (*f.draws[0].material).clone();
+                material.base_color[3] = factor;
+                material.blend = factor < 1.;
+                f.draws[0].material = Arc::new(material);
+                image(&mut gpu, &f)
+            };
+            let opaque = solo(1.);
+            let blend25 = solo(0.25);
+            let blend50 = solo(0.5);
+            let leaks = empty.iter().zip(&back).filter(|(a, b)| a != b).count();
+            let tail = full
+                .iter()
+                .zip(&back)
+                .enumerate()
+                .rev()
+                .find(|(_, (a, b))| a != b)
+                .unwrap()
+                .0;
+            eprintln!("R29_DIAG {tier:?} {sample_count}x {shape:?} coverage={} cutoff1_leaks={leaks}", count_diff(&full, &back));
+            for (i, ((e, b), f)) in empty.iter().zip(&back).zip(&full).enumerate() {
+                if e != b || i == tail {
+                    let coverage = f64::from(opaque[i][3]);
+                    assert!(coverage > 0.);
+                    let estimate25 = f64::from(blend25[i][3]) / coverage / 0.25;
+                    let estimate50 = f64::from(blend50[i][3]) / coverage / 0.5;
+                    eprintln!(
+                        "R29_DIAG_PIXEL {tier:?} {sample_count}x {shape:?} x={} y={} leak={} back={b:?} full={f:?} cutoff1={e:?} opaque={:?} blend25={:?} blend50={:?} alpha_estimate25={estimate25:.6} alpha_estimate50={estimate50:.6}",
+                        i as u32 % SIZE, i as u32 / SIZE, e != b, opaque[i], blend25[i], blend50[i]
+                    );
+                }
+            }
+            let expected = usize::from(sample_count == 4 && !matches!(shape, Shape::Line));
+            assert_eq!(leaks, expected, "reproduce exact prior corrected-v2 diagnostic");
+        }
+        gpu.check_errors().unwrap();
+    }
+}
