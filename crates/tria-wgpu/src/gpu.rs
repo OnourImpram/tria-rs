@@ -4,6 +4,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use tria_geometry::Topology;
 use tria_render::{CompiledGraph, Frame, FrameError, RenderGraphError};
 use wgpu::{Device, Queue, TextureFormat};
 
@@ -1226,12 +1227,12 @@ impl Renderer {
                     }
                 }
 
-                // 3c. Transparent PBR Triangle draws (sorted back-to-front)
+                // 3c. Transparent standard draws (sorted back-to-front)
                 if data.batches.iter().any(|b| b.transparent) {
                     if self.supports_first_instance {
                         pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
                     }
-                    let mut cur_t_double: Option<bool> = None;
+                    let mut cur_t_pipeline: Option<(Topology, bool)> = None;
                     for batch in data.batches.iter().filter(|b| b.transparent) {
                         if batch.flat {
                             let texture = self.cache.single_tex_group(batch.key.textures[0]);
@@ -1239,20 +1240,25 @@ impl Renderer {
                             pass.set_bind_group(0, texture, &[]);
                             pass.set_vertex_buffer(0, self.cache.flat_vertices.slice(..));
                             pass.draw(batch.range.clone(), 0..1);
-                            cur_t_double = None;
+                            cur_t_pipeline = None;
                             continue;
                         }
-                        if cur_t_double.is_none() {
+                        if cur_t_pipeline.is_none() {
                             pass.set_bind_group(0, pbr_global_group, &[]);
                             pass.set_bind_group(1, pbr_draw_group, &[]);
                         }
-                        if cur_t_double != Some(batch.key.double_sided) {
-                            pass.set_pipeline(if batch.key.double_sided {
-                                &pipe.pbr_transparent_double
-                            } else {
-                                &pipe.pbr_transparent_cull
+                        let state = (
+                            batch.key.topology,
+                            batch.key.topology != Topology::TriangleList || batch.key.double_sided,
+                        );
+                        if cur_t_pipeline != Some(state) {
+                            pass.set_pipeline(match state {
+                                (Topology::TriangleList, false) => &pipe.pbr_transparent_cull,
+                                (Topology::TriangleList, true) => &pipe.pbr_transparent_double,
+                                (Topology::LineList, _) => &pipe.pbr_lines_transparent,
+                                (Topology::PointList, _) => &pipe.pbr_points_transparent,
                             });
-                            cur_t_double = Some(batch.key.double_sided);
+                            cur_t_pipeline = Some(state);
                         }
                         let mesh = self.cache.mesh(batch.key.mesh);
                         let mat_bg = self.cache.material_group(batch.key.textures);

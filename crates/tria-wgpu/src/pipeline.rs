@@ -145,6 +145,8 @@ pub(crate) struct Pipelines {
     pub pbr_transparent_double: wgpu::RenderPipeline,
     pub pbr_lines: wgpu::RenderPipeline,
     pub pbr_points: wgpu::RenderPipeline,
+    pub pbr_lines_transparent: wgpu::RenderPipeline,
+    pub pbr_points_transparent: wgpu::RenderPipeline,
     pub flat_opaque: wgpu::RenderPipeline,
     pub flat_transparent: wgpu::RenderPipeline,
     pub debug_lines_depth: wgpu::RenderPipeline,
@@ -744,7 +746,8 @@ impl Pipelines {
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState {
                         format: hdr_format,
-                        // Lines and points have one pipeline each. Opaque ones have alpha 1.
+                        // Opaque and MASK raw primitives emit alpha 1; keep
+                        // their existing color blending state.
                         blend: (transparent || topology != wgpu::PrimitiveTopology::TriangleList)
                             .then_some(wgpu::BlendState::ALPHA_BLENDING),
                         write_mask: wgpu::ColorWrites::ALL,
@@ -793,6 +796,20 @@ impl Pipelines {
             "Tria PBR PointList",
             wgpu::PrimitiveTopology::PointList,
             false,
+            true,
+            "fs_primitive",
+        );
+        let pbr_lines_transparent = make_pbr(
+            "Tria PBR transparent LineList",
+            wgpu::PrimitiveTopology::LineList,
+            true,
+            true,
+            "fs_primitive",
+        );
+        let pbr_points_transparent = make_pbr(
+            "Tria PBR transparent PointList",
+            wgpu::PrimitiveTopology::PointList,
+            true,
             true,
             "fs_primitive",
         );
@@ -1398,6 +1415,8 @@ impl Pipelines {
             pbr_transparent_double,
             pbr_lines,
             pbr_points,
+            pbr_lines_transparent,
+            pbr_points_transparent,
             flat_opaque,
             flat_transparent,
             debug_lines_depth,

@@ -432,3 +432,85 @@ fn gpu_raw_blend_depth_and_order() {
     }
     assert!(failures.is_empty(), "R32_RAW_BLEND_CONTRACT_RED {failures:#?}");
 }
+
+#[test]
+#[ignore = "requires a real adapter"]
+fn gpu_raw_blend_original_buffer_reused_across_mask() {
+    for (force_tier1, samples, tier) in MODES {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            force_tier1,
+            sample_count: samples,
+            shadow_size: 0,
+            ..Default::default()
+        }))
+        .unwrap();
+        assert_eq!(gpu.tier(), tier);
+        assert_eq!(gpu.sample_count(), samples);
+        if std::env::var_os("TRIA_R32_REQUIRE_SOFTWARE_VULKAN").is_some() {
+            assert_eq!(gpu.adapter_info().backend, wgpu::Backend::Vulkan);
+            assert_eq!(gpu.adapter_info().device_type, wgpu::DeviceType::Cpu);
+        }
+        eprintln!(
+            "R32_RAW_BLEND_CACHE_ADAPTER {tier:?} samples={samples} hdr={:?} {:?}",
+            gpu.hdr_format(),
+            gpu.adapter_info()
+        );
+        let empty = neutral(Frame::new(Mat4::IDENTITY, Vec3::Z * 2.0));
+        let clear = gpu.render_to_rgba(&empty, SIZE, SIZE).unwrap();
+        let mut frame = empty.clone();
+        let mesh = Arc::new(
+            raw_mesh(Raw::Line, 1.0)
+                .with_colors(vec![[1., 1., 1., 0.2], [1., 1., 1., 0.8]])
+                .unwrap(),
+        );
+        let node = Scene::new().add_root(Node::new("one raw source")).unwrap();
+        frame.draws.push(
+            Draw::new(
+                node,
+                mesh,
+                Arc::new(material(RED, 1.0, false, None)),
+                Mat4::from_translation(Vec3::Z * 0.25),
+            )
+            .unwrap(),
+        );
+        let opaque = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap();
+        assert_eq!(opaque.stats.mesh_uploads, 1);
+        assert_eq!(opaque.stats.resident_meshes, 1);
+        assert_ne!(opaque.rgba, clear.rgba);
+
+        frame.draws[0].material = Arc::new(material(RED, 1.0, true, None));
+        let blend_before = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap();
+        assert_eq!(blend_before.stats.mesh_uploads, 0);
+        assert_eq!(blend_before.stats.resident_meshes, 1);
+        assert_ne!(blend_before.rgba, clear.rgba);
+        assert_ne!(blend_before.rgba, opaque.rgba);
+
+        frame.draws[0].material = Arc::new(material(RED, 1.0, false, Some(0.0)));
+        let masked = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap();
+        assert_eq!(masked.stats.mesh_uploads, 1);
+        assert_eq!(masked.stats.resident_meshes, 1);
+        assert_eq!(masked.rgba, opaque.rgba);
+
+        frame.draws[0].material = Arc::new(material(RED, 1.0, true, None));
+        let blend_after = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap();
+        assert_eq!(blend_after.stats.mesh_uploads, 0);
+        assert_eq!(blend_after.stats.resident_meshes, 1);
+        assert_eq!(blend_after.rgba, blend_before.rgba);
+
+        frame.draws[0].material = Arc::new(material(RED, 1.0, false, Some(0.0)));
+        let masked_again = gpu.render_to_rgba(&frame, SIZE, SIZE).unwrap();
+        assert_eq!(masked_again.stats.mesh_uploads, 0);
+        assert_eq!(masked_again.stats.resident_meshes, 1);
+        assert_eq!(masked_again.rgba, opaque.rgba);
+
+        drop(frame);
+        let retired = gpu.render_to_rgba(&empty, SIZE, SIZE).unwrap();
+        assert_eq!(retired.stats.resident_meshes, 0);
+        assert_eq!(retired.stats.mesh_uploads, 0);
+        assert_eq!(retired.rgba, clear.rgba);
+        gpu.check_errors().unwrap();
+        eprintln!(
+            "R32_RAW_BLEND_CACHE {tier:?} samples={samples} opaque=1 blend=0 mask=1 blend_again=0 mask_again=0 retired=0 exact_rgba=true"
+        );
+    }
+}
