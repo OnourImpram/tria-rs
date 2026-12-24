@@ -1,0 +1,55 @@
+{
+  "run": 51624358576,
+  "job": 159567808942,
+  "artifact": 17784395354,
+  "exactSource": "1431dd0dbb6bdd960a3de5a1885a5e6cd357479a",
+  "exactHelper": "04edf2f452d20e461dc927ab732760250cca43ca",
+  "archiveBytes": 5833,
+  "archiveSha256": "b5084741a4ec5bb35fe443d224c6004ea80d20a486459f36df8ba6d00f6bfb3e",
+  "crcPass": true,
+  "members": {
+    "clippy-toolchain.log": {
+      "bytes": 237,
+      "sha256": "361633a56b89c7b4791bbdebf251ae2be1d8e03de45a865b89fb772b1bba484b"
+    },
+    "core-clippy.log": {
+      "bytes": 5778,
+      "sha256": "2deab591aa7f30530c961c4276ce8c751aa868350f0b42c53f577871eee4643e"
+    },
+    "format-core.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "format-tria-wasm.log": {
+      "bytes": 588,
+      "sha256": "4e219d39325ef0b5142eb33f2b8869ae0515fafe37076e8b46759bf8b40c7bb0"
+    },
+    "format-tria-wgpu.log": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "helper-paths.txt": {
+      "bytes": 68,
+      "sha256": "26c6d30ebccfb8c9a8b21169a3874d62db51f27b1158cf9902b2a1162fd512c4"
+    },
+    "rustup-update.log": {
+      "bytes": 562,
+      "sha256": "ef1d2f4de289acc9dcbece5bf48edca480060c273f02a8d6febf74a104ea25fa"
+    },
+    "rustup-wasm-target.log": {
+      "bytes": 73,
+      "sha256": "2c90ce2f37a4e805799561f45e5eab35adbca700c521ce98f460e97aa5aa7d24"
+    },
+    "source-sha256.txt": {
+      "bytes": 4145,
+      "sha256": "e81686063c597360651ac02bd4457b9e565b8b62c7787c3d9661e8c91af4e346"
+    },
+    "source.txt": {
+      "bytes": 470,
+      "sha256": "c62bec78f344227998451c9a92cdb77ce0731edab63c142c5ab16fdb1979e241"
+    }
+  },
+  "observed": "strict core current-stable Clippy passed; first format failure at crates/tria-wasm/src/models.rs:719; all subsequent fresh Web and SDK gates skipped",
+  "correctedSource": "392b68575ab20a3438862bab1202b05927fa7561",
+  "correctedTree": "bc8e6cb4428759716037d2e699d9bfe1c29f54be"
+}

@@ -1,0 +1,48 @@
+{
+  "source": "30ee1b00da16d30e5b641be131cc517b10335eb4",
+  "zip_bytes": 4736461,
+  "zip_sha256": "0e045b0a25efdee009e5fa590afc02ab30fee5c5a22fd1a3cdc7d922f030d131",
+  "zip_members": 70,
+  "manifest_rows": 69,
+  "binding_sha256": "1b7f88750dc5a1bf88a2c1e3163c801a7bce0ea046d4a52d7d34b519be0aa066",
+  "web_input_count": 208,
+  "output_count": 11,
+  "npm_members": 65,
+  "npm_bytes": 2403480,
+  "npm_sha256": "4bcca002808e308ab298e2d1d63e8c93c69ba1b219b97fe336de03e86a92d9df",
+  "cpu_wasm_sha256": "bb7a2be4e5ec15ef9cfb81ef29e4e22befce562f58894ef2e7565bcf65fc2574",
+  "gpu_wasm_sha256": "479c21af079a9e2faf35bab383ff0a7406f8725ae6adc317e214ff2d85667464",
+  "raw_manifest": {
+    "status": "PASS",
+    "baseExport": false,
+    "assetEnabledExport": true,
+    "orderedLiteralNames": [
+      "../mesh%20a.bin?x=1",
+      "./other.bin",
+      "textures/p.png"
+    ],
+    "emptyNames": [],
+    "rejectedControls": [
+      "unsupported-required",
+      "invalid-empty-buffer",
+      "external-aggregate-bytes",
+      "JSON-depth",
+      "malformed-JSON"
+    ],
+    "priorSceneUnchanged": true,
+    "priorTelemetryUnchanged": true,
+    "priorPixelsUnchanged": true,
+    "priorSceneSha256": "b006511edf3b3af723500e72bd38cf8b72eeea28bea66c42f6794b1c4fe8e64e",
+    "priorPixelsSha256": "d4d6f08c502a1f7033d1e4a53335bfb23801dd6b89d1b954817617d7640b6d99",
+    "priorNodes": 1,
+    "scope": "actual fresh asset-enabled raw WASM CPU-side manifest; no browser or GPU device"
+  },
+  "installed_transport": {
+    "regularMembersVerified": 65,
+    "allBytesMatchAuditedPackage": true,
+    "sourceMapContainsNewTransport": true,
+    "runtimeJsSha256": "549c030169f485ff2fef7066b4e6387dafb949e96bcf88b2e48ff491367841e8",
+    "wasmSha256": "479c21af079a9e2faf35bab383ff0a7406f8725ae6adc317e214ff2d85667464",
+    "archiveSha256": "4bcca002808e308ab298e2d1d63e8c93c69ba1b219b97fe336de03e86a92d9df"
+  }
+}
