@@ -1,0 +1,374 @@
+{
+  "scope": "Actual setup-only v1 failure and subsequently actual guarded native v2 diagnostics; no product corrections or universal performance claim",
+  "base": "ec776386c8eb1feddf6d395c3bf2e114313c3489",
+  "testOnlySource": "a1d4f39848511f132490359a2126d284608c3c60",
+  "testOnlyTree": "9f28f1d3273f5cc3b6a7306800899a1ad7bc67c1",
+  "v1": {
+    "helper": "cf43f46afe4fdb11a7cbab426643a8e4dea91fd4",
+    "tree": "ee07a272f415a58cc1427ae63bebeb45077dda57",
+    "run": 51663183801,
+    "conclusion": "failure",
+    "actualNativeRuns": 0,
+    "verifiedFailure": "first PATHS literal fixture row in each YAML-decoded common setup had 10 leading spaces; first HASHES/GIT_TREE rows had same template duplication. Four jobs exited before toolchain/cargo/classifier. All original partial ZIPs preserved.",
+    "artifacts": [
+      {
+        "id": 17799469067,
+        "name": "tria-r35-assets",
+        "bytes": 1106,
+        "sha256": "23752135f4113e2b8b9fabebacbd4eec0c237a912080c1fb10cf356176569714",
+        "members": 4,
+        "manifestRows": 3,
+        "manifestSha256": "a7810391416bf253486f41db19ad6e08ce7170854546c10861739e01e5030c40",
+        "names": [
+          "SHA256SUMS",
+          "helper-paths.txt",
+          "source-paths.txt",
+          "source.txt"
+        ],
+        "memberHashes": {
+          "helper-paths.txt": "ca7b4f0f4d74d9a45b71912e07d58d0729bf8701d18eaca3ca541e6a9b4f13f0",
+          "source-paths.txt": "088e9e6a1f53e2267830a63fdfb325618c57ae921795e9abb09aa2929997e63c",
+          "source.txt": "924c94d2c16bd0b3dc94d409966e316579d547a35da12e5d27171cf07aeed663"
+        },
+        "source": [
+          "cf43f46afe4fdb11a7cbab426643a8e4dea91fd4",
+          "ee07a272f415a58cc1427ae63bebeb45077dda57",
+          "a1d4f39848511f132490359a2126d284608c3c60",
+          "9f28f1d3273f5cc3b6a7306800899a1ad7bc67c1",
+          "ec776386c8eb1feddf6d395c3bf2e114313c3489"
+        ],
+        "sourcePaths": [
+          "crates/tria-physics/tests/r35_frozen_kinematic_motion.rs",
+          "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+          "crates/tria/tests/r35_exact_nearest_sampler.rs",
+          "docs/R35_CPU_OFFSCREEN_WORKER.md",
+          "docs/R35_WEBGL2_LATE_RESTORE_RESIZE.md",
+          "docs/evidence/r35-particle-pixel-center-coverage-test-design.md",
+          "scripts/r35-cpu-offscreen-package.cjs",
+          "scripts/verify-cpu-offscreen-types.cjs",
+          "scripts/verify-webgl2-late-restore-resize.cjs",
+          "scripts/verify-worker-cpu-offscreen.cjs",
+          "scripts/worker-cpu-offscreen-fixture.mjs"
+        ],
+        "runtime": 0,
+        "job": 159697181187,
+        "storedPath": "docs/evidence/r35-guarded-native-baselines/tria-r35-assets-baseline-v1-setup-failure.zip"
+      },
+      {
+        "id": 17799257915,
+        "name": "tria-r35-physics-release",
+        "bytes": 1106,
+        "sha256": "2aab66294bdf08858714d311e3c7aee6a3ee28b553e5fdfe38d8f5c97a53cd5a",
+        "members": 4,
+        "manifestRows": 3,
+        "manifestSha256": "a7810391416bf253486f41db19ad6e08ce7170854546c10861739e01e5030c40",
+        "names": [
+          "SHA256SUMS",
+          "helper-paths.txt",
+          "source-paths.txt",
+          "source.txt"
+        ],
+        "memberHashes": {
+          "helper-paths.txt": "ca7b4f0f4d74d9a45b71912e07d58d0729bf8701d18eaca3ca541e6a9b4f13f0",
+          "source-paths.txt": "088e9e6a1f53e2267830a63fdfb325618c57ae921795e9abb09aa2929997e63c",
+          "source.txt": "924c94d2c16bd0b3dc94d409966e316579d547a35da12e5d27171cf07aeed663"
+        },
+        "source": [
+          "cf43f46afe4fdb11a7cbab426643a8e4dea91fd4",
+          "ee07a272f415a58cc1427ae63bebeb45077dda57",
+          "a1d4f39848511f132490359a2126d284608c3c60",
+          "9f28f1d3273f5cc3b6a7306800899a1ad7bc67c1",
+          "ec776386c8eb1feddf6d395c3bf2e114313c3489"
+        ],
+        "sourcePaths": [
+          "crates/tria-physics/tests/r35_frozen_kinematic_motion.rs",
+          "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+          "crates/tria/tests/r35_exact_nearest_sampler.rs",
+          "docs/R35_CPU_OFFSCREEN_WORKER.md",
+          "docs/R35_WEBGL2_LATE_RESTORE_RESIZE.md",
+          "docs/evidence/r35-particle-pixel-center-coverage-test-design.md",
+          "scripts/r35-cpu-offscreen-package.cjs",
+          "scripts/verify-cpu-offscreen-types.cjs",
+          "scripts/verify-webgl2-late-restore-resize.cjs",
+          "scripts/verify-worker-cpu-offscreen.cjs",
+          "scripts/worker-cpu-offscreen-fixture.mjs"
+        ],
+        "runtime": 0,
+        "job": 159697181125,
+        "storedPath": "docs/evidence/r35-guarded-native-baselines/tria-r35-physics-release-baseline-v1-setup-failure.zip"
+      },
+      {
+        "id": 17799022458,
+        "name": "tria-r35-physics-debug",
+        "bytes": 1106,
+        "sha256": "a64cccdf3a35ea5b1a408767635341c52c60c0dcc6656dbb00d1590b6df3e56c",
+        "members": 4,
+        "manifestRows": 3,
+        "manifestSha256": "a7810391416bf253486f41db19ad6e08ce7170854546c10861739e01e5030c40",
+        "names": [
+          "SHA256SUMS",
+          "source-paths.txt",
+          "helper-paths.txt",
+          "source.txt"
+        ],
+        "memberHashes": {
+          "helper-paths.txt": "ca7b4f0f4d74d9a45b71912e07d58d0729bf8701d18eaca3ca541e6a9b4f13f0",
+          "source-paths.txt": "088e9e6a1f53e2267830a63fdfb325618c57ae921795e9abb09aa2929997e63c",
+          "source.txt": "924c94d2c16bd0b3dc94d409966e316579d547a35da12e5d27171cf07aeed663"
+        },
+        "source": [
+          "cf43f46afe4fdb11a7cbab426643a8e4dea91fd4",
+          "ee07a272f415a58cc1427ae63bebeb45077dda57",
+          "a1d4f39848511f132490359a2126d284608c3c60",
+          "9f28f1d3273f5cc3b6a7306800899a1ad7bc67c1",
+          "ec776386c8eb1feddf6d395c3bf2e114313c3489"
+        ],
+        "sourcePaths": [
+          "crates/tria-physics/tests/r35_frozen_kinematic_motion.rs",
+          "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+          "crates/tria/tests/r35_exact_nearest_sampler.rs",
+          "docs/R35_CPU_OFFSCREEN_WORKER.md",
+          "docs/R35_WEBGL2_LATE_RESTORE_RESIZE.md",
+          "docs/evidence/r35-particle-pixel-center-coverage-test-design.md",
+          "scripts/r35-cpu-offscreen-package.cjs",
+          "scripts/verify-cpu-offscreen-types.cjs",
+          "scripts/verify-webgl2-late-restore-resize.cjs",
+          "scripts/verify-worker-cpu-offscreen.cjs",
+          "scripts/worker-cpu-offscreen-fixture.mjs"
+        ],
+        "runtime": 0,
+        "job": 159697181142,
+        "storedPath": "docs/evidence/r35-guarded-native-baselines/tria-r35-physics-debug-baseline-v1-setup-failure.zip"
+      },
+      {
+        "id": 17798594212,
+        "name": "tria-r35-render-cpu",
+        "bytes": 1106,
+        "sha256": "a7925e66bf73ac64457deb48082765d5d252be45e014552e3cc9debe554850e5",
+        "members": 4,
+        "manifestRows": 3,
+        "manifestSha256": "a7810391416bf253486f41db19ad6e08ce7170854546c10861739e01e5030c40",
+        "names": [
+          "SHA256SUMS",
+          "source-paths.txt",
+          "helper-paths.txt",
+          "source.txt"
+        ],
+        "memberHashes": {
+          "helper-paths.txt": "ca7b4f0f4d74d9a45b71912e07d58d0729bf8701d18eaca3ca541e6a9b4f13f0",
+          "source-paths.txt": "088e9e6a1f53e2267830a63fdfb325618c57ae921795e9abb09aa2929997e63c",
+          "source.txt": "924c94d2c16bd0b3dc94d409966e316579d547a35da12e5d27171cf07aeed663"
+        },
+        "source": [
+          "cf43f46afe4fdb11a7cbab426643a8e4dea91fd4",
+          "ee07a272f415a58cc1427ae63bebeb45077dda57",
+          "a1d4f39848511f132490359a2126d284608c3c60",
+          "9f28f1d3273f5cc3b6a7306800899a1ad7bc67c1",
+          "ec776386c8eb1feddf6d395c3bf2e114313c3489"
+        ],
+        "sourcePaths": [
+          "crates/tria-physics/tests/r35_frozen_kinematic_motion.rs",
+          "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+          "crates/tria/tests/r35_exact_nearest_sampler.rs",
+          "docs/R35_CPU_OFFSCREEN_WORKER.md",
+          "docs/R35_WEBGL2_LATE_RESTORE_RESIZE.md",
+          "docs/evidence/r35-particle-pixel-center-coverage-test-design.md",
+          "scripts/r35-cpu-offscreen-package.cjs",
+          "scripts/verify-cpu-offscreen-types.cjs",
+          "scripts/verify-webgl2-late-restore-resize.cjs",
+          "scripts/verify-worker-cpu-offscreen.cjs",
+          "scripts/worker-cpu-offscreen-fixture.mjs"
+        ],
+        "runtime": 0,
+        "job": 159697180735,
+        "storedPath": "docs/evidence/r35-guarded-native-baselines/tria-r35-render-cpu-baseline-v1-setup-failure.zip"
+      }
+    ]
+  },
+  "v2": {
+    "helper": "8cdfef6392b3bdc3f81072d0fd0a888b45dfb2fa",
+    "tree": "91214e41769ece9167952b3e5e16a6bba76c658d",
+    "run": 51663507003,
+    "conclusion": "success",
+    "sourceChanges": 0,
+    "setupCorrection": "nine first-row extra 10 spaces removed (three PATHS, three HASHES, three GIT_TREE); only temporary branch suffix changed. Reverse transformation reproduces original workflow files byte-exactly.",
+    "actualNativeRuns": 4,
+    "independentPhysicsProfileReceiptsByteIdentical": true,
+    "artifacts": [
+      {
+        "id": 17800316295,
+        "name": "tria-r35-assets",
+        "bytes": 7950,
+        "sha256": "49844be3d222a1432c0c93b4d9abff7dd09e39081f03c44262987e1c52862314",
+        "members": 12,
+        "manifestRows": 11,
+        "manifestSha256": "3f898a31dad3f6e1ace5d9c4edaa94554759988d48f76a3ed0344128ee10a774",
+        "receiptSha256": "860384db102ff0c6164869ffdac2617f518367097371ef8cffed70e8bc3169ef",
+        "parserSha256": "6ca08934b8645b874463c42436bf4fcddc2a510519105bd7c824e90d84390ee4",
+        "actualExit": 101,
+        "verdict": "confirmed_guarded_red",
+        "rowCount": 10,
+        "summary": {},
+        "memberHashes": {
+          "assets-classification.json": "860384db102ff0c6164869ffdac2617f518367097371ef8cffed70e8bc3169ef",
+          "assets-guard.py": "6ca08934b8645b874463c42436bf4fcddc2a510519105bd7c824e90d84390ee4",
+          "assets.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "assets.log": "b69157785ddd8d034d0a596c2e77cb15c271b407f78407b8fa06d255e77aa1d4",
+          "helper-paths.txt": "ca7b4f0f4d74d9a45b71912e07d58d0729bf8701d18eaca3ca541e6a9b4f13f0",
+          "scope.txt": "4495b23357044a746cd218f31f830c5000ca1d083974aae1fbc865897dea61ee",
+          "source-fixtures.git-tree.txt": "cb538d4755a0159d1be0c6de1dcddf52431514e60a18ebe332453f371918f548",
+          "source-fixtures.sha256": "083b9f10b0b827356b1e062f23f1eac3cff202fdc21efe38bb179766961d5623",
+          "source-paths.txt": "088e9e6a1f53e2267830a63fdfb325618c57ae921795e9abb09aa2929997e63c",
+          "source.txt": "03d78113f90b282d138212ea8e0671402f7b5ed76bdea60fd1779f2d9dc13347",
+          "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+        },
+        "job": 159698246221,
+        "storedPath": "docs/evidence/r35-guarded-native-baselines/tria-r35-assets-baseline-v2.zip"
+      },
+      {
+        "id": 17800012249,
+        "name": "tria-r35-render-cpu",
+        "bytes": 9588,
+        "sha256": "8ecd6638577c0b4c3fb00632c4410da86cac21ec47ad6d425a0ede40eb485cc7",
+        "members": 12,
+        "manifestRows": 11,
+        "manifestSha256": "91f639ece42c74ff894d70362664433cf7b3a7dff1e0f62a287e27ff7bc32816",
+        "receiptSha256": "a5a578956c6f63e6441552b4a5c20fc4eca545fc9079141d3646ecf082c8178b",
+        "parserSha256": "522b772d5cf2f00c331c328bdf8ac4c04b2c66e18d53813d0cf24a66597457bd",
+        "actualExit": 101,
+        "verdict": "confirmed_guarded_red",
+        "rowCount": 40,
+        "summary": {
+          "test": "cpu_textured_billboards_cover_only_pixel_centers_inside_their_quad",
+          "summary": [
+            "FAILED",
+            "0",
+            "1",
+            "0",
+            "0",
+            "0"
+          ],
+          "witnesses": 26,
+          "textured_controls": 14,
+          "procedural_controls": 2,
+          "zero_size_controls": 2,
+          "failures": 26,
+          "exterior_pixel_diff_sum": 274
+        },
+        "memberHashes": {
+          "helper-paths.txt": "ca7b4f0f4d74d9a45b71912e07d58d0729bf8701d18eaca3ca541e6a9b4f13f0",
+          "renderer-classification.json": "a5a578956c6f63e6441552b4a5c20fc4eca545fc9079141d3646ecf082c8178b",
+          "renderer-guard.py": "522b772d5cf2f00c331c328bdf8ac4c04b2c66e18d53813d0cf24a66597457bd",
+          "renderer.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "renderer.log": "7eda22bd64ebf247fa1408a06b702eb3df366f10034eb170f2b28d97767f1acb",
+          "scope.txt": "4495b23357044a746cd218f31f830c5000ca1d083974aae1fbc865897dea61ee",
+          "source-fixtures.git-tree.txt": "cb538d4755a0159d1be0c6de1dcddf52431514e60a18ebe332453f371918f548",
+          "source-fixtures.sha256": "083b9f10b0b827356b1e062f23f1eac3cff202fdc21efe38bb179766961d5623",
+          "source-paths.txt": "088e9e6a1f53e2267830a63fdfb325618c57ae921795e9abb09aa2929997e63c",
+          "source.txt": "03d78113f90b282d138212ea8e0671402f7b5ed76bdea60fd1779f2d9dc13347",
+          "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+        },
+        "job": 159698245856,
+        "storedPath": "docs/evidence/r35-guarded-native-baselines/tria-r35-render-cpu-baseline-v2.zip"
+      },
+      {
+        "id": 17799477636,
+        "name": "tria-r35-physics-debug",
+        "bytes": 10421,
+        "sha256": "59f63d6dd33e200767e29123dc9c2b3820ccb6b103bb8a6600dc611f44e81b37",
+        "members": 13,
+        "manifestRows": 12,
+        "manifestSha256": "2b80bfa4ff2daeefe097cca073d181fba3d625c0b29d71025a3c44abd1ad4537",
+        "receiptSha256": "1e3c8ec18d4eec59238bca425e329f140217ff0e49dd00cc2452ab4170a02ae0",
+        "parserSha256": "a0c11bf1fb6f2d822bc3eb715889daa71c7041dbbd69138b973477190f00404a",
+        "actualExit": 101,
+        "verdict": "confirmed_guarded_red",
+        "rowCount": 34,
+        "summary": {
+          "faults": [
+            "contact/linear/frozen/false",
+            "contact/linear/frozen/true",
+            "contact/angular/frozen/false",
+            "contact/angular/frozen/true",
+            "contact/tangent/frozen/false",
+            "contact/tangent/frozen/true",
+            "joint/frozen/false/false",
+            "joint/frozen/false/true",
+            "joint/frozen/true/false",
+            "joint/frozen/true/true"
+          ],
+          "contact_rows": 18,
+          "joint_rows": 12,
+          "negative_rows": 4,
+          "controls": 24,
+          "candidates": 10
+        },
+        "memberHashes": {
+          "helper-paths.txt": "ca7b4f0f4d74d9a45b71912e07d58d0729bf8701d18eaca3ca541e6a9b4f13f0",
+          "physics-classification.json": "1e3c8ec18d4eec59238bca425e329f140217ff0e49dd00cc2452ab4170a02ae0",
+          "physics-guard.py": "a0c11bf1fb6f2d822bc3eb715889daa71c7041dbbd69138b973477190f00404a",
+          "physics.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "physics.log": "e38d943bb648feabde4a82724692ec8e593769a6d7a97f60384103937f7dd51e",
+          "profile.txt": "99c39ef24f13344f477d1d797cb4e70c55b27770d5880f8c1f9d93684bcf2f80",
+          "scope.txt": "4495b23357044a746cd218f31f830c5000ca1d083974aae1fbc865897dea61ee",
+          "source-fixtures.git-tree.txt": "cb538d4755a0159d1be0c6de1dcddf52431514e60a18ebe332453f371918f548",
+          "source-fixtures.sha256": "083b9f10b0b827356b1e062f23f1eac3cff202fdc21efe38bb179766961d5623",
+          "source-paths.txt": "088e9e6a1f53e2267830a63fdfb325618c57ae921795e9abb09aa2929997e63c",
+          "source.txt": "03d78113f90b282d138212ea8e0671402f7b5ed76bdea60fd1779f2d9dc13347",
+          "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+        },
+        "job": 159698246259,
+        "storedPath": "docs/evidence/r35-guarded-native-baselines/tria-r35-physics-debug-baseline-v2.zip"
+      },
+      {
+        "id": 17798744359,
+        "name": "tria-r35-physics-release",
+        "bytes": 10415,
+        "sha256": "3b93e2168ecf9db3c3504a5f16ec6e90de2af222adcf263df7e8f898eff77078",
+        "members": 13,
+        "manifestRows": 12,
+        "manifestSha256": "03f2d410985c1450c2e8c803737b103b942b5de03021a5bf99ed0170a4e06877",
+        "receiptSha256": "1e3c8ec18d4eec59238bca425e329f140217ff0e49dd00cc2452ab4170a02ae0",
+        "parserSha256": "a0c11bf1fb6f2d822bc3eb715889daa71c7041dbbd69138b973477190f00404a",
+        "actualExit": 101,
+        "verdict": "confirmed_guarded_red",
+        "rowCount": 34,
+        "summary": {
+          "faults": [
+            "contact/linear/frozen/false",
+            "contact/linear/frozen/true",
+            "contact/angular/frozen/false",
+            "contact/angular/frozen/true",
+            "contact/tangent/frozen/false",
+            "contact/tangent/frozen/true",
+            "joint/frozen/false/false",
+            "joint/frozen/false/true",
+            "joint/frozen/true/false",
+            "joint/frozen/true/true"
+          ],
+          "contact_rows": 18,
+          "joint_rows": 12,
+          "negative_rows": 4,
+          "controls": 24,
+          "candidates": 10
+        },
+        "memberHashes": {
+          "helper-paths.txt": "ca7b4f0f4d74d9a45b71912e07d58d0729bf8701d18eaca3ca541e6a9b4f13f0",
+          "physics-classification.json": "1e3c8ec18d4eec59238bca425e329f140217ff0e49dd00cc2452ab4170a02ae0",
+          "physics-guard.py": "a0c11bf1fb6f2d822bc3eb715889daa71c7041dbbd69138b973477190f00404a",
+          "physics.exit": "39b8dc3fc8b44765c8e6f1adee04c5b465e555ab791cc42d0d9e810d5b64297c",
+          "physics.log": "9f3c6d190119c669243bb8159246be120a29db04277504ebe411416f1fd9e0bd",
+          "profile.txt": "3933e3274b63dc01fd286d6d939a626867c83a4603fc4347e0f8b8856f1b98fd",
+          "scope.txt": "4495b23357044a746cd218f31f830c5000ca1d083974aae1fbc865897dea61ee",
+          "source-fixtures.git-tree.txt": "cb538d4755a0159d1be0c6de1dcddf52431514e60a18ebe332453f371918f548",
+          "source-fixtures.sha256": "083b9f10b0b827356b1e062f23f1eac3cff202fdc21efe38bb179766961d5623",
+          "source-paths.txt": "088e9e6a1f53e2267830a63fdfb325618c57ae921795e9abb09aa2929997e63c",
+          "source.txt": "03d78113f90b282d138212ea8e0671402f7b5ed76bdea60fd1779f2d9dc13347",
+          "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+        },
+        "job": 159698246292,
+        "storedPath": "docs/evidence/r35-guarded-native-baselines/tria-r35-physics-release-baseline-v2.zip"
+      }
+    ]
+  }
+}

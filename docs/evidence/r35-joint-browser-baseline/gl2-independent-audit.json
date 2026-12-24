@@ -1,0 +1,364 @@
+{
+  "verified": true,
+  "scope": "Actual software-native GL2 restoration resize, independent Pillow full raw and exact guard replay, no hardware/runtime claim beyond hosted",
+  "archiveBytes": 131039,
+  "archiveSha256": "87e344c9c97ce77e2f5beebef6b1f6ba29368dcc76d80e8dce9d3a07ff0dd110",
+  "zipFiles": 143,
+  "manifestFiles": 142,
+  "manifestSha256": "c7afbab7959c4c5f73fcda4a60f42658bdc6f993b4ece2a6ce2282d4d2410e9a",
+  "workflowRun": 51663415808,
+  "job": 159697941501,
+  "boundCommit": "ec776386c8eb1feddf6d395c3bf2e114313c3489",
+  "originalNpmMembers": 65,
+  "classification": "confirmed_guarded_red",
+  "targetPass": false,
+  "originalExit": 1,
+  "rawReportSha256": "c46ad04545a9a84c7dcc122a92be49efa634d66e095e3bb63fe79298972555bd",
+  "receiptSha256": "dbeed95ad9cf350da2d6ab15480a0d685f52e58b854601b1cb72c5e9d8387327",
+  "jointClassification": {
+    "scope": "actual test-only diagnostic; classifier success is not corrected product pass",
+    "verified": true,
+    "offscreen": "confirmed_additive_type_gap",
+    "workerRuntimePass": true,
+    "gl2": "confirmed_guarded_red",
+    "gl2Png": 13,
+    "gl2Rgba": 26
+  },
+  "actualPngFiles": 13,
+  "actualRgbaFiles": 26,
+  "actualSceneFiles": 13,
+  "cases": [
+    {
+      "case": "late-invalid",
+      "status": "LATE_INVALID_FALSE_READY",
+      "maxTextureSize": 8192,
+      "safeInvalidSize": [
+        8193,
+        1
+      ],
+      "readyGuard": {
+        "name": "TriaGpuError",
+        "code": "invalid_size",
+        "message": "invalid 8193\u00d71 texture (limit 8192 per axis)"
+      },
+      "realBarrier": "restoring",
+      "settledState": "ready",
+      "settledError": null,
+      "settledDesired": [
+        8193,
+        1
+      ],
+      "settledCanvas": [
+        65,
+        65
+      ],
+      "settledBuffer": [
+        65,
+        65
+      ],
+      "callbackCount": 1,
+      "frames": {
+        "initial": {
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "frameCounts": [
+            0,
+            2
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        "ready-invalid-control": {
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "frameCounts": [
+            2,
+            4
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        "false-ready-old-native-frame": {
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "frameCounts": [
+            4,
+            6
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        "valid-recovery": {
+          "extent": [
+            97,
+            65
+          ],
+          "cpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "gpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+          "frameCounts": [
+            6,
+            8
+          ],
+          "sceneSha256": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e"
+        },
+        "fresh-reference": {
+          "extent": [
+            97,
+            65
+          ],
+          "cpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "gpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+          "frameCounts": [
+            0,
+            2
+          ],
+          "sceneSha256": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e"
+        }
+      }
+    },
+    {
+      "case": "late-valid",
+      "status": "VALID_LATE_RESTORED",
+      "maxTextureSize": 8192,
+      "safeInvalidSize": [
+        8193,
+        1
+      ],
+      "readyGuard": {
+        "name": "TriaGpuError",
+        "code": "invalid_size",
+        "message": "invalid 8193\u00d71 texture (limit 8192 per axis)"
+      },
+      "realBarrier": "restoring",
+      "settledState": "ready",
+      "settledError": null,
+      "settledDesired": [
+        97,
+        65
+      ],
+      "settledCanvas": [
+        97,
+        65
+      ],
+      "settledBuffer": [
+        97,
+        65
+      ],
+      "callbackCount": 2,
+      "frames": {
+        "initial": {
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "frameCounts": [
+            0,
+            2
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        "ready-invalid-control": {
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "frameCounts": [
+            2,
+            4
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        "restored": {
+          "extent": [
+            97,
+            65
+          ],
+          "cpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "gpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+          "frameCounts": [
+            4,
+            6
+          ],
+          "sceneSha256": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e"
+        },
+        "fresh-reference": {
+          "extent": [
+            97,
+            65
+          ],
+          "cpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "gpu": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+          "png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+          "frameCounts": [
+            0,
+            2
+          ],
+          "sceneSha256": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e"
+        }
+      }
+    },
+    {
+      "case": "unchanged",
+      "status": "UNCHANGED_RESTORED",
+      "maxTextureSize": 8192,
+      "safeInvalidSize": [
+        8193,
+        1
+      ],
+      "readyGuard": {
+        "name": "TriaGpuError",
+        "code": "invalid_size",
+        "message": "invalid 8193\u00d71 texture (limit 8192 per axis)"
+      },
+      "realBarrier": "restoring",
+      "settledState": "ready",
+      "settledError": null,
+      "settledDesired": [
+        65,
+        65
+      ],
+      "settledCanvas": [
+        65,
+        65
+      ],
+      "settledBuffer": [
+        65,
+        65
+      ],
+      "callbackCount": 2,
+      "frames": {
+        "initial": {
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "frameCounts": [
+            0,
+            2
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        "ready-invalid-control": {
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "frameCounts": [
+            2,
+            4
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        "restored": {
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "frameCounts": [
+            4,
+            6
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        },
+        "fresh-reference": {
+          "extent": [
+            65,
+            65
+          ],
+          "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+          "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+          "frameCounts": [
+            0,
+            2
+          ],
+          "sceneSha256": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+        }
+      }
+    }
+  ],
+  "rawSha256": {
+    "gl2-late/late-invalid/initial-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/late-invalid/initial-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/late-invalid/initial.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+    "gl2-late/late-invalid/initial.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+    "gl2-late/late-invalid/ready-invalid-control-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/late-invalid/ready-invalid-control-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/late-invalid/ready-invalid-control.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+    "gl2-late/late-invalid/ready-invalid-control.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+    "gl2-late/late-invalid/false-ready-old-native-frame-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/late-invalid/false-ready-old-native-frame-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/late-invalid/false-ready-old-native-frame.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+    "gl2-late/late-invalid/false-ready-old-native-frame.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+    "gl2-late/late-invalid/valid-recovery-cpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+    "gl2-late/late-invalid/valid-recovery-gpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+    "gl2-late/late-invalid/valid-recovery.png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+    "gl2-late/late-invalid/valid-recovery.scene.json": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e",
+    "gl2-late/late-invalid/fresh-reference-cpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+    "gl2-late/late-invalid/fresh-reference-gpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+    "gl2-late/late-invalid/fresh-reference.png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+    "gl2-late/late-invalid/fresh-reference.scene.json": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e",
+    "gl2-late/late-valid/initial-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/late-valid/initial-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/late-valid/initial.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+    "gl2-late/late-valid/initial.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+    "gl2-late/late-valid/ready-invalid-control-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/late-valid/ready-invalid-control-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/late-valid/ready-invalid-control.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+    "gl2-late/late-valid/ready-invalid-control.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+    "gl2-late/late-valid/restored-cpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+    "gl2-late/late-valid/restored-gpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+    "gl2-late/late-valid/restored.png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+    "gl2-late/late-valid/restored.scene.json": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e",
+    "gl2-late/late-valid/fresh-reference-cpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+    "gl2-late/late-valid/fresh-reference-gpu.rgba": "ccf42a6bf1b486359e314aa37a7089962aa3195f7ee117d5ab4a58a3860e3947",
+    "gl2-late/late-valid/fresh-reference.png": "8d394e9e2808a325533748c85e204d25d5a47947c0dcf4411d12bbe625b7bd5d",
+    "gl2-late/late-valid/fresh-reference.scene.json": "ee9522ef4c9bfa6d7d35f65f722a6bc5c23843bda1a44343de1e2780d364012e",
+    "gl2-late/unchanged/initial-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/unchanged/initial-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/unchanged/initial.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+    "gl2-late/unchanged/initial.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+    "gl2-late/unchanged/ready-invalid-control-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/unchanged/ready-invalid-control-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/unchanged/ready-invalid-control.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+    "gl2-late/unchanged/ready-invalid-control.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+    "gl2-late/unchanged/restored-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/unchanged/restored-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/unchanged/restored.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+    "gl2-late/unchanged/restored.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12",
+    "gl2-late/unchanged/fresh-reference-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/unchanged/fresh-reference-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "gl2-late/unchanged/fresh-reference.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+    "gl2-late/unchanged/fresh-reference.scene.json": "f5ae33f5dbd343e52f945b3d6b6b8b7efab75792f777589df67ae001635ecb12"
+  }
+}

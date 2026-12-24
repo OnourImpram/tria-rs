@@ -1,0 +1,281 @@
+{
+  "scope": "Scoped native physics source evidence only. Fixed zero-inverse-mass non-kinematic bodies no longer inject retained scripted linear/angular motion into contact and joint solving; raw fields remain for re-enabling. No new public signature, collision/CCD algorithm, sleep/wake policy, generalized arbitrary-f32 or throughput guarantee. Joined integrated fresh build and final release gates are separate.",
+  "base": {
+    "commit": "ec776386c8eb1feddf6d395c3bf2e114313c3489",
+    "tree": "727e875c65cb1c00dbc0c08e90f29199ea2930cf"
+  },
+  "actual_guarded_test_only": {
+    "commit": "a1d4f39848511f132490359a2126d284608c3c60",
+    "tree": "9f28f1d3273f5cc3b6a7306800899a1ad7bc67c1",
+    "fixture_blob": "d7cb7e2c4b27d7614fe22050a19dfdd6df753561",
+    "helper": "8cdfef6392b3bdc3f81072d0fd0a888b45dfb2fa",
+    "run": 51663507003,
+    "debug": {
+      "job": 159698246259,
+      "artifact": 17799477636,
+      "bytes": 10421,
+      "sha256": "59f63d6dd33e200767e29123dc9c2b3820ccb6b103bb8a6600dc611f44e81b37",
+      "canonical_path": "docs/evidence/r35-guarded-native-baselines/tria-r35-physics-debug-baseline-v2.zip"
+    },
+    "release": {
+      "job": 159698246292,
+      "artifact": 17798744359,
+      "bytes": 10415,
+      "sha256": "3b93e2168ecf9db3c3504a5f16ec6e90de2af222adcf263df7e8f898eff77078",
+      "canonical_path": "docs/evidence/r35-guarded-native-baselines/tria-r35-physics-release-baseline-v2.zip"
+    },
+    "initial_setup_failure": "Initial v1 native helper failed before Rust, not red; common baseline evidence retains original setup diagnostics separately.",
+    "raw_audit": "Both independent original ZIP audits passed 13/12 exact member manifests, pinned 11 fixture paths, source/helper lineage, original exact guard SHA a0c11bf1fb6f2d822bc3eb715889daa71c7041dbbd69138b973477190f00404a, replayed archived raw logs byte-identical canonical report SHA1e3c8ec18d4eec59238bca425e329f140217ff0e49dd00cc2452ab4170a02ae0. Debug/release each actual rc101, full 34 rows, 24 controls and exactly 10 named guarded faults."
+  },
+  "corrected_source": {
+    "behavior": "040baddd58a28812807469c461d04d2c793cf715",
+    "behavior_tree": "33a72bb0f031ad75282e120c5494a6b663e682f6",
+    "formatted": "6dd9a19915566e149838fbd10ec97a70183616ed",
+    "formatted_tree": "98459368195c12e994454a6740cc1c44d420fa2d",
+    "paths": [
+      {
+        "path": "crates/tria-physics/src/lib.rs",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "cbc3ae6d46394a6eee1b5c42c5a52bef018d440e",
+        "old": "cca337ed9ec4f4dcb83691d826dd5c9ce2743435",
+        "sha256": "d7cdde2e6793299fbcdb57bc5b7537ce515d9074dcd7aa5471353e0bea1600c3",
+        "bytes": 166575
+      },
+      {
+        "path": "crates/tria-physics/src/joint.rs",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "77d9ad73b1428b1e3eb0a2535e562b6c276f44de",
+        "old": "61f3f9e3a3d44730e970347fcb07ab8bdea2d86d",
+        "sha256": "841e4d5912743f6864d3f7b5128c603683c09c50b69f241e9d6b6e74cfe94248",
+        "bytes": 29799
+      },
+      {
+        "path": "crates/tria-physics/tests/r35_frozen_kinematic_motion.rs",
+        "mode": "100644",
+        "type": "blob",
+        "sha": "f7a7f715cfc77003434bb7e83890ba457df47816",
+        "old": "d7cb7e2c4b27d7614fe22050a19dfdd6df753561",
+        "sha256": "e2a35442dc486f2dab7f9b1808479c44b6f4eacd8e0204c7b7cec88c4c89a380",
+        "bytes": 26317
+      }
+    ],
+    "formatter": "Exactly 12 emitted test-only rustfmt hunks, whitespace plus a single optional guard_platform call trailing comma; supplemental test and both production bytes unchanged. Original wrapper failure preserved, v2 full runtime and fmt strictly rerun."
+  },
+  "corrected_artifacts": [
+    {
+      "path": "docs/evidence/r35-frozen-kinematic-motion/r35-physics-corrected-runtime-fmt-failure.zip",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bcce1fbf4a80185ad4371a8bb6a9573647e0df72",
+      "sha256": "32260819f00970e8faca003d69c8865b675bf204f91c8764a23723944865b896",
+      "bytes": 59187,
+      "artifact": 17800024522,
+      "run": 51664822287,
+      "job": 159702582765,
+      "helper": "035f0ff2d957c9936bb503e732b4baf7e1c272be",
+      "source": "040baddd58a28812807469c461d04d2c793cf715",
+      "audit": {
+        "archive_sha256": "32260819f00970e8faca003d69c8865b675bf204f91c8764a23723944865b896",
+        "entries": 18,
+        "verified_members": 17,
+        "manifest_sha256": "09920b6217f77bc60aa5fbcb5b3c66957f02057897c839163c439dcacc5d5ac7",
+        "classification_sha256": "9bae361dbfb2abbc30cd54c1a7321627fbb592f7e7cad14e670aeb5fde061557",
+        "formatter_log_sha256": "2ba008f5faf700d3e73058fb3932f52a2d9eed1163e3f6e8721068be7438e349",
+        "source_before_matches": 12,
+        "classifier_replay_byte_exact": true,
+        "all_runtime_green": true,
+        "clippy": 0,
+        "fmt": 1,
+        "same_r35_rows": true
+      }
+    },
+    {
+      "path": "docs/evidence/r35-frozen-kinematic-motion/r35-physics-corrected-v2.zip",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1c28dd5f3bb29a8db6cab7ed88aeb31ebbb99f63",
+      "sha256": "f2ceb07e38c657664e1abaefb95ac8dd8f4a4d6bf712a3e24fff4673c25c30f9",
+      "bytes": 58064,
+      "artifact": 17799873745,
+      "run": 51665421445,
+      "job": 159704567090,
+      "helper": "b625ac618d22610b7d571ce3bc117c191255db29",
+      "source": "6dd9a19915566e149838fbd10ec97a70183616ed",
+      "audit": {
+        "archive_sha256": "f2ceb07e38c657664e1abaefb95ac8dd8f4a4d6bf712a3e24fff4673c25c30f9",
+        "entries": 19,
+        "verified_members": 18,
+        "manifest_sha256": "c5bb82ca02a46453816fad18750445fa8fddea31cfebf9d65f5d1d262f072766",
+        "classification_sha256": "ba952dc3e8985ab542303c8fe4df3a9a943455b32cd1b55f7ccd8bb46d94a163",
+        "classifier_sha256": "42d0d11af77b07222ae55577b569444c2f8149f0010025890edec27d9c59cf9f",
+        "source_before_matches": 12,
+        "classifier_replay_byte_exact": true,
+        "full_result_same_v1": true,
+        "standalone_logs_byte_identical_v1": true,
+        "all_runtime_green": true,
+        "clippy": 0,
+        "fmt": 0,
+        "same_r35_rows": true
+      }
+    }
+  ],
+  "actual_result": {
+    "full_passed_failed_ignored_each_profile": [
+      222,
+      0,
+      5
+    ],
+    "old_controls": "All named prior R31–34, stack/filter/wake/transport/joint and full tests passed both profiles.",
+    "guarded_rows_each_profile": 34,
+    "prior_controls_unchanged": 24,
+    "corrected_frozen_rows": 10,
+    "stable_old_rows_canonical_sha256": "6254451fa9b669e0e065667ea0dfa7e26a26ff2b5ffaffaf5d36d2c6f0ff253a",
+    "additional_public_controls": {
+      "restitution": 6,
+      "distance_freeze_resume": 4,
+      "hinge_freeze_resume": 4,
+      "repeated_frozen_steps_per_joint_case": 8
+    },
+    "additional_private": "Role-aware effective motion retains sleeping dynamic and true kinematic motion; fixed-only Brake held frame and multi-anchor classification, stored script unchanged.",
+    "rustc": "1.101.0",
+    "strict_clippy_exit": 0,
+    "format_v1_exit": 1,
+    "format_v2_exit": 0,
+    "standalone_original_guard_logs_v1_v2_byte_identical": true,
+    "full_classification_results_v1_v2_identical": true
+  },
+  "measured_fault_rows": [
+    {
+      "kind": "contact",
+      "case": "linear",
+      "reverse": "false",
+      "swapped": null,
+      "before_velocity": "[2.0, 0.0, 0.0]",
+      "after_velocity": "[0.0, 0.0, 0.0]",
+      "before_omega": "[0.0, 0.0, 0.0]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "stored_platform_velocity": "[2.0, 0.0, 0.0]",
+      "stored_platform_omega": "[0.0, 0.0, 0.0]",
+      "platform_position": "[0.0, 0.0, 0.0]"
+    },
+    {
+      "kind": "contact",
+      "case": "linear",
+      "reverse": "true",
+      "swapped": null,
+      "before_velocity": "[2.0, 0.0, 0.0]",
+      "after_velocity": "[0.0, 0.0, 0.0]",
+      "before_omega": "[0.0, 0.0, 0.0]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "stored_platform_velocity": "[2.0, 0.0, 0.0]",
+      "stored_platform_omega": "[0.0, 0.0, 0.0]",
+      "platform_position": "[0.0, 0.0, 0.0]"
+    },
+    {
+      "kind": "contact",
+      "case": "angular",
+      "reverse": "false",
+      "swapped": null,
+      "before_velocity": "[1.0, 0.0, 0.0]",
+      "after_velocity": "[0.0, 0.0, 0.0]",
+      "before_omega": "[0.0, 0.0, 0.0]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "stored_platform_velocity": "[0.0, 0.0, 0.0]",
+      "stored_platform_omega": "[-0.0, -0.0, -4.0]",
+      "platform_position": "[0.0, 0.0, 0.0]"
+    },
+    {
+      "kind": "contact",
+      "case": "angular",
+      "reverse": "true",
+      "swapped": null,
+      "before_velocity": "[1.0, 0.0, 0.0]",
+      "after_velocity": "[0.0, 0.0, 0.0]",
+      "before_omega": "[0.0, 0.0, 0.0]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "stored_platform_velocity": "[0.0, 0.0, 0.0]",
+      "stored_platform_omega": "[0.0, 0.0, -4.0]",
+      "platform_position": "[0.0, 0.0, 0.0]"
+    },
+    {
+      "kind": "contact",
+      "case": "tangent",
+      "reverse": "false",
+      "swapped": null,
+      "before_velocity": "[0.125, 0.0, 0.0]",
+      "after_velocity": "[0.0, 0.0, 0.0]",
+      "before_omega": "[0.0, 0.0, 0.9277344]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "stored_platform_velocity": "[2.0, 0.0, 0.0]",
+      "stored_platform_omega": "[0.0, 0.0, 0.0]",
+      "platform_position": "[0.0, 0.0, 0.0]"
+    },
+    {
+      "kind": "contact",
+      "case": "tangent",
+      "reverse": "true",
+      "swapped": null,
+      "before_velocity": "[0.125, 0.0, 0.0]",
+      "after_velocity": "[0.0, 0.0, 0.0]",
+      "before_omega": "[0.0, 0.0, 0.9277344]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "stored_platform_velocity": "[2.0, 0.0, 0.0]",
+      "stored_platform_omega": "[0.0, 0.0, 0.0]",
+      "platform_position": "[0.0, 0.0, 0.0]"
+    },
+    {
+      "kind": "joint",
+      "case": null,
+      "reverse": "false",
+      "swapped": "false",
+      "before_velocity": "[2.0, 0.0, 0.0]",
+      "after_velocity": "[0.0, 0.0, 0.0]",
+      "before_omega": "[0.0, 0.0, 0.0]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "stored_platform_velocity": "[2.0, 0.0, 0.0]",
+      "stored_platform_omega": "[0.0, 0.0, 0.0]",
+      "platform_position": "[0.0, 0.0, 0.0]"
+    },
+    {
+      "kind": "joint",
+      "case": null,
+      "reverse": "false",
+      "swapped": "true",
+      "before_velocity": "[2.0, 0.0, 0.0]",
+      "after_velocity": "[0.0, 0.0, 0.0]",
+      "before_omega": "[0.0, 0.0, 0.0]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "stored_platform_velocity": "[2.0, 0.0, 0.0]",
+      "stored_platform_omega": "[0.0, 0.0, 0.0]",
+      "platform_position": "[0.0, 0.0, 0.0]"
+    },
+    {
+      "kind": "joint",
+      "case": null,
+      "reverse": "true",
+      "swapped": "false",
+      "before_velocity": "[2.0, 0.0, 0.0]",
+      "after_velocity": "[0.0, 0.0, 0.0]",
+      "before_omega": "[0.0, 0.0, 0.0]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "stored_platform_velocity": "[2.0, 0.0, 0.0]",
+      "stored_platform_omega": "[0.0, 0.0, 0.0]",
+      "platform_position": "[0.0, 0.0, 0.0]"
+    },
+    {
+      "kind": "joint",
+      "case": null,
+      "reverse": "true",
+      "swapped": "true",
+      "before_velocity": "[2.0, 0.0, 0.0]",
+      "after_velocity": "[0.0, 0.0, 0.0]",
+      "before_omega": "[0.0, 0.0, 0.0]",
+      "after_omega": "[0.0, 0.0, 0.0]",
+      "stored_platform_velocity": "[2.0, 0.0, 0.0]",
+      "stored_platform_omega": "[0.0, 0.0, 0.0]",
+      "platform_position": "[0.0, 0.0, 0.0]"
+    }
+  ]
+}

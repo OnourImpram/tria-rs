@@ -1,0 +1,2011 @@
+{
+  "schema": 1,
+  "scope": "Original actual isolated CPU correction, exact guard replay, format-only child separately recorded; no final integrated gate or GPU/performance claim.",
+  "original_baseline": {
+    "artifact": 17800012249,
+    "sha256": "8ecd6638577c0b4c3fb00632c4410da86cac21ec47ad6d425a0ede40eb485cc7",
+    "common_source": "a1d4f39848511f132490359a2126d284608c3c60",
+    "tree": "9f28f1d3273f5cc3b6a7306800899a1ad7bc67c1",
+    "status": "confirmed_guarded_red",
+    "witnesses": 26,
+    "positive_controls": 18,
+    "exterior_pixel_diff_sum": 274,
+    "receipt_sha256": "a5a578956c6f63e6441552b4a5c20fc4eca545fc9079141d3646ecf082c8178b",
+    "raw_log_sha256": "7eda22bd64ebf247fa1408a06b702eb3df366f10034eb170f2b28d97767f1acb",
+    "original_owned_by_common_baseline": true
+  },
+  "correction_source": "4fc1f3a5725876985db83803b53ca75a5972eb95",
+  "correction_tree": "09a4f807d6f4c80e9f0eb200a4842cd1f055bede",
+  "helper": "0492ed6620403de24769ccb39c9705d39494fe0c",
+  "helper_tree": "6bffca50c074b9c0135f29c76cf5ee1289f6e016",
+  "workflow_run": 51664497428,
+  "job": 159701516631,
+  "job_conclusion": "failure (formatter only, runtime and strict Clippy passed)",
+  "artifact": {
+    "id": 17798689580,
+    "name": "tria-r35-particle-center-coverage-corrected",
+    "bytes": 16404,
+    "sha256": "d5bd83c8231a8087d905c44386d7a6a5e40f4f194004ba7929877c4c08a78f4c",
+    "github_digest": "sha256:d5bd83c8231a8087d905c44386d7a6a5e40f4f194004ba7929877c4c08a78f4c"
+  },
+  "original_archive": {
+    "crc_pass": true,
+    "unique_portable_names": true,
+    "members": [
+      {
+        "path": "clippy-render.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "SHA256SUMS",
+        "bytes": 1698,
+        "sha256": "efb824905a17188c673002846029e69b3b97e7297952a9f6693f06f7bced1602"
+      },
+      {
+        "path": "clippy-render.log",
+        "bytes": 825,
+        "sha256": "8cee3b40e45771f4b04cbf45a34aa5a0ceb5f187ab7c1a3cb153005a49b9a0aa"
+      },
+      {
+        "path": "correction-paths.txt",
+        "bytes": 72,
+        "sha256": "6d2ddaff559f59b0b594b73ed0c9c3d27c0b1e042923adb8a168407ecb60f4b2"
+      },
+      {
+        "path": "correction-receipt.json",
+        "bytes": 18643,
+        "sha256": "461cb7ce33d7b938238dda9d5195e554a1dde56076646c8561e0270daa6fc4a0"
+      },
+      {
+        "path": "fmt-render.exit",
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      {
+        "path": "fmt-render.log",
+        "bytes": 4402,
+        "sha256": "a78aee0818ca0b0df2e248ad01e09d1557bc5ec312202f584ffb01eed6dc4045"
+      },
+      {
+        "path": "guard.log",
+        "bytes": 316,
+        "sha256": "3e8b6a670c1dae9bc418315f148e6913aadf89e18bd4ee6a80afca2d4269c222"
+      },
+      {
+        "path": "helper-paths.txt",
+        "bytes": 86,
+        "sha256": "eab2fe5b3d140d29e6a5b07c6802961290913acf2f35da9f6118cc2b58ded818"
+      },
+      {
+        "path": "old-lib.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "old-lib.log",
+        "bytes": 8741,
+        "sha256": "5b3575b85dea01141765a59bace3f1fe26b69bb485d5ff40146d26ffb9f790cf"
+      },
+      {
+        "path": "primary-classification.json",
+        "bytes": 15927,
+        "sha256": "17d21fec7bfde7c23ef9a9ec54ffd561023b955abb6422ccd9f98141d50150b4"
+      },
+      {
+        "path": "primary-guard.log",
+        "bytes": 483,
+        "sha256": "b24ce8377955e37da24ccf0bff082f1a6832d86734bd428c08847659424cb7ea"
+      },
+      {
+        "path": "primary.exit",
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      {
+        "path": "rc.txt",
+        "bytes": 49,
+        "sha256": "4825d9c067be4b25a0a0359a9308d2311684bcb03ee3a46829e56bc1ffa27a13"
+      },
+      {
+        "path": "primary.log",
+        "bytes": 11355,
+        "sha256": "a3e117b7bc1e4fcca73d4394e483ce38f78438e0daf26103e955981c8672c594"
+      },
+      {
+        "path": "renderer-guard.py",
+        "bytes": 9250,
+        "sha256": "522b772d5cf2f00c331c328bdf8ac4c04b2c66e18d53813d0cf24a66597457bd"
+      },
+      {
+        "path": "source-fixtures.git-tree.txt",
+        "bytes": 614,
+        "sha256": "dec1f1669b8ba7b4ea0cf60cdd95a98b835e6d8283e0c773a4ff566f4c5cd445"
+      },
+      {
+        "path": "source-fixtures.sha256",
+        "bytes": 705,
+        "sha256": "dd70f957152ec2c899e2162efbaa5dedaa8af5d5cd4d85970048a2910e08e3af"
+      },
+      {
+        "path": "source.txt",
+        "bytes": 233,
+        "sha256": "eb08950a7b3a25689846c2ac95523037fe27355b1203b09b2f67655e16dc414c"
+      },
+      {
+        "path": "toolchain.txt",
+        "bytes": 320,
+        "sha256": "3cf869978a8b05409816a8565c005fc259dcc233de33d1a00421c26fd7ec06d9"
+      }
+    ],
+    "manifest_verified": 20
+  },
+  "source_receipt": "0492ed6620403de24769ccb39c9705d39494fe0c\n6bffca50c074b9c0135f29c76cf5ee1289f6e016\n4fc1f3a5725876985db83803b53ca75a5972eb95\n09a4f807d6f4c80e9f0eb200a4842cd1f055bede\na1d4f39848511f132490359a2126d284608c3c60\ntracked_worktree_clean=true\n",
+  "source_fixtures_sha256": "d58a3411c0f3e837b5ebe5c91a377c949e6f21bba4ef6ab47b00f2fd6a876fa8  crates/tria-render/src/raster.rs\na170eb46e79e8a0445df9292f269c734b85896fcd27476b9665bf4e447de88e6  crates/tria-render/tests/r35_particle_pixel_center_coverage.rs\n9b99a53c3040708c0b1c63f5660853500245ae230a8e786b8dc5bb33af176cb0  crates/tria-render/src/frame.rs\ne83f4d25d86c95edb4e23080487d34129860c68a385f3cfcee1b755d506e87e0  crates/tria-render/src/software.rs\nfee674d47406c3d3fbc1e17d5ebaeb6ac95ac14d7c7e106a31d08378a5796417  crates/tria-render/Cargo.toml\nb20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90  Cargo.lock\n67d81287beae041b97f8c7b1f521046fcc3c63f44b75c6a71f0bda8d882e4f81  docs/PARTICLE_PIXEL_CENTER_COVERAGE.md\n",
+  "source_tree_receipt": "100644 blob 37d8ea46bd04722b3434788a4f4f0ecd7fb4065d\tCargo.lock\n100644 blob 307f894c0f2deabbc69387ef57717b21e70f2c21\tcrates/tria-render/Cargo.toml\n100644 blob ae7310f93c1af9901ff64b2f899534c02c4a667a\tcrates/tria-render/src/frame.rs\n100644 blob 59135e6101fdb84fbd8fdd8486487074e99d4ce5\tcrates/tria-render/src/raster.rs\n100644 blob e3101af649c59c7a2b67c2eabe77b274957ba542\tcrates/tria-render/src/software.rs\n100644 blob 2b48cf9c8b9ba4714bb1979992a9b01969ce79ee\tcrates/tria-render/tests/r35_particle_pixel_center_coverage.rs\n100644 blob a854617c97d7c26a551cebe96ce1c266f3c500c7\tdocs/PARTICLE_PIXEL_CENTER_COVERAGE.md\n",
+  "exact_pins": [
+    {
+      "path": "crates/tria-render/src/raster.rs",
+      "mode": "100644",
+      "blob": "59135e6101fdb84fbd8fdd8486487074e99d4ce5",
+      "sha256": "d58a3411c0f3e837b5ebe5c91a377c949e6f21bba4ef6ab47b00f2fd6a876fa8",
+      "bytes": 149215
+    },
+    {
+      "path": "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+      "mode": "100644",
+      "blob": "2b48cf9c8b9ba4714bb1979992a9b01969ce79ee",
+      "sha256": "a170eb46e79e8a0445df9292f269c734b85896fcd27476b9665bf4e447de88e6",
+      "bytes": 19385
+    },
+    {
+      "path": "crates/tria-render/src/frame.rs",
+      "mode": "100644",
+      "blob": "ae7310f93c1af9901ff64b2f899534c02c4a667a",
+      "sha256": "9b99a53c3040708c0b1c63f5660853500245ae230a8e786b8dc5bb33af176cb0",
+      "bytes": 155190
+    },
+    {
+      "path": "crates/tria-render/src/software.rs",
+      "mode": "100644",
+      "blob": "e3101af649c59c7a2b67c2eabe77b274957ba542",
+      "sha256": "e83f4d25d86c95edb4e23080487d34129860c68a385f3cfcee1b755d506e87e0",
+      "bytes": 15432
+    },
+    {
+      "path": "crates/tria-render/Cargo.toml",
+      "mode": "100644",
+      "blob": "307f894c0f2deabbc69387ef57717b21e70f2c21",
+      "sha256": "fee674d47406c3d3fbc1e17d5ebaeb6ac95ac14d7c7e106a31d08378a5796417",
+      "bytes": 434
+    },
+    {
+      "path": "Cargo.lock",
+      "mode": "100644",
+      "blob": "37d8ea46bd04722b3434788a4f4f0ecd7fb4065d",
+      "sha256": "b20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90",
+      "bytes": 17092
+    },
+    {
+      "path": "docs/PARTICLE_PIXEL_CENTER_COVERAGE.md",
+      "mode": "100644",
+      "blob": "a854617c97d7c26a551cebe96ce1c266f3c500c7",
+      "sha256": "67d81287beae041b97f8c7b1f521046fcc3c63f44b75c6a71f0bda8d882e4f81",
+      "bytes": 3864
+    }
+  ],
+  "runtime_summary": {
+    "primary": [
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s"
+    ],
+    "old-lib": [
+      "test result: ok. 94 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.44s"
+    ]
+  },
+  "primary_receipt": {
+    "status": "confirmed_no_gap",
+    "cargo_exit": 0,
+    "test": "cpu_textured_billboards_cover_only_pixel_centers_inside_their_quad",
+    "summary": [
+      "ok",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "witnesses": 26,
+    "textured_controls": 14,
+    "procedural_controls": 2,
+    "zero_size_controls": 2,
+    "failures": 0,
+    "exterior_pixel_diff_sum": 0,
+    "rows": [
+      {
+        "key": [
+          "integer",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "integer",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "opposite_quarter",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "opposite_quarter",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "half_edge",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "half_edge",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "left_clipped",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 8,
+        "actual_coverage": 8,
+        "pixel_diff": 0,
+        "old_extra": 7,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "left_clipped",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 8,
+        "actual_coverage": 8,
+        "pixel_diff": 0,
+        "old_extra": 7,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "right_clipped",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 8,
+        "actual_coverage": 8,
+        "pixel_diff": 0,
+        "old_extra": 7,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "right_clipped",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 8,
+        "actual_coverage": 8,
+        "pixel_diff": 0,
+        "old_extra": 7,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "larger",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 256,
+        "actual_coverage": 256,
+        "pixel_diff": 0,
+        "old_extra": 33,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "larger",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 256,
+        "actual_coverage": 256,
+        "pixel_diff": 0,
+        "old_extra": 33,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "perspective_integer",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "perspective_integer",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "perspective_quarter",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "perspective_quarter",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "orthographic_quarter",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "orthographic_quarter",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Quadrants(ClampToEdge)",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Quadrants(Repeat)",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "integer",
+          "Alpha",
+          "Solid",
+          "3f000000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Solid",
+          "3f000000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "integer",
+          "Alpha",
+          "Solid",
+          "3f000000",
+          "2",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Solid",
+          "3f000000",
+          "2",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Solid",
+          "00000000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 0,
+        "actual_coverage": 0,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "Front"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 0,
+        "actual_coverage": 0,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "Equal"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 0,
+        "actual_coverage": 0,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Alpha",
+          "Solid",
+          "3f800000",
+          "1",
+          "Behind"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Quadrants(ClampToEdge)",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Quadrants(Repeat)",
+          "3f800000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "integer",
+          "Additive",
+          "Solid",
+          "3f000000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Solid",
+          "3f000000",
+          "1",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "integer",
+          "Additive",
+          "Solid",
+          "3f000000",
+          "2",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Solid",
+          "3f000000",
+          "2",
+          "None"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Solid",
+          "00000000",
+          "1",
+          "None"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 0,
+        "actual_coverage": 0,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "Front"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 0,
+        "actual_coverage": 0,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "Equal"
+        ],
+        "label": "CONTROL",
+        "expected_coverage": 0,
+        "actual_coverage": 0,
+        "pixel_diff": 0,
+        "old_extra": 0,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      },
+      {
+        "key": [
+          "quarter",
+          "Additive",
+          "Solid",
+          "3f800000",
+          "1",
+          "Behind"
+        ],
+        "label": "WITNESS",
+        "expected_coverage": 16,
+        "actual_coverage": 16,
+        "pixel_diff": 0,
+        "old_extra": 9,
+        "depth_diff": 0,
+        "reference_exact": true,
+        "inside_exact": true,
+        "worker_exact": true
+      }
+    ],
+    "procedural": [
+      "Alpha",
+      "Additive"
+    ],
+    "zero_size": [
+      "Alpha",
+      "Additive"
+    ],
+    "scope": "CPU native same-backend billboard pixel-center geometry only; no GPU or performance claim"
+  },
+  "primary_classification_sha256": "17d21fec7bfde7c23ef9a9ec54ffd561023b955abb6422ccd9f98141d50150b4",
+  "raw_primary_log_sha256": "a3e117b7bc1e4fcca73d4394e483ce38f78438e0daf26103e955981c8672c594",
+  "correction_receipt": {
+    "tested_source": "4fc1f3a5725876985db83803b53ca75a5972eb95",
+    "source_tree": "09a4f807d6f4c80e9f0eb200a4842cd1f055bede",
+    "rc": {
+      "primary": 0,
+      "old-lib": 0,
+      "clippy-render": 0,
+      "fmt-render": 1
+    },
+    "primary_verified": true,
+    "primary": {
+      "status": "confirmed_no_gap",
+      "cargo_exit": 0,
+      "test": "cpu_textured_billboards_cover_only_pixel_centers_inside_their_quad",
+      "summary": [
+        "ok",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "witnesses": 26,
+      "textured_controls": 14,
+      "procedural_controls": 2,
+      "zero_size_controls": 2,
+      "failures": 0,
+      "exterior_pixel_diff_sum": 0,
+      "rows": [
+        {
+          "key": [
+            "integer",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "integer",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "opposite_quarter",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "opposite_quarter",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "half_edge",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "half_edge",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "left_clipped",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 8,
+          "actual_coverage": 8,
+          "pixel_diff": 0,
+          "old_extra": 7,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "left_clipped",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 8,
+          "actual_coverage": 8,
+          "pixel_diff": 0,
+          "old_extra": 7,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "right_clipped",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 8,
+          "actual_coverage": 8,
+          "pixel_diff": 0,
+          "old_extra": 7,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "right_clipped",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 8,
+          "actual_coverage": 8,
+          "pixel_diff": 0,
+          "old_extra": 7,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "larger",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 256,
+          "actual_coverage": 256,
+          "pixel_diff": 0,
+          "old_extra": 33,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "larger",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 256,
+          "actual_coverage": 256,
+          "pixel_diff": 0,
+          "old_extra": 33,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "perspective_integer",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "perspective_integer",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "perspective_quarter",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "perspective_quarter",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "orthographic_quarter",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "orthographic_quarter",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Quadrants(ClampToEdge)",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Quadrants(Repeat)",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "integer",
+            "Alpha",
+            "Solid",
+            "3f000000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Solid",
+            "3f000000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "integer",
+            "Alpha",
+            "Solid",
+            "3f000000",
+            "2",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Solid",
+            "3f000000",
+            "2",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Solid",
+            "00000000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 0,
+          "actual_coverage": 0,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "Front"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 0,
+          "actual_coverage": 0,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "Equal"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 0,
+          "actual_coverage": 0,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Alpha",
+            "Solid",
+            "3f800000",
+            "1",
+            "Behind"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Quadrants(ClampToEdge)",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Quadrants(Repeat)",
+            "3f800000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "integer",
+            "Additive",
+            "Solid",
+            "3f000000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Solid",
+            "3f000000",
+            "1",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "integer",
+            "Additive",
+            "Solid",
+            "3f000000",
+            "2",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Solid",
+            "3f000000",
+            "2",
+            "None"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Solid",
+            "00000000",
+            "1",
+            "None"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 0,
+          "actual_coverage": 0,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "Front"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 0,
+          "actual_coverage": 0,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "Equal"
+          ],
+          "label": "CONTROL",
+          "expected_coverage": 0,
+          "actual_coverage": 0,
+          "pixel_diff": 0,
+          "old_extra": 0,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        },
+        {
+          "key": [
+            "quarter",
+            "Additive",
+            "Solid",
+            "3f800000",
+            "1",
+            "Behind"
+          ],
+          "label": "WITNESS",
+          "expected_coverage": 16,
+          "actual_coverage": 16,
+          "pixel_diff": 0,
+          "old_extra": 9,
+          "depth_diff": 0,
+          "reference_exact": true,
+          "inside_exact": true,
+          "worker_exact": true
+        }
+      ],
+      "procedural": [
+        "Alpha",
+        "Additive"
+      ],
+      "zero_size": [
+        "Alpha",
+        "Additive"
+      ],
+      "scope": "CPU native same-backend billboard pixel-center geometry only; no GPU or performance claim"
+    },
+    "old_lib_verified": true,
+    "old_lib_summary": [
+      [
+        "ok",
+        "94",
+        "0",
+        "0",
+        "0",
+        "0"
+      ]
+    ],
+    "old_lib_named": {
+      "raster::tests::textured_particle_center_range_preserves_exact_half_open_edges": true,
+      "raster::tests::textured_particle_center_range_clips_large_finite_bounds": true,
+      "raster::tests::line_color_preserves_equal_w_bits_and_constant_channels": true,
+      "raster::tests::perspective_splat_sort_depth_is_not_the_radius_clamp": true,
+      "software::tests::cpu_reference_renders_multilight_physical_csm_splats_particles_lines_and_tonemap": true
+    },
+    "primary_classifier_sha256": "522b772d5cf2f00c331c328bdf8ac4c04b2c66e18d53813d0cf24a66597457bd",
+    "scope": "Native CPU finite textured particle pixel-center coverage; prior CPU library controls and strict scoped Clippy/fmt; no GPU/browser/performance claim"
+  },
+  "correction_receipt_sha256": "461cb7ce33d7b938238dda9d5195e554a1dde56076646c8561e0270daa6fc4a0",
+  "guard_replay": {
+    "primary_exact": true,
+    "wrapper_rc": 1,
+    "receipt_byte_identical": true,
+    "wrapper_stdout_exact": true,
+    "wrapper_terminal_assertion_exact": true
+  },
+  "marker_audit": {
+    "markers": 45,
+    "host_exact": true,
+    "baseline_projected_only_expected_26_witness_delta_plus_terminal": true,
+    "unchanged_control_rows": 18,
+    "original_baseline_artifact": 17800012249,
+    "original_baseline_sha": "8ecd6638577c0b4c3fb00632c4410da86cac21ec47ad6d425a0ede40eb485cc7",
+    "actual_rows": [
+      "R35_PARTICLE_CONTROL case=integer blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=integer blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=opposite_quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=opposite_quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=half_edge blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=half_edge blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=left_clipped blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=8 actual_coverage=8 pixel_diff=0 old_extra=7 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=left_clipped blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=8 actual_coverage=8 pixel_diff=0 old_extra=7 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=right_clipped blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=8 actual_coverage=8 pixel_diff=0 old_extra=7 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=right_clipped blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=8 actual_coverage=8 pixel_diff=0 old_extra=7 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=larger blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=256 actual_coverage=256 pixel_diff=0 old_extra=33 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=larger blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=256 actual_coverage=256 pixel_diff=0 old_extra=33 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=perspective_integer blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=perspective_integer blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=perspective_quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=perspective_quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=orthographic_quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=orthographic_quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Quadrants(ClampToEdge) alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Quadrants(Repeat) alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=integer blend=Alpha sprite=Solid alpha_bits=3f000000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Solid alpha_bits=3f000000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=integer blend=Alpha sprite=Solid alpha_bits=3f000000 copies=2 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Solid alpha_bits=3f000000 copies=2 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=quarter blend=Alpha sprite=Solid alpha_bits=00000000 copies=1 blocker=None expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=Front expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=Equal expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Alpha sprite=Solid alpha_bits=3f800000 copies=1 blocker=Behind expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_PROCEDURAL blend=Alpha coverage=9 pixel_diff=0 depth_diff=0 worker_exact=true",
+      "R35_PARTICLE_ZERO_SIZE blend=Alpha coverage=0 pixel_diff=0 depth_diff=0 worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Quadrants(ClampToEdge) alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Quadrants(Repeat) alpha_bits=3f800000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=integer blend=Additive sprite=Solid alpha_bits=3f000000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Solid alpha_bits=3f000000 copies=1 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=integer blend=Additive sprite=Solid alpha_bits=3f000000 copies=2 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Solid alpha_bits=3f000000 copies=2 blocker=None expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=quarter blend=Additive sprite=Solid alpha_bits=00000000 copies=1 blocker=None expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=Front expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_CONTROL case=quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=Equal expected_coverage=0 actual_coverage=0 pixel_diff=0 old_extra=0 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_WITNESS case=quarter blend=Additive sprite=Solid alpha_bits=3f800000 copies=1 blocker=Behind expected_coverage=16 actual_coverage=16 pixel_diff=0 old_extra=9 depth_diff=0 reference_exact=true inside_exact=true worker_exact=true",
+      "R35_PARTICLE_PROCEDURAL blend=Additive coverage=9 pixel_diff=0 depth_diff=0 worker_exact=true",
+      "R35_PARTICLE_ZERO_SIZE blend=Additive coverage=0 pixel_diff=0 depth_diff=0 worker_exact=true",
+      "R35_PARTICLE_GUARDS_OK witnesses=26 controls=14 procedural=2 zero_size=2 failures=0 exterior_pixel_diff_sum=0"
+    ]
+  },
+  "exact_formatter": {
+    "parent": "4fc1f3a5725876985db83803b53ca75a5972eb95",
+    "parent_tree": "09a4f807d6f4c80e9f0eb200a4842cd1f055bede",
+    "commit": "cb6f9ee57ab1667ca011e66fb6f3baeea8b8d39b",
+    "tree": "3c93c1246d1d999d74cf7849be089ef215d7f654",
+    "paths": [
+      {
+        "path": "crates/tria-render/src/raster.rs",
+        "old_blob": "59135e6101fdb84fbd8fdd8486487074e99d4ce5",
+        "old_sha256": "d58a3411c0f3e837b5ebe5c91a377c949e6f21bba4ef6ab47b00f2fd6a876fa8",
+        "new_blob": "effa0e619886481bbd0ba6dfcdcef126a7d28e67",
+        "new_sha256": "6554a01f77f7ee659792e718dd8a61a9d5e3d2f20b4b59715bda954ac5c815ef",
+        "length": 149255,
+        "mode": "100644"
+      },
+      {
+        "path": "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+        "old_blob": "2b48cf9c8b9ba4714bb1979992a9b01969ce79ee",
+        "old_sha256": "a170eb46e79e8a0445df9292f269c734b85896fcd27476b9665bf4e447de88e6",
+        "new_blob": "9fadc90873b793ee41bc290718b8029fa0346558",
+        "new_sha256": "f31574812a9acd7a601132cce4c7d1ff5f3df587f31c2963450488db24c43d4f",
+        "length": 19121,
+        "mode": "100644"
+      }
+    ],
+    "hunks": [
+      {
+        "path": "crates/tria-render/src/raster.rs",
+        "line": 3036,
+        "removed": 1,
+        "added": 4,
+        "optional_argument_trailing_comma_change": false
+      },
+      {
+        "path": "crates/tria-render/src/raster.rs",
+        "line": 3073,
+        "removed": 7,
+        "added": 9,
+        "optional_argument_trailing_comma_change": false
+      },
+      {
+        "path": "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+        "line": 42,
+        "removed": 7,
+        "added": 2,
+        "optional_argument_trailing_comma_change": true
+      },
+      {
+        "path": "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+        "line": 131,
+        "removed": 5,
+        "added": 1,
+        "optional_argument_trailing_comma_change": false
+      },
+      {
+        "path": "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+        "line": 320,
+        "removed": 6,
+        "added": 1,
+        "optional_argument_trailing_comma_change": true
+      },
+      {
+        "path": "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+        "line": 509,
+        "removed": 9,
+        "added": 1,
+        "optional_argument_trailing_comma_change": true
+      },
+      {
+        "path": "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+        "line": 534,
+        "removed": 4,
+        "added": 1,
+        "optional_argument_trailing_comma_change": false
+      }
+    ],
+    "semantic_change": false,
+    "actual_scoped_runtime_at_parent": true,
+    "actual_formatted_runtime": 0,
+    "actual_scope": "exact emitted rustfmt hunks, original actual parent scoped runtime green but formatter fail. Formatted source not rerun yet; integrated fresh strict+final actual required.",
+    "refs_moved": 0,
+    "remote_compare": {
+      "repository_full_name": "OnourImpram/tria-rs",
+      "base": "4fc1f3a5725876985db83803b53ca75a5972eb95",
+      "head": "cb6f9ee57ab1667ca011e66fb6f3baeea8b8d39b",
+      "status": "ahead",
+      "ahead_by": 1,
+      "behind_by": 0,
+      "total_commits": 1,
+      "too_large": null,
+      "base_commit": {
+        "sha": "4fc1f3a5725876985db83803b53ca75a5972eb95",
+        "url": "https://api.github.com/repos/OnourImpram/tria-rs/commits/4fc1f3a5725876985db83803b53ca75a5972eb95",
+        "html_url": "https://github.com/OnourImpram/tria-rs/commit/4fc1f3a5725876985db83803b53ca75a5972eb95"
+      },
+      "merge_base_commit": {
+        "sha": "4fc1f3a5725876985db83803b53ca75a5972eb95",
+        "url": "https://api.github.com/repos/OnourImpram/tria-rs/commits/4fc1f3a5725876985db83803b53ca75a5972eb95",
+        "html_url": "https://github.com/OnourImpram/tria-rs/commit/4fc1f3a5725876985db83803b53ca75a5972eb95"
+      },
+      "files": [
+        {
+          "filename": "crates/tria-render/src/raster.rs",
+          "status": "modified",
+          "additions": 13,
+          "deletions": 8,
+          "changes": 21,
+          "previous_filename": null
+        },
+        {
+          "filename": "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+          "status": "modified",
+          "additions": 6,
+          "deletions": 31,
+          "changes": 37,
+          "previous_filename": null
+        }
+      ]
+    },
+    "remote_bytes_verified": true
+  },
+  "format_log": "Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/src/raster.rs:3036:\n     fn textured_particle_center_range_preserves_exact_half_open_edges() {\n         let half = 0.5_f32;\n         assert_eq!(textured_particle_center_range(30.5, 34.5, 64), 30..34);\n-        assert_eq!(textured_particle_center_range(half, half.next_up(), 64), 0..1);\n         assert_eq!(\n+            textured_particle_center_range(half, half.next_up(), 64),\n+            0..1\n+        );\n+        assert_eq!(\n             textured_particle_center_range(half.next_up(), 1.5, 64),\n             1..1\n         );\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/src/raster.rs:3073:\n         // Both endpoint integers are odd; subtracting 0.5 in f32 would\n         // round down to adjacent even integers at this magnitude.\n         assert_eq!(\n-            textured_particle_center_range(\n-                (extent - 3) as f32,\n-                (extent - 1) as f32,\n-                extent,\n-            ),\n+            textured_particle_center_range((extent - 3) as f32, (extent - 1) as f32, extent,),\n             extent - 3..extent - 1\n         );\n-        assert_eq!(textured_particle_center_range(-f32::MAX, f32::MAX, 64), 0..64);\n+        assert_eq!(\n+            textured_particle_center_range(-f32::MAX, f32::MAX, 64),\n+            0..64\n+        );\n         assert_eq!(textured_particle_center_range(-f32::MAX, -1.0, 64), 0..0);\n-        assert_eq!(textured_particle_center_range(f32::MAX, f32::MAX, 64), 64..64);\n+        assert_eq!(\n+            textured_particle_center_range(f32::MAX, f32::MAX, 64),\n+            64..64\n+        );\n     }\n \n     #[test]\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/tests/r35_particle_pixel_center_coverage.rs:42:\n         let mut frame = match self {\n             Self::Identity => Frame::new(Mat4::IDENTITY, Vec3::Z * 2.0),\n             Self::Perspective => {\n-                let mut projection = Mat4::perspective_rh_zo(\n-                    core::f32::consts::FRAC_PI_2,\n-                    1.0,\n-                    0.5,\n-                    8.0,\n-                )\n-                .unwrap();\n+                let mut projection =\n+                    Mat4::perspective_rh_zo(core::f32::consts::FRAC_PI_2, 1.0, 0.5, 8.0).unwrap();\n                 // Powers-of-two authored footprint and exact W=2.\n                 projection.elements[0] = 1.0;\n                 projection.elements[5] = 1.0;\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/tests/r35_particle_pixel_center_coverage.rs:131:\n     }\n \n     fn color(self) -> [u8; 4] {\n-        if self.depth().is_some() {\n-            BLUE\n-        } else {\n-            BLACK\n-        }\n+        if self.depth().is_some() { BLUE } else { BLACK }\n     }\n }\n \nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/tests/r35_particle_pixel_center_coverage.rs:320:\n     assert_eq!(other.depth(), actual.depth(), \"worker depth\");\n }\n \n-fn solid_color(\n-    blend: Blend,\n-    alpha: f32,\n-    copies: usize,\n-    blocker: Blocker,\n-) -> ([f32; 4], [u8; 4]) {\n+fn solid_color(blend: Blend, alpha: f32, copies: usize, blocker: Blocker) -> ([f32; 4], [u8; 4]) {\n     // Analytic linear blend results and independently fixed sRGB code values.\n     let (linear, code) = match (blend, alpha, copies) {\n         (_, 0.0, 1) => (0.0, 0),\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/tests/r35_particle_pixel_center_coverage.rs:509:\n fn procedural(blend: Blend) {\n     let case = &CASES[3];\n     let (mut frame, _) = base(case, Blocker::None);\n-    particle(\n-        &mut frame,\n-        case,\n-        blend,\n-        None,\n-        [1.0, 0.0, 0.0, 1.0],\n-        1,\n-        2.0,\n-    );\n+    particle(&mut frame, case, blend, None, [1.0, 0.0, 0.0, 1.0], 1, 2.0);\n     let actual = image(&frame, 1);\n     worker_guard(&frame, &actual);\n     // Exact half-pixel center, radius 2: radial squared falloff is\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/tests/r35_particle_pixel_center_coverage.rs:534:\n                 _ => 0,\n             };\n             coverage += usize::from(red != 0);\n-            assert_eq!(\n-                actual.pixels()[(y * SIZE + x) as usize],\n-                [red, 0, 0, 255]\n-            );\n+            assert_eq!(actual.pixels()[(y * SIZE + x) as usize], [red, 0, 0, 255]);\n         }\n     }\n     assert_eq!(coverage, 9);\n",
+  "scope_guard_log": "R35_PARTICLE_CORRECTED_EXACT witnesses=26 textured_controls=14 procedural=2 zero_size=2 exterior_pixel_diff_sum=0\nR35_PARTICLE_PRIOR_LIB_EXACT tests=94 named=5\nTraceback (most recent call last):\n  File \"<stdin>\", line 48, in <module>\nAssertionError: {'primary': 0, 'old-lib': 0, 'clippy-render': 0, 'fmt-render': 1}\n",
+  "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\nrustfmt 1.12.0-stable (4fe83d837d 2026-12-22)\nclippy 0.1.101 (4fe83d837d 2026-12-22)\n",
+  "limits": [
+    "Original scoped wrapper actual failure preserved.",
+    "Format-only child not re-executed; integrated fresh strict gates and exact final native replay required.",
+    "No physical GPU/browser/CPU-vs-GPU parity or speed claim.",
+    "ZIP stores raw logs and receipts, not screenshots or image bytes."
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "schema": 2,
+  "workflowRun": "51660237950",
+  "workflowHead": "ba56a98b0eaacb8cd1614289e716ea5820a858b0",
+  "boundCommit": "ec776386c8eb1feddf6d395c3bf2e114313c3489",
+  "boundTree": "727e875c65cb1c00dbc0c08e90f29199ea2930cf",
+  "freshArtifactSha256": "3d4c8cb8f4ac172a8a92ba3b99b57f5c64d833a31a808dd2d75d5b7b1da4441f",
+  "bindingSha256": "edbcad53f115331d41d42ce6cd57449dfe4311820106648a5097a4e523942760",
+  "npmArchiveSha256": "18c0a92cb9769fcce483d6dd3d143d493a787ef2e9d5c9c96f6597c38bf8ae15",
+  "outcomes": {
+    "visual": "success",
+    "recovery": "success",
+    "first_resize": "success",
+    "worker": "success",
+    "canvas": "success",
+    "orbit_prepare": "success",
+    "orbit_run": "success",
+    "orbit": "success"
+  },
+  "receipts": {
+    "visual": {
+      "sha256": "bb16ef75e86b74f45b877b9e5a8eb9c307ed809c0770f2be18885f1e0adc5121",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "webgpu": 22,
+        "webgl2": 22
+      },
+      "pass": true
+    },
+    "recovery": {
+      "sha256": "49a43057194a251978b62c91831b43e3a3019291f622091f5194162c3ab61f16",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "webgpu": 5,
+        "webgl2": 4
+      },
+      "pass": true
+    },
+    "first-resize": {
+      "sha256": "afd440f4ca393dcca276e017bfa139f05aa4141df2b8c5d592f924e1399b9327",
+      "reportedPass": true,
+      "status": "OBSERVED_NO_HARM",
+      "barrierObserved": true,
+      "verifiedRawStages": {
+        "webgl2": 6
+      },
+      "pass": true
+    },
+    "worker": {
+      "sha256": "e9c0ba2457cb347d3ab93af94b2a964b0a7567fc3f36b30210c9030c6c8ddbd9",
+      "status": "OBSERVED_RELATIVE_WORKER_FIXED_ON_FINAL_PACKAGE",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "httpWorker": 9,
+        "boundaries": 12
+      },
+      "pass": true
+    },
+    "canvas": {
+      "sha256": "758af140144c8ae839791c9069beedde2722f0aadec19a76ea690cf990a18774",
+      "classification": "OBSERVED_NO_HARM",
+      "targetPass": true,
+      "verifiedRawRgbaFiles": 18,
+      "verifiedScenes": 22,
+      "pass": true
+    },
+    "orbit": {
+      "sha256": "e9e9e435d1b1bc8a54d552e4c9af0d6b8254660888944091def52fbb80a7a2a4",
+      "adapterSha256": "593c6a0c9054b6402c507a5768055504377a1a00b18874f6474022879a259740",
+      "classification": "no_gap_observed",
+      "targetPass": true,
+      "verifiedCases": 10,
+      "heldTargetsReleased": 8,
+      "healthyControls": 2,
+      "pass": true
+    }
+  },
+  "expectedVisibleStages": 59,
+  "expectedRawRgbaFiles": 151,
+  "expectedCanvasRgbaFiles": 18,
+  "expectedCanvasSceneFiles": 22,
+  "expectedOrbitCases": 10,
+  "expectedOrbitHeldTargets": 8,
+  "expectedWorkerSceneFiles": 12,
+  "expectedWorkerNativeSources": 3,
+  "expectedWorkerBoundaryCases": 12,
+  "qualification": "Actual hosted software-browser replay only, not physical GPU, broad parity, performance or BFCache proof. BFCache manual NOT RUN.",
+  "verifiedInstalledMembersAfterAllLanes": 65,
+  "inputReceiptSha256": "5a6cf4462ee60f6832e83fe1805f823a4e01b3c70bf79333c0c13d9fbf5f8d07",
+  "pass": true
+}

@@ -11,7 +11,8 @@ use std::{
 use tria::Imported;
 use tria::animation::{Clip, Layer, Mixer, Playback, Sample, Skin};
 use tria::assets::{
-    Animation, Asset, AssetError, Limits, inspect_gltf_dependencies, load_glb, load_gltf_from,
+    Animation, Asset, AssetError, Limits, ParsedGltf, inspect_gltf_dependencies,
+    load_gltf_with_sampler_filters,
 };
 use tria::math::Mat4;
 use tria::render::{Handle, Material, NodeBinding, SkinPalette, Texture};
@@ -234,8 +235,9 @@ impl Model {
 
 impl TriaEngine {
     /// Moves an asset into the scene below a new node and returns the id of the model.
-    fn add_asset(&mut self, asset: &Asset, name: &str, lights: bool) -> Result<u32> {
-        let imported = Imported::from_asset(asset)?;
+    fn add_asset(&mut self, parsed: &ParsedGltf, name: &str, lights: bool) -> Result<u32> {
+        let imported = Imported::from_parsed_gltf(parsed)?;
+        let asset = parsed.asset();
         let root = self.insert_node(Node::new(name), None, None)?;
         let mut added = Added::default();
         match self.adopt(asset, &imported, root, lights, &mut added) {
@@ -714,8 +716,11 @@ struct Added {
 impl TriaEngine {
     /// Loads a binary glTF file and returns the id of the model.
     pub fn load_glb(&mut self, bytes: &[u8], name: &str, lights: bool) -> Result<u32> {
-        let asset = load_glb(bytes)?;
-        self.add_asset(&asset, name, lights)
+        if !bytes.starts_with(b"glTF") {
+            return Err(AssetError::Invalid("GLB magic").into());
+        }
+        let parsed = load_gltf_with_sampler_filters(bytes, Limits::default(), |_| None)?;
+        self.add_asset(&parsed, name, lights)
     }
 
     /// Validates binary glTF metadata and returns unique literal external resource names.
@@ -779,8 +784,8 @@ impl TriaEngine {
         mut resolve: impl FnMut(&str) -> Option<Vec<u8>>,
     ) -> Result<u32> {
         let find = |uri: &str| resolve(uri).map(Into::into);
-        let asset = load_gltf_from(bytes, Limits::default(), find)?;
-        self.add_asset(&asset, name, lights)
+        let parsed = load_gltf_with_sampler_filters(bytes, Limits::default(), find)?;
+        self.add_asset(&parsed, name, lights)
     }
 
     /// Node that holds everything of a model.

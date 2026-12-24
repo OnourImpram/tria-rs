@@ -1,0 +1,375 @@
+{
+  "schema": 1,
+  "verified": true,
+  "scope": "Archive byte/guard replay only. No compiler/browser execution; original hosted resolution verified via exact historical causal install path and package identity.",
+  "artifactId": 17801586026,
+  "runId": 51666216648,
+  "jobId": 159707221625,
+  "archiveBytes": 192642,
+  "archiveSha256": "29ac812b948141363a63f90b26cf00f03798bf288ccbe73117204f4377530f7c",
+  "archiveEntries": 151,
+  "archiveDigests": 150,
+  "freshArchiveEntries": 116,
+  "freshArchiveSha256": "3d4c8cb8f4ac172a8a92ba3b99b57f5c64d833a31a808dd2d75d5b7b1da4441f",
+  "npmMembers": 65,
+  "npmSha256": "18c0a92cb9769fcce483d6dd3d143d493a787ef2e9d5c9c96f6597c38bf8ae15",
+  "sourceBlob": "3e3dce26cdabf2c98616b99c2d5f209b436b22d1",
+  "sourceSha256": "8d294be51c283e74e4ee82d644341bd12c4125260ddfddbdf56d35c4e2371592",
+  "engineASTVerified": true,
+  "engineExecutableJsByteExactWithoutDoc": true,
+  "engineDtsExactDocUnionOnly": true,
+  "fullCombinedDistChanged": [
+    "dist/engine.d.ts",
+    "dist/engine.js",
+    "dist/engine.js.map",
+    "dist/gpu.js",
+    "dist/gpu.js.map"
+  ],
+  "emissionInventory": {
+    "dist/engine.d.ts": {
+      "bytes": 25854,
+      "sha256": "4760c1816760db109be7280471f05c3adc4ad8216456599562ee421ef09fb148"
+    },
+    "dist/gpu.js": {
+      "bytes": 16397,
+      "sha256": "d42fdf4acbb43691da58e2d4110d616348f3e4206871235b4b210b86f262b367"
+    },
+    "dist/engine.js.map": {
+      "bytes": 56063,
+      "sha256": "bf62544fe3ffb0e2d5d4f712c40c1e4a18d54a74d3bff1e8d41dff07c3022b2c"
+    },
+    "dist/gpu.js.map": {
+      "bytes": 12135,
+      "sha256": "b8d13ff1eab6445ae7dd0255ff338ceb219805deead0ba6c12319c6375c98e41"
+    },
+    "dist/engine.js": {
+      "bytes": 62927,
+      "sha256": "91d8bcb1235b12a0b6a63601d2d76ec8f2c5d97db49e53eeb4aaa87b1cfd2ed6"
+    }
+  },
+  "fullSdkCount": 312,
+  "focusedMockCount": 3,
+  "engineCausalMembers": 65,
+  "gpuCausalMembers": 65,
+  "guardSha256": "99e7f94b727eeb8757fdb6b46b396db4cd998908a52887fd411d7094879e9e3f",
+  "receiptSha256": "98c05ede0f7d63f06bbc244ad5c6ddcb1f1859ebef2fc880c6f2ae4a718e561d",
+  "jointSha256": "36ea1ba988a8855726f9ac2270186c8d8fb6c32301b80d6ff1f65de8b4b2687d",
+  "typeStatus": "corrected_types_accepted",
+  "typeOriginalExit": 0,
+  "compiler": "Version 6.0.2",
+  "node": "v24.24.0",
+  "typeCaseResults": [
+    {
+      "mode": "bundler",
+      "kind": "html",
+      "exit": 0,
+      "diagnostics": [],
+      "stdoutSha256": "821f4c1bf587042309d60d6c1b8488a5b401062011da5105a0399e23a9255a08",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "bundler",
+      "kind": "offscreen",
+      "exit": 0,
+      "diagnostics": [],
+      "stdoutSha256": "94bface1fcc96da227c4eebf63f54941262086a22b13a810f56888281ba9000f",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "bundler",
+      "kind": "invalid",
+      "exit": 2,
+      "diagnostics": [
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 4,
+          "column": 38,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        },
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 5,
+          "column": 40,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        }
+      ],
+      "stdoutSha256": "9e92778a528292e428e3999b9e195b0ba76270886eb0d2471a0beb7876d5561f",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "nodenext",
+      "kind": "html",
+      "exit": 0,
+      "diagnostics": [],
+      "stdoutSha256": "cc0f6e77e5eed9b91da21b0f712e39f1bcc18085a7d168516d7131e8028a9e17",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "nodenext",
+      "kind": "offscreen",
+      "exit": 0,
+      "diagnostics": [],
+      "stdoutSha256": "5aa72088868b9d988fa712cf99393642a22a212b080379c7b103cc31f26bf094",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "nodenext",
+      "kind": "invalid",
+      "exit": 2,
+      "diagnostics": [
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 4,
+          "column": 38,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        },
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 5,
+          "column": 40,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        }
+      ],
+      "stdoutSha256": "b414e39bb3020e0bf835adc1d50e8b347e97cfa06b397938bea27a720415a1b7",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "actualInstalledResolutionRows": [
+    {
+      "specifier": "@tria-rs/web",
+      "resolved": "dist/index.d.ts",
+      "sha256": "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a"
+    },
+    {
+      "specifier": "@tria-rs/web/gpu",
+      "resolved": "dist/gpu.d.ts",
+      "sha256": "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b"
+    },
+    {
+      "specifier": "@tria-rs/web",
+      "resolved": "dist/index.d.ts",
+      "sha256": "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a"
+    },
+    {
+      "specifier": "@tria-rs/web/gpu",
+      "resolved": "dist/gpu.d.ts",
+      "sha256": "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b"
+    },
+    {
+      "specifier": "@tria-rs/web",
+      "resolved": "dist/index.d.ts",
+      "sha256": "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a"
+    },
+    {
+      "specifier": "@tria-rs/web/gpu",
+      "resolved": "dist/gpu.d.ts",
+      "sha256": "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b"
+    },
+    {
+      "specifier": "@tria-rs/web",
+      "resolved": "dist/index.d.ts",
+      "sha256": "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a"
+    },
+    {
+      "specifier": "@tria-rs/web/gpu",
+      "resolved": "dist/gpu.d.ts",
+      "sha256": "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b"
+    },
+    {
+      "specifier": "@tria-rs/web",
+      "resolved": "dist/index.d.ts",
+      "sha256": "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a"
+    },
+    {
+      "specifier": "@tria-rs/web/gpu",
+      "resolved": "dist/gpu.d.ts",
+      "sha256": "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b"
+    },
+    {
+      "specifier": "@tria-rs/web",
+      "resolved": "dist/index.d.ts",
+      "sha256": "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a"
+    },
+    {
+      "specifier": "@tria-rs/web/gpu",
+      "resolved": "dist/gpu.d.ts",
+      "sha256": "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b"
+    }
+  ],
+  "workerStatus": "actual_worker_runtime_supported",
+  "workerOriginalExit": 0,
+  "browser": "151.0.7922.34",
+  "workers": 2,
+  "pixelPhases": 8,
+  "rawRgbaFiles": 16,
+  "actualServerRequests": 22,
+  "workerCases": [
+    {
+      "entry": "cpu",
+      "phases": [
+        {
+          "name": "first-red",
+          "size": [
+            64,
+            48
+          ],
+          "center": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+          "frameBefore": 0,
+          "frameAfter": 2
+        },
+        {
+          "name": "repeat-red",
+          "size": [
+            64,
+            48
+          ],
+          "center": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+          "frameBefore": 2,
+          "frameAfter": 4
+        },
+        {
+          "name": "same-size-blue",
+          "size": [
+            64,
+            48
+          ],
+          "center": [
+            0,
+            0,
+            255,
+            255
+          ],
+          "sha256": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+          "frameBefore": 4,
+          "frameAfter": 6
+        },
+        {
+          "name": "resized-blue",
+          "size": [
+            72,
+            40
+          ],
+          "center": [
+            0,
+            0,
+            255,
+            255
+          ],
+          "sha256": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+          "frameBefore": 6,
+          "frameAfter": 8
+        }
+      ]
+    },
+    {
+      "entry": "asset-module",
+      "phases": [
+        {
+          "name": "first-red",
+          "size": [
+            64,
+            48
+          ],
+          "center": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+          "frameBefore": 0,
+          "frameAfter": 2
+        },
+        {
+          "name": "repeat-red",
+          "size": [
+            64,
+            48
+          ],
+          "center": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+          "frameBefore": 2,
+          "frameAfter": 4
+        },
+        {
+          "name": "same-size-blue",
+          "size": [
+            64,
+            48
+          ],
+          "center": [
+            0,
+            0,
+            255,
+            255
+          ],
+          "sha256": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+          "frameBefore": 4,
+          "frameAfter": 6
+        },
+        {
+          "name": "resized-blue",
+          "size": [
+            72,
+            40
+          ],
+          "center": [
+            0,
+            0,
+            255,
+            255
+          ],
+          "sha256": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+          "frameBefore": 6,
+          "frameAfter": 8
+        }
+      ]
+    }
+  ],
+  "workerFileSha256": {
+    "asset-module-case.json": "93c0a8151c8453a2dd2d286a061d14b56c740e25ba80c7edc02ce630e9eee01d",
+    "asset-module-first-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+    "asset-module-first-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+    "asset-module-repeat-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+    "asset-module-repeat-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+    "asset-module-resized-blue-canvas.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+    "asset-module-resized-blue-reference.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+    "asset-module-same-size-blue-canvas.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+    "asset-module-same-size-blue-reference.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+    "cpu-case.json": "065e3ff4a7735108b38930ed3cba9b0d33f2383ad24a306bf5d91f3711137840",
+    "cpu-first-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+    "cpu-first-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+    "cpu-repeat-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+    "cpu-repeat-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+    "cpu-resized-blue-canvas.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+    "cpu-resized-blue-reference.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+    "cpu-same-size-blue-canvas.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+    "cpu-same-size-blue-reference.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+    "report.json": "d3646abf580fb0bb145d6a492aa26810a3c26f17564fd1cc024f6490e548a1bd"
+  },
+  "classification": "corrected_type_and_worker_verified",
+  "typeTargetPass": true,
+  "workerRuntimePass": true,
+  "originalPackageAndBothCausalViewsUnchanged": true
+}

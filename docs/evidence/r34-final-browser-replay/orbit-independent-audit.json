@@ -1,0 +1,229 @@
+{
+  "schema": 1,
+  "verified": true,
+  "targetPass": true,
+  "classification": "no_gap_observed_on_final_bound_package",
+  "qualification": "Independent byte-only final actual orbit audit: reverse source pin substitutions exactly restored original runner/parser, all 10 actual raw case validators replayed; final audited freshly built 65-member npm, no independent browser/TS/WASM runtime or rebuild.",
+  "commit": "ec776386c8eb1feddf6d395c3bf2e114313c3489",
+  "tree": "727e875c65cb1c00dbc0c08e90f29199ea2930cf",
+  "run": 51660237950,
+  "job": 159687406796,
+  "artifact": 17798965735,
+  "zipBytes": 396907,
+  "zipSha256": "498eee94e372434cdf24c57301bfe3825d2dcea3e86eb098ed87c2d64d1eba9b",
+  "zipFiles": 327,
+  "manifestDigests": 326,
+  "freshZipSha256": "3d4c8cb8f4ac172a8a92ba3b99b57f5c64d833a31a808dd2d75d5b7b1da4441f",
+  "npmArchiveSha256": "18c0a92cb9769fcce483d6dd3d143d493a787ef2e9d5c9c96f6597c38bf8ae15",
+  "npmFiles": 65,
+  "adapterSha256": "593c6a0c9054b6402c507a5768055504377a1a00b18874f6474022879a259740",
+  "originalRunnerSha256": "bf3b67a3086715ca9e0518107ee7b8d7285ed0d3c5402486afc6039e8d9a9320",
+  "originalParserSha256": "8d3b5b4b360fff7a1f91bf5230b186c542f2568117d3317c587e10d7d15c42d5",
+  "adaptedRunnerSha256": "f78c34250c562ee9be643a46b73f0425b55aa18d5ffd1cc05986ff266ce9dcc0",
+  "adaptedParserSha256": "a5945307df3d4455f40e82a00e535807a39fe426f4b6a661f058e26f46a4740f",
+  "inverseRestoreExact": true,
+  "countSubstitutions": 0,
+  "orbitReportSha256": "5d6eca51dd235b06f2a3387d4935a038cc1285c67dd8dd64ab1e9b4390f0aa28",
+  "orbitReceiptSha256": "e9e9e435d1b1bc8a54d552e4c9af0d6b8254660888944091def52fbb80a7a2a4",
+  "orbitLogSha256": "e9252e4861f4915e5fb6106c5a21737867ef94603155d0cbfd94c2659d88de21",
+  "joinReceiptSha256": "1b5fbfcb283ee8311564121acf08fd80db127eb16c7bf9e06ffeaeb0b7738b2a",
+  "orbitFiles": 11,
+  "originalExit": 0,
+  "browser": "151.0.7922.34",
+  "node": "v24.22.3",
+  "healthyControls": 2,
+  "heldTargetsReleased": 8,
+  "actualServerRequests": 105,
+  "cases": [
+    {
+      "entry": "cpu",
+      "name": "rejected-replacement-normal-up",
+      "outcome": "healthy-rejected-replacement",
+      "immediateCapture": {
+        "A": true,
+        "B": false
+      },
+      "afterHeldMoveCapture": {
+        "A": true,
+        "B": false
+      },
+      "physicalHit": "B",
+      "eventTarget": "A",
+      "buttons": 1,
+      "trusted": true,
+      "rawEvents": 15,
+      "sha256": "a0648f6922201ef346ca1c393d8e18f7bdb56eecf17807a4ac797b702b0e596e"
+    },
+    {
+      "entry": "cpu",
+      "name": "explicit-dispose",
+      "outcome": "released-before-up",
+      "immediateCapture": {
+        "A": false,
+        "B": false
+      },
+      "afterHeldMoveCapture": {
+        "A": false,
+        "B": false
+      },
+      "physicalHit": "B",
+      "eventTarget": "B",
+      "buttons": 1,
+      "trusted": true,
+      "rawEvents": 15,
+      "sha256": "71941eab5f334692f7f4b4455fa383951204674f0b89df19509f9fc800c308bb"
+    },
+    {
+      "entry": "cpu",
+      "name": "different-element-replacement",
+      "outcome": "released-before-up",
+      "immediateCapture": {
+        "A": false,
+        "B": false
+      },
+      "afterHeldMoveCapture": {
+        "A": false,
+        "B": false
+      },
+      "physicalHit": "B",
+      "eventTarget": "B",
+      "buttons": 1,
+      "trusted": true,
+      "rawEvents": 15,
+      "sha256": "7862615a93d67f415891dfe9798bcc379fdebe81b597310291db6baf0473e5eb"
+    },
+    {
+      "entry": "cpu",
+      "name": "same-element-replacement",
+      "outcome": "released-before-up",
+      "immediateCapture": {
+        "A": false,
+        "B": false
+      },
+      "afterHeldMoveCapture": {
+        "A": false,
+        "B": false
+      },
+      "physicalHit": "B",
+      "eventTarget": "B",
+      "buttons": 1,
+      "trusted": true,
+      "rawEvents": 15,
+      "sha256": "3302d18fb9ccfd3f7987962628d79002822cfee42aaa7661e05d07b4a5396b12"
+    },
+    {
+      "entry": "cpu",
+      "name": "engine-dispose",
+      "outcome": "released-before-up",
+      "immediateCapture": {
+        "A": false,
+        "B": false
+      },
+      "afterHeldMoveCapture": {
+        "A": false,
+        "B": false
+      },
+      "physicalHit": "B",
+      "eventTarget": "B",
+      "buttons": 1,
+      "trusted": true,
+      "rawEvents": 15,
+      "sha256": "286a207dac458b3f9f69237cbd2c078c2f4d10bb125bde82bb58748dce4e0f8b"
+    },
+    {
+      "entry": "asset-module",
+      "name": "rejected-replacement-normal-up",
+      "outcome": "healthy-rejected-replacement",
+      "immediateCapture": {
+        "A": true,
+        "B": false
+      },
+      "afterHeldMoveCapture": {
+        "A": true,
+        "B": false
+      },
+      "physicalHit": "B",
+      "eventTarget": "A",
+      "buttons": 1,
+      "trusted": true,
+      "rawEvents": 15,
+      "sha256": "d3d3a7d5adf649106974ffe3067728ea8a935ed87faa2e26c16a4f0b9d5760cd"
+    },
+    {
+      "entry": "asset-module",
+      "name": "explicit-dispose",
+      "outcome": "released-before-up",
+      "immediateCapture": {
+        "A": false,
+        "B": false
+      },
+      "afterHeldMoveCapture": {
+        "A": false,
+        "B": false
+      },
+      "physicalHit": "B",
+      "eventTarget": "B",
+      "buttons": 1,
+      "trusted": true,
+      "rawEvents": 15,
+      "sha256": "957c10b7004b03ba893b61454df89dd6e28f6799166964eda5376201d1566511"
+    },
+    {
+      "entry": "asset-module",
+      "name": "different-element-replacement",
+      "outcome": "released-before-up",
+      "immediateCapture": {
+        "A": false,
+        "B": false
+      },
+      "afterHeldMoveCapture": {
+        "A": false,
+        "B": false
+      },
+      "physicalHit": "B",
+      "eventTarget": "B",
+      "buttons": 1,
+      "trusted": true,
+      "rawEvents": 15,
+      "sha256": "f0dc7a019e414963fac1c2c821805b1bce55e0aee46f3b14bf152b7cc5f18525"
+    },
+    {
+      "entry": "asset-module",
+      "name": "same-element-replacement",
+      "outcome": "released-before-up",
+      "immediateCapture": {
+        "A": false,
+        "B": false
+      },
+      "afterHeldMoveCapture": {
+        "A": false,
+        "B": false
+      },
+      "physicalHit": "B",
+      "eventTarget": "B",
+      "buttons": 1,
+      "trusted": true,
+      "rawEvents": 15,
+      "sha256": "2d4e646233034677ba414cc34e739d88bc222f1907de0e2e33994b23011ebe2c"
+    },
+    {
+      "entry": "asset-module",
+      "name": "engine-dispose",
+      "outcome": "released-before-up",
+      "immediateCapture": {
+        "A": false,
+        "B": false
+      },
+      "afterHeldMoveCapture": {
+        "A": false,
+        "B": false
+      },
+      "physicalHit": "B",
+      "eventTarget": "B",
+      "buttons": 1,
+      "trusted": true,
+      "rawEvents": 15,
+      "sha256": "023c2e8f53590c8fae0aa67a970352521f270ecf0b591c1fea50ac22db656e34"
+    }
+  ]
+}

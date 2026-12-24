@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "scope": "Scoped actual correction replay using the exact previously audited R34 installed npm tar; no native compilation, new WASM, final R35 package or hardware GPU claim.",
+  "commonBaseline": {
+    "commit": "3663b7e15f9f9bba0bb8791440bdcda53a1c953f",
+    "original": "docs/evidence/r35-joint-browser-baseline/original.zip",
+    "artifact": 17798884256,
+    "sha256": "87e344c9c97ce77e2f5beebef6b1f6ba29368dcc76d80e8dce9d3a07ff0dd110"
+  },
+  "v1": {
+    "source": "5c823ffbe26bc0d0790d5af938ee7b199a74758d",
+    "tree": "bfd35ab2c2cea240750a4dac069d26a0edf90bdf",
+    "helper": "01aa6076f918b48322df1d7866c1845a147a309e",
+    "run": 51665173082,
+    "job": 159703739011,
+    "artifact": 17799564061,
+    "status": "failure",
+    "members": 31,
+    "manifestRows": 30,
+    "manifestSha256": "32612112ab0d25f750acf7cb495d02321793dcf82b9e953b58be1c90ae8db4d4",
+    "error": "src/engine.ts(1663,9): error TS2339: Property 'putImageData' does not exist on type 'OffscreenCanvasRenderingContext2D | RenderingContext'.",
+    "compilerExit": 2,
+    "sourceNodeRan": false,
+    "offscreenWorkerRan": false,
+    "gl2Ran": false
+  },
+  "v2": {
+    "source": "41f1a71897c2fe1458b3f8b2890a969afdfcb90b",
+    "tree": "22401995b4d51289ae8817922d3a19b8eb685344",
+    "parent": "a1d4f39848511f132490359a2126d284608c3c60",
+    "helper": "3b0b80c3c974041995f8697b73e53d21a54b755a",
+    "helperTree": "de41b9bbca8240f1620a4d86e080ac976961ba2f",
+    "run": 51666216648,
+    "job": 159707221625,
+    "artifact": 17801586026,
+    "status": "success",
+    "members": 151,
+    "manifestRows": 150,
+    "manifestSha256": "13a76ccf524d3304313d9e51640a8bf9f78f25a602b6530c68b1cb0be177d35e",
+    "sourceChanges": [
+      {
+        "path": "packages/tria-web/src/engine.ts",
+        "gitBlob": "3e3dce26cdabf2c98616b99c2d5f209b436b22d1",
+        "sha256": "8d294be51c283e74e4ee82d644341bd12c4125260ddfddbdf56d35c4e2371592",
+        "bytes": 66807
+      },
+      {
+        "path": "packages/tria-web/src/gpu.ts",
+        "gitBlob": "01704a05f5c90c9f2e89a658c5baf35045c6bac5",
+        "sha256": "bcc35bbf0acfd219c9e51e78dface3b4c091f9996cededcd4f1fa92487b60e65",
+        "bytes": 16666
+      },
+      {
+        "path": "packages/tria-web/test/r35-gl2-late-restore-resize.test.mjs",
+        "gitBlob": "50cd225a69829db103557641356198c4fbbd9305",
+        "sha256": "1193d2d117644255fa5035391c10d5c1f89f9a955e388c810d922d17cf31ae26",
+        "bytes": 6330
+      }
+    ],
+    "strictTypeScript": "6.0.2",
+    "installedOriginalMembers": 65,
+    "engineCausalMembersChanged": 4,
+    "gpuCausalMembersChanged": 3,
+    "changedEmittedDistMembers": [
+      "dist/engine.d.ts",
+      "dist/engine.js",
+      "dist/engine.js.map",
+      "dist/gpu.js",
+      "dist/gpu.js.map"
+    ],
+    "engineExecutableJsUnchangedAfterRemovingOnlyJSDoc": true,
+    "sourceNode": {
+      "passed": 312,
+      "failed": 0,
+      "skipped": 0,
+      "focusedGl2": 3
+    },
+    "offscreen": {
+      "classification": "corrected_type_and_worker_verified",
+      "typeCases": 6,
+      "compilerExits": {
+        "bundler": [
+          0,
+          0,
+          2
+        ],
+        "nodenext": [
+          0,
+          0,
+          2
+        ]
+      },
+      "publicResolutionRows": 12,
+      "workers": 2,
+      "phases": 8,
+      "fullRgbaBuffers": 16,
+      "requests": 22
+    },
+    "gl2": {
+      "classification": "no_gap_observed",
+      "cases": 3,
+      "healthyControls": 2,
+      "actualPngs": 12,
+      "fullRgbaBuffers": 24,
+      "sceneExports": 12,
+      "commonValidImageFilesExact": 36,
+      "lateInvalid": "typed invalid_size state lost; desired 8193x1, native 65x65; exact rescue 97x65"
+    },
+    "filesVerifiedByBothIndependentAuditors": true
+  },
+  "files": [
+    {
+      "name": "original-v1-typescript-failure.zip",
+      "bytes": 33251,
+      "sha256": "4db5ca0d440e781942a729d3eb65a02dff49ed5b120bc0243d993413396f944e",
+      "gitBlob": "b6e84c43ee79f15c237346f8a1d6381c014fe3d9"
+    },
+    {
+      "name": "original-v2-corrected.zip",
+      "bytes": 192642,
+      "sha256": "29ac812b948141363a63f90b26cf00f03798bf288ccbe73117204f4377530f7c",
+      "gitBlob": "5eb55a40ef759feea54b5b0172c26e76c26cda26"
+    },
+    {
+      "name": "gl2-independent-audit.py",
+      "bytes": 17384,
+      "sha256": "da5a3f2c51fec49a01dd94f504875a6216c4e53af7f9d8a231ce09e4b70df552",
+      "gitBlob": "d0979591ddbd7b7587b4bb6fb3c7c82a81bffdfb"
+    },
+    {
+      "name": "gl2-independent-audit.json",
+      "bytes": 18209,
+      "sha256": "69ce616fd8593ab82cf699ddce4bbc895dfb287d516972f25b4ea6218ed4ced3",
+      "gitBlob": "f905be3abff93a87172211da9ac27036695968e0"
+    },
+    {
+      "name": "offscreen-independent-audit.py",
+      "bytes": 13463,
+      "sha256": "028678145b9a9c453356aa77c26ca8c3b425fc6860c1686272781de3e74d42c0",
+      "gitBlob": "44688922f23a2e54f7ec3e892bd9360f9a3a2b25"
+    },
+    {
+      "name": "offscreen-independent-audit.json",
+      "bytes": 12716,
+      "sha256": "1d26c818eb49399c91750c9880f04baa29f8d3a49f560a7c1e841acffa49ad47",
+      "gitBlob": "c0b2b9fc21c586bf50aced3a8374fe5de2d4d777"
+    }
+  ]
+}

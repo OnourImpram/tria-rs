@@ -53,6 +53,15 @@ cache state and bundler settings affect the bytes a browser transfers. The
 release test records compressed npm tarball size, unpacked file inventory and
 actual per-module byte measurements in `dist/npm/web-package-report.json`.
 
+## On a canvas with the CPU
+
+`engine.renderToCanvas(canvas)` uses the CPU renderer with either an
+`HTMLCanvasElement` or an `OffscreenCanvas` that supports a 2D context. In a
+dedicated worker, browser support for OffscreenCanvas and ImageData is required.
+The method sizes the canvas to the engine's viewport, copies RGBA bytes from
+WASM into an ImageData buffer and calls `putImageData`. This does not imply GPU
+rendering or DOM input controls in workers.
+
 ## On a canvas with the GPU
 
 ```ts
@@ -201,8 +210,10 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   `colorSpace: "linear"`. Texture creation and loading accept `filter: "nearest"` for
   exact pixel-art sampling (mip 0 on CPU and GPU); the default `"linear"` is
   unchanged. Updating pixels keeps the filter, wrapping and encoding. This is
-  a texture API option, not independent minification/magnification controls;
-  scene-file and glTF decoding still use the default filter.
+  a texture API option, not independent minification/magnification controls.
+  Scene-file and wrapping-only asset loading still use the default filter.
+  Asset-enabled glTF model imports preserve the explicit NEAREST/NEAREST pair;
+  other unsupported filter pairs retain the existing linear fallback and warning.
 - Up to 4 spot and 2 point lights can have `castShadow`. A light with `node` follows that node.
 - While `enableStudioIbl()` is on, ambient and hemisphere light have no effect.
 - `engine.animate()` advances model clips and camera controls. With a loop of your own, call

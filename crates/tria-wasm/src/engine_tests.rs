@@ -2822,3 +2822,62 @@ fn strict_splat_ply_raw_load_is_transactional_and_preserves_sh() {
     assert!(e.stage.splat_batches.is_empty());
     assert_eq!(e.render_cpu().unwrap(), blank);
 }
+
+#[cfg(feature = "assets")]
+#[test]
+fn r35_exact_nearest_raw_model_adoption() {
+    use std::sync::Arc;
+    use tria::{export::GlbExport, render::TextureFilter};
+
+    // Same independently authored 96-byte wire and 74-byte PNG as the facade
+    // test, embedded here so the standalone WASM crate needs no external test file.
+    const FIXTURE: &str = r#"{"asset":{"version":"2.0"},"extensionsUsed":["KHR_materials_unlit"],"buffers":[{"byteLength":96,"uri":"data:application/octet-stream;base64,AAAAvwAAAL8AAAAAAAAAPwAAAL8AAAAAAAAAAAAAAD8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/zczMPgAAgD7NzMw+AACAPs3MzD4AAIA+"}],"bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":36},{"buffer":0,"byteOffset":72,"byteLength":24}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[-0.5,-0.5,0],"max":[0.5,0.5,0]},{"bufferView":1,"componentType":5126,"count":3,"type":"VEC3"},{"bufferView":2,"componentType":5126,"count":3,"type":"VEC2"}],"images":[{"uri":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAEUlEQVR4nGP4z8AAQv8ZYAwAQ84H+VjtZqAAAAAASUVORK5CYII="}],"samplers":[{"magFilter":9728,"minFilter":9728,"wrapS":33071,"wrapT":33071},{"magFilter":9729,"minFilter":9987,"wrapS":33071,"wrapT":33071}],"textures":[{"source":0,"sampler":0},{"source":0,"sampler":1}],"materials":[{"name":"Exact nearest","pbrMetallicRoughness":{"baseColorTexture":{"index":0}},"extensions":{"KHR_materials_unlit":{}}},{"name":"Default linear","pbrMetallicRoughness":{"baseColorTexture":{"index":1}},"extensions":{"KHR_materials_unlit":{}}}],"meshes":[{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2},"material":0}]},{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2},"material":1}]}],"nodes":[{"name":"Nearest","mesh":0,"translation":[-1,0,0]},{"name":"Linear","mesh":1,"translation":[1,0,0]}],"scenes":[{"nodes":[0,1]}],"scene":0}"#;
+    let check = |e: &TriaEngine, model| {
+        assert!(
+            !e.model_warnings(model)
+                .unwrap()
+                .iter()
+                .any(|w| w.contains("non-default sampler filter"))
+        );
+        ["Nearest", "Linear"].map(|name| {
+            let root = e.model_root(model).unwrap();
+            let id = e.find_nodes(Some(name.into()), Some(root)).unwrap()[0];
+            let node = *e.nodes.get(id).unwrap();
+            let binding = &e.stage.node_bindings(node)[0];
+            e.stage
+                .materials
+                .get(binding.material)
+                .unwrap()
+                .texture
+                .as_ref()
+                .unwrap()
+                .clone()
+        })
+    };
+    let assert_views = |views: &[Arc<tria::render::Texture>; 2]| {
+        let [nearest, linear] = views;
+        assert_eq!(nearest.filter(), TextureFilter::Nearest);
+        assert_eq!(linear.filter(), TextureFilter::Linear);
+        assert!(!Arc::ptr_eq(nearest, linear));
+        assert_eq!(nearest.sample([0.4, 0.25]), [1., 0., 0., 1.]);
+        let sample = linear.sample([0.4, 0.25]);
+        for (a, b) in sample.into_iter().zip([0.7, 0., 0.3, 1.]) {
+            assert!((a - b).abs() < 1e-6, "linear peer {sample:?}");
+        }
+    };
+
+    let mut e = engine();
+    let model = e
+        .gltf_from(FIXTURE, "nearest", false, |uri| {
+            panic!("embedded fixture must not resolve {uri}")
+        })
+        .unwrap();
+    let views = check(&e, model);
+    assert_views(&views);
+    assert!(std::ptr::eq(views[0].rgba(), views[1].rgba()));
+
+    let glb = GlbExport::new(&e.stage).to_bytes().unwrap();
+    let mut back = engine();
+    let model = back.load_glb(&glb, "roundtrip", false).unwrap();
+    assert_views(&check(&back, model));
+}

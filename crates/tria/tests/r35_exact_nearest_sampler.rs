@@ -49,10 +49,7 @@ fn bound_texture(model: &Imported, name: &str) -> Arc<Texture> {
     let texture = material.texture.as_ref().unwrap().clone();
     assert_eq!((texture.width(), texture.height()), (2, 2));
     assert_eq!(texture.rgba(), RGBA.as_slice());
-    assert_eq!(
-        texture.address_modes(),
-        [AddressMode::ClampToEdge; 2]
-    );
+    assert_eq!(texture.address_modes(), [AddressMode::ClampToEdge; 2]);
     assert_eq!(texture.color_space(), ColorSpace::Srgb);
     texture
 }
@@ -110,7 +107,10 @@ fn assert_export_pair(bytes: &[u8]) {
         json.contains(NEAREST_PAIR),
         "GLB must retain exact NEAREST/NEAREST sampler"
     );
-    assert!(json.contains(LINEAR_PAIR), "GLB must retain linear peer sampler");
+    assert!(
+        json.contains(LINEAR_PAIR),
+        "GLB must retain linear peer sampler"
+    );
     let parsed = load_glb(bytes).expect("valid exported GLB");
     assert_eq!(parsed.textures.len(), 2);
     for material in &parsed.materials {
@@ -191,7 +191,11 @@ fn r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear() {
         let source = FIXTURE.replace(NEAREST_PAIR, pair);
         let model = import(&source, 16).expect("unsupported pair retains linear fallback");
         assert_eq!(
-            model.warnings.iter().filter(|w| w.contains(WARNING)).count(),
+            model
+                .warnings
+                .iter()
+                .filter(|w| w.contains(WARNING))
+                .count(),
             1,
             "unsupported pair {pair} retains its existing warning"
         );
@@ -214,7 +218,9 @@ fn r35_exact_nearest_equal_sampling_views_share_one_budget() {
     assert_eq!(model.stage.textures.len(), 1);
     assert!(matches!(
         import(&same, 15),
-        Err(ImportError::Asset(AssetError::Limit("decoded stage textures")))
+        Err(ImportError::Asset(AssetError::Limit(
+            "decoded stage textures"
+        )))
     ));
 }
 
@@ -231,7 +237,11 @@ fn r35_exact_nearest_import_preserves_authored_filter_and_sample() {
     );
     assert_sample(&texture, RED);
     assert_eq!(
-        model.warnings.iter().filter(|w| w.contains(WARNING)).count(),
+        model
+            .warnings
+            .iter()
+            .filter(|w| w.contains(WARNING))
+            .count(),
         0,
         "supported exact pair should not warn as unsupported"
     );

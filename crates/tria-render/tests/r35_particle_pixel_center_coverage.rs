@@ -42,13 +42,8 @@ impl Camera {
         let mut frame = match self {
             Self::Identity => Frame::new(Mat4::IDENTITY, Vec3::Z * 2.0),
             Self::Perspective => {
-                let mut projection = Mat4::perspective_rh_zo(
-                    core::f32::consts::FRAC_PI_2,
-                    1.0,
-                    0.5,
-                    8.0,
-                )
-                .unwrap();
+                let mut projection =
+                    Mat4::perspective_rh_zo(core::f32::consts::FRAC_PI_2, 1.0, 0.5, 8.0).unwrap();
                 // Powers-of-two authored footprint and exact W=2.
                 projection.elements[0] = 1.0;
                 projection.elements[5] = 1.0;
@@ -131,11 +126,7 @@ impl Blocker {
     }
 
     fn color(self) -> [u8; 4] {
-        if self.depth().is_some() {
-            BLUE
-        } else {
-            BLACK
-        }
+        if self.depth().is_some() { BLUE } else { BLACK }
     }
 }
 
@@ -320,12 +311,7 @@ fn worker_guard(frame: &Frame, actual: &SoftwareFramebuffer) {
     assert_eq!(other.depth(), actual.depth(), "worker depth");
 }
 
-fn solid_color(
-    blend: Blend,
-    alpha: f32,
-    copies: usize,
-    blocker: Blocker,
-) -> ([f32; 4], [u8; 4]) {
+fn solid_color(blend: Blend, alpha: f32, copies: usize, blocker: Blocker) -> ([f32; 4], [u8; 4]) {
     // Analytic linear blend results and independently fixed sRGB code values.
     let (linear, code) = match (blend, alpha, copies) {
         (_, 0.0, 1) => (0.0, 0),
@@ -509,15 +495,7 @@ fn textured(
 fn procedural(blend: Blend) {
     let case = &CASES[3];
     let (mut frame, _) = base(case, Blocker::None);
-    particle(
-        &mut frame,
-        case,
-        blend,
-        None,
-        [1.0, 0.0, 0.0, 1.0],
-        1,
-        2.0,
-    );
+    particle(&mut frame, case, blend, None, [1.0, 0.0, 0.0, 1.0], 1, 2.0);
     let actual = image(&frame, 1);
     worker_guard(&frame, &actual);
     // Exact half-pixel center, radius 2: radial squared falloff is
@@ -534,10 +512,7 @@ fn procedural(blend: Blend) {
                 _ => 0,
             };
             coverage += usize::from(red != 0);
-            assert_eq!(
-                actual.pixels()[(y * SIZE + x) as usize],
-                [red, 0, 0, 255]
-            );
+            assert_eq!(actual.pixels()[(y * SIZE + x) as usize], [red, 0, 0, 255]);
         }
     }
     assert_eq!(coverage, 9);

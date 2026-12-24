@@ -2293,6 +2293,15 @@ fn raster_bounds(p: [Point; 3], [width, height]: [usize; 2]) -> [std::ops::Range
     [low(0)..high(0).min(width), low(1)..high(1).min(height)]
 }
 
+// Pixel centers of a finite represented textured billboard rectangle use
+// the same half-open convention as triangles: include top/left, exclude
+// bottom/right. Subtract half a pixel in f64 so large odd f32 coordinates
+// and values immediately adjacent to a half-pixel boundary round correctly.
+fn textured_particle_center_range(lo: f32, hi: f32, extent: usize) -> std::ops::Range<usize> {
+    let bound = |edge: f32| (f64::from(edge) - 0.5).ceil().clamp(0.0, extent as f64) as usize;
+    bound(lo)..bound(hi)
+}
+
 /// Ordinary geometry tests strict scene depth. Opaque and accepted MASK
 /// coverage write depth, but BLEND and diagnostic overlays never do.
 #[derive(Clone, Copy)]
@@ -2829,12 +2838,27 @@ impl Band<'_> {
                 let cy = (0.5 - ndc_c.y * 0.5) * h_f;
                 let rx = (((ndc_r.x - ndc_c.x) * 0.5 * w_f).abs()).max(1.0);
                 let ry = (((ndc_u.y - ndc_c.y) * 0.5 * h_f).abs()).max(1.0);
-                let min_x = (cx - rx).floor().max(0.0) as usize;
-                let max_x = (cx + rx).ceil().min(w_f) as usize;
-                let min_y = (cy - ry).floor().max(0.0) as usize;
-                let max_y = (cy + ry).ceil().min(h_f) as usize;
-                for y in min_y.max(self.top)..max_y.min(self.bottom()) {
-                    for x in min_x..max_x.min(w_u) {
+                let [left, right, top, bottom] = [cx - rx, cx + rx, cy - ry, cy + ry];
+                let [columns, rows] = if batch.texture.is_some()
+                    && [left, right, top, bottom].iter().all(|v| v.is_finite())
+                {
+                    // The old floor/ceil candidate bounds can include centers
+                    // outside the billboard. Clamping their UVs would extend
+                    // a textured quad into those exterior pixels.
+                    [
+                        textured_particle_center_range(left, right, w_u),
+                        textured_particle_center_range(top, bottom, h_u),
+                    ]
+                } else {
+                    // Preserve the prior radial procedural path and legacy
+                    // nonfinite footprint behavior.
+                    [
+                        (left.floor().max(0.0) as usize)..(right.ceil().min(w_f) as usize),
+                        (top.floor().max(0.0) as usize)..(bottom.ceil().min(h_f) as usize),
+                    ]
+                };
+                for y in rows.start.max(self.top)..rows.end.min(self.bottom()) {
+                    for x in columns.start..columns.end.min(w_u) {
                         let idx = self.index(x, y);
                         if ndc_c.z >= self.depth[idx] {
                             continue;
@@ -3007,6 +3031,64 @@ mod tests {
     use std::sync::Arc;
     use tria_geometry::{MeshData, Vertex};
     use tria_scene::{Node, Scene};
+
+    #[test]
+    fn textured_particle_center_range_preserves_exact_half_open_edges() {
+        let half = 0.5_f32;
+        assert_eq!(textured_particle_center_range(30.5, 34.5, 64), 30..34);
+        assert_eq!(
+            textured_particle_center_range(half, half.next_up(), 64),
+            0..1
+        );
+        assert_eq!(
+            textured_particle_center_range(half.next_up(), 1.5, 64),
+            1..1
+        );
+        assert_eq!(
+            textured_particle_center_range(half.next_down(), half, 64),
+            0..0
+        );
+        assert_eq!(textured_particle_center_range(-1.75, 2.25, 64), 0..2);
+        assert_eq!(textured_particle_center_range(61.75, 65.75, 64), 62..64);
+
+        // Independent small-grid oracle: enumerate half-integer pixel centers
+        // against each finite quarter-step rectangle, including clipped edges.
+        for lower in -8..=32 {
+            for upper in lower..=36 {
+                let lo = lower as f32 * 0.25;
+                let hi = upper as f32 * 0.25;
+                let expected: Vec<_> = (0..8)
+                    .filter(|&x| {
+                        let center = f64::from(x) + 0.5;
+                        f64::from(lo) <= center && center < f64::from(hi)
+                    })
+                    .map(|x| x as usize)
+                    .collect();
+                let actual: Vec<_> = textured_particle_center_range(lo, hi, 8).collect();
+                assert_eq!(actual, expected, "{lo}..{hi}");
+            }
+        }
+    }
+
+    #[test]
+    fn textured_particle_center_range_clips_large_finite_bounds() {
+        let extent = 1 << 24;
+        // Both endpoint integers are odd; subtracting 0.5 in f32 would
+        // round down to adjacent even integers at this magnitude.
+        assert_eq!(
+            textured_particle_center_range((extent - 3) as f32, (extent - 1) as f32, extent,),
+            extent - 3..extent - 1
+        );
+        assert_eq!(
+            textured_particle_center_range(-f32::MAX, f32::MAX, 64),
+            0..64
+        );
+        assert_eq!(textured_particle_center_range(-f32::MAX, -1.0, 64), 0..0);
+        assert_eq!(
+            textured_particle_center_range(f32::MAX, f32::MAX, 64),
+            64..64
+        );
+    }
 
     #[test]
     fn line_color_preserves_equal_w_bits_and_constant_channels() {
