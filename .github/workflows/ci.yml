@@ -1,6 +1,8 @@
 name: Tria quality and distribution
 on:
   push:
+    # Temporary scoped native validation; full genuine release workflow remains required.
+    branches-ignore: [hezarfen/r28-native-corrected]
   pull_request:
   workflow_dispatch:
 permissions:

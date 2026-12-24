@@ -1,0 +1,127 @@
+name: R28 corrected native regression gates
+on:
+  push:
+    branches: [hezarfen/r28-native-corrected]
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: '2'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: never
+jobs:
+  physics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact source and native toolchain
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r28-physics-green
+          test "$(git rev-parse b8f4f6aac2f30287ff8eed69f4b8f1c555fe9291^{tree})" = 8e706af9347aa58928e3bb48d53966e642279309
+          git rev-parse HEAD HEAD^{tree} | tee dist/r28-physics-green/source.txt
+          rustc -Vv | tee -a dist/r28-physics-green/source.txt
+      - name: Real corrected debug and release physics, unchanged support and stack controls
+        run: |
+          set -euo pipefail
+          for profile in debug release; do
+            flag=(); if [ "$profile" = release ]; then flag=(--release); fi
+            cargo test --locked "${flag[@]}" -p tria-physics --test r28_dormant_contact_wake -- --nocapture --test-threads=1 2>&1 | tee "dist/r28-physics-green/$profile-r28.log"
+            grep -F 'test result: ok. 3 passed; 0 failed' "dist/r28-physics-green/$profile-r28.log"
+            cargo test --locked "${flag[@]}" -p tria-physics --lib dormant_contact_closure_matches_exhaustive_contact_component -- --nocapture 2>&1 | tee "dist/r28-physics-green/$profile-oracle.log"
+            grep -F 'test result: ok. 1 passed; 0 failed' "dist/r28-physics-green/$profile-oracle.log"
+            cargo test --locked "${flag[@]}" -p tria-physics --lib box_stack_rests_and_sleeps -- --nocapture 2>&1 | tee "dist/r28-physics-green/$profile-stack.log"
+            grep -F 'test result: ok. 1 passed; 0 failed' "dist/r28-physics-green/$profile-stack.log"
+            cargo test --locked "${flag[@]}" -p tria-physics --test r27_woken_static_contacts -- --nocapture 2>&1 | tee "dist/r28-physics-green/$profile-r27.log"
+            grep -F 'test result: ok. 8 passed; 0 failed' "dist/r28-physics-green/$profile-r27.log"
+            cargo test --locked "${flag[@]}" -p tria-physics -p tria-geometry -p tria-scene 2>&1 | tee "dist/r28-physics-green/$profile-full.log"
+          done
+          cargo clippy --locked -p tria-physics -p tria-geometry -p tria-scene --all-targets -- -D warnings 2>&1 | tee dist/r28-physics-green/clippy.log
+      - name: Formatting (do not silently repair)
+        run: |
+          set -o pipefail
+          cargo fmt --all --check 2>&1 | tee dist/r28-physics-green/fmt.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r28-physics-corrected
+          path: dist/r28-physics-green/
+          if-no-files-found: error
+  render-and-shader:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      WGPU_BACKEND: vulkan
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact source and actual software Vulkan adapter
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r28-render-green
+          test "$(git rev-parse b8f4f6aac2f30287ff8eed69f4b8f1c555fe9291^{tree})" = 8e706af9347aa58928e3bb48d53966e642279309
+          git rev-parse HEAD HEAD^{tree} | tee dist/r28-render-green/source.txt
+          rustc -Vv | tee -a dist/r28-render-green/source.txt
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers vulkan-tools libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" XDG_RUNTIME_DIR="$RUNNER_TEMP/r28-xdg"
+          mkdir -m700 "$XDG_RUNTIME_DIR"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nXDG_RUNTIME_DIR=%s\n' "$icd" "$icd" "$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          vulkaninfo --summary 2>&1 | tee dist/r28-render-green/vulkan.log
+          grep -E 'deviceType[[:space:]]*=[[:space:]]*PHYSICAL_DEVICE_TYPE_CPU' dist/r28-render-green/vulkan.log
+          grep -Ei 'deviceName[[:space:]]*=.*llvmpipe' dist/r28-render-green/vulkan.log
+      - name: Actual corrected CPU and Vulkan seam, original control images
+        run: |
+          set -euo pipefail
+          cargo test --locked -p tria-render --test r28_point_shadow_seam -- --nocapture 2>&1 | tee dist/r28-render-green/cpu-shadow.log
+          grep -F 'test result: ok. 2 passed; 0 failed' dist/r28-render-green/cpu-shadow.log
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r28_point_shadow_seam_gpu -- --ignored --nocapture 2>&1 | tee dist/r28-render-green/gpu-shadow.log
+          grep -F 'test result: ok. 1 passed; 0 failed' dist/r28-render-green/gpu-shadow.log
+          python - <<'PY'
+          import ast,re,pathlib
+          root=pathlib.Path('dist/r28-render-green')
+          for name,n in [('cpu-shadow',1),('gpu-shadow',3)]:
+              raw=(root/(name+'.log')).read_text(errors='replace')
+              rows=re.findall(r'(tilted seam [+-]X|away from seam|horizontal floor with overscan|same tilted receiver, spot): open=(\[[^\]]+\]) blocker_no_shadow=(\[[^\]]+\]) blocked=(\[[^\]]+\])$',raw,re.M)
+              assert len(rows)==n*5,(name,len(rows))
+              for label,*vals in rows:
+                  o,u,b=map(ast.literal_eval,vals)
+                  assert o[0]>100 and o==u and b==[0,0,0,255],(name,label,o,u,b)
+              if name=='gpu-shadow':
+                  for label in ('Vulkan · 1×','Vulkan · 4× MSAA','Vulkan · Tier1'): assert label in raw,label
+                  assert 'backend: Vulkan' in raw and 'device_type: Cpu' in raw and 'llvmpipe' in raw.lower()
+              print(name,len(rows),'exact corrected cases')
+          PY
+      - name: Actual shader stage semantics and original cache controls
+        run: |
+          set -euo pipefail
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib custom_vertex_stage_uses_exact_wgsl_trivia_and_token_boundaries -- --nocapture 2>&1 | tee dist/r28-render-green/stage-unit.log
+          grep -F 'test result: ok. 1 passed; 0 failed' dist/r28-render-green/stage-unit.log
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r28_custom_shader_stage naga_grammar_distinguishes_comments_and_spaced_vertex_attributes -- --nocapture 2>&1 | tee dist/r28-render-green/stage-grammar.log
+          grep -F 'test result: ok. 1 passed; 0 failed' dist/r28-render-green/stage-grammar.log
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r28_custom_shader_stage custom_shader_comments_and_spaced_vertex_stage_preserve_exact_images -- --ignored --nocapture --test-threads=1 2>&1 | tee dist/r28-render-green/stage-native.log
+          grep -F 'test result: ok. 1 passed; 0 failed' dist/r28-render-green/stage-native.log
+          grep -F 'tier WebGpuFull' dist/r28-render-green/stage-native.log
+          grep -F 'tier WebGl2Downlevel' dist/r28-render-green/stage-native.log
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r23_custom_shader_cache -- --ignored --nocapture 2>&1 | tee dist/r28-render-green/previous-cache.log
+          cargo test --locked -p tria-render 2>&1 | tee dist/r28-render-green/full-render.log
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features 2>&1 | tee dist/r28-render-green/regular-wgpu.log
+          cargo clippy --locked -p tria-render --all-targets -- -D warnings 2>&1 | tee dist/r28-render-green/render-clippy.log
+          cargo clippy --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --all-targets -- -D warnings 2>&1 | tee dist/r28-render-green/wgpu-clippy.log
+      - name: Formatting (do not silently repair)
+        run: |
+          set -o pipefail
+          cargo fmt --manifest-path crates/tria-wgpu/Cargo.toml --check 2>&1 | tee dist/r28-render-green/fmt.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r28-render-shader-corrected
+          path: dist/r28-render-green/
+          if-no-files-found: error

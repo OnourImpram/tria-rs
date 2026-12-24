@@ -1,0 +1,37 @@
+2026-12-24T12:58:18.0396535Z test naga_grammar_distinguishes_comments_and_spaced_vertex_attributes ... ok
+2026-12-24T12:58:18.0397471Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+2026-12-24T12:58:18.0580984Z test naga_grammar_distinguishes_comments_and_spaced_vertex_attributes ... ok
+2026-12-24T12:58:18.0594951Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+2026-12-24T12:58:19.2064996Z test custom_shader_comments_and_spaced_vertex_stage_preserve_exact_images ... actual adapter AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }, tier WebGpuFull
+2026-12-24T12:58:20.1777375Z builtin vs custom positive control differs 1088 pixels; center/right [255, 0, 0, 255]/[0, 0, 0, 255] vs [0, 0, 0, 255]/[255, 0, 0, 255]
+2026-12-24T12:58:20.1797714Z tier WebGpuFull, line comment: unexpected backend error Backend("Validation Error\n\nCaused by:\n  In Device::create_render_pipeline, label = 'line comment'\n    Error matching ShaderStages(VERTEX) shader requirements against the pipeline\n      Unable to find entry point 'vs_main'\n")
+2026-12-24T12:58:20.1832842Z tier WebGpuFull, CRLF line comment: unexpected backend error Backend("Validation Error\n\nCaused by:\n  In Device::create_render_pipeline, label = 'CRLF line comment'\n    Error matching ShaderStages(VERTEX) shader requirements against the pipeline\n      Unable to find entry point 'vs_main'\n")
+2026-12-24T12:58:20.1869905Z tier WebGpuFull, nested block comments: unexpected backend error Backend("Validation Error\n\nCaused by:\n  In Device::create_render_pipeline, label = 'nested block comments'\n    Error matching ShaderStages(VERTEX) shader requirements against the pipeline\n      Unable to find entry point 'vs_main'\n")
+2026-12-24T12:58:20.1907918Z tier WebGpuFull, Unicode line separator: unexpected backend error Backend("Validation Error\n\nCaused by:\n  In Device::create_render_pipeline, label = 'Unicode line separator'\n    Error matching ShaderStages(VERTEX) shader requirements against the pipeline\n      Unable to find entry point 'vs_main'\n")
+2026-12-24T12:58:20.1945246Z tier WebGpuFull, Unicode nonterminating comment whitespace: unexpected backend error Backend("Validation Error\n\nCaused by:\n  In Device::create_render_pipeline, label = 'Unicode nonterminating comment whitespace'\n    Error matching ShaderStages(VERTEX) shader requirements against the pipeline\n      Unable to find entry point 'vs_main'\n")
+2026-12-24T12:58:20.2143584Z tier WebGpuFull, space between attribute and name: differing pixels 1088, center [255, 0, 0, 255], right [0, 0, 0, 255]
+2026-12-24T12:58:20.2340948Z tier WebGpuFull, nested comment between attribute and name: differing pixels 1088, center [255, 0, 0, 255], right [0, 0, 0, 255]
+2026-12-24T12:58:20.2537715Z tier WebGpuFull, line comment between attribute and name: differing pixels 1088, center [255, 0, 0, 255], right [0, 0, 0, 255]
+2026-12-24T12:58:20.2737642Z tier WebGpuFull, Unicode Pattern_White_Space: differing pixels 1088, center [255, 0, 0, 255], right [0, 0, 0, 255]
+2026-12-24T12:58:20.2934947Z tier WebGpuFull, Unicode line terminator between @ and vertex: differing pixels 1088, center [255, 0, 0, 255], right [0, 0, 0, 255]
+2026-12-24T12:58:20.3223395Z tier WebGpuFull, comment after exact stage token: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+2026-12-24T12:58:20.3517038Z tier WebGpuFull, Unicode space after exact stage token: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+2026-12-24T12:58:21.2852480Z actual adapter AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }, tier WebGl2Downlevel
+2026-12-24T12:58:21.4523368Z builtin vs custom positive control differs 1088 pixels; center/right [255, 0, 0, 255]/[0, 0, 0, 255] vs [0, 0, 0, 255]/[255, 0, 0, 255]
+2026-12-24T12:58:21.4535125Z tier WebGl2Downlevel, line comment: unexpected backend error Backend("Validation Error\n\nCaused by:\n  In Device::create_render_pipeline, label = 'line comment'\n    Error matching ShaderStages(VERTEX) shader requirements against the pipeline\n      Unable to find entry point 'vs_main'\n")
+2026-12-24T12:58:21.4572010Z tier WebGl2Downlevel, CRLF line comment: unexpected backend error Backend("Validation Error\n\nCaused by:\n  In Device::create_render_pipeline, label = 'CRLF line comment'\n    Error matching ShaderStages(VERTEX) shader requirements against the pipeline\n      Unable to find entry point 'vs_main'\n")
+2026-12-24T12:58:21.4619720Z tier WebGl2Downlevel, nested block comments: unexpected backend error Backend("Validation Error\n\nCaused by:\n  In Device::create_render_pipeline, label = 'nested block comments'\n    Error matching ShaderStages(VERTEX) shader requirements against the pipeline\n      Unable to find entry point 'vs_main'\n")
+2026-12-24T12:58:21.4657025Z tier WebGl2Downlevel, Unicode line separator: unexpected backend error Backend("Validation Error\n\nCaused by:\n  In Device::create_render_pipeline, label = 'Unicode line separator'\n    Error matching ShaderStages(VERTEX) shader requirements against the pipeline\n      Unable to find entry point 'vs_main'\n")
+2026-12-24T12:58:21.4695163Z tier WebGl2Downlevel, Unicode nonterminating comment whitespace: unexpected backend error Backend("Validation Error\n\nCaused by:\n  In Device::create_render_pipeline, label = 'Unicode nonterminating comment whitespace'\n    Error matching ShaderStages(VERTEX) shader requirements against the pipeline\n      Unable to find entry point 'vs_main'\n")
+2026-12-24T12:58:21.4757685Z tier WebGl2Downlevel, space between attribute and name: differing pixels 1088, center [255, 0, 0, 255], right [0, 0, 0, 255]
+2026-12-24T12:58:21.4822530Z tier WebGl2Downlevel, nested comment between attribute and name: differing pixels 1088, center [255, 0, 0, 255], right [0, 0, 0, 255]
+2026-12-24T12:58:21.4888540Z tier WebGl2Downlevel, line comment between attribute and name: differing pixels 1088, center [255, 0, 0, 255], right [0, 0, 0, 255]
+2026-12-24T12:58:21.4951449Z tier WebGl2Downlevel, Unicode Pattern_White_Space: differing pixels 1088, center [255, 0, 0, 255], right [0, 0, 0, 255]
+2026-12-24T12:58:21.5014446Z tier WebGl2Downlevel, Unicode line terminator between @ and vertex: differing pixels 1088, center [255, 0, 0, 255], right [0, 0, 0, 255]
+2026-12-24T12:58:21.5071590Z tier WebGl2Downlevel, comment after exact stage token: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+2026-12-24T12:58:21.5128977Z tier WebGl2Downlevel, Unicode space after exact stage token: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+2026-12-24T12:58:21.5301867Z custom stage mismatches: [
+2026-12-24T12:58:21.5319616Z     "WebGpuFull silently ignored actual vertex stage missing vs_main",
+2026-12-24T12:58:21.5337460Z     "WebGl2Downlevel silently ignored actual vertex stage missing vs_main",
+2026-12-24T12:58:21.5339769Z test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 3.32s
+2026-12-24T12:58:21.5547606Z ##[error]Process completed with exit code 101.

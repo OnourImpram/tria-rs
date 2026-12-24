@@ -271,6 +271,77 @@ pub(crate) fn create_uniform(device: &Device, label: &str, size: u64) -> wgpu::B
     })
 }
 
+// Match the WGSL lexer's Pattern_White_Space set, not Rust's broader
+// char::is_whitespace (which also omits the two direction marks).
+fn wgsl_space(ch: char) -> bool {
+    matches!(ch, ' ' | '\t' | '\u{200e}' | '\u{200f}') || wgsl_line_comment_end(ch)
+}
+
+fn wgsl_line_comment_end(ch: char) -> bool {
+    matches!(ch, '\n'..='\r' | '\u{0085}' | '\u{2028}' | '\u{2029}')
+}
+
+/// Does this WGSL source declare a vertex-stage attribute? This only selects
+/// the module/entry-point pairing. The backend still parses and validates
+/// the entire source and enforces the existing `vs_main` ABI.
+fn has_custom_vertex_stage(wgsl: &str) -> bool {
+    let mut chars = wgsl.chars().peekable();
+    let mut after_at = false;
+    let mut has_vertex = false;
+    while let Some(ch) = chars.next() {
+        if wgsl_space(ch) {
+            continue;
+        }
+        if ch == '/' && chars.peek().copied() == Some('/') {
+            let _ = chars.next();
+            // Direction marks, space and tab do not terminate line comments.
+            for comment in chars.by_ref() {
+                if wgsl_line_comment_end(comment) {
+                    break;
+                }
+            }
+            continue;
+        }
+        if ch == '/' && chars.peek().copied() == Some('*') {
+            let _ = chars.next();
+            let mut depth = 1_usize;
+            while depth != 0 {
+                let Some(comment) = chars.next() else {
+                    // Do not infer a stage from an unterminated block comment.
+                    // The malformed source is still rejected by the backend.
+                    return false;
+                };
+                if comment == '/' && chars.peek().copied() == Some('*') {
+                    let _ = chars.next();
+                    depth += 1;
+                } else if comment == '*' && chars.peek().copied() == Some('/') {
+                    let _ = chars.next();
+                    depth -= 1;
+                }
+            }
+            continue;
+        }
+        if after_at && ch == 'v' {
+            // A bounded lookahead is enough: a valid stage attribute has an
+            // exact name followed by trivia, another attribute, or EOF. Do
+            // not mistake a longer ASCII/Unicode identifier for `vertex`.
+            let mut suffix = chars.clone();
+            if ['e', 'r', 't', 'e', 'x']
+                .into_iter()
+                .all(|expected| suffix.next() == Some(expected))
+            {
+                has_vertex |= match suffix.next() {
+                    None | Some('@' | '(') => true,
+                    Some('/') => matches!(suffix.peek().copied(), Some('/' | '*')),
+                    Some(boundary) => wgsl_space(boundary),
+                };
+            }
+        }
+        after_at = ch == '@';
+    }
+    has_vertex
+}
+
 impl Pipelines {
     pub fn new(
         device: &Device,
@@ -1353,7 +1424,7 @@ impl Pipelines {
         transparent: bool,
         double_sided: bool,
     ) -> Result<wgpu::RenderPipeline, GpuError> {
-        let has_vertex_entry = source.wgsl.contains("@vertex");
+        let has_vertex_entry = has_custom_vertex_stage(&source.wgsl);
         let custom_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some(&source.label),
             source: wgpu::ShaderSource::Wgsl(source.wgsl.as_str().into()),
@@ -1424,6 +1495,62 @@ impl Pipelines {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn custom_vertex_stage_uses_exact_wgsl_trivia_and_token_boundaries() {
+        // Every legal WGSL whitespace character is accepted on both sides
+        // of the attribute name. The independent Naga/native image fixture
+        // checks actual valid shader modules, not just these lexical inputs.
+        let spaces = " \t\n\u{000b}\u{000c}\r\u{0085}\u{200e}\u{200f}\u{2028}\u{2029}";
+        for whitespace in spaces.chars() {
+            let source = format!("@{whitespace}vertex{whitespace}fn vs_main() {{}}");
+            assert!(has_custom_vertex_stage(&source), "{source:?}");
+        }
+        let terminators = "\n\u{000b}\u{000c}\r\u{0085}\u{2028}\u{2029}";
+        for terminator in terminators.chars() {
+            let source = format!("@// comment{terminator}vertex");
+            assert!(has_custom_vertex_stage(&source), "{source:?}");
+        }
+        for source in [
+            "@vertex",
+            "@vertex @other",
+            "@vertex@other",
+            "@vertex(/* malformed arguments: the backend validates */)",
+            "@/* outer /* nested @fragment */ comment */vertex",
+            "@vertex/* after the exact name */",
+            "@vertex// after the exact name",
+            "@// comment\r\nvertex",
+            "// ignored @fragment\u{2029}@vertex",
+            "@fragment fn fs_main() {} @vertex fn other_vertex() {}",
+        ] {
+            assert!(has_custom_vertex_stage(source), "{source:?}");
+        }
+        for source in [
+            "",
+            "vertex",
+            "@fragment fn fs_main() {}",
+            "// Tria supplies @vertex\n@fragment",
+            "// still ignored \u{200e}\u{200f}\t @vertex\u{2029}@fragment",
+            "/* outer /* nested @vertex */ still @vertex */@fragment",
+            "@/* outer /* nested @vertex */ comment */fragment",
+            "@// @vertex\nfragment",
+            "/* unterminated @vertex",
+            "@vertex/* unterminated after valid-looking attribute",
+            "@/* outer /* closed inner */vertex",
+            "@vertex_extra",
+            "@ vertex2",
+            "@vertex\u{0301}",
+            "@vertexé",
+            "@Vertex",
+            "@ver/* split identifier */tex",
+            "@vertex/not-a-comment",
+            // NBSP is Rust whitespace but not WGSL Pattern_White_Space.
+            "@\u{00a0}vertex",
+            "@vertex\u{00a0}",
+        ] {
+            assert!(!has_custom_vertex_stage(source), "{source:?}");
+        }
+    }
 
     #[test]
     fn vertex_attribute_offsets_match_packed_structs() {
