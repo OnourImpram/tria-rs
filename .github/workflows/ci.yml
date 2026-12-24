@@ -2,7 +2,7 @@ name: Tria quality and distribution
 on:
   push:
     # Diagnostic-only branch runs targeted native and Apple controls below.
-    branches-ignore: [hezarfen/r28-apple-lifecycle-trace]
+    branches-ignore: [hezarfen/r28-apple-lifecycle-trace, hezarfen/r28-native-lifecycle-headful]
   pull_request:
   workflow_dispatch:
 permissions:

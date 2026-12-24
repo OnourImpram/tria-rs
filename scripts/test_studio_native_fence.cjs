@@ -1,9 +1,14 @@
 const {chromium}=require('playwright'),http=require('node:http'),assert=require('node:assert/strict');
 const {installStudioGpuFence,awaitStudioGpuFence,studioFrameState,studioFailureDiagnostics}=require('./studio-gpu-fence.cjs');
+const {nativeFenceLaunchOptions}=require('./browser-launch.cjs');
+const {mkdirSync,writeFileSync}=require('node:fs');
+const {resolve}=require('node:path');
 (async()=>{const server=http.createServer((q,r)=>r.writeHead(200,{'Content-Type':'text/html'}).end('<!doctype html><output id=backend></output><canvas id=gpu width=64 height=64></canvas>'));await new Promise(r=>server.listen(0,'127.0.0.1',r));try{
 for(const mode of ['configured-device','configuration-observer','webgl2']){
- const flags=mode==='webgl2'?['--ignore-gpu-blocklist','--use-gl=angle','--use-angle=swiftshader']:['--use-angle=vulkan','--enable-features=Vulkan','--use-vulkan=swiftshader','--disable-vulkan-surface'];
- const b=await chromium.launch({executablePath:process.env.CHROME_BIN,args:['--enable-unsafe-webgpu','--enable-unsafe-swiftshader',...flags]});try{const p=await b.newPage({viewport:{width:120,height:120}});await installStudioGpuFence(p);
+ const launch=nativeFenceLaunchOptions(mode,process.platform,process.env);
+ const launchEvidence={profile:launch.profile,browserMode:launch.mode,headless:launch.options.headless,args:launch.options.args};
+ console.log('Native fence launch:',JSON.stringify({mode,...launchEvidence}));
+ const b=await chromium.launch(launch.options);try{const p=await b.newPage({viewport:{width:120,height:120}});await installStudioGpuFence(p);
  if(mode==='configuration-observer')await p.addInitScript(()=>{Object.defineProperty(GPUCanvasContext.prototype,'getConfiguration',{value:undefined,configurable:true})});
  await p.goto('http://127.0.0.1:'+server.address().port);
  const backend=await p.evaluate(async mode=>{
@@ -14,6 +19,14 @@ for(const mode of ['configured-device','configuration-observer','webgl2']){
  },mode);
  const result=await awaitStudioGpuFence(p,'gpu',0,backend,1);assert.equal(result.kind,mode==='webgl2'?'webgl2':'webgpu');
  const bytes=await p.locator('#gpu').screenshot();const pixel=await p.evaluate(async s=>{const im=await createImageBitmap(new Blob([Uint8Array.from(atob(s),c=>c.charCodeAt(0))],{type:'image/png'}));const c=new OffscreenCanvas(64,64).getContext('2d');c.drawImage(im,0,0);return [...c.getImageData(32,32,1,1).data]},bytes.toString('base64'));
+ // Preserve the exact screenshot and actual sampled pixel even on failure.
+ // The positive pixel assertion remains mandatory before lifecycle injection.
+ const evidence=process.env.TRIA_NATIVE_FENCE_EVIDENCE_DIR;
+ if(evidence){
+  mkdirSync(evidence,{recursive:true});
+  writeFileSync(resolve(evidence,mode+'.png'),bytes);
+ }
+ console.log('Native fence positive pixel:',JSON.stringify({mode,browser:b.version(),...launchEvidence,result,pixel}));
  assert.deepEqual(pixel,[255,0,0,255]);
  const frameState=await studioFrameState(p,'gpu');
  let diagnostics=await studioFailureDiagnostics(p);
@@ -71,6 +84,6 @@ for(const mode of ['configured-device','configuration-observer','webgl2']){
   assert(diagnostics.firstCalls['canvas-unconfigure-call'].index>diagnostics.firstLoss.index);
   assert(diagnostics.events.some(event=>event.kind==='canvas-unconfigure-returned'));
  }
- console.log(JSON.stringify({mode,browser:b.version(),result,pixel,frameState,diagnostics}));
+ console.log(JSON.stringify({mode,browser:b.version(),...launchEvidence,result,pixel,frameState,diagnostics}));
  }finally{await b.close()}}
 }finally{server.close()}})().catch(e=>{console.error(e);process.exitCode=1})

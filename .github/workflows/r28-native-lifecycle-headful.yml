@@ -1,0 +1,120 @@
+name: R28 isolated headed native lifecycle controls
+on:
+  push:
+    branches: [hezarfen/r28-native-lifecycle-headful]
+permissions:
+  contents: read
+jobs:
+  native-controls-headful:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify exact base, isolated changes and actual Vulkan environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/lifecycle-native
+          base=a7babd932d6ecc846432a360ef4ae23d1cfaa5e1
+          candidate=b8f4f6aac2f30287ff8eed69f4b8f1c555fe9291
+          test "$(git rev-parse "$base^{tree}")" = b60b76a43bf3e93da34e67ee68a1fbed24a74204
+          test "$(git rev-parse "$candidate^{tree}")" = 8e706af9347aa58928e3bb48d53966e642279309
+          git diff --exit-code "$candidate" HEAD -- crates apps packages
+          git diff --name-only "$base" HEAD | tee dist/lifecycle-native/changed-paths.txt
+          python3 - <<'PY'
+          import pathlib
+          paths=set(pathlib.Path('dist/lifecycle-native/changed-paths.txt').read_text().splitlines())
+          expected={'.github/workflows/ci.yml','.github/workflows/r28-native-lifecycle-headful.yml',
+            'docs/STUDIO_NATIVE_FENCE_HEADFUL.md','docs/evidence/r28-native-fence-hosted-headless-failure-job159456764773.log',
+            'scripts/browser-launch.cjs','scripts/test_browser_launch.cjs','scripts/test_studio_native_fence.cjs'}
+          assert paths==expected,paths
+          PY
+          sha256sum -c <<'SHA'
+          120ff7b2688b40ab3b24ea1af6427461ce0b47246a4aa969fbc98a8e1cbb9eeb  scripts/browser-launch.cjs
+          99f0febff6ee90af63e37075b2aa23873a2fe582764c341588bf6be92c5bd65f  scripts/test_browser_launch.cjs
+          aaf4d00e17fa69bbcece8e2ce700b4284074c2d9cde170f01d376ada9f12c22d  scripts/test_studio_native_fence.cjs
+          SHA
+          {
+            git rev-parse HEAD HEAD^{tree}
+            sha256sum scripts/browser-launch.cjs scripts/test_browser_launch.cjs scripts/test_studio_native_fence.cjs scripts/studio-gpu-fence.cjs
+            node --version
+          } > dist/lifecycle-native/source.txt
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri vulkan-tools xvfb xauth
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/lifecycle-headful-xdg"
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          printf 'TRIA_VULKAN_ICD=%s\nVK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nXDG_RUNTIME_DIR=%s\n' \
+            "$icd" "$icd" "$icd" "$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          {
+            echo "Mesa lavapipe ICD: $icd"
+            sha256sum "$icd"
+            dpkg-query -W mesa-vulkan-drivers vulkan-tools xvfb
+            vulkaninfo --summary
+          } 2>&1 | tee dist/lifecycle-native/vulkan.log
+          grep -E 'deviceType[[:space:]]*=[[:space:]]*PHYSICAL_DEVICE_TYPE_CPU' dist/lifecycle-native/vulkan.log
+          grep -Ei 'deviceName[[:space:]]*=.*llvmpipe' dist/lifecycle-native/vulkan.log
+      - name: Pure launcher and observer controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test scripts/test_browser_launch.cjs scripts/test_studio_gpu_diagnostics.cjs scripts/test_browser_evidence.cjs \
+            2>&1 | tee dist/lifecycle-native/pure.log
+      - name: Exact actual headed WebGPU and untouched WebGL2 lifecycle controls
+        shell: bash
+        env:
+          TRIA_NATIVE_FENCE_WEBGPU_PROFILE: software-vulkan-headful
+          TRIA_EXPECT_BACKEND: WebGPU
+          TRIA_NATIVE_FENCE_EVIDENCE_DIR: dist/lifecycle-native
+        run: |
+          set -euo pipefail
+          unset CHROME_BIN
+          xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/test_studio_native_fence.cjs \
+            2>&1 | tee dist/lifecycle-native/actual.log
+          node - <<'JS'
+          const fs=require('node:fs'),assert=require('node:assert/strict');
+          const rows=fs.readFileSync('dist/lifecycle-native/actual.log','utf8').split('\n')
+            .filter(line=>line.startsWith('{')).map(line=>JSON.parse(line));
+          assert.deepEqual(rows.map(row=>row.mode),['configured-device','configuration-observer','webgl2']);
+          for(const row of rows){
+            assert.deepEqual(row.pixel,[255,0,0,255]);
+            assert(fs.statSync('dist/lifecycle-native/'+row.mode+'.png').size>0);
+            if(row.mode==='webgl2'){
+              assert.equal(row.browserMode,'headless');
+              assert.equal(row.headless,true);
+              assert.equal(row.result.kind,'webgl2');
+              assert.equal(row.diagnostics.deviceCount,0);
+            }else{
+              assert.equal(row.profile,'software-vulkan-headful');
+              assert.equal(row.browserMode,'headful-x11');
+              assert.equal(row.headless,false);
+              assert.equal(row.result.kind,'webgpu');
+              assert(!row.args.includes('--disable-vulkan-surface'));
+              assert(row.args.includes('--ozone-platform=x11'));
+              const d=row.diagnostics;
+              assert.equal(d.deviceCount,1);
+              assert.equal(d.firstError.errorType,'GPUValidationError');
+              assert.equal(d.firstLoss.reason,'destroyed');
+              assert.equal(d.firstCalls['device-destroy-call'].device,1);
+              assert.equal(d.firstCalls['canvas-unconfigure-call'].device,1);
+              assert(d.firstCalls['device-destroy-call'].index<d.firstLoss.index);
+              assert(d.firstLoss.index<d.firstCalls['canvas-unconfigure-call'].index);
+            }
+          }
+          fs.writeFileSync('dist/lifecycle-native/actual-report.json',JSON.stringify({scope:'actual standalone native lifecycle controls, not Apple cause/repair',rows},null,2)+'\n');
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r28-lifecycle-native-headful-controls
+          path: dist/lifecycle-native/
+          if-no-files-found: error
