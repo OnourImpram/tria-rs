@@ -1,0 +1,715 @@
+name: R35 corrected frozen kinematic motion full physics validation
+on:
+  push:
+    branches: [hezarfen/r35-physics-frozen-kinematic-corrected]
+permissions:
+  contents: read
+jobs:
+  corrected-physics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      RUST_BACKTRACE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact actual-red baseline and corrected source
+        shell: bash
+        run: |
+          set -euo pipefail
+          out=dist/r35-physics-corrected
+          mkdir -p "$out"
+          source=040baddd58a28812807469c461d04d2c793cf715
+          baseline=a1d4f39848511f132490359a2126d284608c3c60
+          base=ec776386c8eb1feddf6d395c3bf2e114313c3489
+          test "$(git rev-parse HEAD^)" = "$source"
+          test "$(git rev-parse "$source^{tree}")" = 33a72bb0f031ad75282e120c5494a6b663e682f6
+          test "$(git rev-parse "$source^")" = "$baseline"
+          test "$(git rev-parse "$baseline^{tree}")" = 9f28f1d3273f5cc3b6a7306800899a1ad7bc67c1
+          test "$(git rev-parse "$baseline^")" = "$base"
+          test "$(git rev-parse "$base^{tree}")" = 727e875c65cb1c00dbc0c08e90f29199ea2930cf
+          test "$(git rev-parse "$baseline:crates/tria-physics/src/lib.rs")" = cca337ed9ec4f4dcb83691d826dd5c9ce2743435
+          test "$(git rev-parse "$baseline:crates/tria-physics/src/joint.rs")" = 61f3f9e3a3d44730e970347fcb07ab8bdea2d86d
+          test "$(git rev-parse "$baseline:crates/tria-physics/tests/r35_frozen_kinematic_motion.rs")" = d7cb7e2c4b27d7614fe22050a19dfdd6df753561
+          git diff --name-only "$source" HEAD | tee "$out/helper-paths.txt"
+          git diff --name-only "$baseline" "$source" | tee "$out/corrected-paths.txt"
+          git diff --name-only "$base" "$baseline" | tee "$out/test-only-paths.txt"
+          git diff --exit-code "$base" "$baseline" -- crates/tria-physics/src
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+          root=Path('dist/r35-physics-corrected')
+          assert set((root/'helper-paths.txt').read_text().splitlines())=={'.github/workflows/ci.yml','.github/workflows/r35-physics-corrected.yml'}
+          assert set((root/'corrected-paths.txt').read_text().splitlines())=={'crates/tria-physics/src/lib.rs','crates/tria-physics/src/joint.rs','crates/tria-physics/tests/r35_frozen_kinematic_motion.rs'}
+          assert len((root/'test-only-paths.txt').read_text().splitlines())==11
+          p='crates/tria-physics/tests/r35_frozen_kinematic_motion.rs'
+          old=subprocess.check_output(['git','show','a1d4f39848511f132490359a2126d284608c3c60:'+p])
+          new=subprocess.check_output(['git','show','040baddd58a28812807469c461d04d2c793cf715:'+p])
+          prefix=new.split(b'\n#[test]\nfn frozen_kinematic_restitution_uses_stationary_relative_motion')[0]
+          assert b''.join(old.split())==b''.join(prefix.split()),'baseline guarded fixture must remain unchanged except whitespace'
+          PY
+          rustup update stable --no-self-update 2>&1 | tee "$out/rustup.log"
+          {
+            git rev-parse HEAD HEAD^{tree}
+            git rev-parse "$source" "$source^{tree}"
+            git rev-parse "$baseline" "$baseline^{tree}"
+            git rev-parse "$base" "$base^{tree}"
+            printf '%s\n' 'Actual guarded red run51663507003 helper8cdfef6392b3bdc3f81072d0fd0a888b45dfb2fa tree91214e41769ece9167952b3e5e16a6bba76c658d. Debug job159698246259 artifact17799477636 SHA256 59f63d6dd33e200767e29123dc9c2b3820ccb6b103bb8a6600dc611f44e81b37. Release job159698246292 artifact17798744359 SHA256 3b93e2168ecf9db3c3504a5f16ec6e90de2af222adcf263df7e8f898eff77078. Both RC101, 34 rows, 24 controls, 10 named guarded faults; independent archived classifier replay byte exact SHA1e3c8ec18d4eec59238bca425e329f140217ff0e49dd00cc2452ab4170a02ae0. Initial helper setup failed before Rust, not red.'
+            rustc -Vv
+            cargo -V
+            cargo clippy --version
+            python3 --version
+          } | tee "$out/source.txt"
+          git switch --detach "$source"
+          test "$(git rev-parse HEAD)" = "$source"
+          test "$(git rev-parse HEAD:crates/tria-physics/src/lib.rs)" = cbc3ae6d46394a6eee1b5c42c5a52bef018d440e
+          test "$(git rev-parse HEAD:crates/tria-physics/src/joint.rs)" = 77d9ad73b1428b1e3eb0a2535e562b6c276f44de
+          test "$(git rev-parse HEAD:crates/tria-physics/tests/r35_frozen_kinematic_motion.rs)" = ffc4edefca57bddcf29e54551b286d6e1cb45552
+          test "$(git rev-parse HEAD:crates/tria-physics/src/contact_impulse.rs)" = 6e780afb7e9e7958ccb4c05517307a9f78f24294
+          test "$(git rev-parse HEAD:crates/tria-physics/src/collision.rs)" = 4e364444e46f8e9f187f8a68391db58f05946bf7
+          test "$(git rev-parse HEAD:crates/tria-physics/tests/r31_disconnected_wake_graph.rs)" = 5fa9d328ee3f70c2639d9ed6f2644dce8bd4a791
+          test "$(git rev-parse HEAD:crates/tria-physics/tests/r31_indirect_transport_sleep.rs)" = 2b6ad40eeca06d762906b70af8ccfa70df3fb54b
+          test "$(git rev-parse HEAD:crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs)" = 4479ec130ea33f9d1112e2a341b43afcf8513ac1
+          test "$(git rev-parse HEAD:crates/tria-physics/tests/r33_near_parallel_obb_sat.rs)" = 753d2dac24a634a7755be73baef1e2b5feb639ae
+          test "$(git rev-parse HEAD:crates/tria-physics/tests/r34_position_correction_finite_range.rs)" = 29ba4e864308e3d1c47864d97660454dd05d6cfd
+          test "$(git rev-parse HEAD:crates/tria-physics/tests/r15_public_contracts.rs)" = b414952db4f0e0a9576029384b557febcf78f227
+          test "$(git rev-parse HEAD:crates/tria-physics/tests/r9_sleep_audit.rs)" = e2b13c9d526e8d80cbd1e485e1f9d16c15aa14b6
+          test -z "$(git status --porcelain --untracked-files=no)"
+          sha256sum crates/tria-physics/src/lib.rs crates/tria-physics/src/joint.rs crates/tria-physics/tests/r35_frozen_kinematic_motion.rs crates/tria-physics/src/contact_impulse.rs crates/tria-physics/src/collision.rs crates/tria-physics/tests/r31_disconnected_wake_graph.rs crates/tria-physics/tests/r31_indirect_transport_sleep.rs crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs crates/tria-physics/tests/r33_near_parallel_obb_sat.rs crates/tria-physics/tests/r34_position_correction_finite_range.rs crates/tria-physics/tests/r15_public_contracts.rs crates/tria-physics/tests/r9_sleep_audit.rs | tee "$out/source-before.sha256"
+          printf '%s\n' 'Scoped full native physics only; no fresh generated artifacts or release manifest claims.' >> "$out/source.txt"
+      - name: Actual full physics and standalone guarded witness both profiles, strict checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          out=dist/r35-physics-corrected
+          : > "$out/exit-codes.tsv"
+          run_one() {
+            local label="$1"
+            shift
+            printf 'Running %s\n' "$label"
+            set +e
+            "$@" 2>&1 | tee "$out/$label.log"
+            local code=("${PIPESTATUS[@]}")
+            set -e
+            if [[ "${code[1]}" != 0 ]]; then
+              echo "tee failed for $label" >&2
+              return 1
+            fi
+            printf '%s\t%s\n' "$label" "${code[0]}" | tee -a "$out/exit-codes.tsv"
+          }
+          run_one debug cargo test --locked -p tria-physics --no-fail-fast -- --nocapture --test-threads=1
+          run_one release cargo test --release --locked -p tria-physics --no-fail-fast -- --nocapture --test-threads=1
+          run_one r35_debug cargo test --locked -p tria-physics --test r35_frozen_kinematic_motion frozen_kinematic_scripts_do_not_drive_fixed_contacts_or_ball_joints -- --exact --nocapture
+          run_one r35_release cargo test --release --locked -p tria-physics --test r35_frozen_kinematic_motion frozen_kinematic_scripts_do_not_drive_fixed_contacts_or_ball_joints -- --exact --nocapture
+          run_one clippy cargo clippy --locked -p tria-physics --all-features --all-targets -- -D warnings
+          run_one format cargo fmt -p tria-physics -- --check
+          sha256sum -c "$out/source-before.sha256" | tee "$out/source-after.log"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Verify prior and current guarded controls and full native results
+        shell: bash
+        run: |
+          set -euo pipefail
+          out=dist/r35-physics-corrected
+          cat > "$out/classifier.py" <<'PY'
+          # R34 physics scoped baseline classifier. Pure stdlib; no native runtime.
+          import json
+          import math
+          import re
+          import struct
+          
+          R34_TEST = "checked_finite_mass_position_correction_matches_ratio_oracle"
+          R34_CASES = {
+              "ordinary_equal": (1.0, 1.0, None, "LegacyFinite", "control"),
+              "ordinary_unequal": (1.0, 2.0, None, "LegacyFinite", "control"),
+              "finite_sum_tiny": (8e-39, 8e-39, None, "LegacyFinite", "control"),
+              "overflow_equal": (4e-39, 4e-39, None, "SumOverflow", "suppressed"),
+              "overflow_unequal": (4e-39, 8e-39, None, "SumOverflow", "suppressed"),
+              "ordinary_deep": (1.0, None, -10.0, "LegacyFinite", "control"),
+              "massive_shallow": (3e38, None, -0.1, "LegacyFinite", "control"),
+              "massive_deep": (3e38, None, -10.0, "QuotientOverflow", "nonfinite"),
+          }
+          R34_ORDER = [(name, rev) for name in R34_CASES for rev in ("false", "true")]
+          R34_FAULTS = [
+              f"{name}/{rev}" for name, rev in R34_ORDER
+              if R34_CASES[name][4] != "control"
+          ]
+          _R34_NUM = r"[^\s]+"
+          _R34_ARR = r"\[[^\]\r\n]*\]"
+          R34_ROW = re.compile(
+              r"R34_POSITION case=([a-z_]+) reverse=(false|true) "
+              r"kind=(LegacyFinite|SumOverflow|QuotientOverflow) "
+              r"observed=(control|corrected|suppressed|nonfinite) contacts=1 "
+              rf"penetration=({_R34_NUM}) inv=({_R34_ARR}) sum=({_R34_NUM}) "
+              rf"quotient=({_R34_NUM}) actual0=({_R34_ARR}) actual1=({_R34_ARR}) "
+              rf"target0=({_R34_ARR}) target1=({_R34_ARR})$"
+          )
+          R34_COMPLETE = re.compile(
+              r"R34_POSITION_COMPLETE rows=16 controls=10 candidates=6 faults=(\[[^\]\r\n]*\])$"
+          )
+          
+          def _r34_f32(x):
+              try:
+                  return struct.unpack("<f", struct.pack("<f", x))[0]
+              except OverflowError:
+                  return math.copysign(math.inf, x)
+          
+          def _r34_bits(x):
+              return struct.pack("<f", _r34_f32(x))
+          
+          def _r34_equal(a, b):
+              return len(a) == len(b) and all(
+                  (math.isnan(x) and math.isnan(y)) or _r34_bits(x) == _r34_bits(y)
+                  for x, y in zip(a, b)
+              )
+          
+          def _r34_near(a, b):
+              return len(a) == len(b) and all(
+                  math.isfinite(x) and math.isfinite(y) and abs(x - y) <= 2e-6
+                  for x, y in zip(a, b)
+              )
+          
+          def _r34_vector(raw, length):
+              assert raw.startswith("[") and raw.endswith("]")
+              parts = raw[1:-1].split(", ")
+              assert len(parts) == length
+              values = [_r34_f32(float(p)) for p in parts]
+              return values
+          
+          def _r34_oracle(name):
+              f = _r34_f32
+              mass0, mass1, plane_y, kind, red = R34_CASES[name]
+              inv = [f(1.0 / f(mass0)), f(1.0 / f(mass1)) if mass1 is not None else 0.0]
+              assert all(math.isfinite(v) and v >= 0.0 for v in inv)
+              if plane_y is None:
+                  before = [0.0, 0.0, 0.0, 0.25, 0.0, 0.0]
+                  normal = [1.0, 0.0, 0.0]
+                  penetration = 0.25
+              else:
+                  before = [0.0, f(plane_y), 0.0, 0.0, 0.0, 0.0]
+                  normal = [-0.0, -1.0, -0.0]
+                  penetration = f(0.25 - f(plane_y))
+              depth = f(f(penetration - f(0.005)) * f(0.2))
+              total = f(inv[0] + inv[1])
+              quotient = f(depth / total)
+              correction = [f(n * quotient) for n in normal]
+              legacy, target = before.copy(), before.copy()
+              wide_sum = inv[0] + inv[1]
+              for i in range(2):
+                  sign = -1.0 if i == 0 else 1.0
+                  weight = sign * depth * (inv[i] / wide_sum)
+                  for axis in range(3):
+                      j = i * 3 + axis
+                      if inv[i] > 0:
+                          legacy[j] = f(before[j] + sign * f(correction[axis] * inv[i]))
+                      target[j] = f(before[j] + normal[axis] * weight)
+              assert all(math.isfinite(v) for v in target)
+              if kind == "LegacyFinite":
+                  assert math.isfinite(total) and math.isfinite(quotient)
+                  assert _r34_near(legacy, target)
+              elif kind == "SumOverflow":
+                  assert total == math.inf and quotient == 0.0
+                  assert _r34_equal(legacy, before)
+              else:
+                  assert math.isfinite(total) and total > 0.0 and quotient == math.inf
+                  assert math.isnan(legacy[0]) and legacy[1] == math.inf and math.isnan(legacy[2])
+                  assert _r34_equal(legacy[3:], before[3:])
+              return inv, penetration, total, quotient, before, target, legacy, kind, red
+          
+          def classify_r34_physics(log, rc):
+              """Classify one profile. Use both independently; only matching complete red/no-gap is actionable."""
+              rows = []
+              try:
+                  for line in log.splitlines():
+                      if "R34_POSITION case=" not in line:
+                          continue
+                      m = R34_ROW.fullmatch(line[line.index("R34_POSITION case="):].strip())
+                      assert m, "malformed R34 row"
+                      (name, rev, kind, observed, pen, inv, total, quotient,
+                       actual0, actual1, target0, target1) = m.groups()
+                      assert (name, rev) == R34_ORDER[len(rows)], "wrong case/order/duplicate"
+                      (expected_inv, expected_pen, expected_total, expected_quotient, before,
+                       target, legacy, expected_kind, red) = _r34_oracle(name)
+                      assert kind == expected_kind, "wrong candidate kind"
+                      assert _r34_equal(_r34_vector(inv, 2), expected_inv), "inverse mass oracle"
+                      assert _r34_equal([float(pen)], [expected_pen]), "penetration oracle"
+                      assert _r34_equal([float(total)], [expected_total]), "sum oracle"
+                      assert _r34_equal([float(quotient)], [expected_quotient]), "quotient oracle"
+                      actual = _r34_vector(actual0, 3) + _r34_vector(actual1, 3)
+                      printed_target = _r34_vector(target0, 3) + _r34_vector(target1, 3)
+                      assert _r34_equal(printed_target, target), "independent f64 target mismatch"
+                      if red == "control":
+                          assert observed == "control", "ordinary control marker"
+                          assert _r34_equal(actual, legacy) and _r34_near(actual, target), "legacy compatibility"
+                      elif observed == "corrected":
+                          assert _r34_near(actual, target), "corrected samples not within ratio oracle"
+                      else:
+                          assert observed == red, "candidate fault mode mismatch"
+                          assert _r34_equal(actual, legacy), "candidate positions do not match exact expected fault"
+                      rows.append({
+                          "case": name, "reverse": rev, "kind": kind, "observed": observed,
+                          "penetration": pen, "inv": inv, "sum": total, "quotient": quotient,
+                          "actual0": actual0, "actual1": actual1, "target0": target0, "target1": target1,
+                      })
+                  assert len(rows) == 16, f"only {len(rows)} complete case rows"
+                  complete = []
+                  for line in log.splitlines():
+                      if "R34_POSITION_COMPLETE" in line:
+                          m = R34_COMPLETE.fullmatch(line[line.index("R34_POSITION_COMPLETE"):].strip())
+                          assert m, "malformed completion marker"
+                          complete.append(json.loads(m.group(1)))
+                  assert len(complete) == 1, "missing/duplicate completion"
+                  faults = [f"{r['case']}/{r['reverse']}" for r in rows
+                            if r["observed"] in ("suppressed", "nonfinite")]
+                  assert complete[0] == faults, "completion list disagreement"
+                  panic_line = "R34 guarded position correction mismatch: " + json.dumps(R34_FAULTS)
+                  red_result = "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;"
+                  green_result = "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;"
+                  assert log.count("test result: ") == 1, "missing/duplicate harness result"
+                  if faults == R34_FAULTS:
+                      assert rc == 101 and log.count(panic_line) == 1, "wrong expected red terminal"
+                      assert log.count("panicked at ") == 1 and log.count(red_result) == 1, "unrelated panic/harness"
+                      assert re.search(r"thread '" + R34_TEST + r"'[^\r\n]* panicked at ", log), "wrong failing test"
+                      verdict = "confirmed_guarded_red"
+                  elif not faults:
+                      assert rc == 0 and log.count(green_result) == 1, "wrong all-correct terminal"
+                      assert "panicked at " not in log and "R34 guarded position correction mismatch:" not in log
+                      verdict = "no_gap"
+                  else:
+                      raise AssertionError("partial/mixed candidate failures")
+                  return {"verdict": verdict, "rc": rc, "rows": rows, "faults": faults,
+                          "controls": 10, "candidates": 6}
+              except (AssertionError, ValueError, OverflowError, IndexError, KeyError) as exc:
+                  return {"verdict": "inconclusive_guard_or_compile", "rc": rc, "rows": rows,
+                          "reason": str(exc) or type(exc).__name__}
+          
+          
+          import json,math,re
+          # R35 frozen kinematic motion guarded baseline. Pure stdlib; source-only.
+          import json
+          import math
+          import re
+          import struct
+          
+          R35_TEST = "frozen_kinematic_scripts_do_not_drive_fixed_contacts_or_ball_joints"
+          R35_CASES = ("linear", "angular", "tangent")
+          R35_MODES = ("clear", "frozen", "drive")
+          R35_BOOL = ("false", "true")
+          R35_ORDER = (
+              [("contact", case, mode, reverse)
+               for case in R35_CASES for reverse in R35_BOOL for mode in R35_MODES]
+              + [("negative", mode, reverse) for mode in ("miss", "sensor") for reverse in R35_BOOL]
+              + [("joint", mode, reverse, swapped)
+                 for reverse in R35_BOOL for swapped in R35_BOOL for mode in R35_MODES]
+          )
+          R35_FAULTS = (
+              [f"contact/{case}/frozen/{reverse}" for case in R35_CASES for reverse in R35_BOOL]
+              + [f"joint/frozen/{reverse}/{swapped}" for reverse in R35_BOOL for swapped in R35_BOOL]
+          )
+          _R35_ARR = r"\[[^\]\r\n]*\]"
+          _R35_NUM = r"[^\s]+"
+          R35_CONTACT = re.compile(
+              r"R35_CONTACT case=(linear|angular|tangent) mode=(clear|frozen|drive) "
+              r"reverse=(false|true) observed=(control|corrected|phantom) contacts=1 triggers=0 "
+              rf"penetration=({_R35_NUM}) normal=({_R35_ARR}) point=({_R35_ARR}) "
+              rf"platform_position=({_R35_ARR}) platform_velocity=({_R35_ARR}) platform_omega=({_R35_ARR}) "
+              rf"load_position=({_R35_ARR}) load_velocity=({_R35_ARR}) load_omega=({_R35_ARR}) "
+              rf"script_velocity=({_R35_ARR}) script_omega=({_R35_ARR})$"
+          )
+          R35_NEG = re.compile(
+              r"R35_NEG mode=(miss|sensor) reverse=(false|true) contacts=0 triggers=(0|1) "
+              rf"load_position=({_R35_ARR}) load_velocity=({_R35_ARR}) load_omega=({_R35_ARR}) "
+              rf"platform_velocity=({_R35_ARR})$"
+          )
+          R35_JOINT = re.compile(
+              r"R35_JOINT mode=(clear|frozen|drive) reverse=(false|true) swapped=(false|true) "
+              r"observed=(control|corrected|phantom) contacts=0 triggers=0 "
+              rf"platform_position=({_R35_ARR}) platform_velocity=({_R35_ARR}) platform_omega=({_R35_ARR}) "
+              rf"load_position=({_R35_ARR}) load_velocity=({_R35_ARR}) load_omega=({_R35_ARR}) gap=({_R35_ARR})$"
+          )
+          R35_COMPLETE = re.compile(
+              r"R35_FROZEN_COMPLETE contact_rows=18 joint_rows=12 negatives=4 controls=24 candidates=10 faults=(\[[^\]\r\n]*\])$"
+          )
+          _R35_ZERO = [0.0, 0.0, 0.0]
+          _R35_TOL = 2e-5
+          
+          def _r35_f32(x):
+              return struct.unpack("<f", struct.pack("<f", x))[0]
+          
+          def _r35_vec(raw):
+              assert raw.startswith("[") and raw.endswith("]")
+              parts = raw[1:-1].split(", ")
+              assert len(parts) == 3
+              actual = [_r35_f32(float(x)) for x in parts]
+              assert all(math.isfinite(x) for x in actual)
+              return actual
+          
+          def _r35_near(a, b):
+              return len(a) == len(b) and all(
+                  math.isfinite(x) and math.isfinite(y) for x, y in zip(a, b)
+              ) and math.hypot(*(x-y for x,y in zip(a,b))) <= _R35_TOL
+          
+          def _r35_motion(case, mode):
+              if mode == "clear":
+                  return [_R35_ZERO, _R35_ZERO]
+              if case in ("linear", "tangent"):
+                  return [[2.0, 0.0, 0.0], _R35_ZERO]
+              return [_R35_ZERO, [0.0, 0.0, -4.0]]
+          
+          def _r35_contact_oracle(case, mode):
+              f = _r35_f32
+              radius, dt = .25, 1/64
+              driving = mode == "drive"
+              platform_pos = [2*dt,0.0,0.0] if driving and case != "angular" else _R35_ZERO
+              center = ([0.0, f(.6875 + f(-8*dt*dt)), 0.0] if case == "tangent"
+                        else [.6875,.25,0.0])
+              rotated = driving and case == "angular"
+              if case == "linear":
+                  face = f(.5 + platform_pos[0])
+                  normal, point = [1.0,0.0,0.0], [face,center[1],0.0]
+                  penetration = f(radius - f(center[0] - face))
+                  expected_v, expected_w = [2.0,0.0,0.0], _R35_ZERO
+              elif rotated:
+                  # q=(1,0,0,-.03125), represented f32 normalization; compute
+                  # independent f64 rotated rectangle closest interior face.
+                  z = f(-2 * dt)
+                  norm = f(math.sqrt(f(1.0 + f(z*z))))
+                  inv = f(1/norm)
+                  w,z = inv, f(z*inv)
+                  length = math.hypot(w,z)
+                  w,z = w/length,z/length
+                  c,s = 1-2*z*z, 2*w*z
+                  lx,ly = c*center[0]+s*center[1], -s*center[0]+c*center[1]
+                  assert .5 < lx < .75 and abs(ly)<.5
+                  normal = [f(c),f(s),0.0]
+                  point = [f(.5*c-ly*s),f(.5*s+ly*c),0.0]
+                  penetration = f(.75-lx)
+                  speed=f(4*ly)
+                  expected_v,expected_w = [f(v*speed) for v in normal],_R35_ZERO
+              elif case == "angular":
+                  normal,point,penetration=[1.0,0.0,0.0],[.5,.25,0.0],.0625
+                  expected_v,expected_w=[1.0,0.0,0.0],_R35_ZERO
+              elif case == "tangent":
+                  normal,point=[0.0,1.0,0.0],[0.0,.5,0.0]
+                  penetration=f(radius-f(center[1]-.5))
+                  jn=f(8*dt)
+                  arm=f(radius-penetration)
+                  moment=f(f(f(.4)*radius)*radius)
+                  assert f(2.0 / f(1.0 + f(f(arm*arm)/moment)))>jn
+                  expected_v=[jn,0.0,0.0]
+                  expected_w=[0.0,0.0,f(f(jn*arm)/moment)]
+              else:
+                  raise AssertionError("unexpected case")
+              depth=f(f(penetration-f(.005))*f(.2))
+              pos=[f(x+f(n*depth)) for x,n in zip(center,normal)]
+              return {
+                  "normal":normal,"point":point,"penetration":penetration,
+                  "load_position":pos,"platform_position":platform_pos,
+                  "expected_v":expected_v,"expected_w":expected_w,
+                  "rotated":rotated,
+                  "exact_script":not rotated and case!="tangent",
+              }
+          
+          def _r35_check_response(mode, observed, v, w, ev, ew, exact):
+              assert math.hypot(*ev) > .05, "nontrivial script oracle"
+              matches = (v==ev and w==ew) if exact else (_r35_near(v,ev) and _r35_near(w,ew))
+              if mode == "clear":
+                  assert observed=="control" and v==_R35_ZERO and w==_R35_ZERO, "stationary control"
+              elif mode == "drive":
+                  assert observed=="control" and matches, "moving/re-enabled control"
+              elif observed=="corrected":
+                  assert v==_R35_ZERO and w==_R35_ZERO, "false corrected marker"
+              else:
+                  assert observed=="phantom" and matches, "unexpected nonzero frozen response"
+          
+          def classify_r35_physics(log, rc):
+              """One profile; require same complete verdict and row payload both profiles."""
+              rows, keys, faults = [], [], []
+              try:
+                  for line in log.splitlines():
+                      kind=next((s for s in ("R35_CONTACT ","R35_NEG ","R35_JOINT ") if s in line),None)
+                      if kind is None:
+                          continue
+                      line=line[line.index(kind):].strip()
+                      if kind=="R35_CONTACT ":
+                          m=R35_CONTACT.fullmatch(line)
+                          assert m, "malformed contact row"
+                          (case,mode,reverse,observed,pen,normal,point,pp,pv,pw,lp,lv,lw,sv,sw)=m.groups()
+                          key=("contact",case,mode,reverse)
+                          exp=_r35_contact_oracle(case,mode)
+                          compare=_r35_near if exp["rotated"] else lambda a,b: a==b
+                          assert compare([_r35_f32(float(pen))],[exp["penetration"]]), "penetration oracle"
+                          assert compare(_r35_vec(normal),exp["normal"]), "normal oracle"
+                          assert compare(_r35_vec(point),exp["point"]), "point oracle"
+                          assert compare(_r35_vec(lp),exp["load_position"]), "position correction oracle"
+                          assert _r35_vec(pp)==exp["platform_position"], "frozen or moving platform pose"
+                          exp_v,exp_w=_r35_motion(case,mode)
+                          assert _r35_vec(pv)==exp_v and _r35_vec(pw)==exp_w, "stored script"
+                          assert _r35_near(_r35_vec(sv),exp["expected_v"]), "script linear oracle"
+                          assert _r35_near(_r35_vec(sw),exp["expected_w"]), "script angular oracle"
+                          _r35_check_response(mode,observed,_r35_vec(lv),_r35_vec(lw),
+                                              exp["expected_v"],exp["expected_w"],exp["exact_script"])
+                          if observed=="phantom":
+                              faults.append(f"contact/{case}/{mode}/{reverse}")
+                          row={"kind":"contact","case":case,"mode":mode,"reverse":reverse,
+                               "observed":observed,"penetration":pen,"normal":normal,"point":point,
+                               "platform_position":pp,"platform_velocity":pv,"platform_omega":pw,
+                               "load_position":lp,"load_velocity":lv,"load_omega":lw,
+                               "script_velocity":sv,"script_omega":sw}
+                      elif kind=="R35_NEG ":
+                          m=R35_NEG.fullmatch(line)
+                          assert m,"malformed negative row"
+                          mode,reverse,triggers,pos,v,w,pv=m.groups()
+                          key=("negative",mode,reverse)
+                          assert int(triggers)==(1 if mode=="sensor" else 0), "negative triggers"
+                          assert _r35_vec(pos)==([.6875,.25,0.0] if mode=="sensor" else [1.5,0.0,0.0])
+                          assert _r35_vec(v)==_R35_ZERO and _r35_vec(w)==_R35_ZERO
+                          assert _r35_vec(pv)==[2.0,0.0,0.0], "stored script negative"
+                          row={"kind":"negative","mode":mode,"reverse":reverse,"triggers":int(triggers),
+                               "load_position":pos,"load_velocity":v,"load_omega":w,"platform_velocity":pv}
+                      else:
+                          m=R35_JOINT.fullmatch(line)
+                          assert m,"malformed joint row"
+                          mode,reverse,swapped,observed,pp,pv,pw,lp,lv,lw,gap=m.groups()
+                          key=("joint",mode,reverse,swapped)
+                          offset=.03125 if mode=="drive" else 0.0
+                          assert _r35_vec(pp)==[offset,0.0,0.0], "joint platform pose"
+                          assert _r35_vec(lp)==[1.0+offset,0.0,0.0], "joint load pose"
+                          assert _r35_vec(gap)==_R35_ZERO,"exact joint gap"
+                          exp_v,exp_w=_r35_motion("linear",mode)
+                          assert _r35_vec(pv)==exp_v and _r35_vec(pw)==exp_w, "joint stored script"
+                          _r35_check_response(mode,observed,_r35_vec(lv),_r35_vec(lw),
+                                              [2.0,0.0,0.0],_R35_ZERO,True)
+                          if observed=="phantom":
+                              faults.append(f"joint/{mode}/{reverse}/{swapped}")
+                          row={"kind":"joint","mode":mode,"reverse":reverse,"swapped":swapped,
+                               "observed":observed,"platform_position":pp,"platform_velocity":pv,
+                               "platform_omega":pw,"load_position":lp,"load_velocity":lv,
+                               "load_omega":lw,"gap":gap}
+                      assert len(keys)<len(R35_ORDER) and key==R35_ORDER[len(keys)], "wrong row order/duplicate"
+                      keys.append(key)
+                      rows.append(row)
+                  assert keys==R35_ORDER, f"only {len(keys)} guarded rows"
+                  markers=[]
+                  for line in log.splitlines():
+                      if "R35_FROZEN_COMPLETE" in line:
+                          m=R35_COMPLETE.fullmatch(line[line.index("R35_FROZEN_COMPLETE"):].strip())
+                          assert m, "malformed completion marker"
+                          markers.append(json.loads(m.group(1)))
+                  assert markers==[faults], "completion fault inventory disagreement"
+                  red_result="test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;"
+                  green_result="test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out;"
+                  assert log.count("test result: ")==1,"missing or duplicate harness result"
+                  if faults==R35_FAULTS:
+                      panic="R35 guarded frozen kinematic phantom motion: "+json.dumps(R35_FAULTS)
+                      assert rc==101 and log.count(panic)==1,"wrong guarded red terminal"
+                      assert log.count("panicked at ")==1 and log.count(red_result)==1
+                      assert re.search(r"thread '"+R35_TEST+r"'[^\r\n]* panicked at ",log)
+                      verdict="confirmed_guarded_red"
+                  elif not faults:
+                      assert rc==0 and log.count(green_result)==1,"wrong green terminal"
+                      assert "panicked at " not in log and "R35 guarded frozen kinematic phantom motion:" not in log
+                      verdict="no_gap"
+                  else:
+                      raise AssertionError("partial/mixed candidate outcomes")
+                  return {"verdict":verdict,"rc":rc,"rows":rows,"faults":faults,
+                          "contact_rows":18,"joint_rows":12,"negative_rows":4,
+                          "controls":24,"candidates":10}
+              except (AssertionError,ValueError,OverflowError,IndexError,KeyError,struct.error) as exc:
+                  return {"verdict":"inconclusive_guard_or_compile","rc":rc,
+                          "rows":rows,"reason":str(exc) or type(exc).__name__}
+          
+          from pathlib import Path
+          import hashlib
+          root=Path('dist/r35-physics-corrected')
+          exits={}
+          for line in (root/'exit-codes.tsv').read_text().splitlines():
+              name,rc=line.split('\t')
+              assert name not in exits
+              exits[name]=int(rc)
+          assert set(exits)=={'debug','release','r35_debug','r35_release','clippy','format'}
+          required=[
+              'box_stack_rests_and_sleeps',
+              'restored_support_wake_timers_allow_resting_stack_to_stay_asleep',
+              'energetic_wake_without_restored_fixed_support_does_not_reset_source_timer',
+              'newly_woken_single_body_rechecks_fixed_box_and_plane_contacts_once',
+              'newly_woken_joint_peer_rechecks_fixed_box_and_plane_contacts_once',
+              'newly_woken_fixed_mesh_contacts_use_same_pair_ordering',
+              'already_eligible_stationary_kinematic_contact_is_not_duplicated',
+              'new_kinematic_hit_restores_fixed_supports_without_a_second_wake_pass',
+              'restored_static_contacts_still_exclude_directly_joined_pair',
+              'dormant_contact_closure_matches_exhaustive_contact_component',
+              'woken_static_candidates_match_only_exact_fixed_cross_role_pairs',
+              'driven_seed_traverses_exact_present_edges_without_regenerating_active_pairs',
+              'energetic_hit_wakes_discrete_contact_chain_before_solver',
+              'dormant_contact_wake_closure_traverses_explicit_joint_members',
+              'restored_dormant_contact_resets_only_its_naturally_resting_impact_source',
+              'arriving_kinematic_wakes_dormant_chain_before_solver',
+              'existing_kinematic_contact_does_not_make_dormant_neighbor_a_fixed_wall',
+              'simultaneous_dynamic_and_kinematic_wake_is_not_contact_id_order_dependent',
+              'stationary_sensor_and_geometric_miss_do_not_wake_dormant_chain',
+              'awake_intermediary_does_not_turn_a_dormant_contact_load_into_a_fixed_wall',
+              'restored_support_through_awake_bridge_resets_only_the_causal_impact_timer',
+              'one_driven_wake_component_ignores_disconnected_mixed_contact_groups',
+              'one_actual_driver_has_identical_response_with_disconnected_contact_background',
+              'low_speed_indirect_transport_does_not_accumulate_sleep_induced_tangential_slip',
+              'frictionless_and_sliding_indirect_loads_keep_ordinary_sleep',
+              'frictional_transport_recovers_initial_slip_without_periodic_sleep',
+              'sticking_transport_requires_matching_finite_center_and_surface_motion',
+              'sticking_transport_sleep_only_defers_imminent_reached_movers',
+              'explicit_kinematic_joint_sleep_seeds_are_only_commanded_endpoints',
+              'remote_joint_supported_transport_matches_same_order_awake_control',
+              'stationary_and_nonsticking_joint_supported_loads_keep_ordinary_sleep',
+              'near_parallel_obb_separation_matches_full_sat_for_solids_and_sensors',
+              'skipped_cross_proves_near_parallel_separation_without_rejecting_touch',
+              'skipped_cross_requires_both_support_proofs_and_finite_geometry',
+              'checked_finite_mass_position_correction_matches_ratio_oracle',
+              'finite_position_correction_keeps_legacy_rounding_and_effective_zero_weights',
+              'wide_position_ratio_commits_both_finite_endpoints',
+              'unrepresentable_position_update_leaves_both_endpoints_unchanged',
+              'invalid_or_zero_effective_position_rows_do_not_commit',
+              'frozen_kinematic_scripts_do_not_drive_fixed_contacts_or_ball_joints',
+              'frozen_kinematic_restitution_uses_stationary_relative_motion',
+              'frozen_distance_joint_resumes_stored_script_after_repeated_steps',
+              'rotated_frozen_hinge_keeps_angular_script_until_reenabled',
+              'fixed_joint_brake_frame_ignores_stored_motion',
+          ]
+          summary_pattern=re.compile(r'R31 transport summary reverse=(true|false): skipped_advances=(\d+) actual_slip=(\S+) manual_slip=(\S+) difference=(\S+)')
+          private_pattern=re.compile(r'R31 synthetic background=(\d+) reverse=(true|false): bodies=(\d+) present=(\d+) reached=5 woken=3 restored=1 reference_index=\((\d+), (\d+), (\d+)\)')
+          public_pattern=re.compile(r'R31 actual-drive background=(\d+) reverse=(true|false) kinematic=(true|false): contacts=(\d+) untouched=(\d+) momentum=(\S+)')
+          negative_pattern=re.compile(r'R31 ordinary sleep reverse=(true|false) sliding=(true|false): slept=(true|false)')
+          positive_pattern=re.compile(r'R31 initial slip reverse=(true|false) direction=(-?1) iterations=(10|32): exact awake response')
+          joint_summary_pattern=re.compile(r'R32 joint transport summary reverse=(true|false) direction=(-?1) dormant_steps=(\d+) actual_slip=(\S+) manual_slip=(\S+) difference=(\S+) actual_max_joint_error=(\S+) manual_max_joint_error=(\S+)')
+          joint_exact_pattern=re.compile(r'R32 joint exact response reverse=(true|false) direction=(-?1): equal=(true|false) dormant_steps=(\d+)')
+          joint_milestone_pattern=re.compile(r'R32 joint transport reverse=(true|false) direction=(-?1) step=1200 dormant_steps=(\d+) actual_rel_x=(\S+) manual_rel_x=(\S+) actual_vx=(\S+) manual_vx=(\S+)')
+          joint_stop_pattern=re.compile(r'R32 joint stopped reverse=(true|false) direction=(-?1): slept=true unrelated_unchanged=true')
+          stationary_pattern=re.compile(r'R32 stationary joint support reverse=(true|false): slept=(true|false)')
+          nonsticking_pattern=re.compile(r'R32 nonsticking joint support reverse=(true|false) sliding=(true|false): slept=(true|false)')
+          keys={(r,d) for r in ('true','false') for d in ('-1','1')}
+          obb_pattern=re.compile(r'R33 obb case=(\w+) translated=(true|false) reverse=(true|false) sensor=(true|false) oracle_overlap=(true|false) min_overlap=(\S+) cross00_len2=(\S+) broadphase=(true|false) actual=(true|false) contacts=(\d+) triggers=(\d+)')
+          obb_cases={'near_miss':('false','true'),'near_overlap':('true','true'),'above_cutoff_miss':('false','true'),'clear_miss':('false','false'),'parallel_overlap':('true','true'),'parallel_miss':('false','false'),'ordinary_overlap':('true','true')}
+          obb_keys={(c,t,r,s) for c in obb_cases for t in ('true','false') for r in ('true','false') for s in ('true','false')}
+          def obb_ok(row):
+              c,t,r,s,oracle,minimum,axis2,broad,actual,nc,nt=row
+              if c not in obb_cases or (oracle,broad)!=obb_cases[c] or actual!=oracle:
+                  return False
+              m,x=float(minimum),float(axis2)
+              if not math.isfinite(m) or not math.isfinite(x) or abs(m)<=.0001 or (m>0.)!=(oracle=='true'):
+                  return False
+              if c=='near_miss' and not (-.00036<m<-.00035 and 6e-7<=x<1e-6):
+                  return False
+              if c=='above_cutoff_miss' and not (-.00036<m<-.00035 and x>1e-6):
+                  return False
+              if c.startswith('parallel_') and x!=0.:
+                  return False
+              if s=='true':
+                  return int(nc)==0 and int(nt)==(1 if actual=='true' else 0)
+              return int(nt)==0 and (int(nc)>0)==(actual=='true')
+          results={}
+          for profile in ('debug','release'):
+              log=(root/f'{profile}.log').read_text()
+              rows=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;',log)
+              counts=[sum(map(int,cols)) for cols in zip(*rows)] if rows else [0,0,0]
+              absent=[]
+              for n in required:
+                  found=re.findall(r'^test (?:tests::|collision::tests::|contact_impulse::tests::|joint::numerical_tests::)?'+re.escape(n)+r' \.\.\.([^\n]*)',log,re.M)
+                  if len(found)!=1 or 'ignored' in found[0] or 'FAILED' in found[0]:
+                      absent.append(n)
+              summary=summary_pattern.findall(log)
+              exact_transport=len(summary)==2 and {r for r,*_ in summary}=={'true','false'} and all(int(s)==0 and math.isfinite(float(a)) and float(a)==float(m) and float(d)==0.0 for r,s,a,m,d in summary)
+              private=private_pattern.findall(log)
+              node_counts={0:1,16:23,128:135,512:519}
+              exact_private=len(private)==8 and {(int(n),r) for n,r,*_ in private}=={(n,r) for n in node_counts for r in ('true','false')} and all(int(b)==5*(int(n)+1) and int(p)==3*(int(n)+1) and int(k)==node_counts[int(n)] for n,r,b,p,k,_,_ in private)
+              public=public_pattern.findall(log)
+              exact_public=len(public)==12 and {(int(n),r,k) for n,r,k,*_ in public}=={(n,r,k) for n in (0,16,64) for r in ('true','false') for k in ('true','false')} and all(int(c)==4*(int(n)+1)+1 and int(u)==5*int(n) and math.isfinite(float(m)) and (k=='true' or abs(float(m)-12.)<2.1e-5) for n,r,k,c,u,m in public)
+              negative=negative_pattern.findall(log)
+              positive=positive_pattern.findall(log)
+              exact_negative=len(negative)==4 and set(negative)=={(r,s,'true') for r in ('true','false') for s in ('true','false')}
+              exact_positive=len(positive)==8 and set(positive)=={(r,d,i) for r in ('true','false') for d in ('-1','1') for i in ('10','32')}
+              joint=joint_summary_pattern.findall(log)
+              joint_exact=joint_exact_pattern.findall(log)
+              joint_milestone=joint_milestone_pattern.findall(log)
+              joint_stop=joint_stop_pattern.findall(log)
+              stationary=stationary_pattern.findall(log)
+              nonsticking=nonsticking_pattern.findall(log)
+              exact_joint=len(joint)==4 and {(r,d) for r,d,*_ in joint}==keys and all(int(s)==0 and all(math.isfinite(float(v)) for v in (a,m,e,ja,jm)) and float(a)==float(m) and float(e)==0. and abs(float(m))<.002 and 0.<=float(ja)==float(jm)<.01 for r,d,s,a,m,e,ja,jm in joint)
+              exact_joint_response=len(joint_exact)==4 and set(joint_exact)=={(r,d,'true','0') for r,d in keys}
+              exact_joint_milestone=len(joint_milestone)==4 and {(r,d) for r,d,*_ in joint_milestone}==keys and all(int(s)==0 and all(math.isfinite(float(v)) for v in (a,m,va,vm)) and float(a)==float(m) and float(va)==float(vm) for r,d,s,a,m,va,vm in joint_milestone)
+              exact_joint_stop=len(joint_stop)==4 and set(joint_stop)==keys
+              exact_stationary=len(stationary)==2 and set(stationary)=={('false','true'),('true','true')}
+              exact_nonsticking=len(nonsticking)==4 and set(nonsticking)=={(r,s,'true') for r in ('true','false') for s in ('true','false')}
+              obb=obb_pattern.findall(log)
+              exact_obb=len(obb)==56 and {tuple(row[:4]) for row in obb}==obb_keys and all(obb_ok(row) for row in obb)
+              start=log.find('R34_POSITION case=')
+              end=log.find('test result: ',start) if start>=0 else -1
+              endline=log.find('\n',end) if end>=0 else -1
+              if start<0 or end<0 or endline<0:
+                  r34={'verdict':'inconclusive_guard_or_compile','reason':'missing complete R34 log section','rows':[]}
+              else:
+                  r34=classify_r34_physics(log[start:endline],exits[profile])
+              exact_r34=(r34['verdict']=='no_gap' and len(r34.get('rows',[]))==16
+                         and sum(r['observed']=='control' for r in r34['rows'])==10
+                         and sum(r['observed']=='corrected' for r in r34['rows'])==6
+                         and not r34['faults'])
+              # Standalone exact named test log preserves the independently pinned
+              # baseline guard's one-result requirement. Full crate run also exercises
+              # the same public test and all supplemental cases.
+              r35=classify_r35_physics((root/f'r35_{profile}.log').read_text(),exits[f'r35_{profile}'])
+              r35_rows=r35.get('rows',[])
+              def canonical_value(v):
+                  if isinstance(v,str) and v.startswith('['):
+                      return [0.0 if x==0 else x for x in json.loads(v)]
+                  return v
+              stable=[{k:canonical_value(v) for k,v in row.items()
+                       if row.get('observed')!='corrected' or k not in ('load_velocity','load_omega','observed')}
+                      for row in r35_rows]
+              stable_sha=hashlib.sha256(json.dumps(stable,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+              exact_r35=(r35['verdict']=='no_gap' and r35['rc']==0 and len(r35_rows)==34
+                         and r35['controls']==24 and r35['candidates']==10 and not r35['faults']
+                         and sum(row.get('observed')=='corrected' for row in r35_rows)==10
+                         and stable_sha=='6254451fa9b669e0e065667ea0dfa7e26a26ff2b5ffaffaf5d36d2c6f0ff253a')
+              supplemental=[
+                  'R35_RESTITUTION_COMPLETE controls=6',
+                  'R35_DISTANCE_RESUME_COMPLETE controls=4 frozen_steps=8',
+                  'R35_HINGE_RESUME_COMPLETE controls=4 frozen_steps=8',
+              ]
+              exact_supplemental=all(log.count(marker)==1 for marker in supplemental)
+              runtime_pass=exits[profile]==0 and counts==[222,0,5] and exact_r35 and exact_supplemental and exact_r34 and not absent and exact_transport and exact_private and exact_public and exact_negative and exact_positive and exact_joint and exact_joint_response and exact_joint_milestone and exact_joint_stop and exact_stationary and exact_nonsticking and exact_obb
+              results[profile]={'exit':exits[profile],'passed_failed_ignored':counts,'missing_or_nonpassing_named_controls':absent,'r31_transport_exact_no_skipped_advance':exact_transport,'r31_transport_summaries':summary,'r31_private_graph_pass':exact_private,'r31_private_reference_rows':private,'r31_public_graph_pass':exact_public,'r31_public_rows':public,'r31_negative_ordinary_sleep':exact_negative,'r31_negative_rows':negative,'r31_initial_slip_exact_awake_response':exact_positive,'r31_initial_slip_rows':positive,'r32_transport_exact_no_dormant_steps':exact_joint,'r32_transport_summaries':joint,'r32_response_exact':exact_joint_response,'r32_response_rows':joint_exact,'r32_final_milestones_exact':exact_joint_milestone,'r32_final_milestones':joint_milestone,'r32_stopped_controls':exact_joint_stop,'r32_stopped_rows':joint_stop,'r32_stationary_controls':exact_stationary,'r32_stationary_rows':stationary,'r32_nonsticking_controls':exact_nonsticking,'r32_nonsticking_rows':nonsticking,'r33_full_sat_exact':exact_obb,'r33_full_sat_rows':obb,'r34_exact_position_rows_pass':exact_r34,'r34_position_classification':r34,'r35_frozen_motion_pass':exact_r35,'r35_stable_old_rows_sha256':stable_sha,'r35_frozen_motion_classification':r35,'r35_extra_controls_pass':exact_supplemental,'runtime_pass':runtime_pass}
+          same_r34=results['debug']['r34_position_classification']==results['release']['r34_position_classification']
+          same_r35=results['debug']['r35_frozen_motion_classification']==results['release']['r35_frozen_motion_classification']
+          report={'source':'040baddd58a28812807469c461d04d2c793cf715','tree':'33a72bb0f031ad75282e120c5494a6b663e682f6','scope':'Full scoped native physics debug/release: fixed non-kinematic pose uses zero effective prescribed motion in contact and joint solvers, retained script/re-enable, exact 34 guarded rows and supplemental controls, unchanged R31-R34 checks. No general physics precision, CCD or throughput claim.','same_r34_rows_both_profiles':same_r34,'same_r35_rows_both_profiles':same_r35,'all_runtime_green':same_r34 and same_r35 and all(v['runtime_pass'] for v in results.values()),'strict_clippy_exit':exits['clippy'],'format_exit':exits['format'],'results':results}
+          (root/'classification.json').write_text(json.dumps(report,indent=2)+'\n')
+          print(json.dumps(report,indent=2))
+          PY
+          python3 -B "$out/classifier.py" | tee "$out/classification.log"
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          if [[ -d dist/r35-physics-corrected ]]; then
+            (cd dist/r35-physics-corrected; find . -type f -not -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r35-physics-frozen-kinematic-corrected-native
+          path: dist/r35-physics-corrected/
+          if-no-files-found: ignore
+      - name: Require actual complete green runtime and strict checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('dist/r35-physics-corrected/classification.json').read_text())
+          print('Full physics runtime:',r['all_runtime_green'],'Clippy:',r['strict_clippy_exit'],'fmt:',r['format_exit'])
+          raise SystemExit(0 if r['all_runtime_green'] and r['strict_clippy_exit']==0 and r['format_exit']==0 else 1)
+          PY
