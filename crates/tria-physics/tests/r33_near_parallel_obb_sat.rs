@@ -82,10 +82,12 @@ fn full_sat(a: RigidBody, b: RigidBody, half: Vec3) -> Vec<Projection> {
             return; // Exactly degenerate, never an arbitrary angular cutoff.
         }
         let unit = raw.map(|x| x / length_squared.sqrt());
-        let overlap =
-            projection_radius(aa, half, unit) + projection_radius(bb, half, unit)
-                - dot(delta, unit).abs();
-        assert!(overlap.is_finite(), "R33 GUARD: nonfinite oracle projection");
+        let overlap = projection_radius(aa, half, unit) + projection_radius(bb, half, unit)
+            - dot(delta, unit).abs();
+        assert!(
+            overlap.is_finite(),
+            "R33 GUARD: nonfinite oracle projection"
+        );
         out.push(Projection {
             axis,
             length_squared,
@@ -245,8 +247,7 @@ fn near_parallel_obb_separation_matches_full_sat_for_solids_and_sensors() {
                                 .map(|p| p.overlap)
                                 .fold(f64::INFINITY, f64::min);
                             assert!(
-                                (6e-7..1e-6).contains(&cross00_len2)
-                                    && retained_min > 0.00030,
+                                (6e-7..1e-6).contains(&cross00_len2) && retained_min > 0.00030,
                                 "R33 GUARD: candidate no longer isolates skipped cross axis"
                             );
                         } else {

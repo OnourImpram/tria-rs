@@ -1326,10 +1326,34 @@ mod tests {
                 let raw = aa[0].cross(bb[0]);
                 assert!(raw != Vec3::ZERO && raw.length_squared() < 1e-6);
                 b.position = origin + Vec3::new(0., -0.02025, 0.02025) * scale;
-                assert!(skipped_cross_separates(&a, &b, half, half, &aa, &bb, (0, 0)));
-                assert!(skipped_cross_separates(&b, &a, half, half, &bb, &aa, (0, 0)));
+                assert!(skipped_cross_separates(
+                    &a,
+                    &b,
+                    half,
+                    half,
+                    &aa,
+                    &bb,
+                    (0, 0)
+                ));
+                assert!(skipped_cross_separates(
+                    &b,
+                    &a,
+                    half,
+                    half,
+                    &bb,
+                    &aa,
+                    (0, 0)
+                ));
                 b.position = origin + Vec3::new(0., -0.01975, 0.01975) * scale;
-                assert!(!skipped_cross_separates(&a, &b, half, half, &aa, &bb, (0, 0)));
+                assert!(!skipped_cross_separates(
+                    &a,
+                    &b,
+                    half,
+                    half,
+                    &aa,
+                    &bb,
+                    (0, 0)
+                ));
             }
             // Exactly touching in the relative represented input (avoid
             // translation rounding in this deliberately zero-gap control).
@@ -1338,9 +1362,25 @@ mod tests {
             b.rotation = Quat::new(1., 0., -0.00028, 0.00028);
             let aa = body_axes(&a);
             let bb = body_axes(&b);
-            assert!(!skipped_cross_separates(&a, &b, half, half, &aa, &bb, (0, 0)));
+            assert!(!skipped_cross_separates(
+                &a,
+                &b,
+                half,
+                half,
+                &aa,
+                &bb,
+                (0, 0)
+            ));
             b.rotation = Quat::IDENTITY;
-            assert!(!skipped_cross_separates(&a, &b, half, half, &aa, &aa, (0, 0)));
+            assert!(!skipped_cross_separates(
+                &a,
+                &b,
+                half,
+                half,
+                &aa,
+                &aa,
+                (0, 0)
+            ));
         }
     }
 
@@ -1352,16 +1392,48 @@ mod tests {
         b.rotation = Quat::new(1., 0., -0.00028, 0.00028);
         let aa = body_axes(&a);
         let bb = body_axes(&b);
-        assert!(skipped_cross_separates(&a, &b, half, half, &aa, &bb, (0, 0)));
+        assert!(skipped_cross_separates(
+            &a,
+            &b,
+            half,
+            half,
+            &aa,
+            &bb,
+            (0, 0)
+        ));
         // A deliberately inconsistent represented-axis witness cannot
         // reject geometry whose normalized quaternion support overlaps this
         // candidate interval. The second proof is not optional.
         b.rotation = Quat::new(1., 0., 0.00128, 0.00128);
-        assert!(!skipped_cross_separates(&a, &b, half, half, &aa, &bb, (0, 0)));
+        assert!(!skipped_cross_separates(
+            &a,
+            &b,
+            half,
+            half,
+            &aa,
+            &bb,
+            (0, 0)
+        ));
         b.rotation = Quat::new(f32::NAN, 0., 0., 0.);
-        assert!(!skipped_cross_separates(&a, &b, half, half, &aa, &bb, (0, 0)));
+        assert!(!skipped_cross_separates(
+            &a,
+            &b,
+            half,
+            half,
+            &aa,
+            &bb,
+            (0, 0)
+        ));
         b.rotation = Quat::new(1., 0., -0.00028, 0.00028);
         let invalid = Vec3::new(1., f32::NAN, 0.01);
-        assert!(!skipped_cross_separates(&a, &b, invalid, half, &aa, &bb, (0, 0)));
+        assert!(!skipped_cross_separates(
+            &a,
+            &b,
+            invalid,
+            half,
+            &aa,
+            &bb,
+            (0, 0)
+        ));
     }
 }
