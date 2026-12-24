@@ -103,6 +103,16 @@ export class OrbitControls implements Disposable {
     if (this.#disposed) return;
     this.#disposed = true;
     this.#unlisten();
+    // Let go of an active drag too, not only its event handlers. A pointer
+    // that ended or transferred its capture no longer belongs to this element.
+    for (const id of this.#pointers.keys()) {
+      try {
+        if (this.element.hasPointerCapture(id)) this.element.releasePointerCapture(id);
+      } catch {
+        // Best effort: an ended pointer or release failure must not prevent
+        // the remaining capture, style and native-control cleanup.
+      }
+    }
     this.#pointers.clear();
     if (restoreStyle) this.element.style.touchAction = this.#touchAction;
   }
