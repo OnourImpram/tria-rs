@@ -603,10 +603,14 @@ impl Prepared {
                              mut rec: DrawRecordV5,
                              mat: PhysicalMaterialUniformV5,
                              textures: MaterialTexKey| {
-            let key = (
-                bytemuck::cast::<PhysicalMaterialUniformV5, MaterialBits>(mat),
-                textures,
-            );
+            // The primitive slice has the exact same packed words without
+            // requiring Bytemuck's optional const-generic array Pod impl.
+            // Some native targets (notably iOS) do not unify that feature.
+            let bits: MaterialBits =
+                bytemuck::cast_slice::<PhysicalMaterialUniformV5, u32>(std::slice::from_ref(&mat))
+                    .try_into()
+                    .expect("packed material record size");
+            let key = (bits, textures);
             let idx = *material_indices.entry(key).or_insert_with(|| {
                 let idx = materials.len() as u32;
                 materials.push(mat);

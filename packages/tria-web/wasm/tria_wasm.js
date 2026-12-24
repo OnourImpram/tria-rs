@@ -567,7 +567,8 @@ export class TriaEngine {
         return v1;
     }
     /**
-     * Shows one mesh at a node in place of what it showed.
+     * Shows one mesh at a node in place of what it showed, detaching the old
+     * mesh's skin and morph animation bindings (not the node's transform).
      * @param {number} id
      * @param {number} geometry
      * @param {number} material

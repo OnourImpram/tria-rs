@@ -26,6 +26,7 @@
     "wasm",
     "examples",
     "bench_runner.mjs",
+    "check-wasm-binding.mjs",
     "README.md",
     "LICENSE-MIT",
     "LICENSE-APACHE",
@@ -35,7 +36,7 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc",
     "test": "node --test test/*.test.mjs",
-    "prepack": "npm run build"
+    "prepack": "node check-wasm-binding.mjs && npm run build"
   },
   "license": "MIT OR Apache-2.0",
   "devDependencies": {

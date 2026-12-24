@@ -12,6 +12,7 @@ use wgpu::util::DeviceExt;
 
 use crate::{
     GpuError, Stats,
+    draw_upload::{DrawRecordMirror, SequentialIds},
     gpu::{check_extent, extent},
     gpu_types_v4::GpuLightV4,
     gpu_types_v5::{CustomParamsUniformV5, DrawRecordV5, PhysicalMaterialUniformV5},
@@ -321,6 +322,8 @@ pub(crate) struct Cache {
     pub white_single_group: wgpu::BindGroup,
     // Dynamic per-frame storage buffers (Tier 0) or Rgba32Float data textures (Tier 1)
     pub draw_ids: wgpu::Buffer,
+    draw_id_prefix: SequentialIds,
+    draw_record_mirror: DrawRecordMirror,
     pub frame_data: FrameDataStore,
     pub custom_instances: wgpu::Buffer,
     pub custom_params: wgpu::Buffer,
@@ -486,6 +489,8 @@ impl Cache {
             flat_normal_view,
             black_view,
             white_single_group,
+            draw_id_prefix: SequentialIds::default(),
+            draw_record_mirror: DrawRecordMirror::default(),
             draw_ids: make_buffer(
                 device,
                 "Tria draw_ids",
@@ -540,6 +545,8 @@ impl Cache {
         self.single_tex_groups.clear();
         self.custom_tex_groups.clear();
         self.custom_pipelines.clear();
+        self.draw_id_prefix.invalidate();
+        self.draw_record_mirror.invalidate();
     }
 
     /// Discard only groups that reference a retired texture. A video/canvas update
@@ -637,27 +644,33 @@ impl Cache {
         prepared.stats.resident_textures = self.textures.len();
 
         // Upload dynamic storage & vertex buffers; track if any storage buffer reallocated
-        let draw_ids: Vec<u32> = (0..prepared.draw_records.len() as u32).collect();
-        upload_buffer(
-            device,
-            queue,
-            &mut self.draw_ids,
-            "Tria draw_ids",
-            wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
-            bytemuck::cast_slice(&draw_ids),
-        )?;
+        self.update_draw_ids(device, queue, prepared.draw_records.len())?;
 
         let mut reallocated = false;
         match &mut self.frame_data {
             FrameDataStore::StorageBuffers(s) => {
-                reallocated |= upload_buffer(
+                let draw_bytes = bytemuck::cast_slice(&prepared.draw_records);
+                let replaced = ensure_buffer_capacity(
                     device,
-                    queue,
                     &mut s.draw_records,
                     "Tria draw_records",
                     wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
-                    bytemuck::cast_slice(&prepared.draw_records),
+                    draw_bytes.len() as u64,
                 )?;
+                if replaced {
+                    self.draw_record_mirror.invalidate();
+                }
+                reallocated |= replaced;
+                if !self.draw_record_mirror.upload(
+                    draw_bytes,
+                    size_of::<DrawRecordV5>(),
+                    s.draw_records.size(),
+                    |offset, bytes| queue.write_buffer(&s.draw_records, offset as u64, bytes),
+                ) {
+                    return Err(GpuError::InvalidFrame(
+                        "draw record upload exceeds allocation",
+                    ));
+                }
                 reallocated |= upload_buffer(
                     device,
                     queue,
@@ -817,6 +830,38 @@ impl Cache {
         }
 
         Ok(reallocated)
+    }
+
+    fn update_draw_ids(
+        &mut self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        count: usize,
+    ) -> Result<(), GpuError> {
+        let count = u32::try_from(count)
+            .map_err(|_| GpuError::InvalidFrame("draw ID count exceeds u32"))?;
+        let required = u64::from(count) * size_of::<u32>() as u64;
+        if ensure_buffer_capacity(
+            device,
+            &mut self.draw_ids,
+            "Tria draw_ids",
+            wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+            required,
+        )? {
+            self.draw_id_prefix.invalidate();
+        }
+        let missing = self.draw_id_prefix.missing(count);
+        if missing.is_empty() {
+            return Ok(());
+        }
+        let mut ids = Vec::new();
+        ids.try_reserve_exact(missing.len())
+            .map_err(|_| GpuError::InvalidFrame("could not allocate sequential draw IDs"))?;
+        let offset = u64::from(missing.start) * size_of::<u32>() as u64;
+        ids.extend(missing);
+        queue.write_buffer(&self.draw_ids, offset, bytemuck::cast_slice(&ids));
+        self.draw_id_prefix.written(count);
+        Ok(())
     }
 
     fn ensure_texture(
@@ -1054,17 +1099,27 @@ fn upload_buffer(
     if required == 0 {
         return Ok(false);
     }
-    let mut reallocated = false;
-    if required > buffer.size() {
-        check_buffer(device, required)?;
-        let cap = required
-            .next_power_of_two()
-            .min(device.limits().max_buffer_size);
-        *buffer = make_buffer(device, label, cap, usage);
-        reallocated = true;
-    }
+    let reallocated = ensure_buffer_capacity(device, buffer, label, usage, required)?;
     queue.write_buffer(buffer, 0, bytes);
     Ok(reallocated)
+}
+
+fn ensure_buffer_capacity(
+    device: &wgpu::Device,
+    buffer: &mut wgpu::Buffer,
+    label: &str,
+    usage: wgpu::BufferUsages,
+    required: u64,
+) -> Result<bool, GpuError> {
+    if required <= buffer.size() {
+        return Ok(false);
+    }
+    check_buffer(device, required)?;
+    let cap = required
+        .next_power_of_two()
+        .min(device.limits().max_buffer_size);
+    *buffer = make_buffer(device, label, cap, usage);
+    Ok(true)
 }
 
 pub(crate) fn check_buffer(device: &wgpu::Device, size: u64) -> Result<(), GpuError> {

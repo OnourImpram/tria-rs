@@ -206,18 +206,19 @@ fn mesh_contacts(
     }));
 }
 
-/// Mesh contacts on a sphere have an analytic radial lever arm. Reconstruct
-/// it without subtracting large world coordinates (which could otherwise add
-/// spurious angular impulses or suppress the normal response of a tiny sphere).
+/// Mesh and box contacts on a sphere have an analytic radial lever arm.
+/// Reconstruct it without subtracting large world coordinates (which could
+/// otherwise add spurious torque or weaken the response of a tiny sphere).
+/// The arm changes sign for an interior or sunken sphere.
 pub(crate) fn contact_arms(c: &ContactManifold, bodies: &[RigidBody]) -> (Vec3, Vec3) {
     let (a, b) = (&bodies[c.body_a.0], &bodies[c.body_b.0]);
     let mut ra = c.point - a.position;
     let mut rb = c.point - b.position;
     match (a.shape, b.shape) {
-        (ColliderShape::Sphere { radius }, ColliderShape::Mesh(_)) => {
+        (ColliderShape::Sphere { radius }, ColliderShape::Mesh(_) | ColliderShape::Box { .. }) => {
             ra = c.normal * (radius - c.penetration);
         }
-        (ColliderShape::Mesh(_), ColliderShape::Sphere { radius }) => {
+        (ColliderShape::Mesh(_) | ColliderShape::Box { .. }, ColliderShape::Sphere { radius }) => {
             rb = -c.normal * (radius - c.penetration);
         }
         _ => {}
@@ -348,19 +349,31 @@ fn capsule_plane(
     }
 }
 
-fn closest_point_on_obb(point: Vec3, center: Vec3, axes: &[Vec3; 3], half: Vec3) -> (Vec3, Vec3) {
-    let rel = point - center;
-    let hx = half.x;
-    let hy = half.y;
-    let hz = half.z;
-    let local = Vec3::new(rel.dot(axes[0]), rel.dot(axes[1]), rel.dot(axes[2]));
-    let clamped = Vec3::new(
-        local.x.clamp(-hx, hx),
-        local.y.clamp(-hy, hy),
-        local.z.clamp(-hz, hz),
-    );
-    let world = center + axes[0] * clamped.x + axes[1] * clamped.y + axes[2] * clamped.z;
-    (world, local)
+/// A contact of a rounded shape's centerline witness and a local box.
+/// For an external witness the exact separation selects the finite feature;
+/// for an interior witness the normal points opposite the exit direction,
+/// and the point is on the nearest *actual* face in that exit direction.
+fn rounded_box_feature(
+    center: Wide,
+    closest: Wide,
+    half: Wide,
+    radius: f64,
+) -> Option<(Wide, f64, Wide)> {
+    let diff = closest - center;
+    let distance = diff.length();
+    if distance > radius {
+        return None;
+    }
+    if distance > 0.0 {
+        return Some((diff / distance, radius - distance, closest));
+    }
+    let depth = half - Wide(center.0.map(f64::abs));
+    let axis = (0..3).min_by(|&i, &j| depth.0[i].total_cmp(&depth.0[j]))?;
+    let mut outward = [0.0; 3];
+    outward[axis] = if center.0[axis] >= 0.0 { 1.0 } else { -1.0 };
+    let outward = Wide(outward);
+    let face_dist = depth.0[axis].max(0.0);
+    Some((-outward, radius + face_dist, center + outward * face_dist))
 }
 
 fn sphere_obb(
@@ -371,41 +384,42 @@ fn sphere_obb(
     box_body: &RigidBody,
     half: Vec3,
 ) -> Option<ContactManifold> {
-    let axes = body_axes(box_body);
-    let (closest, local) = closest_point_on_obb(sphere_pos, box_body.position, &axes, half);
-    let diff = closest - sphere_pos;
-    let dist_sq = diff.length_squared();
-    if dist_sq > radius * radius {
+    if !(sphere_pos.is_finite()
+        && box_body.position.is_finite()
+        && half.is_finite()
+        && half.x > 0.0
+        && half.y > 0.0
+        && half.z > 0.0
+        && radius.is_finite()
+        && radius > 0.0)
+    {
         return None;
     }
-    if dist_sq > 1e-10 {
-        let dist = dist_sq.sqrt();
-        let normal = diff / dist; // from sphere (a) toward box (b)
-        return Some(ContactManifold {
-            body_a: a,
-            body_b: b,
-            normal,
-            penetration: radius - dist,
-            point: closest,
-        });
+    let basis = Mat3::from_quat(box_body.rotation).ok()?;
+    let axes = [basis.col(0), basis.col(1), basis.col(2)].map(Wide::from);
+    // Widen before subtracting and retain the local closest feature. A
+    // rounded world-space closest point can otherwise move the feature by
+    // more than the radius of a tiny sphere, or alter its normal completely.
+    let relative = Wide::from(sphere_pos) - Wide::from(box_body.position);
+    let center = Wide(axes.map(|axis| axis.dot(relative)));
+    let half = Wide::from(half);
+    let closest = Wide(core::array::from_fn(|i| {
+        center.0[i].clamp(-half.0[i], half.0[i])
+    }));
+    let (normal, penetration, point) =
+        rounded_box_feature(center, closest, half, f64::from(radius))?;
+    let world = |v: Wide| axes[0] * v.0[0] + axes[1] * v.0[1] + axes[2] * v.0[2];
+    let point = (Wide::from(box_body.position) + world(point)).narrow();
+    let penetration = penetration as f32;
+    if !(point.is_finite() && penetration.is_finite()) {
+        return None;
     }
-    // Sphere center lies inside the box: push out along nearest face.
-    let dx = half.x - local.x.abs();
-    let dy = half.y - local.y.abs();
-    let dz = half.z - local.z.abs();
-    let (face_normal, face_dist) = if dx <= dy && dx <= dz {
-        (axes[0] * if local.x >= 0.0 { -1.0 } else { 1.0 }, dx)
-    } else if dy <= dz {
-        (axes[1] * if local.y >= 0.0 { -1.0 } else { 1.0 }, dy)
-    } else {
-        (axes[2] * if local.z >= 0.0 { -1.0 } else { 1.0 }, dz)
-    };
     Some(ContactManifold {
         body_a: a,
         body_b: b,
-        normal: face_normal,
-        penetration: radius + face_dist,
-        point: sphere_pos + face_normal * face_dist,
+        normal: world(normal).unit()?.narrow(),
+        penetration,
+        point,
     })
 }
 
@@ -594,26 +608,9 @@ fn capsule_obb(
     let reach = local(up) * f64::from(half_height);
     let h = Wide::from(half);
     let (segment, on_box) = closest_segment_box(center - reach, center + reach, h);
-    let diff = on_box - segment;
-    let distance = diff.length();
-    let radius = f64::from(radius);
-    if distance > radius {
-        return None;
-    }
-    let (normal, penetration, point) = if distance > 0.0 {
-        (diff / distance, radius - distance, on_box)
-    } else {
-        // The axis intersects the box. This is intentionally a single
-        // nearest-face contact at a deterministic interior witness, rather
-        // than an exact minimum translation vector for the entire capsule.
-        let depth = h - Wide(segment.0.map(f64::abs));
-        let axis = (0..3).min_by(|&i, &j| depth.0[i].total_cmp(&depth.0[j]))?;
-        let mut outward = [0.0; 3];
-        outward[axis] = if segment.0[axis] >= 0.0 { 1.0 } else { -1.0 };
-        let outward = Wide(outward);
-        let face_dist = depth.0[axis].max(0.0);
-        (-outward, radius + face_dist, segment + outward * face_dist)
-    };
+    // If the axis intersects the box, this remains a representative
+    // nearest-face contact, not a whole-capsule deep-overlap MTV.
+    let (normal, penetration, point) = rounded_box_feature(segment, on_box, h, f64::from(radius))?;
     Some(ContactManifold {
         body_a: a,
         body_b: b,

@@ -15,7 +15,7 @@ import tempfile
 import zipfile
 import tomllib
 from verify_bundle import CONFIG as CONFIG_NAME, MANIFEST, META, parse_manifest, safe, verify_archive
-from artifact_inputs import STUDIO_REPORT, CRATE_REPORT, verify_binding, CRATE_CONTRACT
+from artifact_inputs import STUDIO_REPORT, CRATE_REPORT, verify_binding, CRATE_CONTRACT, WEB_REBUILD_FILES
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = b'[source.crates-io]\nreplace-with = "vendored-sources"\n\n[source.vendored-sources]\ndirectory = "vendor"\n'
@@ -80,8 +80,13 @@ def archive_sources(root):
     return names
 
 
-def project(root=ROOT):
-    """Sources only, never untracked or generated paths (also used by crate_bundle)."""
+def project(root=ROOT, *, rebuilding_web=False):
+    """Exact tracked source inventory; only a fresh Web builder may lack known outputs.
+
+    The exception applies to a Git checkout, never a verified extracted archive,
+    and only to missing files the fresh Web builder will recreate. All existing
+    paths must be regular, and normal packaging/verification is strict.
+    """
     root = root.resolve()
     marker = root / '.git'
     if marker.is_symlink():
@@ -97,7 +102,12 @@ def project(root=ROOT):
     if not {'Cargo.toml', 'Cargo.lock', 'README.md', 'AGENTS.md'} <= names:
         raise ValueError('Source inventory is incomplete')
     for name in sorted(names):
-        yield name, regular(root, name)
+        path=root/name
+        if (rebuilding_web and marker.exists() and name in WEB_REBUILD_FILES
+                and not path.exists() and not path.is_symlink() and path.resolve()==path):
+            yield name,path
+        else:
+            yield name,regular(root,name)
 
 
 def expected_crates(root, source_names):
@@ -242,7 +252,11 @@ def main():
     opts = parser.parse_args()
     # Validate source and all generated files before touching the output archive.
     sources = list(project())
-    files = sources + list(artifacts(ROOT, {name for name, _ in sources}))
+    names = {name for name, _ in sources}
+    if any(name.startswith('packages/tria-web/') for name in names):
+        from web_sources import verify_current
+        verify_current(ROOT, names, require_tracked=True)
+    files = sources + list(artifacts(ROOT, names))
     output = opts.out.resolve()
     if opts.out.is_symlink() or output in {p for _, p in files} or output in (ROOT / META, ROOT / MANIFEST):
         raise ValueError('Archive output overlaps a release input')

@@ -1,0 +1,35 @@
+{
+  "scope": "Pure Rust bookkeeping tests and actual software Vulkan GPU comparison against fully cache-cleared reference.",
+  "source_base": "eb3c9989f8db910ac243a0be5c46df4adbaa7f9d",
+  "pure_tests": {
+    "name": "draw_upload::tests",
+    "passed": 3,
+    "failed": 0,
+    "includes": "deterministic 512 replay cases, exact spans, cap and insufficient allocation, sequential high-water and shrink/grow"
+  },
+  "actual_GPU": {
+    "test": "incremental_draw_uploads_match_fully_invalidated_reference",
+    "passed": 1,
+    "failed": 0,
+    "seconds": 30.55,
+    "tiers": [
+      "full 1x",
+      "full 4x MSAA",
+      "forced downlevel"
+    ],
+    "checks": [
+      "real RGBA equality against cache-cleared reference",
+      "material/transform edits",
+      "draw reorder",
+      "allocation growth",
+      "shrink/grow",
+      "empty and restore",
+      "explicit clear_cache"
+    ]
+  },
+  "strict_clippy": {
+    "command": "cargo clippy --offline --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib --tests -- -D warnings",
+    "pass": true,
+    "seconds": 6.69
+  }
+}

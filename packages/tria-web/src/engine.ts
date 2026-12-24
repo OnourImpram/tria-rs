@@ -222,7 +222,8 @@ export class Geometries {
   /**
    * Replaces the given lists, in every node that shows the mesh. The others stay, and normals
    * that were computed are computed again. If the number of vertices changes, pass every list
-   * that the mesh has.
+   * that the mesh has. Imported skin and morph streams cannot be resized with this API:
+   * keep their vertex count or create a new geometry and use scene.setMesh().
    */
   update(id: GeometryId, options: Partial<GeometryOptions>): this {
     checkOptions("geometry", options, GEOMETRY_KEYS);
@@ -1200,7 +1201,11 @@ export class Scene {
     return [...this.raw.node_geometries(checkId("nodeId", nodeId))];
   }
 
-  /** Shows one geometry with one material at a node, in place of what it showed. */
+  /**
+   * Shows one geometry with one material in place of the old mesh. Detaches the old
+   * mesh-specific skin and morph animation bindings, but keeps node transform animation.
+   * Use setMaterial() to keep the existing mesh deformation.
+   */
   setMesh(nodeId: NodeId, geometryId: GeometryId, materialId: MaterialId): this {
     this.raw.set_node_mesh(
       checkId("nodeId", nodeId),

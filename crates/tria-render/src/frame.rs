@@ -316,7 +316,12 @@ impl Texture {
                 .map(|(w, h, data)| (*w, *h, data.as_slice()))
         }
     }
-    /// Generates a full 2x2 box-filtered mipmap pyramid down to `1x1` respecting [`ColorSpace`].
+    /// Generates a full area-box-filtered mipmap pyramid down to `1x1`.
+    ///
+    /// Each level uses floor-halved dimensions. Odd source dimensions use
+    /// proportional footprints so no edge row or column disappears. RGB is
+    /// averaged in linear light respecting [`ColorSpace`]; alpha is averaged
+    /// independently, as for the base texture's straight RGBA convention.
     pub fn generate_mipmaps(&mut self) {
         if self.compressed.is_some() {
             return;
@@ -330,34 +335,47 @@ impl Texture {
             let next_w = (prev_w / 2).max(1);
             let next_h = (prev_h / 2).max(1);
             let mut next = vec![0u8; (next_w as usize) * (next_h as usize) * 4];
-            for y in 0..next_h {
-                let sy0 = (y * 2).min(prev_h - 1) as usize;
-                let sy1 = (y * 2 + 1).min(prev_h - 1) as usize;
-                for x in 0..next_w {
-                    let sx0 = (x * 2).min(prev_w - 1) as usize;
-                    let sx1 = (x * 2 + 1).min(prev_w - 1) as usize;
-                    let coords = [(sx0, sy0), (sx1, sy0), (sx0, sy1), (sx1, sy1)];
-                    let mut sum = [0.0_f32; 4];
-                    for (sx, sy) in coords {
-                        let off = 4 * (sy * prev_w as usize + sx);
+            if (prev_w > 1 && !prev_w.is_multiple_of(2))
+                || (prev_h > 1 && !prev_h.is_multiple_of(2))
+            {
+                area_mip(
+                    [prev_w, prev_h],
+                    [next_w, next_h],
+                    prev_data,
+                    &mut next,
+                    self.color_space,
+                    lut,
+                );
+            } else {
+                for y in 0..next_h {
+                    let sy0 = (y * 2).min(prev_h - 1) as usize;
+                    let sy1 = (y * 2 + 1).min(prev_h - 1) as usize;
+                    for x in 0..next_w {
+                        let sx0 = (x * 2).min(prev_w - 1) as usize;
+                        let sx1 = (x * 2 + 1).min(prev_w - 1) as usize;
+                        let coords = [(sx0, sy0), (sx1, sy0), (sx0, sy1), (sx1, sy1)];
+                        let mut sum = [0.0_f32; 4];
+                        for (sx, sy) in coords {
+                            let off = 4 * (sy * prev_w as usize + sx);
+                            for k in 0..3 {
+                                let v = prev_data[off + k];
+                                sum[k] += match self.color_space {
+                                    ColorSpace::Srgb => lut[v as usize],
+                                    ColorSpace::Linear => v as f32 / 255.0,
+                                };
+                            }
+                            sum[3] += prev_data[off + 3] as f32 / 255.0;
+                        }
+                        let dst = 4 * ((y as usize) * (next_w as usize) + (x as usize));
                         for k in 0..3 {
-                            let v = prev_data[off + k];
-                            sum[k] += match self.color_space {
-                                ColorSpace::Srgb => lut[v as usize],
-                                ColorSpace::Linear => v as f32 / 255.0,
+                            let avg = sum[k] * 0.25;
+                            next[dst + k] = match self.color_space {
+                                ColorSpace::Srgb => srgb_encode(avg),
+                                ColorSpace::Linear => (avg.clamp(0.0, 1.0) * 255.0).round() as u8,
                             };
                         }
-                        sum[3] += prev_data[off + 3] as f32 / 255.0;
+                        next[dst + 3] = ((sum[3] * 0.25).clamp(0.0, 1.0) * 255.0).round() as u8;
                     }
-                    let dst = 4 * ((y as usize) * (next_w as usize) + (x as usize));
-                    for k in 0..3 {
-                        let avg = sum[k] * 0.25;
-                        next[dst + k] = match self.color_space {
-                            ColorSpace::Srgb => srgb_encode(avg),
-                            ColorSpace::Linear => (avg.clamp(0.0, 1.0) * 255.0).round() as u8,
-                        };
-                    }
-                    next[dst + 3] = ((sum[3] * 0.25).clamp(0.0, 1.0) * 255.0).round() as u8;
                 }
             }
             self.mipmaps.push((next_w, next_h, next));
@@ -417,6 +435,91 @@ impl Texture {
         out
     }
 }
+/// At most three source texels overlap a floor-halved destination cell.
+/// Compute endpoints in integer units of 1/destination_size to avoid losing
+/// the last texel (or precision on large single-row textures).
+fn mip_footprint(index: u32, source: u32, destination: u32) -> [(usize, f32); 3] {
+    let source = u64::from(source);
+    let destination = u64::from(destination);
+    let a = u64::from(index) * source;
+    let b = a + source;
+    let first = a / destination;
+    std::array::from_fn(|i| {
+        let texel = first + i as u64;
+        let overlap = b
+            .min((texel + 1) * destination)
+            .saturating_sub(a.max(texel * destination));
+        (
+            texel.min(source - 1) as usize,
+            overlap as f32 / source as f32,
+        )
+    })
+}
+
+/// The odd-size branch uses each source texel in proportion to the overlap of
+/// its unit square with the destination cell. Reuse one bounded row of
+/// footprints across output rows; very wide textures or allocation failure
+/// compute them on demand. The even-size fast path retains its 2x2 arithmetic.
+fn area_mip(
+    [prev_w, prev_h]: [u32; 2],
+    [next_w, next_h]: [u32; 2],
+    prev: &[u8],
+    next: &mut [u8],
+    color_space: ColorSpace,
+    lut: &[f32; 256],
+) {
+    // At most 192 KiB on a 64-bit target, independent of texture height.
+    // A very wide image (or failed reservation) uses the exact same bounded
+    // three-tap calculation on demand, rather than allocating a huge table.
+    const CACHED_COLUMNS: usize = 4096;
+    let mut columns = Vec::new();
+    if (next_w as usize) <= CACHED_COLUMNS
+        && next_h > 1
+        && columns.try_reserve_exact(next_w as usize).is_ok()
+    {
+        columns.extend((0..next_w).map(|x| mip_footprint(x, prev_w, next_w)));
+    }
+    for y in 0..next_h {
+        let ys = mip_footprint(y, prev_h, next_h);
+        for x in 0..next_w {
+            let xs = columns
+                .get(x as usize)
+                .copied()
+                .unwrap_or_else(|| mip_footprint(x, prev_w, next_w));
+            let mut sum = [0.0_f32; 4];
+            for (sy, wy) in ys {
+                if wy == 0.0 {
+                    continue;
+                }
+                for (sx, wx) in xs {
+                    if wx == 0.0 {
+                        continue;
+                    }
+                    let weight = wx * wy;
+                    let off = 4 * (sy * prev_w as usize + sx);
+                    for k in 0..3 {
+                        let v = prev[off + k];
+                        sum[k] += weight
+                            * match color_space {
+                                ColorSpace::Srgb => lut[v as usize],
+                                ColorSpace::Linear => v as f32 / 255.0,
+                            };
+                    }
+                    sum[3] += weight * (prev[off + 3] as f32 / 255.0);
+                }
+            }
+            let dst = 4 * (y as usize * next_w as usize + x as usize);
+            for k in 0..3 {
+                next[dst + k] = match color_space {
+                    ColorSpace::Srgb => srgb_encode(sum[k]),
+                    ColorSpace::Linear => (sum[k].clamp(0.0, 1.0) * 255.0).round() as u8,
+                };
+            }
+            next[dst + 3] = (sum[3].clamp(0.0, 1.0) * 255.0).round() as u8;
+        }
+    }
+}
+
 fn linear_lut() -> &'static [f32; 256] {
     static LUT: std::sync::OnceLock<[f32; 256]> = std::sync::OnceLock::new();
     LUT.get_or_init(|| {

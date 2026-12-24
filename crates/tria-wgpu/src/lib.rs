@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 mod cache;
+mod draw_upload;
 mod effects;
 mod gpu;
 mod ibl;

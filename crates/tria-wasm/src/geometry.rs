@@ -93,6 +93,18 @@ fn build(streams: Streams, old: Option<(&MeshData, bool)>) -> Result<(MeshData, 
     // Streams of the old mesh only fit the same vertices.
     let previous = match previous {
         Some(mesh) if mesh.vertices().len() != count => {
+            // These authored streams are not exposed by GeometryOptions, so
+            // changing cardinality cannot replace them with compatible data.
+            // Reject instead of silently turning an animated mesh static.
+            if mesh.joints().is_some()
+                || mesh.weights().is_some()
+                || !mesh.morph_targets().is_empty()
+            {
+                return Err(Failure(format!(
+                    "cannot change the vertex count of geometry with skin or morph streams ({} to {count}); create a new geometry and use setMesh instead",
+                    mesh.vertices().len()
+                )));
+            }
             let kept = [
                 ("indices", streams.indices.is_none()),
                 (

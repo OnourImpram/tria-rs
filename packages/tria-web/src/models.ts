@@ -50,7 +50,7 @@ export class Model {
     return this.#raw.find_nodes(name, this.root)[0];
   }
 
-  /** Material with this name in the file, for `engine.materials.update()`. */
+  /** First still-live material with this name in the file; undefined if none remains. */
   material(name: string): MaterialId | undefined {
     const index = this.#raw.model_material_names(this.#id).indexOf(name);
     return index < 0 ? undefined : this.#raw.model_materials(this.#id)[index];

@@ -324,7 +324,8 @@ impl TriaEngine {
         Ok(())
     }
 
-    /// Shows one mesh at a node in place of what it showed.
+    /// Shows one mesh at a node in place of what it showed, detaching the old
+    /// mesh's skin and morph animation bindings (not the node's transform).
     pub fn set_node_mesh(&mut self, id: u32, geometry: u32, material: u32) -> Result<()> {
         let node = *self.nodes.get(id)?;
         let binding = NodeBinding {
@@ -334,6 +335,13 @@ impl TriaEngine {
             layer_mask: u32::MAX,
         };
         self.stage.restore_node_bindings(node, vec![binding])?;
+        // Only after replacement succeeds. Imported model deformation belongs
+        // to the old mesh, not to the new geometry at this node.
+        if self.stage.node_morph_weights(node).is_some() {
+            self.stage.set_node_morph_weights(node, Vec::new());
+        }
+        #[cfg(feature = "assets")]
+        self.forget_mesh_deformation(node);
         Ok(())
     }
 

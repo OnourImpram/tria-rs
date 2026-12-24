@@ -152,7 +152,8 @@ export class TriaEngine {
    */
   project_point(x: number, y: number, z: number): Float32Array;
   /**
-   * Shows one mesh at a node in place of what it showed.
+   * Shows one mesh at a node in place of what it showed, detaching the old
+   * mesh's skin and morph animation bindings (not the node's transform).
    */
   set_node_mesh(id: number, geometry: number, material: number): void;
   /**

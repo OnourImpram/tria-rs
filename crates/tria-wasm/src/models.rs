@@ -533,6 +533,56 @@ impl TriaEngine {
         }
     }
 
+    /// Explicit mesh replacement drops the mesh-specific drivers, but the
+    /// model retains its clip, transform channels and resource ownership.
+    pub(crate) fn forget_mesh_deformation(&mut self, node: NodeId) {
+        let ids: Vec<_> = self
+            .models
+            .iter()
+            .filter(|(_, model)| {
+                model.skins.iter().any(|bound| bound.node == node)
+                    || model.morphs.iter().any(|morph| morph.node == node)
+            })
+            .map(|(id, _)| id)
+            .collect();
+        for id in ids {
+            if let Ok(model) = self.models.get_mut(id) {
+                model.morphs.retain(|morph| morph.node != node);
+                let detached: Vec<_> = model
+                    .skins
+                    .extract_if(.., |bound| bound.node == node)
+                    .collect();
+                // The new binding has no palette. Release the old palettes so
+                // neither this model nor later models can pose the replacement.
+                for bound in detached {
+                    self.forget_skin(bound);
+                }
+            }
+        }
+    }
+
+    /// An explicitly freed imported material is no longer a valid name lookup
+    /// or a resource the model owns. Retire the paired name and id together.
+    pub(crate) fn forget_model_material(&mut self, material: u32) {
+        let owners: Vec<_> = self
+            .models
+            .iter()
+            .filter_map(|(id, model)| {
+                model
+                    .materials
+                    .iter()
+                    .position(|&value| value == material)
+                    .map(|index| (id, index))
+            })
+            .collect();
+        for (id, index) in owners {
+            if let Ok(model) = self.models.get_mut(id) {
+                model.materials.remove(index);
+                model.material_names.remove(index);
+            }
+        }
+    }
+
     /// Break the binding before its palette may be recycled. A surviving mesh
     /// keeps its geometry, materials and morph weights but no longer deforms
     /// with these joints. Only this skin's bindings are affected.
@@ -709,7 +759,7 @@ impl TriaEngine {
         Ok(self.models.get(id)?.materials.clone())
     }
 
-    /// Material names of the file.
+    /// Material names of the file whose imported material is still live.
     pub fn model_material_names(&self, id: u32) -> Result<Vec<String>> {
         Ok(self.models.get(id)?.material_names.clone())
     }

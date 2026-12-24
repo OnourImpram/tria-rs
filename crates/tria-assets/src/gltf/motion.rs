@@ -12,7 +12,8 @@ use tria_scene::NodeId;
 pub struct AssetSkin {
     /// Source joint indices, in the order referenced by vertex influences.
     pub joints: Vec<usize>,
-    /// Inverse binds, or identity matrices when absent from the source.
+    /// One inverse bind per joint. Extra accessor elements are not retained;
+    /// identity matrices are used when the accessor is absent.
     pub inverse_bind_matrices: Vec<Mat4>,
 }
 
@@ -222,14 +223,27 @@ pub(super) fn load(
         {
             return Err(AssetError::Invalid("skin joints"));
         }
-        charge(&mut limits.max_samples, n, "joint matrices")?;
         let inverse_bind_matrices = match skin.inverse_bind_matrices {
-            None => vec![Mat4::IDENTITY; n],
-            Some(id) => reader
-                .values::<16>(id, Usage::Floats, n)?
-                .into_iter()
-                .map(Mat4::from_cols)
-                .collect(),
+            None => {
+                charge(&mut limits.max_samples, n, "joint matrices")?;
+                vec![Mat4::IDENTITY; n]
+            }
+            Some(id) => {
+                // glTF 2.0 permits accessor.count >= skin.joints.len().
+                // Budget the entire declaration, not just the used prefix,
+                // and validate its full base/sparse layout before retaining
+                // exactly one matrix per joint.
+                let count = reader.at(id)?.count;
+                if count < n {
+                    return Err(AssetError::Invalid("inverse bind matrix count"));
+                }
+                charge(&mut limits.max_samples, count, "joint matrices")?;
+                reader
+                    .values_prefix::<16>(id, Usage::Floats, count, n)?
+                    .into_iter()
+                    .map(Mat4::from_cols)
+                    .collect()
+            }
         };
         if inverse_bind_matrices
             .iter()
@@ -334,6 +348,9 @@ pub(super) fn load(
                 None
             };
             duration = duration.max(*times.last().unwrap());
+            // A single cubic key is nonconforming glTF, but has an
+            // unambiguous constant value. Accept it for compatibility;
+            // GlbExport emits that constant as STEP.
             let cubic = mode == Interpolation::CubicSpline;
             let samples = n
                 .checked_mul(if cubic { 3 } else { 1 })

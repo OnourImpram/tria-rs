@@ -6,6 +6,8 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from package import project
+from web_sources import verify_current
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packages/tria-web"
@@ -14,6 +16,7 @@ def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
     target = args.parse_args().out.resolve()
+    verify_current(ROOT, {name for name,_ in project()}, require_tracked=True)
     target.mkdir(parents=True, exist_ok=True)
     npm = shutil.which("npm")
     with tempfile.TemporaryDirectory() as folder:

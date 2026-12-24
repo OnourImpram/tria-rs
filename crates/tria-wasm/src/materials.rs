@@ -380,6 +380,8 @@ impl TriaEngine {
     pub(crate) fn free_material(&mut self, id: u32) {
         if let Some(handle) = self.materials.remove(id) {
             self.stage.materials.remove(handle);
+            #[cfg(feature = "assets")]
+            self.forget_model_material(id);
         }
     }
 }

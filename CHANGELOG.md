@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Round 10: precise contacts, robust resource edits and bounded GPU uploads
+- Compute sphere–box closest features and friction arms in precise local coordinates. The 480 translated analytic controls fix 53 missed contacts, 16 false hits and 161 incorrect manifolds without broadening CCD.
+- Honor valid glTF skin inverse-bind accessors with additional matrices: retain the required joint prefix, validate and budget the entire declared accessor. Real Blender-imported original and extended fixtures deform identically.
+- Preserve every odd texture edge during mip filtering using a proportional footprint, retaining even-sized byte behavior and existing straight-alpha/color-space policy. Explicit native Vulkan minification controls match generated mips on both tiers.
+- Reject geometry vertex-count changes that would silently discard imported skin/morph streams, detach prior deformation on successful mesh replacement, and stop returning retired model-material IDs.
+- Reuse sequential draw IDs and upload at most one exact changed draw-record span in the full-tier storage path, with a 16 MiB bounded mirror and full-write fallback. Across 23 actual fenced WebGPU frames IDs fell from 390,340 to 69,184 bytes; draw records from 15,613,600 to 10,358,400 bytes. All active-byte hashes, draw stats and 14 full images are exact. Camera reorders and scattered edits still require larger spans; CPU compare and mirror cost are explicit.
+- Require fresh source and output binding for both committed WASM SDK modules; manual stamps remain explicit local integrity-only records, not release acceptance. Normal clean regeneration and npm tarball output verification covered.
+- Avoid feature-unification-dependent Bytemuck array casts for packed material keys. The actual R9 hosted iOS compile error was reproduced using derive-only Bytemuck; the replacement retains all 60 exact bit words. Hosted iOS rerun remains required.
+
 ### Round 9: resource sharing, transactional animation and fresh artifact verification
 - Intern equivalent GPU material records by exact numeric representation plus five ordered texture binding identities, leaving draw order, draw IDs and shader semantics unchanged. In the measured 4,096-instance software WebGPU fixture, material uploads fell from 15,237,360 to 9,120 bytes over 17 fenced frames; all 12 full image hashes and draw statistics matched.
 - Share one immutable GPU-rest mesh payload across instances while retaining independent handles, joint palettes, morph weights and previously captured frames. The synthetic 64-instance fixture uses 219,216 rather than 14,029,824 unique CPU stream bytes.

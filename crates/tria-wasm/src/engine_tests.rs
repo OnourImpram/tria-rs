@@ -1713,3 +1713,221 @@ fn failed_animation_samples_leave_actions_and_all_model_poses_unchanged() {
     e.update(0.25).unwrap();
     assert!((e.node_values(lift).unwrap()[1] - 0.25).abs() < 1e-5);
 }
+
+/// All SDK-writable streams for a replacement triangle. Skin/joint and morph
+/// streams cannot be supplied by the web geometry API.
+fn resize_to_triangle(e: &mut TriaEngine, geometry: u32) -> Result<()> {
+    e.update_geometry(
+        geometry,
+        Some(vec![-1., -0.5, 0., 1., -0.5, 0., 0., 0.5, 0.]),
+        Some(vec![0, 1, 2]),
+        Some([[0., 0., 1.]; 3].concat()),
+        Some(vec![0., 0., 1., 0., 0.5, 1.]),
+        Some(vec![0., 0., 1., 0., 0.5, 1.]),
+        Some(vec![1.; 12]),
+        Some([[1., 0., 0., 1.]; 3].concat()),
+        None,
+    )
+}
+
+#[test]
+fn geometry_cardinality_change_rejects_each_hidden_stream_only() {
+    use tria::geometry::{MeshData, MorphTarget};
+    let mut e = engine();
+    // Ordinary complete updates are not restricted.
+    let plain = quad(&mut e);
+    resize_to_triangle(&mut e, plain).unwrap();
+    assert_eq!(e.geometry_info(plain).unwrap()[0], 3.);
+    for hidden in 0..3 {
+        let id = quad(&mut e);
+        let handle = e.geometries.get(id).unwrap().handle;
+        let mut mesh = MeshData::clone(e.stage.meshes.get(handle).unwrap());
+        match hidden {
+            0 => mesh.set_joints(Some(vec![[0; 4]; 4])).unwrap(),
+            1 => mesh.set_weights(Some(vec![[1., 0., 0., 0.]; 4])).unwrap(),
+            _ => mesh
+                .set_morph_targets(vec![MorphTarget {
+                    position_deltas: vec![[0., 0., 1.]; 4],
+                    ..Default::default()
+                }])
+                .unwrap(),
+        }
+        e.stage.meshes.replace(handle, mesh);
+        let before = e.geometry_info(id).unwrap();
+        let err = resize_to_triangle(&mut e, id).unwrap_err();
+        assert!(err.0.contains("skin or morph streams"), "{err:?}");
+        assert_eq!(e.geometry_info(id).unwrap(), before);
+    }
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn imported_geometry_updates_preserve_deformation_and_rejected_resize_is_atomic() {
+    let mut e = engine();
+    let model = e
+        .load_glb(
+            include_bytes!("../../tria-assets/fixtures/ribbon.glb"),
+            "ribbon",
+            true,
+        )
+        .unwrap();
+    let cloth = e.find_nodes(Some("Ribbon".into()), None).unwrap()[0];
+    let geometry = e.node_geometries(cloth).unwrap()[0];
+    let handle = e.geometries.get(geometry).unwrap().handle;
+    let old = e.stage.meshes.get(handle).unwrap();
+    let joints = old.joints().unwrap().to_vec();
+    let weights = old.weights().unwrap().to_vec();
+    let morphs = old.morph_targets().to_vec();
+    e.play_clip(model, 0, "once", 0., 1., 0.).unwrap();
+    let pose = e.world_bounds(Some(cloth)).unwrap();
+    assert_eq!(&pose[3..], &[1., 1.5, 1.]);
+
+    e.update_geometry(
+        geometry,
+        None,
+        None,
+        None,
+        None,
+        None,
+        Some(vec![1.; 6 * 4]),
+        None,
+        None,
+    )
+    .unwrap();
+    let error = resize_to_triangle(&mut e, geometry).unwrap_err();
+    assert!(error.0.contains("skin or morph streams"));
+    let mesh = e.stage.meshes.get(handle).unwrap();
+    assert_eq!(mesh.vertices().len(), 6);
+    assert_eq!(mesh.joints(), Some(joints.as_slice()));
+    assert_eq!(mesh.weights(), Some(weights.as_slice()));
+    assert_eq!(mesh.morph_targets(), &morphs);
+    assert_eq!(e.world_bounds(Some(cloth)).unwrap(), pose);
+    e.set_clip_state(model, 0.5, 0.).unwrap();
+    assert_eq!(e.world_bounds(Some(cloth)).unwrap()[5], 0.5);
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn explicit_model_mesh_replacement_releases_only_its_deformation_driver() {
+    let mut e = engine();
+    let bytes = include_bytes!("../../tria-assets/fixtures/ribbon.glb");
+    let a = e.load_glb(bytes, "a", true).unwrap();
+    let b = e.load_glb(bytes, "b", true).unwrap();
+    let (a_root, b_root) = (e.model_root(a).unwrap(), e.model_root(b).unwrap());
+    let find =
+        |e: &TriaEngine, name: &str, root| e.find_nodes(Some(name.into()), Some(root)).unwrap()[0];
+    let (an, bn, lift) = (
+        find(&e, "Ribbon", a_root),
+        find(&e, "Ribbon", b_root),
+        find(&e, "Lift", a_root),
+    );
+    let node = *e.nodes.get(an).unwrap();
+    let (ag, bg) = (
+        e.node_geometries(an).unwrap()[0],
+        e.node_geometries(bn).unwrap()[0],
+    );
+    let (am, bm) = (
+        e.node_materials(an).unwrap()[0],
+        e.node_materials(bn).unwrap()[0],
+    );
+    let a_palette = e.stage.node_bindings(node)[0].skin_index.unwrap();
+    let old_bindings = e.stage.node_bindings(node).to_vec();
+    let stale_g = quad(&mut e);
+    e.remove_geometry(stale_g).unwrap();
+    let stale_m = unlit(&mut e, [1., 1., 1.]);
+    e.remove_material(stale_m).unwrap();
+    e.play_clip(a, 0, "once", 0., 1., 0.).unwrap();
+    let pose = e.world_bounds(Some(an)).unwrap();
+    assert!(e.set_node_mesh(an, stale_g, bm).is_err());
+    assert!(e.set_node_mesh(an, bg, stale_m).is_err());
+    assert_eq!(e.node_geometries(an).unwrap(), vec![ag]);
+    assert_eq!(e.node_materials(an).unwrap(), vec![am]);
+    assert_eq!(
+        e.stage.node_bindings(node)[0].skin_index,
+        old_bindings[0].skin_index
+    );
+    assert_eq!(e.world_bounds(Some(an)).unwrap(), pose);
+    assert_eq!(e.stage.skin_palettes.len(), 2);
+    assert!(e.free_palettes.is_empty());
+
+    let material = unlit(&mut e, [1., 1., 1.]);
+    e.set_node_material(an, material).unwrap();
+    assert_eq!(e.world_bounds(Some(an)).unwrap(), pose);
+    e.set_node_mesh(an, bg, bm).unwrap();
+    assert_eq!(e.node_geometries(an).unwrap(), vec![bg]);
+    assert_eq!(e.node_materials(an).unwrap(), vec![bm]);
+    assert!(e.stage.node_bindings(node)[0].skin_index.is_none());
+    assert!(e.stage.node_morph_weights(node).is_none());
+    let replacement = e.world_bounds(Some(an)).unwrap();
+    assert_eq!(&replacement[3..], &[1., 0.5, 0.]);
+    // The first slot is free but the second skin remains live.
+    assert_eq!(e.free_palettes, vec![a_palette]);
+    e.set_clip_state(a, 0.25, 0.).unwrap();
+    assert_eq!(e.node_values(lift).unwrap()[1], 0.25);
+    assert!(e.stage.node_morph_weights(node).is_none());
+    assert_eq!(e.world_bounds(Some(an)).unwrap(), replacement);
+
+    // A new model can use the freed slot without affecting the replacement.
+    let c = e.load_glb(bytes, "c", true).unwrap();
+    let cn = find(&e, "Ribbon", e.model_root(c).unwrap());
+    let c_node = *e.nodes.get(cn).unwrap();
+    assert_eq!(e.stage.node_bindings(c_node)[0].skin_index, Some(a_palette));
+    e.play_clip(b, 0, "once", 0., 1., 0.).unwrap();
+    e.play_clip(c, 0, "once", 0., 1., 0.).unwrap();
+    assert_eq!(e.world_bounds(Some(bn)).unwrap()[5], 1.);
+    assert_eq!(e.world_bounds(Some(cn)).unwrap()[5], 1.);
+    assert_eq!(e.world_bounds(Some(an)).unwrap(), replacement);
+    e.remove_node(a_root).unwrap();
+    assert_eq!(e.world_bounds(Some(cn)).unwrap()[5], 1.);
+    e.remove_node(b_root).unwrap();
+    e.remove_node(e.model_root(c).unwrap()).unwrap();
+    assert!(e.stage.skin_palettes.is_empty() && e.free_palettes.is_empty());
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn retired_model_material_is_removed_from_both_name_and_id_lists() {
+    let mut e = engine();
+    let model = e
+        .load_glb(
+            include_bytes!("../../tria-assets/fixtures/gallery.glb"),
+            "gallery",
+            true,
+        )
+        .unwrap();
+    let before: Vec<_> = e
+        .model_material_names(model)
+        .unwrap()
+        .into_iter()
+        .zip(e.model_materials(model).unwrap())
+        .collect();
+    let gone = before
+        .iter()
+        .find(|(name, _)| name == "Midnight enamel")
+        .unwrap()
+        .1;
+    assert!(e.remove_material(gone).is_err());
+    assert_eq!(e.model_material_names(model).unwrap().len(), before.len());
+    let pedestal = e
+        .find_nodes(Some("Graduated pedestal".into()), None)
+        .unwrap()[0];
+    let replacement = unlit(&mut e, [1., 1., 1.]);
+    e.set_node_material(pedestal, replacement).unwrap();
+    e.remove_material(gone).unwrap();
+    assert!(e.materials.get(gone).is_err());
+    let after: Vec<_> = e
+        .model_material_names(model)
+        .unwrap()
+        .into_iter()
+        .zip(e.model_materials(model).unwrap())
+        .collect();
+    assert_eq!(
+        after,
+        before
+            .into_iter()
+            .filter(|(_, id)| *id != gone)
+            .collect::<Vec<_>>()
+    );
+    e.remove_node(e.model_root(model).unwrap()).unwrap();
+    assert!(e.materials.get(replacement).is_ok());
+}

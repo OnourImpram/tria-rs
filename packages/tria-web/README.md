@@ -261,6 +261,23 @@ state intact. If any animation sample in a tick fails, **all** active
 models remain at their prior state. You can stop or seek a valid time rather than
 recovering a partially applied pose.
 
+### Editing imported model resources
+
+An imported skinned or morphed mesh keeps its authored deformation streams
+when updated in place with the same vertex count and vertex correspondence.
+These streams are not writable through `geometries.update()`, so changing
+that count throws before changing the mesh. To choose a different vertex count, create a new
+geometry and call `scene.setMesh(node, geometry, material)`: this replaces the
+mesh binding and detaches its old skin/morph drivers, while leaving the
+model's node transform animation intact. To change only a material and keep
+the deformation, use `scene.setMaterial()`.
+
+A file material name refers to its original imported material while it
+remains live. If all its users have been replaced or removed and you free it
+with `materials.remove(id)`, `model.material(name)` returns `undefined`
+(or the next still-live material with that name). Replacing a node's material
+does not rename or rebind the imported material lookup.
+
 ## Coming from three.js
 
 Both sides assume a `scene`, a `camera` and a `renderer`, or an `engine` and a `renderer`.
@@ -605,14 +622,21 @@ A call between JavaScript and WebAssembly has a fixed cost, so large data crosse
 python3 scripts/web_sources.py --build   # both WebAssembly modules, from the repository root
 cd packages/tria-web
 npm ci                                   # installs the pinned TypeScript compiler
-npm run build                            # generates dist; npm pack also runs this step
+npm run build                            # generates dist; npm pack checks the fresh WASM binding first
 npm test                                 # Node 22.18 or newer, no browser
 ```
 
 `npm test` also typechecks every TypeScript block of this file, and runs those of the table
 above, when it finds `tsc`.
 
-`python3 scripts/web_sources.py` tells whether the committed modules match the Rust sources.
+`python3 scripts/web_sources.py` checks the fresh build binding against the committed Rust build inputs
+and the exact CPU/GPU generated file inventory. It is a local integrity check, not a signed attestation.
+For local debugging with manually built or reused bytes, `python3 scripts/web_sources.py --update`
+records a **manual/unverified** binding; `python3 scripts/web_sources.py --allow-manual` explicitly
+checks its integrity without asserting a fresh compilation. CI, source ZIPs and npm packing require
+the fresh `--build` mode. A fresh build can recreate missing known Web-generated files in a checkout; missing Rust inputs or extra generated files remain errors. From a checkout, npm prepack also runs the Rust source check; from a standalone
+package it can verify the recorded generated outputs only. After rebuilding in a checkout, stage the
+new `wasm/BUILD_BINDING.json` and `wasm/SOURCES.sha256` and generated modules before packaging.
 `TRIA_PAGE=web node scripts/browser-smoke.cjs` draws the example in a browser with Playwright. [Release controls](../../docs/RELEASE_VALIDATION.md) describes forced backends and the flat-canvas negative control.
 
 From the repository root, `python3 scripts/npm_consumer.py` packs a fresh copy without prebuilt JavaScript, installs only that tarball in a clean consumer, and renders through both exported entry points.

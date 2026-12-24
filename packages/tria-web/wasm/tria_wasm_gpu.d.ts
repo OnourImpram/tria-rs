@@ -187,7 +187,8 @@ export class TriaEngine {
    */
   project_point(x: number, y: number, z: number): Float32Array;
   /**
-   * Shows one mesh at a node in place of what it showed.
+   * Shows one mesh at a node in place of what it showed, detaching the old
+   * mesh's skin and morph animation bindings (not the node's transform).
    */
   set_node_mesh(id: number, geometry: number, material: number): void;
   /**
@@ -515,7 +516,7 @@ export class TriaEngine {
    */
   model_materials(id: number): Uint32Array;
   /**
-   * Material names of the file.
+   * Material names of the file whose imported material is still live.
    */
   model_material_names(id: number): string[];
   /**
@@ -808,11 +809,11 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_1915: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1827: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2791: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2782: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8347: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1935: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_1847: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2811: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2802: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8368: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;
