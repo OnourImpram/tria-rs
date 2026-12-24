@@ -12,7 +12,7 @@ import init, {
   type InitInput,
 } from "../wasm/tria_wasm_gpu.js";
 
-import { EngineBase } from "./engine.ts";
+import { EngineBase, assertEngineLive } from "./engine.ts";
 import { registerRendererOwner, stopRendererLoops } from "./controls.ts";
 import { checkViewportDimensions } from "./options.ts";
 import { Models } from "./models.ts";
@@ -303,6 +303,7 @@ export class GpuRenderer {
    *
    * Returns `null` when no frame was drawn: a zero size, a busy surface, or a lost device
    * that is being restored. Throws `device_lost` if nothing is going to restore it.
+   * Rejects a disposed engine without affecting the renderer or other live engines.
    */
   render(engine: TriaEngine): GpuStats | null {
     this.#checkFreed();
@@ -312,6 +313,7 @@ export class GpuRenderer {
         "GpuRenderer.render() needs a TriaEngine from @tria-rs/web/gpu, the one of @tria-rs/web is another module",
       );
     }
+    assertEngineLive(raw);
     if (!this.#raw) return this.#skipOrThrow();
     let stats: Float64Array;
     try {
