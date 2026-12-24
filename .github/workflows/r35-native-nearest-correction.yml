@@ -1,0 +1,153 @@
+name: R35 exact nearest native correction
+on:
+  push:
+    branches:
+      - hezarfen/r35-native-nearest-correction
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scoped-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - name: Initialize independent evidence
+        run: mkdir -p "$RUNNER_TEMP/r35-nearest"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach narrow correction source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r35-nearest"
+          mkdir -p "$e"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "a85e05b9549d2806e31894223774359daf9e819d"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r35-native-nearest-correction.yml' | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "a85e05b9549d2806e31894223774359daf9e819d"
+          test "$(git rev-parse HEAD)" = "a85e05b9549d2806e31894223774359daf9e819d"
+          test "$(git rev-parse HEAD^{tree})" = "74313648f4faa57e09bd581df7e14e85a830f964"
+          test "$(git rev-parse HEAD^)" = "a1d4f39848511f132490359a2126d284608c3c60"
+          test "$(git rev-parse a1d4f39848511f132490359a2126d284608c3c60^{tree})" = "9f28f1d3273f5cc3b6a7306800899a1ad7bc67c1"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" "$(git rev-parse a1d4f39848511f132490359a2126d284608c3c60^{tree})" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          printf '%s\n' 'crates/tria-assets/src/gltf/material.rs' 'crates/tria-assets/src/gltf/mod.rs' 'crates/tria-assets/src/lib.rs' 'crates/tria-render/src/frame.rs' 'crates/tria-wasm/src/engine_tests.rs' 'crates/tria-wasm/src/models.rs' 'crates/tria/src/import.rs' 'docs/ASSETS.md' 'packages/tria-web/test/r35-exact-nearest-sampler.test.mjs' | diff -u - "$e/source-paths.txt"
+          git ls-tree HEAD -- crates/tria-assets/src/gltf/material.rs crates/tria-assets/src/gltf/mod.rs crates/tria-assets/src/lib.rs crates/tria-render/src/frame.rs crates/tria-wasm/src/engine_tests.rs crates/tria-wasm/src/models.rs crates/tria/src/import.rs docs/ASSETS.md packages/tria-web/test/r35-exact-nearest-sampler.test.mjs | LC_ALL=C sort > "$e/source.git-tree.txt"
+          printf '%s\n' '100644 blob 15b945777a441a57b26169ae51bd6626e849e671	crates/tria/src/import.rs' '100644 blob 295e6a6b351dd55e08fc6315d6710bcc9606f3ed	crates/tria-assets/src/lib.rs' '100644 blob 39ff64c98b035bacbb5b987ace140c239a6c4a03	crates/tria-wasm/src/models.rs' '100644 blob 4a63d567338f581b44d1cc7bcf7425ade156b866	crates/tria-assets/src/gltf/mod.rs' '100644 blob 70ed88b230c7b22db0c6f3d8bd82508346bebf2d	docs/ASSETS.md' '100644 blob b322c14b21243280f8d46c419e165fed4cf22a67	crates/tria-render/src/frame.rs' '100644 blob b52184904e87ea75fa01eb7aa91e6643e4aa9eb3	packages/tria-web/test/r35-exact-nearest-sampler.test.mjs' '100644 blob bdfcbfa1b50f1fc83749d85ce23baa25ef59c911	crates/tria-assets/src/gltf/material.rs' '100644 blob dbcc7b5bd54e88dcbee058abb933fe2f6fa17808	crates/tria-wasm/src/engine_tests.rs' | LC_ALL=C sort | diff -u - "$e/source.git-tree.txt"
+          sha256sum crates/tria-assets/src/gltf/material.rs crates/tria-assets/src/gltf/mod.rs crates/tria-assets/src/lib.rs crates/tria-render/src/frame.rs crates/tria-wasm/src/engine_tests.rs crates/tria-wasm/src/models.rs crates/tria/src/import.rs docs/ASSETS.md packages/tria-web/test/r35-exact-nearest-sampler.test.mjs > "$e/source.sha256"
+          printf '%s\n' '643fa72163cce8bc665669b1d02afaf99d1bfc5efa4d4ff8f01c95ab97eb94e9  crates/tria-assets/src/gltf/material.rs' '5f1c3260e6f3c022dd85834c59fca95bf92cee0fa70ca9f27542a57c8fafeba1  crates/tria-assets/src/gltf/mod.rs' 'd59266192f18fc446f43d12d5f0065fef549d5d63650384b4287b8c6f49c55ef  crates/tria-assets/src/lib.rs' 'a896d49da10537b102d1d2abee41864f93c63db0cd2746a6b5e5b5efa3baf56c  crates/tria-render/src/frame.rs' 'f9498343ec2842d83f8a1ae9d8553ab5ceb7fbdb9b80f8fe07bbe88944dccfed  crates/tria-wasm/src/engine_tests.rs' '603f0ecbdfbccecd5b0e03dd7fddb67622c667a76fa99ee3afbe39a6dbbf721a  crates/tria-wasm/src/models.rs' 'f18f3fe5d1becd6b72e6fc1a1734c81ba791401cc7a0076e9efe66421bf37130  crates/tria/src/import.rs' 'c9edc6ca11d3bb13b6718857f664e30c943f8a0e67bdac5211dbbdcb15b109a6  docs/ASSETS.md' 'd111326013829cb6b47d4012b7de671dc47ed7deabc4a54655be4ed077643fcf  packages/tria-web/test/r35-exact-nearest-sampler.test.mjs' | sha256sum -c -
+          test "$(git rev-parse HEAD:crates/tria/tests/r35_exact_nearest_sampler.rs)" = "a7e3c81afda08c2c0589ea3a85a5e5d2e9eb846b"
+          printf '%s\n' '83f3385f54e9c939d9fe0c4541a2b83af43d1e02279321088158184f1d38e1e1  crates/tria/tests/r35_exact_nearest_sampler.rs' | sha256sum -c -
+          git diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/wasm
+          git diff --check HEAD^ HEAD
+          test -z "$(git status --porcelain)"
+          printf '%s\n' 'Native-only scoped validation of exact correction source; no generated WASM, Web module or package build. The prior binding remains intentionally stale. SDK pixel tests await integrated fresh binding.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; rustfmt -V; cargo clippy -V; } | tee "$RUNNER_TEMP/r35-nearest/toolchain.txt"
+      - name: Run scoped native tests, strict lints and formats
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r35-nearest"
+          run() {
+            local name="$1"; shift
+            printf '%q ' "$@" > "$e/$name.command"
+            printf '\n' >> "$e/$name.command"
+            local rc=0
+            "$@" > "$e/$name.log" 2>&1 || rc=$?
+            printf '%s\n' "$rc" > "$e/$name.exit"
+            echo "$name exit=$rc"
+            tail -n 35 "$e/$name.log"
+          }
+          run facade-minimal-named cargo test --locked -p tria --no-default-features --features assets --test r35_exact_nearest_sampler -- --test-threads=1
+          run facade-default-named cargo test --locked -p tria --test r35_exact_nearest_sampler -- --test-threads=1
+          run facade-no-assets-named cargo test --locked -p tria --no-default-features --test r35_exact_nearest_sampler -- --test-threads=1
+          run facade-minimal cargo test --locked -p tria --no-default-features --features assets
+          run facade-default cargo test --locked -p tria
+          run assets-default cargo test --locked -p tria-assets
+          run assets-minimal cargo test --locked -p tria-assets --no-default-features
+          run assets-all cargo test --locked -p tria-assets --all-features
+          run host-raw-named cargo test --locked --manifest-path crates/tria-wasm/Cargo.toml --features assets --lib r35_exact_nearest_raw_model_adoption
+          run clippy-facade-minimal cargo clippy --locked -p tria --no-default-features --features assets --all-targets -- -D warnings
+          run clippy-facade-default cargo clippy --locked -p tria --all-targets -- -D warnings
+          run clippy-facade-no-assets cargo clippy --locked -p tria --no-default-features --all-targets -- -D warnings
+          run clippy-assets-default cargo clippy --locked -p tria-assets --all-targets -- -D warnings
+          run clippy-assets-minimal cargo clippy --locked -p tria-assets --no-default-features --all-targets -- -D warnings
+          run clippy-assets-all cargo clippy --locked -p tria-assets --all-features --all-targets -- -D warnings
+          run clippy-host-assets cargo clippy --locked --manifest-path crates/tria-wasm/Cargo.toml --features assets --lib --tests -- -D warnings
+          run fmt-native cargo fmt -p tria -p tria-assets -- --check
+          run fmt-host cargo fmt --manifest-path crates/tria-wasm/Cargo.toml --all -- --check
+          run tree-clean git status --porcelain
+      - name: Require exact original regressions and strict native gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r35-nearest"
+          cat > "$e/classify.py" <<'PY'
+          import json,re,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          tests=["r35_exact_nearest_budget_counts_both_logical_views","r35_exact_nearest_equal_sampling_views_share_one_budget","r35_exact_nearest_fixture_decodes_with_legacy_literal_api","r35_exact_nearest_fixture_preserves_linear_peer","r35_exact_nearest_glb_consumes_native_authored_sampler","r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs","r35_exact_nearest_import_preserves_authored_filter_and_sample","r35_exact_nearest_native_export_already_encodes_both_pairs","r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear","r35_exact_nearest_views_are_independent_but_share_texels"]
+          expected={"facade-minimal-named":10,"facade-default-named":10,"facade-no-assets-named":0,"facade-minimal":188,"facade-default":197,"assets-default":91,"assets-minimal":85,"assets-all":100,"host-raw-named":1}
+          commands=["facade-minimal-named","facade-default-named","facade-no-assets-named","facade-minimal","facade-default","assets-default","assets-minimal","assets-all","host-raw-named","clippy-facade-minimal","clippy-facade-default","clippy-facade-no-assets","clippy-assets-default","clippy-assets-minimal","clippy-assets-all","clippy-host-assets","fmt-native","fmt-host","tree-clean"]
+          reports={}
+          issues=[]
+          for name in commands:
+              log=(root/(name+".log")).read_text(errors="replace")
+              rc=int((root/(name+".exit")).read_text())
+              result={"exit":rc}
+              if rc!=0: issues.append(f"{name}: exit {rc}")
+              if name in expected:
+                  counts=re.findall(r"(?m)^test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;",log)
+                  passed=sum(int(a) for a,b,c in counts)
+                  failed=sum(int(b) for a,b,c in counts)
+                  ignored=sum(int(c) for a,b,c in counts)
+                  result.update(passed=passed,failed=failed,ignored=ignored,harnesses=len(counts))
+                  if not counts or failed!=0 or passed!=expected[name]:
+                      issues.append(f"{name}: expected {expected[name]} passed, got {passed}, failures {failed}")
+                  if name in ("facade-minimal-named","facade-default-named","facade-minimal","facade-default"):
+                      rows=re.findall(r"(?m)^test (r35_exact_nearest_\w+) \.\.\. (ok|FAILED)\s*$",log)
+                      result["namedRows"]=rows
+                      if len(rows)!=10 or dict(rows)!={n:"ok" for n in tests}:
+                          issues.append(f"{name}: exact ten original named regression rows missing")
+                  if name=="host-raw-named" and len(re.findall(r"(?m)^test (?:\w+::)*r35_exact_nearest_raw_model_adoption \.\.\. ok\s*$",log))!=1:
+                      issues.append("host-raw-named: exact raw adoption regression missing")
+              if name=="tree-clean" and log.strip():
+                  issues.append("source tree changed during validation")
+              reports[name]=result
+          report={"status":"passed" if not issues else "failed","tests":reports,"issues":issues}
+          (root/"classification.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2))
+          sys.exit(bool(issues))
+          PY
+          python3 "$e/classify.py" "$e"
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r35-nearest"
+          mkdir -p "$e"
+          cd "$e"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r35-native-exact-nearest-correction
+          path: ${{ runner.temp }}/r35-nearest
+          if-no-files-found: error
