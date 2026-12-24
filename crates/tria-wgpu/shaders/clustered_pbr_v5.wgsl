@@ -240,10 +240,10 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
 
 @vertex
 fn vs_primitive(@builtin(vertex_index) vid: u32, v: VertexIn) -> PrimitiveOut {
-    let common = vertex_output(vid, v);
+    let projected_vertex = vertex_output(vid, v);
     return PrimitiveOut(
-        common.clip_pos, common.vertex_color, common.mat_index,
-        common.mask_vertex_alpha, common.vertex_color.a
+        projected_vertex.clip_pos, projected_vertex.vertex_color, projected_vertex.mat_index,
+        projected_vertex.mask_vertex_alpha, projected_vertex.vertex_color.a
     );
 }
 
