@@ -1,0 +1,70 @@
+name: R28 integrated fresh Web and format validation
+on:
+  push:
+    branches: [hezarfen/r28-source-rebuild]
+permissions:
+  contents: read
+jobs:
+  integrated-fresh-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify exact formatted source and toolchain
+        run: |
+          set -euo pipefail
+          base=1b6b417959b8874d6af014857a0dde4991c1aeb4
+          test "$(git rev-parse "$base^{tree}")" = 89f327d812d3ef0874df62e8ee18ad8bf139c506
+          git diff --exit-code "$base" HEAD -- crates apps packages scripts
+          mkdir -p dist/r28-fresh
+          git rev-parse HEAD HEAD^{tree} > dist/r28-fresh/source.txt
+          rustc -Vv >> dist/r28-fresh/source.txt
+          rustup target add wasm32-unknown-unknown
+          cargo fmt --all --check 2>&1 | tee dist/r28-fresh/format-core.log
+          for manifest in crates/tria-wgpu/Cargo.toml crates/tria-wasm/Cargo.toml apps/studio/Cargo.toml apps/showcase-game/Cargo.toml; do
+            cargo fmt --manifest-path "$manifest" --check
+          done
+      - name: Fresh rebuild both real Web modules
+        run: |
+          set -euo pipefail
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          npm install --no-save --no-package-lock typescript@6.0.2
+          python3 scripts/web_sources.py --build 2>&1 | tee dist/r28-fresh/web-rebuild.log
+          python3 scripts/web_sources.py 2>&1 | tee dist/r28-fresh/binding.log
+          python3 scripts/notices.py --web --check
+      - name: Actual SDK and installed package
+        run: |
+          set -euo pipefail
+          npx tsc -p packages/tria-web
+          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs 2>&1 | tee dist/r28-fresh/sdk.log
+          python3 scripts/test_npm_package_inventory.py 2>&1 | tee dist/r28-fresh/inventory.log
+          python3 scripts/npm_consumer.py --out dist/npm 2>&1 | tee dist/r28-fresh/npm.log
+      - name: Record output inventory and exact digests
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/r28-rebuild
+          cp -r packages/tria-web/wasm /tmp/r28-rebuild/
+          cp packages/tria-web/{THIRD_PARTY.txt,LICENSE-MIT,LICENSE-APACHE} /tmp/r28-rebuild/
+          cp -r dist/r28-fresh /tmp/r28-rebuild/evidence
+          cp -r dist/npm /tmp/r28-rebuild/npm
+          git rev-parse HEAD > /tmp/r28-rebuild/source-commit.txt
+          (cd /tmp/r28-rebuild; find . -type f -not -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r28-rebuilt-web
+          path: /tmp/r28-rebuild/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: r28-rebuild-failure-logs
+          path: dist/r28-fresh/
+          if-no-files-found: ignore

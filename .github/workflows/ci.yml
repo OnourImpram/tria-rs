@@ -1,6 +1,8 @@
 name: Tria quality and distribution
 on:
   push:
+    # Only temporary source rebuild branch gets a dedicated regeneration lane.
+    branches-ignore: [hezarfen/r28-source-rebuild]
   pull_request:
   workflow_dispatch:
 permissions:
