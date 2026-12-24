@@ -1,0 +1,69 @@
+name: R29 post-centroid raw MASK and center RGBA diagnostic
+on:
+  push:
+    branches: [hezarfen/r29-raw-mask-post-centroid-diagnostic-v4]
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: '2'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: never
+  WGPU_BACKEND: vulkan
+jobs:
+  raw-mask-msaa-diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact source and real software Vulkan
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r29-raw-mask-diag
+          test "$(git rev-parse HEAD^)" = e741c2f77f50900bdd0f1754bfa9da2fe13b0c3f
+          test "$(git rev-parse HEAD^^{tree})" = 35bf665cfb4192a470bfa1dc109c4c35870e72f1
+          git rev-parse HEAD HEAD^ HEAD^^{tree} | tee dist/r29-raw-mask-diag/source.txt
+          rustc -Vv | tee -a dist/r29-raw-mask-diag/source.txt
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers vulkan-tools libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" XDG_RUNTIME_DIR="$RUNNER_TEMP/r29-xdg"
+          mkdir -m700 "$XDG_RUNTIME_DIR"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nXDG_RUNTIME_DIR=%s\n' "$icd" "$icd" "$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          vulkaninfo --summary 2>&1 | tee dist/r29-raw-mask-diag/vulkan.log
+          grep -E 'deviceType[[:space:]]*=[[:space:]]*PHYSICAL_DEVICE_TYPE_CPU' dist/r29-raw-mask-diag/vulkan.log
+          grep -Ei 'deviceName[[:space:]]*=.*llvmpipe' dist/r29-raw-mask-diag/vulkan.log
+      - name: Actual raw MSAA endpoint alpha observation
+        run: |
+          set -euo pipefail
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r29_raw_mask_gpu raw_mask_msaa_varying_alpha_observation -- --ignored --nocapture --test-threads=1 2>&1 | tee dist/r29-raw-mask-diag/diagnostic.log
+          grep -F 'test result: ok. 1 passed; 0 failed' dist/r29-raw-mask-diag/diagnostic.log
+          grep -F 'R29_DIAG_PIXEL WebGpuFull 4x NearClipped' dist/r29-raw-mask-diag/diagnostic.log
+      - name: Exact prior center-sampled color controls and no MASK leak
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,re,pathlib
+          expected=json.loads(r'''{"WebGpuFull 1 Line":[47,32,[255,0,0,255],[124,0,0,51],[169,0,0,102]],"WebGpuFull 1 NearClipped":[48,32,[255,0,0,255],[105,0,0,36],[145,0,0,72]],"WebGpuFull 1 NearClippedReversed":[48,32,[255,0,0,255],[105,0,0,36],[145,0,0,72]],"WebGpuFull 4 Line":[47,32,[187,0,0,127],[90,0,0,26],[124,0,0,52]],"WebGpuFull 4 NearClipped":[49,32,[187,0,0,127],[110,0,0,40],[151,0,0,79]],"WebGpuFull 4 NearClippedReversed":[49,32,[187,0,0,127],[110,0,0,40],[151,0,0,79]],"WebGl2Downlevel 1 Line":[47,32,[255,0,0,255],[124,0,0,51],[169,0,0,102]],"WebGl2Downlevel 1 NearClipped":[48,32,[255,0,0,255],[105,0,0,36],[145,0,0,72]],"WebGl2Downlevel 1 NearClippedReversed":[48,32,[255,0,0,255],[105,0,0,36],[145,0,0,72]]}''')
+          text=pathlib.Path('dist/r29-raw-mask-diag/diagnostic.log').read_text(errors='replace')
+          pattern=r'R29_DIAG_PIXEL (WebGpuFull|WebGl2Downlevel) (\d+)x (\w+) x=(\d+) y=(\d+) leak=(true|false) back=(\[[^\]]+\]) full=(\[[^\]]+\]) cutoff1=(\[[^\]]+\]) opaque=(\[[^\]]+\]) blend25=(\[[^\]]+\]) blend50=(\[[^\]]+\])'
+          rows=re.findall(pattern,text)
+          assert len(rows)==9,len(rows)
+          observed={}
+          for tier,sm,shape,x,y,leak,back,full,cut,op,b25,b50 in rows:
+              key=' '.join([tier,sm,shape])
+              assert leak=='false' and json.loads(cut)==json.loads(back),(key,leak,cut,back)
+              observed[key]=[int(x),int(y),json.loads(op),json.loads(b25),json.loads(b50)]
+          assert observed==expected,(observed,expected)
+          print('R29_POST_CENTROID_EXACT center_rgba_endpoints=9 cutoff1_leaks=0')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r29-raw-mask-post-centroid-diagnostic
+          path: dist/r29-raw-mask-diag/
+          if-no-files-found: error
