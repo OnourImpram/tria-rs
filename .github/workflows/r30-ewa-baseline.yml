@@ -1,0 +1,97 @@
+name: R30 isolated projected-splat Y-up baseline
+on:
+  push:
+    branches: ["hezarfen/r30-ewa-baseline"]
+permissions:
+  contents: read
+jobs:
+  exact-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      WGPU_BACKEND: vulkan
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      TRIA_EWA_REQUIRE_SOFTWARE_VULKAN: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Pinned tree and actual software Vulkan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "0f327035dc769d2362990e89dd0012d0e48ef3e7"
+          test "$(git rev-parse HEAD^^{tree})" = "75b78b7a5b80790d5e6a0be2bdb763b012060a21"
+          git diff --name-status HEAD^ HEAD
+          git rev-parse HEAD HEAD^{tree}
+          mkdir -p -m 700 "$RUNNER_TEMP/tria-xdg"
+          mkdir -p "$GITHUB_WORKSPACE/dist/ewa-baseline"
+          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-xdg" >> "$GITHUB_ENV"
+          echo "TRIA_EWA_EVIDENCE_DIR=$GITHUB_WORKSPACE/dist/ewa-baseline" >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers vulkan-tools
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\n' "$icd" "$icd" >> "$GITHUB_ENV"
+          XDG_RUNTIME_DIR="$RUNNER_TEMP/tria-xdg" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" vulkaninfo --summary 2>&1 | tee dist/ewa-baseline/vulkan.log
+          rustc -Vv | tee dist/ewa-baseline/rustc.log
+          sha256sum packages/tria-web/wasm/tria_wasm_bg.wasm crates/tria-wgpu/tests/r30_projected_splat_y_up.rs scripts/verify-r30-splat-orientation-baseline.mjs | tee dist/ewa-baseline/inputs.sha256
+      - name: Native CPU, actual Vulkan full + Tier1, existing CPU WASM
+        run: |
+          set +e
+          set -uo pipefail
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r30_projected_splat_y_up cpu_projected_anisotropic_conic_uses_y_up -- --exact --nocapture 2>&1 | tee dist/ewa-baseline/cpu-native.log
+          native=${PIPESTATUS[0]}
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r30_projected_splat_y_up gpu_projected_anisotropic_conic_uses_y_up -- --ignored --exact --nocapture 2>&1 | tee dist/ewa-baseline/gpu.log
+          gpu=${PIPESTATUS[0]}
+          node scripts/verify-r30-splat-orientation-baseline.mjs 2>&1 | tee dist/ewa-baseline/cpu-wasm.log
+          wasm=${PIPESTATUS[0]}
+          printf '%s %s %s\n' "$native" "$gpu" "$wasm" > dist/ewa-baseline/exit-codes.txt
+          set -e
+          # Independent decode of every raw RGBA image, even if an assertion failed.
+          python3 - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          root = Path("dist/ewa-baseline")
+          size = 65
+          coords = [(32, 32), (37, 27), (37, 37)]
+          codes = dict(zip(("cpu-native", "gpu", "cpu-wasm"), map(int, (root/"exit-codes.txt").read_text().split()), strict=True))
+          out = {}
+          for backend in ("cpu-native", "gpu-full", "gpu-tier1", "cpu-wasm"):
+              images = {}
+              for case in ("isotropic", "plus", "minus"):
+                  raw = (root/f"{backend}-{case}.rgba").read_bytes()
+                  assert len(raw) == size*size*4, (backend, case, len(raw))
+                  pixels = [list(raw[i:i+4]) for x,y in coords for i in [4*(y*size+x)]]
+                  assert pixels[0][0] > 150 and all(p[1] <= 2 and p[2] <= 2 and p[3] == 255 for p in pixels), (backend, case, pixels)
+                  images[case] = {"sha256": hashlib.sha256(raw).hexdigest(), "pixels": pixels}
+              iso, plus, minus = (images[c]["pixels"] for c in ("isotropic", "plus", "minus"))
+              assert iso[1][0] > 80 and abs(iso[1][0]-iso[2][0]) <= 2, (backend, iso)
+              correct = plus[1][0] > 100 and plus[2][0] <= 5 and minus[2][0] > 100 and minus[1][0] <= 5
+              mirrored = plus[2][0] > 100 and plus[1][0] <= 5 and minus[1][0] > 100 and minus[2][0] <= 5
+              assert correct != mirrored, (backend, plus, minus)
+              out[backend] = {"orientation": "y-up" if correct else "mirrored", "images": images}
+          for backend in ("gpu-full", "gpu-tier1"):
+              assert out[backend]["orientation"] == "y-up", out[backend]
+          assert codes["gpu"] == 0
+          for backend, expected_failure in (("cpu-native", 101), ("cpu-wasm", 1)):
+              code = codes[backend]
+              if out[backend]["orientation"] == "mirrored":
+                  assert code == expected_failure, (backend, code)
+                  assert "PROJECTED_CONIC_Y_UP" in (root/f"{backend}.log").read_text(), backend
+              else:
+                  assert code == 0, (backend, code)
+          evidence = {"coords": coords, "exit_codes": codes, "backends": out}
+          (root/"independent-pixel-report.json").write_text(json.dumps(evidence, indent=2)+"\n")
+          print(json.dumps(evidence))
+          PY
+      - name: Preserve actual adapter, raw pixels and test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r30-projected-splat-y-up-baseline
+          path: dist/ewa-baseline
+          if-no-files-found: error
