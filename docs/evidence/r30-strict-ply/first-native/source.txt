@@ -1,0 +1,14 @@
+94b74f745aa4437da20764707284c85595bd3a06
+dc170394ecc83902cf17de501c05697647ca3fb7
+a8b4188caa9d2c59d379ef2c1f647dce6982381f
+0f327035dc769d2362990e89dd0012d0e48ef3e7
+rustc 1.101.0 (4fe83d837 2026-12-22)
+binary: rustc
+commit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+commit-date: 2026-12-22
+host: x86_64-unknown-linux-gnu
+release: 1.101.0
+LLVM version: 23.1.8
+cargo 1.101.0 (6b5fa4792 2026-12-16)
+v24.22.3
+Python 3.12.16

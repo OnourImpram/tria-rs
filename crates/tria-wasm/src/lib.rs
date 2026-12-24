@@ -595,6 +595,23 @@ impl TriaEngine {
         Ok(count)
     }
 
+    /// Loads one strict standard float32 3DGS PLY cloud, retaining spherical harmonics.
+    /// Failed input preserves the prior cloud and projected batches. Successful input
+    /// clears old batches; explicitly project with the desired camera before drawing.
+    pub fn load_splats_ply(&mut self, bytes: &[u8], max_splats: u32) -> Result<u32> {
+        let cloud = SplatCloud::parse_3dgs_ply(bytes, max_splats as usize)?;
+        let count = cloud.len() as u32;
+        self.splat_cloud = Some(cloud);
+        self.stage.splat_batches.clear();
+        Ok(count)
+    }
+
+    /// Loaded spherical-harmonic degree, even for an empty schema. Zero if no cloud.
+    #[must_use]
+    pub fn splat_sh_degree(&self) -> u8 {
+        self.splat_cloud.as_ref().map_or(0, SplatCloud::sh_degree)
+    }
+
     /// Projects and depth-sorts loaded Gaussian splats into `Stage::splat_batches`.
     pub fn project_splats_batch(&mut self) -> Result<u32> {
         let Some(cloud) = &self.splat_cloud else {

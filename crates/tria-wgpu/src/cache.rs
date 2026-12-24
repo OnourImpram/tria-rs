@@ -6,7 +6,7 @@ use std::{
 };
 
 use bytemuck::{Pod, Zeroable};
-use tria_geometry::MeshData;
+use tria_geometry::{MeshData, Topology};
 use tria_render::{AddressMode, ColorSpace, CustomShaderSource, Frame, Texture, TextureFilter};
 use wgpu::util::DeviceExt;
 
@@ -169,10 +169,85 @@ pub(crate) struct GpuVertex {
     pub uv1: [f32; 2],
 }
 
+// Capture the exact original attribute streams for both indexed uploads and
+// the optional raw MASK line buffer. Only raw-unused UVs are replaced below.
+fn source_vertex(source: &MeshData) -> impl Fn(usize) -> GpuVertex + '_ {
+    let vertices = source.vertices();
+    let tangents = source.tangents();
+    let colors = source.colors();
+    let joints = source.joints();
+    let weights = source.weights();
+    let uv1s = source.uv1();
+    move |i| {
+        let v = &vertices[i];
+        GpuVertex {
+            position: v.position.to_array(),
+            normal: v.normal.to_array(),
+            uv0: v.uv,
+            tangent: tangents.map_or([0.0, 0.0, 0.0, 0.0], |ts| ts[i]),
+            color: colors.map_or([1.0, 1.0, 1.0, 1.0], |cs| cs[i]),
+            joints: joints.map_or([0, 0, 0, 0], |js| js[i]),
+            weights: weights.map_or([0.0, 0.0, 0.0, 0.0], |ws| ws[i]),
+            uv1: uv1s.map_or(v.uv, |u1| u1[i]),
+        }
+    }
+}
+
+fn raw_mask_line_bytes(count: u64, max_bytes: u64) -> Result<u64, GpuError> {
+    if count == 0 || !count.is_multiple_of(2) || count > u64::from(u32::MAX) {
+        return Err(GpuError::InvalidFrame("invalid raw MASK line vertex count"));
+    }
+    let bytes = count
+        .checked_mul(size_of::<GpuVertex>() as u64)
+        .ok_or(GpuError::InvalidFrame("raw MASK line vertex size overflow"))?;
+    check_buffer_size(bytes, max_bytes)?;
+    Ok(bytes)
+}
+
+fn encode_source_vertex_id(index: u32) -> [f32; 2] {
+    [(index & 0xffff) as f32, (index >> 16) as f32]
+}
+
+/// One duplicate per index occurrence, not a new geometric tessellation.
+/// Bounds are exactly the two authored endpoint alphas, even with shared
+/// vertices, signed colors, or reversed segments. The original vertex ID
+/// is encoded as two exact f32 halves for full and downlevel morph lookup.
+fn raw_mask_line_vertices(source: &MeshData, max_bytes: u64) -> Result<Vec<GpuVertex>, GpuError> {
+    if source.topology() != Topology::LineList {
+        return Err(GpuError::InvalidFrame(
+            "raw MASK line buffer needs LineList",
+        ));
+    }
+    let indices = source.indices();
+    raw_mask_line_bytes(indices.len() as u64, max_bytes)?;
+    let mut vertices = Vec::new();
+    vertices
+        .try_reserve_exact(indices.len())
+        .map_err(|_| GpuError::InvalidFrame("could not allocate raw MASK line vertices"))?;
+    let vertex = source_vertex(source);
+    for &[a, b] in indices.as_chunks::<2>().0 {
+        if a as usize >= source.vertices().len() || b as usize >= source.vertices().len() {
+            return Err(GpuError::InvalidFrame("invalid raw MASK line index"));
+        }
+        let mut va = vertex(a as usize);
+        let mut vb = vertex(b as usize);
+        let bounds = [va.color[3].min(vb.color[3]), va.color[3].max(vb.color[3])];
+        va.uv0 = bounds;
+        vb.uv0 = bounds;
+        va.uv1 = encode_source_vertex_id(a);
+        vb.uv1 = encode_source_vertex_id(b);
+        vertices.extend([va, vb]);
+    }
+    Ok(vertices)
+}
+
 pub(crate) struct GpuMesh {
     source: Weak<MeshData>,
     pub vertices: wgpu::Buffer,
     pub indices: wgpu::Buffer,
+    /// Lazily allocated only for varying-alpha raw LineList MASK draws.
+    /// Shares the original mesh's weak-source cache lifetime.
+    pub raw_mask_lines: Option<wgpu::Buffer>,
     pub morph_group: wgpu::BindGroup,
     pub count: u32,
 }
@@ -212,27 +287,7 @@ impl GpuMesh {
         let morph_capacity = usize::try_from(morph_texels)
             .map_err(|_| GpuError::InvalidFrame("morph delta count exceeds usize"))?;
 
-        let tangents = source.tangents();
-        let colors = source.colors();
-        let joints = source.joints();
-        let weights = source.weights();
-        let uv1s = source.uv1();
-
-        let data: Vec<GpuVertex> = source
-            .vertices()
-            .iter()
-            .enumerate()
-            .map(|(i, v)| GpuVertex {
-                position: v.position.to_array(),
-                normal: v.normal.to_array(),
-                uv0: v.uv,
-                tangent: tangents.map_or([0.0, 0.0, 0.0, 0.0], |ts| ts[i]),
-                color: colors.map_or([1.0, 1.0, 1.0, 1.0], |cs| cs[i]),
-                joints: joints.map_or([0, 0, 0, 0], |js| js[i]),
-                weights: weights.map_or([0.0, 0.0, 0.0, 0.0], |ws| ws[i]),
-                uv1: uv1s.map_or(v.uv, |u1| u1[i]),
-            })
-            .collect();
+        let data: Vec<GpuVertex> = (0..v_count).map(source_vertex(source)).collect();
 
         let vertices = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Tria GpuVertex buffer"),
@@ -303,9 +358,28 @@ impl GpuMesh {
             source: Arc::downgrade(source),
             vertices,
             indices,
+            raw_mask_lines: None,
             morph_group,
             count,
         })
+    }
+
+    fn ensure_raw_mask_lines(&mut self, device: &wgpu::Device) -> Result<bool, GpuError> {
+        if self.raw_mask_lines.is_some() {
+            return Ok(false);
+        }
+        let source = self.source.upgrade().ok_or(GpuError::InvalidFrame(
+            "raw MASK line mesh retired before upload",
+        ))?;
+        let data = raw_mask_line_vertices(&source, device.limits().max_buffer_size)?;
+        self.raw_mask_lines = Some(
+            device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("Tria raw MASK segment vertices"),
+                contents: bytemuck::cast_slice(&data),
+                usage: wgpu::BufferUsages::VERTEX,
+            }),
+        );
+        Ok(true)
     }
 }
 
@@ -639,6 +713,20 @@ impl Cache {
             .flatten()
             {
                 self.ensure_texture(device, queue, tex, &mut prepared.stats)?;
+            }
+        }
+        // Only color batches marked in Prepared can use the extra buffer.
+        // Keep it with its source mesh, so multiple instances reuse one
+        // allocation and ordinary/custom/caster users retain original data.
+        for batch in &prepared.line_batches {
+            if batch.uses_raw_mask_lines(&prepared.draw_records) {
+                let mesh = self
+                    .meshes
+                    .get_mut(&batch.key.mesh)
+                    .ok_or(GpuError::InvalidFrame(
+                        "raw MASK line mesh was not uploaded",
+                    ))?;
+                prepared.stats.mesh_uploads += u32::from(mesh.ensure_raw_mask_lines(device)?);
             }
         }
         for batch in &frame.particle_batches {
@@ -1577,6 +1665,94 @@ mod buffer_growth_tests {
         assert_eq!(texels.len(), 15);
         assert_eq!(texels[6][2], 1.0);
         assert_eq!(texels[14][3].to_bits(), alpha.to_bits());
+    }
+
+    #[test]
+    fn explicit_raw_mask_flag_preserves_material_storage_and_data_texture_layout() {
+        let mut record = PhysicalMaterialUniformV5::zeroed();
+        record.flags[3] = 1;
+        assert_eq!(size_of::<PhysicalMaterialUniformV5>(), 240);
+        let texels = pack_materials_texels(&[record]);
+        assert_eq!(texels.len(), 15);
+        assert_eq!(texels[6], [0., 0., 0., 1.]);
+    }
+
+    #[test]
+    fn raw_mask_segments_preserve_exact_source_attributes_and_bounds() {
+        use tria_geometry::Vertex;
+        use tria_math::Vec3;
+        let mesh = MeshData::from_lines(
+            vec![
+                Vertex {
+                    position: Vec3::ZERO,
+                    normal: Vec3::Y,
+                    uv: [0.1, 0.2],
+                },
+                Vertex {
+                    position: Vec3::X,
+                    normal: Vec3::Z,
+                    uv: [0.3, 0.4],
+                },
+                Vertex {
+                    position: Vec3::Y,
+                    normal: Vec3::X,
+                    uv: [0.5, 0.6],
+                },
+            ],
+            vec![0, 1, 2, 0],
+        )
+        .unwrap()
+        .with_colors(vec![[1., 0., 0., 0.2], [0., 1., 0., 0.8], [0., 0., 1., 1.]])
+        .unwrap()
+        .with_skinning(
+            vec![[1, 2, 3, 4], [4, 3, 2, 1], [5, 6, 7, 8]],
+            vec![[0.5, 0.5, 0., 0.], [1., 0., 0., 0.], [0., 0., 0.5, 0.5]],
+        )
+        .unwrap()
+        .with_tangents(vec![[1., 0., 0., 1.], [0., 1., 0., -1.], [0., 0., 1., 1.]])
+        .unwrap();
+        assert_eq!(size_of::<GpuVertex>(), 96);
+        assert_eq!(raw_mask_line_bytes(4, 384).unwrap(), 384);
+        assert!(matches!(
+            raw_mask_line_bytes(4, 383),
+            Err(GpuError::BufferTooLarge {
+                size: 384,
+                max: 383
+            })
+        ));
+        for invalid in [0, 1, u64::from(u32::MAX) + 1, u64::MAX] {
+            assert!(raw_mask_line_bytes(invalid, u64::MAX).is_err());
+        }
+        assert!(raw_mask_line_vertices(&mesh, 383).is_err());
+        let expanded = raw_mask_line_vertices(&mesh, 384).unwrap();
+        assert_eq!(expanded.len(), 4);
+        let vertex = source_vertex(&mesh);
+        for (i, (&source, &actual)) in mesh.indices().iter().zip(&expanded).enumerate() {
+            let mut expected = vertex(source as usize);
+            expected.uv0 = if i < 2 { [0.2, 0.8] } else { [0.2, 1.] };
+            expected.uv1 = encode_source_vertex_id(source);
+            assert_eq!(bytemuck::bytes_of(&actual), bytemuck::bytes_of(&expected));
+        }
+        for id in [0, 1, 65535, 65536, 65537, 0x12ab_cdef, u32::MAX] {
+            let [lo, hi] = encode_source_vertex_id(id);
+            assert_eq!((lo as u32) | ((hi as u32) << 16), id);
+        }
+    }
+
+    #[test]
+    fn raw_mask_draw_id_and_material_markers_fit_existing_data_textures() {
+        let record = DrawRecordV5 {
+            morph_meta: [2, 65540, 0, 1],
+            ..DrawRecordV5::zeroed()
+        };
+        assert_eq!(size_of::<DrawRecordV5>(), 160);
+        assert_eq!(pack_draw_records_texels(&[record])[9], [2., 65540., 0., 1.]);
+        for mode in [1, 2, 3] {
+            let mut material = PhysicalMaterialUniformV5::zeroed();
+            material.flags[3] = mode;
+            assert_eq!(size_of::<PhysicalMaterialUniformV5>(), 240);
+            assert_eq!(pack_materials_texels(&[material])[6][3], mode as f32);
+        }
     }
 
     #[test]

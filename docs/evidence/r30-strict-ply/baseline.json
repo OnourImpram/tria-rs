@@ -1,0 +1,101 @@
+{
+  "version": "1.0.0",
+  "wasmSha256": "b25124e8aa5a879be997c793aa167a58eb1d7e12f04fb18fd9a01a43e1ee98f1",
+  "sdkPlyMethod": "undefined",
+  "rawPlyMethod": "undefined",
+  "fixtures": [
+    {
+      "degree": 0,
+      "byteLength": 479,
+      "sha256": "be91c9babce05dc41370b0837d3d45c481f93d109f11d66c194afefea29a2dd2",
+      "renders": [
+        {
+          "eyeZ": 3,
+          "center": [
+            178,
+            178,
+            178,
+            255
+          ],
+          "rgbaSha256": "8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b",
+          "changed": 1004,
+          "analyticRedBeforeCompositing": 0.5
+        },
+        {
+          "eyeZ": -3,
+          "center": [
+            178,
+            178,
+            178,
+            255
+          ],
+          "rgbaSha256": "8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b",
+          "changed": 1004,
+          "analyticRedBeforeCompositing": 0.5
+        }
+      ]
+    },
+    {
+      "degree": 1,
+      "byteLength": 731,
+      "sha256": "46349c10d17e363fe385bffb80716153c3535f308f8ca4bbd1dd1c6ba29d395d",
+      "renders": [
+        {
+          "eyeZ": 3,
+          "center": [
+            178,
+            178,
+            178,
+            255
+          ],
+          "rgbaSha256": "8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b",
+          "changed": 1004,
+          "analyticRedBeforeCompositing": 0.35341924642912403
+        },
+        {
+          "eyeZ": -3,
+          "center": [
+            178,
+            178,
+            178,
+            255
+          ],
+          "rgbaSha256": "8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b",
+          "changed": 1004,
+          "analyticRedBeforeCompositing": 0.646580753570876
+        }
+      ]
+    },
+    {
+      "degree": 3,
+      "byteLength": 1774,
+      "sha256": "197f2fd364f395a3468381c887c197c2551e6e361ff0c286e6ff6f7951022d17",
+      "renders": [
+        {
+          "eyeZ": 3,
+          "center": [
+            178,
+            178,
+            178,
+            255
+          ],
+          "rgbaSha256": "8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b",
+          "changed": 1004,
+          "analyticRedBeforeCompositing": 0.27878397991110093
+        },
+        {
+          "eyeZ": -3,
+          "center": [
+            178,
+            178,
+            178,
+            255
+          ],
+          "rgbaSha256": "8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b",
+          "changed": 1004,
+          "analyticRedBeforeCompositing": 0.7212160200888991
+        }
+      ]
+    }
+  ]
+}

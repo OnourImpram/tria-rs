@@ -157,6 +157,77 @@ class CrateIncludeTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'missing or nonlocal'):
                 verify_include_inventory(crate)
 
+    def test_raw_mask_shared_module_is_relocated_only_in_gpu_archive(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory).resolve()/"source"
+            stage=Path(directory).resolve()/"stage"
+            canonical="crates/tria-render/tests/support/r29_raw_mask.rs"
+            cpu="crates/tria-render/tests/r29_raw_mask.rs"
+            gpu="crates/tria-wgpu/tests/r29_raw_mask_gpu.rs"
+            segment="crates/tria-wgpu/tests/r29_raw_mask_segments_gpu.rs"
+            dest="crates/tria-wgpu/tests/support/r29_raw_mask.rs"
+            fixture={canonical:b"//! raw mask fixture\n pub fn helper() {}\n",
+                     cpu:b'#[path = "support/r29_raw_mask.rs"]\nmod raw_mask;\n',
+                     gpu:b'#[path = "../../tria-render/tests/support/r29_raw_mask.rs"]\nmod raw_mask;\n',
+                     segment:b"pub fn independent_segments() {}\n"}
+            for name,data in fixture.items():
+                path=root/name
+                path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_bytes(data)
+            plan=preflight_shared_includes(root,set(fixture))
+            self.assertEqual(plan['local_literal_includes'],1)
+            self.assertEqual(plan['external_literal_includes'],1)
+            self.assertEqual(plan['shared_destinations'],{dest:canonical})
+            self.assertFalse((root/dest).exists())
+            stage_project_sources([(name,root/name) for name in fixture],stage)
+            crate=stage/'crates/tria-wgpu'
+            self.assertEqual(prepare_shared_includes(stage,crate),[
+                {'file':'tests/r29_raw_mask_gpu.rs','source':canonical,
+                 'local':'tests/support/r29_raw_mask.rs'}])
+            self.assertIn('#[path = "support/r29_raw_mask.rs"]',(stage/gpu).read_text())
+            self.assertEqual((stage/dest).read_bytes(),fixture[canonical])
+            self.assertEqual((stage/cpu).read_bytes(),fixture[cpu])
+            self.assertEqual((stage/segment).read_bytes(),fixture[segment])
+            for name,data in fixture.items():
+                self.assertEqual((root/name).read_bytes(),data)
+            self.assertFalse((root/dest).exists())
+            verify_include_inventory(crate)
+            (stage/dest).unlink()
+            with self.assertRaisesRegex(ValueError,'missing or nonlocal'):
+                verify_include_inventory(crate)
+
+    def test_raw_mask_shared_module_rejects_untracked_unknown_and_conflicting_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory).resolve()
+            canonical="crates/tria-render/tests/support/r29_raw_mask.rs"
+            consumer="crates/tria-wgpu/tests/r29_raw_mask_gpu.rs"
+            dest="crates/tria-wgpu/tests/support/r29_raw_mask.rs"
+            unknown="crates/tria-render/tests/support/r29_raw_mask_unknown.rs"
+            fixture={canonical:b"pub fn helper() {}\n",
+                     consumer:b'#[path = "../../tria-render/tests/support/r29_raw_mask.rs"] mod raw_mask;\n'}
+            for name,data in fixture.items():
+                path=root/name
+                path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_bytes(data)
+            with self.assertRaisesRegex(ValueError,'Untracked or missing build input: '+canonical):
+                preflight_shared_includes(root,{consumer})
+            self.assertFalse((root/dest).exists())
+            (root/unknown).write_text("pub fn unknown() {}\n")
+            unknown_consumer=fixture[consumer].replace(b'r29_raw_mask.rs',b'r29_raw_mask_unknown.rs')
+            (root/consumer).write_bytes(unknown_consumer)
+            with self.assertRaisesRegex(ValueError,'undeclared shared include: '+unknown):
+                preflight_shared_includes(root,{canonical,consumer,unknown})
+            self.assertEqual((root/consumer).read_bytes(),unknown_consumer)
+            self.assertFalse((root/dest).exists())
+            (root/consumer).write_bytes(fixture[consumer])
+            (root/dest).parent.mkdir(parents=True,exist_ok=True)
+            (root/dest).write_bytes(b"conflicting independent source\n")
+            with self.assertRaisesRegex(ValueError,'conflicting shared include destination: '+dest):
+                preflight_shared_includes(root,{canonical,consumer,dest})
+            self.assertEqual((root/dest).read_bytes(),b"conflicting independent source\n")
+            self.assertEqual((root/consumer).read_bytes(),fixture[consumer])
+            self.assertEqual((root/canonical).read_bytes(),fixture[canonical])
+
     def test_external_path_modules_reject_unmapped_conflict_and_missing(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory).resolve()

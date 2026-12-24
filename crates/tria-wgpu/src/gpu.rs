@@ -70,12 +70,12 @@ pub struct Stats {
     pub instances: u32,
     /// Triangles submitted in the color pass, before clipping.
     pub triangles: u64,
-    /// Indexed color draws after instancing.
+    /// Color draws after instancing (indexed or raw MASK segments).
     pub color_draws: u32,
     /// Indexed draws in the CSM shadow pass across active cascades, including
     /// casters outside the camera.
     pub shadow_draws: u32,
-    /// Mesh uploads this frame.
+    /// Mesh uploads this frame, including lazily expanded raw MASK lines.
     pub mesh_uploads: u32,
     /// Texture uploads this frame.
     pub texture_uploads: u32,
@@ -1126,6 +1126,20 @@ impl Renderer {
                         let mat_bg = self.cache.material_group(batch.key.textures);
                         pass.set_bind_group(2, mat_bg, &[]);
                         pass.set_bind_group(3, &mesh.morph_group, &[]);
+                        if batch.uses_raw_mask_lines(&data.draw_records) {
+                            let expanded = mesh.raw_mask_lines.as_ref().ok_or(
+                                GpuError::InvalidFrame("raw MASK line buffer not prepared"),
+                            )?;
+                            pass.set_vertex_buffer(0, expanded.slice(..));
+                            if self.supports_first_instance {
+                                pass.draw(0..mesh.count, batch.range.clone());
+                            } else {
+                                let off = u64::from(batch.range.start) * 4;
+                                pass.set_vertex_buffer(1, self.cache.draw_ids.slice(off..));
+                                pass.draw(0..mesh.count, 0..(batch.range.end - batch.range.start));
+                            }
+                            continue;
+                        }
                         pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                         pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                         if self.supports_first_instance {

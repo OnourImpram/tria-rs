@@ -2,7 +2,7 @@
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm.js";
 import { FrameLoop, OrbitControls, trackRendererLoop, untrackRendererLoop } from "./controls.ts";
 import { fetchBytes, readPixels } from "./images.ts";
-import { localTypedView, requiredTypedView } from "./views.ts";
+import { arrayBufferBytes, localTypedView, requiredTypedView } from "./views.ts";
 import {
   checkId,
   checkNumber,
@@ -27,6 +27,7 @@ import type {
   CameraState,
   DirectionalLightOptions,
   EngineTelemetry,
+  FileData,
   EulerOrder,
   GeometryId,
   GeometryInfo,
@@ -1361,7 +1362,28 @@ export class Splats {
     return this.raw.load_splats_packed(requiredTypedView("data", data, "Float32Array"));
   }
 
-  /** Projects and sorts loaded splats using the active camera. */
+  /**
+   * Loads a standard vertex-only float32 3DGS PLY (ASCII or binary little-endian)
+   * with complete degree 0–3 spherical harmonics. Failed input preserves the current
+   * cloud. A successful load clears the old projection; call project() before drawing.
+   * Count, input and decoded-storage limits apply. The hard count cap is 2 million.
+   */
+  loadPly(data: FileData, maxSplats = 2_000_000): number {
+    if (!Number.isInteger(maxSplats) || maxSplats < 0 || maxSplats > 2_000_000) {
+      throw new RangeError("maxSplats must be an integer between 0 and 2000000");
+    }
+    const bytes = localTypedView(data, "Uint8Array") ?? arrayBufferBytes(data);
+    if (!bytes) throw new TypeError("expected PLY bytes as an ArrayBuffer or Uint8Array");
+    if (bytes.byteLength > 256 * 1024 * 1024) throw new RangeError("PLY byte size exceeds safety limit");
+    return this.raw.load_splats_ply(bytes, maxSplats);
+  }
+
+  /** Loaded spherical harmonic degree, even for an empty schema (0 when there is no cloud). */
+  shDegree(): number {
+    return this.raw.splat_sh_degree();
+  }
+
+  /** Projects and sorts loaded splats using the active camera. Repeat after moving it. */
   project(): number {
     return this.raw.project_splats_batch();
   }

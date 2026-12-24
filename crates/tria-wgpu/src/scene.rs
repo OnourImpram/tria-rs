@@ -71,6 +71,13 @@ pub(crate) struct Batch {
     pub flat: bool,
 }
 
+impl Batch {
+    pub fn uses_raw_mask_lines(&self, records: &[DrawRecordV5]) -> bool {
+        debug_assert_eq!(self.key.topology, Topology::LineList);
+        records[self.range.start as usize].morph_meta[3] != 0
+    }
+}
+
 /// Corner of a wide line, sized point or sprite with what its material adds.
 #[derive(Clone, Copy, Pod, Zeroable)]
 #[repr(C)]
@@ -592,6 +599,12 @@ impl Prepared {
                 continue;
             }
 
+            // Only the standard raw line/point path needs to distinguish
+            // explicit MASK(0) from Opaque(0). Flat, custom, selected and
+            // caster records keep their prior packed material bits.
+            if draw.mesh.topology() != Topology::TriangleList {
+                mat_gpu.flags[3] = u32::from(draw.material.alpha_cutoff.is_some());
+            }
             match draw.mesh.topology() {
                 Topology::TriangleList => {
                     if draw.material.transparent() {
@@ -611,6 +624,16 @@ impl Prepared {
                     }
                 }
                 Topology::LineList => {
+                    let mut rec = rec;
+                    if draw.material.alpha_cutoff.is_some()
+                        && !draw.mesh.has_constant_vertex_alpha()
+                    {
+                        // This color record uses per-index copies with exact
+                        // per-segment bounds. The selected/caster records have
+                        // already been stored with their original marker.
+                        rec.morph_meta[3] = 1;
+                        mat_gpu.flags[3] = 2;
+                    }
                     let g = line_map.entry(key).or_insert_with(|| {
                         line_groups.push((key, Vec::new()));
                         line_groups.len() - 1
@@ -618,6 +641,11 @@ impl Prepared {
                     line_groups[*g].1.push((rec, mat_gpu));
                 }
                 Topology::PointList => {
+                    if draw.material.alpha_cutoff.is_some() {
+                        // A point primitive has one vertex, so the flat value
+                        // is exact even if the entire mesh has varying alpha.
+                        mat_gpu.flags[3] = 3;
+                    }
                     let g = point_map.entry(key).or_insert_with(|| {
                         point_groups.push((key, Vec::new()));
                         point_groups.len() - 1
@@ -702,16 +730,35 @@ impl Prepared {
 
         let mut line_batches = Vec::with_capacity(line_groups.len());
         for (key, items) in line_groups {
-            let start = draw_records.len() as u32;
+            // Preserve the original group and instance order, including
+            // strict equal-depth ties. Split only contiguous runs of the
+            // two vertex-buffer modes; do not regroup expanded draws.
+            let mut start = draw_records.len() as u32;
+            let mut expanded = items.first().is_some_and(|(rec, _)| rec.morph_meta[3] != 0);
             for (rec, mat) in items {
+                let next_expanded = rec.morph_meta[3] != 0;
+                if expanded != next_expanded {
+                    let end = draw_records.len() as u32;
+                    line_batches.push(Batch {
+                        key,
+                        range: start..end,
+                        transparent: false,
+                        flat: false,
+                    });
+                    start = end;
+                    expanded = next_expanded;
+                }
                 push_item(&mut draw_records, rec, mat, key.textures);
             }
-            line_batches.push(Batch {
-                key,
-                range: start..draw_records.len() as u32,
-                transparent: false,
-                flat: false,
-            });
+            let end = draw_records.len() as u32;
+            if start != end {
+                line_batches.push(Batch {
+                    key,
+                    range: start..end,
+                    transparent: false,
+                    flat: false,
+                });
+            }
         }
 
         let mut point_batches = Vec::with_capacity(point_groups.len());
@@ -1916,6 +1963,136 @@ mod tests {
             assert_eq!(material.transparent(), sorted);
             assert_eq!(pack_material(&material).emissive_cutoff[3], packed);
             assert_eq!(material.fully_masked(), cutoff == Some(2.0));
+        }
+    }
+
+    #[test]
+    fn explicit_zero_raw_mask_has_a_distinct_color_row_without_changing_triangle_rows() {
+        use tria_geometry::{MeshData, Vertex};
+        use tria_scene::{Node, Scene};
+        let vertex = |x| Vertex {
+            position: Vec3::new(x, 0., 0.5),
+            normal: Vec3::Z,
+            uv: [0.; 2],
+        };
+        let meshes = [
+            Arc::new(MeshData::plane(1., 1.).unwrap()),
+            Arc::new(MeshData::from_lines(vec![vertex(-0.5), vertex(0.5)], vec![0, 1]).unwrap()),
+            Arc::new(MeshData::from_points(vec![vertex(0.)], vec![0]).unwrap()),
+        ];
+        let mut scene = Scene::new();
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        for mesh in meshes {
+            for alpha_cutoff in [None, Some(0.)] {
+                let node = scene.add_root(Node::new("coverage")).unwrap();
+                frame.draws.push(
+                    Draw::new(
+                        node,
+                        mesh.clone(),
+                        Arc::new(Material {
+                            alpha_cutoff,
+                            ..Default::default()
+                        }),
+                        Mat4::IDENTITY,
+                    )
+                    .unwrap(),
+                );
+            }
+        }
+        for full_tier in [true, false] {
+            let prepared = Prepared::new(&frame, 64, 64, 64, true, full_tier, false).unwrap();
+            let rows = |batches: &[Batch]| {
+                let mut rows = batches
+                    .iter()
+                    .flat_map(|batch| batch.range.clone())
+                    .map(|index| {
+                        let record = &prepared.draw_records[index as usize];
+                        let mat = &prepared.materials[record.meta[0] as usize];
+                        assert_eq!(mat.emissive_cutoff[3], 0.);
+                        (mat.flags[3], record.meta[0])
+                    })
+                    .collect::<Vec<_>>();
+                rows.sort_unstable();
+                rows
+            };
+            let tri = rows(&prepared.batches);
+            let lines = rows(&prepared.line_batches);
+            let points = rows(&prepared.point_batches);
+            assert_eq!(tri.len(), 2);
+            assert_eq!(tri[0].0, 0);
+            assert_eq!(tri[0], tri[1]);
+            for (raw, marker) in [(lines, 1), (points, 3)] {
+                assert_eq!(raw.len(), 2);
+                assert_eq!([raw[0].0, raw[1].0], [0, marker]);
+                assert_ne!(raw[0].1, raw[1].1);
+                assert_eq!(raw[0].1, tri[0].1);
+            }
+        }
+    }
+
+    #[test]
+    fn raw_mask_line_buffer_runs_preserve_original_group_order() {
+        use tria_geometry::{MeshData, Vertex};
+        use tria_scene::{Node, Scene};
+        let vertex = |x| Vertex {
+            position: Vec3::new(x, 0., 0.5),
+            normal: Vec3::Z,
+            uv: [0.; 2],
+        };
+        let mesh = Arc::new(
+            MeshData::from_lines(vec![vertex(-0.5), vertex(0.5)], vec![0, 1])
+                .unwrap()
+                .with_colors(vec![[1., 1., 1., 0.2], [1., 1., 1., 0.8]])
+                .unwrap(),
+        );
+        let mut scene = Scene::new();
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        for (i, alpha_cutoff) in [None, Some(0.5), None, Some(0.7), Some(0.)]
+            .into_iter()
+            .enumerate()
+        {
+            let node = scene.add_root(Node::new("interleaved raw lines")).unwrap();
+            frame.draws.push(
+                Draw::new(
+                    node,
+                    mesh.clone(),
+                    Arc::new(Material {
+                        alpha_cutoff,
+                        ..Default::default()
+                    }),
+                    Mat4::from_translation(Vec3::X * (i as f32 * 0.01)),
+                )
+                .unwrap(),
+            );
+        }
+        for full_tier in [true, false] {
+            let prepared = Prepared::new(&frame, 64, 64, 64, true, full_tier, false).unwrap();
+            assert_eq!(prepared.line_batches.len(), 4);
+            let runs = prepared
+                .line_batches
+                .iter()
+                .map(|batch| {
+                    (
+                        batch.range.clone(),
+                        batch.uses_raw_mask_lines(&prepared.draw_records),
+                    )
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(
+                runs,
+                vec![(0..1, false), (1..2, true), (2..3, false), (3..5, true)]
+            );
+            for (i, row) in prepared.draw_records.iter().enumerate() {
+                assert_eq!(row.model, mat4_cols(frame.draws[i].model));
+                assert_eq!(
+                    row.morph_meta[3],
+                    u32::from(frame.draws[i].material.alpha_cutoff.is_some())
+                );
+                assert_eq!(
+                    prepared.materials[row.meta[0] as usize].flags[3],
+                    2 * row.morph_meta[3]
+                );
+            }
         }
     }
 

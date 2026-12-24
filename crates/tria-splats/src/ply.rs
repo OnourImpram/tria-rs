@@ -4,6 +4,10 @@ use tria_math::{Quat, Vec3};
 
 use crate::{GaussianSplat, SplatCloud};
 
+mod strict;
+pub use strict::MAX_3DGS_DECODED_BYTES;
+pub(crate) use strict::parse_3dgs_ply_bytes;
+
 /// Hard safety cap on header bytes parsed from untrusted input.
 pub const MAX_HEADER_BYTES: usize = 64 * 1024;
 /// Hard safety cap on vertex properties declared in a `.ply` header.

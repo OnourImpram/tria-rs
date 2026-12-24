@@ -64,7 +64,9 @@ pub struct PhysicalMaterialUniformV5 {
     /// `x`: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided,
     /// bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture (in the emissive
     /// slot), bit9=receives no shadows. `y`: bands of toon shading, 0 for every other model.
-    /// `z`: exact constant decoded texture alpha proof for an explicit MASK (0/1); `w`: 0.
+    /// `z`: exact constant decoded texture alpha proof for an explicit MASK (0/1).
+    /// `w`: raw color MASK mode, 0=off, 1=constant line, 2=exact line segment bounds,
+    /// 3=exact singleton point value. Other records leave it zero.
     pub flags: [u32; 4],
     /// Base color UV transform `[offset_x, offset_y, scale_x, scale_y]`.
     pub uv_base: [f32; 4],
@@ -95,9 +97,10 @@ pub struct DrawRecordV5 {
     pub normal: [[f32; 4]; 4],
     /// `[material_index, skin_offset, skin_count, morph_weight_offset]`.
     pub meta: [u32; 4],
-    /// `[morph_target_count, vertex_count, constant_mask_vertex_alpha, 0]`.
-    /// The mask flag is 0 or 1 (exact in both integer storage and Tier1
-    /// numeric f32 data textures); the original color is a vertex attribute.
+    /// `[morph_target_count, vertex_count, constant_mask_vertex_alpha, raw_mask_line_bounds]`.
+    /// Both flags are 0 or 1 (exact in integer storage and Tier1 numeric f32
+    /// data textures). Marked raw line vertices encode original vertex ID
+    /// halves and segment alpha extrema in otherwise unused UV streams.
     pub morph_meta: [u32; 4],
 }
 

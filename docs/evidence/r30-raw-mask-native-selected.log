@@ -1,0 +1,658 @@
+# Selected actual hosted stdout excerpts for raw primitive MASK audit.
+# Scope: retained emitted pixel/test rows, not the complete original job logs.
+# ANSI color escape sequences stripped. See r30-raw-mask-native-manifest.json for source and artifact digests.
+
+## Initial fixture attempts (51596371125, 51596374470)
+2026-12-24T13:39:07.6664603Z test constant_raw_mask_is_exact_and_discards_before_color_and_depth ... R29 CPU Line factor effective=0.5 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(31, 31) witness=(31, 31)
+2026-12-24T13:39:07.6667091Z   left: Some(PixelPick { node: NodeId(9), draw: 0, primitive: Triangle(0), position: Vec3 { x: -1.0658777, y: 1.1920929e-7, z: 0.0 }, depth: 0.978261, uv: [0.32235375, 0.5] })
+2026-12-24T13:39:07.6667882Z  right: Some(PixelPick { node: NodeId(0), draw: 0, primitive: Triangle(0), position: Vec3 { x: -1.0658777, y: 1.1920929e-7, z: 0.0 }, depth: 0.978261, uv: [0.32235375, 0.5] })
+2026-12-24T13:39:07.6736681Z test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+2026-12-24T13:38:34.2865587Z test constant_raw_mask_is_exact_and_discards_before_color_and_depth ... R29 CPU Line factor effective=0.5 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:38:34.2869995Z   left: Some(PixelPick { node: NodeId(9), draw: 0, primitive: Triangle(0), position: Vec3 { x: -1.0658777, y: 1.1920929e-7, z: 0.0 }, depth: 0.978261, uv: [0.32235375, 0.5] })
+2026-12-24T13:38:34.2871014Z  right: Some(PixelPick { node: NodeId(0), draw: 0, primitive: Triangle(0), position: Vec3 { x: -1.0658777, y: 1.1920929e-7, z: 0.0 }, depth: 0.978261, uv: [0.32235375, 0.5] })
+2026-12-24T13:38:34.3291200Z test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+## V2 corrected-fixture baseline and partial correction (51597054403, 51597055905)
+2026-12-24T13:42:42.1207629Z test constant_raw_mask_is_exact_and_discards_before_color_and_depth ... R29 CPU Line factor effective=0.5 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(31, 31) witness=(31, 31)
+2026-12-24T13:42:42.1574392Z R29 CPU Line vertex effective=0.5 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(31, 31) witness=(31, 31)
+2026-12-24T13:42:42.1941144Z R29 CPU Line product effective=0.25 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(31, 31) witness=(31, 31)
+2026-12-24T13:42:42.2306950Z R29 CPU Line fractional product effective=0.2331 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(31, 31) witness=(31, 31)
+2026-12-24T13:42:42.2671391Z R29 CPU Line zero factor effective=0.0 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(31, 31) witness=(31, 31)
+2026-12-24T13:42:42.3040063Z R29 CPU Line zero vertex effective=0.0 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(31, 31) witness=(31, 31)
+2026-12-24T13:42:42.3404931Z R29 CPU Line one effective=1.0 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:42.3771548Z R29 CPU Point factor effective=0.5 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(1, 1) witness=(1, 1)
+2026-12-24T13:42:42.4137799Z R29 CPU Point vertex effective=0.5 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(1, 1) witness=(1, 1)
+2026-12-24T13:42:42.4502519Z R29 CPU Point product effective=0.25 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(1, 1) witness=(1, 1)
+2026-12-24T13:42:42.4868471Z R29 CPU Point fractional product effective=0.2331 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(1, 1) witness=(1, 1)
+2026-12-24T13:42:42.5233464Z R29 CPU Point zero factor effective=0.0 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(1, 1) witness=(1, 1)
+2026-12-24T13:42:42.5600588Z R29 CPU Point zero vertex effective=0.0 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(1, 1) witness=(1, 1)
+2026-12-24T13:42:42.5966170Z R29 CPU Point one effective=1.0 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:42.6342984Z R29 CPU NearClipped factor effective=0.5 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(14, 14) witness=(14, 14)
+2026-12-24T13:42:42.6672081Z R29 CPU NearClipped vertex effective=0.5 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(14, 14) witness=(14, 14)
+2026-12-24T13:42:42.7000129Z R29 CPU NearClipped product effective=0.25 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(14, 14) witness=(14, 14)
+2026-12-24T13:42:42.7328636Z R29 CPU NearClipped fractional product effective=0.2331 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(14, 14) witness=(14, 14)
+2026-12-24T13:42:42.7656420Z R29 CPU NearClipped zero factor effective=0.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(14, 14) witness=(14, 14)
+2026-12-24T13:42:42.7986366Z R29 CPU NearClipped zero vertex effective=0.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(14, 14) witness=(14, 14)
+2026-12-24T13:42:42.8318276Z R29 CPU NearClipped one effective=1.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:42.8647428Z R29 CPU NearClippedReversed factor effective=0.5 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(14, 14) witness=(14, 14)
+2026-12-24T13:42:42.8999217Z R29 CPU NearClippedReversed vertex effective=0.5 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(14, 14) witness=(14, 14)
+2026-12-24T13:42:42.9339395Z R29 CPU NearClippedReversed product effective=0.25 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(14, 14) witness=(14, 14)
+2026-12-24T13:42:42.9673174Z R29 CPU NearClippedReversed fractional product effective=0.2331 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(14, 14) witness=(14, 14)
+2026-12-24T13:42:43.0002868Z R29 CPU NearClippedReversed zero factor effective=0.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(14, 14) witness=(14, 14)
+2026-12-24T13:42:43.0332728Z R29 CPU NearClippedReversed zero vertex effective=0.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(14, 14) witness=(14, 14)
+2026-12-24T13:42:43.0661102Z R29 CPU NearClippedReversed one effective=1.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:43.0782028Z test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+2026-12-24T13:42:43.0980416Z test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.00s
+2026-12-24T13:43:43.7766354Z R29 GPU WebGpuFull samples=1 Line factor effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:43.7914396Z R29 GPU WebGpuFull samples=1 Line vertex effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:43.8063393Z R29 GPU WebGpuFull samples=1 Line product effective=0.25 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:43.8208319Z R29 GPU WebGpuFull samples=1 Line fractional product effective=0.2331 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:43.8353924Z R29 GPU WebGpuFull samples=1 Line zero factor effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:43.8500572Z R29 GPU WebGpuFull samples=1 Line zero vertex effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:43.8641508Z R29 GPU WebGpuFull samples=1 Line one effective=1.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:43.8792966Z R29 GPU WebGpuFull samples=1 Point factor effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:43.8937696Z R29 GPU WebGpuFull samples=1 Point vertex effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:43.9080963Z R29 GPU WebGpuFull samples=1 Point product effective=0.25 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:43.9226471Z R29 GPU WebGpuFull samples=1 Point fractional product effective=0.2331 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:43.9369812Z R29 GPU WebGpuFull samples=1 Point zero factor effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:43.9513100Z R29 GPU WebGpuFull samples=1 Point zero vertex effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:43.9652743Z R29 GPU WebGpuFull samples=1 Point one effective=1.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:43.9798608Z R29 GPU WebGpuFull samples=1 NearClipped factor effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:43.9921485Z R29 GPU WebGpuFull samples=1 NearClipped vertex effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:44.0047064Z R29 GPU WebGpuFull samples=1 NearClipped product effective=0.25 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:44.0171887Z R29 GPU WebGpuFull samples=1 NearClipped fractional product effective=0.2331 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:44.0296988Z R29 GPU WebGpuFull samples=1 NearClipped zero factor effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:44.0423548Z R29 GPU WebGpuFull samples=1 NearClipped zero vertex effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:44.0548037Z R29 GPU WebGpuFull samples=1 NearClipped one effective=1.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:44.0680806Z R29 GPU WebGpuFull samples=1 NearClippedReversed factor effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:44.0805708Z R29 GPU WebGpuFull samples=1 NearClippedReversed vertex effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:44.0928846Z R29 GPU WebGpuFull samples=1 NearClippedReversed product effective=0.25 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:44.1057616Z R29 GPU WebGpuFull samples=1 NearClippedReversed fractional product effective=0.2331 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:44.1186330Z R29 GPU WebGpuFull samples=1 NearClippedReversed zero factor effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:44.1312451Z R29 GPU WebGpuFull samples=1 NearClippedReversed zero vertex effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:44.1437625Z R29 GPU WebGpuFull samples=1 NearClippedReversed one effective=1.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:44.1648961Z R29 GPU WebGpuFull samples=1 Line gradient full=31 mid=31 empty=31
+2026-12-24T13:43:44.1711397Z R29 GPU WebGpuFull samples=1 NearClipped gradient full=13 mid=13 empty=13
+2026-12-24T13:43:44.1773570Z R29 GPU WebGpuFull samples=1 NearClippedReversed gradient full=13 mid=13 empty=13
+2026-12-24T13:43:48.0338087Z R29 GPU WebGpuFull samples=4 Line factor effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:48.0494996Z R29 GPU WebGpuFull samples=4 Line vertex effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:48.0656830Z R29 GPU WebGpuFull samples=4 Line product effective=0.25 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:48.0816095Z R29 GPU WebGpuFull samples=4 Line fractional product effective=0.2331 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:48.0973417Z R29 GPU WebGpuFull samples=4 Line zero factor effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:48.1132022Z R29 GPU WebGpuFull samples=4 Line zero vertex effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:48.1288307Z R29 GPU WebGpuFull samples=4 Line one effective=1.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:48.1452980Z R29 GPU WebGpuFull samples=4 Point factor effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:48.1610568Z R29 GPU WebGpuFull samples=4 Point vertex effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:48.1768310Z R29 GPU WebGpuFull samples=4 Point product effective=0.25 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:48.1989196Z R29 GPU WebGpuFull samples=4 Point fractional product effective=0.2331 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:48.2146503Z R29 GPU WebGpuFull samples=4 Point zero factor effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:48.2306330Z R29 GPU WebGpuFull samples=4 Point zero vertex effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:48.2460673Z R29 GPU WebGpuFull samples=4 Point one effective=1.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:48.2616886Z R29 GPU WebGpuFull samples=4 NearClipped factor effective=0.5 visible=14 lower_equal=0 zero_equal=0 above=14 witness=14
+2026-12-24T13:43:48.2755154Z R29 GPU WebGpuFull samples=4 NearClipped vertex effective=0.5 visible=14 lower_equal=0 zero_equal=0 above=14 witness=14
+2026-12-24T13:43:48.2888613Z R29 GPU WebGpuFull samples=4 NearClipped product effective=0.25 visible=14 lower_equal=0 zero_equal=0 above=14 witness=14
+2026-12-24T13:43:48.3022898Z R29 GPU WebGpuFull samples=4 NearClipped fractional product effective=0.2331 visible=14 lower_equal=0 zero_equal=0 above=14 witness=14
+2026-12-24T13:43:48.3162631Z R29 GPU WebGpuFull samples=4 NearClipped zero factor effective=0.0 visible=14 lower_equal=0 zero_equal=0 above=14 witness=14
+2026-12-24T13:43:48.3296591Z R29 GPU WebGpuFull samples=4 NearClipped zero vertex effective=0.0 visible=14 lower_equal=0 zero_equal=0 above=14 witness=14
+2026-12-24T13:43:48.3426650Z R29 GPU WebGpuFull samples=4 NearClipped one effective=1.0 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:48.3563900Z R29 GPU WebGpuFull samples=4 NearClippedReversed factor effective=0.5 visible=14 lower_equal=0 zero_equal=0 above=14 witness=14
+2026-12-24T13:43:48.3698235Z R29 GPU WebGpuFull samples=4 NearClippedReversed vertex effective=0.5 visible=14 lower_equal=0 zero_equal=0 above=14 witness=14
+2026-12-24T13:43:48.3837624Z R29 GPU WebGpuFull samples=4 NearClippedReversed product effective=0.25 visible=14 lower_equal=0 zero_equal=0 above=14 witness=14
+2026-12-24T13:43:48.3972726Z R29 GPU WebGpuFull samples=4 NearClippedReversed fractional product effective=0.2331 visible=14 lower_equal=0 zero_equal=0 above=14 witness=14
+2026-12-24T13:43:48.4105751Z R29 GPU WebGpuFull samples=4 NearClippedReversed zero factor effective=0.0 visible=14 lower_equal=0 zero_equal=0 above=14 witness=14
+2026-12-24T13:43:48.4241494Z R29 GPU WebGpuFull samples=4 NearClippedReversed zero vertex effective=0.0 visible=14 lower_equal=0 zero_equal=0 above=14 witness=14
+2026-12-24T13:43:48.4373439Z R29 GPU WebGpuFull samples=4 NearClippedReversed one effective=1.0 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:48.4526957Z R29 GPU WebGpuFull samples=4 Line gradient full=31 mid=31 empty=31
+2026-12-24T13:43:48.4591689Z R29 GPU WebGpuFull samples=4 NearClipped gradient full=14 mid=14 empty=14
+2026-12-24T13:43:48.4658351Z R29 GPU WebGpuFull samples=4 NearClippedReversed gradient full=14 mid=14 empty=14
+2026-12-24T13:43:51.6121346Z R29 GPU WebGl2Downlevel samples=1 Line factor effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:51.6275909Z R29 GPU WebGl2Downlevel samples=1 Line vertex effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:51.6430790Z R29 GPU WebGl2Downlevel samples=1 Line product effective=0.25 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:51.6584269Z R29 GPU WebGl2Downlevel samples=1 Line fractional product effective=0.2331 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:51.6747934Z R29 GPU WebGl2Downlevel samples=1 Line zero factor effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:51.6901149Z R29 GPU WebGl2Downlevel samples=1 Line zero vertex effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=31 witness=31
+2026-12-24T13:43:51.7049074Z R29 GPU WebGl2Downlevel samples=1 Line one effective=1.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:51.7210308Z R29 GPU WebGl2Downlevel samples=1 Point factor effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:51.7364109Z R29 GPU WebGl2Downlevel samples=1 Point vertex effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:51.7517462Z R29 GPU WebGl2Downlevel samples=1 Point product effective=0.25 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:51.7670862Z R29 GPU WebGl2Downlevel samples=1 Point fractional product effective=0.2331 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:51.7824015Z R29 GPU WebGl2Downlevel samples=1 Point zero factor effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:51.7978249Z R29 GPU WebGl2Downlevel samples=1 Point zero vertex effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=1 witness=1
+2026-12-24T13:43:51.8127299Z R29 GPU WebGl2Downlevel samples=1 Point one effective=1.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:51.8282375Z R29 GPU WebGl2Downlevel samples=1 NearClipped factor effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:51.8414517Z R29 GPU WebGl2Downlevel samples=1 NearClipped vertex effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:51.8545681Z R29 GPU WebGl2Downlevel samples=1 NearClipped product effective=0.25 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:51.8676907Z R29 GPU WebGl2Downlevel samples=1 NearClipped fractional product effective=0.2331 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:51.8808057Z R29 GPU WebGl2Downlevel samples=1 NearClipped zero factor effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:51.8940156Z R29 GPU WebGl2Downlevel samples=1 NearClipped zero vertex effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:51.9066966Z R29 GPU WebGl2Downlevel samples=1 NearClipped one effective=1.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:51.9199077Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed factor effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:51.9331562Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed vertex effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:51.9464637Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed product effective=0.25 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:51.9597549Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed fractional product effective=0.2331 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:51.9729481Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed zero factor effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:51.9861681Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed zero vertex effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=13 witness=13
+2026-12-24T13:43:51.9988695Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed one effective=1.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:52.0140404Z R29 GPU WebGl2Downlevel samples=1 Line gradient full=31 mid=31 empty=31
+2026-12-24T13:43:52.0206624Z R29 GPU WebGl2Downlevel samples=1 NearClipped gradient full=13 mid=13 empty=13
+2026-12-24T13:43:52.0271994Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed gradient full=13 mid=13 empty=13
+2026-12-24T13:43:52.0433491Z test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.92s
+2026-12-24T13:43:52.0811227Z test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.92s
+2026-12-24T13:42:47.4592552Z test constant_raw_mask_is_exact_and_discards_before_color_and_depth ... R29 CPU Line factor effective=0.5 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.4837481Z R29 CPU Line vertex effective=0.5 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.5084022Z R29 CPU Line product effective=0.25 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.5329898Z R29 CPU Line fractional product effective=0.2331 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.5576849Z R29 CPU Line zero factor effective=0.0 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.5821463Z R29 CPU Line zero vertex effective=0.0 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.6069203Z R29 CPU Line one effective=1.0 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.6313704Z R29 CPU Point factor effective=0.5 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.6561899Z R29 CPU Point vertex effective=0.5 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.6805988Z R29 CPU Point product effective=0.25 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.7052725Z R29 CPU Point fractional product effective=0.2331 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.7316535Z R29 CPU Point zero factor effective=0.0 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.7573664Z R29 CPU Point zero vertex effective=0.0 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.7821200Z R29 CPU Point one effective=1.0 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.8067781Z R29 CPU NearClipped factor effective=0.5 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.8286817Z R29 CPU NearClipped vertex effective=0.5 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.8509015Z R29 CPU NearClipped product effective=0.25 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.8730049Z R29 CPU NearClipped fractional product effective=0.2331 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.8949419Z R29 CPU NearClipped zero factor effective=0.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.9169723Z R29 CPU NearClipped zero vertex effective=0.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.9391422Z R29 CPU NearClipped one effective=1.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.9611367Z R29 CPU NearClippedReversed factor effective=0.5 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:47.9832856Z R29 CPU NearClippedReversed vertex effective=0.5 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:48.0054722Z R29 CPU NearClippedReversed product effective=0.25 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:48.0274792Z R29 CPU NearClippedReversed fractional product effective=0.2331 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:48.0498967Z R29 CPU NearClippedReversed zero factor effective=0.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:48.0719376Z R29 CPU NearClippedReversed zero vertex effective=0.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:48.0940956Z R29 CPU NearClippedReversed one effective=1.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T13:42:48.1297762Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+2026-12-24T13:42:48.1457803Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+2026-12-24T13:43:35.3292828Z R29 GPU WebGpuFull samples=1 Line factor effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.3403859Z R29 GPU WebGpuFull samples=1 Line vertex effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.3511020Z R29 GPU WebGpuFull samples=1 Line product effective=0.25 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.3621688Z R29 GPU WebGpuFull samples=1 Line fractional product effective=0.2331 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.3731721Z R29 GPU WebGpuFull samples=1 Line zero factor effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.3841621Z R29 GPU WebGpuFull samples=1 Line zero vertex effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.3947318Z R29 GPU WebGpuFull samples=1 Line one effective=1.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.4061530Z R29 GPU WebGpuFull samples=1 Point factor effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.4169118Z R29 GPU WebGpuFull samples=1 Point vertex effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.4282490Z R29 GPU WebGpuFull samples=1 Point product effective=0.25 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.4397835Z R29 GPU WebGpuFull samples=1 Point fractional product effective=0.2331 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.4518847Z R29 GPU WebGpuFull samples=1 Point zero factor effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.4631646Z R29 GPU WebGpuFull samples=1 Point zero vertex effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.4738806Z R29 GPU WebGpuFull samples=1 Point one effective=1.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.4845681Z R29 GPU WebGpuFull samples=1 NearClipped factor effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.4939756Z R29 GPU WebGpuFull samples=1 NearClipped vertex effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.5033569Z R29 GPU WebGpuFull samples=1 NearClipped product effective=0.25 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.5126289Z R29 GPU WebGpuFull samples=1 NearClipped fractional product effective=0.2331 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.5223965Z R29 GPU WebGpuFull samples=1 NearClipped zero factor effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.5321045Z R29 GPU WebGpuFull samples=1 NearClipped zero vertex effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.5415251Z R29 GPU WebGpuFull samples=1 NearClipped one effective=1.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.5507294Z R29 GPU WebGpuFull samples=1 NearClippedReversed factor effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.5599238Z R29 GPU WebGpuFull samples=1 NearClippedReversed vertex effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.5691278Z R29 GPU WebGpuFull samples=1 NearClippedReversed product effective=0.25 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.5785681Z R29 GPU WebGpuFull samples=1 NearClippedReversed fractional product effective=0.2331 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.5878932Z R29 GPU WebGpuFull samples=1 NearClippedReversed zero factor effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.5978672Z R29 GPU WebGpuFull samples=1 NearClippedReversed zero vertex effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.6074386Z R29 GPU WebGpuFull samples=1 NearClippedReversed one effective=1.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:35.6188018Z R29 GPU WebGpuFull samples=1 Line gradient full=31 mid=23 empty=0
+2026-12-24T13:43:35.6237476Z R29 GPU WebGpuFull samples=1 NearClipped gradient full=13 mid=3 empty=0
+2026-12-24T13:43:35.6285984Z R29 GPU WebGpuFull samples=1 NearClippedReversed gradient full=13 mid=3 empty=0
+2026-12-24T13:43:37.9204113Z R29 GPU WebGpuFull samples=4 Line factor effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:37.9330063Z R29 GPU WebGpuFull samples=4 Line vertex effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:37.9453594Z R29 GPU WebGpuFull samples=4 Line product effective=0.25 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:37.9574276Z R29 GPU WebGpuFull samples=4 Line fractional product effective=0.2331 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:37.9695361Z R29 GPU WebGpuFull samples=4 Line zero factor effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:37.9818194Z R29 GPU WebGpuFull samples=4 Line zero vertex effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:37.9941309Z R29 GPU WebGpuFull samples=4 Line one effective=1.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.0073614Z R29 GPU WebGpuFull samples=4 Point factor effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.0197178Z R29 GPU WebGpuFull samples=4 Point vertex effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.0319821Z R29 GPU WebGpuFull samples=4 Point product effective=0.25 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.0441833Z R29 GPU WebGpuFull samples=4 Point fractional product effective=0.2331 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.0561709Z R29 GPU WebGpuFull samples=4 Point zero factor effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.0683527Z R29 GPU WebGpuFull samples=4 Point zero vertex effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.0799210Z R29 GPU WebGpuFull samples=4 Point one effective=1.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.0919806Z R29 GPU WebGpuFull samples=4 NearClipped factor effective=0.5 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.1025986Z R29 GPU WebGpuFull samples=4 NearClipped vertex effective=0.5 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.1129244Z R29 GPU WebGpuFull samples=4 NearClipped product effective=0.25 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.1233986Z R29 GPU WebGpuFull samples=4 NearClipped fractional product effective=0.2331 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.1335670Z R29 GPU WebGpuFull samples=4 NearClipped zero factor effective=0.0 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.1440096Z R29 GPU WebGpuFull samples=4 NearClipped zero vertex effective=0.0 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.1545315Z R29 GPU WebGpuFull samples=4 NearClipped one effective=1.0 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.1647544Z R29 GPU WebGpuFull samples=4 NearClippedReversed factor effective=0.5 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.1749795Z R29 GPU WebGpuFull samples=4 NearClippedReversed vertex effective=0.5 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.1853174Z R29 GPU WebGpuFull samples=4 NearClippedReversed product effective=0.25 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.1954801Z R29 GPU WebGpuFull samples=4 NearClippedReversed fractional product effective=0.2331 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.2057910Z R29 GPU WebGpuFull samples=4 NearClippedReversed zero factor effective=0.0 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.2160179Z R29 GPU WebGpuFull samples=4 NearClippedReversed zero vertex effective=0.0 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.2260280Z R29 GPU WebGpuFull samples=4 NearClippedReversed one effective=1.0 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:38.2378727Z R29 GPU WebGpuFull samples=4 Line gradient full=31 mid=24 empty=0
+2026-12-24T13:43:38.2430399Z R29 GPU WebGpuFull samples=4 NearClipped gradient full=14 mid=5 empty=1
+2026-12-24T13:43:38.2483946Z R29 GPU WebGpuFull samples=4 NearClippedReversed gradient full=14 mid=5 empty=1
+2026-12-24T13:43:40.6911621Z R29 GPU WebGl2Downlevel samples=1 Line factor effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.7040511Z R29 GPU WebGl2Downlevel samples=1 Line vertex effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.7170875Z R29 GPU WebGl2Downlevel samples=1 Line product effective=0.25 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.7297585Z R29 GPU WebGl2Downlevel samples=1 Line fractional product effective=0.2331 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.7424637Z R29 GPU WebGl2Downlevel samples=1 Line zero factor effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.7553206Z R29 GPU WebGl2Downlevel samples=1 Line zero vertex effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.7676174Z R29 GPU WebGl2Downlevel samples=1 Line one effective=1.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.7807663Z R29 GPU WebGl2Downlevel samples=1 Point factor effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.7929062Z R29 GPU WebGl2Downlevel samples=1 Point vertex effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.8055409Z R29 GPU WebGl2Downlevel samples=1 Point product effective=0.25 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.8183318Z R29 GPU WebGl2Downlevel samples=1 Point fractional product effective=0.2331 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.8305300Z R29 GPU WebGl2Downlevel samples=1 Point zero factor effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.8430320Z R29 GPU WebGl2Downlevel samples=1 Point zero vertex effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.8552018Z R29 GPU WebGl2Downlevel samples=1 Point one effective=1.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.8683546Z R29 GPU WebGl2Downlevel samples=1 NearClipped factor effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.8789415Z R29 GPU WebGl2Downlevel samples=1 NearClipped vertex effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.8896161Z R29 GPU WebGl2Downlevel samples=1 NearClipped product effective=0.25 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.9008228Z R29 GPU WebGl2Downlevel samples=1 NearClipped fractional product effective=0.2331 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.9117686Z R29 GPU WebGl2Downlevel samples=1 NearClipped zero factor effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.9227869Z R29 GPU WebGl2Downlevel samples=1 NearClipped zero vertex effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.9332467Z R29 GPU WebGl2Downlevel samples=1 NearClipped one effective=1.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.9441969Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed factor effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.9550185Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed vertex effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.9657329Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed product effective=0.25 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.9761947Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed fractional product effective=0.2331 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.9869685Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed zero factor effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:40.9980010Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed zero vertex effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:41.0082848Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed one effective=1.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T13:43:41.0208342Z R29 GPU WebGl2Downlevel samples=1 Line gradient full=31 mid=23 empty=0
+2026-12-24T13:43:41.0264614Z R29 GPU WebGl2Downlevel samples=1 NearClipped gradient full=13 mid=3 empty=0
+2026-12-24T13:43:41.0319732Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed gradient full=13 mid=3 empty=0
+2026-12-24T13:43:41.0439943Z test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.42s
+
+## Actual center-alpha diagnostic (51597817691)
+2026-12-24T13:47:53.2532966Z test raw_mask_msaa_varying_alpha_observation ... R29_DIAG WebGpuFull 1x AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }
+2026-12-24T13:47:54.2334406Z R29_DIAG WebGpuFull 1x Line coverage=31 cutoff1_leaks=0
+2026-12-24T13:47:54.2335734Z R29_DIAG_PIXEL WebGpuFull 1x Line x=47 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] blend25=[124, 0, 0, 51] blend50=[169, 0, 0, 102] alpha_estimate25=0.800000 alpha_estimate50=0.800000
+2026-12-24T13:47:54.2412907Z R29_DIAG WebGpuFull 1x NearClipped coverage=13 cutoff1_leaks=0
+2026-12-24T13:47:54.2414195Z R29_DIAG_PIXEL WebGpuFull 1x NearClipped x=48 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] blend25=[105, 0, 0, 36] blend50=[145, 0, 0, 72] alpha_estimate25=0.564706 alpha_estimate50=0.564706
+2026-12-24T13:47:54.2493630Z R29_DIAG WebGpuFull 1x NearClippedReversed coverage=13 cutoff1_leaks=0
+2026-12-24T13:47:54.2515817Z R29_DIAG_PIXEL WebGpuFull 1x NearClippedReversed x=48 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] blend25=[105, 0, 0, 36] blend50=[145, 0, 0, 72] alpha_estimate25=0.564706 alpha_estimate50=0.564706
+2026-12-24T13:47:54.9683746Z R29_DIAG WebGpuFull 4x AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }
+2026-12-24T13:47:55.7932811Z R29_DIAG WebGpuFull 4x Line coverage=31 cutoff1_leaks=0
+2026-12-24T13:47:55.7933744Z R29_DIAG_PIXEL WebGpuFull 4x Line x=47 y=32 leak=false back=[0, 255, 0, 255] full=[187, 187, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[187, 0, 0, 127] blend25=[90, 0, 0, 26] blend50=[124, 0, 0, 52] alpha_estimate25=0.818898 alpha_estimate50=0.818898
+2026-12-24T13:47:55.8018575Z R29_DIAG WebGpuFull 4x NearClipped coverage=14 cutoff1_leaks=1
+2026-12-24T13:47:55.8025982Z R29_DIAG_PIXEL WebGpuFull 4x NearClipped x=49 y=32 leak=true back=[0, 255, 0, 255] full=[187, 187, 0, 255] cutoff1=[187, 187, 0, 255] opaque=[187, 0, 0, 127] blend25=[110, 0, 0, 40] blend50=[151, 0, 0, 79] alpha_estimate25=1.259843 alpha_estimate50=1.244094
+2026-12-24T13:47:55.8103684Z R29_DIAG WebGpuFull 4x NearClippedReversed coverage=14 cutoff1_leaks=1
+2026-12-24T13:47:55.8125863Z R29_DIAG_PIXEL WebGpuFull 4x NearClippedReversed x=49 y=32 leak=true back=[0, 255, 0, 255] full=[187, 187, 0, 255] cutoff1=[187, 187, 0, 255] opaque=[187, 0, 0, 127] blend25=[110, 0, 0, 40] blend50=[151, 0, 0, 79] alpha_estimate25=1.259843 alpha_estimate50=1.244094
+2026-12-24T13:47:56.5146324Z R29_DIAG WebGl2Downlevel 1x AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }
+2026-12-24T13:47:57.4428105Z R29_DIAG WebGl2Downlevel 1x Line coverage=31 cutoff1_leaks=0
+2026-12-24T13:47:57.4515731Z R29_DIAG_PIXEL WebGl2Downlevel 1x Line x=47 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] blend25=[124, 0, 0, 51] blend50=[169, 0, 0, 102] alpha_estimate25=0.800000 alpha_estimate50=0.800000
+2026-12-24T13:47:57.4517201Z R29_DIAG WebGl2Downlevel 1x NearClipped coverage=13 cutoff1_leaks=0
+2026-12-24T13:47:57.4518731Z R29_DIAG_PIXEL WebGl2Downlevel 1x NearClipped x=48 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] blend25=[105, 0, 0, 36] blend50=[145, 0, 0, 72] alpha_estimate25=0.564706 alpha_estimate50=0.564706
+2026-12-24T13:47:57.4602465Z R29_DIAG WebGl2Downlevel 1x NearClippedReversed coverage=13 cutoff1_leaks=0
+2026-12-24T13:47:57.4603680Z R29_DIAG_PIXEL WebGl2Downlevel 1x NearClippedReversed x=48 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] blend25=[105, 0, 0, 36] blend50=[145, 0, 0, 72] alpha_estimate25=0.564706 alpha_estimate50=0.564706
+2026-12-24T13:47:57.4732167Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 5.00s
+2026-12-24T13:47:57.5065675Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 5.00s
+2026-12-24T13:47:57.5077659Z R29_DIAG_PIXEL WebGpuFull 4x NearClipped x=49 y=32 leak=true back=[0, 255, 0, 255] full=[187, 187, 0, 255] cutoff1=[187, 187, 0, 255] opaque=[187, 0, 0, 127] blend25=[110, 0, 0, 40] blend50=[151, 0, 0, 79] alpha_estimate25=1.259843 alpha_estimate50=1.244094
+2026-12-24T13:47:57.5078806Z R29_DIAG_PIXEL WebGpuFull 4x NearClippedReversed x=49 y=32 leak=true back=[0, 255, 0, 255] full=[187, 187, 0, 255] cutoff1=[187, 187, 0, 255] opaque=[187, 0, 0, 127] blend25=[110, 0, 0, 40] blend50=[151, 0, 0, 79] alpha_estimate25=1.259843 alpha_estimate50=1.244094
+
+## Centroid v3 parser failure and diagnostic (51598535963, 51598747336)
+2026-12-24T13:51:42.9717546Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+2026-12-24T13:51:42.9812658Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+2026-12-24T13:52:41.7919812Z called `Result::unwrap()` on an `Err` value: Backend("Validation Error\n\nCaused by:\n  In Device::create_shader_module, label = 'Tria Clustered Physical PBR shader'\n    \nShader 'Tria Clustered Physical PBR shader' parsing error: name `common` is a reserved keyword\n    ┌─ wgsl:243:9\n    │\n243 │     let common = vertex_output(vid, v);\n    │         ^^^^^^ definition of `common`\n\n\n      name `common` is a reserved keyword\n")
+2026-12-24T13:52:41.7926508Z test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+2026-12-24T13:53:37.3383628Z called `Result::unwrap()` on an `Err` value: Backend("Validation Error\n\nCaused by:\n  In Device::create_shader_module, label = 'Tria Clustered Physical PBR shader'\n    \nShader 'Tria Clustered Physical PBR shader' parsing error: name `common` is a reserved keyword\n    ┌─ wgsl:243:9\n    │\n243 │     let common = vertex_output(vid, v);\n    │         ^^^^^^ definition of `common`\n\n\n      name `common` is a reserved keyword\n")
+2026-12-24T13:53:37.3386219Z test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.18s
+
+## Centroid v4 actual runtime rejection and diagnostic (51598988780, 51599094568)
+2026-12-24T13:55:49.9031885Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+2026-12-24T13:55:52.9400976Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+2026-12-24T13:55:52.9448861Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+2026-12-24T13:55:55.8648384Z R29 GPU WebGpuFull samples=1 Line gradient full=31 mid=23 empty=0
+2026-12-24T13:55:55.8687808Z R29 GPU WebGpuFull samples=1 NearClipped gradient full=13 mid=3 empty=0
+2026-12-24T13:55:55.8728731Z R29 GPU WebGpuFull samples=1 NearClippedReversed gradient full=13 mid=3 empty=0
+2026-12-24T13:55:58.2562391Z R29 GPU WebGpuFull samples=4 Line gradient full=31 mid=24 empty=0
+2026-12-24T13:55:58.2607701Z R29 GPU WebGpuFull samples=4 NearClipped gradient full=14 mid=5 empty=1
+2026-12-24T13:55:58.2652499Z R29 GPU WebGpuFull samples=4 NearClippedReversed gradient full=14 mid=5 empty=1
+2026-12-24T13:56:00.8026054Z R29 GPU WebGl2Downlevel samples=1 Line gradient full=31 mid=23 empty=0
+2026-12-24T13:56:00.8071937Z R29 GPU WebGl2Downlevel samples=1 NearClipped gradient full=13 mid=3 empty=0
+2026-12-24T13:56:00.8118601Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed gradient full=13 mid=3 empty=0
+2026-12-24T13:56:00.8247003Z test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.50s
+2026-12-24T13:56:11.9569708Z R29_DIAG_PIXEL WebGpuFull 1x Line x=47 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] blend25=[123, 0, 0, 51] blend50=[169, 0, 0, 102] alpha_estimate25=0.800000 alpha_estimate50=0.800000
+2026-12-24T13:56:11.9642845Z R29_DIAG_PIXEL WebGpuFull 1x NearClipped x=48 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] blend25=[105, 0, 0, 36] blend50=[145, 0, 0, 72] alpha_estimate25=0.564706 alpha_estimate50=0.564706
+2026-12-24T13:56:11.9715329Z R29_DIAG_PIXEL WebGpuFull 1x NearClippedReversed x=48 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] blend25=[105, 0, 0, 36] blend50=[145, 0, 0, 72] alpha_estimate25=0.564706 alpha_estimate50=0.564706
+2026-12-24T13:56:13.3801996Z R29_DIAG_PIXEL WebGpuFull 4x Line x=47 y=32 leak=false back=[0, 255, 0, 255] full=[187, 187, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[187, 0, 0, 127] blend25=[90, 0, 0, 26] blend50=[124, 0, 0, 52] alpha_estimate25=0.818898 alpha_estimate50=0.818898
+2026-12-24T13:56:13.3884744Z R29_DIAG_PIXEL WebGpuFull 4x NearClipped x=49 y=32 leak=true back=[0, 255, 0, 255] full=[187, 187, 0, 255] cutoff1=[187, 187, 0, 255] opaque=[187, 0, 0, 127] blend25=[110, 0, 0, 40] blend50=[151, 0, 0, 79] alpha_estimate25=1.259843 alpha_estimate50=1.244094
+2026-12-24T13:56:13.4006555Z test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 3.09s
+
+## Sample-qualified actual diagnostic (51600623900)
+2026-12-24T14:05:32.8647415Z test raw_mask_msaa_sample_alpha_observation ... R29_SAMPLE_DIAG WebGpuFull 1x AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }
+2026-12-24T14:05:33.7815384Z R29_SAMPLE_DIAG WebGpuFull 1x Line full=31 mid=23 cutoff1_leaks=0
+2026-12-24T14:05:33.7816441Z R29_SAMPLE_PIXEL WebGpuFull 1x Line x=47 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] center25=[123, 0, 0, 51] center50=[169, 0, 0, 102] selected_sample_alpha_bytes=[] estimated_sample_alpha=[]
+2026-12-24T14:05:33.7901569Z R29_SAMPLE_DIAG WebGpuFull 1x NearClipped full=13 mid=3 cutoff1_leaks=0
+2026-12-24T14:05:33.7902792Z R29_SAMPLE_PIXEL WebGpuFull 1x NearClipped x=48 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] center25=[105, 0, 0, 36] center50=[145, 0, 0, 72] selected_sample_alpha_bytes=[] estimated_sample_alpha=[]
+2026-12-24T14:05:33.7988235Z R29_SAMPLE_DIAG WebGpuFull 1x NearClippedReversed full=13 mid=3 cutoff1_leaks=0
+2026-12-24T14:05:33.7996166Z R29_SAMPLE_PIXEL WebGpuFull 1x NearClippedReversed x=48 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] center25=[105, 0, 0, 36] center50=[145, 0, 0, 72] selected_sample_alpha_bytes=[] estimated_sample_alpha=[]
+2026-12-24T14:05:34.4593545Z R29_SAMPLE_DIAG WebGpuFull 4x AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }
+2026-12-24T14:05:35.2720184Z R29_SAMPLE_DIAG WebGpuFull 4x Line full=31 mid=24 cutoff1_leaks=0
+2026-12-24T14:05:35.2721215Z R29_SAMPLE_PIXEL WebGpuFull 4x Line x=47 y=32 leak=false back=[0, 255, 0, 255] full=[187, 187, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[187, 0, 0, 127] center25=[90, 0, 0, 26] center50=[124, 0, 0, 52] selected_sample_alpha_bytes=[26, 0, 26, 0] estimated_sample_alpha=[0.8156862745098039, 0.0, 0.8156862745098039, 0.0]
+2026-12-24T14:05:35.2882947Z R29_SAMPLE_DIAG WebGpuFull 4x NearClipped full=14 mid=5 cutoff1_leaks=1
+2026-12-24T14:05:35.2883927Z R29_SAMPLE_PIXEL WebGpuFull 4x NearClipped x=49 y=32 leak=true back=[0, 255, 0, 255] full=[187, 187, 0, 255] cutoff1=[137, 225, 0, 255] opaque=[187, 0, 0, 127] center25=[110, 0, 0, 40] center50=[151, 0, 0, 79] selected_sample_alpha_bytes=[35, 0, 29, 0] estimated_sample_alpha=[1.0980392156862746, 0.0, 0.9098039215686274, 0.0]
+2026-12-24T14:05:35.3042673Z R29_SAMPLE_DIAG WebGpuFull 4x NearClippedReversed full=14 mid=5 cutoff1_leaks=1
+2026-12-24T14:05:35.3045457Z R29_SAMPLE_PIXEL WebGpuFull 4x NearClippedReversed x=49 y=32 leak=true back=[0, 255, 0, 255] full=[187, 187, 0, 255] cutoff1=[137, 225, 0, 255] opaque=[187, 0, 0, 127] center25=[110, 0, 0, 40] center50=[151, 0, 0, 79] selected_sample_alpha_bytes=[35, 0, 29, 0] estimated_sample_alpha=[1.0980392156862746, 0.0, 0.9098039215686274, 0.0]
+2026-12-24T14:05:35.9606299Z R29_SAMPLE_DIAG WebGl2Downlevel 1x AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }
+2026-12-24T14:05:36.8251742Z R29_SAMPLE_DIAG WebGl2Downlevel 1x Line full=31 mid=23 cutoff1_leaks=0
+2026-12-24T14:05:36.8253431Z R29_SAMPLE_PIXEL WebGl2Downlevel 1x Line x=47 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] center25=[123, 0, 0, 51] center50=[169, 0, 0, 102] selected_sample_alpha_bytes=[] estimated_sample_alpha=[]
+2026-12-24T14:05:36.8351532Z R29_SAMPLE_DIAG WebGl2Downlevel 1x NearClipped full=13 mid=3 cutoff1_leaks=0
+2026-12-24T14:05:36.8352473Z R29_SAMPLE_PIXEL WebGl2Downlevel 1x NearClipped x=48 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] center25=[105, 0, 0, 36] center50=[145, 0, 0, 72] selected_sample_alpha_bytes=[] estimated_sample_alpha=[]
+2026-12-24T14:05:36.8447120Z R29_SAMPLE_DIAG WebGl2Downlevel 1x NearClippedReversed full=13 mid=3 cutoff1_leaks=0
+2026-12-24T14:05:36.8455625Z R29_SAMPLE_PIXEL WebGl2Downlevel 1x NearClippedReversed x=48 y=32 leak=false back=[0, 255, 0, 255] full=[255, 0, 0, 255] cutoff1=[0, 255, 0, 255] opaque=[255, 0, 0, 255] center25=[105, 0, 0, 36] center50=[145, 0, 0, 72] selected_sample_alpha_bytes=[] estimated_sample_alpha=[]
+2026-12-24T14:05:36.8556748Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 4.69s
+2026-12-24T14:05:36.8786573Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 4.69s
+2026-12-24T14:05:36.8796209Z R29_SAMPLE_PIXEL WebGpuFull 4x NearClipped x=49 y=32 leak=true back=[0, 255, 0, 255] full=[187, 187, 0, 255] cutoff1=[137, 225, 0, 255] opaque=[187, 0, 0, 127] center25=[110, 0, 0, 40] center50=[151, 0, 0, 79] selected_sample_alpha_bytes=[35, 0, 29, 0] estimated_sample_alpha=[1.0980392156862746, 0.0, 0.9098039215686274, 0.0]
+2026-12-24T14:05:36.8798065Z R29_SAMPLE_PIXEL WebGpuFull 4x NearClippedReversed x=49 y=32 leak=true back=[0, 255, 0, 255] full=[187, 187, 0, 255] cutoff1=[137, 225, 0, 255] opaque=[187, 0, 0, 127] center25=[110, 0, 0, 40] center50=[151, 0, 0, 79] selected_sample_alpha_bytes=[35, 0, 29, 0] estimated_sample_alpha=[1.0980392156862746, 0.0, 0.9098039215686274, 0.0]
+
+## Test-only segment-extrema and point singleton baseline (51602098154)
+2026-12-24T14:14:11.0944166Z R29_SEGMENT_MAX WebGpuFull samples=1 reverse=false cutoff=0.9 difference=0
+2026-12-24T14:14:11.1059193Z R29_SEGMENT_MAX WebGpuFull samples=1 reverse=false cutoff=1.0 difference=0
+2026-12-24T14:14:11.1174027Z R29_SEGMENT_MIN WebGpuFull samples=1 reverse=false cutoff=0.4 difference=0
+2026-12-24T14:14:11.1288091Z R29_SEGMENT_MAX WebGpuFull samples=1 reverse=true cutoff=0.9 difference=0
+2026-12-24T14:14:11.1403816Z R29_SEGMENT_MAX WebGpuFull samples=1 reverse=true cutoff=1.0 difference=0
+2026-12-24T14:14:11.1520739Z R29_SEGMENT_MIN WebGpuFull samples=1 reverse=true cutoff=0.4 difference=0
+2026-12-24T14:14:11.1644780Z R29_POINT_SINGLETON WebGpuFull samples=1 cutoff=0.2 difference=0
+2026-12-24T14:14:11.1757912Z R29_POINT_SINGLETON WebGpuFull samples=1 cutoff=0.8 difference=0
+2026-12-24T14:14:11.1869243Z R29_POINT_SINGLETON WebGpuFull samples=1 cutoff=0.8000001 difference=1
+2026-12-24T14:14:13.6314759Z R29_SEGMENT_MAX WebGpuFull samples=4 reverse=false cutoff=0.9 difference=1
+2026-12-24T14:14:13.6435403Z R29_SEGMENT_MAX WebGpuFull samples=4 reverse=false cutoff=1.0 difference=1
+2026-12-24T14:14:13.6556160Z R29_SEGMENT_MIN WebGpuFull samples=4 reverse=false cutoff=0.4 difference=1
+2026-12-24T14:14:13.6675061Z R29_SEGMENT_MAX WebGpuFull samples=4 reverse=true cutoff=0.9 difference=1
+2026-12-24T14:14:13.6793303Z R29_SEGMENT_MAX WebGpuFull samples=4 reverse=true cutoff=1.0 difference=1
+2026-12-24T14:14:13.6911673Z R29_SEGMENT_MIN WebGpuFull samples=4 reverse=true cutoff=0.4 difference=1
+2026-12-24T14:14:13.7036773Z R29_POINT_SINGLETON WebGpuFull samples=4 cutoff=0.2 difference=0
+2026-12-24T14:14:13.7152950Z R29_POINT_SINGLETON WebGpuFull samples=4 cutoff=0.8 difference=0
+2026-12-24T14:14:13.7266741Z R29_POINT_SINGLETON WebGpuFull samples=4 cutoff=0.8000001 difference=2
+2026-12-24T14:14:15.8791144Z R29_SEGMENT_MAX WebGl2Downlevel samples=1 reverse=false cutoff=0.9 difference=0
+2026-12-24T14:14:15.8910413Z R29_SEGMENT_MAX WebGl2Downlevel samples=1 reverse=false cutoff=1.0 difference=0
+2026-12-24T14:14:15.9147175Z R29_SEGMENT_MIN WebGl2Downlevel samples=1 reverse=false cutoff=0.4 difference=0
+2026-12-24T14:14:15.9266371Z R29_SEGMENT_MAX WebGl2Downlevel samples=1 reverse=true cutoff=0.9 difference=0
+2026-12-24T14:14:15.9385147Z R29_SEGMENT_MAX WebGl2Downlevel samples=1 reverse=true cutoff=1.0 difference=0
+2026-12-24T14:14:15.9505331Z R29_SEGMENT_MIN WebGl2Downlevel samples=1 reverse=true cutoff=0.4 difference=0
+2026-12-24T14:14:15.9630358Z R29_POINT_SINGLETON WebGl2Downlevel samples=1 cutoff=0.2 difference=0
+2026-12-24T14:14:15.9745979Z R29_POINT_SINGLETON WebGl2Downlevel samples=1 cutoff=0.8 difference=0
+2026-12-24T14:14:15.9859092Z R29_POINT_SINGLETON WebGl2Downlevel samples=1 cutoff=0.8000001 difference=1
+2026-12-24T14:14:15.9991586Z test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 8.21s
+2026-12-24T14:14:16.0315317Z test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 8.21s
+
+## Final corrected runtime (51603336745)
+2026-12-24T14:21:09.6868780Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+2026-12-24T14:21:12.2997408Z test constant_raw_mask_is_exact_and_discards_before_color_and_depth ... R29 CPU Line factor effective=0.5 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.3307162Z R29 CPU Line vertex effective=0.5 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.3608254Z R29 CPU Line product effective=0.25 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.3909898Z R29 CPU Line fractional product effective=0.2331 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.4218373Z R29 CPU Line zero factor effective=0.0 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.4521006Z R29 CPU Line zero vertex effective=0.0 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.4822716Z R29 CPU Line one effective=1.0 visible=(31, 31) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.5123856Z R29 CPU Point factor effective=0.5 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.5424430Z R29 CPU Point vertex effective=0.5 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.5728232Z R29 CPU Point product effective=0.25 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.6028653Z R29 CPU Point fractional product effective=0.2331 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.6328897Z R29 CPU Point zero factor effective=0.0 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.6629663Z R29 CPU Point zero vertex effective=0.0 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.6930878Z R29 CPU Point one effective=1.0 visible=(1, 1) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.7232437Z R29 CPU NearClipped factor effective=0.5 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.7502417Z R29 CPU NearClipped vertex effective=0.5 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.7773555Z R29 CPU NearClipped product effective=0.25 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.8043897Z R29 CPU NearClipped fractional product effective=0.2331 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.8314025Z R29 CPU NearClipped zero factor effective=0.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.8583719Z R29 CPU NearClipped zero vertex effective=0.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.8853808Z R29 CPU NearClipped one effective=1.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.9124041Z R29 CPU NearClippedReversed factor effective=0.5 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.9394905Z R29 CPU NearClippedReversed vertex effective=0.5 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.9665655Z R29 CPU NearClippedReversed product effective=0.25 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:12.9938354Z R29 CPU NearClippedReversed fractional product effective=0.2331 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:13.0208639Z R29 CPU NearClippedReversed zero factor effective=0.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:13.0478489Z R29 CPU NearClippedReversed zero vertex effective=0.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:13.0749014Z R29 CPU NearClippedReversed one effective=1.0 visible=(14, 14) lower_equal=(0, 0) zero_equal=(0, 0) above=(0, 0) witness=(0, 0)
+2026-12-24T14:21:13.1188238Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+2026-12-24T14:21:13.1242003Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
+2026-12-24T14:21:16.1614529Z R29 GPU WebGpuFull samples=1 Line factor effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.1719582Z R29 GPU WebGpuFull samples=1 Line vertex effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.1824440Z R29 GPU WebGpuFull samples=1 Line product effective=0.25 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.1930002Z R29 GPU WebGpuFull samples=1 Line fractional product effective=0.2331 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.2036684Z R29 GPU WebGpuFull samples=1 Line zero factor effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.2144663Z R29 GPU WebGpuFull samples=1 Line zero vertex effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.2249509Z R29 GPU WebGpuFull samples=1 Line one effective=1.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.2360335Z R29 GPU WebGpuFull samples=1 Point factor effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.2463252Z R29 GPU WebGpuFull samples=1 Point vertex effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.2567768Z R29 GPU WebGpuFull samples=1 Point product effective=0.25 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.2671590Z R29 GPU WebGpuFull samples=1 Point fractional product effective=0.2331 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.2775810Z R29 GPU WebGpuFull samples=1 Point zero factor effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.2879104Z R29 GPU WebGpuFull samples=1 Point zero vertex effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.2980601Z R29 GPU WebGpuFull samples=1 Point one effective=1.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.3083698Z R29 GPU WebGpuFull samples=1 NearClipped factor effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.3172290Z R29 GPU WebGpuFull samples=1 NearClipped vertex effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.3261213Z R29 GPU WebGpuFull samples=1 NearClipped product effective=0.25 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.3377044Z R29 GPU WebGpuFull samples=1 NearClipped fractional product effective=0.2331 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.3467248Z R29 GPU WebGpuFull samples=1 NearClipped zero factor effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.3556643Z R29 GPU WebGpuFull samples=1 NearClipped zero vertex effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.3645536Z R29 GPU WebGpuFull samples=1 NearClipped one effective=1.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.3735381Z R29 GPU WebGpuFull samples=1 NearClippedReversed factor effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.3825035Z R29 GPU WebGpuFull samples=1 NearClippedReversed vertex effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.3913969Z R29 GPU WebGpuFull samples=1 NearClippedReversed product effective=0.25 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.4002598Z R29 GPU WebGpuFull samples=1 NearClippedReversed fractional product effective=0.2331 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.4092496Z R29 GPU WebGpuFull samples=1 NearClippedReversed zero factor effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.4181443Z R29 GPU WebGpuFull samples=1 NearClippedReversed zero vertex effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.4269163Z R29 GPU WebGpuFull samples=1 NearClippedReversed one effective=1.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:16.4375054Z R29 GPU WebGpuFull samples=1 Line gradient full=31 mid=23 empty=0
+2026-12-24T14:21:16.4418753Z R29 GPU WebGpuFull samples=1 NearClipped gradient full=13 mid=3 empty=0
+2026-12-24T14:21:16.4463395Z R29 GPU WebGpuFull samples=1 NearClippedReversed gradient full=13 mid=3 empty=0
+2026-12-24T14:21:18.6604509Z R29 GPU WebGpuFull samples=4 Line factor effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.6718875Z R29 GPU WebGpuFull samples=4 Line vertex effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.6832620Z R29 GPU WebGpuFull samples=4 Line product effective=0.25 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.6950845Z R29 GPU WebGpuFull samples=4 Line fractional product effective=0.2331 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.7064267Z R29 GPU WebGpuFull samples=4 Line zero factor effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.7176688Z R29 GPU WebGpuFull samples=4 Line zero vertex effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.7287435Z R29 GPU WebGpuFull samples=4 Line one effective=1.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.7415383Z R29 GPU WebGpuFull samples=4 Point factor effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.7531864Z R29 GPU WebGpuFull samples=4 Point vertex effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.7645812Z R29 GPU WebGpuFull samples=4 Point product effective=0.25 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.7761518Z R29 GPU WebGpuFull samples=4 Point fractional product effective=0.2331 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.7883141Z R29 GPU WebGpuFull samples=4 Point zero factor effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.8000089Z R29 GPU WebGpuFull samples=4 Point zero vertex effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.8115227Z R29 GPU WebGpuFull samples=4 Point one effective=1.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.8229426Z R29 GPU WebGpuFull samples=4 NearClipped factor effective=0.5 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.8327434Z R29 GPU WebGpuFull samples=4 NearClipped vertex effective=0.5 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.8426236Z R29 GPU WebGpuFull samples=4 NearClipped product effective=0.25 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.8526537Z R29 GPU WebGpuFull samples=4 NearClipped fractional product effective=0.2331 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.8623098Z R29 GPU WebGpuFull samples=4 NearClipped zero factor effective=0.0 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.8721172Z R29 GPU WebGpuFull samples=4 NearClipped zero vertex effective=0.0 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.8818138Z R29 GPU WebGpuFull samples=4 NearClipped one effective=1.0 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.8917963Z R29 GPU WebGpuFull samples=4 NearClippedReversed factor effective=0.5 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.9016677Z R29 GPU WebGpuFull samples=4 NearClippedReversed vertex effective=0.5 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.9112648Z R29 GPU WebGpuFull samples=4 NearClippedReversed product effective=0.25 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.9211719Z R29 GPU WebGpuFull samples=4 NearClippedReversed fractional product effective=0.2331 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.9311496Z R29 GPU WebGpuFull samples=4 NearClippedReversed zero factor effective=0.0 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.9408947Z R29 GPU WebGpuFull samples=4 NearClippedReversed zero vertex effective=0.0 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.9504729Z R29 GPU WebGpuFull samples=4 NearClippedReversed one effective=1.0 visible=14 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:18.9617453Z R29 GPU WebGpuFull samples=4 Line gradient full=31 mid=24 empty=0
+2026-12-24T14:21:18.9669119Z R29 GPU WebGpuFull samples=4 NearClipped gradient full=14 mid=5 empty=0
+2026-12-24T14:21:18.9718108Z R29 GPU WebGpuFull samples=4 NearClippedReversed gradient full=14 mid=5 empty=0
+2026-12-24T14:21:21.3334880Z R29 GPU WebGl2Downlevel samples=1 Line factor effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.3462754Z R29 GPU WebGl2Downlevel samples=1 Line vertex effective=0.5 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.3591017Z R29 GPU WebGl2Downlevel samples=1 Line product effective=0.25 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.3716381Z R29 GPU WebGl2Downlevel samples=1 Line fractional product effective=0.2331 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.3843587Z R29 GPU WebGl2Downlevel samples=1 Line zero factor effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.3971779Z R29 GPU WebGl2Downlevel samples=1 Line zero vertex effective=0.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.4092455Z R29 GPU WebGl2Downlevel samples=1 Line one effective=1.0 visible=31 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.4224578Z R29 GPU WebGl2Downlevel samples=1 Point factor effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.4351857Z R29 GPU WebGl2Downlevel samples=1 Point vertex effective=0.5 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.4476434Z R29 GPU WebGl2Downlevel samples=1 Point product effective=0.25 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.4601368Z R29 GPU WebGl2Downlevel samples=1 Point fractional product effective=0.2331 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.4725479Z R29 GPU WebGl2Downlevel samples=1 Point zero factor effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.4851248Z R29 GPU WebGl2Downlevel samples=1 Point zero vertex effective=0.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.4974568Z R29 GPU WebGl2Downlevel samples=1 Point one effective=1.0 visible=1 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.5099807Z R29 GPU WebGl2Downlevel samples=1 NearClipped factor effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.5206556Z R29 GPU WebGl2Downlevel samples=1 NearClipped vertex effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.5313276Z R29 GPU WebGl2Downlevel samples=1 NearClipped product effective=0.25 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.5422115Z R29 GPU WebGl2Downlevel samples=1 NearClipped fractional product effective=0.2331 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.5530987Z R29 GPU WebGl2Downlevel samples=1 NearClipped zero factor effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.5638148Z R29 GPU WebGl2Downlevel samples=1 NearClipped zero vertex effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.5742393Z R29 GPU WebGl2Downlevel samples=1 NearClipped one effective=1.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.5852870Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed factor effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.5959715Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed vertex effective=0.5 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.6066740Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed product effective=0.25 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.6172769Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed fractional product effective=0.2331 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.6280012Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed zero factor effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.6387310Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed zero vertex effective=0.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.6490796Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed one effective=1.0 visible=13 lower_equal=0 zero_equal=0 above=0 witness=0
+2026-12-24T14:21:21.6615430Z R29 GPU WebGl2Downlevel samples=1 Line gradient full=31 mid=23 empty=0
+2026-12-24T14:21:21.6668682Z R29 GPU WebGl2Downlevel samples=1 NearClipped gradient full=13 mid=3 empty=0
+2026-12-24T14:21:21.6722355Z R29 GPU WebGl2Downlevel samples=1 NearClippedReversed gradient full=13 mid=3 empty=0
+2026-12-24T14:21:21.6834353Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.17s
+2026-12-24T14:21:22.9406916Z R29_SEGMENT_CACHE WebGpuFull samples=1 lazy_upload=1 reuse=0 retire=0 exact_pose_rgba=true
+2026-12-24T14:21:23.7328561Z R29_SEGMENT_CACHE WebGpuFull samples=4 lazy_upload=1 reuse=0 retire=0 exact_pose_rgba=true
+2026-12-24T14:21:24.5053464Z R29_SEGMENT_CACHE WebGl2Downlevel samples=1 lazy_upload=1 reuse=0 retire=0 exact_pose_rgba=true
+2026-12-24T14:21:25.2375112Z R29_SEGMENT_MAX WebGpuFull samples=1 reverse=false cutoff=0.9 difference=0
+2026-12-24T14:21:25.2462329Z R29_SEGMENT_MAX WebGpuFull samples=1 reverse=false cutoff=1.0 difference=0
+2026-12-24T14:21:25.2551303Z R29_SEGMENT_MIN WebGpuFull samples=1 reverse=false cutoff=0.4 difference=0
+2026-12-24T14:21:25.2639786Z R29_SEGMENT_MAX WebGpuFull samples=1 reverse=true cutoff=0.9 difference=0
+2026-12-24T14:21:25.2729544Z R29_SEGMENT_MAX WebGpuFull samples=1 reverse=true cutoff=1.0 difference=0
+2026-12-24T14:21:25.2819106Z R29_SEGMENT_MIN WebGpuFull samples=1 reverse=true cutoff=0.4 difference=0
+2026-12-24T14:21:25.2912547Z R29_POINT_SINGLETON WebGpuFull samples=1 cutoff=0.2 difference=0
+2026-12-24T14:21:25.3000400Z R29_POINT_SINGLETON WebGpuFull samples=1 cutoff=0.8 difference=0
+2026-12-24T14:21:25.3086324Z R29_POINT_SINGLETON WebGpuFull samples=1 cutoff=0.8000001 difference=0
+2026-12-24T14:21:26.0483617Z R29_SEGMENT_MAX WebGpuFull samples=4 reverse=false cutoff=0.9 difference=0
+2026-12-24T14:21:26.0574528Z R29_SEGMENT_MAX WebGpuFull samples=4 reverse=false cutoff=1.0 difference=0
+2026-12-24T14:21:26.0667051Z R29_SEGMENT_MIN WebGpuFull samples=4 reverse=false cutoff=0.4 difference=0
+2026-12-24T14:21:26.0757593Z R29_SEGMENT_MAX WebGpuFull samples=4 reverse=true cutoff=0.9 difference=0
+2026-12-24T14:21:26.0848635Z R29_SEGMENT_MAX WebGpuFull samples=4 reverse=true cutoff=1.0 difference=0
+2026-12-24T14:21:26.0939840Z R29_SEGMENT_MIN WebGpuFull samples=4 reverse=true cutoff=0.4 difference=0
+2026-12-24T14:21:26.1036685Z R29_POINT_SINGLETON WebGpuFull samples=4 cutoff=0.2 difference=0
+2026-12-24T14:21:26.1126464Z R29_POINT_SINGLETON WebGpuFull samples=4 cutoff=0.8 difference=0
+2026-12-24T14:21:26.1214994Z R29_POINT_SINGLETON WebGpuFull samples=4 cutoff=0.8000001 difference=0
+2026-12-24T14:21:26.8445604Z R29_SEGMENT_MAX WebGl2Downlevel samples=1 reverse=false cutoff=0.9 difference=0
+2026-12-24T14:21:26.8541153Z R29_SEGMENT_MAX WebGl2Downlevel samples=1 reverse=false cutoff=1.0 difference=0
+2026-12-24T14:21:26.8644338Z R29_SEGMENT_MIN WebGl2Downlevel samples=1 reverse=false cutoff=0.4 difference=0
+2026-12-24T14:21:26.8740727Z R29_SEGMENT_MAX WebGl2Downlevel samples=1 reverse=true cutoff=0.9 difference=0
+2026-12-24T14:21:26.8836268Z R29_SEGMENT_MAX WebGl2Downlevel samples=1 reverse=true cutoff=1.0 difference=0
+2026-12-24T14:21:26.8932879Z R29_SEGMENT_MIN WebGl2Downlevel samples=1 reverse=true cutoff=0.4 difference=0
+2026-12-24T14:21:26.9032648Z R29_POINT_SINGLETON WebGl2Downlevel samples=1 cutoff=0.2 difference=0
+2026-12-24T14:21:26.9125088Z R29_POINT_SINGLETON WebGl2Downlevel samples=1 cutoff=0.8 difference=0
+2026-12-24T14:21:26.9217683Z R29_POINT_SINGLETON WebGl2Downlevel samples=1 cutoff=0.8000001 difference=0
+2026-12-24T14:21:26.9301764Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.81s
+2026-12-24T14:21:26.9537422Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.17s
+2026-12-24T14:21:26.9548235Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.81s
+2026-12-24T14:21:26.9751105Z R29_CPU_EXACT_GREEN cases=28
+2026-12-24T14:21:26.9751444Z R29_GPU_EXACT_GREEN cases=84 modes=3
+2026-12-24T14:21:26.9751736Z R29_SEGMENT_EXACT_GREEN max=12 min=6 singleton=9 pose_cache_modes=3
+2026-12-24T14:21:27.6145516Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+2026-12-24T14:21:27.7813906Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+2026-12-24T14:21:29.7747713Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 91 filtered out; finished in 0.00s
+2026-12-24T14:21:29.9932126Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 91 filtered out; finished in 0.17s
+2026-12-24T14:21:39.4971349Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.04s
+2026-12-24T14:21:43.0808411Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.17s
+2026-12-24T14:21:45.0848210Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.60s
+2026-12-24T14:21:47.1732778Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.69s
+2026-12-24T14:21:50.8067013Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.19s
+2026-12-24T14:21:51.2648269Z test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:21:53.2451564Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.86s
+2026-12-24T14:21:56.8351627Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.16s
+2026-12-24T14:21:58.4852861Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+2026-12-24T14:21:58.4900745Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+2026-12-24T14:21:58.5869243Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+2026-12-24T14:21:58.5914731Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+2026-12-24T14:21:58.5915425Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+2026-12-24T14:21:58.6880886Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+2026-12-24T14:21:58.6930682Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+2026-12-24T14:21:58.7906893Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+2026-12-24T14:21:58.7958743Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+2026-12-24T14:21:58.8928850Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+2026-12-24T14:21:58.8979605Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 53 filtered out; finished in 0.00s
+2026-12-24T14:22:05.9725904Z test result: ok. 92 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.84s
+2026-12-24T14:22:05.9884448Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+2026-12-24T14:22:06.0586553Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+2026-12-24T14:22:07.8507802Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.79s
+2026-12-24T14:22:07.9034393Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+2026-12-24T14:22:07.9174286Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+2026-12-24T14:22:08.3887456Z test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+2026-12-24T14:22:08.6923083Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+2026-12-24T14:22:08.7432394Z test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.05s
+2026-12-24T14:22:09.2933016Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+2026-12-24T14:22:09.2960873Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:22:09.3679857Z test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.07s
+2026-12-24T14:22:09.7237725Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+2026-12-24T14:22:09.7685891Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+2026-12-24T14:22:09.7867693Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+2026-12-24T14:22:09.7901647Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:22:10.2349120Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+2026-12-24T14:22:10.9819074Z test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.74s
+2026-12-24T14:22:11.1835239Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+2026-12-24T14:22:13.3855064Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.20s
+2026-12-24T14:22:13.4498596Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+2026-12-24T14:22:13.4720492Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+2026-12-24T14:22:13.7610831Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+2026-12-24T14:22:14.5761849Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+2026-12-24T14:22:14.5779526Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:22:14.5790861Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:22:14.5856007Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+2026-12-24T14:22:14.7269685Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+2026-12-24T14:22:14.7627231Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+2026-12-24T14:22:14.7941187Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+2026-12-24T14:22:14.7956934Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:22:23.2416870Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.44s
+2026-12-24T14:22:33.5641811Z test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.32s
+2026-12-24T14:22:33.8489653Z test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+2026-12-24T14:22:33.8658617Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+2026-12-24T14:23:16.3632413Z test result: ok. 41 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 0.06s
+2026-12-24T14:23:16.3659407Z test result: ok. 0 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3671937Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3689315Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3708153Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3727196Z test result: ok. 0 passed; 0 failed; 6 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3742451Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3761034Z test result: ok. 0 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3773987Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3790607Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3807609Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3823672Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3839759Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3856399Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3873346Z test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3891639Z test result: ok. 0 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3906275Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3923150Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3940505Z test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3955917Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.3972584Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.4021844Z test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.4038256Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.4063680Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.4073002Z test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.4088119Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.4110778Z test result: ok. 0 passed; 0 failed; 12 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.4120531Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.4136576Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.4152486Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.4174265Z test result: ok. 0 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:16.9176109Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+2026-12-24T14:23:17.2058237Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-24T14:23:18.4941286Z error: unnecessary closure used to substitute value for `Option::None`
+2026-12-24T14:23:18.4941922Z    --> crates/tria-render/src/local_shadows.rs:338:25
+
+## Compatibility first pin failure (51604668537)
+2026-12-24T14:28:10.1791585Z rustc 1.101.0 (4fe83d837 2026-12-22)
+2026-12-24T14:28:28.7412266Z rustc 1.101.0 (4fe83d837 2026-12-22)
+2026-12-24T14:28:28.8200516Z 379cbf7bc41a1f7348baad747228a64f04852dd2
+2026-12-24T14:28:28.8200981Z 6af1c24c4b9db0ec494cdd193ef18a7157385981
+2026-12-24T14:28:28.8201679Z f5a382e91cb661a89bfb85b2c75574fa01fc6346
+2026-12-24T14:28:28.8295649Z ##[error]Process completed with exit code 1.
+
+## Compatibility strict Clippy and fmt (51604877527)
+2026-12-24T14:29:17.6307949Z fc0ceaf6b9e6b6e1ed2412520df05f247f5bd2fa
+2026-12-24T14:29:26.2669901Z rustc 1.101.0 (4fe83d837 2026-12-22)
+2026-12-24T14:29:51.7528791Z rustc 1.101.0 (4fe83d837 2026-12-22)
+2026-12-24T14:29:51.7771597Z cargo 1.101.0 (6b5fa4792 2026-12-16)
+2026-12-24T14:29:51.8143185Z clippy 0.1.101 (4fe83d837d 2026-12-22)
+2026-12-24T14:29:51.8168188Z fc0ceaf6b9e6b6e1ed2412520df05f247f5bd2fa
+2026-12-24T14:29:51.8168556Z 379cbf7bc41a1f7348baad747228a64f04852dd2
+2026-12-24T14:29:51.8168882Z 6af1c24c4b9db0ec494cdd193ef18a7157385981
+2026-12-24T14:29:51.8169277Z 173e7d7d53c953e07a918eab546cacca1a83030c
+2026-12-24T14:29:51.8169551Z b5338ec91490e076951c25dfb5e2fa30fab4c963
+2026-12-24T14:30:40.9574148Z render_clippy=0
+2026-12-24T14:30:40.9574422Z wgpu_clippy=0
+2026-12-24T14:30:40.9574589Z render_fmt=0
+2026-12-24T14:30:40.9574712Z wgpu_fmt=0

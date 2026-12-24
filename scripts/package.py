@@ -30,7 +30,8 @@ SHARED = {"AGENTS.md": "AGENTS.md",
           "crates/tria-assets/fixtures/blender_shape_keys.glb": "fixtures/blender_shape_keys.glb",
           "crates/tria-assets/fixtures/draco_mixed_uv_color.glb": "fixtures/draco_mixed_uv_color.glb",
           "crates/tria-assets/fixtures/r13_basis_mixed.glb": "fixtures/r13_basis_mixed.glb",
-          "crates/tria-render/tests/support/r28_point_shadow_seam.rs": "tests/support/r28_point_shadow_seam.rs"}
+          "crates/tria-render/tests/support/r28_point_shadow_seam.rs": "tests/support/r28_point_shadow_seam.rs",
+          "crates/tria-render/tests/support/r29_raw_mask.rs": "tests/support/r29_raw_mask.rs"}
 LOCKS = ('Cargo.lock', 'apps/studio/Cargo.lock', 'apps/showcase-game/Cargo.lock',
          'crates/tria-wgpu/Cargo.lock', 'crates/tria-wasm/Cargo.lock')
 

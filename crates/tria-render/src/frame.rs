@@ -738,7 +738,8 @@ pub struct Material {
     pub texture: Option<Arc<Texture>>,
     /// Discard fragments below this finite, nonnegative alpha. A cutoff overrides
     /// blending; survivors are fully opaque. Values greater than one mask the
-    /// entire draw, including its shadows and outline.
+    /// entire draw, including its shadows and outline. Unstyled one-pixel
+    /// lines and points test tint times vertex alpha, without texture sampling.
     pub alpha_cutoff: Option<f32>,
     /// Enable sorted transparency even for an opaque tint.
     pub blend: bool,
@@ -807,7 +808,8 @@ pub struct Material {
     /// Pipeline shading model selection.
     pub shading_model: ShadingModel,
     /// Width and dashes of line meshes. Without it a line is one pixel wide. Lines are never
-    /// lit: they show the base color, `texture` and `emissive`. Other meshes ignore this.
+    /// lit: they show the base color and `emissive`; styled lines also sample `texture`.
+    /// Other meshes ignore this.
     pub line: Option<LineStyle>,
     /// Size of the points of a point mesh, which then show `texture` like a sprite. Without it a
     /// point is one pixel. Points are never lit, as lines. Other meshes ignore this.

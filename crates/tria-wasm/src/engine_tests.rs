@@ -2759,3 +2759,66 @@ fn orbit_nan_maximum_rejects_without_replacing_pending_native_motion() {
     assert!(e.update(1. / 60.).unwrap());
     assert_ne!(e.camera_values(), before);
 }
+
+#[test]
+fn strict_splat_ply_raw_load_is_transactional_and_preserves_sh() {
+    let mut e = engine();
+    let blank = e.render_cpu().unwrap();
+    let mut bytes = b"ply\nformat binary_little_endian 1.0\nelement vertex 1\nproperty float x\nproperty float y\nproperty float z\nproperty float f_dc_0\nproperty float f_dc_1\nproperty float f_dc_2\n".to_vec();
+    for i in 0..9 {
+        bytes.extend(format!("property float f_rest_{i}\n").as_bytes());
+    }
+    bytes.extend(b"property float opacity\nproperty float scale_0\nproperty float scale_1\nproperty float scale_2\nproperty float rot_0\nproperty float rot_1\nproperty float rot_2\nproperty float rot_3\nend_header\n");
+    let values: [f32; 23] = [
+        0.,
+        0.,
+        0.,
+        0.,
+        0.,
+        0.,
+        0.,
+        0.3,
+        0.,
+        0.,
+        0.,
+        0.,
+        0.,
+        0.,
+        0.,
+        9.0_f32.ln(),
+        0.25_f32.ln(),
+        0.25_f32.ln(),
+        0.25_f32.ln(),
+        1.,
+        0.,
+        0.,
+        0.,
+    ];
+    for v in values {
+        bytes.extend(v.to_le_bytes());
+    }
+    assert_eq!(e.load_splats_ply(&bytes, 1).unwrap(), 1);
+    assert_eq!(e.splat_sh_degree(), 1);
+    assert_eq!(e.render_cpu().unwrap(), blank);
+    assert_eq!(e.project_splats_batch().unwrap(), 1);
+    let front = e.render_cpu().unwrap();
+    assert_ne!(front, blank);
+    for (bad, cap) in [
+        (&bytes[..bytes.len() - 1], 1),
+        (&bytes[..], 0),
+        (&bytes[..], u32::MAX),
+    ] {
+        assert!(e.load_splats_ply(bad, cap).is_err());
+        assert_eq!(e.splat_sh_degree(), 1);
+        assert_eq!(e.render_cpu().unwrap(), front);
+        assert_eq!(e.project_splats_batch().unwrap(), 1);
+        assert_eq!(e.render_cpu().unwrap(), front);
+    }
+    e.set_camera(0., 0., -4., 0., 0., 0., 0.9, 0.1, 100.)
+        .unwrap();
+    assert_eq!(e.project_splats_batch().unwrap(), 1);
+    assert_ne!(e.render_cpu().unwrap(), front);
+    assert_eq!(e.load_splats_ply(&bytes, 1).unwrap(), 1);
+    assert!(e.stage.splat_batches.is_empty());
+    assert_eq!(e.render_cpu().unwrap(), blank);
+}

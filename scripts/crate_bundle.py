@@ -261,6 +261,9 @@ fn main(){
                                     str(final/f'tria-wgpu-{VERSION}/Cargo.toml')],
             'wgpu-point-shadow-seam-compile': ['cargo','test','--offline','--no-run','--test','r28_point_shadow_seam_gpu',
                                                '--manifest-path',str(final/f'tria-wgpu-{VERSION}/Cargo.toml')],
+            'wgpu-raw-mask-compile': ['cargo','test','--offline','--no-run','--test','r29_raw_mask_gpu',
+                                       '--test','r29_raw_mask_segments_gpu','--manifest-path',
+                                       str(final/f'tria-wgpu-{VERSION}/Cargo.toml')],
         }
         for gate in gates.values():
             run(gate,env,cwd=final)

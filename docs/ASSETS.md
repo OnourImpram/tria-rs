@@ -89,6 +89,46 @@ stage; conventional `extras.targetNames` is a specific exception, not general ex
 The importer checks consumed data and references, not every normative glTF rule. Use a full glTF
 validator for conformance auditing.
 
+## Gaussian splat interchange
+
+Gaussian splats are separate from triangle meshes. The native
+`tria::splats::SplatCloud::parse_3dgs_ply(bytes, max_splats)` accepts the
+vertex-only, float32 standard 3DGS PLY layout in ASCII or binary little-endian:
+position, three DC coefficients, optional complete channel-major spherical
+harmonic coefficients for degree 1–3, logit opacity, log scales and scalar-first
+quaternions. Additional scalar float32 properties such as unused normals are
+accepted, validated for finiteness and otherwise ignored. Degree 0 has no higher coefficients. Required streams, names, declared
+counts, exact records and finite representable numeric data are validated.
+Saturated opacity logits ±infinity map to zero or one; other nonfinite values
+are rejected. Finite positive scales are restricted to the existing operational
+range [1e-5, 1e3]. Higher-order SH is summed before clamping negative output;
+extreme coefficients that could overflow f32 accumulation are rejected using
+a conservative bound. This loader does not orient the model or convert
+display-space SH colors into linear-light coefficients.
+
+The caller can lower the hard count cap of 2,000,000. Header and property caps,
+a 256 MiB input cap and a separate 256 MiB declared decoded-storage cap apply.
+Decoded storage accounts for actual resident Gaussian and SH record sizes.
+These are parser/declared storage limits, not a total process memory cap
+(including JavaScript/WASM transfer copies and projection/render workspaces).
+The historical `parse_ply` remains a more permissive native point-cloud importer.
+
+For Web, `engine.splats.loadPly(bytes, maxSplats)` loads the strict layout from
+`ArrayBuffer` or `Uint8Array`, enforcing the count and byte caps at the SDK
+boundary before passing the view to the WASM bridge. A rejected load leaves the
+previous resident cloud and projected batches intact. Success clears old splat
+draw batches; call `engine.splats.project()` before drawing and after changing the
+camera. `shDegree()` reports the loaded schema's degree even when the file has
+zero vertices, and returns 0 when there is no cloud. `telemetry().splats` is the
+resident count. The existing `loadPacked` path is degree-zero only.
+
+Projected splats retain the existing EWA rendering path and its numeric linear
+RGB convention. Different producer color spaces, opacity filtering, compositing
+and antialiasing may differ from other viewers; this is a file interchange
+boundary, not photometric parity. The resident cloud is not selected by the
+triangle picker or persisted in scene JSON. SPZ and Gaussian-specific glTF
+extensions are separate formats, not supported by this PLY loader.
+
 ### Compression and feature selection
 
 | Native build | Draco | BasisU |
