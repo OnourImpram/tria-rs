@@ -1642,10 +1642,13 @@ export abstract class EngineBase {
   }
 
   /**
-   * Renders one frame and blits pixels directly from WASM linear memory into a
-   * browser `HTMLCanvasElement` via `putImageData` without extra JS pixel copies.
+   * Renders one CPU frame to a 2D `HTMLCanvasElement` or `OffscreenCanvas`,
+   * including in a dedicated worker with OffscreenCanvas and ImageData support.
+   * Resizes the canvas to the engine viewport if needed, copies RGBA bytes from
+   * WASM linear memory into an ImageData buffer, and calls `putImageData`.
+   * Rejects an incompatible canvas context before drawing or resizing.
    */
-  renderToCanvas(canvas: HTMLCanvasElement): void {
+  renderToCanvas(canvas: HTMLCanvasElement | OffscreenCanvas): void {
     assertEngineLive(this.raw);
     // Reject another context type before rendering or resizing its drawing buffer.
     const ctx = canvas.getContext("2d");
