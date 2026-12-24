@@ -877,6 +877,69 @@ fn supporting_edge(
     (mid - ext, mid + ext)
 }
 
+/// A skipped near-parallel edge direction may still separate the boxes.
+/// Prove separation only; never promote it to a contact response axis.
+/// The same finite direction must separate both the represented f32-axis
+/// support geometry and the normalized represented-quaternion geometry.
+/// Otherwise preserve the existing near-parallel skip.
+fn skipped_cross_separates(
+    ba: &RigidBody,
+    bb: &RigidBody,
+    ha: Vec3,
+    hb: Vec3,
+    axes_a: &[Vec3; 3],
+    axes_b: &[Vec3; 3],
+    (ea, eb): (usize, usize),
+) -> bool {
+    let half_a = Wide::from(ha);
+    let half_b = Wide::from(hb);
+    let delta = Wide::from(bb.position) - Wide::from(ba.position);
+    if !(delta.finite()
+        && half_a.finite()
+        && half_b.finite()
+        && half_a.0.iter().chain(&half_b.0).all(|&h| h > 0.0))
+    {
+        return false;
+    }
+    let a = (*axes_a).map(Wide::from);
+    let b = (*axes_b).map(Wide::from);
+    let Some(axis) = a[ea].cross(b[eb]).unit() else {
+        return false;
+    };
+    // Any finite direction proves separation if the support intervals are
+    // disjoint. Use relative represented centers, and reject only a gap
+    // comfortably greater than the rounding scale of these f64 projections.
+    let scale = delta.0.iter().map(|x| x.abs()).sum::<f64>()
+        + half_a.0.iter().chain(&half_b.0).sum::<f64>();
+    let margin = 512.0 * f64::EPSILON * scale;
+    let distance = delta.dot(axis).abs();
+    let radius = |axes: [Wide; 3], half: Wide| {
+        axes.iter()
+            .zip(half.0)
+            .map(|(u, h)| h * u.dot(axis).abs())
+            .sum::<f64>()
+    };
+    let separates = |a: [Wide; 3], b: [Wide; 3]| {
+        let support = radius(a, half_a) + radius(b, half_b);
+        distance.is_finite()
+            && support.is_finite()
+            && margin.is_finite()
+            && distance - support > margin
+    };
+    if !separates(a, b) {
+        return false;
+    }
+    // Only a positive first proof pays for the independently normalized
+    // quaternion axes. A disagreement or invalid rotation is inconclusive.
+    let [ax, ay, az] = [Vec3::X, Vec3::Y, Vec3::Z].map(|v| Wide::from(v).rotate(ba.rotation));
+    let [bx, by, bz] = [Vec3::X, Vec3::Y, Vec3::Z].map(|v| Wide::from(v).rotate(bb.rotation));
+    let (Some(ax), Some(ay), Some(az), Some(bx), Some(by), Some(bz)) = (ax, ay, az, bx, by, bz)
+    else {
+        return false;
+    };
+    separates([ax, ay, az], [bx, by, bz])
+}
+
 #[derive(Clone, Copy)]
 enum SatAxisKind {
     FaceA(usize),
@@ -912,7 +975,16 @@ fn obb_obb_sat(
      -> bool {
         let len_sq = raw.length_squared();
         if len_sq < 1e-6 {
-            return true; // Near-parallel cross-product axis; ignore.
+            // Exactly zero represented directions keep the old fast path.
+            // A nonzero near-parallel edge direction can only reject a
+            // separated pair; overlapping pairs keep the old axis ranking.
+            if raw != Vec3::ZERO
+                && let SatAxisKind::EdgeEdge(ea, eb) = kind
+                && skipped_cross_separates(ba, bb, ha, hb, &axes_a, &axes_b, (ea, eb))
+            {
+                return false;
+            }
+            return true;
         }
         let mut axis = raw / len_sq.sqrt();
         if axis.dot(delta) < 0.0 {
@@ -1232,4 +1304,64 @@ fn ray_capsule(
         }
     }
     best.map(|(t, n)| (t, n.narrow()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // The extra SAT path is separation-only even when its edge directions
+    // are very close. Cover represented scales and translations without
+    // introducing a tolerance tied to the world origin.
+    #[test]
+    fn skipped_cross_proves_near_parallel_separation_without_rejecting_touch() {
+        for scale in [0.125, 1., 8.] {
+            let half = Vec3::new(1., 0.01, 0.01) * scale;
+            for origin in [Vec3::ZERO, Vec3::new(-2., 3., 4.) * scale] {
+                let a = RigidBody::static_box(origin, half);
+                let aa = body_axes(&a);
+                let mut b = RigidBody::static_box(origin, half);
+                b.rotation = Quat::new(1., 0., -0.00028, 0.00028);
+                let bb = body_axes(&b);
+                let raw = aa[0].cross(bb[0]);
+                assert!(raw != Vec3::ZERO && raw.length_squared() < 1e-6);
+                b.position = origin + Vec3::new(0., -0.02025, 0.02025) * scale;
+                assert!(skipped_cross_separates(&a, &b, half, half, &aa, &bb, (0, 0)));
+                assert!(skipped_cross_separates(&b, &a, half, half, &bb, &aa, (0, 0)));
+                b.position = origin + Vec3::new(0., -0.01975, 0.01975) * scale;
+                assert!(!skipped_cross_separates(&a, &b, half, half, &aa, &bb, (0, 0)));
+            }
+            // Exactly touching in the relative represented input (avoid
+            // translation rounding in this deliberately zero-gap control).
+            let a = RigidBody::static_box(Vec3::ZERO, half);
+            let mut b = RigidBody::static_box(Vec3::new(0., -0.02, 0.02) * scale, half);
+            b.rotation = Quat::new(1., 0., -0.00028, 0.00028);
+            let aa = body_axes(&a);
+            let bb = body_axes(&b);
+            assert!(!skipped_cross_separates(&a, &b, half, half, &aa, &bb, (0, 0)));
+            b.rotation = Quat::IDENTITY;
+            assert!(!skipped_cross_separates(&a, &b, half, half, &aa, &aa, (0, 0)));
+        }
+    }
+
+    #[test]
+    fn skipped_cross_requires_both_support_proofs_and_finite_geometry() {
+        let half = Vec3::new(1., 0.01, 0.01);
+        let a = RigidBody::static_box(Vec3::ZERO, half);
+        let mut b = RigidBody::static_box(Vec3::new(0., -0.02025, 0.02025), half);
+        b.rotation = Quat::new(1., 0., -0.00028, 0.00028);
+        let aa = body_axes(&a);
+        let bb = body_axes(&b);
+        assert!(skipped_cross_separates(&a, &b, half, half, &aa, &bb, (0, 0)));
+        // A deliberately inconsistent represented-axis witness cannot
+        // reject geometry whose normalized quaternion support overlaps this
+        // candidate interval. The second proof is not optional.
+        b.rotation = Quat::new(1., 0., 0.00128, 0.00128);
+        assert!(!skipped_cross_separates(&a, &b, half, half, &aa, &bb, (0, 0)));
+        b.rotation = Quat::new(f32::NAN, 0., 0., 0.);
+        assert!(!skipped_cross_separates(&a, &b, half, half, &aa, &bb, (0, 0)));
+        b.rotation = Quat::new(1., 0., -0.00028, 0.00028);
+        let invalid = Vec3::new(1., f32::NAN, 0.01);
+        assert!(!skipped_cross_separates(&a, &b, invalid, half, &aa, &bb, (0, 0)));
+    }
 }
