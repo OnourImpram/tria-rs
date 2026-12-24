@@ -614,6 +614,36 @@ impl Pipelines {
         // Compile all 6 live shader modules (composed for active RenderTier)
         let csm_wgsl = compose_csm_wgsl(tier);
         let pbr_wgsl = compose_pbr_wgsl(tier);
+        // TEMPORARY DIAGNOSTIC ONLY: leave the original locations, RGB
+        // center interpolation and 1x/Tier1 modules intact. On native
+        // Full MSAA, ask the implementation for actual per-sample alpha.
+        let pbr_wgsl = if tier == RenderTier::WebGpuFull && samples > 1 {
+            let probe = pbr_wgsl
+                .replace(
+                    "    @location(7) @interpolate(flat) mask_vertex_alpha: vec2<f32>,",
+                    "    @location(7) @interpolate(flat) mask_vertex_alpha: vec2<f32>,\n    @location(8) @interpolate(perspective, sample) probe_sample_alpha: f32,",
+                )
+                .replace(
+                    "    out.mask_vertex_alpha = vec2<f32>(v.color.a, f32(rec.morph_meta.z));",
+                    "    out.mask_vertex_alpha = vec2<f32>(v.color.a, f32(rec.morph_meta.z));\n    out.probe_sample_alpha = v.color.a;",
+                )
+                .replace(
+                    "fn fs_primitive(p: VertexOut) -> @location(0) vec4<f32> {",
+                    "fn fs_primitive(p: VertexOut, @builtin(sample_index) probe_sample_index: u32) -> @location(0) vec4<f32> {",
+                )
+                .replace(
+                    "    if (mat.flags.w != 0u) {\n        let vertex_alpha = select(p.vertex_color.a, p.mask_vertex_alpha.x, p.mask_vertex_alpha.y != 0.0);",
+                    "    if (mat.flags.w != 0u) {\n        let vertex_alpha = select(p.probe_sample_alpha, p.mask_vertex_alpha.x, p.mask_vertex_alpha.y != 0.0);",
+                )
+                .replace(
+                    "    return vec4<f32>(col.rgb + mat.emissive_cutoff.xyz, select(col.a, 1.0, mat.emissive_cutoff.w != -1.0));",
+                    "    var probe_alpha = select(col.a, 1.0, mat.emissive_cutoff.w != -1.0);\n    // DIAGNOSTIC ONLY: select one covered sample using a raw-unused material lane.\n    if (mat.pbr_params.w < 0.625) {\n        let selected_sample = u32(mat.pbr_params.w * 8.0) - 1u;\n        if (selected_sample != probe_sample_index) { discard; }\n        probe_alpha = mat.base_color.a * p.probe_sample_alpha;\n    }\n    return vec4<f32>(col.rgb + mat.emissive_cutoff.xyz, probe_alpha);",
+                );
+            assert!(probe.contains("probe_sample_alpha"));
+            std::borrow::Cow::Owned(probe)
+        } else {
+            pbr_wgsl
+        };
         let post_wgsl = compose_post_wgsl(tier);
         let csm_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Tria CSM shadow shader"),
