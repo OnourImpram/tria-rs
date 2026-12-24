@@ -288,3 +288,18 @@ fn r36_mesh_extras_array_does_not_invent_target_names() {
     assert_eq!(json.len(), 722);
     assert_admitted(&json, None, "positional-looking array");
 }
+
+#[test]
+fn r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored() {
+    for extras in [
+        "false",
+        "-7",
+        "1.25",
+        r#""""#,
+        "[]",
+        r#"[null,{"targetNames":["not an authored morph name"]},[true,3]]"#,
+    ] {
+        let json = with_extras(extras);
+        assert_admitted(&json, None, extras);
+    }
+}
