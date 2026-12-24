@@ -385,7 +385,9 @@ export class GpuRenderer {
       // configure the canvas; only bind it after verifying this owner is still live.
       raw = await open(this.canvas, this.backend, staged ? [0, 0] : size, this.#options);
       if (this.#isFreed()) throw freedError();
-      if (staged) raw.resize(...this.#size);
+      // A late GL2 request must also succeed before publishing this owner as ready.
+      // Keep native size errors inside the restoration failure handler.
+      if (staged || size !== this.#size) raw.resize(...this.#size);
     } catch (error) {
       raw?.free();
       const known = toGpuError(error);
@@ -400,7 +402,6 @@ export class GpuRenderer {
     this.#state = "ready";
     this.#error = null;
     this.#frames = 0;
-    if (!staged && size !== this.#size) this.resize(...this.#size);
     this.#options.onRestored?.();
   }
 
