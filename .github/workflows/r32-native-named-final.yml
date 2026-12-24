@@ -1,0 +1,180 @@
+name: R32 exact final named native raw BLEND witnesses
+
+on:
+  push:
+    branches: ["hezarfen/r32-native-named-final"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_TARGET_DIR: target
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+      CARGO_TERM_COLOR: never
+      WGPU_BACKEND: vulkan
+      TRIA_R32_REQUIRE_SOFTWARE_VULKAN: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.101.0
+      - name: Pin exact final bound source and workflow-only helper
+        shell: bash
+        run: |
+          mkdir -p dist/r32-native-named-final
+          {
+            rustc -Vv
+            cargo -V
+            git rev-parse HEAD HEAD^ 'HEAD^{tree}' 'HEAD^1^{tree}'
+            git diff --name-only HEAD^ HEAD
+          } | tee dist/r32-native-named-final/source.txt
+          test "$(git rev-parse HEAD^)" = 192e8e306df2a4d963b7bf609ad126c648b54b9c
+          test "$(git rev-parse 'HEAD^1^{tree}')" = 16434b943721271697573126157a31fe11f302b4
+          test "$(git diff --name-only HEAD^ HEAD)" = "$(printf '%s\n%s' .github/workflows/ci.yml .github/workflows/r32-native-named-final.yml)"
+          git switch --detach 192e8e306df2a4d963b7bf609ad126c648b54b9c
+          test "$(git rev-parse HEAD)" = 192e8e306df2a4d963b7bf609ad126c648b54b9c
+          test "$(git rev-parse 'HEAD^{tree}')" = 16434b943721271697573126157a31fe11f302b4
+          git diff --quiet
+          git diff --cached --quiet
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test "$(git rev-parse HEAD:crates/tria-render/src/raster.rs)" = 0534bf9d8f2273f4fa06f1080aeb820450ff5fa5
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/gpu.rs)" = 1c4e7b5581c22f5fd6244266b7d245bb07ae3d78
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/pipeline.rs)" = 3033d468be1998905951351462addf30d60a389e
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/scene.rs)" = 71895078e0be0afbea70933ff38b00e2df21d151
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs)" = 47a00fc80f4201e5c2ef612eae502836a2c3c7de
+          {
+            echo "DETACHED EXACT TEST SOURCE"
+            git rev-parse HEAD 'HEAD^{tree}'
+            echo "tracked_worktree_clean=true"
+            git rev-parse HEAD:crates/tria-render/src/raster.rs HEAD:crates/tria-wgpu/src/pipeline.rs HEAD:crates/tria-wgpu/src/scene.rs HEAD:crates/tria-wgpu/src/gpu.rs HEAD:crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs
+          } | tee -a dist/r32-native-named-final/source.txt
+      - name: Configure actual lavapipe adapter
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          icd=$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' | sort)
+          test "$(printf '%s\n' "$icd" | sed '/^$/d' | wc -l)" -eq 1
+          mkdir -p -m 700 "$RUNNER_TEMP/tria-r32-native-named-final-xdg"
+          {
+            echo "VK_DRIVER_FILES=$icd"
+            echo "VK_ICD_FILENAMES=$icd"
+            echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-r32-native-named-final-xdg"
+          } | tee -a "$GITHUB_ENV" dist/r32-native-named-final/environment.txt
+          {
+            uname -a
+            dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri
+            sha256sum "$icd"
+          } | tee -a dist/r32-native-named-final/environment.txt
+      - name: Execute exactly three final source raw BLEND witnesses
+        shell: bash
+        run: |
+          set -o pipefail
+          set +e
+          out=dist/r32-native-named-final
+          : > "$out/rc.txt"
+          run_case() {
+            name=$1
+            shift
+            "$@" 2>&1 | tee "$out/$name.log"
+            rc=$?
+            printf '%s=%s\n' "$name" "$rc" | tee -a "$out/rc.txt"
+          }
+          run_case new-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r32_raw_blend_depth_order cpu_raw_blend_depth_and_order -- --exact --nocapture --test-threads=1
+          run_case new-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r32_raw_blend_depth_order gpu_raw_blend_depth_and_order -- --ignored --exact --nocapture --test-threads=1
+          run_case new-cache cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r32_raw_blend_depth_order gpu_raw_blend_original_buffer_reused_across_mask -- --ignored --exact --nocapture --test-threads=1
+          python3 - <<'PY' 2>&1 | tee "$out/guard.log"
+          import pathlib
+          import re
+          import json
+
+          root = pathlib.Path("dist/r32-native-named-final")
+          runtime = ("new-cpu", "new-gpu", "new-cache")
+          expected = runtime
+          rc_lines=(root/"rc.txt").read_text().splitlines()
+          rc={name:int(value) for name,value in (line.split("=",1) for line in rc_lines)}
+          assert len(rc_lines)==len(expected) and set(rc)==set(expected), rc
+          logs={name:(root/(name+".log")).read_text() for name in expected}
+          # Preserve every command status and original raw log even if a
+          # runtime assertion fails; only all guarded rows establish success.
+          (root/"status.json").write_text(json.dumps({"source":"192e8e306df2a4d963b7bf609ad126c648b54b9c","rc":rc},indent=2)+"\n")
+          results={}
+          names={"new-cpu":"cpu_raw_blend_depth_and_order","new-gpu":"gpu_raw_blend_depth_and_order","new-cache":"gpu_raw_blend_original_buffer_reused_across_mask"}
+          for name in runtime:
+              assert rc[name]==0, (name,rc[name])
+              log=logs[name]
+              assert "NOT RUN:" not in log and "test result: FAILED" not in log, name
+              result=re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;",log)
+              assert result==[("1","0","0")], (name,result)
+              assert re.findall(r"(?m)^test (\w+) \.\.\.",log)==[names[name]], (name,"exact named libtest inventory")
+              results[name] = [sum(map(int,col)) for col in zip(*result)]
+          for name,n in {"new-cpu":1,"new-gpu":1,"new-cache":1}.items():
+              assert results[name]==[n,0,0], (name,results[name])
+
+          modes={("WebGpuFull","1"),("WebGpuFull","4"),("WebGl2Downlevel","1")}
+          mode=r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+          shapes={"Line","Point"}
+          alphas={"00000000","3f000000","3f7fbe77","3f800000"}
+          def inventory(rows,expected,n):
+              keys=[tuple(row[:n]) for row in rows]
+              assert len(keys)==len(expected)==len(set(keys)) and set(keys)==expected, (keys,expected)
+          def adapters(log,marker):
+              rows=re.findall(marker+r" (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\S+) (AdapterInfo \{[^\n]+\})",log)
+              inventory(rows,modes,2)
+              assert all(row[2]=="Rgba16Float" and "device_type: Cpu" in row[3] and "backend: Vulkan" in row[3] and 'driver: "llvmpipe"' in row[3] for row in rows), rows
+              return rows
+          rows={}
+          for name,gpu in (("new-cpu",False),("new-gpu",True)):
+              log=logs[name]
+              actual_modes={f"GPU {tier} samples={samples}" for tier,samples in modes} if gpu else {"CPU"}
+              control=re.findall(r"R32_RAW_BLEND_CONTROL "+mode+r" kind=(Line|Point) overlap=(\d+) opaque_blocked=(\d+) mask_exact=true opaque_blocker_exact=true",log)
+              depth=re.findall(r"R32_RAW_BLEND_DEPTH "+mode+r" kind=(Line|Point) alpha_bits=([0-9a-f]{8}) colored=(\d+) debug_diff=(\d+) raw_depth=(\d+|na) tested_depth=(\d+|na) always_depth=(\d+|na)",log)
+              order=re.findall(r"R32_RAW_BLEND_ORDER "+mode+r" kind=(Line|Point) raw_near=(true|false) diff=(\d+) reversed_diff=(\d+) actual_depth=(\d+|na) reversed_depth=(\d+|na) center=\[([0-9, ]+)\] reference_center=\[([0-9, ]+)\]",log)
+              inventory(control,{(m,s) for m in actual_modes for s in shapes},2)
+              inventory(depth,{(m,s,a) for m in actual_modes for s in shapes for a in alphas},3)
+              inventory(order,{(m,s,n) for m in actual_modes for s in shapes for n in ("true","false")},3)
+              assert all(int(x[2])>0 and int(x[3])>0 for x in control), control
+              for x in depth:
+                  assert (int(x[3])==0 if x[2]=="00000000" else int(x[3])>0) and int(x[4])==0, x
+                  assert all(v==("na" if gpu else "0") for v in x[5:]), x
+              for x in order:
+                  actual=[int(v) for v in x[7].split(",")]
+                  ref=[int(v) for v in x[8].split(",")]
+                  assert x[3]==x[4]=="0" and all(v==("na" if gpu else "0") for v in x[5:7]), x
+                  assert actual==ref and len(ref)==4 and all(0<=v<=255 for v in ref) and ref[0]>0 and ref[2]>0 and ref[3]==255, x
+              rows[name]={"controls":control,"depth":depth,"order":order,
+                          "adapters":adapters(log,"R32_RAW_BLEND_ADAPTER") if gpu else []}
+
+          cache_adapter=adapters(logs["new-cache"],"R32_RAW_BLEND_CACHE_ADAPTER")
+          cache=re.findall(r"R32_RAW_BLEND_CACHE (WebGpuFull|WebGl2Downlevel) samples=([14]) opaque=1 blend=0 mask=1 blend_again=0 mask_again=0 retired=0 exact_rgba=true",logs["new-cache"])
+          inventory(cache,modes,2)
+          receipt={
+              "tested_source":"192e8e306df2a4d963b7bf609ad126c648b54b9c","source_tree":"16434b943721271697573126157a31fe11f302b4",
+              "rc":rc,"libtest_counts":results,"raw_blend":rows,
+              "raw_blend_cache_modes":cache,"cache_adapters":cache_adapter,
+              "scope":"actual named native CPU and software Vulkan Full1x/4x/Tier1, no broad parity, browser, performance or physical GPU claim"
+          }
+          (root/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print("R32_FINAL_RAW_BLEND_NAMED_EXACT cpu_controls=2 cpu_depth=8 cpu_order=4 gpu_controls=6 gpu_depth=24 gpu_order=12 cache=3")
+          assert rc==dict.fromkeys(expected,0), rc
+          print("R32_FINAL_NAMED_GATES_GREEN")
+          PY
+          exit $?
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r32-native-named-final
+          path: dist/r32-native-named-final/
+          if-no-files-found: error
+          retention-days: 30
