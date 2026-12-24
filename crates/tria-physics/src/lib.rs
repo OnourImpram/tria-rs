@@ -1060,7 +1060,8 @@ pub struct PhysicsWorld {
     /// Enable velocity/angular sleeping for resting bodies. Dynamic bodies
     /// touching moving solid kinematics stay awake while driven. Imminent
     /// sleep of a co-moving dynamic load is also deferred along a sticking
-    /// frictional contact path from a driven body. An existing
+    /// frictional contact path from a driven body, including the explicit
+    /// dynamic endpoint of a commanded kinematic joint. An existing
     /// contact with a moving bounded solid kinematic also wakes a sleeping
     /// dynamic body before the support advances, even if their end poses no
     /// longer touch. A joint-connected dynamic island wakes together before
@@ -1467,18 +1468,24 @@ impl PhysicsWorld {
 
     /// A joint is an explicit constraint, so a commanded kinematic end
     /// wakes a sleeping dynamic load even without a solid contact.
-    fn wake_kinematic_joint_loads(&mut self) {
+    /// Collect actual explicit endpoints for the sleep-stage sticking rule,
+    /// separately from the end-pose solid-contact wake seeds.
+    fn wake_kinematic_joint_loads(&mut self, collect_transport_seeds: bool) -> Vec<BodyId> {
+        let mut driven = Vec::new();
         for (joint, _) in self.joints.iter().flatten() {
             let (a, b) = (joint.body_a.0, joint.body_b.0);
             for (driver, load) in [(a, b), (b, a)] {
-                if kinematic_driving(&self.bodies[driver])
-                    && self.bodies[load].inv_mass > 0.0
-                    && self.bodies[load].is_sleeping
-                {
-                    self.bodies[load].wake();
+                if kinematic_driving(&self.bodies[driver]) && self.bodies[load].inv_mass > 0.0 {
+                    if self.bodies[load].is_sleeping {
+                        self.bodies[load].wake();
+                    }
+                    if collect_transport_seeds {
+                        driven.push(BodyId(load));
+                    }
                 }
             }
         }
+        driven
     }
 
     /// Wake dynamic joint peers before a constraint sees them as fixed.
@@ -1890,16 +1897,21 @@ impl PhysicsWorld {
     }
 
     /// Defer imminent sleep of sticking, co-moving dynamic loads on the
-    /// exact current contact paths reached by a direct/joint-driven body.
-    /// Ordinary awake timers otherwise continue to accumulate as before.
+    /// exact current contact paths reached by a solid-contact-driven body
+    /// or an explicit commanded kinematic joint endpoint. Ordinary awake
+    /// timers otherwise continue to accumulate as before.
     ///
     /// A low-speed transported body that sleeps loses a tangential advance
     /// before its next contact wake, and can lose another advance while
     /// friction restores velocity. Never change an already sleeping body or
     /// a contact-solver input here. No new spatial query, no general
     /// all-contact island wake, and no work in worlds without actual drive.
-    fn defer_sticking_transport_sleep(&mut self, kinematic_driven: &[bool]) {
-        if kinematic_driven.is_empty() {
+    fn defer_sticking_transport_sleep(
+        &mut self,
+        kinematic_driven: &[bool],
+        joint_driven: &[BodyId],
+    ) {
+        if kinematic_driven.is_empty() && joint_driven.is_empty() {
             return;
         }
         let threshold = self.sleep_time_threshold;
@@ -1935,6 +1947,15 @@ impl PhysicsWorld {
         for (i, &is_driven) in kinematic_driven.iter().enumerate() {
             if is_driven && transport_dynamic(&self.bodies[i]) {
                 driven[root(&mut groups, i)] = true;
+            }
+        }
+        // An explicit kinematic joint can drive its dynamic endpoint without
+        // any geometric contact with the kinematic. Seed only that endpoint,
+        // not arbitrary joint peers or the spatial contact-wake restoration.
+        // Duplicate endpoints from multiple joints are harmless.
+        for &id in joint_driven {
+            if transport_dynamic(&self.bodies[id.0]) {
+                driven[root(&mut groups, id.0)] = true;
             }
         }
         for (i, body) in self.bodies.iter_mut().enumerate() {
@@ -2297,16 +2318,19 @@ impl PhysicsWorld {
             }
         }
         let swept_contacts = self.stop_mesh_crossings(&moving);
-        if !joined.is_empty() {
+        let joint_driven = if !joined.is_empty() {
             if groups.is_empty() {
                 groups = self.joined_groups();
             }
             // An applied force/impulse wakes just the body receiving it.
             // Propagate that wake, and explicit kinematic joint drives,
             // before any joint substep can absorb momentum into a sleeper.
-            self.wake_kinematic_joint_loads();
+            let driven = self.wake_kinematic_joint_loads(self.sleep_enabled);
             self.wake_active_joint_groups(&groups, |_| {});
-        }
+            driven
+        } else {
+            Vec::new()
+        };
         let joints: Vec<&Joint> = self.joints.iter().flatten().map(|(j, _)| j).collect();
         let ease = joint::ease(&self.bodies, &joints);
         if !joined.is_empty() {
@@ -2836,7 +2860,7 @@ impl PhysicsWorld {
                     b.sleep_timer = 0.0;
                 }
             }
-            self.defer_sticking_transport_sleep(&kinematic_driven);
+            self.defer_sticking_transport_sleep(&kinematic_driven, &joint_driven);
             if !joined.is_empty() {
                 self.share_sleep_timers(&groups);
             }
@@ -3345,9 +3369,12 @@ mod tests {
             let before = w.bodies.clone();
             let mut expected = before.clone();
             expected[ids[2].0].sleep_timer = 0.;
-            w.defer_sticking_transport_sleep(&[]);
+            w.defer_sticking_transport_sleep(&[], &[]);
             assert_eq!(w.bodies, before);
-            w.defer_sticking_transport_sleep(&driven);
+            w.defer_sticking_transport_sleep(&driven, &[]);
+            assert_eq!(w.bodies, expected);
+            w.bodies = before.clone();
+            w.defer_sticking_transport_sleep(&[], &[ids[0], ids[0]]);
             assert_eq!(w.bodies, expected);
             // The ordinary intermediary timer and unrelated timers stay
             // untouched; only the imminent sleeper reachable through it
@@ -3355,9 +3382,54 @@ mod tests {
             w.bodies[ids[2].0].sleep_timer = 0.5;
             w.bodies[ids[1].0].velocity = Vec3::X * 0.02;
             let before = w.bodies.clone();
-            w.defer_sticking_transport_sleep(&driven);
+            w.defer_sticking_transport_sleep(&driven, &[]);
+            assert_eq!(w.bodies, before);
+            w.defer_sticking_transport_sleep(&[], &[ids[0]]);
             assert_eq!(w.bodies, before);
         }
+    }
+
+    #[test]
+    fn explicit_kinematic_joint_sleep_seeds_are_only_commanded_endpoints() {
+        let mut w = PhysicsWorld::new(Vec3::ZERO);
+        let mut driver = RigidBody::kinematic_box(Vec3::ZERO, Vec3::splat(0.1));
+        driver.velocity = Vec3::X * 0.04;
+        let moving = w.add_body(driver);
+        let stationary = w.add_body(RigidBody::kinematic_box(Vec3::X * 10., Vec3::splat(0.1)));
+        let awake = w.add_body(RigidBody::dynamic_sphere(Vec3::Y, 0.1, 1.));
+        let dormant = w.add_body(RigidBody::dynamic_sphere(Vec3::Y * 2., 0.1, 1.));
+        let quiet = w.add_body(RigidBody::dynamic_sphere(Vec3::new(10., 1., 0.), 0.1, 1.));
+        let peer = w.add_body(RigidBody::dynamic_sphere(Vec3::Y * 3., 0.1, 1.));
+        w.join_ball(moving, awake, Vec3::Y).unwrap();
+        w.join_ball(moving, dormant, Vec3::Y * 2.).unwrap();
+        w.join_ball(stationary, quiet, Vec3::new(10., 1., 0.))
+            .unwrap();
+        w.join_ball(awake, peer, Vec3::Y * 3.).unwrap();
+        w.bodies[awake.0].sleep_timer = 0.25;
+        for id in [dormant, quiet, peer] {
+            w.bodies[id.0].is_sleeping = true;
+            w.bodies[id.0].sleep_timer = 1.;
+        }
+        let before = w.bodies.clone();
+        let seeds = w.wake_kinematic_joint_loads(true);
+        assert_eq!(seeds, [awake, dormant]);
+        let mut expected = before.clone();
+        expected[dormant.0].wake();
+        // Preserve existing direct wake semantics. An awake endpoint is a
+        // seed without resetting it here; stationary/indirect peers do not
+        // become explicit seeds (ordinary joint-group handling is separate).
+        assert_eq!(w.bodies, expected);
+        w.bodies = before.clone();
+        assert!(w.wake_kinematic_joint_loads(false).is_empty());
+        assert_eq!(w.bodies, expected);
+        w.bodies = before;
+        w.bodies[moving.0].velocity = Vec3::ZERO;
+        let stopped = w.bodies.clone();
+        assert!(w.wake_kinematic_joint_loads(true).is_empty());
+        assert_eq!(w.bodies, stopped);
+        w.bodies[moving.0].velocity = Vec3::new(f32::NAN, 0., 0.);
+        assert!(w.wake_kinematic_joint_loads(true).is_empty());
+        assert!(w.bodies[dormant.0].is_sleeping);
     }
 
     #[test]
