@@ -26,7 +26,10 @@ fn renderer(force_tier1: bool, sample_count: u32, tier: RenderTier) -> Renderer 
     .unwrap();
     assert_eq!(gpu.tier(), tier);
     assert_eq!(gpu.sample_count(), sample_count);
-    eprintln!("R29_SEGMENT {tier:?} samples={sample_count} {:?}", gpu.adapter_info());
+    eprintln!(
+        "R29_SEGMENT {tier:?} samples={sample_count} {:?}",
+        gpu.adapter_info()
+    );
     gpu
 }
 
@@ -157,9 +160,13 @@ fn raw_mask_segment_extrema_are_not_mesh_wide_extrema() {
                 let reference = gpu_image(&mut gpu, &expected);
                 assert!(diffuse_difference(&reference, &back) > 0);
                 let diff = diffuse_difference(&actual, &reference);
-                eprintln!("R29_SEGMENT_MAX {tier:?} samples={samples} reverse={reverse} cutoff={cutoff:?} difference={diff}");
+                eprintln!(
+                    "R29_SEGMENT_MAX {tier:?} samples={samples} reverse={reverse} cutoff={cutoff:?} difference={diff}"
+                );
                 if diff != 0 {
-                    failures.push(format!("{tier:?} {samples}× reverse={reverse} max={cutoff}"));
+                    failures.push(format!(
+                        "{tier:?} {samples}× reverse={reverse} max={cutoff}"
+                    ));
                 }
             }
             // The first segment has minimum .4, but the shared and disjoint
@@ -181,7 +188,9 @@ fn raw_mask_segment_extrema_are_not_mesh_wide_extrema() {
             let reference = gpu_image(&mut gpu, &expected);
             assert!(diffuse_difference(&reference, &back) > 0);
             let diff = diffuse_difference(&actual, &reference);
-            eprintln!("R29_SEGMENT_MIN {tier:?} samples={samples} reverse={reverse} cutoff=0.4 difference={diff}");
+            eprintln!(
+                "R29_SEGMENT_MIN {tier:?} samples={samples} reverse={reverse} cutoff=0.4 difference={diff}"
+            );
             if diff != 0 {
                 failures.push(format!("{tier:?} {samples}× reverse={reverse} min"));
             }
@@ -190,7 +199,10 @@ fn raw_mask_segment_extrema_are_not_mesh_wide_extrema() {
         let points = |indices| {
             Arc::new(
                 MeshData::from_points(
-                    vec![vertex(Vec3::new(-0.3, 0., 1.)), vertex(Vec3::new(0.3, 0., 1.))],
+                    vec![
+                        vertex(Vec3::new(-0.3, 0., 1.)),
+                        vertex(Vec3::new(0.3, 0., 1.)),
+                    ],
                     indices,
                 )
                 .unwrap()
@@ -198,25 +210,42 @@ fn raw_mask_segment_extrema_are_not_mesh_wide_extrema() {
                 .unwrap(),
             )
         };
-        for (cutoff, ids) in [(0.2, vec![0, 1]), (0.8, vec![1]), (0.8_f32.next_up(), Vec::new())] {
+        for (cutoff, ids) in [
+            (0.2, vec![0, 1]),
+            (0.8, vec![1]),
+            (0.8_f32.next_up(), Vec::new()),
+        ] {
             let mut actual = background();
-            add(&mut actual, points(vec![0, 1]), material(Some(cutoff), 1., [1.; 3], false));
+            add(
+                &mut actual,
+                points(vec![0, 1]),
+                material(Some(cutoff), 1., [1.; 3], false),
+            );
             let mut expected = background();
             if !ids.is_empty() {
-                add(&mut expected, points(ids), material(None, 1., [1.; 3], false));
+                add(
+                    &mut expected,
+                    points(ids),
+                    material(None, 1., [1.; 3], false),
+                );
             }
             assert!(cpu(&actual) == cpu(&expected));
             let actual = gpu_image(&mut gpu, &actual);
             let expected = gpu_image(&mut gpu, &expected);
             let diff = diffuse_difference(&actual, &expected);
-            eprintln!("R29_POINT_SINGLETON {tier:?} samples={samples} cutoff={cutoff:?} difference={diff}");
+            eprintln!(
+                "R29_POINT_SINGLETON {tier:?} samples={samples} cutoff={cutoff:?} difference={diff}"
+            );
             if diff != 0 {
                 failures.push(format!("{tier:?} {samples}× point {cutoff:?}"));
             }
         }
         gpu.check_errors().unwrap();
     }
-    assert!(failures.is_empty(), "R29 exact segment extrema failures: {failures:?}");
+    assert!(
+        failures.is_empty(),
+        "R29 exact segment extrema failures: {failures:?}"
+    );
 }
 
 /// Use sparse, repeated original indices above 65535 with distinct per-vertex
@@ -290,8 +319,14 @@ fn raw_mask_expansion_preserves_pose_center_color_and_bounded_cache_reuse() {
         let rest = gpu_image(&mut gpu, &posed_frame(mesh.clone(), opaque, false));
         let before = gpu_image(&mut gpu, &opaque_frame);
         let blend_before = gpu_image(&mut gpu, &blend_frame);
-        assert!(diffuse_difference(&rest, &before) > 0, "pose must move raw coverage");
-        assert!(diffuse_difference(&blend_before, &before) > 0, "blend control");
+        assert!(
+            diffuse_difference(&rest, &before) > 0,
+            "pose must move raw coverage"
+        );
+        assert!(
+            diffuse_difference(&blend_before, &before) > 0,
+            "blend control"
+        );
         let first = gpu.render_to_rgba(&mask_frame, SIZE, SIZE).unwrap();
         // Cutoff zero preserves every segment's original color and depth. The
         // alternate buffer must use the original source vertex indices in
@@ -301,9 +336,18 @@ fn raw_mask_expansion_preserves_pose_center_color_and_bounded_cache_reuse() {
         assert_eq!(first.stats.resident_meshes, 1);
         let repeat = gpu.render_to_rgba(&mask_frame, SIZE, SIZE).unwrap();
         assert_eq!(diffuse_difference(&repeat.rgba, &first.rgba), 0);
-        assert_eq!(repeat.stats.mesh_uploads, 0, "reuse the same source-bound buffer");
-        assert_eq!(diffuse_difference(&gpu_image(&mut gpu, &opaque_frame), &before), 0);
-        assert_eq!(diffuse_difference(&gpu_image(&mut gpu, &blend_frame), &blend_before), 0);
+        assert_eq!(
+            repeat.stats.mesh_uploads, 0,
+            "reuse the same source-bound buffer"
+        );
+        assert_eq!(
+            diffuse_difference(&gpu_image(&mut gpu, &opaque_frame), &before),
+            0
+        );
+        assert_eq!(
+            diffuse_difference(&gpu_image(&mut gpu, &blend_frame), &blend_before),
+            0
+        );
 
         // A masked draw, then ordinary draw, then another masked draw with
         // equal depth and a different color. The last must remain behind
@@ -320,7 +364,10 @@ fn raw_mask_expansion_preserves_pose_center_color_and_bounded_cache_reuse() {
         let mut later = ordered.draws[0].clone();
         later.material = material(Some(0.), 1., [0.2, 0.3, 1.], false);
         ordered.draws.push(later);
-        assert_eq!(diffuse_difference(&gpu_image(&mut gpu, &ordered), &expected), 0);
+        assert_eq!(
+            diffuse_difference(&gpu_image(&mut gpu, &ordered), &expected),
+            0
+        );
 
         drop(ordered);
         drop(mask_frame);
@@ -330,8 +377,13 @@ fn raw_mask_expansion_preserves_pose_center_color_and_bounded_cache_reuse() {
         let retired = gpu
             .render_to_rgba(&Frame::new(Mat4::IDENTITY, Vec3::Z), SIZE, SIZE)
             .unwrap();
-        assert_eq!(retired.stats.resident_meshes, 0, "retire both buffers with source");
+        assert_eq!(
+            retired.stats.resident_meshes, 0,
+            "retire both buffers with source"
+        );
         gpu.check_errors().unwrap();
-        eprintln!("R29_SEGMENT_CACHE {tier:?} samples={samples} lazy_upload=1 reuse=0 retire=0 exact_pose_rgba=true");
+        eprintln!(
+            "R29_SEGMENT_CACHE {tier:?} samples={samples} lazy_upload=1 reuse=0 retire=0 exact_pose_rgba=true"
+        );
     }
 }

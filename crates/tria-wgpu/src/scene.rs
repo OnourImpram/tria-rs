@@ -625,7 +625,9 @@ impl Prepared {
                 }
                 Topology::LineList => {
                     let mut rec = rec;
-                    if draw.material.alpha_cutoff.is_some() && !draw.mesh.has_constant_vertex_alpha() {
+                    if draw.material.alpha_cutoff.is_some()
+                        && !draw.mesh.has_constant_vertex_alpha()
+                    {
                         // This color record uses per-index copies with exact
                         // per-segment bounds. The selected/caster records have
                         // already been stored with their original marker.
@@ -2076,10 +2078,16 @@ mod tests {
                     )
                 })
                 .collect::<Vec<_>>();
-            assert_eq!(runs, vec![(0..1, false), (1..2, true), (2..3, false), (3..5, true)]);
+            assert_eq!(
+                runs,
+                vec![(0..1, false), (1..2, true), (2..3, false), (3..5, true)]
+            );
             for (i, row) in prepared.draw_records.iter().enumerate() {
                 assert_eq!(row.model, mat4_cols(frame.draws[i].model));
-                assert_eq!(row.morph_meta[3], u32::from(frame.draws[i].material.alpha_cutoff.is_some()));
+                assert_eq!(
+                    row.morph_meta[3],
+                    u32::from(frame.draws[i].material.alpha_cutoff.is_some())
+                );
                 assert_eq!(
                     prepared.materials[row.meta[0] as usize].flags[3],
                     2 * row.morph_meta[3]

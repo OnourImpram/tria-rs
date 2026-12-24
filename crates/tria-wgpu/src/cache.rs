@@ -214,7 +214,9 @@ fn encode_source_vertex_id(index: u32) -> [f32; 2] {
 /// is encoded as two exact f32 halves for full and downlevel morph lookup.
 fn raw_mask_line_vertices(source: &MeshData, max_bytes: u64) -> Result<Vec<GpuVertex>, GpuError> {
     if source.topology() != Topology::LineList {
-        return Err(GpuError::InvalidFrame("raw MASK line buffer needs LineList"));
+        return Err(GpuError::InvalidFrame(
+            "raw MASK line buffer needs LineList",
+        ));
     }
     let indices = source.indices();
     raw_mask_line_bytes(indices.len() as u64, max_bytes)?;
@@ -366,16 +368,17 @@ impl GpuMesh {
         if self.raw_mask_lines.is_some() {
             return Ok(false);
         }
-        let source = self
-            .source
-            .upgrade()
-            .ok_or(GpuError::InvalidFrame("raw MASK line mesh retired before upload"))?;
+        let source = self.source.upgrade().ok_or(GpuError::InvalidFrame(
+            "raw MASK line mesh retired before upload",
+        ))?;
         let data = raw_mask_line_vertices(&source, device.limits().max_buffer_size)?;
-        self.raw_mask_lines = Some(device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Tria raw MASK segment vertices"),
-            contents: bytemuck::cast_slice(&data),
-            usage: wgpu::BufferUsages::VERTEX,
-        }));
+        self.raw_mask_lines = Some(
+            device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("Tria raw MASK segment vertices"),
+                contents: bytemuck::cast_slice(&data),
+                usage: wgpu::BufferUsages::VERTEX,
+            }),
+        );
         Ok(true)
     }
 }
@@ -720,7 +723,9 @@ impl Cache {
                 let mesh = self
                     .meshes
                     .get_mut(&batch.key.mesh)
-                    .ok_or(GpuError::InvalidFrame("raw MASK line mesh was not uploaded"))?;
+                    .ok_or(GpuError::InvalidFrame(
+                        "raw MASK line mesh was not uploaded",
+                    ))?;
                 prepared.stats.mesh_uploads += u32::from(mesh.ensure_raw_mask_lines(device)?);
             }
         }
@@ -1710,7 +1715,10 @@ mod buffer_growth_tests {
         assert_eq!(raw_mask_line_bytes(4, 384).unwrap(), 384);
         assert!(matches!(
             raw_mask_line_bytes(4, 383),
-            Err(GpuError::BufferTooLarge { size: 384, max: 383 })
+            Err(GpuError::BufferTooLarge {
+                size: 384,
+                max: 383
+            })
         ));
         for invalid in [0, 1, u64::from(u32::MAX) + 1, u64::MAX] {
             assert!(raw_mask_line_bytes(invalid, u64::MAX).is_err());
