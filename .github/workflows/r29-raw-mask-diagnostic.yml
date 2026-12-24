@@ -1,0 +1,51 @@
+name: R29 native sample-qualified raw alpha diagnostic
+on:
+  push:
+    branches: [hezarfen/r29-raw-mask-sample-diagnostic]
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: '2'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: never
+  WGPU_BACKEND: vulkan
+jobs:
+  raw-mask-msaa-diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact source and real software Vulkan
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r29-raw-mask-diag
+          test "$(git rev-parse HEAD^)" = 4afa7a563083a3c2007f93488b30fa92f96d65be
+          test "$(git rev-parse HEAD^^{tree})" = 83993f690510d1eb92a41ec4ad54afcbce2ffc72
+          git rev-parse HEAD HEAD^ HEAD^^{tree} | tee dist/r29-raw-mask-diag/source.txt
+          rustc -Vv | tee -a dist/r29-raw-mask-diag/source.txt
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers vulkan-tools libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" XDG_RUNTIME_DIR="$RUNNER_TEMP/r29-xdg"
+          mkdir -m700 "$XDG_RUNTIME_DIR"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nXDG_RUNTIME_DIR=%s\n' "$icd" "$icd" "$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          vulkaninfo --summary 2>&1 | tee dist/r29-raw-mask-diag/vulkan.log
+          grep -E 'deviceType[[:space:]]*=[[:space:]]*PHYSICAL_DEVICE_TYPE_CPU' dist/r29-raw-mask-diag/vulkan.log
+          grep -Ei 'deviceName[[:space:]]*=.*llvmpipe' dist/r29-raw-mask-diag/vulkan.log
+      - name: Actual raw MSAA endpoint alpha observation
+        run: |
+          set -euo pipefail
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r29_raw_mask_gpu raw_mask_msaa_sample_alpha_observation -- --ignored --nocapture --test-threads=1 2>&1 | tee dist/r29-raw-mask-diag/diagnostic.log
+          grep -F 'test result: ok. 1 passed; 0 failed' dist/r29-raw-mask-diag/diagnostic.log
+          grep -F 'R29_SAMPLE_PIXEL WebGpuFull 4x NearClipped' dist/r29-raw-mask-diag/diagnostic.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r29-raw-mask-sample-diagnostic
+          path: dist/r29-raw-mask-diag/
+          if-no-files-found: error
