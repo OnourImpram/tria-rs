@@ -1,0 +1,788 @@
+name: R36 joint guarded actual browser baselines (temporary)
+on:
+  push:
+    branches: [hezarfen/r36-joint-browser-baselines]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  joint-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      BOUND_COMMIT: '8ddb7fa709a0bbf0122143e6a5ab8f1b3995a54b'
+      BOUND_TREE: '63c88f31b2bdd3512353b1bf6251c839c90cd92e'
+      BOUND_PROMOTION: '6cf114a138b090034ffc1bda6b7038da438e25dd'
+      BUILD_SOURCE_COMMIT: 'a33a6c9db66edbfacb0b170a12b2d2a06b3ab32a'
+      BUILD_SOURCE_TREE: '551e286c78712466cd5bc885eec445d7d05cc2ed'
+      BUILD_RUN_HEAD: 'c877f030cf6fc40096b254fb9a373d5063aab4df'
+      BUILD_HELPER_TREE: 'bd606051609eeb27db2a3f407da866bed7dbe1c8'
+      BUILD_RUN_ID: '51667174298'
+      BUILD_JOB_ID: '159710371133'
+      BUILD_RUN_ATTEMPT: '1'
+      BUILD_RUN_CONCLUSION: 'success'
+      BUILD_ARTIFACT_ID: '17801893627'
+      BUILD_ARTIFACT_NAME: 'tria-r35-clippy-first-fresh-web'
+      BUILD_ARTIFACT_BYTES: '4872600'
+      BUILD_ARTIFACT_SHA256: 'a0e8db3228bf7ef3ea221a9efa83b741f6a99234112d98d12534adfc336853db'
+      BUILD_ARCHIVE_MANIFEST_SHA256: '70a0dbea1f308a16b1eb316aa834f6826d321d8f70d0ccb8f86944e9ede52a11'
+      ARCHIVE_FILE_COUNT: '153'
+      ARCHIVE_MANIFEST_COUNT: '152'
+      ARCHIVE_PATHS_SHA256: 'a4c78bf320d48341eb2913b6b3026e0d003ab47dd0421fab892f01a6cc1a2bd2'
+      NPM_ARCHIVE_SHA256: '3ea3fd123000b83b670d0c7d937e215ef593d95be9a2deb8e1a13b8d0543747a'
+      NPM_ARCHIVE_BYTES: '2417726'
+      NPM_FILE_COUNT: '65'
+      NPM_PATHS_SHA256: '5419a75fa8b79c8128ddb4a2b24861e96e252daaa9553458c73ef41497a2cfe0'
+      NPM_REPORT_SHA256: '0cb0a1b7c7fbcbcd7a35540fd773816e757f293b33a4d1b84f10e30d582f994d'
+      BINDING_SHA256: '051b18981cf12f16c5e234c033fd164acf66c3c7b19ce274137f579be6886af9'
+      STAMP_SHA256: '59f683859923ef905149d159af5100b3395236faa5e2d839b3b17cfd061320d4'
+      BINDING_INPUT_SHA256: '7e0fa5a5094841c0eef5a87693b0516e927624ebdd26e1509030347c682c1790'
+      CPU_WASM_SHA256: 'a11117a3444b7c80dfe7bc07ef964a55b3309e5e84b5978937c6ca4c9f0d9e1d'
+      GPU_WASM_SHA256: '3c813794df6b21619676f2bd0d0e5df7ef38fc7dadb4af0bfdf6f2ed96cb7648'
+      PLAYWRIGHT_VERSION: '1.62.1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Initialize evidence before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r36-joint-browser-evidence"
+          consumer="$RUNNER_TEMP/r36-audited-consumer"
+          mkdir -p "$e" "$consumer"
+          printf 'EVIDENCE=%s\nTRIA_INSTALL_PROJECT=%s\nTRIA_PACKAGE_DIR=%s\n' "$e" "$consumer" "$consumer/node_modules/@tria-rs/web" >> "$GITHUB_ENV"
+          printf '%s\n' "$GITHUB_SHA" > "$e/launch-head.txt"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Verify exact helper-only lineage and detach full test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "b147f80f88aa0726df056dbc18d115a2f7241a69"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$EVIDENCE/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$EVIDENCE/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r36-joint-browser-baselines.yml' | LC_ALL=C sort | diff -u - "$EVIDENCE/helper-paths.txt"
+          git checkout --detach "b147f80f88aa0726df056dbc18d115a2f7241a69"
+          test "$(git rev-parse HEAD)" = "b147f80f88aa0726df056dbc18d115a2f7241a69"
+          test "$(git rev-parse HEAD^{tree})" = "16848431472b0d39741b9a8340ca558eb350b5b4"
+          test "$(git rev-parse HEAD^)" = "$BOUND_COMMIT"
+          test "$(git rev-parse "$BOUND_COMMIT^{tree}")" = "$BOUND_TREE"
+          test "$(git rev-parse "$BOUND_COMMIT^")" = "$BOUND_PROMOTION"
+          test "$(git rev-parse "$BOUND_PROMOTION^")" = "$BUILD_SOURCE_COMMIT"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$EVIDENCE/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$EVIDENCE/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$EVIDENCE/source-paths.txt"
+          crates/tria-assets/tests/r36_mesh_extras_any_json.rs
+          crates/tria-physics/tests/r36_capsule_mesh_interior_edge.rs
+          crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs
+          docs/R36_CSS_CONTENT_BOX_QUERIES.md
+          docs/R36_GPU_RENDERER_FIXED_OPTIONS.md
+          docs/evidence/r36-static-mirrored-tangent-frame-test-design.md
+          scripts/r36-css-content-box-fixture.mjs
+          scripts/verify-css-content-box-queries.cjs
+          scripts/verify-webgl2-fixed-renderer-options.cjs
+          PATHS
+          cat <<'HASHES' > "$EVIDENCE/source-fixtures.sha256"
+          85bb83f1937ea73d1b389541acd538566706e74cd1df3a3f03b566a17b9d2a46  crates/tria-assets/tests/r36_mesh_extras_any_json.rs
+          57cacd673978722ec3cb3ac75630b27536a79f35b3f7fc46b75bf0fe16fbb97f  crates/tria-physics/tests/r36_capsule_mesh_interior_edge.rs
+          aef5be88309c9f4cad747b2ae1883a4dcef0902e2ad3504becc777431b22dd08  crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs
+          53288faa76d10537799d3ac8f1964efb09b53ebddd25db7b94164ce7b6114aa9  docs/R36_CSS_CONTENT_BOX_QUERIES.md
+          57fd2855f28f670dfc6eaeff882612aa715d1eaf63b50a734b65441a7e1e7660  docs/R36_GPU_RENDERER_FIXED_OPTIONS.md
+          f9f2b5b73c13a843357d0a67b60438ecf4e6a5da94db6ef23362be9a775663f7  docs/evidence/r36-static-mirrored-tangent-frame-test-design.md
+          c3a43788fb89ed99aecba1d6e9f29ccb1a72bb22fd97630045b4452ba66743ef  scripts/r36-css-content-box-fixture.mjs
+          ddb6d169ed8c98f2a9d42af114fc385fc46f3b82974f7a36996c61a45bf07bcf  scripts/verify-css-content-box-queries.cjs
+          2431da9f81e05edc92c51b64715fa4b3135dee85f8e36f4ecf4e690762220675  scripts/verify-webgl2-fixed-renderer-options.cjs
+          HASHES
+          sha256sum -c "$EVIDENCE/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-assets/tests/r36_mesh_extras_any_json.rs crates/tria-physics/tests/r36_capsule_mesh_interior_edge.rs crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs docs/R36_CSS_CONTENT_BOX_QUERIES.md docs/R36_GPU_RENDERER_FIXED_OPTIONS.md docs/evidence/r36-static-mirrored-tangent-frame-test-design.md scripts/r36-css-content-box-fixture.mjs scripts/verify-css-content-box-queries.cjs scripts/verify-webgl2-fixed-renderer-options.cjs > "$EVIDENCE/source-fixtures.git-tree.txt"
+          cat <<'GIT_TREE' | LC_ALL=C sort | diff -u - <(LC_ALL=C sort "$EVIDENCE/source-fixtures.git-tree.txt")
+          100644 blob 18ca9cadb6cd04fac72edddf56ceb4d316d48d28	crates/tria-assets/tests/r36_mesh_extras_any_json.rs
+          100644 blob 5cf8e6a1d14f51757017c7f26e3d8d652a5019a5	crates/tria-physics/tests/r36_capsule_mesh_interior_edge.rs
+          100644 blob df360ed2b07d349b83ec30e31c5985a2f0e2ae22	crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs
+          100644 blob d079af393306eef2a9f7cc2a15e537c8b18d34d2	docs/R36_CSS_CONTENT_BOX_QUERIES.md
+          100644 blob 2b226a3f70cd663c22858a0be86d4f3fef2bd6b3	docs/R36_GPU_RENDERER_FIXED_OPTIONS.md
+          100644 blob fd7339423213888d7b1b9aa04017a068ae0c9f5d	docs/evidence/r36-static-mirrored-tangent-frame-test-design.md
+          100644 blob 3f1a9289dd55cb27a645ece5b581516b7d7fb345	scripts/r36-css-content-box-fixture.mjs
+          100644 blob 1b545f5dbb305c3103653687d3dcf2bacd668bbe	scripts/verify-css-content-box-queries.cjs
+          100644 blob 198f08ab2af86acd98962a5ac2ee014954ae170a	scripts/verify-webgl2-fixed-renderer-options.cjs
+          GIT_TREE
+          git diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm
+          test -z "$(git status --porcelain --untracked-files=no)"
+          printf '%s\n' 'Test-only fixture additions, unchanged parent product and generated modules, expected previous BUNDLE stale. Two independent actual browser diagnostics use one original pinned installed R35 package; no Tria rebuild.' > "$EVIDENCE/scope.txt"
+          python3 -B scripts/web_sources.py 2>&1 | tee "$EVIDENCE/fresh-binding-before.log"
+          for script in scripts/r36-css-content-box-fixture.mjs scripts/verify-css-content-box-queries.cjs scripts/verify-webgl2-fixed-renderer-options.cjs; do node --check "$script"; done
+      - name: Fetch immutable successful fresh-build artifact (read-only)
+        id: download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          {
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" > "$EVIDENCE/build-run.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$BUILD_JOB_ID" > "$EVIDENCE/build-job.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BUILD_ARTIFACT_ID" > "$EVIDENCE/build-artifact.json"
+            gh api "repos/$GITHUB_REPOSITORY/git/commits/$BUILD_SOURCE_COMMIT" > "$EVIDENCE/build-source-object.json"
+            gh api "repos/$GITHUB_REPOSITORY/git/commits/$BUILD_RUN_HEAD" > "$EVIDENCE/build-helper-object.json"
+            python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          e=Path(os.environ['EVIDENCE'])
+          get=lambda k:os.environ[k]
+          run=json.loads((e/'build-run.json').read_text())
+          job=json.loads((e/'build-job.json').read_text())
+          artifact=json.loads((e/'build-artifact.json').read_text())
+          source=json.loads((e/'build-source-object.json').read_text())
+          helper=json.loads((e/'build-helper-object.json').read_text())
+          assert source['sha']==get('BUILD_SOURCE_COMMIT') and helper['sha']==get('BUILD_RUN_HEAD')
+          assert source['tree']['sha']==get('BUILD_SOURCE_TREE') and helper['tree']['sha']==get('BUILD_HELPER_TREE')
+          assert [p['sha'] for p in helper['parents']]==[source['sha']]
+          assert str(run['id'])==get('BUILD_RUN_ID')
+          assert run['head_sha']==get('BUILD_RUN_HEAD') and run['status']=='completed'
+          assert run['conclusion']==get('BUILD_RUN_CONCLUSION')
+          assert str(run['run_attempt'])==get('BUILD_RUN_ATTEMPT')
+          assert str(job['id'])==get('BUILD_JOB_ID') and str(job['run_id'])==get('BUILD_RUN_ID')
+          assert job['head_sha']==get('BUILD_RUN_HEAD') and job['status']=='completed' and job['conclusion']=='success'
+          if 'run_attempt' in job: assert str(job['run_attempt'])==get('BUILD_RUN_ATTEMPT')
+          assert str(artifact['id'])==get('BUILD_ARTIFACT_ID') and artifact['name']==get('BUILD_ARTIFACT_NAME')
+          assert not artifact['expired'] and str(artifact['workflow_run']['id'])==get('BUILD_RUN_ID')
+          assert artifact['workflow_run']['head_sha']==get('BUILD_RUN_HEAD')
+          assert artifact['size_in_bytes']==int(get('BUILD_ARTIFACT_BYTES'))
+          assert artifact['digest']=='sha256:'+get('BUILD_ARTIFACT_SHA256')
+          print('Verified exact prior build run, successful producing job, and artifact metadata.')
+          PY
+            # The authenticated REST endpoint redirects to the stored ZIP. Do not print the signed URL.
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BUILD_ARTIFACT_ID/zip" > "$RUNNER_TEMP/r35-fresh-web.zip"
+            test "$(wc -c < "$RUNNER_TEMP/r35-fresh-web.zip")" = "$BUILD_ARTIFACT_BYTES"
+            printf '%s  %s\n' "$BUILD_ARTIFACT_SHA256" "$RUNNER_TEMP/r35-fresh-web.zip" | sha256sum --check --strict
+          } 2>&1 | tee "$EVIDENCE/download.log"
+      - name: Verify original fresh ZIP and exact npm membership before single offline install
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee "$EVIDENCE/original-package-verification.json"
+          import hashlib,io,json,os,re,stat,subprocess,tarfile,zipfile
+          from pathlib import Path,PurePosixPath
+          get=lambda k:os.environ[k]
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def safe(n):return n==PurePosixPath(n).as_posix() and not PurePosixPath(n).is_absolute() and ".." not in PurePosixPath(n).parts and "\\" not in n
+          def names_digest(names):return sha("".join(n+"\n" for n in sorted(names)).encode())
+          e=Path(get("EVIDENCE"));p=Path(get("RUNNER_TEMP"))/"r35-fresh-web.zip"
+          assert p.stat().st_size==int(get("BUILD_ARTIFACT_BYTES")) and sha(p.read_bytes())==get("BUILD_ARTIFACT_SHA256")
+          with zipfile.ZipFile(p)as z:
+           names=z.namelist();assert len(names)==len(set(names))==len(set(n.casefold() for n in names))==int(get("ARCHIVE_FILE_COUNT")) and names_digest(names)==get("ARCHIVE_PATHS_SHA256") and z.testzip() is None
+           assert all(safe(n) and not z.getinfo(n).is_dir() and stat.S_IFMT(z.getinfo(n).external_attr>>16)in(0,stat.S_IFREG)for n in names)
+           manifest=z.read("SHA256SUMS");assert sha(manifest)==get("BUILD_ARCHIVE_MANIFEST_SHA256")
+           rows=[(n.removeprefix("./"),h)for h,n in (l.split("  ",1)for l in manifest.decode().splitlines())];m=dict(rows)
+           assert len(rows)==len(m)==int(get("ARCHIVE_MANIFEST_COUNT")) and set(m)==set(names)-{"SHA256SUMS"} and all(sha(z.read(n))==h for n,h in m.items())
+           assert z.read("source-commit.txt").decode().strip()==get("BUILD_SOURCE_COMMIT")
+           assert z.read("evidence/source.txt").decode().splitlines()[:4]==[get(k) for k in ("BUILD_RUN_HEAD","BUILD_HELPER_TREE","BUILD_SOURCE_COMMIT","BUILD_SOURCE_TREE")]
+           b=json.loads(z.read("wasm/BUILD_BINDING.json"));assert sha(z.read("wasm/BUILD_BINDING.json"))==get("BINDING_SHA256") and sha(z.read("wasm/SOURCES.sha256"))==get("STAMP_SHA256")
+           assert b["mode"]=="fresh_build" and len(b["inputs"]["files"])==208 and len(b["outputs"])==11 and b["inputs"]["sha256"]==get("BINDING_INPUT_SHA256")==sha(json.dumps(b["inputs"]["files"],sort_keys=True,separators=(",",":")).encode())
+           for n,h in b["outputs"].items():assert sha(Path(n).read_bytes())==h==sha(z.read(n.removeprefix("packages/tria-web/")))
+           assert sha(z.read("wasm/tria_wasm_bg.wasm"))==get("CPU_WASM_SHA256") and sha(z.read("wasm/tria_wasm_gpu_bg.wasm"))==get("GPU_WASM_SHA256")
+           report=z.read("npm/web-package-report.json");assert sha(report)==get("NPM_REPORT_SHA256")
+           r=json.loads(report);tgz=z.read("npm/tria-rs-web-1.0.0.tgz")
+           assert len(tgz)==int(get("NPM_ARCHIVE_BYTES")) and sha(tgz)==get("NPM_ARCHIVE_SHA256")==r["archiveSha256"] and r["version"]=="1.0.0" and r["name"]=="@tria-rs/web"
+           expected={x["path"]:(x["bytes"],x["sha256"])for x in r["files"]};assert len(expected)==len(r["files"])==int(get("NPM_FILE_COUNT")) and names_digest(expected)==get("NPM_PATHS_SHA256")
+           with tarfile.open(fileobj=io.BytesIO(tgz),mode="r:gz")as t:
+            files=t.getmembers();assert len(files)==len(expected) and all(x.isfile() and x.name.startswith("package/") and safe(x.name)for x in files)
+            seen={}
+            for x in files:
+             name=x.name.removeprefix("package/");data=t.extractfile(x).read();assert name not in seen;seen[name]=(len(data),sha(data))
+             if name.startswith("src/") or name.startswith("wasm/") or name in ("package.json","README.md","LICENSE-APACHE","LICENSE-MIT","THIRD_PARTY.txt"):assert Path("packages/tria-web",name).read_bytes()==data,name
+             if name.startswith("wasm/") or name in ("LICENSE-APACHE","LICENSE-MIT","THIRD_PARTY.txt"):assert z.read(name)==data,name
+            assert seen==expected and sum(v[0]for v in seen.values())==r["unpackedBytes"]
+           (e/"build-original-SHA256SUMS").write_bytes(manifest)
+           (e/"npm-web-package-report.json").write_bytes(report)
+           (Path(get("RUNNER_TEMP"))/"r36-original-web.tgz").write_bytes(tgz)
+           print(json.dumps({"artifact":get("BUILD_ARTIFACT_SHA256"),"zipMembers":len(names),"manifestRows":len(m),"manifestSha256":sha(manifest),"npmSha256":sha(tgz),"npmMembers":len(seen),"exactPackageSourceAndRawOutputs":True,"sourceCommit":get("BUILD_SOURCE_COMMIT")},indent=2))
+          PY
+          printf '%s\n' '{"name":"tria-r36-guarded-consumer","version":"0.0.0","private":true,"type":"module"}' > "$TRIA_INSTALL_PROJECT/package.json"
+          npm install --offline --ignore-scripts --no-audit --no-fund --package-lock=false --prefix "$TRIA_INSTALL_PROJECT" "$RUNNER_TEMP/r36-original-web.tgz" 2>&1 | tee "$EVIDENCE/offline-install.log"
+          python3 - <<'PY' | tee "$EVIDENCE/installed-member-receipt.json"
+          import hashlib,json,os
+          from pathlib import Path
+          e=Path(os.environ["EVIDENCE"]);p=Path(os.environ["TRIA_PACKAGE_DIR"]);r=json.loads((e/"npm-web-package-report.json").read_text())
+          expected={x["path"]:(x["bytes"],x["sha256"]) for x in r["files"]}
+          actual={}
+          for f in sorted(p.rglob("*")):
+           assert not f.is_symlink()
+           if f.is_file():
+            b=f.read_bytes();actual[f.relative_to(p).as_posix()]=(len(b),hashlib.sha256(b).hexdigest())
+          assert actual==expected and len(actual)==65
+          print(json.dumps({"members":len(actual),"exactAllBytes":True,"archiveSha256":r["archiveSha256"],"packageMembers":actual},indent=2))
+          PY
+      - name: Install pinned test-only Chromium dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/r36-xdg"
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          sudo apt-get update 2>&1 | tee "$EVIDENCE/apt-update.log"
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev 2>&1 | tee "$EVIDENCE/apt-install.log"
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION" 2>&1 | tee "$EVIDENCE/test-dependency-install.log"
+          test "$(node -p "require('playwright/package.json').version")" = "$PLAYWRIGHT_VERSION"
+          node node_modules/playwright/cli.js install --with-deps chromium 2>&1 | tee "$EVIDENCE/chromium-install.log"
+          cp node_modules/playwright-core/browsers.json "$EVIDENCE/playwright-browsers.json"
+          chromium="$(node -e 'console.log(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          { node --version; npm --version; "$chromium" --version; sha256sum "$chromium"; dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri; } | tee "$EVIDENCE/test-toolchain.log"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Run actual CSS content-box queries and GL2 fixed options independently
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset CHROME_BIN VK_DRIVER_FILES VK_ICD_FILENAMES WGPU_BACKEND TRIA_CHROMIUM_PROFILE TRIA_VULKAN_ICD TRIA_SDK_FEATURE_WEBGPU_PROFILE TRIA_NATIVE_FENCE_WEBGPU_PROFILE TRIA_EXPECT_BACKEND
+          set +e
+          TRIA_R36_PACKAGE_DIR="$TRIA_PACKAGE_DIR" TRIA_R36_PACKAGE_REPORT="$EVIDENCE/npm-web-package-report.json" TRIA_R36_CONTENT_BOX_EVIDENCE_DIR="$EVIDENCE/css-content-box" timeout --signal=TERM 480s node scripts/verify-css-content-box-queries.cjs > "$EVIDENCE/css-content-box.log" 2>&1
+          css_rc=$?
+          TRIA_GL2_FIXED_OPTIONS_PACKAGE_REPORT="$EVIDENCE/npm-web-package-report.json" TRIA_SDK_FEATURE_BACKEND=webgl2 TRIA_GL2_FIXED_OPTIONS_EVIDENCE_DIR="$EVIDENCE/fixed-options" timeout --signal=TERM 480s node scripts/verify-webgl2-fixed-renderer-options.cjs > "$EVIDENCE/fixed-options.log" 2>&1
+          gl_rc=$?
+          set -e
+          printf '%s\n' "$css_rc" > "$EVIDENCE/css-content-box-exit.txt"
+          printf '%s\n' "$gl_rc" > "$EVIDENCE/fixed-options-exit.txt"
+          cat "$EVIDENCE/css-content-box.log" "$EVIDENCE/fixed-options.log"
+      - name: Independently require both exact actual browser classifications and exits
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat <<'CSS_GUARD' > "$EVIDENCE/css-content-box-guard.py"
+          #!/usr/bin/env python3
+          """Independent raw R36 genuine Chromium content-box query classifier.
+          
+          Usage: python3 r36-content-box-guard.py RAW_DIR EXIT_FILE LOG_FILE RECEIPT_JSON
+          Read only the actual archived lane observations. No Tria, browser, package
+          install or compiler. The outer helper independently audits the immutable
+          package archive/member inventory. Parser success is a verified diagnostic
+          classification, not necessarily target green.
+          """
+          import hashlib,json,math,re,struct,sys
+          from pathlib import Path
+          
+          REFERENCE = {
+            "sourceCommit": "a33a6c9db66edbfacb0b170a12b2d2a06b3ab32a",
+            "sourceTree": "551e286c78712466cd5bc885eec445d7d05cc2ed",
+            "engineBlob": "3e3dce26cdabf2c98616b99c2d5f209b436b22d1",
+            "engineSourceBytes": 66807,
+            "engineSourceSha256": "8d294be51c283e74e4ee82d644341bd12c4125260ddfddbdf56d35c4e2371592",
+            "final": {
+              "commit": "8ddb7fa709a0bbf0122143e6a5ab8f1b3995a54b",
+              "tree": "63c88f31b2bdd3512353b1bf6251c839c90cd92e",
+              "run": 51667174298,
+              "job": 159710371133,
+              "artifact": 17801893627,
+              "archiveBytes": 4872600,
+              "archiveSha256": "a0e8db3228bf7ef3ea221a9efa83b741f6a99234112d98d12534adfc336853db",
+              "npmBytes": 2417726,
+              "npmSha256": "3ea3fd123000b83b670d0c7d937e215ef593d95be9a2deb8e1a13b8d0543747a",
+              "npmReportSha256": "0cb0a1b7c7fbcbcd7a35540fd773816e757f293b33a4d1b84f10e30d582f994d",
+              "npmMembers": 65,
+              "bindingSha256": "051b18981cf12f16c5e234c033fd164acf66c3c7b19ce274137f579be6886af9",
+              "bindingInputSha256": "7e0fa5a5094841c0eef5a87693b0516e927624ebdd26e1509030347c682c1790",
+              "bindingInputs": 208,
+              "bindingOutputs": 11,
+              "engineJsSha256": "91d8bcb1235b12a0b6a63601d2d76ec8f2c5d97db49e53eeb4aaa87b1cfd2ed6",
+              "cpuWasmSha256": "a11117a3444b7c80dfe7bc07ef964a55b3309e5e84b5978937c6ca4c9f0d9e1d",
+              "assetWasmSha256": "3c813794df6b21619676f2bd0d0e5df7ef38fc7dadb4af0bfdf6f2ed96cb7648"
+            }
+          }
+          FIXTURE = {"bytes":6737,"sha256":"c3a43788fb89ed99aecba1d6e9f29ccb1a72bb22fd97630045b4452ba66743ef"}
+          W,H=128,96
+          ENTRIES=("cpu","asset-module")
+          LAYOUTS={
+              "plain":([64,48],[70,54],"content-box","64px","48px",["0px"]*4),
+              "padded":([96,96],[102,102],"content-box","64px","48px",["16px","16px","24px","24px"]),
+              "borderBox":([96,96],[102,102],"border-box","102px","102px",["16px","16px","24px","24px"]),
+              "zeroContent":([32,96],[38,102],"content-box","0px","48px",["16px","16px","24px","24px"]),
+              "zeroPlain":([0,48],[6,54],"content-box","0px","48px",["0px"]*4),
+          }
+          RAW=("before","after",*("canvas-"+k for k in LAYOUTS))
+          PIXELS={"center":(64,48,[255,0,0,255]),"wrongCenter":(42,24,[0,0,0,255]),
+                  "wrongRight":(85,24,[0,255,0,255]),"wrongZero":(0,24,[0,0,255,255]),"corner":(0,95,[0,0,0,255])}
+          
+          def need(condition,message):
+              if not condition: raise AssertionError(message)
+          
+          def digest(b):return hashlib.sha256(b).hexdigest()
+          def item(b):return {"bytes":len(b),"sha256":digest(b)}
+          def load(p):return json.loads(p.read_bytes(),parse_constant=lambda value:(_ for _ in ()).throw(ValueError(value)))
+          def integer(n):return type(n) is int and n>=0
+          def vector(xs,n):return isinstance(xs,list) and len(xs)==n and all(type(x) in (int,float) and math.isfinite(x) for x in xs)
+          def near(a,b,eps):return len(a)==len(b) and all(abs(x-y)<=eps for x,y in zip(a,b))
+          def f32(x):return struct.unpack("f",struct.pack("f",x))[0]
+          
+          def ray(ray,ndcx,ndcy):
+              need(isinstance(ray,dict) and set(ray)=={"origin","direction"} and vector(ray["origin"],3) and vector(ray["direction"],3),"actual finite ray")
+              x=ndcx*math.tan(math.pi/6)*W/H;y=ndcy*math.tan(math.pi/6)
+              length=math.sqrt(x*x+y*y+1)
+              need(near(ray["direction"],[x/length,y/length,-1/length],2e-5),"analytic direct normalized ray")
+              need(abs(math.hypot(*ray["direction"])-1)<1e-5,"unit direction")
+              need(near(ray["origin"],[x*.1,y*.1,3.9],2e-4),"analytic direct near-plane origin")
+          
+          def hit(h,id):
+              need(isinstance(h,dict) and h["nodeId"]==id and vector(h["position"],3) and vector(h["uv"],2),"actual exact node pick")
+              need(type(h["depth"]) in (float,int) and 0<=h["depth"]<1,"finite normalized depth")
+              need(h["primitive"]["kind"]=="triangle" and integer(h["primitive"]["index"]),"actual source triangle")
+              need(abs(h["position"][2])<1e-5,"actual plane hit")
+          
+          def pixel_checks(raw):
+              need(len(raw)==W*H*4,"RGBA length")
+              need(all(a==255 for a in raw[3::4]),"opaque reference")
+              observed={}
+              for name,(x,y,value) in PIXELS.items():
+                  i=4*(y*W+x);observed[name]=list(raw[i:i+4])
+                  need(observed[name]==value,"actual independent direct color "+name)
+              nonblank=sum(raw[i:i+3]!=b"\0\0\0" for i in range(0,len(raw),4))
+              need(0<nonblank<W*H,"nonblank scene")
+              return observed,nonblank
+          
+          def target(q,d):
+              rows=[]
+              for name in ("padded","borderBox"):
+                  v=q[name]
+                  rows.append({"name":name,
+                    "old":v["centerRay"]==d["oldPaddedRay"] and v["centerPick"] is None and v["rightPick"]==d["wrongRightPick"],
+                    "good":v["centerRay"]==d["centerRay"] and v["centerPick"]==d["centerPick"] and v["rightPick"] is None})
+              z=q["zeroContent"]
+              rows.append({"name":"zeroContent","old":z["zeroRay"]==d["oldZeroRay"] and z["zeroPick"]==d["wrongZeroPick"],
+                           "good":z["zeroRay"] is None and z["zeroPick"] is None})
+              if all(r["old"] and not r["good"] for r in rows):classification="confirmed_guarded_red"
+              elif all(r["good"] and not r["old"] for r in rows):classification="no_gap_observed"
+              else:classification="inconclusive"
+              return classification,rows
+          
+          def validate_case(row,raw,entry,origin):
+              need(row["schema"]==1 and row["entry"]==entry and row["verified"] is True and not row.get("error"),"actual completed entry")
+              need(row["scope"]=={"windowType":"object","documentType":"object","secureContext":True,
+                "href":origin+"/scene/?entry="+entry,"devicePixelRatio":1,"moduleVersion":"1.0.0"},"actual browser scope")
+              need(row["pageErrors"]==row["otherOrigins"]==row["failedRequests"]==[],"no unrelated browser errors")
+              ids=row["ids"]
+              need(len(ids)==3 and len(set(ids))==3 and all(integer(v) for v in ids) and integer(row["geometry"]),"three distinct actual mesh IDs")
+              need(row["names"]==["red-center","green-old-right-edge","blue-old-zero-content"],"fixed independent geometry labels")
+              half=4*math.tan(math.pi/6)
+              plane=lambda x,y:[(x/W*2-1)*half*W/H,(1-y/H*2)*half,0]
+              positions=[[0,0,0],plane(85.5,24.5),plane(.5,24.5)]
+              need(len(row["positions"])==3 and all(vector(a,3) and near(a,b,1e-12) for a,b in zip(row["positions"],positions)),"independent perspective plane positions")
+              need(set(row["layouts"])==set(LAYOUTS),"five actual layouts")
+              for name,(client,rect,box,w,h,pad) in LAYOUTS.items():
+                  expected={"actualCanvas":True,"connected":True,"physical":[W,H],"client":client,
+                    "offset":rect,"rect":rect,"boxSizing":box,"width":w,"height":h,"padding":pad,
+                    "border":["3px"]*4,"transform":"none"}
+                  need(row["layouts"][name]==expected,"exact actual CSS layout "+name)
+              need(set(raw)==set(RAW),"complete seven raw buffers")
+              ref=raw["before"]
+              need(all(b==ref for b in raw.values()),"all actual canvas copies and rerender equal")
+              pixels,nonblank=pixel_checks(ref)
+              before=row["before"]
+              need(integer(row["initialFrame"]) and before["frame"]==row["initialFrame"]+1,"one initial CPU render")
+              need(before["nodes"]==3 and before["viewport"]==[W,H] and before["sceneIds"]==ids,"actual scene inventory")
+              need(len(before["matrices"])==3 and all(vector(v,16) for v in before["matrices"]),"finite actual world transforms")
+              for m,p in zip(before["matrices"],row["positions"]):
+                  need(m[12:15]==[f32(x) for x in p],"exact actual f32 world translation")
+              need(before["camera"]["eye"]==[0,0,4] and before["camera"]["target"]==[0,0,0] and before["up"]==[0,1,0],"fixed camera")
+              need(abs(before["camera"]["fovY"]-math.pi/3)<1e-6 and abs(before["camera"]["near"]-.1)<1e-6 and abs(before["camera"]["far"]-10)<1e-6,"fixed projection")
+              need(isinstance(json.loads(before["sceneJson"]),dict),"actual canonical scene snapshot")
+              need(row["afterQueries"]==before and row["afterRender"]=={**before,"frame":before["frame"]+1},"no hidden queries mutation or frame")
+              d=row["direct"]
+              ray(d["centerRay"],0,0)
+              ray(d["oldPaddedRay"],32/96*2-1,1-24/96*2)
+              ray(d["oldZeroRay"],-1,1-24/96*2)
+              ray(d["outsideRay"],-8/64*2-1,1-60/48*2)
+              need(d["centerPhysicalRay"]==d["centerRay"] and d["centerRay"]!=d["oldPaddedRay"] and d["centerRay"]!=d["oldZeroRay"] and d["oldPaddedRay"]!=d["oldZeroRay"],"direct ray controls distinct")
+              hit(d["centerPick"],ids[0]);hit(d["wrongRightPick"],ids[1]);hit(d["wrongZeroPick"],ids[2])
+              need(d["wrongCenterPick"] is None and d["rightOutsidePick"] is None and d["pixels"]==pixels,"nonvacuous direct native pixels/hits")
+              q=row["queries"];need(set(q)==set(LAYOUTS),"all actual queries")
+              need(q["plain"]["centerRay"]==d["centerRay"] and q["plain"]["centerPick"]==d["centerPick"] and q["plain"]["rightPick"] is None and q["plain"]["outsideRay"]==d["outsideRay"],"plain positive/outside controls")
+              need(all(v is None for v in q["zeroPlain"].values()),"actual zero unpadded controls")
+              need(all(v["leftOutsidePick"] is None and v["bottomOutsidePick"] is None for v in q.values()),"outside pixel controls")
+              status,rows=target(q,d)
+              need(status!="inconclusive","mixed actual target")
+              expected_guard={"classification":status,"rows":rows,"nonblank":nonblank,"raw":{k:item(b)for k,b in raw.items()}}
+              need(row["guard"]==expected_guard,"independently reconstructed raw target receipt")
+              requests=row["requests"];need(all(r["method"]=="GET" for r in requests),"GET fixture requests")
+              urls=[r["url"] for r in requests];suffix,other=("", "_gpu") if entry=="cpu" else ("_gpu","")
+              need("/scene/?entry="+entry in urls and "/fixtures/r36-css-content-box-fixture.mjs" in urls and
+                "/dist/"+("index.js" if entry=="cpu" else "gpu.js") in urls and "/wasm/tria_wasm"+suffix+"_bg.wasm" in urls and
+                "/wasm/tria_wasm"+other+"_bg.wasm" not in urls,"intended actual entry and WASM request")
+              return expected_guard
+          
+          def classify(cases):
+              if len(cases)!=2:return "inconclusive",False,2
+              if all(c=="confirmed_guarded_red"for c in cases):return "confirmed_guarded_red",False,1
+              if all(c=="no_gap_observed"for c in cases):return "no_gap_observed",True,0
+              return "inconclusive",False,2
+          
+          def self_test():
+              d={"centerRay":{"r":1},"oldPaddedRay":{"r":2},"oldZeroRay":{"r":3},
+                 "centerPick":{"id":1},"wrongRightPick":{"id":2},"wrongZeroPick":{"id":3}}
+              o={"centerRay":d["oldPaddedRay"],"centerPick":None,"rightPick":d["wrongRightPick"]}
+              g={"centerRay":d["centerRay"],"centerPick":d["centerPick"],"rightPick":None}
+              oz={"zeroRay":d["oldZeroRay"],"zeroPick":d["wrongZeroPick"]};gz={"zeroRay":None,"zeroPick":None}
+              for a,b,z,want in [(o,o,oz,"confirmed_guarded_red"),(g,g,gz,"no_gap_observed"),(o,g,oz,"inconclusive"),
+                (g,g,oz,"inconclusive"),(o,o,gz,"inconclusive"),({**o,"rightPick":None},o,oz,"inconclusive"),
+                ({**g,"centerPick":{"id":2}},g,gz,"inconclusive"),({**o,"centerRay":{"r":99}},o,oz,"inconclusive")]:
+                  need(target({"padded":a,"borderBox":b,"zeroContent":z},d)[0]==want,"synthetic target control")
+              need(classify(["confirmed_guarded_red"]*2)==("confirmed_guarded_red",False,1),"exact red join")
+              need(classify(["no_gap_observed"]*2)==("no_gap_observed",True,0),"exact green join")
+              need(classify(["no_gap_observed","confirmed_guarded_red"])==("inconclusive",False,2),"mixed join")
+              need(classify(["no_gap_observed"])==("inconclusive",False,2),"missing join")
+              sample=bytearray([0,0,0,255]*(W*H))
+              for _,(x,y,value) in PIXELS.items():i=4*(y*W+x);sample[i:i+4]=bytes(value)
+              pixel_checks(bytes(sample))
+              for bad in (bytes(sample[:-1]),b"\1"+bytes(sample[1:]),bytes(sample[:-1])+b"\0"):
+                  # First pixel of this sample is outside the five specific witnesses,
+                  # so use a changed required pixel for the color negative below.
+                  if len(bad)==len(sample) and bad[0]==1:
+                      bad=bytearray(sample);i=4*(48*W+64);bad[i]=254;bad=bytes(bad)
+                  try:pixel_checks(bad)
+                  except AssertionError:pass
+                  else:raise AssertionError("synthetic damaged RGBA accepted")
+              print("Pure independent guards: 2 target positives/6 negatives, 2 join positives/2 negatives, 1 RGBA positive/3 negatives; no product/browser execution.")
+              return 0
+          
+          def main():
+              root,exit_file,log,receipt_file=map(Path,sys.argv[1:])
+              receipt={"schema":1,"classification":"inconclusive","classificationVerified":False,"targetPass":False,
+                "scope":"Actual two-entry Chromium DOM CPU content-box coordinate diagnostic only; no product/browser execution in this parser."}
+              try:
+                  expected_names={"report.json"}|{e+"-case.json"for e in ENTRIES}|{e+"-"+k+".rgba"for e in ENTRIES for k in RAW}
+                  need({p.name for p in root.iterdir()}==expected_names and all(p.is_file() and not p.is_symlink() for p in root.iterdir()),"exact actual 17-file raw inventory")
+                  report=load(root/"report.json")
+                  need(report["schema"]==1 and report["errors"]==[] and not report.get("error") and not report.get("cleanupError"),"actual completed lane")
+                  p=REFERENCE["final"]
+                  expected_identity={"reference":REFERENCE,"npmMembers":p["npmMembers"],"engineBlob":REFERENCE["engineBlob"],"engineJs":p["engineJsSha256"],
+                    "wasm":{"cpu":p["cpuWasmSha256"],"asset":p["assetWasmSha256"]},"binding":p["bindingSha256"]}
+                  need(report["package"]==expected_identity and report["fixture"]==FIXTURE,"exact pinned package and fixture bytes")
+                  need(re.fullmatch(r"http://127\.0\.0\.1:\d+",report["origin"]) and re.fullmatch(r"\d+\.\d+\.\d+\.\d+",report["browser"]) and re.fullmatch(r"v\d+\.\d+\.\d+",report["node"]),"actual browser/runtime identity")
+                  need([c["entry"]for c in report["cases"]]==list(ENTRIES),"two actual entries")
+                  guards=[]
+                  for e,row in zip(ENTRIES,report["cases"]):
+                      need(row==load(root/(e+"-case.json")),"exact case report equality")
+                      raw={k:(root/(e+"-"+k+".rgba")).read_bytes()for k in RAW}
+                      guards.append(validate_case(row,raw,e,report["origin"]))
+                  functional=lambda rows:[r for r in rows if r["url"]!="/favicon.ico"]
+                  allreq=report["requests"]
+                  need(all(r["method"]=="GET" and (r["url"] in ("/favicon.ico","/fixtures/r36-css-content-box-fixture.mjs") or r["url"] in ["/scene/?entry="+e for e in ENTRIES] or r["url"].startswith(("/dist/","/wasm/"))) for r in allreq),"only actual loopback fixture/package routes")
+                  need(functional(allreq)==functional([r for c in report["cases"]for r in c["requests"]]),"accounted all functional requests")
+                  classification,passed,rc=classify([g["classification"]for g in guards])
+                  need(classification!="inconclusive","complete consistent actual two-entry target")
+                  expected_status="CONTENT_BOX_QUERIES_SUPPORTED"if passed else"OBSERVED_CONTENT_BOX_QUERY_MISMATCH"
+                  need((report["status"],report["pass"],int(exit_file.read_text().strip()))==(expected_status,passed,rc),"exact original outcome/exit")
+                  summary=json.loads(log.read_text().splitlines()[-1]);need(summary=={"status":expected_status,"pass":passed,"cases":2},"exact actual terminal summary")
+                  receipt.update(classification=classification,classificationVerified=True,targetPass=passed,originalExit=rc,browser=report["browser"],node=report["node"],rawRgbaFiles=14,actualEntries=2,actualRequests=len(allreq),guards=guards,fileSha256={n:digest((root/n).read_bytes())for n in sorted(expected_names)})
+              except Exception as exc:receipt["error"]=str(exc)or type(exc).__name__
+              receipt_file.write_text(json.dumps(receipt,indent=2)+"\n")
+              print(json.dumps(receipt,indent=2))
+              return 0 if receipt["classificationVerified"]else 1
+          
+          if __name__=="__main__":sys.exit(self_test() if sys.argv[1:]==["--self-test"]else main())
+          CSS_GUARD
+          cat <<'GL_GUARD' > "$EVIDENCE/fixed-options-guard.py"
+          #!/usr/bin/env python3
+          """Independent R36 exact real GL2 fixed-creation-options raw classifier.
+          Reads bounded actual data only; no package code, renderer, browser, or network.
+          Build/run provenance is independently pinned by the outer helper.
+          """
+          import collections,hashlib,json,re,struct,sys,zlib
+          from pathlib import Path
+          REFERENCE={
+            "commit": "8ddb7fa709a0bbf0122143e6a5ab8f1b3995a54b",
+            "tree": "63c88f31b2bdd3512353b1bf6251c839c90cd92e",
+            "buildSource": "a33a6c9db66edbfacb0b170a12b2d2a06b3ab32a",
+            "buildHelper": "c877f030cf6fc40096b254fb9a373d5063aab4df",
+            "freshRun": 51667174298,
+            "freshJob": 159710371133,
+            "artifactId": 17801893627,
+            "archiveSha256": "a0e8db3228bf7ef3ea221a9efa83b741f6a99234112d98d12534adfc336853db",
+            "npmSha256": "3ea3fd123000b83b670d0c7d937e215ef593d95be9a2deb8e1a13b8d0543747a",
+            "npmBytes": 2417726,
+            "npmReportSha256": "0cb0a1b7c7fbcbcd7a35540fd773816e757f293b33a4d1b84f10e30d582f994d",
+            "npmMembers": 65,
+            "unpackedBytes": 7497032,
+            "bindingSha256": "051b18981cf12f16c5e234c033fd164acf66c3c7b19ce274137f579be6886af9",
+            "bindingInputSha256": "7e0fa5a5094841c0eef5a87693b0516e927624ebdd26e1509030347c682c1790",
+            "bindingInputs": 208,
+            "bindingOutputs": 11,
+            "stampSha256": "59f683859923ef905149d159af5100b3395236faa5e2d839b3b17cfd061320d4",
+            "gpuBlob": "01704a05f5c90c9f2e89a658c5baf35045c6bac5",
+            "gpuSourceSha256": "bcc35bbf0acfd219c9e51e78dface3b4c091f9996cededcd4f1fa92487b60e65",
+            "gpuSourceBytes": 16666,
+            "typesBlob": "c4b37b75b269eaaa9974dbce2ddeb2bccfcea948",
+            "typesSourceSha256": "0d7f68ba8269c3dbe103c504b908f70016ee7a2e20de1eb6386f2d63a31a9a1e",
+            "typesSourceBytes": 29279,
+            "gpuJsSha256": "d42fdf4acbb43691da58e2d4110d616348f3e4206871235b4b210b86f262b367",
+            "cpuWasmSha256": "a11117a3444b7c80dfe7bc07ef964a55b3309e5e84b5978937c6ca4c9f0d9e1d",
+            "gpuWasmSha256": "3c813794df6b21619676f2bd0d0e5df7ef38fc7dadb4af0bfdf6f2ed96cb7648"
+          }
+          D=lambda b:hashlib.sha256(b).hexdigest()
+          def need(v,msg):
+              if not v:raise ValueError(msg)
+          def decode_png(raw):
+              """Bounded independent RGB/RGBA PNG decoder for actual Chromium captures."""
+              need(raw.startswith(b'\x89PNG\r\n\x1a\n'),'not actual PNG')
+              pos=8;data=[];shape=None;ended=False
+              while pos<len(raw):
+                  need(pos+12<=len(raw),'truncated PNG chunk')
+                  n=struct.unpack_from('>I',raw,pos)[0];kind=raw[pos+4:pos+8];start=pos+8;end=start+n
+                  need(end+4<=len(raw),'PNG chunk length')
+                  chunk=raw[start:end];crc=struct.unpack_from('>I',raw,end)[0]
+                  need(zlib.crc32(kind+chunk)&0xffffffff==crc,'PNG CRC')
+                  pos=end+4
+                  if kind==b'IHDR':
+                      need(shape is None and len(chunk)==13,'PNG IHDR')
+                      w,h,bits,typ,comp,filt,inter=struct.unpack('>IIBBBBB',chunk)
+                      need((w,h)==(65,65) and bits==8 and typ in (2,6) and (comp,filt,inter)==(0,0,0),'unsupported or unsafe screenshot encoding')
+                      shape=w,h,3 if typ==2 else 4
+                  elif kind==b'IDAT':
+                      need(shape is not None and not ended,'PNG IDAT order');data.append(chunk)
+                  elif kind==b'IEND':
+                      need(n==0 and pos==len(raw) and data and not ended,'PNG IEND');ended=True;break
+                  else:
+                      need(kind[0]&32,'unexpected critical PNG chunk')
+              need(shape is not None and ended,'incomplete PNG')
+              w,h,bpp=shape;stride=w*bpp;maxdata=(stride+1)*h
+              dz=zlib.decompressobj();plain=dz.decompress(b''.join(data),maxdata+1)
+              need(len(plain)==maxdata and dz.eof and not dz.unused_data and not dz.unconsumed_tail,'PNG inflate length')
+              previous=bytearray(stride);pixels=bytearray()
+              def paeth(a,b,c):
+                  p=a+b-c;pa=abs(p-a);pb=abs(p-b);pc=abs(p-c)
+                  return a if pa<=pb and pa<=pc else b if pb<=pc else c
+              for y in range(h):
+                  start=y*(stride+1);kind=plain[start];row=bytearray(plain[start+1:start+1+stride])
+                  need(kind<=4,'unknown PNG filter')
+                  for x in range(stride):
+                      a=row[x-bpp] if x>=bpp else 0;b=previous[x];c=previous[x-bpp] if x>=bpp else 0
+                      delta=0 if kind==0 else a if kind==1 else b if kind==2 else (a+b)//2 if kind==3 else paeth(a,b,c)
+                      row[x]=(row[x]+delta)&255
+                  if bpp==4:pixels.extend(row)
+                  else:
+                      for i in range(0,stride,3):pixels.extend(row[i:i+3]);pixels.append(255)
+                  previous=row
+              return w,h,bytes(pixels)
+          PLAN=[
+              ("a-initial","A",0),("b-initial","B",0),("a-after-options-reuse","A",2),
+              ("b-during-a-loss","B",2),("a-after-a-restoration","A",4),("b-after-a-restoration","B",4),
+              ("a-during-b-loss","A",6),("b-after-b-auto","B",6),("a-after-b-auto","A",8),
+          ]
+          GREEN=["A:lost:a-loss","A:restored:a-manual","B:lost:b-loss","B:restored:b-return"]
+          RED=["B:lost:a-loss","B:restored:a-return","B:lost:b-loss","B:restored:b-return"]
+          def typed_loss(e):
+              return isinstance(e,dict) and e.get("name")=="TriaGpuError" and e.get("code")=="device_lost" and bool(e.get("message"))
+          def ready(s,id):
+              need(s["id"]==id and s["backend"]=="webgl2" and "WebGL2" in s["label"] and s["sdkState"]=="ready" and s["error"] is None and s["fallbackReason"] is None,"actual ready forced GL2 "+id)
+              need(s["ownerCanvas"] is True and s["sameNative"] is True and s["nativeLost"] is False and s["documentHidden"] is False,"same visible actual native owner "+id)
+              need(all(s[k]==[65,65] for k in ("canvas","buffer","desired","engine")) and s["nodes"]==1,"exact safe physical extent "+id)
+          def unchanged_cpu(a,b):
+              need(all(a[k]==b[k] for k in ("id","engine","frameCount","nodes","scene")),"unchanged CPU scene/frame")
+          def lost(s,id):
+              need(s["id"]==id and s["backend"]=="webgl2" and s["sdkState"]=="lost" and s["nativeLost"] is True and typed_loss(s["error"]) and s["nativeEventCount"]==1,"actual SDK/native loss "+id)
+          def pixel(raw,id):
+              need(len(raw)==65*65*4,"exact RGBA extent")
+              need(all(raw[i]==255 for i in range(3,len(raw),4)),"opaque actual pixels")
+              covered=sum(raw[i:i+3]!=b"\0\0\0" for i in range(0,len(raw),4))
+              offset=4*(32*65+32);center=list(raw[offset:offset+4])
+              target=[255,0,0,255] if id=="A" else [0,0,255,255]
+              need(0<covered<65*65 and all(abs(a-b)<=5 for a,b in zip(center,target,strict=True)),"actual distinct visible geometry "+id)
+              return {"sha256":D(raw),"covered":covered,"center":center}
+          def frames(root,report):
+              need(report["framePlan"]==[list(x) for x in PLAN] and len(report["frames"])==len(PLAN),"exact actual capture plan")
+              file_hash={};initial={};result=[]
+              for (name,id,before),f in zip(PLAN,report["frames"],strict=True):
+                  need((f["name"],f["id"],f["before"],f["after"],f["width"],f["height"])==(name,id,before,before+2,65,65),"exact actual frame counts/extent "+name)
+                  need(f["backend"]=="webgl2" and "WebGL2" in f["label"] and f["fence"]=="webgl2","actual native fence/backend "+name)
+                  need(all(f["stats"][k]>0 for k in ("instances","triangles","drawCalls")),"positive real geometry stats")
+                  need(f["otherBefore"]==f["otherAfter"],"other owner unaffected by actual draw")
+                  other="B" if id=="A" else "A";o=f["otherBefore"]
+                  if name=="a-initial":need(o is None,"A drawn before B exists")
+                  elif name in ("b-during-a-loss","a-during-b-loss"):lost(o,other)
+                  else:ready(o,other)
+                  c=(root/(name+"-cpu.rgba")).read_bytes();g=(root/(name+"-gpu.rgba")).read_bytes()
+                  png=(root/(name+".png")).read_bytes();scene=(root/(name+".scene.json")).read_bytes()
+                  need(decode_png(png)==(65,65,g),"independent full PNG decode equals stored actual RGBA")
+                  need(pixel(c,id)==f["cpu"],"actual CPU pixels")
+                  need({**pixel(g,id),"pngSha256":D(png)}==f["gpu"],"actual GPU pixels/PNG")
+                  need(D(scene)==f["sceneSha256"] and isinstance(json.loads(scene),dict),"actual full scene")
+                  for suffix,raw in (("-cpu.rgba",c),("-gpu.rgba",g),(".png",png),(".scene.json",scene)):file_hash[name+suffix]=D(raw)
+                  hashes=(D(c),D(g),D(scene))
+                  if id in initial:need(hashes==initial[id],"same owner exact images/scene across loss + reuse")
+                  else:initial[id]=hashes
+                  result.append({"name":name,"owner":id,"frames":[before,before+2],"cpu":D(c),"gpu":D(g),"png":D(png),"scene":D(scene)})
+              need(initial["A"][0]!=initial["B"][0] and initial["A"][1]!=initial["B"][1] and initial["A"][2]!=initial["B"][2],"independent two actual color/scene classes")
+              return result,file_hash
+          def reconstruct(report):
+              need(not report.get("error") and not report.get("cleanupError") and not report.get("browserCloseError") and report["pageErrors"]==[],"complete actual page")
+              need(report["package"]=={"reference":REFERENCE,"members":REFERENCE["npmMembers"],"exactAllBytes":True} and report["packageAfterVerified"] is True,"exact final R35 installed package pre/post byte verification")
+              c=report["checkpoints"];fin=report["final"];need(c["final"]==fin,"exact final checkpoint")
+              expected=["first-create","reuse-for-b","a-native-loss","a-native-return","a-complete","b-native-loss","b-native-return","b-complete","final"]
+              need(list(c)==expected,"exact operation checkpoints")
+              a=c["first-create"];b=c["reuse-for-b"]
+              ready(a["a"]["state"],"A");ready(b["b"]["state"],"B")
+              need(a["a"]["state"]["frameCount"]==b["b"]["state"]["frameCount"]==0 and a["a"]["state"]["nativeEventCount"]==b["b"]["state"]["nativeEventCount"]==0,"independent admission starts clean")
+              for o in (a["a"],b["b"]):
+                  need(re.search(r"WebGL 2",o["adapter"]["version"]) is not None and bool(o["adapter"]["renderer"]),"actual WebGL2 adapter metadata")
+              need(b["independent"]=={"canvas":True,"gl":True,"engine":True} and fin["independent"]=={"gl":True,"canvas":True,"engine":True},"independent actual owners")
+              need(b["beforeA"]==b["afterA"],"ordinary caller reuse not A immediate state mutation")
+              options=fin["options"];need(options==b["options"] and a["options"]==options[:2] and len(options)==4,"exact actual reusable option object snapshots")
+              keys=["autoRestore","backend","onLost","onRestored","samples","shadowMapSize"]
+              for i,(name,o) in enumerate(zip(("before-a-create","admitted-a","mutated-for-b","admitted-b"),options,strict=True)):
+                  target="A" if i<2 else "B"
+                  need(o=={"label":name,"sameObject":True,"backend":"webgl2","samples":1,"shadowMapSize":0,"autoRestore":i>=2,
+                           "lossReceiver":target,"restoreReceiver":target,"keys":keys,"frozen":False,"ms":o["ms"]},"valid ordinary option object reuse only")
+                  if i:need(o["ms"]>=options[i-1]["ms"],"ordered completed creation before reuse")
+              cb=fin["callbacks"];need(len(cb)==4 and [x["kind"] for x in cb]==["lost","restored","lost","restored"],"one actual callback per native loss/return")
+              need(typed_loss(cb[0]["error"]) and typed_loss(cb[2]["error"]) and cb[1]["error"] is None and cb[3]["error"] is None,"exact actual loss vs restored callback kinds")
+              need(all(cb[i]["ms"]>=cb[i-1]["ms"] for i in range(1,4)),"actual callback ordering")
+              seq=[x["receiver"]+":"+x["kind"]+":"+x["phase"] for x in cb]
+              raw_modes={}
+              operations=[]
+              for i,id in enumerate(("A","B")):
+                  k=id.lower();other="B" if id=="A" else "A"
+                  l=c[k+"-native-loss"];r=c[k+"-native-return"];z=c[k+"-complete"]
+                  need(l["operation"]=="loss" and r["operation"]=="native-return" and z["operation"]=="complete-restoration" and l["owner"]==r["owner"]==z["owner"]==id,"actual owner operation identity")
+                  operations.extend([l,r,z])
+                  ready(l["before"][id],id);ready(l["before"][other],other)
+                  lost(l["after"][id],id);ready(l["after"][other],other)
+                  need(l["before"][other]==l["after"][other],"independent live native owner after other loss")
+                  unchanged_cpu(l["before"][id],l["after"][id])
+                  le=l["event"];revent=r["event"]
+                  need(fin["events"][id]==[le,revent],"exact actual native event log")
+                  need(le["owner"]==id and le["type"]=="webglcontextlost" and le["isTrusted"] is True and le["defaultPrevented"] is True and le["nativeLost"] is True and le["sdkState"]=="lost" and typed_loss(le["error"]) and le["phase"]==k+"-loss","trusted actual native loss after SDK handler")
+                  need(revent["owner"]==id and revent["type"]=="webglcontextrestored" and revent["isTrusted"] is True and revent["nativeLost"] is False and revent["phase"]==k+"-return","trusted actual native return after SDK handler")
+                  need(le["ms"]<=revent["ms"] and le["callbackCount"]==2*i+1 and le["callbackCount"]<=revent["callbackCount"]<=2*i+2,"native event callback counts/order")
+                  need(l["callback"]==cb[2*i] and cb[2*i]["states"][id]["sdkState"]=="lost" and cb[2*i]["states"][id]["nativeLost"] is True and cb[2*i]["states"][other]["sdkState"]=="ready","callback while actual target lost and other remains live")
+                  need(cb[2*i]["states"][other]["nativeEventCount"]==2*i,"other native owner no spurious loss")
+                  need(cb[2*i+1]["states"][id]["sdkState"]=="ready" and cb[2*i+1]["states"][id]["nativeLost"] is False and cb[2*i+1]["states"][other]["sdkState"]=="ready","actual restored callback and independent other owner")
+                  lost(r["before"][id],id);ready(r["before"][other],other)
+                  need(r["before"][other]==r["seen"][other],"other native owner not altered by return")
+                  unchanged_cpu(r["before"][id],r["seen"][id])
+                  need(r["seen"][id]["nativeLost"] is False and r["seen"][id]["sameNative"] is True and r["seen"][id]["nativeEventCount"]==2,"native context really returned")
+                  need(r["returnState"]==revent["sdkState"] and z["mode"] in ("manual","auto"),"actual same-event-task restoration policy")
+                  if z["mode"]=="manual":
+                      need(revent["sdkState"]=="lost" and z["manualCalls"]==1 and revent["callbackCount"]==2*i+1,"native return stayed SDK lost before explicit restore")
+                  else:
+                      need(revent["sdkState"] in ("restoring","ready") and z["manualCalls"]==0,"actual automatic restore without SDK manual call")
+                      if revent["sdkState"]=="ready":need(revent["callbackCount"]==2*i+2,"actual auto complete at event observation")
+                  need(z["callbacks"]==cb[:2*i+2],"exact callback log at restoration")
+                  ready(z["after"][id],id);ready(z["after"][other],other)
+                  unchanged_cpu(z["before"][id],z["after"][id]);need(z["before"][other]==z["after"][other],"other owner unchanged during restore")
+                  raw_modes[id]={"mode":z["mode"],"manualCalls":z["manualCalls"],"returnState":revent["sdkState"]}
+              need(fin["operations"]==operations,"exact raw operation trace")
+              need(fin["manualCalls"]=={"A":raw_modes["A"]["manualCalls"],"B":raw_modes["B"]["manualCalls"]},"exact explicit manual invocation counts")
+              ready(fin["final"]["A"],"A");ready(fin["final"]["B"],"B")
+              need([fin["final"][id]["frameCount"] for id in ("A","B")]==[10,8],"exact independent actual engine frame totals")
+              need(fin["final"]["A"]["scene"]==a["a"]["state"]["scene"] and fin["final"]["B"]["scene"]==b["b"]["state"]["scene"],"independent original scenes retained")
+              need(fin["diagnostics"]["firstError"] is None and fin["diagnostics"]["firstLoss"] is None and fin["diagnostics"]["dropped"]==0,"no unexpected GPU diagnostics")
+              need(all(q["method"]=="GET" and (q["path"] in ("/","/favicon.ico") or q["path"].startswith(("/dist/","/wasm/"))) for q in report["requests"]),"only actual local package HTTP")
+              paths={q["path"] for q in report["requests"]}
+              need("/dist/gpu.js" in paths and "/wasm/tria_wasm_gpu_bg.wasm" in paths and "/wasm/tria_wasm_bg.wasm" not in paths,"actual GPU-asset WASM entry only")
+              return {"controlsPass":True,"actualEventBarrier":True,"aRestoreMode":raw_modes["A"]["mode"],"aReturnState":raw_modes["A"]["returnState"],
+                      "manualACalls":raw_modes["A"]["manualCalls"],"bRestoreMode":raw_modes["B"]["mode"],"manualBCalls":raw_modes["B"]["manualCalls"],"callbackSequence":seq}
+          def classify(t):
+              need(t["controlsPass"] is True and t["actualEventBarrier"] is True and t["bRestoreMode"]=="auto" and t["manualBCalls"]==0,"actual independent B auto control")
+              if (t["aRestoreMode"],t["aReturnState"],t["manualACalls"],t["callbackSequence"])==("manual","lost",1,GREEN):
+                  return ("no_gap_observed","OBSERVED_CREATION_OPTIONS_FIXED",True,0)
+              if t["aRestoreMode"]=="auto" and t["aReturnState"] in ("restoring","ready") and t["manualACalls"]==0 and t["callbackSequence"]==RED:
+                  return ("confirmed_guarded_red","OBSERVED_CREATION_OPTIONS_ALIAS",False,1)
+              raise ValueError("mixed or other actual observation; no specific red or no-gap claim")
+          def main():
+              root,rcfile,logfile,out=map(Path,sys.argv[1:5])
+              result={"schema":1,"classification":"inconclusive","classificationVerified":False,"targetPass":False}
+              try:
+                  report_raw=(root/"report.json").read_bytes();r=json.loads(report_raw);rc=int(rcfile.read_text().strip())
+                  need(r["schema"]==1 and r["profile"]=="default" and r["mode"]=="headless" and "--use-angle=swiftshader" in r["flags"] and re.fullmatch(r"\d+\.\d+\.\d+\.\d+",r["browser"]),"actual forced software profile")
+                  verified,hashes=frames(root,r)
+                  need({p.name for p in root.iterdir()}==set(hashes)|{"report.json"} and all(p.is_file() and not p.is_symlink() for p in root.iterdir()),"exact full actual raw inventory")
+                  t=reconstruct(r);need(t==r["target"],"recomputed target from actual raw observations")
+                  status,reported,passed,expected_rc=classify(t)
+                  need((r["status"],r["pass"],rc)==(reported,passed,expected_rc) and r["controlsPass"] is True,"strict specific outcome and exit")
+                  log=logfile.read_text().splitlines()
+                  observed=[json.loads(l.split(" ",1)[1]) for l in log if l.startswith("GL2_FIXED_OPTIONS_FRAME ")]
+                  need(observed==r["frames"],"exact actual raw frame log")
+                  summary=json.loads(next(l for l in reversed(log) if l.strip()))
+                  need(summary=={"status":reported,"pass":passed,"frames":9,"target":t},"exact actual report summary")
+                  result.update(classification=status,classificationVerified=True,targetPass=passed,originalExit=rc,
+                                browser=r["browser"],target=t,actualPngFiles=9,actualRgbaFiles=18,actualSceneFiles=9,
+                                actualTrustedEvents=4,actualCallbacks=4,actualNativeOwners=2,frames=verified,
+                                rawReportSha256=D(report_raw),logSha256=D(logfile.read_bytes()),rawSha256=hashes)
+              except Exception as e:result["validationError"]=str(e) or type(e).__name__
+              out.write_text(json.dumps(result,indent=2)+"\n");print(json.dumps(result,indent=2))
+              return 0 if result["classificationVerified"] else 1
+          if __name__=="__main__":sys.exit(main())
+          GL_GUARD
+          test "$(sha256sum "$EVIDENCE/css-content-box-guard.py" | cut -d' ' -f1)" = "d9c1baf6ec45492127a4ae9e2135a18eaf367e7c6551e044a66da1bb1e648c5c"
+          test "$(sha256sum "$EVIDENCE/fixed-options-guard.py" | cut -d' ' -f1)" = "6f8f28bebafb5f8618be2a4fe2f739b0c45f10b167ea85771e0d011efa376786"
+          set +e
+          python3 "$EVIDENCE/css-content-box-guard.py" --self-test > "$EVIDENCE/css-guard-pure-selftest.log" 2>&1
+          self_rc=$?
+          python3 "$EVIDENCE/css-content-box-guard.py" "$EVIDENCE/css-content-box" "$EVIDENCE/css-content-box-exit.txt" "$EVIDENCE/css-content-box.log" "$EVIDENCE/css-content-box-receipt.json"
+          css_guard_rc=$?
+          python3 "$EVIDENCE/fixed-options-guard.py" "$EVIDENCE/fixed-options" "$EVIDENCE/fixed-options-exit.txt" "$EVIDENCE/fixed-options.log" "$EVIDENCE/fixed-options-receipt.json"
+          gl_guard_rc=$?
+          set -e
+          printf '%s\n' "$self_rc" > "$EVIDENCE/css-guard-pure-selftest-exit.txt"
+          printf '%s\n' "$css_guard_rc" > "$EVIDENCE/css-guard-exit.txt"
+          printf '%s\n' "$gl_guard_rc" > "$EVIDENCE/fixed-options-guard-exit.txt"
+          cat "$EVIDENCE/css-guard-pure-selftest.log"
+          test "$self_rc" = 0
+          test "$css_guard_rc" = 0
+          test "$gl_guard_rc" = 0
+          python3 - <<'PY' | tee "$EVIDENCE/joint-classification.json"
+          import json,os
+          from pathlib import Path
+          e=Path(os.environ["EVIDENCE"])
+          content=json.loads((e/"css-content-box-receipt.json").read_text())
+          options=json.loads((e/"fixed-options-receipt.json").read_text())
+          for r,filename in [(content,"css-content-box-exit.txt"),(options,"fixed-options-exit.txt")]:
+              assert r["classificationVerified"] is True
+              assert (r["classification"],r["targetPass"],r["originalExit"]) in (("confirmed_guarded_red",False,1),("no_gap_observed",True,0))
+              assert r["originalExit"]==int((e/filename).read_text())
+          assert content["actualEntries"]==2 and content["rawRgbaFiles"]==14
+          assert options["actualPngFiles"]==9 and options["actualRgbaFiles"]==18 and options["actualSceneFiles"]==9
+          assert options["actualTrustedEvents"]==4 and options["actualCallbacks"]==4 and options["actualNativeOwners"]==2
+          print(json.dumps({"scope":"Actual independent test-only browser diagnostics on one exact prior installed R35 package. Successful wrapper establishes only each guarded red or observed no-gap; not a product correction.","cssContentBox":{"classification":content["classification"],"targetPass":content["targetPass"],"originalExit":content["originalExit"],"entries":2,"rgba":14},"fixedOptions":{"classification":options["classification"],"targetPass":options["targetPass"],"originalExit":options["originalExit"],"png":9,"rgba":18,"scenes":9,"trustedEvents":4}},indent=2))
+          PY
+      - name: Verify installed original package and exact test-only source unchanged after all witnesses
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee "$EVIDENCE/post-installed-member-receipt.json"
+          import hashlib,json,os
+          from pathlib import Path
+          e=Path(os.environ["EVIDENCE"]);p=Path(os.environ["TRIA_PACKAGE_DIR"]);r=json.loads((e/"npm-web-package-report.json").read_text())
+          expected={x["path"]:(x["bytes"],x["sha256"]) for x in r["files"]}
+          actual={}
+          for f in sorted(p.rglob("*")):
+           assert not f.is_symlink()
+           if f.is_file():
+            b=f.read_bytes();actual[f.relative_to(p).as_posix()]=(len(b),hashlib.sha256(b).hexdigest())
+          assert actual==expected and len(actual)==65
+          print(json.dumps({"members":len(actual),"exactAllBytes":True,"archiveSha256":r["archiveSha256"]},indent=2))
+          PY
+          sha256sum -c "$EVIDENCE/source-fixtures.sha256"
+          test "$(git rev-parse HEAD)" = "b147f80f88aa0726df056dbc18d115a2f7241a69"
+          test "$(git rev-parse HEAD^{tree})" = "16848431472b0d39741b9a8340ca558eb350b5b4"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          python3 -B scripts/web_sources.py 2>&1 | tee "$EVIDENCE/fresh-binding-after.log"
+      - name: Hash original diagnostic evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$EVIDENCE"
+          cd "$EVIDENCE"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r36-joint-browser-baselines
+          path: ${{ runner.temp }}/r36-joint-browser-evidence
+          if-no-files-found: error
