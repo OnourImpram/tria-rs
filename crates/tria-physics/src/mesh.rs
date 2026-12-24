@@ -145,23 +145,154 @@ impl TriangleMesh {
     /// Whether the surface around `region` falls away from `direction` on all sides, so that
     /// nothing next to it is closer.
     fn closest(&self, triangle: &Triangle, region: Region, direction: Vec3) -> bool {
+        self.closest_with_tolerance(triangle, region, direction, SQUARE)
+    }
+
+    fn closest_with_tolerance(
+        &self,
+        triangle: &Triangle,
+        region: Region,
+        direction: Vec3,
+        tolerance: f32,
+    ) -> bool {
         let (start, end) = match region {
             Region::Face => return true,
             Region::Edge(k) => triangle.edges[k],
             Region::Corner(k) => triangle.points[k],
         };
         let ways = &self.ways[start as usize..end as usize];
-        ways.iter().all(|way| way.dot(direction) <= SQUARE)
+        ways.iter().all(|way| way.dot(direction) <= tolerance)
     }
 
     /// The first hit of a ray from either side: distance and normal towards the ray.
     pub fn raycast(&self, origin: Vec3, direction: Vec3) -> Option<(f32, Vec3)> {
+        self.ray_hit(origin, direction, f32::INFINITY, false)
+    }
+
+    /// The nearest front face along a finite center path. A closer back face must not
+    /// hide a front face behind it (unlike filtering a two-sided raycast afterwards).
+    pub(crate) fn front_hit(
+        &self,
+        origin: Vec3,
+        direction: Vec3,
+        limit: f32,
+    ) -> Option<(f32, Vec3)> {
+        // The public raycast is unbounded, but an unrelated floor far along the ray
+        // should not trigger a tree traversal on every fast step.
+        let end = origin + direction * limit;
+        if !Aabb::new(origin.min(end), origin.max(end))?.touches(self.bounds) {
+            return None;
+        }
+        self.ray_hit(origin, direction, limit, true)
+    }
+
+    /// First entry of a moving sphere into the front side of a mesh. The swept
+    /// bounds limit the triangle set, then each candidate contributes its face,
+    /// edge cylinders and vertex spheres. The discrete contact feature and
+    /// adjacency checks are reused with a tighter sweep tolerance, so internal
+    /// seams do not report impacts on a nearly tangent trajectory.
+    pub(crate) fn sphere_hit(
+        &self,
+        origin: Vec3,
+        direction: Vec3,
+        limit: f32,
+        radius: f32,
+    ) -> Option<(f32, Vec3)> {
+        let end = origin + direction * limit;
+        let reach = Vec3::splat(radius);
+        let bounds = Aabb::new(origin.min(end) - reach, origin.max(end) + reach)?;
+        if !bounds.touches(self.bounds) {
+            return None;
+        }
+        let dir = direction.to_array().map(f64::from);
+        let mut best = None;
+        self.near(bounds, |t| {
+            // Validate each analytic entry against the *finite* triangle and
+            // neighboring features. Reject tangencies and exit roots.
+            let mut consider = |distance: f32| {
+                if !distance.is_finite()
+                    || distance < 0.0
+                    || distance > limit
+                    || best.is_some_and(|(d, _)| distance >= d)
+                {
+                    return;
+                }
+                let center = origin + direction * distance;
+                let (point, region) = closest_on_triangle(center, t);
+                let away = center - point;
+                // A candidate on an infinite edge/cylinder might hit a
+                // different feature first. Allow modest local f32 rounding.
+                if (away.length() - radius).abs() > radius * 0.01 {
+                    return;
+                }
+                let normal = match region {
+                    Region::Face => t.normal,
+                    _ => match away.try_normalize() {
+                        Some(normal) => normal,
+                        None => return,
+                    },
+                };
+                if away.dot(t.normal) < 0.0
+                    || normal.dot(t.normal) <= 0.0
+                    // A discrete manifold tolerates approximate perpendicularity,
+                    // but a sweep that stops the whole step must not treat tiny
+                    // seam errors or numerical tangencies as impact events.
+                    || direction.dot(normal) >= -1e-5
+                    || !self.closest_with_tolerance(t, region, normal, 8.0 * f32::EPSILON)
+                {
+                    return;
+                }
+                best = Some((distance, normal));
+            };
+            let facing = direction.dot(t.normal);
+            if facing < 0.0 {
+                let height = (origin - t.corners[0]).dot(t.normal);
+                consider((radius - height) / facing);
+            }
+            // Re-express the displacement perpendicular to each edge in
+            // double precision before solving its cylinder entry.
+            for k in 0..3 {
+                let a = t.corners[k];
+                let offset = (origin - a).to_array().map(f64::from);
+                if let Some(d) = entry_distance(offset, dir, radius) {
+                    consider(d);
+                }
+                let edge = (t.corners[(k + 1) % 3] - a).to_array().map(f64::from);
+                let square = dot64(edge, edge);
+                if square == 0.0 {
+                    continue;
+                }
+                let perpendicular = |v: [f64; 3]| {
+                    let scale = dot64(v, edge) / square;
+                    std::array::from_fn(|i| v[i] - scale * edge[i])
+                };
+                if let Some(d) = entry_distance(perpendicular(offset), perpendicular(dir), radius) {
+                    consider(d);
+                }
+            }
+        });
+        best
+    }
+
+    fn ray_hit(
+        &self,
+        origin: Vec3,
+        direction: Vec3,
+        limit: f32,
+        front_only: bool,
+    ) -> Option<(f32, Vec3)> {
         let ray = Ray::new(origin, direction)?;
         let (_, hit) = self.tree.nearest(ray, |i| {
             let t = &self.triangles[i];
+            let front = t.normal.dot(direction) < 0.0;
+            if front_only && !front {
+                return None;
+            }
             let [a, b, c] = t.corners;
             let hit = ray.intersect_triangle(a, b, c)?;
-            let front = t.normal.dot(direction) < 0.0;
+            if hit.distance > limit {
+                return None;
+            }
             let normal = if front { t.normal } else { -t.normal };
             Some((hit.distance, (hit.distance, normal)))
         })?;
@@ -502,6 +633,25 @@ fn cut(polygon: &[Vec3], normal: Vec3, offset: f32) -> Vec<Vec3> {
         }
     }
     out
+}
+
+fn dot64(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a.into_iter().zip(b).map(|(a, b)| a * b).sum()
+}
+
+/// Entry (not exit) into a sphere/cylinder of radius `r`. The other root
+/// is often far from zero, so use the stable reciprocal form for the near
+/// root. Starting inside is left to the ordinary overlap solver.
+fn entry_distance(offset: [f64; 3], direction: [f64; 3], r: f32) -> Option<f32> {
+    let a = dot64(direction, direction);
+    let b = dot64(offset, direction);
+    let c = dot64(offset, offset) - f64::from(r).powi(2);
+    let discriminant = b * b - a * c;
+    if a <= 0.0 || b >= 0.0 || c < 0.0 || discriminant <= 0.0 {
+        return None;
+    }
+    let distance = (c / (-b + discriminant.sqrt())) as f32;
+    distance.is_finite().then_some(distance)
 }
 
 /// Shares along the lines `p + d * s` and `q + e * t` where they come closest, or `None` for

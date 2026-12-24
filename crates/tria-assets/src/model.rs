@@ -195,6 +195,10 @@ impl Material {
     /// one that of the first of the normal, metallic-roughness, occlusion and emissive textures.
     #[must_use]
     pub fn uv_set(&self) -> usize {
+        self.primary_uv().set
+    }
+    /// Coordinates and transform of the slot selected by [`Self::uv_set`].
+    pub(crate) fn primary_uv(&self) -> UvTransform {
         let used = [
             (self.base_color_texture, self.uv.base_color),
             (self.normal_texture, self.uv.normal),
@@ -203,7 +207,7 @@ impl Material {
             (self.emissive_texture, self.uv.emissive),
         ];
         let first = used.into_iter().find(|(texture, _)| texture.is_some());
-        first.map_or(0, |(_, uv)| uv.set)
+        first.map_or_else(UvTransform::default, |(_, uv)| uv)
     }
     /// Returns `emissive * pbr_extensions.emissive_strength` without clamping values above `1.0`.
     #[must_use]

@@ -889,3 +889,123 @@ fn even_light_survives_a_scene_file() {
     other.import_scene_json(&plain).unwrap();
     assert_ne!(before, other.render_cpu().unwrap());
 }
+
+#[test]
+fn web_physics_joints_release_removed_bodies_without_retargeting() {
+    let mut e = engine();
+    let node = |e: &mut TriaEngine, x: f32| {
+        e.add_node("ball", None, None, None, &at([x, 2., 0.]), true)
+            .unwrap()
+    };
+    let fixed = node(&mut e, 0.);
+    let bob = node(&mut e, 1.);
+    let a = e.add_physics_sphere(fixed, 0.1, 0.).unwrap();
+    let b = e.add_physics_sphere(bob, 0.1, 1.).unwrap();
+    let j = e
+        .join_physics_distance(a, b, &[0., 2., 0.], &[1., 2., 0.])
+        .unwrap();
+    for _ in 0..180 {
+        e.step_physics(1. / 60.).unwrap();
+    }
+    let p = e.node_values(bob).unwrap();
+    assert!((p[0].hypot(p[1] - 2.) - 1.).abs() < 0.025, "{p:?}");
+    e.remove_node(fixed).unwrap();
+    let replacement = node(&mut e, 10.);
+    let c = e.add_physics_sphere(replacement, 0.2, 1.).unwrap();
+    assert_ne!(a, c);
+    assert!(e.join_physics_ball(a, b, &[0.; 3]).is_err());
+    assert!(e.remove_physics_joint(j).is_err());
+    assert!(e.join_physics_hinge(b, c, &[0.; 3], &[0.; 3]).is_err());
+    let hinge = e.join_physics_hinge(b, c, &[0.; 3], &[0., 0., 1.]).unwrap();
+    e.remove_physics_joint(hinge).unwrap();
+    let new_joint = e.join_physics_ball(b, c, &[0.; 3]).unwrap();
+    e.import_scene_json(r#"{"nodes":[]}"#).unwrap();
+    assert!(e.remove_physics_joint(new_joint).is_err());
+    assert_ne!(e.add_physics_ground(0.).unwrap(), a);
+}
+
+#[test]
+fn web_physics_triangle_collider_keeps_geometry_snapshot() {
+    let mut e = engine();
+    let geom = quad(&mut e);
+    let h = 0.5_f32.sqrt();
+    assert!(e.add_physics_mesh(geom, &[0.; 3], &[0.; 4]).is_err());
+    assert!(
+        e.add_physics_mesh(geom, &[0.; 2], &[0., 0., 0., 1.])
+            .is_err()
+    );
+    let floor = e
+        .add_physics_mesh(geom, &[0., 1., 0.], &[-h, 0., 0., h])
+        .unwrap();
+    e.remove_geometry(geom).unwrap();
+    let node = e
+        .add_node("ball", None, None, None, &at([0., 3., 0.]), true)
+        .unwrap();
+    let body = e.add_physics_sphere(node, 0.25, 1.).unwrap();
+    assert_ne!(floor, body);
+    for _ in 0..240 {
+        assert_eq!(e.step_physics(1. / 60.).unwrap(), 2);
+    }
+    let y = e.node_values(node).unwrap()[1];
+    assert!((y - 1.25).abs() < 0.02, "{y}");
+}
+
+#[test]
+fn physics_raycast_maps_live_handles_and_ignores_retired_bodies() {
+    let mut e = engine();
+    let node = |e: &mut TriaEngine| {
+        e.add_node("capsule", None, None, None, &at([0., 2., 0.]), true)
+            .unwrap()
+    };
+    let old = node(&mut e);
+    let dead = e.add_physics_capsule(old, 0.25, 0.5, 0.).unwrap();
+    let cast = |e: &TriaEngine| {
+        e.raycast_physics(&[0., 5., 0.], &[0., -2., 0.], 10.)
+            .unwrap()
+    };
+    let before = cast(&e);
+    assert_eq!(before[0], f64::from(dead));
+    assert!((before[1] - 2.25).abs() < 1e-5);
+    e.remove_node(old).unwrap();
+    assert!(cast(&e).is_empty());
+    // A retired slot is an internal sensor: even a ray aimed directly at it cannot hit it.
+    assert!(
+        e.raycast_physics(&[1e9, 1e9, 1e9], &[0., 1., 0.], 100.)
+            .unwrap()
+            .is_empty()
+    );
+    let ground = e.add_physics_ground(0.).unwrap();
+    let live = node(&mut e);
+    let body = e.add_physics_capsule(live, 0.25, 0.5, 1.).unwrap();
+    assert_ne!(dead, body);
+    assert_eq!(cast(&e)[0], f64::from(body));
+    assert!(
+        e.raycast_physics(&[0., 5., 0.], &[0., -1., 0.], 2.)
+            .unwrap()
+            .is_empty()
+    );
+    for _ in 0..180 {
+        e.step_physics(1. / 60.).unwrap();
+    }
+    let values = cast(&e);
+    assert_eq!(values[0], f64::from(body));
+    assert!((values[1] - 3.5).abs() < 0.04, "{values:?}");
+    assert!((values[3] - 1.5).abs() < 0.04, "{values:?}");
+    assert!((values[6] - 1.).abs() < 1e-5, "{values:?}");
+    e.remove_node(live).unwrap();
+    assert_eq!(cast(&e)[0], f64::from(ground));
+    e.import_scene_json(r#"{"nodes":[]}"#).unwrap();
+    assert!(cast(&e).is_empty());
+    let new_ground = e.add_physics_ground(0.).unwrap();
+    assert_ne!(ground, new_ground);
+    assert_eq!(cast(&e)[0], f64::from(new_ground));
+    assert!(e.raycast_physics(&[0.; 3], &[0.; 3], 10.).is_err());
+    assert!(
+        e.raycast_physics(&[f32::NAN, 0., 0.], &[0., 1., 0.], 10.)
+            .is_err()
+    );
+    assert!(
+        e.raycast_physics(&[0.; 3], &[0., 1., 0.], f32::INFINITY)
+            .is_err()
+    );
+}

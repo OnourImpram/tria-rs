@@ -89,6 +89,29 @@ fn a_refused_resource_is_named_and_a_large_one_is_bounded() {
 /// A square with two UV sets, the second twice as large, and stripes on the maps in `slots`,
 /// each with the set it reads.
 fn striped(slots: &[(&str, usize)]) -> Imported {
+    striped_scene(slots, &[Some(2)], &[0]).unwrap()
+}
+
+// Each mesh uses accessor 1 for UV0 and optionally the specified accessor for UV1.
+// Nodes can share meshes; only the selected ones become stage bindings.
+fn striped_scene(
+    slots: &[(&str, usize)],
+    uv1: &[Option<usize>],
+    nodes: &[usize],
+) -> Result<Imported, ImportError> {
+    let primitives = uv1.iter().map(|set| {
+        let attr = set.map_or(String::new(), |i| format!(r#","TEXCOORD_1":{i}"#));
+        format!(r#"{{"primitives":[{{"attributes":{{"POSITION":0,"TEXCOORD_0":1{attr}}},"mode":6,"material":0}}]}}"#)
+    }).collect::<Vec<_>>().join(",");
+    let members = nodes
+        .iter()
+        .map(|n| format!(r#"{{"mesh":{n}}}"#))
+        .collect::<Vec<_>>()
+        .join(",");
+    let roots = (0..nodes.len())
+        .map(|i| i.to_string())
+        .collect::<Vec<_>>()
+        .join(",");
     let corners = [[-1.0_f32, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]];
     let mut buffer: Vec<f32> = corners.iter().flat_map(|[x, y]| [*x, *y, 0.0]).collect();
     for size in [1.0, 2.0] {
@@ -110,9 +133,7 @@ fn striped(slots: &[(&str, usize)]) -> Imported {
         "type":"VEC2"}},{{"bufferView":2,"componentType":5126,"count":4,"type":"VEC2"}}],
         "images":[{{"uri":"p"}}],"textures":[{{"source":0}}],"materials":[{{"name":"wall",
         "emissiveFactor":[1,1,1],"pbrMetallicRoughness":{{"metallicFactor":0{inner}}}{outer}}}],
-        "meshes":[{{"primitives":[{{"attributes":{{"POSITION":0,"TEXCOORD_0":1,"TEXCOORD_1":2}},
-        "mode":6,"material":0}}]}}],
-        "nodes":[{{"mesh":0}}],"scenes":[{{"nodes":[0]}}],"scene":0}}"#
+        "meshes":[{primitives}],"nodes":[{members}],"scenes":[{{"nodes":[{roots}]}}],"scene":0}}"#
     );
     let stripes = [255, 0, 0, 255, 0, 255, 0, 255];
     let image = tria::render::encode_png(2, 1, &stripes).unwrap();
@@ -122,7 +143,6 @@ fn striped(slots: &[(&str, usize)]) -> Imported {
             _ => image.clone(),
         })
     })
-    .unwrap()
 }
 
 #[test]
@@ -157,7 +177,63 @@ fn a_map_never_reads_the_wrong_uv_set() {
     assert_eq!(back.warnings.len(), 2);
     assert_eq!(
         back.warnings[0],
-        "material 0 (\"wall\"): the occlusion texture is ignored, it uses UV set 1 and the other \
-         textures use set 0. A material can use one set"
+        "material 0 (\"wall\"), variant first used on mesh 0 primitive 0: \
+         the occlusion texture is ignored; its UV set 1 cannot be read as set 0"
+    );
+}
+
+#[test]
+fn incompatible_uvs_only_affect_the_primitive_that_uses_them() {
+    let slots = [("baseColorTexture", 0), ("emissiveTexture", 1)];
+    // One source material. Mesh 0 stores identical UV sets, mesh 1 distinct sets,
+    // and mesh 2 duplicates mesh 0's layout. Mesh 1 is instanced twice.
+    let scene = striped_scene(&slots, &[Some(1), Some(2), Some(1)], &[0, 1, 2, 1]).unwrap();
+    let mat_at = |i: usize| scene.stage.node_bindings(scene.nodes[i].unwrap())[0].material;
+    let compatible = scene.stage.materials.get(mat_at(0)).unwrap();
+    let different = scene.stage.materials.get(mat_at(1)).unwrap();
+    assert!(
+        compatible.emissive_texture.is_some(),
+        "an unrelated mesh disabled this map"
+    );
+    assert!(different.emissive_texture.is_none());
+    assert_eq!(
+        mat_at(0),
+        mat_at(2),
+        "equivalent variants should share a handle"
+    );
+    assert_eq!(
+        mat_at(1),
+        mat_at(3),
+        "instancing must not duplicate variants"
+    );
+    assert_eq!(scene.warnings.len(), 1);
+    assert!(std::sync::Arc::ptr_eq(
+        compatible.texture.as_ref().unwrap(),
+        different.texture.as_ref().unwrap()
+    ));
+
+    let scene = striped_scene(&slots, &[Some(1), Some(2)], &[0]).unwrap();
+    let binding = scene.stage.node_bindings(scene.nodes[0].unwrap())[0];
+    assert!(
+        scene
+            .stage
+            .materials
+            .get(binding.material)
+            .unwrap()
+            .emissive_texture
+            .is_some()
+    );
+    assert!(
+        scene.warnings.is_empty(),
+        "uninstantiated meshes must not affect diagnostics"
+    );
+}
+
+#[test]
+fn non_base_map_referencing_a_missing_primary_set_is_rejected() {
+    let result = striped_scene(&[("emissiveTexture", 1)], &[None], &[0]);
+    assert!(
+        matches!(result, Err(ImportError::Asset(AssetError::Invalid(_)))),
+        "a nonzero UV set must not silently sample (0,0)"
     );
 }

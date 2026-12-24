@@ -45,7 +45,7 @@ inverse(mesh world) × joint world × inverse bind
 
 Apply animation to the scene before computing the palette. Use each frame's undeformed rest geometry as input. If an asset has morph targets, apply its current morph weights before skinning. Each vertex supports four joint indices and weights. Positive weights are normalized. Zero-weight slots are ignored. An invalid active index, negative weight or zero total fails.
 
-The CPU path blends matrices per vertex. Normals use the inverse transpose of that blended transform, treating the weights as locally constant. Singular blends with nonzero normals fail explicitly. The result preserves UVs and triangle indices and recomputes bounds. It allocates a new mesh, so rebuild any spatial index for the result. There is no dual-quaternion deformation. To skin on the GPU, put the palette in `Stage::skin_palettes`, or use `Motion::sample_gpu` for an imported model. The mesh then stays in its rest pose, also for picking.
+The CPU path blends matrices per vertex. Normals use the inverse transpose of that blended transform, treating the weights as locally constant. Singular blends with nonzero normals fail explicitly. The result preserves UVs and triangle indices and recomputes bounds. It allocates a new mesh, so rebuild any spatial index for the result. There is no dual-quaternion deformation. To skin on the GPU, put the palette in `Stage::skin_palettes`, or use `Motion::sample_gpu` for an imported model. The stored mesh stays in its rest pose. Triangle picking evaluates the snapshot’s morph and skin deformation before building its spatial index; custom shader displacement is excluded.
 
 ## Geometry and interaction
 

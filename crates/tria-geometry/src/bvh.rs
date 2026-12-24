@@ -363,27 +363,56 @@ impl BoundsBvh {
     }
 }
 
-/// Balanced, median-split bounding volume hierarchy borrowing an immutable mesh.
+#[derive(Clone, Debug)]
+enum IndexedMesh<'a> {
+    Borrowed(&'a MeshData),
+    Owned(std::sync::Arc<MeshData>),
+}
+
+impl IndexedMesh<'_> {
+    fn get(&self) -> &MeshData {
+        match self {
+            Self::Borrowed(mesh) => mesh,
+            Self::Owned(mesh) => mesh,
+        }
+    }
+}
+
+/// Balanced, median-split bounding volume hierarchy over an immutable mesh.
 ///
 /// Queries are allocation-free. Rebuild after deformation. An empty mesh
 /// creates an empty tree whose queries always return `None`.
 #[derive(Clone, Debug)]
 pub struct MeshBvh<'a> {
-    mesh: &'a MeshData,
+    mesh: IndexedMesh<'a>,
     tree: BoundsBvh,
 }
 
+impl MeshBvh<'static> {
+    /// Owns and indexes a mesh, e.g. a baked pose with no separate owner.
+    /// Cloning the tree still shares its immutable mesh data.
+    #[must_use]
+    pub fn from_owned(mesh: MeshData) -> Self {
+        Self::build(IndexedMesh::Owned(std::sync::Arc::new(mesh)))
+    }
+}
+
 impl<'a> MeshBvh<'a> {
-    /// Builds once without altering the mesh or reordering its index buffer.
+    /// Borrows and indexes a mesh without altering it or reordering its indices.
     #[must_use]
     pub fn new(mesh: &'a MeshData) -> Self {
+        Self::build(IndexedMesh::Borrowed(mesh))
+    }
+
+    fn build(source: IndexedMesh<'a>) -> Self {
+        let mesh = source.get();
         let tree = BoundsBvh::new((0..mesh.triangle_count()).map(|triangle| {
             let [a, b, c] = mesh.triangle(triangle).map(|v| v.position);
             let bounds =
                 Aabb::new(a.min(b).min(c), a.max(b).max(c)).expect("finite mesh positions");
             (triangle, bounds)
         }));
-        Self { mesh, tree }
+        Self { mesh: source, tree }
     }
 
     /// Number of branch and leaf nodes.
@@ -397,7 +426,7 @@ impl<'a> MeshBvh<'a> {
     pub fn intersect(&self, ray: Ray) -> Option<MeshHit> {
         self.tree
             .nearest(ray, |id| {
-                self.mesh.hit(id, ray).map(|hit| (hit.distance, hit))
+                self.mesh.get().hit(id, ray).map(|hit| (hit.distance, hit))
             })
             .map(|(_, hit)| hit)
     }

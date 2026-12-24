@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use tria::{geometry::compute_tangents, prelude::*};
+use tria::{geometry::compute_tangents, prelude::*, render::TextureTransform};
 use tria_wgpu::{Options, Renderer};
 
 const SIZE: (u32, u32) = (240, 160);
@@ -302,4 +302,152 @@ fn tone_maps_agree() {
         ("neutral", mapped(ToneMapMode::Neutral, 1.0)),
         ("neutral bright", mapped(ToneMapMode::Neutral, 4.0)),
     ]);
+}
+
+/// Read back flat patches, not an image average: even if both backends develop the
+/// same color error the independent reference and its single sRGB encode still fail.
+#[test]
+#[ignore = "requires an adapter supporting an HDR render target"]
+fn agx_hdr_patches_match_reference_on_both_backends() {
+    use tria_wgpu::wgpu::TextureFormat;
+
+    let mut cpu = SoftwareFramebuffer::new(8, 8).unwrap();
+    for force_tier1 in [false, true] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count: 1,
+            shadow_size: 0,
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        assert_eq!(
+            gpu.hdr_format(),
+            TextureFormat::Rgba16Float,
+            "a linear passthrough fallback does not exercise the AgX shader"
+        );
+        for (clear, exposure, expected) in [
+            ([0.18, 0.18, 0.18, 1.0], 1.0, [128_u8, 128, 128, 255]),
+            ([1.0, 0.125, 0.0025, 1.0], 4.0, [254, 191, 152, 255]),
+            ([0.0, 1.0, 0.0, 1.0], 4.0, [201, 240, 173, 255]),
+            ([0.0, 0.00125, 1.0, 1.0], 8.0, [168, 198, 255, 255]),
+        ] {
+            let mut frame = Frame::new(Mat4::IDENTITY, Vec3::ZERO);
+            frame.clear = clear;
+            frame.post_process.tone_map = ToneMapMode::AgX;
+            frame.post_process.exposure = exposure;
+            cpu.render(&frame).unwrap();
+            let mapped = gpu.render_to_rgba(&frame, 8, 8).unwrap().rgba;
+            assert_eq!(mapped.len(), 8 * 8 * 4);
+            for (cpu_pixel, gpu_pixel) in cpu.pixels().iter().zip(mapped.chunks_exact(4)) {
+                assert_eq!(*cpu_pixel, expected, "CPU, patch {clear:?}");
+                for (actual, gold) in gpu_pixel.iter().zip(expected) {
+                    // Input is stored in rgba16float; output is normalized to RGBA8.
+                    assert!(
+                        actual.abs_diff(gold) <= 1,
+                        "{}: {clear:?} gives {gpu_pixel:?}, expected {expected:?}",
+                        gpu.backend_label()
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires a GPU or software adapter"]
+fn nearest_and_linear_samplers_keep_separate_cache_entries() {
+    let texture = Texture::new(2, 1, vec![255, 0, 0, 255, 0, 255, 0, 255]).unwrap();
+    let point = Arc::new(
+        texture
+            .clone()
+            .with_filter(TextureFilter::Nearest)
+            .with_mipmaps(),
+    );
+    let linear = Arc::new(texture);
+    let eye = Vec3::Z * 10.0;
+    let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+    let projection = Mat4::orthographic_rh_zo(-2.0, 2.0, -2.0, 2.0, 0.1, 20.0).unwrap();
+    let mut cases = Vec::new();
+    for minified in [false, true] {
+        let mut stage = Stage::default();
+        for (x, texture) in [(-1.0, point.clone()), (1.0, linear.clone())] {
+            let material = Material {
+                texture: Some(texture),
+                unlit: true,
+                base_color_uv: if minified && x < 0.0 {
+                    TextureTransform {
+                        scale: [31.0, 1.0],
+                        offset: [0.123, 0.0],
+                        ..Default::default()
+                    }
+                } else {
+                    TextureTransform::default()
+                },
+                ..Default::default()
+            };
+            add(
+                &mut stage,
+                MeshData::plane(2.0, 4.0).unwrap(),
+                material,
+                Vec3::X * x,
+            );
+        }
+        cases.push(
+            stage
+                .extract_with_camera(view, projection, eye, true)
+                .unwrap(),
+        );
+    }
+    let mut cpu = SoftwareFramebuffer::new(80, 80).unwrap();
+    for force_tier1 in [false, true] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count: 1,
+            shadow_size: 0,
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        eprintln!("nearest test adapter: {}", gpu.backend_label());
+        for (case_id, frame) in cases.iter().enumerate() {
+            cpu.render(frame).unwrap();
+            let actual = gpu.render_to_rgba(frame, 80, 80).unwrap().rgba;
+            assert_eq!(actual.len(), 80 * 80 * 4);
+            let idx = |x: usize| 39 * 80 + x;
+            let expected = |x: usize| {
+                let u = (x as f32 + 0.5) / 40.0;
+                let u = if case_id == 1 { u * 31.0 + 0.123 } else { u };
+                if u.rem_euclid(1.0) < 0.5 {
+                    [255, 0, 0, 255]
+                } else {
+                    [0, 255, 0, 255]
+                }
+            };
+            for x in 1..39 {
+                let gold = expected(x);
+                assert_eq!(cpu.pixels()[idx(x)], gold, "CPU point at {x}");
+                assert_eq!(
+                    actual[4 * idx(x)..4 * idx(x) + 4],
+                    gold,
+                    "{} point at {x}",
+                    gpu.backend_label()
+                );
+            }
+            for x in 41..79 {
+                let p = cpu.pixels()[idx(x)];
+                assert!(
+                    actual[4 * idx(x)..4 * idx(x) + 4]
+                        .iter()
+                        .zip(p)
+                        .all(|(a, b)| a.abs_diff(b) <= 2),
+                    "{} default linear sampling at {x}",
+                    gpu.backend_label()
+                );
+            }
+            let middle = &actual[4 * idx(59)..4 * idx(59) + 4];
+            assert!(
+                middle[0] > 100 && middle[1] > 100,
+                "linear sampler must still interpolate"
+            );
+        }
+    }
 }

@@ -143,21 +143,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | Physics and sound | Rigid bodies, joints, static triangle meshes, sensors, rays, and a 3D sound mixer that gives you samples to play |
 | Tools | Orbit, trackball, arcball, fly and drag controls, a transform gizmo, undo, picking, `inspect` for a report of a scene in text |
 
-The web package has scenes, models, materials, lights, picking, orbit controls and image effects. Its physics has only ground, spheres and boxes. Joints, sound, text, simplification, drag controls, the gizmo, HDR environments and file export other than PNG and JSON are in Rust only.
+The web package has scenes, models, materials, lights, picking, orbit controls and image effects. Its physics includes ground, spheres, boxes, capsules, fixed triangle terrain, ray queries and ball, hinge and distance joints. Sound, text, simplification, drag controls, the gizmo, HDR environments and file export other than PNG and JSON are in Rust only.
 
 ## What three.js has and Tria.rs does not
 
 three.js is older, larger and better tested on real devices, and it has far more examples. Use it if you need one of these:
 
-- WebXR, stereo cameras and other headset support.
+- WebXR and headset support. Native Rust provides cube and off-axis stereo camera views, not automatic environment capture.
 - Loaders for FBX, USD, COLLADA, 3MF, SVG and many more, and AVIF images.
 - Refraction. `transmission` in Tria.rs only makes a surface see-through, and shows a bent image of the environment.
 - Global illumination: `SSGINode`, light probe grids, light maps.
 - A shading language that covers materials, effects and compute shaders (TSL). Tria.rs has a smaller shader graph for materials, and no compute shaders of your own.
-- Picking of lines, points, sprites and splats, and of GPU skins and morph targets in their present pose. Tria.rs picks triangles, and a mesh that the GPU deforms is picked in its rest pose.
+- Full picking coverage for splats, particles and native one-pixel points/lines. Tria.rs picks posed triangles and supports styled line and sprite geometry via native viewport pixel picking; shader displacement and transparency are not reflected.
 - Indirect draws and occlusion queries of the GPU. Tria.rs culls on the CPU.
-- Mirrors, cube cameras, a drawn sky, textures drawn by the engine itself, decals and lens flares.
-- Blend modes, stencil, clipping planes, depth settings and a nearest-pixel texture filter for each material.
+- Mirrors, automatic cube render targets, a drawn sky, textures drawn by the engine itself, decals and lens flares.
+- Blend modes, stencil, clipping planes, custom depth settings and arbitrary texture filter combinations. Native textures now support linear and nearest level-zero sampling.
 
 [docs/THREEJS_REFERENCE.md](docs/THREEJS_REFERENCE.md) compares both, feature by feature. What Tria.rs adds is the CPU renderer, the text report of a scene, the command and MCP server, physics without another library, and native programs without a JavaScript engine.
 
@@ -168,8 +168,8 @@ Speed was last compared for version 1.0.0, in [this report](docs/THREEJS_V1_BENC
 | Path | How |
 |---|---|
 | Core crates and CPU renderer | `python3 scripts/check.py --group core`, on Linux, Windows and macOS in CI |
-| GPU renderer against the CPU renderer | `cargo test --manifest-path crates/tria-wgpu/Cargo.toml -- --ignored --test-threads=1`. The changes since 1.0.0 were tested this way on the WebGL2 class path with a software driver |
-| WebGPU, Vulkan and DirectX 12 | Only in [CI](.github/workflows/ci.yml): the same GPU tests on software drivers, and the demo and the web package in Chromium on Linux. Metal tests run if the CI machine has an adapter |
+| GPU renderer against the CPU renderer | `cargo test --manifest-path crates/tria-wgpu/Cargo.toml -- --ignored --test-threads=1`. Round 3 ran 31 parity scenes on Mesa software Vulkan, with separate Full and Tier 1 material checks; see [evidence](docs/evidence/round3-vulkan-parity.json). |
+| WebGPU, Vulkan and DirectX 12 | Also in [CI](.github/workflows/ci.yml): the same GPU tests on software drivers, and the demo and the web package in Chromium on Linux. Metal tests run if the CI machine has an adapter |
 | WebGL2 in browsers | CI opens the demo in Chromium, Firefox and WebKit, and the web package in Chromium |
 | Web package | `npm test` in `packages/tria-web`, without a browser |
 | Real graphics cards and phones | Version 1.0.0 ran on one NVIDIA card, see the [validation report](docs/VALIDATION_REPORT.md). Nothing newer is recorded |

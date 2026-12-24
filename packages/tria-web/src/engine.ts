@@ -17,6 +17,9 @@ import type {
   ToneMap,
   AnimateOptions,
   Bounds,
+  BodyId,
+  PhysicsRaycastHit,
+  JointId,
   CameraOptions,
   CameraState,
   DirectionalLightOptions,
@@ -1102,29 +1105,89 @@ export class Physics {
   }
 
   /** Adds an endless floor at this height. */
-  addGround(y = 0): number {
-    return this.raw.add_physics_ground(y);
+  addGround(y = 0): BodyId {
+    return this.raw.add_physics_ground(checkNumber("height", y));
   }
 
   /** Lets a node fall and bounce as a ball. Mass 0 makes it immovable. */
-  addSphere(nodeId: NodeId, radius: number, mass: number): number {
-    return this.raw.add_physics_sphere(checkId("nodeId", nodeId), radius, mass);
+  addSphere(nodeId: NodeId, radius: number, mass: number): BodyId {
+    return this.raw.add_physics_sphere(checkId("nodeId", nodeId), checkNumber("radius", radius), checkNumber("mass", mass));
   }
 
   /** Lets a node fall and tumble as a box. Mass 0 makes it immovable. */
-  addBox(nodeId: NodeId, halfExtents: Vec3Tuple, mass: number): number {
+  addBox(nodeId: NodeId, halfExtents: Vec3Tuple, mass: number): BodyId {
+    checkTuple("halfExtents", halfExtents, 3);
     return this.raw.add_physics_box(
       checkId("nodeId", nodeId),
       halfExtents[0],
       halfExtents[1],
       halfExtents[2],
-      mass,
+      checkNumber("mass", mass),
     );
+  }
+
+  /**
+   * A capsule aligned with the node's local +Y. Its cylinder extends `halfHeight` on each
+   * side of the center, plus the radius of its rounded ends. Mass 0 makes it immovable.
+   */
+  addCapsule(nodeId: NodeId, radius: number, halfHeight: number, mass: number): BodyId {
+    return this.raw.add_physics_capsule(
+      checkId("nodeId", nodeId),
+      checkNumber("radius", radius),
+      checkNumber("halfHeight", halfHeight),
+      checkNumber("mass", mass),
+    );
+  }
+
+  /**
+   * The nearest solid physics collider along a world-space ray, ignoring visibility and
+   * render-only meshes. Direction need not be normalized. A miss returns null.
+   */
+  raycast(origin: Vec3Tuple, direction: Vec3Tuple, maxDistance: number): PhysicsRaycastHit | null {
+    const hit = this.raw.raycast_physics(
+      Float32Array.from(checkTuple("origin", origin, 3)),
+      Float32Array.from(checkTuple("direction", direction, 3)),
+      checkNumber("maxDistance", maxDistance),
+    );
+    if (hit.length === 0) return null;
+    return { bodyId: hit[0], distance: hit[1], point: vec3(hit, 2), normal: vec3(hit, 5) };
+  }
+
+  /**
+   * Snapshots a triangle geometry as fixed terrain at a world-space pose. Counter-clockwise
+   * faces are solid from the front. Later geometry edits/removal do not move this collider.
+   * It stays until scene import or engine disposal. No node, material or visible object is added.
+   */
+  addStaticMesh(geometryId: GeometryId, position: Vec3Tuple = [0, 0, 0], rotation: QuatTuple = [0, 0, 0, 1]): BodyId {
+    return this.raw.add_physics_mesh(checkId("geometryId", geometryId),
+      Float32Array.from(checkTuple("position", position, 3)), Float32Array.from(checkTuple("rotation", rotation, 4)));
+  }
+
+  /** Let two bodies swivel at a common world-space point. Linked bodies do not collide with each other. */
+  joinBall(a: BodyId, b: BodyId, anchor: Vec3Tuple): JointId {
+    return this.raw.join_physics_ball(checkId("bodyA", a), checkId("bodyB", b), Float32Array.from(checkTuple("anchor", anchor, 3)));
+  }
+
+  /** Permit relative rotation only around an axis through the given world-space point. */
+  joinHinge(a: BodyId, b: BodyId, anchor: Vec3Tuple, axis: Vec3Tuple): JointId {
+    return this.raw.join_physics_hinge(checkId("bodyA", a), checkId("bodyB", b),
+      Float32Array.from(checkTuple("anchor", anchor, 3)), Float32Array.from(checkTuple("axis", axis, 3)));
+  }
+
+  /** Keep the initial, nonzero distance between a world-space anchor on each body. */
+  joinDistance(a: BodyId, b: BodyId, anchorA: Vec3Tuple, anchorB: Vec3Tuple): JointId {
+    return this.raw.join_physics_distance(checkId("bodyA", a), checkId("bodyB", b),
+      Float32Array.from(checkTuple("anchorA", anchorA, 3)), Float32Array.from(checkTuple("anchorB", anchorB, 3)));
+  }
+
+  /** Detach a joint. Removing a bound scene node also detaches every joint on that body. */
+  removeJoint(jointId: JointId): void {
+    this.raw.remove_physics_joint(checkId("jointId", jointId));
   }
 
   /** Advances by `dt` seconds and moves the nodes. Returns the number of bodies. */
   step(dt: number): number {
-    return this.raw.step_physics(dt);
+    return this.raw.step_physics(checkNumber("dt", dt));
   }
 }
 

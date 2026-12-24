@@ -274,3 +274,216 @@ fn small_bodies_rest_on_a_mesh_too() {
         assert!(low < 0.5 * size, "body {i} of {size} floats at {low}");
     }
 }
+
+/// A 1 mm body advances 2.72 mm under gravity in its very first 60 Hz step.
+/// Check every frame with sleep disabled: a final pose alone can mask a missed contact.
+#[test]
+fn millimetre_bodies_stay_on_the_mesh_even_before_sleep() {
+    let floor = ground(4, 4.0, |_, _| 0.0);
+    let r = 0.001;
+    for (x, z) in [(0.21, 0.13), (0.0, 0.0)] {
+        let at = Vec3::new(x, r, z);
+        let mut capsule = RigidBody::dynamic_capsule(at, r, r * 3.0, 0.1);
+        capsule.rotation = Quat::from_axis_angle(Vec3::Z, core::f32::consts::FRAC_PI_2).unwrap();
+        for body in [
+            RigidBody::dynamic_sphere(at, r, 0.1),
+            RigidBody::dynamic_box(at, Vec3::new(0.02, r, 0.02), 0.1),
+            capsule,
+        ] {
+            let mut world = PhysicsWorld::default();
+            world.sleep_enabled = false;
+            world
+                .add_static_mesh(&floor, Vec3::ZERO, Quat::IDENTITY)
+                .unwrap();
+            let id = world.add_body(body);
+            for i in 0..180 {
+                world.step(DT);
+                let low = world.body(id).unwrap().world_aabb().unwrap().min().y;
+                assert!(
+                    low.abs() < r * 0.35,
+                    "{:?}, frame {i}, bottom {low}",
+                    body.shape
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn fast_center_sweep_selects_the_first_solid_front_in_world_space() {
+    let floor = ground(1, 2.0, |_, _| 0.0);
+    let turn = Quat::from_axis_angle(Vec3::Z, 0.91).unwrap();
+    let up = turn.rotate_vec3(Vec3::Y).unwrap();
+    let base = Vec3::new(5.0, 7.0, -4.0);
+    for reverse in [false, true] {
+        let mut world = PhysicsWorld::new(Vec3::ZERO);
+        let layers = if reverse { [0.2, -0.2] } else { [-0.2, 0.2] };
+        for offset in layers {
+            world
+                .add_static_mesh(&floor, base + up * offset, turn)
+                .unwrap();
+        }
+        // A sensor ahead of the solid must not arrest motion.
+        let sensor = world
+            .add_static_mesh(&floor, base + up * 0.4, turn)
+            .unwrap();
+        world.body_mut(sensor).unwrap().is_sensor = true;
+        let mut body = RigidBody::dynamic_sphere(base + up * 0.6, 0.001, 1.0);
+        body.velocity = -up * 70.0;
+        body.material.restitution = 0.0;
+        let id = world.add_body(body);
+        world.step(DT);
+        let hit = world.body(id).unwrap();
+        let h = (hit.position - base).dot(up);
+        assert!((h - 0.201).abs() < 0.0004, "{h}");
+        assert!(hit.velocity.dot(up).abs() < 1e-3);
+    }
+}
+
+#[test]
+fn center_sweep_does_not_close_open_edges_or_stop_backface_motion() {
+    let floor = ground(1, 2.0, |_, _| 0.0);
+    for (start, speed, sensor) in [
+        (Vec3::new(0.1, -0.3, 0.1), 60.0, false),
+        (Vec3::new(1.1, 0.3, 0.1), -60.0, false),
+        (Vec3::new(0.1, 0.3, 0.1), -60.0, true),
+        (Vec3::new(0.1, 1.3, 0.1), -60.0, false),
+    ] {
+        let mut world = PhysicsWorld::new(Vec3::ZERO);
+        world
+            .add_static_mesh(&floor, Vec3::ZERO, Quat::IDENTITY)
+            .unwrap();
+        let mut body = RigidBody::dynamic_sphere(start, 0.001, 0.01);
+        body.velocity = Vec3::Y * speed;
+        body.linear_damping = 0.0;
+        body.is_sensor = sensor;
+        let id = world.add_body(body);
+        world.step(DT);
+        assert!(world.last_contacts().is_empty());
+        assert_eq!(
+            world.body(id).unwrap().position,
+            start + Vec3::Y * (speed * DT)
+        );
+    }
+}
+
+#[test]
+fn back_face_does_not_mask_a_later_front_face_in_the_same_mesh() {
+    let surface = MeshData::from_positions(
+        vec![
+            Vec3::new(-1.0, 0.4, -1.0),
+            Vec3::new(1.0, 0.4, -1.0),
+            Vec3::new(0.0, 0.4, 1.0),
+            Vec3::new(-1.0, 0.0, -1.0),
+            Vec3::new(1.0, 0.0, -1.0),
+            Vec3::new(0.0, 0.0, 1.0),
+        ],
+        vec![0, 1, 2, 3, 5, 4],
+    )
+    .unwrap();
+    let mut world = PhysicsWorld::new(Vec3::ZERO);
+    world
+        .add_static_mesh(&surface, Vec3::ZERO, Quat::IDENTITY)
+        .unwrap();
+    let start = Vec3::Y * 0.6;
+    // The public raycast still sees both sides.
+    assert!((world.raycast(start, -Vec3::Y, 1.0).unwrap().distance - 0.2).abs() < 1e-5);
+    let mut body = RigidBody::dynamic_sphere(start, 0.001, 1.0);
+    body.velocity = -Vec3::Y * 60.0;
+    let id = world.add_body(body);
+    world.step(DT);
+    assert!((world.body(id).unwrap().position.y - 0.001).abs() < 0.0004);
+}
+
+/// Both the center ray and the end pose miss the mesh, but the moving sphere
+/// clips the rounded front of an open edge (and, in the second case, a corner).
+#[test]
+fn fast_spheres_hit_open_front_edges_and_corners() {
+    let floor = ground(1, 2.0, |_, _| 0.0);
+    for (z, height) in [(0.3, 0.06), (1.08, 0.03)] {
+        let mut world = PhysicsWorld::new(Vec3::ZERO);
+        world
+            .add_static_mesh(&floor, Vec3::ZERO, Quat::IDENTITY)
+            .unwrap();
+        let mut sphere = RigidBody::dynamic_sphere(Vec3::new(-2.0, height, z), 0.1, 1.0);
+        sphere.velocity = Vec3::X * 240.0;
+        sphere.linear_damping = 0.0;
+        sphere.material.restitution = 0.0;
+        let id = world.add_body(sphere);
+        world.step(DT);
+        let body = world.body(id).unwrap();
+        assert!(body.position.x < -1.0, "missed edge or corner: {body:?}");
+        let contact = world
+            .last_contacts()
+            .first()
+            .expect("swept body has an actual contact");
+        assert!(
+            contact.normal.x < -0.3 && contact.normal.y > 0.0,
+            "{contact:?}"
+        );
+        assert!(body.velocity.dot(contact.normal) > -1e-3, "{body:?}");
+    }
+}
+
+#[test]
+fn fast_sphere_sweep_preserves_one_sidedness_and_interior_seams() {
+    let floor = ground(4, 2.0, |_, _| 0.0);
+    for (start, speed) in [
+        // Crossing the floor volume from below is not a front-face impact.
+        (Vec3::new(-2.0, -0.06, 0.3), 240.0),
+        // Passing outside the rounded edge does not touch the floor.
+        (Vec3::new(-2.0, 0.11, 0.3), 240.0),
+        // Already touching a floor: no hidden wall at its triangle seams.
+        (Vec3::new(-0.85, 0.099, 0.15), 102.0),
+        (Vec3::new(-0.85, 0.1, 0.15), 102.0),
+        (
+            Vec3::new(-0.85, f32::from_bits(0.1_f32.to_bits() - 2), 0.15),
+            102.0,
+        ),
+    ] {
+        let mut world = PhysicsWorld::new(Vec3::ZERO);
+        world
+            .add_static_mesh(&floor, Vec3::ZERO, Quat::IDENTITY)
+            .unwrap();
+        let mut sphere = RigidBody::dynamic_sphere(start, 0.1, 1.0);
+        sphere.velocity = Vec3::X * speed;
+        sphere.linear_damping = 0.0;
+        let id = world.add_body(sphere);
+        world.step(DT);
+        assert!((world.body(id).unwrap().position.x - (start.x + speed * DT)).abs() < 1e-4);
+    }
+}
+
+#[test]
+fn swept_edge_contacts_are_scaled_rotated_and_repeatable() {
+    let floor = ground(3, 2.0, |_, _| 0.0);
+    let turn = Quat::from_axis_angle(Vec3::new(1.0, -2.0, 3.0), 0.72).unwrap();
+    let turn_vec = |v| turn.rotate_vec3(v).unwrap();
+    let offset = Vec3::new(3.7, 4.2, -7.1);
+    let along = turn_vec(Vec3::X);
+    let up = turn_vec(Vec3::Y);
+    for r in [0.001, 0.01, 0.1, 0.4] {
+        let mut world = PhysicsWorld::new(Vec3::ZERO);
+        world.add_static_mesh(&floor, offset, turn).unwrap();
+        let start = offset + turn_vec(Vec3::new(-2.0, 0.6 * r, 0.33));
+        let mut sphere = RigidBody::dynamic_sphere(start, r, 1.0);
+        sphere.velocity = along * 240.0;
+        sphere.linear_damping = 0.0;
+        let id = world.add_body(sphere);
+        let mut replay = world.clone();
+        world.step(DT);
+        replay.step(DT);
+        let body = world.body(id).unwrap();
+        let contact = world.last_contacts().first().expect("edge impact");
+        assert!((body.position - offset).dot(along) < -1.0);
+        assert!(contact.normal.dot(along) < -0.3 && contact.normal.dot(up) > 0.1);
+        assert_eq!(body.position, replay.body(id).unwrap().position);
+        assert_eq!(body.velocity, replay.body(id).unwrap().velocity);
+        assert_eq!(world.last_contacts().len(), replay.last_contacts().len());
+        for (a, b) in world.last_contacts().iter().zip(replay.last_contacts()) {
+            assert_eq!(a.normal, b.normal);
+            assert_eq!(a.point, b.point);
+            assert_eq!(a.penetration, b.penetration);
+        }
+    }
+}

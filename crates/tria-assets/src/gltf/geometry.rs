@@ -37,9 +37,12 @@ pub(super) fn load(
             }
             more_joints |= p.attributes.contains_key("JOINTS_1");
             let material = p.material.map(|i| &asset.materials[i]);
-            let uv_set = material.map_or(0, crate::Material::uv_set);
+            let primary_uv = material
+                .map(crate::Material::primary_uv)
+                .unwrap_or_default();
+            let uv_set = primary_uv.set;
             // Only a file that asks for coordinates by number or transform must have them.
-            let needs_uv = material.is_some_and(|m| m.uv.base_color != Default::default());
+            let needs_uv = primary_uv != Default::default();
             #[cfg(feature = "draco")]
             if let Some(draco) = &p.extensions.draco {
                 primitives.push(super::draco::decode_primitive(
@@ -315,6 +318,9 @@ fn primitive(
         let positions = offset("POSITION")?;
         let normals = offset("NORMAL")?;
         let tangent_deltas = offset("TANGENT")?;
+        if tangents.is_none() && tangent_deltas.is_some() {
+            return Err(AssetError::Invalid("morph tangent without base tangent"));
+        }
         geo_morphs.push(GeoMorphTarget {
             name: target_names.get(ti).cloned(),
             position_deltas: positions
@@ -383,14 +389,17 @@ pub(super) fn flat(vertices: &mut [Vertex]) {
 
 impl Primitive {
     /// Apply finite, unrestricted local-space morph weights. This preserves
-    /// the original mesh and recomputes bounds and unit normals. Topology, colors,
-    /// tangents and the second UV set stay as they are.
+    /// the original mesh and recomputes bounds and unit normals. Tangent XYZ
+    /// receives the weighted local deltas, preserving its handedness. Topology,
+    /// colors and the second UV set stay as they are. The output is a baked pose:
+    /// it carries no morph targets, so rendering will not apply them again.
     pub fn morphed(&self, weights: &[f32]) -> Result<MeshData> {
         if weights.len() != self.morph_targets.len() || weights.iter().any(|w| !w.is_finite()) {
             return Err(AssetError::Invalid("morph weights"));
         }
         let mut vertices = self.mesh.vertices().to_vec();
-        for (&weight, target) in weights.iter().zip(&self.morph_targets) {
+        let mut tangents = self.mesh.tangents().map(<[_]>::to_vec);
+        for (ti, (&weight, target)) in weights.iter().zip(&self.morph_targets).enumerate() {
             if target
                 .positions
                 .as_ref()
@@ -401,6 +410,21 @@ impl Primitive {
                     .is_some_and(|v| v.len() != vertices.len())
             {
                 return Err(AssetError::Invalid("morph target length"));
+            }
+            // Position/normal offsets predate the MeshData morph stream and are retained
+            // on Primitive for callers. Tangent offsets live on MeshData in the same order
+            // and are validated by MeshData::set_morph_targets.
+            if let Some(delta) = self.mesh.morph_targets().get(ti).map(|m| &m.tangent_deltas)
+                && !delta.is_empty()
+            {
+                let stream = tangents
+                    .as_mut()
+                    .ok_or(AssetError::Invalid("morph tangent without base tangent"))?;
+                for (t, d) in stream.iter_mut().zip(delta) {
+                    for c in 0..3 {
+                        t[c] += d[c] * weight;
+                    }
+                }
             }
             for (i, vertex) in vertices.iter_mut().enumerate() {
                 if let Some(offsets) = &target.positions {
@@ -421,11 +445,14 @@ impl Primitive {
                 v.normal = v.normal.try_normalize().unwrap_or(Vec3::ZERO);
             }
         }
+        if tangents.iter().flatten().flatten().any(|v| !v.is_finite()) {
+            return Err(AssetError::Invalid("morph tangent overflow"));
+        }
         let indices = self.mesh.indices().to_vec();
         let topology = self.mesh.topology();
         MeshData::from_vertices_with_topology(vertices, indices, topology)
             .and_then(|mut mesh| {
-                mesh.set_tangents(self.mesh.tangents().map(<[_]>::to_vec))?;
+                mesh.set_tangents(tangents)?;
                 mesh.set_uv1(self.mesh.uv1().map(<[_]>::to_vec))?;
                 mesh.set_colors(self.mesh.colors().map(<[_]>::to_vec))?;
                 Ok(mesh)

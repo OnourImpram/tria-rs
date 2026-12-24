@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Round 4: rendering and simulation extensions
+- Native `CubeCamera` (six oriented faces) and parallel-axis `StereoCamera` with explicit convergence; no reflection texture generation or WebXR.
+- Native `Frame::pick_pixel` selects clipped mesh triangles and styled line/sprite geometry without arbitrary ray thickness. It does not model transparency, shader displacement, particles or splats.
+- Add native level-zero nearest texture sampling; linear remains the default. GLB exports the sampler correctly; importing authored non-default filters still warns.
+- Preserve tangent morph deltas in CPU poses and normalize exported base tangents and deltas consistently.
+- Sweep fast spheres against fixed mesh faces, edges and corners. This is not general capsule/box swept-volume CCD.
+- Web physics exposes capsule colliders and ray queries with stable body IDs.
+
+### Round 3: correctness and web integration
+- Correct AgX in linear sRGB with reference-color regressions, matching the CPU and WGSL tone curve. No second sRGB encode.
+- Pose-aware triangle picking for GPU morphs and skins; snapshot-owned BVHs are reused by identical instances.
+- Catch fast centre crossings of thin dynamic bodies against fixed one-sided mesh faces. This is not full shape CCD.
+- Isolate unsupported glTF UV fallback to the affected drawable primitive, preserving compatible textures elsewhere. A drawable still samples a single UV set.
+- Web SDK supports fixed triangle terrain and ball, hinge and distance joints with stable body and joint handles.
+
 ### Added
 - `tria` command: `new`, `schema`, `check`, `render` and `export` work on JSON scenes without a GPU or window. `check` and `render` also open `.glb` and `.gltf` models. `AGENTS.md` is a tested guide for coding agents.
 - `tria mcp` serves the scene tools to AI agents over the Model Context Protocol, also as `tria::mcp::serve`.

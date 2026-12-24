@@ -10,13 +10,13 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 |---|---|---|---|
 | Node tree, visibility, layers | yes | yes | `Scene`, `Node`, `Stage::layer_mask` |
 | Perspective and orthographic camera | yes | yes | `PerspectiveCamera`, `OrthographicCamera` |
-| Stereo and cube cameras | yes | no | |
+| Stereo and cube cameras | yes | yes | Native CubeCamera and StereoCamera; no automatic reflection capture or WebXR |
 | WebXR | yes | no | |
 | Orbit, trackball, arcball, fly controls | addon | yes | `PointerControls`, `TrackballControls`, `ArcballControls`, `FlyControls`. The web package has orbit only |
 | Drag controls and transform gizmo | addon | yes | `tria::extras::{DragControls, TransformGizmo}`, not in the web package |
 | Picking of meshes | yes | yes | `Frame::picker`. A tree over all objects and their triangles is built in |
-| Picking of lines, points, sprites, splats | yes | no | |
-| Picking of skins and morph targets in their pose | yes | partly | Only after `Motion::sample`, which deforms on the CPU. With `Motion::sample_gpu` and in the web package the rest pose is picked |
+| Picking of lines, points, sprites, splats | yes | partly | Native Frame::pick_pixel selects styled lines and sprites; not native single-pixel lines/points, splats or particles |
+| Picking of skins and morph targets in their pose | yes | yes | Triangle picks apply the current morph and skin pose to snapshot-owned geometry. Custom shader displacement is not represented. |
 | Scene files | `ObjectLoader` JSON | yes | `SceneDocument`, with a JSON Schema. No textures as bytes, skins, morph targets, particles or splats |
 | Check a scene as text, command, MCP server | no | yes | `tria::inspect`, `tria check`, `tria mcp` |
 
@@ -50,7 +50,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 | Compute shaders of your own | yes, WebGPU | no | |
 | KTX2, compressed textures | addon | partly | Feature `ktx2` of `tria-assets`, off by default. BC7, ETC2 and ASTC reach the GPU with `Texture` |
 | Video and canvas textures | yes | partly | Web package: call `engine.textures.update` for every new picture |
-| Cube, 3D and array textures, nearest filter | yes | no | |
+| Cube, 3D and array textures, nearest filter | yes | partly | Native TextureFilter::Nearest at mip 0; GLB export supported, non-default glTF import warns. No general cube/3D/array textures |
 | Textures drawn by the engine | yes | partly | `Renderer::render` draws into your `wgpu` texture. A `Material` cannot use that texture |
 
 ## Light and shadows

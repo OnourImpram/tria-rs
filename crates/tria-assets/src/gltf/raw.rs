@@ -222,6 +222,8 @@ pub(super) struct Image {
 pub(super) struct Sampler {
     pub wrap_s: Option<u32>,
     pub wrap_t: Option<u32>,
+    pub mag_filter: Option<u32>,
+    pub min_filter: Option<u32>,
 }
 
 #[derive(Deserialize)]

@@ -80,6 +80,16 @@ pub(super) fn load<'a>(
                 .ok_or(AssetError::Invalid("sampler index"))?,
             None => &default_sampler,
         };
+        if sampler.mag_filter.is_some_and(|f| f != 9729)
+            || sampler.min_filter.is_some_and(|f| f != 9987)
+        {
+            // Asset::Texture currently carries only image/wrapping. Do not silently claim an
+            // unsupported filter survives import, or break the public struct's literal API.
+            asset.warnings.push(format!(
+                "texture {} has a non-default sampler filter; import retains only wrapping (rendering uses the default linear filter)",
+                asset.textures.len()
+            ));
+        }
         asset.textures.push(Texture {
             image,
             wrap_s: wrapping(sampler.wrap_s)?,

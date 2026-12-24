@@ -76,7 +76,8 @@ impl TriaEngine {
         let [u, v] = old.address_modes();
         let new = image(width, height, rgba)?
             .with_color_space(old.color_space())
-            .with_address_modes(u, v);
+            .with_address_modes(u, v)
+            .with_filter(old.filter());
         let new = Arc::new(new);
         for (_, &handle) in self.materials.iter() {
             let Some(material) = self.stage.materials.get(handle) else {

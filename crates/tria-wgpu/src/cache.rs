@@ -7,7 +7,7 @@ use std::{
 
 use bytemuck::{Pod, Zeroable};
 use tria_geometry::MeshData;
-use tria_render::{AddressMode, ColorSpace, CustomShaderSource, Frame, Texture};
+use tria_render::{AddressMode, ColorSpace, CustomShaderSource, Frame, Texture, TextureFilter};
 use wgpu::util::DeviceExt;
 
 use crate::{
@@ -285,11 +285,14 @@ impl GpuMesh {
     }
 }
 
+type SamplerKey = ([AddressMode; 2], TextureFilter);
+const DEFAULT_SAMPLER: SamplerKey = ([AddressMode::Repeat; 2], TextureFilter::Linear);
+
 struct GpuTexture {
     source: Weak<Texture>,
     _texture: wgpu::Texture,
     view: wgpu::TextureView,
-    modes: [AddressMode; 2],
+    sampler: SamplerKey,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -310,7 +313,7 @@ pub(crate) struct Cache {
     single_tex_groups: HashMap<usize, wgpu::BindGroup>,
     custom_tex_groups: HashMap<usize, wgpu::BindGroup>,
     custom_pipelines: HashMap<CustomPipelineKey, wgpu::RenderPipeline>,
-    samplers: HashMap<[AddressMode; 2], wgpu::Sampler>,
+    samplers: HashMap<SamplerKey, wgpu::Sampler>,
     // Fallback 1x1 textures
     white_view: wgpu::TextureView,
     flat_normal_view: wgpu::TextureView,
@@ -337,8 +340,7 @@ impl Cache {
         pipe: &Pipelines,
         anisotropy_clamp: u16,
     ) -> Result<Self, GpuError> {
-        let default_modes = [AddressMode::Repeat; 2];
-        let sampler = make_sampler(device, default_modes, anisotropy_clamp);
+        let sampler = make_sampler(device, DEFAULT_SAMPLER, anisotropy_clamp);
         let (_, white_view) =
             create_1x1_texture(device, queue, wgpu::TextureFormat::Rgba8UnormSrgb, [255; 4]);
         let (_, flat_normal_view) = create_1x1_texture(
@@ -479,7 +481,7 @@ impl Cache {
             single_tex_groups: HashMap::new(),
             custom_tex_groups: HashMap::new(),
             custom_pipelines: HashMap::new(),
-            samplers: HashMap::from([(default_modes, sampler)]),
+            samplers: HashMap::from([(DEFAULT_SAMPLER, sampler)]),
             white_view,
             flat_normal_view,
             black_view,
@@ -814,16 +816,16 @@ impl Cache {
         if let Entry::Vacant(slot) = self.textures.entry(key) {
             let (w, h) = (source.width(), source.height());
             crate::gpu::check_extent(device, w, h)?;
-            let modes = source.address_modes();
+            let sampler = (source.address_modes(), source.filter());
             self.samplers
-                .entry(modes)
-                .or_insert_with(|| make_sampler(device, modes, self.anisotropy_clamp));
+                .entry(sampler)
+                .or_insert_with(|| make_sampler(device, sampler, self.anisotropy_clamp));
             let (texture, view) = upload_texture_with_mips(device, queue, source);
             slot.insert(GpuTexture {
                 source: Arc::downgrade(source),
                 _texture: texture,
                 view,
-                modes,
+                sampler,
             });
             stats.texture_uploads += 1;
         }
@@ -835,17 +837,16 @@ impl Cache {
         key: usize,
         is_normal_fallback: bool,
     ) -> (&wgpu::TextureView, &wgpu::Sampler) {
-        let default_modes = [AddressMode::Repeat; 2];
         if key == 0 {
             let view = if is_normal_fallback {
                 &self.flat_normal_view
             } else {
                 &self.white_view
             };
-            (view, &self.samplers[&default_modes])
+            (view, &self.samplers[&DEFAULT_SAMPLER])
         } else {
             let t = &self.textures[&key];
-            (&t.view, &self.samplers[&t.modes])
+            (&t.view, &self.samplers[&t.sampler])
         }
     }
 
@@ -1188,7 +1189,10 @@ fn upload_texture_with_mips(
     let format = texture_wgpu_format(source.color_space());
     // Ensure a full mip pyramid is uploaded when dimensions > 1
     let owned_with_mips;
-    let tex_ref = if source.mip_levels() == 1 && (source.width() > 1 || source.height() > 1) {
+    let tex_ref = if source.filter() == TextureFilter::Linear
+        && source.mip_levels() == 1
+        && (source.width() > 1 || source.height() > 1)
+    {
         let mut cloned = source.clone();
         cloned.generate_mipmaps();
         owned_with_mips = Some(cloned);
@@ -1369,7 +1373,7 @@ fn pack_cluster_indices_texels(indices: &[u32]) -> Vec<[f32; 4]> {
 
 fn make_sampler(
     device: &wgpu::Device,
-    modes: [AddressMode; 2],
+    (modes, filter): SamplerKey,
     anisotropy_clamp: u16,
 ) -> wgpu::Sampler {
     let [u, v] = modes.map(|mode| match mode {
@@ -1377,14 +1381,29 @@ fn make_sampler(
         AddressMode::MirrorRepeat => wgpu::AddressMode::MirrorRepeat,
         AddressMode::ClampToEdge => wgpu::AddressMode::ClampToEdge,
     });
+    let nearest = filter == TextureFilter::Nearest;
+    let mode = if nearest {
+        wgpu::FilterMode::Nearest
+    } else {
+        wgpu::FilterMode::Linear
+    };
     device.create_sampler(&wgpu::SamplerDescriptor {
-        label: Some("Tria anisotropic PBR sampler"),
+        label: Some(if nearest {
+            "Tria nearest level-0 sampler"
+        } else {
+            "Tria anisotropic PBR sampler"
+        }),
         address_mode_u: u,
         address_mode_v: v,
-        mag_filter: wgpu::FilterMode::Linear,
-        min_filter: wgpu::FilterMode::Linear,
-        mipmap_filter: wgpu::FilterMode::Linear,
-        anisotropy_clamp: anisotropy_clamp.max(1),
+        mag_filter: mode,
+        min_filter: mode,
+        mipmap_filter: mode,
+        lod_max_clamp: if nearest {
+            0.0
+        } else {
+            wgpu::SamplerDescriptor::default().lod_max_clamp
+        },
+        anisotropy_clamp: if nearest { 1 } else { anisotropy_clamp.max(1) },
         ..Default::default()
     })
 }

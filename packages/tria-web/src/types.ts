@@ -64,6 +64,22 @@ export type NumberList = Float32Array | Uint32Array | Uint16Array | readonly num
 
 /** A node of the scene, returned by {@link Scene}. Ids are never used again after a removal. */
 export type NodeId = number;
+/** A live rigid body in this engine, as returned by `engine.physics.add…`. */
+export type BodyId = number;
+/** Hit returned by the physics world, independent of rendering and visibility. */
+export interface PhysicsRaycastHit {
+  /** A live physics body, not a scene node. */
+  bodyId: BodyId;
+  /** World-space distance from the origin in length units, regardless of direction magnitude. */
+  distance: number;
+  /** World-space position of intersection (the origin for zero-distance overlaps). */
+  point: Vec3Tuple;
+  /** Unit world-space normal; cast from outside the collider for a surface intersection. */
+  normal: Vec3Tuple;
+}
+
+/** A live constraint between two rigid bodies in this engine. */
+export type JointId = number;
 /** A mesh, returned by {@link Geometries}. */
 export type GeometryId = number;
 /** A material, returned by {@link Materials}. */

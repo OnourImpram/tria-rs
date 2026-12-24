@@ -17,7 +17,8 @@ use tria_camera::PerspectiveCamera;
 use tria_geometry::{MeshData, Topology, Vertex};
 use tria_math::{Color, Mat4, Quat, Vec3};
 use tria_render::{
-    AddressMode, ColorSpace, FrameError, Material, Stage, Texture, TextureTransform, encode_png,
+    AddressMode, ColorSpace, FrameError, Material, Stage, Texture, TextureFilter, TextureTransform,
+    encode_png,
 };
 use tria_scene::{Node, NodeId, SceneError, Transform, WorldNode};
 
@@ -337,6 +338,21 @@ fn normal_deltas(
     scaled.collect()
 }
 
+/// Tangent offsets must be scaled by the same divisor as their exported rest
+/// tangent. Direction would change at nonzero morph weights otherwise.
+fn tangent_deltas(mesh: &MeshData, deltas: &[[f32; 3]]) -> Vec<[f32; 3]> {
+    mesh.tangents()
+        .into_iter()
+        .flatten()
+        .zip(deltas)
+        .map(|(t, d)| {
+            let length = Vec3::new(t[0], t[1], t[2]).length();
+            // This function is only used when unit_tangents accepts the stream.
+            d.map(|v| v / length)
+        })
+        .collect()
+}
+
 /// Weights that sum to 1 and name each joint once, or what is wrong with them.
 fn influences(mesh: &MeshData) -> Option<Result<Vec<Influences>, String>> {
     let (joints, weights) = (mesh.joints()?, mesh.weights()?);
@@ -380,6 +396,7 @@ fn pose(
         ..*v
     });
     let mut rest: Vec<Vertex> = rest.collect();
+    let mut tangents = unit_tangents(mesh);
     for (&w, target) in weights.iter().zip(mesh.morph_targets()) {
         for (v, d) in rest.iter_mut().zip(&target.position_deltas) {
             v.position += Vec3::new(d[0], d[1], d[2]) * w;
@@ -388,9 +405,21 @@ fn pose(
         for (v, d) in rest.iter_mut().zip(deltas) {
             v.normal += d * w;
         }
+        if let Some(stream) = &mut tangents {
+            for (t, d) in stream
+                .iter_mut()
+                .zip(tangent_deltas(mesh, &target.tangent_deltas))
+            {
+                for c in 0..3 {
+                    t[c] += d[c] * w;
+                }
+            }
+        }
     }
-    let rest = MeshData::from_vertices(rest, Vec::new())
+    let mut rest = MeshData::from_vertices(rest, Vec::new())
         .map_err(|_| invalid(node, "morph weights", "move a vertex or normal to infinity"))?;
+    rest.set_tangents(tangents)
+        .map_err(|_| invalid(node, "morph tangent", "weights move a tangent to infinity"))?;
     let Some(palette) = palette else {
         return Ok(());
     };
@@ -456,7 +485,7 @@ struct Writer {
     seen_groups: HashMap<String, usize>,
     seen_materials: HashMap<usize, usize>,
     seen_textures: HashMap<(usize, ColorSpace), usize>,
-    seen_samplers: HashMap<[u32; 2], usize>,
+    seen_samplers: HashMap<([u32; 2], TextureFilter), usize>,
 }
 
 impl Writer {
@@ -673,8 +702,20 @@ impl Writer {
                     parts.push(("NORMAL", self.floats(deltas, "VEC3", VERTEX, false)));
                 }
                 if twists {
-                    let deltas = target.tangent_deltas.iter().copied();
-                    parts.push(("TANGENT", self.floats(deltas, "VEC3", VERTEX, false)));
+                    let deltas = tangent_deltas(mesh, &target.tangent_deltas);
+                    // Very short (but accepted) base tangents can make finite source
+                    // deltas overflow when divided by their length.
+                    if !deltas.iter().flatten().all(|v| v.is_finite()) {
+                        return Err(invalid(
+                            node,
+                            "tangent_deltas",
+                            "overflow beside such short tangents",
+                        ));
+                    }
+                    parts.push((
+                        "TANGENT",
+                        self.floats(deltas.into_iter(), "VEC3", VERTEX, false),
+                    ));
                 }
                 let parts = parts.iter().map(|(name, at)| format!("\"{name}\":{at}"));
                 let parts: Vec<String> = parts.collect();
@@ -725,13 +766,21 @@ impl Writer {
             AddressMode::MirrorRepeat => 33648,
             AddressMode::ClampToEdge => 33071,
         });
-        let sampler = *self.seen_samplers.entry(wrap).or_insert_with(|| {
-            let [s, t] = wrap;
-            self.samplers.push(format!(
-                "{{\"magFilter\":9729,\"minFilter\":9987,\"wrapS\":{s},\"wrapT\":{t}}}"
-            ));
-            self.samplers.len() - 1
-        });
+        let sampler = *self
+            .seen_samplers
+            .entry((wrap, texture.filter()))
+            .or_insert_with(|| {
+                let [s, t] = wrap;
+                // glTF NEAREST for both filters specifies level-zero nearest-point sampling.
+                let (mag, min) = match texture.filter() {
+                    TextureFilter::Linear => (9729, 9987),
+                    TextureFilter::Nearest => (9728, 9728),
+                };
+                self.samplers.push(format!(
+                    "{{\"magFilter\":{mag},\"minFilter\":{min},\"wrapS\":{s},\"wrapT\":{t}}}"
+                ));
+                self.samplers.len() - 1
+            });
         self.textures.push(format!(
             "{{\"source\":{},\"sampler\":{sampler}}}",
             self.images.len() - 1
@@ -1187,6 +1236,35 @@ mod tests {
             Some(JsonValue::Number(n)) => *n as usize,
             other => panic!("{key}: {other:?}"),
         }
+    }
+
+    #[test]
+    fn glb_encodes_nearest_without_changing_the_linear_sampler() {
+        let mut stage = Stage::default();
+        let base = Texture::new(2, 1, vec![255, 0, 0, 255, 0, 255, 0, 255]).unwrap();
+        let mesh = stage.meshes.insert(MeshData::plane(1.0, 1.0).unwrap());
+        for filter in [TextureFilter::Nearest, TextureFilter::Linear] {
+            let mat = stage.materials.insert(Material {
+                texture: Some(Arc::new(base.clone().with_filter(filter))),
+                ..Default::default()
+            });
+            let node = stage.scene.add_root(Node::new("quad")).unwrap();
+            stage.attach(node, mesh, mat).unwrap();
+        }
+        let bytes = GlbExport::new(&stage).to_bytes().unwrap();
+        let json_len = u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+        let json = std::str::from_utf8(&bytes[20..20 + json_len]).unwrap();
+        assert!(json.contains(r#""magFilter":9728,"minFilter":9728"#));
+        assert!(json.contains(r#""magFilter":9729,"minFilter":9987"#));
+        let back = crate::assets::load_glb(&bytes).unwrap();
+        assert_eq!(back.textures.len(), 2);
+        assert_eq!(
+            back.warnings
+                .iter()
+                .filter(|w| w.contains("non-default sampler filter"))
+                .count(),
+            1
+        );
     }
 
     #[test]

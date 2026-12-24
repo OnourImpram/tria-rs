@@ -72,16 +72,13 @@ The importer reads these extensions within the limits above:
 
 Unknown required extensions are rejected before sidecars are requested. Unknown optional extensions
 add a warning. Cameras, custom attributes and extras have no destination here. A second UV set is kept in the
-mesh. All maps of a material are read with one UV set, and a map on another set is left out with a
-warning. This importer checks
+mesh. All maps of a drawable primitive are read with one UV set. A map on an incompatible or missing set is left out with a warning for that drawable; other instances of the material keep compatible maps. This importer checks
 consumed data and references. Use a full glTF validator for conformance auditing.
 
 Tria uses a right-handed, Y-up scene, column vectors and local translation × rotation × scale.
 The importer converts glTF XYZW rotations to scalar-first quaternions. UVs start at the top
 left. OBJ texture V is converted to `1 - v`. glTF texture V is unchanged. For glTF,
-`primitive.uv_sets` holds original coordinates. `primitive.mesh.vertices()[i].uv` already
-includes the base-color UV selection and transform. Apply a different slot's
-`UvTransform::apply` to its original set. Interpret base-color and emissive RGB as sRGB,
+`primitive.uv_sets` holds original coordinates. `primitive.mesh.vertices()[i].uv` holds the original UV0 coordinates; the binding selects the supported raw UV set for a drawable. Each map applies its own `UvTransform` at sampling time, rather than baking transforms into shared vertices. Interpret base-color and emissive RGB as sRGB,
 and normal, occlusion and metallic-roughness samples as data.
 
 ## Motion order and a numerical check
@@ -167,3 +164,7 @@ separate reference ZIP. No bytes from the third-party model collection are inclu
 - [Texture transform extension](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_texture_transform/README.md)
 - [Mesh instancing extension](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Vendor/EXT_mesh_gpu_instancing/README.md)
 - [Wavefront OBJ reference](https://paulbourke.net/dataformats/obj/)
+
+## Round 4 asset boundary
+
+CPU tangent morphs preserve the tangent handedness, and GLB export scales the tangent delta with the base tangent normalization. A tangent morph requires a base tangent. Native nearest sampling exports a nearest sampler; the current glTF importer warns and uses linear sampling for non-default filters. A drawable still uses one UV set.

@@ -1455,18 +1455,182 @@ fn rows_between(low: f32, high: f32, height: usize) -> std::ops::Range<usize> {
     (row(high) - 2.0).max(0.0) as usize..(row(low) + 2.0).max(0.0) as usize
 }
 
+// The rasterizer and pixel picker use identical snapped edge geometry. The
+// triangles must already have been clipped against the view volume.
+struct PixelTriangle {
+    points: [Point; 3],
+    corners: [Corner; 3],
+    area: i64,
+}
+
+impl PixelTriangle {
+    fn new(mut tri: [Corner; 3], [width, height]: [usize; 2], allow_both: bool) -> Option<Self> {
+        if tri
+            .iter()
+            .any(|p| p.clip[3] <= 0.0 || !p.clip.iter().all(|v| v.is_finite()))
+        {
+            return None;
+        }
+        let snap = |v: f32, size: usize| (v * 0.5 * size as f32 * SUBPIXEL as f32 + 0.5) as i64;
+        let mut p = tri.map(|v| {
+            [
+                snap(v.clip[0] / v.clip[3] + 1.0, width),
+                snap(1.0 - v.clip[1] / v.clip[3], height),
+            ]
+        });
+        let raw_area = edge(p[0], p[1], p[2]);
+        if raw_area == 0 || (!allow_both && raw_area >= 0) {
+            return None;
+        }
+        if raw_area < 0 {
+            p.swap(1, 2);
+            tri.swap(1, 2);
+        }
+        Some(Self {
+            points: p,
+            corners: tri,
+            area: raw_area.abs(),
+        })
+    }
+
+    fn sample(&self, point: Point) -> Option<(f32, [f32; 2])> {
+        let p = self.points;
+        let tri = self.corners;
+        let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
+        let edges = pairs.map(|(a, b)| edge(a, b, point));
+        if pairs
+            .iter()
+            .zip(edges)
+            .any(|(&(a, b), e)| e < i64::from(!inclusive(a, b)))
+        {
+            return None;
+        }
+        let per_area = 1.0 / self.area as f32;
+        let e = edges.map(|v| v as f32);
+        let z = tri.map(|v| v.clip[2] / v.clip[3] * per_area);
+        let depth = e[0] * z[0] + e[1] * z[1] + e[2] * z[2];
+        if !(0.0..1.0).contains(&depth) {
+            return None;
+        }
+        let iw = tri.map(|v| 1.0 / v.clip[3]);
+        let w = std::array::from_fn::<_, 3, _>(|i| e[i] * iw[i]);
+        let sum = w.iter().sum::<f32>();
+        if !sum.is_finite() || sum <= 0.0 {
+            return None;
+        }
+        let [a, b, c] = w.map(|v| v / sum);
+        let uv = std::array::from_fn(|k| tri[0].uv[k] * a + tri[1].uv[k] * b + tri[2].uv[k] * c);
+        Some((depth, uv))
+    }
+}
+
+impl Frame {
+    /// One-off viewport geometric query, with pixel indices from the top left.
+    /// Samples the center of `pixel` using the same unjittered camera, clipped
+    /// triangle expansion and half-open subpixel coverage as the CPU renderer.
+    ///
+    /// Supports posed mesh triangles, styled lines (including joins and dash
+    /// gaps), and styled points/sprites. Respects the frame's layer mask and
+    /// triangle face culling. Returns the nearest covered primitive by depth;
+    /// equal depths prefer the earlier draw, then primitive. Material/texture
+    /// alpha, transparency compositing, custom shader displacement, unstyled
+    /// native lines/points, particles, splats and debug lines are not tested.
+    /// Use [`Self::picker`] for repeated world-space triangle ray queries.
+    ///
+    /// Zero dimensions or more than 16 Mi pixels return [`FrameError::Size`].
+    /// A pixel outside the viewport returns `Ok(None)`. Invalid frame inputs
+    /// are reported rather than picked.
+    pub fn pick_pixel(
+        &self,
+        pixel: [u32; 2],
+        size: [u32; 2],
+    ) -> Result<Option<crate::PixelPick>, FrameError> {
+        use crate::{PickPrimitive, PixelPick};
+        let [width, height] = size;
+        if width == 0 || height == 0 || u64::from(width) * u64::from(height) > 16_777_216 {
+            return Err(FrameError::Size);
+        }
+        self.validate()?;
+        let vp = self.unjittered_view_projection();
+        let inverse = vp.inverse().ok_or(FrameError::InvalidCamera)?;
+        if pixel[0] >= width || pixel[1] >= height {
+            return Ok(None);
+        }
+        let size = size.map(|v| v as usize);
+        let center = pixel.map(|v| i64::from(v) * SUBPIXEL + SUBPIXEL / 2);
+        let mut best: Option<(usize, PickPrimitive, f32, [f32; 2])> = None;
+        let ndc = [
+            (pixel[0] as f32 + 0.5) / width as f32 * 2.0 - 1.0,
+            1.0 - (pixel[1] as f32 + 0.5) / height as f32 * 2.0,
+        ];
+        for (index, draw) in self.draws.iter().enumerate() {
+            if draw.layer_mask & self.layer_mask == 0 || draw.mesh.indices().is_empty() {
+                continue;
+            }
+            if draw.mesh.topology() != Topology::TriangleList && draw.spread().is_none() {
+                continue;
+            }
+            let mesh = ScreenMesh::new(self, draw, vp, size)?;
+            if !mesh.rows.contains(&(pixel[1] as usize)) {
+                continue;
+            }
+            let allow_both =
+                mesh.flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
+            let mut sample = |primitive, tri: [Corner; 3]| {
+                visit_clipped_triangle(tri, |clipped| {
+                    let Some((depth, uv)) = PixelTriangle::new(clipped, size, allow_both)
+                        .and_then(|tri| tri.sample(center))
+                    else {
+                        return;
+                    };
+                    if best.is_none_or(|(_, _, current, _)| depth < current) {
+                        best = Some((index, primitive, depth, uv));
+                    }
+                });
+            };
+            if mesh.flat {
+                for (i, tri) in mesh.corners.as_chunks::<3>().0.iter().enumerate() {
+                    sample(PickPrimitive::FlatTriangle(i), *tri);
+                }
+            } else {
+                for (i, ids) in draw.mesh.indices().as_chunks::<3>().0.iter().enumerate() {
+                    sample(
+                        PickPrimitive::Triangle(i),
+                        ids.map(|id| mesh.corners[id as usize]),
+                    );
+                }
+            }
+        }
+        let Some((draw, primitive, depth, uv)) = best else {
+            return Ok(None);
+        };
+        let position = inverse
+            .transform_point(Vec3::new(ndc[0], ndc[1], depth))
+            .ok_or(FrameError::InvalidCamera)?;
+        Ok(Some(PixelPick {
+            node: self.draws[draw].node,
+            draw,
+            primitive,
+            position,
+            depth,
+            uv,
+        }))
+    }
+}
+
+fn visit_clipped_triangle(tri: [Corner; 3], mut emit: impl FnMut([Corner; 3])) {
+    if tri.iter().all(|p| p.distances().iter().all(|d| *d >= 0.0)) {
+        emit(tri);
+    } else {
+        clip_triangle(tri, emit);
+    }
+}
+
 impl Band<'_> {
     fn draw_mesh(&mut self, light: &Lighting<'_>, draw: &Draw, mesh: &ScreenMesh) {
         let corners = &mesh.corners;
-        let mut triangle = |tri: [Corner; 3]| {
-            if tri.iter().all(|p| p.distances().iter().all(|d| *d >= 0.0)) {
-                self.raster_triangle(light, draw, tri);
-            } else {
-                clip_triangle(tri, |t| {
-                    self.raster_triangle(light, draw, t);
-                });
-            }
-        };
+        let mut triangle =
+            |tri| visit_clipped_triangle(tri, |t| self.raster_triangle(light, draw, t));
         if mesh.flat {
             for tri in corners.as_chunks::<3>().0 {
                 triangle(*tri);
@@ -1536,30 +1700,18 @@ impl Band<'_> {
         }
     }
 
-    fn raster_triangle(&mut self, light: &Lighting<'_>, draw: &Draw, mut tri: [Corner; 3]) {
-        if tri.iter().any(|p| p.clip[3] <= 0.0) {
-            return;
-        }
+    fn raster_triangle(&mut self, light: &Lighting<'_>, draw: &Draw, tri: [Corner; 3]) {
         let (width, height) = (self.width, self.height);
-        let snap = |v: f32, size: usize| (v * 0.5 * size as f32 * SUBPIXEL as f32 + 0.5) as i64;
-        let mut p = tri.map(|v| {
-            [
-                snap(v.clip[0] / v.clip[3] + 1.0, width),
-                snap(1.0 - v.clip[1] / v.clip[3], height),
-            ]
-        });
-        let raw_area = edge(p[0], p[1], p[2]);
-        // In screen space (+Y down), CCW in NDC has negative signed area.
-        let front_facing = raw_area < 0;
         let flat = draw.mesh.topology() != Topology::TriangleList;
         let allow_both = flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
-        if raw_area == 0 || (!allow_both && !front_facing) {
+        let Some(PixelTriangle {
+            points: p,
+            corners: tri,
+            area,
+        }) = PixelTriangle::new(tri, [width, height], allow_both)
+        else {
             return;
-        }
-        if raw_area < 0 {
-            p.swap(1, 2);
-            tri.swap(1, 2);
-        }
+        };
         let low = |k: usize| (p[0][k].min(p[1][k]).min(p[2][k]) / SUBPIXEL) as usize;
         let high =
             |k: usize| ((p[0][k].max(p[1][k]).max(p[2][k]) + SUBPIXEL - 1) / SUBPIXEL) as usize;
@@ -1582,7 +1734,7 @@ impl Band<'_> {
         let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
         let excluded = pairs.map(|(a, b)| i64::from(!inclusive(a, b)));
         let step = pairs.map(|(a, b)| (a[1] - b[1]) * SUBPIXEL);
-        let per_area = 1.0 / raw_area.abs() as f32;
+        let per_area = 1.0 / area as f32;
         let iw = tri.map(|v| 1.0 / v.clip[3]);
         let z = tri.map(|v| v.clip[2] / v.clip[3] * per_area);
         let center = |pixel: usize| pixel as i64 * SUBPIXEL + SUBPIXEL / 2;

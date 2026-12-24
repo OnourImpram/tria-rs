@@ -600,16 +600,16 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_1786(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_1786(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_2701(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2701(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_2660(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2660(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_1827(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_1827(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_8219(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8219(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_8257(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_8257(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -2377,6 +2377,268 @@ export class TriaEngine {
         }
     }
     /**
+     * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
+     * @param {number} dt
+     * @returns {number}
+     */
+    step_physics(dt) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_step_physics(retptr, this.__wbg_ptr, dt);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
+     * @param {number} node_idx
+     * @param {number} hx
+     * @param {number} hy
+     * @param {number} hz
+     * @param {number} mass
+     * @returns {number}
+     */
+    add_physics_box(node_idx, hx, hy, hz, mass) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_add_physics_box(retptr, this.__wbg_ptr, node_idx, hx, hy, hz, mass);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Casts a world-space ray against the solid physics colliders, not the visible scene.
+     * Returns the stable body id, distance, hit point xyz and outward normal xyz (or no values).
+     * @param {Float32Array} origin
+     * @param {Float32Array} direction
+     * @param {number} max_distance
+     * @returns {Float64Array}
+     */
+    raycast_physics(origin, direction, max_distance) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(origin, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(direction, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_raycast_physics(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, max_distance);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v3 = getArrayF64FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 8, 8);
+            return v3;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Takes a snapshot of a triangle geometry as one-sided, fixed world-space terrain.
+     * Rotation is an xyzw quaternion. The collider lasts until scene replacement or disposal.
+     * @param {number} geometry
+     * @param {Float32Array} position
+     * @param {Float32Array} rotation
+     * @returns {number}
+     */
+    add_physics_mesh(geometry, position, rotation) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(position, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(rotation, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_add_physics_mesh(retptr, this.__wbg_ptr, geometry, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Holds two bodies together at a world-space anchor; they can rotate freely.
+     * @param {number} a
+     * @param {number} b
+     * @param {Float32Array} anchor
+     * @returns {number}
+     */
+    join_physics_ball(a, b, anchor) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(anchor, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_join_physics_ball(retptr, this.__wbg_ptr, a, b, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Adds a static horizontal ground plane at `y` to the physics world.
+     * @param {number} y
+     * @returns {number}
+     */
+    add_physics_ground(y) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_add_physics_ground(retptr, this.__wbg_ptr, y);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Binds a dynamic sphere rigid body to an existing scene node. Mass 0 makes it immovable.
+     * @param {number} node_idx
+     * @param {number} radius
+     * @param {number} mass
+     * @returns {number}
+     */
+    add_physics_sphere(node_idx, radius, mass) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_add_physics_sphere(retptr, this.__wbg_ptr, node_idx, radius, mass);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Pins two bodies at the world-space anchor, permitting rotation around the given world axis.
+     * @param {number} a
+     * @param {number} b
+     * @param {Float32Array} anchor
+     * @param {Float32Array} axis
+     * @returns {number}
+     */
+    join_physics_hinge(a, b, anchor, axis) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(anchor, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(axis, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_join_physics_hinge(retptr, this.__wbg_ptr, a, b, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Binds a capsule along the node's local +Y axis. Half height is half the cylinder length,
+     * excluding the hemispheres. Mass 0 makes it immovable.
+     * @param {number} node_idx
+     * @param {number} radius
+     * @param {number} half_height
+     * @param {number} mass
+     * @returns {number}
+     */
+    add_physics_capsule(node_idx, radius, half_height, mass) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_add_physics_capsule(retptr, this.__wbg_ptr, node_idx, radius, half_height, mass);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Releases the joint and wakes both its bodies.
+     * @param {number} joint
+     */
+    remove_physics_joint(joint) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_remove_physics_joint(retptr, this.__wbg_ptr, joint);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Holds the initial distance between two distinct world-space anchor points.
+     * @param {number} a
+     * @param {number} b
+     * @param {Float32Array} anchor_a
+     * @param {Float32Array} anchor_b
+     * @returns {number}
+     */
+    join_physics_distance(a, b, anchor_a, anchor_b) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(anchor_a, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(anchor_b, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_join_physics_distance(retptr, this.__wbg_ptr, a, b, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Changes the named fields of a material, or of a new one without `id`. Returns its id.
      *
      * `names` is separated by commas and `values` holds the numbers of each field in turn.
@@ -2539,26 +2801,6 @@ export class TriaEngine {
         }
     }
     /**
-     * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
-     * @param {number} dt
-     * @returns {number}
-     */
-    step_physics(dt) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_step_physics(retptr, this.__wbg_ptr, dt);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
      * Renders a frame and returns the WASM linear memory pointer to the internal RGBA8 pixels
      * for zero-copy `Uint8ClampedArray` blitting.
      * @returns {number}
@@ -2596,30 +2838,6 @@ export class TriaEngine {
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
             wasm.__wbindgen_export4(deferred1_0, deferred1_1, 1);
-        }
-    }
-    /**
-     * Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
-     * @param {number} node_idx
-     * @param {number} hx
-     * @param {number} hy
-     * @param {number} hz
-     * @param {number} mass
-     * @returns {number}
-     */
-    add_physics_box(node_idx, hx, hy, hz, mass) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_add_physics_box(retptr, this.__wbg_ptr, node_idx, hx, hy, hz, mass);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
         }
     }
     /**
@@ -2720,48 +2938,6 @@ export class TriaEngine {
             const ptr0 = passStringToWasm0(json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
             const len0 = WASM_VECTOR_LEN;
             wasm.triaengine_import_scene_json(retptr, this.__wbg_ptr, ptr0, len0);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Adds a static horizontal ground plane at `y` to the physics world.
-     * @param {number} y
-     * @returns {number}
-     */
-    add_physics_ground(y) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_add_physics_ground(retptr, this.__wbg_ptr, y);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Binds a dynamic sphere rigid body to an existing scene node. Mass 0 makes it immovable.
-     * @param {number} node_idx
-     * @param {number} radius
-     * @param {number} mass
-     * @returns {number}
-     */
-    add_physics_sphere(node_idx, radius, mass) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_add_physics_sphere(retptr, this.__wbg_ptr, node_idx, radius, mass);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -4100,7 +4276,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8219(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_8257(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -5064,6 +5240,11 @@ function __wbg_get_imports() {
         const ret = getStringFromWasm0(arg0, arg1);
         return addHeapObject(ret);
     };
+    imports.wbg.__wbindgen_cast_2eab6f6adaa15bfa = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 477, function: Function { arguments: [Externref], shim_idx: 478, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2692, __wasm_bindgen_func_elem_2701);
+        return addHeapObject(ret);
+    };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {
         // Cast intrinsic for `Ref(Slice(U32)) -> NamedExternref("Uint32Array")`.
         const ret = getArrayU32FromWasm0(arg0, arg1);
@@ -5074,19 +5255,14 @@ function __wbg_get_imports() {
         const ret = getArrayI32FromWasm0(arg0, arg1);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_9dcb84b614991925 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 103, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 199, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1698, __wasm_bindgen_func_elem_1786);
+    imports.wbg.__wbindgen_cast_ab08c10f767f53c6 = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 105, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 201, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1739, __wasm_bindgen_func_elem_1827);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_bbb4883c6389f1de = function(arg0, arg1) {
         // Cast intrinsic for `Ref(Slice(U16)) -> NamedExternref("Uint16Array")`.
         const ret = getArrayU16FromWasm0(arg0, arg1);
-        return addHeapObject(ret);
-    };
-    imports.wbg.__wbindgen_cast_c105e0f4e08916b2 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 475, function: Function { arguments: [Externref], shim_idx: 476, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2651, __wasm_bindgen_func_elem_2660);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_cb9088102bce6b30 = function(arg0, arg1) {

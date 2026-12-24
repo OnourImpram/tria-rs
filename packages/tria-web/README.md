@@ -85,6 +85,7 @@ in both modules, only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setFogExp2` |
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, then `model.play`, `model.find`, `model.remove` |
+| `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `orbit`, `fit`, `toScreen`, `get` |
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `dispose` |
 
@@ -99,6 +100,43 @@ in both modules, only `engine.models` needs `@tria-rs/web/gpu`.
 - While `enableStudioIbl()` is on, ambient and hemisphere light have no effect.
 - `engine.animate()` advances model clips and camera controls. With a loop of your own, call
   `engine.update(dt)` for that. It returns false when nothing moves, so you can stop drawing.
+
+### Rigid bodies and joints
+
+A body ID is not a scene node ID. Add bodies first, then pass **their returned IDs** to a joint.
+Anchors and hinge axes are in world space. For example, this rod keeps the two points one unit
+apart as the bob swings. Step physics on your fixed simulation clock, not once per animation frame.
+
+```ts
+const hookNode = engine.scene.addGroup("hook", { position: [0, 2, 0] });
+const bobNode = engine.scene.addGroup("bob", { position: [1, 2, 0] });
+const hook = engine.physics.addSphere(hookNode, 0.1, 0);
+const bob = engine.physics.addSphere(bobNode, 0.15, 1);
+const rod = engine.physics.joinDistance(hook, bob, [0, 2, 0], [1, 2, 0]);
+engine.physics.step(1 / 60);
+engine.physics.removeJoint(rod);
+```
+
+For terrain, `addStaticMesh(geometryId, position?, rotation?)` copies a snapshot at the given
+world-space position and quaternion (xyzw). Counter-clockwise triangles are solid only from the
+front; there is no swept collision for fast bodies. The terrain does not draw, inherit a node's
+scale or track geometry edits; it lives until scene replacement or disposal. Removing a bound
+node removes its body and connected joints. Never keep their IDs across scene imports.
+
+Use `engine.physics.addCapsule(nodeId, radius, halfHeight, mass)` for body-shaped objects.
+The capsule starts at the node's world pose; its central cylinder is aligned with the node's
+local +Y, has length twice the half-height, and has a hemisphere of the given radius at each end.
+A half-height of zero is spherical, and mass zero makes the capsule static.
+
+A query such as `engine.physics.raycast([0, 5, 0], [0, -1, 0], 10)` returns the
+closest solid collider (or `null`): its live `bodyId`, `distance` in world units,
+world-space `point` and unit surface `normal`. Static triangle colliders are included even
+after the render geometry they were made from is deleted. The direction need not be normalized,
+but it must be finite and nonzero; the maximum distance must be finite and nonnegative.
+Removed bodies are never hit, and IDs refer to live physics bodies, not scene nodes.
+Start the ray outside colliders for a surface intersection; an origin inside a collider may
+report a zero-distance overlap, rather than its exit surface.
+Use `engine.pick()` for visual selection instead.
 
 ## Coming from three.js
 

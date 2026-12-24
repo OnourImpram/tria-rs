@@ -77,6 +77,73 @@ export function sceneTests(name, load) {
   };
   const flat = (engine, baseColor = [1, 0, 0]) => engine.materials.create({ baseColor, unlit: true });
 
+  test(`${name}: raycasts see live capsule and triangle colliders, not rendered nodes or stale ids`, () => {
+    const { engine } = make();
+    try {
+      const physics = engine.physics;
+      const geom = engine.geometries.create({ positions: [-4, 0, -4, 0, 0, 4, 4, 0, -4] });
+      const floor = physics.addStaticMesh(geom, [0, 1, 0]);
+      engine.geometries.remove(geom);
+      assert.throws(() => physics.addStaticMesh(geom), /geometryId/);
+      // Render-only mesh nearer to the ray origin must not intercept the physics query.
+      engine.scene.addPrimitive("decoration", "sphere", flat(engine), [0, 4.5, 0], [1, 1, 1]);
+      const ray = (distance = 10) => physics.raycast([0, 5, 0], [0, -4, 0], distance);
+      const node = engine.scene.addGroup("character", { position: [0, 3, 0] });
+      const dead = physics.addCapsule(node, 0.25, 0.5, 0);
+      assert.equal(ray().bodyId, dead);
+      close([ray().distance], [1.25]);
+      close(ray().point, [0, 3.75, 0]);
+      close(ray().normal, [0, 1, 0]);
+      assert.equal(ray(1), null);
+      // Node removal must not cause a ray to report the recycled native collider's old id.
+      engine.scene.remove(node);
+      assert.equal(ray().bodyId, floor);
+      const other = engine.scene.addGroup("next", { position: [0, 3, 0] });
+      const live = physics.addCapsule(other, 0.25, 0.5, 1);
+      assert.notEqual(dead, live);
+      assert.equal(ray().bodyId, live);
+      assert.throws(() => physics.raycast([0, 0, 0], [0, 0, 0], 1), /direction/);
+      assert.throws(() => physics.raycast([0, NaN, 0], [0, 0, 1], 1), /origin/);
+      assert.throws(() => physics.raycast([0, 0, 0], [0, 0, 1], -1), /maxDistance/);
+      assert.throws(() => physics.raycast([0, 0, 0], [0, 0, 1], Infinity), /maxDistance/);
+      assert.throws(() => physics.addCapsule(other, 1, -1, 0), /halfHeight/);
+      assert.throws(() => physics.addCapsule(other, "1", 0, 1), /radius/);
+      engine.scene.remove(other);
+      assert.equal(ray().bodyId, floor);
+      close(ray().point, [0, 1, 0]);
+      close(ray().normal, [0, 1, 0]);
+      assert.equal(physics.raycast([20,5,0], [0,-1,0], 10), null);
+      engine.importSceneJson('{"nodes":[]}');
+      assert.equal(ray(), null);
+      const ground = physics.addGround(0);
+      assert.notEqual(ground, floor);
+      assert.equal(ray().bodyId, ground);
+    } finally { engine.dispose(); }
+  });
+
+  test(`${name}: constrain bodies, remove joints and collide with fixed geometry`, () => {
+    const { engine } = make();
+    try {
+      const geom = engine.geometries.create({ positions: [-4, 0, -4, 0, 0, 4, 4, 0, -4] });
+      const physics = engine.physics;
+      const floor = physics.addStaticMesh(geom, [0, 1, 0]);
+      engine.geometries.remove(geom);
+      const node = engine.scene.addGroup("bob", { position: [0, 3, 0] });
+      const body = physics.addSphere(node, 0.25, 1);
+      const j = physics.joinBall(floor, body, [0, 3, 0]);
+      for (let i = 0; i < 60; ++i) physics.step(1 / 60);
+      assert.ok(Math.abs(engine.scene.getTransform(node).position[1] - 3) < 0.02);
+      assert.throws(() => physics.joinDistance(floor, body, [0, 1, 0], [0, 1, 0]), /positive length/);
+      assert.throws(() => physics.joinBall(floor, undefined, [0, 3, 0]), /body/);
+      assert.throws(() => physics.joinHinge(floor, body, [0, 3, 0], [0, 0, 0]), /axis/);
+      assert.throws(() => physics.joinBall(floor, body, [0, "3", 0]), /anchor/);
+      physics.removeJoint(j);
+      assert.throws(() => physics.removeJoint(j), /jointId/);
+      for (let i = 0; i < 240; ++i) physics.step(1 / 60);
+      assert.ok(Math.abs(engine.scene.getTransform(node).position[1] - 1.25) < 0.02);
+    } finally { engine.dispose(); }
+  });
+
   test(`${name}: own geometry is shown, changed and freed`, () => {
     const { engine } = make();
     const red = flat(engine);

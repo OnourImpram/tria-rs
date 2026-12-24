@@ -70,46 +70,80 @@ fn uv_transform(uv: UvTransform) -> TextureTransform {
     }
 }
 
-/// Leave out the maps that read another UV set than the one [`uv_set`] put into the vertices,
-/// with a warning for each. A factor that only has a meaning with its map goes as well.
-///
-/// [`uv_set`]: crate::assets::Material::uv_set
-fn keep_one_uv_set(asset: &Asset, index: usize, warnings: &mut Vec<String>) -> SourceMaterial {
-    let mut m = asset.materials[index].clone();
-    let main = m.uv_set();
-    // Some exporters write the same coordinates twice, and then any of them will do.
-    let differs = |set: usize| {
-        let mut parts = asset.meshes.iter().flat_map(|mesh| &mesh.primitives);
-        set != main
-            && parts
-                .any(|p| p.material == Some(index) && p.uv_sets.get(&set) != p.uv_sets.get(&main))
-    };
-    let mut drop_map = |map: &mut Option<usize>, uv: UvTransform, name: &str| {
-        let gone = map.is_some() && differs(uv.set);
-        if gone {
-            *map = None;
-            warnings.push(format!(
-                "material {index} ({:?}): the {name} texture is ignored, it uses UV set {} and \
-                 the other textures use set {main}. A material can use one set",
-                m.name, uv.set
-            ));
+// One material may occur on primitives with different texture coordinates. Dropping a map
+// is a property of the (primitive, material) pair, not of the source material.
+#[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
+struct DroppedMaps {
+    normal: bool,
+    occlusion: bool,
+    metallic_roughness: bool,
+    emissive: bool,
+}
+
+impl DroppedMaps {
+    fn for_primitive(m: &SourceMaterial, p: &crate::assets::Primitive) -> Self {
+        let main = m.uv_set();
+        let incompatible = |map: Option<usize>, uv: UvTransform| {
+            map.is_some()
+                && uv.set != main
+                && !matches!((p.uv_sets.get(&main), p.uv_sets.get(&uv.set)),
+                    (Some(a), Some(b)) if a == b)
+        };
+        Self {
+            normal: incompatible(m.normal_texture, m.uv.normal),
+            occlusion: incompatible(m.occlusion_texture, m.uv.occlusion),
+            metallic_roughness: incompatible(m.metallic_roughness_texture, m.uv.metallic_roughness),
+            emissive: incompatible(m.emissive_texture, m.uv.emissive),
         }
-        gone
-    };
-    drop_map(&mut m.normal_texture, m.uv.normal, "normal");
-    drop_map(&mut m.occlusion_texture, m.uv.occlusion, "occlusion");
-    let metal = m.uv.metallic_roughness;
-    if drop_map(
-        &mut m.metallic_roughness_texture,
-        metal,
-        "metallic-roughness",
+    }
+
+    /// Report once per distinct material variant, never once per instance.
+    fn apply(
+        self,
+        m: &mut SourceMaterial,
+        index: usize,
+        mesh: usize,
+        primitive: usize,
+        warnings: &mut Vec<String>,
     ) {
-        m.metallic = 0.0;
+        let main = m.uv_set();
+        for (drop, map, uv, name) in [
+            (self.normal, &mut m.normal_texture, m.uv.normal, "normal"),
+            (
+                self.occlusion,
+                &mut m.occlusion_texture,
+                m.uv.occlusion,
+                "occlusion",
+            ),
+            (
+                self.metallic_roughness,
+                &mut m.metallic_roughness_texture,
+                m.uv.metallic_roughness,
+                "metallic-roughness",
+            ),
+            (
+                self.emissive,
+                &mut m.emissive_texture,
+                m.uv.emissive,
+                "emissive",
+            ),
+        ] {
+            if drop {
+                *map = None;
+                warnings.push(format!(
+                    "material {index} ({:?}), variant first used on mesh {mesh} primitive {primitive}: \
+                     the {name} texture is ignored; its UV set {} cannot be read as set {main}",
+                    m.name, uv.set
+                ));
+            }
+        }
+        if self.metallic_roughness {
+            m.metallic = 0.0;
+        }
+        if self.emissive {
+            m.emissive = [0.0; 3];
+        }
     }
-    if drop_map(&mut m.emissive_texture, m.uv.emissive, "emissive") {
-        m.emissive = [0.0; 3];
-    }
-    m
 }
 
 /// Default aggregate decoded RGBA8 texture budget for [`Imported::from_asset`] (`512 MiB`).
@@ -243,6 +277,8 @@ impl Imported {
         let mut stage = Stage::new(instance.scene);
         let mut warnings = asset.warnings.clone();
         let mut materials = HashMap::new();
+        // Compare UV streams only once for a source primitive, including instanced meshes.
+        let mut masks_by_primitive = HashMap::new();
         let mut tex_decoder = TextureDecoder {
             asset,
             textures: HashMap::new(),
@@ -380,15 +416,25 @@ impl Imported {
                 if bindings > 500_000 {
                     return Err(AssetError::Limit("primitive instances").into());
                 }
-                let material = if let Some(key) = materials.get(&p.material) {
+                let dropped = if let Some(i) = p.material {
+                    let source_material = asset
+                        .materials
+                        .get(i)
+                        .ok_or(AssetError::Invalid("missing material"))?;
+                    *masks_by_primitive
+                        .entry((idx, primitive))
+                        .or_insert_with(|| DroppedMaps::for_primitive(source_material, p))
+                } else {
+                    DroppedMaps::default()
+                };
+                let variant = (p.material, dropped);
+                let material = if let Some(key) = materials.get(&variant) {
                     *key
                 } else {
                     let mut material = Material::default();
                     if let Some(i) = p.material {
-                        if i >= asset.materials.len() {
-                            return Err(AssetError::Invalid("missing material").into());
-                        }
-                        let m = keep_one_uv_set(asset, i, &mut warnings);
+                        let mut m = asset.materials[i].clone();
+                        dropped.apply(&mut m, i, idx, primitive, &mut warnings);
                         let ext = &m.pbr_extensions;
                         material.base_color = m.base_color;
                         material.metallic = m.metallic;
@@ -453,7 +499,7 @@ impl Imported {
                     }
                     material.validate()?;
                     let key = tex_decoder.stage.materials.insert(material);
-                    materials.insert(p.material, key);
+                    materials.insert(variant, key);
                     key
                 };
                 let handle = if skin.is_some() || !p.morph_targets.is_empty() {

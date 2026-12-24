@@ -648,10 +648,15 @@ impl PhysicsWorld {
     /// Adds a triangle mesh as fixed ground or walls for spheres, boxes and capsules.
     ///
     /// Only the front of the triangles is solid, where they turn counter-clockwise. Bodies
-    /// slide over edges between faces that share their corner positions. There is no check
-    /// between steps, so a body that moves further than its own size in one step can pass
-    /// through. That is also the case for a resting body with less than the way of a fall in
-    /// one step from its middle to its surface, 3 mm at 60 steps per second. Lines, points and meshes without area are errors.
+    /// slide over edges between faces that share their corner positions. If a free dynamic
+    /// body's center travels at least its smallest half-extent, the step also tests
+    /// fast translation against fixed, solid mesh fronts: spheres sweep their full
+    /// radius (including exposed edges and corners); boxes and capsules test their
+    /// center path. It stops at the first crossing and hands contact response to
+    /// the usual solver. Rotation-only hits, jointed bodies and moving meshes still
+    /// use discrete contacts. Use shorter fixed steps for those cases and for
+    /// accurate motion during the remainder of an impact step.
+    /// Lines, points and meshes without area are errors.
     ///
     /// ```
     /// use tria_geometry::MeshData;
@@ -928,6 +933,84 @@ impl PhysicsWorld {
         best
     }
 
+    /// Recover crossings that an end-pose AABB would miss. Only gather static mesh
+    /// transforms if a dynamic body actually traveled far enough to need the test.
+    fn stop_mesh_crossings(&mut self, moving: &[(usize, Vec3)]) {
+        if moving.is_empty() {
+            return;
+        }
+        let surfaces: Vec<_> = self
+            .bodies
+            .iter()
+            .filter_map(|floor| {
+                let ColliderShape::Mesh(id) = floor.shape else {
+                    return None;
+                };
+                if floor.is_sensor || floor.is_kinematic || floor.inv_mass != 0.0 {
+                    return None;
+                }
+                Some((
+                    self.meshes.get(id.0)?,
+                    floor.position,
+                    floor.rotation,
+                    collision::unturned(floor),
+                ))
+            })
+            .collect();
+        for &(i, start) in moving {
+            let body = &mut self.bodies[i];
+            let delta = body.position - start;
+            let length = delta.length();
+            let Some(direction) = delta.try_normalize() else {
+                continue;
+            };
+            let mut limit = length;
+            // An initially overlapping sphere still needs the R3 center
+            // crossing recovery if it leaves the surface during this step.
+            let radius = match body.shape {
+                ColliderShape::Sphere { radius } => Some(radius),
+                _ => None,
+            };
+            let mut hit = None;
+            for &(mesh, origin, rotation, inverse) in &surfaces {
+                let Some(from) = inverse.rotate_vec3(start - origin) else {
+                    continue;
+                };
+                let Some(along) = inverse.rotate_vec3(direction) else {
+                    continue;
+                };
+                let swept = radius.and_then(|radius| mesh.sphere_hit(from, along, limit, radius));
+                let center_limit = swept.map_or(limit, |(distance, _)| distance);
+                let candidate = match (swept, mesh.front_hit(from, along, center_limit)) {
+                    (Some((distance, normal)), center)
+                        if center.is_none_or(|(center_dist, _)| distance <= center_dist) =>
+                    {
+                        Some((distance, normal, true))
+                    }
+                    (_, Some((distance, normal))) => Some((distance, normal, false)),
+                    _ => None,
+                };
+                if let Some((distance, normal, volume)) = candidate
+                    && (hit.is_none() || distance < limit)
+                    && let Some(normal) = rotation.rotate_vec3(normal)
+                {
+                    limit = distance;
+                    hit = Some((normal, volume));
+                }
+            }
+            if let Some((normal, volume)) = hit {
+                // Leave a small front-side overlap so the manifold exists in
+                // the ordinary solver; don't apply a duplicate impact impulse.
+                let offset = if volume {
+                    -(body.thickness() * 0.05).min(0.002)
+                } else {
+                    body.thickness() * 0.5
+                };
+                body.position = start + direction * limit + normal * offset;
+            }
+        }
+    }
+
     /// Advances the simulation deterministically by `dt` seconds.
     pub fn step(&mut self, dt: f32) {
         if !dt.is_finite() || dt <= 0.0 {
@@ -938,12 +1021,26 @@ impl PhysicsWorld {
         // Joined bodies take smaller steps together with their joints.
         let joined = self.joined_bodies();
         let is_joined = |i: usize| joined.get(i).copied().unwrap_or(false);
+        let mut moving = Vec::new();
         for (i, b) in self.bodies.iter_mut().enumerate() {
             if !is_joined(i) {
+                let start = b.position;
                 b.accelerate(self.gravity, dt);
                 b.advance(dt);
+                if !self.meshes.is_empty()
+                    && b.inv_mass > 0.0
+                    && !b.is_sleeping
+                    && !b.is_sensor
+                    && !b.is_kinematic
+                {
+                    let radius = b.thickness();
+                    if radius > 0.0 && (b.position - start).length_squared() >= radius * radius {
+                        moving.push((i, start));
+                    }
+                }
             }
         }
+        self.stop_mesh_crossings(&moving);
         let joints: Vec<&Joint> = self.joints.iter().flatten().map(|(j, _)| j).collect();
         let ease = joint::ease(&self.bodies, &joints);
         let mut groups = Vec::new();

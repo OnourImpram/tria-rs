@@ -17,6 +17,7 @@ mod lights;
 mod materials;
 #[cfg(feature = "assets")]
 mod models;
+mod physics;
 mod post;
 mod textures;
 
@@ -30,7 +31,7 @@ use tria::app::custom_shader_source;
 use tria::camera::PerspectiveCamera;
 use tria::math::{Mat4, Quat, Vec3};
 use tria::particles::{ParticleSystem, presets as particle_presets};
-use tria::physics::{BodyId, PhysicsWorld, RigidBody};
+use tria::physics::{BodyId, JointId, PhysicsWorld};
 use tria::render::{
     Fog, Frame, Handle, IblData, Material, ParticleBatch, ParticleInstance, PostProcessConfig,
     ShaderHandle, SharedBuffer, SoftwareFramebuffer, SplatBatch, SplatRecord, Stage, Sun, Texture,
@@ -161,7 +162,9 @@ pub struct TriaEngine {
     framebuffer: Option<SoftwareFramebuffer>,
     clear_color: [f32; 4],
     physics: PhysicsWorld,
-    physics_links: Vec<(BodyId, NodeId)>,
+    body_ids: Ids<BodyId>,
+    joint_ids: Ids<JointId>,
+    physics_links: Vec<(u32, BodyId, NodeId)>,
     /// Bodies whose node is gone. New ones take their place.
     free_bodies: Vec<BodyId>,
     particles: Vec<ParticleSystem>,
@@ -211,6 +214,8 @@ impl TriaEngine {
             framebuffer: None,
             clear_color: [0.008, 0.014, 0.028, 1.0],
             physics: PhysicsWorld::default(),
+            body_ids: Ids::new("bodyId"),
+            joint_ids: Ids::new("jointId"),
             physics_links: Vec::new(),
             free_bodies: Vec::new(),
             particles: Vec::new(),
@@ -450,99 +455,6 @@ impl TriaEngine {
         Ok(updates.len() as u32)
     }
 
-    /// Adds a static horizontal ground plane at `y` to the physics world.
-    pub fn add_physics_ground(&mut self, y: f32) -> Result<u32> {
-        finite("ground height", &[y])?;
-        let body = self.physics.add_body(RigidBody::static_plane(Vec3::Y, y));
-        Ok(body.0 as u32)
-    }
-
-    /// Binds a dynamic sphere rigid body to an existing scene node. Mass 0 makes it immovable.
-    pub fn add_physics_sphere(&mut self, node_idx: u32, radius: f32, mass: f32) -> Result<u32> {
-        positive("radius", &[radius])?;
-        nonnegative("mass", &[mass])?;
-        self.add_body(node_idx, |at| RigidBody::dynamic_sphere(at, radius, mass))
-    }
-
-    /// Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
-    pub fn add_physics_box(
-        &mut self,
-        node_idx: u32,
-        hx: f32,
-        hy: f32,
-        hz: f32,
-        mass: f32,
-    ) -> Result<u32> {
-        positive("half extents", &[hx, hy, hz])?;
-        nonnegative("mass", &[mass])?;
-        let half = Vec3::new(hx, hy, hz);
-        self.add_body(node_idx, |at| RigidBody::dynamic_box(at, half, mass))
-    }
-
-    /// Starts a body where the node is in the world.
-    fn add_body(&mut self, id: u32, make: impl FnOnce(Vec3) -> RigidBody) -> Result<u32> {
-        let node = *self.nodes.get(id)?;
-        let world = self.stage.scene.world_matrix(node)?;
-        let mut body = make(world.transform_point(Vec3::ZERO).ok_or("no position")?);
-        if let Some(world) = Transform::from_matrix(world) {
-            body.rotation = world.rotation();
-        }
-        let free = self.free_bodies.pop();
-        let id = match free.and_then(|id| Some((id, self.physics.body_mut(id)?))) {
-            Some((id, place)) => {
-                *place = body;
-                id
-            }
-            None => self.physics.add_body(body),
-        };
-        self.physics_links.push((id, node));
-        Ok(id.0 as u32)
-    }
-
-    /// Takes the bodies of removed nodes out of the simulation.
-    fn drop_bodies(&mut self) {
-        let scene = &self.stage.scene;
-        for (body, _) in self
-            .physics_links
-            .extract_if(.., |(_, node)| scene.node(*node).is_none())
-        {
-            // The world cannot remove a body, so an empty place takes part in nothing.
-            if let Some(place) = self.physics.body_mut(body) {
-                *place = RigidBody::sensor_sphere(Vec3::ONE * 1e9, 1.0);
-                self.free_bodies.push(body);
-            }
-        }
-    }
-
-    /// Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
-    pub fn step_physics(&mut self, dt: f32) -> Result<u32> {
-        nonnegative("dt", &[dt])?;
-        self.physics.step(dt);
-        for &(body, node) in &self.physics_links {
-            let (Some(body), Some(at)) = (self.physics.body(body), self.stage.scene.node(node))
-            else {
-                continue;
-            };
-            let (mut position, mut rotation) = (body.position, body.rotation);
-            // Bodies live in the world, nodes within their parent.
-            if let Some(parent) = at.parent() {
-                let parent = self.stage.scene.world_matrix(parent)?;
-                let inverse = parent.inverse().and_then(|m| m.transform_point(position));
-                let (Some(local), Some(parent)) = (inverse, Transform::from_matrix(parent)) else {
-                    continue;
-                };
-                let q = parent.rotation();
-                position = local;
-                rotation = Quat::new(q.w, -q.x, -q.y, -q.z) * rotation;
-            }
-            if let Some(mut node) = self.stage.scene.node_mut(node) {
-                node.transform_mut().set_translation(position);
-                node.transform_mut().set_rotation(rotation);
-            }
-        }
-        Ok((self.physics.bodies().len() - self.free_bodies.len()) as u32)
-    }
-
     /// Spawns a deterministic particle emitter preset (`"sparks"`, `"fire"`, `"smoke"`, `"snow"`, `"fountain"`).
     pub fn add_particle_preset(
         &mut self,
@@ -748,6 +660,8 @@ impl TriaEngine {
         }
         self.physics = PhysicsWorld::default();
         self.physics_links.clear();
+        self.body_ids.clear();
+        self.joint_ids.clear();
         self.free_bodies.clear();
         self.nodes.clear();
         self.node_numbers = NodeMap::default();
@@ -801,7 +715,7 @@ impl TriaEngine {
             self.nodes.len(),
             self.last_draw_count,
             self.last_triangle_count,
-            self.physics.bodies().len() - self.free_bodies.len(),
+            self.body_ids.len(),
             active_particles,
             splat_count,
             self.shaders.len(),

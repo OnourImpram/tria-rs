@@ -16,7 +16,7 @@ use crate::culling::{CasterVolume, ViewVolume, WorldBounds, fitted_slack, posed_
 use crate::flat::{self, LineStyle, PointStyle, SizeUnit};
 use crate::raster::extract_perspective;
 
-/// UV edge handling per texture axis. Bilinear filtering addresses each texel separately.
+/// UV edge handling per texture axis. Filtering addresses each texel separately.
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
 pub enum AddressMode {
     /// Wrap at integral coordinates.
@@ -28,13 +28,18 @@ pub enum AddressMode {
     ClampToEdge,
 }
 impl AddressMode {
-    fn coord(self, t: f32, n: u32) -> f32 {
-        let t = match self {
+    fn wrapped(self, t: f32) -> f32 {
+        match self {
             Self::Repeat => t.rem_euclid(1.),
             Self::MirrorRepeat => 1. - (t.rem_euclid(2.) - 1.).abs(),
             Self::ClampToEdge => t.clamp(0., 1.),
-        };
-        t * n as f32 - 0.5
+        }
+    }
+    fn coord(self, t: f32, n: u32) -> f32 {
+        self.wrapped(t) * n as f32 - 0.5
+    }
+    fn nearest(self, t: f32, n: u32) -> usize {
+        self.index((self.wrapped(t) * n as f32).floor() as i32, n)
     }
     fn index(self, i: i32, n: u32) -> usize {
         (match self {
@@ -42,6 +47,17 @@ impl AddressMode {
             _ => i.clamp(0, n as i32 - 1),
         }) as usize
     }
+}
+
+/// Sampling policy used by all material slots that refer to a texture.
+#[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
+pub enum TextureFilter {
+    /// Bilinear CPU sampling; the GPU uses its existing linear, mipmapped sampler.
+    #[default]
+    Linear,
+    /// Exact closest texel, including under minification. Both backends use mip level 0
+    /// (intentional pixel-art behavior; the GPU does not use anisotropic filtering).
+    Nearest,
 }
 
 /// Color encoding of texel RGB channels stored in a [`Texture`].
@@ -118,7 +134,7 @@ pub struct CompressedMip {
 }
 
 /// Tightly packed, top-left origin 8-bit RGBA or GPU block-compressed texture with
-/// configurable [`ColorSpace`] and optional mipmap pyramid.
+/// configurable [`ColorSpace`], [`TextureFilter`] and optional mipmap pyramid.
 #[derive(Debug, Clone)]
 pub struct Texture {
     width: u32,
@@ -126,11 +142,13 @@ pub struct Texture {
     rgba: Vec<u8>,
     modes: [AddressMode; 2],
     color_space: ColorSpace,
+    filter: TextureFilter,
     mipmaps: Vec<(u32, u32, Vec<u8>)>,
     compressed: Option<(CompressedFormat, Vec<CompressedMip>)>,
 }
 impl Texture {
-    /// Validates layout and a maximum of 64 Mi pixels. Defaults to [`ColorSpace::Srgb`].
+    /// Validates layout and a maximum of 64 Mi pixels. Defaults to [`ColorSpace::Srgb`]
+    /// and [`TextureFilter::Linear`].
     pub fn new(width: u32, height: u32, rgba: Vec<u8>) -> Result<Self, FrameError> {
         let count = u64::from(width) * u64::from(height);
         if count == 0 || count > 64 * 1024 * 1024 || count * 4 != rgba.len() as u64 {
@@ -142,6 +160,7 @@ impl Texture {
             rgba,
             modes: [AddressMode::Repeat; 2],
             color_space: ColorSpace::Srgb,
+            filter: TextureFilter::Linear,
             mipmaps: Vec::new(),
             compressed: None,
         })
@@ -193,6 +212,7 @@ impl Texture {
             } else {
                 ColorSpace::Linear
             },
+            filter: TextureFilter::Linear,
             mipmaps: Vec::new(),
             compressed: Some((format, mips)),
         })
@@ -212,6 +232,22 @@ impl Texture {
     /// Return horizontal and vertical wrapping.
     pub fn address_modes(&self) -> [AddressMode; 2] {
         self.modes
+    }
+    /// Select the sampling filter without changing texel data, wrapping or encoding.
+    ///
+    /// Texture sharing is unchanged: all slots sharing this texture see the same filter.
+    /// For distinct filters, clone the texture and use a separate shared resource.
+    /// This is a Rust API; the TypeScript texture API, scene-file schema and glTF decoding
+    /// still use the default filter. GLB export
+    /// writes the chosen sampler. GPU-only compressed textures remain undecoded on CPU.
+    #[must_use]
+    pub fn with_filter(mut self, filter: TextureFilter) -> Self {
+        self.filter = filter;
+        self
+    }
+    /// Return the sampling filter.
+    pub const fn filter(&self) -> TextureFilter {
+        self.filter
     }
     /// Configure the RGB channel [`ColorSpace`] (`Srgb` vs `Linear`).
     pub fn with_color_space(mut self, color_space: ColorSpace) -> Self {
@@ -317,10 +353,24 @@ impl Texture {
         self.generate_mipmaps();
         self
     }
-    /// Bilinear sampling. Interpolation occurs in linear space.
+    /// Samples level 0 with the configured filter. Decoding and any interpolation are linear.
     pub fn sample(&self, uv: [f32; 2]) -> [f32; 4] {
         if self.compressed.is_some() {
             return [1.0, 1.0, 1.0, 1.0];
+        }
+        if self.filter == TextureFilter::Nearest {
+            let x = self.modes[0].nearest(uv[0], self.width);
+            let y = self.modes[1].nearest(uv[1], self.height);
+            let offset = 4 * (y * self.width as usize + x);
+            let lut = linear_lut();
+            return std::array::from_fn(|k| {
+                let value = self.rgba[offset + k];
+                if k == 3 || self.color_space == ColorSpace::Linear {
+                    value as f32 / 255.0
+                } else {
+                    lut[value as usize]
+                }
+            });
         }
         let x = self.modes[0].coord(uv[0], self.width);
         let y = self.modes[1].coord(uv[1], self.height);
@@ -1480,6 +1530,34 @@ pub struct Pick {
     /// Interpolated texture coordinates.
     pub uv: [f32; 2],
 }
+/// Geometric primitive selected by [`Frame::pick_pixel`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PickPrimitive {
+    /// Ordinal of the mesh's original indexed triangle.
+    Triangle(usize),
+    /// Ordinal in the viewport-expanded triangle list of [`Frame::flat_triangles`].
+    /// A dashed segment, join or sprite may produce multiple triangles; this
+    /// ordinal is not an index into the original line or point mesh.
+    FlatTriangle(usize),
+}
+
+/// Nearest geometrically covered pixel in the current frame.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PixelPick {
+    /// Source node.
+    pub node: NodeId,
+    /// Draw index in this snapshot.
+    pub draw: usize,
+    /// Selected primitive.
+    pub primitive: PickPrimitive,
+    /// World position reconstructed from the pixel center and depth.
+    pub position: Vec3,
+    /// Unjittered WebGPU depth in `[0, 1)`; smaller values are nearer.
+    pub depth: f32,
+    /// Perspective-correct UV. Raw mesh UV for triangles; texture-transformed
+    /// UV for flat geometry, matching [`crate::FlatVertex`].
+    pub uv: [f32; 2],
+}
 /// Portable backend input, independent of the mutable stage.
 #[derive(Clone, Debug)]
 pub struct Frame {
@@ -1798,14 +1876,23 @@ impl Frame {
                 .extend(keys.iter().filter_map(|&k| slots[k as u32 as usize].take()));
         }
     }
-    /// One-off nearest triangle query. Ignores alpha and accepts both
-    /// windings. Equal distances prefer the earlier draw, then triangle.
+    /// One-off nearest triangle query in the current morph/skin pose. Ignores
+    /// alpha and accepts both windings. Ties prefer the earlier draw, then triangle.
+    /// Skips draws whose posed positions cannot be represented; use [`Self::picker`]
+    /// to validate the snapshot and report an error instead.
     /// For repeated queries, build a [`FramePicker`] once using [`Self::picker`].
     #[must_use]
     pub fn pick(&self, ray: Ray) -> Option<Pick> {
         let mut best: Option<Pick> = None;
         for (index, draw) in self.draws.iter().enumerate() {
-            if let Some(hit) = draw.mesh.intersect_world(ray, draw.model)
+            let hit = if pick_pose(self, draw).is_some() {
+                posed_pick_mesh(self, draw)
+                    .ok()
+                    .and_then(|mesh| mesh.intersect_world(ray, draw.model))
+            } else {
+                draw.mesh.intersect_world(ray, draw.model)
+            };
+            if let Some(hit) = hit
                 && best.is_none_or(|current| hit.distance < current.distance)
             {
                 best = Some(Pick::from_hit(draw.node, index, hit));
@@ -1833,11 +1920,64 @@ impl Pick {
     }
 }
 
+// The optional values that can move triangle positions. Missing and extra weights
+// don't distinguish poses. No allocation is needed to identify an undeformed draw.
+fn pick_pose<'a>(frame: &Frame, draw: &'a Draw) -> Option<(Option<u32>, &'a [f32])> {
+    if draw.mesh.triangle_count() == 0 {
+        return None;
+    }
+    let skin = draw.skin_index.filter(|&i| {
+        draw.mesh.joints().is_some()
+            && draw.mesh.weights().is_some()
+            && frame
+                .skin_palettes
+                .get(i as usize)
+                .is_some_and(|p| !p.matrices.is_empty())
+    });
+    let weight_count = draw
+        .morph_weights
+        .iter()
+        .zip(draw.mesh.morph_targets())
+        .rposition(|(&w, target)| w != 0.0 && !target.position_deltas.is_empty())
+        .map_or(0, |i| i + 1);
+    (skin.is_some() || weight_count != 0).then(|| (skin, &draw.morph_weights[..weight_count]))
+}
+
+// Bake only the data the geometry query needs. Use the renderer's deformation
+// routine so the order (morph, then skin), blend and zero-weight policy agree.
+fn posed_pick_mesh(frame: &Frame, draw: &Draw) -> Result<MeshData, FrameError> {
+    let positions = crate::raster::deform_vertices(frame, draw);
+    let vertices = draw
+        .mesh
+        .vertices()
+        .iter()
+        .zip(positions)
+        .map(|(&v, (position, _, _))| tria_geometry::Vertex { position, ..v })
+        .collect();
+    MeshData::from_vertices(vertices, draw.mesh.indices().to_vec())
+        .map_err(|_| FrameError::InvalidBatch)
+}
+
+#[derive(Default)]
+struct PickTrees {
+    rest: Option<(usize, Option<Aabb>)>,
+    poses: HashMap<PickPoseKey, (usize, Option<Aabb>)>,
+}
+
+#[derive(PartialEq, Eq, Hash)]
+struct PickPoseKey {
+    skin: Option<u32>,
+    weight_bits: Vec<u32>,
+}
+
 /// Allocation-free repeated geometry queries over an immutable frame.
 ///
 /// The top-level BVH partitions world-space instance bounds. Each distinct
-/// shared mesh has one object-space triangle BVH, even when referenced by
-/// multiple draws. Borrowing the frame prevents stale indices after edits.
+/// shared mesh has one object-space triangle BVH per palette/weight combination.
+/// Static meshes borrow their original data. Active morphs and skins use
+/// snapshot-owned, deformed positions with the original UVs and triangle order.
+/// Lines, points, sprites and custom shader displacement are not picked.
+/// Borrowing the frame prevents stale indices after edits.
 /// The picker sees only retained draws. Use [`Stage::extract`] with culling
 /// disabled to include geometry outside the camera.
 #[derive(Debug)]
@@ -1845,6 +1985,7 @@ pub struct FramePicker<'a> {
     frame: &'a Frame,
     instances: BoundsBvh,
     meshes: Vec<MeshBvh<'a>>,
+    mesh_count: usize,
     mesh_for_draw: Vec<usize>,
 }
 
@@ -1853,17 +1994,34 @@ impl<'a> FramePicker<'a> {
     /// Rejects models whose transformed bounds overflow.
     pub fn new(frame: &'a Frame) -> Result<Self, FrameError> {
         frame.validate()?;
-        let mut shared = HashMap::new();
+        let mut shared = HashMap::<_, PickTrees>::new();
         let mut meshes = Vec::new();
         let mut mesh_for_draw = Vec::with_capacity(frame.draws.len());
         let mut bounds = Vec::with_capacity(frame.draws.len());
         for (index, draw) in frame.draws.iter().enumerate() {
-            let tree = *shared.entry(Arc::as_ptr(&draw.mesh)).or_insert_with(|| {
-                meshes.push(MeshBvh::new(&draw.mesh));
-                meshes.len() - 1
-            });
+            let source = shared.entry(Arc::as_ptr(&draw.mesh)).or_default();
+            let (tree, local) = if let Some((skin, weights)) = pick_pose(frame, draw) {
+                let key = PickPoseKey {
+                    skin,
+                    weight_bits: weights.iter().map(|w| w.to_bits()).collect(),
+                };
+                match source.poses.entry(key) {
+                    std::collections::hash_map::Entry::Occupied(entry) => *entry.get(),
+                    std::collections::hash_map::Entry::Vacant(entry) => {
+                        let posed = posed_pick_mesh(frame, draw)?;
+                        let local = posed.bounds();
+                        meshes.push(MeshBvh::from_owned(posed));
+                        *entry.insert((meshes.len() - 1, local))
+                    }
+                }
+            } else {
+                *source.rest.get_or_insert_with(|| {
+                    meshes.push(MeshBvh::new(&draw.mesh));
+                    (meshes.len() - 1, draw.mesh.bounds())
+                })
+            };
             mesh_for_draw.push(tree);
-            if let Some(local) = draw.mesh.bounds() {
+            if let Some(local) = local {
                 let world = local
                     .transformed(draw.model)
                     .ok_or(FrameError::Transform(draw.node))?;
@@ -1873,6 +2031,7 @@ impl<'a> FramePicker<'a> {
         Ok(Self {
             frame,
             instances: BoundsBvh::new(bounds),
+            mesh_count: shared.len(),
             meshes,
             mesh_for_draw,
         })
@@ -1881,6 +2040,12 @@ impl<'a> FramePicker<'a> {
     /// Number of distinct shared mesh allocations indexed by this picker.
     #[must_use]
     pub fn mesh_count(&self) -> usize {
+        self.mesh_count
+    }
+
+    /// Number of object-space trees, including distinct poses of the same source mesh.
+    #[must_use]
+    pub fn tree_count(&self) -> usize {
         self.meshes.len()
     }
 
@@ -2646,6 +2811,44 @@ struct Placed {
 mod tests {
     use super::*;
     use tria_scene::Node;
+
+    #[test]
+    fn nearest_filter_matches_texel_centers_wrap_and_gamma() {
+        let tex = Texture::new(
+            2,
+            2,
+            vec![255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 64, 128, 0, 0, 0],
+        )
+        .unwrap();
+        assert_eq!(tex.filter(), TextureFilter::Linear);
+        assert_eq!(tex.sample([0.25, 0.25]), [1.0, 0.0, 0.0, 1.0]);
+        let nearest = tex
+            .clone()
+            .with_filter(TextureFilter::Nearest)
+            .with_mipmaps();
+        // Just either side of a texel boundary; explicit mips do not blur a pixel texture.
+        assert_eq!(nearest.sample([0.499, 0.25]), [1.0, 0.0, 0.0, 1.0]);
+        assert_eq!(
+            nearest.sample([0.501, 0.25]),
+            [0.0, 1.0, 0.0, 128.0 / 255.0]
+        );
+        assert_eq!(nearest.sample([1.0, -0.1]), [0.0, 0.0, 1.0, 64.0 / 255.0]);
+        let mirrored = nearest
+            .clone()
+            .with_address_modes(AddressMode::MirrorRepeat, AddressMode::ClampToEdge);
+        assert_eq!(mirrored.sample([-0.1, -9.0]), [1.0, 0.0, 0.0, 1.0]);
+        assert_eq!(mirrored.sample([1.3, -9.0]), [0.0, 1.0, 0.0, 128.0 / 255.0]);
+        let c = nearest
+            .clone()
+            .with_address_modes(AddressMode::ClampToEdge, AddressMode::ClampToEdge);
+        let srgb = c.sample([1.1, 1.0]);
+        assert!((srgb[0] - 0.215_860_5).abs() < 1e-6 && srgb[3] == 0.0);
+        let linear = c.with_color_space(ColorSpace::Linear);
+        assert_eq!(linear.filter(), TextureFilter::Nearest);
+        assert_eq!(linear.sample([1.1, 1.0]), [128.0 / 255.0, 0.0, 0.0, 0.0]);
+        // A repeated seam blends only in the default filtering mode.
+        assert!(tex.sample([1.0, 0.25])[0] > 0.0 && tex.sample([1.0, 0.25])[1] > 0.0);
+    }
 
     #[test]
     fn texture_color_space_and_mipmaps_work() {

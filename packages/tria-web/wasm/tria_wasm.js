@@ -1245,6 +1245,180 @@ export class TriaEngine {
         }
     }
     /**
+     * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
+     * @param {number} dt
+     * @returns {number}
+     */
+    step_physics(dt) {
+        const ret = wasm.triaengine_step_physics(this.__wbg_ptr, dt);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
+     * @param {number} node_idx
+     * @param {number} hx
+     * @param {number} hy
+     * @param {number} hz
+     * @param {number} mass
+     * @returns {number}
+     */
+    add_physics_box(node_idx, hx, hy, hz, mass) {
+        const ret = wasm.triaengine_add_physics_box(this.__wbg_ptr, node_idx, hx, hy, hz, mass);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Casts a world-space ray against the solid physics colliders, not the visible scene.
+     * Returns the stable body id, distance, hit point xyz and outward normal xyz (or no values).
+     * @param {Float32Array} origin
+     * @param {Float32Array} direction
+     * @param {number} max_distance
+     * @returns {Float64Array}
+     */
+    raycast_physics(origin, direction, max_distance) {
+        const ptr0 = passArrayF32ToWasm0(origin, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(direction, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_raycast_physics(this.__wbg_ptr, ptr0, len0, ptr1, len1, max_distance);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v3 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v3;
+    }
+    /**
+     * Takes a snapshot of a triangle geometry as one-sided, fixed world-space terrain.
+     * Rotation is an xyzw quaternion. The collider lasts until scene replacement or disposal.
+     * @param {number} geometry
+     * @param {Float32Array} position
+     * @param {Float32Array} rotation
+     * @returns {number}
+     */
+    add_physics_mesh(geometry, position, rotation) {
+        const ptr0 = passArrayF32ToWasm0(position, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(rotation, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_add_physics_mesh(this.__wbg_ptr, geometry, ptr0, len0, ptr1, len1);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Holds two bodies together at a world-space anchor; they can rotate freely.
+     * @param {number} a
+     * @param {number} b
+     * @param {Float32Array} anchor
+     * @returns {number}
+     */
+    join_physics_ball(a, b, anchor) {
+        const ptr0 = passArrayF32ToWasm0(anchor, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_join_physics_ball(this.__wbg_ptr, a, b, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Adds a static horizontal ground plane at `y` to the physics world.
+     * @param {number} y
+     * @returns {number}
+     */
+    add_physics_ground(y) {
+        const ret = wasm.triaengine_add_physics_ground(this.__wbg_ptr, y);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Binds a dynamic sphere rigid body to an existing scene node. Mass 0 makes it immovable.
+     * @param {number} node_idx
+     * @param {number} radius
+     * @param {number} mass
+     * @returns {number}
+     */
+    add_physics_sphere(node_idx, radius, mass) {
+        const ret = wasm.triaengine_add_physics_sphere(this.__wbg_ptr, node_idx, radius, mass);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Pins two bodies at the world-space anchor, permitting rotation around the given world axis.
+     * @param {number} a
+     * @param {number} b
+     * @param {Float32Array} anchor
+     * @param {Float32Array} axis
+     * @returns {number}
+     */
+    join_physics_hinge(a, b, anchor, axis) {
+        const ptr0 = passArrayF32ToWasm0(anchor, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(axis, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_join_physics_hinge(this.__wbg_ptr, a, b, ptr0, len0, ptr1, len1);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Binds a capsule along the node's local +Y axis. Half height is half the cylinder length,
+     * excluding the hemispheres. Mass 0 makes it immovable.
+     * @param {number} node_idx
+     * @param {number} radius
+     * @param {number} half_height
+     * @param {number} mass
+     * @returns {number}
+     */
+    add_physics_capsule(node_idx, radius, half_height, mass) {
+        const ret = wasm.triaengine_add_physics_capsule(this.__wbg_ptr, node_idx, radius, half_height, mass);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Releases the joint and wakes both its bodies.
+     * @param {number} joint
+     */
+    remove_physics_joint(joint) {
+        const ret = wasm.triaengine_remove_physics_joint(this.__wbg_ptr, joint);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Holds the initial distance between two distinct world-space anchor points.
+     * @param {number} a
+     * @param {number} b
+     * @param {Float32Array} anchor_a
+     * @param {Float32Array} anchor_b
+     * @returns {number}
+     */
+    join_physics_distance(a, b, anchor_a, anchor_b) {
+        const ptr0 = passArrayF32ToWasm0(anchor_a, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(anchor_b, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_join_physics_distance(this.__wbg_ptr, a, b, ptr0, len0, ptr1, len1);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
      * Changes the named fields of a material, or of a new one without `id`. Returns its id.
      *
      * `names` is separated by commas and `values` holds the numbers of each field in turn.
@@ -1351,18 +1525,6 @@ export class TriaEngine {
         }
     }
     /**
-     * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
-     * @param {number} dt
-     * @returns {number}
-     */
-    step_physics(dt) {
-        const ret = wasm.triaengine_step_physics(this.__wbg_ptr, dt);
-        if (ret[2]) {
-            throw takeFromExternrefTable0(ret[1]);
-        }
-        return ret[0] >>> 0;
-    }
-    /**
      * Renders a frame and returns the WASM linear memory pointer to the internal RGBA8 pixels
      * for zero-copy `Uint8ClampedArray` blitting.
      * @returns {number}
@@ -1389,22 +1551,6 @@ export class TriaEngine {
         } finally {
             wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
         }
-    }
-    /**
-     * Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
-     * @param {number} node_idx
-     * @param {number} hx
-     * @param {number} hy
-     * @param {number} hz
-     * @param {number} mass
-     * @returns {number}
-     */
-    add_physics_box(node_idx, hx, hy, hz, mass) {
-        const ret = wasm.triaengine_add_physics_box(this.__wbg_ptr, node_idx, hx, hy, hz, mass);
-        if (ret[2]) {
-            throw takeFromExternrefTable0(ret[1]);
-        }
-        return ret[0] >>> 0;
     }
     /**
      * Returns the compiled WGSL text for a registered shader handle index.
@@ -1475,32 +1621,6 @@ export class TriaEngine {
         const ptr0 = passStringToWasm0(json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.triaengine_import_scene_json(this.__wbg_ptr, ptr0, len0);
-        if (ret[2]) {
-            throw takeFromExternrefTable0(ret[1]);
-        }
-        return ret[0] >>> 0;
-    }
-    /**
-     * Adds a static horizontal ground plane at `y` to the physics world.
-     * @param {number} y
-     * @returns {number}
-     */
-    add_physics_ground(y) {
-        const ret = wasm.triaengine_add_physics_ground(this.__wbg_ptr, y);
-        if (ret[2]) {
-            throw takeFromExternrefTable0(ret[1]);
-        }
-        return ret[0] >>> 0;
-    }
-    /**
-     * Binds a dynamic sphere rigid body to an existing scene node. Mass 0 makes it immovable.
-     * @param {number} node_idx
-     * @param {number} radius
-     * @param {number} mass
-     * @returns {number}
-     */
-    add_physics_sphere(node_idx, radius, mass) {
-        const ret = wasm.triaengine_add_physics_sphere(this.__wbg_ptr, node_idx, radius, mass);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }
