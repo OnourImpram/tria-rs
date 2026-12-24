@@ -1,10 +1,10 @@
 //! Shared real-frame oracle for native one-pixel material MASK coverage.
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use tria_geometry::{MeshData, Vertex};
 use tria_math::{Mat4, Vec3};
 use tria_render::{Draw, Frame, Material};
-use tria_scene::{Node, Scene};
+use tria_scene::{Node, NodeId, Scene};
 
 pub const SIZE: u32 = 65;
 
@@ -149,6 +149,21 @@ fn primitive(raw: Raw) -> (MeshData, Mat4) {
     (mesh, Mat4::from_translation(Vec3::Z * z))
 }
 
+// Node IDs are globally allocated across independent scenes. Reuse the
+// same three immutable IDs in every snapshot so the full geometric pick
+// comparison checks real identity rather than unrelated fixture allocation.
+fn fixture_nodes() -> [NodeId; 3] {
+    static NODES: OnceLock<[NodeId; 3]> = OnceLock::new();
+    *NODES.get_or_init(|| {
+        let mut scene = Scene::new();
+        [
+            scene.add_root(Node::new("opaque green")).unwrap(),
+            scene.add_root(Node::new("blended blue")).unwrap(),
+            scene.add_root(Node::new("raw red")).unwrap(),
+        ]
+    })
+}
+
 /// The nearer raw geometry crosses the center of a green opaque plane.
 /// A later blended blue plane sits between the two: discarding raw coverage
 /// must leave both the background color and its ability to receive the blue
@@ -160,10 +175,7 @@ pub fn frame(raw: Option<Raw>, witness: bool) -> Frame {
     let mut frame = Frame::new_with_camera(view, projection, eye);
     frame.clear = [0., 0., 0., 1.];
     frame.lights.sun = None;
-    let mut scene = Scene::new();
-    let back = scene.add_root(Node::new("opaque green")).unwrap();
-    let blue = scene.add_root(Node::new("blended blue")).unwrap();
-    let foreground = scene.add_root(Node::new("raw red")).unwrap();
+    let [back, blue, foreground] = fixture_nodes();
     let plane = Arc::new(MeshData::plane(6., 6.).unwrap());
     frame.draws.push(
         Draw::new(
