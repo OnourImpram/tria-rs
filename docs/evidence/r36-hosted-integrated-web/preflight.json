@@ -1,0 +1,20 @@
+{
+  "local_literal_includes": 30,
+  "external_literal_includes": 26,
+  "shared_destinations": {
+    "crates/tria-wasm/fixtures/gallery.glb": "crates/tria-assets/fixtures/gallery.glb",
+    "crates/tria-wasm/fixtures/ribbon.glb": "crates/tria-assets/fixtures/ribbon.glb",
+    "crates/tria-wgpu/fixtures/gallery.glb": "crates/tria-assets/fixtures/gallery.glb",
+    "crates/tria-wgpu/fixtures/ribbon.glb": "crates/tria-assets/fixtures/ribbon.glb",
+    "crates/tria-wgpu/tests/support/r28_point_shadow_seam.rs": "crates/tria-render/tests/support/r28_point_shadow_seam.rs",
+    "crates/tria-wgpu/tests/support/r29_raw_mask.rs": "crates/tria-render/tests/support/r29_raw_mask.rs",
+    "crates/tria/AGENTS.md": "AGENTS.md",
+    "crates/tria/fixtures/blender_shape_keys.glb": "crates/tria-assets/fixtures/blender_shape_keys.glb",
+    "crates/tria/fixtures/draco_mixed_uv_color.glb": "crates/tria-assets/fixtures/draco_mixed_uv_color.glb",
+    "crates/tria/fixtures/gallery.glb": "crates/tria-assets/fixtures/gallery.glb",
+    "crates/tria/fixtures/r13_basis_mixed.glb": "crates/tria-assets/fixtures/r13_basis_mixed.glb",
+    "crates/tria/fixtures/ribbon.glb": "crates/tria-assets/fixtures/ribbon.glb",
+    "crates/tria/fixtures/scene.schema.json": "docs/scene.schema.json"
+  },
+  "bound_source_files": 403
+}

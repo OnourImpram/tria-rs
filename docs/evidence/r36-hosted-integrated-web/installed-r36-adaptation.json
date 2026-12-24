@@ -1,0 +1,34 @@
+{
+  "archiveSha256": "075339f5278e96e95086ccba356adc4d8c68c3cf12f49d6d598a89eaa05c859a",
+  "installedMembers": 65,
+  "tests": [
+    {
+      "source": "r36-content-box-queries.test.mjs",
+      "sourceSha256": "055048f282f45fb8e61390072a7429046ba7215cf14820e08a1a75a4a84f7825",
+      "adaptedSha256": "25f38a8222abb4e9bc763f4668df593fecf2eba565a57e888503c24dd911de7a",
+      "changedLines": [
+        6,
+        7,
+        10,
+        11
+      ],
+      "bytes": 3350,
+      "declaredTests": 2,
+      "literalImportAndWasmUrlChangesOnly": true
+    },
+    {
+      "source": "r36-renderer-options-snapshot.test.mjs",
+      "sourceSha256": "a21bfc7f466964ab10b716aa3ebca89149bcf023320e9c376de1f6c30c4cf5b1",
+      "adaptedSha256": "cfc0288fad3fd315e84b17fa163a5d4f210cc1b2c7c89b1a04e52c206042eaac",
+      "changedLines": [
+        6,
+        7,
+        9
+      ],
+      "bytes": 7371,
+      "declaredTests": 2,
+      "literalImportAndWasmUrlChangesOnly": true
+    }
+  ],
+  "scope": "same synthetic Node content-box structural/legacy boundary and renderer option ownership tests via installed exact public/raw entries; no genuine browser or hardware GPU claim"
+}
