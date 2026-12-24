@@ -1,0 +1,218 @@
+name: R32 corrected explicit joint transport full physics validation
+on:
+  push:
+    branches: [hezarfen/r32-physics-joint-transport-corrected]
+permissions:
+  contents: read
+jobs:
+  corrected-physics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      RUST_BACKTRACE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact baseline, test-first controls and corrected source
+        shell: bash
+        run: |
+          set -euo pipefail
+          source=ff338d2f3edc6c27af7c7d2370baad17bcf47896
+          controls=e1135a1fe454d08b76f73b44a1f3e0c7de6e1fe0
+          baseline=c4194d2f01e93992b7e74a2f25be198159884bac
+          base=48734171d9287bd3a319a27a0b11ced4e0eda9f5
+          test "$(git rev-parse HEAD^)" = "$source"
+          test "$(git rev-parse "$source^{tree}")" = 56b3555c2f70c8094c44d1a4ec97d33a71e32c7d
+          test "$(git rev-parse "$source^")" = "$controls"
+          test "$(git rev-parse "$controls^{tree}")" = 9ce0eab2416b7a786e778fcf08c0850de7adb3e4
+          test "$(git rev-parse "$controls^")" = "$baseline"
+          test "$(git rev-parse "$baseline^{tree}")" = 707df5ba1b9fa4ab46f86679dcb5803b774d7a13
+          test "$(git rev-parse "$baseline^")" = "$base"
+          test "$(git rev-parse "$base^{tree}")" = dd6c26a5e605e3906733bafdc46f22157b8743f3
+          test "$(git rev-parse "$baseline:crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs")" = 5d79aa5ab31214dd5bab148ef41be6232e6a0539
+          test "$(git rev-parse "$baseline:crates/tria-physics/src/lib.rs")" = 5f08eebdf8282d9e75a41dbf88c9e13dd3bcaf2b
+          test "$(git rev-parse "$controls:crates/tria-physics/src/lib.rs")" = 5f08eebdf8282d9e75a41dbf88c9e13dd3bcaf2b
+          mkdir -p dist/r32-physics-corrected
+          git diff --name-only "$source" HEAD | tee dist/r32-physics-corrected/helper-paths.txt
+          git diff --name-only "$baseline" "$source" | tee dist/r32-physics-corrected/corrected-paths.txt
+          git diff --name-only "$baseline" "$controls" | tee dist/r32-physics-corrected/test-first-paths.txt
+          git diff --name-only "$controls" "$source" | tee dist/r32-physics-corrected/production-paths.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('dist/r32-physics-corrected')
+          assert set((root/'helper-paths.txt').read_text().splitlines())=={'.github/workflows/ci.yml','.github/workflows/r32-physics-corrected.yml'}
+          assert set((root/'corrected-paths.txt').read_text().splitlines())=={'crates/tria-physics/src/lib.rs','crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs'}
+          assert set((root/'test-first-paths.txt').read_text().splitlines())=={'crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs'}
+          assert set((root/'production-paths.txt').read_text().splitlines())=={'crates/tria-physics/src/lib.rs'}
+          PY
+          rustup update stable --no-self-update 2>&1 | tee dist/r32-physics-corrected/rustup.log
+          {
+            git rev-parse HEAD HEAD^{tree}
+            git rev-parse "$source" "$source^{tree}"
+            git rev-parse "$controls" "$controls^{tree}"
+            git rev-parse "$baseline" "$baseline^{tree}"
+            git rev-parse "$base" "$base^{tree}"
+            printf '%s\n' 'Guarded red run51632110293: debug job159593707184/artifact17786529447; release job159593707234/artifact17787131500. Exact unified test blob5d79aa5ab31214dd5bab148ef41be6232e6a0539.'
+            rustc -Vv
+            cargo -V
+            cargo clippy --version
+            python3 --version
+          } | tee dist/r32-physics-corrected/source.txt
+          git switch --detach "$source"
+          test "$(git rev-parse HEAD)" = "$source"
+          test "$(git rev-parse HEAD:crates/tria-physics/src/lib.rs)" = 8cd7f552e1dbe1718e09108ce367f57c3fb3fb14
+          test "$(git rev-parse HEAD:crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs)" = 9070dd957364131e43dd7c07dad5358c7a7416b2
+          test "$(git rev-parse HEAD:crates/tria-physics/tests/r31_disconnected_wake_graph.rs)" = 5fa9d328ee3f70c2639d9ed6f2644dce8bd4a791
+          test "$(git rev-parse HEAD:crates/tria-physics/tests/r31_indirect_transport_sleep.rs)" = 2b6ad40eeca06d762906b70af8ccfa70df3fb54b
+          test -z "$(git status --porcelain --untracked-files=no)"
+          sha256sum crates/tria-physics/src/lib.rs crates/tria-physics/tests/r31_disconnected_wake_graph.rs crates/tria-physics/tests/r31_indirect_transport_sleep.rs crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs | tee dist/r32-physics-corrected/source-before.sha256
+          printf '%s\n' 'Physics-only native source diagnostics. No fresh generated artifacts or release manifest claims.' >> dist/r32-physics-corrected/source.txt
+      - name: Actual full physics debug and release tests plus strict checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          out=dist/r32-physics-corrected
+          : > "$out/exit-codes.tsv"
+          run_one() {
+            local label="$1"
+            shift
+            printf 'Running %s\n' "$label"
+            set +e
+            "$@" 2>&1 | tee "$out/$label.log"
+            local code=("${PIPESTATUS[@]}")
+            set -e
+            if [[ "${code[1]}" != 0 ]]; then
+              echo "tee failed for $label" >&2
+              return 1
+            fi
+            printf '%s\t%s\n' "$label" "${code[0]}" | tee -a "$out/exit-codes.tsv"
+          }
+          run_one debug cargo test --locked -p tria-physics --no-fail-fast -- --nocapture --test-threads=1
+          run_one release cargo test --release --locked -p tria-physics --no-fail-fast -- --nocapture --test-threads=1
+          run_one clippy cargo clippy --locked -p tria-physics --all-features --all-targets -- -D warnings
+          run_one format cargo fmt -p tria-physics -- --check
+          sha256sum -c "$out/source-before.sha256" | tee "$out/source-after.log"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Verify actual named transport and unchanged physics controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY' | tee dist/r32-physics-corrected/classification.log
+          import json,math,re
+          from pathlib import Path
+          root=Path('dist/r32-physics-corrected')
+          exits={}
+          for line in (root/'exit-codes.tsv').read_text().splitlines():
+              name,rc=line.split('\t')
+              assert name not in exits
+              exits[name]=int(rc)
+          assert set(exits)=={'debug','release','clippy','format'}
+          required=[
+              'box_stack_rests_and_sleeps',
+              'restored_support_wake_timers_allow_resting_stack_to_stay_asleep',
+              'energetic_wake_without_restored_fixed_support_does_not_reset_source_timer',
+              'newly_woken_single_body_rechecks_fixed_box_and_plane_contacts_once',
+              'newly_woken_joint_peer_rechecks_fixed_box_and_plane_contacts_once',
+              'newly_woken_fixed_mesh_contacts_use_same_pair_ordering',
+              'already_eligible_stationary_kinematic_contact_is_not_duplicated',
+              'new_kinematic_hit_restores_fixed_supports_without_a_second_wake_pass',
+              'restored_static_contacts_still_exclude_directly_joined_pair',
+              'dormant_contact_closure_matches_exhaustive_contact_component',
+              'woken_static_candidates_match_only_exact_fixed_cross_role_pairs',
+              'driven_seed_traverses_exact_present_edges_without_regenerating_active_pairs',
+              'energetic_hit_wakes_discrete_contact_chain_before_solver',
+              'dormant_contact_wake_closure_traverses_explicit_joint_members',
+              'restored_dormant_contact_resets_only_its_naturally_resting_impact_source',
+              'arriving_kinematic_wakes_dormant_chain_before_solver',
+              'existing_kinematic_contact_does_not_make_dormant_neighbor_a_fixed_wall',
+              'simultaneous_dynamic_and_kinematic_wake_is_not_contact_id_order_dependent',
+              'stationary_sensor_and_geometric_miss_do_not_wake_dormant_chain',
+              'awake_intermediary_does_not_turn_a_dormant_contact_load_into_a_fixed_wall',
+              'restored_support_through_awake_bridge_resets_only_the_causal_impact_timer',
+              'one_driven_wake_component_ignores_disconnected_mixed_contact_groups',
+              'one_actual_driver_has_identical_response_with_disconnected_contact_background',
+              'low_speed_indirect_transport_does_not_accumulate_sleep_induced_tangential_slip',
+              'frictionless_and_sliding_indirect_loads_keep_ordinary_sleep',
+              'frictional_transport_recovers_initial_slip_without_periodic_sleep',
+              'sticking_transport_requires_matching_finite_center_and_surface_motion',
+              'sticking_transport_sleep_only_defers_imminent_reached_movers',
+              'explicit_kinematic_joint_sleep_seeds_are_only_commanded_endpoints',
+              'remote_joint_supported_transport_matches_same_order_awake_control',
+              'stationary_and_nonsticking_joint_supported_loads_keep_ordinary_sleep',
+          ]
+          summary_pattern=re.compile(r'R31 transport summary reverse=(true|false): skipped_advances=(\d+) actual_slip=(\S+) manual_slip=(\S+) difference=(\S+)')
+          private_pattern=re.compile(r'R31 synthetic background=(\d+) reverse=(true|false): bodies=(\d+) present=(\d+) reached=5 woken=3 restored=1 reference_index=\((\d+), (\d+), (\d+)\)')
+          public_pattern=re.compile(r'R31 actual-drive background=(\d+) reverse=(true|false) kinematic=(true|false): contacts=(\d+) untouched=(\d+) momentum=(\S+)')
+          negative_pattern=re.compile(r'R31 ordinary sleep reverse=(true|false) sliding=(true|false): slept=(true|false)')
+          positive_pattern=re.compile(r'R31 initial slip reverse=(true|false) direction=(-?1) iterations=(10|32): exact awake response')
+          joint_summary_pattern=re.compile(r'R32 joint transport summary reverse=(true|false) direction=(-?1) dormant_steps=(\d+) actual_slip=(\S+) manual_slip=(\S+) difference=(\S+) actual_max_joint_error=(\S+) manual_max_joint_error=(\S+)')
+          joint_exact_pattern=re.compile(r'R32 joint exact response reverse=(true|false) direction=(-?1): equal=(true|false) dormant_steps=(\d+)')
+          joint_milestone_pattern=re.compile(r'R32 joint transport reverse=(true|false) direction=(-?1) step=1200 dormant_steps=(\d+) actual_rel_x=(\S+) manual_rel_x=(\S+) actual_vx=(\S+) manual_vx=(\S+)')
+          joint_stop_pattern=re.compile(r'R32 joint stopped reverse=(true|false) direction=(-?1): slept=true unrelated_unchanged=true')
+          stationary_pattern=re.compile(r'R32 stationary joint support reverse=(true|false): slept=(true|false)')
+          nonsticking_pattern=re.compile(r'R32 nonsticking joint support reverse=(true|false) sliding=(true|false): slept=(true|false)')
+          keys={(r,d) for r in ('true','false') for d in ('-1','1')}
+          results={}
+          for profile in ('debug','release'):
+              log=(root/f'{profile}.log').read_text()
+              rows=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;',log)
+              counts=[sum(map(int,cols)) for cols in zip(*rows)] if rows else [0,0,0]
+              absent=[]
+              for n in required:
+                  found=re.findall(r'^test (?:tests::)?'+re.escape(n)+r' \.\.\.([^\n]*)',log,re.M)
+                  if len(found)!=1 or 'ignored' in found[0] or 'FAILED' in found[0]:
+                      absent.append(n)
+              summary=summary_pattern.findall(log)
+              exact_transport=len(summary)==2 and {r for r,*_ in summary}=={'true','false'} and all(int(s)==0 and math.isfinite(float(a)) and float(a)==float(m) and float(d)==0.0 for r,s,a,m,d in summary)
+              private=private_pattern.findall(log)
+              node_counts={0:1,16:23,128:135,512:519}
+              exact_private=len(private)==8 and {(int(n),r) for n,r,*_ in private}=={(n,r) for n in node_counts for r in ('true','false')} and all(int(b)==5*(int(n)+1) and int(p)==3*(int(n)+1) and int(k)==node_counts[int(n)] for n,r,b,p,k,_,_ in private)
+              public=public_pattern.findall(log)
+              exact_public=len(public)==12 and {(int(n),r,k) for n,r,k,*_ in public}=={(n,r,k) for n in (0,16,64) for r in ('true','false') for k in ('true','false')} and all(int(c)==4*(int(n)+1)+1 and int(u)==5*int(n) and math.isfinite(float(m)) and (k=='true' or abs(float(m)-12.)<2.1e-5) for n,r,k,c,u,m in public)
+              negative=negative_pattern.findall(log)
+              positive=positive_pattern.findall(log)
+              exact_negative=len(negative)==4 and set(negative)=={(r,s,'true') for r in ('true','false') for s in ('true','false')}
+              exact_positive=len(positive)==8 and set(positive)=={(r,d,i) for r in ('true','false') for d in ('-1','1') for i in ('10','32')}
+              joint=joint_summary_pattern.findall(log)
+              joint_exact=joint_exact_pattern.findall(log)
+              joint_milestone=joint_milestone_pattern.findall(log)
+              joint_stop=joint_stop_pattern.findall(log)
+              stationary=stationary_pattern.findall(log)
+              nonsticking=nonsticking_pattern.findall(log)
+              exact_joint=len(joint)==4 and {(r,d) for r,d,*_ in joint}==keys and all(int(s)==0 and all(math.isfinite(float(v)) for v in (a,m,e,ja,jm)) and float(a)==float(m) and float(e)==0. and abs(float(m))<.002 and 0.<=float(ja)==float(jm)<.01 for r,d,s,a,m,e,ja,jm in joint)
+              exact_joint_response=len(joint_exact)==4 and set(joint_exact)=={(r,d,'true','0') for r,d in keys}
+              exact_joint_milestone=len(joint_milestone)==4 and {(r,d) for r,d,*_ in joint_milestone}==keys and all(int(s)==0 and all(math.isfinite(float(v)) for v in (a,m,va,vm)) and float(a)==float(m) and float(va)==float(vm) for r,d,s,a,m,va,vm in joint_milestone)
+              exact_joint_stop=len(joint_stop)==4 and set(joint_stop)==keys
+              exact_stationary=len(stationary)==2 and set(stationary)=={('false','true'),('true','true')}
+              exact_nonsticking=len(nonsticking)==4 and set(nonsticking)=={(r,s,'true') for r in ('true','false') for s in ('true','false')}
+              runtime_pass=exits[profile]==0 and counts==[209,0,5] and not absent and exact_transport and exact_private and exact_public and exact_negative and exact_positive and exact_joint and exact_joint_response and exact_joint_milestone and exact_joint_stop and exact_stationary and exact_nonsticking
+              results[profile]={'exit':exits[profile],'passed_failed_ignored':counts,'missing_or_nonpassing_named_controls':absent,'r31_transport_exact_no_skipped_advance':exact_transport,'r31_transport_summaries':summary,'r31_private_graph_pass':exact_private,'r31_private_reference_rows':private,'r31_public_graph_pass':exact_public,'r31_public_rows':public,'r31_negative_ordinary_sleep':exact_negative,'r31_negative_rows':negative,'r31_initial_slip_exact_awake_response':exact_positive,'r31_initial_slip_rows':positive,'r32_transport_exact_no_dormant_steps':exact_joint,'r32_transport_summaries':joint,'r32_response_exact':exact_joint_response,'r32_response_rows':joint_exact,'r32_final_milestones_exact':exact_joint_milestone,'r32_final_milestones':joint_milestone,'r32_stopped_controls':exact_joint_stop,'r32_stopped_rows':joint_stop,'r32_stationary_controls':exact_stationary,'r32_stationary_rows':stationary,'r32_nonsticking_controls':exact_nonsticking,'r32_nonsticking_rows':nonsticking,'runtime_pass':runtime_pass}
+          report={'source':'ff338d2f3edc6c27af7c7d2370baad17bcf47896','tree':'56b3555c2f70c8094c44d1a4ec97d33a71e32c7d','scope':'Full native physics crate debug/release only, old stack/filter/joint and R31 solid-contact transport controls plus R32 explicit-joint-endpoint transport correction. Not a release, throughput, full joint/contact propagation or CCD claim.','all_runtime_green':all(v['runtime_pass'] for v in results.values()),'strict_clippy_exit':exits['clippy'],'format_exit':exits['format'],'results':results}
+          (root/'classification.json').write_text(json.dumps(report,indent=2)+'\n')
+          print(json.dumps(report,indent=2))
+          PY
+          (cd dist/r32-physics-corrected; find . -type f -not -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r32-physics-joint-transport-corrected-native
+          path: dist/r32-physics-corrected/
+          if-no-files-found: ignore
+      - name: Require actual complete green runtime and strict checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('dist/r32-physics-corrected/classification.json').read_text())
+          print('Full physics runtime:',r['all_runtime_green'],'Clippy:',r['strict_clippy_exit'],'fmt:',r['format_exit'])
+          raise SystemExit(0 if r['all_runtime_green'] and r['strict_clippy_exit']==0 and r['format_exit']==0 else 1)
+          PY
