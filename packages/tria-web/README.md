@@ -143,6 +143,44 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   document URL after any HTTP redirects; the default model name still comes from the
   original request. Normal browser fetch/CORS rules apply. In contrast, `loadGltf` passes
   exact source URI strings to your supplied resolver.
+  Both model methods accept separate trailing transport options, without changing placement:
+
+  ```ts
+  const stop = new AbortController();
+  const model = await engine.models.load(url, { name: "asset" }, {
+    signal: stop.signal, maxSourceBytes: 8 * 1024 * 1024,
+    maxDependencyBytes: 16 * 1024 * 1024, concurrency: 2,
+  });
+  // For JSON/custom bytes: models.loadGltf(json, resolver, modelOptions, transportOptions).
+  ```
+
+  The defaults bound source bytes to 64 MiB, total returned/read unique external
+  dependency bytes to 128 MiB, each resource to the dependency byte budget,
+  unique resource count to 500,000, and simultaneous dependency reads to 4
+  (configurable from 1–32). Set smaller application budgets with
+  `maxSourceBytes`, `maxDependencyBytes`, `maxResourceBytes` and `maxResources`.
+  Native manifest/required-extension validation precedes sidecar requests.
+  The fetch path counts actual decoded stream bytes, not a Content-Length hint;
+  JSON strings are counted as UTF-8, including before copying decoded URL JSON
+  to WASM. These are transport/input budgets, not total process memory or
+  native retained/decoded resource budgets. The native
+  importer applies its own independent limits even to repeated logical
+  references, decoded buffers and textures. Direct synchronous `loadGlb` also
+  checks the native 64 MiB source cap before copying bytes to WASM.
+
+  Optional synchronous `onProgress` receives the phase (source, dependencies,
+  import), cumulative actual byte counts and completed/total unique resources
+  before native adoption. Throwing or aborting before adoption rejects without
+  a model change; a caller signal rejects with `AbortError`. Custom resolvers
+  still receive exactly one literal URI argument and own their transport;
+  `null` omits the bytes, leaving the native importer to decide whether a
+  resource is required. Returned byte views and queued invocations are bounded,
+  and late results after cancellation are ignored, but the resolver's own I/O
+  may require a separate cooperative abort. Independent model loads are not automatically
+  latest-wins; abort your own pending requests before replacing a scene if
+  desired. A disposed owner is rejected before final adoption; use your own
+  signal for prompt cancellation of outstanding reads on disposal. Standalone
+  `textures.load(url)` retains its previous transport behavior.
 - An option with a wrong name is an error that names the right one, also for names of three.js:
   ``unknown material option `metalness`, did you mean `metallic`?``
 - Nodes and resources have separate lifetimes. Removing an ordinary node removes its descendants,

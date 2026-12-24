@@ -889,6 +889,61 @@ fn kinematic_driving(body: &RigidBody) -> bool {
             || (body.angular_velocity.is_finite() && body.angular_velocity != Vec3::ZERO))
 }
 
+/// An awake solid dynamic can participate in the narrow tangential transport
+/// sleep rule. Fixed geometry, sensors and dormant bodies are not partners.
+fn transport_dynamic(body: &RigidBody) -> bool {
+    body.inv_mass > 0.0
+        && body.inv_mass.is_finite()
+        && !body.is_sleeping
+        && !body.is_sensor
+        && !body.is_kinematic
+        && body.velocity.is_finite()
+        && body.angular_velocity.is_finite()
+}
+
+/// Evidence of the same nonzero represented tangential motion, not merely
+/// intersecting bounds or a nonzero normal impulse in one solver step.
+fn matching_transport_tangents(a: Wide, b: Wide, normal: Wide) -> Option<f64> {
+    let tangent = |v: Wide| v - normal * v.dot(normal);
+    let (a, b) = (tangent(a), tangent(b));
+    let scale = a.length().max(b.length());
+    if !(a.finite() && b.finite() && scale > 0.0 && scale.is_finite() && a.dot(b) > 0.0) {
+        return None;
+    }
+    // A tight relative f32 rounding allowance, not the much larger sleep
+    // speed threshold. Sliding contacts are intentionally not equivalent.
+    let tolerance = scale * 64.0 * f64::from(f32::EPSILON);
+    ((a - b).length() <= tolerance).then_some(tolerance)
+}
+
+/// A conservative indication of sticking translation across a current
+/// solid frictional contact. Check both center and surface motion so equal
+/// center velocities with different rotating/sliding surfaces do not count.
+fn sticking_transport_contact(contact: &ContactManifold, bodies: &[RigidBody]) -> bool {
+    let (a, b) = (&bodies[contact.body_a.0], &bodies[contact.body_b.0]);
+    let friction =
+        |body: &RigidBody| body.material.friction > 0.0 && body.material.friction.is_finite();
+    if !(transport_dynamic(a) && transport_dynamic(b) && friction(a) && friction(b)) {
+        return false;
+    }
+    let Some(normal) = Wide::from(contact.normal).unit() else {
+        return false;
+    };
+    let (va, vb) = (Wide::from(a.velocity), Wide::from(b.velocity));
+    if matching_transport_tangents(va, vb, normal).is_none() {
+        return false;
+    }
+    let (ra, rb) = collision::contact_arms(contact, bodies);
+    let va = va + Wide::from(a.angular_velocity).cross(Wide::from(ra));
+    let vb = vb + Wide::from(b.angular_velocity).cross(Wide::from(rb));
+    let Some(tolerance) = matching_transport_tangents(va, vb, normal) else {
+        return false;
+    };
+    // A separating contact is not present support, even when its tangent
+    // velocities match. A small solver approach residual is permitted.
+    (vb - va).dot(normal) <= tolerance
+}
+
 /// These are *candidate-only* bounds for the existing CCD path, not extra
 /// collision shapes. Expand for roundoff in the f32 relative origin,
 /// normalized quaternion/vector transforms and the reconstructed swept path.
@@ -1003,7 +1058,9 @@ pub struct PhysicsWorld {
     /// this if a setting can be supplied by an untrusted caller.
     pub solver_iterations: usize,
     /// Enable velocity/angular sleeping for resting bodies. Dynamic bodies
-    /// touching moving solid kinematics stay awake while driven. An existing
+    /// touching moving solid kinematics stay awake while driven. Imminent
+    /// sleep of a co-moving dynamic load is also deferred along a sticking
+    /// frictional contact path from a driven body. An existing
     /// contact with a moving bounded solid kinematic also wakes a sleeping
     /// dynamic body before the support advances, even if their end poses no
     /// longer touch. A joint-connected dynamic island wakes together before
@@ -1830,6 +1887,61 @@ impl PhysicsWorld {
         }
         merged.extend(restored);
         self.last_contacts = merged;
+    }
+
+    /// Defer imminent sleep of sticking, co-moving dynamic loads on the
+    /// exact current contact paths reached by a direct/joint-driven body.
+    /// Ordinary awake timers otherwise continue to accumulate as before.
+    ///
+    /// A low-speed transported body that sleeps loses a tangential advance
+    /// before its next contact wake, and can lose another advance while
+    /// friction restores velocity. Never change an already sleeping body or
+    /// a contact-solver input here. No new spatial query, no general
+    /// all-contact island wake, and no work in worlds without actual drive.
+    fn defer_sticking_transport_sleep(&mut self, kinematic_driven: &[bool]) {
+        if kinematic_driven.is_empty() {
+            return;
+        }
+        let threshold = self.sleep_time_threshold;
+        let pending = |body: &RigidBody| {
+            transport_dynamic(body)
+                && body.velocity != Vec3::ZERO
+                && body.sleep_timer > 0.0
+                && body.sleep_timer >= threshold
+        };
+        if !self.bodies.iter().any(pending) {
+            return;
+        }
+
+        // Component labels are required only for a step that could actually
+        // put an indirectly moving dynamic to sleep. Use the existing exact
+        // manifold set (already filtered for held pairs and sensors).
+        let mut groups: Vec<_> = (0..self.bodies.len()).collect();
+        fn root(groups: &mut [usize], mut i: usize) -> usize {
+            while groups[i] != i {
+                groups[i] = groups[groups[i]];
+                i = groups[i];
+            }
+            i
+        }
+        for contact in &self.last_contacts {
+            if sticking_transport_contact(contact, &self.bodies) {
+                let a = root(&mut groups, contact.body_a.0);
+                let b = root(&mut groups, contact.body_b.0);
+                groups[a.max(b)] = a.min(b);
+            }
+        }
+        let mut driven = vec![false; self.bodies.len()];
+        for (i, &is_driven) in kinematic_driven.iter().enumerate() {
+            if is_driven && transport_dynamic(&self.bodies[i]) {
+                driven[root(&mut groups, i)] = true;
+            }
+        }
+        for (i, body) in self.bodies.iter_mut().enumerate() {
+            if pending(body) && driven[root(&mut groups, i)] {
+                body.sleep_timer = 0.0;
+            }
+        }
     }
 
     /// Lets joined bodies fall asleep together only, since a sleeping one would hold the rest.
@@ -2724,6 +2836,7 @@ impl PhysicsWorld {
                     b.sleep_timer = 0.0;
                 }
             }
+            self.defer_sticking_transport_sleep(&kinematic_driven);
             if !joined.is_empty() {
                 self.share_sleep_timers(&groups);
             }
@@ -2993,6 +3106,257 @@ mod tests {
                 "seed={seed}, impacts={}, baseline={baseline:?}, indexed={work:?}",
                 actual.len()
             );
+        }
+    }
+
+    /// Synthetic post-narrowphase snapshot: exactly one driven component,
+    /// many disconnected mixed awake/dormant components, and an omitted
+    /// dormant edge in every component. This checks output cardinality and
+    /// exact graph membership; it does not instrument traversal work.
+    fn r31_disconnected_wake_fixture(
+        background: usize,
+        reverse: bool,
+    ) -> (PhysicsWorld, Vec<[BodyId; 5]>, Vec<ContactManifold>) {
+        let count = background + 1;
+        let mut w = PhysicsWorld::new(Vec3::ZERO);
+        let mut ids = vec![[BodyId(0); 5]; count];
+        for n in 0..count {
+            let group = if reverse { count - 1 - n } else { n };
+            let center = Vec3::new(0., (group % 32) as f32 * 4., (group / 32) as f32 * 4.);
+            for i in 0..5 {
+                let role = if reverse { 4 - i } else { i };
+                let mut body =
+                    RigidBody::dynamic_sphere(center + Vec3::X * (role as f32 * 0.395), 0.2, 1.);
+                body.is_sleeping = matches!(role, 1 | 2) || (group == 0 && role == 4);
+                body.sleep_timer = if body.is_sleeping { 0.5 } else { 0.125 };
+                ids[group][role] = w.add_body(body);
+            }
+        }
+        let mut present = Vec::new();
+        for group in &ids {
+            for i in [0, 2, 3] {
+                let (a, b) = (group[i].min(group[i + 1]), group[i].max(group[i + 1]));
+                let before = present.len();
+                collision::collide_pair(
+                    a,
+                    &w.bodies[a.0],
+                    b,
+                    &w.bodies[b.0],
+                    &w.meshes,
+                    &mut present,
+                );
+                assert_eq!(present.len(), before + 1);
+            }
+        }
+        present.sort_by_key(|c| (c.body_a, c.body_b));
+        assert_eq!(present.len(), count * 3);
+        let mut expected = present.clone();
+        // The only omitted pair reachable from the actual driven seed is B-C.
+        let (a, b) = (ids[0][1].min(ids[0][2]), ids[0][1].max(ids[0][2]));
+        collision::collide_pair(
+            a,
+            &w.bodies[a.0],
+            b,
+            &w.bodies[b.0],
+            &w.meshes,
+            &mut expected,
+        );
+        expected.sort_by_key(|c| (c.body_a, c.body_b));
+        assert_eq!(expected.len(), count * 3 + 1);
+        w.last_contacts = present;
+        for (i, body) in w.bodies.iter().enumerate() {
+            if let Some(bounds) = body.world_aabb() {
+                w.broadphase.insert(BodyId(i), bounds);
+            }
+        }
+        (w, ids, expected)
+    }
+
+    // Separate reference-index measurement through the public BoundsBvh
+    // callbacks. It measures these four explicit queries, not hidden work
+    // inside restore_woken_dynamic_contacts.
+    fn r31_reference_wake_index(w: &PhysicsWorld, ids: &[[BodyId; 5]]) -> (usize, usize, usize) {
+        let mut indexed = vec![ids[0][0], ids[0][1], ids[0][2], ids[0][4]];
+        for group in &ids[1..] {
+            indexed.extend([group[1], group[2]]);
+        }
+        indexed.sort_unstable();
+        let tree = BoundsBvh::new(
+            indexed
+                .iter()
+                .map(|id| (id.0, w.bodies[id.0].world_aabb().unwrap())),
+        );
+        let box_tests = std::cell::Cell::new(0);
+        let mut leaf_visits = 0;
+        for (role, mut expected) in [
+            (0, vec![ids[0][0], ids[0][1]]),
+            (1, vec![ids[0][0], ids[0][1], ids[0][2]]),
+            (2, vec![ids[0][1], ids[0][2]]),
+            (4, vec![ids[0][4]]),
+        ] {
+            let id = ids[0][role];
+            let bounds = w.bodies[id.0].world_aabb().unwrap();
+            let mut exact = Vec::new();
+            tree.search(
+                |node| {
+                    box_tests.set(box_tests.get() + 1);
+                    node.touches(bounds)
+                },
+                |other| {
+                    leaf_visits += 1;
+                    if w.bodies[other].world_aabb().unwrap().touches(bounds) {
+                        exact.push(BodyId(other));
+                    }
+                    true
+                },
+            );
+            expected.sort_unstable();
+            exact.sort_unstable();
+            assert_eq!(exact, expected);
+        }
+        (tree.node_count(), box_tests.get(), leaf_visits)
+    }
+
+    #[test]
+    fn one_driven_wake_component_ignores_disconnected_mixed_contact_groups() {
+        for (background, node_count) in [(0, 1), (16, 23), (128, 135), (512, 519)] {
+            for reverse in [false, true] {
+                let (mut w, ids, expected) = r31_disconnected_wake_fixture(background, reverse);
+                let index_work = r31_reference_wake_index(&w, &ids);
+                assert_eq!(index_work.0, node_count);
+                let mut driven = vec![false; w.bodies.len()];
+                driven[ids[0][0].0] = true;
+                let mut expected_bodies = w.bodies.clone();
+                let mut expected_wake = vec![ids[0][1], ids[0][2], ids[0][4]];
+                for &id in &expected_wake {
+                    expected_bodies[id.0].wake();
+                }
+                expected_wake.sort_unstable();
+
+                // Independent repeated calls on the exact in-memory snapshot.
+                let mut repeat = w.clone();
+                let mut awakened = Vec::new();
+                let mut awakened_repeat = Vec::new();
+                let (supported, labels) =
+                    w.restore_woken_dynamic_contacts(&mut awakened, &[], &driven, &[], &[]);
+                let (supported_repeat, labels_repeat) = repeat.restore_woken_dynamic_contacts(
+                    &mut awakened_repeat,
+                    &[],
+                    &driven,
+                    &[],
+                    &[],
+                );
+                assert_eq!(awakened, awakened_repeat);
+                assert_eq!(labels, labels_repeat);
+                assert_eq!(supported, supported_repeat);
+                assert!(supported.is_empty());
+                awakened.sort_unstable();
+                assert_eq!(awakened, expected_wake);
+                assert_eq!(w.bodies, expected_bodies);
+                assert_eq!(repeat.bodies, expected_bodies);
+                assert_eq!(w.last_contacts, expected);
+                assert_eq!(repeat.last_contacts, expected);
+                let label = labels[ids[0][0].0];
+                assert_ne!(label, usize::MAX);
+                for id in ids[0] {
+                    assert_eq!(labels[id.0], label);
+                }
+                for group in &ids[1..] {
+                    for id in group {
+                        assert_eq!(labels[id.0], usize::MAX);
+                    }
+                }
+                assert_eq!(labels.iter().filter(|&&x| x != usize::MAX).count(), 5);
+                println!(
+                    "R31 synthetic background={background} reverse={reverse}: bodies={} present={} reached=5 woken=3 restored=1 reference_index={index_work:?}",
+                    w.bodies.len(),
+                    expected.len() - 1,
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn sticking_transport_requires_matching_finite_center_and_surface_motion() {
+        let mut w = PhysicsWorld::new(Vec3::ZERO);
+        let mut a = RigidBody::dynamic_sphere(Vec3::ZERO, 0.5, 1.);
+        let mut b = RigidBody::dynamic_sphere(Vec3::Y * 0.9, 0.5, 1.);
+        a.velocity = Vec3::X * 0.04;
+        b.velocity = a.velocity;
+        let a_id = w.add_body(a);
+        let b_id = w.add_body(b);
+        let mut contact = Vec::new();
+        collision::collide_pair(a_id, &a, b_id, &b, &w.meshes, &mut contact);
+        assert_eq!(contact.len(), 1);
+        let c = &contact[0];
+        // Exact co-motion, despite no solver step/normal impulse.
+        assert!(sticking_transport_contact(c, &w.bodies));
+        w.bodies[b_id.0].material.friction = 0.;
+        assert!(!sticking_transport_contact(c, &w.bodies));
+        w.bodies[b_id.0] = b;
+        w.bodies[b_id.0].velocity = Vec3::X * 0.02;
+        assert!(!sticking_transport_contact(c, &w.bodies));
+        w.bodies[b_id.0].velocity = Vec3::ZERO;
+        assert!(!sticking_transport_contact(c, &w.bodies));
+        w.bodies[b_id.0] = b;
+        w.bodies[b_id.0].velocity += Vec3::Y * 0.01;
+        assert!(!sticking_transport_contact(c, &w.bodies));
+        w.bodies[b_id.0] = b;
+        w.bodies[b_id.0].angular_velocity = Vec3::Z * 0.1;
+        assert!(!sticking_transport_contact(c, &w.bodies));
+        w.bodies[b_id.0] = b;
+        w.bodies[b_id.0].is_sensor = true;
+        assert!(!sticking_transport_contact(c, &w.bodies));
+    }
+
+    #[test]
+    fn sticking_transport_sleep_only_defers_imminent_reached_movers() {
+        for reverse in [false, true] {
+            let mut w = PhysicsWorld::new(Vec3::ZERO);
+            let mut ids = [BodyId(0); 5];
+            let positions = [
+                Vec3::ZERO,
+                Vec3::Y * 0.9,
+                Vec3::Y * 1.8,
+                Vec3::X * 10.,
+                Vec3::new(10., 0.9, 0.),
+            ];
+            for i in 0..ids.len() {
+                let role = if reverse { ids.len() - 1 - i } else { i };
+                let mut body = RigidBody::dynamic_sphere(positions[role], 0.5, 1.);
+                body.velocity = Vec3::X * 0.04;
+                body.sleep_timer = [0., 0.25, 0.5, 0.5, 0.5][role];
+                ids[role] = w.add_body(body);
+            }
+            for (a, b) in [(ids[0], ids[1]), (ids[1], ids[2]), (ids[3], ids[4])] {
+                let (a, b) = (a.min(b), a.max(b));
+                collision::collide_pair(
+                    a,
+                    &w.bodies[a.0],
+                    b,
+                    &w.bodies[b.0],
+                    &w.meshes,
+                    &mut w.last_contacts,
+                );
+            }
+            assert_eq!(w.last_contacts.len(), 3);
+            let mut driven = vec![false; w.bodies.len()];
+            driven[ids[0].0] = true;
+            let before = w.bodies.clone();
+            let mut expected = before.clone();
+            expected[ids[2].0].sleep_timer = 0.;
+            w.defer_sticking_transport_sleep(&[]);
+            assert_eq!(w.bodies, before);
+            w.defer_sticking_transport_sleep(&driven);
+            assert_eq!(w.bodies, expected);
+            // The ordinary intermediary timer and unrelated timers stay
+            // untouched; only the imminent sleeper reachable through it
+            // changes. Breaking co-motion leaves the threatened timer alone.
+            w.bodies[ids[2].0].sleep_timer = 0.5;
+            w.bodies[ids[1].0].velocity = Vec3::X * 0.02;
+            let before = w.bodies.clone();
+            w.defer_sticking_transport_sleep(&driven);
+            assert_eq!(w.bodies, before);
         }
     }
 

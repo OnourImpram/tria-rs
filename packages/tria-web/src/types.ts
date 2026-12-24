@@ -564,8 +564,37 @@ export interface ModelOptions extends NodeOptions {
 /** Bytes of a file. */
 export type FileData = ArrayBuffer | Uint8Array;
 
-/** Finds the files that a `.gltf` names. `null` makes loading fail with the name of the file. */
+/** Finds the files that a `.gltf` names. `null` omits bytes; required resources fail in the native importer. */
 export type FileResolver = (uri: string) => FileData | null | Promise<FileData | null>;
+
+/** Actual transport bytes and completed unique external dependencies, before native adoption. */
+export interface AssetTransferProgress {
+  phase: "source" | "dependencies" | "import";
+  sourceBytes: number;
+  dependencyBytes: number;
+  resourcesCompleted: number;
+  resourcesTotal: number;
+  /** Literal dependency URI, when reporting work on one resource. */
+  uri?: string;
+}
+
+/** Optional transport bounds for models.load() and models.loadGltf(). */
+export interface AssetTransportOptions {
+  /** Abort the async transfer before native adoption. A custom resolver owns its own I/O. */
+  signal?: AbortSignal;
+  /** Synchronous pre-adoption notification. Throwing aborts the operation. */
+  onProgress?: (progress: AssetTransferProgress) => void;
+  /** Actual source bytes (UTF-8 for JSON text), 0–64 MiB. Default 64 MiB. */
+  maxSourceBytes?: number;
+  /** Actual returned/read external bytes in aggregate, 0–128 MiB. Default 128 MiB. */
+  maxDependencyBytes?: number;
+  /** Actual bytes per unique external resource, 0–128 MiB. Default dependency budget. */
+  maxResourceBytes?: number;
+  /** Unique literal external dependency count, 0–500,000. Default 500,000. */
+  maxResources?: number;
+  /** Maximum concurrent external resource reads/resolver calls, 1–32. Default 4. */
+  concurrency?: number;
+}
 
 /** An animation of a model. */
 export interface ClipInfo {

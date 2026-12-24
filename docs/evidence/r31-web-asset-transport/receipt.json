@@ -1,0 +1,63 @@
+{
+  "base": "8a15dc8e8f639b41ebd7b7a6259104af2d0b24c9",
+  "ownerGuard": "2db96d8b175169fc4a674aface401281afe4a99f",
+  "testFirst": "12a429fc4fbb6d1eb3169a45861661f694c04634",
+  "correctedSource": "67c3b66f856a6be313a81631e300a2e36760ff8b",
+  "correctedSourceTree": "aa66ba324c5cd5ebf3c276dab39429d9c6acf098",
+  "localCorrectedEquivalent": "839a4c86a66cb3f5e20a357df3fc2f443bcd27a1",
+  "nativeManifestDependency": "a3128af89f8c8c8a0a5314294ce05e58e57b065e",
+  "nodeVersion": "v24.24.0",
+  "commands": [
+    "node --test packages/tria-web/test/r31-transport-helper.test.mjs",
+    "node --check packages/tria-web/test/r31-asset-transport.test.mjs",
+    "git diff --check"
+  ],
+  "testFirstRed": {
+    "exitCode": 1,
+    "reason": "ERR_MODULE_NOT_FOUND (helper absent)",
+    "passed": 0,
+    "failed": 1
+  },
+  "intermediateLateResponseRed": {
+    "exitCode": 1,
+    "reason": "cancelled false != true on response delivered after abort",
+    "passed": 5,
+    "failed": 1,
+    "sourceQualification": "intermediate local working draft; not a durable commit or R30 SDK baseline"
+  },
+  "correctedPureGreen": {
+    "exitCode": 0,
+    "passed": 11,
+    "failed": 0,
+    "skipped": 0
+  },
+  "integration": {
+    "testsDeclared": 14,
+    "syntaxCheck": "pass",
+    "runtime": "NOT RUN",
+    "rawRustBridgeCompile": "NOT RUN",
+    "typescriptCompile": "NOT RUN",
+    "freshWasm": "NOT RUN",
+    "reason": "await integrated native helper + generated declarations and actual fresh build"
+  },
+  "scope": "Pure in-memory Node helpers; no Tria SDK/WASM invocation, actual external network, browser or GPU. No performance, peak-memory or leak claim.",
+  "peerReview": "Native helper owner reviewed exact corrected source after compatibility fixes; no remaining blocking static issue.",
+  "normalization": "For two red logs, isolated checkout absolute path prefix replaced by /tria/ and line trailing whitespace stripped. Green log byte-exact.",
+  "logs": {
+    "test-first-red-normalized.log": {
+      "bytes": 1444,
+      "sha256": "20c9e1742bfb83897ca10104ef6d0fe7c84ae5980d4cd3fab95e8eb34eda2dc7",
+      "originalSha256": "a29ef09ad912049aecfe8bf43e9471f5bb47ecd493ab8f7af29661142625ae2b"
+    },
+    "late-response-red-normalized.log": {
+      "bytes": 1331,
+      "sha256": "f86137456e5da8d22b6217723df76f30cee9f8eb563207bfb38dca8a5a93c731",
+      "originalSha256": "ed3f4da3970c179b1784fac2a1f03dadb5c68b1f37bf4cc53162ef126be14fac"
+    },
+    "corrected-pure-green.log": {
+      "bytes": 1137,
+      "sha256": "481d8ff2609e4fc9aa8720c111a1a8793a4c5dc5c467c6a0af254b6ca88d7260",
+      "originalSha256": "481d8ff2609e4fc9aa8720c111a1a8793a4c5dc5c467c6a0af254b6ca88d7260"
+    }
+  }
+}

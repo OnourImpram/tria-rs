@@ -10,7 +10,7 @@ use std::{
 
 use tria::Imported;
 use tria::animation::{Clip, Layer, Mixer, Playback, Sample, Skin};
-use tria::assets::{Animation, Asset, Limits, load_glb, load_gltf_from};
+use tria::assets::{Animation, Asset, Limits, inspect_gltf_dependencies, load_glb, load_gltf_from};
 use tria::math::Mat4;
 use tria::render::{Handle, Material, NodeBinding, SkinPalette, Texture};
 use tria::scene::{Node, NodeId, NodeMap, Scene, Transform};
@@ -714,6 +714,12 @@ impl TriaEngine {
     pub fn load_glb(&mut self, bytes: &[u8], name: &str, lights: bool) -> Result<u32> {
         let asset = load_glb(bytes)?;
         self.add_asset(&asset, name, lights)
+    }
+
+    /// Validates glTF metadata using the native import limits and returns unique
+    /// literal external resource names, before any Web transport or scene change.
+    pub fn gltf_dependency_names(&self, json: &str) -> Result<Vec<String>> {
+        Ok(inspect_gltf_dependencies(json.as_bytes(), Limits::default())?)
     }
 
     /// Loads a JSON glTF file whose other files are in `files`.

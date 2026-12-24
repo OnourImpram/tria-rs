@@ -24,4 +24,4 @@ TRIA_SDK_FEATURE_BACKEND=webgl2 TRIA_SPLAT_PLY_EVIDENCE_DIR=dist/splat-ply-webgl
   node scripts/verify-web-splat-ply.cjs
 ```
 
-An alternate built SDK path can be served read-only with TRIA_PACKAGE_DIR. The verifier is not a claim of exact rendering equivalence to any external producer, physical GPU performance, or unsupported model/encoding/glTF support. Actual browser acceptance remains pending on the fresh integrated R30 WASM until the strict verifier has run.
+An alternate built SDK path can be served read-only with TRIA_PACKAGE_DIR. The verifier is not a claim of exact rendering equivalence to any external producer, physical GPU performance, or unsupported model/encoding/glTF support. The exact bound R30 package passed 22 stages per forced software browser in [run 51613935902](https://github.com/OnourImpram/tria-rs/actions/runs/51613935902); [independent raw evidence](evidence/r30-browser-ply/README.md) retains all 44 actual PNGs, decoded buffers and strict receipts. Replay later packages before claiming their acceptance.

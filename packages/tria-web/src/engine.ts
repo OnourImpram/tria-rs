@@ -68,6 +68,25 @@ import type {
   Vec3Tuple,
 } from "./types.ts";
 
+// One internal owner token per raw engine, shared by facades. The token does
+// not retain the engine wrapper; an independently live raw engine has its own
+// lifetime. Keep the public facade constructors and WASM ABI unchanged.
+interface EngineLifetime { disposed: boolean }
+const engineLifetimes = new WeakMap<RawEngine, EngineLifetime>();
+function lifetimeOf(raw: RawEngine): EngineLifetime {
+  let lifetime = engineLifetimes.get(raw);
+  if (!lifetime) {
+    lifetime = { disposed: false };
+    engineLifetimes.set(raw, lifetime);
+  }
+  return lifetime;
+}
+
+/** @internal Reject a disposed SDK owner before marshalling data into WASM. */
+export function assertEngineLive(raw: RawEngine): void {
+  if (lifetimeOf(raw).disposed) throw new Error("TriaEngine has been disposed");
+}
+
 function toBounds(v: ArrayLike<number>, at = 0): Bounds {
   const [min, max] = [vec3(v, at), vec3(v, at + 3)];
   return {
@@ -1369,6 +1388,9 @@ export class Splats {
    * Count, input and decoded-storage limits apply. The hard count cap is 2 million.
    */
   loadPly(data: FileData, maxSplats = 2_000_000): number {
+    // A delayed file read can outlive the engine. Check before even creating
+    // the byte view or calling the generated glue, which copies the input.
+    assertEngineLive(this.raw);
     if (!Number.isInteger(maxSplats) || maxSplats < 0 || maxSplats > 2_000_000) {
       throw new RangeError("maxSplats must be an integer between 0 and 2000000");
     }
@@ -1525,7 +1547,7 @@ export abstract class EngineBase {
   private readonly raw: RawEngine;
   private readonly memory: () => WebAssembly.Memory;
   private readonly loops = new Set<FrameLoop>();
-  private freed = false;
+  private readonly lifetime: EngineLifetime;
   /** Node tree. */
   public readonly scene: Scene;
   /** Camera and its controls. */
@@ -1552,6 +1574,7 @@ export abstract class EngineBase {
   protected constructor(raw: RawEngine, memory: () => WebAssembly.Memory) {
     this.raw = raw;
     this.memory = memory;
+    this.lifetime = lifetimeOf(raw);
     this.scene = new Scene(this.raw);
     this.camera = new Camera(this.raw);
     this.geometries = new Geometries(this.raw);
@@ -1640,9 +1663,9 @@ export abstract class EngineBase {
         this.update(dt);
         frame(dt, time);
         // The callback may have ended everything.
-        if (!this.freed && renderer?.state !== "freed") renderer?.render(this);
+        if (!this.lifetime.disposed && renderer?.state !== "freed") renderer?.render(this);
       },
-      () => !this.freed && renderer?.state !== "freed",
+      () => !this.lifetime.disposed && renderer?.state !== "freed",
       () => {
         this.loops.delete(loop);
         untrackRendererLoop(renderer, loop);
@@ -1748,8 +1771,8 @@ export abstract class EngineBase {
 
   /** Ends controls and loops of this engine and frees its memory. */
   dispose(): void {
-    if (this.freed) return;
-    this.freed = true;
+    if (this.lifetime.disposed) return;
+    this.lifetime.disposed = true;
     for (const loop of [...this.loops]) loop.stop();
     this.camera.endOrbit();
     this.raw.free();

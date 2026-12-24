@@ -1,10 +1,10 @@
 /** glTF and GLB models with their animations. */
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm_gpu.js";
-import { NODE_KEYS, placement } from "./engine.ts";
-import { fetchBytes, fetchResponse } from "./images.ts";
-import { arrayBufferBytes, localTypedView } from "./views.ts";
+import { NODE_KEYS, assertEngineLive, placement } from "./engine.ts";
+import { AssetTransfer, sourceFileBytes } from "./asset-transport.ts";
 import { checkNumber, checkOptions, type Keys } from "./options.ts";
 import type {
+  AssetTransportOptions,
   ClipInfo,
   FileData,
   FileResolver,
@@ -16,12 +16,6 @@ import type {
 
 const MODEL_KEYS: Keys<ModelOptions> = { ...NODE_KEYS, name: true, lights: true };
 const PLAY_KEYS: Keys<PlayOptions> = { loop: true, speed: true, time: true, fade: true };
-
-function bytesOf(data: FileData): Uint8Array {
-  const bytes = localTypedView(data, "Uint8Array") ?? arrayBufferBytes(data);
-  if (bytes) return bytes;
-  throw new TypeError("expected the bytes of the file as an ArrayBuffer or Uint8Array");
-}
 
 /**
  * A loaded model. Its nodes are part of `engine.scene`, so move it with
@@ -131,12 +125,21 @@ export class Models {
     this.raw = raw;
   }
 
-  private place(options: ModelOptions, load: (name: string, lights: boolean) => number): Model {
+  private place(
+    options: ModelOptions,
+    load: (name: string, lights: boolean) => number,
+    check: () => void = () => assertEngineLive(this.raw),
+  ): Model {
+    check();
     checkOptions("model", options, MODEL_KEYS);
     const { parent, trs, visible } = placement(this.raw, options);
+    const name = options.name ?? "model", lights = options.lights ?? true;
+    check();
     // Reject retired parents before allocating/adopting the asset and its lights.
     if (parent !== undefined) this.raw.node_name(parent);
-    const model = new Model(this.raw, load(options.name ?? "model", options.lights ?? true));
+    // No await or progress callback between the final owner/abort check and adoption.
+    check();
+    const model = new Model(this.raw, load(name, lights));
     const { root } = model;
     try {
       this.raw.set_node_parent(root, parent, false);
@@ -152,52 +155,75 @@ export class Models {
 
   /** Adds a binary glTF file to the scene. Images inside may be PNG, JPEG or WebP. */
   loadGlb(data: FileData, options: ModelOptions = {}): Model {
-    return this.place(options, (name, lights) => this.raw.load_glb(bytesOf(data), name, lights));
+    return this.place(options, (name, lights) => this.raw.load_glb(sourceFileBytes(data), name, lights));
+  }
+
+  private async loadJson(
+    text: string,
+    options: ModelOptions,
+    transfer: AssetTransfer,
+    read: (uri: string) => Promise<Uint8Array | null>,
+  ): Promise<Model> {
+    transfer.check();
+    let names: string[];
+    try {
+      // Shared native manifest validation, not a separate JavaScript schema or
+      // extension allowlist. Do not start sidecars for rejected documents.
+      names = this.raw.gltf_dependency_names(text);
+    } catch (error) {
+      // The native AssetError::Decode display category is only reached after
+      // its metadata budget check. Preserve the old SyntaxError for malformed
+      // JSON; never reparse a Limit, Unsupported or Invalid failure in JS.
+      if (error instanceof Error && error.message.startsWith("decoding failed: ")) JSON.parse(text);
+      throw error;
+    }
+    const files = await transfer.dependencies(names, read);
+    transfer.beforeImport();
+    return this.place(options, (name, lights) => this.raw.load_gltf(text, files, name, lights), () => transfer.check());
   }
 
   /**
-   * Adds a `.gltf` file, as text or as parsed JSON, to the scene. `resolve` gets the name of
-   * every buffer and image as the file spells it. Without it only embedded data works.
+   * Adds a `.gltf` file, as text or as parsed JSON, to the scene. `resolve` gets each unique
+   * external URI as the file spells it. Without it only embedded data works. Transport limits
+   * apply to source and returned bytes; a custom resolver owns its own I/O and cancellation.
    */
   async loadGltf(
     json: string | object,
     resolve: FileResolver = () => null,
     options: ModelOptions = {},
+    transport: AssetTransportOptions = {},
   ): Promise<Model> {
     checkOptions("model", options, MODEL_KEYS);
-    const text = typeof json === "string" ? json : JSON.stringify(json);
-    const document = JSON.parse(text) as {
-      buffers?: readonly { uri?: unknown }[];
-      images?: readonly { uri?: unknown }[];
-    };
-    const names = new Set<string>();
-    for (const { uri } of [...(document.buffers ?? []), ...(document.images ?? [])]) {
-      if (typeof uri === "string" && !uri.startsWith("data:")) names.add(uri);
-    }
-    const files = new Map<string, Uint8Array>();
-    await Promise.all(
-      [...names].map(async (uri) => {
-        const data = await resolve(uri);
-        if (data !== null) files.set(uri, bytesOf(data));
-      }),
-    );
-    return this.place(options, (name, lights) => this.raw.load_gltf(text, files, name, lights));
+    const transfer = new AssetTransfer(transport, () => assertEngineLive(this.raw));
+    return transfer.run(async () => {
+      const text = typeof json === "string" ? json : JSON.stringify(json);
+      transfer.sourceText(text);
+      return this.loadJson(text, options, transfer, uri => transfer.resolveDependency(uri, resolve));
+    });
   }
 
-  /** Downloads a `.glb`, or a `.gltf` with files relative to its final URL after redirects. */
-  async load(url: string | URL, options: ModelOptions = {}): Promise<Model> {
+  /**
+   * Downloads a `.glb`, or a `.gltf` with bounded external reads relative to its final URL
+   * after redirects. Optional transport cancellation applies before native adoption.
+   */
+  async load(url: string | URL, options: ModelOptions = {}, transport: AssetTransportOptions = {}): Promise<Model> {
     checkOptions("model", options, MODEL_KEYS);
-    const page = typeof document === "undefined" ? undefined : document.baseURI;
-    const base = new URL(url, page);
-    const response = await fetchResponse(base);
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    // Keep the caller-visible name based on the originally requested URL.
-    const named = { name: base.pathname.split("/").pop() || "model", ...options };
-    if (String.fromCharCode(...bytes.subarray(0, 4)) === "glTF") return this.loadGlb(bytes, named);
-    const text = new TextDecoder().decode(bytes);
-    // RFC 3986 §5.1.3: after redirects the final retrieval URI is the
-    // base for relative references. A synthetic Response may have no URL.
-    const sidecarBase = response.url || base;
-    return this.loadGltf(text, (uri) => fetchBytes(new URL(uri, sidecarBase)), named);
+    const transfer = new AssetTransfer(transport, () => assertEngineLive(this.raw));
+    return transfer.run(async () => {
+      const page = typeof document === "undefined" ? undefined : document.baseURI;
+      const base = new URL(url, page);
+      const { response, bytes } = await transfer.fetchSource(base);
+      // Keep the caller-visible name based on the originally requested URL.
+      const named = { name: base.pathname.split("/").pop() || "model", ...options };
+      if (String.fromCharCode(...bytes.subarray(0, 4)) === "glTF") {
+        transfer.beforeImport();
+        return this.place(named, (name, lights) => this.raw.load_glb(bytes, name, lights), () => transfer.check());
+      }
+      const text = transfer.decodeSourceJson(bytes);
+      // RFC 3986 §5.1.3: after redirects the final retrieval URI is the
+      // base for relative references. A synthetic Response may have no URL.
+      const sidecarBase = response.url || base;
+      return this.loadJson(text, named, transfer, uri => transfer.fetchDependency(new URL(uri, sidecarBase), uri));
+    });
   }
 }

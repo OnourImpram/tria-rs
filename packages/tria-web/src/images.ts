@@ -109,9 +109,14 @@ export function readPixels(source: ImageSource): RgbaBytes {
 }
 
 /** Fetches a successful response, preserving its final retrieval URL. */
-export async function fetchResponse(url: string | URL): Promise<Response> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${String(url)} answered ${response.status} ${response.statusText}`);
+export async function fetchResponse(url: string | URL, signal?: AbortSignal): Promise<Response> {
+  const response = signal ? await fetch(url, { signal }) : await fetch(url);
+  if (!response.ok) {
+    if (signal && response.body && !response.body.locked) {
+      try { void response.body.cancel().catch(() => undefined); } catch { /* retain HTTP error */ }
+    }
+    throw new Error(`${String(url)} answered ${response.status} ${response.statusText}`);
+  }
   return response;
 }
 

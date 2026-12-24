@@ -192,12 +192,15 @@ pub(super) struct Primitive {
     pub mode: Option<u32>,
     #[serde(default)]
     pub targets: Vec<BTreeMap<String, usize>>,
+    // Keep the typed Draco wire schema even when the decoder is disabled.
+    #[cfg_attr(not(feature = "draco"), allow(dead_code))]
     #[serde(default)]
     pub extensions: PrimitiveExtensions,
 }
 
 #[derive(Default, Deserialize)]
 pub(super) struct PrimitiveExtensions {
+    #[cfg_attr(not(feature = "draco"), allow(dead_code))]
     #[serde(rename = "KHR_draco_mesh_compression")]
     pub draco: Option<DracoExt>,
 }
@@ -205,7 +208,9 @@ pub(super) struct PrimitiveExtensions {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct DracoExt {
+    #[cfg_attr(not(feature = "draco"), allow(dead_code))]
     pub buffer_view: usize,
+    #[cfg_attr(not(feature = "draco"), allow(dead_code))]
     pub attributes: BTreeMap<String, u32>,
 }
 

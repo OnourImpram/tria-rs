@@ -15,6 +15,23 @@ fn wrapping(code: Option<u32>) -> Result<WrapMode> {
     }
 }
 
+pub(super) enum ImageSource<'a> {
+    EmbeddedUri(&'a str),
+    External(&'a str),
+    BufferView(usize),
+}
+
+// Classify the source without resolving or decoding it. Dependency inspection
+// and full import must agree on which image declarations name external bytes.
+pub(super) fn image_source(image: &raw::Image) -> Result<ImageSource<'_>> {
+    match (image.uri.as_deref(), image.buffer_view) {
+        (Some(uri), None) if uri.starts_with("data:") => Ok(ImageSource::EmbeddedUri(uri)),
+        (Some(uri), None) => Ok(ImageSource::External(uri)),
+        (None, Some(index)) if image.mime_type.is_some() => Ok(ImageSource::BufferView(index)),
+        _ => Err(AssetError::Invalid("image source or MIME type")),
+    }
+}
+
 pub(super) fn load<'a>(
     doc: &raw::Document,
     reader: &Reader<'_>,
@@ -23,11 +40,11 @@ pub(super) fn load<'a>(
     resolve: &mut impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<()> {
     for image in &doc.images {
-        let source = match (&image.uri, image.buffer_view) {
-            (Some(uri), None) if uri.starts_with("data:") => {
+        let source = match image_source(image)? {
+            ImageSource::EmbeddedUri(uri) => {
                 Image::Encoded(data_uri(uri, &mut limits.max_buffer_bytes)?)
             }
-            (Some(uri), None) => {
+            ImageSource::External(uri) => {
                 if let Some(bytes) = resolve(uri) {
                     charge(
                         &mut limits.max_buffer_bytes,
@@ -36,10 +53,10 @@ pub(super) fn load<'a>(
                     )?;
                     Image::Encoded(bytes.into_owned())
                 } else {
-                    Image::External(uri.clone())
+                    Image::External(uri.to_owned())
                 }
             }
-            (None, Some(index)) if image.mime_type.is_some() => {
+            ImageSource::BufferView(index) => {
                 let bytes = reader.image(index)?;
                 charge(
                     &mut limits.max_buffer_bytes,
@@ -48,7 +65,6 @@ pub(super) fn load<'a>(
                 )?;
                 Image::Encoded(bytes.to_vec())
             }
-            _ => return Err(AssetError::Invalid("image source or MIME type")),
         };
         asset.images.push(source);
     }

@@ -1,0 +1,315 @@
+/** Internal bounded model transport. Native parser/import budgets remain independent. */
+import { fetchResponse } from "./images.ts";
+import { checkOptions, type Keys } from "./options.ts";
+import { arrayBufferBytes, localTypedView } from "./views.ts";
+import type { AssetTransferProgress, AssetTransportOptions, FileData, FileResolver } from "./types.ts";
+
+const SOURCE_LIMIT = 64 * 1024 * 1024;
+const DEPENDENCY_LIMIT = 128 * 1024 * 1024;
+const RESOURCE_LIMIT = 500_000;
+const TRANSPORT_KEYS: Keys<AssetTransportOptions> = {
+  signal: true, onProgress: true, maxSourceBytes: true, maxDependencyBytes: true,
+  maxResourceBytes: true, maxResources: true, concurrency: true,
+};
+function integer(name: string, value: number | undefined, fallback: number, max: number, min = 0): number {
+  if (value === undefined) return fallback;
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new RangeError(`${name} must be an integer between ${min} and ${max}`);
+  }
+  return value;
+}
+
+/** Exact TextEncoder byte length, stopping at the source limit without a second full UTF-8 buffer. */
+export function sourceUtf8Bytes(text: string, limit: number): number {
+  if (typeof text !== "string") throw new TypeError("expected glTF JSON text");
+  let count = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 0x80) count++;
+    else if (c < 0x800) count += 2;
+    else if (c >= 0xd800 && c <= 0xdbff && i + 1 < text.length &&
+      text.charCodeAt(i + 1) >= 0xdc00 && text.charCodeAt(i + 1) <= 0xdfff) {
+      count += 4;
+      i++;
+    } else count += 3; // TextEncoder replaces any lone surrogate with U+FFFD.
+    if (count > limit) throw new RangeError("asset source byte limit exceeded");
+  }
+  return count;
+}
+
+export function fileBytes(data: FileData): Uint8Array {
+  const bytes = localTypedView(data, "Uint8Array") ?? arrayBufferBytes(data);
+  if (bytes) return bytes;
+  throw new TypeError("expected the bytes of the file as an ArrayBuffer or Uint8Array");
+}
+
+/** Normalize actual GLB bytes and enforce the native source cap before raw copying. */
+export function sourceFileBytes(data: FileData, limit = SOURCE_LIMIT): Uint8Array {
+  const bytes = fileBytes(data);
+  if (bytes.byteLength > limit) throw new RangeError("asset source byte limit exceeded");
+  return bytes;
+}
+
+function aborted(signal: AbortSignal): boolean {
+  // A genuine cross-realm AbortSignal is valid, unlike instanceof checks.
+  const get = Object.getOwnPropertyDescriptor(AbortSignal.prototype, "aborted")!.get!;
+  return get.call(signal);
+}
+
+/** A single async import owns its own cancellation and transport-byte accounting. */
+export class AssetTransfer {
+  readonly #controller = new AbortController();
+  readonly #maxSource: number;
+  readonly #maxDependencies: number;
+  readonly #maxResource: number;
+  readonly #maxResources: number;
+  readonly #concurrency: number;
+  #caller: AbortSignal | undefined;
+  #progress: AssetTransportOptions["onProgress"];
+  #owner: (() => void) | undefined;
+  #failed = false;
+  #failure: unknown;
+  #sourceBytes = 0;
+  #dependencyBytes = 0;
+  #completed = 0;
+  #total = 0;
+
+  constructor(options: AssetTransportOptions = {}, checkOwner?: () => void) {
+    checkOptions("asset transport", options, TRANSPORT_KEYS);
+    this.#maxSource = integer("maxSourceBytes", options.maxSourceBytes, SOURCE_LIMIT, SOURCE_LIMIT);
+    this.#maxDependencies = integer("maxDependencyBytes", options.maxDependencyBytes, DEPENDENCY_LIMIT, DEPENDENCY_LIMIT);
+    this.#maxResource = integer("maxResourceBytes", options.maxResourceBytes, this.#maxDependencies, DEPENDENCY_LIMIT);
+    this.#maxResources = integer("maxResources", options.maxResources, RESOURCE_LIMIT, RESOURCE_LIMIT);
+    this.#concurrency = integer("concurrency", options.concurrency, 4, 32, 1);
+    if (options.onProgress !== undefined && typeof options.onProgress !== "function") {
+      throw new TypeError("onProgress must be a function");
+    }
+    this.#progress = options.onProgress;
+    this.#owner = checkOwner;
+    const caller = options.signal;
+    if (caller !== undefined) {
+      try { aborted(caller); } catch { throw new TypeError("signal must be an AbortSignal"); }
+      this.#caller = caller;
+      EventTarget.prototype.addEventListener.call(caller, "abort", this.#callerAbort, { once: true });
+      this.#callerAbort();
+    }
+  }
+
+  get signal(): AbortSignal { return this.#controller.signal; }
+
+  readonly #callerAbort = (): void => {
+    if (this.#caller && aborted(this.#caller)) {
+      this.fail(new DOMException("asset transport aborted", "AbortError"));
+    }
+  };
+
+  private fail(error: unknown): void {
+    if (this.#failed) return;
+    this.#failed = true;
+    this.#failure = error;
+    this.#controller.abort(error);
+  }
+
+  check(): void {
+    if (this.#failed) throw this.#failure;
+    this.#owner?.();
+  }
+
+  private emit(phase: AssetTransferProgress["phase"], uri?: string): void {
+    this.check();
+    this.#progress?.({ phase, sourceBytes: this.#sourceBytes, dependencyBytes: this.#dependencyBytes,
+      resourcesCompleted: this.#completed, resourcesTotal: this.#total, ...(uri === undefined ? {} : { uri }) });
+    // A synchronous callback can abort or dispose the owner before adoption.
+    this.check();
+  }
+
+  /** Race caller-owned promises against cancellation; consume late settlement without adopting it. */
+  private wait<T>(work: T | PromiseLike<T>): Promise<T> {
+    const promise = new Promise<T>(resolve => resolve(work)), signal = this.signal;
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const finish = (action: () => void) => {
+        if (done) return;
+        done = true;
+        signal.removeEventListener("abort", onAbort);
+        action();
+      };
+      const onAbort = () => finish(() => reject(this.#failure));
+      signal.addEventListener("abort", onAbort, { once: true });
+      promise.then(value => finish(() => resolve(value)), error => finish(() => reject(error)));
+      if (signal.aborted) onAbort();
+    });
+  }
+
+  async run<T>(operation: () => T | Promise<T>): Promise<T> {
+    try {
+      this.check();
+      return await operation();
+    } catch (error) {
+      this.fail(error);
+      throw this.#failure;
+    } finally {
+      if (this.#caller) EventTarget.prototype.removeEventListener.call(this.#caller, "abort", this.#callerAbort);
+      this.#caller = undefined;
+      // A non-cooperating caller resolver may settle later. Its pending
+      // promise must not keep progress callbacks or the SDK owner alive.
+      this.#progress = undefined;
+      this.#owner = undefined;
+    }
+  }
+
+  sourceText(text: string): void {
+    this.check();
+    this.#sourceBytes = sourceUtf8Bytes(text, this.#maxSource);
+    this.emit("source");
+  }
+
+  decodeSourceJson(bytes: Uint8Array): string {
+    this.check();
+    const text = new TextDecoder().decode(bytes);
+    // Malformed source bytes can expand to UTF-8 replacement characters
+    // when wasm-bindgen encodes the string again. Check before that copy,
+    // without changing the already reported actual transport byte count.
+    sourceUtf8Bytes(text, this.#maxSource);
+    return text;
+  }
+
+  private async response(url: string | URL): Promise<Response> {
+    this.check();
+    const signal = this.signal;
+    const cancelBody = (response: Response) => {
+      const body = response.body;
+      if (body && !body.locked) {
+        try { void body.cancel(signal.reason).catch(() => undefined); } catch { /* best effort */ }
+      }
+    };
+    const pending = fetchResponse(url, signal);
+    // A fetch wrapper may ignore its signal and resolve after our abort race.
+    void pending.then(response => { if (signal.aborted) cancelBody(response); }, () => undefined);
+    const response = await this.wait(pending);
+    try { this.check(); } catch (error) { cancelBody(response); throw error; }
+    return response;
+  }
+
+  async fetchSource(url: string | URL): Promise<{ response: Response; bytes: Uint8Array }> {
+    const response = await this.response(url);
+    return { response, bytes: await this.readSource(response) };
+  }
+
+  readSource(response: Response): Promise<Uint8Array> { return this.readBody(response, "source"); }
+
+  private chargeDependency(resourceBytes: number, additional: number): void {
+    if (resourceBytes > this.#maxResource) throw new RangeError("asset dependency resource byte limit exceeded");
+    if (additional > this.#maxDependencies - this.#dependencyBytes) throw new RangeError("asset dependency byte limit exceeded");
+    this.#dependencyBytes += additional;
+  }
+
+  /** Read real decoded stream bytes; Content-Length is not an admission proof. */
+  private async readBody(response: Response, phase: "source" | "dependencies", uri?: string): Promise<Uint8Array> {
+    try { this.check(); } catch (error) {
+      if (response.body && !response.body.locked) {
+        try { void response.body.cancel(error).catch(() => undefined); } catch { /* best effort */ }
+      }
+      throw error;
+    }
+    if (!response.body) { this.emit(phase, uri); return new Uint8Array(0); }
+    const reader = response.body.getReader();
+    const limit = phase === "source" ? this.#maxSource : Math.min(this.#maxResource, this.#maxDependencies);
+    let complete = false, cancelled = false, used = 0, buffer: Uint8Array<ArrayBuffer> = new Uint8Array(0);
+    const cancelReader = () => {
+      if (complete || cancelled) return;
+      cancelled = true;
+      // Do not wait for an uncooperative underlying stream's cancel promise.
+      try { void reader.cancel(this.signal.reason).catch(() => undefined); } catch { /* retain original error */ }
+    };
+    this.signal.addEventListener("abort", cancelReader, { once: true });
+    try {
+      while (true) {
+        this.check();
+        const result = await this.wait(reader.read());
+        this.check();
+        if (result.done) { complete = true; break; }
+        const part = localTypedView(result.value, "Uint8Array");
+        if (!part) throw new TypeError("asset response stream must return byte chunks");
+        const n = part.byteLength;
+        if (!n) continue;
+        if (phase === "source") {
+          if (n > this.#maxSource - this.#sourceBytes) throw new RangeError("asset source byte limit exceeded");
+          this.#sourceBytes += n;
+        } else this.chargeDependency(used + n, n);
+        // Grow with actual admitted bytes, not a declared Content-Length.
+        // A contiguous buffer also avoids an unbounded array of tiny chunks.
+        const next = used + n;
+        if (next > buffer.length) {
+          const grown = new Uint8Array(Math.min(limit, Math.max(next, buffer.length * 2)));
+          grown.set(buffer.subarray(0, used));
+          buffer = grown;
+        }
+        buffer.set(part, used);
+        used = next;
+        this.emit(phase, uri);
+      }
+      return buffer.subarray(0, used);
+    } catch (error) {
+      this.fail(error);
+      throw this.#failure;
+    } finally {
+      this.signal.removeEventListener("abort", cancelReader);
+      if (!complete) cancelReader();
+      try { reader.releaseLock(); } catch (error) { if (complete && !this.#failed) throw error; }
+    }
+  }
+
+  async fetchDependency(url: string | URL, uri: string): Promise<Uint8Array> {
+    try {
+      const response = await this.response(url);
+      return await this.readBody(response, "dependencies", uri);
+    } catch (error) { this.fail(error); throw this.#failure; }
+  }
+
+  async resolveDependency(uri: string, resolver: FileResolver): Promise<Uint8Array | null> {
+    try {
+      this.check();
+      const data = await this.wait(resolver(uri)); // preserve the exact one-argument callback
+      this.check();
+      // Keep the previous omitted-entry contract. A required buffer fails in
+      // the native importer; an unused external image can remain unresolved.
+      if (data === null) return null;
+      const bytes = fileBytes(data);
+      // A caller-owned resolver controls its own read/cancellation; charge the
+      // actual returned view before retaining it for the native import.
+      this.chargeDependency(bytes.byteLength, bytes.byteLength);
+      this.emit("dependencies", uri);
+      return bytes;
+    } catch (error) { this.fail(error); throw this.#failure; }
+  }
+
+  async dependencies(names: readonly string[], read: (uri: string) => Promise<Uint8Array | null>): Promise<Map<string, Uint8Array>> {
+    this.check();
+    if (names.length > this.#maxResources) throw new RangeError("asset external resource count limit exceeded");
+    this.#total = names.length;
+    this.emit("dependencies");
+    const files = new Map<string, Uint8Array>();
+    let next = 0;
+    const worker = async () => {
+      try {
+        while (true) {
+          this.check();
+          if (next >= names.length) return;
+          const uri = names[next++];
+          const bytes = await read(uri);
+          this.check();
+          if (bytes !== null) files.set(uri, bytes);
+          this.#completed++;
+          this.emit("dependencies", uri);
+        }
+      } catch (error) { this.fail(error); throw this.#failure; }
+    };
+    await Promise.all(Array.from({ length: Math.min(this.#concurrency, names.length) }, worker));
+    this.check();
+    return files;
+  }
+
+  /** Last progress notification and cancellation/owner gate, before synchronous native adoption. */
+  beforeImport(): void { this.emit("import"); }
+}

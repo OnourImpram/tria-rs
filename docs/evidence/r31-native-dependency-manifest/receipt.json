@@ -1,0 +1,294 @@
+{
+  "schema": "tria.native-dependency-manifest-evidence.v1",
+  "scope": "actual scoped native package tests/lint/format only, not Web/WASM/GPU/browser or full integration",
+  "toolchain": {
+    "runner": "ubuntu-24.04",
+    "host": "x86_64-unknown-linux-gnu",
+    "rustc": "1.101.0 (4fe83d837 2026-12-22)",
+    "cargo": "1.101.0 (6b5fa4792 2026-12-16)",
+    "rustfmt": "1.12.0-stable (4fe83d837d 2026-12-22)",
+    "clippy": "0.1.101 (4fe83d837d 2026-12-22)",
+    "llvm": "23.1.8"
+  },
+  "archives": [
+    {
+      "file": "original-run.zip",
+      "source": "614fa574ef93ef6bb0d79055a7a47732a187a996",
+      "source_tree": "acc83552d1af5037b307498a8b7b7ac7efef9845",
+      "helper": "91bc5a7884de5b23f9f77eeff9ecb75a08c5c088",
+      "helper_tree": "60e449ff973fbe6ad1d4c43989c493fc4b73487d",
+      "run_id": 51618663885,
+      "job_id": 159548706440,
+      "attempt": 1,
+      "artifact_id": 17782215365,
+      "original_name": "tria-r31-native-manifest-51618663885-1.zip",
+      "bytes": 21687,
+      "sha256": "df1de0b3ec47b97631ed04daf7ad7afc7a1ef854527d43e8dbf4d7c2e954e337",
+      "conclusion": "failure",
+      "reason": "fmt exit 1 and no-default strict Clippy exit 101; all tests and all other gates success",
+      "statuses": [
+        {
+          "gate": "fmt",
+          "command_exit": 1,
+          "log_exit": 0
+        },
+        {
+          "gate": "manifest-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "named-witness-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "suite-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "clippy-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "manifest-no-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "named-witness-no-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "suite-no-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "clippy-no-default",
+          "command_exit": 101,
+          "log_exit": 0
+        },
+        {
+          "gate": "manifest-all-features",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "named-witness-all-features",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "suite-all-features",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "clippy-all-features",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "source-clean",
+          "command_exit": 0,
+          "log_exit": 0
+        }
+      ],
+      "named_passes": {
+        "default": 10,
+        "no_default": 10,
+        "all_features": 10
+      },
+      "suite_passes": {
+        "default": 79,
+        "no_default": 73,
+        "all_features": 88
+      },
+      "source_files": {
+        "Cargo.toml": "40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98",
+        "Cargo.lock": "b20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90",
+        "rust-toolchain.toml": "84ff5e330690bfdb937c84a9fca5010abaf489ff381ff8adb3ce1d957fa672de",
+        "crates/tria-assets/src/gltf/mod.rs": "f1c2d7ecdf4fda3e213a6227a2457e642a2287089578e4fd9f1df174621b940c",
+        "crates/tria-assets/src/gltf/material.rs": "613acde62d2bb69726952e9d7914f76aaeb00839434b31bfe161e1584922a8af",
+        "crates/tria-assets/src/lib.rs": "1c4f0d024d1f24990f7b692572debd48a8de107f53df4051ea2639172a4a7d86",
+        "crates/tria-assets/tests/r31_gltf_dependency_manifest.rs": "a62f89315f2a787bb958cd382b0c4119e82e7409fc0a7e4c881f7c4387e0ed23",
+        "docs/ASSETS.md": "603b220d9d198179891e40fca3ccb6bdcf1e3c60284450083efadfe2a440b76a"
+      },
+      "archive_members": [
+        "SHA256SUMS",
+        "clippy-all-features.log",
+        "clippy-default.log",
+        "clippy-no-default.log",
+        "commands.tsv",
+        "fmt.log",
+        "manifest-all-features.log",
+        "manifest-default.log",
+        "manifest-no-default.log",
+        "manifest-witness.tsv",
+        "source-clean.log",
+        "source-files.sha256",
+        "source-receipt.json",
+        "source-setup.log",
+        "status.tsv",
+        "suite-all-features.log",
+        "suite-default.log",
+        "suite-no-default.log"
+      ],
+      "archive_crc": "verified",
+      "sha256sums_verified": 17
+    },
+    {
+      "file": "corrected-run.zip",
+      "source": "a3128af89f8c8c8a0a5314294ce05e58e57b065e",
+      "source_tree": "155b294e3513ffaf58cefdfd87e235e2346d1a9e",
+      "helper": "0990338b179da524d46457c6ea549b355a61233d",
+      "helper_tree": "cb91515f0055895fcf285a9509cb1bad445ff7a7",
+      "run_id": 51619722219,
+      "job_id": 159552269291,
+      "attempt": 1,
+      "artifact_id": 17780829757,
+      "original_name": "tria-r31-native-manifest-v2-51619722219-1.zip",
+      "bytes": 19768,
+      "sha256": "5060945f129a54936542aeae7f3e0cb94955f66f24a2c5ff22d2f98d8d8532d8",
+      "conclusion": "success",
+      "statuses": [
+        {
+          "gate": "fmt",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "manifest-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "named-witness-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "suite-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "clippy-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "manifest-no-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "named-witness-no-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "suite-no-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "clippy-no-default",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "manifest-all-features",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "named-witness-all-features",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "suite-all-features",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "clippy-all-features",
+          "command_exit": 0,
+          "log_exit": 0
+        },
+        {
+          "gate": "source-clean",
+          "command_exit": 0,
+          "log_exit": 0
+        }
+      ],
+      "named_passes": {
+        "default": 10,
+        "no_default": 10,
+        "all_features": 10
+      },
+      "suite_passes": {
+        "default": 79,
+        "no_default": 73,
+        "all_features": 88
+      },
+      "source_files": {
+        "Cargo.toml": "40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98",
+        "Cargo.lock": "b20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90",
+        "rust-toolchain.toml": "84ff5e330690bfdb937c84a9fca5010abaf489ff381ff8adb3ce1d957fa672de",
+        "crates/tria-assets/src/gltf/mod.rs": "186b9128121ad9a6448c013576ed72c61a127e2727bf0670a89d4a97f8d127af",
+        "crates/tria-assets/src/gltf/raw.rs": "1e1ef42964e7253c5b180d63c1d9622db6af9e55bb6ace773f32f6cf6e9df188",
+        "crates/tria-assets/src/gltf/material.rs": "613acde62d2bb69726952e9d7914f76aaeb00839434b31bfe161e1584922a8af",
+        "crates/tria-assets/src/lib.rs": "1c4f0d024d1f24990f7b692572debd48a8de107f53df4051ea2639172a4a7d86",
+        "crates/tria-assets/tests/r31_gltf_dependency_manifest.rs": "733d987fee3f0eb55e944afeb8dbb85f791458efded469025343574686057ada",
+        "docs/ASSETS.md": "603b220d9d198179891e40fca3ccb6bdcf1e3c60284450083efadfe2a440b76a"
+      },
+      "archive_members": [
+        "SHA256SUMS",
+        "clippy-all-features.log",
+        "clippy-default.log",
+        "clippy-no-default.log",
+        "commands.tsv",
+        "fmt.log",
+        "manifest-all-features.log",
+        "manifest-default.log",
+        "manifest-no-default.log",
+        "manifest-witness.tsv",
+        "source-clean.log",
+        "source-files.sha256",
+        "source-receipt.json",
+        "source-setup.log",
+        "status.tsv",
+        "suite-all-features.log",
+        "suite-default.log",
+        "suite-no-default.log"
+      ],
+      "archive_crc": "verified",
+      "sha256sums_verified": 17
+    }
+  ],
+  "named_tests": [
+    "literal_unique_dependencies_follow_first_occurrence_without_path_normalization",
+    "unknown_required_rejects_before_dependencies_and_legacy_resolver_optional_keeps_core",
+    "logical_declared_lower_bound_charges_each_buffer_even_when_transport_deduplicates",
+    "declared_lower_bound_checked_without_allocating_the_declared_data",
+    "meshopt_no_uri_fallback_placeholder_is_not_an_external_dependency",
+    "feature_gated_required_extension_declarations_match_native_importer",
+    "metadata_does_not_decode_images_or_replace_final_payload_validation",
+    "source_and_metadata_limits_precede_the_dependency_list",
+    "glb_embedded_bin_and_image_do_not_become_external_dependencies",
+    "malformed_resource_source_metadata_rejects_without_external_resolution"
+  ],
+  "correction": {
+    "format": "exact rustfmt reported changes",
+    "feature_off_lint": "four existing Draco-only typed fields, individually conditional allow(dead_code); no fields removed or deserializer changed",
+    "negative_control": "exact source test group passed in every feature config",
+    "raw_before_blob": "0de6c2f8baa170a1e39494ec711f8103c69648e9",
+    "raw_corrected_blob": "1ef6a171af9afff15790a8b671be5df82f706542"
+  }
+}

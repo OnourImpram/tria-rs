@@ -1,0 +1,19 @@
+✔ actual UTF-8 limits and strict optional transport values (5.906707ms)
+✔ bounded source body checks actual bytes, cancels before reading remaining chunk (8.02243ms)
+✔ bounded custom resolver workers enforce aggregate actual bytes and stop new starts (15.552982ms)
+✔ abort does not wait for an uncooperative caller resolver or start another (1.978485ms)
+✔ progress callbacks are precommit, exact actual bytes, and recheck owner (1.713866ms)
+✔ late response from a fetch that ignored abort has its body cancelled (2.964475ms)
+✔ concurrent fetched bodies share one cumulative byte budget and cancel active readers (2.608238ms)
+✔ exact admitted custom subview bytes do not charge the backing allocation (0.461958ms)
+✔ decoded JSON is bounded before re-encoding; BOM does not alter transport progress (2.350985ms)
+✔ direct GLB source helper checks actual normalized bytes before a raw call (0.41587ms)
+✔ custom null results count completed resolutions without bytes or retained map entries (0.602819ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 455.34834

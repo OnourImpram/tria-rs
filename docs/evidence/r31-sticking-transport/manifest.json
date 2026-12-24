@@ -1,0 +1,368 @@
+{
+  "scope": "Actual guarded native baseline and corrected native physics crate on the same represented-input fixture. This evidence is not integrated release, package, WASM/browser, CCD-coverage, or throughput proof.",
+  "base": {
+    "commit": "8a15dc8e8f639b41ebd7b7a6259104af2d0b24c9",
+    "tree": "c7677939335651373fbabb54dfa66cfa505ea697"
+  },
+  "baseline": {
+    "source_commit": "e39314524fbcfd345fd916fcbea04eeaee970a16",
+    "source_tree": "10096e54a4e47e0070faee8ef35b4ade39fd1551",
+    "helper_commit": "f6096d15fe30b158f58092cabb6141de8de2eed2",
+    "helper_tree": "87b28185ea789082dc98aff18816352022a7acc1",
+    "run": 51617658715,
+    "job": 159545344269,
+    "artifact": 17780243926,
+    "verdict": "guard_valid_drift_both_profiles",
+    "private_and_public_graph_controls_passed": true,
+    "debug_and_release_transport_exit": 101,
+    "test_source_format_exit": 1,
+    "qualification": "The runtime assertion is reached after all fixture controls in both insertion orders, both profiles. The independent rustfmt test-source-only failure is not the behavioral red."
+  },
+  "test_first": {
+    "commit": "90ed7f08450636338134259c31ced8e736ac21c8",
+    "tree": "7b9b9e3850bdbcd33254762b7019a5b0aa2ce045",
+    "scope": "Apply the 17 actual baseline formatter hunks and add trace/initial-slip/frictionless/persistent-sliding controls before production correction."
+  },
+  "corrected": {
+    "source_commit": "a1906cb0416d6b3341d1e960604a3ec330b74786",
+    "source_tree": "dfbe3666f55f8dc710ff668578569c64d45e5e42",
+    "helper_commit": "3c1dd3de9270f6bce06f85e0746a0bf9a76cfd62",
+    "helper_tree": "c9a591c4038b3a0e970db36499ba707bd54493af",
+    "run": 51619868837,
+    "job": 159552769800,
+    "artifact": 17782256624,
+    "verdict": "success",
+    "strict_clippy_exit": 0,
+    "format_exit": 0,
+    "profile_commands": [
+      "cargo test --locked -p tria-physics --no-fail-fast -- --nocapture --test-threads=1",
+      "cargo test --locked -p tria-physics --release --no-fail-fast -- --nocapture --test-threads=1",
+      "cargo clippy --locked -p tria-physics --all-features --all-targets -- -D warnings",
+      "cargo fmt -p tria-physics -- --check"
+    ],
+    "rustc": "1.101.0 (4fe83d837 2026-12-22), x86_64-unknown-linux-gnu",
+    "cargo": "1.101.0 (6b5fa4792 2026-12-16)"
+  },
+  "fixture": {
+    "step_dt": "1/60 f32",
+    "steps_per_order": 3600,
+    "sleep_time_threshold": 0.5,
+    "base_x_velocity": 0.04,
+    "geometry": "A moving flat solid kinematic base, a rotation-locked dynamic box intermediary and a rotation-locked dynamic sphere upper load under gravity with friction. Compare each insertion order with its own explicitly-awake reference. Continuous exact solid contact between the adjacent bodies, no direct base-upper contact.",
+    "guard_controls": "Finite poses/velocities, early actual/manual equal response, persistent normal contact, held-pair and no-contact restrictions, stopped support returns ordinary sleep for both loads, separated static sleeper unchanged. Terminal drift threshold 0.02, 20% of load radius.",
+    "baseline_each_order_each_profile": {
+      "skipped_advances": 119,
+      "actual_relative_x_slip": -0.15865517,
+      "explicit_awake_relative_x_slip": 0,
+      "absolute_difference": 0.15865517
+    },
+    "corrected_each_order_each_profile": {
+      "skipped_advances": 0,
+      "actual_relative_x_slip": 0,
+      "explicit_awake_relative_x_slip": 0,
+      "absolute_difference": 0
+    },
+    "additional_controls": "Eight initial-slip rows (two insertion orders, two directions, iterations 10 and 32) exactly match same-order always-awake response. Four frictionless/persistent-sliding rows (both orders) preserve ordinary sleep. Old 300/1200-step stack, support restoration, sensor, held, quiet, selective timer and seeded replay tests remain green."
+  },
+  "independent_raw_log_verification": {
+    "profiles": [
+      "debug",
+      "release"
+    ],
+    "test_result_blocks_per_profile": 33,
+    "passed_failed_ignored_per_profile": [
+      206,
+      0,
+      5
+    ],
+    "exact_red_green_graph_rows_per_profile": {
+      "private": 8,
+      "public": 12
+    },
+    "negative_rows_per_profile": [
+      [
+        "false",
+        "false",
+        "true"
+      ],
+      [
+        "false",
+        "true",
+        "true"
+      ],
+      [
+        "true",
+        "false",
+        "true"
+      ],
+      [
+        "true",
+        "true",
+        "true"
+      ]
+    ],
+    "positive_rows_per_profile": [
+      [
+        "false",
+        "-1",
+        "10"
+      ],
+      [
+        "false",
+        "-1",
+        "32"
+      ],
+      [
+        "false",
+        "1",
+        "10"
+      ],
+      [
+        "false",
+        "1",
+        "32"
+      ],
+      [
+        "true",
+        "-1",
+        "10"
+      ],
+      [
+        "true",
+        "-1",
+        "32"
+      ],
+      [
+        "true",
+        "1",
+        "10"
+      ],
+      [
+        "true",
+        "1",
+        "32"
+      ]
+    ],
+    "red_transport_summary_each_profile": [
+      [
+        "false",
+        "119",
+        "-0.15865517",
+        "0",
+        "0.15865517"
+      ],
+      [
+        "true",
+        "119",
+        "-0.15865517",
+        "0",
+        "0.15865517"
+      ]
+    ],
+    "green_transport_summary_each_profile": [
+      [
+        "false",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      [
+        "true",
+        "0",
+        "0",
+        "0",
+        "0"
+      ]
+    ],
+    "all_28_helper_named_controls_green": true,
+    "independent_named_control_sample": [
+      "box_stack_rests_and_sleeps",
+      "restored_support_wake_timers_allow_resting_stack_to_stay_asleep",
+      "energetic_wake_without_restored_fixed_support_does_not_reset_source_timer",
+      "restored_dormant_contact_resets_only_its_naturally_resting_impact_source",
+      "restored_support_through_awake_bridge_resets_only_the_causal_impact_timer",
+      "stationary_sensor_and_geometric_miss_do_not_wake_dormant_chain",
+      "awake_intermediary_does_not_turn_a_dormant_contact_load_into_a_fixed_wall",
+      "sticking_transport_requires_matching_finite_center_and_surface_motion",
+      "sticking_transport_sleep_only_defers_imminent_reached_movers"
+    ],
+    "strict_clippy_exit": 0,
+    "format_exit": 0
+  },
+  "graph_controls": {
+    "private_rows_per_profile": 8,
+    "public_rows_per_profile": 12,
+    "private_reached": 5,
+    "private_woken": 3,
+    "private_restored": 1,
+    "private_backgrounds": [
+      0,
+      16,
+      128,
+      512
+    ],
+    "private_body_counts": [
+      5,
+      85,
+      645,
+      2565
+    ],
+    "reference_BVH_counts": [
+      [
+        1,
+        4,
+        16
+      ],
+      [
+        23,
+        28,
+        16
+      ],
+      [
+        135,
+        52,
+        28
+      ],
+      [
+        519,
+        68,
+        28
+      ]
+    ],
+    "private_count_qualification": "Reference-index nodes, box tests and leaf visits are from the independent matching reference BVH, not actual production work counters.",
+    "public_backgrounds": [
+      0,
+      16,
+      64
+    ],
+    "public_contact_counts": [
+      5,
+      69,
+      261
+    ],
+    "public_untouched_body_counts": [
+      0,
+      80,
+      320
+    ],
+    "public_dynamic_momentum": 12,
+    "public_kinematic_reported_sum": 53.575012,
+    "control_qualification": "Exact red/green rows agree, both profiles and represented insertion orders. Disconnected bodies remain unchanged; no elapsed-time or acceleration inference.",
+    "private_present_counts": [
+      3,
+      51,
+      387,
+      1539
+    ]
+  },
+  "finite_scope_and_cost": "The added sleep-stage helper returns immediately when kinematic_driven is empty. Current construction has no all-false nonempty vector: resize occurs only when a moving solid kinematic has an end-pose contact with a dynamic; sets true immediately, joint expansion only adds true. No-drive additional work is one constant-time early return, not a claim about the full step. Drive with no imminent awake finite moving body returns after a short-circuit body scan. Drive plus an imminent candidate creates one usize label and one bool marker per body, scans existing exact manifold list once with finite wide conservative tangent matching, path-halving deterministic union by minimum ID and then seed/candidate scans. No new BVH/narrowphase query; no measured complexity/timing speedup or worst-case linear DSU claim. All current manifold edges (including disconnected groups) may be examined during a qualifying step. Only exact existing non-held/non-sensor contacts between finite awake dynamic positive-friction bodies with matching nonzero center and surface tangents and nonseparating surface relative normal velocity qualify; no generic friction support or direct force attribution. Existing joined-group sleep sharing is unchanged. The new helper itself changes only a qualifying sleep timer, not wake flags or solver velocity/position/contact inputs. Subsequent pre-existing joint sleep sharing is unmodified. Pure spin, sliding, separations, frictionless and zero-tangent cases are not expanded into keep-awake policy.",
+  "source_hash_verification": [
+    {
+      "tag": "red",
+      "path": "crates/tria-physics/src/lib.rs",
+      "git_blob": "61778d09b4183e3512c59db8b71c98e6dc3f2b87",
+      "sha256": "0f2b2f42510bdcbb17adc81496303182df7a50d45a21b1b8fcc9ab9d6bc53f5a",
+      "matched_actual_source_before": true
+    },
+    {
+      "tag": "red",
+      "path": "crates/tria-physics/tests/r31_disconnected_wake_graph.rs",
+      "git_blob": "dff2ddf3c9117d04fcf54c6690f9e0510bf10d40",
+      "sha256": "f4e9a9720cbf9306e218a63f7382b87b034b468f541b48d8a2d4a4de9cd17872",
+      "matched_actual_source_before": true
+    },
+    {
+      "tag": "red",
+      "path": "crates/tria-physics/tests/r31_indirect_transport_sleep.rs",
+      "git_blob": "5ee9bc424a2e9d5de560e136000c75d860d71a95",
+      "sha256": "56e8af37a34b46705f00ebe90d5bbdf1c2798e9223edd592e28b3f0a529b7d88",
+      "matched_actual_source_before": true
+    },
+    {
+      "tag": "green",
+      "path": "crates/tria-physics/src/lib.rs",
+      "git_blob": "5f08eebdf8282d9e75a41dbf88c9e13dd3bcaf2b",
+      "sha256": "da99539f1b3dab70cf306ec6f8b1f9b08ea16eb6d6da2a1c7eaee795f15f34d2",
+      "matched_actual_source_before": true
+    },
+    {
+      "tag": "green",
+      "path": "crates/tria-physics/tests/r31_disconnected_wake_graph.rs",
+      "git_blob": "5fa9d328ee3f70c2639d9ed6f2644dce8bd4a791",
+      "sha256": "d0c07387ca819bbfbb9d1ef15ff1a01395f07bfbe023d542258a780e1813bf80",
+      "matched_actual_source_before": true
+    },
+    {
+      "tag": "green",
+      "path": "crates/tria-physics/tests/r31_indirect_transport_sleep.rs",
+      "git_blob": "2b6ad40eeca06d762906b70af8ccfa70df3fb54b",
+      "sha256": "ff819ba67e37fd576a06c5988e14a0e2486189fb7142db5b425e2468a80ade9b",
+      "matched_actual_source_before": true
+    }
+  ],
+  "raw_archives": {
+    "r31-physics-corrected-green.zip": {
+      "artifact": 17782256624,
+      "size_bytes": 27104,
+      "sha256": "471ce61f4bb79abe3fe8db5a974a10281aeb39cb858364db2dc342e3fef0fbc3",
+      "git_blob": "e925f3f585c88536fa7062d33c690acd92dbad02",
+      "crc_valid": true,
+      "unique_member_count": 14,
+      "manifest_verified_entries": 13,
+      "manifest_sha256": "14e520c55802120efc0ae995aacfcb221acbff6434e1fcb4b417fce516e26e0f",
+      "classification_log_identical_to_json": true,
+      "source_after_all_3_unchanged": true,
+      "member_sha256": {
+        "SHA256SUMS": "14e520c55802120efc0ae995aacfcb221acbff6434e1fcb4b417fce516e26e0f",
+        "classification.json": "2918023e2173529406e8d2fea94901d0a0fc7b875f163c52c9e70fa0ac03328e",
+        "classification.log": "2918023e2173529406e8d2fea94901d0a0fc7b875f163c52c9e70fa0ac03328e",
+        "clippy.log": "5ccd78bd79751883118ea818002a595191caad55c70675b5f6f2e2f41f957e59",
+        "corrected-paths.txt": "b487d7aff58446af1eb70f02c4286689f663bc00cf107de58a99bd07b8464d82",
+        "debug.log": "5126331c42d4c30ce7a8002d9ec1db9d4881d0793a95828d8bab36bd66113954",
+        "exit-codes.tsv": "1eda5c3321b2ef22ebdd17a1cb6eb01fc10a5ecb114f4a41c4003f9f80f6d2b7",
+        "format.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "helper-paths.txt": "64df58f3e9934db839c68d5257555b62f49b50f4f5cbd296b6e3e19f42aa671c",
+        "release.log": "426a0320234adaa9bbc9a9be378794fb0a2e27bae9b96568cfb6a59c6d1e4acc",
+        "rustup.log": "ef1d2f4de289acc9dcbece5bf48edca480060c273f02a8d6febf74a104ea25fa",
+        "source-after.log": "42d135da4fbdd2a187fadc4b4e69d391451b64e00a6c2e269ee12e84e27140a0",
+        "source-before.sha256": "8e5a95b8da4b7c8e379782e2011537e4366ab19c96e186cfbd67dbf8a5d9823d",
+        "source.txt": "da3dfbca94e75033dc5fd2703c49d01f60c85c18c2a3111f4f53f9f49ef24169"
+      }
+    },
+    "r31-physics-targeted-red.zip": {
+      "artifact": 17780243926,
+      "size_bytes": 13306,
+      "sha256": "1b9d95ed44c5d625218719606d18614b89f598f8280f8980561b74b9255a41f8",
+      "git_blob": "01d82a5707674310d77a0dd588ac1a2430215d94",
+      "crc_valid": true,
+      "unique_member_count": 18,
+      "manifest_verified_entries": 17,
+      "manifest_sha256": "818f7db4752673f6d1bef415810acaa068a09c1e13361ef01724ee294701f0f4",
+      "classification_log_identical_to_json": true,
+      "source_after_all_3_unchanged": true,
+      "member_sha256": {
+        "SHA256SUMS": "818f7db4752673f6d1bef415810acaa068a09c1e13361ef01724ee294701f0f4",
+        "classification.log": "4a59f7f401c0e06a49f60e11a4207ee2d4371b51f813623311d0f1b2c8d551d2",
+        "classification.json": "4a59f7f401c0e06a49f60e11a4207ee2d4371b51f813623311d0f1b2c8d551d2",
+        "debug-private-graph.log": "4725fb0a43954b1490fe568935484d298cc79948710165adaba8e693c8dec4f2",
+        "debug-public-graph.log": "e775ae47d20139eefad7a2d1e92695a42f9a3b1b4ae885e97fc7a8a6a426b645",
+        "debug-transport.log": "4360b62d0c3e78f249fa0d88f1349eefe8dcb95634aa3545afd015f93ea31f87",
+        "exit-codes.tsv": "be7108db623ea9d37466f1bb18f7b04c5a83788f6356d8ac3c87c73470f9913c",
+        "format-exit.txt": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "format.log": "09d84c6c017309ace52aa428df13c8ce79fd64b264e0af3cda875653d5462a91",
+        "helper-paths.txt": "c9731dcca606341a17c3eef7b9775b4f19966a117bfebe274da2fb8c6e41f670",
+        "release-private-graph.log": "f9488dc88f5c4c3e770bb97217e63240e3fbef94c4149cb9783a12ca2a8e3752",
+        "release-public-graph.log": "e51cf6f9ec09a6a8ace6bd4dfcf90f8b9f2594fda1cfcdfd2e2fb0eee465a8b3",
+        "release-transport.log": "0d38b38d91c1845e14bc9970fc8c8c106c32d723a7af5f08c1fa28cb232fa499",
+        "rustup.log": "ef1d2f4de289acc9dcbece5bf48edca480060c273f02a8d6febf74a104ea25fa",
+        "source-after.log": "42d135da4fbdd2a187fadc4b4e69d391451b64e00a6c2e269ee12e84e27140a0",
+        "source-before.sha256": "0743e61d98721d3c9a3901379120d275f51fa40a5c233409a0acab8337f0be6f",
+        "source.txt": "1471088284cf5ea2c617bf504ee5581e7df50d49660a64a102d62bc6da3266e5",
+        "test-paths.txt": "b487d7aff58446af1eb70f02c4286689f663bc00cf107de58a99bd07b8464d82"
+      }
+    }
+  },
+  "archive_audit": "Both exact original provider ZIPs independently downloaded once, SHA-256, ZIP CRC, distinct member names, full member inventory and every SHA256SUMS entry verified. Classification reconstructed from actual raw logs and corrected provider decoded log independently matches classification.json. All six exact remote source blob hashes recomputed and match source-before.sha256. Source-after.log verifies all three sources unchanged in each run. Exactly the two original ZIPs retained without expanding duplicate logs.",
+  "remaining": "Fresh integrated full source/bindings/distribution/CI gate required before R31 is published. No remote branch, workflow, release package or generated file is changed by this evidence-only object."
+}

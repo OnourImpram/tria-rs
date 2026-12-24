@@ -1,0 +1,7 @@
+{
+  "archiveSha256": "2e32296bc792fcb596745695353a5c5053920a909a2fcf22c54ddfffa44674a1",
+  "receiptSha256": "f981d380c4eb3501348f8e956d4aecfb3624ba0936d285f5e1468449f0137594",
+  "packagedInstalledReceiptEqualFiles": 61,
+  "allRegularNonSymlink": true,
+  "auditScope": "every installed package file vs exact archive and trusted receipt bytes"
+}

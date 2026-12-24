@@ -5,7 +5,9 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {chromium} from 'playwright';
-import {WIDTH,HEIGHT,workload,inspectPicture,comparePictures} from '../packages/tria-web/examples/same-scene.mjs';
+import {WIDTH,HEIGHT,workload,inspectPicture} from '../packages/tria-web/examples/same-scene.mjs';
+import {NotComparable,assertCapture,assertComparableDevices,assertStableDevice,checkPicture,assertSamePicture,runGatedWorkload} from './same-scene-gate.mjs';
+import {installSameSceneObservers} from './same-scene-observers.mjs';
 const require=createRequire(import.meta.url),{browserLaunchOptions}=require('./browser-launch.cjs');
 function extractReference(path,dir,pin){
  // Read one open descriptor, verify it before extraction (no TOCTOU), and
@@ -29,21 +31,227 @@ if 'three.webgpu.js' not in seen:raise ValueError('Pinned archive has no built W
 `,path,dir,pin]);
 }
 async function serve(root,reference){const server=createServer((req,res)=>{try{const path=new URL(req.url,'http://localhost').pathname;let local;if(/^\/packages\/tria-web\/examples\/same-scene(?:-page)?\.(?:html|mjs)$/.test(path)||/^\/packages\/tria-web\/dist\/[\w.-]+\.js$/.test(path)||/^\/packages\/tria-web\/wasm\/[\w.-]+\.(?:js|wasm)$/.test(path))local=join(root,path);else if(reference&&/^\/reference\/[\w.-]+\.js$/.test(path))local=join(reference,path.slice(11));if(!local||!statSync(local).isFile())throw Error('route unavailable');res.writeHead(200,{'Content-Type':local.endsWith('.wasm')?'application/wasm':local.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(readFileSync(local));}catch{res.writeHead(404);res.end('Not found');}});await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});return {server,url:`http://127.0.0.1:${server.address().port}`};}
-// Test-only observers; actual configured device, no competing adapter/device.
-async function instrument(page){await page.addInitScript(()=>{const metadata=new WeakMap(),devices=new WeakMap(),lost=new WeakMap(),errors=new WeakMap(),ap=globalThis.GPUAdapter?.prototype,cp=globalThis.GPUCanvasContext?.prototype;if(ap?.requestDevice){const original=ap.requestDevice;ap.requestDevice=async function(...args){const device=await original.apply(this,args),info=this.info;metadata.set(device,Object.fromEntries(['vendor','architecture','device','description','isFallbackAdapter'].map(k=>[k,info?.[k]??null])));device.lost.then(v=>lost.set(device,{reason:v.reason,message:v.message}));const list=[];errors.set(device,list);device.addEventListener('uncapturederror',e=>list.push(e.error?.message??'uncaptured GPU error'));return device;};}if(cp?.configure){const original=cp.configure;cp.configure=function(configuration){const result=original.call(this,configuration);devices.set(this,configuration.device);return result;};}globalThis.sameSceneFence=async id=>{const canvas=document.getElementById(id),context=canvas.getContext('webgpu'),device=context?.getConfiguration?.()?.device??devices.get(context);if(!device?.queue?.onSubmittedWorkDone)throw Error('no actual configured WebGPU queue');let timer;try{await Promise.race([device.queue.onSubmittedWorkDone(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('native WebGPU queue fence timed out')),60000);})]);}finally{clearTimeout(timer);}if(lost.has(device)||errors.get(device)?.length)throw Error('WebGPU error: '+JSON.stringify({lost:lost.get(device),errors:errors.get(device)}));return {adapter:metadata.get(device)??null,deviceLabel:device.label||null,format:context.getConfiguration?.()?.format??null,features:Array.from(device.features).sort(),canvasPhysical:[canvas.width,canvas.height]};};});}
-async function sample(page,route,passes){return page.evaluate(async({route,passes})=>{const render=route==='gpu'?sameSceneBenchmark.renderTria:sameSceneBenchmark.renderThree,submission=[],completion=[];let stats,device;for(let i=0;i<passes;i++){let timer;try{await Promise.race([new Promise(requestAnimationFrame),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('presentation turnover timed out')),30000);})]);}finally{clearTimeout(timer);}const start=performance.now();stats=render();const submitted=performance.now();device=await sameSceneFence(route);const finished=performance.now();submission.push(submitted-start);completion.push(finished-start);}return {submission,completion,stats,device};},{route,passes});}
-async function capture(page,route,outPath){const state=await sample(page,route,1),canvas=page.locator('#'+route),box=await canvas.boundingBox();if(!box||box.width!==WIDTH||box.height!==HEIGHT)throw Error('canvas CSS/physical size mismatch');const png=await canvas.screenshot({path:outPath,scale:'css',timeout:30000});const encoded=await page.evaluate(async base64=>{const image=new Image();image.src='data:image/png;base64,'+base64;await image.decode();if(image.width!==800||image.height!==600)throw Error('wrong screenshot dimensions');const c=document.createElement('canvas');c.width=image.width;c.height=image.height;const ctx=c.getContext('2d');ctx.drawImage(image,0,0);const p=ctx.getImageData(0,0,c.width,c.height).data;let s='';for(let i=0;i<p.length;i+=8192)s+=String.fromCharCode(...p.subarray(i,i+8192));return btoa(s);},png.toString('base64'));return {png,rgba:Buffer.from(encoded,'base64'),state};}
+// RAF turnover is not in the timed interval. Queue completion timestamp is
+// taken immediately after the native promise, before metadata/diagnostic reads.
+async function sample(page,route,passes,profile){
+  const state=await page.evaluate(async({route,passes})=>{
+    const render=route==='gpu'?sameSceneBenchmark.renderTria:sameSceneBenchmark.renderThree;
+    const submission=[],fenceWait=[],completion=[],devices=[];let stats;
+    for(let i=0;i<passes;i++){
+      let timer;try{
+        await Promise.race([new Promise(requestAnimationFrame),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('presentation turnover timed out')),30000);})]);
+      }finally{clearTimeout(timer);}
+      const canvas=document.getElementById(route),physicalBefore=[canvas.width,canvas.height],dprBefore=devicePixelRatio;
+      const start=performance.now();stats=render();const submitted=performance.now();
+      const fenced=await sameSceneFence(route);
+      submission.push(submitted-start);
+      fenceWait.push(fenced.completedAt-fenced.fenceStartedAt);
+      completion.push(fenced.completedAt-start);
+      devices.push({...fenced.device,physicalBefore,dprBefore});
+    }
+    return {submission,fenceWait,completion,stats,devices};
+  },{route,passes});
+  return {...state,devices:state.devices.map(device=>({...device,profile}))};
+}
+// Actual fresh, fenced, composited image. Untimed; pipeline-use hook is removed
+// in finally, even if rendering/fencing fails. No alternate GPU readback oracle.
+async function capture(page,route,outPath,profile){
+  const state=await page.evaluate(async route=>{
+    const render=route==='gpu'?sameSceneBenchmark.renderTria:sameSceneBenchmark.renderThree;
+    const turnover=async()=>{let timer;try{
+      await Promise.race([new Promise(requestAnimationFrame),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('presentation turnover timed out')),30000);})]);
+    }finally{clearTimeout(timer);}};
+    sameSceneBeginSamples(route);
+    let fenced,stats,sampleEvidence;
+    try{
+      await turnover();stats=render();fenced=await sameSceneFence(route);
+      await turnover();await turnover();
+    }finally{sampleEvidence=sameSceneEndSamples();}
+    return {stats,device:fenced.device,sampleEvidence};
+  },route);
+  const canvas=page.locator('#'+route),box=await canvas.boundingBox();
+  if(!box||box.width!==WIDTH||box.height!==HEIGHT)return {png:null,rgba:null,screenshotPhysical:null,stats:state.stats,
+    sampleEvidence:state.sampleEvidence,device:{...state.device,profile},screenshotNotCaptured:'canvas CSS bounding box is not the fixed viewport'};
+  const png=await canvas.screenshot({path:outPath,scale:'css',timeout:30000});
+  const decoded=await page.evaluate(async base64=>{
+    const image=new Image();image.src='data:image/png;base64,'+base64;await image.decode();
+    const c=document.createElement('canvas');c.width=image.width;c.height=image.height;
+    const ctx=c.getContext('2d');ctx.drawImage(image,0,0);const p=ctx.getImageData(0,0,c.width,c.height).data;
+    let s='';for(let i=0;i<p.length;i+=8192)s+=String.fromCharCode(...p.subarray(i,i+8192));
+    return {rgba:btoa(s),size:[image.width,image.height]};
+  },png.toString('base64'));
+  return {png,rgba:Buffer.from(decoded.rgba,'base64'),screenshotPhysical:decoded.size,stats:state.stats,
+    sampleEvidence:state.sampleEvidence,device:{...state.device,profile}};
+}
+function verifyDevices(before,row,expected){
+  for(const device of row.devices)assertStableDevice(before,device,expected);
+}
+function rejected(error){return {code:error.code,reason:error.message,diagnostic:error.diagnostic};}
+function privateFirst(row){
+  return {submitMs:row.submission[0],nativeFenceWaitMs:row.fenceWait[0],submitToFenceCompletionMs:row.completion[0],
+    note:'Cold diagnostic; includes possible lazy pipeline creation with setup observer. Not a steady-state comparison.'};
+}
 export async function runBrowser({root,out,options,config,report,summarize,sha,notRun}){
- let reference,server,browser;
- try{
-  if(report.comparator.status==='verified-input'){reference=mkdtempSync(join(tmpdir(),'tria-reference-'));try{extractReference(options.threeArchive,reference,report.comparator.sha256);}catch(error){report.comparator={...report.comparator,...notRun(error.stderr?.toString().trim()||error.message)};throw error;}}
-  const hosted=await serve(root,reference);server=hosted.server;const launch=browserLaunchOptions('chromium',process.platform,process.env);browser=await chromium.launch(launch.options);report.browser={version:browser.version(),requestedProfile:launch.profile,mode:launch.mode,args:launch.options.args??[],environment:'Actual configured-device adapter metadata per path. Default explicit Chromium requests SwiftShader; no hardware claim.'};
-  for(const item of report.workloads){const page=await browser.newPage({viewport:{width:WIDTH,height:HEIGHT},deviceScaleFactor:1}),errors=[];page.on('pageerror',e=>errors.push(String(e)));let active='webgpu';try{await instrument(page);await page.route('**/*',route=>route.request().url().startsWith(hosted.url+'/')?route.continue():route.abort());await page.goto(hosted.url+'/packages/tria-web/examples/same-scene.html?benchmark=1');await page.waitForFunction(()=>!!globalThis.sameSceneBenchmark);const prepare=await page.evaluate(side=>sameSceneBenchmark.prepareTria(side),item.side);await page.evaluate(()=>sameSceneBenchmark.show('gpu'));const open=await page.evaluate(()=>sameSceneBenchmark.openTria()),cpu=readFileSync(join(out,item.cpu.rgba.file)),fixture=workload(item.side),paths=[{key:'webgpu',route:'gpu',init:{...prepare,...open}}];if(reference){active='three';await page.evaluate(()=>sameSceneBenchmark.show('three'));paths.push({key:'three',route:'three',init:await page.evaluate(side=>sameSceneBenchmark.prepareThree(side),item.side)});}
-   for(const path of paths){active=path.key;await page.evaluate(route=>sameSceneBenchmark.show(route),path.route);path.first=await sample(page,path.route,1);await sample(page,path.route,config.warmup);path.submit=[];path.fence=[];}
-   for(let trial=0;trial<config.trials;trial++)for(const path of trial%2?[...paths].reverse():paths){active=path.key;await page.evaluate(route=>sameSceneBenchmark.show(route),path.route);const row=await sample(page,path.route,config.passes);path.submit.push(row.submission);path.fence.push(row.completion);}
-   let gpu;for(const path of paths){active=path.key;await page.evaluate(route=>sameSceneBenchmark.show(route),path.route);const pngPath=`${path.key}-${item.side}.png`,pic=await capture(page,path.route,join(out,pngPath)),rgbaPath=`${path.key}-${item.side}.rgba`;writeFileSync(join(out,rgbaPath),pic.rgba);item[path.key]={status:'CAPTURED',...path.init,actualDevice:pic.state.device,stats:pic.state.stats,firstPass:{submitMs:path.first.submission[0],completionMs:path.first.completion[0]},rawSubmitMs:path.submit,rawCompletionMs:path.fence,submitSummary:summarize(path.submit),completionSummary:summarize(path.fence),timing:'Synchronous JS render; separate same-device native GPUQueue.onSubmittedWorkDone latency; RAFrame turnover outside timing; excludes screenshot/compositor.',png:{file:pngPath,sha256:sha(pic.png)},rgba:{file:rgbaPath,sha256:sha(pic.rgba)}};const visual=inspectPicture(fixture,pic.rgba);item[path.key].visual=visual;const paired=comparePictures(cpu,pic.rgba);item[path.key].pairedCpu=paired;item[path.key].pairedTriaWebGpu=path.key==='three'?comparePictures(gpu,pic.rgba):null;if(path.key==='webgpu')gpu=pic.rgba;item[path.key].status='VERIFIED';console.log(`${path.key} ${item.instances} cubes: coverage ${(visual.coverage*100).toFixed(2)}%, CPU IoU=${paired.maskIou.toFixed(5)}, RGB MAE=${paired.unionRgbMae.toFixed(3)}`);}
-   if(errors.length)throw Error('browser page errors: '+JSON.stringify(errors));await page.evaluate(()=>sameSceneBenchmark.release());
-  }catch(error){item[active]={...item[active],status:'FAILED',error:error.message};throw error;}finally{await page.close();}}
-  if(reference)report.comparator={...report.comparator,status:'VERIFIED'};
- }catch(error){if(report.browser===undefined)report.browser=notRun(error.message);if(report.comparator.status==='verified-input')report.comparator={...report.comparator,...notRun('Requested reference did not complete all controls')};throw error;}finally{await browser?.close();if(server)await new Promise(resolve=>server.close(resolve));if(reference)rmSync(reference,{recursive:true,force:true});}
+  let reference,server,browser,nonComparable=0;
+  try{
+    if(report.comparator.status==='verified-input'){
+      reference=mkdtempSync(join(tmpdir(),'tria-reference-'));
+      try{extractReference(options.threeArchive,reference,report.comparator.sha256);}
+      catch(error){report.comparator={...report.comparator,...notRun(error.stderr?.toString().trim()||error.message)};throw error;}
+    }
+    const hosted=await serve(root,reference);server=hosted.server;
+    const launch=browserLaunchOptions('chromium',process.platform,process.env);browser=await chromium.launch(launch.options);
+    const profile={browserVersion:browser.version(),requestedProfile:launch.profile,mode:launch.mode,args:launch.options.args??[]};
+    report.browser={version:profile.browserVersion,requestedProfile:profile.requestedProfile,mode:profile.mode,args:profile.args,
+      environment:'Actual configured-device adapter metadata per route; matching surfaced identities do not prove physical hardware identity.'};
+    const expected={width:WIDTH,height:HEIGHT,samples:1,devicePixelRatio:1,profile};
+    for(const item of report.workloads){
+      const page=await browser.newPage({viewport:{width:WIDTH,height:HEIGHT},deviceScaleFactor:1}),errors=[];
+      page.on('pageerror',e=>{if(errors.length<16)errors.push(String(e));});
+      let active='webgpu',released=false;
+      const paths=[];
+      const show=route=>page.evaluate(route=>sameSceneBenchmark.show(route),route);
+      const clean=()=>page.evaluate(()=>{
+        try{globalThis.sameSceneBenchmark?.release();}
+        finally{globalThis.sameSceneRestoreObservers?.();}
+      });
+      try{
+        await page.addInitScript(installSameSceneObservers);
+        await page.route('**/*',route=>route.request().url().startsWith(hosted.url+'/')?route.continue():route.abort());
+        await page.goto(hosted.url+'/packages/tria-web/examples/same-scene.html?benchmark=1');
+        await page.waitForFunction(()=>!!globalThis.sameSceneBenchmark);
+        const prepare=await page.evaluate(side=>sameSceneBenchmark.prepareTria(side),item.side);
+        await show('gpu');const open=await page.evaluate(()=>sameSceneBenchmark.openTria());
+        const cpu=readFileSync(join(out,item.cpu.rgba.file)),fixture=workload(item.side);
+        if(sha(cpu)!==item.cpu.rgba.sha256)throw Error('CPU evidence hash changed');
+        inspectPicture(fixture,cpu);
+        paths.push({key:'webgpu',route:'gpu',init:{...prepare,...open}});
+        if(reference){
+          active='three';await show('three');
+          paths.push({key:'three',route:'three',init:await page.evaluate(side=>sameSceneBenchmark.prepareThree(side),item.side)});
+        }
+        // Separate cold first render diagnostic, retained privately until strict
+        // pre- and post-checks pass. No steady samples before all prechecks.
+        for(const path of paths){
+          active=path.key;await show(path.route);path.first=await sample(page,path.route,1,profile);
+        }
+        function rejectChecks(failures){
+          if(failures.length)throw new NotComparable(failures[0].code,failures[0].reason,{violations:failures});
+        }
+        async function captureRoutes(phase,before){
+          const captured={};
+          for(const path of paths){
+            active=path.key;await show(path.route);
+            const stem=path.key+'-'+item.side+(phase==='pre'?'-pre':'');
+            const pngPath=stem+'.png',rgbaPath=stem+'.rgba';
+            const pic=await capture(page,path.route,join(out,pngPath),profile);
+            if(pic.rgba)writeFileSync(join(out,rgbaPath),pic.rgba);
+            const evidence={actualDevice:pic.device,sampleEvidence:pic.sampleEvidence,screenshotPhysical:pic.screenshotPhysical,
+              stats:pic.stats,png:pic.png?{file:pngPath,sha256:sha(pic.png)}:null,rgba:pic.rgba?{file:rgbaPath,sha256:sha(pic.rgba)}:null,
+              ...(pic.screenshotNotCaptured?{screenshotNotCaptured:pic.screenshotNotCaptured}:{})};
+            item[path.key]={...item[path.key],status:'CHECKING',[phase+'check']:evidence};
+            captured[path.key]={...pic,evidence};
+          }
+          const failures=[];
+          // Collect strict visual and device failures without losing the other
+          // route's actual screenshot/metadata. Do not time a failed pair.
+          for(const path of paths){
+            const pic=captured[path.key];
+            const checks=[
+              ()=>assertCapture(pic,expected),
+              ()=>{if(pic.rgba)Object.assign(pic.evidence,checkPicture(fixture,cpu,pic.rgba,path.key==='three'?captured.webgpu.rgba:null));},
+              ()=>phase==='post'?assertStableDevice(before[path.key].device,pic.device,expected):verifyDevices(pic.device,path.first,expected),
+              ()=>{if(phase==='post')assertSamePicture(before[path.key].evidence.rgba?.sha256,pic.evidence.rgba?.sha256);},
+            ];
+            for(const check of checks)try{check();}catch(e){
+              if(!(e instanceof NotComparable))throw e;
+              const failure={route:path.key,...rejected(e)};failures.push(failure);
+              (pic.evidence.failures??=[]).push(failure);
+            }
+          }
+          if(captured.three){
+            try{assertComparableDevices(captured.webgpu.device,captured.three.device,expected);}
+            catch(e){if(!(e instanceof NotComparable))throw e;failures.push({route:'browser-pair',...rejected(e)});}
+          }
+          if(errors.length)throw Error('browser page errors: '+JSON.stringify(errors));
+          rejectChecks(failures);
+          return captured;
+        }
+        const result=await runGatedWorkload({
+          preflight:()=>captureRoutes('pre'),
+          measure:async before=>{
+            for(const path of paths){
+              active=path.key;await show(path.route);
+              const warm=await sample(page,path.route,config.warmup,profile);
+              verifyDevices(before[path.key].device,warm,expected);
+            }
+            // Setup pipeline observers affect cold/warmup only. Steady
+            // measurements run with native pipeline creation and setPipeline.
+            if(!await page.evaluate(()=>sameSceneDisablePipelineObservers()))
+              throw new NotComparable('sample_count','Could not restore native pipeline methods before steady trials');
+            const timing=Object.fromEntries(paths.map(path=>[path.key,{submit:[],fenceWait:[],completion:[]}]));
+            for(let trial=0;trial<config.trials;trial++){
+              for(const path of trial%2?[...paths].reverse():paths){
+                active=path.key;await show(path.route);
+                const row=await sample(page,path.route,config.passes,profile);
+                verifyDevices(before[path.key].device,row,expected);
+                if(errors.length)throw Error('browser page errors: '+JSON.stringify(errors));
+                const t=timing[path.key];t.submit.push(row.submission);t.fenceWait.push(row.fenceWait);t.completion.push(row.completion);
+              }
+            }
+            return timing;
+          },
+          postflight:before=>captureRoutes('post',before),
+        });
+        if(errors.length)throw Error('browser page errors: '+JSON.stringify(errors));
+        await clean();released=true;
+        if(result.status==='NOT COMPARABLE'){
+          nonComparable++;
+          item.browserComparison=result;
+          for(const path of paths){
+            item[path.key]={...item[path.key],status:'NOT COMPARABLE',reason:result.reason,code:result.code};
+          }
+          console.log('NOT COMPARABLE '+item.instances+' cubes: '+result.reason);
+          continue;
+        }
+        // Build all publication records first, so a failure summarizing one
+        // paired route cannot leak partial peer timing into the report.
+        const verified={};
+        for(const path of paths){
+          const t=result.timing[path.key],pic=result.after[path.key].evidence;
+          verified[path.key]={...item[path.key],status:'VERIFIED',...path.init,actualDevice:pic.actualDevice,stats:pic.stats,
+            firstPass:privateFirst(path.first),rawSubmitMs:t.submit,rawNativeFenceWaitMs:t.fenceWait,rawCompletionMs:t.completion,
+            submitSummary:summarize(t.submit),nativeFenceWaitSummary:summarize(t.fenceWait),completionSummary:summarize(t.completion),
+            timing:'Synchronous JS render, native GPUQueue promise await, and separate submit-to-fence-completion latency; metadata checks, RAF turnover, screenshot/compositor excluded. Not GPU execution time or interactive FPS.',
+            png:pic.png,rgba:pic.rgba,visual:pic.visual,pairedCpu:pic.pairedCpu,pairedTriaWebGpu:pic.pairedTriaWebGpu};
+        }
+        for(const path of paths){
+          const {visual,pairedCpu:paired}=verified[path.key];
+          console.log(path.key+' '+item.instances+' cubes: coverage '+(visual.coverage*100).toFixed(2)+'%, CPU IoU='+paired.maskIou.toFixed(5)+', RGB MAE='+paired.unionRgbMae.toFixed(3));
+        }
+        item.browserComparison={status:'VERIFIED',scope:reference?'Matching surfaced adapter/configuration and strict paired visuals':'Tria GPU independently verified against CPU; no reference timing'};
+        Object.assign(item,verified);
+      }catch(error){
+        // No steady timing was published by this workload before acceptance.
+        for(const path of paths)item[path.key]={...item[path.key],status:'FAILED',error:error.message};
+        item[active]={...item[active],status:'FAILED',error:error.message};
+        throw error;
+      }finally{
+        try{if(!released)await clean().catch(()=>{});}finally{await page.close();}
+      }
+    }
+    if(reference){
+      if(nonComparable)report.comparator={...report.comparator,status:'NOT COMPARABLE',reason:'One or more requested paired browser workloads failed strict pre/post acceptance'};
+      else report.comparator={...report.comparator,status:'VERIFIED'};
+    }
+    return {status:nonComparable?'NOT COMPARABLE':'VERIFIED'};
+  }catch(error){
+    if(report.browser===undefined)report.browser=notRun(error.message);
+    if(report.comparator.status==='verified-input')report.comparator={...report.comparator,...notRun('Requested reference did not complete all controls')};
+    throw error;
+  }finally{
+    await browser?.close();
+    if(server)await new Promise(resolve=>server.close(resolve));
+    if(reference)rmSync(reference,{recursive:true,force:true});
+  }
 }

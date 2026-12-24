@@ -2,7 +2,8 @@
 //!
 //! Loading never touches disk or the network. To allow sidecar files, resolve
 //! exact URI strings against your own trusted collection with [`load_gltf_with`],
-//! [`load_gltf_from`] or [`load_obj_with`]. Image decoding is explicit and can be deferred.
+//! [`load_gltf_from`] or [`load_obj_with`]. Use [`inspect_gltf_dependencies`] to learn glTF
+//! resource names before any resolution. Image decoding is explicit and can be deferred.
 //!
 //! ```
 //! let model = tria_assets::load_obj("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3")?;
@@ -22,7 +23,8 @@ mod obj;
 use std::fmt;
 
 pub use gltf::{
-    Animation, AssetSkin, MorphWeightChannel, load_glb, load_gltf, load_gltf_from, load_gltf_with,
+    Animation, AssetSkin, MorphWeightChannel, inspect_gltf_dependencies, load_glb, load_gltf,
+    load_gltf_from, load_gltf_with,
 };
 pub use gltf_extensions::{
     GltfExtensionReport, GltfPunctualLight, MaterialPbrExtensions, PunctualLightKind,

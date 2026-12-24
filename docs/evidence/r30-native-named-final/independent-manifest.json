@@ -1,0 +1,320 @@
+{
+  "schema": "tria-r30-native-named-final-evidence-v1",
+  "candidate": {
+    "commit": "8a15dc8e8f639b41ebd7b7a6259104af2d0b24c9",
+    "tree": "c7677939335651373fbabb54dfa66cfa505ea697",
+    "detached": true,
+    "tracked_worktree_clean": true
+  },
+  "helper": {
+    "commit": "88f56210ebe569b7b5f41ca1f2eb4b86fb48653a",
+    "run": 51616010310,
+    "job": 159539771741,
+    "conclusion": "success"
+  },
+  "archived_original": {
+    "file": "17781215208.zip",
+    "artifact_id": 17781215208,
+    "bytes": 18306,
+    "sha256": "9f41e28116c3e0aa0858d6b6c418672f04bb44b8ca18ea567f6e90a3a4499c7e",
+    "git_blob": "283377cd04d62fd9400285692546a1612e4151bb",
+    "members": [
+      {
+        "path": "environment.txt",
+        "bytes": 249,
+        "sha256": "8906ea49580bb7dec2e65895cf1ffcea8ee4d77efb80b425c3ece72477ce2fbb"
+      },
+      {
+        "path": "ewa-cpu.log",
+        "bytes": 975,
+        "sha256": "e8c69a493d32af6a63aec26e2ae18b5d6181f8c36d37f2c1e9d66552e8ab8b4b"
+      },
+      {
+        "path": "ewa-gpu.log",
+        "bytes": 2029,
+        "sha256": "fae93442257922b32ca4b5ece59f7f813662c0d85601a8f901b1bf223b1022c3"
+      },
+      {
+        "path": "ewa-rgba/cpu-native-isotropic.rgba",
+        "bytes": 16900,
+        "sha256": "21943d54b87eb10d75b456b248b629ec40c04fdae904d42a634ce38dbfa29efc"
+      },
+      {
+        "path": "ewa-rgba/cpu-native-minus.rgba",
+        "bytes": 16900,
+        "sha256": "38c0b71cc55387f2a796a28fcc000db598ee27f2928b164d6e22d2e98b1f00dc"
+      },
+      {
+        "path": "ewa-rgba/cpu-native-plus.rgba",
+        "bytes": 16900,
+        "sha256": "07d4bd93768bb5b5f87bad7f8eb424bddeb5f0880de5f8ebb72d1aace644fc87"
+      },
+      {
+        "path": "ewa-rgba/gpu-full-isotropic.rgba",
+        "bytes": 16900,
+        "sha256": "44eb09725abc9d55700957b6332bfb2825694b7148113ba0bcf7386c066fa594"
+      },
+      {
+        "path": "ewa-rgba/gpu-full-minus.rgba",
+        "bytes": 16900,
+        "sha256": "51274377cb3b2738dfdaa5422407377667ecb012d7f1cb6399ae4777b1eb41a9"
+      },
+      {
+        "path": "ewa-rgba/gpu-full-plus.rgba",
+        "bytes": 16900,
+        "sha256": "ae9d94b66e7f95adca318e14b2849ff1e5e7db0dec3d9272c9c4f71d5363f7e8"
+      },
+      {
+        "path": "ewa-rgba/gpu-tier1-isotropic.rgba",
+        "bytes": 16900,
+        "sha256": "44eb09725abc9d55700957b6332bfb2825694b7148113ba0bcf7386c066fa594"
+      },
+      {
+        "path": "ewa-rgba/gpu-tier1-minus.rgba",
+        "bytes": 16900,
+        "sha256": "51274377cb3b2738dfdaa5422407377667ecb012d7f1cb6399ae4777b1eb41a9"
+      },
+      {
+        "path": "ewa-rgba/gpu-tier1-plus.rgba",
+        "bytes": 16900,
+        "sha256": "ae9d94b66e7f95adca318e14b2849ff1e5e7db0dec3d9272c9c4f71d5363f7e8"
+      },
+      {
+        "path": "guard.log",
+        "bytes": 235,
+        "sha256": "35e72c963372e5f5291c4d1f1857e7b0cc98bef0d0ef6f73f4346f4b314253a1"
+      },
+      {
+        "path": "raw-cpu.log",
+        "bytes": 4731,
+        "sha256": "34853c5ab91320f2e7de3eddff19154f3c74463f8e13d2e7e6305d283cbb4805"
+      },
+      {
+        "path": "raw-gpu.log",
+        "bytes": 23421,
+        "sha256": "adb421865f17f69b88545e0df204cb67598bb28ca7fd3644799240f8768b2094"
+      },
+      {
+        "path": "rc.txt",
+        "bytes": 55,
+        "sha256": "44cfef818d16c73b2aed99dfd4814999d6ef081e6ba7e0b7cea1033622813558"
+      },
+      {
+        "path": "receipt.json",
+        "bytes": 27785,
+        "sha256": "cd5cc63a3cb72318cde5fb9ea745aa485692f82223145977ccbed7da5645cb38"
+      },
+      {
+        "path": "segments-gpu.log",
+        "bytes": 4203,
+        "sha256": "ebbc194f1ca9c47cafa45f16b7bfdd8ea192b38f7b7a45f31b24b9aed674f36e"
+      },
+      {
+        "path": "source.txt",
+        "bytes": 609,
+        "sha256": "07142e847e02c8f95a65026ec77f24f4ba25c37454427458352eebce2416dd46"
+      }
+    ]
+  },
+  "scoped_reference_artifacts": {
+    "raw": {
+      "id": 17775677174,
+      "run": 51603336745,
+      "job": 159497280521,
+      "sha256": "c77bc12a1cdf8621dbc7a75e568aab14fd71eb0fc77c648fa8df29f9bf9db4b5"
+    },
+    "ewa": {
+      "id": 17774873562,
+      "run": 51602119019,
+      "job": 159493182712,
+      "sha256": "ee9bc254f19a1a19d61414cfbeffbcb5810043b14c07bb3c1311f6241e5927a2"
+    }
+  },
+  "independently_verified": {
+    "ewa_adapters": [
+      "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+    ],
+    "images": [
+      {
+        "backend": "cpu-native",
+        "bytes": 16900,
+        "case": "isotropic",
+        "full_buffer_equal_prior_scoped": true,
+        "red_center_positive_negative": [
+          243,
+          150,
+          150
+        ],
+        "sha256": "21943d54b87eb10d75b456b248b629ec40c04fdae904d42a634ce38dbfa29efc"
+      },
+      {
+        "backend": "cpu-native",
+        "bytes": 16900,
+        "case": "minus",
+        "full_buffer_equal_prior_scoped": true,
+        "red_center_positive_negative": [
+          243,
+          0,
+          212
+        ],
+        "sha256": "38c0b71cc55387f2a796a28fcc000db598ee27f2928b164d6e22d2e98b1f00dc"
+      },
+      {
+        "backend": "cpu-native",
+        "bytes": 16900,
+        "case": "plus",
+        "full_buffer_equal_prior_scoped": true,
+        "red_center_positive_negative": [
+          243,
+          212,
+          0
+        ],
+        "sha256": "07d4bd93768bb5b5f87bad7f8eb424bddeb5f0880de5f8ebb72d1aace644fc87"
+      },
+      {
+        "backend": "gpu-full",
+        "bytes": 16900,
+        "case": "isotropic",
+        "full_buffer_equal_prior_scoped": true,
+        "red_center_positive_negative": [
+          243,
+          149,
+          149
+        ],
+        "sha256": "44eb09725abc9d55700957b6332bfb2825694b7148113ba0bcf7386c066fa594"
+      },
+      {
+        "backend": "gpu-full",
+        "bytes": 16900,
+        "case": "minus",
+        "full_buffer_equal_prior_scoped": true,
+        "red_center_positive_negative": [
+          243,
+          0,
+          212
+        ],
+        "sha256": "51274377cb3b2738dfdaa5422407377667ecb012d7f1cb6399ae4777b1eb41a9"
+      },
+      {
+        "backend": "gpu-full",
+        "bytes": 16900,
+        "case": "plus",
+        "full_buffer_equal_prior_scoped": true,
+        "red_center_positive_negative": [
+          243,
+          212,
+          0
+        ],
+        "sha256": "ae9d94b66e7f95adca318e14b2849ff1e5e7db0dec3d9272c9c4f71d5363f7e8"
+      },
+      {
+        "backend": "gpu-tier1",
+        "bytes": 16900,
+        "case": "isotropic",
+        "full_buffer_equal_prior_scoped": true,
+        "red_center_positive_negative": [
+          243,
+          149,
+          149
+        ],
+        "sha256": "44eb09725abc9d55700957b6332bfb2825694b7148113ba0bcf7386c066fa594"
+      },
+      {
+        "backend": "gpu-tier1",
+        "bytes": 16900,
+        "case": "minus",
+        "full_buffer_equal_prior_scoped": true,
+        "red_center_positive_negative": [
+          243,
+          0,
+          212
+        ],
+        "sha256": "51274377cb3b2738dfdaa5422407377667ecb012d7f1cb6399ae4777b1eb41a9"
+      },
+      {
+        "backend": "gpu-tier1",
+        "bytes": 16900,
+        "case": "plus",
+        "full_buffer_equal_prior_scoped": true,
+        "red_center_positive_negative": [
+          243,
+          212,
+          0
+        ],
+        "sha256": "ae9d94b66e7f95adca318e14b2849ff1e5e7db0dec3d9272c9c4f71d5363f7e8"
+      }
+    ],
+    "raw_adapters": [
+      [
+        "WebGpuFull",
+        "1",
+        "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+      ],
+      [
+        "WebGpuFull",
+        "4",
+        "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+      ],
+      [
+        "WebGl2Downlevel",
+        "1",
+        "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+      ]
+    ],
+    "rc": {
+      "ewa-cpu": 0,
+      "ewa-gpu": 0,
+      "raw-cpu": 0,
+      "raw-gpu": 0,
+      "segments-gpu": 0
+    },
+    "rows": {
+      "gradient_rows": {
+        "count": 9,
+        "full_rows_equal_prior_scoped": true,
+        "sorted_canonical_json_sha256": "d91dc298b9d6d10ffe5ddd7824db44ab8a26fe56ea4f0d4496915cb9bd101c5d"
+      },
+      "point_singleton": {
+        "count": 9,
+        "full_rows_equal_prior_scoped": true,
+        "sorted_canonical_json_sha256": "14cecea39a4dbd7e2ed093f3d9b4ee83a47486da30cd2f556479de63182989ac"
+      },
+      "pose_cache": {
+        "count": 3,
+        "full_rows_equal_prior_scoped": true,
+        "sorted_canonical_json_sha256": "01ee3e02cd07464f64df97969e96b92f2bc39fda1bf2fa366bb8653cc003109f"
+      },
+      "raw_cpu_rows": {
+        "count": 28,
+        "full_rows_equal_prior_scoped": true,
+        "sorted_canonical_json_sha256": "226cd739cc6c461b375ea740978867489f04292905f2f48c27f86281bd49d6fe"
+      },
+      "raw_gpu_rows": {
+        "count": 84,
+        "full_rows_equal_prior_scoped": true,
+        "sorted_canonical_json_sha256": "590b157be7629d02b3d659156d6253b6c7bcac3ecf45c3e8c73b1b9f76dfd7a6"
+      },
+      "segment_max": {
+        "count": 12,
+        "full_rows_equal_prior_scoped": true,
+        "sorted_canonical_json_sha256": "18e1b8e0bcef31c40838ac884d7ec87acfd8fa0c196277a648b7930324ab40ba"
+      },
+      "segment_min": {
+        "count": 6,
+        "full_rows_equal_prior_scoped": true,
+        "sorted_canonical_json_sha256": "e2bbf2e1ded3766181c8e56be710ebc0e7c9df0aa368e05a9a9ed9e0b8348f70"
+      }
+    },
+    "test_counts": {
+      "ewa-cpu": 1,
+      "ewa-gpu": 1,
+      "raw-cpu": 2,
+      "raw-gpu": 1,
+      "segments-gpu": 2
+    },
+    "whole_image_matches": 9,
+    "comparison": "Each complete final row array, sorted lexicographically, was compared with the independently replayed actual scoped row array before hashing. Canonical hash uses Python json.dumps(sorted(rows), ensure_ascii=True, separators=(',', ':'), sort_keys=True). Every EWA buffer was compared directly byte for byte with the prior corrected scoped raw RGBA buffer. All comparisons passed."
+  },
+  "scope": "Named native CPU and actual software Vulkan (llvmpipe Mesa 25.2.8, device_type Cpu); Full 1x, Full 4x, and Tier1 1x native for raw masks; Full and Tier1 native for EWA. Tier1 uses WebGl2Downlevel capability profile on Vulkan, not browser WebGL2. This is not a performance or physical GPU claim, browser/WASM run, generic suite replacement, or Khronos Gaussian glTF conformance claim. Original ZIP contains raw RGBA, not PNG."
+}
