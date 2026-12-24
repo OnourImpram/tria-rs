@@ -1,7 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
-    branches-ignore: [hezarfen/r29-kinematic-contact-baseline]
+    branches-ignore: [hezarfen/r29-kinematic-contact-baseline, hezarfen/r29-kinematic-contact-corrected]
   pull_request:
   workflow_dispatch:
 permissions:

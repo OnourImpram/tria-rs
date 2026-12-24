@@ -1453,21 +1453,34 @@ impl PhysicsWorld {
     }
 
     /// Wake the previously dormant dynamic contact component reached by an
-    /// actual energetic dynamic impact. Sensors, fixed solids and pure
-    /// kinematic-only wakes are not seeds or spatial wake partners.
+    /// energetic dynamic impact or an actual moving kinematic contact.
+    /// Sensors and fixed solids are not spatial wake partners.
     ///
-    /// End poses are unchanged. Each visited bounded body queries the same
-    /// formerly dormant tree; processed flags ensure each undirected pair
-    /// is tested at most once. Actual narrowphase overlap, not an AABB alone,
-    /// can wake a peer. Directly connected joint members wake with it.
+    /// End poses are unchanged. The bounded tree contains formerly dormant
+    /// dynamics and actual driven seeds, not arbitrary active bodies.
+    /// Existing exact contacts and new narrowphase overlaps may wake a
+    /// dormant peer. Each undirected candidate is tested at most once;
+    /// directly connected joint members wake with it.
     fn restore_woken_dynamic_contacts(
         &mut self,
         awakened: &mut Vec<BodyId>,
         wake_sources: &[(BodyId, BodyId)],
+        kinematic_driven: &[bool],
         held: &[(BodyId, BodyId)],
         groups: &[usize],
     ) -> Vec<BodyId> {
-        if wake_sources.is_empty() || awakened.is_empty() {
+        if wake_sources.is_empty() && kinematic_driven.is_empty() {
+            return Vec::new();
+        }
+        let spatial_dynamic = |body: &RigidBody| {
+            body.inv_mass > 0.0 && !body.is_sensor && !body.is_kinematic
+        };
+        if awakened.is_empty()
+            && !self
+                .bodies
+                .iter()
+                .any(|body| body.is_sleeping && spatial_dynamic(body))
+        {
             return Vec::new();
         }
         awakened.sort_unstable();
@@ -1480,21 +1493,31 @@ impl PhysicsWorld {
         seed_groups.sort_unstable();
         seed_groups.dedup();
 
-        // The snapshot contains exactly bodies that slept when the ordinary
-        // candidate pass ran, including those already woken by its contacts.
+        // Snapshot which dynamics slept when the ordinary candidate pass
+        // ran. Actual end-pose driven bodies may already be awake (e.g. the
+        // old-pose kinematic support check). Do not seed departed supports.
         let was_dormant = |id: BodyId, body: &RigidBody| {
             body.inv_mass > 0.0 && (body.is_sleeping || awakened.binary_search(&id).is_ok())
         };
-        let seeds: Vec<_> = awakened
+        let driven = |id: BodyId| kinematic_driven.get(id.0).copied().unwrap_or(false);
+        let mut seeds: Vec<_> = awakened
             .iter()
             .copied()
             .filter(|&id| {
-                let body = &self.bodies[id.0];
-                !body.is_sensor
-                    && !body.is_kinematic
+                spatial_dynamic(&self.bodies[id.0])
                     && seed_groups.binary_search(&root(id)).is_ok()
             })
             .collect();
+        seeds.extend(
+            kinematic_driven
+                .iter()
+                .enumerate()
+                .filter_map(|(i, &is_driven)| {
+                    (is_driven && spatial_dynamic(&self.bodies[i])).then_some(BodyId(i))
+                }),
+        );
+        seeds.sort_unstable();
+        seeds.dedup();
         if seeds.is_empty() {
             return Vec::new();
         }
@@ -1504,11 +1527,11 @@ impl PhysicsWorld {
             .iter()
             .filter_map(|&(id, aabb)| {
                 let body = &self.bodies[id.0];
-                (!body.is_sensor && !body.is_kinematic && was_dormant(id, body))
-                    .then_some((id, aabb))
+                let dormant = was_dormant(id, body);
+                (spatial_dynamic(body) && (dormant || driven(id))).then_some((id, aabb, dormant))
             })
             .collect();
-        if entries.len() < 2 {
+        if entries.len() < 2 || !entries.iter().any(|entry| entry.2) {
             return Vec::new();
         }
         entries.sort_unstable_by_key(|entry| entry.0);
@@ -1524,7 +1547,7 @@ impl PhysicsWorld {
                 .enumerate()
                 .filter_map(|(i, body)| {
                     let id = BodyId(i);
-                    was_dormant(id, body).then_some((groups[i], id))
+                    (was_dormant(id, body) || driven(id)).then_some((groups[i], id))
                 })
                 .collect()
         };
@@ -1609,7 +1632,7 @@ impl PhysicsWorld {
                 let Ok(index) = entries.binary_search_by_key(&id, |entry| entry.0) else {
                     continue;
                 };
-                let bounds = entries[index].1;
+                let (_, bounds, dormant) = entries[index];
                 candidates.clear();
                 tree.search(
                     |node| node.touches(bounds),
@@ -1621,25 +1644,33 @@ impl PhysicsWorld {
                 candidates.sort_unstable();
                 candidates.dedup();
                 for &other_index in &candidates {
-                    let (other, other_bounds) = entries[other_index];
-                    if processed[other.0] || !bounds.touches(other_bounds) {
-                        continue;
-                    }
-                    let (a, b) = (id.min(other), id.max(other));
-                    if held.binary_search(&(a, b)).is_ok() || present.binary_search(&(a, b)).is_ok()
+                    let (other, other_bounds, other_dormant) = entries[other_index];
+                    if processed[other.0]
+                        || !(dormant || other_dormant)
+                        || !bounds.touches(other_bounds)
                     {
                         continue;
                     }
+                    let (a, b) = (id.min(other), id.max(other));
+                    if held.binary_search(&(a, b)).is_ok() {
+                        continue;
+                    }
+                    // A driven body may have awoken before the broadphase,
+                    // so its dormant peer's contact is already present.
+                    // Use that exact manifold as a wake edge, not a duplicate.
                     let first = restored.len();
-                    collision::collide_pair(
-                        a,
-                        &self.bodies[a.0],
-                        b,
-                        &self.bodies[b.0],
-                        &self.meshes,
-                        &mut restored,
-                    );
-                    if restored.len() > first {
+                    let already_present = present.binary_search(&(a, b)).is_ok();
+                    if !already_present {
+                        collision::collide_pair(
+                            a,
+                            &self.bodies[a.0],
+                            b,
+                            &self.bodies[b.0],
+                            &self.meshes,
+                            &mut restored,
+                        );
+                    }
+                    if already_present || restored.len() > first {
                         enqueue(
                             other,
                             component,
@@ -1812,8 +1843,9 @@ impl PhysicsWorld {
     /// not a fresh query of the final corrected poses. Inactive/sleeping
     /// pairs may be omitted. Fixed-solid contacts of dynamics woken by the
     /// contact pass are restored from the same end poses before solving.
-    /// Energetic dynamic impacts also wake and restore the contacting
-    /// formerly dormant dynamic component before these impulses.
+    /// Energetic dynamic impacts and actual moving kinematic contacts also
+    /// wake and restore the contacting formerly dormant dynamic component
+    /// before these impulses. Ordinary active-active contacts are unchanged.
     #[must_use]
     pub fn last_contacts(&self) -> &[ContactManifold] {
         &self.last_contacts
@@ -2289,6 +2321,9 @@ impl PhysicsWorld {
         let mut kinematic_driven = Vec::new();
         let mut awakened = Vec::new();
         let mut wake_sources = Vec::new();
+        // Collect all direct causes before mutating any sleeping flag.
+        // A kinematic pair sorted first must not suppress a simultaneous
+        // energetic dynamic source on the same originally dormant target.
         for c in &self.last_contacts {
             let (a, b) = (c.body_a.0, c.body_b.0);
             let active = [energetic(&self.bodies[a]), energetic(&self.bodies[b])];
@@ -2310,7 +2345,6 @@ impl PhysicsWorld {
                         if self.bodies[target].is_sleeping {
                             awakened.push(BodyId(target));
                         }
-                        self.bodies[target].wake();
                     }
                 } else if active[i] && self.bodies[target].is_sleeping {
                     awakened.push(BodyId(target));
@@ -2318,8 +2352,21 @@ impl PhysicsWorld {
                     if self.bodies[source].inv_mass > 0.0 {
                         wake_sources.push((BodyId(source), BodyId(target)));
                     }
-                    self.bodies[target].wake();
                 }
+            }
+        }
+        awakened.sort_unstable();
+        awakened.dedup();
+        wake_sources.sort_unstable();
+        wake_sources.dedup();
+        for &id in &awakened {
+            self.bodies[id.0].wake();
+        }
+        // Keep direct scripted contacts' existing timer-reset behavior,
+        // including already-awake loads. Joint expansion below is unchanged.
+        for (i, &driven) in kinematic_driven.iter().enumerate() {
+            if driven {
+                self.bodies[i].wake();
             }
         }
         // A joint-connected dynamic island must answer the first driven
@@ -2347,8 +2394,13 @@ impl PhysicsWorld {
         if !groups.is_empty() {
             self.wake_active_joint_groups(&groups, |id| awakened.push(id));
         }
-        let dynamic_supported =
-            self.restore_woken_dynamic_contacts(&mut awakened, &wake_sources, &held, &groups);
+        let dynamic_supported = self.restore_woken_dynamic_contacts(
+            &mut awakened,
+            &wake_sources,
+            &kinematic_driven,
+            &held,
+            &groups,
+        );
         let supported = self.restore_woken_static_contacts(&mut awakened, &held, &planes);
         // Restoring a fixed support can leave both sides of the waking
         // impact almost stationary after solving. Restart the actual
@@ -2982,8 +3034,13 @@ mod tests {
                         w.broadphase.insert(BodyId(i), bounds);
                     }
                 }
-                let restored =
-                    w.restore_woken_dynamic_contacts(&mut awakened, &[(source, seed)], &held, &[]);
+                let restored = w.restore_woken_dynamic_contacts(
+                    &mut awakened,
+                    &[(source, seed)],
+                    &[],
+                    &held,
+                    &[],
+                );
                 assert_eq!(restored, vec![seed]);
                 assert_eq!(w.last_contacts, all);
                 for &(_, id) in &dormant {
@@ -2993,6 +3050,73 @@ mod tests {
                 assert_eq!(awakened.len(), 16);
                 assert_eq!(all.len(), if dense { 119 } else { 23 });
             }
+        }
+    }
+
+    #[test]
+    fn driven_active_seed_reuses_present_contact_without_active_graph_expansion() {
+        for reverse in [false, true] {
+            let mut w = PhysicsWorld::new(Vec3::ZERO);
+            let mut ids = [BodyId(0); 6];
+            // A is directly driven, B/C were dormant, O is ordinary awake,
+            // D is dormant beyond O, and E is another active driven seed.
+            // A-B is already present due the old-pose wake of A. B-C was
+            // omitted. C-O and O-D remain ordinary eligible contacts.
+            let positions = [0., 0.395, 0.79, 1.185, 1.58, -0.395];
+            for i in 0..ids.len() {
+                let role = if reverse { ids.len() - 1 - i } else { i };
+                let mut body =
+                    RigidBody::dynamic_sphere(Vec3::X * positions[role], 0.2, 1.);
+                body.is_sleeping = matches!(role, 1 | 2 | 4);
+                ids[role] = w.add_body(body);
+            }
+            let [a, b, c, ordinary, d, e] = ids;
+            let mut present = Vec::new();
+            for (one, two) in [(a, b), (c, ordinary), (ordinary, d), (a, e)] {
+                let (first, second) = (one.min(two), one.max(two));
+                collision::collide_pair(
+                    first,
+                    &w.bodies[first.0],
+                    second,
+                    &w.bodies[second.0],
+                    &w.meshes,
+                    &mut present,
+                );
+            }
+            assert_eq!(present.len(), 4);
+            present.sort_by_key(|m| (m.body_a, m.body_b));
+            let mut expected = present.clone();
+            let (first, second) = (b.min(c), b.max(c));
+            collision::collide_pair(
+                first,
+                &w.bodies[first.0],
+                second,
+                &w.bodies[second.0],
+                &w.meshes,
+                &mut expected,
+            );
+            expected.sort_by_key(|m| (m.body_a, m.body_b));
+            assert_eq!(expected.len(), 5);
+            w.last_contacts = present;
+            for (i, body) in w.bodies.iter().enumerate() {
+                if let Some(bounds) = body.world_aabb() {
+                    w.broadphase.insert(BodyId(i), bounds);
+                }
+            }
+            let mut driven = vec![false; w.bodies.len()];
+            driven[a.0] = true;
+            driven[e.0] = true;
+            let mut awakened = Vec::new();
+            assert!(
+                w.restore_woken_dynamic_contacts(&mut awakened, &[], &driven, &[], &[])
+                    .is_empty()
+            );
+            awakened.sort_unstable();
+            assert_eq!(awakened, vec![b.min(c), b.max(c)]);
+            assert_eq!(w.last_contacts, expected);
+            assert!(!w.bodies[b.0].is_sleeping && !w.bodies[c.0].is_sleeping);
+            assert!(w.bodies[d.0].is_sleeping);
+            assert!(!w.bodies[ordinary.0].is_sleeping);
         }
     }
 
