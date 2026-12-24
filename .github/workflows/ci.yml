@@ -1,6 +1,8 @@
 name: Tria quality and distribution
 on:
   push:
+    # Experimental expected-red branch runs its dedicated baseline workflow only.
+    branches-ignore: [hezarfen/r28-contact-shadow-baseline]
   pull_request:
   workflow_dispatch:
 permissions:
