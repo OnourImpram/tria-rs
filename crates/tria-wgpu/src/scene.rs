@@ -1422,6 +1422,11 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
     let mut combined: Vec<(f32, SplatInstanceGpu)> = Vec::new();
     let w = width.max(1) as f32;
     let h = height.max(1) as f32;
+    let ortho_scales = if is_persp {
+        None
+    } else {
+        frame.raw_splat_orthographic_scales()
+    };
 
     for batch in &frame.splat_batches {
         if batch.splats.is_empty() {
@@ -1499,7 +1504,8 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
                 ));
             }
         } else {
-            // Raw clip-space fallback when projection is IDENTITY
+            // Isotropic raw fallback. Canonical orthographic cameras scale
+            // the existing viewport sigmas; legacy/unknown projections keep them.
             for s in &batch.splats {
                 if s.opacity < 0.004 {
                     continue;
@@ -1516,15 +1522,26 @@ fn build_splats(frame: &Frame, width: u32, height: u32, is_persp: bool) -> Vec<S
                     .max(s.scale_or_conic[1])
                     .max(s.scale_or_conic[2])
                     .max(1e-4);
-                let vx = (max_s * w * 0.5).powi(2) + 0.3;
-                let vy = (max_s * h * 0.5).powi(2) + 0.3;
-                let det = (vx * vy).max(1e-6);
-                let radius = (3.0 * vx.max(vy).sqrt()).clamp(1.0, w.max(h));
+                let (conic, radius) = ortho_scales
+                    .and_then(|scales| {
+                        Frame::raw_splat_orthographic_footprint(
+                            scales,
+                            [max_s * w * 0.5, max_s * h * 0.5],
+                            w.max(h),
+                        )
+                    })
+                    .unwrap_or_else(|| {
+                        let vx = (max_s * w * 0.5).powi(2) + 0.3;
+                        let vy = (max_s * h * 0.5).powi(2) + 0.3;
+                        let det = (vx * vy).max(1e-6);
+                        let radius = (3.0 * vx.max(vy).sqrt()).clamp(1.0, w.max(h));
+                        ([vy / det, 0.0, vx / det], radius)
+                    });
                 combined.push((
                     ndc.z,
                     SplatInstanceGpu {
                         ndc_center_radius: [ndc.x, ndc.y, ndc.z, radius],
-                        conic_opacity: [vy / det, 0.0, vx / det, s.opacity],
+                        conic_opacity: [conic[0], conic[1], conic[2], s.opacity],
                         color: [s.color[0], s.color[1], s.color[2], 1.0],
                     },
                 ));

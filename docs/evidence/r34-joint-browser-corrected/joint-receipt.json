@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "workflowRun": "51656380628",
+  "workflowHead": "8f6fb8f9627f424c15db4a2ef6c5625963d9e90f",
+  "boundCommit": "24bcced9a118e8e28f3cd8eefd10a0324347a1a2",
+  "boundTree": "c4ba52bca66eb2f57af3b8b81946d25cc8683bb2",
+  "jointTestCommit": "eca8ed22b0f8754435ac726cac97becfbbbd3eef",
+  "jointTestTree": "4f7125c8072240ec94c7246184de5a146cf2aadc",
+  "canvasVerifierBlob": "295c7025962caa3c872d55a399e69c0189586e96",
+  "canvasDocBlob": "4c5edb2a289092c00eefd790e45d480af8882e1f",
+  "orbitVerifierBlob": "ffdc023b90f5cb33c8591241d4fcfdae894c042e",
+  "orbitDocBlob": "e0816efd0a131005221d30b61c85815f15b4c9f5",
+  "canvasParserSha256": "6a3807899540f2e16f1c600579160bae0cd64b1136cd18d36eb492f9c8bd5457",
+  "orbitParserSha256": "ff5cde9199df733713f3c4673ca627cfe6327d93f91ded53f4514ce4adb710c9",
+  "artifactSha256": "e636013a08206adc908f42e8d46971948d88214a2d3dfaf32c6d4a3ea0493e99",
+  "bindingSha256": "2adf1bd4358a617d0fbc9b1489eb1b7e9b276a96b82f32765c1470e1deab16ab",
+  "npmArchiveSha256": "fd756c096b89a607ae0a689325fb3ad2f7065285c8616d94dcd60bd25fd1f52b",
+  "outcomes": {
+    "checkout": "success",
+    "source": "success",
+    "download": "success",
+    "artifact": "success",
+    "install": "success",
+    "emit": "success",
+    "node_controls": "success",
+    "canvas": "success",
+    "orbit": "success",
+    "canvas_receipt": "success",
+    "orbit_receipt": "success"
+  },
+  "auditVerified": true,
+  "bothTargetsPass": true,
+  "lanes": {
+    "canvas": {
+      "receiptSha256": "3525a2be85b2721d9d7e94aa31528d65d1b2bf78bf69208d0d4ea44c59d3b193",
+      "classification": "OBSERVED_NO_HARM",
+      "targetPass": true,
+      "rawRgbaFiles": 18,
+      "sceneFiles": 22,
+      "modules": 2,
+      "classificationVerified": true
+    },
+    "orbit": {
+      "receiptSha256": "8ba310b1e1531bc0f1b1a224958e3d75876c45f75b80ee4653a4cad2a11ef01d",
+      "classification": "confirmed_corrected_green",
+      "targetPass": true,
+      "actualCases": 10,
+      "heldTargets": 8,
+      "healthyControls": 2,
+      "classificationVerified": true
+    }
+  },
+  "correctedCommit": "d6525df317d3167b90aeca771b3cca11b731350b",
+  "correctedTree": "1dbe4071195290346b70370f15b2d2598d5a0ee0",
+  "qualification": "Actual separately scoped TS correction proofs from one strict emission using exact original R33 WASM. Not a fresh final integrated R34 package. No SDK GPU renderer, hardware, compositor, BFCache or timing evidence.",
+  "inputReceiptSha256": "efdcca8a6679ce38c2c8ba1cf8e10b2206e469a17e70419d594712d46e560543",
+  "compileReceiptSha256": "ac120ca0e2ebeda0c0a658705f32c124c26d85319b2456e4ac8e90e9b444702c",
+  "nodeControls": 17,
+  "nodeLogSha256": "c0ca669665da94368f6ddaca3e3dce99fada5c82c23e405006b6f1a8d0ad1cd0",
+  "verifiedAfterBrowserViews": true
+}

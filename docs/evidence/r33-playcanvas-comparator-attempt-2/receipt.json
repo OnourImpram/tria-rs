@@ -1,0 +1,462 @@
+{
+  "scope": "Actual fenced software WebGPU captures, failed helper HTTP guard, independent offline qualitative diagnostics; no third run",
+  "run": 51647884834,
+  "job": 159646269328,
+  "artifact": 17793720627,
+  "firstAttemptEvidence": "6c4c2616d0a86808a3c895f342d9cae3d1d318f4",
+  "source": {
+    "helper": "08db75cbe83f4cce112230655b303c6a10b5a0e1",
+    "parent": "1ead168a45d7d98de54a97176d5e61e9584982f4",
+    "parent_tree": "3bf924b14ecbe0bfb42866ce862550e2d6f7ed94",
+    "r32": "192e8e306df2a4d963b7bf609ad126c648b54b9c",
+    "r32_tree": "16434b943721271697573126157a31fe11f302b4",
+    "run_id": "51647884834",
+    "attempt": "1"
+  },
+  "inputs": {
+    "originalArchive": {
+      "artifact": 17790614146,
+      "run": 51644553178,
+      "bytes": 21374,
+      "sha256": "6a6713a8d09bf1fe9f459a5457c57089115967591c1da787ede5de34b1718424"
+    },
+    "ply": {
+      "bytes": 1774,
+      "sha256": "4b09c439070339a711329d307ec15d2130389ad576e0121def67b1962de35972",
+      "count": 1,
+      "shDegree": 3
+    },
+    "officialEngine": {
+      "version": "2.24.3",
+      "source": "2e89103f489f54078202535e498b5eefc7e261cc",
+      "url": "https://registry.npmjs.org/playcanvas/-/playcanvas-2.24.3.tgz",
+      "bytes": 13352427,
+      "sha256": "eef45e6e249d0595bad064a763886aaba4493a839a5bdca8b6eea24de31fa5ac",
+      "integrity": "sha512-ai+kWEg3ERFk4ktSmPe/bN+fBb0PObWp1rZI1dixaDbv1NxP6SkwHKVHn9YoKNBNxCJqYs1DCpAicO+HAQ904A==",
+      "license": "MIT",
+      "servedEsmFiles": 2777,
+      "servedEsmBytes": 9535785,
+      "bundledFflate": {
+        "path": "modules/fflate/esm/browser.js",
+        "bytes": 8951,
+        "sha256": "726a0cd7870c40540b21696b467544509f08bbd95612341877853a08b27536a3"
+      }
+    },
+    "historicalTriaCpu": {
+      "scope": "Actual installed R32 Tria asset-enabled module CPU only",
+      "moduleSha256": "7a371e7c370357aa0b42b904812e70d86c232e68f04c288f098636283966dcaa",
+      "bindingSha256": "676dace3db593929f51a324fe3cdf7e5b735f0f6e311f279670624cb3dbf0355",
+      "results": [
+        {
+          "name": "front",
+          "eye": [
+            0,
+            0,
+            3
+          ],
+          "analyticRawColor": [
+            0.278784,
+            0.5,
+            0.5
+          ],
+          "projected": 1,
+          "degree": 3,
+          "center": [
+            137,
+            179,
+            179,
+            255
+          ],
+          "redBlue": 0.7653631284916201,
+          "greenBlue": 1,
+          "changed": 369,
+          "centroid": [
+            32,
+            32
+          ],
+          "moments": [
+            63.05874240399948,
+            -60.73637029694436,
+            63.05874240399948
+          ],
+          "correlation": -0.9631712904742638,
+          "verticalRatio": 1,
+          "rgbaSha256": "58b698b8ad1b4eaae335bc668a930a793f80809591e73a3bc89644c6a944b4ef",
+          "pngSha256": "f9b250494bb5c6c03645e231eb21044b2619a249bb62f0d87755054dc3648434"
+        },
+        {
+          "name": "back",
+          "eye": [
+            0,
+            0,
+            -3
+          ],
+          "analyticRawColor": [
+            0.721216,
+            0.5,
+            0.5
+          ],
+          "projected": 1,
+          "degree": 3,
+          "center": [
+            211,
+            179,
+            179,
+            255
+          ],
+          "redBlue": 1.1787709497206704,
+          "greenBlue": 1,
+          "changed": 369,
+          "centroid": [
+            32,
+            32
+          ],
+          "moments": [
+            63.05874240399948,
+            60.73637029694436,
+            63.05874240399948
+          ],
+          "correlation": 0.9631712904742638,
+          "verticalRatio": 1,
+          "rgbaSha256": "2550278c851fc868a1fea2ac174625589148ec6e1c8e2b3db84875f5938fd7bf",
+          "pngSha256": "2a36c9b7913005c15f14401acd5a36d14a13f2f61d6c4dd5f97765840945398b"
+        },
+        {
+          "name": "side",
+          "eye": [
+            3,
+            0,
+            0
+          ],
+          "analyticRawColor": [
+            0.5,
+            0.5586323,
+            0.5
+          ],
+          "projected": 1,
+          "degree": 3,
+          "center": [
+            179,
+            188,
+            179,
+            255
+          ],
+          "redBlue": 1,
+          "greenBlue": 1.0502793296089385,
+          "changed": 363,
+          "centroid": [
+            32,
+            32
+          ],
+          "moments": [
+            4.403742258532086,
+            0,
+            63.06505029208943
+          ],
+          "correlation": 0,
+          "verticalRatio": 14.320785956513067,
+          "rgbaSha256": "483b4f45106949443c13695ff131a9e5491c2bd28110397112f6fae2080fbece",
+          "pngSha256": "fdf1889670a98f4243860500ad54fc22d54d812f0992cdc4299211c926b73ee8"
+        }
+      ]
+    },
+    "noSerializerReexecution": true,
+    "noTriaReexecution": true
+  },
+  "browser": {
+    "engineVersion": "2.24.3",
+    "engineRevision": "2e89103",
+    "deviceType": "webgpu",
+    "actualIsWebGPU": true,
+    "adapter": {
+      "vendor": "google",
+      "architecture": "swiftshader",
+      "device": "",
+      "description": "",
+      "isFallbackAdapter": true
+    },
+    "renderer": "WebGPU-raster-CPU-sort",
+    "requestedRenderer": 1,
+    "resolvedRenderer": 1,
+    "numSplats": 1,
+    "shBands": 3,
+    "parsedRow": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "nx": 0,
+      "ny": 0,
+      "nz": 0,
+      "f_dc_0": 0,
+      "f_dc_1": 0,
+      "f_dc_2": 0,
+      "f_rest_0": 0,
+      "f_rest_1": 0.30000001192092896,
+      "f_rest_2": 0,
+      "f_rest_3": 0,
+      "f_rest_4": 0,
+      "f_rest_5": 0,
+      "f_rest_6": 0,
+      "f_rest_7": 0,
+      "f_rest_8": 0,
+      "f_rest_9": 0,
+      "f_rest_10": 0,
+      "f_rest_11": 0.10000000149011612,
+      "f_rest_12": 0,
+      "f_rest_13": 0,
+      "f_rest_14": 0,
+      "f_rest_15": 0,
+      "f_rest_16": 0,
+      "f_rest_17": 0.11999999731779099,
+      "f_rest_18": 0,
+      "f_rest_19": 0,
+      "f_rest_20": 0,
+      "f_rest_21": 0,
+      "f_rest_22": 0,
+      "f_rest_23": 0,
+      "f_rest_24": 0,
+      "f_rest_25": 0,
+      "f_rest_26": 0,
+      "f_rest_27": 0,
+      "f_rest_28": 0,
+      "f_rest_29": 0,
+      "f_rest_30": 0,
+      "f_rest_31": 0,
+      "f_rest_32": 0,
+      "f_rest_33": 0,
+      "f_rest_34": 0,
+      "f_rest_35": 0,
+      "f_rest_36": 0,
+      "f_rest_37": 0,
+      "f_rest_38": 0,
+      "f_rest_39": 0,
+      "f_rest_40": 0,
+      "f_rest_41": 0,
+      "f_rest_42": 0,
+      "f_rest_43": 0,
+      "f_rest_44": 0,
+      "opacity": 2.1972243785858154,
+      "scale_0": -0.7985076904296875,
+      "scale_1": -2.9004220962524414,
+      "scale_2": -2.525728702545166,
+      "rot_0": 0.9238795042037964,
+      "rot_1": 0,
+      "rot_2": 0,
+      "rot_3": 0.3826834261417389
+    },
+    "plySha256": "4b09c439070339a711329d307ec15d2130389ad576e0121def67b1962de35972",
+    "viewport": [
+      65,
+      65
+    ],
+    "camera": {
+      "verticalFovRadians": 1,
+      "near": 0.1,
+      "far": 10,
+      "clear": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "toneMapping": 0,
+      "gammaCorrection": 1
+    },
+    "alphaClipForward": 0.00392156862745098,
+    "dataFormat": "compact",
+    "cloudTransform": "identity; no implicit coordinate correction",
+    "scope": "Actual independent PlayCanvas engine only; software adapter, raster CPU sorting, WebGPU drawing; no editor, Tria rerun or speed comparison",
+    "allThreeActualFencedFrames": false,
+    "frames": [
+      {
+        "name": "front",
+        "eye": [
+          0,
+          0,
+          3
+        ],
+        "beforeSubmit": 0,
+        "afterSubmit": 2,
+        "readyEvents": 1,
+        "queueCompleted": true,
+        "viewport": [
+          65,
+          65
+        ],
+        "resolvedRenderer": 1,
+        "pngBytes": 912,
+        "pngSha256": "22e25fc8a809e0a0ece112bd5e1f45e516165a24b31bed3dbf1ccb4d4022a197",
+        "submitAfterScreenshot": 2
+      },
+      {
+        "name": "back",
+        "eye": [
+          0,
+          0,
+          -3
+        ],
+        "beforeSubmit": 2,
+        "afterSubmit": 3,
+        "readyEvents": 1,
+        "queueCompleted": true,
+        "viewport": [
+          65,
+          65
+        ],
+        "resolvedRenderer": 1,
+        "pngBytes": 818,
+        "pngSha256": "bec548e34e63afdb7c056f3233a8f46700ac8153da38f4425f66167ccab31c2d",
+        "submitAfterScreenshot": 3
+      },
+      {
+        "name": "side",
+        "eye": [
+          3,
+          0,
+          0
+        ],
+        "beforeSubmit": 3,
+        "afterSubmit": 5,
+        "readyEvents": 1,
+        "queueCompleted": true,
+        "viewport": [
+          65,
+          65
+        ],
+        "resolvedRenderer": 1,
+        "pngBytes": 655,
+        "pngSha256": "1c6bc0dd7bd5c59bae8cfdbe955ec9e69b3761d2981d94e92179b18f6bbc9e5f",
+        "submitAfterScreenshot": 5
+      }
+    ],
+    "errors": [],
+    "nonLoopbackRequests": [],
+    "httpFailures": [
+      {
+        "url": "http://127.0.0.1:36359/external-classic.ply",
+        "error": "net::ERR_ABORTED"
+      }
+    ],
+    "consoleMessages": [],
+    "browser": null,
+    "failure": "AssertionError [ERR_ASSERTION]: [{\"url\":\"http://127.0.0.1:36359/external-classic.ply\",\"error\":\"net::ERR_ABORTED\"}]\n\n1 !== 0\n\n    at main (/home/runner/work/tria-rs/tria-rs/scripts/r33-playcanvas-comparator.cjs:112:12)",
+    "uniqueRequestPaths": 1391,
+    "plyRequests": 1
+  },
+  "status": "browser\t1\t0\n",
+  "actualBrowserLog": "Actual independent frame: {\"name\":\"front\",\"eye\":[0,0,3],\"beforeSubmit\":0,\"afterSubmit\":2,\"readyEvents\":1,\"queueCompleted\":true,\"viewport\":[65,65],\"resolvedRenderer\":1,\"pngBytes\":912,\"pngSha256\":\"22e25fc8a809e0a0ece112bd5e1f45e516165a24b31bed3dbf1ccb4d4022a197\",\"submitAfterScreenshot\":2}\nActual independent frame: {\"name\":\"back\",\"eye\":[0,0,-3],\"beforeSubmit\":2,\"afterSubmit\":3,\"readyEvents\":1,\"queueCompleted\":true,\"viewport\":[65,65],\"resolvedRenderer\":1,\"pngBytes\":818,\"pngSha256\":\"bec548e34e63afdb7c056f3233a8f46700ac8153da38f4425f66167ccab31c2d\",\"submitAfterScreenshot\":3}\nActual independent frame: {\"name\":\"side\",\"eye\":[3,0,0],\"beforeSubmit\":3,\"afterSubmit\":5,\"readyEvents\":1,\"queueCompleted\":true,\"viewport\":[65,65],\"resolvedRenderer\":1,\"pngBytes\":655,\"pngSha256\":\"1c6bc0dd7bd5c59bae8cfdbe955ec9e69b3761d2981d94e92179b18f6bbc9e5f\",\"submitAfterScreenshot\":5}\nAssertionError [ERR_ASSERTION]: [{\"url\":\"http://127.0.0.1:36359/external-classic.ply\",\"error\":\"net::ERR_ABORTED\"}]\n\n1 !== 0\n\n    at main (/home/runner/work/tria-rs/tria-rs/scripts/r33-playcanvas-comparator.cjs:112:12)\nAssertionError [ERR_ASSERTION]: [{\"url\":\"http://127.0.0.1:36359/external-classic.ply\",\"error\":\"net::ERR_ABORTED\"}]\n\n1 !== 0\n\n    at main (/home/runner/work/tria-rs/tria-rs/scripts/r33-playcanvas-comparator.cjs:112:12)\n",
+  "archiveBytes": 25438,
+  "sha256": "0d1010ad783d0a362e9d80a7a942860a859a5e404939b794958bdf11604847fd",
+  "archiveCrcPassed": true,
+  "memberCount": 16,
+  "memberHashes": {
+    "actual-browser.log": "e6934c67e18aa377d98fb257a9aaf342457fd3794a990099757b89a0e78e6dea",
+    "back.png": "bec548e34e63afdb7c056f3233a8f46700ac8153da38f4425f66167ccab31c2d",
+    "browser-receipt.json": "f1c94cdc71de8e013d627ef77be429a7ca85a25a78afa1f4b68be0dfc6884bb5",
+    "browser-setup.log": "8c6c866277931d30d76e8064ea29b7620588c2efcdd4d554426f09891bc843ab",
+    "front.png": "22e25fc8a809e0a0ece112bd5e1f45e516165a24b31bed3dbf1ccb4d4022a197",
+    "inputs.json": "55ca9be70596a353d27253fb6bb75ef934e5d08257b330e1e015281e19c72fcc",
+    "playcanvas-package.json": "6c76f780a09b4e6d522fdc73c00ec06c05a807d092fa24fc9a472f1c5dee4623",
+    "playwright-dependencies.json": "008f0a45c5ee892ad9b04dc2a386d5fcd5f4c69aea73bde594a477ac745f202c",
+    "prepare.log": "aa27440735f972ff2f1beae5ee7e3fe0457eb3b0b7d79b72ef5fc8bc2e95a0b9",
+    "side.png": "1c6bc0dd7bd5c59bae8cfdbe955ec9e69b3761d2981d94e92179b18f6bbc9e5f",
+    "source-files.sha256": "ef0e7d5f7aaf64d60f8daa64a4ff186950d43ee29593ab0d35ba2b973c029081",
+    "source-receipt.json": "aabdbdba84e08ed5c02f56efee83cc983c512a99cd3d88d032d6dd84b7c909c6",
+    "source-setup.log": "b1903e6f0aa432b6ac8b92fe022062432c65c0b93f75782d592adebea57a98f0",
+    "status.tsv": "a59c5c9b4bdb27c9ecae67173d89f6105b34c31e72c29cb49fd18f6ba8ff0ba8",
+    "vulkan-icd-path.txt": "2dcfb6ed2d56b4d44372cf65fbd7567fc28688f2282706ea4d5b2648a1138853"
+  },
+  "observedImageDiagnostics": [
+    {
+      "name": "front",
+      "center": [
+        64,
+        115,
+        115,
+        255
+      ],
+      "redBlue": 0.5565217391304348,
+      "greenBlue": 1,
+      "changed": 223,
+      "centroid": [
+        32,
+        32
+      ],
+      "moments": [
+        33.90072125583369,
+        -32.88247772592278,
+        34.1977089520577
+      ],
+      "correlation": -0.965742979294712,
+      "verticalRatio": 1.0087605126151382,
+      "rgbaSha256": "cbdd4080e424ff75bcae59f7ffc3689430d671ebf414e84c9fb555816f906363",
+      "pngSha256": "22e25fc8a809e0a0ece112bd5e1f45e516165a24b31bed3dbf1ccb4d4022a197"
+    },
+    {
+      "name": "back",
+      "center": [
+        166,
+        115,
+        115,
+        255
+      ],
+      "redBlue": 1.4434782608695653,
+      "greenBlue": 1,
+      "changed": 229,
+      "centroid": [
+        32,
+        32
+      ],
+      "moments": [
+        33.90072125583369,
+        32.88247772592278,
+        34.1977089520577
+      ],
+      "correlation": 0.965742979294712,
+      "verticalRatio": 1.0087605126151382,
+      "rgbaSha256": "5992d704930efe51b5bc997c7497729123c2745b05b123ddfc7626c317151536",
+      "pngSha256": "bec548e34e63afdb7c056f3233a8f46700ac8153da38f4425f66167ccab31c2d"
+    },
+    {
+      "name": "side",
+      "center": [
+        115,
+        129,
+        115,
+        255
+      ],
+      "redBlue": 1,
+      "greenBlue": 1.1217391304347826,
+      "changed": 221,
+      "centroid": [
+        32,
+        32
+      ],
+      "moments": [
+        2.3393532129357415,
+        -0.05963880722385552,
+        34.18703625927481
+      ],
+      "correlation": -0.006668840382717097,
+      "verticalRatio": 14.613883901855175,
+      "rgbaSha256": "75cbae826c837f72bb47a8d55495e4cbc43d5af4a2918ccf36878248133a0424",
+      "pngSha256": "1c6bc0dd7bd5c59bae8cfdbe955ec9e69b3761d2981d94e92179b18f6bbc9e5f"
+    }
+  ],
+  "sameQualitativeChecks": {
+    "redDirectional": true,
+    "greenDirectional": true,
+    "axes": true
+  },
+  "historicalCpuCheck": {
+    "redDirectional": true,
+    "greenDirectional": true,
+    "axes": true
+  },
+  "wrapperFailed": true,
+  "independentExactAll62ParsedPropsAgainstOriginal": true,
+  "allThreeCorrectCameraReadyAndActualFencedSubmissionStable": true,
+  "fullWrapperConclusion": "failure (sole final helper HTTP request guard net::ERR_ABORTED on already loaded PLY); analysis step skipped",
+  "independentOfflineImageCheck": "Same helper decoder and predeclared directional+axis thresholds applied to untouched original captures outside failed workflow; all passed. Not a rerun or a green workflow.",
+  "rootScope": "No third attempt; no marketing/performance/hardware/renderer parity claim."
+}

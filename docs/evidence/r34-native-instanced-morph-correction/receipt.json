@@ -1,0 +1,348 @@
+{
+  "scope": "Actual corrected native tests/strict lint pass, wrapper failed purely formatting. Exact three emitted whitespace hunks applied; normalized source not independently rerun. No actual GPU/WASM claim.",
+  "actualBaseline": {
+    "run": 51653556383,
+    "job": 159665248590,
+    "artifact": 17795267243,
+    "source": "ec125383756ed016a8f0a56ee7a9929d727ecdcf",
+    "commonEvidenceObject": "f9833b0e28fe3170c924a0e92d8ab82f785c9a45",
+    "sha256": "27ae484c143a890be2d077846a59a023f42b310aac214b085492366b872b1f28",
+    "rawCopiedAgain": false
+  },
+  "run": 51654728339,
+  "job": 159669172309,
+  "artifact": 17794964348,
+  "archiveBytes": 34935,
+  "sha256": "f6a8f4163b8353b5a6bc248556d7f41e9fb3c1915aed4f279f936d68bd003333",
+  "memberCount": 23,
+  "allCrcAnd22MemberHashes": true,
+  "memberHashes": {
+    "clippy-assets-all-features.log": "76647f8d30e0a620f85a07f6bfe76dead4c0a5842982fccc6e1e9cb4aecb4015",
+    "clippy-assets-default.log": "621f25023cfb232ed72deb174c47083901f3e3f93acd1d6125c842acb33ddc8b",
+    "clippy-assets-no-default.log": "2706610ac62653804871d35965e65b5d710c08e17363f16948321938d382ee3f",
+    "clippy-default.log": "dfd0ad4b6f892b54018815da7c1a4a69802b3b6bb544b42f0cfb383b41381434",
+    "clippy-minimal.log": "b2899a8eee5b1c557412ebd1feaed2deaafe37d040a45a26d8f714da56c504f8",
+    "commands.tsv": "5b46c572a0fcd7665359987ae81deabf3e232853f1074edb14c3c1c016a545b0",
+    "feature-no-assets.log": "98d46ca6a3ff7d10f8343f2a8b7c363418b2e97ccc7732dac5ad2936a1fd9911",
+    "fmt.log": "af16506249030ecb22a25aec03dc41ea2ea8b575a56233c47a277da86e2fe27e",
+    "named-default.log": "d14b75f972aab97456638feee4a10e175180a02b2d3523f9f55530488af7d0c0",
+    "named-minimal.log": "b98b21a0274417b8700d3b59dc49a285b28f5b7002e9a7bd6f8c3291d3620ae5",
+    "named-witness.tsv": "52d1b23d49d38db4f2d60008cb6fe04a0c890bad7235f3b6d6ddffb1f0693721",
+    "source-clean.log": "5258196b83148ec8b3ccab3bc2ce71e5f1c436227e84d62b56da60cb1078c59e",
+    "source-files.sha256": "293d29bf2254499954dcf2e15b940fa7d33345ca80422de8b61d92049e5455c3",
+    "source-receipt.json": "c58eddc76603f9174aca391408059ab08da804d513429026eb080fced25cac36",
+    "source-setup.log": "3bcfb623b0be0510f35542227f641a9fb89d8740025a5167374d1bec82aa8373",
+    "status.tsv": "ee69365d6d8169181cfbc1f5c71e1114433d0e25d3ab4f281e7caf080447320b",
+    "suite-assets-all-features.log": "174cc7051f23b1fabbe7164af51db4787966737833e446233e88249391f1576b",
+    "suite-assets-default.log": "860c0a010ef2dffebfe2363934eebdf6b6c64bf36523a425a2573a45e0023de8",
+    "suite-assets-no-default.log": "c19981f089ff882448fb714cc7d0f9557189161c01c1d7941b0206a4e28275e9",
+    "suite-default.log": "08fcba80679865355c9f73001d47bd3040e13e102086040ff1110847041c58b0",
+    "suite-minimal.log": "1d584e3f36d10494ddac104c0f877e0d4dd543e55943a7b39509c96f8ba958a5",
+    "suite-witness.tsv": "4871e0b2fd054b8fa3a9c4e0c97ae35fdb992f925b2232b6b69d3b8f4bbaed81"
+  },
+  "source": {
+    "helper": "8d363f841bb859a4c73cb6b7caf2fdde14c1b223",
+    "source": "088387c9d42d8dbb258567fe5df60120622dafae",
+    "tree": "9ebc7729803944b524abffacbff4c45648add015",
+    "run_id": "51654728339",
+    "run_attempt": "1"
+  },
+  "sourceFileHashes": {
+    "Cargo.toml": "40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98",
+    "Cargo.lock": "b20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90",
+    "rust-toolchain.toml": "84ff5e330690bfdb937c84a9fca5010abaf489ff381ff8adb3ce1d957fa672de",
+    "crates/tria-assets/src/gltf/mod.rs": "7ab79ccad8fa07134451f408b77f2eb9356b24b3418a2d77d4420ed42f14ca9e",
+    "crates/tria-assets/src/gltf/motion.rs": "2188de529037053ffd49e092788e4365cd9a390076b6243d7ee82cc66415a8f8",
+    "crates/tria-assets/src/gltf/geometry.rs": "162794aabb776b075b9bde35df18eee62e71af114432e8ed2900ebd4645f0c18",
+    "crates/tria-assets/src/model.rs": "b7c7f7313d1911a069db991c5b341dd694d61e10c43a45d2c1557aec28f95d0a",
+    "crates/tria/src/import.rs": "782272912c32cc3871e8bb42100669f70f8fe19edbef1fd0009f605c6cb12d64",
+    "crates/tria/src/motion.rs": "8f75afc7fa7bd29493a3c6d2ef10a3e0128ec29e29dea56d9ec769990814ada6",
+    "crates/tria-wasm/src/models.rs": "3bfed8a70dce19c0edc69c9acf572a4619a9d2476d617e3a2983dc4f914a0361",
+    "crates/tria/tests/r34_instanced_shared_morph.rs": "16b968a0b4c1baeb2b755e69f99126fee4f375201de9125ac78f34be920178e3",
+    "docs/ASSETS.md": "9e25c4f6d09acd8f56bba29136d3ed633c198fdf5d00cdb0a8826ce2b96996a6"
+  },
+  "status": "gate\tcommand_exit\tlog_exit\nfmt\t1\t0\nnamed-minimal\t0\t0\nnamed-witness-minimal\t0\t0\nsuite-minimal\t0\t0\nsuite-witness-minimal\t0\t0\nclippy-minimal\t0\t0\nnamed-default\t0\t0\nnamed-witness-default\t0\t0\nsuite-default\t0\t0\nsuite-witness-default\t0\t0\nclippy-default\t0\t0\nfeature-no-assets\t0\t0\nfeature-no-assets-witness\t0\t0\nsuite-assets-default\t0\t0\nsuite-witness-assets-default\t0\t0\nclippy-assets-default\t0\t0\nsuite-assets-no-default\t0\t0\nsuite-witness-assets-no-default\t0\t0\nclippy-assets-no-default\t0\t0\nsuite-assets-all-features\t0\t0\nsuite-witness-assets-all-features\t0\t0\nclippy-assets-all-features\t0\t0\nsource-clean\t0\t0\n",
+  "namedWitness": "feature\ttest\tobserved_ok\nminimal\tr33_control_instanced_morph_fixture_graph_original_channel_and_rest\t1\nminimal\tr33_control_ordinary_node_weights_animation_does_not_animate_instances\t1\nminimal\tr33_control_shared_instance_morph_declared_budget_and_known_override_boundary\t1\nminimal\tr34_desired_instanced_shared_morph_children_resolve_source_animation\t1\nminimal\tr34_desired_instanced_shared_morph_cpu_deforms_both_children_not_peer\t1\nminimal\tr34_desired_instanced_shared_morph_gpu_mode_emits_both_child_weights\t1\nminimal\tr34_control_shared_morph_ranges_gaps_and_clip_switches\t1\nminimal\tr34_control_shared_morph_implicit_zero_mesh_defaults\t1\ndefault\tr33_control_instanced_morph_fixture_graph_original_channel_and_rest\t1\ndefault\tr33_control_ordinary_node_weights_animation_does_not_animate_instances\t1\ndefault\tr33_control_shared_instance_morph_declared_budget_and_known_override_boundary\t1\ndefault\tr34_desired_instanced_shared_morph_children_resolve_source_animation\t1\ndefault\tr34_desired_instanced_shared_morph_cpu_deforms_both_children_not_peer\t1\ndefault\tr34_desired_instanced_shared_morph_gpu_mode_emits_both_child_weights\t1\ndefault\tr34_control_shared_morph_ranges_gaps_and_clip_switches\t1\ndefault\tr34_control_shared_morph_implicit_zero_mesh_defaults\t1\n",
+  "suiteWitness": "feature\texpected\tobserved\nminimal\tall8-new-named-in-full-suite\t178\ndefault\tall8-new-named-in-full-suite\t187\nassets-default\t91\t91\nassets-no-default\t85\t85\nassets-all-features\t100\t100\n",
+  "observed": {
+    "minimal": {
+      "passed": 178,
+      "groupCounts": [
+        35,
+        0,
+        11,
+        1,
+        9,
+        6,
+        2,
+        4,
+        2,
+        2,
+        1,
+        3,
+        4,
+        1,
+        4,
+        3,
+        5,
+        3,
+        8,
+        12,
+        5,
+        0,
+        3,
+        8,
+        4,
+        13,
+        9,
+        5,
+        0,
+        5,
+        10
+      ],
+      "named": 8,
+      "strictClippyExit0": true,
+      "cargoManifestWarnings": [
+        "warning: unused field `authors` in `workspace.package`",
+        "warning: workspace (manifest) generated 1 warning"
+      ]
+    },
+    "default": {
+      "passed": 187,
+      "groupCounts": [
+        36,
+        0,
+        11,
+        1,
+        9,
+        6,
+        2,
+        4,
+        2,
+        2,
+        1,
+        3,
+        4,
+        1,
+        4,
+        3,
+        5,
+        3,
+        8,
+        13,
+        5,
+        1,
+        3,
+        8,
+        4,
+        13,
+        9,
+        7,
+        4,
+        5,
+        10
+      ],
+      "named": 8,
+      "strictClippyExit0": true,
+      "cargoManifestWarnings": [
+        "warning: unused field `authors` in `workspace.package`",
+        "warning: workspace (manifest) generated 1 warning"
+      ]
+    },
+    "assets-default": {
+      "passed": 91,
+      "groupCounts": [
+        6,
+        4,
+        6,
+        2,
+        13,
+        5,
+        0,
+        2,
+        10,
+        5,
+        7,
+        7,
+        3,
+        11,
+        6,
+        4
+      ],
+      "strictClippyExit0": true,
+      "cargoManifestWarnings": [
+        "warning: unused field `authors` in `workspace.package`",
+        "warning: workspace (manifest) generated 1 warning"
+      ]
+    },
+    "assets-no-default": {
+      "passed": 85,
+      "groupCounts": [
+        6,
+        4,
+        1,
+        2,
+        13,
+        5,
+        0,
+        2,
+        10,
+        5,
+        7,
+        7,
+        3,
+        10,
+        6,
+        4
+      ],
+      "strictClippyExit0": true,
+      "cargoManifestWarnings": [
+        "warning: unused field `authors` in `workspace.package`",
+        "warning: workspace (manifest) generated 1 warning"
+      ]
+    },
+    "assets-all-features": {
+      "passed": 100,
+      "groupCounts": [
+        6,
+        4,
+        6,
+        2,
+        13,
+        5,
+        7,
+        3,
+        10,
+        5,
+        7,
+        7,
+        3,
+        12,
+        6,
+        4
+      ],
+      "strictClippyExit0": true,
+      "cargoManifestWarnings": [
+        "warning: unused field `authors` in `workspace.package`",
+        "warning: workspace (manifest) generated 1 warning"
+      ]
+    }
+  },
+  "noAssetsTests": 0,
+  "formatter": "Diff in /home/runner/work/tria-rs/tria-rs/crates/tria/tests/r34_instanced_shared_morph.rs:59:\n     assert_eq!(channel.values, &[0.25, 1.]);\n     assert_eq!(channel.target_count, 1);\n     assert_eq!(channel.interpolation, Interpolation::Linear);\n-    assert!(channels.next().is_none(), \"retain exactly the authored channel\");\n+    assert!(\n+        channels.next().is_none(),\n+        \"retain exactly the authored channel\"\n+    );\n }\n \n fn imported(parsed: &Asset) -> Imported {\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria/tests/r34_instanced_shared_morph.rs:289:\n     assert_eq!(parsed.nodes[3].children, [8, 9]);\n     let mut model = Imported::from_asset(&parsed).unwrap();\n \n-    for (clip, source, active, inactive) in\n-        [(0, 0, [4, 5], [8, 9]), (1, 3, [8, 9], [4, 5])]\n-    {\n+    for (clip, source, active, inactive) in [(0, 0, [4, 5], [8, 9]), (1, 3, [8, 9], [4, 5])] {\n         let animation = &parsed.animations[clip];\n         let cloned = animation.clone();\n         let mut channels = animation.morph_channels();\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria/tests/r34_instanced_shared_morph.rs:300:\n         assert_eq!(animation.weights(source, 1.).unwrap(), Some(vec![1.]));\n         for child in active {\n             assert_eq!(animation.weights(child, 1.).unwrap(), Some(vec![1.]));\n-            assert_eq!(\n-                cloned.weights(child, 0.5).unwrap(),\n-                Some(vec![0.625])\n-            );\n+            assert_eq!(cloned.weights(child, 0.5).unwrap(), Some(vec![0.625]));\n         }\n         for other in [1, 6, 7, inactive[0], inactive[1]] {\n             assert_eq!(animation.weights(other, 1.).unwrap(), None);\n",
+  "formatterSha256": "af16506249030ecb22a25aec03dc41ea2ea8b575a56233c47a277da86e2fe27e",
+  "sourceSetup": "Helper: 8d363f841bb859a4c73cb6b7caf2fdde14c1b223\nSource parent: 088387c9d42d8dbb258567fe5df60120622dafae\nSource tree: 9ebc7729803944b524abffacbff4c45648add015\nM\t.github/workflows/ci.yml\nA\t.github/workflows/r34-native-instanced-morph-correction.yml\nHEAD is now at 088387c test: cover implicit zero mesh morph defaults and document EXT import/playback scope\n40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98  Cargo.toml\nb20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90  Cargo.lock\n84ff5e330690bfdb937c84a9fca5010abaf489ff381ff8adb3ce1d957fa672de  rust-toolchain.toml\n7ab79ccad8fa07134451f408b77f2eb9356b24b3418a2d77d4420ed42f14ca9e  crates/tria-assets/src/gltf/mod.rs\n2188de529037053ffd49e092788e4365cd9a390076b6243d7ee82cc66415a8f8  crates/tria-assets/src/gltf/motion.rs\n162794aabb776b075b9bde35df18eee62e71af114432e8ed2900ebd4645f0c18  crates/tria-assets/src/gltf/geometry.rs\nb7c7f7313d1911a069db991c5b341dd694d61e10c43a45d2c1557aec28f95d0a  crates/tria-assets/src/model.rs\n782272912c32cc3871e8bb42100669f70f8fe19edbef1fd0009f605c6cb12d64  crates/tria/src/import.rs\n8f75afc7fa7bd29493a3c6d2ef10a3e0128ec29e29dea56d9ec769990814ada6  crates/tria/src/motion.rs\n3bfed8a70dce19c0edc69c9acf572a4619a9d2476d617e3a2983dc4f914a0361  crates/tria-wasm/src/models.rs\n16b968a0b4c1baeb2b755e69f99126fee4f375201de9125ac78f34be920178e3  crates/tria/tests/r34_instanced_shared_morph.rs\n9e25c4f6d09acd8f56bba29136d3ed633c198fdf5d00cdb0a8826ce2b96996a6  docs/ASSETS.md\nLinux runnervmdxvd2 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:36:36 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux\ninfo: syncing channel updates for stable-x86_64-unknown-linux-gnu\ninfo: latest update on 2026-12-24 for version 1.101.0 (4fe83d837 2026-12-22)\ninfo: removing previous version of component rustfmt\ninfo: removing previous version of component clippy\ninfo: removing previous version of component cargo\ninfo: removing previous version of component rust-std\ninfo: removing previous version of component rustc\ninfo: downloading 6 components\nstable-x86_64-unknown-linux-gnu (overridden by '/home/runner/work/tria-rs/tria-rs/rust-toolchain.toml')\nrustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\nrustfmt 1.12.0-stable (4fe83d837d 2026-12-22)\nclippy 0.1.101 (4fe83d837d 2026-12-22)\n",
+  "commands": "gate\tcommand\nfmt\tcargo fmt -p tria-assets -p tria -- --check \nnamed-minimal\tcargo test --locked -p tria --no-default-features --features assets --test r34_instanced_shared_morph -- --test-threads=1 --color never \nsuite-minimal\tcargo test --locked -p tria --no-default-features --features assets \nclippy-minimal\tcargo clippy --locked -p tria --no-default-features --features assets --all-targets -- -D warnings \nnamed-default\tcargo test --locked -p tria --test r34_instanced_shared_morph -- --test-threads=1 --color never \nsuite-default\tcargo test --locked -p tria \nclippy-default\tcargo clippy --locked -p tria --all-targets -- -D warnings \nfeature-no-assets\tcargo test --locked -p tria --no-default-features --test r34_instanced_shared_morph -- --color never \nsuite-assets-default\tcargo test --locked -p tria-assets \nclippy-assets-default\tcargo clippy --locked -p tria-assets --all-targets -- -D warnings \nsuite-assets-no-default\tcargo test --locked -p tria-assets --no-default-features \nclippy-assets-no-default\tcargo clippy --locked -p tria-assets --no-default-features --all-targets -- -D warnings \nsuite-assets-all-features\tcargo test --locked -p tria-assets --all-features \nclippy-assets-all-features\tcargo clippy --locked -p tria-assets --all-features --all-targets -- -D warnings \nsource-clean\tbash -euo pipefail -c $'\\n  git rev-parse HEAD\\n  git rev-parse \"HEAD^{tree}\"\\n  git status --porcelain --untracked-files=all\\n  test \"$(git rev-parse HEAD)\" = \"$EXPECTED_SOURCE\"\\n  test \"$(git rev-parse \"HEAD^{tree}\")\" = \"$EXPECTED_TREE\"\\n  test -z \"$(git status --porcelain --untracked-files=all)\"\\n' \n",
+  "sourceClean": true,
+  "formatterMatchesEarlierJobHunks": true,
+  "formatterLogQualification": "Job log extraction contains one additional separating newline; raw fmt.log identical emitted hunks. Raw precise SHA retained.",
+  "normalizedSource": "96ea6eb8742c2dbfddd8a655fe50562ff000c3e0",
+  "normalizedTree": "aa15773338bb34ed9b1116daf291abec63f4de92",
+  "formattedSource": {
+    "base": "24bcced9a118e8e28f3cd8eefd10a0324347a1a2",
+    "baseTree": "c4ba52bca66eb2f57af3b8b81946d25cc8683bb2",
+    "testedSource": "088387c9d42d8dbb258567fe5df60120622dafae",
+    "testedTree": "9ebc7729803944b524abffacbff4c45648add015",
+    "commit": "96ea6eb8742c2dbfddd8a655fe50562ff000c3e0",
+    "tree": "aa15773338bb34ed9b1116daf291abec63f4de92",
+    "files": [
+      {
+        "path": "crates/tria-assets/src/gltf/motion.rs",
+        "baseBlob": "f710497d18f00a48f3c7cedd916bdbddfba037ca",
+        "mode": "100644",
+        "bytes": 18705,
+        "gitBlob": "2bcb054d1c3e2b2dd81fbeea8a0cc60b388942ca",
+        "sha256": "2188de529037053ffd49e092788e4365cd9a390076b6243d7ee82cc66415a8f8",
+        "testFirstBlob": "f710497d18f00a48f3c7cedd916bdbddfba037ca"
+      },
+      {
+        "path": "crates/tria-assets/src/gltf/mod.rs",
+        "baseBlob": "bd06ae45b45048872de514aabb335b9f7e50f2e4",
+        "mode": "100644",
+        "bytes": 23316,
+        "gitBlob": "cd0bcd05105555ab4e557e431714b6ce1cd63c20",
+        "sha256": "7ab79ccad8fa07134451f408b77f2eb9356b24b3418a2d77d4420ed42f14ca9e",
+        "testFirstBlob": "bd06ae45b45048872de514aabb335b9f7e50f2e4"
+      },
+      {
+        "path": "docs/ASSETS.md",
+        "baseBlob": "965e08bc75e06ac71b037210342119503b913777",
+        "mode": "100644",
+        "bytes": 41969,
+        "gitBlob": "ee1c503af9eefe19e9808c841c6922f4f4d49f4b",
+        "sha256": "9e25c4f6d09acd8f56bba29136d3ed633c198fdf5d00cdb0a8826ce2b96996a6",
+        "testFirstBlob": "965e08bc75e06ac71b037210342119503b913777",
+        "previousBlob": "739acb83d8c2fb9ef6c17006f36251ece8149ba8"
+      },
+      {
+        "path": "crates/tria/tests/r34_instanced_shared_morph.rs",
+        "baseBlob": null,
+        "mode": "100644",
+        "bytes": 17654,
+        "gitBlob": "3ad045520c2582307f8d40063b162eb86b23681d",
+        "sha256": "049e3b7e365f7da7857eae027bc7a7489e2a1e4bfff51bdb0e1ab387bf0bb0f1",
+        "testFirstBlob": "0b496f267cc8dd6cf7f12b8f0b9a7ac3a272be7f",
+        "previousBlob": "7c63faee8c9a02c32e0f2112c3e42ebdc8e12cdd",
+        "originalTestedBlob": "10cb902d78e0a9a49120dede50aaa49118419874",
+        "originalTestedSha256": "16b968a0b4c1baeb2b755e69f99126fee4f375201de9125ac78f34be920178e3",
+        "formatterOnlyLines": [
+          59,
+          289,
+          300
+        ]
+      }
+    ],
+    "compare": [
+      {
+        "filename": "crates/tria-assets/src/gltf/mod.rs",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 0,
+        "changes": 11,
+        "previous_filename": null
+      },
+      {
+        "filename": "crates/tria-assets/src/gltf/motion.rs",
+        "status": "modified",
+        "additions": 40,
+        "deletions": 4,
+        "changes": 44,
+        "previous_filename": null
+      },
+      {
+        "filename": "crates/tria/tests/r34_instanced_shared_morph.rs",
+        "status": "added",
+        "additions": 367,
+        "deletions": 0,
+        "changes": 367,
+        "previous_filename": null
+      },
+      {
+        "filename": "docs/ASSETS.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "previous_filename": null
+      }
+    ],
+    "formatterOnly": {
+      "path": "crates/tria/tests/r34_instanced_shared_morph.rs",
+      "lines": [
+        59,
+        289,
+        300
+      ],
+      "allWhitespaceOnly": true,
+      "jobLogExtractedFormatterSha256": "96ff853ed7e10bc92ceb90650da726d1777cf0f3320c0ac444a4b42c64cdfa9c"
+    },
+    "actualRun": 51654728339,
+    "actualJob": 159669172309,
+    "artifact": 17794964348,
+    "artifactSha256": "f6a8f4163b8353b5a6bc248556d7f41e9fb3c1915aed4f279f936d68bd003333",
+    "artifactBytes": 34935,
+    "actualStatus": "Original wrapper fmt1 only; 8/8 named minimal and default, full178/187, noassets0, assets91/85/100, five strict Clippy0. Exact formatter-only source not independently rerun.",
+    "exactRefetch": true
+  },
+  "rawVerifiedIndependently": true
+}

@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "workflowRun": "51654300264",
+  "workflowHead": "2ecfc6993e22d05c54247e8d4c186fedfa7fc914",
+  "boundCommit": "24bcced9a118e8e28f3cd8eefd10a0324347a1a2",
+  "boundTree": "c4ba52bca66eb2f57af3b8b81946d25cc8683bb2",
+  "jointTestCommit": "eca8ed22b0f8754435ac726cac97becfbbbd3eef",
+  "jointTestTree": "4f7125c8072240ec94c7246184de5a146cf2aadc",
+  "canvasVerifierBlob": "295c7025962caa3c872d55a399e69c0189586e96",
+  "canvasDocBlob": "4c5edb2a289092c00eefd790e45d480af8882e1f",
+  "orbitVerifierBlob": "ffdc023b90f5cb33c8591241d4fcfdae894c042e",
+  "orbitDocBlob": "e0816efd0a131005221d30b61c85815f15b4c9f5",
+  "canvasParserSha256": "dbddeaba8e134e13df0d240763400098e2f3a6359f3533bfc55310b107fa70a1",
+  "orbitParserSha256": "8d3b5b4b360fff7a1f91bf5230b186c542f2568117d3317c587e10d7d15c42d5",
+  "artifactSha256": "e636013a08206adc908f42e8d46971948d88214a2d3dfaf32c6d4a3ea0493e99",
+  "bindingSha256": "2adf1bd4358a617d0fbc9b1489eb1b7e9b276a96b82f32765c1470e1deab16ab",
+  "npmArchiveSha256": "fd756c096b89a607ae0a689325fb3ad2f7065285c8616d94dcd60bd25fd1f52b",
+  "outcomes": {
+    "checkout": "success",
+    "source": "success",
+    "download": "success",
+    "artifact": "success",
+    "install": "success",
+    "canvas": "success",
+    "orbit": "success",
+    "canvas_receipt": "success",
+    "orbit_receipt": "success"
+  },
+  "auditVerified": true,
+  "bothTargetsPass": false,
+  "lanes": {
+    "canvas": {
+      "receiptSha256": "46bc237813b2d54c44acdfbc3fee9125ce0a5cd51281fd5b4e5494d69f2a9b5c",
+      "classification": "OBSERVED_INCOMPATIBLE_TARGET_MUTATION",
+      "targetPass": false,
+      "rawRgbaFiles": 18,
+      "sceneFiles": 22,
+      "modules": 2,
+      "classificationVerified": true
+    },
+    "orbit": {
+      "receiptSha256": "61e181294a800eb4ecb8423df232dce2e61b8899ded43353aa23c104d260f31e",
+      "classification": "confirmed_guarded_red",
+      "targetPass": false,
+      "actualCases": 10,
+      "heldTargets": 8,
+      "healthyControls": 2,
+      "classificationVerified": true
+    }
+  },
+  "qualification": "Actual software-browser baseline classifier; a specifically observed target red is not a repaired target pass. No SDK GPU renderer, hardware, compositor, BFCache or timing evidence.",
+  "inputReceiptSha256": "0616a64016290d32e4b495335350bc40d5f3e732317e0eae83aa5cd5b9306562"
+}

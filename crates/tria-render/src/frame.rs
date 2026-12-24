@@ -1963,6 +1963,74 @@ impl Frame {
         }
     }
 
+    /// Internal shared CPU/GPU scale for the existing isotropic raw splat
+    /// fallback. Only a separately represented, canonical right-handed
+    /// orthographic projection supplies non-unit XY scales. Unknown,
+    /// combined-only, custom and unit/identity projections retain the legacy
+    /// footprint. Read the unjittered projection, not the view-projection:
+    /// camera translation and subpixel jitter do not change its XY scale.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn raw_splat_orthographic_scales(&self) -> Option<[f32; 2]> {
+        let projection = self.unjittered_projection_matrix();
+        let e = projection.elements;
+        if !projection.is_finite()
+            || e[0] == 0.0
+            || e[5] == 0.0
+            || e[10] >= 0.0
+            || e[14] > 0.0
+            || e[15] != 1.0
+            || [e[1], e[2], e[3], e[4], e[6], e[7], e[8], e[9], e[11]]
+                .into_iter()
+                .any(|v| v != 0.0)
+        {
+            return None;
+        }
+        let scales = [e[0].abs(), e[5].abs()];
+        (scales != [1.0, 1.0]).then_some(scales)
+    }
+
+    /// Internal shared CPU/GPU footprint for the canonical orthographic
+    /// scale. The caller computes legacy pixel sigmas with its original
+    /// arithmetic; this candidate retains the existing low-pass and radius
+    /// convention. If the scaled footprint cannot be represented by finite
+    /// positive variances, determinant and conic, keep the legacy path.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn raw_splat_orthographic_footprint(
+        scales: [f32; 2],
+        legacy_pixel_sigmas: [f32; 2],
+        max_radius: f32,
+    ) -> Option<([f32; 3], f32)> {
+        if !scales.into_iter().all(|v| v.is_finite() && v > 0.0)
+            || !legacy_pixel_sigmas
+                .into_iter()
+                .all(|v| v.is_finite() && v >= 0.0)
+            || !max_radius.is_finite()
+            || max_radius < 1.0
+        {
+            return None;
+        }
+        let vx = (legacy_pixel_sigmas[0] * scales[0]).powi(2) + 0.3;
+        let vy = (legacy_pixel_sigmas[1] * scales[1]).powi(2) + 0.3;
+        let det = vx * vy;
+        if !vx.is_finite() || !vy.is_finite() || !det.is_finite() || det <= 0.0 {
+            return None;
+        }
+        let det = det.max(1e-6);
+        let conic = [vy / det, 0.0, vx / det];
+        let radius = (3.0 * vx.max(vy).sqrt()).clamp(1.0, max_radius);
+        if !conic[0].is_finite()
+            || !conic[2].is_finite()
+            || conic[0] <= 0.0
+            || conic[2] <= 0.0
+            || !radius.is_finite()
+        {
+            return None;
+        }
+        Some((conic, radius))
+    }
+
     /// Returns the unjittered view-projection matrix used by CSM, culling,
     /// picking, and CPU reference rendering, regardless of the current jitter.
     #[must_use]

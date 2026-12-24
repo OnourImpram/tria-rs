@@ -1,0 +1,64 @@
+{
+  "schema": 2,
+  "workflowRun": "51650309685",
+  "workflowHead": "fb45f2fce029fb834927b149ba06a89bf4e71ed6",
+  "boundCommit": "24bcced9a118e8e28f3cd8eefd10a0324347a1a2",
+  "boundTree": "c4ba52bca66eb2f57af3b8b81946d25cc8683bb2",
+  "freshArtifactSha256": "e636013a08206adc908f42e8d46971948d88214a2d3dfaf32c6d4a3ea0493e99",
+  "bindingSha256": "2adf1bd4358a617d0fbc9b1489eb1b7e9b276a96b82f32765c1470e1deab16ab",
+  "npmArchiveSha256": "fd756c096b89a607ae0a689325fb3ad2f7065285c8616d94dcd60bd25fd1f52b",
+  "outcomes": {
+    "visual": "success",
+    "recovery": "success",
+    "first_resize": "success",
+    "worker": "success"
+  },
+  "receipts": {
+    "visual": {
+      "sha256": "174664eacae540142b7ddaf3d2281cf8abbdaac13749df65ed5475fba8a353f3",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "webgpu": 22,
+        "webgl2": 22
+      },
+      "pass": true
+    },
+    "recovery": {
+      "sha256": "dc95e75d30a0469397533ea9d96c3caeb7c06eb773f5ee3555417e997a46bd68",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "webgpu": 5,
+        "webgl2": 4
+      },
+      "pass": true
+    },
+    "first-resize": {
+      "sha256": "e880815c8a2372155fa61441a0a4825fe108e6d22b88e3f6e5bbad0098d4ac62",
+      "reportedPass": true,
+      "status": "OBSERVED_NO_HARM",
+      "barrierObserved": true,
+      "verifiedRawStages": {
+        "webgl2": 6
+      },
+      "pass": true
+    },
+    "worker": {
+      "sha256": "50a00b13e42f7725517b968a68a44d28861f97af4fa39da861fe42e147fde1a1",
+      "status": "OBSERVED_RELATIVE_WORKER_FIXED_ON_FINAL_PACKAGE",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "httpWorker": 9,
+        "boundaries": 12
+      },
+      "pass": true
+    }
+  },
+  "expectedVisibleStages": 59,
+  "expectedRawRgbaFiles": 133,
+  "expectedWorkerSceneFiles": 12,
+  "expectedWorkerNativeSources": 3,
+  "expectedWorkerBoundaryCases": 12,
+  "qualification": "Actual hosted software-browser replay only, not physical GPU, broad parity, performance or BFCache proof. BFCache manual NOT RUN.",
+  "inputReceiptSha256": "18cf3b328445b47b3c20f7ae27dea66b54d1ec3d4d5bd0d3a89bc17128843b8e",
+  "pass": true
+}

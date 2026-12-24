@@ -2,7 +2,7 @@
 
 use super::{Reader, access::Usage, raw, vec3};
 use crate::{Asset, AssetError, Instance, Limits, Result, charge};
-use std::collections::HashSet;
+use std::{collections::HashSet, ops::Range, sync::Arc};
 use tria_animation::{Clip, Interpolation, Skin, Track};
 use tria_math::{Mat4, Quat, Vec3};
 use tria_scene::NodeId;
@@ -49,6 +49,17 @@ pub struct Animation {
     /// Last key time across all channels, in seconds.
     pub duration: f32,
     channels: Vec<Channel>,
+    // Shared by every clip in the imported asset; one range per morph-bearing
+    // EXT group, not one channel or key allocation per generated child.
+    instance_morph_aliases: Option<Arc<[InstanceMorphAlias]>>,
+}
+
+/// Generated mesh-bearing children resolve morph weights from their authored
+/// instancing parent. Ranges are disjoint and ordered by append position.
+#[derive(Clone, Debug)]
+pub(super) struct InstanceMorphAlias {
+    pub(super) source_node: usize,
+    pub(super) children: Range<usize>,
 }
 
 #[derive(Clone, Debug)]
@@ -86,6 +97,7 @@ pub struct MorphWeightChannel<'a> {
 
 impl Animation {
     /// Source morph channels without sampling or baking their key values.
+    /// Generated EXT instance children do not duplicate the authored channels.
     pub fn morph_channels(&self) -> impl Iterator<Item = MorphWeightChannel<'_>> {
         self.channels.iter().filter_map(|channel| {
             let Values::Morph { count, weights } = &channel.values else {
@@ -152,13 +164,23 @@ impl Animation {
         self.weights(node, mapped)
     }
 
-    /// Sample the weight channel for a source node. Time is clamped to the
-    /// channel interval. For looping playback, wrap at the animation duration
-    /// before calling this method.
+    /// Sample the weight channel for a source node. Generated mesh-bearing
+    /// EXT instance children sample their authored parent's shared morph
+    /// channel. Time is clamped to the channel interval. For looping playback,
+    /// wrap at the animation duration before calling this method.
     pub fn weights(&self, node: usize, time: f32) -> Result<Option<Vec<f32>>> {
         if !time.is_finite() {
             return Err(AssetError::Invalid("sample time"));
         }
+        let node = self
+            .instance_morph_aliases
+            .as_deref()
+            .and_then(|aliases| {
+                let index = aliases.partition_point(|alias| alias.children.start <= node);
+                let alias = aliases.get(index.checked_sub(1)?)?;
+                alias.children.contains(&node).then_some(alias.source_node)
+            })
+            .unwrap_or(node);
         for channel in self.channels.iter().filter(|c| c.node == node) {
             let Values::Morph { count, weights } = &channel.values else {
                 continue;
@@ -202,6 +224,19 @@ impl Animation {
             return Ok(Some(out));
         }
         Ok(None)
+    }
+}
+
+pub(super) fn bind_instance_morph_aliases(
+    animations: &mut [Animation],
+    aliases: Vec<InstanceMorphAlias>,
+) {
+    if aliases.is_empty() || animations.is_empty() {
+        return;
+    }
+    let shared: Arc<[InstanceMorphAlias]> = aliases.into();
+    for animation in animations {
+        animation.instance_morph_aliases = Some(Arc::clone(&shared));
     }
 }
 
@@ -424,6 +459,7 @@ pub(super) fn load(
             name: animation.name.clone(),
             duration,
             channels,
+            instance_morph_aliases: None,
         });
     }
     Ok(())

@@ -1646,13 +1646,15 @@ export abstract class EngineBase {
    * browser `HTMLCanvasElement` via `putImageData` without extra JS pixel copies.
    */
   renderToCanvas(canvas: HTMLCanvasElement): void {
+    assertEngineLive(this.raw);
+    // Reject another context type before rendering or resizing its drawing buffer.
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Failed to acquire 2D blit context");
     const ptr = this.raw.render_cpu_ptr();
     const w = this.raw.width();
     const h = this.raw.height();
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Failed to acquire 2D blit context");
     const view = new Uint8ClampedArray(this.memory().buffer, ptr, w * h * 4);
     const img = new ImageData(new Uint8ClampedArray(view), w, h);
     ctx.putImageData(img, 0, 0);

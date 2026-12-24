@@ -2899,6 +2899,11 @@ fn project_splats(frame: &Frame, width: usize, height: usize) -> Vec<DrawSplat> 
     let cpu_proj = frame.unjittered_projection_matrix();
     let cpu_vp = frame.unjittered_view_projection();
     let is_persp = extract_perspective(cpu_proj).is_some();
+    let ortho_scales = if is_persp {
+        None
+    } else {
+        frame.raw_splat_orthographic_scales()
+    };
     let fx = if is_persp {
         cpu_proj.elements[0] * w * 0.5
     } else {
@@ -2960,11 +2965,25 @@ fn project_splats(frame: &Frame, width: usize, height: usize) -> Vec<DrawSplat> 
                     .max(s.scale_or_conic[1])
                     .max(s.scale_or_conic[2])
                     .max(1e-4);
-                let var_x = ((fx * max_scale) / radius_depth).powi(2) + 0.3;
-                let var_y = ((fy * max_scale) / radius_depth).powi(2) + 0.3;
-                let det = (var_x * var_y).max(1e-6);
-                let conic = [var_y / det, 0.0, var_x / det];
-                let radius_px = (3.0 * var_x.max(var_y).sqrt()).clamp(1.0, w.max(h));
+                let (conic, radius_px) = ortho_scales
+                    .and_then(|scales| {
+                        Frame::raw_splat_orthographic_footprint(
+                            scales,
+                            [
+                                (fx * max_scale) / radius_depth,
+                                (fy * max_scale) / radius_depth,
+                            ],
+                            w.max(h),
+                        )
+                    })
+                    .unwrap_or_else(|| {
+                        let var_x = ((fx * max_scale) / radius_depth).powi(2) + 0.3;
+                        let var_y = ((fy * max_scale) / radius_depth).powi(2) + 0.3;
+                        let det = (var_x * var_y).max(1e-6);
+                        let conic = [var_y / det, 0.0, var_x / det];
+                        let radius_px = (3.0 * var_x.max(var_y).sqrt()).clamp(1.0, w.max(h));
+                        (conic, radius_px)
+                    });
                 projected.push(DrawSplat {
                     ndc_x: ndc.x,
                     ndc_y: ndc.y,

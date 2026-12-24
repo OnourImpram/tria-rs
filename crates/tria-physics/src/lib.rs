@@ -2818,8 +2818,7 @@ impl PhysicsWorld {
             } else {
                 self.bodies[c.body_b.0].inv_mass * ease[c.body_b.0].mass
             };
-            let inv_sum = inv_a + inv_b;
-            if inv_sum <= 0.0 {
+            if inv_a == 0.0 && inv_b == 0.0 {
                 continue;
             }
             let [a, b] = [c.body_a.0, c.body_b.0];
@@ -2831,13 +2830,13 @@ impl PhysicsWorld {
             } else {
                 (c.penetration - SLOP).max(0.0) * PERCENT
             };
-            let corr = c.normal * (depth / inv_sum);
-            if inv_a > 0.0 {
-                self.bodies[c.body_a.0].position -= corr * inv_a;
-            }
-            if inv_b > 0.0 {
-                self.bodies[c.body_b.0].position += corr * inv_b;
-            }
+            contact_impulse::correct_positions(
+                &mut self.bodies,
+                [a, b],
+                [inv_a, inv_b],
+                c.normal,
+                depth,
+            );
         }
 
         // 6. Sleep evaluation.
