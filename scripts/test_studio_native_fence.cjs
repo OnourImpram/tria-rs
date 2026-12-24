@@ -21,6 +21,9 @@ for(const mode of ['configured-device','configuration-observer','webgl2']){
  assert.equal(diagnostics.firstError,null);
  assert.equal(diagnostics.firstLoss,null);
  if(mode!=='webgl2'){
+  assert.equal(diagnostics.hooks.deviceDestroy,'installed');
+  assert.equal(diagnostics.hooks.canvasConfigure,'installed');
+  assert.equal(diagnostics.hooks.canvasUnconfigure,'installed');
   // Standalone negative controls AFTER the real fenced red screenshot.
   await p.evaluate(async()=>{
    const d=globalThis.__nativeFenceControlDevice;
@@ -54,6 +57,19 @@ for(const mode of ['configured-device','configuration-observer','webgl2']){
   assert.equal(diagnostics.firstError.errorType,'GPUValidationError');
   assert.equal(diagnostics.firstLoss.device,1);
   assert.equal(diagnostics.firstLoss.reason,'destroyed');
+  const destroy=diagnostics.firstCalls['device-destroy-call'];
+  assert.equal(destroy.device,1);
+  assert.equal(destroy.state.gpu.serial,1);
+  assert(destroy.index<diagnostics.firstLoss.index);
+  assert.equal(diagnostics.callCounts['device-destroy-call'],1);
+  // Only in this standalone explicit cleanup control, AFTER the real
+  // fenced screenshot and native deliberate destruction.
+  await p.evaluate(()=>document.getElementById('gpu').getContext('webgpu').unconfigure());
+  diagnostics=await studioFailureDiagnostics(p);
+  assert.equal(diagnostics.firstCalls['canvas-unconfigure-call'].device,1);
+  assert.equal(diagnostics.callCounts['canvas-unconfigure-call'],1);
+  assert(diagnostics.firstCalls['canvas-unconfigure-call'].index>diagnostics.firstLoss.index);
+  assert(diagnostics.events.some(event=>event.kind==='canvas-unconfigure-returned'));
  }
  console.log(JSON.stringify({mode,browser:b.version(),result,pixel,frameState,diagnostics}));
  }finally{await b.close()}}

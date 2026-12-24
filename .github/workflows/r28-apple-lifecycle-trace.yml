@@ -1,0 +1,90 @@
+name: R28 passive device-lifecycle diagnostic validation
+on:
+  push:
+    branches: [hezarfen/r28-apple-lifecycle-trace]
+permissions:
+  contents: read
+jobs:
+  native-controls:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact test-only source and actual browser environment
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse b8f4f6aac2f30287ff8eed69f4b8f1c555fe9291^{tree})" = 8e706af9347aa58928e3bb48d53966e642279309
+          git diff --exit-code b8f4f6aac2f30287ff8eed69f4b8f1c555fe9291 HEAD -- crates apps packages
+          mkdir -p dist/lifecycle-native
+          git rev-parse HEAD HEAD^{tree} > dist/lifecycle-native/source.txt
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          mkdir -m700 "$RUNNER_TEMP/lifecycle-xdg"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nXDG_RUNTIME_DIR=%s\n' "$icd" "$icd" "$RUNNER_TEMP/lifecycle-xdg" >> "$GITHUB_ENV"
+      - name: Pure observer and actual explicit native destroy/unconfigure controls
+        run: |
+          set -o pipefail
+          node --test scripts/test_studio_gpu_diagnostics.cjs 2>&1 | tee dist/lifecycle-native/pure.log
+          node scripts/test_studio_native_fence.cjs 2>&1 | tee dist/lifecycle-native/actual.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r28-lifecycle-native-controls
+          path: dist/lifecycle-native/
+          if-no-files-found: error
+  apple-strict:
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact candidate source, test-only changes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse b8f4f6aac2f30287ff8eed69f4b8f1c555fe9291^{tree})" = 8e706af9347aa58928e3bb48d53966e642279309
+          git diff --exit-code b8f4f6aac2f30287ff8eed69f4b8f1c555fe9291 HEAD -- crates apps packages
+          mkdir -p dist/lifecycle-apple
+          git rev-parse HEAD HEAD^{tree} > dist/lifecycle-apple/source.txt
+          sw_vers >> dist/lifecycle-apple/source.txt
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install webkit
+      - name: Rebuild actual Studio (unchanged strict capture acceptance)
+        run: python3 scripts/studio.py
+      - name: Desktop Apple WebKit strict smoke with passive lifecycle tracing
+        env:
+          TRIA_BROWSER: webkit
+        run: |
+          set -o pipefail
+          node scripts/browser-smoke.cjs dist/test-macos-webkit 2>&1 | tee dist/lifecycle-apple/desktop.log
+      - name: Observe bounded WebKit GPU process diagnostics if available
+        if: always()
+        run: |
+          mkdir -p dist/lifecycle-apple
+          (log show --last 5m --style compact --predicate 'process CONTAINS[c] "WebKit.GPU" OR (process == "ReportCrash" AND eventMessage CONTAINS[c] "WebKit")' 2>&1 | tail -n 240) > dist/lifecycle-apple/webkit-gpu-process.log || true
+          if [ ! -s dist/lifecycle-apple/webkit-gpu-process.log ]; then echo 'No accessible matching unified log evidence; not proof of no GPU process fault.' > dist/lifecycle-apple/webkit-gpu-process.log; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r28-lifecycle-apple-strict
+          path: |
+            dist/lifecycle-apple/
+            dist/test-macos-webkit/
+          if-no-files-found: error

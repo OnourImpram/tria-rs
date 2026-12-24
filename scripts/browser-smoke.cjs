@@ -9,7 +9,7 @@ const { extname, resolve, sep } = require('node:path');
 const { readFileSync, writeFileSync, mkdirSync } = require('node:fs');
 const os = require('node:os');
 const {inspectCanvas, inspectStudioCanvas, assertBackend, assertWidth} = require('./browser-evidence.cjs');
-const {installStudioGpuFence,studioFailureDiagnostics} = require('./studio-gpu-fence.cjs');
+const {installStudioGpuFence,studioFailureDiagnostics,installStudioFreeTracing} = require('./studio-gpu-fence.cjs');
 const {browserLaunchOptions}=require('./browser-launch.cjs');
 
 const browserName = (process.env.TRIA_BROWSER || 'chromium').toLowerCase();
@@ -162,6 +162,7 @@ async function smokeWebPackage(page, url) {
       throw e;
     }
 
+    console.log('Studio lifecycle hook status:',JSON.stringify(await installStudioFreeTracing(page)));
     const gallery = await counts();
     const noticeText = (await read('notice')).trim();
     console.log(`[${browserName}${mobileMode ? ':mobile' : ''}${urlHash}] Scene 01 (glTF PBR Gallery):`, gallery, noticeText ? `notice=${noticeText}` : '');
