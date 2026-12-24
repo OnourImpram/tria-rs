@@ -959,7 +959,7 @@ impl Prepared {
                 total_dynamic_lights,
                 frame.lights.rects.len() as u32,
                 frame.lights.directionals.len() as u32,
-                0,
+                u32::from(frame.orthographic_mesh_view_direction().is_some()),
             ],
         };
 
@@ -1810,6 +1810,30 @@ mod tests {
             uniform.split_depths[0] > 0.0,
             "even one ordinary perspective cascade is bounded"
         );
+    }
+
+    #[test]
+    fn orthographic_mesh_view_flag_preserves_global_eye_and_custom_frame() {
+        let eye = Vec3::new(4.0, 3.0, 0.0);
+        let view = Mat4::look_at_rh(eye, eye - Vec3::X, Vec3::Y).unwrap();
+        let ortho = Mat4::orthographic_rh_zo(-1.0, 1.0, -4.0, -2.0, 0.0, 8.0).unwrap();
+        let perspective = Mat4::perspective_rh_zo(1.0, 1.0, 0.1, 8.0).unwrap();
+        for (mut frame, parallel) in [
+            (Frame::new_with_camera(view, ortho, eye), 1u32),
+            (Frame::new(ortho.mul_mat4(view), eye), 0),
+            (Frame::new_with_camera(view, perspective, eye), 0),
+        ] {
+            frame.time = 1.25;
+            for offset in [[0.0, 0.0], [0.02, -0.03], [0.0, 0.0]] {
+                frame.apply_subpixel_jitter(offset).unwrap();
+                let prepared = Prepared::new(&frame, 64, 64, 48, true, true, false).unwrap();
+                assert_eq!(prepared.globals.light_counts, [0, 0, 0, parallel]);
+                assert_eq!(prepared.globals.eye_time, [eye.x, eye.y, eye.z, 1.25]);
+                assert_eq!(prepared.globals.view, mat4_cols(frame.view));
+                assert_eq!(prepared.custom_frame.camera_pos, eye.to_array());
+                assert_eq!(prepared.custom_frame.time, 1.25);
+            }
+        }
     }
 
     #[test]

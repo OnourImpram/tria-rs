@@ -1965,15 +1965,9 @@ impl Frame {
         }
     }
 
-    /// Internal shared CPU/GPU scale for the existing isotropic raw splat
-    /// fallback. Only a separately represented, canonical right-handed
-    /// orthographic projection supplies non-unit XY scales. Unknown,
-    /// combined-only, custom and unit/identity projections retain the legacy
-    /// footprint. Read the unjittered projection, not the view-projection:
-    /// camera translation and subpixel jitter do not change its XY scale.
-    #[doc(hidden)]
-    #[must_use]
-    pub fn raw_splat_orthographic_scales(&self) -> Option<[f32; 2]> {
+    // The existing canonical right-handed orthographic projection shape.
+    // Do not infer a separate camera from a combined-only matrix.
+    fn canonical_orthographic_projection(&self) -> Option<Mat4> {
         let projection = self.unjittered_projection_matrix();
         let e = projection.elements;
         if !projection.is_finite()
@@ -1988,8 +1982,65 @@ impl Frame {
         {
             return None;
         }
+        Some(projection)
+    }
+
+    /// Internal shared CPU/GPU scale for the existing isotropic raw splat
+    /// fallback. Only a separately represented, canonical right-handed
+    /// orthographic projection supplies non-unit XY scales. Unknown,
+    /// combined-only, custom and unit/identity projections retain the legacy
+    /// footprint. Read the unjittered projection, not the view-projection:
+    /// camera translation and subpixel jitter do not change its XY scale.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn raw_splat_orthographic_scales(&self) -> Option<[f32; 2]> {
+        let e = self.canonical_orthographic_projection()?.elements;
         let scales = [e[0].abs(), e[5].abs()];
         (scales != [1.0, 1.0]).then_some(scales)
+    }
+
+    /// Internal built-in mesh shading view direction, from the surface toward
+    /// a separately represented standard right-handed orthographic camera.
+    /// Its rays are parallel, including at unit zoom and with image shifts.
+    /// Combined-only, perspective, inconsistent or nonstandard camera
+    /// matrices retain the existing eye-relative shading path. This is
+    /// independent of eye position, fog distance and subpixel jitter.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn orthographic_mesh_view_direction(&self) -> Option<Vec3> {
+        let projection = self.canonical_orthographic_projection()?;
+        let e = self.view.elements;
+        if !self.view.is_finite()
+            || [e[3], e[7], e[11], e[15]] != [0.0, 0.0, 0.0, 1.0]
+            || projection.mul_mat4(self.view) != self.unjittered_view_projection()
+        {
+            return None;
+        }
+        let right = Vec3::new(e[0], e[4], e[8]);
+        let up = Vec3::new(e[1], e[5], e[9]);
+        let back = Vec3::new(e[2], e[6], e[10]);
+        // Recognize an ordinary rigid camera, allowing only represented
+        // f32 roundoff in its orthonormal axes. Reject singular, scaled,
+        // sheared or reflected custom views rather than infer new semantics.
+        const AXIS_TOLERANCE: f32 = 1e-4;
+        if [right, up, back]
+            .into_iter()
+            .any(|axis| (axis.length_squared() - 1.0).abs() > AXIS_TOLERANCE)
+            || right.dot(up).abs() > AXIS_TOLERANCE
+            || right.dot(back).abs() > AXIS_TOLERANCE
+            || up.dot(back).abs() > AXIS_TOLERANCE
+        {
+            return None;
+        }
+        // Parallel rays annihilate both view X and Y rows. Their cross
+        // product is the actual world direction; a right-handed view
+        // points it toward the camera. The same construction is used by
+        // the built-in GPU shader, only after this validated flag is set.
+        let ray = right.cross(up);
+        if ray.dot(back) <= 0.0 {
+            return None;
+        }
+        ray.try_normalize()
     }
 
     /// Internal shared CPU/GPU footprint for the canonical orthographic
@@ -3788,6 +3839,74 @@ mod tests {
         let mesh = a.meshes.remove(handle).unwrap();
         assert_eq!(Arc::strong_count(&mesh), 1);
         assert!(a.extract(Mat4::IDENTITY, Vec3::Z, false).is_err());
+    }
+
+    #[test]
+    fn orthographic_mesh_view_direction_is_explicit_stable_and_unjittered() {
+        let eye = Vec3::new(0.0, 4.0, 4.0);
+        let view = Mat4::look_at_rh(eye, eye - Vec3::Z, Vec3::Y).unwrap();
+        let unit = Mat4::orthographic_rh_zo(-1.0, 1.0, -5.0, -3.0, 0.0, 8.0).unwrap();
+        let mut known = Frame::new_with_camera(view, unit, eye);
+        assert_eq!(known.orthographic_mesh_view_direction(), Some(Vec3::Z));
+        assert_eq!(known.raw_splat_orthographic_scales(), None);
+        for offset in [[0.02, -0.03], [-0.04, 0.07], [0.0, 0.0]] {
+            known.apply_subpixel_jitter(offset).unwrap();
+            assert_eq!(known.orthographic_mesh_view_direction(), Some(Vec3::Z));
+            assert_eq!(known.raw_splat_orthographic_scales(), None);
+        }
+
+        let zoom = Mat4::orthographic_rh_zo(0.5, -0.5, -5.0, -3.0, 0.0, 8.0).unwrap();
+        let flipped = Frame::new_with_camera(view, zoom, eye);
+        assert_eq!(flipped.orthographic_mesh_view_direction(), Some(Vec3::Z));
+        assert_eq!(flipped.raw_splat_orthographic_scales(), Some([2.0, 1.0]));
+
+        let rotated_eye = Vec3::new(3.0, 4.0, 5.0);
+        let rotated_view = Mat4::look_at_rh(rotated_eye, Vec3::ZERO, Vec3::Y).unwrap();
+        let rotated = Frame::new_with_camera(rotated_view, unit, rotated_eye);
+        let direction = rotated.orthographic_mesh_view_direction().unwrap();
+        assert!(direction.dot(rotated_eye.try_normalize().unwrap()) > 0.999999);
+        assert!((direction.length_squared() - 1.0).abs() < 1e-6);
+
+        let mut combined = Frame::new(unit.mul_mat4(view), eye);
+        assert_eq!(combined.orthographic_mesh_view_direction(), None);
+        combined.apply_subpixel_jitter([0.02, -0.03]).unwrap();
+        assert_eq!(combined.orthographic_mesh_view_direction(), None);
+        let perspective = Mat4::perspective_rh_zo(1.0, 1.0, 0.1, 8.0).unwrap();
+        assert_eq!(
+            Frame::new_with_camera(view, perspective, eye).orthographic_mesh_view_direction(),
+            None
+        );
+        assert_eq!(
+            Frame::new_with_camera(view, Mat4::IDENTITY, eye).orthographic_mesh_view_direction(),
+            None
+        );
+
+        let mut custom = unit;
+        custom.elements[4] = 0.25;
+        assert_eq!(
+            Frame::new_with_camera(view, custom, eye).orthographic_mesh_view_direction(),
+            None
+        );
+        for scale in [
+            Vec3::new(2.0, 1.0, 1.0),
+            Vec3::new(-1.0, 1.0, 1.0),
+            Vec3::new(0.0, 1.0, 1.0),
+        ] {
+            let custom_view = view.mul_mat4(Mat4::from_scale(scale));
+            assert_eq!(
+                Frame::new_with_camera(custom_view, unit, eye).orthographic_mesh_view_direction(),
+                None
+            );
+        }
+        let mut projective = view;
+        projective.elements[3] = 0.25;
+        assert_eq!(
+            Frame::new_with_camera(projective, unit, eye).orthographic_mesh_view_direction(),
+            None
+        );
+        let mut inconsistent = known;
+        inconsistent.view_projection = Mat4::IDENTITY;
+        assert_eq!(inconsistent.orthographic_mesh_view_direction(), None);
     }
 
     #[test]

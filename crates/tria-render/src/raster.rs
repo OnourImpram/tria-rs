@@ -700,6 +700,7 @@ fn shade(
         sun: sun_dir,
         csm,
         inline_reinhard,
+        orthographic_view,
         hemisphere,
         sky,
         ref local,
@@ -734,7 +735,8 @@ fn shade(
         return Some(base);
     }
 
-    let view = (frame.eye - pos).try_normalize().unwrap_or(Vec3::Z);
+    let view = orthographic_view
+        .unwrap_or_else(|| (frame.eye - pos).try_normalize().unwrap_or(Vec3::Z));
     let cam_dist = (frame.eye - pos).length();
     // Seen from behind when the normal and the side of the triangle that shows disagree. The
     // normal alone cannot tell: at the rim of a round shape it points away from the eye.
@@ -1227,6 +1229,7 @@ impl SoftwareFramebuffer {
             sun: sun_dir,
             csm: csm.as_ref(),
             inline_reinhard,
+            orthographic_view: frame.orthographic_mesh_view_direction(),
             hemisphere: rig.hemisphere.as_ref().filter(|h| Some(*h) != unset.0),
             sky: rig.environment.as_ref().filter(|e| Some(*e) != unset.1),
             local: LocalShadows::build(frame, workers, |draw| {
@@ -1409,6 +1412,8 @@ struct Lighting<'a> {
     sun: Vec3,
     csm: Option<&'a CpuCsm>,
     inline_reinhard: bool,
+    // Valid standard orthographic mesh view ray, shared for the whole frame.
+    orthographic_view: Option<Vec3>,
     // Ambient light that was set. The defaults of the rig stand for `Frame::ambient`.
     hemisphere: Option<&'a HemisphereLight>,
     sky: Option<&'a EnvironmentLighting>,

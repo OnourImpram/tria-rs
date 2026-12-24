@@ -104,7 +104,7 @@ pub struct DrawRecordV5 {
     pub morph_meta: [u32; 4],
 }
 
-/// Global frame, camera, sun, fog, and Clustered Forward+ parameters (`304` bytes).
+/// Global frame, camera, sun, fog, and Clustered Forward+ parameters (`272` bytes).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct GlobalsV5 {
@@ -128,7 +128,8 @@ pub struct GlobalsV5 {
     pub cluster_params: [u32; 4],
     /// `[cluster_near, cluster_far, viewport_w, viewport_h]`.
     pub cluster_depth: [f32; 4],
-    /// `[total_dynamic_lights, rect_lights, directional_lights, 0]`.
+    /// `[total_dynamic_lights, rect_lights, directional_lights, orthographic_mesh_view]`.
+    /// The last word is a private validated parallel-view flag (0/1), not a light count.
     pub light_counts: [u32; 4],
 }
 
