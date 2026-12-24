@@ -1,0 +1,453 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> @tria-rs/web@1.0.0 test
+> node --test test/*.test.mjs
+
+✔ CPU: raycasts see live capsule and triangle colliders, not rendered nodes or stale ids (75.036392ms)
+✔ CPU: constrain bodies, remove joints and collide with fixed geometry (19.620604ms)
+✔ CPU: own geometry is shown, changed and freed (16.941941ms)
+✔ CPU: creating and removing takes no memory in the long run (1397.944318ms)
+✔ CPU: textures come from bytes, change and wrap (3.343599ms)
+✔ CPU: images, canvases, videos and addresses become textures (4.890799ms)
+✔ CPU: lines have a width and sprites a size (7.089666ms)
+✔ CPU: every material option is read back as it was set (23.254202ms)
+✔ CPU: signed normal scale reads back exactly and rejects nonfinite updates atomically (1.417394ms)
+✔ CPU: a wrong material option names the right one (4.191371ms)
+✔ CPU: lights are added, changed, shadowed and removed (206.145207ms)
+✔ CPU: groups, names, parents, transforms and bounds (10.419844ms)
+✔ CPU: pixels to nodes and points to pixels (3.785918ms)
+✔ CPU: pointer, wheel and touch move the camera until dispose() (4.359125ms)
+✔ CPU: the loop counts time, rests while hidden and ends (1.902538ms)
+✔ CPU: image effects are set, read back and drawn (11.667441ms)
+✔ CPU: an imported scene has ids that work (27.501197ms)
+✔ CPU: colors from CSS (0.860192ms)
+✔ draws, picks, exports and imports on the CPU (3.601959ms)
+✔ a wrong value fails at the call, as an Error that names it (4.207175ms)
+✔ a failed batch moves nothing (0.639517ms)
+✔ create() before initTria() says so (7.15181ms)
+▶ with the module loaded
+  ✔ the engine of the GPU module also draws on the CPU (6.138428ms)
+  ✔ arguments are checked (0.841513ms)
+  ✔ no browser is a clear error for every backend (7.491604ms)
+  ✔ a WebGPU browser without an adapter or device leaves the canvas to WebGL2 (22.265586ms)
+  ✔ draws through a stand-in for WebGPU that takes every call (373.537143ms)
+  ▶ life cycle around a lost device
+    ✔ WebGPU comes back by itself (2.946828ms)
+    ✔ one canvas has a single pending or live owner (1.006753ms)
+    ✔ sizes that wrap to smaller wasm u32 values are rejected (0.573118ms)
+    ✔ canceled WebGL2 restore holds ownership until it drains (3.473415ms)
+    ✔ a late WebGPU restore cannot rebind a freed canvas (1.006272ms)
+    ✔ a device that keeps dying is given up (3.198279ms)
+    ✔ a failed restore is thrown by the next render (1.54651ms)
+    ✔ WebGL2 waits for the browser to give the context back (1.29525ms)
+    ✔ without autoRestore the loss is thrown until restore() (0.738617ms)
+    ✔ an engine of the CPU module is refused by name (22.24195ms)
+  ✔ life cycle around a lost device (44.455747ms)
+✔ with the module loaded (589.721157ms)
+✔ GPU module: raycasts see live capsule and triangle colliders, not rendered nodes or stale ids (11.948216ms)
+✔ GPU module: constrain bodies, remove joints and collide with fixed geometry (11.46865ms)
+✔ GPU module: own geometry is shown, changed and freed (12.370996ms)
+✔ GPU module: creating and removing takes no memory in the long run (2183.642816ms)
+✔ GPU module: textures come from bytes, change and wrap (2.950203ms)
+✔ GPU module: images, canvases, videos and addresses become textures (3.323388ms)
+✔ GPU module: lines have a width and sprites a size (4.464694ms)
+✔ GPU module: every material option is read back as it was set (6.702951ms)
+✔ GPU module: signed normal scale reads back exactly and rejects nonfinite updates atomically (1.097099ms)
+✔ GPU module: a wrong material option names the right one (4.046221ms)
+✔ GPU module: lights are added, changed, shadowed and removed (97.931132ms)
+✔ GPU module: groups, names, parents, transforms and bounds (5.872844ms)
+✔ GPU module: pixels to nodes and points to pixels (2.229803ms)
+✔ GPU module: pointer, wheel and touch move the camera until dispose() (3.6952ms)
+✔ GPU module: the loop counts time, rests while hidden and ends (1.221828ms)
+✔ GPU module: image effects are set, read back and drawn (10.589991ms)
+✔ GPU module: an imported scene has ids that work (8.10402ms)
+✔ GPU module: colors from CSS (0.749564ms)
+✔ index: initialization concurrent (485.710198ms)
+✔ index: initialization sync-overlap (346.383361ms)
+✔ index: initialization failure-retry (339.436622ms)
+✔ gpu: initialization concurrent (386.468922ms)
+✔ gpu: initialization sync-overlap (310.907681ms)
+✔ gpu: initialization failure-retry (287.576994ms)
+✔ a GLB brings nodes, bounds, materials and clips (177.190841ms)
+✔ clips play, pause, seek, fade and stop (8.032272ms)
+✔ a .gltf gets its files from a resolver (5.967729ms)
+✔ load() downloads a file and what is next to it (7.104388ms)
+✔ loading and removing models takes no memory in the long run (1438.009752ms)
+✔ CPU: ordinary geometry still accepts an authored vertex-count change (10.192ms)
+✔ GPU module: ordinary geometry still accepts an authored vertex-count change (12.302182ms)
+✔ imported deformation streams survive same-count edits; impossible resizing is atomic (39.92976ms)
+✔ mesh replacement detaches only old skin and morph bindings after validation (6.569759ms)
+✔ file material lookup keeps live name/id pairs, and returns undefined for retired materials (62.338081ms)
+✔ CPU: successful scene import retires runtime emitters and splats, failed import does not (40.487337ms)
+✔ GPU module: successful scene import retires runtime emitters and splats, failed import does not (31.065819ms)
+✔ CPU: viewport construction does not truncate or wrap JavaScript dimensions (25.206124ms)
+✔ CPU: malformed resize leaves viewport, camera and rendered pixels intact (30.121692ms)
+✔ CPU: invalid image dimensions cannot create or replace a live texture by wrapping (7.0923ms)
+✔ GPU module: viewport construction does not truncate or wrap JavaScript dimensions (7.785739ms)
+✔ GPU module: malformed resize leaves viewport, camera and rendered pixels intact (54.183174ms)
+✔ GPU module: invalid image dimensions cannot create or replace a live texture by wrapping (4.794273ms)
+✔ oversized browser drawable is rejected before scratch canvas allocation (0.392133ms)
+✔ CPU: deterministic mixed resource, import and disposal soak (87.3519ms)
+ℹ 15 reset cycles; red/green SHA256 359ff78063d24218cbb0b4391f7f3cefa6347c069c7c44be32128beef6b3bb99 / 6cdfb9bc621571e48004b763b39be3559efc02fe2814fe4dcd79e17d212f7345; WASM bytes after each disposal 1507328,1507328,1507328
+✔ GPU module: deterministic mixed resource, import and disposal soak (79.369522ms)
+ℹ 15 reset cycles; red/green SHA256 359ff78063d24218cbb0b4391f7f3cefa6347c069c7c44be32128beef6b3bb99 / 6cdfb9bc621571e48004b763b39be3559efc02fe2814fe4dcd79e17d212f7345; WASM bytes after each disposal 1966080,1966080,1966080
+✔ asset GPU module: repeated cross-model mesh replacement and shared-resource retirement (92.736406ms)
+ℹ 10 two-model lifetimes; original/replacement SHA256 dfc551990f6b46f3fb856d6ccbaa7fc6f72fd0b7df536744d91f265cfe2fe24f / 060038fe5a9a168bb9449519fddf905e909fbbb3af3f44d993a52cea519de85d; max WASM bytes 1966080
+✔ CPU: mixed resource and effect cycles survive failed imports and scene replacement (45.342077ms)
+ℹ 6 imports with live geometry, material, texture, particles and splats
+✔ asset GPU module: all three R10–R12 lifecycle contracts across six live scene replacements (46.099985ms)
+ℹ 6 live asset scenes replaced with no retained effects, resources or old pixels
+✔ CPU: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels (25.574191ms)
+✔ CPU: a nonzero mass must not silently become static through f32 underflow (0.896427ms)
+✔ CPU: ordinary, static and representable extreme masses preserve valid motion (0.941564ms)
+✔ GPU module: invalid dynamic mass or inertia cannot consume a body slot or poison scene pixels (22.355581ms)
+✔ GPU module: a nonzero mass must not silently become static through f32 underflow (0.686419ms)
+✔ GPU module: ordinary, static and representable extreme masses preserve valid motion (0.97825ms)
+✔ CPU: rejected orbit reconfiguration preserves old DOM and pending native/input state (8.588454ms)
+✔ CPU: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (0.782473ms)
+✔ CPU: successful same-element orbit replacement transfers one listener/style owner (0.732569ms)
+✔ CPU: direct orbit constructors respect ownership on independent raw engines (0.630855ms)
+✔ GPU module: rejected orbit reconfiguration preserves old DOM and pending native/input state (5.65165ms)
+✔ GPU module: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (0.598065ms)
+✔ GPU module: successful same-element orbit replacement transfers one listener/style owner (0.417782ms)
+✔ GPU module: direct orbit constructors respect ownership on independent raw engines (10.436379ms)
+✔ CPU: invalid line size is not the explicit null/removal sentinel (41.725477ms)
+✔ CPU: invalid point size is not the explicit null/removal sentinel (4.955798ms)
+✔ GPU module: invalid line size is not the explicit null/removal sentinel (16.701317ms)
+✔ GPU module: invalid point size is not the explicit null/removal sentinel (3.768071ms)
+✔ CPU: exact zero-height capsule matches spherical fixed-front mesh sweep (71.105916ms)
+✔ GPU module: exact zero-height capsule matches spherical fixed-front mesh sweep (93.292657ms)
+✔ CPU: texture read failure releases the scratch image and preserves live pixels (26.321412ms)
+✔ CPU: texture draw failure releases the scratch image and preserves live pixels (1.113625ms)
+✔ GPU module: texture read failure releases the scratch image and preserves live pixels (25.700893ms)
+✔ GPU module: texture draw failure releases the scratch image and preserves live pixels (1.697919ms)
+✔ a scratch reset exception does not mask the image error and the cache is recreated (0.901744ms)
+✔ CPU: Uint8Array from another realm creates an exact RGBA subarray (18.188147ms)
+✔ CPU: Uint8Array from another realm updates an exact RGBA subarray (2.674306ms)
+✔ CPU: Uint8ClampedArray from another realm creates an exact RGBA subarray (1.593941ms)
+✔ CPU: Uint8ClampedArray from another realm updates an exact RGBA subarray (1.716056ms)
+✔ CPU: foreign malformed layout and spoofed/non-byte views do not create or change a texture (8.336362ms)
+✔ GPU module: Uint8Array from another realm creates an exact RGBA subarray (25.517255ms)
+✔ GPU module: Uint8Array from another realm updates an exact RGBA subarray (2.229623ms)
+✔ GPU module: Uint8ClampedArray from another realm creates an exact RGBA subarray (1.56707ms)
+✔ GPU module: Uint8ClampedArray from another realm updates an exact RGBA subarray (1.735205ms)
+✔ GPU module: foreign malformed layout and spoofed/non-byte views do not create or change a texture (13.206921ms)
+✔ CPU: attached lights export their current world pose without requiring a draw (178.169772ms)
+✔ CPU: saving a moved attached light imports the exact current picture, not the preceding draw (49.880975ms)
+✔ CPU: invalid composed transform rejects export and leaves live lights and frame untouched (1.627141ms)
+✔ GPU module: attached lights export their current world pose without requiring a draw (125.998282ms)
+✔ GPU module: saving a moved attached light imports the exact current picture, not the preceding draw (17.740665ms)
+✔ GPU module: invalid composed transform rejects export and leaves live lights and frame untouched (1.445236ms)
+✔ CPU: all four lights detach at the same current pose with or without an intervening draw (18.869788ms)
+✔ CPU: moving then detaching before draw keeps the current full picture (28.229738ms)
+✔ CPU: explicit detach fields override resolved pose while omitted ones follow it (0.838249ms)
+✔ CPU: rejected detachment preserves the prior settings, shadow and attachment (46.061026ms)
+✔ CPU: detachment with omitted pose rejects invalid world without retiring the attachment (1.51398ms)
+✔ CPU: fully explicit detach may recover from an invalid former node pose (1.120826ms)
+✔ GPU module: all four lights detach at the same current pose with or without an intervening draw (17.651084ms)
+✔ GPU module: moving then detaching before draw keeps the current full picture (39.338726ms)
+✔ GPU module: explicit detach fields override resolved pose while omitted ones follow it (1.241478ms)
+✔ GPU module: rejected detachment preserves the prior settings, shadow and attachment (116.769931ms)
+✔ GPU module: detachment with omitted pose rejects invalid world without retiring the attachment (0.834031ms)
+✔ GPU module: fully explicit detach may recover from an invalid former node pose (0.548009ms)
+✔ CPU: a visible body's center follows physics through a nonsingular sheared ancestor (11.844168ms)
+✔ CPU: a live body reparented into shear resynchronizes its center, without inventing local rotation (1.15677ms)
+✔ CPU: pure-TRS and singular parent synchronization controls retain their prior semantics (0.882194ms)
+✔ GPU module: a visible body's center follows physics through a nonsingular sheared ancestor (18.082638ms)
+✔ GPU module: a live body reparented into shear resynchronizes its center, without inventing local rotation (1.761115ms)
+✔ GPU module: pure-TRS and singular parent synchronization controls retain their prior semantics (1.229831ms)
+✖ CPU: geometry positions use the actual typed subarray on create (5.650809ms)
+✖ CPU: editing geometry uses the actual typed subarray without adding vertices (1.808155ms)
+✖ CPU: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported (0.633168ms)
+✖ CPU: texture create and update use actual unsigned byte-view layout (18.310532ms)
+✖ CPU: splat streams use true record count even for overreported views (0.582321ms)
+✖ CPU: shader parameters respect the real view including signed and zero values (0.504874ms)
+✖ GPU module: geometry positions use the actual typed subarray on create (4.33674ms)
+✖ GPU module: editing geometry uses the actual typed subarray without adding vertices (1.083769ms)
+✖ GPU module: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported (1.288349ms)
+✖ GPU module: texture create and update use actual unsigned byte-view layout (10.394225ms)
+✖ GPU module: splat streams use true record count even for overreported views (0.491985ms)
+✖ GPU module: shader parameters respect the real view including signed and zero values (0.412454ms)
+✖ asset module: actual GLB bytes from another realm import exactly as local Uint8Array (28.617555ms)
+✖ asset module: external glTF resolver accepts genuine foreign Uint8Array (5.151884ms)
+✖ asset module: actual GLB bytes from another realm import exactly as local ArrayBuffer (2.339379ms)
+✖ asset module: external glTF resolver accepts genuine foreign ArrayBuffer (2.84886ms)
+✔ CPU: pixel query samples the coverage of wide and dashed lines without a rendered frame (24.55565ms)
+✔ CPU: pixel picks obey sprite depth, visibility, clipping and CSS-to-physical mapping (11.095486ms)
+✔ CPU: nearest and linear textures do not alias and filter survives byte/size updates (7.328317ms)
+✔ CPU: nearest option reaches image and asynchronous loading, rejects invalid filter before fetch (6.198748ms)
+✔ GPU-capable: pixel query samples the coverage of wide and dashed lines without a rendered frame (40.634955ms)
+✔ GPU-capable: pixel picks obey sprite depth, visibility, clipping and CSS-to-physical mapping (23.706916ms)
+✔ GPU-capable: nearest and linear textures do not alias and filter survives byte/size updates (10.502929ms)
+✔ GPU-capable: nearest option reaches image and asynchronous loading, rejects invalid filter before fetch (2.212397ms)
+✔ GPU-capable: pixel query follows the current skinned and morphed ribbon pose (37.469397ms)
+✔ CPU: explicit camera up enables a top-down plan and screen rays without replacing live handles (47.697547ms)
+✔ CPU: camera up and projection validation are transactional and rolled orientation is readable (19.682306ms)
+✔ CPU: incompatible orbit transitions are atomic and successful imports release stale DOM controls (3.871237ms)
+✔ GPU-capable: explicit camera up enables a top-down plan and screen rays without replacing live handles (27.619873ms)
+✔ GPU-capable: camera up and projection validation are transactional and rolled orientation is readable (7.669212ms)
+✔ GPU-capable: incompatible orbit transitions are atomic and successful imports release stale DOM controls (2.861079ms)
+✔ CPU: matrix batches reject malformed ids and values before wasm conversion (17.922643ms)
+✔ CPU: individual transform setters validate numeric tuples and scalars without coercion (1.747724ms)
+✔ CPU: packed TRS updates preserve exact authored components and local hierarchy semantics (5.071121ms)
+✔ CPU: invalid later TRS records reject the whole batch, duplicates use the last record (9.170223ms)
+✔ CPU: 10000-record typed TRS batch updates every node with no truncation (79.461039ms)
+✔ GPU-capable: matrix batches reject malformed ids and values before wasm conversion (8.695755ms)
+✔ GPU-capable: individual transform setters validate numeric tuples and scalars without coercion (1.681674ms)
+✔ GPU-capable: packed TRS updates preserve exact authored components and local hierarchy semantics (6.286851ms)
+✔ GPU-capable: invalid later TRS records reject the whole batch, duplicates use the last record (13.545892ms)
+✔ GPU-capable: 10000-record typed TRS batch updates every node with no truncation (48.184664ms)
+✔ model playback maps the precise clock before f32 sampling, and zero-duration clips stay still (33.983361ms)
+✔ rejected playback options, times, speeds and fades leave the previous state intact (5.971133ms)
+✔ a rejected sampled morph leaves the preceding model pose and clock, and a bad tick changes no other model (14.310128ms)
+(node:203) ExperimentalWarning: stripTypeScriptTypes is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the README has eleven examples next to three.js (1.071672ms)
+✔ every TypeScript block of the README compiles (2298.187934ms)
+✔ the published types have a comment everywhere and no any (1531.84476ms)
+✔ the examples of the table run in their order (49.333932ms)
+✔ the resource ownership example runs on both emitted engines (14.950548ms)
+✔ the standalone CPU page example renders, exports PNG and saves structural JSON (140.043499ms)
+✔ the GPU error example handles no backend without hiding other errors (8.635674ms)
+✔ canonical JSON does not carry texture bindings or preserve the old resource IDs (31.975503ms)
+✔ model clocks require a playing clip and JSON is not an animation-session save (4.878049ms)
+✔ fixed mesh front sweep and two-sided ray semantics match the terrain documentation (18.003656ms)
+✔ CPU: older shader ID stays invalid after compiling a shader in replacement scene (19.650017ms)
+✔ CPU: syncing a static child uses the new pose of its dynamic ancestor (13.935802ms)
+✔ CPU: capsule queries do not report an internal hemisphere seam or miss from inside (0.527719ms)
+✔ CPU: long ray parallel to but outside a sphere misses in representable coordinates (0.498754ms)
+✔ CPU: rejected light edit leaves shadow state unchanged (7.077497ms)
+✔ GPU-module CPU backend: older shader ID stays invalid after compiling a shader in replacement scene (12.692842ms)
+✔ GPU-module CPU backend: syncing a static child uses the new pose of its dynamic ancestor (11.853242ms)
+✔ GPU-module CPU backend: capsule queries do not report an internal hemisphere seam or miss from inside (0.284481ms)
+✔ GPU-module CPU backend: long ray parallel to but outside a sphere misses in representable coordinates (0.349439ms)
+✔ GPU-module CPU backend: rejected light edit leaves shadow state unchanged (8.172974ms)
+✔ rejected model placement preserves the incoming engine sun (21.52006ms)
+✔ second model does not move the skinned mesh detached from a removed first model (27.041278ms)
+✔ positive controls: terrain snapshot stays live after geometry removal; import invalidates bodies (3.032507ms)
+✔ model suns follow their nodes, restore the previous live owner, and respect user overrides (5.131743ms)
+✔ retiring selected nodes plateaus in WASM memory just like retiring unselected nodes (111.745269ms)
+ℹ tests 215
+ℹ suites 0
+ℹ pass 199
+ℹ fail 16
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6841.672062
+
+✖ failing tests:
+
+test at test/r26-typed-view-boundaries.test.mjs:36:3
+✖ CPU: geometry positions use the actual typed subarray on create (5.650809ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  4 !== 3
+
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:42:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/r26-typed-view-boundaries.test.mjs:50:3
+✖ CPU: editing geometry uses the actual typed subarray without adding vertices (1.808155ms)
+  Error: the geometry goes from 3 to 4 vertices, so pass `indices` as well
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm.js:2013:21)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new::__wbg_Error_e83987f665cf5504 externref shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1515]:0x1211e9)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1599]:0x121760)
+      at tria_wasm.wasm.triaengine_update_geometry (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[455]:0xe1ecf)
+      at tria_wasm.wasm.triaengine_update_geometry multivalue shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1301]:0x11e89d)
+      at TriaEngine.update_geometry (./packages/tria-web/wasm/tria_wasm.js:1002:26)
+      at Geometries.update (./packages/tria-web/src/engine.ts:231:14)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:55:20)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+
+test at test/r26-typed-view-boundaries.test.mjs:64:3
+✖ CPU: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported (0.633168ms)
+  Error: `indices` has 4 entries, expected 3 for each triangle
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm.js:2013:21)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new::__wbg_Error_e83987f665cf5504 externref shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1515]:0x1211e9)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1599]:0x121760)
+      at tria_wasm.wasm.triaengine_create_geometry (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[454]:0xe1c69)
+      at tria_wasm.wasm.triaengine_create_geometry multivalue shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1296]:0x11e712)
+      at TriaEngine.create_geometry (./packages/tria-web/wasm/tria_wasm.js:957:26)
+      at Geometries.create (./packages/tria-web/src/engine.ts:211:21)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:67:29)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+
+test at test/r26-typed-view-boundaries.test.mjs:79:3
+✖ CPU: texture create and update use actual unsigned byte-view layout (18.310532ms)
+  TypeError [Error]: `data` has 8 bytes, expected 4, which is RGBA for 1 x 1 pixels
+      at readPixels (./packages/tria-web/src/images.ts:84:13)
+      at Textures.create (./packages/tria-web/src/engine.ts:287:37)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:89:31)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at test/r26-typed-view-boundaries.test.mjs:108:3
+✖ CPU: splat streams use true record count even for overreported views (0.582321ms)
+  Error: got 15 floats, expected a multiple of 14
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm.js:2013:21)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new::__wbg_Error_e83987f665cf5504 externref shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1515]:0x1211e9)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1599]:0x121760)
+      at tria_wasm.wasm.triaengine_load_splats_packed (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[821]:0x1092a7)
+      at tria_wasm.wasm.triaengine_load_splats_packed multivalue shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1430]:0x120520)
+      at TriaEngine.load_splats_packed (./packages/tria-web/wasm/tria_wasm.js:1742:26)
+      at Splats.loadPacked (./packages/tria-web/src/engine.ts:1375:21)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:112:29)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+
+test at test/r26-typed-view-boundaries.test.mjs:121:3
+✖ CPU: shader parameters respect the real view including signed and zero values (0.504874ms)
+  Error: got 17 shader params, at most 16
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm.js:2013:21)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new::__wbg_Error_e83987f665cf5504 externref shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1515]:0x1211e9)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1599]:0x121760)
+      at tria_wasm.wasm.triaengine_compile_shader_preset (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[787]:0x106930)
+      at tria_wasm.wasm.triaengine_compile_shader_preset multivalue shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1388]:0x11fd4a)
+      at TriaEngine.compile_shader_preset (./packages/tria-web/wasm/tria_wasm.js:1846:26)
+      at ShaderGraph.compilePreset (./packages/tria-web/src/engine.ts:1411:21)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:125:30)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+
+test at test/r26-typed-view-boundaries.test.mjs:36:3
+✖ GPU module: geometry positions use the actual typed subarray on create (4.33674ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  4 !== 3
+
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:42:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test/r26-typed-view-boundaries.test.mjs:50:3
+✖ GPU module: editing geometry uses the actual typed subarray without adding vertices (1.083769ms)
+  Error: the geometry goes from 3 to 4 vertices, so pass `indices` as well
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm_gpu.js:3519:21)
+      at wasm://wasm/011be7c6:wasm-function[12636]:0x3e42a1
+      at wasm://wasm/011be7c6:wasm-function[11146]:0x3dd9bd
+      at wasm://wasm/011be7c6:wasm-function[1472]:0x209822
+      at TriaEngine.update_geometry (./packages/tria-web/wasm/tria_wasm_gpu.js:1751:18)
+      at Geometries.update (./packages/tria-web/src/engine.ts:231:14)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:55:20)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at test/r26-typed-view-boundaries.test.mjs:64:3
+✖ GPU module: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported (1.288349ms)
+  Error: `indices` has 4 entries, expected 3 for each triangle
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm_gpu.js:3519:21)
+      at wasm://wasm/011be7c6:wasm-function[12636]:0x3e42a1
+      at wasm://wasm/011be7c6:wasm-function[11146]:0x3dd9bd
+      at wasm://wasm/011be7c6:wasm-function[1503]:0x20fa6c
+      at TriaEngine.create_geometry (./packages/tria-web/wasm/tria_wasm_gpu.js:1691:18)
+      at Geometries.create (./packages/tria-web/src/engine.ts:211:21)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:67:29)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at test/r26-typed-view-boundaries.test.mjs:79:3
+✖ GPU module: texture create and update use actual unsigned byte-view layout (10.394225ms)
+  TypeError [Error]: `data` has 8 bytes, expected 4, which is RGBA for 1 x 1 pixels
+      at readPixels (./packages/tria-web/src/images.ts:84:13)
+      at Textures.create (./packages/tria-web/src/engine.ts:287:37)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:89:31)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at test/r26-typed-view-boundaries.test.mjs:108:3
+✖ GPU module: splat streams use true record count even for overreported views (0.491985ms)
+  Error: got 15 floats, expected a multiple of 14
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm_gpu.js:3519:21)
+      at wasm://wasm/011be7c6:wasm-function[12636]:0x3e42a1
+      at wasm://wasm/011be7c6:wasm-function[11146]:0x3dd9bd
+      at wasm://wasm/011be7c6:wasm-function[4271]:0x31dfd6
+      at TriaEngine.load_splats_packed (./packages/tria-web/wasm/tria_wasm_gpu.js:3151:18)
+      at Splats.loadPacked (./packages/tria-web/src/engine.ts:1375:21)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:112:29)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at test/r26-typed-view-boundaries.test.mjs:121:3
+✖ GPU module: shader parameters respect the real view including signed and zero values (0.412454ms)
+  Error: got 17 shader params, at most 16
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm_gpu.js:3519:21)
+      at wasm://wasm/011be7c6:wasm-function[12636]:0x3e42a1
+      at wasm://wasm/011be7c6:wasm-function[11146]:0x3dd9bd
+      at wasm://wasm/011be7c6:wasm-function[3507]:0x2ed419
+      at TriaEngine.compile_shader_preset (./packages/tria-web/wasm/tria_wasm_gpu.js:3301:18)
+      at ShaderGraph.compilePreset (./packages/tria-web/src/engine.ts:1411:21)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:125:30)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at test/r26-typed-view-boundaries.test.mjs:146:3
+✖ asset module: actual GLB bytes from another realm import exactly as local Uint8Array (28.617555ms)
+  TypeError [Error]: expected the bytes of the file as an ArrayBuffer or Uint8Array
+      at bytesOf (./packages/tria-web/src/models.ts:22:9)
+      at ./packages/tria-web/src/models.ts:154:68
+      at Models.place (./packages/tria-web/src/models.ts:138:39)
+      at Models.loadGlb (./packages/tria-web/src/models.ts:154:17)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:155:31)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at test/r26-typed-view-boundaries.test.mjs:170:3
+✖ asset module: external glTF resolver accepts genuine foreign Uint8Array (5.151884ms)
+  TypeError [Error]: expected the bytes of the file as an ArrayBuffer or Uint8Array
+      at bytesOf (./packages/tria-web/src/models.ts:22:9)
+      at ./packages/tria-web/src/models.ts:180:43
+      at async Promise.all (index 0)
+      at async Models.loadGltf (./packages/tria-web/src/models.ts:177:5)
+      at async TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:183:22)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at test/r26-typed-view-boundaries.test.mjs:146:3
+✖ asset module: actual GLB bytes from another realm import exactly as local ArrayBuffer (2.339379ms)
+  TypeError [Error]: expected the bytes of the file as an ArrayBuffer or Uint8Array
+      at bytesOf (./packages/tria-web/src/models.ts:22:9)
+      at ./packages/tria-web/src/models.ts:154:68
+      at Models.place (./packages/tria-web/src/models.ts:138:39)
+      at Models.loadGlb (./packages/tria-web/src/models.ts:154:17)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:155:31)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at test/r26-typed-view-boundaries.test.mjs:170:3
+✖ asset module: external glTF resolver accepts genuine foreign ArrayBuffer (2.84886ms)
+  TypeError [Error]: expected the bytes of the file as an ArrayBuffer or Uint8Array
+      at bytesOf (./packages/tria-web/src/models.ts:22:9)
+      at ./packages/tria-web/src/models.ts:180:43
+      at async Promise.all (index 0)
+      at async Models.loadGltf (./packages/tria-web/src/models.ts:177:5)
+      at async TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:183:22)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)

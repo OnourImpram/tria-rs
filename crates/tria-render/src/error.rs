@@ -53,6 +53,7 @@ pub(crate) enum Span {
     NonNegative,
     Positive,
     AtLeastOne,
+    ZeroOrAtLeastOne,
     Between(f32, f32),
 }
 
@@ -65,6 +66,7 @@ impl Span {
                 Self::NonNegative => v >= 0.0,
                 Self::Positive => v > 0.0,
                 Self::AtLeastOne => v >= 1.0,
+                Self::ZeroOrAtLeastOne => v == 0.0 || v >= 1.0,
                 Self::Between(lo, hi) => (lo..=hi).contains(&v),
             }
     }
@@ -76,6 +78,7 @@ impl Span {
             Self::NonNegative => "a finite number that is 0 or more",
             Self::Positive => "a finite number above 0",
             Self::AtLeastOne => "a finite number that is 1 or more",
+            Self::ZeroOrAtLeastOne => "0 or a finite number that is 1 or more",
             Self::Between(1.0, 4.0) => "a whole number from 1 to 4",
             Self::Between(16.0, _) => "a whole number from 16 to 65536",
             Self::Between(0.0, 0.1) => "a number from 0 to 0.1",

@@ -2,6 +2,7 @@
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm.js";
 import { FrameLoop, OrbitControls } from "./controls.ts";
 import { fetchBytes, readPixels } from "./images.ts";
+import { localTypedView, requiredTypedView } from "./views.ts";
 import {
   checkId,
   checkNumber,
@@ -927,36 +928,21 @@ export function placement(
   return { parent: above, trs, visible };
 }
 
-// Use the intrinsic typed-array name, not constructor identity (which breaks
-// across realms) or an overridable Symbol.toStringTag. An ordinary number
-// array is supported through a validated copy; the typed-array path is direct.
-const typedArrayPrototype = Object.getPrototypeOf(Uint32Array.prototype);
-const typedArrayName = Object.getOwnPropertyDescriptor(typedArrayPrototype, Symbol.toStringTag)?.get;
-const typedArrayLength = Object.getOwnPropertyDescriptor(typedArrayPrototype, "length")!.get!;
-const typedArrayBuffer = Object.getOwnPropertyDescriptor(typedArrayPrototype, "buffer")!.get!;
-const typedArrayByteOffset = Object.getOwnPropertyDescriptor(typedArrayPrototype, "byteOffset")!.get!;
-
 function packedBatch(
   ids: Uint32Array | readonly NodeId[],
   values: Float32Array | readonly number[],
   stride: number,
   name: string,
 ): [Uint32Array, Float32Array] {
-  const typedIds = ArrayBuffer.isView(ids) && typedArrayName?.call(ids) === "Uint32Array";
-  const typedValues = ArrayBuffer.isView(values) && typedArrayName?.call(values) === "Float32Array";
-  if (!typedIds && !Array.isArray(ids)) {
+  // Plain local views share the true typed-array bytes without copying.
+  const idView = localTypedView(ids, "Uint32Array");
+  const valueView = localTypedView(values, "Float32Array");
+  if (!idView && !Array.isArray(ids)) {
     throw new TypeError("`ids` must be a Uint32Array or an array of node ids");
   }
-  if (!typedValues && !Array.isArray(values)) {
+  if (!valueView && !Array.isArray(values)) {
     throw new TypeError(`\`${name}\` must be a Float32Array or an array of numbers`);
   }
-  // Hand a plain local view to wasm-bindgen. Its glue reads .length and
-  // copies the typed-array data; an own accessor must not disagree with the
-  // real buffer length. These views share the existing bytes without copying.
-  const idView = typedIds ? new Uint32Array(
-    typedArrayBuffer.call(ids), typedArrayByteOffset.call(ids), typedArrayLength.call(ids)) : null;
-  const valueView = typedValues ? new Float32Array(
-    typedArrayBuffer.call(values), typedArrayByteOffset.call(values), typedArrayLength.call(values)) : null;
   const count = idView?.length ?? ids.length;
   const length = valueView?.length ?? values.length;
   if (length !== count * stride) {
@@ -1372,7 +1358,7 @@ export class Splats {
 
   /** Loads packed splats (`14` floats per splat: `pos3, scale3, quat4, rgba4`). */
   loadPacked(data: Float32Array): number {
-    return this.raw.load_splats_packed(data);
+    return this.raw.load_splats_packed(requiredTypedView("data", data, "Float32Array"));
   }
 
   /** Projects and sorts loaded splats using the active camera. */
@@ -1408,7 +1394,7 @@ export class ShaderGraph {
 
   /** Compiles a built-in shader for `materials.fromShader()`, with up to 16 numbers for it. */
   compilePreset(preset: ShaderPreset, uniformParams: Float32Array = new Float32Array(0)): number {
-    return this.raw.compile_shader_preset(preset, uniformParams);
+    return this.raw.compile_shader_preset(preset, requiredTypedView("uniformParams", uniformParams, "Float32Array"));
   }
 
   /** WGSL source of a shader. */

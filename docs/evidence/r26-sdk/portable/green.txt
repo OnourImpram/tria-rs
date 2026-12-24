@@ -1,0 +1,24 @@
+✔ CPU: geometry positions use the actual typed subarray on create (6.244016ms)
+✔ CPU: editing geometry uses the actual typed subarray without adding vertices (1.828977ms)
+✔ CPU: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported (1.747374ms)
+✔ CPU: texture create and update use actual unsigned byte-view layout (14.739899ms)
+✔ CPU: splat streams use true record count even for overreported views (0.868063ms)
+✔ CPU: shader parameters respect the real view including signed and zero values (2.576518ms)
+✔ GPU module: geometry positions use the actual typed subarray on create (3.598223ms)
+✔ GPU module: editing geometry uses the actual typed subarray without adding vertices (1.258584ms)
+✔ GPU module: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported (1.208528ms)
+✔ GPU module: texture create and update use actual unsigned byte-view layout (12.615214ms)
+✔ GPU module: splat streams use true record count even for overreported views (0.527248ms)
+✔ GPU module: shader parameters respect the real view including signed and zero values (2.265337ms)
+✔ asset module: actual GLB bytes from another realm import exactly as local Uint8Array (14.589501ms)
+✔ asset module: external glTF resolver accepts genuine foreign Uint8Array (3.201093ms)
+✔ asset module: actual GLB bytes from another realm import exactly as local ArrayBuffer (6.090413ms)
+✔ asset module: external glTF resolver accepts genuine foreign ArrayBuffer (3.418853ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 520.776633

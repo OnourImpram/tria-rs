@@ -55,7 +55,7 @@ pub struct PhysicalMaterialUniformV5 {
     pub emissive_cutoff: [f32; 4],
     /// `[metallic, roughness, normal_scale, occlusion_strength]`.
     pub pbr_params: [f32; 4],
-    /// `[clearcoat, clearcoat_roughness, ior, transmission]`.
+    /// `[clearcoat, clearcoat_roughness, effective_ior, transmission]` (legacy authored zero mapped to large finite IOR).
     pub clearcoat_ior_trans: [f32; 4],
     /// `xyz` = `sheen_color`, `w` = `sheen_roughness`.
     pub sheen_color_rough: [f32; 4],

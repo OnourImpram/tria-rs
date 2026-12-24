@@ -439,6 +439,25 @@ export function sceneTests(name, load) {
     engine.dispose();
   });
 
+  test(`${name}: legacy zero IOR is authored while nonzero sub-one values are rejected atomically`, () => {
+    const { engine } = make();
+    const id = engine.materials.create({ ior: 0, roughness: 0.25 });
+    assert.equal(engine.materials.get(id).ior, 0);
+    for (const ior of [1, 1.5, 1e10, 0]) {
+      engine.materials.update(id, { ior });
+      assert.equal(engine.materials.get(id).ior, ior);
+    }
+    const before = engine.materials.get(id);
+    for (const ior of [-1, 0.5, 0.999999999, 1e-100, -1e-100, 1e100, NaN, Infinity, -Infinity]) {
+      assert.throws(() => engine.materials.create({ ior }), /`ior`/);
+      assert.throws(() => engine.materials.update(id, { roughness: 0.75, ior }), /`ior`/);
+      assert.deepEqual(engine.materials.get(id), before);
+    }
+    assert.throws(() => engine.materials.update(id, { iridescenceIor: 0 }), /`iridescenceIor`/);
+    assert.deepEqual(engine.materials.get(id), before);
+    engine.dispose();
+  });
+
   test(`${name}: a wrong material option names the right one`, () => {
     const { engine } = make();
     const id = engine.materials.create({ metallic: 0.5 });

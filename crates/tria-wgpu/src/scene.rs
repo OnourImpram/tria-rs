@@ -285,7 +285,7 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
         clearcoat_ior_trans: [
             m.clearcoat * lobes,
             m.clearcoat_roughness,
-            m.ior,
+            m.effective_ior(),
             m.transmission * lobes,
         ],
         sheen_color_rough: [
@@ -1873,6 +1873,25 @@ mod tests {
             let (culled, full) = (shadow(true), shadow(false));
             assert_eq!((culled.0, full.0), (1, 2));
             assert_eq!(culled.1, full.1);
+        }
+    }
+
+    #[test]
+    fn material_pack_uses_large_finite_ior_for_legacy_zero_only() {
+        for (authored, effective) in [
+            (0.0, 1.0e10),
+            (-0.0, 1.0e10),
+            (1.0, 1.0),
+            (1.5, 1.5),
+            (2.42, 2.42),
+            (f32::MAX, f32::MAX),
+        ] {
+            let material = Material {
+                ior: authored,
+                ..Default::default()
+            };
+            assert_eq!(pack_material(&material).clearcoat_ior_trans[2], effective);
+            assert_eq!(material.ior.to_bits(), authored.to_bits());
         }
     }
 

@@ -367,7 +367,7 @@ export interface MaterialOptions {
   iridescenceIor?: number;
   /** Thickness of the film in nanometers, default 400. */
   iridescenceThickness?: number;
-  /** Refraction of the material, 1 or more, default 1.5. */
+  /** Refraction of the material: 0 for legacy specular-glossiness, otherwise 1 or more, default 1.5. */
   ior?: number;
   /** Strength of the reflection of non-metals, 0 to 1, default 1. */
   specular?: number;

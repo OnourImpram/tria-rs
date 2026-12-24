@@ -802,7 +802,7 @@ fn shade(
     }
 
     let albedo = [base[0], base[1], base[2]];
-    let ior = m.ior.max(1.0);
+    let ior = m.effective_ior();
     let f0_d = dielectric_f0(ior, m.specular * lobes, m.specular_color);
     let f0 = [
         f0_d[0] * (1.0 - metallic) + albedo[0] * metallic,
@@ -2293,6 +2293,31 @@ fn raster_bounds(p: [Point; 3], [width, height]: [usize; 2]) -> [std::ops::Range
     [low(0)..high(0).min(width), low(1)..high(1).min(height)]
 }
 
+/// A mesh line is geometry, but a diagnostic line only tests scene
+/// depth, just like the two GPU debug pipelines.
+#[derive(Clone, Copy)]
+enum LineDepth {
+    Mesh,
+    DebugScene,
+    DebugOverlay,
+}
+
+impl LineDepth {
+    fn passes(self, candidate: f32, stored: f32) -> bool {
+        match self {
+            Self::Mesh => candidate < stored,
+            Self::DebugScene => candidate <= stored,
+            Self::DebugOverlay => true,
+        }
+    }
+
+    fn writes(self, alpha: f32) -> bool {
+        // Retain the raw mesh-line coverage depth policy; neither kind
+        // of diagnostic overlay ever changes the scene depth buffer.
+        matches!(self, Self::Mesh) && alpha >= 0.999
+    }
+}
+
 impl Band<'_> {
     fn draw_mesh(&mut self, light: &Lighting<'_>, draw: &Draw, mesh: &ScreenMesh) {
         let corners = &mesh.corners;
@@ -2330,7 +2355,7 @@ impl Band<'_> {
                     if let Some((mut ca, mut cb)) = clip_segment(a, b) {
                         ca.color = paint(ca.color);
                         cb.color = paint(cb.color);
-                        self.raster_line(ca, cb, true);
+                        self.raster_line(ca, cb, LineDepth::Mesh);
                     }
                 }
             }
@@ -2366,7 +2391,12 @@ impl Band<'_> {
                 let a = make_corner(seg[0].position, seg[0].color);
                 let b = make_corner(seg[1].position, seg[1].color);
                 if let Some((ca, cb)) = clip_segment(a, b) {
-                    self.raster_line(ca, cb, batch.depth_test);
+                    let depth = if batch.depth_test {
+                        LineDepth::DebugScene
+                    } else {
+                        LineDepth::DebugOverlay
+                    };
+                    self.raster_line(ca, cb, depth);
                 }
             }
         }
@@ -2517,7 +2547,7 @@ impl Band<'_> {
         }
     }
 
-    fn raster_line(&mut self, a: Corner, b: Corner, depth_test: bool) {
+    fn raster_line(&mut self, a: Corner, b: Corner, depth: LineDepth) {
         let (width, height) = (self.width as f32, self.height as f32);
         let ax = (a.clip[0] / a.clip[3] * 0.5 + 0.5) * width;
         let ay = (0.5 - a.clip[1] / a.clip[3] * 0.5) * height;
@@ -2539,7 +2569,7 @@ impl Band<'_> {
                 continue;
             }
             let idx = self.index(px as usize, py as usize);
-            if depth_test && pz > self.depth[idx] {
+            if !depth.passes(pz, self.depth[idx]) {
                 continue;
             }
             let col: [f32; 4] = std::array::from_fn(|k| a.color[k] * (1.0 - t) + b.color[k] * t);
@@ -2551,7 +2581,7 @@ impl Band<'_> {
                 col[2] * alpha + dst[2] * (1.0 - alpha),
                 alpha + dst[3] * (1.0 - alpha),
             ];
-            if depth_test && alpha >= 0.999 {
+            if depth.writes(alpha) {
                 self.depth[idx] = pz;
             }
         }

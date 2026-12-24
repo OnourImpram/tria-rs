@@ -781,7 +781,7 @@ pub struct Material {
     pub iridescence_ior: f32,
     /// Thin-film thickness in nanometers (`>= 0.0`, default `400.0`).
     pub iridescence_thickness: f32,
-    /// Dielectric index of refraction (`>= 1.0`, default `1.5`, `KHR_materials_ior`).
+    /// Dielectric index of refraction (`KHR_materials_ior`): zero for legacy specular-glossiness, otherwise >= 1.0 (default 1.5).
     pub ior: f32,
     /// Strength of the reflection of a dielectric in `[0.0, 1.0]` (default `1.0`,
     /// `KHR_materials_specular`). Metals keep their full reflection.
@@ -868,6 +868,12 @@ impl Material {
     pub fn transparent(&self) -> bool {
         self.alpha_blended() || (self.alpha_cutoff.is_none() && self.transmission > 0.0)
     }
+    /// Finite rendering index of refraction, preserving the authored
+    /// zero legacy specular-glossiness sentinel in [`Self::ior`].
+    #[must_use]
+    pub fn effective_ior(&self) -> f32 {
+        crate::surface::effective_ior(self.ior)
+    }
     /// Effective shading model honoring the legacy [`Self::unlit`] flag.
     #[must_use]
     pub const fn effective_shading_model(&self) -> ShadingModel {
@@ -930,7 +936,7 @@ impl Material {
                 self.iridescence_thickness,
                 Span::NonNegative,
             ),
-            ("ior", self.ior, Span::AtLeastOne),
+            ("ior", self.ior, Span::ZeroOrAtLeastOne),
             ("specular", self.specular, Span::Unit),
             ("specular_color[0]", spec_r, Span::NonNegative),
             ("specular_color[1]", spec_g, Span::NonNegative),

@@ -1,0 +1,22 @@
+   Compiling tria-wgpu v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-wgpu)
+    Finished `test` profile [unoptimized] target(s) in 4.59s
+     Running unittests src/lib.rs (<WORKSPACE>/tria-target-gpuint/debug/build/tria-wgpu/0bc82820305772ad/out/tria_wgpu-0bc82820305772ad)
+
+running 1 test
+test gpu::post_residency_tests::consumed_backend_diagnostic_still_invalidates_temporal_history ... actual real backend callback drained by public diagnostic, adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }; uninterrupted warm control differs 5120 pixels from fresh, next valid after consumed fault differs 5120 pixels
+
+thread 'gpu::post_residency_tests::consumed_backend_diagnostic_still_invalidates_temporal_history' (65) panicked at src/gpu.rs:2423:9:
+assertion `left == right` failed: a fault notification must not lose its temporal safety effect when the message is consumed
+  left: 5120
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    gpu::post_residency_tests::consumed_backend_diagnostic_still_invalidates_temporal_history
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 46 filtered out; finished in 4.02s
+
+error: test failed, to rerun pass `--lib`

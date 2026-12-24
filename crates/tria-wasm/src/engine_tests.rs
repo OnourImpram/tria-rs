@@ -266,6 +266,51 @@ fn signed_normal_scale_can_be_created_and_updated_but_nonfinite_changes_are_atom
     }
 }
 
+#[test]
+fn legacy_zero_ior_roundtrips_and_invalid_declared_values_are_atomic() {
+    let mut engine = engine();
+    let id = engine
+        .set_material(None, "ior,roughness", &[0., 0.25])
+        .unwrap();
+    assert_eq!(
+        engine.material_values(id, "ior,roughness").unwrap(),
+        [0., 0.25]
+    );
+    for ior in [1., 1.5, 1.0e10, 0.] {
+        assert_eq!(engine.set_material(Some(id), "ior", &[ior]).unwrap(), id);
+        assert_eq!(
+            engine.material_values(id, "ior,roughness").unwrap(),
+            [ior, 0.25]
+        );
+    }
+    for invalid in [
+        -1.,
+        0.5,
+        0.999999999,
+        1e-100,
+        -1e-100,
+        1e100,
+        f64::NAN,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+    ] {
+        for existing in [Some(id), None] {
+            let result = engine.set_material(existing, "roughness,ior", &[0.75, invalid]);
+            let error = result.unwrap_err();
+            assert!(error.0.contains("`ior`"));
+        }
+        assert_eq!(
+            engine.material_values(id, "ior,roughness").unwrap(),
+            [0., 0.25]
+        );
+    }
+    assert!(
+        engine
+            .set_material(Some(id), "iridescenceIor", &[0.])
+            .is_err()
+    );
+}
+
 /// Every option with a value unlike the default, in the form of `set_material`.
 const EVERY_FIELD: [(&str, &[f64]); 36] = [
     ("baseColor", &[0.125, 0.25, 0.375, 0.5]),

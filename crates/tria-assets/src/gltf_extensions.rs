@@ -165,7 +165,7 @@ pub struct MaterialPbrExtensions {
     pub sheen_color_texture: Option<usize>,
     /// Optional `KHR_materials_sheen` roughness texture index.
     pub sheen_roughness_texture: Option<usize>,
-    /// `KHR_materials_ior` index of refraction (`>= 1.0`, default `1.5`).
+    /// `KHR_materials_ior` index of refraction (0 for legacy specular-glossiness, otherwise >= 1, default 1.5).
     pub ior: f32,
     /// `KHR_materials_iridescence` strength in `[0, 1]`.
     pub iridescence_factor: f32,
@@ -286,7 +286,15 @@ impl MaterialPbrExtensions {
         if let Some(v) = map.get("KHR_materials_ior") {
             let raw: RawIor = serde_json::from_value(v.clone())
                 .map_err(|_| AssetError::Invalid("KHR_materials_ior"))?;
-            out.ior = raw.ior.unwrap_or(1.5);
+            // Validate the declared number before rounding it to f32 so
+            // a tiny nonzero value cannot become the legacy zero sentinel.
+            let ior = raw.ior.unwrap_or(1.5);
+            if !ior.is_finite() || (ior != 0.0 && ior < 1.0) {
+                return Err(AssetError::Invalid(
+                    "material extension factor out of range",
+                ));
+            }
+            out.ior = ior as f32;
         }
         if let Some(v) = map.get("KHR_materials_iridescence") {
             let raw: RawIridescence = serde_json::from_value(v.clone())
@@ -338,7 +346,7 @@ impl MaterialPbrExtensions {
         if !unit_ok
             || !out.anisotropy_rotation.is_finite()
             || !out.ior.is_finite()
-            || out.ior < 1.0
+            || (out.ior != 0.0 && out.ior < 1.0)
             || !out.iridescence_ior.is_finite()
             || out.iridescence_ior < 1.0
             || !out.iridescence_thickness_min.is_finite()
@@ -462,7 +470,7 @@ struct RawSheen {
 
 #[derive(Deserialize)]
 struct RawIor {
-    ior: Option<f32>,
+    ior: Option<f64>,
 }
 
 #[derive(Deserialize)]

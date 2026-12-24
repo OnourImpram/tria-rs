@@ -175,6 +175,22 @@ impl std::error::Error for GpuError {
 struct Faults {
     lost: Option<String>,
     backend: Option<String>,
+    // A late uncaptured callback may belong to a previous submission.
+    // Keep the temporal safety notification even if public diagnostics
+    // consume the one-shot backend error before the next frame.
+    temporal_backend_fault: bool,
+}
+
+impl Faults {
+    fn take_error(&mut self) -> Result<(), GpuError> {
+        if let Some(message) = &self.lost {
+            return Err(GpuError::DeviceLost(message.clone()));
+        }
+        if let Some(message) = self.backend.take() {
+            return Err(GpuError::Backend(message));
+        }
+        Ok(())
+    }
 }
 
 /// Reusable multi-pass WebGPU renderer with `RenderGraph` physical transient texture aliasing,
@@ -370,6 +386,7 @@ impl Renderer {
                 && let Ok(mut f) = backend.lock()
             {
                 f.backend.get_or_insert_with(|| e.to_string());
+                f.temporal_backend_fault = true;
             }
         }));
         #[cfg(not(target_arch = "wasm32"))]
@@ -595,17 +612,30 @@ impl Renderer {
 
     /// Report the first asynchronous error observed so far. A lost device remains lost.
     pub fn check_errors(&self) -> Result<(), GpuError> {
-        let mut faults = self
-            .faults
+        self.faults
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if let Some(message) = &faults.lost {
-            return Err(GpuError::DeviceLost(message.clone()));
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take_error()
+    }
+
+    /// At a mutable frame boundary only, invalidate untrustworthy temporal
+    /// history after real backend faults, even if their diagnostic was already
+    /// consumed. Portable frame validation errors never set this marker.
+    fn check_frame_errors(&mut self) -> Result<(), GpuError> {
+        let (backend_fault, result) = {
+            let mut faults = self
+                .faults
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            (
+                std::mem::take(&mut faults.temporal_backend_fault),
+                faults.take_error(),
+            )
+        };
+        if backend_fault || result.is_err() {
+            self.invalidate_temporal_history();
         }
-        if let Some(message) = faults.backend.take() {
-            return Err(GpuError::Backend(message));
-        }
-        Ok(())
+        result
     }
 
     /// Submit a frame into a caller-owned 2D color texture from this device.
@@ -634,7 +664,7 @@ impl Renderer {
         width: u32,
         height: u32,
     ) -> Result<Stats, GpuError> {
-        self.check_errors()?;
+        self.check_frame_errors()?;
         check_extent(&self.device, width, height)?;
 
         let full_tier = self.tier == RenderTier::WebGpuFull;
@@ -1815,6 +1845,11 @@ impl Renderer {
         }
 
         self.queue.submit([encoder.finish()]);
+        // A rejected command buffer did not produce reliable writes to the
+        // history targets. Never advance their read indices or mark them
+        // valid unless no backend error is observed. Later callbacks retain
+        // their invalidation marker for the next frame boundary.
+        self.check_frame_errors()?;
         if volumetric_fog_enabled && let Some(h) = &mut self.froxel_history {
             h.swap();
             h.mark_valid();
@@ -1823,7 +1858,6 @@ impl Renderer {
             h.swap();
             h.mark_valid();
         }
-        self.check_errors()?;
         Ok(data.stats)
     }
 
@@ -2186,6 +2220,245 @@ mod post_residency_tests {
     use tria_math::{Mat4, Vec3};
     use tria_render::{Draw, Material, PostProcessConfig};
     use tria_scene::{Node, Scene};
+
+    #[test]
+    #[ignore = "requires actual full HDR WebGPU adapter"]
+    fn rejected_backend_frame_does_not_advance_temporal_history() {
+        use tria_render::{CustomShaderSource, ShadingModel, Stage};
+        const W: u32 = 80;
+        const H: u32 = 64;
+        let renderer = || {
+            let gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+            assert_eq!(gpu.tier(), RenderTier::WebGpuFull);
+            assert!(
+                gpu.pipelines.advanced.is_some(),
+                "actual HDR advanced passes required"
+            );
+            gpu
+        };
+        let eye = Vec3::Z * 3.0;
+        let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+        let projection = Mat4::perspective_rh_zo(0.8, W as f32 / H as f32, 0.1, 20.0).unwrap();
+        let mut good = Frame::new_with_camera(view, projection, eye);
+        good.clear = [0.03, 0.08, 0.16, 1.0];
+        good.post_process = PostProcessConfig {
+            taa_enabled: true,
+            taa_blend: 0.85,
+            volumetric_fog_enabled: true,
+            volumetric_fog_density: 0.12,
+            ..Default::default()
+        };
+        let node = Scene::new()
+            .add_root(Node::new("ordinary temporal panel"))
+            .unwrap();
+        good.draws.push(
+            Draw::new(
+                node,
+                Arc::new(MeshData::plane(1.3, 1.3).unwrap()),
+                Arc::new(Material {
+                    base_color: [1.0, 0.2, 0.1, 1.0],
+                    unlit: true,
+                    double_sided: true,
+                    ..Default::default()
+                }),
+                Mat4::IDENTITY,
+            )
+            .unwrap(),
+        );
+        let mut reference = renderer();
+        let expected = reference.render_to_rgba(&good, W, H).unwrap();
+        let center = ((H / 2 * W + W / 2) * 4) as usize;
+        assert_ne!(&expected.rgba[center..center + 4], &expected.rgba[..4]);
+        let mut no_temporal_effects = good.clone();
+        no_temporal_effects.post_process = PostProcessConfig::default();
+        assert_ne!(
+            reference
+                .render_to_rgba(&no_temporal_effects, W, H)
+                .unwrap()
+                .rgba,
+            expected.rgba,
+            "real fog pass must affect the picture"
+        );
+        reference.check_errors().unwrap();
+
+        // Portable validation accepts a nonempty custom source, while GPU
+        // validation rejects malformed WGSL. This exercises a real backend
+        // error after preparing the frame, not artificially set fault flags.
+        let mut stage = Stage::default();
+        let bad_source = CustomShaderSource::new("deliberately invalid WGSL", "not valid WGSL");
+        let handle = stage.register_shader(bad_source.clone());
+        let mut rejected = good.clone();
+        rejected.custom_shaders.insert(handle, Arc::new(bad_source));
+        rejected.draws[0].material = Arc::new(Material {
+            shading_model: ShadingModel::CustomShader(handle),
+            unlit: false,
+            ..good.draws[0].material.as_ref().clone()
+        });
+        rejected.validate().unwrap();
+        let different_pixels = |a: &[u8], b: &[u8]| {
+            assert_eq!(a.len(), b.len());
+            a.as_chunks::<4>()
+                .0
+                .iter()
+                .zip(b.as_chunks::<4>().0)
+                .filter(|(a, b)| a != b)
+                .count()
+        };
+        let mut observations = Vec::new();
+        for warm in [false, true] {
+            let mut gpu = renderer();
+            println!("actual adapter {:?}, warm {warm}", gpu.adapter_info());
+            let previous_views = if warm {
+                assert_eq!(gpu.render_to_rgba(&good, W, H).unwrap().rgba, expected.rgba);
+                let taa = gpu.taa_history.as_ref().unwrap();
+                let froxel = gpu.froxel_history.as_ref().unwrap();
+                assert!(taa.is_valid() && froxel.is_valid());
+                let views = (taa.read_view().clone(), froxel.read_view().clone());
+                // A rejected portable frame never reaches submission and
+                // must not advance or discard still-valid temporal history.
+                let mut invalid_portable = good.clone();
+                invalid_portable.eye.x = f32::NAN;
+                assert!(matches!(
+                    gpu.render_to_rgba(&invalid_portable, W, H),
+                    Err(GpuError::Frame(_))
+                ));
+                let taa = gpu.taa_history.as_ref().unwrap();
+                let froxel = gpu.froxel_history.as_ref().unwrap();
+                assert!(taa.is_valid() && froxel.is_valid());
+                assert_eq!(taa.read_view(), &views.0);
+                assert_eq!(froxel.read_view(), &views.1);
+                Some(views)
+            } else {
+                assert!(gpu.taa_history.is_none() && gpu.froxel_history.is_none());
+                None
+            };
+            let failure = gpu.render_to_rgba(&rejected, W, H).unwrap_err();
+            assert!(
+                matches!(failure, GpuError::Backend(_)),
+                "actual backend error expected, got {failure:?}"
+            );
+            println!("warm {warm}: actual rejected frame: {failure:?}");
+            let taa = gpu.taa_history.as_ref();
+            let froxel = gpu.froxel_history.as_ref();
+            let taa_valid = taa.is_some_and(PersistentPingPong::is_valid);
+            let froxel_valid = froxel.is_some_and(PersistentPingPong::is_valid);
+            let untouched_views = previous_views.as_ref().is_none_or(|views| {
+                taa.is_some_and(|h| h.read_view() == &views.0)
+                    && froxel.is_some_and(|h| h.read_view() == &views.1)
+            });
+            let _ = gpu.device().poll(wgpu::Maintain::Wait);
+            gpu.check_errors().unwrap();
+            let resumed = gpu.render_to_rgba(&good, W, H).unwrap();
+            let resumed_difference = different_pixels(&resumed.rgba, &expected.rgba);
+            // Existing explicit invalidation is the causal positive control:
+            // if the rejected submission corrupted history, resetting only
+            // its validity must restore the fresh complete image.
+            gpu.invalidate_temporal_history();
+            let reset = gpu.render_to_rgba(&good, W, H).unwrap();
+            let reset_difference = different_pixels(&reset.rgba, &expected.rgba);
+            assert_eq!(reset_difference, 0);
+            gpu.check_errors().unwrap();
+            println!(
+                "warm {warm}: after backend rejection valid TAA/froxel {taa_valid}/{froxel_valid}, previous read views unchanged {untouched_views}; next valid differs {resumed_difference} pixels, explicit invalidate differs {reset_difference}; center actual {:?}, fresh {:?}",
+                &resumed.rgba[center..center + 4],
+                &expected.rgba[center..center + 4]
+            );
+            observations.push((taa_valid, froxel_valid, untouched_views, resumed_difference));
+        }
+        // Collect both cold and warm outcomes before the red/green assertion.
+        assert_eq!(observations, vec![(false, false, true, 0); 2]);
+    }
+
+    #[test]
+    #[ignore = "requires actual full HDR WebGPU adapter"]
+    fn consumed_backend_diagnostic_still_invalidates_temporal_history() {
+        const W: u32 = 80;
+        const H: u32 = 64;
+        let renderer = || {
+            let gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+            assert_eq!(gpu.tier(), RenderTier::WebGpuFull);
+            assert!(gpu.pipelines.advanced.is_some());
+            gpu
+        };
+        let eye = Vec3::Z * 3.0;
+        let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+        let projection = Mat4::perspective_rh_zo(0.8, W as f32 / H as f32, 0.1, 20.0).unwrap();
+        let mut current = Frame::new_with_camera(view, projection, eye);
+        current.clear = [0.03, 0.08, 0.16, 1.0];
+        current.post_process = PostProcessConfig {
+            taa_enabled: true,
+            volumetric_fog_enabled: true,
+            volumetric_fog_density: 0.12,
+            ..Default::default()
+        };
+        let node = Scene::new()
+            .add_root(Node::new("temporal diagnostic panel"))
+            .unwrap();
+        current.draws.push(
+            Draw::new(
+                node,
+                Arc::new(MeshData::plane(1.3, 1.3).unwrap()),
+                Arc::new(Material {
+                    base_color: [1.0, 0.2, 0.1, 1.0],
+                    unlit: true,
+                    ..Default::default()
+                }),
+                Mat4::IDENTITY,
+            )
+            .unwrap(),
+        );
+        let mut seed = current.clone();
+        seed.post_process.volumetric_fog_density = 0.55;
+        let mut control = renderer();
+        let fresh = control.render_to_rgba(&current, W, H).unwrap();
+        control.invalidate_temporal_history();
+        let seeded = control.render_to_rgba(&seed, W, H).unwrap();
+        let warm = control.render_to_rgba(&current, W, H).unwrap();
+        assert_ne!(
+            warm.rgba, fresh.rgba,
+            "normal successful histories must actually influence the next frame"
+        );
+        let diff = |a: &[u8], b: &[u8]| {
+            a.as_chunks::<4>()
+                .0
+                .iter()
+                .zip(b.as_chunks::<4>().0)
+                .filter(|(a, b)| a != b)
+                .count()
+        };
+        let mut gpu = renderer();
+        assert_eq!(gpu.render_to_rgba(&seed, W, H).unwrap().rgba, seeded.rgba);
+        // An actual uncaptured validation callback may arrive outside a
+        // render call, and native users can consume it via check_errors().
+        // Do not fake the callback or assume when a browser delivers it.
+        let _invalid = gpu
+            .device()
+            .create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("delayed-diagnostic control"),
+                source: wgpu::ShaderSource::Wgsl("not valid WGSL".into()),
+            });
+        let _ = gpu.device().poll(wgpu::Maintain::Wait);
+        let error = gpu.check_errors().unwrap_err();
+        assert!(matches!(error, GpuError::Backend(_)));
+        assert!(
+            gpu.check_errors().is_ok(),
+            "diagnostic remains consumable exactly once"
+        );
+        let recovered = gpu.render_to_rgba(&current, W, H).unwrap();
+        let actual_difference = diff(&recovered.rgba, &fresh.rgba);
+        println!(
+            "actual real backend callback drained by public diagnostic, adapter {:?}; uninterrupted warm control differs {} pixels from fresh, next valid after consumed fault differs {actual_difference} pixels",
+            gpu.adapter_info(),
+            diff(&warm.rgba, &fresh.rgba)
+        );
+        gpu.invalidate_temporal_history();
+        assert_eq!(gpu.render_to_rgba(&current, W, H).unwrap().rgba, fresh.rgba);
+        gpu.check_errors().unwrap();
+        assert_eq!(
+            actual_difference, 0,
+            "a fault notification must not lose its temporal safety effect when the message is consumed"
+        );
+    }
 
     #[test]
     #[ignore = "requires WebGPU adapter"]

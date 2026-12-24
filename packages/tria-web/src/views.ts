@@ -1,0 +1,51 @@
+/** Realm-independent, plain views at the JavaScript/WASM boundary. */
+
+const constructors = {
+  Float32Array, Uint32Array, Uint16Array, Uint8Array, Uint8ClampedArray,
+} as const;
+type ViewKind = "Float32Array" | "Uint32Array" | "Uint16Array" | "Uint8Array" | "Uint8ClampedArray";
+type LocalView<K extends ViewKind> =
+  K extends "Float32Array" ? Float32Array :
+  K extends "Uint32Array" ? Uint32Array :
+  K extends "Uint16Array" ? Uint16Array :
+  K extends "Uint8Array" ? Uint8Array : Uint8ClampedArray;
+
+const typedArrayPrototype = Object.getPrototypeOf(Uint8Array.prototype);
+const typedArrayName = Object.getOwnPropertyDescriptor(typedArrayPrototype, Symbol.toStringTag)!.get!;
+const typedArrayLength = Object.getOwnPropertyDescriptor(typedArrayPrototype, "length")!.get!;
+const typedArrayBuffer = Object.getOwnPropertyDescriptor(typedArrayPrototype, "buffer")!.get!;
+const typedArrayByteOffset = Object.getOwnPropertyDescriptor(typedArrayPrototype, "byteOffset")!.get!;
+const arrayBufferByteLength = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")!.get!;
+
+/**
+ * Return a plain local view of the same intrinsic bytes, without copying.
+ * The internal brand is independent of realms, prototypes and custom tags.
+ * wasm-bindgen reads .length and then copies the typed-array contents, so
+ * an own metadata property must not disagree with the real view layout.
+ */
+export function localTypedView<K extends ViewKind>(value: unknown, kind: K): LocalView<K> | null {
+  if (!ArrayBuffer.isView(value) || typedArrayName.call(value) !== kind) return null;
+  const Constructor = constructors[kind];
+  return new Constructor(
+    typedArrayBuffer.call(value), typedArrayByteOffset.call(value), typedArrayLength.call(value),
+  ) as LocalView<K>;
+}
+
+/** Requires a genuine view of exactly the documented typed-array kind. */
+export function requiredTypedView<K extends ViewKind>(name: string, value: unknown, kind: K): LocalView<K> {
+  const view = localTypedView(value, kind);
+  if (!view) throw new TypeError(`\`${name}\` must be a ${kind}`);
+  return view;
+}
+
+/** A true ArrayBuffer, including an ArrayBuffer created in a different realm. */
+export function arrayBufferBytes(value: unknown): Uint8Array | null {
+  try {
+    // The intrinsic accessor checks the internal ArrayBuffer slot, not the
+    // caller's prototype or tag. A bare SharedArrayBuffer is not FileData.
+    arrayBufferByteLength.call(value);
+  } catch {
+    return null;
+  }
+  return new Uint8Array(value as ArrayBuffer);
+}

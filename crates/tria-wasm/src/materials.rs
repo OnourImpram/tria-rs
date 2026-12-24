@@ -247,6 +247,15 @@ impl TriaEngine {
                 .split_at_checked(slot.len())
                 .ok_or_else(|| format!("`{name}` needs {} numbers", slot.len()))?;
             rest = tail;
+            // For IOR the zero value is a distinct legacy mode. Validate
+            // the JS f64 domain before a tiny nonzero value rounds to zero
+            // or a value just below one rounds up to one.
+            if name == "ior" && numbers[0] != 0.0 && numbers[0] < 1.0 {
+                return Err(Failure(format!(
+                    "invalid material: `ior` is {}, expected 0 or a finite number that is 1 or more",
+                    numbers[0]
+                )));
+            }
             match slot {
                 Slot::Numbers(all) => {
                     for (target, value) in all.iter_mut().zip(numbers) {

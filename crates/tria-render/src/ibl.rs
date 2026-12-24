@@ -451,7 +451,7 @@ impl<'a> Environment<'a> {
             [0.0; 3]
         };
         let behind = if s.transmission > 0.0 {
-            let eta = 1.0 / s.material.ior.max(1.0);
+            let eta = 1.0 / s.material.effective_ior();
             let cosine = n.dot(v);
             let inner = (1.0 - eta * eta * (1.0 - cosine * cosine)).max(0.0).sqrt();
             let bent = n * (eta * cosine - inner) - v * eta;

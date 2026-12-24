@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Round 26: first-response correctness, reliable temporal recovery and legacy material interoperability
+- Separate ordinary mesh-line strict depth comparison from read-only scene-tested and overlay diagnostic lines. Preserve nearer mesh writes and ordinary debug visibility; avoid diagnostic depth writes that can hide later lines.
+- Propagate an awake dynamic member to its joint island before first joint substeps, including external impulse/force and directly driven kinematic joints, and after energetic contact wakes before paired solver iterations. Preserve separate immovable-anchor branches and awake timers. Previously omitted dormant contact candidates are not retroactively regenerated; the exact manual-wake tests are scoped to free islands and direct drive controls.
+- Do not advance or swap TAA/froxel histories after backend rejection. Retain a private backend-fault notification across public diagnostic consumption and invalidate temporal history at the next frame boundary, without altering portable frame-validation semantics. Actual native cold/warm recovery compares whole images; browser asynchronous attribution is not independently established.
+- Normalize genuine public SDK typed-array views using intrinsic buffer/offset/length instead of overridable metadata. Preserve plain local no-copy behavior, support genuine foreign-realm model bytes and reject incompatible view kinds. Leave raw generated ABI and separate benchmark scratch interfaces unchanged.
+- Preserve authored glTF IOR zero, the legacy specular-glossiness compatibility sentinel, using a finite high effective IOR consistently across existing CPU/GPU paths without changing shader layout. Keep authored zero in interchange, accept only zero or finite at least one, and validate before narrowing. This is the existing finite rendering approximation, not a new optical transport model.
+
 ### Round 25: resource-bounded masking, genuine alpha coverage and stable world-space interaction
 - Skip provably fully masked draws during GPU resource preparation on both tiers, avoiding irrelevant uploads, binding-limit failures and residency changes. Preserve custom-material validation and reveal-path resource ownership.
 - Wake sleeping dynamic loads before a moving kinematic solid no longer supports their previous pose. Preserve filter rules, static support and normal contact handling; exact manual-wake controls cover both insertion orders.

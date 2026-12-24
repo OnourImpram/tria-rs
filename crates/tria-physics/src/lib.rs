@@ -952,7 +952,8 @@ pub struct PhysicsWorld {
     /// touching moving solid kinematics stay awake while driven. An existing
     /// contact with a moving bounded solid kinematic also wakes a sleeping
     /// dynamic body before the support advances, even if their end poses no
-    /// longer touch.
+    /// longer touch. A joint-connected dynamic island wakes together before
+    /// solving constraints when a member wakes or a kinematic joint drives it.
     pub sleep_enabled: bool,
     /// Linear speed threshold below which a body accumulates sleep time.
     pub sleep_linear_threshold: f32,
@@ -1353,6 +1354,48 @@ impl PhysicsWorld {
         }
     }
 
+    /// A joint is an explicit constraint, so a commanded kinematic end
+    /// wakes a sleeping dynamic load even without a solid contact.
+    fn wake_kinematic_joint_loads(&mut self) {
+        for (joint, _) in self.joints.iter().flatten() {
+            let (a, b) = (joint.body_a.0, joint.body_b.0);
+            for (driver, load) in [(a, b), (b, a)] {
+                if kinematic_driving(&self.bodies[driver])
+                    && self.bodies[load].inv_mass > 0.0
+                    && self.bodies[load].is_sleeping
+                {
+                    self.bodies[load].wake();
+                }
+            }
+        }
+    }
+
+    /// Wake dynamic joint peers before a constraint sees them as fixed.
+    /// Each group representative is itself a dynamic body when the group
+    /// joins multiple bodies. First signal its awake state, then wake the
+    /// other dormant members. No allocation, no reset of already-awake
+    /// timers, and no merging of separate loads through an immovable anchor.
+    fn wake_active_joint_groups(&mut self, groups: &[usize]) {
+        for (i, &root) in groups.iter().enumerate() {
+            if i != root
+                && self.bodies[i].inv_mass > 0.0
+                && !self.bodies[i].is_sleeping
+                && self.bodies[root].is_sleeping
+            {
+                self.bodies[root].wake();
+            }
+        }
+        for (i, &root) in groups.iter().enumerate() {
+            if i != root
+                && self.bodies[i].inv_mass > 0.0
+                && self.bodies[i].is_sleeping
+                && !self.bodies[root].is_sleeping
+            {
+                self.bodies[i].wake();
+            }
+        }
+    }
+
     /// Lets joined bodies fall asleep together only, since a sleeping one would hold the rest.
     fn share_sleep_timers(&mut self, group: &[usize]) {
         let moves = |body: &RigidBody| body.inv_mass > 0.0;
@@ -1701,12 +1744,19 @@ impl PhysicsWorld {
             }
         }
         let swept_contacts = self.stop_mesh_crossings(&moving);
-        let joints: Vec<&Joint> = self.joints.iter().flatten().map(|(j, _)| j).collect();
-        let ease = joint::ease(&self.bodies, &joints);
         if !joined.is_empty() {
             if groups.is_empty() {
                 groups = self.joined_groups();
             }
+            // An applied force/impulse wakes just the body receiving it.
+            // Propagate that wake, and explicit kinematic joint drives,
+            // before any joint substep can absorb momentum into a sleeper.
+            self.wake_kinematic_joint_loads();
+            self.wake_active_joint_groups(&groups);
+        }
+        let joints: Vec<&Joint> = self.joints.iter().flatten().map(|(j, _)| j).collect();
+        let ease = joint::ease(&self.bodies, &joints);
+        if !joined.is_empty() {
             let mut brake = joint::Brake::new(&self.bodies, &joints, &groups, &ease);
             let part = dt / joint::SUBSTEPS as f32;
             for _ in 0..joint::SUBSTEPS {
@@ -1890,6 +1940,13 @@ impl PhysicsWorld {
                     self.bodies[i].wake();
                 }
             }
+        }
+
+        // An energetic solid contact may have woken one formerly dormant
+        // member after the joint substeps. Its peers must answer in the same
+        // contact/joint rounds rather than absorb the impulse as fixed bodies.
+        if !groups.is_empty() {
+            self.wake_active_joint_groups(&groups);
         }
 
         // Precompute inverse inertia tensors, tangent bases, and restitution biases per contact

@@ -2,6 +2,7 @@
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm_gpu.js";
 import { NODE_KEYS, placement } from "./engine.ts";
 import { fetchBytes } from "./images.ts";
+import { arrayBufferBytes, localTypedView } from "./views.ts";
 import { checkNumber, checkOptions, type Keys } from "./options.ts";
 import type {
   ClipInfo,
@@ -17,8 +18,8 @@ const MODEL_KEYS: Keys<ModelOptions> = { ...NODE_KEYS, name: true, lights: true 
 const PLAY_KEYS: Keys<PlayOptions> = { loop: true, speed: true, time: true, fade: true };
 
 function bytesOf(data: FileData): Uint8Array {
-  if (data instanceof Uint8Array) return data;
-  if (data instanceof ArrayBuffer) return new Uint8Array(data);
+  const bytes = localTypedView(data, "Uint8Array") ?? arrayBufferBytes(data);
+  if (bytes) return bytes;
   throw new TypeError("expected the bytes of the file as an ArrayBuffer or Uint8Array");
 }
 

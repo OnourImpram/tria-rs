@@ -5,6 +5,13 @@ use tria_math::{Color, Mat4, Vec3};
 
 use crate::{Frame, Material, ShadingModel};
 
+/// The glTF legacy specular-glossiness zero sentinel represents infinite
+/// IOR. A large finite value saturates dielectric F0 to one in f32,
+/// while retaining finite reciprocal arithmetic in the existing optics.
+pub(crate) fn effective_ior(ior: f32) -> f32 {
+    if ior == 0.0 { 1.0e10 } else { ior.max(1.0) }
+}
+
 /// Head-on reflectance of the dielectric part of a surface: `KHR_materials_specular` on top
 /// of `KHR_materials_ior`.
 pub(crate) fn dielectric_f0(ior: f32, specular: f32, color: [f32; 3]) -> [f32; 3] {

@@ -1,0 +1,240 @@
+✖ CPU: geometry positions use the actual typed subarray on create (4.542101ms)
+✖ CPU: editing geometry uses the actual typed subarray without adding vertices (1.058391ms)
+✖ CPU: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported (0.397632ms)
+✖ CPU: texture create and update use actual unsigned byte-view layout (9.967978ms)
+✖ CPU: splat streams use true record count even for overreported views (0.404762ms)
+✖ CPU: shader parameters respect the real view including signed and zero values (0.489851ms)
+✖ GPU module: geometry positions use the actual typed subarray on create (2.558169ms)
+✖ GPU module: editing geometry uses the actual typed subarray without adding vertices (0.928505ms)
+✖ GPU module: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported (0.366314ms)
+✖ GPU module: texture create and update use actual unsigned byte-view layout (9.518568ms)
+✖ GPU module: splat streams use true record count even for overreported views (0.558866ms)
+✖ GPU module: shader parameters respect the real view including signed and zero values (0.460386ms)
+✖ asset module: actual GLB bytes from another realm import exactly as local Uint8Array (19.514388ms)
+✖ asset module: external glTF resolver accepts genuine foreign Uint8Array (3.429447ms)
+✖ asset module: actual GLB bytes from another realm import exactly as local ArrayBuffer (1.893644ms)
+✖ asset module: external glTF resolver accepts genuine foreign ArrayBuffer (1.764148ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 0
+ℹ fail 16
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 295.051372
+
+✖ failing tests:
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:36:3
+✖ CPU: geometry positions use the actual typed subarray on create (4.542101ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  4 !== 3
+
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:42:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:50:3
+✖ CPU: editing geometry uses the actual typed subarray without adding vertices (1.058391ms)
+  Error: the geometry goes from 3 to 4 vertices, so pass `indices` as well
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm.js:2013:21)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new::__wbg_Error_e83987f665cf5504 externref shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1515]:0x1211e9)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1599]:0x121760)
+      at tria_wasm.wasm.triaengine_update_geometry (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[455]:0xe1ecf)
+      at tria_wasm.wasm.triaengine_update_geometry multivalue shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1301]:0x11e89d)
+      at TriaEngine.update_geometry (./packages/tria-web/wasm/tria_wasm.js:1002:26)
+      at Geometries.update (./packages/tria-web/src/engine.ts:231:14)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:55:20)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:64:3
+✖ CPU: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported (0.397632ms)
+  Error: `indices` has 4 entries, expected 3 for each triangle
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm.js:2013:21)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new::__wbg_Error_e83987f665cf5504 externref shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1515]:0x1211e9)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1599]:0x121760)
+      at tria_wasm.wasm.triaengine_create_geometry (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[454]:0xe1c69)
+      at tria_wasm.wasm.triaengine_create_geometry multivalue shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1296]:0x11e712)
+      at TriaEngine.create_geometry (./packages/tria-web/wasm/tria_wasm.js:957:26)
+      at Geometries.create (./packages/tria-web/src/engine.ts:211:21)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:67:29)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:79:3
+✖ CPU: texture create and update use actual unsigned byte-view layout (9.967978ms)
+  TypeError [Error]: `data` has 8 bytes, expected 4, which is RGBA for 1 x 1 pixels
+      at readPixels (./packages/tria-web/src/images.ts:84:13)
+      at Textures.create (./packages/tria-web/src/engine.ts:287:37)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:89:31)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:108:3
+✖ CPU: splat streams use true record count even for overreported views (0.404762ms)
+  Error: got 15 floats, expected a multiple of 14
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm.js:2013:21)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new::__wbg_Error_e83987f665cf5504 externref shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1515]:0x1211e9)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1599]:0x121760)
+      at tria_wasm.wasm.triaengine_load_splats_packed (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[821]:0x1092a7)
+      at tria_wasm.wasm.triaengine_load_splats_packed multivalue shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1430]:0x120520)
+      at TriaEngine.load_splats_packed (./packages/tria-web/wasm/tria_wasm.js:1742:26)
+      at Splats.loadPacked (./packages/tria-web/src/engine.ts:1375:21)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:112:29)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:121:3
+✖ CPU: shader parameters respect the real view including signed and zero values (0.489851ms)
+  Error: got 17 shader params, at most 16
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm.js:2013:21)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new::__wbg_Error_e83987f665cf5504 externref shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1515]:0x1211e9)
+      at tria_wasm.wasm.wasm_bindgen[67012efbcd2e4718]::__wbindgen_error_new (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1599]:0x121760)
+      at tria_wasm.wasm.triaengine_compile_shader_preset (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[787]:0x106930)
+      at tria_wasm.wasm.triaengine_compile_shader_preset multivalue shim (wasm://wasm/tria_wasm.wasm-0057d652:wasm-function[1388]:0x11fd4a)
+      at TriaEngine.compile_shader_preset (./packages/tria-web/wasm/tria_wasm.js:1846:26)
+      at ShaderGraph.compilePreset (./packages/tria-web/src/engine.ts:1411:21)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:125:30)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:36:3
+✖ GPU module: geometry positions use the actual typed subarray on create (2.558169ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  4 !== 3
+
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:42:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 4,
+    expected: 3,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:50:3
+✖ GPU module: editing geometry uses the actual typed subarray without adding vertices (0.928505ms)
+  Error: the geometry goes from 3 to 4 vertices, so pass `indices` as well
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm_gpu.js:3519:21)
+      at wasm://wasm/011be7c6:wasm-function[12636]:0x3e42a1
+      at wasm://wasm/011be7c6:wasm-function[11146]:0x3dd9bd
+      at wasm://wasm/011be7c6:wasm-function[1472]:0x209822
+      at TriaEngine.update_geometry (./packages/tria-web/wasm/tria_wasm_gpu.js:1751:18)
+      at Geometries.update (./packages/tria-web/src/engine.ts:231:14)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:55:20)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:64:3
+✖ GPU module: indices use intrinsic length; legitimate Uint16 and integral Float32 remain supported (0.366314ms)
+  Error: `indices` has 4 entries, expected 3 for each triangle
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm_gpu.js:3519:21)
+      at wasm://wasm/011be7c6:wasm-function[12636]:0x3e42a1
+      at wasm://wasm/011be7c6:wasm-function[11146]:0x3dd9bd
+      at wasm://wasm/011be7c6:wasm-function[1503]:0x20fa6c
+      at TriaEngine.create_geometry (./packages/tria-web/wasm/tria_wasm_gpu.js:1691:18)
+      at Geometries.create (./packages/tria-web/src/engine.ts:211:21)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:67:29)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:79:3
+✖ GPU module: texture create and update use actual unsigned byte-view layout (9.518568ms)
+  TypeError [Error]: `data` has 8 bytes, expected 4, which is RGBA for 1 x 1 pixels
+      at readPixels (./packages/tria-web/src/images.ts:84:13)
+      at Textures.create (./packages/tria-web/src/engine.ts:287:37)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:89:31)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:108:3
+✖ GPU module: splat streams use true record count even for overreported views (0.558866ms)
+  Error: got 15 floats, expected a multiple of 14
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm_gpu.js:3519:21)
+      at wasm://wasm/011be7c6:wasm-function[12636]:0x3e42a1
+      at wasm://wasm/011be7c6:wasm-function[11146]:0x3dd9bd
+      at wasm://wasm/011be7c6:wasm-function[4271]:0x31dfd6
+      at TriaEngine.load_splats_packed (./packages/tria-web/wasm/tria_wasm_gpu.js:3151:18)
+      at Splats.loadPacked (./packages/tria-web/src/engine.ts:1375:21)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:112:29)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:121:3
+✖ GPU module: shader parameters respect the real view including signed and zero values (0.460386ms)
+  Error: got 17 shader params, at most 16
+      at imports.wbg.__wbg_Error_e83987f665cf5504 (./packages/tria-web/wasm/tria_wasm_gpu.js:3519:21)
+      at wasm://wasm/011be7c6:wasm-function[12636]:0x3e42a1
+      at wasm://wasm/011be7c6:wasm-function[11146]:0x3dd9bd
+      at wasm://wasm/011be7c6:wasm-function[3507]:0x2ed419
+      at TriaEngine.compile_shader_preset (./packages/tria-web/wasm/tria_wasm_gpu.js:3301:18)
+      at ShaderGraph.compilePreset (./packages/tria-web/src/engine.ts:1411:21)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:125:30)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:146:3
+✖ asset module: actual GLB bytes from another realm import exactly as local Uint8Array (19.514388ms)
+  TypeError [Error]: expected the bytes of the file as an ArrayBuffer or Uint8Array
+      at bytesOf (./packages/tria-web/src/models.ts:22:9)
+      at ./packages/tria-web/src/models.ts:154:68
+      at Models.place (./packages/tria-web/src/models.ts:138:39)
+      at Models.loadGlb (./packages/tria-web/src/models.ts:154:17)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:155:31)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:170:3
+✖ asset module: external glTF resolver accepts genuine foreign Uint8Array (3.429447ms)
+  TypeError [Error]: expected the bytes of the file as an ArrayBuffer or Uint8Array
+      at bytesOf (./packages/tria-web/src/models.ts:22:9)
+      at ./packages/tria-web/src/models.ts:180:43
+      at async Promise.all (index 0)
+      at async Models.loadGltf (./packages/tria-web/src/models.ts:177:5)
+      at async TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:183:22)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:146:3
+✖ asset module: actual GLB bytes from another realm import exactly as local ArrayBuffer (1.893644ms)
+  TypeError [Error]: expected the bytes of the file as an ArrayBuffer or Uint8Array
+      at bytesOf (./packages/tria-web/src/models.ts:22:9)
+      at ./packages/tria-web/src/models.ts:154:68
+      at Models.place (./packages/tria-web/src/models.ts:138:39)
+      at Models.loadGlb (./packages/tria-web/src/models.ts:154:17)
+      at TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:155:31)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r26-typed-view-boundaries.test.mjs:170:3
+✖ asset module: external glTF resolver accepts genuine foreign ArrayBuffer (1.764148ms)
+  TypeError [Error]: expected the bytes of the file as an ArrayBuffer or Uint8Array
+      at bytesOf (./packages/tria-web/src/models.ts:22:9)
+      at ./packages/tria-web/src/models.ts:180:43
+      at async Promise.all (index 0)
+      at async Models.loadGltf (./packages/tria-web/src/models.ts:177:5)
+      at async TestContext.<anonymous> (./packages/tria-web/test/r26-typed-view-boundaries.test.mjs:183:22)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)

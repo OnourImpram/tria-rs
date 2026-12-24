@@ -174,6 +174,14 @@ not from optical transmission. Explicit BLEND and MASK continue to use coverage
 alpha alongside their existing optical approximation; explicit zero BLEND coverage
 remains absent rather than acquiring a minimum optical opacity. Tria does not
 promise full physical refraction, and flat line/point primitives do not model optical transmission.
+The ratified `KHR_materials_ior` legacy specular-glossiness compatibility mode
+uses an authored IOR of zero (ordinary IOR values are at least one). Tria
+preserves that zero in the parsed asset, material, SceneDocument and GLB export;
+CPU and GPU rendering use a large finite effective IOR (1e10) for that sentinel.
+The effective value is not substituted in authoring data. This uses the existing
+optical approximation and does not implement legacy specular-glossiness import,
+animation-pointer/interactivity, or a new refraction model. Thin-film
+`iridescence_ior` remains a separate ordinary >=1 value.
 For MASK materials, a finite nonnegative cutoff greater than one is valid glTF and
 makes the entire draw invisible. Tria retains the exact cutoff and authored geometry,
 but skips the draw in color, shadow and outline rendering. Geometric picking remains

@@ -1,0 +1,44 @@
+   Compiling tria-math v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-math)
+   Compiling tria-shader v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-shader)
+   Compiling tria-geometry v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-geometry)
+   Compiling tria-scene v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-scene)
+   Compiling tria-audio v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-audio)
+   Compiling tria-particles v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-particles)
+   Compiling tria-camera v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-camera)
+   Compiling tria-render v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-render)
+   Compiling tria-physics v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-physics)
+   Compiling tria-lod v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-lod)
+   Compiling tria-animation v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-animation)
+   Compiling tria-splats v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-splats)
+   Compiling tria-extras v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-extras)
+   Compiling tria-assets v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-assets)
+   Compiling tria-shadows v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-shadows)
+   Compiling tria-text v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-text)
+   Compiling tria v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria)
+   Compiling tria-wgpu v1.0.0 (<WORKSPACE>/tria-r26-webgpu/crates/tria-wgpu)
+    Finished `test` profile [unoptimized] target(s) in 16.60s
+     Running unittests src/lib.rs (<WORKSPACE>/tria-target-gpuint/debug/build/tria-wgpu/0bc82820305772ad/out/tria_wgpu-0bc82820305772ad)
+
+running 1 test
+test gpu::post_residency_tests::rejected_backend_frame_does_not_advance_temporal_history ... actual adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, warm false
+warm false: actual rejected frame: Backend("Validation Error\n\nCaused by:\n  In Device::create_shader_module, label = 'deliberately invalid WGSL'\n    \nShader 'deliberately invalid WGSL' parsing error: expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file, found \"not\"\n  ┌─ wgsl:1:1\n  │\n1 │ not valid WGSL\n  │ ^^^ expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file\n\n\n      expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file, found \"not\"\n")
+warm false: after backend rejection valid TAA/froxel true/true, previous read views unchanged true; next valid differs 5120 pixels, explicit invalidate differs 0; center actual [116, 70, 61, 255], fresh [176, 120, 108, 255]
+actual adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, warm true
+warm true: actual rejected frame: Backend("Validation Error\n\nCaused by:\n  In Device::create_shader_module, label = 'deliberately invalid WGSL'\n    \nShader 'deliberately invalid WGSL' parsing error: expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file, found \"not\"\n  ┌─ wgsl:1:1\n  │\n1 │ not valid WGSL\n  │ ^^^ expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file\n\n\n      expected global item (`struct`, `const`, `var`, `alias`, `fn`, `diagnostic`, `enable`, `requires`, `;`) or the end of the file, found \"not\"\n")
+warm true: after backend rejection valid TAA/froxel true/true, previous read views unchanged false; next valid differs 5120 pixels, explicit invalidate differs 0; center actual [116, 70, 61, 255], fresh [176, 120, 108, 255]
+
+thread 'gpu::post_residency_tests::rejected_backend_frame_does_not_advance_temporal_history' (283) panicked at src/gpu.rs:2335:9:
+assertion `left == right` failed
+  left: [(true, true, true, 5120), (true, true, false, 5120)]
+ right: [(false, false, true, 0), (false, false, true, 0)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    gpu::post_residency_tests::rejected_backend_frame_does_not_advance_temporal_history
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 45 filtered out; finished in 8.99s
+
+error: test failed, to rerun pass `--lib`
