@@ -1,0 +1,162 @@
+name: R37 OBJ vertex color native correction
+on:
+  push:
+    branches:
+      - hezarfen/r37-native-obj-color-correction
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scoped-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_TERM_COLOR: never
+    steps:
+      - name: Initialize independent evidence
+        run: mkdir -p "$RUNNER_TEMP/r37-obj-color"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach correction source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r37-obj-color"
+          mkdir -p "$e"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "5be99514fb2b01ac3cb9aa0ab6aa8e5b22a17647"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r37-native-obj-color-correction.yml' | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "5be99514fb2b01ac3cb9aa0ab6aa8e5b22a17647"
+          test "$(git rev-parse HEAD)" = "5be99514fb2b01ac3cb9aa0ab6aa8e5b22a17647"
+          test "$(git rev-parse HEAD^{tree})" = "36f0469ea92642cbce9d0f0508f95f8e631bcb6a"
+          test "$(git rev-parse HEAD^)" = "0452a76e5a617618cebd054131260fe559488fc9"
+          test "$(git rev-parse 0452a76e5a617618cebd054131260fe559488fc9^{tree})" = "2dce55f41dd7decbf8aa7cd63d679f1ef79fc663"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" "$(git rev-parse 0452a76e5a617618cebd054131260fe559488fc9^{tree})" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          printf '%s\n' 'crates/tria-assets/src/obj/mod.rs' 'crates/tria/tests/r37_obj_vertex_color_fidelity.rs' 'docs/ASSETS.md' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          git ls-tree HEAD -- 'crates/tria-assets/src/obj/mod.rs' 'crates/tria/tests/r37_obj_vertex_color_fidelity.rs' 'docs/ASSETS.md' | LC_ALL=C sort > "$e/source.git-tree.txt"
+          printf '%s\n' '100644 blob 0cbb551a31f757299b05ab3750db88963b29bbf1	crates/tria-assets/src/obj/mod.rs' '100644 blob 70ccb003ca9e128e07392faec4acdf337c6c0943	crates/tria/tests/r37_obj_vertex_color_fidelity.rs' '100644 blob a35b3e87c622264b0b4375ba2afeac7a3e828e4f	docs/ASSETS.md' | LC_ALL=C sort | diff -u - "$e/source.git-tree.txt"
+          sha256sum 'crates/tria-assets/src/obj/mod.rs' 'crates/tria/tests/r37_obj_vertex_color_fidelity.rs' 'docs/ASSETS.md' > "$e/source.sha256"
+          printf '%s\n' '5df05c50011d55085d9e2946eec021dd7e3fa57527a58dfac0d6bbb791ebe9df  crates/tria-assets/src/obj/mod.rs' '3f2d837bf8c3c9a9814dd5f6443f65f2e1afb712bac3274f8123f7d081d5babf  crates/tria/tests/r37_obj_vertex_color_fidelity.rs' 'f4a952c939f804b34117bacd9f869d8ae314d7c9f00f501ab251c167639cfd60  docs/ASSETS.md' | sha256sum -c -
+          test "$(git rev-parse HEAD^:crates/tria/tests/r37_obj_vertex_color_fidelity.rs)" = "668d6006a55a96b512cf9f59a8e1295b99752777"
+          head -c 10736 "crates/tria/tests/r37_obj_vertex_color_fidelity.rs" | sha256sum > "$e/original-eight-prefix.sha256"
+          grep -Fx '15bfcea2adc518fde9c50b279e4abc9cd4da13005903e104ca429cb817c61fc4  -' "$e/original-eight-prefix.sha256"
+          git diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/wasm
+          git diff --check HEAD^ HEAD
+          test -z "$(git status --porcelain)"
+          printf '%s\n' 'Native-only scoped correction; original eight fixture prefix unchanged, one late-first-color and material-batch reset control appended. No fresh WASM or package build; existing binding intentionally stale.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; rustfmt -V; cargo clippy -V; } | tee "$RUNNER_TEMP/r37-obj-color/toolchain.txt"
+      - name: Run complete scoped feature suites, prior controls and strict lint and format
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r37-obj-color"
+          run() {
+            local name="$1"; shift
+            printf '%q ' "$@" > "$e/$name.command"
+            printf '\n' >> "$e/$name.command"
+            local rc=0
+            "$@" > "$e/$name.log" 2>&1 || rc=$?
+            printf '%s\n' "$rc" > "$e/$name.exit"
+            echo "$name exit=$rc"
+            tail -n 35 "$e/$name.log"
+          }
+          run assets-default cargo test --locked -p tria-assets -- --color never
+          run assets-no-default cargo test --locked -p tria-assets --no-default-features -- --color never
+          run assets-all-features cargo test --locked -p tria-assets --all-features -- --color never
+          run facade-minimal cargo test --locked -p tria --no-default-features --features assets -- --color never
+          run facade-default cargo test --locked -p tria -- --color never
+          run facade-no-assets cargo test --locked -p tria --no-default-features --test r37_obj_vertex_color_fidelity -- --color never
+          run clippy-assets-default cargo clippy --locked -p tria-assets --all-targets -- -D warnings
+          run clippy-assets-no-default cargo clippy --locked -p tria-assets --no-default-features --all-targets -- -D warnings
+          run clippy-assets-all-features cargo clippy --locked -p tria-assets --all-features --all-targets -- -D warnings
+          run clippy-facade-minimal cargo clippy --locked -p tria --no-default-features --features assets --all-targets -- -D warnings
+          run clippy-facade-default cargo clippy --locked -p tria --all-targets -- -D warnings
+          run clippy-facade-no-assets cargo clippy --locked -p tria --no-default-features --all-targets -- -D warnings
+          run fmt-assets-facade cargo fmt -p tria-assets -p tria -- --check
+          run tree-clean git status --porcelain
+      - name: Require exact native regressions and strict gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r37-obj-color"
+          cat > "$e/classify.py" <<'PY'
+          import collections, json, re, sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          expected={"assets-default":{"passed":[6,4,6,2,13,5,0,2,10,5,7,12,7,3,11,6,4],"ignored":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"names":["r32_controls_plain_tagged_meshopt_triangle_and_exact_budget","r33_desired_untagged_required_meshopt_json_matches_tagged","r33_desired_untagged_required_meshopt_glb_manifest_and_import_match_tagged","r33_desired_meshopt_parent_stride_mismatch_rejects_not_wrong_geometry","r33_desired_meshopt_declared_parent_span_is_checked","r33_desired_meshopt_parent_buffer_index_is_checked","r32_controls_unusable_uri_less_buffers_must_not_be_inferred_as_fallback","r36_mesh_extras_omitted_and_unknown_object_preserve_geometry","r36_mesh_extras_named_morph_object_preserves_unicode_name","r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits","r36_mesh_extras_unrelated_geometry_and_buffer_errors_stay_strict","r36_mesh_extras_existing_malformed_object_target_names_policy_unchanged","r36_mesh_extras_null_is_legal","r36_mesh_extras_string_is_legal","r36_mesh_extras_boolean_is_legal","r36_mesh_extras_number_is_legal","r36_mesh_extras_heterogeneous_array_is_legal","r36_mesh_extras_array_does_not_invent_target_names","r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored"]},"assets-no-default":{"passed":[6,4,1,2,13,5,0,2,10,5,7,12,7,3,10,6,4],"ignored":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"names":["r32_controls_plain_tagged_meshopt_triangle_and_exact_budget","r33_desired_untagged_required_meshopt_json_matches_tagged","r33_desired_untagged_required_meshopt_glb_manifest_and_import_match_tagged","r33_desired_meshopt_parent_stride_mismatch_rejects_not_wrong_geometry","r33_desired_meshopt_declared_parent_span_is_checked","r33_desired_meshopt_parent_buffer_index_is_checked","r32_controls_unusable_uri_less_buffers_must_not_be_inferred_as_fallback","r36_mesh_extras_omitted_and_unknown_object_preserve_geometry","r36_mesh_extras_named_morph_object_preserves_unicode_name","r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits","r36_mesh_extras_unrelated_geometry_and_buffer_errors_stay_strict","r36_mesh_extras_existing_malformed_object_target_names_policy_unchanged","r36_mesh_extras_null_is_legal","r36_mesh_extras_string_is_legal","r36_mesh_extras_boolean_is_legal","r36_mesh_extras_number_is_legal","r36_mesh_extras_heterogeneous_array_is_legal","r36_mesh_extras_array_does_not_invent_target_names","r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored"]},"assets-all-features":{"passed":[6,4,6,2,13,5,7,3,10,5,7,12,7,3,12,6,4],"ignored":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"names":["r32_controls_plain_tagged_meshopt_triangle_and_exact_budget","r33_desired_untagged_required_meshopt_json_matches_tagged","r33_desired_untagged_required_meshopt_glb_manifest_and_import_match_tagged","r33_desired_meshopt_parent_stride_mismatch_rejects_not_wrong_geometry","r33_desired_meshopt_declared_parent_span_is_checked","r33_desired_meshopt_parent_buffer_index_is_checked","r32_controls_unusable_uri_less_buffers_must_not_be_inferred_as_fallback","r36_mesh_extras_omitted_and_unknown_object_preserve_geometry","r36_mesh_extras_named_morph_object_preserves_unicode_name","r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits","r36_mesh_extras_unrelated_geometry_and_buffer_errors_stay_strict","r36_mesh_extras_existing_malformed_object_target_names_policy_unchanged","r36_mesh_extras_null_is_legal","r36_mesh_extras_string_is_legal","r36_mesh_extras_boolean_is_legal","r36_mesh_extras_number_is_legal","r36_mesh_extras_heterogeneous_array_is_legal","r36_mesh_extras_array_does_not_invent_target_names","r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored"]},"facade-default":{"passed":[36,0,11,1,9,6,2,4,2,2,1,3,4,1,4,3,5,3,8,10,13,5,1,3,8,4,13,9,7,4,5,10,9],"ignored":[0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"names":["r33_control_instanced_morph_fixture_graph_original_channel_and_rest","r33_control_ordinary_node_weights_animation_does_not_animate_instances","r33_control_shared_instance_morph_declared_budget_and_known_override_boundary","r34_desired_instanced_shared_morph_children_resolve_source_animation","r34_desired_instanced_shared_morph_cpu_deforms_both_children_not_peer","r34_desired_instanced_shared_morph_gpu_mode_emits_both_child_weights","r34_control_shared_morph_ranges_gaps_and_clip_switches","r34_control_shared_morph_implicit_zero_mesh_defaults","r35_exact_nearest_fixture_decodes_with_legacy_literal_api","r35_exact_nearest_fixture_preserves_linear_peer","r35_exact_nearest_native_export_already_encodes_both_pairs","r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear","r35_exact_nearest_equal_sampling_views_share_one_budget","r35_exact_nearest_import_preserves_authored_filter_and_sample","r35_exact_nearest_views_are_independent_but_share_texels","r35_exact_nearest_budget_counts_both_logical_views","r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs","r35_exact_nearest_glb_consumes_native_authored_sampler","r37_obj_color_explicit_native_mesh_renders_and_exports_control","r37_obj_color_facade_stage_preserves_linear_rgba_and_white_fill","r37_obj_color_fully_uncolored_absence_survives_import_and_export","r37_obj_color_glb_roundtrip_preserves_linear_rgba","r37_obj_color_late_first_color_and_next_material_batch_reset","r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved","r37_obj_color_mesh_stream_matches_legacy_sidecar_at_seams","r37_obj_color_native_obj_writer_reimport_preserves_render_rgb","r37_obj_color_unlit_cpu_frame_matches_explicit_native_reference"]},"facade-minimal":{"passed":[35,0,11,1,9,6,2,4,2,2,1,3,4,1,4,3,5,3,8,10,12,5,0,3,8,4,13,9,5,0,5,10,9],"ignored":[0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"names":["r33_control_instanced_morph_fixture_graph_original_channel_and_rest","r33_control_ordinary_node_weights_animation_does_not_animate_instances","r33_control_shared_instance_morph_declared_budget_and_known_override_boundary","r34_desired_instanced_shared_morph_children_resolve_source_animation","r34_desired_instanced_shared_morph_cpu_deforms_both_children_not_peer","r34_desired_instanced_shared_morph_gpu_mode_emits_both_child_weights","r34_control_shared_morph_ranges_gaps_and_clip_switches","r34_control_shared_morph_implicit_zero_mesh_defaults","r35_exact_nearest_fixture_decodes_with_legacy_literal_api","r35_exact_nearest_fixture_preserves_linear_peer","r35_exact_nearest_native_export_already_encodes_both_pairs","r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear","r35_exact_nearest_equal_sampling_views_share_one_budget","r35_exact_nearest_import_preserves_authored_filter_and_sample","r35_exact_nearest_views_are_independent_but_share_texels","r35_exact_nearest_budget_counts_both_logical_views","r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs","r35_exact_nearest_glb_consumes_native_authored_sampler","r37_obj_color_explicit_native_mesh_renders_and_exports_control","r37_obj_color_facade_stage_preserves_linear_rgba_and_white_fill","r37_obj_color_fully_uncolored_absence_survives_import_and_export","r37_obj_color_glb_roundtrip_preserves_linear_rgba","r37_obj_color_late_first_color_and_next_material_batch_reset","r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved","r37_obj_color_mesh_stream_matches_legacy_sidecar_at_seams","r37_obj_color_native_obj_writer_reimport_preserves_render_rgb","r37_obj_color_unlit_cpu_frame_matches_explicit_native_reference"]},"facade-no-assets":{"passed":[0],"ignored":[0],"names":[]}}
+          commands=["assets-default","assets-no-default","assets-all-features","facade-minimal","facade-default","facade-no-assets","clippy-assets-default","clippy-assets-no-default","clippy-assets-all-features","clippy-facade-minimal","clippy-facade-default","clippy-facade-no-assets","fmt-assets-facade","tree-clean"]
+          
+          def classify():
+              results={}
+              issues=[]
+              for name in commands:
+                  log=(root/(name+".log")).read_text(errors="strict")
+                  rc=int((root/(name+".exit")).read_text())
+                  result={"exit":rc}
+                  if rc!=0:
+                      issues.append(f"{name}: exit {rc}")
+                  if name in expected:
+                      spec=expected[name]
+                      rows=re.findall(r"(?m)^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out;",log)
+                      counts=[tuple(map(int,r[1:])) for r in rows]
+                      result.update(passed=sum(r[0] for r in counts),failed=sum(r[1] for r in counts),ignored=sum(r[2] for r in counts),harnessCounts=counts,harnesses=len(counts))
+                      if len(counts)!=len(spec["passed"]) or sorted((r[0],r[2]) for r in counts)!=sorted(zip(spec["passed"],spec["ignored"])) or any(label!="ok" or failed or measured or filtered for (label,*_),(_,failed,ignored,measured,filtered) in zip(rows,counts)):
+                          issues.append(f"{name}: full suite inventory mismatch")
+                      named=re.findall(r"(?m)^test (\S+) \.\.\. (ok|FAILED|ignored)(?:,.*)?\s*$",log)
+                      got=collections.Counter((n,state) for n,state in named if n in spec["names"])
+                      result["namedRows"]=[(n,state) for n,state in named if n in spec["names"]]
+                      result["namedPasses"]=sum(got[(n,"ok")] for n in spec["names"])
+                      if got!=collections.Counter((n,"ok") for n in spec["names"]):
+                          issues.append(f"{name}: exact named controls missing, duplicated or failing")
+                      if name.startswith("facade-"):
+                          obj_rows=[(n,state) for n,state in named if n.startswith("r37_obj_color_")]
+                          result["r37ObjColorRows"]=obj_rows
+                          wanted=[] if name=="facade-no-assets" else ["r37_obj_color_explicit_native_mesh_renders_and_exports_control","r37_obj_color_facade_stage_preserves_linear_rgba_and_white_fill","r37_obj_color_fully_uncolored_absence_survives_import_and_export","r37_obj_color_glb_roundtrip_preserves_linear_rgba","r37_obj_color_late_first_color_and_next_material_batch_reset","r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved","r37_obj_color_mesh_stream_matches_legacy_sidecar_at_seams","r37_obj_color_native_obj_writer_reimport_preserves_render_rgb","r37_obj_color_unlit_cpu_frame_matches_explicit_native_reference"]
+                          if collections.Counter(obj_rows)!=collections.Counter((n,"ok") for n in wanted):
+                              issues.append(f"{name}: R37 exact named inventory mismatch")
+                      if re.search(r"(?m)^error",log):
+                          issues.append(f"{name}: unexpected Cargo/test error")
+                  if name.startswith("clippy-") and ("Finished `dev` profile" not in log or re.search(r"(?m)^error",log)):
+                      issues.append(f"{name}: missing clean strict Clippy finish")
+                  if name in ("fmt-assets-facade","tree-clean") and log.strip():
+                      issues.append(f"{name}: nonempty output")
+                  results[name]=result
+              return {"status":"passed" if not issues else "failed","scope":"native only; full feature suites and exact nine OBJ controls in both facade profiles, prior R33/R36 assets and R34/R35 facade controls. No fresh WASM/package.","tests":results,"issues":issues}
+          if __name__=="__main__":
+              report=classify()
+              (root/"classification.json").write_text(json.dumps(report,indent=2)+"\n")
+              print(json.dumps(report,indent=2))
+              sys.exit(bool(report["issues"]))
+          PY
+          python3 "$e/classify.py" "$e"
+      - name: Hash original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r37-obj-color"
+          mkdir -p "$e"
+          cd "$e"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r37-native-obj-color-correction
+          path: ${{ runner.temp }}/r37-obj-color
+          if-no-files-found: error
