@@ -2100,7 +2100,9 @@ mod tests {
         frame
             .draws
             .push(draw(&line, &blend, 0.2).with_selected(true));
-        frame.draws.push(draw(&tri, &blend, 0.4));
+        frame
+            .draws
+            .push(draw(&tri, &blend, 0.4).with_selected(true));
         frame.draws.push(draw(&point, &blend, 0.4));
         frame.draws.push(draw(&line, &blend, 0.4));
         frame.draws.push(draw(&line, &styled, 0.5));
@@ -2165,8 +2167,10 @@ mod tests {
                 rows(&prepared.point_batches),
                 [(0.1, 0, 0, 0.), (0.3, 3, 0, 0.)]
             );
+            // Raw selected lines are not outlined; the ordinary selected
+            // triangle retains its original record and blend material.
             assert_eq!(prepared.selected_batches.len(), 1);
-            assert_eq!(rows(&prepared.selected_batches), [(0.2, 0, 0, -1.)]);
+            assert_eq!(rows(&prepared.selected_batches), [(0.4, 0, 0, -1.)]);
             assert!(prepared.caster_batches.is_empty());
             assert_eq!(prepared.stats.instances, 11);
         }

@@ -80,14 +80,7 @@ fn neutral(mut frame: Frame) -> Frame {
     frame
 }
 
-fn add(
-    frame: &mut Frame,
-    scene: &mut Scene,
-    name: &str,
-    mesh: MeshData,
-    mat: Material,
-    z: f32,
-) {
+fn add(frame: &mut Frame, scene: &mut Scene, name: &str, mesh: MeshData, mat: Material, z: f32) {
     let node = scene.add_root(Node::new(name)).unwrap();
     frame.draws.push(
         Draw::new(
@@ -113,11 +106,7 @@ fn debug(frame: &mut Frame, depth_test: bool) {
     frame.debug_lines.push(batch);
 }
 
-fn depth_frame(
-    raw: Option<(Raw, Material)>,
-    debug_depth: Option<bool>,
-    blocker: bool,
-) -> Frame {
+fn depth_frame(raw: Option<(Raw, Material)>, debug_depth: Option<bool>, blocker: bool) -> Frame {
     let mut frame = neutral(Frame::new(Mat4::IDENTITY, Vec3::Z * 2.0));
     let mut scene = Scene::new();
     if blocker {
@@ -262,11 +251,7 @@ fn overlap(clear: &Capture, a: &Capture, b: &Capture) -> usize {
         .count()
 }
 
-fn depth_cases(
-    mode: &str,
-    render: &mut impl FnMut(&Frame) -> Capture,
-    failures: &mut Vec<String>,
-) {
+fn depth_cases(mode: &str, render: &mut impl FnMut(&Frame) -> Capture, failures: &mut Vec<String>) {
     let clear = render(&depth_frame(None, None, false));
     let debug_only = render(&depth_frame(None, Some(true), false));
     let debug_always = render(&depth_frame(None, Some(false), false));
@@ -281,7 +266,10 @@ fn depth_cases(
         let opaque_always = render(&depth_frame(Some((kind, opaque())), Some(false), false));
         let shared = overlap(&clear, &opaque_raw, &debug_only);
         let opaque_blocked = pixel_diff(&opaque_test, &opaque_always);
-        assert!(shared > 0, "fixture lacks common actual coverage: {mode} {kind:?}");
+        assert!(
+            shared > 0,
+            "fixture lacks common actual coverage: {mode} {kind:?}"
+        );
         assert!(opaque_blocked > 0, "opaque raw must block later debug");
         if let Some(n) = opaque_raw.depth_writes() {
             assert!(n > 0, "opaque raw must write actual CPU depth");
@@ -292,7 +280,11 @@ fn depth_cases(
         assert_eq!(accepted.depth, opaque_test.depth);
         let fail_mask = material(RED, 0.25, false, Some(0.5));
         let rejected = render(&depth_frame(Some((kind, fail_mask)), Some(true), false));
-        assert_eq!(pixel_diff(&rejected, &debug_only), 0, "rejected MASK control");
+        assert_eq!(
+            pixel_diff(&rejected, &debug_only),
+            0,
+            "rejected MASK control"
+        );
         assert!(rejected.untouched_depth());
         let blocked = render(&depth_frame(
             Some((kind, material(RED, 0.5, true, None))),
@@ -341,11 +333,7 @@ fn depth_cases(
     }
 }
 
-fn order_cases(
-    mode: &str,
-    render: &mut impl FnMut(&Frame) -> Capture,
-    failures: &mut Vec<String>,
-) {
+fn order_cases(mode: &str, render: &mut impl FnMut(&Frame) -> Capture, failures: &mut Vec<String>) {
     for kind in SHAPES {
         for raw_near in [true, false] {
             let actual = render(&order_frame(kind, raw_near, false, false));
@@ -395,7 +383,10 @@ fn cpu_raw_blend_depth_and_order() {
     };
     depth_cases("CPU", &mut render, &mut failures);
     order_cases("CPU", &mut render, &mut failures);
-    assert!(failures.is_empty(), "R32_RAW_BLEND_CONTRACT_RED {failures:#?}");
+    assert!(
+        failures.is_empty(),
+        "R32_RAW_BLEND_CONTRACT_RED {failures:#?}"
+    );
 }
 
 #[test]
@@ -430,7 +421,10 @@ fn gpu_raw_blend_depth_and_order() {
         order_cases(&mode, &mut render, &mut failures);
         gpu.check_errors().unwrap();
     }
-    assert!(failures.is_empty(), "R32_RAW_BLEND_CONTRACT_RED {failures:#?}");
+    assert!(
+        failures.is_empty(),
+        "R32_RAW_BLEND_CONTRACT_RED {failures:#?}"
+    );
 }
 
 #[test]

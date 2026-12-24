@@ -2583,14 +2583,7 @@ impl Band<'_> {
         }
     }
 
-    fn plot_ndc(
-        &mut self,
-        ndc_x: f32,
-        ndc_y: f32,
-        ndc_z: f32,
-        color: [f32; 4],
-        depth: LineDepth,
-    ) {
+    fn plot_ndc(&mut self, ndc_x: f32, ndc_y: f32, ndc_z: f32, color: [f32; 4], depth: LineDepth) {
         if !ndc_x.is_finite() || !ndc_y.is_finite() || !(0.0..=1.0).contains(&ndc_z) {
             return;
         }
