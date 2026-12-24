@@ -56,10 +56,13 @@ unique external URI strings in first-occurrence order (buffers, then images), wi
 URI normalization or network access. Every declared external buffer contributes to the
 logical byte lower bound even if its URI is repeated. A GLB's embedded BIN buffer also
 contributes its declared length; its index, length and zero padding are checked. Embedded
-resources are not listed or decoded, and URI-less meshopt fallback placeholders are skipped
-as in the importer. This metadata preflight is not full validation; actual resource lengths,
-accessors and other import limits are still checked on load, and image decoding has separate
-limits. The asset-enabled Web SDK's asynchronous `models.load(url)` uses this preflight for
+resources are not listed or decoded. Parent buffer indices, declared spans and stride
+agreement for `EXT_meshopt_compression` are checked before resolving resources. URI-less
+meshopt fallback placeholders are skipped as in the importer, including untagged
+placeholders when the extension is required and the buffer is used only as a compressed
+view parent, not as a compressed source or actual GLB BIN. This metadata preflight is not
+full validation; actual resource lengths, accessors and other import limits are still
+checked on load, and image decoding has separate limits. The asset-enabled Web SDK's asynchronous `models.load(url)` uses this preflight for
 both JSON glTF and GLB, including files with a mixture of embedded and external resources.
 Direct synchronous `models.loadGlb(bytes)` remains a standalone import without a resolver.
 

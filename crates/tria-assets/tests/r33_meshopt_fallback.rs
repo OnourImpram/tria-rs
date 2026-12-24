@@ -1,7 +1,8 @@
 //! R33 test-first native EXT_meshopt_compression descriptor admission.
 //! Source pin: final bound R32 192e8e306df2a4d963b7bf609ad126c648b54b9c.
-//! Uncompiled and unexecuted at proposal time; expected controls and red cases
-//! are not actual results. All bytes are self-authored, small and in memory.
+//! The original seven groups produced two controls and five exact guarded
+//! failures on native R32 (run 51644291908). Additional budget and preflight
+//! controls strengthen the correction. All bytes are self-authored and small.
 //! Normative source: Khronos EXT_meshopt_compression, JSON schema updates and
 //! Fallback buffers (ratified), README blob 0595ea72921fef2d1c91b87eccf71615f3baa813.
 
@@ -23,17 +24,15 @@ const DECODED_LEN: usize = 48;
 // An independent wire arithmetic check reconstructed all 48 decoded bytes.
 // The native tagged and uncompressed tests below are mandatory controls.
 const COMPRESSED: [u8; 129] = [
-    0xa0, 0x00, 0x00, 0x03, 0x00, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x7e, 0x7d,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0xff, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x7e,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x80, 0x80, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40,
+    0xa0, 0x00, 0x00, 0x03, 0x00, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x7e, 0x7d, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0xff, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x00, 0x7e, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03,
+    0x00, 0x80, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x40,
 ];
 const LOGICAL_BYTES: usize = COMPRESSED.len() + DECODED_LEN;
 
@@ -90,17 +89,16 @@ fn as_json(document: &Value) -> Vec<u8> {
     serde_json::to_vec(document).unwrap()
 }
 
-fn as_glb(mut document: Value) -> Vec<u8> {
+fn glb_with_bin(mut document: Value, data: &[u8]) -> Vec<u8> {
     document["buffers"][0].as_object_mut().unwrap().remove("uri");
     let mut json = as_json(&document);
     while !json.len().is_multiple_of(4) {
         json.push(b' ');
     }
-    let mut bin = COMPRESSED.to_vec();
+    let mut bin = data.to_vec();
     while !bin.len().is_multiple_of(4) {
         bin.push(0);
     }
-    assert_eq!(bin.len(), 132);
     let length = u32::try_from(28 + json.len() + bin.len()).unwrap();
     let mut bytes = Vec::from(*b"glTF");
     bytes.extend_from_slice(&2_u32.to_le_bytes());
@@ -113,6 +111,10 @@ fn as_glb(mut document: Value) -> Vec<u8> {
     bytes.extend_from_slice(&bin);
     assert_eq!(bytes.len(), length as usize);
     bytes
+}
+
+fn as_glb(document: Value) -> Vec<u8> {
+    glb_with_bin(document, &COMPRESSED)
 }
 
 fn load_sidecar(
@@ -199,6 +201,41 @@ fn r32_controls_plain_tagged_meshopt_triangle_and_exact_budget() {
         load_embedded(&tagged_glb, LOGICAL_BYTES - 1).unwrap_err(),
         AssetError::Limit("meshopt decoded bytes")
     );
+
+    // Even if BIN0 is used only as the parent of a compressed view, it is
+    // actual embedded fallback data, not an absent placeholder. Both its
+    // logical bytes and the decoded view bytes must still be charged.
+    let mut with_actual_bin = doc();
+    with_actual_bin["buffers"] = json!([
+        {"byteLength": DECODED_LEN},
+        {"uri": URI, "byteLength": COMPRESSED.len()}
+    ]);
+    with_actual_bin["bufferViews"][0]["buffer"] = json!(0);
+    with_actual_bin["bufferViews"][0]["extensions"][EXT]["buffer"] = json!(1);
+    let bytes = glb_with_bin(with_actual_bin, &decoded());
+    assert_eq!(
+        inspect_gltf_dependencies(&bytes, budget(LOGICAL_BYTES)).unwrap(),
+        vec![URI.to_owned()]
+    );
+    assert_eq!(
+        inspect_gltf_dependencies(&bytes, budget(LOGICAL_BYTES - 1)).unwrap_err(),
+        AssetError::Limit("external buffer bytes")
+    );
+    let exact = LOGICAL_BYTES + DECODED_LEN;
+    let compressed = &COMPRESSED;
+    for n in [exact, exact - 1] {
+        let mut calls = Vec::new();
+        let loaded = load_gltf_with(&bytes, budget(n), |uri| {
+            calls.push(uri.to_owned());
+            (uri == URI).then_some(compressed.as_slice())
+        });
+        assert_eq!(calls, vec![URI.to_owned()]);
+        if n == exact {
+            exact_triangle(&loaded.unwrap());
+        } else {
+            assert_eq!(loaded.unwrap_err(), AssetError::Limit("meshopt decoded bytes"));
+        }
+    }
 }
 
 #[test]
@@ -219,6 +256,24 @@ fn r33_desired_untagged_required_meshopt_json_matches_tagged() {
     exact_triangle(&loaded.unwrap());
     assert_eq!(calls, vec![URI.to_owned()]);
     let (rejected, calls) = load_sidecar(&document, &COMPRESSED, LOGICAL_BYTES - 1);
+    assert_eq!(rejected.unwrap_err(), AssetError::Limit("meshopt decoded bytes"));
+    assert_eq!(calls, vec![URI.to_owned()]);
+
+    // Multiple parent views can share the same absent fallback and the same
+    // compressed byte range. Decode and charge each logical view separately.
+    document["buffers"][1]["byteLength"] = json!(2 * DECODED_LEN);
+    let mut second = document["bufferViews"][0].clone();
+    second["byteOffset"] = json!(DECODED_LEN);
+    document["bufferViews"].as_array_mut().unwrap().push(second);
+    let exact = LOGICAL_BYTES + DECODED_LEN;
+    assert_eq!(
+        inspect_gltf_dependencies(&as_json(&document), budget(LOGICAL_BYTES)).unwrap(),
+        vec![URI.to_owned()]
+    );
+    let (loaded, calls) = load_sidecar(&document, &COMPRESSED, exact);
+    exact_triangle(&loaded.unwrap());
+    assert_eq!(calls, vec![URI.to_owned()]);
+    let (rejected, calls) = load_sidecar(&document, &COMPRESSED, exact - 1);
     assert_eq!(rejected.unwrap_err(), AssetError::Limit("meshopt decoded bytes"));
     assert_eq!(calls, vec![URI.to_owned()]);
 }
@@ -259,7 +314,15 @@ fn reject_descriptor(document: &Value, expected: AssetError, label: &str) {
             "{label} accepted invalid descriptor: positions={:?}; resolver calls={calls:?}",
             positions(&asset)
         ),
-        Err(error) => assert_eq!(error, expected, "{label}: wrong rejection"),
+        Err(error) => {
+            assert_eq!(error, expected, "{label}: wrong rejection");
+            assert!(calls.is_empty(), "{label}: descriptor must fail before resolution");
+            assert_eq!(
+                inspect_gltf_dependencies(&as_json(document), budget(LOGICAL_BYTES)).unwrap_err(),
+                expected,
+                "{label}: manifest must share the same rejection"
+            );
+        }
     }
 }
 
