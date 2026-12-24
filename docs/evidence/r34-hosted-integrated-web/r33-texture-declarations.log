@@ -1,0 +1,6 @@
+export interface TextureTransportOptions {
+    signal?: AbortSignal;
+    signal?: AbortSignal;
+    maxSourceBytes?: number;
+    maxSourceBytes?: number;
+    load(url: string | URL, options?: TextureOptions, transport?: TextureTransportOptions): Promise<TextureId>;

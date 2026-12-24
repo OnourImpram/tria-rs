@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: cpu: legacy two-argument texture URL load retains exact pixels, bytes, close and HTTP error
+ok 1 - cpu: legacy two-argument texture URL load retains exact pixels, bytes, close and HTTP error
+  ---
+  duration_ms: 50.622621
+  type: 'test'
+  ...
+# Subtest: cpu: opt-in texture exact bytes, HTTP rejection and original decode error are preserved
+ok 2 - cpu: opt-in texture exact bytes, HTTP rejection and original decode error are preserved
+  ---
+  duration_ms: 7.300804
+  type: 'test'
+  ...
+# Subtest: cpu: opt-in invalid limits and pre-aborted texture signal reject before fetching
+ok 3 - cpu: opt-in invalid limits and pre-aborted texture signal reject before fetching
+  ---
+  duration_ms: 1.885194
+  type: 'test'
+  ...
+# Subtest: cpu: opt-in texture source limit charges actual stream bytes and stops before decoding
+ok 4 - cpu: opt-in texture source limit charges actual stream bytes and stops before decoding
+  ---
+  duration_ms: 2.98063
+  type: 'test'
+  ...
+# Subtest: cpu: aborting texture source body cancels the reader before decode or upload
+ok 5 - cpu: aborting texture source body cancels the reader before decode or upload
+  ---
+  duration_ms: 2.174533
+  type: 'test'
+  ...
+# Subtest: cpu: abort while bitmap decoding is pending rejects promptly and closes the late result once
+ok 6 - cpu: abort while bitmap decoding is pending rejects promptly and closes the late result once
+  ---
+  duration_ms: 2.399228
+  type: 'test'
+  ...
+# Subtest: cpu: bitmap fulfillment microtask races cancel before upload and transfer cleanup once
+ok 7 - cpu: bitmap fulfillment microtask races cancel before upload and transfer cleanup once
+  ---
+  duration_ms: 3.279309
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: legacy two-argument texture URL load retains exact pixels, bytes, close and HTTP error
+ok 8 - asset-enabled CPU: legacy two-argument texture URL load retains exact pixels, bytes, close and HTTP error
+  ---
+  duration_ms: 21.956303
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: opt-in texture exact bytes, HTTP rejection and original decode error are preserved
+ok 9 - asset-enabled CPU: opt-in texture exact bytes, HTTP rejection and original decode error are preserved
+  ---
+  duration_ms: 5.156618
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: opt-in invalid limits and pre-aborted texture signal reject before fetching
+ok 10 - asset-enabled CPU: opt-in invalid limits and pre-aborted texture signal reject before fetching
+  ---
+  duration_ms: 1.715668
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: opt-in texture source limit charges actual stream bytes and stops before decoding
+ok 11 - asset-enabled CPU: opt-in texture source limit charges actual stream bytes and stops before decoding
+  ---
+  duration_ms: 2.495649
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: aborting texture source body cancels the reader before decode or upload
+ok 12 - asset-enabled CPU: aborting texture source body cancels the reader before decode or upload
+  ---
+  duration_ms: 2.246054
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: abort while bitmap decoding is pending rejects promptly and closes the late result once
+ok 13 - asset-enabled CPU: abort while bitmap decoding is pending rejects promptly and closes the late result once
+  ---
+  duration_ms: 2.327087
+  type: 'test'
+  ...
+# Subtest: asset-enabled CPU: bitmap fulfillment microtask races cancel before upload and transfer cleanup once
+ok 14 - asset-enabled CPU: bitmap fulfillment microtask races cancel before upload and transfer cleanup once
+  ---
+  duration_ms: 4.729278
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 214.231294

@@ -1,0 +1,74 @@
+{
+  "allExact": true,
+  "artifact": "3d4c8cb8f4ac172a8a92ba3b99b57f5c64d833a31a808dd2d75d5b7b1da4441f",
+  "base": "24bcced9a118e8e28f3cd8eefd10a0324347a1a2",
+  "bindingSha256": "edbcad53f115331d41d42ce6cd57449dfe4311820106648a5097a4e523942760",
+  "crate_input_count": 396,
+  "crate_input_digest": "cc2dff4a7e5d1a0f7cc986e0c1f16f26cd59132cdd9e167246f9e832de053bae",
+  "facade": {
+    "default": 187,
+    "ignoredEach": 1,
+    "minimal": 178,
+    "namedEach": 8,
+    "noAssets": 0
+  },
+  "helper": "66529bb8e253c9ba95014b5a9d9d3ced5c1abf61",
+  "helperTree": "d6beabe9d0ea6677bdf67585bb53db7668131c10",
+  "installedTests": 43,
+  "job": 159679240469,
+  "manifestRows": 115,
+  "manifestSha256": "8c0495bedb6224c7c45a96c3069b276e347bf448aa161f03ecd17bc09071d31c",
+  "manifest_rows": 115,
+  "manifest_sha256": "8c0495bedb6224c7c45a96c3069b276e347bf448aa161f03ecd17bc09071d31c",
+  "members": 116,
+  "newFacade": {
+    "default": 187,
+    "knownIgnoredEach": 1,
+    "minimal": 178,
+    "namedCasesEach": 8,
+    "noAssetsFixture": 0,
+    "strictClippy": true
+  },
+  "newInstalledCanvasOrbitTests": 4,
+  "npm": {
+    "bytes": 2415282,
+    "files": 65,
+    "reportSha256": "541326a5b1b6dd8e8b945856c98eeaef800b863d155d0a4af643d5d09ce80c3a",
+    "sha256": "18c0a92cb9769fcce483d6dd3d143d493a787ef2e9d5c9c96f6597c38bf8ae15",
+    "unpacked": 7493447
+  },
+  "r33AssetsFeatureInventory": {
+    "all-features": 100,
+    "allClippy": true,
+    "default": 91,
+    "namedCasesPerProfile": 7,
+    "no-default": 85
+  },
+  "realBrowserVerifierSyntaxOnlyInHelper": true,
+  "retainedInstalledTests": 39,
+  "run": 51657766098,
+  "scope": "independent byte, archive, binding, ABI export and hosted receipt audit; no new runtime or browser claim",
+  "source": "9acd33ddf1dc70e30ec867e8e63b1ef7084c8d31",
+  "sourceSdkTests": 309,
+  "stampSha256": "80a26725148bb211db6dcb4ac1f468342b7edf9bb9a1bdc01f64430ee7f82baf",
+  "studio_input_count": 188,
+  "studio_input_digest": "52f9821d0edf00a6d8e2b3f107d4d4f0a24a0a6990c7a71fd550fcb0429449fb",
+  "tree": "93ee96fe46d8f3ab28f9d36acc40e5831d12ee20",
+  "wasm": {
+    "cpu": {
+      "bytes": 1531151,
+      "exports": 136,
+      "sha256": "2d62d8ab31233811a8555f84112c0f3555066381a6f4f34c394fb3a3a488c625"
+    },
+    "gpu": {
+      "bytes": 4686764,
+      "exports": 165,
+      "sha256": "376374c658ac27248e0d2b3370752ec2d7f969e4ea154812081ce1dd1930d5ff"
+    }
+  },
+  "web_input_count": 208,
+  "web_input_digest": "893de6b9cb8209093bdd2190688164c87e22f2cebd47f4ad93d652e4e2c13d7a",
+  "zip_bytes": 4838628,
+  "zip_members": 116,
+  "zip_sha256": "3d4c8cb8f4ac172a8a92ba3b99b57f5c64d833a31a808dd2d75d5b7b1da4441f"
+}
