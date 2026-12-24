@@ -1,0 +1,142 @@
+name: R33 independent PlayCanvas Classic PLY comparison (software)
+on:
+  push:
+    branches:
+      - hezarfen/r33-playcanvas-classic-ply-comparator
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent-render:
+    if: github.ref == 'refs/heads/hezarfen/r33-playcanvas-classic-ply-comparator'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      EXPECTED_SOURCE: 1ead168a45d7d98de54a97176d5e61e9584982f4
+      EXPECTED_TREE: 3bf924b14ecbe0bfb42866ce862550e2d6f7ed94
+      EXPECTED_R32: 192e8e306df2a4d963b7bf609ad126c648b54b9c
+      EXPECTED_R32_TREE: 16434b943721271697573126157a31fe11f302b4
+      TRIA_CHROMIUM_PROFILE: software-vulkan-headful
+      TRIA_EXPECT_BACKEND: WebGPU
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact external evidence parent and helper-only delta
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r33-playcanvas-evidence"
+          mkdir -p "$evidence"
+          {
+            helper="$(git rev-parse HEAD)"
+            source="$(git rev-parse HEAD^)"
+            tree="$(git rev-parse "$source^{tree}")"
+            r32="$(git rev-parse "$source^")"
+            r32tree="$(git rev-parse "$r32^{tree}")"
+            test "$helper" = "$GITHUB_SHA"
+            test "$source" = "$EXPECTED_SOURCE"
+            test "$tree" = "$EXPECTED_TREE"
+            test "$r32" = "$EXPECTED_R32"
+            test "$r32tree" = "$EXPECTED_R32_TREE"
+            git diff --name-status "$source" "$helper"
+            test "$(git diff --name-only "$source" "$helper")" = "$(printf '%s\n' .github/workflows/ci.yml .github/workflows/r33-playcanvas-classic-ply-comparator.yml scripts/r33-playcanvas-comparator-browser.mjs scripts/r33-playcanvas-comparator.cjs scripts/r33-playcanvas-comparator.py)"
+            test "$(git rev-parse "$source:docs/evidence/r33-external-classic-ply/original-run.zip")" = "45f227987cbe6ef0cbd0346a9c157cb7b5c0faa0"
+            test "$(git rev-parse "$r32:scripts/browser-launch.cjs")" = "950dd5063f6c077b1ed0f212f87172bb787b96be"
+            test -z "$(git status --porcelain --untracked-files=all)"
+            printf '{"helper":"%s","parent":"%s","parent_tree":"%s","r32":"%s","r32_tree":"%s","run_id":"%s","attempt":"%s"}\n' "$helper" "$source" "$tree" "$r32" "$r32tree" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$evidence/source-receipt.json"
+            sha256sum docs/evidence/r33-external-classic-ply/original-run.zip \
+              scripts/r33-playcanvas-comparator-browser.mjs scripts/r33-playcanvas-comparator.cjs \
+              scripts/r33-playcanvas-comparator.py scripts/browser-launch.cjs > "$evidence/source-files.sha256"
+            cat "$evidence/source-files.sha256"
+            node --version
+            npm --version
+            python --version
+            uname -a
+            node --check scripts/r33-playcanvas-comparator-browser.mjs
+            node --check scripts/r33-playcanvas-comparator.cjs
+          } 2>&1 | tee "$evidence/source-setup.log"
+      - name: Prepare exact prior PLY and pinned official PlayCanvas archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r33-playcanvas-evidence"
+          python scripts/r33-playcanvas-comparator.py prepare \
+            --original docs/evidence/r33-external-classic-ply/original-run.zip \
+            --site "$RUNNER_TEMP/r33-playcanvas-site" --evidence "$evidence" 2>&1 | tee "$evidence/prepare.log"
+      - name: Install existing pinned Playwright and explicit software Chromium profile
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r33-playcanvas-evidence"
+          {
+            sudo apt-get update
+            sudo apt-get install -y mesa-vulkan-drivers vulkan-tools libvulkan1 libgl1-mesa-dri xvfb xauth
+            mkdir -p "$RUNNER_TEMP/r33-playwright"
+            printf '{"private":true,"dependencies":{"playwright":"1.62.1"}}\n' > "$RUNNER_TEMP/r33-playwright/package.json"
+            npm --prefix "$RUNNER_TEMP/r33-playwright" install --no-package-lock --ignore-scripts --omit=optional
+            node "$RUNNER_TEMP/r33-playwright/node_modules/playwright/cli.js" --version
+            node "$RUNNER_TEMP/r33-playwright/node_modules/playwright/cli.js" install --with-deps chromium
+            npm --prefix "$RUNNER_TEMP/r33-playwright" ls --all --json > "$evidence/playwright-dependencies.json"
+            icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -name 'lvp_icd*.json' -print -quit)"
+            test -n "$icd" && test -f "$icd"
+            printf '%s\n' "$icd" > "$evidence/vulkan-icd-path.txt"
+            export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
+            vulkaninfo --summary || true
+          } 2>&1 | tee "$evidence/browser-setup.log"
+      - name: Run one actual independent software WebGPU raster comparator (3 views only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r33-playcanvas-evidence"
+          export R33_PLAYCANVAS_SITE="$RUNNER_TEMP/r33-playcanvas-site"
+          export R33_PLAYCANVAS_EVIDENCE="$evidence"
+          export R33_PLAYWRIGHT_ROOT="$RUNNER_TEMP/r33-playwright"
+          icd="$(cat "$evidence/vulkan-icd-path.txt")"
+          unset CHROME_BIN
+          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
+          set +e
+          xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/r33-playcanvas-comparator.cjs 2>&1 | tee "$evidence/actual-browser.log"
+          stages=("${PIPESTATUS[@]}")
+          set -e
+          printf 'browser\t%s\t%s\n' "${stages[0]}" "${stages[1]}" > "$evidence/status.tsv"
+          test "${stages[0]}" = 0 && test "${stages[1]}" = 0
+      - name: Independently verify composited PNG observations and prior CPU evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r33-playcanvas-evidence"
+          set +e
+          python scripts/r33-playcanvas-comparator.py analyze --evidence "$evidence" 2>&1 | tee "$evidence/observations.log"
+          stages=("${PIPESTATUS[@]}")
+          set -e
+          printf 'analysis\t%s\t%s\n' "${stages[0]}" "${stages[1]}" >> "$evidence/status.tsv"
+          test "${stages[0]}" = 0 && test "${stages[1]}" = 0
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          git status --porcelain --untracked-files=all > "$evidence/source-clean.log"
+      - name: Hash captured evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r33-playcanvas-evidence"
+          mkdir -p "$evidence"
+          cd "$evidence"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          cat SHA256SUMS
+      - name: Upload original comparator receipt and captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tria-r33-playcanvas-comparator-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r33-playcanvas-evidence/
+          if-no-files-found: error
+          retention-days: 14
