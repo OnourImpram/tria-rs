@@ -1,0 +1,953 @@
+name: R37 guarded native test-only baselines (temporary)
+on:
+  push:
+    branches:
+      - hezarfen/r37-guarded-native-baselines
+permissions:
+  contents: read
+jobs:
+  physics:
+    name: Physics capsule box flat contact tie guard (${{ matrix.profile }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [debug, release]
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r37-native-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach full test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r37-native-baseline"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "0452a76e5a617618cebd054131260fe559488fc9"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r37-guarded-native-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "0452a76e5a617618cebd054131260fe559488fc9"
+          test "$(git rev-parse HEAD)" = "0452a76e5a617618cebd054131260fe559488fc9"
+          test "$(git rev-parse HEAD^{tree})" = "2dce55f41dd7decbf8aa7cd63d679f1ef79fc663"
+          test "$(git rev-parse HEAD^)" = "adba2a2cb25644afb3b2635ae07ba8c3d5adbd02"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs
+          crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs
+          crates/tria/tests/r37_obj_vertex_color_fidelity.rs
+          packages/tria-web/test/r37-animation-admission.test.mjs
+          packages/tria-web/test/r37-sun-shadow-integers.test.mjs
+          scripts/verify-r37-animation-admission-receipt.py
+          scripts/verify-r37-installed-canvas-type-smoke.py
+          scripts/verify-r37-sun-shadow-integers.py
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          244665574366edb55c3814fdbcb964be5b3f20c31310d2ff1af3fcf9be9ca62b  crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs
+          8c0ddc28e6cd1ff6ed6a74c42ebecc55443c6fcebc7c797535b668ac0bc125be  crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs
+          15bfcea2adc518fde9c50b279e4abc9cd4da13005903e104ca429cb817c61fc4  crates/tria/tests/r37_obj_vertex_color_fidelity.rs
+          0b9d063f8b347efeb4698ceaea8c5b09acdb5e734587f5bc48fa2cecefbbe0de  packages/tria-web/test/r37-animation-admission.test.mjs
+          d05e599afa4d30fa3a231df44d8cb315c42cb87921f3e6e46ae0011a8bb9b751  packages/tria-web/test/r37-sun-shadow-integers.test.mjs
+          d916635b5418b4be938cd86bae9129daf81f43237d19cb594f3966f47ef26eb4  scripts/verify-r37-animation-admission-receipt.py
+          5a080e39a3e0eb4480b429624f97dadd8a51b3448ed2421f90fa9c9163644c7f  scripts/verify-r37-installed-canvas-type-smoke.py
+          b9f044064eda1efdb6020434ecf55f1d27737ba7f7d487c2ee3faaec08686228  scripts/verify-r37-sun-shadow-integers.py
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs crates/tria/tests/r37_obj_vertex_color_fidelity.rs packages/tria-web/test/r37-animation-admission.test.mjs packages/tria-web/test/r37-sun-shadow-integers.test.mjs scripts/verify-r37-animation-admission-receipt.py scripts/verify-r37-installed-canvas-type-smoke.py scripts/verify-r37-sun-shadow-integers.py > "$e/source-fixtures.git-tree.txt"
+          cat <<'GIT_TREE' | LC_ALL=C sort | diff -u - <(LC_ALL=C sort "$e/source-fixtures.git-tree.txt")
+          100644 blob 7524d173e1618e74d3bc43bdd584efa389592a4e	crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs
+          100644 blob 4111153b4767c8566f2b2b804eacf6022ff157bb	crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs
+          100644 blob 668d6006a55a96b512cf9f59a8e1295b99752777	crates/tria/tests/r37_obj_vertex_color_fidelity.rs
+          100644 blob 2ce883f28d64a42855fea57bdaeee2bbcd4b4ed5	packages/tria-web/test/r37-animation-admission.test.mjs
+          100644 blob ef0befc1d2abe944dbc5d2454aba3acefa7f6591	packages/tria-web/test/r37-sun-shadow-integers.test.mjs
+          100644 blob 3871c9658260acabc6becceed679d222e2bab366	scripts/verify-r37-animation-admission-receipt.py
+          100644 blob c501fec0b4600b7b47e8c8ca13fcf30b2fb5eebf	scripts/verify-r37-installed-canvas-type-smoke.py
+          100644 blob a8a2f9740945c7db2fd4dc25fea07dd45fa2cacb	scripts/verify-r37-sun-shadow-integers.py
+          GIT_TREE
+          git diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm
+          for file in crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs crates/tria/tests/r37_obj_vertex_color_fidelity.rs packages/tria-web/test/r37-animation-admission.test.mjs packages/tria-web/test/r37-sun-shadow-integers.test.mjs scripts/verify-r37-animation-admission-receipt.py scripts/verify-r37-installed-canvas-type-smoke.py scripts/verify-r37-sun-shadow-integers.py; do
+            if git cat-file -e "HEAD^:$file" 2>/dev/null; then echo "Unexpected existing path $file"; exit 1; fi
+          done
+          printf '%s\n' 'Test-only source checkpoint: newly added fixture and guard paths only. Prior R36 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh Web build. No production code modified.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record exact Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r37-native-baseline/toolchain.txt"
+      - name: Run exact physics profile and preserve actual exit
+        env:
+          PROFILE: ${{ matrix.profile }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r37-native-baseline"
+          args=(); if [[ "$PROFILE" == release ]]; then args+=(--release); else test "$PROFILE" = debug; fi
+          printf '%s\n' "$PROFILE" > "$e/profile.txt"
+          set +e
+          cargo test --locked "${args[@]}" -p tria-physics --test r37_capsule_box_flat_contact_tie capsule_box_external_flat_tie_uses_symmetric_representative -- --exact --nocapture > "$e/physics.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/physics.exit"
+          cat "$e/physics.log"
+      - name: Require exact 88 rows and guard valid numerical witness or observed no-gap
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r37-native-baseline"
+          cat <<'GUARD' > "$e/physics-guard.py"
+          # R37 guarded external capsule-box closest-interval tie classifier.
+          # Pure stdlib; independent geometry, impulse and complete result checks.
+          import json
+          import math
+          import re
+          import struct
+          
+          R37_TEST = "capsule_box_external_flat_tie_uses_symmetric_representative"
+          R37_CASES = ("full_plateau", "clipped_plateau", "unique_tilt",
+                       "deep_representative", "sensor_plateau", "corner_miss")
+          R37_CANDIDATES = ("full_plateau", "clipped_plateau")
+          R37_BOOL = ("false", "true")
+          R37_ORDER = [(case, side, axis, t, r) for case in R37_CASES
+                       for side in ("-1", "1") for axis in R37_BOOL
+                       if case != "unique_tilt" or axis == "false"
+                       for t in R37_BOOL for r in R37_BOOL]
+          R37_FAULTS = ["/".join(row) for row in R37_ORDER if row[0] in R37_CANDIDATES]
+          R37_KEYS = (
+              "case side axial_reverse translated reverse observed broadphase contacts triggers "
+              "clearance interval_y oracle_normal oracle_depth legacy_point midpoint_point end_pose "
+              "inertia_z actual_point actual_normal actual_depth position velocity omega residual "
+              "opposite_residual"
+          ).split()
+          _R37_NUM = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
+          _R37_ZERO = [0.0, 0.0, 0.0]
+          _R37_RADIUS = 0.25
+          _R37_HALF = 1.0
+          _R37_DT = 1.0 / 64.0
+          _R37_TOL = 2e-5
+          _R37_GEOMETRY_TOL = 2e-6
+          _R37_IZ = 6.0 / 7.0 * (1.0 / 3.0 + 0.25 * 0.25 * 0.25) + 1.0 / 7.0 * (0.4 * 0.25 * 0.25 + 1.0 + 0.75 * 0.25)
+          _R37_INV = 1.0 / _R37_IZ
+          
+          def _r37_f(x):
+              y = struct.unpack("<f", struct.pack("<f", x))[0]
+              assert math.isfinite(y), "nonfinite represented value"
+              return y
+          
+          def _r37_scalar(raw, narrow=True):
+              assert _R37_NUM.fullmatch(raw), "malformed scalar"
+              v = float(raw)
+              assert math.isfinite(v), "nonfinite scalar"
+              return _r37_f(v) if narrow else v
+          
+          def _r37_number(v, narrow=True):
+              assert type(v) in (int, float) and math.isfinite(v), "nonfinite vector value"
+              return _r37_f(v) if narrow else float(v)
+          
+          def _r37_array(raw, count, narrow=True):
+              val = json.loads(raw)
+              assert isinstance(val, list) and len(val) == count, "wrong vector shape"
+              return [_r37_number(x, narrow) for x in val]
+          
+          def _r37_add(a, b):
+              return [_r37_f(x+y) for x, y in zip(a,b)]
+          
+          def _r37_sub(a, b):
+              return [_r37_f(x-y) for x, y in zip(a,b)]
+          
+          def _r37_mul(a, s):
+              return [_r37_f(x*s) for x in a]
+          
+          def _r37_dot(a,b):
+              value = _r37_f(a[0]*b[0])
+              for x,y in zip(a[1:], b[1:]):
+                  value = _r37_f(value + _r37_f(x*y))
+              return value
+          
+          def _r37_cross(a,b):
+              return [_r37_f(_r37_f(a[i]*b[j]) - _r37_f(a[j]*b[i]))
+                      for i,j in ((1,2),(2,0),(0,1))]
+          
+          def _r37_near(a,b,tol):
+              return len(a)==len(b) and math.hypot(*(x-y for x,y in zip(a,b))) <= tol
+          
+          def _r37_close64(a,b):
+              return math.isclose(a,b,rel_tol=1e-11,abs_tol=1e-13)
+          
+          def _r37_quaternion_up(side, tilt, reversed_axis):
+              # Represented public f32 rotation; the actual distance oracle that
+              # follows is independent of the engine's piecewise minimization.
+              q = [1.0,0.0,0.0,side*0.0625] if tilt else [0.0,0.0,0.0,1.0] if reversed_axis else [1.0,0.0,0.0,0.0]
+              for _ in range(2 if tilt else 1):
+                  q = _r37_mul(q, _r37_f(1.0/_r37_f(math.sqrt(_r37_dot(q,q)))))
+              up0 = [0.0,1.0,0.0]
+              twice = _r37_mul(_r37_cross(q[1:],up0),2.0)
+              return _r37_add(_r37_add(up0,_r37_mul(twice,q[0])),_r37_cross(q[1:],twice))
+          
+          def _r37_model(order):
+              case,side,axis,t,_ = order
+              side = int(side)
+              reversed_axis = axis=="true"
+              translation = [1.0,2.0,3.0] if t=="true" else _R37_ZERO
+              half = [0.5,0.5 if case=="clipped_plateau" else 2.0,0.5]
+              x = {"unique_tilt":0.75,"deep_representative":0.125,"corner_miss":0.6875}.get(case,0.625)
+              c_local = [side*x,0.25 if case=="clipped_plateau" else 0.0,0.6875 if case=="corner_miss" else 0.0]
+              v = _R37_ZERO if case=="deep_representative" else [-float(side),0.0,0.0]
+              end = _r37_add(translation,c_local)
+              start = _r37_sub(end,_r37_mul(v,_R37_DT))
+              assert _r37_add(start,_r37_mul(v,_R37_DT))==end
+              assert _r37_dot(_r37_sub(end,start),_r37_sub(end,start))<_R37_RADIUS**2
+              center = [a-b for a,b in zip(end,translation)]
+              up = _r37_quaternion_up(side,case=="unique_tilt",reversed_axis)
+              bounds_ends = [_r37_sub(end,_r37_mul(up,_R37_HALF)),_r37_add(end,_r37_mul(up,_R37_HALF))]
+              for i in range(3):
+                  assert _r37_f(min(p[i] for p in bounds_ends)-_R37_RADIUS)<=_r37_f(translation[i]+half[i])
+                  assert _r37_f(max(p[i] for p in bounds_ends)+_R37_RADIUS)>=_r37_f(translation[i]-half[i])
+              face_x = side*half[0]
+              def point(x,y,z):
+                  return [_r37_f(a+b) for a,b in zip(translation,[x,y,z])]
+              normal = [float(side),0.0,0.0]
+              if case=="unique_tilt":
+                  length = math.hypot(*up)
+                  u = [x/length for x in up]
+                  assert -0.15<u[0]*side<-0.09
+                  close = [a+b for a,b in zip(center,u)]
+                  far = [a-b for a,b in zip(center,u)]
+                  clearance = (close[0]-face_x)*side
+                  assert 0.1<clearance<0.15 and (far[0]-face_x)*side>_R37_RADIUS
+                  assert abs(close[1])<half[1] and abs(far[1])<half[1]
+                  assert abs(close[2])<half[2] and abs(far[2])<half[2]
+                  interval = [close[1],close[1]]
+                  legacy = midpoint = point(face_x,close[1],close[2])
+                  depth = _r37_f(_R37_RADIUS-clearance)
+              else:
+                  assert up==[0.0,-1.0 if reversed_axis else 1.0,0.0]
+                  lo = max(center[1]-_R37_HALF,-half[1])
+                  hi = min(center[1]+_R37_HALF,half[1])
+                  interval = [lo,hi]
+                  assert interval==([-0.5,0.5] if case=="clipped_plateau" else [-1.0,1.0])
+                  first_y = hi if reversed_axis else lo
+                  mid_y = (lo+hi)*0.5
+                  if case=="deep_representative":
+                      face_dist = half[0]-abs(center[0])
+                      assert face_dist==0.375 and face_dist<half[2]-abs(center[2])
+                      assert face_dist<half[1]-max(abs(lo),abs(hi))
+                      clearance,depth=0.0,_r37_f(_R37_RADIUS+face_dist)
+                      legacy=midpoint=point(face_x,first_y,center[2])
+                  else:
+                      dx=(center[0]-face_x)*side
+                      assert dx>0.0
+                      if case=="corner_miss":
+                          dz=center[2]-half[2]
+                          assert dx==dz==0.1875
+                          clearance=math.hypot(dx,dz)
+                          assert clearance-_R37_RADIUS>0.015
+                          depth=0.0
+                          normal=[_r37_f(dx*side/clearance),0.0,_r37_f(dz/clearance)]
+                          legacy=point(face_x,first_y,half[2])
+                          midpoint=point(face_x,mid_y,half[2])
+                      else:
+                          assert dx==0.125 and center[2]==0.0
+                          clearance=dx
+                          depth=_r37_f(_R37_RADIUS-dx)
+                          legacy=point(face_x,first_y,center[2])
+                          midpoint=point(face_x,mid_y,center[2])
+              return {"end":end,"velocity":v,"clearance":clearance,"interval":interval,
+                      "normal":normal,"depth":depth,"legacy":legacy,"midpoint":midpoint}
+          
+          def _r37_response(end,point,side,v):
+              speed=-v[0]*side
+              ly=point[1]-end[1]
+              impulse=speed/(1.0+_R37_INV*ly**2)
+              return [side*(impulse-speed),0.0,0.0],[0.0,0.0,-side*ly*impulse*_R37_INV]
+          
+          def _r37_row(line,order):
+              parts=re.split(r" (?=[a-z_][a-z0-9_]*=)",line)
+              vals=dict(p.split("=",1) for p in parts)
+              assert len(parts)==len(R37_KEYS) and list(vals)==R37_KEYS, "row schema or duplicate field"
+              assert tuple(vals[k] for k in ("case","side","axial_reverse","translated","reverse"))==order, "row order/identity"
+              case,side,_,_,_=order
+              side=int(side)
+              assert vals["broadphase"]=="true"
+              m=_r37_model(order)
+              assert _r37_close64(_r37_scalar(vals["clearance"],False),m["clearance"]), "oracle clearance"
+              assert all(_r37_close64(a,b) for a,b in zip(_r37_array(vals["interval_y"],2,False),m["interval"])), "oracle minimizer interval"
+              assert _r37_array(vals["oracle_normal"],3)==m["normal"], "oracle normal"
+              tol=_R37_GEOMETRY_TOL if case=="unique_tilt" else 0.0
+              assert abs(_r37_scalar(vals["oracle_depth"])-m["depth"])<=tol, "oracle penetration"
+              for k,mk in (("legacy_point","legacy"),("midpoint_point","midpoint")):
+                  assert _r37_near(_r37_array(vals[k],3),m[mk],tol), "oracle witness"
+              assert _r37_array(vals["end_pose"],3)==m["end"], "represented end pose"
+              assert abs(_r37_scalar(vals["inertia_z"])-_R37_INV)<1e-5, "independent transverse inertia"
+              assert re.fullmatch(r"[0-9]+",vals["contacts"]) and re.fullmatch(r"[0-9]+",vals["triggers"])
+              nc,nt=int(vals["contacts"]),int(vals["triggers"])
+              no_solid=case in ("sensor_plateau","corner_miss")
+              assert nc==int(not no_solid) and nt==int(case=="sensor_plateau"), "manifold/trigger count"
+              point,normal,position,velocity,omega=(_r37_array(vals[k],3) for k in
+                  ("actual_point","actual_normal","position","velocity","omega"))
+              depth,residual,opposite=(_r37_scalar(vals[k]) for k in
+                  ("actual_depth","residual","opposite_residual"))
+              fault=False
+              if no_solid:
+                  assert vals["observed"]=="control" and point==normal==_R37_ZERO and depth==residual==opposite==0.0
+                  assert position==m["end"] and velocity==m["velocity"] and omega==_R37_ZERO, "unchanged sensor/miss state"
+              else:
+                  assert _r37_near(normal,m["normal"],tol) and abs(depth-m["depth"])<=tol, "actual depth and normalized direction"
+                  legacy=_r37_near(point,m["legacy"],tol)
+                  midpoint=_r37_near(point,m["midpoint"],tol)
+                  if case in R37_CANDIDATES:
+                      assert legacy!=midpoint, "exact external witness class"
+                      assert vals["observed"]==("legacy" if legacy else "midpoint")
+                      fault=legacy
+                  else:
+                      assert legacy and midpoint and vals["observed"]=="control", "unique/deep control changed"
+                  want_v,want_w=_r37_response(m["end"],m["legacy"] if legacy else m["midpoint"],side,m["velocity"])
+                  assert _r37_near(velocity,want_v,_R37_TOL) and _r37_near(omega,want_w,_R37_TOL), "analytic impulse/torque"
+                  separation=_r37_f(max(_r37_f(m["depth"]-_r37_f(0.005)),0.0)*_r37_f(0.2))
+                  target=_r37_add(m["end"],_r37_mul(m["normal"],separation))
+                  assert _r37_near(position,target,tol), "unchanged normal positional correction"
+                  arm=_r37_sub(point,m["end"])
+                  independent_residual=_r37_dot(_r37_add(velocity,_r37_cross(omega,arm)),normal)
+                  assert abs(residual-independent_residual)<2e-7 and abs(residual)<_R37_TOL, "solved normal witness"
+                  if case=="full_plateau" and legacy:
+                      opposite_arm=[arm[0],-arm[1],arm[2]]
+                      want_opposite=_r37_dot(_r37_add(velocity,_r37_cross(omega,opposite_arm)),normal)
+                      assert abs(opposite-want_opposite)<2e-7 and opposite < -1.3 and abs(omega[2])>0.6, "opposite cap closing"
+                  else:
+                      assert opposite==0.0
+                  if case=="full_plateau" and midpoint:
+                      assert velocity==omega==_R37_ZERO, "exact centered impulse"
+              return vals,fault
+          
+          def classify_r37_physics(log,rc):
+              rows=[]
+              faults=[]
+              try:
+                  actual=[line[line.index("R37_PLATEAU ")+len("R37_PLATEAU "):].strip()
+                          for line in log.splitlines() if "R37_PLATEAU " in line]
+                  assert len(actual)==88, "incomplete/extra guarded row inventory"
+                  for line,order in zip(actual,R37_ORDER):
+                      vals,fault=_r37_row(line, order)
+                      rows.append(vals)
+                      if fault:
+                          faults.append("/".join(order))
+                  markers=[]
+                  for line in log.splitlines():
+                      if "R37_PLATEAU_COMPLETE" in line:
+                          part=line[line.index("R37_PLATEAU_COMPLETE"):].strip()
+                          marker=re.fullmatch(r"R37_PLATEAU_COMPLETE rows=88 controls=56 candidates=32 faults=(\[[^\]\r\n]*\])",part)
+                          assert marker, "malformed completion marker"
+                          markers.append(json.loads(marker.group(1)))
+                  assert markers==[faults], "completion fault inventory disagreement"
+                  red_result="test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;"
+                  green_result="test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;"
+                  assert log.count("test result: ")==1, "wrong harness count"
+                  if faults==R37_FAULTS:
+                      panic="R37 guarded external capsule box minimizing-interval endpoint bias: "+json.dumps(R37_FAULTS)
+                      assert rc==101 and log.count(panic)==1 and log.count("panicked at ")==1
+                      assert log.count(red_result)==1 and re.search(r"thread '"+R37_TEST+r"'[^\r\n]* panicked at ",log)
+                      verdict="confirmed_guarded_red"
+                  elif not faults:
+                      assert rc==0 and log.count(green_result)==1
+                      assert "panicked at " not in log and "R37 guarded external capsule box minimizing-interval endpoint bias:" not in log
+                      verdict="no_gap"
+                  else:
+                      raise AssertionError("partial/mixed candidate outcomes")
+                  return {"verdict":verdict,"rc":rc,"rows":rows,"faults":faults,"controls":56,"candidates":32}
+              except (AssertionError,ValueError,OverflowError,IndexError,KeyError,struct.error,TypeError) as exc:
+                  return {"verdict":"inconclusive_guard_or_compile","rc":rc,"rows":rows,"faults":faults,
+                          "reason":str(exc) or type(exc).__name__}
+          GUARD
+          test "$(sha256sum "$e/physics-guard.py" | cut -d' ' -f1)" = "0632f445f513ecb87918fc50551bc5b6101cfa626ea4128aec21f88a71b50a17"
+          python3 - "$e" <<'PY'
+          import json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);assert __debug__
+          ns={};exec(compile((root/"physics-guard.py").read_text(),"physics-guard.py","exec"),ns)
+          report=ns["classify_r37_physics"]((root/"physics.log").read_text(errors="strict"),int((root/"physics.exit").read_text()))
+          (root/"physics-classification.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2));sys.exit(0 if report["verdict"] in ("confirmed_guarded_red","no_gap") else 1)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r37-native-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r37-physics-${{ matrix.profile }}
+          path: ${{ runner.temp }}/r37-native-baseline
+          if-no-files-found: error
+  assets:
+    name: Native OBJ vertex color fidelity guarded baseline
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r37-native-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach full test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r37-native-baseline"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "0452a76e5a617618cebd054131260fe559488fc9"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r37-guarded-native-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "0452a76e5a617618cebd054131260fe559488fc9"
+          test "$(git rev-parse HEAD)" = "0452a76e5a617618cebd054131260fe559488fc9"
+          test "$(git rev-parse HEAD^{tree})" = "2dce55f41dd7decbf8aa7cd63d679f1ef79fc663"
+          test "$(git rev-parse HEAD^)" = "adba2a2cb25644afb3b2635ae07ba8c3d5adbd02"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs
+          crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs
+          crates/tria/tests/r37_obj_vertex_color_fidelity.rs
+          packages/tria-web/test/r37-animation-admission.test.mjs
+          packages/tria-web/test/r37-sun-shadow-integers.test.mjs
+          scripts/verify-r37-animation-admission-receipt.py
+          scripts/verify-r37-installed-canvas-type-smoke.py
+          scripts/verify-r37-sun-shadow-integers.py
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          244665574366edb55c3814fdbcb964be5b3f20c31310d2ff1af3fcf9be9ca62b  crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs
+          8c0ddc28e6cd1ff6ed6a74c42ebecc55443c6fcebc7c797535b668ac0bc125be  crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs
+          15bfcea2adc518fde9c50b279e4abc9cd4da13005903e104ca429cb817c61fc4  crates/tria/tests/r37_obj_vertex_color_fidelity.rs
+          0b9d063f8b347efeb4698ceaea8c5b09acdb5e734587f5bc48fa2cecefbbe0de  packages/tria-web/test/r37-animation-admission.test.mjs
+          d05e599afa4d30fa3a231df44d8cb315c42cb87921f3e6e46ae0011a8bb9b751  packages/tria-web/test/r37-sun-shadow-integers.test.mjs
+          d916635b5418b4be938cd86bae9129daf81f43237d19cb594f3966f47ef26eb4  scripts/verify-r37-animation-admission-receipt.py
+          5a080e39a3e0eb4480b429624f97dadd8a51b3448ed2421f90fa9c9163644c7f  scripts/verify-r37-installed-canvas-type-smoke.py
+          b9f044064eda1efdb6020434ecf55f1d27737ba7f7d487c2ee3faaec08686228  scripts/verify-r37-sun-shadow-integers.py
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs crates/tria/tests/r37_obj_vertex_color_fidelity.rs packages/tria-web/test/r37-animation-admission.test.mjs packages/tria-web/test/r37-sun-shadow-integers.test.mjs scripts/verify-r37-animation-admission-receipt.py scripts/verify-r37-installed-canvas-type-smoke.py scripts/verify-r37-sun-shadow-integers.py > "$e/source-fixtures.git-tree.txt"
+          cat <<'GIT_TREE' | LC_ALL=C sort | diff -u - <(LC_ALL=C sort "$e/source-fixtures.git-tree.txt")
+          100644 blob 7524d173e1618e74d3bc43bdd584efa389592a4e	crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs
+          100644 blob 4111153b4767c8566f2b2b804eacf6022ff157bb	crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs
+          100644 blob 668d6006a55a96b512cf9f59a8e1295b99752777	crates/tria/tests/r37_obj_vertex_color_fidelity.rs
+          100644 blob 2ce883f28d64a42855fea57bdaeee2bbcd4b4ed5	packages/tria-web/test/r37-animation-admission.test.mjs
+          100644 blob ef0befc1d2abe944dbc5d2454aba3acefa7f6591	packages/tria-web/test/r37-sun-shadow-integers.test.mjs
+          100644 blob 3871c9658260acabc6becceed679d222e2bab366	scripts/verify-r37-animation-admission-receipt.py
+          100644 blob c501fec0b4600b7b47e8c8ca13fcf30b2fb5eebf	scripts/verify-r37-installed-canvas-type-smoke.py
+          100644 blob a8a2f9740945c7db2fd4dc25fea07dd45fa2cacb	scripts/verify-r37-sun-shadow-integers.py
+          GIT_TREE
+          git diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm
+          for file in crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs crates/tria/tests/r37_obj_vertex_color_fidelity.rs packages/tria-web/test/r37-animation-admission.test.mjs packages/tria-web/test/r37-sun-shadow-integers.test.mjs scripts/verify-r37-animation-admission-receipt.py scripts/verify-r37-installed-canvas-type-smoke.py scripts/verify-r37-sun-shadow-integers.py; do
+            if git cat-file -e "HEAD^:$file" 2>/dev/null; then echo "Unexpected existing path $file"; exit 1; fi
+          done
+          printf '%s\n' 'Test-only source checkpoint: newly added fixture and guard paths only. Prior R36 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh Web build. No production code modified.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record exact Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r37-native-baseline/toolchain.txt"
+      - name: Run exact eleven native tests and preserve actual exit
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r37-native-baseline"
+          set +e
+          cargo test --locked -p tria --no-default-features --features assets --test r37_obj_vertex_color_fidelity -- --test-threads=1 > "$e/assets.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/assets.exit"
+          cat "$e/assets.log"
+      - name: Require exact three positive controls and five named specific red assertions or observed no-gap
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r37-native-baseline"
+          cat <<'GUARD' > "$e/assets-guard.py"
+          import json, re
+          POS=["r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved","r37_obj_color_explicit_native_mesh_renders_and_exports_control","r37_obj_color_fully_uncolored_absence_survives_import_and_export"]
+          RED={"r37_obj_color_mesh_stream_matches_legacy_sidecar_at_seams":["OBJ batch lost decoded vertex colors from MeshData","left: None","right: Some("],"r37_obj_color_facade_stage_preserves_linear_rgba_and_white_fill":["OBJ facade stage lost parsed RGB(A) vertex stream","left: None","right: Some("],"r37_obj_color_unlit_cpu_frame_matches_explicit_native_reference":["OBJ vertex colors lost at actual CPU center","left: [255, 255, 255, 255]","right: [255, 0, 0, 255]"],"r37_obj_color_glb_roundtrip_preserves_linear_rgba":["OBJ to GLB lost authored COLOR_0"],"r37_obj_color_native_obj_writer_reimport_preserves_render_rgb":["native OBJ writer reimport lost colors from render mesh","left: None","right: Some("]}
+          ALL=set(POS)|set(RED)
+          TARGET="r37_obj_vertex_color_fidelity"
+          
+          def classify(log, rc):
+              def require(condition, message):
+                  if not condition:
+                      raise ValueError(message)
+              try:
+                  require(rc in (0,101), "unexpected exit")
+                  require(len(re.findall(r"(?m)^\s*Running tests/"+TARGET+r"\.rs \([^\n]+\)\s*$",log))==1, "exact native test harness")
+                  require(len(re.findall(r"(?m)^running 8 tests\s*$",log))==1, "exact test inventory")
+                  rows=re.findall(r"(?m)^test (\w+) \.\.\. (ok|FAILED|ignored)\s*$",log)
+                  require(len(rows)==8 and len(set(n for n,_ in rows))==8 and set(n for n,_ in rows)==ALL,"exact eight named rows")
+                  require("could not compile" not in log and not re.search(r"(?m)^error(?:\[E\d+\])?: (?!test failed, to rerun pass `-p tria --test "+TARGET+r"`\s*$)",log), "no compile/setup error")
+                  states=dict(rows)
+                  require(all(states[n]=="ok" for n in POS),"all three positive controls")
+                  require(len(re.findall(r"(?m)^test result: ",log))==1,"one harness summary")
+                  if rc==0:
+                      require(all(v=="ok" for v in states.values()),"exact no-gap rows")
+                      require(log.count("test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;")==1 and "panicked at " not in log,"exact no-gap summary")
+                      return {"status":"observed_no_gap","exit":rc,"rows":rows}
+                  require(all(states[n]=="FAILED" for n in RED),"exact five desired failures; inspect any different result explicitly")
+                  require(log.count("test result: FAILED. 3 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out;")==1,"exact failure summary")
+                  require(log.count("panicked at ")==5,"exact panic count")
+                  blocks=re.findall(r"(?ms)^---- (r37_obj_color_\w+) stdout ----\s*\n(.*?)(?=^---- r37_obj_color_\w+ stdout ----|^failures:\s*$|\Z)",log)
+                  require(len(blocks)==5 and set(n for n,_ in blocks)==set(RED),"exact five named blocks")
+                  for n,block in blocks:
+                      require(len(re.findall(r"thread '"+re.escape(n)+r"'[^\r\n]* panicked at crates/tria/tests/"+TARGET+r"\.rs:\d+:\d+:\s*$",block,re.M))==1,n+" named fixture panic")
+                      marker=RED[n][0]
+                      if len(RED[n])==1:
+                          require(len(re.findall(r"(?m)^"+re.escape(marker)+r"\s*$",block))==1,n+" exact COLOR_0 omission sentinel")
+                      else:
+                          require(len(re.findall(r"(?m)^assertion `left == right` failed: "+re.escape(marker)+r"\s*$",block))==1,n+" exact assertion marker")
+                          left,right=RED[n][1:]
+                          require(len(re.findall(r"(?m)^\s*"+re.escape(left)+r"\s*$",block))==1,n+" exact actual value")
+                          if right=="right: Some(":
+                              require(len(re.findall(r"(?m)^\s*right: Some\(\[\[.+\]\]\)\s*$",block))==1,n+" expected nonempty colors")
+                          else:
+                              require(len(re.findall(r"(?m)^\s*"+re.escape(right)+r"\s*$",block))==1,n+" exact expected red pixel")
+                  failed=re.findall(r"(?m)^\s{4}(r37_obj_color_\w+)\s*$",log)
+                  require(len(failed)==5 and set(failed)==set(RED),"exact harness failure list")
+                  require(log.count("error: test failed, to rerun pass `-p tria --test "+TARGET+"`")==1,"exact native cargo failure footer")
+                  return {"status":"confirmed_guarded_red","exit":rc,"rows":rows}
+              except Exception as e:
+                  return {"status":"inconclusive","exit":rc,"reason":str(e)}
+          GUARD
+          test "$(sha256sum "$e/assets-guard.py" | cut -d' ' -f1)" = "1db79681a7d5a5719459e99c165fd8a1e20ee55ef5d99e908abb89df2610f32a"
+          python3 - "$e" <<'PY'
+          import json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);assert __debug__
+          ns={};exec(compile((root/"assets-guard.py").read_text(),"assets-guard.py","exec"),ns)
+          report=ns["classify"]((root/"assets.log").read_text(errors="strict"),int((root/"assets.exit").read_text()))
+          (root/"assets-classification.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2));sys.exit(0 if report["status"] in ("confirmed_guarded_red","observed_no_gap") else 1)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r37-native-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r37-assets
+          path: ${{ runner.temp }}/r37-native-baseline
+          if-no-files-found: error
+  renderer:
+    name: Native orthographic mesh view ray guard (${{ matrix.backend }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [cpu, gpu]
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r37-native-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach full test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r37-native-baseline"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "0452a76e5a617618cebd054131260fe559488fc9"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r37-guarded-native-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "0452a76e5a617618cebd054131260fe559488fc9"
+          test "$(git rev-parse HEAD)" = "0452a76e5a617618cebd054131260fe559488fc9"
+          test "$(git rev-parse HEAD^{tree})" = "2dce55f41dd7decbf8aa7cd63d679f1ef79fc663"
+          test "$(git rev-parse HEAD^)" = "adba2a2cb25644afb3b2635ae07ba8c3d5adbd02"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs
+          crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs
+          crates/tria/tests/r37_obj_vertex_color_fidelity.rs
+          packages/tria-web/test/r37-animation-admission.test.mjs
+          packages/tria-web/test/r37-sun-shadow-integers.test.mjs
+          scripts/verify-r37-animation-admission-receipt.py
+          scripts/verify-r37-installed-canvas-type-smoke.py
+          scripts/verify-r37-sun-shadow-integers.py
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          244665574366edb55c3814fdbcb964be5b3f20c31310d2ff1af3fcf9be9ca62b  crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs
+          8c0ddc28e6cd1ff6ed6a74c42ebecc55443c6fcebc7c797535b668ac0bc125be  crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs
+          15bfcea2adc518fde9c50b279e4abc9cd4da13005903e104ca429cb817c61fc4  crates/tria/tests/r37_obj_vertex_color_fidelity.rs
+          0b9d063f8b347efeb4698ceaea8c5b09acdb5e734587f5bc48fa2cecefbbe0de  packages/tria-web/test/r37-animation-admission.test.mjs
+          d05e599afa4d30fa3a231df44d8cb315c42cb87921f3e6e46ae0011a8bb9b751  packages/tria-web/test/r37-sun-shadow-integers.test.mjs
+          d916635b5418b4be938cd86bae9129daf81f43237d19cb594f3966f47ef26eb4  scripts/verify-r37-animation-admission-receipt.py
+          5a080e39a3e0eb4480b429624f97dadd8a51b3448ed2421f90fa9c9163644c7f  scripts/verify-r37-installed-canvas-type-smoke.py
+          b9f044064eda1efdb6020434ecf55f1d27737ba7f7d487c2ee3faaec08686228  scripts/verify-r37-sun-shadow-integers.py
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs crates/tria/tests/r37_obj_vertex_color_fidelity.rs packages/tria-web/test/r37-animation-admission.test.mjs packages/tria-web/test/r37-sun-shadow-integers.test.mjs scripts/verify-r37-animation-admission-receipt.py scripts/verify-r37-installed-canvas-type-smoke.py scripts/verify-r37-sun-shadow-integers.py > "$e/source-fixtures.git-tree.txt"
+          cat <<'GIT_TREE' | LC_ALL=C sort | diff -u - <(LC_ALL=C sort "$e/source-fixtures.git-tree.txt")
+          100644 blob 7524d173e1618e74d3bc43bdd584efa389592a4e	crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs
+          100644 blob 4111153b4767c8566f2b2b804eacf6022ff157bb	crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs
+          100644 blob 668d6006a55a96b512cf9f59a8e1295b99752777	crates/tria/tests/r37_obj_vertex_color_fidelity.rs
+          100644 blob 2ce883f28d64a42855fea57bdaeee2bbcd4b4ed5	packages/tria-web/test/r37-animation-admission.test.mjs
+          100644 blob ef0befc1d2abe944dbc5d2454aba3acefa7f6591	packages/tria-web/test/r37-sun-shadow-integers.test.mjs
+          100644 blob 3871c9658260acabc6becceed679d222e2bab366	scripts/verify-r37-animation-admission-receipt.py
+          100644 blob c501fec0b4600b7b47e8c8ca13fcf30b2fb5eebf	scripts/verify-r37-installed-canvas-type-smoke.py
+          100644 blob a8a2f9740945c7db2fd4dc25fea07dd45fa2cacb	scripts/verify-r37-sun-shadow-integers.py
+          GIT_TREE
+          git diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm
+          for file in crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs crates/tria/tests/r37_obj_vertex_color_fidelity.rs packages/tria-web/test/r37-animation-admission.test.mjs packages/tria-web/test/r37-sun-shadow-integers.test.mjs scripts/verify-r37-animation-admission-receipt.py scripts/verify-r37-installed-canvas-type-smoke.py scripts/verify-r37-sun-shadow-integers.py; do
+            if git cat-file -e "HEAD^:$file" 2>/dev/null; then echo "Unexpected existing path $file"; exit 1; fi
+          done
+          printf '%s\n' 'Test-only source checkpoint: newly added fixture and guard paths only. Prior R36 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh Web build. No production code modified.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record exact Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r37-native-baseline/toolchain.txt"
+      - name: Install standard Linux renderer dependencies and pin software Vulkan for GPU lane
+        env:
+          BACKEND: ${{ matrix.backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r37-native-baseline"
+          sudo apt-get update 2>&1 | tee "$e/apt-update.log"
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev 2>&1 | tee "$e/apt-install.log"
+          if [[ "$BACKEND" == gpu ]]; then
+            shopt -s nullglob
+            icds=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+            test "${#icds[@]}" = 1
+            mkdir -p "$RUNNER_TEMP/r37-xdg"
+            chmod 700 "$RUNNER_TEMP/r37-xdg"
+            printf 'VK_DRIVER_FILES=%s\nVK_ICD_FILENAMES=%s\nWGPU_BACKEND=vulkan\nTRIA_R37_REQUIRE_SOFTWARE_VULKAN=1\nXDG_RUNTIME_DIR=%s\n' "${icds[0]}" "${icds[0]}" "$RUNNER_TEMP/r37-xdg" | tee -a "$GITHUB_ENV" > "$e/vulkan-env.txt"
+            { cat "${icds[0]}"; dpkg-query -W mesa-vulkan-drivers; } | tee "$e/vulkan-toolchain.txt"
+          else
+            test "$BACKEND" = cpu
+          fi
+      - name: Run exact selected renderer actual native test and preserve actual exit
+        env:
+          BACKEND: ${{ matrix.backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r37-native-baseline"
+          printf '%s\n' "$BACKEND" > "$e/renderer-mode.txt"
+          set +e
+          if [[ "$BACKEND" == cpu ]]; then
+            cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r37_orthographic_mesh_view_ray cpu_orthographic_mesh_shading_uses_parallel_view_rays -- --exact --nocapture --test-threads=1 > "$e/cpu.log" 2>&1
+            rc=$?
+          elif [[ "$BACKEND" == gpu ]]; then
+            cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r37_orthographic_mesh_view_ray gpu_orthographic_mesh_shading_uses_parallel_view_rays -- --ignored --exact --nocapture --test-threads=1 > "$e/gpu.log" 2>&1
+            rc=$?
+          else
+            exit 1
+          fi
+          set -e
+          printf '%s\n' "$rc" > "$e/$BACKEND.exit"
+          cat "$e/$BACKEND.log"
+      - name: Require exact independent numeric, geometry and real adapter guards
+        env:
+          BACKEND: ${{ matrix.backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r37-native-baseline"
+          cat <<'GUARD' > "$e/renderer-guard.py"
+          """Strict guarded R37 orthographic mesh view-ray baseline classifier.
+          
+          Source-only parser, no native execution. Accept only complete expected-red
+          or complete no-gap images with every independent positive guard and adapter.
+          Usage: guard.py cpu|gpu <raw-log> <cargo-exit> <receipt-json>.
+          """
+          import json
+          import pathlib
+          import re
+          import sys
+          
+          CASES = {"z_unit": 576, "z_zoom": 2304, "x_unit": 576}
+          SHIFTS = ("0", "4", "-4")
+          MODES = {("WebGpuFull", "1"), ("WebGpuFull", "4"), ("WebGl2Downlevel", "1")}
+          MODE = r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+          RGBA = r"(\[[0-9, ]+\])"
+          PREFIX = "R37_ORTHO_VIEW_"
+          RED = (255, 0, 0, 255)
+          GREEN = (0, 255, 0, 255)
+          BLUE = (0, 0, 255, 255)
+          GRAY = (153, 153, 153, 255)
+          TERMINAL = "R37_ORTHOGRAPHIC_MESH_VIEW_RAY_RED"
+          WITNESS = re.compile(
+              PREFIX + "WITNESS " + MODE + r" case=(\w+) shift=(-?\d+) kind=(matcap|pbr)"
+              r" coverage=(\d+) same_vp=true reference_diff=(\d+) legacy_diff=(\d+) separation=(\d+)"
+              r" depth=(exact|na) pick=(exact|na) worker=(exact|na) actual=" + RGBA
+              + " expected=" + RGBA + " legacy=" + RGBA
+          )
+          CONTROL = re.compile(
+              PREFIX + "CONTROL " + MODE + r" case=(\w+) shift=(-?\d+) kind=(\w+)"
+              r" coverage=(\d+) same_vp=true oracle=true depth=(exact|na) center=" + RGBA
+          )
+          REFERENCE = re.compile(
+              PREFIX + "REFERENCE " + MODE + r" case=(\w+) coverage=(\d+) matcap=" + RGBA
+              + " pbr=" + RGBA
+          )
+          PERSPECTIVE = re.compile(
+              PREFIX + "PERSPECTIVE " + MODE + r" shift=(-?\d+) kind=(matcap|pbr)"
+              r" coverage=(\d+) legacy_diff=0( reference_diff=0)? center=" + RGBA
+          )
+          ADAPTER = re.compile(
+              PREFIX + r"ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\S+) (AdapterInfo \{[^\n]+\})"
+          )
+          SUMMARY = re.compile(
+              PREFIX + r"SUMMARY (CPU|GPU) witnesses=(\d+) controls=(\d+) differing=(\d+)"
+          )
+          
+          def require(condition, label):
+              if not condition:
+                  raise ValueError(label)
+          
+          def rgba(text):
+              values = tuple(int(v.strip()) for v in text[1:-1].split(","))
+              require(len(values) == 4 and all(0 <= v <= 255 for v in values), "RGBA")
+              return values
+          
+          def gray(p, low, high):
+              return p[3] == 255 and p[0] == p[1] == p[2] and low <= p[0] <= high
+          
+          def older(shift):
+              return GREEN if shift == "0" else BLUE if int(shift) > 0 else RED
+          
+          def classify(log, rc, gpu):
+              try:
+                  return _classify(log, rc, gpu)
+              except (ValueError, AssertionError, KeyError, TypeError) as exc:
+                  return {"status": "inconclusive", "cargo_exit": rc,
+                          "mode": "GPU" if gpu else "CPU", "reason": str(exc)}
+          
+          def _classify(log, rc, gpu):
+              require(rc in (0, 101), "actual named test exit code")
+              require("NOT RUN" not in log, "missing adapter")
+              kind = "GPU" if gpu else "CPU"
+              test = kind.lower() + "_orthographic_mesh_shading_uses_parallel_view_rays"
+              require(re.findall(r"(?m)^test (\w+) \.\.\.", log) == [test],
+                      "single exact named test")
+              modes = {"CPU"} if not gpu else {f"GPU {t} samples={s}" for t, s in MODES}
+              want_w, want_c = set(), set()
+              for mode in modes:
+                  for c in CASES:
+                      for shift in SHIFTS:
+                          want_w.add((mode, c, shift, "pbr"))
+                          for name in ("legacy_matcap", "legacy_pbr"):
+                              want_c.add((mode, c, shift, name))
+                          if shift == "0":
+                              want_c.add((mode, c, shift, "matcap_center"))
+                          else:
+                              want_w.add((mode, c, shift, "matcap"))
+                              for name in ("unlit_shift", "normal_shift", "depth_shift"):
+                                  want_c.add((mode, c, shift, name))
+              want_r = {(m, c) for m in modes for c in CASES}
+              want_p = {(m, s, k) for m in modes for s in ("3", "-3") for k in ("matcap", "pbr")}
+              n = 3 if gpu else 1
+              require((len(want_w), len(want_c), len(want_r), len(want_p)) ==
+                      (15*n, 39*n, 3*n, 4*n), "expected inventory")
+              markers = [line[line.index(PREFIX):].strip() for line in log.splitlines() if PREFIX in line]
+              require(len(markers) == len(want_w) + len(want_c) + len(want_r) + len(want_p)
+                      + (3 if gpu else 0) + 1, "complete marker inventory")
+              refs, controls, witnesses, perspectives, adapters, ends = {}, {}, {}, {}, {}, []
+              geometry = "na" if gpu else "exact"
+              for line in markers:
+                  if (m := REFERENCE.fullmatch(line)):
+                      mode, c, cov, matcap, pbr = m.groups()
+                      key = (mode, c)
+                      require(key in want_r and key not in refs, "reference key")
+                      require(int(cov) == CASES[c] and rgba(matcap) == GREEN and rgba(pbr) == GRAY,
+                              "independent solid reference")
+                      refs[key] = {"key": list(key), "coverage": int(cov), "matcap": list(rgba(matcap)),
+                                   "pbr": list(rgba(pbr))}
+                  elif (m := CONTROL.fullmatch(line)):
+                      mode, c, shift, name, cov, depth, center = m.groups()
+                      key = (mode, c, shift, name)
+                      require(key in want_c and key not in controls, "control key")
+                      require(int(cov) == CASES[c] and depth == geometry, "control coverage and depth")
+                      center = rgba(center)
+                      if name == "legacy_matcap":
+                          require(center == older(shift), "legacy combined-only Matcap")
+                      elif name == "legacy_pbr":
+                          require(gray(center, 152, 154) if shift == "0" else gray(center, 53, 60),
+                                  "combined-only analytic GGX center")
+                      elif name == "matcap_center":
+                          require(center == GREEN, "centered Matcap positive")
+                      elif name == "unlit_shift":
+                          require(center == (255, 0, 255, 255), "unlit positive")
+                      elif name == "normal_shift":
+                          require(center[0] == center[1] and center[0] in (127, 128)
+                                  and center[2:] == (255, 255), "normal positive")
+                      elif name == "depth_shift":
+                          require(gray(center, 127, 128), "depth positive")
+                      else:
+                          raise ValueError("unknown control kind")
+                      controls[key] = {"key": list(key), "coverage": int(cov), "center": list(center),
+                                       "same_vp": True, "oracle": True, "depth": depth}
+                  elif (m := WITNESS.fullmatch(line)):
+                      (mode, c, shift, name, cov, ref_diff, old_diff, sep,
+                       depth, pick, worker, actual, expected, legacy) = m.groups()
+                      key = (mode, c, shift, name)
+                      require(key in want_w and key not in witnesses, "witness key")
+                      cov, ref_diff, old_diff, sep = map(int, (cov, ref_diff, old_diff, sep))
+                      require(cov == CASES[c] and depth == pick == worker == geometry
+                              and 0 < sep <= cov and 0 <= ref_diff <= cov and 0 <= old_diff <= cov,
+                              "witness geometry and separation")
+                      actual, expected, legacy = map(rgba, (actual, expected, legacy))
+                      if name == "matcap":
+                          require(sep == cov and expected == GREEN and legacy == older(shift),
+                                  "exact independent Matcap references")
+                      else:
+                          require(expected == GRAY and
+                                  (gray(legacy, 152, 154) if shift == "0" else gray(legacy, 53, 60)),
+                                  "independent directional GGX reference")
+                      if rc == 101:
+                          require((ref_diff, old_diff) == (sep, 0) and actual == legacy,
+                                  "actual exact old eye-relative image")
+                      else:
+                          require((ref_diff, old_diff) == (0, sep) and actual == expected,
+                                  "actual exact desired parallel-ray image")
+                      witnesses[key] = {
+                          "key": list(key), "coverage": cov, "reference_diff": ref_diff,
+                          "legacy_diff": old_diff, "separation": sep, "same_vp": True,
+                          "depth": depth, "pick": pick, "worker": worker,
+                          "actual": list(actual), "expected": list(expected), "legacy": list(legacy)}
+                  elif (m := PERSPECTIVE.fullmatch(line)):
+                      mode, shift, name, cov, ref_exact, center = m.groups()
+                      key = (mode, shift, name)
+                      require(key in want_p and key not in perspectives, "perspective key")
+                      cov = int(cov)
+                      center = rgba(center)
+                      require(0 < cov <= 4096, "nonempty perspective")
+                      if name == "matcap":
+                          require(ref_exact is not None and center == older(shift),
+                                  "perspective independent pure Matcap")
+                      else:
+                          require(ref_exact is None and gray(center, 65, 73),
+                                  "perspective analytic old GGX")
+                      perspectives[key] = {"key": list(key), "coverage": cov, "center": list(center),
+                                           "legacy_diff": 0, "reference_exact": ref_exact is not None}
+                  elif (m := ADAPTER.fullmatch(line)):
+                      tier, samples, hdr, info = m.groups()
+                      key = (tier, samples)
+                      require(gpu and key in MODES and key not in adapters, "adapter key")
+                      require(hdr == "Rgba16Float" and "device_type: Cpu" in info
+                              and "backend: Vulkan" in info and 'driver: "llvmpipe"' in info,
+                              "strict actual required Vulkan software adapter")
+                      adapters[key] = (hdr, info)
+                  elif (m := SUMMARY.fullmatch(line)):
+                      ends.append((m[1], *map(int, m.groups()[1:])))
+                  else:
+                      raise ValueError("unknown/malformed marker: " + line[:180])
+              require(set(refs) == want_r and set(controls) == want_c and set(witnesses) == want_w
+                      and set(perspectives) == want_p, "complete unique named rows")
+              require(set(adapters) == (MODES if gpu else set()), "complete actual adapter inventory")
+              for key, row in witnesses.items():
+                  mode, c, shift, name = key
+                  legacy_kind = "legacy_" + name
+                  require(row["legacy"] == controls[(mode, c, shift, legacy_kind)]["center"],
+                          "exact witness old reference and control")
+              for mode in modes:
+                  for shift in ("3", "-3"):
+                      require(perspectives[(mode, shift, "matcap")]["coverage"] ==
+                              perspectives[(mode, shift, "pbr")]["coverage"], "perspective geometry")
+              differing = len(want_w) if rc == 101 else 0
+              require(ends == [(kind, len(want_w), len(want_c) + len(want_p), differing)]
+                      and SUMMARY.fullmatch(markers[-1]), "terminal summary after all guards")
+              summaries = re.findall(
+                  r"(?m)^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; "
+                  r"(\d+) measured; (\d+) filtered out; finished in [0-9.]+s\s*$", log)
+              expect = ("FAILED", "0", "1", "0", "0", "1") if rc == 101 else ("ok", "1", "0", "0", "0", "1")
+              require(summaries == [expect], "exact Rust named result")
+              panics = re.findall(r"(?m)^thread '[^'\n]+'(?: \(\d+\))? panicked at [^\n]*$", log)
+              if rc == 101:
+                  require(len(panics) == 1 and re.fullmatch(
+                      r"thread '" + test + r"'(?: \(\d+\))? panicked at "
+                      r"(?:crates/tria-wgpu/)?tests/r37_orthographic_mesh_view_ray\.rs:\d+:\d+:",
+                      panics[0]), "single intended terminal panic")
+                  require(log.count(TERMINAL) == 1 and "assertion \x60left == right\x60 failed: " + TERMINAL in log,
+                          "intended terminal exact message")
+                  require(re.findall(r"(?m)^\s*left: (\d+)\s*$", log) == [str(differing)]
+                          and re.findall(r"(?m)^\s*right: (\d+)\s*$", log) == ["0"], "terminal exact left/right")
+                  want_errors = {
+                      f"{m} case={c} shift={s} kind={k} reference_diff={v['reference_diff']}"
+                      for (m, c, s, k), v in witnesses.items()}
+                  errors = re.findall(
+                      r'(?m)^\s+"((?:CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14]) '
+                      r'case=\w+ shift=-?\d+ kind=(?:matcap|pbr) reference_diff=\d+)",?\s*$', log)
+                  require(len(errors) == len(set(errors)) == len(want_errors)
+                          and set(errors) == want_errors, "terminal exact failure vector")
+                  require(log.index(markers[-1]) < log.index(panics[0]) < log.index(TERMINAL),
+                          "all guards precede terminal panic")
+                  status = "confirmed_guarded_red"
+              else:
+                  require(not panics and TERMINAL not in log and re.search(r"(?m)^ok\s*$", log),
+                          "named successful completion")
+                  status = "confirmed_no_gap"
+              return {
+                  "status": status, "cargo_exit": rc, "mode": kind, "test": test,
+                  "witnesses": len(want_w), "controls": len(want_c)+len(want_p),
+                  "ortho_controls": len(want_c), "perspective_controls": len(want_p),
+                  "references": len(want_r), "differing": differing, "summary": list(summaries[0]),
+                  "witness_rows": list(witnesses.values()), "control_rows": list(controls.values()),
+                  "reference_rows": list(refs.values()), "perspective_rows": list(perspectives.values()),
+                  "adapters": [[tier, samples, *info] for (tier, samples), info in adapters.items()],
+                  "scope": "ordinary explicitly represented standard orthographic Matcap/PBR view direction; same-backend independent image/geometry controls only, no physical GPU, optics/fog, arbitrary projection or performance claim"
+              }
+          
+          def main(argv):
+              if len(argv) != 5 or argv[1] not in ("cpu", "gpu"):
+                  raise SystemExit("usage: guard.py cpu|gpu <raw-log> <cargo-exit> <receipt-json>")
+              log = pathlib.Path(argv[2]).read_text(errors="replace")
+              result = classify(log, int(argv[3]), argv[1] == "gpu")
+              pathlib.Path(argv[4]).write_text(json.dumps(result, indent=2) + "\n")
+              print(json.dumps({k:v for k,v in result.items() if not k.endswith("_rows")}, sort_keys=True))
+              return 0 if result["status"] in ("confirmed_guarded_red", "confirmed_no_gap") else 1
+          
+          if __name__ == "__main__":
+              sys.exit(main(sys.argv))
+          GUARD
+          test "$(sha256sum "$e/renderer-guard.py" | cut -d' ' -f1)" = "8dc5736ed74f056580e2b15b84e7220f47738ef31eaeca85b0fe8b6478da72f6"
+          python3 "$e/renderer-guard.py" "$BACKEND" "$e/$BACKEND.log" "$(cat "$e/$BACKEND.exit")" "$e/$BACKEND-classification.json"
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r37-native-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r37-render-${{ matrix.backend }}
+          path: ${{ runner.temp }}/r37-native-baseline
+          if-no-files-found: error
