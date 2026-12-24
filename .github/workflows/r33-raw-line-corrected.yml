@@ -1,0 +1,321 @@
+name: R33 actual corrected CPU line compositing and prior named native controls
+on:
+  push:
+    branches: ["hezarfen/r33-raw-line-corrected"]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_TARGET_DIR: target
+      CARGO_TERM_COLOR: never
+      WGPU_BACKEND: vulkan
+      TRIA_R32_REQUIRE_SOFTWARE_VULKAN: "1"
+    steps:
+      - name: Initialize original evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r33-raw-line-corrected"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 6
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.101.0
+          components: rustfmt, clippy
+      - name: Verify exact helper lineage and detach corrected source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-raw-line-corrected"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "06618767cbcc3cb5c09977358f9e8bd9d27c7330"
+          test "$(git rev-parse 'HEAD^1^{tree}')" = "242fd36dc57f296761f0ee593ebfe3e9ebfee8f9"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r33-raw-line-corrected.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git switch --detach "06618767cbcc3cb5c09977358f9e8bd9d27c7330"
+          test "$(git rev-parse HEAD)" = "06618767cbcc3cb5c09977358f9e8bd9d27c7330"
+          test "$(git rev-parse HEAD^{tree})" = "242fd36dc57f296761f0ee593ebfe3e9ebfee8f9"
+          test "$(git rev-parse HEAD^^^^)" = "192e8e306df2a4d963b7bf609ad126c648b54b9c"
+          git diff --quiet
+          git diff --cached --quiet
+          test -z "$(git status --porcelain --untracked-files=no)"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "tracked_worktree_clean=true" >> "$e/source.txt"
+          git diff --name-only "192e8e306df2a4d963b7bf609ad126c648b54b9c" HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-render/src/raster.rs
+          crates/tria-render/tests/r33_raw_line_coverage.rs
+          crates/tria-render/tests/r33_raw_line_sample.rs
+          docs/CPU_RAW_LINE_COMPOSITING.md
+          docs/evidence/r33-raw-line-coverage-test-design.md
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          b25bb29713392374f29e314625a993e136186ccc1e3aa248b68ec0e751ee943d  crates/tria-render/src/raster.rs
+          6bedac1a9d50916f43fe8caba2dae194d923879ae647311b0edfc3ff1512136c  crates/tria-render/tests/r33_raw_line_coverage.rs
+          1692b16694b8e15584b820014c851b1f4c8e4209c30d39f79903a1616936ba07  crates/tria-render/tests/r33_raw_line_sample.rs
+          4f3203a6ef17462fd2f24aadbc5b5da427236cfd1d9fe8cd240a033b5f6411d9  docs/CPU_RAW_LINE_COMPOSITING.md
+          257e7caa63b4d998cde371046bd18fcf7053f67f8354f05c713099e0cfafd1a8  docs/evidence/r33-raw-line-coverage-test-design.md
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          test "$(git rev-parse HEAD:crates/tria-render/src/raster.rs)" = "ab9dbda84aaf2881b988303cfbf5882abadb5318"
+          test "$(git rev-parse HEAD:crates/tria-render/tests/r33_raw_line_coverage.rs)" = "cfbd4ec972e96283b07a9fedd75cb11c04df17c1"
+          test "$(git rev-parse HEAD:crates/tria-render/tests/r33_raw_line_sample.rs)" = "b5b67b450a1b6d85c8b2ecdec198e43cc262f606"
+          test "$(git rev-parse HEAD:docs/CPU_RAW_LINE_COMPOSITING.md)" = "fe3f3c0da6d53e2ab01452451ba3a05d2c789116"
+          test "$(git rev-parse HEAD:docs/evidence/r33-raw-line-coverage-test-design.md)" = "25842e0d95701744a691d033de68a9232997e3f5"
+          test "$(git rev-parse HEAD:crates/tria-render/src/frame.rs)" = "7e1e7dc245af75bde5821825b199d6ceaf7d03cc"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/gpu.rs)" = "1c4e7b5581c22f5fd6244266b7d245bb07ae3d78"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/pipeline.rs)" = "3033d468be1998905951351462addf30d60a389e"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/scene.rs)" = "71895078e0be0afbea70933ff38b00e2df21d151"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs)" = "47a00fc80f4201e5c2ef612eae502836a2c3c7de"
+          { rustc -Vv; cargo -V; } | tee "$e/toolchain.txt"
+      - name: Configure actual software Vulkan only for prior R32 witnesses
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          e="$RUNNER_TEMP/r33-raw-line-corrected"
+          icd=$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' | sort)
+          test "$(printf '%s\n' "$icd" | sed '/^$/d' | wc -l)" -eq 1
+          mkdir -p -m 700 "$RUNNER_TEMP/tria-r33-corrected-xdg"
+          {
+            echo "VK_DRIVER_FILES=$icd"
+            echo "VK_ICD_FILENAMES=$icd"
+            echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-r33-corrected-xdg"
+          } | tee -a "$GITHUB_ENV" "$e/environment.txt"
+          { uname -a; dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri; sha256sum "$icd"; } >> "$e/environment.txt"
+      - name: Exact new and prior native tests, strict renderer lint and format
+        shell: bash
+        run: |
+          set -o pipefail
+          set +e
+          e="$RUNNER_TEMP/r33-raw-line-corrected"
+          mkdir -p "$e/coverage" "$e/r32"
+          : > "$e/rc.txt"
+          run_case() {
+            name=$1
+            shift
+            "$@" 2>&1 | tee "$e/$name.log"
+            rc=$?
+            printf '%s\n' "$rc" > "$e/$name.exit"
+            printf '%s=%s\n' "$name" "$rc" | tee -a "$e/rc.txt"
+          }
+          run_case coverage/render cargo test --locked -p tria-render --all-features --test r33_raw_line_coverage cpu_nonwriting_line_composites_once_per_source_segment_pixel -- --exact --nocapture --test-threads=1
+          run_case sample cargo test --locked -p tria-render --all-features --test r33_raw_line_sample cpu_nonwriting_line_uses_one_deterministic_accepted_sample -- --exact --nocapture --test-threads=1
+          run_case cpu-old cargo test --locked -p tria-render --all-features --lib --test r26_line_depth_policy --test r29_raw_mask -- --nocapture --test-threads=1
+          run_case cross-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r30_splat_raw_mask_interaction cpu_strict_ply_projected_splat_respects_raw_mask_depth -- --exact --nocapture --test-threads=1
+          run_case r32/new-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r32_raw_blend_depth_order cpu_raw_blend_depth_and_order -- --exact --nocapture --test-threads=1
+          run_case r32/new-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r32_raw_blend_depth_order gpu_raw_blend_depth_and_order -- --ignored --exact --nocapture --test-threads=1
+          run_case r32/new-cache cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r32_raw_blend_depth_order gpu_raw_blend_original_buffer_reused_across_mask -- --ignored --exact --nocapture --test-threads=1
+          run_case clippy cargo clippy --locked -p tria-render --all-features --all-targets -- -D warnings
+          run_case fmt cargo fmt --manifest-path crates/tria-render/Cargo.toml --all -- --check
+          # Preserve each exact subguard, even on functional or formatting failure.
+          python3 - "$e/coverage" <<'PY' 2>&1 | tee "$e/coverage-guard.log"
+          import json,re,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);log=(root/"render.log").read_text(errors="replace");rc=int((root/"render.exit").read_text().strip())
+          pol=("RawBlend","DebugScene","DebugOverlay"); rev=("true","false"); cases=("subpixel","fractional_diagonal")
+          def require(c,m):
+              if not c:raise ValueError(m)
+          def inv(rows,expected,n,label):
+              keys=[x[:n]for x in rows];require(len(keys)==len(set(keys))and set(keys)==expected,label+" inventory")
+          def rgba(s):
+              values=tuple(int(v.strip())for v in s.split(","))
+              require(len(values)==4 and all(0<=v<=255 for v in values),"malformed RGBA")
+              return values
+          def red(n):return (n,0,0,255)
+          def classify():
+              require("NOT RUN:" not in log, "explicit NOT RUN")
+              require(re.findall(r"(?m)^test (\w+) \.\.\.",log)==["cpu_nonwriting_line_composites_once_per_source_segment_pixel"],"wrong named Rust test inventory")
+              pattern=r" case=(\w+) policy=(\w+) reverse=(true|false) copies=([12]) alpha_bits=([0-9a-f]{8}) coverage=(\d+) pixel_diff=(\d+) depth_diff=(\d+) worker_exact=(true|false) actual=\[([0-9, ]+)\] reference=\[([0-9, ]+)\]"
+              witness=re.findall("R33_DDA_WITNESS"+pattern,log)
+              control=re.findall("R33_DDA_CONTROL"+pattern,log)
+              depths=re.findall(r"R33_DDA_DEPTH_CONTROL policy=(\w+) reverse=(true|false) pixel_diff=(\d+) depth_diff=(\d+) actual=\[([0-9, ]+)\] reference=\[([0-9, ]+)\]",log)
+              inv(witness,{(a,b,c,d,"3f000000")for a in cases for b in pol for c in rev for d in ("1","2")},5,"fractional witnesses")
+              controls={("integer_horizontal",b,c,d,"3f000000")for b in pol for c in rev for d in ("1","2")}
+              controls|={("subpixel",b,c,"1",a)for b in pol for c in rev for a in ("00000000","3f800000")}
+              controls|={(a,b,c,"1","3f800000"if b=="Opaque"else"3f000000")for a in cases for b in ("Opaque","Mask")for c in rev}
+              inv(control,controls,5,"alpha/depth-writing/integer control")
+              inv(depths,{(p,t)for p in ("RawBlend","DebugScene")for t in rev},2,"rejected-first depth")
+              for key,num in (("R33_DDA_WITNESS",24),("R33_DDA_CONTROL",32),("R33_DDA_DEPTH_CONTROL",4)):
+                  require(log.count(key+" ")==num,"unexpected/malformed extra "+key)
+              for c,p,t,n,a,coverage,diff,depth,worker,actual,reference in control:
+                  expected_red=0 if a=="00000000" else 255 if a=="3f800000"or p in("Opaque","Mask")else 188 if n=="1"else 225
+                  expected_cov=0 if expected_red==0 else 1 if c=="subpixel"else 5
+                  require(int(coverage)==expected_cov and diff==depth=="0"and worker=="true" and rgba(actual)==rgba(reference)==red(expected_red),"control numerical/coverage/depth mismatch")
+              for p,t,diff,depth,actual,reference in depths:
+                  require(diff==depth=="0"and rgba(actual)==rgba(reference)==(188,0,188,255),"rejected-first depth control mismatch")
+              for c,p,t,n,a,coverage,diff,depth,worker,actual,reference in witness:
+                  expected_red=188 if n=="1"else 225
+                  require(int(coverage)==(1 if c=="subpixel"else 5)and depth=="0"and worker=="true"and rgba(reference)==red(expected_red),"witness positive coverage/reference/depth")
+                  if rc==0:require(diff=="0"and rgba(actual)==rgba(reference),"passing result differs")
+                  else:require(diff=="1"and rgba(actual)==red(225 if n=="1"else 248),"not exact duplicate-blend witness")
+              marker="raw non-writing DDA must composite each source segment at most once per covered pixel"
+              expected_summary="R33_DDA_SUMMARY witnesses=24 differing="+("0"if rc==0 else"24")+" controls=36"
+              require(log.count("R33_DDA_SUMMARY ")==1 and expected_summary in log,"wrong aggregate diagnostic")
+              if rc==0:
+                  require(re.search(r"test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",log)and marker not in log and "panicked at"not in log,"no-gap completion mismatch")
+                  status="observed_no_gap"
+              else:
+                  require(rc==101 and log.count(marker)==1 and len(re.findall(r"\bpanicked at\b",log))==1 and re.search(r"(?m)^\s*left:\s*24\s*$",log)and re.search(r"(?m)^\s*right:\s*0\s*$",log),"wrong terminal expected assertion")
+                  require(re.search(r"test result: FAILED\. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out",log)and re.search(r"(?m)^\s+cpu_nonwriting_line_composites_once_per_source_segment_pixel\s*$",log),"wrong named Rust failure")
+                  status="confirmed_guarded_red"
+              return {"status":status,"exit":rc,"witnesses":witness,"controls":control,"depth_controls":depths,"summary":expected_summary}
+          try:receipt=classify()
+          except Exception as err:receipt={"status":"inconclusive","exit":rc,"reason":str(err)}
+          (root/"render-classification.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print(json.dumps(receipt,indent=2))
+          sys.exit(1 if receipt["status"]=="inconclusive" else 0)
+          PY
+          printf '%s\n' "$?" > "$e/coverage-guard.exit"
+          for n in new-cpu new-gpu new-cache; do printf '%s=%s\n' "$n" "$(cat "$e/r32/$n.exit")"; done > "$e/r32/rc.txt"
+          python3 - "$e/r32" <<'PY' 2>&1 | tee "$e/r32-guard.log"
+          import pathlib
+          import sys
+          import re
+          import json
+          
+          root = pathlib.Path(sys.argv[1])
+          runtime = ("new-cpu", "new-gpu", "new-cache")
+          expected = runtime
+          rc_lines=(root/"rc.txt").read_text().splitlines()
+          rc={name:int(value) for name,value in (line.split("=",1) for line in rc_lines)}
+          assert len(rc_lines)==len(expected) and set(rc)==set(expected), rc
+          logs={name:(root/(name+".log")).read_text() for name in expected}
+          # Preserve every command status and original raw log even if a
+          # runtime assertion fails; only all guarded rows establish success.
+          (root/"status.json").write_text(json.dumps({"source":"06618767cbcc3cb5c09977358f9e8bd9d27c7330","rc":rc},indent=2)+"\n")
+          results={}
+          names={"new-cpu":"cpu_raw_blend_depth_and_order","new-gpu":"gpu_raw_blend_depth_and_order","new-cache":"gpu_raw_blend_original_buffer_reused_across_mask"}
+          for name in runtime:
+              assert rc[name]==0, (name,rc[name])
+              log=logs[name]
+              assert "NOT RUN:" not in log and "test result: FAILED" not in log, name
+              result=re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;",log)
+              assert result==[("1","0","0")], (name,result)
+              assert re.findall(r"(?m)^test (\w+) \.\.\.",log)==[names[name]], (name,"exact named libtest inventory")
+              results[name] = [sum(map(int,col)) for col in zip(*result)]
+          for name,n in {"new-cpu":1,"new-gpu":1,"new-cache":1}.items():
+              assert results[name]==[n,0,0], (name,results[name])
+          
+          modes={("WebGpuFull","1"),("WebGpuFull","4"),("WebGl2Downlevel","1")}
+          mode=r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+          shapes={"Line","Point"}
+          alphas={"00000000","3f000000","3f7fbe77","3f800000"}
+          def inventory(rows,expected,n):
+              keys=[tuple(row[:n]) for row in rows]
+              assert len(keys)==len(expected)==len(set(keys)) and set(keys)==expected, (keys,expected)
+          def adapters(log,marker):
+              rows=re.findall(marker+r" (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\S+) (AdapterInfo \{[^\n]+\})",log)
+              inventory(rows,modes,2)
+              assert all(row[2]=="Rgba16Float" and "device_type: Cpu" in row[3] and "backend: Vulkan" in row[3] and 'driver: "llvmpipe"' in row[3] for row in rows), rows
+              return rows
+          rows={}
+          for name,gpu in (("new-cpu",False),("new-gpu",True)):
+              log=logs[name]
+              actual_modes={f"GPU {tier} samples={samples}" for tier,samples in modes} if gpu else {"CPU"}
+              control=re.findall(r"R32_RAW_BLEND_CONTROL "+mode+r" kind=(Line|Point) overlap=(\d+) opaque_blocked=(\d+) mask_exact=true opaque_blocker_exact=true",log)
+              depth=re.findall(r"R32_RAW_BLEND_DEPTH "+mode+r" kind=(Line|Point) alpha_bits=([0-9a-f]{8}) colored=(\d+) debug_diff=(\d+) raw_depth=(\d+|na) tested_depth=(\d+|na) always_depth=(\d+|na)",log)
+              order=re.findall(r"R32_RAW_BLEND_ORDER "+mode+r" kind=(Line|Point) raw_near=(true|false) diff=(\d+) reversed_diff=(\d+) actual_depth=(\d+|na) reversed_depth=(\d+|na) center=\[([0-9, ]+)\] reference_center=\[([0-9, ]+)\]",log)
+              inventory(control,{(m,s) for m in actual_modes for s in shapes},2)
+              inventory(depth,{(m,s,a) for m in actual_modes for s in shapes for a in alphas},3)
+              inventory(order,{(m,s,n) for m in actual_modes for s in shapes for n in ("true","false")},3)
+              assert all(int(x[2])>0 and int(x[3])>0 for x in control), control
+              for x in depth:
+                  assert (int(x[3])==0 if x[2]=="00000000" else int(x[3])>0) and int(x[4])==0, x
+                  assert all(v==("na" if gpu else "0") for v in x[5:]), x
+              for x in order:
+                  actual=[int(v) for v in x[7].split(",")]
+                  ref=[int(v) for v in x[8].split(",")]
+                  assert x[3]==x[4]=="0" and all(v==("na" if gpu else "0") for v in x[5:7]), x
+                  assert actual==ref and len(ref)==4 and all(0<=v<=255 for v in ref) and ref[0]>0 and ref[2]>0 and ref[3]==255, x
+              rows[name]={"controls":control,"depth":depth,"order":order,
+                          "adapters":adapters(log,"R32_RAW_BLEND_ADAPTER") if gpu else []}
+          
+          cache_adapter=adapters(logs["new-cache"],"R32_RAW_BLEND_CACHE_ADAPTER")
+          cache=re.findall(r"R32_RAW_BLEND_CACHE (WebGpuFull|WebGl2Downlevel) samples=([14]) opaque=1 blend=0 mask=1 blend_again=0 mask_again=0 retired=0 exact_rgba=true",logs["new-cache"])
+          inventory(cache,modes,2)
+          receipt={
+              "tested_source":"06618767cbcc3cb5c09977358f9e8bd9d27c7330","source_tree":"242fd36dc57f296761f0ee593ebfe3e9ebfee8f9",
+              "rc":rc,"libtest_counts":results,"raw_blend":rows,
+              "raw_blend_cache_modes":cache,"cache_adapters":cache_adapter,
+              "scope":"actual named native CPU and software Vulkan Full1x/4x/Tier1, no broad parity, browser, performance or physical GPU claim"
+          }
+          (root/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print("R32_FINAL_RAW_BLEND_NAMED_EXACT cpu_controls=2 cpu_depth=8 cpu_order=4 gpu_controls=6 gpu_depth=24 gpu_order=12 cache=3")
+          assert rc==dict.fromkeys(expected,0), rc
+          print("R32_FINAL_NAMED_GATES_GREEN")
+          PY
+          printf '%s\n' "$?" > "$e/r32-guard.exit"
+          python3 - "$e" <<'PY' 2>&1 | tee "$e/guard.log"
+          import json, pathlib, re, sys
+          root=pathlib.Path(sys.argv[1])
+          rc_lines=(root/"rc.txt").read_text().splitlines()
+          rc={k:int(v) for k,v in (l.split("=",1) for l in rc_lines)}
+          names=("coverage/render","sample","cpu-old","cross-cpu","r32/new-cpu","r32/new-gpu","r32/new-cache","clippy","fmt")
+          assert len(rc_lines)==len(names) and set(rc)==set(names),rc
+          assert (root/"coverage-guard.exit").read_text().strip()=="0"
+          assert (root/"r32-guard.exit").read_text().strip()=="0"
+          coverage=json.loads((root/"coverage/render-classification.json").read_text())
+          assert coverage["status"]=="observed_no_gap" and coverage["exit"]==0
+          assert coverage["summary"]=="R33_DDA_SUMMARY witnesses=24 differing=0 controls=36"
+          assert len(coverage["witnesses"])==24 and len(coverage["controls"])==32 and len(coverage["depth_controls"])==4
+          r32=json.loads((root/"r32/receipt.json").read_text())
+          assert r32["tested_source"]=="06618767cbcc3cb5c09977358f9e8bd9d27c7330" and r32["source_tree"]=="242fd36dc57f296761f0ee593ebfe3e9ebfee8f9"
+          def log(name):
+              s=(root/(name+".log")).read_text()
+              assert "NOT RUN:" not in s and "test result: FAILED" not in s,name
+              return s
+          def results(name):
+              return re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;",log(name))
+          assert results("sample")==[("1","0","0")]
+          sample=log("sample")
+          assert re.findall(r"(?m)^test (\w+) \.\.\.",sample)==["cpu_nonwriting_line_uses_one_deterministic_accepted_sample"]
+          pattern=r"R33_DDA_SAMPLE case=(\w+) policy=(\w+) reverse=(true|false) color_diff=(\d+) depth_diff=(\d+) worker_exact=(true|false) actual=\[([0-9, ]+)\] reference=\[([0-9, ]+)\]"
+          rows=re.findall(pattern,sample)
+          expected_pixels={"nearest":[0,225,0,255],"spatial_tie":[137,0,0,255],"depth_tie":[137,0,0,255],"rgba_tie":[0,225,0,255],"zero_alpha":[0,0,0,255],"perspective":[144,104,0,255],"near_clipped":[137,137,0,255]}
+          keys=[r[:3] for r in rows]
+          expected={(c,p,t)for c in expected_pixels for p in ("RawBlend","DebugScene","DebugOverlay")for t in ("true","false")}
+          assert len(rows)==42==len(set(keys)) and set(keys)==expected and sample.count("R33_DDA_SAMPLE ")==42,keys
+          def rgba(s):return [int(v.strip()) for v in s.split(",")]
+          for c,p,t,d,z,w,a,b in rows:
+              assert d==z=="0" and w=="true" and rgba(a)==rgba(b)==expected_pixels[c],(c,p,t,d,z,w,a,b)
+          old=log("cpu-old")
+          assert results("cpu-old")==[("92","0","0"),("2","0","0"),("2","0","0")],results("cpu-old")
+          for test in ("line_color_preserves_equal_w_bits_and_constant_channels","raw_mesh_and_debug_line_perspective_rgba_matches_constant_sample","ordinary_mesh_lines_require_strictly_nearer_scene_depth","debug_scene_lines_test_scene_depth_without_writing_it"):
+              assert test in old,test
+          assert len(re.findall(r"R29 CPU [^\n]+ effective=",old))==28
+          cross=log("cross-cpu")
+          assert results("cross-cpu")==[("1","0","0")]
+          crossrows=re.findall(r"R30_SPLAT_RAW_MASK_CPU angle=([-\d.]+) exact_rgba_depth=true bare_coverage_equal=true",cross)
+          assert len(crossrows)==2 and set(crossrows)=={"0.7853982","-0.7853982"},crossrows
+          receipt={"tested_source":"06618767cbcc3cb5c09977358f9e8bd9d27c7330","source_tree":"242fd36dc57f296761f0ee593ebfe3e9ebfee8f9","rc":rc,"original_60_row_corrected":coverage,"new_varying_42_rows":rows,"old_cpu_result_counts":results("cpu-old"),"old_mask_rows":28,"old_cross_rows":crossrows,"r32_exact_named":r32,"scope":"native CPU line fix, prior R32 actual software Vulkan named controls only; no browser or physical GPU claim"}
+          (root/"correction-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          assert rc==dict.fromkeys(names,0),rc
+          print("R33_DDA_CORRECTED_EXACT witnesses=24 controls=36 varying=42")
+          print("R33_PRIOR_CONTROLS_GREEN cpu_lib=92 depth=2 mask=2 mask_rows=28 cross_cpu=2 r32_cpu=14 r32_gpu=45 r32_cache=6")
+          print("R33_DDA_ALL_SCOPED_GATES_GREEN")
+          PY
+          exit $?
+      - name: Hash original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r33-raw-line-corrected"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r33-raw-line-corrected
+          path: ${{ runner.temp }}/r33-raw-line-corrected
+          if-no-files-found: error
+          retention-days: 30
