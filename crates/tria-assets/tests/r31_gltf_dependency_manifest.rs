@@ -461,3 +461,55 @@ fn glb_embedded_bin_and_image_do_not_become_external_dependencies() {
     );
     assert_eq!(unexpected, 0);
 }
+
+#[test]
+fn malformed_resource_source_metadata_rejects_without_external_resolution() {
+    // The manifest and importer share the nonempty buffer/image-source rules.
+    // The full parser still validates actual byte spans and encoded data later.
+    for (doc, expected) in [
+        (
+            json!({
+                "asset": {"version": "2.0"},
+                "buffers": [{"uri": FIRST, "byteLength": 0}]
+            }),
+            AssetError::Invalid("empty buffer"),
+        ),
+        (
+            json!({
+                "asset": {"version": "2.0"},
+                "images": [{"uri": THIRD, "bufferView": 0, "mimeType": "image/png"}]
+            }),
+            AssetError::Invalid("image source or MIME type"),
+        ),
+        (
+            json!({
+                "asset": {"version": "2.0"},
+                "images": [{"bufferView": 0}]
+            }),
+            AssetError::Invalid("image source or MIME type"),
+        ),
+        (
+            json!({
+                "asset": {"version": "2.0"},
+                "images": [{}]
+            }),
+            AssetError::Invalid("image source or MIME type"),
+        ),
+    ] {
+        let bytes = json_bytes(&doc);
+        assert_eq!(
+            inspect_gltf_dependencies(&bytes, Limits::default()).unwrap_err(),
+            expected
+        );
+        let mut calls = 0;
+        assert_eq!(
+            load_gltf_with(&bytes, Limits::default(), |_| {
+                calls += 1;
+                None
+            })
+            .unwrap_err(),
+            expected
+        );
+        assert_eq!(calls, 0);
+    }
+}

@@ -16,6 +16,29 @@ use std::collections::HashSet;
 use tria_math::{Mat4, Quat, Vec3};
 use tria_scene::Transform;
 
+const SUPPORTED_EXTENSIONS: &[&str] = &[
+    "KHR_materials_unlit",
+    "KHR_materials_clearcoat",
+    "KHR_materials_sheen",
+    "KHR_materials_ior",
+    "KHR_materials_iridescence",
+    "KHR_materials_transmission",
+    "KHR_materials_emissive_strength",
+    "KHR_materials_specular",
+    "KHR_materials_anisotropy",
+    "KHR_lights_punctual",
+    "KHR_mesh_quantization",
+    "EXT_texture_webp",
+    "EXT_texture_avif",
+    "EXT_mesh_gpu_instancing",
+    "EXT_meshopt_compression",
+    "KHR_texture_transform",
+    #[cfg(feature = "draco")]
+    "KHR_draco_mesh_compression",
+    #[cfg(feature = "ktx2")]
+    "KHR_texture_basisu",
+];
+
 /// Load JSON glTF or GLB from memory. Embedded resources work out of the box.
 /// An external buffer needs [`load_gltf_with`]. Unresolved images remain URIs.
 pub fn load_gltf(bytes: &[u8]) -> Result<Asset> {
@@ -67,50 +90,10 @@ pub fn load_gltf_from<'a>(
     mut limits: Limits,
     mut resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<Asset> {
-    charge(&mut limits.max_file_bytes, bytes.len(), "source bytes")?;
-    let (json, bin) = if bytes.starts_with(b"glTF") {
-        container(bytes)?
-    } else {
-        (bytes, None)
-    };
-    bound_json(json, limits.max_entries)?;
-    let doc: raw::Document =
-        serde_json::from_slice(json).map_err(|e| AssetError::Decode(e.to_string()))?;
-    if doc.asset.version != "2.0" || doc.asset.min_version.as_deref().is_some_and(|v| v != "2.0") {
-        return Err(AssetError::Unsupported(
-            "glTF version (expected 2.0)".into(),
-        ));
-    }
-    let supported: &[&str] = &[
-        "KHR_materials_unlit",
-        "KHR_materials_clearcoat",
-        "KHR_materials_sheen",
-        "KHR_materials_ior",
-        "KHR_materials_iridescence",
-        "KHR_materials_transmission",
-        "KHR_materials_emissive_strength",
-        "KHR_materials_specular",
-        "KHR_materials_anisotropy",
-        "KHR_lights_punctual",
-        "KHR_mesh_quantization",
-        "EXT_texture_webp",
-        "EXT_texture_avif",
-        "EXT_mesh_gpu_instancing",
-        "EXT_meshopt_compression",
-        "KHR_texture_transform",
-        #[cfg(feature = "draco")]
-        "KHR_draco_mesh_compression",
-        #[cfg(feature = "ktx2")]
-        "KHR_texture_basisu",
-    ];
-    for ext in &doc.extensions_required {
-        if !supported.contains(&ext.as_str()) {
-            return Err(AssetError::Unsupported(format!("required extension {ext}")));
-        }
-    }
+    let (doc, bin) = parse_document(bytes, &mut limits)?;
     let mut asset = Asset::default();
     for ext in &doc.extensions_used {
-        if !supported.contains(&ext.as_str()) {
+        if !SUPPORTED_EXTENSIONS.contains(&ext.as_str()) {
             asset
                 .warnings
                 .push(format!("optional extension ignored: {ext}"));
@@ -139,6 +122,76 @@ pub fn load_gltf_from<'a>(
     motion::load(&doc, &reader, &mut asset, &mut limits)?;
     expand_instances(&doc, &reader, &mut asset, &mut limits)?;
     Ok(asset)
+}
+
+/// Inspect JSON glTF or a GLB for its external resource URI strings before resolving them.
+///
+/// The source and metadata limits, version check and feature-gated required-extension check
+/// are shared with the full importer. External buffer declarations count toward the
+/// logical buffer budget even when several refer to the same URI. This is only a lower
+/// bound: actual resource lengths and other import limits are checked on import, and image
+/// decoding has separate limits. URI strings are returned once, in first-occurrence order
+/// (buffers then images), without path or URL normalization. Embedded resources are omitted.
+///
+/// This function does not resolve resources, decode embedded data or images, or validate
+/// accessor contents. A successful manifest is not a guarantee that the full asset loads.
+///
+/// ```
+/// let model = br#"{"asset":{"version":"2.0"},"buffers":[{"uri":"a.bin","byteLength":4}]}"#;
+/// let names = tria_assets::inspect_gltf_dependencies(model, Default::default())?;
+/// assert_eq!(names, vec!["a.bin".to_owned()]);
+/// # Ok::<(), tria_assets::AssetError>(())
+/// ```
+pub fn inspect_gltf_dependencies(bytes: &[u8], mut limits: Limits) -> Result<Vec<String>> {
+    let (doc, _) = parse_document(bytes, &mut limits)?;
+    let mut names = Vec::new();
+    let mut seen = HashSet::new();
+    for buffer in &doc.buffers {
+        let length = buffer_length(buffer)?;
+        if let Some(uri) = buffer.uri.as_deref().filter(|uri| !uri.starts_with("data:")) {
+            // Count every logical external buffer before deduplicating the download names.
+            charge(&mut limits.max_buffer_bytes, length, "external buffer bytes")?;
+            if seen.insert(uri) {
+                names.push(uri.to_owned());
+            }
+        }
+    }
+    for image in &doc.images {
+        if let material::ImageSource::External(uri) = material::image_source(image)?
+            && seen.insert(uri)
+        {
+            names.push(uri.to_owned());
+        }
+    }
+    Ok(names)
+}
+
+// Parse and admit only the source document. Both dependency inspection and full
+// import must reject unsupported required extensions before resource resolution.
+fn parse_document<'a>(
+    bytes: &'a [u8],
+    limits: &mut Limits,
+) -> Result<(raw::Document, Option<&'a [u8]>)> {
+    charge(&mut limits.max_file_bytes, bytes.len(), "source bytes")?;
+    let (json, bin) = if bytes.starts_with(b"glTF") {
+        container(bytes)?
+    } else {
+        (bytes, None)
+    };
+    bound_json(json, limits.max_entries)?;
+    let doc: raw::Document =
+        serde_json::from_slice(json).map_err(|e| AssetError::Decode(e.to_string()))?;
+    if doc.asset.version != "2.0" || doc.asset.min_version.as_deref().is_some_and(|v| v != "2.0") {
+        return Err(AssetError::Unsupported(
+            "glTF version (expected 2.0)".into(),
+        ));
+    }
+    for ext in &doc.extensions_required {
+        if !SUPPORTED_EXTENSIONS.contains(&ext.as_str()) {
+            return Err(AssetError::Unsupported(format!("required extension {ext}")));
+        }
+    }
+    Ok((doc, bin))
 }
 
 // Bound the size of the metadata tree before Serde creates its vectors. A large
@@ -232,6 +285,13 @@ fn data_uri(uri: &str, remaining: &mut usize) -> Result<Vec<u8>> {
         .map_err(|_| AssetError::Invalid("data URI base64"))
 }
 
+fn buffer_length(buffer: &raw::Buffer) -> Result<usize> {
+    if buffer.byte_length == 0 {
+        return Err(AssetError::Invalid("empty buffer"));
+    }
+    Ok(buffer.byte_length)
+}
+
 fn buffers<'a>(
     descriptions: &[raw::Buffer],
     bin: Option<&'a [u8]>,
@@ -240,10 +300,7 @@ fn buffers<'a>(
 ) -> Result<Vec<Cow<'a, [u8]>>> {
     let mut resources = Vec::with_capacity(descriptions.len());
     for (index, buffer) in descriptions.iter().enumerate() {
-        let n = buffer.byte_length;
-        if n == 0 {
-            return Err(AssetError::Invalid("empty buffer"));
-        }
+        let n = buffer_length(buffer)?;
         if buffer
             .extensions
             .meshopt

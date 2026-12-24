@@ -49,6 +49,15 @@ Embedded data URIs must use base64. A missing geometry buffer is an error. An un
 decoding is requested. A missing OBJ library leaves named slots with default factors and adds
 a warning. In a browser, fetch allowed resources before entering the synchronous importer.
 
+For applications that acquire dependencies asynchronously, first call
+`tria_assets::inspect_gltf_dependencies(bytes, limits)` on JSON glTF or GLB bytes.
+It shares the importer's source/metadata budgets and required-extension check, and returns
+unique external URI strings in first-occurrence order (buffers, then images), with no
+URI normalization or network access. Every declared external buffer contributes to the
+logical byte lower bound even if its URI is repeated. Embedded resources are not listed or
+decoded. This metadata preflight is not full validation; actual resource lengths, accessors
+and other import limits are still checked on load, and image decoding has separate limits.
+
 `asset.instantiate()` chooses the default glTF scene, then the first scene. When the source
 declares no scenes, it uses the roots of the node forest. A file with geometry but no nodes
 keeps the meshes available to applications without inventing scene nodes. Use
