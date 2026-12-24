@@ -1,0 +1,85 @@
+name: R30 awake contact intermediary baseline
+on:
+  push:
+    branches: [hezarfen/r30-awake-contact-intermediary-baseline]
+permissions:
+  contents: read
+jobs:
+  physics-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify exact clean R29 physics and test-only delta
+        run: |
+          set -euo pipefail
+          base=1e4ed4e0b2c533436fa7df20f6dabcfd66e57c6f
+          test "$(git rev-parse HEAD^)" = "$base"
+          test "$(git rev-parse "$base^{tree}")" = 481ec5b13db6e5f37e1262890009dbb478bf2c7c
+          actual="$(git diff --name-only "$base" HEAD | sort)"
+          expected="$(printf '%s\n' .github/workflows/ci.yml .github/workflows/r30-awake-contact-baseline.yml crates/tria-physics/tests/r30_awake_contact_intermediary.rs | sort)"
+          test "$actual" = "$expected"
+          git diff --exit-code "$base" HEAD -- crates/tria-physics/src
+          mkdir -p dist/r30-physics-red
+          git rev-parse HEAD HEAD^{tree} "$base" "$base^{tree}" | tee dist/r30-physics-red/source.txt
+          rustc -Vv | tee -a dist/r30-physics-red/source.txt
+          printf '%s\n' \
+            '6b0c0ec8f347b14ab4442a435d3dad7689f49d8fdbdc15675219d932ee02087f  crates/tria-physics/src/lib.rs' \
+            'd27a19ab709fda0b647ee849d1b15e526291056ad6fa5837d103d9b1907248ee  crates/tria-physics/tests/r30_awake_contact_intermediary.rs' | sha256sum --check | tee -a dist/r30-physics-red/source.txt
+      - name: Actual debug and release public witness and quiet controls
+        run: |
+          set -euo pipefail
+          for profile in debug release; do
+            flags=()
+            if [ "$profile" = release ]; then flags=(--release); fi
+            log="dist/r30-physics-red/$profile.log"
+            set +e
+            cargo test --locked "${flags[@]}" -p tria-physics --test r30_awake_contact_intermediary -- --nocapture --test-threads=1 2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            set -e
+            printf '%s\n' "$status" > "dist/r30-physics-red/$profile.exit"
+          done
+          python3 - <<'PY' | tee dist/r30-physics-red/assessment.txt
+          import pathlib
+          import re
+          root = pathlib.Path("dist/r30-physics-red")
+          valid = True
+          variants = [(n, r, k) for n in (3, 5) for r in ("false", "true") for k in ("false", "true")]
+          for profile in ("debug", "release"):
+              log = (root / (profile + ".log")).read_text()
+              code = int((root / (profile + ".exit")).read_text())
+              result = re.search(r"test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;", log)
+              quiet = all(f"quiet length={n} reverse={r} kinematic={k}: dormant loads unchanged, moving sensor trigger recorded" in log for n, r, k in variants)
+              measured = all(f"bridge length={n} reverse={r} kinematic={k} contacts=" in log for n, r, k in variants)
+              red = "R30 awake-intermediary contact wake mismatch" in log
+              print(profile, "exit", code, "quiet controls", quiet, "all witnesses", measured, "named red", red)
+              if not result or "running 1 test" not in log or not quiet or not measured:
+                  print(profile, "INVALID_BASELINE")
+                  valid = False
+                  continue
+              passed, failed, ignored = map(int, result.groups()[1:])
+              print(profile, "passed", passed, "failed", failed, "ignored", ignored)
+              if code == 0 and passed == 1 and failed == 0 and ignored == 0 and not red:
+                  print(profile, "OBSERVED_ALL_PASS")
+              elif code == 101 and failed == 1 and passed == 0 and ignored == 0 and red:
+                  print(profile, "OBSERVED_SCOPED_RED")
+              else:
+                  print(profile, "INVALID_BASELINE")
+                  valid = False
+          if not valid:
+              raise SystemExit("compile error, missing controls, or unrelated assertion: not valid red evidence")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r30-awake-contact-intermediary-test-only
+          path: dist/r30-physics-red/
+          if-no-files-found: error
