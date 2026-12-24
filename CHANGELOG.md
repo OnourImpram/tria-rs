@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Round 28: dynamic contact wake closure, point-shadow seams and practical SDK first use
+- Restore exact dormant-dynamic contact chains after energetic impacts, including attached joint peers, while preserving fixed-support logic and no-impact/sensor controls. Only genuine restored contact components synchronize the relevant rest timers. Dense overlapping contact graphs can remain quadratic; no acceleration claim.
+- Select point-shadow cube faces from the already biased receiver coordinate on CPU and GPU, preserving existing overscan/PCF and spot behavior. Actual targeted software Vulkan Full 1×/4× and Tier1 controls agree with the CPU fixture.
+- Detect authored custom vertex stages with bounded WGSL token/trivia scanning rather than substring matching; preserve backend validation and shader ABI. The independent hosted grammar and native both-tier controls retain the real old mismatch and exact corrected images.
+- Stop animations registered with a freed SDK renderer, even when a hidden page has no frame scheduled; keep listener cleanup, reentrancy, and structural custom-renderer polling scoped to their ownership contracts.
+- Add an installed-package CPU example, measured WASM byte reporting, exact tracked archive membership, verified installed declaration resolution, and repository metadata. The earlier 61-member archive is a scoped verified R27-binary result; fresh R28 integrated artifacts are required.
+- Scoped real hosted debug/release physics, CPU/Vulkan renderer/lexical and 242 SDK/package tests passed. Two native scoped jobs failed formatting only; the exact reported whitespace-only changes are integrated. [Original scoped receipts](docs/evidence/r28-hosted-scoped/README.md), full fresh release validation pending.
+
 ### Round 27: exact line interpolation, restored fixed support, resource ownership, and stronger runtime evidence
 - Interpolate line color and alpha perspectively, preserving equal-w, clipping and depth behavior.
 - Restore omitted fixed-solid and plane support contacts for bodies newly awakened by an energetic contact, with narrowly scoped rest-timer synchronization. Do not claim the separate dormant-dynamic contact closure.

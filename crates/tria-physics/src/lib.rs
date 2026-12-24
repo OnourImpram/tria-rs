@@ -1452,6 +1452,228 @@ impl PhysicsWorld {
         }
     }
 
+    /// Wake the previously dormant dynamic contact component reached by an
+    /// actual energetic dynamic impact. Sensors, fixed solids and pure
+    /// kinematic-only wakes are not seeds or spatial wake partners.
+    ///
+    /// End poses are unchanged. Each visited bounded body queries the same
+    /// formerly dormant tree; processed flags ensure each undirected pair
+    /// is tested at most once. Actual narrowphase overlap, not an AABB alone,
+    /// can wake a peer. Directly connected joint members wake with it.
+    fn restore_woken_dynamic_contacts(
+        &mut self,
+        awakened: &mut Vec<BodyId>,
+        wake_sources: &[(BodyId, BodyId)],
+        held: &[(BodyId, BodyId)],
+        groups: &[usize],
+    ) -> Vec<BodyId> {
+        if wake_sources.is_empty() || awakened.is_empty() {
+            return Vec::new();
+        }
+        awakened.sort_unstable();
+        awakened.dedup();
+        let root = |id: BodyId| groups.get(id.0).copied().unwrap_or(id.0);
+        let mut seed_groups: Vec<_> = wake_sources
+            .iter()
+            .map(|&(_, target)| root(target))
+            .collect();
+        seed_groups.sort_unstable();
+        seed_groups.dedup();
+
+        // The snapshot contains exactly bodies that slept when the ordinary
+        // candidate pass ran, including those already woken by its contacts.
+        let was_dormant = |id: BodyId, body: &RigidBody| {
+            body.inv_mass > 0.0 && (body.is_sleeping || awakened.binary_search(&id).is_ok())
+        };
+        let seeds: Vec<_> = awakened
+            .iter()
+            .copied()
+            .filter(|&id| {
+                let body = &self.bodies[id.0];
+                !body.is_sensor
+                    && !body.is_kinematic
+                    && seed_groups.binary_search(&root(id)).is_ok()
+            })
+            .collect();
+        if seeds.is_empty() {
+            return Vec::new();
+        }
+        let mut entries: Vec<_> = self
+            .broadphase
+            .boxes
+            .iter()
+            .filter_map(|&(id, aabb)| {
+                let body = &self.bodies[id.0];
+                (!body.is_sensor && !body.is_kinematic && was_dormant(id, body))
+                    .then_some((id, aabb))
+            })
+            .collect();
+        if entries.len() < 2 {
+            return Vec::new();
+        }
+        entries.sort_unstable_by_key(|entry| entry.0);
+        let tree = BoundsBvh::new(entries.iter().enumerate().map(|(i, entry)| (i, entry.1)));
+
+        // Joint membership is indexed once, only on this actual wake path.
+        // The root map joins dynamic bodies, never separate fixed anchors.
+        let mut members: Vec<_> = if groups.is_empty() {
+            Vec::new()
+        } else {
+            self.bodies
+                .iter()
+                .enumerate()
+                .filter_map(|(i, body)| {
+                    let id = BodyId(i);
+                    was_dormant(id, body).then_some((groups[i], id))
+                })
+                .collect()
+        };
+        members.sort_unstable();
+        let mut expanded_groups = if members.is_empty() {
+            Vec::new()
+        } else {
+            vec![false; self.bodies.len()]
+        };
+        let mut present: Vec<_> = self
+            .last_contacts
+            .iter()
+            .map(|c| (c.body_a.min(c.body_b), c.body_a.max(c.body_b)))
+            .collect();
+        present.sort_unstable();
+        present.dedup();
+
+        const UNASSIGNED: usize = usize::MAX;
+        let mut labels = vec![UNASSIGNED; self.bodies.len()];
+        let mut processed = vec![false; self.bodies.len()];
+        let mut queue = Vec::new();
+        let mut candidates = Vec::new();
+        let mut restored = Vec::new();
+        let mut added_by_component = Vec::new();
+        // Label on enqueue, wake only a body that is still dormant, and
+        // keep the awakened list for the existing fixed-support restore.
+        let enqueue = |id: BodyId,
+                       component: usize,
+                       labels: &mut [usize],
+                       queue: &mut Vec<BodyId>,
+                       bodies: &mut [RigidBody],
+                       awakened: &mut Vec<BodyId>| {
+            if labels[id.0] == UNASSIGNED {
+                labels[id.0] = component;
+                if bodies[id.0].is_sleeping {
+                    bodies[id.0].wake();
+                    awakened.push(id);
+                }
+                queue.push(id);
+            }
+        };
+        for seed in seeds {
+            if labels[seed.0] != UNASSIGNED {
+                continue;
+            }
+            let component = added_by_component.len();
+            let before = restored.len();
+            queue.clear();
+            enqueue(
+                seed,
+                component,
+                &mut labels,
+                &mut queue,
+                &mut self.bodies,
+                awakened,
+            );
+            let mut cursor = 0;
+            while let Some(&id) = queue.get(cursor) {
+                cursor += 1;
+                // A joint-linked member may have no bounded solid itself;
+                // still expand its explicit dynamic island once.
+                if !expanded_groups.is_empty() {
+                    let group = root(id);
+                    if !expanded_groups[group] {
+                        expanded_groups[group] = true;
+                        let start = members.partition_point(|m| m.0 < group);
+                        let end = members.partition_point(|m| m.0 <= group);
+                        for &(_, peer) in &members[start..end] {
+                            enqueue(
+                                peer,
+                                component,
+                                &mut labels,
+                                &mut queue,
+                                &mut self.bodies,
+                                awakened,
+                            );
+                        }
+                    }
+                }
+
+                processed[id.0] = true;
+                let Ok(index) = entries.binary_search_by_key(&id, |entry| entry.0) else {
+                    continue;
+                };
+                let bounds = entries[index].1;
+                candidates.clear();
+                tree.search(
+                    |node| node.touches(bounds),
+                    |other| {
+                        candidates.push(other);
+                        true
+                    },
+                );
+                candidates.sort_unstable();
+                candidates.dedup();
+                for &other_index in &candidates {
+                    let (other, other_bounds) = entries[other_index];
+                    if processed[other.0] || !bounds.touches(other_bounds) {
+                        continue;
+                    }
+                    let (a, b) = (id.min(other), id.max(other));
+                    if held.binary_search(&(a, b)).is_ok() || present.binary_search(&(a, b)).is_ok()
+                    {
+                        continue;
+                    }
+                    let first = restored.len();
+                    collision::collide_pair(
+                        a,
+                        &self.bodies[a.0],
+                        b,
+                        &self.bodies[b.0],
+                        &self.meshes,
+                        &mut restored,
+                    );
+                    if restored.len() > first {
+                        enqueue(
+                            other,
+                            component,
+                            &mut labels,
+                            &mut queue,
+                            &mut self.bodies,
+                            awakened,
+                        );
+                    }
+                }
+            }
+            added_by_component.push(restored.len() > before);
+        }
+
+        // Only actual restored dormant contacts synchronize their original
+        // dynamic wake source's rest timer. Unrelated seeds stay untouched.
+        let mut supported: Vec<_> = wake_sources
+            .iter()
+            .filter_map(|&(_, target)| {
+                added_by_component
+                    .get(labels[target.0])
+                    .copied()
+                    .unwrap_or(false)
+                    .then_some(target)
+            })
+            .collect();
+        supported.sort_unstable();
+        supported.dedup();
+        // Stable sort keeps each narrowphase manifold's internal order.
+        restored.sort_by_key(|c| (c.body_a.min(c.body_b), c.body_a.max(c.body_b)));
+        self.merge_restored_contacts(restored);
+        supported
+    }
+
     /// Restore fixed-solid contacts that were deliberately pruned while a
     /// dynamic body was asleep, but became eligible with a contact wake.
     /// Poses are unchanged since the first narrowphase. This is neither a
@@ -1520,10 +1742,14 @@ impl PhysicsWorld {
                 });
             }
         }
-        if restored.is_empty() {
-            return supported;
-        }
+        self.merge_restored_contacts(restored);
+        supported
+    }
 
+    fn merge_restored_contacts(&mut self, restored: Vec<ContactManifold>) {
+        if restored.is_empty() {
+            return;
+        }
         // The ordinary bounded candidates are sorted by canonical BodyId
         // pair; planes follow by plane ID then dynamic body ID. Insert the
         // recovered groups in that order without ever reordering existing
@@ -1551,7 +1777,6 @@ impl PhysicsWorld {
         }
         merged.extend(restored);
         self.last_contacts = merged;
-        supported
     }
 
     /// Lets joined bodies fall asleep together only, since a sleeping one would hold the rest.
@@ -1587,6 +1812,8 @@ impl PhysicsWorld {
     /// not a fresh query of the final corrected poses. Inactive/sleeping
     /// pairs may be omitted. Fixed-solid contacts of dynamics woken by the
     /// contact pass are restored from the same end poses before solving.
+    /// Energetic dynamic impacts also wake and restore the contacting
+    /// formerly dormant dynamic component before these impulses.
     #[must_use]
     pub fn last_contacts(&self) -> &[ContactManifold] {
         &self.last_contacts
@@ -2120,20 +2347,28 @@ impl PhysicsWorld {
         if !groups.is_empty() {
             self.wake_active_joint_groups(&groups, |id| awakened.push(id));
         }
+        let dynamic_supported =
+            self.restore_woken_dynamic_contacts(&mut awakened, &wake_sources, &held, &groups);
         let supported = self.restore_woken_static_contacts(&mut awakened, &held, &planes);
         // Restoring a fixed support can leave both sides of the waking
         // impact almost stationary after solving. Restart the actual
         // dynamic wake source's rest timer along with its supported target
         // (or that target's joint island). Otherwise staggered timers can
         // make a resting stack alternate sleeping and waking indefinitely.
-        // No restored support means no additional timer changes.
-        if self.sleep_enabled && !supported.is_empty() && !wake_sources.is_empty() {
+        // Neither fixed support nor a restored dormant component means
+        // no additional timer changes.
+        if self.sleep_enabled
+            && (!supported.is_empty() || !dynamic_supported.is_empty())
+            && !wake_sources.is_empty()
+        {
             let root = |id: BodyId| groups.get(id.0).copied().unwrap_or(id.0);
             let mut supported_groups: Vec<_> = supported.into_iter().map(root).collect();
             supported_groups.sort_unstable();
             supported_groups.dedup();
             for (source, target) in wake_sources {
-                if supported_groups.binary_search(&root(target)).is_ok() {
+                if supported_groups.binary_search(&root(target)).is_ok()
+                    || dynamic_supported.binary_search(&target).is_ok()
+                {
                     self.bodies[source.0].sleep_timer = 0.0;
                 }
             }
@@ -2670,6 +2905,94 @@ mod tests {
                 "seed={seed}, impacts={}, baseline={baseline:?}, indexed={work:?}",
                 actual.len()
             );
+        }
+    }
+
+    #[test]
+    fn dormant_contact_closure_matches_exhaustive_contact_component() {
+        for reverse in [false, true] {
+            for dense in [false, true] {
+                let mut w = PhysicsWorld::new(Vec3::ZERO);
+                let mut dormant = Vec::new();
+                let n = 24;
+                for i in 0..n {
+                    let role = if reverse { n - 1 - i } else { i };
+                    let position = if role < 16 {
+                        if dense {
+                            Vec3::ZERO
+                        } else {
+                            Vec3::new((role % 4) as f32 * 0.8, 0., (role / 4) as f32 * 0.8)
+                        }
+                    } else {
+                        Vec3::new(10. + (role - 16) as f32 * 0.8, 0., 0.)
+                    };
+                    let mut body = RigidBody::dynamic_sphere(position, 0.5, 1.);
+                    body.is_sleeping = true;
+                    dormant.push((role, w.add_body(body)));
+                }
+                dormant.sort_unstable_by_key(|entry| entry.0);
+                let seed = dormant[0].1;
+                let source = w.add_body(RigidBody::dynamic_sphere(-Vec3::X, 0.5, 1.));
+                w.add_body(RigidBody::static_box(Vec3::ZERO, Vec3::ONE));
+                w.add_body(RigidBody::kinematic_box(Vec3::ZERO, Vec3::ONE));
+                w.add_body(RigidBody::sensor_box(Vec3::ZERO, Vec3::ONE));
+                let other_awake = w.add_body(RigidBody::dynamic_sphere(Vec3::ZERO, 0.5, 1.));
+                w.body_mut(seed).unwrap().wake();
+                let mut awakened = vec![seed];
+                let held_pair = (seed.min(dormant[1].1), seed.max(dormant[1].1));
+                let held = [held_pair];
+                // Exhaustive contact graph oracle independent of BVH.
+                let mut all = Vec::new();
+                for i in 0..dormant.len() {
+                    for j in i + 1..dormant.len() {
+                        let a = dormant[i].1.min(dormant[j].1);
+                        let b = dormant[i].1.max(dormant[j].1);
+                        if (a, b) != held_pair {
+                            collision::collide_pair(
+                                a,
+                                &w.bodies[a.0],
+                                b,
+                                &w.bodies[b.0],
+                                &w.meshes,
+                                &mut all,
+                            );
+                        }
+                    }
+                }
+                let mut reached = vec![false; w.bodies.len()];
+                reached[seed.0] = true;
+                loop {
+                    let mut changed = false;
+                    for c in &all {
+                        let (a, b) = (c.body_a.0, c.body_b.0);
+                        if reached[a] != reached[b] {
+                            reached[a] = true;
+                            reached[b] = true;
+                            changed = true;
+                        }
+                    }
+                    if !changed {
+                        break;
+                    }
+                }
+                all.retain(|c| reached[c.body_a.0] && reached[c.body_b.0]);
+                all.sort_by_key(|c| (c.body_a, c.body_b));
+                for (i, body) in w.bodies.iter().enumerate() {
+                    if let Some(bounds) = body.world_aabb() {
+                        w.broadphase.insert(BodyId(i), bounds);
+                    }
+                }
+                let restored =
+                    w.restore_woken_dynamic_contacts(&mut awakened, &[(source, seed)], &held, &[]);
+                assert_eq!(restored, vec![seed]);
+                assert_eq!(w.last_contacts, all);
+                for &(_, id) in &dormant {
+                    assert_eq!(!w.bodies[id.0].is_sleeping, reached[id.0]);
+                }
+                assert!(!w.bodies[other_awake.0].is_sleeping);
+                assert_eq!(awakened.len(), 16);
+                assert_eq!(all.len(), if dense { 119 } else { 23 });
+            }
         }
     }
 

@@ -1,0 +1,170 @@
+{
+  "npm/binding.log": {
+    "original_sha256": "79f9e6cef67b1e510fd34683c0855062441bced079e395b7b22165b81570dbbf",
+    "stored_sha256": "79f9e6cef67b1e510fd34683c0855062441bced079e395b7b22165b81570dbbf",
+    "original_bytes": 124,
+    "stored_bytes": 124
+  },
+  "npm/inventory.log": {
+    "original_sha256": "ccf7b54f144d3e9682c95e71a54d347376487292982197f61b4f9bb2d6f65cc8",
+    "stored_sha256": "ccf7b54f144d3e9682c95e71a54d347376487292982197f61b4f9bb2d6f65cc8",
+    "original_bytes": 102,
+    "stored_bytes": 102
+  },
+  "npm/npm.log": {
+    "original_sha256": "9ef6d0d86f83786af54e8a04d7934de69687e6bf8cef08ae826f1b7ec1f22515",
+    "stored_sha256": "9ef6d0d86f83786af54e8a04d7934de69687e6bf8cef08ae826f1b7ec1f22515",
+    "original_bytes": 5237,
+    "stored_bytes": 5237
+  },
+  "npm/sdk.log": {
+    "original_sha256": "9ffc7cd92a5dc9e84d22f5845dbff23546f7103b82fbeee9bc0b1d17b6425363",
+    "stored_sha256": "9ffc7cd92a5dc9e84d22f5845dbff23546f7103b82fbeee9bc0b1d17b6425363",
+    "original_bytes": 22883,
+    "stored_bytes": 22883
+  },
+  "physics/clippy.log": {
+    "original_sha256": "06567db66a392fd7b38cc5813cd97c7afa41a8eda0a0f0a49b67155f8b5ec87f",
+    "stored_sha256": "06567db66a392fd7b38cc5813cd97c7afa41a8eda0a0f0a49b67155f8b5ec87f",
+    "original_bytes": 740,
+    "stored_bytes": 740
+  },
+  "physics/debug-full.log": {
+    "original_sha256": "2de09454e9bdd010a9781e436688431a258c5e0d6788d2dcc0ca64f45502cd52",
+    "stored_sha256": "3495cbb0ce236af27b1a3566e0a972771b9f67ff98fda4e3e2701ad05a97b8c4",
+    "original_bytes": 31305,
+    "stored_bytes": 31304
+  },
+  "physics/debug-oracle.log": {
+    "original_sha256": "aac087c835b884e16d8adc05d10185f58a73ad2a9f4b43cb910fea7bf5229b8b",
+    "stored_sha256": "d83cc87dbe982b0c41b3201e458f77ec398287c9926bade56b7269cec4fb3ede",
+    "original_bytes": 794,
+    "stored_bytes": 793
+  },
+  "physics/debug-r27.log": {
+    "original_sha256": "a12b0ca9881e160c42e3e8fbb6ee264726e74ac34a15c77d87af7248498820ef",
+    "stored_sha256": "f2433e09df7dd5b3fe7ade1306e41176c572555ddc48e31849add4ff8469afd8",
+    "original_bytes": 5296,
+    "stored_bytes": 5295
+  },
+  "physics/debug-r28.log": {
+    "original_sha256": "d55a81192e7442af2d1ef24ef6bc42f90c470c6c2ffd7f03f66582c09e256738",
+    "stored_sha256": "612f2a600922a8a62e05567e3d33d66cece92eb0b348e4b3333c82bbd92122d9",
+    "original_bytes": 2269,
+    "stored_bytes": 2268
+  },
+  "physics/debug-stack.log": {
+    "original_sha256": "397a6bf9ef17f642003c972ab1a80cbbbd4aba276aadaea3fa1fe44186f9adaa",
+    "stored_sha256": "4f136755363b9e1c48a94b90d0b7dc4ab26061068fc0425953a388f98b32683e",
+    "original_bytes": 671,
+    "stored_bytes": 670
+  },
+  "physics/fmt.log": {
+    "original_sha256": "f7fb1cce3f0edfef85e6a4860cf332abd6ae3695ad3c61847533e04c51091fe7",
+    "stored_sha256": "a86def242536278d230db6eb4a4918988b66adbbb275d84268dc0ab87a87c39d",
+    "original_bytes": 10492,
+    "stored_bytes": 10486
+  },
+  "physics/release-full.log": {
+    "original_sha256": "5c06c6fee5fef384bd544986772053b341c3b76c551e571b84d8cf1f6f6dc290",
+    "stored_sha256": "e9d5a14746ffdf706987ca166ac007333eeb9ce4e0680411150db1b84e0fd39d",
+    "original_bytes": 31375,
+    "stored_bytes": 31374
+  },
+  "physics/release-oracle.log": {
+    "original_sha256": "a52555ae104c1675a829bbf15a37e072d4d0bd92f94ac699e19fe74f17a9c822",
+    "stored_sha256": "b26f1a899044614cd8541efaa58588b763cd79327e724ff625b8feac3a90549e",
+    "original_bytes": 797,
+    "stored_bytes": 796
+  },
+  "physics/release-r27.log": {
+    "original_sha256": "48b77de2071223823af534620ff27ae34ea0d9438c8e98fa69ab12ac5dcf9f09",
+    "stored_sha256": "e29e1226b5f45fbad87e590e507f547d220d9eb70a547ad079a99cc9e63394fe",
+    "original_bytes": 5299,
+    "stored_bytes": 5298
+  },
+  "physics/release-r28.log": {
+    "original_sha256": "e939c1cf83c19391765d2478b201cb33b6de5c779cb8fa2b13e7d6511408bdb8",
+    "stored_sha256": "244a2ecea09bda3c51dec1af17a32e4a41b452758f0124f97115473f357fc31d",
+    "original_bytes": 2243,
+    "stored_bytes": 2242
+  },
+  "physics/release-stack.log": {
+    "original_sha256": "8a4aa1862dbeac3b5dc0e6841d1019b784bd40c10afbcac34de553874680221a",
+    "stored_sha256": "4bb36f386925ffe8acd94bc90a6767836c507b70800fca28a22520860d519a78",
+    "original_bytes": 674,
+    "stored_bytes": 673
+  },
+  "render/cpu-shadow.log": {
+    "original_sha256": "b05bfb435c9c5640e1a340bb09a45288d1cab7770081affe9d6a670c44149fa7",
+    "stored_sha256": "06cf56a4b7df902fe4c51e8af9d9589e441c4de90a66002261f36cca2b6ffbe2",
+    "original_bytes": 1816,
+    "stored_bytes": 1815
+  },
+  "render/fmt.log": {
+    "original_sha256": "68bc43010436c1995b208caab801369cbf9ec692c60bf41a051665da91f7e318",
+    "stored_sha256": "5b0597ed635f1ce083d32074c352f40b86e484c7b39f12520e2651dcc8c1b3b1",
+    "original_bytes": 324,
+    "stored_bytes": 322
+  },
+  "render/full-render.log": {
+    "original_sha256": "ef1dfbd4508c340497a4428dbd17f669aa214156d5d2dc65f2d0cd8efa7e93eb",
+    "stored_sha256": "ef1dfbd4508c340497a4428dbd17f669aa214156d5d2dc65f2d0cd8efa7e93eb",
+    "original_bytes": 24839,
+    "stored_bytes": 24839
+  },
+  "render/gpu-shadow.log": {
+    "original_sha256": "9340cc6be1689af125027693da50752045b4d5cb8a335263868e20df0949729a",
+    "stored_sha256": "7dd4f44346b4cdd949d45b62b545bfbc17f6a1151bada86d2c8a8bb2cea7a42f",
+    "original_bytes": 10998,
+    "stored_bytes": 10997
+  },
+  "render/previous-cache.log": {
+    "original_sha256": "6050eabc12a1eecb0e59dad885c071d0a772c270773eb002161dbebc4787f434",
+    "stored_sha256": "7ad6dd958f86a9e483840f0a640bcac415deb92faf7b2490fac7fb079204abb2",
+    "original_bytes": 3067,
+    "stored_bytes": 3066
+  },
+  "render/regular-wgpu.log": {
+    "original_sha256": "7abc3fd683e021d052130115580c6b0526d2a6c062dc9c68736695b931c65baf",
+    "stored_sha256": "7abc3fd683e021d052130115580c6b0526d2a6c062dc9c68736695b931c65baf",
+    "original_bytes": 24727,
+    "stored_bytes": 24727
+  },
+  "render/render-clippy.log": {
+    "original_sha256": "5c1c2526b415b71f32215596df9bd67b54a63fe51ab95ba386f18c7a7de48c7d",
+    "stored_sha256": "5c1c2526b415b71f32215596df9bd67b54a63fe51ab95ba386f18c7a7de48c7d",
+    "original_bytes": 825,
+    "stored_bytes": 825
+  },
+  "render/stage-grammar.log": {
+    "original_sha256": "6f52e1a33dba03a9778114adfaf296731bc2acd25455158d2f51e1f23efc875d",
+    "stored_sha256": "d6975a4ea4255526f94592465e2bcde80167df0a4b84b41993a6957587521426",
+    "original_bytes": 489,
+    "stored_bytes": 488
+  },
+  "render/stage-native.log": {
+    "original_sha256": "2bfe63298223b13549d9b1f71f48172850b83c6aedf81441afa6a7273ebfebcd",
+    "stored_sha256": "eb150cbae0f62a607ea4dafee9b1e43cbd37e3662ec58470ee5bbacb722d8656",
+    "original_bytes": 4552,
+    "stored_bytes": 4551
+  },
+  "render/stage-unit.log": {
+    "original_sha256": "96950e7b231c840e6ccecb581d3a4f6d68b4aed55aacdb05a22fa8d0af2dc004",
+    "stored_sha256": "b285dbfa9da0019a13ce683d654ba7ac2dfdcb3c35975990a67347777efebb4b",
+    "original_bytes": 480,
+    "stored_bytes": 479
+  },
+  "render/vulkan.log": {
+    "original_sha256": "1a3badb102812732c6fa284582d7e113d9ff4bfb9f4f3a7ed4ecc230b7c2e7c5",
+    "stored_sha256": "1a3badb102812732c6fa284582d7e113d9ff4bfb9f4f3a7ed4ecc230b7c2e7c5",
+    "original_bytes": 2133,
+    "stored_bytes": 2133
+  },
+  "render/wgpu-clippy.log": {
+    "original_sha256": "cb76cf55d74b4ea467cb77f807ba3ec0ccd37dd6165993883f7fa79181b9f876",
+    "stored_sha256": "cb76cf55d74b4ea467cb77f807ba3ec0ccd37dd6165993883f7fa79181b9f876",
+    "original_bytes": 6190,
+    "stored_bytes": 6190
+  }
+}

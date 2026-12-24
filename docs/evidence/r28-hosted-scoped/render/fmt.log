@@ -1,0 +1,10 @@
+Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-wgpu/tests/r28_point_shadow_seam_gpu.rs:37:
+             );
+         }
+     }
+-    assert!(failures.is_empty(), "Point-shadow controls failed: {failures:?}");
++    assert!(
++        failures.is_empty(),
++        "Point-shadow controls failed: {failures:?}"
++    );
+ }

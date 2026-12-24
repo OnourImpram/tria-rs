@@ -1,0 +1,49 @@
+    Finished `test` profile [unoptimized] target(s) in 0.06s
+     Running tests/r28_custom_shader_stage.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/0689d85d46a8566f/out/r28_custom_shader_stage-0689d85d46a8566f)
+
+running 1 test
+test custom_shader_comments_and_spaced_vertex_stage_preserve_exact_images ... actual adapter AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }, tier WebGpuFull
+builtin vs custom positive control differs 1088 pixels; center/right [255, 0, 0, 255]/[0, 0, 0, 255] vs [0, 0, 0, 255]/[255, 0, 0, 255]
+tier WebGpuFull, line comment: differing pixels 0, center [255, 0, 0, 255], right [0, 0, 0, 255]
+tier WebGpuFull, CRLF line comment: differing pixels 0, center [255, 0, 0, 255], right [0, 0, 0, 255]
+tier WebGpuFull, nested block comments: differing pixels 0, center [255, 0, 0, 255], right [0, 0, 0, 255]
+tier WebGpuFull, Unicode line separator: differing pixels 0, center [255, 0, 0, 255], right [0, 0, 0, 255]
+tier WebGpuFull, Unicode nonterminating comment whitespace: differing pixels 0, center [255, 0, 0, 255], right [0, 0, 0, 255]
+tier WebGpuFull, space between attribute and name: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+tier WebGpuFull, nested comment between attribute and name: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+tier WebGpuFull, line comment between attribute and name: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+tier WebGpuFull, Unicode Pattern_White_Space: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+tier WebGpuFull, Unicode line terminator between @ and vertex: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+tier WebGpuFull, comment after exact stage token: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+tier WebGpuFull, Unicode space after exact stage token: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+tier WebGpuFull: preserved missing vs_main ABI rejection Validation Error
+
+Caused by:
+  In Device::create_render_pipeline, label = 'wrong custom ABI entry point'
+    Error matching ShaderStages(VERTEX) shader requirements against the pipeline
+      Unable to find entry point 'vs_main'
+
+actual adapter AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }, tier WebGl2Downlevel
+builtin vs custom positive control differs 1088 pixels; center/right [255, 0, 0, 255]/[0, 0, 0, 255] vs [0, 0, 0, 255]/[255, 0, 0, 255]
+tier WebGl2Downlevel, line comment: differing pixels 0, center [255, 0, 0, 255], right [0, 0, 0, 255]
+tier WebGl2Downlevel, CRLF line comment: differing pixels 0, center [255, 0, 0, 255], right [0, 0, 0, 255]
+tier WebGl2Downlevel, nested block comments: differing pixels 0, center [255, 0, 0, 255], right [0, 0, 0, 255]
+tier WebGl2Downlevel, Unicode line separator: differing pixels 0, center [255, 0, 0, 255], right [0, 0, 0, 255]
+tier WebGl2Downlevel, Unicode nonterminating comment whitespace: differing pixels 0, center [255, 0, 0, 255], right [0, 0, 0, 255]
+tier WebGl2Downlevel, space between attribute and name: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+tier WebGl2Downlevel, nested comment between attribute and name: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+tier WebGl2Downlevel, line comment between attribute and name: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+tier WebGl2Downlevel, Unicode Pattern_White_Space: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+tier WebGl2Downlevel, Unicode line terminator between @ and vertex: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+tier WebGl2Downlevel, comment after exact stage token: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+tier WebGl2Downlevel, Unicode space after exact stage token: differing pixels 0, center [0, 0, 0, 255], right [255, 0, 0, 255]
+tier WebGl2Downlevel: preserved missing vs_main ABI rejection Validation Error
+
+Caused by:
+  In Device::create_render_pipeline, label = 'wrong custom ABI entry point'
+    Error matching ShaderStages(VERTEX) shader requirements against the pipeline
+      Unable to find entry point 'vs_main'
+
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1.84s

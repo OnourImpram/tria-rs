@@ -1,0 +1,9 @@
+cfaa5224e7356f05ef912680dec358a8746ab22f
+07e611d67e10ec7e1697e1a08f3b94017a05fc7f
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: x86_64-unknown-linux-gnu
+release: 1.100.1
+LLVM version: 23.1.5

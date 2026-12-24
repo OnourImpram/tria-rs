@@ -1,0 +1,8 @@
+   Compiling tria-wgpu v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-wgpu)
+    Finished `test` profile [unoptimized] target(s) in 1.69s
+     Running unittests src/lib.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/e4b364febdf77e87/out/tria_wgpu-e4b364febdf77e87)
+
+running 1 test
+test pipeline::tests::custom_vertex_stage_uses_exact_wgsl_trivia_and_token_boundaries ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.00s

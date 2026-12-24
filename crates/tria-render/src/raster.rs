@@ -965,7 +965,7 @@ fn shade(
             if let Some(local) = local
                 && att > 0.0
             {
-                att *= local.point(i, &receiver(pos, n, l_dir, dist));
+                att *= local.point(i, pt.position, &receiver(pos, n, l_dir, dist));
             }
             if att > 0.0 {
                 eval_light(

@@ -1,0 +1,34 @@
+   Compiling tria-wgpu v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-wgpu)
+    Finished `test` profile [unoptimized] target(s) in 0.44s
+     Running tests/r23_custom_shader_cache.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/938df20ea268d38f/out/r23_custom_shader_cache-938df20ea268d38f)
+
+running 1 test
+actual adapter AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }, tier WebGpuFull
+transparent pipeline: false
+hot reload stale hash 0973c685b16153b8, reused [0, 255, 0, 255], fresh [0, 255, 0, 255], count 2
+old Frame remains exact red; cache clear/rebuild preserves complete green image
+deliberate collision actual [[255, 0, 0, 255], [0, 255, 0, 255]], distinct hash control [[255, 0, 0, 255], [0, 255, 0, 255]], counts 2/2
+same WGSL distinct label/params [[255, 0, 0, 255], [0, 255, 0, 255]], one pipeline; shader bytes 194
+identical shader text with different hash hint retained 1 pipeline; pixels identical
+transparent pipeline: true
+hot reload stale hash 0973c685b16153b8, reused [0, 255, 0, 255], fresh [0, 255, 0, 255], count 2
+old Frame remains exact red; cache clear/rebuild preserves complete green image
+deliberate collision actual [[255, 0, 0, 255], [0, 255, 0, 255]], distinct hash control [[255, 0, 0, 255], [0, 255, 0, 255]], counts 2/2
+same WGSL distinct label/params [[255, 0, 0, 255], [0, 255, 0, 255]], one pipeline; shader bytes 194
+identical shader text with different hash hint retained 1 pipeline; pixels identical
+actual adapter AdapterInfo { name: "llvmpipe (LLVM 20.1.2, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)", backend: Vulkan }, tier WebGl2Downlevel
+transparent pipeline: false
+hot reload stale hash 0973c685b16153b8, reused [0, 255, 0, 255], fresh [0, 255, 0, 255], count 2
+old Frame remains exact red; cache clear/rebuild preserves complete green image
+deliberate collision actual [[255, 0, 0, 255], [0, 255, 0, 255]], distinct hash control [[255, 0, 0, 255], [0, 255, 0, 255]], counts 2/2
+same WGSL distinct label/params [[255, 0, 0, 255], [0, 255, 0, 255]], one pipeline; shader bytes 194
+identical shader text with different hash hint retained 1 pipeline; pixels identical
+transparent pipeline: true
+hot reload stale hash 0973c685b16153b8, reused [0, 255, 0, 255], fresh [0, 255, 0, 255], count 2
+old Frame remains exact red; cache clear/rebuild preserves complete green image
+deliberate collision actual [[255, 0, 0, 255], [0, 255, 0, 255]], distinct hash control [[255, 0, 0, 255], [0, 255, 0, 255]], counts 2/2
+same WGSL distinct label/params [[255, 0, 0, 255], [0, 255, 0, 255]], one pipeline; shader bytes 194
+identical shader text with different hash hint retained 1 pipeline; pixels identical
+test exact_custom_shader_source_identity_survives_hot_reload_and_collision ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.17s

@@ -85,27 +85,32 @@ impl LocalShadows {
     /// Lit share of a surface point from 0 to 1 for spot light `index`.
     pub(crate) fn spot(&self, index: usize, surface: &Receiver) -> f32 {
         match self.spots.get(index) {
-            Some(Some(map)) => self.lit(*map, surface),
+            Some(Some(map)) => self.lit(*map, self.biased_position(*map, surface)),
             _ => 1.0,
         }
     }
 
     /// Lit share of a surface point from 0 to 1 for point light `index`.
-    pub(crate) fn point(&self, index: usize, surface: &Receiver) -> f32 {
+    pub(crate) fn point(&self, index: usize, light_position: Vec3, surface: &Receiver) -> f32 {
         let Some(Some(first)) = self.points.get(index) else {
             return 1.0;
         };
-        self.lit(first + cube_face(-surface.to_light), surface)
+        // All six point views have the same texel size and bias. Choose the
+        // cube face of the actual biased receiver, not the original direction:
+        // a tilted surface near a seam can leave even the old face's overscan.
+        let position = self.biased_position(*first, surface);
+        self.lit(first + cube_face(position - light_position), position)
     }
 
-    fn lit(&self, map: usize, s: &Receiver) -> f32 {
-        let Map { view, depth } = &self.maps[map];
+    fn biased_position(&self, map: usize, s: &Receiver) -> Vec3 {
+        let view = &self.maps[map].view;
         // Three texels along the normal clear the widest filter tap on a sloped surface.
         let slope = (1.0 - s.facing * s.facing).max(0.0).sqrt();
-        let position = s.position
-            + s.normal * (3.0 * view.texel * s.distance * slope)
-            + s.to_light * view.bias;
-        let p = position;
+        s.position + s.normal * (3.0 * view.texel * s.distance * slope) + s.to_light * view.bias
+    }
+
+    fn lit(&self, map: usize, p: Vec3) -> f32 {
+        let Map { view, depth } = &self.maps[map];
         let [x, y, z, w] = view.view_projection.transform_vec4([p.x, p.y, p.z, 1.0]);
         if w <= 0.0 || x.abs() > w || y.abs() > w || z < 0.0 || z > w {
             return 1.0;

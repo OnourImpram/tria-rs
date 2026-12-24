@@ -13,6 +13,7 @@ import init, {
 } from "../wasm/tria_wasm_gpu.js";
 
 import { EngineBase } from "./engine.ts";
+import { registerRendererOwner, stopRendererLoops } from "./controls.ts";
 import { checkViewportDimensions } from "./options.ts";
 import { Models } from "./models.ts";
 import type { GpuBackend, GpuRendererOptions, GpuRendererState, GpuStats } from "./types.ts";
@@ -185,6 +186,7 @@ export class GpuRenderer {
       canvas.addEventListener("webglcontextlost", this.#onContextLost);
       canvas.addEventListener("webglcontextrestored", this.#onContextRestored);
     }
+    registerRendererOwner(this);
   }
 
   /**
@@ -347,7 +349,8 @@ export class GpuRenderer {
     return this.#restoring;
   }
 
-  /** Releases the GPU resources. The canvas stays bound to its backend. */
+  /** Releases GPU resources and immediately stops loops using this renderer.
+   * The canvas stays bound to its backend. */
   free(): void {
     if (this.#isFreed()) return;
     this.canvas.removeEventListener("webglcontextlost", this.#onContextLost);
@@ -359,6 +362,7 @@ export class GpuRenderer {
     // its claim until the canceled restoration drains. WebGPU restore is suspended,
     // so it can never configure the replacement owner's canvas (see #open).
     if (this.backend !== "webgl2" || !this.#restoring) releaseCanvas(this.canvas, this.#claim);
+    stopRendererLoops(this);
   }
 
   async #open(): Promise<void> {

@@ -1,0 +1,30 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-math v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-math)
+   Compiling tria-geometry v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-geometry)
+   Compiling tria-scene v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-scene)
+   Compiling tria-physics v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-physics)
+    Finished `release` profile [optimized] target(s) in 8.45s
+     Running tests/r28_dormant_contact_wake.rs (target/release/build/tria-physics/dd8befeacf0c6c8f/out/r28_dormant_contact_wake-dd8befeacf0c6c8f)
+
+running 3 tests
+test dormant_contact_wake_closure_traverses_explicit_joint_members ... joint bridge reverse=false: contacts=3/3, momentum=12
+joint bridge reverse=true: contacts=3/3, momentum=12
+ok
+test energetic_hit_wakes_discrete_contact_chain_before_solver ... length=2 reverse=false: contacts=2/2, actual=[4.0000076, 4.0000076, 3.9999847], manual=[4.0000076, 4.0000076, 3.9999847], momentum=12
+length=2 reverse=true: contacts=2/2, actual=[4.0000076, 4.0000076, 3.9999847], manual=[4.0000076, 4.0000076, 3.9999847], momentum=12
+length=3 reverse=false: contacts=3/3, actual=[3.0058594, 3.0058594, 2.9941406, 2.9941406], manual=[3.0058594, 3.0058594, 2.9941406, 2.9941406], momentum=12
+length=3 reverse=true: contacts=3/3, actual=[3.0058594, 3.0058594, 3.0, 2.9882813], manual=[3.0058594, 3.0058594, 3.0, 2.9882813], momentum=12
+length=4 reverse=false: contacts=4/4, actual=[2.469246, 2.469246, 2.3735504, 2.343979, 2.343979], manual=[2.469246, 2.469246, 2.3735504, 2.343979, 2.343979], momentum=12
+length=4 reverse=true: contacts=4/4, actual=[2.469246, 2.469246, 2.4326935, 2.3595886, 2.269226], manual=[2.469246, 2.469246, 2.4326935, 2.3595886, 2.269226], momentum=12
+ok
+test restored_dormant_contact_resets_only_its_naturally_resting_impact_source ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s

@@ -1,0 +1,442 @@
+ Downloading crates ...
+  Downloaded as-raw-xcb-connection v1.0.1
+  Downloaded calloop-wayland-source v0.3.0
+  Downloaded wayland-cursor v0.31.14
+  Downloaded ahash v0.8.17
+  Downloaded wayland-protocols-wlr v0.3.12
+  Downloaded calloop v0.13.0
+  Downloaded slab v0.4.12
+  Downloaded thiserror v1.0.69
+  Downloaded version_check v0.9.5
+  Downloaded xkbcommon-dl v0.4.2
+  Downloaded shlex v2.0.1
+  Downloaded wayland-backend v0.3.17
+  Downloaded gethostname v1.1.0
+  Downloaded wayland-csd-frame v0.3.0
+  Downloaded smol_str v0.2.2
+  Downloaded xcursor v0.3.12
+  Downloaded cursor-icon v1.2.0
+  Downloaded dlib v0.5.3
+  Downloaded errno v0.3.15
+  Downloaded dpi v0.1.2
+  Downloaded find-msvc-tools v0.1.18
+  Downloaded scoped-tls v1.0.1
+  Downloaded wayland-sys v0.31.11
+  Downloaded percent-encoding v2.3.2
+  Downloaded downcast-rs v1.2.1
+  Downloaded memmap2 v0.9.12
+  Downloaded thiserror-impl v1.0.69
+  Downloaded jobserver v0.1.35
+  Downloaded pin-project-lite v0.2.19
+  Downloaded tracing-core v0.1.37
+  Downloaded wayland-scanner v0.31.11
+  Downloaded wayland-client v0.31.15
+  Downloaded getrandom v0.4.4
+  Downloaded x11-dl v2.21.0
+  Downloaded polling v3.12.0
+  Downloaded wayland-protocols-plasma v0.3.12
+  Downloaded cc v1.14.0
+  Downloaded tracing v0.1.45
+  Downloaded xkeysym v0.2.1
+  Downloaded smithay-client-toolkit v0.19.2
+  Downloaded wayland-protocols v0.32.12
+  Downloaded x11rb v0.13.2
+  Downloaded quick-xml v0.41.0
+  Downloaded rustix v0.38.44
+  Downloaded rustix v1.1.6
+  Downloaded x11rb-protocol v0.13.2
+  Downloaded winit v0.30.12
+  Downloaded linux-raw-sys v0.4.15
+  Downloaded linux-raw-sys v0.12.1
+   Compiling bitflags v2.13.2
+   Compiling smallvec v1.16.6
+   Compiling pkg-config v0.3.34
+   Compiling rustix v1.1.6
+   Compiling linux-raw-sys v0.12.1
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.18
+   Compiling cc v1.14.0
+   Compiling wayland-sys v0.31.11
+   Compiling dlib v0.5.3
+   Compiling wayland-backend v0.3.17
+   Compiling memchr v2.8.4
+   Compiling scoped-tls v1.0.1
+   Compiling downcast-rs v1.2.1
+   Compiling quick-xml v0.41.0
+   Compiling wayland-client v0.31.15
+   Compiling wayland-scanner v0.31.11
+   Compiling rustix v0.38.44
+   Compiling thiserror v1.0.69
+   Compiling thiserror-impl v1.0.69
+   Compiling linux-raw-sys v0.4.15
+   Compiling wayland-protocols v0.32.12
+   Compiling parking_lot_core v0.9.12
+   Compiling polling v3.12.0
+   Compiling spirv v0.3.0+sdk-1.3.268.0
+   Compiling gpu-alloc-types v0.3.1
+   Compiling gpu-descriptor-types v0.2.0
+   Compiling getrandom v0.4.4
+   Compiling version_check v0.9.5
+   Compiling slab v0.4.12
+   Compiling naga v24.0.0
+   Compiling calloop v0.13.0
+   Compiling ahash v0.8.17
+   Compiling gpu-descriptor v0.3.2
+   Compiling gpu-alloc v0.6.2
+   Compiling parking_lot v0.12.5
+   Compiling x11-dl v2.21.0
+   Compiling wgpu-types v24.0.0
+   Compiling cursor-icon v1.2.0
+   Compiling smithay-client-toolkit v0.19.2
+   Compiling xcursor v0.3.12
+   Compiling xkeysym v0.2.1
+   Compiling wayland-cursor v0.31.14
+   Compiling read-fonts v0.47.0
+   Compiling wgpu-hal v24.0.4
+   Compiling wayland-csd-frame v0.3.0
+   Compiling png v0.18.1
+   Compiling calloop-wayland-source v0.3.0
+   Compiling wayland-protocols-wlr v0.3.12
+   Compiling gethostname v1.1.0
+   Compiling memmap2 v0.9.12
+   Compiling wgpu v24.0.5
+   Compiling winit v0.30.12
+   Compiling pin-project-lite v0.2.19
+   Compiling tracing-core v0.1.37
+   Compiling x11rb-protocol v0.13.2
+   Compiling as-raw-xcb-connection v1.0.1
+   Compiling exr v1.74.3
+   Compiling tracing v0.1.45
+   Compiling skrifa v0.50.0
+   Compiling x11rb v0.13.2
+   Compiling image v0.25.10
+   Compiling wgpu-core v24.0.5
+   Compiling xkbcommon-dl v0.4.2
+   Compiling wayland-protocols-plasma v0.3.12
+   Compiling smol_str v0.2.2
+   Compiling dpi v0.1.2
+   Compiling percent-encoding v2.3.2
+   Compiling tria-assets v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-assets)
+   Compiling tria-text v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-text)
+   Compiling tria v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria)
+   Compiling tria-wgpu v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-wgpu)
+warning: unused dependency `winit`
+  --> Cargo.toml:38:1
+   |
+38 | winit = { version = "=0.30.12", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen"], optional = true }
+   | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `winit`
+help: to still use for development builds, move to `dev-dependencies`
+warning: `tria-wgpu` (manifest) generated 1 warning
+    Finished `test` profile [unoptimized] target(s) in 45.54s
+     Running unittests src/lib.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/62606406980c4da8/out/tria_wgpu-62606406980c4da8)
+
+running 49 tests
+test cache::residency_tests::custom_pipeline_source_is_retained_once_across_state_variants ... ignored, requires WebGPU adapter
+test cache::residency_tests::historical_material_group_retention_is_bounded_on_both_tiers ... ignored, requires WebGPU adapter
+test cache::buffer_growth_tests::capacity_never_crosses_binding_limit_or_wraps ... ok
+test cache::residency_tests::retiring_a_texture_invalidates_only_its_bind_groups ... ignored, requires WebGPU adapter
+test cache::buffer_growth_tests::constant_mask_flag_preserves_draw_record_storage_and_data_texture_layout ... ok
+test cache::buffer_growth_tests::exact_mask_texture_alpha_preserves_material_storage_and_data_texture_layout ... ok
+test cache::residency_tests::texture_replacement_and_resize_preserve_other_pixels_and_residency ... ignored, requires WebGPU adapter
+test draw_upload::tests::sequential_id_prefix_reuses_shrink_and_growth_within_high_water ... ok
+test gpu::constrained_limit_tests::fully_masked_custom_shader_resources_remain_uncompiled_until_revealed ... ignored, actual constrained GPU device
+test gpu::constrained_limit_tests::fully_masked_oversized_mesh_does_not_reject_visible_frame ... ignored, actual constrained GPU device
+test gpu::constrained_limit_tests::fully_masked_resources_are_not_uploaded_until_revealed ... ignored, actual constrained GPU device
+test gpu::constrained_limit_tests::rejected_late_upload_rebinds_next_valid_frame_on_both_tiers ... ignored, actual constrained GPU device
+test draw_upload::tests::record_mirror_replays_exactly_one_dirty_span_into_simulated_gpu_memory ... ok
+test gpu::constrained_limit_tests::whole_morph_binding_rejects_only_oversized_payload_and_recovers ... ignored, actual constrained GPU device
+test gpu::constrained_limit_tests::whole_storage_growth_respects_actual_limit_and_recovers ... ignored, actual constrained GPU device
+test gpu::post_residency_tests::consumed_backend_diagnostic_still_invalidates_temporal_history ... ignored, requires actual full HDR WebGPU adapter
+test gpu::post_residency_tests::post_handles_reuse_graph_and_both_ping_pong_views_then_retire ... ignored, requires WebGPU adapter
+test gpu::post_residency_tests::rejected_backend_frame_does_not_advance_temporal_history ... ignored, requires actual full HDR WebGPU adapter
+test gpu::tests::schedule_reflects_enabled_passes_and_aliases_transients ... ok
+test gpu::tests::legacy_shadow_size_uses_physical_minimum_for_prepared_texel_math ... ok
+test draw_upload::tests::randomized_dirty_records_never_leave_stale_bytes_or_split_writes ... ok
+test gpu_types_v4::tests::uniform_structs_satisfy_wgsl_alignment ... ok
+test gpu_types_v4::tests::all_v4_wgpu_shaders_pass_naga_validation ... ok
+test gpu_types_v5::tests::v5_uniform_structs_satisfy_wgsl_alignment ... ok
+test gpu_types_v4::tests::all_tria_shader_presets_pass_naga_validation ... ok
+test material_groups::tests::immediate_retirement_in_every_slot_and_reset_work_across_frames ... ok
+test material_groups::tests::inactive_budget_never_evicts_active_groups_and_counts_duplicate_passes_once ... ok
+test material_groups::tests::oldest_inactive_groups_are_evicted_and_recent_revisits_are_reused ... ok
+test material_groups::tests::rollover_never_mistakes_old_groups_for_current_and_ties_are_deterministic ... ok
+test pipeline::tests::custom_vertex_stage_uses_exact_wgsl_trivia_and_token_boundaries ... ok
+test pipeline::tests::vertex_attribute_offsets_match_packed_structs ... ok
+test scene::tests::absolute_jitter_keeps_gpu_shadow_and_cluster_camera_inputs_unjittered ... ok
+test scene::tests::caster_fit_shadow_marker_preserves_the_map_and_not_camera_splits ... ok
+test scene::tests::constant_mask_flag_belongs_to_draw_not_shared_material ... ok
+test scene::tests::coverage_pack_distinguishes_optical_only_from_alpha_blend ... ok
+test scene::tests::culling_does_not_move_the_shadow_map ... ok
+test scene::tests::custom_and_splat_vertex_records_match_expected_sizes ... ok
+test scene::tests::explicit_mask_uses_only_proven_constant_decoded_texture_alpha ... ok
+test scene::tests::fully_masked_draws_make_no_gpu_records_even_for_shadows_or_selection ... ok
+test scene::tests::material_pack_uses_large_finite_ior_for_legacy_zero_only ... ok
+test scene::tests::overhead_and_oblique_suns_cover_every_corner ... ok
+test effects::tests::the_shader_is_valid_for_both_kinds_of_depth ... ok
+test transient::tests::d3_and_multimip_descriptors_never_alias_d2_single_mip ... ok
+test transient::tests::render_graph_physically_aliases_ssao_and_bloom_slots ... ok
+test transient::tests::shadow_arrays_never_look_like_cube_maps ... ok
+test transient::tests::unlisted_formats_never_alias_physical_slots ... ok
+test scene::tests::shared_material_rows_are_exact_and_first_seen_for_every_draw_pass ... ok
+test gpu_types_v6::tests::v6_uniform_struct_satisfies_wgsl_alignment_and_shader_validates ... ok
+test gpu_types_v5::tests::all_v5_wgpu_shaders_pass_naga_validation ... ok
+
+test result: ok. 36 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/draw.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/f014301241b37652/out/draw-f014301241b37652)
+
+running 5 tests
+test directional_lights_match ... ignored, requires a hardware or software GPU adapter
+test shadow_switches_match ... ignored, requires a hardware or software GPU adapter
+test sprites_and_sized_points_match ... ignored, requires a hardware or software GPU adapter
+test styled_lines_sample_constant_and_one_dimensional_uvs ... ignored, requires a hardware or software GPU adapter
+test wide_lines_match ... ignored, requires a hardware or software GPU adapter
+
+test result: ok. 0 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/draw_uploads.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/508d2708cdfefa8c/out/draw_uploads-508d2708cdfefa8c)
+
+running 1 test
+test incremental_draw_uploads_match_fully_invalidated_reference ... ignored, requires WebGPU adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/lights.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/3031e44c0444131b/out/lights-3031e44c0444131b)
+
+running 1 test
+test local_shadows_and_area_lights_agree_with_cpu ... ignored, requires WebGPU adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/material_interning.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/3493af90d27c6700/out/material_interning-3493af90d27c6700)
+
+running 1 test
+test shared_and_unique_texture_bindings_draw_identical_full_and_downlevel_pixels ... ignored, requires WebGPU adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/materials.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/996ea7556ba863bd/out/materials-996ea7556ba863bd)
+
+running 6 tests
+test agx_hdr_patches_match_reference_on_both_backends ... ignored, requires an adapter supporting an HDR render target
+test anisotropic_highlights_agree ... ignored, requires a GPU or software adapter
+test nearest_and_linear_samplers_keep_separate_cache_entries ... ignored, requires a GPU or software adapter
+test specular_strength_and_color_agree ... ignored, requires a GPU or software adapter
+test stylized_models_agree ... ignored, requires a GPU or software adapter
+test tone_maps_agree ... ignored, requires a GPU or software adapter
+
+test result: ok. 0 passed; 0 failed; 6 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/parity.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/237c5097e3833c0d/out/parity-237c5097e3833c0d)
+
+running 1 test
+test cpu_and_gpu_draw_the_same_picture ... ignored, requires a GPU or software adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/post.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/35b43884d38bbff8/out/post-35b43884d38bbff8)
+
+running 4 tests
+test depth_of_field_agrees ... ignored, requires a GPU or software adapter
+test motion_blur_and_grain_agree ... ignored, requires a GPU or software adapter
+test outlines_agree ... ignored, requires a GPU or software adapter
+test outlines_follow_the_drawn_shape ... ignored, requires a GPU or software adapter
+
+test result: ok. 0 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r10_mip_gpu.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/544c80387c7bf5d8/out/r10_mip_gpu-544c80387c7bf5d8)
+
+running 1 test
+test odd_texture_edges_contribute_to_generated_gpu_minification ... ignored, requires WebGPU adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r11_shadow_receiver_gpu.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/e5693ecb3fb1371e/out/r11_shadow_receiver_gpu-e5693ecb3fb1371e)
+
+running 1 test
+test caster_fit_directional_shadows_reach_far_receive_only_surfaces ... ignored, requires WebGPU adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r12_compressed_texture_gpu.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/661da62dd5fa9a0f/out/r12_compressed_texture_gpu-661da62dd5fa9a0f)
+
+running 1 test
+test compressed_npot_full_chain_and_srgb_reinterpretation_match_actual_gpu_sampling ... ignored, requires WebGPU adapter; individual compression features optional
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r13_transparent_pose_gpu.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/f424bd1120328eb4/out/r13_transparent_pose_gpu-f424bd1120328eb4)
+
+running 1 test
+test transparent_gpu_morph_and_skin_crossings_match_baked_and_keep_tie_order ... ignored, requires WebGPU adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r14_mixed_splats_gpu.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/285835c00e39fcbf/out/r14_mixed_splats_gpu-285835c00e39fcbf)
+
+running 1 test
+test mixed_raw_projected_splats_use_the_same_depth_order_on_gpu ... ignored, requires WebGPU adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r16_active_skin_sort_gpu.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/b961845331aed542/out/r16_active_skin_sort_gpu-b961845331aed542)
+
+running 1 test
+test inactive_skin_joints_and_rest_fallback_keep_transparent_gpu_order ... ignored, requires WebGPU adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r18_unpaired_skin_streams_gpu.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/eb075529f96ca087/out/r18_unpaired_skin_streams_gpu-eb075529f96ca087)
+
+running 2 tests
+test shared_palette_stays_live_for_paired_draws_and_reattachment ... ignored, requires WebGPU adapter
+test unpaired_skin_stream_removal_matches_baked_rest_and_culling ... ignored, requires WebGPU adapter
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r19_exact_alpha_gpu.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/61e2d5db63eb0fe3/out/r19_exact_alpha_gpu-61e2d5db63eb0fe3)
+
+running 4 tests
+test constant_mask_proof_is_per_mesh_and_updates_after_color_edits ... ignored, requires WebGPU adapter
+test exact_constant_alpha_in_gpu_color_shadow_and_selection_passes ... ignored, requires WebGPU adapter
+test exact_constant_alpha_mask_threshold_with_varying_controls ... ignored, requires WebGPU adapter
+test uniform_decoded_texture_alpha_preserves_rgb_mips_filters_and_warm_replacement ... ignored, requires WebGPU adapter
+
+test result: ok. 0 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r23_custom_shader_cache.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/199895efb21aecba/out/r23_custom_shader_cache-199895efb21aecba)
+
+running 1 test
+test exact_custom_shader_source_identity_survives_hot_reload_and_collision ... ignored, requires real GPU adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r24_signed_normal_scale.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/a3686a9421ae8e61/out/r24_signed_normal_scale-a3686a9421ae8e61)
+
+running 1 test
+test signed_normal_scale_matches_complemented_texture_and_preserves_zero ... ignored, requires WebGPU adapter with full and forced downlevel tiers
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r25_transmission_coverage.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/7bd872ff3eef84f0/out/r25_transmission_coverage-7bd872ff3eef84f0)
+
+running 2 tests
+test flat_primitives_ignore_coverage_when_only_optical_transmission_is_enabled ... ignored, requires WebGPU adapter with full and forced downlevel tiers
+test optical_transmission_has_no_implicit_alpha_coverage ... ignored, requires WebGPU adapter with full and forced downlevel tiers
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r26_line_depth_policy.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/0d5181ff4e3c430b/out/r26_line_depth_policy-0d5181ff4e3c430b)
+
+running 1 test
+test mesh_and_debug_lines_have_distinct_depth_policies ... ignored, requires WebGPU adapter with full and forced downlevel tiers
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r26_zero_ior.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/6c1c068761374b64/out/r26_zero_ior-6c1c068761374b64)
+
+running 1 test
+test zero_ior_matches_large_reference_with_direct_and_environment_lighting ... ignored, requires WebGPU adapter with full and forced downlevel tiers
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r28_custom_shader_stage.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/80d498f06d8a6c46/out/r28_custom_shader_stage-80d498f06d8a6c46)
+
+running 2 tests
+test custom_shader_comments_and_spaced_vertex_stage_preserve_exact_images ... ignored, requires actual native GPU adapter
+test naga_grammar_distinguishes_comments_and_spaced_vertex_attributes ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r28_point_shadow_seam_gpu.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/e338a56eae5928e8/out/r28_point_shadow_seam_gpu-e338a56eae5928e8)
+
+running 1 test
+test biased_point_shadow_receiver_uses_the_face_that_covers_it ... ignored, requires a real adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r9_morph_weight_gpu.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/fdbf3b23abd05842/out/r9_morph_weight_gpu-fdbf3b23abd05842)
+
+running 1 test
+test small_nonzero_morphs_match_baked_color_normal_tangent_and_shadow ... ignored, requires WebGPU adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/readback.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/3007de36201edca4/out/readback-3007de36201edca4)
+
+running 12 tests
+test constant_uv_alpha_masks_agree_across_color_shadow_and_outline_passes ... ignored, requires WebGPU adapter
+test explicit_jitter_replaces_and_resets_gpu_pixels_for_origin_and_combined_cameras ... ignored, requires WebGPU adapter
+test fully_masked_draws_leave_gpu_color_and_shadow_passes_unchanged ... ignored, requires WebGPU adapter
+test gpu_compressed_bc7_texture_passthrough_uploads_and_renders ... ignored, requires a GPU or software Vulkan adapter
+test odd_rows_instancing_depth_blending_and_eviction ... ignored, requires WebGPU adapter
+test s_rgb_and_unorm_targets_preserve_blend_and_mask_coverage ... ignored, requires WebGPU adapter
+test shadow_follows_occluder_and_alpha_mask ... ignored, requires WebGPU adapter
+test sorted_alpha_and_invalid_target_are_deterministic ... ignored, requires WebGPU adapter
+test texture_address_modes_wrap_independently ... ignored, requires WebGPU adapter
+test textured_lighting_and_mask_agree_with_cpu ... ignored, requires WebGPU adapter
+test tier0_vs_tier1_matched_1x_parity_with_csm_ibl_64_lights ... ignored, requires WebGPU adapter
+test tier0_wave_b3_taa_hiz_ssr_and_volumetric_froxel_fog_on_moving_sequence ... ignored, requires a GPU or software Vulkan adapter
+
+test result: ok. 0 passed; 0 failed; 12 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/red_r4_vulkan.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/34f6830f29d203ad/out/red_r4_vulkan-34f6830f29d203ad)
+
+running 1 test
+test strict_depth_and_repeat_nearest_readback ... ignored, requires a GPU or software adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/red_r8_post_control.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/a9a480bea13e20c2/out/red_r8_post_control-a9a480bea13e20c2)
+
+running 1 test
+test post_pixels_survive_graph_switch_resize_clear_and_temporal_invalidation ... ignored, requires WebGPU adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tangent_morph_gpu.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/96b46d6e29d4ebb1/out/tangent_morph_gpu-96b46d6e29d4ebb1)
+
+running 1 test
+test tangent_only_morph_matches_cpu_baked_reference_on_gpu ... ignored, requires WebGPU adapter
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/v1_multipass_rtx.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/9216c64cd97ff834/out/v1_multipass_rtx-9216c64cd97ff834)
+
+running 10 tests
+test cpu_gpu_pixel_parity_and_showcase_captures ... ignored, requires WebGPU adapter
+test pass1_four_cascade_csm_shadows_on_real_gpu ... ignored, requires WebGPU adapter
+test pass2_clustered_forward_plus_128_dynamic_lights ... ignored, requires WebGPU adapter
+test pass3_gpu_skinning_and_morph_targets_zero_mesh_reupload ... ignored, requires WebGPU adapter
+test pass3_linelist_pointlist_and_debug_lines ... ignored, requires WebGPU adapter
+test pass3_physical_pbr_5maps_clearcoat_sheen_iridescence_ibl_and_fog ... ignored, requires WebGPU adapter
+test pass4_all_seven_tria_shader_presets_live_gpu_pipeline_cache ... ignored, requires WebGPU adapter
+test pass5_gaussian_splatting_depth_tested_against_opaque ... ignored, requires WebGPU adapter
+test pass6_billboard_particles_additive_alpha_and_textured ... ignored, requires WebGPU adapter
+test pass7_hdr_bloom_ssao_aces_agx_fxaa_and_rg_aliasing ... ignored, requires WebGPU adapter
+
+test result: ok. 0 passed; 0 failed; 10 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wave0_webgl2_spike.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/2096c2c467c83bdd/out/wave0_webgl2_spike-2096c2c467c83bdd)
+
+running 6 tests
+test probe_c_data_texture_load_es300_webgl ... ok
+test probe_a_csm_depth_2d_array_es300_webgl ... ok
+test styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback ... ok
+test validate_all_six_live_wgsl_shaders_with_naga ... ok
+test probe_b_live_shaders_and_depth_msaa_es300_webgl ... ok
+test wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+   Doc-tests tria_wgpu
+
+running 1 test
+test src/../README.md - (line 31) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.22s; merged doctests compilation took 0.21s

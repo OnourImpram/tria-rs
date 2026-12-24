@@ -1,0 +1,535 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-scene v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-scene)
+   Compiling tria-physics v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-physics)
+   Compiling tria-geometry v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-geometry)
+    Finished `release` profile [optimized] target(s) in 12.10s
+     Running unittests src/lib.rs (target/release/build/tria-geometry/9bef4fee0233825b/out/tria_geometry-9bef4fee0233825b)
+
+running 49 tests
+test aabb::tests::intersection_and_union ... ok
+test aabb::tests::rejects_inverted_bounds ... ok
+test advanced::tests::huge_segment_counts_are_errors_and_not_crashes ... ok
+test advanced::tests::generates_all_advanced_primitives ... ok
+test extrude::tests::bevels_that_close_gaps_and_wrong_settings_are_errors ... ok
+test extrude::tests::shapes_follow_curves_without_turning_around_them ... ok
+test formats::tests::a_binary_stl_that_starts_with_solid_is_still_binary ... ok
+test extrude::tests::sharp_corners_are_cut_short ... ok
+test extrude::tests::steps_add_rows_and_side_uvs_measure_lengths ... ok
+test formats::tests::big_endian_ply_and_point_clouds_are_read ... ok
+test extrude::tests::bevels_are_closed_with_the_exact_volume_and_size ... ok
+test formats::tests::obj_text_holds_every_corner ... ok
+test formats::tests::text_ply_cuts_concave_polygons_and_reads_bytes_as_colors ... ok
+test formats::tests::text_stl_is_read_and_errors_give_the_line ... ok
+test formats::tests::triangle_strips_in_ply_keep_their_area_and_side ... ok
+test mesh::tests::line_and_point_topologies_validate_correctly ... ok
+test mesh::tests::optional_vertex_streams_and_morph_targets_validate ... ok
+test formats::tests::stl_files_of_careless_writers_are_read ... ok
+test mesh::tests::rejects_invalid_indices ... ok
+test mesh::tests::revalidation_checks_skinning_weight_domain ... ok
+test mesh::tests::triangle_generates_normal_and_bounds ... ok
+test polygon::tests::concave_contours_extrude_to_their_true_volume_in_both_directions ... ok
+test polygon::tests::invalid_contours_are_rejected ... ok
+test polygon::tests::many_holes_keep_the_exact_area ... ok
+test formats::tests::hostile_files_fail_without_a_panic ... ok
+test primitives::tests::parts_of_spheres_cover_their_area_and_look_outward ... ok
+test primitives::tests::slices_of_cones_are_closed_with_the_exact_volume ... ok
+test primitives::tests::wrong_angles_and_sizes_are_errors ... ok
+test procedural_v5::tests::terrain_extrusion_and_sdf_isosurface_generate_valid_meshes ... ok
+test ray::tests::handles_parallel_slabs_and_misses_behind_the_ray ... ok
+test ray::tests::ray_hits_bounds ... ok
+test ray::tests::ray_intersects_triangle_and_returns_barycentric_coordinates ... ok
+test ray::tests::rejects_triangle_behind_ray_and_degenerate_triangle ... ok
+test shapes::tests::rings_cover_their_area_and_face_forward ... ok
+test polygon::tests::random_star_contours_with_a_hole_triangulate ... ok
+test shapes::tests::rounded_boxes_are_closed_with_exact_size_and_outward_normals ... ok
+test tangent::tests::tangents_are_unit_and_orthogonal_to_normals ... ok
+test tools::tests::a_tiny_weld_tolerance_merges_nothing_distinct ... ok
+test tools::tests::edge_lines_follow_the_faces ... ok
+test polygon::tests::long_outlines_take_little_more_than_linear_work ... ok
+test tools::tests::hulls_are_closed_and_hold_every_point ... ok
+test tools::tests::hulls_hold_every_point_and_are_closed ... ok
+test tools::tests::hulls_far_from_the_origin_face_outward ... ok
+test shapes::tests::solids_are_closed_and_have_the_textbook_volume ... ok
+test tools::tests::transforms_keep_surfaces_facing_outward ... ok
+test tools::tests::welding_keeps_streams_seams_and_shape ... ok
+test tools::tests::welding_rounds_to_multiples_of_the_tolerance ... ok
+test formats::tests::polygons_of_a_file_share_one_budget ... ok
+test tools::tests::large_hulls_take_little_more_than_linear_work ... ok
+
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/constant_vertex_alpha.rs (target/release/build/tria-geometry/4e249bc181ed310b/out/constant_vertex_alpha-4e249bc181ed310b)
+
+running 1 test
+test constant_vertex_alpha_cache_tracks_validated_color_stream_atomically ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/facing.rs (target/release/build/tria-geometry/0f4fb6afda57da8a/out/facing-0f4fb6afda57da8a)
+
+running 1 test
+test every_primitive_faces_outward ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/skin_weight_validation.rs (target/release/build/tria-geometry/bfa55a2ff2cd7c3f/out/skin_weight_validation-bfa55a2ff2cd7c3f)
+
+running 3 tests
+test valid_positive_unnormalized_zero_and_tiny_streams_keep_existing_semantics ... ok
+test cached_active_joints_track_both_streams_and_renderer_rest_threshold ... ok
+test invalid_skin_weight_updates_are_rejected_atomically ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/spatial.rs (target/release/build/tria-geometry/fff1387f51a51e5f/out/spatial-fff1387f51a51e5f)
+
+running 11 tests
+test all_shapes_have_outward_winding_visible_seams_and_nondegenerate_faces ... ok
+test bounds_hierarchy_prunes_far_groups_and_ignores_invalid_callback_distances ... ok
+test dimensions_and_tessellation_are_checked_before_allocation ... ok
+test precise_bvh_entry_orders_true_parameters_and_prunes_far_branches ... ok
+test ties_empty_mesh_and_transformed_hit_coordinates_are_stable ... ok
+test transformed_bounds_cover_all_corners_and_reject_projection ... ok
+test vertex_attributes_are_preserved_and_all_finite_even_outside_the_index_buffer ... ok
+test webgpu_frustum_uses_zero_near_depth_and_conservative_boxes ... ok
+test tiny_triangles_and_near_parallel_slabs_are_not_discarded ... ok
+test bvh_group_pairs_match_filtered_unrestricted_traversal ... ok
+test bvh_matches_brute_force_for_seeded_oblique_rays_hit_and_miss ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/lib.rs (target/release/build/tria-physics/224828ddd25d1c30/out/tria_physics-224828ddd25d1c30)
+
+running 30 tests
+test contact_impulse::tests::ordinary_response_never_uses_wide_fallback ... ok
+test contact_impulse::tests::unrepresentable_final_update_leaves_both_bodies_unchanged ... ok
+test friction::tests::anisotropic_sliding_respects_disk_and_dissipates_energy ... ok
+test contact_impulse::tests::representable_response_can_use_impulse_widened_before_subtraction ... ok
+test friction::tests::coupled_sticking_solves_both_effective_mass_equations ... ok
+test friction::tests::tiny_and_rank_deficient_matrices_stay_finite_and_bounded ... ok
+test joint::numerical_tests::normalized_anchor_ldlt_solves_coupled_matrices_across_scales ... ok
+test joint::numerical_tests::planar_pseudoinverse_corrects_only_positive_eigenspace ... ok
+test normal::tests::invalid_null_and_unrepresentable_impulses_are_not_admitted ... ok
+test friction::tests::rotated_mass_and_slip_give_the_same_world_impulse ... ok
+test normal::tests::ordinary_fast_path_preserves_f32_accumulation ... ok
+test normal::tests::positive_small_and_large_effective_rows_are_not_absolute_nullspace ... ok
+test normal::tests::rotational_effective_mass_matches_quadratic_row ... ok
+test tests::angular_spin_and_off_center_impulse ... ok
+test friction::tests::randomized_positive_mass_updates_are_bounded_and_dissipative ... ok
+test tests::box_stack_rests_and_sleeps ... ok
+test tests::bitwise_determinism_across_6dof_world ... ok
+test tests::ccd_index_matches_unfiltered_rotated_translated_and_mixed_sweeps_bitwise ... ok
+test tests::ccd_all_overlap_keeps_direct_scan_without_tree_traversal ... ok
+test tests::dormant_contact_closure_matches_exhaustive_contact_component ... ok
+test tests::ccd_disjoint_static_tiles_do_not_require_cartesian_surface_probes ... ok
+test tests::elastic_sphere_collision_conserves_momentum ... ok
+test tests::falling_sphere_bounces_and_settles_on_ground_plane ... ok
+test tests::kinematic_moving_platform_carries_dynamic_sphere_without_deflecting ... ok
+test tests::sensor_trigger_fires_overlap_without_impulse_pushback ... ok
+test tests::wake_on_collision_and_raycast_and_scene_bridge ... ok
+test tests::woken_static_candidates_match_only_exact_fixed_cross_role_pairs ... ok
+test tests::obb_sat_rotated_collision_and_capsule_drop ... ok
+test tests::broadphase_matches_all_pairs_in_every_layout ... ok
+test tests::clustered_bodies_cost_about_as_much_as_spread_ones ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/joints.rs (target/release/build/tria-physics/25d06d62f437e1d0/out/joints-25d06d62f437e1d0)
+
+running 9 tests
+test a_light_pendant_does_not_pull_like_a_heavy_one ... ok
+test a_door_swings_around_its_hinge_only ... ok
+test a_turning_platform_drags_what_is_joined_to_it ... ok
+test heavy_and_light_bodies_can_be_joined ... ok
+test a_pendulum_keeps_its_length_and_never_gains_energy ... ok
+test wrong_joints_are_refused ... ok
+test light_and_small_parts_between_heavy_ones_hold ... ok
+test a_hanging_chain_comes_to_rest_and_wakes_as_a_whole ... ok
+test a_falling_chain_holds_and_never_gains_energy ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.35s
+
+     Running tests/mesh.rs (target/release/build/tria-physics/d0bba3d8ac4bcf25/out/mesh-d0bba3d8ac4bcf25)
+
+running 14 tests
+test back_face_does_not_mask_a_later_front_face_in_the_same_mesh ... ok
+test bodies_that_went_through_the_surface_come_back_out ... ok
+test center_sweep_does_not_close_open_edges_or_stop_backface_motion ... ok
+test fast_center_sweep_selects_the_first_solid_front_in_world_space ... ok
+test a_moving_mesh_carries_a_body ... ok
+test fast_sphere_sweep_preserves_one_sidedness_and_interior_seams ... ok
+test fast_spheres_hit_open_front_edges_and_corners ... ok
+test meshes_stop_rays_and_refuse_what_is_not_a_surface ... ok
+test millimetre_bodies_stay_on_the_mesh_even_before_sleep ... ok
+test inner_edges_of_a_flat_floor_do_not_disturb_a_moving_body ... ok
+test swept_edge_contacts_are_scaled_rotated_and_repeatable ... ok
+test small_bodies_rest_on_a_mesh_too ... ok
+test a_box_made_of_triangles_touches_what_a_solid_box_touches ... ok
+test bodies_settle_on_hills_without_gaining_energy ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.60s
+
+     Running tests/r10_contact_audit.rs (target/release/build/tria-physics/f469a97d24eeed30/out/r10_contact_audit-f469a97d24eeed30)
+
+running 6 tests
+test inside_sphere_contact_point_lies_on_actual_nearest_face ... ok
+test interior_and_exterior_friction_arms_have_correct_opposite_torque ... ok
+test near_external_corner_uses_diagonal_normal_not_inside_face ... ok
+test ordinary_and_small_box_contacts_match_zero_length_capsule_geometry ... ok
+test translated_millimetre_sphere_gets_normal_impulse_without_rounded_arm_spin ... ok
+test translated_rotated_small_sphere_classification_matches_local_oracle ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r11_fixed_time.rs (target/release/build/tria-physics/1a2d0453b54f1e73/out/r11_fixed_time-1a2d0453b54f1e73)
+
+running 3 tests
+test fixed_timestep_does_not_invent_steps_below_absolute_epsilon ... ok
+test fixed_accumulator_matches_exact_represented_frame_time_oracle ... ok
+test ordinary_fixed_steps_match_direct_steps_bitwise ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r11_invariants.rs (target/release/build/tria-physics/555fd91400ac9f91/out/r11_invariants-555fd91400ac9f91)
+
+running 6 tests
+test coincident_parallel_capsules_choose_radial_escape_not_axis_slide ... ok
+test nearly_parallel_capsule_axes_do_not_miss_middle_overlap ... ok
+test parallel_capsules_use_middle_witness_and_no_artificial_end_torque ... ok
+test zero_length_capsules_keep_spherical_contact_behavior ... ok
+test translated_capsule_sphere_normal_impulse_does_not_spin_the_sphere ... ok
+test capsule_pair_oracle_covers_near_parallel_translations_and_shape_order ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r12_ray_invariants.rs (target/release/build/tria-physics/e78d6b7b2a0aacbf/out/r12_ray_invariants-e78d6b7b2a0aacbf)
+
+running 9 tests
+test equal_precise_body_and_triangle_hits_keep_first_id ... ok
+test long_ray_to_small_rotated_translated_mesh_preserves_local_origin ... ok
+test mesh_and_primitive_nearest_order_use_true_distance ... ok
+test long_ray_retains_representable_surface_point ... ok
+test nearest_triangle_of_one_mesh_uses_unrounded_ray_parameter ... ok
+test normal_scale_nonunit_inside_and_cutoff_contract ... ok
+test rounded_distance_tie_does_not_hide_truly_nearer_body ... ok
+test seeded_mixed_shape_precise_nearest_and_cutoff_oracle ... ok
+test true_hit_past_maximum_distance_is_not_rounded_inside_limit ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r13_cross_feature_soak.rs (target/release/build/tria-physics/ddf11b4bf43f3566/out/r13_cross_feature_soak-ddf11b4bf43f3566)
+
+running 1 test
+test cross_feature_seeded_soak_preserves_independent_islands_and_replay ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/r15_public_contracts.rs (target/release/build/tria-physics/28f2fc4685c77768/out/r15_public_contracts-28f2fc4685c77768)
+
+running 5 tests
+test invalid_steps_preserve_contact_and_trigger_snapshots ... ok
+test explicit_small_cap_bounds_the_work_of_a_huge_finite_frame_time ... ok
+test kinematic_flag_can_be_cleared_but_does_not_restore_mass_or_inertia ... ok
+test nonfinite_query_inputs_are_rejected_and_nonunit_rays_use_world_units ... ok
+test public_broadphase_returns_all_dense_pairs_not_just_active_simulation_pairs ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r16_mass_admission.rs (target/release/build/tria-physics/ee78fdb00feba77b/out/r16_mass_admission-ee78fdb00feba77b)
+
+running 4 tests
+test checked_constructor_distinguishes_bad_dimensions_mass_and_inertia ... ok
+test checked_constructor_rejects_nonfinite_inverse_mass_before_world_mutation ... ok
+test checked_constructor_retains_legacy_minimum_extents_and_spherical_capsule ... ok
+test checked_constructor_preserves_valid_legacy_values_and_zero_static_mass ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r17_sphere_contacts.rs (target/release/build/tria-physics/62b98ea55e51c3f9/out/r17_sphere_contacts-62b98ea55e51c3f9)
+
+running 6 tests
+test large_finite_spherical_overlap_is_detected_and_beyond_tangency_is_not ... ok
+test nonrepresentable_contact_depth_is_not_exposed_as_infinity ... ok
+test radial_arms_still_transfer_the_expected_tangential_friction_torque ... ok
+test unequal_dynamic_spheres_exchange_elastic_momentum_without_spurious_spin ... ok
+test radial_impulse_does_not_spin_translated_small_spheres_in_either_order ... ok
+test seeded_sphere_pair_manifold_oracle_at_six_radius_scales ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r18_plane_triggers.rs (target/release/build/tria-physics/edb2e18acd0853f7/out/r18_plane_triggers-edb2e18acd0853f7)
+
+running 3 tests
+test moving_kinematic_solid_enters_and_exits_plane_trigger_without_impulses ... ok
+test plane_and_finite_triggers_both_see_dynamic_and_kinematic_primitives ... ok
+test plane_trigger_preserves_sleep_ray_static_sensor_and_joint_filters ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r19_capsule_inertia.rs (target/release/build/tria-physics/02bb1a594b8d799b/out/r19_capsule_inertia-02bb1a594b8d799b)
+
+running 6 tests
+test arbitrary_rotated_capsule_impulse_matches_analytic_tensor_under_translation ... ok
+test ordinary_capsules_match_uniform_solid_principal_moment_oracle ... ok
+test positive_half_height_keeps_both_distinct_horizontal_plane_contacts ... ok
+test zero_height_capsule_is_exactly_isotropic_at_representable_scales ... ok
+test spherical_capsule_plane_has_one_contact_and_same_position_correction ... ok
+test spherical_capsule_and_sphere_replay_same_plane_contact_dynamics ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r20_spherical_capsule.rs (target/release/build/tria-physics/98ddfa963f29bab8/out/r20_spherical_capsule-98ddfa963f29bab8)
+
+running 4 tests
+test capsule_with_positive_half_height_retains_non_spherical_contacts ... ok
+test ordinary_rotated_spherical_capsule_ray_distance_and_point_match_sphere ... ok
+test spherical_capsule_and_sphere_generate_the_same_discrete_sensor_events ... ok
+test spherical_capsule_uses_sphere_radial_arms_and_real_friction_torque ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r20_spherical_capsule_ccd.rs (target/release/build/tria-physics/839ff61d73f550f1/out/r20_spherical_capsule_ccd-839ff61d73f550f1)
+
+running 4 tests
+test positive_height_capsule_keeps_existing_center_path_only_edge_limit ... ok
+test spherical_capsule_does_not_expand_discrete_sensor_semantics ... ok
+test spherical_capsule_uses_same_existing_face_edge_corner_sweep_as_sphere ... ok
+test spherical_capsule_candidate_bounds_include_swept_radius_in_large_sparse_scene ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r21_performance_evidence.rs (target/release/build/tria-physics/b8e29c57bf8affee/out/r21_performance_evidence-b8e29c57bf8affee)
+
+running 2 tests
+test active_contact_step_and_candidate_medians_replay_exactly ... ignored, opt-in release timing protocol; run serially on a pinned or quiet host
+test static_fixture_raw_and_eligible_candidate_counts ... ignored, opt-in work-count evidence; dense public all-pair query uses memory
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r22_world_bridge.rs (target/release/build/tria-physics/b818b6a9319325a7/out/r22_world_bridge-b818b6a9319325a7)
+
+running 10 tests
+test aligned_nonuniform_scale_accepts_representable_world_orientation ... ok
+test checked_bound_ancestor_and_descendant_order_and_reparent_are_current ... ok
+test checked_nested_pull_and_push_use_world_pose_preserve_scale_and_wake_on_change ... ok
+test checked_root_and_empty_bridge_noop_preserve_revision_and_sleep ... ok
+test impossible_nonuniform_world_rotation_does_not_commit_earlier_binding ... ok
+test invalid_body_pose_and_distant_inverse_cancellation_do_not_edit_scene ... ok
+test legacy_local_bridge_behavior_is_unchanged_for_nested_nodes ... ok
+test invalid_ancestor_and_shear_fail_atomically_in_both_directions ... ok
+test stale_body_or_node_binding_leaves_all_valid_bindings_untouched ... ok
+test unrelated_invalid_scene_branch_is_ignored_and_deep_path_is_iterative ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r23_bridge_audit.rs (target/release/build/tria-physics/602fa577fb381dd0/out/r23_bridge_audit-602fa577fb381dd0)
+
+running 3 tests
+test realistic_hierarchy_checked_staging_medians ... ignored, opt-in bridge staging performance evidence
+test failed_staged_parent_pose_leaves_parent_and_child_intact_and_can_retry ... ok
+test seeded_mixed_bound_ancestor_graphs_replay_and_keep_unbound_nodes ... ok
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/r24_contact_mass.rs (target/release/build/tria-physics/4c2ccc6fbe651121/out/r24_contact_mass-4c2ccc6fbe651121)
+
+running 10 tests
+test finite_elastic_final_velocity_survives_overlarge_intermediate_delta ... ok
+test elastic_sphere_pair_preserves_analytic_momentum_and_energy_across_mass_scales ... ok
+test finite_off_center_impulse_survives_overlarge_intermediate_torque ... ok
+test fixed_plane_null_inertia_does_not_discard_finite_translated_contact ... ok
+test normal_accumulator_still_bounds_tangential_friction_across_mass_scales ... ok
+test newly_admitted_heavy_normal_load_does_not_overflow_friction_torque ... ok
+test off_center_box_contact_preserves_rotational_effective_mass_at_heavy_scales ... ok
+test unrepresentable_impulse_does_not_poison_state_and_large_finite_row_can_solve ... ok
+test zero_effective_mass_kinematic_overlap_does_not_change_scripted_velocities ... ok
+test normal_static_contact_response_is_invariant_under_finite_mass_rescaling ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r25_departing_support.rs (target/release/build/tria-physics/7929e39b9dc2aa83/out/r25_departing_support-7929e39b9dc2aa83)
+
+running 3 tests
+test departing_kinematic_mesh_uses_same_discrete_old_pose_wake ... ok
+test departing_kinematic_support_matches_explicit_wake_in_both_id_orders ... ok
+test departing_support_wakes_whole_sleeping_joint_island_before_substeps ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/r26_joint_wake.rs (target/release/build/tria-physics/050c0c02f61ddd12/out/r26_joint_wake-050c0c02f61ddd12)
+
+running 3 tests
+test energetic_contact_wakes_whole_joint_island_before_contact_joint_iterations ... ok
+test commanded_kinematic_joint_wakes_sleeping_load_and_connected_peer_before_substeps ... ok
+test external_impulse_and_force_wake_free_joint_island_before_constraints ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/r27_woken_static_contacts.rs (target/release/build/tria-physics/24fcb909b1870870/out/r27_woken_static_contacts-24fcb909b1870870)
+
+running 8 tests
+test energetic_wake_without_restored_fixed_support_does_not_reset_source_timer ... ok
+test new_kinematic_hit_restores_fixed_supports_without_a_second_wake_pass ... ok
+test already_eligible_stationary_kinematic_contact_is_not_duplicated ... ok
+test newly_woken_single_body_rechecks_fixed_box_and_plane_contacts_once ... ok
+test restored_static_contacts_still_exclude_directly_joined_pair ... ok
+test newly_woken_fixed_mesh_contacts_use_same_pair_ordering ... ok
+test newly_woken_joint_peer_rechecks_fixed_box_and_plane_contacts_once ... ok
+test restored_support_wake_timers_allow_resting_stack_to_stay_asleep ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/r28_dormant_contact_wake.rs (target/release/build/tria-physics/dd8befeacf0c6c8f/out/r28_dormant_contact_wake-dd8befeacf0c6c8f)
+
+running 3 tests
+test restored_dormant_contact_resets_only_its_naturally_resting_impact_source ... ok
+test dormant_contact_wake_closure_traverses_explicit_joint_members ... ok
+test energetic_hit_wakes_discrete_contact_chain_before_solver ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r6_audit.rs (target/release/build/tria-physics/93463d8c2e6bf04a/out/r6_audit-93463d8c2e6bf04a)
+
+running 8 tests
+test active_spread_step_medians ... ignored, release performance baseline, run explicitly
+test capsule_axis_intersection_keeps_finite_representative_contact ... ok
+test capsule_outer_edge_overlap_is_not_missed ... ok
+test static_overlap_step_medians ... ignored, release performance baseline, run explicitly
+test rotated_capsule_contact_and_near_miss_agree_with_analytic_fixture ... ok
+test dormant_overlap_world_still_reports_sensor_for_sleeping_dynamic_body ... ok
+test world_pair_roles_match_brute_force_and_replay ... ok
+test external_capsule_box_contacts_match_independent_convex_search ... ok
+
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r7_friction_audit.rs (target/release/build/tria-physics/19b2b2e867854076/out/r7_friction_audit-19b2b2e867854076)
+
+running 5 tests
+test axis_aligned_and_frictionless_baseline_controls ... ok
+test diagonal_kinematic_conveyor_transfers_no_more_than_coulomb_limit ... ok
+test small_slip_sticks_without_using_full_friction_allowance ... ok
+test kinetic_friction_impulse_obeys_circular_coulomb_bound ... ok
+test free_rotating_sphere_loses_energy_and_replays_bitwise ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r8_joint_audit.rs (target/release/build/tria-physics/9f3b0a01e522911a/out/r8_joint_audit-9f3b0a01e522911a)
+
+running 6 tests
+test hinge_direction_is_scale_independent_and_invalid_axes_are_rejected ... ok
+test hinge_world_axis_is_not_translated_as_a_point ... ok
+test hinge_with_rank_deficient_inertia_removes_the_solvable_spin ... ok
+test hinge_keeps_its_free_axis_but_corrects_rank_one_rotated_inertia ... ok
+test single_ball_joint_holds_across_finite_mass_scales ... ok
+test scalar_distance_joint_keeps_length_for_extreme_finite_masses_and_replays ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/r9_sleep_audit.rs (target/release/build/tria-physics/68870fbe588075a0/out/r9_sleep_audit-68870fbe588075a0)
+
+running 6 tests
+test moving_sensor_does_not_wake_a_sleeping_solid_load ... ok
+test load_replays_and_can_sleep_again_after_lift_stops ... ok
+test slow_angular_kinematic_motion_also_wakes_and_moves_the_load ... ok
+test slow_conveyor_keeps_load_awake_even_with_short_sleep_timer ... ok
+test driven_contact_wakes_joint_connected_dynamic_island ... ok
+test slow_lift_wakes_and_carries_sleeping_load ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/red_team.rs (target/release/build/tria-physics/bdf26a1c3acd8b31/out/red_team-bdf26a1c3acd8b31)
+
+running 13 tests
+test a_2048m_translation_of_scene_must_not_erase_a_local_4m_impact ... ok
+test capsule_raycast_preserves_cylinder_cap_seam_and_inside_distance ... ok
+test distant_sphere_hit_miss_and_deep_inside_are_consistent ... ok
+test a_disjoint_oblique_trajectory_past_outer_edge_is_not_arrested ... ok
+test inward_initial_overlap_of_front_edge_must_not_exit_through_backface ... ok
+test near_parallel_ray_still_meets_static_plane_within_cutoff ... ok
+test long_motion_sphere_still_hits_edge ... ok
+test ray_inside_capsule_returns_zero_like_box_and_sphere ... ok
+test nonfinite_sphere_must_not_mask_valid_hit ... ok
+test seam_front_face_repeatability_sensor_and_tie_controls ... ok
+test separated_sphere_large_travel_hits_front_edge ... ok
+test ray_outside_small_distant_ball_does_not_hit ... ok
+test startup_overlap_moving_away_or_tangentially_does_not_arrest ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (target/release/build/tria-scene/a4dab2df60298b21/out/tria_scene-a4dab2df60298b21)
+
+running 10 tests
+test map::tests::behaves_as_a_map ... ok
+test query::tests::layer_tags_and_snapshot_diff_work ... ok
+test map::tests::neighbors_stay_neighbors_and_tags_differ ... ok
+test scene::tests::every_edit_changes_the_revision ... ok
+test scene::tests::inserts_root_and_child_with_stable_relationships ... ok
+test scene::tests::rejects_unknown_parent_without_mutating_scene ... ok
+test scene::tests::world_matrix_composes_parent_and_child ... ok
+test scene::tests::world_matrix_list_is_depth_first ... ok
+test transform::tests::identity_transform_preserves_position ... ok
+test scene::tests::rejects_non_normalizable_rotation_during_world_evaluation ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/hierarchy.rs (target/release/build/tria-scene/2331244255f71532/out/hierarchy-2331244255f71532)
+
+running 6 tests
+test cross_scene_ids_and_cloned_nodes_cannot_import_links ... ok
+test moves_and_removes_in_order_and_preserves_visibility_inheritance ... ok
+test overflow_and_nonfinite_translation_fail_snapshot_and_single_queries ... ok
+test preserves_world_across_rotated_parents_and_refuses_shear_atomically ... ok
+test trs_decomposition_recovers_signed_scales_and_rejects_non_affine_inputs ... ok
+test iterative_evaluation_and_retirement_tolerate_deep_chains ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests tria_geometry
+
+running 15 tests
+test crates/tria-geometry/src/bvh.rs - bvh::BoundsBvh::search (line 275) ... ok
+test crates/tria-geometry/src/extrude.rs - extrude::extrude_with (line 244) ... ok
+test crates/tria-geometry/src/extrude.rs - extrude::extrude_along_curve (line 340) ... ok
+test crates/tria-geometry/src/formats.rs - formats::parse_ply (line 325) ... ok
+test crates/tria-geometry/src/formats.rs - formats::parse_stl (line 85) ... ok
+test crates/tria-geometry/src/polygon.rs - polygon::extrude_shape (line 357) ... ok
+test crates/tria-geometry/src/primitives.rs - primitives::cylinder (line 147) ... ok
+test crates/tria-geometry/src/polygon.rs - polygon::triangulate (line 36) ... ok
+test crates/tria-geometry/src/primitives.rs - primitives::sphere (line 250) ... ok
+test crates/tria-geometry/src/shapes.rs - shapes::polyhedron (line 92) ... ok
+test crates/tria-geometry/src/tools.rs - tools::MeshData::edges (line 160) ... ok
+test crates/tria-geometry/src/shapes.rs - shapes::rounded_box (line 220) ... ok
+test crates/tria-geometry/src/tools.rs - tools::MeshData::welded (line 23) ... ok
+test crates/tria-geometry/src/tools.rs - tools::MeshData::transformed (line 101) ... ok
+test crates/tria-geometry/src/tools.rs - tools::convex_hull (line 224) ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+all doctests ran in 0.24s; merged doctests compilation took 0.23s
+   Doc-tests tria_physics
+
+running 7 tests
+test crates/tria-physics/src/lib.rs - PhysicsWorld::raycast (line 1889) ... ok
+test crates/tria-physics/src/bridge.rs - bridge::PhysicsBridge::sync_to_scene_world (line 244) ... ok
+test crates/tria-physics/src/lib.rs - PhysicsWorld::add_static_mesh (line 1081) ... ok
+test crates/tria-physics/src/lib.rs - RigidBody::try_dynamic (line 314) ... ok
+test crates/tria-physics/src/lib.rs - PhysicsWorld::step_fixed (line 1847) ... ok
+test crates/tria-physics/src/lib.rs - RigidBody::with_kinematic (line 555) ... ok
+test crates/tria-physics/src/lib.rs - PhysicsWorld::join_ball (line 1148) ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+all doctests ran in 0.22s; merged doctests compilation took 0.21s
+   Doc-tests tria_scene
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
