@@ -1,0 +1,191 @@
+name: R33 native meshopt fallback scoped validation
+on:
+  push:
+    branches:
+      - hezarfen/r33-native-meshopt-correction
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-manifest:
+    if: github.ref == 'refs/heads/hezarfen/r33-native-meshopt-correction'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      EXPECTED_SOURCE: 9b4728e5a77c3f78a52e3beb6ca117e227ab0ceb
+      EXPECTED_TREE: 5b7f8a23f870c679d4e57228160578cb699bdff0
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify helper-only delta and detach exact native source
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r33-native-meshopt-evidence"
+          mkdir -p "$evidence"
+          {
+            helper="$(git rev-parse HEAD)"
+            source="$(git rev-parse HEAD^)"
+            tree="$(git rev-parse "$source^{tree}")"
+            printf 'Helper: %s\nSource parent: %s\nSource tree: %s\n' "$helper" "$source" "$tree"
+            test "$helper" = "$GITHUB_SHA"
+            test "$source" = "$EXPECTED_SOURCE"
+            test "$tree" = "$EXPECTED_TREE"
+            git diff --name-status "$source" "$helper"
+            test "$(git diff --name-only "$source" "$helper")" = "$(printf '%s\n' .github/workflows/ci.yml .github/workflows/r33-native-meshopt-correction.yml)"
+            git checkout --detach "$source"
+            test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+            test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+            test -z "$(git status --porcelain --untracked-files=all)"
+            printf '{"helper":"%s","source":"%s","tree":"%s","run_id":"%s","run_attempt":"%s"}\n' "$helper" "$source" "$tree" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$evidence/source-receipt.json"
+            sha256sum Cargo.toml Cargo.lock rust-toolchain.toml \
+              crates/tria-assets/src/gltf/mod.rs crates/tria-assets/src/gltf/access.rs \
+              crates/tria-assets/src/gltf/raw.rs crates/tria-assets/src/gltf/meshopt.rs \
+              crates/tria-assets/tests/r31_gltf_dependency_manifest.rs \
+              crates/tria-assets/tests/r32_glb_dependency_manifest.rs \
+              crates/tria-assets/tests/r33_meshopt_fallback.rs docs/ASSETS.md > "$evidence/source-files.sha256"
+            cat "$evidence/source-files.sha256"
+            uname -a
+            rustup show active-toolchain
+            rustc -Vv
+            cargo -V
+            cargo fmt --version
+            cargo clippy --version
+          } 2>&1 | tee "$evidence/source-setup.log"
+      - name: Run all scoped gates and retain individual exit codes
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r33-native-meshopt-evidence"
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/r33-native-meshopt-target"
+          test -f "$evidence/source-receipt.json"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+
+          printf 'gate\tcommand_exit\tlog_exit\n' > "$evidence/status.tsv"
+          printf 'gate\tcommand\n' > "$evidence/commands.tsv"
+          printf 'feature\ttest\tobserved_ok\n' > "$evidence/manifest-witness.tsv"
+          failed=0
+          run_gate() {
+            local name="$1"
+            shift
+            {
+              printf '%s\t' "$name"
+              printf '%q ' "$@"
+              printf '\n'
+            } >> "$evidence/commands.tsv"
+            printf '\n=== %s ===\n' "$name"
+            set +e
+            "$@" 2>&1 | tee "$evidence/$name.log"
+            local stages=("${PIPESTATUS[@]}")
+            set -e
+            printf '%s\t%s\t%s\n' "$name" "${stages[0]}" "${stages[1]}" >> "$evidence/status.tsv"
+            if (( stages[0] != 0 || stages[1] != 0 )); then
+              failed=1
+            fi
+            return 0
+          }
+
+          expected_tests=(
+            r32_controls_plain_tagged_meshopt_triangle_and_exact_budget
+            r33_desired_untagged_required_meshopt_json_matches_tagged
+            r33_desired_untagged_required_meshopt_glb_manifest_and_import_match_tagged
+            r33_desired_meshopt_parent_stride_mismatch_rejects_not_wrong_geometry
+            r33_desired_meshopt_declared_parent_span_is_checked
+            r33_desired_meshopt_parent_buffer_index_is_checked
+            r32_controls_unusable_uri_less_buffers_must_not_be_inferred_as_fallback
+          )
+          verify_manifest_witness() {
+            local feature="$1"
+            local log="$evidence/manifest-$feature.log"
+            local missing=0
+            local name ok
+            for name in "${expected_tests[@]}"; do
+              ok=0
+              if grep -Fqx "test $name ... ok" "$log"; then
+                ok=1
+              else
+                missing=1
+              fi
+              printf '%s\t%s\t%s\n' "$feature" "$name" "$ok" >> "$evidence/manifest-witness.tsv"
+            done
+            if ! grep -Eq '^test result: ok\. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;' "$log"; then
+              missing=1
+            fi
+            printf '%s\t%s\t0\n' "named-witness-$feature" "$missing" >> "$evidence/status.tsv"
+            if (( missing != 0 )); then
+              failed=1
+            fi
+            return 0
+          }
+
+          verify_suite_witness() {
+            local feature="$1" previous="$2" expected="$3" observed missing=0
+            observed="$(awk '/^test result: ok\./ {passed += $4; groups++} END {if (groups) print passed; else print 0}' "$evidence/suite-$feature.log")"
+            if [[ "$observed" != "$expected" ]]; then
+              missing=1
+              failed=1
+            fi
+            printf '%s\t%s\t%s\t%s\n' "$feature" "$previous" "$expected" "$observed" >> "$evidence/suite-witness.tsv"
+            printf '%s\t%s\t0\n' "suite-witness-$feature" "$missing" >> "$evidence/status.tsv"
+          }
+          printf 'feature\tprevious_r32_passed\texpected_r33_passed\tobserved_passed\n' > "$evidence/suite-witness.tsv"
+
+          # Continue after failure so a format, compilation, feature-specific
+          # test or lint failure retains its independent command log.
+          run_gate fmt-assets cargo fmt -p tria-assets -- --check
+          run_gate manifest-default cargo test --locked -p tria-assets --test r33_meshopt_fallback -- --color never
+          verify_manifest_witness default
+          run_gate suite-default cargo test --locked -p tria-assets
+          verify_suite_witness default 84 91
+          run_gate clippy-default cargo clippy --locked -p tria-assets --all-targets -- -D warnings
+
+          run_gate manifest-no-default cargo test --locked -p tria-assets --no-default-features --test r33_meshopt_fallback -- --color never
+          verify_manifest_witness no-default
+          run_gate suite-no-default cargo test --locked -p tria-assets --no-default-features
+          verify_suite_witness no-default 78 85
+          run_gate clippy-no-default cargo clippy --locked -p tria-assets --no-default-features --all-targets -- -D warnings
+
+          run_gate manifest-all-features cargo test --locked -p tria-assets --all-features --test r33_meshopt_fallback -- --color never
+          verify_manifest_witness all-features
+          run_gate suite-all-features cargo test --locked -p tria-assets --all-features
+          verify_suite_witness all-features 93 100
+          run_gate clippy-all-features cargo clippy --locked -p tria-assets --all-features --all-targets -- -D warnings
+
+          run_gate source-clean bash -euo pipefail -c '
+            git rev-parse HEAD
+            git rev-parse "HEAD^{tree}"
+            git status --porcelain --untracked-files=all
+            test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+            test "$(git rev-parse "HEAD^{tree}")" = "$EXPECTED_TREE"
+            test -z "$(git status --porcelain --untracked-files=all)"
+          '
+          cat "$evidence/status.tsv"
+          cat "$evidence/manifest-witness.tsv"
+          cat "$evidence/suite-witness.tsv"
+          exit "$failed"
+      - name: Hash all captured evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r33-native-meshopt-evidence"
+          mkdir -p "$evidence"
+          cd "$evidence"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          cat SHA256SUMS
+      - name: Upload native manifest receipt and unfiltered logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tria-r33-native-meshopt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r33-native-meshopt-evidence/
+          if-no-files-found: error
+          retention-days: 14
