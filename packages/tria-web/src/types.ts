@@ -569,10 +569,15 @@ export type FileResolver = (uri: string) => FileData | null | Promise<FileData |
 
 /** Actual transport bytes and completed unique external dependencies, before native adoption. */
 export interface AssetTransferProgress {
+  /** Transfer phase; import is the last notification before synchronous native adoption. */
   phase: "source" | "dependencies" | "import";
+  /** Actual admitted source bytes read, or UTF-8 bytes for supplied JSON text. */
   sourceBytes: number;
+  /** Cumulative admitted bytes read or returned across unique external dependencies. */
   dependencyBytes: number;
+  /** Completed unique dependency resolutions, including null results from custom resolvers. */
   resourcesCompleted: number;
+  /** Total unique external dependencies after native manifest discovery, otherwise zero. */
   resourcesTotal: number;
   /** Literal dependency URI, when reporting work on one resource. */
   uri?: string;

@@ -37,6 +37,7 @@ export function sourceUtf8Bytes(text: string, limit: number): number {
   return count;
 }
 
+/** A plain local view of the exact file bytes, including a caller's subview offset and length. */
 export function fileBytes(data: FileData): Uint8Array {
   const bytes = localTypedView(data, "Uint8Array") ?? arrayBufferBytes(data);
   if (bytes) return bytes;
@@ -95,6 +96,7 @@ export class AssetTransfer {
     }
   }
 
+  /** Internal cancellation signal, aborted on caller cancellation or the first transfer failure. */
   get signal(): AbortSignal { return this.#controller.signal; }
 
   readonly #callerAbort = (): void => {
@@ -110,6 +112,7 @@ export class AssetTransfer {
     this.#controller.abort(error);
   }
 
+  /** Throws the first transfer failure or a disposed-owner error before further work. */
   check(): void {
     if (this.#failed) throw this.#failure;
     this.#owner?.();
@@ -141,6 +144,7 @@ export class AssetTransfer {
     });
   }
 
+  /** Runs the operation, aborting reads on failure and releasing caller listeners and callbacks on settlement. */
   async run<T>(operation: () => T | Promise<T>): Promise<T> {
     try {
       this.check();
@@ -158,12 +162,14 @@ export class AssetTransfer {
     }
   }
 
+  /** Charges supplied JSON as UTF-8 source bytes and reports source progress before native copying. */
   sourceText(text: string): void {
     this.check();
     this.#sourceBytes = sourceUtf8Bytes(text, this.#maxSource);
     this.emit("source");
   }
 
+  /** Decodes downloaded JSON and bounds its UTF-8 re-encoding without altering transport byte progress. */
   decodeSourceJson(bytes: Uint8Array): string {
     this.check();
     const text = new TextDecoder().decode(bytes);
@@ -191,11 +197,18 @@ export class AssetTransfer {
     return response;
   }
 
-  async fetchSource(url: string | URL): Promise<{ response: Response; bytes: Uint8Array }> {
+  /** Fetches the source with bounded stream reads, retaining the final retrieval URL for sidecars. */
+  async fetchSource(url: string | URL): Promise<{
+    /** Successful response, with its final URL after redirects. */
+    response: Response;
+    /** Admitted source body bytes, after any transport decompression. */
+    bytes: Uint8Array
+  }> {
     const response = await this.response(url);
     return { response, bytes: await this.readSource(response) };
   }
 
+  /** Reads an available response body under the actual source byte budget. */
   readSource(response: Response): Promise<Uint8Array> { return this.readBody(response, "source"); }
 
   private chargeDependency(resourceBytes: number, additional: number): void {
@@ -260,6 +273,7 @@ export class AssetTransfer {
     }
   }
 
+  /** Fetches one external resource under the shared and per-resource budgets, reporting its literal URI. */
   async fetchDependency(url: string | URL, uri: string): Promise<Uint8Array> {
     try {
       const response = await this.response(url);
@@ -267,6 +281,7 @@ export class AssetTransfer {
     } catch (error) { this.fail(error); throw this.#failure; }
   }
 
+  /** Calls the supplied resolver once with the literal URI, charging returned bytes or preserving an omitted entry. */
   async resolveDependency(uri: string, resolver: FileResolver): Promise<Uint8Array | null> {
     try {
       this.check();
@@ -284,6 +299,7 @@ export class AssetTransfer {
     } catch (error) { this.fail(error); throw this.#failure; }
   }
 
+  /** Reads the admitted unique names with bounded concurrency, retaining only non-null bytes for native import. */
   async dependencies(names: readonly string[], read: (uri: string) => Promise<Uint8Array | null>): Promise<Map<string, Uint8Array>> {
     this.check();
     if (names.length > this.#maxResources) throw new RangeError("asset external resource count limit exceeded");
