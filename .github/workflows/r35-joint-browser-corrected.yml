@@ -1,0 +1,1016 @@
+name: R35 joint corrected actual browser and public type validation v2 (temporary)
+on:
+  push:
+    branches: [hezarfen/r35-joint-browser-corrected-v2]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  joint-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      BOUND_COMMIT: 'ec776386c8eb1feddf6d395c3bf2e114313c3489'
+      BOUND_TREE: '727e875c65cb1c00dbc0c08e90f29199ea2930cf'
+      BOUND_PROMOTION: '8242d5882df2ac6520b7f72a1b414643cb85cf29'
+      BUILD_SOURCE_COMMIT: '9acd33ddf1dc70e30ec867e8e63b1ef7084c8d31'
+      BUILD_SOURCE_TREE: '93ee96fe46d8f3ab28f9d36acc40e5831d12ee20'
+      BUILD_RUN_HEAD: '66529bb8e253c9ba95014b5a9d9d3ced5c1abf61'
+      BUILD_HELPER_TREE: 'd6beabe9d0ea6677bdf67585bb53db7668131c10'
+      BUILD_RUN_ID: '51657766098'
+      BUILD_JOB_ID: '159679240469'
+      BUILD_RUN_ATTEMPT: '1'
+      BUILD_RUN_CONCLUSION: 'success'
+      BUILD_ARTIFACT_ID: '17798416651'
+      BUILD_ARTIFACT_NAME: 'tria-r34-clippy-first-fresh-web'
+      BUILD_ARTIFACT_BYTES: '4838628'
+      BUILD_ARTIFACT_SHA256: '3d4c8cb8f4ac172a8a92ba3b99b57f5c64d833a31a808dd2d75d5b7b1da4441f'
+      BUILD_ARCHIVE_MANIFEST_SHA256: '8c0495bedb6224c7c45a96c3069b276e347bf448aa161f03ecd17bc09071d31c'
+      ARCHIVE_FILE_COUNT: '116'
+      ARCHIVE_MANIFEST_COUNT: '115'
+      ARCHIVE_PATHS_SHA256: '00953a1191f2eafc9828f833f234b760b460f18b8d00088d4e02acc919750cf9'
+      NPM_ARCHIVE_SHA256: '18c0a92cb9769fcce483d6dd3d143d493a787ef2e9d5c9c96f6597c38bf8ae15'
+      NPM_ARCHIVE_BYTES: '2415282'
+      NPM_FILE_COUNT: '65'
+      NPM_PATHS_SHA256: '5419a75fa8b79c8128ddb4a2b24861e96e252daaa9553458c73ef41497a2cfe0'
+      NPM_REPORT_SHA256: '541326a5b1b6dd8e8b945856c98eeaef800b863d155d0a4af643d5d09ce80c3a'
+      BINDING_SHA256: 'edbcad53f115331d41d42ce6cd57449dfe4311820106648a5097a4e523942760'
+      STAMP_SHA256: '80a26725148bb211db6dcb4ac1f468342b7edf9bb9a1bdc01f64430ee7f82baf'
+      BINDING_INPUT_SHA256: '893de6b9cb8209093bdd2190688164c87e22f2cebd47f4ad93d652e4e2c13d7a'
+      CPU_WASM_SHA256: '2d62d8ab31233811a8555f84112c0f3555066381a6f4f34c394fb3a3a488c625'
+      GPU_WASM_SHA256: '376374c658ac27248e0d2b3370752ec2d7f969e4ea154812081ce1dd1930d5ff'
+      PLAYWRIGHT_VERSION: '1.62.1'
+      TYPESCRIPT_VERSION: '6.0.2'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Initialize evidence before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r35-joint-browser-evidence"
+          consumer="$RUNNER_TEMP/r35-audited-consumer"
+          mkdir -p "$e" "$consumer"
+          printf 'EVIDENCE=%s\nTRIA_OFFSCREEN_TYPE_PROJECT=%s\nTRIA_PACKAGE_DIR=%s\n' "$e" "$consumer" "$consumer/node_modules/@tria-rs/web" >> "$GITHUB_ENV"
+          printf '%s\n' "$GITHUB_SHA" > "$e/launch-head.txt"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Verify exact helper lineage and detach combined corrected TS source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "41f1a71897c2fe1458b3f8b2890a969afdfcb90b"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$EVIDENCE/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$EVIDENCE/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r35-joint-browser-corrected.yml' | LC_ALL=C sort | diff -u - "$EVIDENCE/helper-paths.txt"
+          git checkout --detach "41f1a71897c2fe1458b3f8b2890a969afdfcb90b"
+          test "$(git rev-parse HEAD)" = "41f1a71897c2fe1458b3f8b2890a969afdfcb90b"
+          test "$(git rev-parse HEAD^{tree})" = "22401995b4d51289ae8817922d3a19b8eb685344"
+          test "$(git rev-parse HEAD^)" = "a1d4f39848511f132490359a2126d284608c3c60"
+          test "$(git rev-parse HEAD^^)" = "$BOUND_COMMIT"
+          test "$(git rev-parse "a1d4f39848511f132490359a2126d284608c3c60^{tree}")" = "9f28f1d3273f5cc3b6a7306800899a1ad7bc67c1"
+          test "$(git rev-parse "$BOUND_COMMIT^{tree}")" = "$BOUND_TREE"
+          test "$(git rev-parse "$BOUND_COMMIT^")" = "$BOUND_PROMOTION"
+          test "$(git rev-parse "$BOUND_PROMOTION^")" = "$BUILD_SOURCE_COMMIT"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" "$(git rev-parse HEAD^^)" >> "$EVIDENCE/source.txt"
+          git diff --name-only "$BOUND_COMMIT" HEAD | LC_ALL=C sort > "$EVIDENCE/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$EVIDENCE/source-paths.txt"
+          crates/tria-physics/tests/r35_frozen_kinematic_motion.rs
+          crates/tria-render/tests/r35_particle_pixel_center_coverage.rs
+          crates/tria/tests/r35_exact_nearest_sampler.rs
+          docs/evidence/r35-particle-pixel-center-coverage-test-design.md
+          docs/R35_CPU_OFFSCREEN_WORKER.md
+          docs/R35_WEBGL2_LATE_RESTORE_RESIZE.md
+          packages/tria-web/src/engine.ts
+          packages/tria-web/src/gpu.ts
+          packages/tria-web/test/r35-gl2-late-restore-resize.test.mjs
+          scripts/r35-cpu-offscreen-package.cjs
+          scripts/verify-cpu-offscreen-types.cjs
+          scripts/verify-webgl2-late-restore-resize.cjs
+          scripts/verify-worker-cpu-offscreen.cjs
+          scripts/worker-cpu-offscreen-fixture.mjs
+          PATHS
+          cat <<'HASHES' > "$EVIDENCE/source-fixtures.sha256"
+          60059e8e90bcd80f5ce41955f11b49543b36d586dd13eb5ae6c009f695ec8980  crates/tria-physics/tests/r35_frozen_kinematic_motion.rs
+          a170eb46e79e8a0445df9292f269c734b85896fcd27476b9665bf4e447de88e6  crates/tria-render/tests/r35_particle_pixel_center_coverage.rs
+          83f3385f54e9c939d9fe0c4541a2b83af43d1e02279321088158184f1d38e1e1  crates/tria/tests/r35_exact_nearest_sampler.rs
+          8ee2afb255c060ffcba26ffe21eee5e528fb76d41fb172ffe1e2772770ce4163  docs/evidence/r35-particle-pixel-center-coverage-test-design.md
+          d8ab30c70d2a21bd453da363da9fc9b3f7db88103819275b2cabbec5ccfc15fa  docs/R35_CPU_OFFSCREEN_WORKER.md
+          30d12b474f5558289c87b94b0a6667763601672746fc4d4897e13fd56228d5e9  docs/R35_WEBGL2_LATE_RESTORE_RESIZE.md
+          8d294be51c283e74e4ee82d644341bd12c4125260ddfddbdf56d35c4e2371592  packages/tria-web/src/engine.ts
+          bcc35bbf0acfd219c9e51e78dface3b4c091f9996cededcd4f1fa92487b60e65  packages/tria-web/src/gpu.ts
+          1193d2d117644255fa5035391c10d5c1f89f9a955e388c810d922d17cf31ae26  packages/tria-web/test/r35-gl2-late-restore-resize.test.mjs
+          651f212b0738a560ae4f17eda7a8ff04fd324ed6adb413d84697c4034e8ce6d6  scripts/r35-cpu-offscreen-package.cjs
+          0609ece243b8c26cc3f4d27e0f494fcc3db289353c4900ba60d0c198f165557c  scripts/verify-cpu-offscreen-types.cjs
+          d15d482a38915fcd11ac3957c55904d0263194a7151acd56dcef95a9dd3e5ecb  scripts/verify-webgl2-late-restore-resize.cjs
+          eba6310271ba4c35d500db23c7feb6c8e977e39e36144535f3754d685e9e1225  scripts/verify-worker-cpu-offscreen.cjs
+          e5feec5929d6e164d61cbe8229013939da4242620950e78f01bb74480531daf5  scripts/worker-cpu-offscreen-fixture.mjs
+          HASHES
+          sha256sum -c "$EVIDENCE/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r35_frozen_kinematic_motion.rs crates/tria-render/tests/r35_particle_pixel_center_coverage.rs crates/tria/tests/r35_exact_nearest_sampler.rs docs/evidence/r35-particle-pixel-center-coverage-test-design.md docs/R35_CPU_OFFSCREEN_WORKER.md docs/R35_WEBGL2_LATE_RESTORE_RESIZE.md packages/tria-web/src/engine.ts packages/tria-web/src/gpu.ts packages/tria-web/test/r35-gl2-late-restore-resize.test.mjs scripts/r35-cpu-offscreen-package.cjs scripts/verify-cpu-offscreen-types.cjs scripts/verify-webgl2-late-restore-resize.cjs scripts/verify-worker-cpu-offscreen.cjs scripts/worker-cpu-offscreen-fixture.mjs > "$EVIDENCE/source-fixtures.git-tree.txt"
+          cat <<'GIT_TREE' | LC_ALL=C sort | diff -u - <(LC_ALL=C sort "$EVIDENCE/source-fixtures.git-tree.txt")
+          100644 blob d7cb7e2c4b27d7614fe22050a19dfdd6df753561	crates/tria-physics/tests/r35_frozen_kinematic_motion.rs
+          100644 blob 2b48cf9c8b9ba4714bb1979992a9b01969ce79ee	crates/tria-render/tests/r35_particle_pixel_center_coverage.rs
+          100644 blob a7e3c81afda08c2c0589ea3a85a5e5d2e9eb846b	crates/tria/tests/r35_exact_nearest_sampler.rs
+          100644 blob 5dc1ff7d552b8260dc2ca2c97ba145cf2cec06c7	docs/evidence/r35-particle-pixel-center-coverage-test-design.md
+          100644 blob bae109de90487a4548a31f6a9834867b9550916b	docs/R35_CPU_OFFSCREEN_WORKER.md
+          100644 blob 64cb38453f5dda2294451883b18d67ebfc02442f	docs/R35_WEBGL2_LATE_RESTORE_RESIZE.md
+          100644 blob 3e3dce26cdabf2c98616b99c2d5f209b436b22d1	packages/tria-web/src/engine.ts
+          100644 blob 01704a05f5c90c9f2e89a658c5baf35045c6bac5	packages/tria-web/src/gpu.ts
+          100644 blob 50cd225a69829db103557641356198c4fbbd9305	packages/tria-web/test/r35-gl2-late-restore-resize.test.mjs
+          100644 blob b82596c3e06c47955b5325b92380fa4dfa22c770	scripts/r35-cpu-offscreen-package.cjs
+          100644 blob 6c215a374ba2fca552dc483a2ac10f5aa0c2e4e2	scripts/verify-cpu-offscreen-types.cjs
+          100644 blob 2dee068da24083736a2955975fc24aee8b6e1c03	scripts/verify-webgl2-late-restore-resize.cjs
+          100644 blob 95cd92574cfa545e4c3b5392c73608cbf71e3817	scripts/verify-worker-cpu-offscreen.cjs
+          100644 blob 9130878e997acb93b0a8537f19a794521e4b2e82	scripts/worker-cpu-offscreen-fixture.mjs
+          GIT_TREE
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$EVIDENCE/correction-paths.txt"
+          printf '%s\n' 'packages/tria-web/src/engine.ts' 'packages/tria-web/src/gpu.ts' 'packages/tria-web/test/r35-gl2-late-restore-resize.test.mjs' | LC_ALL=C sort | diff -u - "$EVIDENCE/correction-paths.txt"
+          git diff --exit-code "$BOUND_COMMIT" HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/wasm
+          test -z "$(git status --porcelain --untracked-files=no)"
+          printf '%s\n' 'Two scoped TS source corrections + three new Node mock lifecycle tests. Original R34 installed package stays immutable, one strict TS emission, two disjoint independently verified package member views. No native rebuild or release pack.' > "$EVIDENCE/scope.txt"
+          python3 -B scripts/web_sources.py 2>&1 | tee "$EVIDENCE/fresh-binding-before.log"
+          for script in scripts/r35-cpu-offscreen-package.cjs scripts/verify-cpu-offscreen-types.cjs scripts/verify-worker-cpu-offscreen.cjs scripts/worker-cpu-offscreen-fixture.mjs scripts/verify-webgl2-late-restore-resize.cjs; do node --check "$script"; done
+      - name: Fetch immutable successful fresh-build artifact (read-only)
+        id: download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          {
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" > "$EVIDENCE/build-run.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$BUILD_JOB_ID" > "$EVIDENCE/build-job.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BUILD_ARTIFACT_ID" > "$EVIDENCE/build-artifact.json"
+            gh api "repos/$GITHUB_REPOSITORY/git/commits/$BUILD_SOURCE_COMMIT" > "$EVIDENCE/build-source-object.json"
+            gh api "repos/$GITHUB_REPOSITORY/git/commits/$BUILD_RUN_HEAD" > "$EVIDENCE/build-helper-object.json"
+            python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          e=Path(os.environ['EVIDENCE'])
+          get=lambda k:os.environ[k]
+          run=json.loads((e/'build-run.json').read_text())
+          job=json.loads((e/'build-job.json').read_text())
+          artifact=json.loads((e/'build-artifact.json').read_text())
+          source=json.loads((e/'build-source-object.json').read_text())
+          helper=json.loads((e/'build-helper-object.json').read_text())
+          assert source['sha']==get('BUILD_SOURCE_COMMIT') and helper['sha']==get('BUILD_RUN_HEAD')
+          assert source['tree']['sha']==get('BUILD_SOURCE_TREE') and helper['tree']['sha']==get('BUILD_HELPER_TREE')
+          assert [p['sha'] for p in helper['parents']]==[source['sha']]
+          assert str(run['id'])==get('BUILD_RUN_ID')
+          assert run['head_sha']==get('BUILD_RUN_HEAD') and run['status']=='completed'
+          assert run['conclusion']==get('BUILD_RUN_CONCLUSION')
+          assert str(run['run_attempt'])==get('BUILD_RUN_ATTEMPT')
+          assert str(job['id'])==get('BUILD_JOB_ID') and str(job['run_id'])==get('BUILD_RUN_ID')
+          assert job['head_sha']==get('BUILD_RUN_HEAD') and job['status']=='completed' and job['conclusion']=='success'
+          if 'run_attempt' in job: assert str(job['run_attempt'])==get('BUILD_RUN_ATTEMPT')
+          assert str(artifact['id'])==get('BUILD_ARTIFACT_ID') and artifact['name']==get('BUILD_ARTIFACT_NAME')
+          assert not artifact['expired'] and str(artifact['workflow_run']['id'])==get('BUILD_RUN_ID')
+          assert artifact['workflow_run']['head_sha']==get('BUILD_RUN_HEAD')
+          assert artifact['size_in_bytes']==int(get('BUILD_ARTIFACT_BYTES'))
+          assert artifact['digest']=='sha256:'+get('BUILD_ARTIFACT_SHA256')
+          print('Verified exact prior build run, successful producing job, and artifact metadata.')
+          PY
+            # The authenticated REST endpoint redirects to the stored ZIP. Do not print the signed URL.
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BUILD_ARTIFACT_ID/zip" > "$RUNNER_TEMP/r34-fresh-web.zip"
+            test "$(wc -c < "$RUNNER_TEMP/r34-fresh-web.zip")" = "$BUILD_ARTIFACT_BYTES"
+            printf '%s  %s\n' "$BUILD_ARTIFACT_SHA256" "$RUNNER_TEMP/r34-fresh-web.zip" | sha256sum --check --strict
+          } 2>&1 | tee "$EVIDENCE/download.log"
+      - name: Verify original fresh ZIP and exact npm membership before single offline install
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee "$EVIDENCE/original-package-verification.json"
+          import hashlib,io,json,os,re,stat,subprocess,tarfile,zipfile
+          from pathlib import Path,PurePosixPath
+          get=lambda k:os.environ[k]
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def safe(n):return n==PurePosixPath(n).as_posix() and not PurePosixPath(n).is_absolute() and ".." not in PurePosixPath(n).parts and "\\" not in n
+          def names_digest(names):return sha("".join(n+"\n" for n in sorted(names)).encode())
+          e=Path(get("EVIDENCE"));p=Path(get("RUNNER_TEMP"))/"r34-fresh-web.zip"
+          assert p.stat().st_size==int(get("BUILD_ARTIFACT_BYTES")) and sha(p.read_bytes())==get("BUILD_ARTIFACT_SHA256")
+          with zipfile.ZipFile(p)as z:
+           names=z.namelist();assert len(names)==len(set(names))==len(set(n.casefold() for n in names))==int(get("ARCHIVE_FILE_COUNT")) and names_digest(names)==get("ARCHIVE_PATHS_SHA256") and z.testzip() is None
+           assert all(safe(n) and not z.getinfo(n).is_dir() and stat.S_IFMT(z.getinfo(n).external_attr>>16)in(0,stat.S_IFREG)for n in names)
+           manifest=z.read("SHA256SUMS");assert sha(manifest)==get("BUILD_ARCHIVE_MANIFEST_SHA256")
+           rows=[(n.removeprefix("./"),h)for h,n in (l.split("  ",1)for l in manifest.decode().splitlines())];m=dict(rows)
+           assert len(rows)==len(m)==int(get("ARCHIVE_MANIFEST_COUNT")) and set(m)==set(names)-{"SHA256SUMS"} and all(sha(z.read(n))==h for n,h in m.items())
+           assert z.read("source-commit.txt").decode().strip()==get("BUILD_SOURCE_COMMIT")
+           assert z.read("evidence/source.txt").decode().splitlines()[:4]==[get(k) for k in ("BUILD_RUN_HEAD","BUILD_HELPER_TREE","BUILD_SOURCE_COMMIT","BUILD_SOURCE_TREE")]
+           b=json.loads(z.read("wasm/BUILD_BINDING.json"));assert sha(z.read("wasm/BUILD_BINDING.json"))==get("BINDING_SHA256") and sha(z.read("wasm/SOURCES.sha256"))==get("STAMP_SHA256")
+           assert b["mode"]=="fresh_build" and len(b["inputs"]["files"])==208 and len(b["outputs"])==11 and b["inputs"]["sha256"]==get("BINDING_INPUT_SHA256")==sha(json.dumps(b["inputs"]["files"],sort_keys=True,separators=(",",":")).encode())
+           for n,h in b["outputs"].items():assert sha(Path(n).read_bytes())==h==sha(z.read(n.removeprefix("packages/tria-web/")))
+           assert sha(z.read("wasm/tria_wasm_bg.wasm"))==get("CPU_WASM_SHA256") and sha(z.read("wasm/tria_wasm_gpu_bg.wasm"))==get("GPU_WASM_SHA256")
+           report=z.read("npm/web-package-report.json");assert sha(report)==get("NPM_REPORT_SHA256")
+           r=json.loads(report);tgz=z.read("npm/tria-rs-web-1.0.0.tgz")
+           assert len(tgz)==int(get("NPM_ARCHIVE_BYTES")) and sha(tgz)==get("NPM_ARCHIVE_SHA256")==r["archiveSha256"] and r["version"]=="1.0.0" and r["name"]=="@tria-rs/web"
+           expected={x["path"]:(x["bytes"],x["sha256"])for x in r["files"]};assert len(expected)==len(r["files"])==int(get("NPM_FILE_COUNT")) and names_digest(expected)==get("NPM_PATHS_SHA256")
+           with tarfile.open(fileobj=io.BytesIO(tgz),mode="r:gz")as t:
+            files=t.getmembers();assert len(files)==len(expected) and all(x.isfile() and x.name.startswith("package/") and safe(x.name)for x in files)
+            seen={}
+            for x in files:
+             name=x.name.removeprefix("package/");data=t.extractfile(x).read();assert name not in seen;seen[name]=(len(data),sha(data))
+             if name in ("src/engine.ts","src/gpu.ts"):
+              assert subprocess.check_output(["git","show",get("BOUND_COMMIT")+":packages/tria-web/"+name])==data,name
+             elif name.startswith("src/") or name.startswith("wasm/") or name in ("package.json","README.md","LICENSE-APACHE","LICENSE-MIT","THIRD_PARTY.txt"):
+              assert Path("packages/tria-web",name).read_bytes()==data,name
+             if name.startswith("wasm/") or name in ("LICENSE-APACHE","LICENSE-MIT","THIRD_PARTY.txt"):assert z.read(name)==data,name
+            assert seen==expected and sum(v[0]for v in seen.values())==r["unpackedBytes"]
+           (e/"build-original-SHA256SUMS").write_bytes(manifest)
+           (e/"npm-web-package-report.json").write_bytes(report)
+           (Path(get("RUNNER_TEMP"))/"r35-original-web.tgz").write_bytes(tgz)
+           print(json.dumps({"artifact":get("BUILD_ARTIFACT_SHA256"),"zipMembers":len(names),"manifestRows":len(m),"manifestSha256":sha(manifest),"npmSha256":sha(tgz),"npmMembers":len(seen),"exactPackageSourceAndRawOutputs":True,"sourceCommit":get("BUILD_SOURCE_COMMIT")},indent=2))
+          PY
+          printf '%s\n' '{"name":"tria-r35-guarded-consumer","version":"0.0.0","private":true,"type":"module"}' > "$TRIA_OFFSCREEN_TYPE_PROJECT/package.json"
+          npm install --offline --ignore-scripts --no-audit --no-fund --package-lock=false --prefix "$TRIA_OFFSCREEN_TYPE_PROJECT" "$RUNNER_TEMP/r35-original-web.tgz" 2>&1 | tee "$EVIDENCE/offline-install.log"
+          python3 - <<'PY' | tee "$EVIDENCE/installed-member-receipt.json"
+          import hashlib,json,os
+          from pathlib import Path
+          e=Path(os.environ["EVIDENCE"]);p=Path(os.environ["TRIA_PACKAGE_DIR"]);r=json.loads((e/"npm-web-package-report.json").read_text())
+          expected={x["path"]:(x["bytes"],x["sha256"]) for x in r["files"]}
+          actual={}
+          for f in sorted(p.rglob("*")):
+           assert not f.is_symlink()
+           if f.is_file():
+            b=f.read_bytes();actual[f.relative_to(p).as_posix()]=(len(b),hashlib.sha256(b).hexdigest())
+          assert actual==expected and len(actual)==65
+          print(json.dumps({"members":len(actual),"exactAllBytes":True,"archiveSha256":r["archiveSha256"],"packageMembers":actual},indent=2))
+          PY
+          node - "$TRIA_PACKAGE_DIR" <<'JS' | tee "$EVIDENCE/installed-package-identity.json"
+          const {verifyPackage}=require("./scripts/r35-cpu-offscreen-package.cjs");
+          const pkg=verifyPackage(process.argv[2]);console.log(JSON.stringify(pkg.identity,null,2));
+          JS
+      - name: Install pinned test-only TypeScript and Chromium dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/r35-xdg"
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          sudo apt-get update 2>&1 | tee "$EVIDENCE/apt-update.log"
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev 2>&1 | tee "$EVIDENCE/apt-install.log"
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION" 2>&1 | tee "$EVIDENCE/test-dependency-install.log"
+          npm ci --prefix packages/tria-web --no-audit --no-fund 2>&1 | tee "$EVIDENCE/typescript-lock-install.log"
+          test "$(node -p "require('playwright/package.json').version")" = "$PLAYWRIGHT_VERSION"
+          test "$(node packages/tria-web/node_modules/typescript/bin/tsc --version)" = "Version $TYPESCRIPT_VERSION"
+          node node_modules/playwright/cli.js install --with-deps chromium 2>&1 | tee "$EVIDENCE/chromium-install.log"
+          cp node_modules/playwright-core/browsers.json "$EVIDENCE/playwright-browsers.json"
+          chromium="$(node -e 'console.log(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          { node --version; npm --version; node packages/tria-web/node_modules/typescript/bin/tsc --version; "$chromium" --version; sha256sum "$chromium"; dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri; } | tee "$EVIDENCE/test-toolchain.log"
+          echo "TRIA_OFFSCREEN_TSC=$PWD/packages/tria-web/node_modules/typescript/bin/tsc" >> "$GITHUB_ENV"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: One strict combined TypeScript emission and actual full source SDK controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "41f1a71897c2fe1458b3f8b2890a969afdfcb90b"
+          node - <<'JS' | tee "$EVIDENCE/engine-type-only-context-ast.log"
+          const assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('./packages/tria-web/node_modules/typescript');
+          const sf=ts.createSourceFile('engine.ts',fs.readFileSync('packages/tria-web/src/engine.ts','utf8'),ts.ScriptTarget.ESNext,true,ts.ScriptKind.TS);
+          const cls=sf.statements.find(n=>ts.isClassDeclaration(n)&&n.name?.text==='EngineBase');assert.ok(cls);
+          const m=cls.members.filter(n=>ts.isMethodDeclaration(n)&&n.name.getText(sf)==='renderToCanvas');assert.equal(m.length,1);
+          assert.ok(ts.isUnionTypeNode(m[0].parameters[0].type));assert.deepEqual(m[0].parameters[0].type.types.map(t=>t.getText(sf)),['HTMLCanvasElement','OffscreenCanvas']);
+          const decl=m[0].body.statements.filter(ts.isVariableStatement).flatMap(n=>[...n.declarationList.declarations]).filter(n=>n.name.getText(sf)==='ctx');assert.equal(decl.length,1);
+          const a=decl[0].initializer;assert.ok(ts.isAsExpression(a)&&ts.isUnionTypeNode(a.type)&&ts.isCallExpression(a.expression));
+          assert.deepEqual(a.type.types.map(t=>t.getText(sf)),['CanvasRenderingContext2D','OffscreenCanvasRenderingContext2D','null']);
+          const c=a.expression;assert.ok(ts.isPropertyAccessExpression(c.expression)&&c.expression.expression.getText(sf)==='canvas'&&c.expression.name.text==='getContext'&&c.arguments.length===1&&ts.isStringLiteral(c.arguments[0])&&c.arguments[0].text==='2d');
+          console.log('Exact type-only 2D context AST verified');
+          JS
+          npm run build --prefix packages/tria-web 2>&1 | tee "$EVIDENCE/combined-typescript-emission.log"
+          node --test --test-reporter=tap packages/tria-web/test/r35-gl2-late-restore-resize.test.mjs 2>&1 | tee "$EVIDENCE/focused-gl2-late-node.log"
+          grep -Fxq '# tests 3' "$EVIDENCE/focused-gl2-late-node.log"
+          grep -Fxq '# pass 3' "$EVIDENCE/focused-gl2-late-node.log"
+          for result in fail skipped cancelled todo; do grep -Fxq "# $result 0" "$EVIDENCE/focused-gl2-late-node.log"; done
+          node --test --test-reporter=tap packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs 2>&1 | tee "$EVIDENCE/combined-sdk.log"
+          grep -Fxq '# tests 312' "$EVIDENCE/combined-sdk.log"
+          grep -Fxq '# pass 312' "$EVIDENCE/combined-sdk.log"
+          for result in fail skipped cancelled todo; do grep -Fxq "# $result 0" "$EVIDENCE/combined-sdk.log"; done
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Verify whole combined emission and construct byte-bound disjoint causal package views
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee "$EVIDENCE/causal-views-receipt.json"
+          import hashlib,json,os,re,shutil
+          from pathlib import Path
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def blob(b):return hashlib.sha1(f"blob {len(b)}\0".encode()+b).hexdigest()
+          def inventory(root):
+              result={}
+              for f in sorted(root.rglob("*")):
+                  assert not f.is_symlink()
+                  if f.is_file():
+                      b=f.read_bytes();result[f.relative_to(root).as_posix()]={"bytes":len(b),"sha256":sha(b)}
+              return result
+          def strip_canvas_doc(s,indent):
+              lines=s.splitlines(keepends=True);idx=[i for i,l in enumerate(lines)if l.startswith(indent+"renderToCanvas(canvas")]
+              assert len(idx)==1
+              i=idx[0];j=i-1;assert lines[j].strip()=="*/"
+              while j>0 and lines[j].lstrip().startswith("*"):j-=1
+              assert lines[j]==indent+"/**\n",lines[j]
+              doc="".join(lines[j:i]);body="".join(lines[:j]+lines[i:])
+              return doc,body
+          def signature_union(old,new):
+              oldsig="renderToCanvas(canvas: HTMLCanvasElement): void"
+              newsig="renderToCanvas(canvas: HTMLCanvasElement | OffscreenCanvas): void"
+              assert old.count(oldsig)==1 and old.replace(oldsig,newsig)==new
+          e=Path(os.environ["EVIDENCE"]);root=Path(os.environ["TRIA_PACKAGE_DIR"]);work=Path("packages/tria-web")
+          expected={x["path"]:{"bytes":x["bytes"],"sha256":x["sha256"]} for x in json.loads((e/"npm-web-package-report.json").read_text())["files"]}
+          assert len(expected)==65 and inventory(root)==expected
+          old_engine_source=(root/"src/engine.ts").read_text();new_engine_source=(work/"src/engine.ts").read_text()
+          assert blob((work/"src/engine.ts").read_bytes())=="3e3dce26cdabf2c98616b99c2d5f209b436b22d1" and sha((work/"src/engine.ts").read_bytes())=="8d294be51c283e74e4ee82d644341bd12c4125260ddfddbdf56d35c4e2371592"
+          assert blob((work/"src/gpu.ts").read_bytes())=="01704a05f5c90c9f2e89a658c5baf35045c6bac5" and sha((work/"src/gpu.ts").read_bytes())=="bcc35bbf0acfd219c9e51e78dface3b4c091f9996cededcd4f1fa92487b60e65"
+          old_doc,old_body=strip_canvas_doc(old_engine_source,"  ");new_doc,new_body=strip_canvas_doc(new_engine_source,"  ")
+          old_context='    const ctx = canvas.getContext("2d");'
+          asserted_context='    const ctx = canvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;'
+          assert new_body.count(asserted_context)==1 and old_body.count(old_context)==1
+          signature_union(old_body,new_body.replace(asserted_context,old_context))
+          emitted_doc="".join("  "+line for line in new_doc.splitlines(keepends=True))
+          old_js_doc,old_js_body=strip_canvas_doc((root/"dist/engine.js").read_text(),"    ")
+          new_js_doc,new_js_body=strip_canvas_doc((work/"dist/engine.js").read_text(),"    ")
+          assert new_js_doc==emitted_doc and old_js_body==new_js_body
+          old_dts_doc,old_dts_body=strip_canvas_doc((root/"dist/engine.d.ts").read_text(),"    ")
+          new_dts_doc,new_dts_body=strip_canvas_doc((work/"dist/engine.d.ts").read_text(),"    ")
+          assert new_dts_doc==emitted_doc
+          signature_union(old_dts_body,new_dts_body)
+          dist={n[5:]:v for n,v in expected.items()if n.startswith("dist/")};actual=inventory(work/"dist")
+          assert set(actual)==set(dist)
+          changed={"dist/"+n for n in actual if actual[n]!=dist[n]}
+          assert changed=={"dist/engine.js","dist/engine.js.map","dist/engine.d.ts","dist/gpu.js","dist/gpu.js.map"},sorted(changed)
+          for name in ("engine","gpu"):
+              old=json.loads((root/f"dist/{name}.js.map").read_text());new=json.loads((work/f"dist/{name}.js.map").read_text())
+              assert old["file"]==new["file"] and old["sources"]==new["sources"] and new["mappings"]!=old["mappings"] and new["mappings"]
+          view_defs={"engine":{"src/engine.ts","dist/engine.js","dist/engine.js.map","dist/engine.d.ts"},"gpu":{"src/gpu.ts","dist/gpu.js","dist/gpu.js.map"}}
+          views={}
+          emit=e/"emission";emit.mkdir()
+          for name in sorted(changed):
+              p=emit/Path(name).name;shutil.copyfile(work/name,p)
+          for view,delta in view_defs.items():
+              consumer=Path(os.environ["RUNNER_TEMP"])/f"r35-{view}-causal-consumer";target=consumer/"node_modules/@tria-rs/web"
+              assert not consumer.exists();target.parent.mkdir(parents=True)
+              shutil.copytree(root,target)
+              (consumer/"package.json").write_text('{"name":"r35-causal-view","version":"0.0.0","private":true,"type":"module"}\n')
+              assert inventory(target)==expected
+              for n in delta:shutil.copyfile(work/n,target/n)
+              got=inventory(target);assert set(got)==set(expected) and {n for n in got if got[n]!=expected[n]}==delta
+              assert all(got[n]=={"bytes":(work/n).stat().st_size,"sha256":sha((work/n).read_bytes())}for n in delta)
+              views[view]={"members":len(got),"changed":sorted(delta),"packageMembers":got,"consumer":str(consumer),"package":str(target)}
+          assert inventory(root)==expected
+          with open(os.environ["GITHUB_ENV"],"a")as f:
+              for var,val in {"R35_ENGINE_VIEW_PROJECT":views["engine"]["consumer"],"R35_ENGINE_VIEW":views["engine"]["package"],"R35_GL2_VIEW":views["gpu"]["package"],"R35_ENGINE_JS_SHA256":views["engine"]["packageMembers"]["dist/engine.js"]["sha256"],"R35_ENGINE_DTS_SHA256":views["engine"]["packageMembers"]["dist/engine.d.ts"]["sha256"]}.items():f.write(f"{var}={val}\n")
+          print(json.dumps({"scope":"one strict combined TS emission; original R34 package unchanged; two separately byte-bound causal views; no new WASM build","originalPackageMembers":65,"fullEmittedDistMembers":len(actual),"fullDistChanged":sorted(changed),"fullDistInventory":{"dist/"+k:v for k,v in actual.items()},"engineSourceRuntimeBodyUnchanged":True,"engineExecutableJSByteIdenticalWithoutJSDoc":True,"engineDtsOnlyJSDocAndCanvasUnion":True,"views":views},indent=2))
+          PY
+      - name: Run corrected actual Offscreen type worker and GL2 causal views independently
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset CHROME_BIN VK_DRIVER_FILES VK_ICD_FILENAMES WGPU_BACKEND TRIA_CHROMIUM_PROFILE TRIA_VULKAN_ICD TRIA_SDK_FEATURE_WEBGPU_PROFILE TRIA_NATIVE_FENCE_WEBGPU_PROFILE TRIA_EXPECT_BACKEND TRIA_OFFSCREEN_ENGINE_BLOB TRIA_OFFSCREEN_ENGINE_JS_SHA256 TRIA_OFFSCREEN_ENGINE_DTS_SHA256
+          set +e
+          TRIA_PACKAGE_DIR="$R35_ENGINE_VIEW" TRIA_OFFSCREEN_TYPE_PROJECT="$R35_ENGINE_VIEW_PROJECT" TRIA_OFFSCREEN_ENGINE_BLOB=3e3dce26cdabf2c98616b99c2d5f209b436b22d1 TRIA_OFFSCREEN_ENGINE_JS_SHA256="$R35_ENGINE_JS_SHA256" TRIA_OFFSCREEN_ENGINE_DTS_SHA256="$R35_ENGINE_DTS_SHA256" TRIA_OFFSCREEN_TYPE_EVIDENCE_DIR="$EVIDENCE/offscreen-types" timeout --signal=TERM 240s node scripts/verify-cpu-offscreen-types.cjs > "$EVIDENCE/offscreen-types.log" 2>&1
+          types_rc=$?
+          TRIA_PACKAGE_DIR="$R35_ENGINE_VIEW" TRIA_OFFSCREEN_ENGINE_BLOB=3e3dce26cdabf2c98616b99c2d5f209b436b22d1 TRIA_OFFSCREEN_ENGINE_JS_SHA256="$R35_ENGINE_JS_SHA256" TRIA_OFFSCREEN_ENGINE_DTS_SHA256="$R35_ENGINE_DTS_SHA256" TRIA_OFFSCREEN_WORKER_EVIDENCE_DIR="$EVIDENCE/offscreen-worker" timeout --signal=TERM 480s node scripts/verify-worker-cpu-offscreen.cjs > "$EVIDENCE/offscreen-worker.log" 2>&1
+          worker_rc=$?
+          TRIA_PACKAGE_DIR="$R35_GL2_VIEW" TRIA_SDK_FEATURE_BACKEND=webgl2 TRIA_GL2_LATE_RESTORE_EVIDENCE_DIR="$EVIDENCE/gl2-late" timeout --signal=TERM 480s node scripts/verify-webgl2-late-restore-resize.cjs > "$EVIDENCE/gl2-late.log" 2>&1
+          gl_rc=$?
+          set -e
+          printf '%s\n' "$types_rc" > "$EVIDENCE/offscreen-types-exit.txt"
+          printf '%s\n' "$worker_rc" > "$EVIDENCE/offscreen-worker-exit.txt"
+          printf '%s\n' "$gl_rc" > "$EVIDENCE/gl2-late-exit.txt"
+          cat "$EVIDENCE/offscreen-types.log" "$EVIDENCE/offscreen-worker.log" "$EVIDENCE/gl2-late.log"
+      - name: Independently require corrected actual type worker and GL2 target passes
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat <<'PY' > "$EVIDENCE/offscreen-corrected-guard.py"
+          #!/usr/bin/env python3
+          """Independent R35 corrected public-type and real worker runtime receipt.
+          Usage: python3 parser.py TYPE_DIR TYPE_EXIT WORKER_DIR WORKER_EXIT RECEIPT_JSON PACKAGE_DIR ENGINE_JS_SHA256 ENGINE_DTS_SHA256
+          The two emission pins come from the independent strict TS compile/overlay
+          receipt, never the lane reports. Original R34 runtime Wasm stays byte-exact.
+          Does not run TypeScript, browser, install, or product runtime. Corrected
+          classification requires both actual public modes admitted and both real CPU
+          worker controls with exact baseline pixel bytes.
+          """
+          import hashlib
+          import json
+          import re
+          import sys
+          from pathlib import Path
+          
+          REFERENCE = {
+              "commit": "ec776386c8eb1feddf6d395c3bf2e114313c3489", "tree": "727e875c65cb1c00dbc0c08e90f29199ea2930cf",
+              "buildSource": "9acd33ddf1dc70e30ec867e8e63b1ef7084c8d31",
+              "freshRun": 51657766098, "freshJob": 159679240469, "artifactId": 17798416651,
+              "zipSha256": "3d4c8cb8f4ac172a8a92ba3b99b57f5c64d833a31a808dd2d75d5b7b1da4441f",
+              "npmSha256": "18c0a92cb9769fcce483d6dd3d143d493a787ef2e9d5c9c96f6597c38bf8ae15",
+              "bindingInputs": 208, "bindingOutputs": 11,
+              "bindingInputSha256": "893de6b9cb8209093bdd2190688164c87e22f2cebd47f4ad93d652e4e2c13d7a",
+              "engineBlob": "f829060ba7c6e97f74aacf1c845339ebc311fab2",
+              "engineJs": "c182d89a0674b70115dde745a25ff745a0795391d5d07aa8b059051ebfc319bb",
+              "engineDts": "6319876c013b6286100c9efcdf10a858211e2c60366eefb38a2791f535a26691",
+          }
+          FILES = {
+              "package.json": (1455, "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"),
+              "src/engine.ts": (66494, "5e4c7cbef1688482b915e993750db31c8e2accfcc7ff83acc14b354ff2b2883c"),
+              "dist/engine.js": (62697, REFERENCE["engineJs"]),
+              "dist/engine.d.ts": (25606, REFERENCE["engineDts"]),
+              "dist/index.d.ts": (3078, "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a"),
+              "dist/gpu.d.ts": (5038, "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b"),
+              "dist/index.js": (6330, "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c"),
+              "dist/gpu.js": (16288, "fda1983dc956e7414a80be13c0336918514c9c6add4f5b646ab797174e7a8dcb"),
+              "dist/controls.js": (11810, "77418399bb0bca65e4a7974326349b69dc65e94199249c371d5af663ddb63000"),
+              "wasm/tria_wasm.js": (74730, "40ffdfd499f22586b2088a3028cee028ffccdcbdc07a38c0d02e217b3d2d4ad9"),
+              "wasm/tria_wasm_gpu.js": (251010, "a6463573f8489a7021f4cd8d53f0bd308d4bb68ed5959d4812132c4d168510a0"),
+              "wasm/tria_wasm_bg.wasm": (1531151, "2d62d8ab31233811a8555f84112c0f3555066381a6f4f34c394fb3a3a488c625"),
+              "wasm/tria_wasm_gpu_bg.wasm": (4686764, "376374c658ac27248e0d2b3370752ec2d7f969e4ea154812081ce1dd1930d5ff"),
+              "wasm/BUILD_BINDING.json": (25912, "edbcad53f115331d41d42ce6cd57449dfe4311820106648a5097a4e523942760"),
+              "wasm/SOURCES.sha256": (21736, "80a26725148bb211db6dcb4ac1f468342b7edf9bb9a1bdc01f64430ee7f82baf"),
+          }
+          CORRECTED_SOURCE = (66807, "8d294be51c283e74e4ee82d644341bd12c4125260ddfddbdf56d35c4e2371592", "3e3dce26cdabf2c98616b99c2d5f209b436b22d1")
+          CORRECTED_SIGNATURE = "renderToCanvas(canvas: HTMLCanvasElement | OffscreenCanvas): void;"
+          BASELINE_PHASE_SHA = {
+              "first-red": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+              "repeat-red": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+              "same-size-blue": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+              "resized-blue": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+          }
+          MODES = {"bundler": ("ESNext", "Bundler"), "nodenext": ("NodeNext", "NodeNext")}
+          TARGETS = {"html": 'document.createElement("canvas")', "offscreen": "new OffscreenCanvas(1, 1)", "invalid": "{ width: 1, height: 1 }"}
+          ENTRIES = ("cpu", "asset-module")
+          PHASES = (
+              ("first-red", "red", [1, 1], [64, 48]),
+              ("repeat-red", "red", [64, 48], [64, 48]),
+              ("same-size-blue", "blue", [64, 48], [64, 48]),
+              ("resized-blue", "blue", [64, 48], [72, 40]),
+          )
+          FIXTURE = {"bytes": 4394, "sha256": "e5feec5929d6e164d61cbe8229013939da4242620950e78f01bb74480531daf5"}
+          REGEX_DIAG = re.compile(r"^(.+)\((\d+),(\d+)\): error TS(\d+): (.*)$")
+          REGEX_RES = re.compile(r"Module name '(@tria-rs/web(?:/gpu)?)' was successfully resolved to '([^']+)'")
+          
+          def digest(b):
+              return hashlib.sha256(b).hexdigest()
+          
+          def hash_size(b):
+              return {"bytes": len(b), "sha256": digest(b)}
+          
+          def load(path):
+              return json.loads(path.read_bytes())
+          
+          def inventory(directory, expected):
+              assert directory.is_dir() and {f.name for f in directory.iterdir()} == expected
+              return {f.name: digest(f.read_bytes()) for f in directory.iterdir() if f.is_file() and not f.is_symlink()}
+          
+          def verify_package(package, js, dts):
+              assert package.is_dir()
+              assert re.fullmatch(r"[0-9a-f]{64}", js) and re.fullmatch(r"[0-9a-f]{64}", dts)
+              assert dts != REFERENCE["engineDts"]
+              actual = {k: hash_size((package / k).read_bytes()) for k in FILES}
+              for k,(n,h) in FILES.items():
+                  if k not in ("src/engine.ts", "dist/engine.js", "dist/engine.d.ts"):
+                      assert actual[k] == {"bytes": n, "sha256": h}
+              n,h,blob = CORRECTED_SOURCE
+              assert actual["src/engine.ts"] == {"bytes":n,"sha256":h}
+              assert actual["dist/engine.js"]["bytes"] > 0 and actual["dist/engine.js"]["sha256"] == js
+              assert actual["dist/engine.d.ts"]["bytes"] > 0 and actual["dist/engine.d.ts"]["sha256"] == dts
+              source = (package / "src/engine.ts").read_bytes()
+              assert hashlib.sha1(b"blob " + str(len(source)).encode() + b"\0" + source).hexdigest() == blob
+              decl = (package / "dist/engine.d.ts").read_text()
+              assert [l.strip() for l in decl.splitlines() if l.strip().startswith("renderToCanvas(")] == [CORRECTED_SIGNATURE]
+              binding = load(package / "wasm/BUILD_BINDING.json")
+              assert binding["schema"] == "tria-build-input-binding-v1" and binding["kind"] == "web" and binding["mode"] == "fresh_build"
+              assert binding["inputs"]["sha256"] == REFERENCE["bindingInputSha256"]
+              assert len(binding["inputs"]["files"]) == REFERENCE["bindingInputs"] and len(binding["outputs"]) == REFERENCE["bindingOutputs"]
+              for name, h in binding["outputs"].items():
+                  assert name.startswith("packages/tria-web/")
+                  assert digest((package / name.removeprefix("packages/tria-web/")).read_bytes()) == h
+              # Complete package overlay inventory and strict compile are owned by
+              # the shared outer helper; these pins and signature are independently verified.
+              return {"reference": REFERENCE, "engineBlob": blob, "engineJs": js,
+                      "engineDts": dts, "publicSignature": CORRECTED_SIGNATURE, "files": actual}
+          
+          def filename(kind):
+              return "r35-offscreen-type-" + kind + ".ts"
+          
+          def source(kind):
+              return "\n".join([
+                  'import { TriaEngine as CpuEngine } from "@tria-rs/web";',
+                  'import { TriaEngine as AssetEngine } from "@tria-rs/web/gpu";',
+                  "const target = " + TARGETS[kind] + ";",
+                  "new CpuEngine(64, 48).renderToCanvas(target);",
+                  "new AssetEngine(64, 48).renderToCanvas(target);",
+                  "",
+              ]).encode()
+          
+          def diagnostics(log):
+              rows = []
+              for line in log.splitlines():
+                  if re.search(r"\berror TS\d+:", line):
+                      m = REGEX_DIAG.fullmatch(line)
+                      assert m, ("unparsed diagnostic", line)
+                      file, ln, col, code, message = m.groups()
+                      rows.append({"file": Path(file).name, "line": int(ln), "column": int(col), "code": int(code), "message": message})
+              return rows
+          
+          def resolution(log, package):
+              expected = {"@tria-rs/web": "dist/index.d.ts", "@tria-rs/web/gpu": "dist/gpu.d.ts"}
+              rows = REGEX_RES.findall(log)
+              assert len(rows) >= 2
+              for spec, relative in expected.items():
+                  hits = [resolved for name, resolved in rows if name == spec]
+                  assert hits and all(Path(p).resolve(strict=True) == (package / relative).resolve(strict=True) for p in hits)
+              return [{"specifier": name, "resolved": expected[name]} for name, _ in rows]
+          
+          def exact_pair(row, kind, msg):
+              src_lines = source(kind).decode().splitlines()
+              assert row["exit"] in (1, 2) and len(row["diagnostics"]) == 2
+              for line_no, d in zip((4, 5), row["diagnostics"]):
+                  assert d["file"] == filename(kind) and d["line"] == line_no
+                  assert d["column"] == src_lines[line_no - 1].rindex("target") + 1
+                  assert d["code"] == 2345 and msg(d["message"])
+          
+          def classify_type_mode(rows):
+              assert [r["kind"] for r in rows] == ["html", "offscreen", "invalid"]
+              html, offscreen, invalid = rows
+              assert html["exit"] == 0 and html["diagnostics"] == []
+              exact_pair(invalid, "invalid", lambda message:
+                  message in (
+                      "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'.",
+                      "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'OffscreenCanvas | HTMLCanvasElement'.",
+                  ))
+              assert offscreen["exit"] == 0 and offscreen["diagnostics"] == []
+              return "accepted"
+          
+          def type_lane(directory, rc, package, identity):
+              expected_paths = {"report.json"} | {filename(k) for k in TARGETS}
+              expected_paths |= {"r35-offscreen-" + m + "-" + k + ".tsconfig.json" for m in MODES for k in TARGETS}
+              expected_paths |= {m + "-" + k + "." + stream + ".log" for m in MODES for k in TARGETS for stream in ("stdout", "stderr")}
+              file_hashes = inventory(directory, expected_paths)
+              assert len(file_hashes) == len(expected_paths) == 22
+              report = load(directory / "report.json")
+              assert report["schema"] == 1 and report["package"] == identity and report["compiler"] == "Version 6.0.2"
+              assert "error" not in report and re.fullmatch(r"v\d+\.\d+\.\d+", report["node"])
+              assert [(r["mode"], r["kind"]) for r in report["cases"]] == [(m, k) for m in MODES for k in TARGETS]
+              computed = {}
+              for mode, (module, resolution_mode) in MODES.items():
+                  rows = []
+                  for kind in TARGETS:
+                      row = next(r for r in report["cases"] if (r["mode"], r["kind"]) == (mode, kind))
+                      assert row["signal"] is None and type(row["exit"]) is int
+                      src = (directory / filename(kind)).read_bytes()
+                      assert src == source(kind) and row["sourceSha256"] == digest(src)
+                      config_file = directory / ("r35-offscreen-" + mode + "-" + kind + ".tsconfig.json")
+                      config = config_file.read_bytes()
+                      assert row["configSha256"] == digest(config)
+                      assert json.loads(config) == {
+                          "compilerOptions": {"target": "ES2022", "lib": ["ES2022", "DOM", "ESNext.Disposable"],
+                              "module": module, "moduleResolution": resolution_mode, "strict": True, "skipLibCheck": False,
+                              "noEmit": True, "types": []}, "include": [filename(kind)],
+                      }
+                      stdout = (directory / (mode + "-" + kind + ".stdout.log")).read_bytes()
+                      stderr = (directory / (mode + "-" + kind + ".stderr.log")).read_bytes()
+                      assert row["stdoutSha256"] == digest(stdout) and row["stderrSha256"] == digest(stderr)
+                      log = (stdout + stderr).decode()
+                      assert row["diagnostics"] == diagnostics(log)
+                      assert row["resolutions"] == resolution(log, package)
+                      rows.append(row)
+                  computed[mode] = classify_type_mode(rows)
+              assert computed == report["modes"]
+              assert all(v == "accepted" for v in computed.values())
+              assert rc == 0 and report["status"] == "OFFSCREEN_TYPES_ACCEPTED" and report["pass"] is True
+              status = "corrected_types_accepted"
+              return {"status": status, "verified": True, "originalExit": rc, "node": report["node"],
+                      "compiler": report["compiler"], "modes": computed, "cases": report["cases"], "fileSha256": file_hashes}
+          
+          def describe(b, size):
+              w, h = size
+              assert len(b) == w * h * 4
+              assert all(a == 255 for a in b[3::4])
+              center = 4 * ((h // 2) * w + w // 2)
+              nonblank = sum(b[i:i+3] != b"\x00\x00\x00" for i in range(0, len(b), 4))
+              return {"bytes": len(b), "sha256": digest(b), "center": list(b[center:center+4]),
+                      "corner": list(b[:4]), "nonblank": nonblank}
+          
+          def worker_lane(directory, rc, identity):
+              expected_paths = {"report.json"} | {e + "-case.json" for e in ENTRIES}
+              expected_paths |= {e + "-" + phase[0] + "-" + kind + ".rgba" for e in ENTRIES for phase in PHASES for kind in ("reference", "canvas")}
+              file_hashes = inventory(directory, expected_paths)
+              assert len(file_hashes) == len(expected_paths) == 19
+              report = load(directory / "report.json")
+              assert report["schema"] == 1 and report["package"] == identity and report["fixture"] == FIXTURE
+              assert rc == 0 and report["status"] == "WORKER_CPU_OFFSCREEN_RUNTIME_SUPPORTED" and report["pass"] is True
+              assert "error" not in report and "cleanupError" not in report and report["pageErrors"] == []
+              assert re.fullmatch(r"\d+\.\d+\.\d+\.\d+", report["browser"]) and re.fullmatch(r"v\d+\.\d+\.\d+", report["node"])
+              origin = report["origin"]
+              assert re.fullmatch(r"http://127\.0\.0\.1:\d+", origin)
+              assert [r["entry"] for r in report["cases"]] == list(ENTRIES)
+              request_rows = []
+              verified = []
+              for entry, row in zip(ENTRIES, report["cases"]):
+                  assert row == load(directory / (entry + "-case.json"))
+                  assert row["ok"] is True and row["verified"] is True and row["phase"] == "finished"
+                  assert not any(k in row for k in ("error", "cleanupError", "validationError"))
+                  s = row["scope"]
+                  assert s == {"workerScope": True, "dedicatedScope": True, "documentType": "undefined", "windowType": "undefined",
+                               "href": origin + "/worker/offscreen-cpu-worker.mjs?entry=" + entry, "secureContext": True,
+                               "offscreenType": "function", "imageDataType": "function", "moduleVersion": "1.0.0"}
+                  assert row["native2d"] == {"rgba": [17,34,51,255], "actualCanvas": True, "width": 1, "height": 1}
+                  assert row["node"] == "visible triangle" and row["bounds"]["min"] == [-1,-1,0] and row["bounds"]["max"] == [1,1,0]
+                  assert len(row["phases"]) == 4
+                  raw = []
+                  previous = None
+                  phases = []
+                  for ident, phase in zip(PHASES, row["phases"]):
+                      name, color, before, size = ident
+                      assert phase["name"] == name and phase["color"] == color
+                      assert "validationError" not in phase
+                      assert phase["beforeCanvas"] == before and phase["size"] == phase["afterCanvas"] == size
+                      assert phase["sameContext"] is True and phase["actualCanvas"] is True and phase["nodes"] == 1
+                      assert type(phase["before"]) is int and phase["before"] >= 0
+                      assert phase["afterReference"] == phase["before"] + 1 and phase["afterBlit"] == phase["afterReference"] + 1
+                      if previous is not None:
+                          assert phase["before"] == previous
+                      previous = phase["afterBlit"]
+                      stem = entry + "-" + name
+                      ref = (directory / (stem + "-reference.rgba")).read_bytes()
+                      canvas = (directory / (stem + "-canvas.rgba")).read_bytes()
+                      assert ref == canvas and phase["equalBytes"] is True
+                      assert phase["rawReference"] == hash_size(ref) and phase["rawCanvas"] == hash_size(canvas)
+                      description = describe(canvas, size)
+                      assert phase["reference"] == phase["canvas"] == description
+                      assert description["sha256"] == BASELINE_PHASE_SHA[name]
+                      assert description["center"] == ([255,0,0,255] if color == "red" else [0,0,255,255])
+                      assert description["corner"] == [0,0,0,255] and 0 < description["nonblank"] < size[0] * size[1]
+                      raw.append(canvas)
+                      phases.append({"name": name, "size": size, "center": description["center"], "sha256": description["sha256"],
+                                     "frameBefore": phase["before"], "frameAfter": phase["afterBlit"]})
+                  assert raw[0] == raw[1] and raw[1] != raw[2] and raw[2] != raw[3]
+                  req = row["requests"]
+                  assert all(x["method"] == "GET" for x in req)
+                  urls = [x["url"] for x in req]
+                  assert "/worker/offscreen-cpu-worker.mjs?entry=" + entry in urls
+                  assert "/dist/" + ("index.js" if entry == "cpu" else "gpu.js") in urls
+                  suffix, other = ("", "_gpu") if entry == "cpu" else ("_gpu", "")
+                  assert "/wasm/tria_wasm" + suffix + "_bg.wasm" in urls and "/wasm/tria_wasm" + other + "_bg.wasm" not in urls
+                  request_rows += req
+                  verified.append({"entry": entry, "phases": phases})
+              all_requests = report["requests"]
+              assert all(req["method"] == "GET" and (req["url"] in ("/main/", "/favicon.ico") or
+                  req["url"].startswith(("/dist/", "/wasm/", "/worker/offscreen-cpu-worker.mjs?entry="))) for req in all_requests)
+              # A browser favicon request can arrive outside either worker's measured
+              # slice. Independently account for every actual module/worker/WASM route,
+              # ignoring only the main page and unrelated default favicon timing.
+              functional = lambda rows: [x for x in rows if x["url"] not in ("/main/", "/favicon.ico")]
+              assert functional(all_requests) == functional(request_rows)
+              assert sum(x["url"] == "/main/" for x in all_requests) == 1
+              return {"status": "actual_worker_runtime_supported", "verified": True, "originalExit": rc, "browser": report["browser"],
+                      "node": report["node"], "workers": 2, "pixelPhases": 8, "rawRgbaFiles": 16,
+                      "actualServerRequests": len(all_requests), "cases": verified, "fileSha256": file_hashes}
+          
+          def join_status(type_status, type_verified, worker_verified):
+              if not type_verified or not worker_verified:
+                  return "inconclusive"
+              if type_status == "corrected_types_accepted":
+                  return "corrected_type_and_worker_verified"
+              return "inconclusive"
+          
+          def self_test():
+              """Pure synthetic diagnostic/receipt guards only; no TS or worker execution."""
+              import copy
+              def pair(kind, message):
+                  return {"kind": kind, "exit": 2, "diagnostics": [
+                      {"file": filename(kind), "line": line,
+                       "column": source(kind).decode().splitlines()[line-1].rindex("target")+1,
+                       "code": 2345, "message": message} for line in (4, 5)]}
+              html = {"kind": "html", "exit":0, "diagnostics":[]}
+              offscreen = {"kind":"offscreen", "exit":0, "diagnostics":[]}
+              invalid = pair("invalid", "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'.")
+              assert classify_type_mode([html, offscreen, invalid]) == "accepted"
+              reverse = pair("invalid", "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'OffscreenCanvas | HTMLCanvasElement'.")
+              assert classify_type_mode([html, offscreen, reverse]) == "accepted"
+              def rejected(rows):
+                  try:
+                      classify_type_mode(rows)
+                  except AssertionError:
+                      return
+                  raise AssertionError("synthetic bad corrected type case was accepted")
+              for change in ("wrongColumn", "wrongCode", "extraDiagnostic", "genericExit", "brokenHtml", "wrongNegative", "baselineRed", "narrowSignature"):
+                  rows = copy.deepcopy([html,offscreen,invalid])
+                  if change == "wrongColumn": rows[2]["diagnostics"][0]["column"] += 1
+                  elif change == "wrongCode": rows[2]["diagnostics"][0]["code"] = 2307
+                  elif change == "extraDiagnostic": rows[2]["diagnostics"].append(rows[2]["diagnostics"][0])
+                  elif change == "genericExit": rows[1]["exit"] = 124
+                  elif change == "brokenHtml": rows[0]["exit"] = 2
+                  elif change == "wrongNegative": rows[2] = {"kind":"invalid","exit":0,"diagnostics":[]}
+                  elif change == "baselineRed": rows[1] = pair("offscreen", "Argument of type 'OffscreenCanvas' is not assignable to parameter of type 'HTMLCanvasElement'.")
+                  else: rows[2] = pair("invalid", "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement'.")
+                  rejected(rows)
+              assert join_status("corrected_types_accepted", True, True) == "corrected_type_and_worker_verified"
+              assert join_status("corrected_types_accepted", True, False) == "inconclusive"
+              assert join_status("corrected_types_accepted", False, True) == "inconclusive"
+              assert join_status("guarded_type_exclusion", True, True) == "inconclusive"
+              assert join_status("unexpected", True, True) == "inconclusive"
+              sample = bytes([255, 0, 0, 255, 0, 0, 0, 255])
+              assert describe(sample,[2,1])["nonblank"] == 1
+              for bad in (sample[:-1], sample[:-1] + b"\x00"):
+                  try: describe(bad,[2,1])
+                  except AssertionError: pass
+                  else: raise AssertionError("synthetic wrong RGBA layout/opacity accepted")
+              print("Pure synthetic corrected guard self-test passed: type 2 positives + 8 negatives; join 1 positive + 4 negatives; RGBA 1 positive + 2 negatives. No TS/worker execution.")
+              return 0
+          
+          def main():
+              assert len(sys.argv) == 9
+              type_dir, type_exit, worker_dir, worker_exit, receipt_file, package = map(Path, sys.argv[1:7])
+              js, dts = sys.argv[7:]
+              receipt = {"schema": 1, "classification": "inconclusive", "classificationVerified": False,
+                         "typeTargetPass": False, "workerRuntimePass": False,
+                         "qualification": "Corrected additive public TypeScript admission and real worker CPU 2D replay against exact unchanged original R34 Wasm. No GPU renderer, hardware or performance claim.",
+                         "reference": REFERENCE}
+              try:
+                  package = package.resolve(strict=True)
+                  identity = verify_package(package, js, dts)
+                  try:
+                      receipt["type"] = type_lane(type_dir, int(type_exit.read_text().strip()), package, identity)
+                      receipt["typeTargetPass"] = receipt["type"]["status"] == "corrected_types_accepted"
+                  except Exception as exc:
+                      receipt["typeValidationError"] = str(exc) or type(exc).__name__
+                  try:
+                      receipt["worker"] = worker_lane(worker_dir, int(worker_exit.read_text().strip()), identity)
+                      receipt["workerRuntimePass"] = True
+                  except Exception as exc:
+                      receipt["workerValidationError"] = str(exc) or type(exc).__name__
+                  if receipt.get("type", {}).get("verified") and receipt["workerRuntimePass"]:
+                      assert receipt["type"]["node"] == receipt["worker"]["node"]
+                  receipt["classification"] = join_status(receipt.get("type", {}).get("status"),
+                                                            receipt.get("type", {}).get("verified") is True,
+                                                            receipt["workerRuntimePass"])
+                  receipt["classificationVerified"] = receipt["classification"] != "inconclusive"
+              except Exception as exc:
+                  receipt["validationError"] = str(exc) or type(exc).__name__
+              receipt_file.write_text(json.dumps(receipt, indent=2) + "\n")
+              print(json.dumps(receipt, indent=2))
+              # Both corrected type and actual worker targets must pass.
+              # Baseline type red is never classified as a corrected result.
+              return 0 if receipt["classificationVerified"] else 1
+          
+          if __name__ == "__main__":
+              sys.exit(self_test() if sys.argv[1:] == ["--self-test"] else main())
+          PY
+          cat <<'PY' > "$EVIDENCE/gl2-corrected-guard.py"
+          #!/usr/bin/env python3
+          """Independent R35 actual GL2 late-restore raw classifier. No rendering or package execution."""
+          import collections,hashlib,json,re,struct,sys,zlib
+          from pathlib import Path
+          D=lambda b:hashlib.sha256(b).hexdigest()
+          def need(v,why):
+              if not v:raise ValueError(why)
+          def decode_png(raw):
+              """Bounded independent RGB/RGBA PNG decoder for actual Chromium captures."""
+              need(raw.startswith(b'\x89PNG\r\n\x1a\n'),'not actual PNG')
+              pos=8;data=[];shape=None;ended=False
+              while pos<len(raw):
+                  need(pos+12<=len(raw),'truncated PNG chunk')
+                  n=struct.unpack_from('>I',raw,pos)[0];kind=raw[pos+4:pos+8];start=pos+8;end=start+n
+                  need(end+4<=len(raw),'PNG chunk length')
+                  chunk=raw[start:end];crc=struct.unpack_from('>I',raw,end)[0]
+                  need(zlib.crc32(kind+chunk)&0xffffffff==crc,'PNG CRC')
+                  pos=end+4
+                  if kind==b'IHDR':
+                      need(shape is None and len(chunk)==13,'PNG IHDR')
+                      w,h,bits,typ,comp,filt,inter=struct.unpack('>IIBBBBB',chunk)
+                      need((w,h) in ((65,65),(97,65)) and bits==8 and typ in (2,6) and (comp,filt,inter)==(0,0,0),'unsupported or unsafe screenshot encoding')
+                      shape=w,h,3 if typ==2 else 4
+                  elif kind==b'IDAT':
+                      need(shape is not None and not ended,'PNG IDAT order');data.append(chunk)
+                  elif kind==b'IEND':
+                      need(n==0 and pos==len(raw) and data and not ended,'PNG IEND');ended=True;break
+                  else:
+                      need(kind[0]&32,'unexpected critical PNG chunk')
+              need(shape is not None and ended,'incomplete PNG')
+              w,h,bpp=shape;stride=w*bpp;maxdata=(stride+1)*h
+              dz=zlib.decompressobj();plain=dz.decompress(b''.join(data),maxdata+1)
+              need(len(plain)==maxdata and dz.eof and not dz.unused_data and not dz.unconsumed_tail,'PNG inflate length')
+              previous=bytearray(stride);pixels=bytearray()
+              def paeth(a,b,c):
+                  p=a+b-c;pa=abs(p-a);pb=abs(p-b);pc=abs(p-c)
+                  return a if pa<=pb and pa<=pc else b if pb<=pc else c
+              for y in range(h):
+                  start=y*(stride+1);kind=plain[start];row=bytearray(plain[start+1:start+1+stride])
+                  need(kind<=4,'unknown PNG filter')
+                  for x in range(stride):
+                      a=row[x-bpp] if x>=bpp else 0;b=previous[x];c=previous[x-bpp] if x>=bpp else 0
+                      delta=0 if kind==0 else a if kind==1 else b if kind==2 else (a+b)//2 if kind==3 else paeth(a,b,c)
+                      row[x]=(row[x]+delta)&255
+                  if bpp==4:pixels.extend(row)
+                  else:
+                      for i in range(0,stride,3):pixels.extend(row[i:i+3]);pixels.append(255)
+                  previous=row
+              return w,h,bytes(pixels)
+          def picture(raw,w,h):
+              need(len(raw)==w*h*4,'physical RGBA extent')
+              p=4*((h//2)*w+w//2)
+              return {'sha256':D(raw),'covered':sum(raw[i:i+4]!=b'\0\0\0\xff' for i in range(0,len(raw),4)),'center':list(raw[p:p+4])}
+          def typed(e):
+              return isinstance(e,dict) and e.get('name')=='TriaGpuError' and e.get('code')=='invalid_size' and isinstance(e.get('message'),str) and len(e['message'])>0
+          def same_engine(a,b):
+              need(all(a[k]==b[k] for k in ('engine','frameCount','nodes','scene')),'unchanged CPU scene/frame/viewport')
+          def ready(s,w,h):
+              need(s['backend']=='webgl2' and s['sdkState']=='ready' and s['error'] is None and s['nativeLost'] is False and s['documentHidden'] is False,'actual ready native GL2')
+              need(s['desired']==s['canvas']==s['buffer']==[w,h],'desired/native physical extent')
+          def frame(p,row,name,size,before,after,owner,raw_hash):
+              w,h=size
+              need(row['name']==name and (row['width'],row['height'])==size and (row['before'],row['after'])==(before,after) and row['owner']==owner,'actual frame identity/count '+name)
+              need(row['backend']=='webgl2' and row['fence']=='webgl2' and 'WebGL2' in row['label'],'forced actual native fence')
+              need(all(row['stats'][k]>0 for k in ('instances','triangles','drawCalls')),'actual positive geometry stats')
+              raw={}
+              for k in ('cpu','gpu'):
+                  stem=name+'-'+k+'.rgba';b=(p/stem).read_bytes();pic=picture(b,w,h)
+                  expected={k:v for k,v in row[k].items() if k!='pngSha256'}
+                  need(pic==expected and 0<pic['covered']<w*h and all(abs(a-b)<=5 for a,b in zip(pic['center'],[0,0,255,255],strict=True)),'actual full blue geometry image '+name+' '+k)
+                  raw[k]=b;raw_hash[stem]=D(b)
+              png=(p/(name+'.png')).read_bytes();dw,dh,decoded=decode_png(png)
+              need((dw,dh)==size and decoded==raw['gpu'] and row['gpu']['pngSha256']==D(png),'independent actual PNG equals full GPU bytes')
+              raw_hash[name+'.png']=D(png);scene=(p/(name+'.scene.json')).read_bytes()
+              need(isinstance(json.loads(scene),dict) and row['sceneSha256']==D(scene),'exact full scene bytes')
+              raw_hash[name+'.scene.json']=D(scene)
+              return {'cpu':D(raw['cpu']),'gpu':D(raw['gpu']),'png':D(png),'size':[w,h],'frames':[before,after],'sceneSha256':D(scene)}
+          def equal_image(a,b):
+              need(a['size']==b['size'] and a['cpu']==b['cpu'] and a['gpu']==b['gpu'],'same extent independent full images')
+          def audit_case(root,q,which):
+              p=root/which;raw_case=(p/'case-report.json').read_bytes()
+              need(json.loads(raw_case)==q and q['case']==which and q['controlsPass'] is True and q['barrierObserved'] is True,'complete actual case and real barrier')
+              need(not q['pageErrors'] and not any(k in q for k in ('error','cleanupError')),'actual case no unexpected errors')
+              i=q['initial'];m=i['actualMax'];invalid=[m+1,1]
+              need(type(m) is int and 97<=m<0xffffffff and i['invalid']==invalid and 'WebGL 2' in i['adapter']['version'] and 'SwiftShader' in i['adapter']['unmaskedRenderer'],'actual bounded GL limit and software adapter')
+              ready(i['initial'],65,65);need(i['initial']['frameCount']==0 and i['initial']['nodes']==1 and i['initial']['nativeEventCount']==i['initial']['callbackCount']==0,'actual original CPU owner')
+              g=q['readyGuard'];need(g['name']=='ready-invalid' and g['invalid']==invalid and g['returned'] is False and typed(g['rejection']),'typed actual ordinary ready preallocation guard')
+              need(g['before']==g['after'],'actual ready rejection atomic');ready(g['before'],65,65)
+              need(g['before']['frameCount']==2,'actual ready invalid CPU frame count')
+              n=q['native'];need(n['name']=='native-loss-return' and n['before']['frameCount']==4,'actual prior healthy full frame')
+              ready(n['before'],65,65);same_engine(n['before'],n['lost']);same_engine(n['before'],n['nativeReturned'])
+              events=n['events'];need(len(events)==2 and [e['type'] for e in events]==['webglcontextlost','webglcontextrestored'] and all(e['isTrusted'] is True for e in events),'actual trusted loss and native restore')
+              need(events[0]['defaultPrevented'] is True and events[0]['nativeLost'] is True and events[1]['nativeLost'] is False,'actual canceled native loss / returned context')
+              need(n['lost']['nativeLost'] is True and n['lost']['sdkState']=='lost' and n['nativeReturned']['nativeLost'] is False and n['nativeReturned']['sdkState']=='lost','manual SDK after native restore boundary')
+              need(len(n['callbacks'])==1 and n['callbacks'][0]['kind']=='lost' and n['callbacks'][0]['error']['code']=='device_lost','one actual lost callback')
+              b=q['queue'];need(b['name']=='restore-late-queue' and b['before']==n['nativeReturned'] and b['observed'] is True,'actual synchronous restoration barrier')
+              barrier=b['barrier'];need(barrier['sdkState']=='restoring' and barrier['nativeLost'] is False and barrier['nativeEventCount']==2 and barrier['callbackCount']==1,'real native-live pending SDK promise')
+              same_engine(n['nativeReturned'],barrier);same_engine(barrier,b['afterQueue'])
+              aq=b['afterQueue'];need(aq['sdkState']=='restoring' and aq['nativeLost'] is False and aq['canvas']==aq['buffer']==[65,65] and aq['callbackCount']==1,'late queue only desired extent, old actual buffer')
+              t=q['settled'];need(t['name']=='restore-settled' and t['events']==events,'one real native loss cycle')
+              same_engine(barrier,t['after']);after=t['after']
+              raw_hash={'case-report.json':D(raw_case)};fs=q['frames'];frames=[]
+              frames.append(frame(p,fs[0],'initial',(65,65),0,2,'original',raw_hash))
+              frames.append(frame(p,fs[1],'ready-invalid-control',(65,65),2,4,'original',raw_hash));equal_image(frames[0],frames[1])
+              if which=='late-invalid':
+                  need(b['requested']==invalid and b['attempted'] is True and b['returnedSame'] is True and b['rejection'] is None and aq['desired']==invalid,'late actual invalid size queued')
+                  need(t['outcome']['returned'] is False and t['outcome']['rejection']==g['rejection'] and typed(t['outcome']['rejection']),'exact same actual typed limit rejection')
+                  need(after['desired']==invalid and after['canvas']==after['buffer']==[65,65] and after['nativeLost'] is False and after['nativeEventCount']==2 and after['callbackCount']==1 and t['callbacks']==n['callbacks'],'actual rejected restore not callback or viewport mutation')
+                  if after['sdkState']=='ready' and after['error'] is None:
+                      need(q['status']=='LATE_INVALID_FALSE_READY' and len(fs)==5,'specific actual false-ready control inventory')
+                      old=frame(p,fs[2],'false-ready-old-native-frame',(65,65),4,6,'false-ready-old-native',raw_hash)
+                      need(fs[2]['desired']==invalid and fs[2]['allowDesiredMismatch'] is True,'actual false-ready old-native frame and mismatched reported desired')
+                      equal_image(old,frames[0]);frames.append(old);before=6;callbacks=['lost']
+                  else:
+                      need(after['sdkState']=='lost' and typed(after['error']) and after['error']==t['outcome']['rejection'] and q['status']=='LATE_INVALID_REJECTED_ATOMICALLY' and len(fs)==4,'specific atomic lost typed result')
+                      before=4;callbacks=['lost','restored']
+                  r=q['recovery'];need(r['name']=='valid-recovery' and r['returnedSame'] is True and r['before']['frameCount']==before,'actual valid rescue after exact rejection')
+                  same_engine(r['before'],r['after']);ready(r['after'],97,65);need([c['kind'] for c in r['callbacks']]==callbacks,'valid recovery callbacks only actual success')
+                  good=frame(p,fs[-2],'valid-recovery',(97,65),before,before+2,'original',raw_hash);frames.append(good)
+                  ref=frame(p,fs[-1],'fresh-reference',(97,65),0,2,'fresh-reference',raw_hash);frames.append(ref);equal_image(good,ref)
+                  ops=[g,n,b,t,r]
+              else:
+                  w=97 if which=='late-valid' else 65
+                  need(b['attempted']==(which=='late-valid') and b['requested']==([97,65] if which=='late-valid' else None) and aq['desired']==[w,65],'actual separate late healthy/no-late desired')
+                  if which=='late-valid':need(b['returnedSame'] is True and b['rejection'] is None,'actual admitted valid newer size')
+                  need(t['outcome']=={'returned':True,'rejection':None} and [c['kind'] for c in t['callbacks']]==['lost','restored'],'one healthy manual restoration callback')
+                  ready(after,w,65);need(q['status']==('VALID_LATE_RESTORED' if which=='late-valid' else 'UNCHANGED_RESTORED') and len(fs)==4,'valid healthy case inventory')
+                  good=frame(p,fs[2],'restored',(w,65),4,6,'original',raw_hash);frames.append(good)
+                  ref=frame(p,fs[3],'fresh-reference',(w,65),0,2,'fresh-reference',raw_hash);frames.append(ref);equal_image(good,ref)
+                  if which=='unchanged':equal_image(good,frames[0])
+                  ops=[g,n,b,t]
+              diag=q['diagnostics'];need(diag['events']==events and diag['operations']==ops and not diag['diagnostics']['firstError'] and not diag['diagnostics']['firstLoss'] and diag['diagnostics']['dropped']==0,'exact native diagnostic and operation records')
+              need(diag['state']['frameCount']==frames[-2]['frames'][1],'independent fresh comparison does not advance original engine')
+              need(set(x.name for x in p.iterdir() if x.is_file() and not x.is_symlink())==set(raw_hash) and not any(x.is_symlink() for x in p.iterdir()),'exact actual case raw inventory')
+              return {'case':which,'status':q['status'],'actualMax':m,'invalid':invalid,'adapter':i['adapter'],'barrierObserved':True,'readyError':g['rejection'],'nativeEvents':events,'queueDesired':aq['desired'],'settledState':after['sdkState'],'settledError':after['error'],'settledDesired':after['desired'],'settledCanvas':after['canvas'],'frames':frames,'allRawSha256':raw_hash}
+          def main():
+              root,exit_file,log_file,receipt_file=map(Path,sys.argv[1:5])
+              result={'schema':1,'classification':'INCONCLUSIVE','classificationVerified':False,'targetPass':False,'scope':'Actual corrected isolated TypeScript GL2 view with original R34 WASM; exact raw restoration state; no physical hardware or synthetic event claim','cases':[]}
+              try:
+                  code=int(exit_file.read_text().strip());r=json.loads((root/'report.json').read_bytes())
+                  result['originalExit']=code;result['rawReportSha256']=D((root/'report.json').read_bytes());result['rawStatus']=r['status']
+                  need(r['schema']==1 and r['profile']=='default' and r['mode']=='headless' and '--use-angle=swiftshader' in r['flags'] and re.fullmatch(r'\d+\.\d+\.\d+\.\d+',r['browser']),'actual software browser profile')
+                  result['browser']=r['browser']
+                  need(set(x.name for x in root.iterdir())=={'report.json','late-invalid','late-valid','unchanged'} and not any(x.is_symlink() for x in root.iterdir()),'complete three case directory inventory')
+                  need([q['case'] for q in r['cases']]==['late-invalid','late-valid','unchanged'],'exact case list')
+                  if r['status']=='BARRIER_NOT_OBSERVED':
+                      need(code==2 and r['pass'] is False and all(q['controlsPass'] is True for q in r['cases']) and any(q['barrierObserved'] is False for q in r['cases']),'actual unobserved-barrier report guard')
+                      for q in r['cases']:
+                          need(json.loads((root/q['case']/'case-report.json').read_bytes())==q,'exact incomplete case bytes')
+                          if q['barrierObserved'] is False:
+                              need(q['queue']['observed'] is False and q['queue']['attempted'] is False,'no queued target without real barrier')
+                      result['classification']='barrier_not_observed'
+                      raise ValueError('Real target scheduling barrier was not observed; ordinary controls cannot certify the target.')
+                  for q in r['cases']:result['cases'].append(audit_case(root,q,q['case']))
+                  statuses=[q['status'] for q in result['cases']]
+                  need(statuses[1:]==['VALID_LATE_RESTORED','UNCHANGED_RESTORED'],'both separate healthy controls')
+                  log=log_file.read_text().splitlines();observed=[];pending=[]
+                  for l in log:
+                      if l.startswith('GL2_LATE_RESTORE_FRAME '):pending.append(json.loads(l.split(' ',1)[1]))
+                      elif l.startswith('GL2_LATE_RESTORE_CASE '):observed.append((json.loads(l.split(' ',1)[1]),pending));pending=[]
+                  need(len(observed)==3 and not pending,'all actual case log rows')
+                  for (m,frames),q in zip(observed,r['cases'],strict=True):
+                      need(m=={k:q[k] for k in ('case','status','controlsPass','barrierObserved','reached')} and frames==q['frames'],'actual frame/case log identity')
+                  summary=json.loads(next(l for l in reversed(log) if l.strip()));need(summary=={'status':r['status'],'pass':r['pass'],'cases':3},'actual program summary')
+                  count=sum(len(q['frames']) for q in result['cases'])
+                  if statuses[0]=='LATE_INVALID_FALSE_READY':
+                      need((r['status'],r['pass'],code,count)==('OBSERVED_LATE_INVALID_FALSE_READY',False,1,13),'specific actual baseline red only')
+                      result.update(classification='confirmed_guarded_red',classificationVerified=True,targetPass=False)
+                  elif statuses[0]=='LATE_INVALID_REJECTED_ATOMICALLY':
+                      need((r['status'],r['pass'],code,count)==('OBSERVED_LATE_INVALID_REJECTED_ATOMICALLY',True,0,12),'specific actual no gap only')
+                      result.update(classification='no_gap_observed',classificationVerified=True,targetPass=True)
+                  else:raise ValueError('mixed/inconclusive result')
+                  result.update(actualCases=3,healthyControls=2,actualPngFiles=count,actualRgbaFiles=count*2,actualSceneFiles=count,rawReportSha256=D((root/'report.json').read_bytes()),logSha256=D(log_file.read_bytes()))
+              except Exception as e:result['validationError']=str(e) or type(e).__name__
+              receipt_file.write_text(json.dumps(result,indent=2)+'\n')
+              print(json.dumps(result,indent=2))
+              return 0 if result['classificationVerified'] and result['targetPass'] else 1
+          if __name__=='__main__':sys.exit(main())
+          PY
+          test "$(sha256sum "$EVIDENCE/offscreen-corrected-guard.py" | cut -d' ' -f1)" = "99e7f94b727eeb8757fdb6b46b396db4cd998908a52887fd411d7094879e9e3f"
+          test "$(sha256sum "$EVIDENCE/gl2-corrected-guard.py" | cut -d' ' -f1)" = "cd22ce58bb501d2ba6c83963ac9a6e4cdc52b7029cdb5803a4d22297064c2138"
+          set +e
+          python3 "$EVIDENCE/offscreen-corrected-guard.py" --self-test > "$EVIDENCE/offscreen-parser-self-test.log" 2>&1
+          synthetic_rc=$?
+          python3 "$EVIDENCE/offscreen-corrected-guard.py" "$EVIDENCE/offscreen-types" "$EVIDENCE/offscreen-types-exit.txt" "$EVIDENCE/offscreen-worker" "$EVIDENCE/offscreen-worker-exit.txt" "$EVIDENCE/offscreen-receipt.json" "$R35_ENGINE_VIEW" "$R35_ENGINE_JS_SHA256" "$R35_ENGINE_DTS_SHA256" > "$EVIDENCE/offscreen-parser.log" 2>&1
+          offscreen_rc=$?
+          python3 "$EVIDENCE/gl2-corrected-guard.py" "$EVIDENCE/gl2-late" "$EVIDENCE/gl2-late-exit.txt" "$EVIDENCE/gl2-late.log" "$EVIDENCE/gl2-late-receipt.json" > "$EVIDENCE/gl2-late-parser.log" 2>&1
+          gl_rc=$?
+          set -e
+          printf '%s\n' "$synthetic_rc" > "$EVIDENCE/offscreen-parser-self-test.exit"
+          printf '%s\n' "$offscreen_rc" > "$EVIDENCE/offscreen-parser.exit"
+          printf '%s\n' "$gl_rc" > "$EVIDENCE/gl2-late-parser.exit"
+          cat "$EVIDENCE/offscreen-parser-self-test.log" "$EVIDENCE/offscreen-parser.log" "$EVIDENCE/gl2-late-parser.log"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          e=Path(os.environ["EVIDENCE"]);result={"scope":"scoped actual corrected combined TS source, independent disjoint causal package views; not final fresh WASM or release"}
+          try:
+              raw=lambda n:int((e/n).read_text().strip())
+              assert raw("offscreen-parser-self-test.exit")==raw("offscreen-parser.exit")==raw("gl2-late-parser.exit")==0
+              assert raw("offscreen-types-exit.txt")==raw("offscreen-worker-exit.txt")==raw("gl2-late-exit.txt")==0
+              off=json.loads((e/"offscreen-receipt.json").read_text());gl=json.loads((e/"gl2-late-receipt.json").read_text())
+              assert off["classificationVerified"] is True and off["classification"]=="corrected_type_and_worker_verified" and off["typeTargetPass"] is True and off["workerRuntimePass"] is True
+              assert gl["classificationVerified"] is True and gl["classification"]=="no_gap_observed" and gl["targetPass"] is True and gl["actualCases"]==3 and gl["healthyControls"]==2 and gl["actualPngFiles"]==12 and gl["actualRgbaFiles"]==24 and gl["actualSceneFiles"]==12
+              result.update(verified=True,offscreen=off["classification"],workerRuntimePass=True,gl2=gl["classification"],gl2Png=12,gl2Rgba=24)
+          except Exception as exc:result.update(verified=False,reason=str(exc) or type(exc).__name__)
+          (e/"joint-classification.json").write_text(json.dumps(result,indent=2)+"\n")
+          print(json.dumps(result,indent=2))
+          raise SystemExit(0 if result["verified"] else 1)
+          PY
+      - name: Verify original and both causal views plus corrected source unchanged after runtime
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee "$EVIDENCE/post-causal-views-receipt.json"
+          import hashlib,json,os
+          from pathlib import Path
+          def inventory(root):
+              result={}
+              for f in sorted(root.rglob("*")):
+                  assert not f.is_symlink()
+                  if f.is_file():
+                      b=f.read_bytes();result[f.relative_to(root).as_posix()]={"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+              return result
+          e=Path(os.environ["EVIDENCE"]);before=json.loads((e/"causal-views-receipt.json").read_text());original={x["path"]:{"bytes":x["bytes"],"sha256":x["sha256"]}for x in json.loads((e/"npm-web-package-report.json").read_text())["files"]}
+          assert inventory(Path(os.environ["TRIA_PACKAGE_DIR"]))==original and len(original)==65
+          for view,var in (("engine","R35_ENGINE_VIEW"),("gpu","R35_GL2_VIEW")):
+              got=inventory(Path(os.environ[var]));assert got==before["views"][view]["packageMembers"] and len(got)==65
+          print(json.dumps({"originalMembers":65,"originalUnchanged":True,"engineCausalViewUnchangedAfter":True,"gl2CausalViewUnchangedAfter":True},indent=2))
+          PY
+          sha256sum -c "$EVIDENCE/source-fixtures.sha256"
+          test "$(git rev-parse HEAD)" = "41f1a71897c2fe1458b3f8b2890a969afdfcb90b"
+          test "$(git rev-parse HEAD^{tree})" = "22401995b4d51289ae8817922d3a19b8eb685344"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          python3 -B scripts/web_sources.py 2>&1 | tee "$EVIDENCE/fresh-binding-after.log"
+      - name: Hash original diagnostic evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$EVIDENCE"
+          cd "$EVIDENCE"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r35-joint-browser-corrected-v2
+          path: ${{ runner.temp }}/r35-joint-browser-evidence
+          if-no-files-found: error
