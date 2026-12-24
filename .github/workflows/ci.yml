@@ -1,6 +1,8 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore:
+      - hezarfen/r32-disposed-render-corrected
   pull_request:
   workflow_dispatch:
 permissions:

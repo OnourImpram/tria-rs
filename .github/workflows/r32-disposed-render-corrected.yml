@@ -1,0 +1,138 @@
+name: R32 explicit disposed renderer owner correction (temporary)
+on:
+  push:
+    branches:
+      - hezarfen/r32-disposed-render-corrected
+permissions:
+  contents: read
+jobs:
+  web:
+    name: Existing bound R31 modules and R32 explicit renderer guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Initialize diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r32-disposed-render"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Verify exact helper-only ancestry and detach corrected source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r32-disposed-render"
+          base=48734171d9287bd3a319a27a0b11ced4e0eda9f5
+          test_source=2867ff336bd6aaedf596dbfecb8ef35f1580dd90
+          fixed=0845ae25277f6b0d8f75dde366bbb71562d2585a
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$fixed"
+          test "$(git rev-parse "$base^{tree}")" = dd6c26a5e605e3906733bafdc46f22157b8743f3
+          test "$(git rev-parse "$test_source^{tree}")" = d51ad9f8861dc1b4f71e69f8d6018db5e0d6e5b5
+          test "$(git rev-parse "$fixed^{tree}")" = 9164591cc97dbd487514124b7faa95dccf806184
+          test "$(git rev-parse "$test_source^")" = "$base"
+          test "$(git rev-parse "$fixed^")" = "$test_source"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r32-disposed-render-corrected.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "$fixed"
+          test "$(git rev-parse HEAD)" = "$fixed"
+          test "$(git rev-parse HEAD^{tree})" = 9164591cc97dbd487514124b7faa95dccf806184
+          git diff --name-only "$base" "$test_source" | diff -u <(printf '%s\n' 'packages/tria-web/test/r32-render-disposed-engine.test.mjs') -
+          git diff --name-only "$test_source" "$fixed" | diff -u <(printf '%s\n' 'packages/tria-web/src/gpu.ts') -
+          test "$(git rev-parse "$base:packages/tria-web/src/gpu.ts")" = 37bac89a875c438ac1985f01a3e42e66685b8660
+          test "$(git rev-parse HEAD:packages/tria-web/src/gpu.ts)" = 804ec8fa972879b277485946755816b75340a6f0
+          test "$(git rev-parse HEAD:packages/tria-web/src/engine.ts)" = 6276724e8f866b5c19e0270c63fae4094475998e
+          test "$(git rev-parse HEAD:packages/tria-web/test/r32-render-disposed-engine.test.mjs)" = 1fa14b45550236b7dcc8599878098453ea8acea5
+          printf '%s\n' '72158e713fc50eb9426de67218879121b18a38d7213c235ab8e374828f10aea5  packages/tria-web/test/r32-render-disposed-engine.test.mjs' | sha256sum -c -
+          git diff --exit-code "$base" HEAD -- packages/tria-web/wasm
+          git diff --check "$base" HEAD
+          printf '%s\n' "$base" "$test_source" "$fixed" "$(git rev-parse HEAD^{tree})" >> "$e/source.txt"
+          git diff "$test_source" "$fixed" -- packages/tria-web/src/gpu.ts > "$e/owner-guard.patch"
+          cat "$e/source.txt" "$e/owner-guard.patch"
+      - name: Verify exact original R31 raw modules and source binding (no WASM build)
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r32-disposed-render"
+          node --version | tee "$e/node-version.txt"
+          test "$(node --version)" = v24.22.3
+          cat <<'HASHES' > "$e/runtime.sha256"
+          bb7a2be4e5ec15ef9cfb81ef29e4e22befce562f58894ef2e7565bcf65fc2574  packages/tria-web/wasm/tria_wasm_bg.wasm
+          479c21af079a9e2faf35bab383ff0a7406f8725ae6adc317e214ff2d85667464  packages/tria-web/wasm/tria_wasm_gpu_bg.wasm
+          1b7f88750dc5a1bf88a2c1e3163c801a7bce0ea046d4a52d7d34b519be0aa066  packages/tria-web/wasm/BUILD_BINDING.json
+          9099e3a1da81bd392c8e4bd9e89b25bab035411634102eb52908bef957aefcf5  packages/tria-web/wasm/SOURCES.sha256
+          HASHES
+          sha256sum -c "$e/runtime.sha256" | tee "$e/runtime-check.log"
+          python3 -B scripts/web_sources.py | tee "$e/web-binding.log"
+          grep -Fx 'Bound 208 source files and 11 generated files' "$e/web-binding.log"
+          printf '%s\n' 'Existing R31 bound modules. CPU-rendered SDK controls with fake GPU wrappers, no actual GPU device, browser, native rebuild, package or release claim.' > "$e/scope.txt"
+      - name: Run pinned strict TypeScript against existing raw declarations
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r32-disposed-render"
+          npm --version | tee "$e/npm-version.txt"
+          npm ci --prefix packages/tria-web --ignore-scripts --no-audit --no-fund 2>&1 | tee "$e/npm-ci.log"
+          node packages/tria-web/node_modules/typescript/bin/tsc --version | tee "$e/typescript-version.txt"
+          grep -Fx 'Version 6.0.2' "$e/typescript-version.txt"
+          npm run typecheck --prefix packages/tria-web 2>&1 | tee "$e/typecheck.log"
+      - name: Run exact former-red and unchanged lifecycle or ownership controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r32-disposed-render"
+          fail=0
+          for spec in \
+            'disposed-render 2 packages/tria-web/test/r32-render-disposed-engine.test.mjs' \
+            'renderer-loops 5 packages/tria-web/test/r28-renderer-loop-disposal.test.mjs' \
+            'disposed-splats 2 packages/tria-web/test/r31-splat-disposal.test.mjs' \
+            'asset-transport 14 packages/tria-web/test/r31-asset-transport.test.mjs' \
+            'gpu-sdk 37 packages/tria-web/test/gpu.test.mjs'; do
+            read -r label count path <<< "$spec"
+            set +e
+            node --test --test-reporter=tap "$path" > "$e/$label.log" 2>&1
+            rc=$?
+            set -e
+            printf '%s\n' "$rc" > "$e/$label.exit"
+            cat "$e/$label.log"
+            if [[ "$rc" != 0 ]] || ! grep -Fxq "# tests $count" "$e/$label.log" || ! grep -Fxq "# pass $count" "$e/$label.log" || ! grep -Fxq '# fail 0' "$e/$label.log" || ! grep -Fxq '# cancelled 0' "$e/$label.log" || ! grep -Fxq '# skipped 0' "$e/$label.log" || ! grep -Fxq '# todo 0' "$e/$label.log"; then
+              fail=1
+            fi
+          done
+          grep -Fx 'ok 1 - webgpu: explicit render of a disposed engine rejects before the raw renderer boundary' "$e/disposed-render.log"
+          grep -Fx 'ok 2 - webgl2: explicit render of a disposed engine rejects before the raw renderer boundary' "$e/disposed-render.log"
+          test "$fail" = 0
+          printf '%s\n' '2 former-red + 58 existing controls = 60 actual passes, no skipped/cancelled/todo' > "$e/result.txt"
+          cat "$e/result.txt"
+      - name: Verify no runtime or tracked source changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r32-disposed-render"
+          test "$(git rev-parse HEAD)" = 0845ae25277f6b0d8f75dde366bbb71562d2585a
+          git diff --exit-code -- packages/tria-web/src packages/tria-web/test packages/tria-web/wasm packages/tria-web/package.json packages/tria-web/package-lock.json
+          sha256sum -c "$e/runtime.sha256" | tee "$e/runtime-after.log"
+          python3 -B scripts/web_sources.py | tee "$e/web-binding-after.log"
+          grep -Fx 'Bound 208 source files and 11 generated files' "$e/web-binding-after.log"
+      - name: Hash exact original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r32-disposed-render"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r32-disposed-render-corrected
+          path: ${{ runner.temp }}/r32-disposed-render
+          if-no-files-found: error
