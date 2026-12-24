@@ -2845,7 +2845,11 @@ fn project_splats(frame: &Frame, width: usize, height: usize) -> Vec<DrawSplat> 
                     sort_depth: s.position[2],
                     // Projected conics are Y-up; this raster walks pixel Y downward.
                     // Reflect only the xy term, leaving the raw fallback unchanged.
-                    conic: [s.scale_or_conic[0], -s.scale_or_conic[1], s.scale_or_conic[2]],
+                    conic: [
+                        s.scale_or_conic[0],
+                        -s.scale_or_conic[1],
+                        s.scale_or_conic[2],
+                    ],
                     radius_px: s.radius_px.clamp(1.0, w.max(h)),
                     rgba: [s.color[0], s.color[1], s.color[2], s.opacity],
                 });
