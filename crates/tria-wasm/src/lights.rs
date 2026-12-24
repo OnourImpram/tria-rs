@@ -18,6 +18,68 @@ struct Lamp {
     node: Option<NodeId>,
 }
 
+/// A regular light's node-resolved pose, shared by drawing, export and detach reads.
+struct LightPose {
+    position: Vec3,
+    forward: Vec3,
+    axes: [Vec3; 3],
+}
+
+trait NodeFollowingLight {
+    fn follow(&mut self, pose: LightPose);
+}
+
+impl NodeFollowingLight for DirectionalLight {
+    fn follow(&mut self, pose: LightPose) {
+        self.direction = pose.forward * -1.0;
+    }
+}
+
+impl NodeFollowingLight for PointLight {
+    fn follow(&mut self, pose: LightPose) {
+        self.position = pose.position;
+    }
+}
+
+impl NodeFollowingLight for SpotLight {
+    fn follow(&mut self, pose: LightPose) {
+        (self.position, self.direction) = (pose.position, pose.forward);
+    }
+}
+
+impl NodeFollowingLight for RectAreaLight {
+    fn follow(&mut self, pose: LightPose) {
+        self.position = pose.position;
+        let [x, y, z] = pose.axes;
+        if let Some(turn) = Quat::from_basis(x, y, z) {
+            self.orientation = turn;
+        }
+    }
+}
+
+fn resolve_lamp(scene: &Scene, lamp: &Lamp, light: &mut impl NodeFollowingLight) -> Result<()> {
+    let Some(node) = lamp.node else { return Ok(()) };
+    let world = scene.world_matrix(node)?;
+    let axis = |v: Vec3| world.transform_vector(v).try_normalize();
+    // A node without extent keeps the last pose, just as it does on a draw.
+    let axes = match (axis(Vec3::X), axis(Vec3::Y), axis(Vec3::Z)) {
+        (Some(x), Some(y), Some(z)) => [x, y, z],
+        _ => return Ok(()),
+    };
+    let position = world.transform_point(Vec3::ZERO).ok_or("no position")?;
+    light.follow(LightPose {
+        position,
+        forward: axes[2] * -1.0,
+        axes,
+    });
+    Ok(())
+}
+
+fn resolved_copy<L: NodeFollowingLight>(scene: &Scene, lamp: &Lamp, mut light: L) -> Result<L> {
+    resolve_lamp(scene, lamp, &mut light)?;
+    Ok(light)
+}
+
 /// Ids of the lights in a [`LightingRig`], list by list in the same order.
 #[derive(Default)]
 pub(crate) struct LightIds {
@@ -131,40 +193,17 @@ impl LightIds {
         spots: &mut [SpotLight],
         rects: &mut [RectAreaLight],
     ) -> Result<()> {
-        let place = |node: Option<NodeId>| -> Result<Option<(Vec3, Vec3, [Vec3; 3])>> {
-            let Some(node) = node else { return Ok(None) };
-            let world = scene.world_matrix(node)?;
-            let axis = |v: Vec3| world.transform_vector(v).try_normalize();
-            // A node without extent keeps the last direction.
-            let axes = match (axis(Vec3::X), axis(Vec3::Y), axis(Vec3::Z)) {
-                (Some(x), Some(y), Some(z)) => [x, y, z],
-                _ => return Ok(None),
-            };
-            let position = world.transform_point(Vec3::ZERO).ok_or("no position")?;
-            Ok(Some((position, axes[2] * -1.0, axes)))
-        };
         for (lamp, light) in self.directionals.iter().zip(directionals) {
-            if let Some((_, forward, _)) = place(lamp.node)? {
-                light.direction = forward * -1.0;
-            }
+            resolve_lamp(scene, lamp, light)?;
         }
         for (lamp, light) in self.points.iter().zip(points) {
-            if let Some((position, ..)) = place(lamp.node)? {
-                light.position = position;
-            }
+            resolve_lamp(scene, lamp, light)?;
         }
         for (lamp, light) in self.spots.iter().zip(spots) {
-            if let Some((position, forward, _)) = place(lamp.node)? {
-                (light.position, light.direction) = (position, forward);
-            }
+            resolve_lamp(scene, lamp, light)?;
         }
         for (lamp, light) in self.rects.iter().zip(rects) {
-            if let Some((position, _, [x, y, z])) = place(lamp.node)? {
-                light.position = position;
-                if let Some(turn) = Quat::from_basis(x, y, z) {
-                    light.orientation = turn;
-                }
-            }
+            resolve_lamp(scene, lamp, light)?;
         }
         Ok(())
     }
@@ -379,6 +418,32 @@ impl TriaEngine {
         })
     }
 
+    /// Numbers of one light at its current node-resolved pose, without drawing
+    /// or changing the live rig. The regular `light_values` remain the stored
+    /// values for edits and rollback. Only this light's node is resolved.
+    pub fn light_resolved_values(&self, id: u32) -> Result<Vec<f32>> {
+        let scene = &self.stage.scene;
+        let rig = &self.stage.lights;
+        Ok(match self.lights.find(id)? {
+            (Kind::Directional, i) => directional_numbers(&resolved_copy(
+                scene,
+                &self.lights.directionals[i],
+                rig.directionals[i],
+            )?),
+            (Kind::Point, i) => point_numbers(&resolved_copy(
+                scene,
+                &self.lights.points[i],
+                rig.points[i],
+            )?),
+            (Kind::Spot, i) => {
+                spot_numbers(&resolved_copy(scene, &self.lights.spots[i], rig.spots[i])?)
+            }
+            (Kind::Rect, i) => {
+                rect_numbers(&resolved_copy(scene, &self.lights.rects[i], rig.rects[i])?)
+            }
+        })
+    }
+
     /// Replaces the numbers of a light.
     pub fn set_light(&mut self, id: u32, values: &[f32]) -> Result<()> {
         let rig = &mut self.stage.lights;
@@ -392,6 +457,8 @@ impl TriaEngine {
     }
 
     /// Lets a light follow a node, or stand still again without one.
+    /// Detaching keeps the stored values; callers that want the current world
+    /// pose before a draw can obtain it with `light_resolved_values`.
     pub fn attach_light(&mut self, id: u32, node: Option<u32>) -> Result<()> {
         let node = node.map(|node| self.nodes.get(node).copied()).transpose()?;
         let (kind, index) = self.lights.find(id)?;

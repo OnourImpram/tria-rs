@@ -1,0 +1,205 @@
+{
+  "scope": "Observed hosted failure of exact constant-texture threshold under tilted UV on Mesa Vulkan CPU adapter. Other observed controls pass. The suspected texture sampling precision mechanism is an investigation hypothesis, not proven root cause. No rerun or test relaxation.",
+  "commit": "e13297e0254d6da2473b0ef7dd88089da4703006",
+  "run_id": 51569046346,
+  "job_id": 159382898082,
+  "run_url": "https://github.com/OnourImpram/tria-rs/actions/runs/51569046346",
+  "job_url": "https://github.com/OnourImpram/tria-rs/actions/runs/51569046346/job/159382898082",
+  "job_log": {
+    "sha256": "c5a91d3b936195c91cc28e08a8cef73294fb5a0439bd942fb415323186ef27b0",
+    "bytes": 155954
+  },
+  "failed_step": "Run xvfb-run -a python3 scripts/check.py --group gpu --adapter --require-vulkan-parity --window --report dist/gpu-linux.json",
+  "adapter": {
+    "name": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "driver": "llvmpipe",
+    "driver_info": "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)",
+    "backend": "Vulkan",
+    "device_type": "Cpu"
+  },
+  "test": {
+    "path": "crates/tria-wgpu/tests/r19_exact_alpha_gpu.rs",
+    "panic_line": 282,
+    "name": "exact_constant_alpha_mask_threshold_with_varying_controls",
+    "texture": "2x2 RGBA8 constant [255,255,255,128]; tilted UV triangle",
+    "thresholds_calculated_from_actual_test_source": {
+      "lower_alpha_times_half": 0.250980406999588,
+      "equal_alpha_128_over_255_f32": 0.501960813999176,
+      "equal_f32_bits": "0x3f008081",
+      "above_next_up_f32": 0.5019608736038208,
+      "above_f32_bits": "0x3f008082"
+    },
+    "expected": "lower nonblank, equality byte-identical to lower, next_up byte-identical to blank",
+    "actual_rows": [
+      {
+        "backend": "Vulkan \u00b7 1\u00d7",
+        "tilted": false,
+        "reported_alpha": "0.5019608",
+        "covered_lower": 2580,
+        "covered_equal": 2580,
+        "covered_next_up": 0,
+        "equal_diff_pixels": 0,
+        "next_up_leaked_pixels": 0
+      },
+      {
+        "backend": "Vulkan \u00b7 1\u00d7",
+        "tilted": true,
+        "reported_alpha": "0.5019608",
+        "covered_lower": 1223,
+        "covered_equal": 1223,
+        "covered_next_up": 44,
+        "equal_diff_pixels": 0,
+        "next_up_leaked_pixels": 44
+      },
+      {
+        "backend": "Vulkan \u00b7 4\u00d7 MSAA",
+        "tilted": false,
+        "reported_alpha": "0.5019608",
+        "covered_lower": 2660,
+        "covered_equal": 2660,
+        "covered_next_up": 0,
+        "equal_diff_pixels": 0,
+        "next_up_leaked_pixels": 0
+      },
+      {
+        "backend": "Vulkan \u00b7 4\u00d7 MSAA",
+        "tilted": true,
+        "reported_alpha": "0.5019608",
+        "covered_lower": 1291,
+        "covered_equal": 1291,
+        "covered_next_up": 52,
+        "equal_diff_pixels": 0,
+        "next_up_leaked_pixels": 52
+      },
+      {
+        "backend": "Vulkan \u00b7 Tier1",
+        "tilted": false,
+        "reported_alpha": "0.5019608",
+        "covered_lower": 2580,
+        "covered_equal": 2580,
+        "covered_next_up": 0,
+        "equal_diff_pixels": 0,
+        "next_up_leaked_pixels": 0
+      },
+      {
+        "backend": "Vulkan \u00b7 Tier1",
+        "tilted": true,
+        "reported_alpha": "0.5019608",
+        "covered_lower": 1223,
+        "covered_equal": 1223,
+        "covered_next_up": 44,
+        "equal_diff_pixels": 0,
+        "next_up_leaked_pixels": 44
+      }
+    ],
+    "harness": "2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; 6.18s",
+    "process_exit": 101
+  },
+  "exact_failure_excerpt": [
+    "thread 'exact_constant_alpha_mask_threshold_with_varying_controls' (16229) panicked at tests/r19_exact_alpha_gpu.rs:282:5:",
+    "constant threshold mismatches: [",
+    "    \"Vulkan \u00b7 1\u00d7 constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1223/1223/44; equal differs=0, next_up leaks=44\",",
+    "    \"Vulkan \u00b7 4\u00d7 MSAA constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1291/1291/52; equal differs=0, next_up leaks=52\",",
+    "    \"Vulkan \u00b7 Tier1 constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1223/1223/44; equal differs=0, next_up leaks=44\",",
+    "]",
+    "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+    "FAILED",
+    "",
+    "failures:",
+    "",
+    "failures:",
+    "    exact_constant_alpha_mask_threshold_with_varying_controls",
+    "",
+    "test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.18s",
+    "",
+    "error: test failed, to rerun pass `--test r19_exact_alpha_gpu`",
+    "",
+    "##[error]Process completed with exit code 101.",
+    "##[group]Run actions/upload-artifact@v4",
+    "with:",
+    "  name: tria-linux-diagnostics",
+    "  path: dist/",
+    "!dist/tria-rs-source.zip",
+    "  if-no-files-found: warn"
+  ],
+  "prior_optional_compression_rows": [
+    "COMPRESSION_CAPABILITY tier=full family=bc7 advertised=true result=sampled-exact",
+    "COMPRESSION_CAPABILITY tier=full family=etc2 advertised=false result=fallback-exact",
+    "COMPRESSION_CAPABILITY tier=full family=astc advertised=false result=fallback-exact",
+    "COMPRESSION_CAPABILITY tier=downlevel family=bc7 advertised=true result=sampled-exact",
+    "COMPRESSION_CAPABILITY tier=downlevel family=etc2 advertised=false result=fallback-exact",
+    "COMPRESSION_CAPABILITY tier=downlevel family=astc advertised=false result=fallback-exact"
+  ],
+  "prior_strict_parity_step_completed_before_adapter_test": true,
+  "headed_studio_and_sdk_feature_steps": "NOT RUN (earlier native GPU failure)",
+  "hosted_diagnostics_artifact": {
+    "id": 17761326531,
+    "size_bytes": 3492,
+    "verified_source_zip_uploaded": false
+  },
+  "required_job_snapshot": [
+    {
+      "name": "graphics-macos-ios",
+      "id": 159382897708,
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "graphics-windows",
+      "id": 159382898017,
+      "status": "in_progress",
+      "conclusion": null,
+      "failed_steps": []
+    },
+    {
+      "name": "native (macos-latest)",
+      "id": 159382898043,
+      "status": "in_progress",
+      "conclusion": null,
+      "failed_steps": []
+    },
+    {
+      "name": "graphics-linux",
+      "id": 159382898082,
+      "status": "completed",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Run xvfb-run -a python3 scripts/check.py --group gpu --adapter --require-vulkan-parity --window --report dist/gpu-linux.json"
+      ]
+    },
+    {
+      "name": "native (ubuntu-24.04)",
+      "id": 159382898091,
+      "status": "in_progress",
+      "conclusion": null,
+      "failed_steps": []
+    },
+    {
+      "name": "msrv-linux-wasm",
+      "id": 159382898246,
+      "status": "completed",
+      "conclusion": "success",
+      "failed_steps": []
+    },
+    {
+      "name": "native (windows-latest)",
+      "id": 159382898249,
+      "status": "in_progress",
+      "conclusion": null,
+      "failed_steps": []
+    },
+    {
+      "name": "offline-vendor",
+      "id": 159382900249,
+      "status": "completed",
+      "conclusion": "skipped",
+      "failed_steps": []
+    }
+  ],
+  "completed_green_required_jobs": [
+    "graphics-macos-ios",
+    "msrv-linux-wasm"
+  ],
+  "overall_hosted_result": "Linux graphics failed; other required jobs still in progress at snapshot; no full-CI success claim."
+}

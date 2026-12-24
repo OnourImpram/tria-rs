@@ -308,7 +308,10 @@ const FIELDS: &[Row] = &[
         0.0,
     ),
     row("materials[].blend", "Blend by alpha even when it is 1"),
-    min("materials[].normal_scale", "Normal map strength", 0.0),
+    row(
+        "materials[].normal_scale",
+        "Signed normal map XY scale, negative reverses XY",
+    ),
     unit("materials[].occlusion_strength", "Occlusion map strength"),
     min(
         "materials[].emissive_strength",
@@ -1246,6 +1249,20 @@ mod tests {
                 .unwrap()
                 .contains_key("maximum")
         );
+        let normal_scale = get(
+            &schema,
+            &[
+                "properties",
+                "materials",
+                "items",
+                "properties",
+                "normal_scale",
+            ],
+        );
+        assert_eq!(get(&normal_scale, &["default"]), JsonValue::Number(1.0));
+        let normal_scale = normal_scale.as_object("normal_scale").unwrap();
+        assert!(!normal_scale.contains_key("minimum"));
+        assert!(!normal_scale.contains_key("maximum"));
     }
 
     #[test]

@@ -600,14 +600,10 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_1989(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_1989(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_1649(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_1658(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_1649(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_1658(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -620,12 +616,16 @@ function __wasm_bindgen_func_elem_1649(arg0, arg1, arg2) {
     }
 }
 
-function __wasm_bindgen_func_elem_2866(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2866(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_1998(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_1998(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_8423(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8423(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_2875(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2875(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_8432(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_8432(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -1976,267 +1976,6 @@ export class TriaEngine {
         }
     }
     /**
-     * Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
-     * @param {number} id
-     * @returns {string}
-     */
-    light_kind(id) {
-        let deferred2_0;
-        let deferred2_1;
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_light_kind(retptr, this.__wbg_ptr, id);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            var ptr1 = r0;
-            var len1 = r1;
-            if (r3) {
-                ptr1 = 0; len1 = 0;
-                throw takeObject(r2);
-            }
-            deferred2_0 = ptr1;
-            deferred2_1 = len1;
-            return getStringFromWasm0(ptr1, len1);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export4(deferred2_0, deferred2_1, 1);
-        }
-    }
-    /**
-     * Sets the light that reaches every surface from everywhere.
-     * @param {number} r
-     * @param {number} g
-     * @param {number} b
-     */
-    set_ambient(r, g, b) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_set_ambient(retptr, this.__wbg_ptr, r, g, b);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            if (r1) {
-                throw takeObject(r0);
-            }
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Lets a light follow a node, or stand still again without one.
-     * @param {number} id
-     * @param {number | null} [node]
-     */
-    attach_light(id, node) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_attach_light(retptr, this.__wbg_ptr, id, isLikeNone(node) ? 0x100000001 : (node) >>> 0);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            if (r1) {
-                throw takeObject(r0);
-            }
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Numbers of a light in the order that `add_light` takes.
-     * @param {number} id
-     * @returns {Float32Array}
-     */
-    light_values(id) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_light_values(retptr, this.__wbg_ptr, id);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            if (r3) {
-                throw takeObject(r2);
-            }
-            var v1 = getArrayF32FromWasm0(r0, r1).slice();
-            wasm.__wbindgen_export4(r0, r1 * 4, 4);
-            return v1;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Removes a light with its shadow.
-     * @param {number} id
-     */
-    remove_light(id) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_remove_light(retptr, this.__wbg_ptr, id);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            if (r1) {
-                throw takeObject(r0);
-            }
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Sets the light from sky and ground.
-     * @param {number} sky_r
-     * @param {number} sky_g
-     * @param {number} sky_b
-     * @param {number} ground_r
-     * @param {number} ground_g
-     * @param {number} ground_b
-     * @param {number} intensity
-     */
-    set_hemisphere(sky_r, sky_g, sky_b, ground_r, ground_g, ground_b, intensity) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_set_hemisphere(retptr, this.__wbg_ptr, sky_r, sky_g, sky_b, ground_r, ground_g, ground_b, intensity);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            if (r1) {
-                throw takeObject(r0);
-            }
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Turns the light from sky and ground off.
-     */
-    clear_hemisphere() {
-        wasm.triaengine_clear_hemisphere(this.__wbg_ptr);
-    }
-    /**
-     * Turns the shadow of a point or spot light on or off.
-     * @param {number} id
-     * @param {boolean} on
-     * @param {number} near
-     * @param {number} bias
-     */
-    set_light_shadow(id, on, near, bias) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_set_light_shadow(retptr, this.__wbg_ptr, id, on, near, bias);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            if (r1) {
-                throw takeObject(r0);
-            }
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Turns cascaded shadows of the sun on.
-     * @param {number} cascades
-     * @param {number} resolution
-     * @param {number} max_distance
-     * @param {number} lambda
-     * @param {number} depth_bias
-     * @param {number} normal_bias
-     */
-    set_csm(cascades, resolution, max_distance, lambda, depth_bias, normal_bias) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_set_csm(retptr, this.__wbg_ptr, cascades, resolution, max_distance, lambda, depth_bias, normal_bias);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            if (r1) {
-                throw takeObject(r0);
-            }
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
-     *
-     * Directional lights take the direction towards them, color and intensity. Points take position, color, intensity and range. Spots take position, direction, color,
-     * intensity, range, inner and outer angle. Rectangles take position, rotation as
-     * `[x, y, z, w]`, color, intensity, width and height.
-     * @param {string} kind
-     * @param {Float32Array} values
-     * @returns {number}
-     */
-    add_light(kind, values) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passStringToWasm0(kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passArrayF32ToWasm0(values, wasm.__wbindgen_export);
-            const len1 = WASM_VECTOR_LEN;
-            wasm.triaengine_add_light(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            if (r2) {
-                throw takeObject(r1);
-            }
-            return r0 >>> 0;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Turns cascaded shadows off.
-     */
-    clear_csm() {
-        wasm.triaengine_clear_csm(this.__wbg_ptr);
-    }
-    /**
-     * Turns image based lighting off.
-     */
-    clear_ibl() {
-        wasm.triaengine_clear_ibl(this.__wbg_ptr);
-    }
-    /**
-     * Turns the sun off.
-     */
-    clear_sun() {
-        wasm.triaengine_clear_sun(this.__wbg_ptr);
-    }
-    /**
-     * Ids of all directional, point, spot and rect lights. The sun has none.
-     * @returns {Uint32Array}
-     */
-    light_ids() {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.triaengine_light_ids(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            var v1 = getArrayU32FromWasm0(r0, r1).slice();
-            wasm.__wbindgen_export4(r0, r1 * 4, 4);
-            return v1;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
-     * Replaces the numbers of a light.
-     * @param {number} id
-     * @param {Float32Array} values
-     */
-    set_light(id, values) {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            const ptr0 = passArrayF32ToWasm0(values, wasm.__wbindgen_export);
-            const len0 = WASM_VECTOR_LEN;
-            wasm.triaengine_set_light(retptr, this.__wbg_ptr, id, ptr0, len0);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            if (r1) {
-                throw takeObject(r0);
-            }
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
-    }
-    /**
      * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
      * @param {number} dt
      * @returns {number}
@@ -2561,6 +2300,294 @@ export class TriaEngine {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             wasm.triaengine_remove_material(retptr, this.__wbg_ptr, id);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
+     * @param {number} id
+     * @returns {string}
+     */
+    light_kind(id) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_light_kind(retptr, this.__wbg_ptr, id);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            var ptr1 = r0;
+            var len1 = r1;
+            if (r3) {
+                ptr1 = 0; len1 = 0;
+                throw takeObject(r2);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export4(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Sets the light that reaches every surface from everywhere.
+     * @param {number} r
+     * @param {number} g
+     * @param {number} b
+     */
+    set_ambient(r, g, b) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_set_ambient(retptr, this.__wbg_ptr, r, g, b);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Lets a light follow a node, or stand still again without one.
+     * Detaching keeps the stored values; callers that want the current world
+     * pose before a draw can obtain it with `light_resolved_values`.
+     * @param {number} id
+     * @param {number | null} [node]
+     */
+    attach_light(id, node) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_attach_light(retptr, this.__wbg_ptr, id, isLikeNone(node) ? 0x100000001 : (node) >>> 0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Numbers of a light in the order that `add_light` takes.
+     * @param {number} id
+     * @returns {Float32Array}
+     */
+    light_values(id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_light_values(retptr, this.__wbg_ptr, id);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v1 = getArrayF32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Removes a light with its shadow.
+     * @param {number} id
+     */
+    remove_light(id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_remove_light(retptr, this.__wbg_ptr, id);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Sets the light from sky and ground.
+     * @param {number} sky_r
+     * @param {number} sky_g
+     * @param {number} sky_b
+     * @param {number} ground_r
+     * @param {number} ground_g
+     * @param {number} ground_b
+     * @param {number} intensity
+     */
+    set_hemisphere(sky_r, sky_g, sky_b, ground_r, ground_g, ground_b, intensity) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_set_hemisphere(retptr, this.__wbg_ptr, sky_r, sky_g, sky_b, ground_r, ground_g, ground_b, intensity);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Turns the light from sky and ground off.
+     */
+    clear_hemisphere() {
+        wasm.triaengine_clear_hemisphere(this.__wbg_ptr);
+    }
+    /**
+     * Turns the shadow of a point or spot light on or off.
+     * @param {number} id
+     * @param {boolean} on
+     * @param {number} near
+     * @param {number} bias
+     */
+    set_light_shadow(id, on, near, bias) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_set_light_shadow(retptr, this.__wbg_ptr, id, on, near, bias);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Numbers of one light at its current node-resolved pose, without drawing
+     * or changing the live rig. The regular `light_values` remain the stored
+     * values for edits and rollback. Only this light's node is resolved.
+     * @param {number} id
+     * @returns {Float32Array}
+     */
+    light_resolved_values(id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_light_resolved_values(retptr, this.__wbg_ptr, id);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v1 = getArrayF32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Turns cascaded shadows of the sun on.
+     * @param {number} cascades
+     * @param {number} resolution
+     * @param {number} max_distance
+     * @param {number} lambda
+     * @param {number} depth_bias
+     * @param {number} normal_bias
+     */
+    set_csm(cascades, resolution, max_distance, lambda, depth_bias, normal_bias) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_set_csm(retptr, this.__wbg_ptr, cascades, resolution, max_distance, lambda, depth_bias, normal_bias);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
+     *
+     * Directional lights take the direction towards them, color and intensity. Points take position, color, intensity and range. Spots take position, direction, color,
+     * intensity, range, inner and outer angle. Rectangles take position, rotation as
+     * `[x, y, z, w]`, color, intensity, width and height.
+     * @param {string} kind
+     * @param {Float32Array} values
+     * @returns {number}
+     */
+    add_light(kind, values) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(values, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_add_light(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Turns cascaded shadows off.
+     */
+    clear_csm() {
+        wasm.triaengine_clear_csm(this.__wbg_ptr);
+    }
+    /**
+     * Turns image based lighting off.
+     */
+    clear_ibl() {
+        wasm.triaengine_clear_ibl(this.__wbg_ptr);
+    }
+    /**
+     * Turns the sun off.
+     */
+    clear_sun() {
+        wasm.triaengine_clear_sun(this.__wbg_ptr);
+    }
+    /**
+     * Ids of all directional, point, spot and rect lights. The sun has none.
+     * @returns {Uint32Array}
+     */
+    light_ids() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_light_ids(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayU32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Replaces the numbers of a light.
+     * @param {number} id
+     * @param {Float32Array} values
+     */
+    set_light(id, values) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(values, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_set_light(retptr, this.__wbg_ptr, id, ptr0, len0);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             if (r1) {
@@ -4507,7 +4534,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8423(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_8432(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -5473,17 +5500,17 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_454fca3a8f25ca76 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 56, function: Function { arguments: [Externref], shim_idx: 61, ret: Result(Externref), inner_ret: Some(Result(Externref)) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1557, __wasm_bindgen_func_elem_1649);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1566, __wasm_bindgen_func_elem_1658);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_468edea832b15dba = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 120, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 216, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1901, __wasm_bindgen_func_elem_1989);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1910, __wasm_bindgen_func_elem_1998);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_765539bff8e964d4 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 492, function: Function { arguments: [Externref], shim_idx: 493, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2857, __wasm_bindgen_func_elem_2866);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2866, __wasm_bindgen_func_elem_2875);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {

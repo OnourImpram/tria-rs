@@ -1147,188 +1147,6 @@ export class TriaEngine {
         return v1;
     }
     /**
-     * Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
-     * @param {number} id
-     * @returns {string}
-     */
-    light_kind(id) {
-        let deferred2_0;
-        let deferred2_1;
-        try {
-            const ret = wasm.triaengine_light_kind(this.__wbg_ptr, id);
-            var ptr1 = ret[0];
-            var len1 = ret[1];
-            if (ret[3]) {
-                ptr1 = 0; len1 = 0;
-                throw takeFromExternrefTable0(ret[2]);
-            }
-            deferred2_0 = ptr1;
-            deferred2_1 = len1;
-            return getStringFromWasm0(ptr1, len1);
-        } finally {
-            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
-        }
-    }
-    /**
-     * Sets the light that reaches every surface from everywhere.
-     * @param {number} r
-     * @param {number} g
-     * @param {number} b
-     */
-    set_ambient(r, g, b) {
-        const ret = wasm.triaengine_set_ambient(this.__wbg_ptr, r, g, b);
-        if (ret[1]) {
-            throw takeFromExternrefTable0(ret[0]);
-        }
-    }
-    /**
-     * Lets a light follow a node, or stand still again without one.
-     * @param {number} id
-     * @param {number | null} [node]
-     */
-    attach_light(id, node) {
-        const ret = wasm.triaengine_attach_light(this.__wbg_ptr, id, isLikeNone(node) ? 0x100000001 : (node) >>> 0);
-        if (ret[1]) {
-            throw takeFromExternrefTable0(ret[0]);
-        }
-    }
-    /**
-     * Numbers of a light in the order that `add_light` takes.
-     * @param {number} id
-     * @returns {Float32Array}
-     */
-    light_values(id) {
-        const ret = wasm.triaengine_light_values(this.__wbg_ptr, id);
-        if (ret[3]) {
-            throw takeFromExternrefTable0(ret[2]);
-        }
-        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
-        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
-        return v1;
-    }
-    /**
-     * Removes a light with its shadow.
-     * @param {number} id
-     */
-    remove_light(id) {
-        const ret = wasm.triaengine_remove_light(this.__wbg_ptr, id);
-        if (ret[1]) {
-            throw takeFromExternrefTable0(ret[0]);
-        }
-    }
-    /**
-     * Sets the light from sky and ground.
-     * @param {number} sky_r
-     * @param {number} sky_g
-     * @param {number} sky_b
-     * @param {number} ground_r
-     * @param {number} ground_g
-     * @param {number} ground_b
-     * @param {number} intensity
-     */
-    set_hemisphere(sky_r, sky_g, sky_b, ground_r, ground_g, ground_b, intensity) {
-        const ret = wasm.triaengine_set_hemisphere(this.__wbg_ptr, sky_r, sky_g, sky_b, ground_r, ground_g, ground_b, intensity);
-        if (ret[1]) {
-            throw takeFromExternrefTable0(ret[0]);
-        }
-    }
-    /**
-     * Turns the light from sky and ground off.
-     */
-    clear_hemisphere() {
-        wasm.triaengine_clear_hemisphere(this.__wbg_ptr);
-    }
-    /**
-     * Turns the shadow of a point or spot light on or off.
-     * @param {number} id
-     * @param {boolean} on
-     * @param {number} near
-     * @param {number} bias
-     */
-    set_light_shadow(id, on, near, bias) {
-        const ret = wasm.triaengine_set_light_shadow(this.__wbg_ptr, id, on, near, bias);
-        if (ret[1]) {
-            throw takeFromExternrefTable0(ret[0]);
-        }
-    }
-    /**
-     * Turns cascaded shadows of the sun on.
-     * @param {number} cascades
-     * @param {number} resolution
-     * @param {number} max_distance
-     * @param {number} lambda
-     * @param {number} depth_bias
-     * @param {number} normal_bias
-     */
-    set_csm(cascades, resolution, max_distance, lambda, depth_bias, normal_bias) {
-        const ret = wasm.triaengine_set_csm(this.__wbg_ptr, cascades, resolution, max_distance, lambda, depth_bias, normal_bias);
-        if (ret[1]) {
-            throw takeFromExternrefTable0(ret[0]);
-        }
-    }
-    /**
-     * Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
-     *
-     * Directional lights take the direction towards them, color and intensity. Points take position, color, intensity and range. Spots take position, direction, color,
-     * intensity, range, inner and outer angle. Rectangles take position, rotation as
-     * `[x, y, z, w]`, color, intensity, width and height.
-     * @param {string} kind
-     * @param {Float32Array} values
-     * @returns {number}
-     */
-    add_light(kind, values) {
-        const ptr0 = passStringToWasm0(kind, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
-        const len0 = WASM_VECTOR_LEN;
-        const ptr1 = passArrayF32ToWasm0(values, wasm.__wbindgen_malloc);
-        const len1 = WASM_VECTOR_LEN;
-        const ret = wasm.triaengine_add_light(this.__wbg_ptr, ptr0, len0, ptr1, len1);
-        if (ret[2]) {
-            throw takeFromExternrefTable0(ret[1]);
-        }
-        return ret[0] >>> 0;
-    }
-    /**
-     * Turns cascaded shadows off.
-     */
-    clear_csm() {
-        wasm.triaengine_clear_csm(this.__wbg_ptr);
-    }
-    /**
-     * Turns image based lighting off.
-     */
-    clear_ibl() {
-        wasm.triaengine_clear_ibl(this.__wbg_ptr);
-    }
-    /**
-     * Turns the sun off.
-     */
-    clear_sun() {
-        wasm.triaengine_clear_sun(this.__wbg_ptr);
-    }
-    /**
-     * Ids of all directional, point, spot and rect lights. The sun has none.
-     * @returns {Uint32Array}
-     */
-    light_ids() {
-        const ret = wasm.triaengine_light_ids(this.__wbg_ptr);
-        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
-        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
-        return v1;
-    }
-    /**
-     * Replaces the numbers of a light.
-     * @param {number} id
-     * @param {Float32Array} values
-     */
-    set_light(id, values) {
-        const ptr0 = passArrayF32ToWasm0(values, wasm.__wbindgen_malloc);
-        const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.triaengine_set_light(this.__wbg_ptr, id, ptr0, len0);
-        if (ret[1]) {
-            throw takeFromExternrefTable0(ret[0]);
-        }
-    }
-    /**
      * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
      * @param {number} dt
      * @returns {number}
@@ -1546,6 +1364,206 @@ export class TriaEngine {
      */
     remove_material(id) {
         const ret = wasm.triaengine_remove_material(this.__wbg_ptr, id);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
+     * @param {number} id
+     * @returns {string}
+     */
+    light_kind(id) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const ret = wasm.triaengine_light_kind(this.__wbg_ptr, id);
+            var ptr1 = ret[0];
+            var len1 = ret[1];
+            if (ret[3]) {
+                ptr1 = 0; len1 = 0;
+                throw takeFromExternrefTable0(ret[2]);
+            }
+            deferred2_0 = ptr1;
+            deferred2_1 = len1;
+            return getStringFromWasm0(ptr1, len1);
+        } finally {
+            wasm.__wbindgen_free(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Sets the light that reaches every surface from everywhere.
+     * @param {number} r
+     * @param {number} g
+     * @param {number} b
+     */
+    set_ambient(r, g, b) {
+        const ret = wasm.triaengine_set_ambient(this.__wbg_ptr, r, g, b);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Lets a light follow a node, or stand still again without one.
+     * Detaching keeps the stored values; callers that want the current world
+     * pose before a draw can obtain it with `light_resolved_values`.
+     * @param {number} id
+     * @param {number | null} [node]
+     */
+    attach_light(id, node) {
+        const ret = wasm.triaengine_attach_light(this.__wbg_ptr, id, isLikeNone(node) ? 0x100000001 : (node) >>> 0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Numbers of a light in the order that `add_light` takes.
+     * @param {number} id
+     * @returns {Float32Array}
+     */
+    light_values(id) {
+        const ret = wasm.triaengine_light_values(this.__wbg_ptr, id);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
+     * Removes a light with its shadow.
+     * @param {number} id
+     */
+    remove_light(id) {
+        const ret = wasm.triaengine_remove_light(this.__wbg_ptr, id);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Sets the light from sky and ground.
+     * @param {number} sky_r
+     * @param {number} sky_g
+     * @param {number} sky_b
+     * @param {number} ground_r
+     * @param {number} ground_g
+     * @param {number} ground_b
+     * @param {number} intensity
+     */
+    set_hemisphere(sky_r, sky_g, sky_b, ground_r, ground_g, ground_b, intensity) {
+        const ret = wasm.triaengine_set_hemisphere(this.__wbg_ptr, sky_r, sky_g, sky_b, ground_r, ground_g, ground_b, intensity);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Turns the light from sky and ground off.
+     */
+    clear_hemisphere() {
+        wasm.triaengine_clear_hemisphere(this.__wbg_ptr);
+    }
+    /**
+     * Turns the shadow of a point or spot light on or off.
+     * @param {number} id
+     * @param {boolean} on
+     * @param {number} near
+     * @param {number} bias
+     */
+    set_light_shadow(id, on, near, bias) {
+        const ret = wasm.triaengine_set_light_shadow(this.__wbg_ptr, id, on, near, bias);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Numbers of one light at its current node-resolved pose, without drawing
+     * or changing the live rig. The regular `light_values` remain the stored
+     * values for edits and rollback. Only this light's node is resolved.
+     * @param {number} id
+     * @returns {Float32Array}
+     */
+    light_resolved_values(id) {
+        const ret = wasm.triaengine_light_resolved_values(this.__wbg_ptr, id);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
+     * Turns cascaded shadows of the sun on.
+     * @param {number} cascades
+     * @param {number} resolution
+     * @param {number} max_distance
+     * @param {number} lambda
+     * @param {number} depth_bias
+     * @param {number} normal_bias
+     */
+    set_csm(cascades, resolution, max_distance, lambda, depth_bias, normal_bias) {
+        const ret = wasm.triaengine_set_csm(this.__wbg_ptr, cascades, resolution, max_distance, lambda, depth_bias, normal_bias);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
+     * Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
+     *
+     * Directional lights take the direction towards them, color and intensity. Points take position, color, intensity and range. Spots take position, direction, color,
+     * intensity, range, inner and outer angle. Rectangles take position, rotation as
+     * `[x, y, z, w]`, color, intensity, width and height.
+     * @param {string} kind
+     * @param {Float32Array} values
+     * @returns {number}
+     */
+    add_light(kind, values) {
+        const ptr0 = passStringToWasm0(kind, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(values, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_add_light(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Turns cascaded shadows off.
+     */
+    clear_csm() {
+        wasm.triaengine_clear_csm(this.__wbg_ptr);
+    }
+    /**
+     * Turns image based lighting off.
+     */
+    clear_ibl() {
+        wasm.triaengine_clear_ibl(this.__wbg_ptr);
+    }
+    /**
+     * Turns the sun off.
+     */
+    clear_sun() {
+        wasm.triaengine_clear_sun(this.__wbg_ptr);
+    }
+    /**
+     * Ids of all directional, point, spot and rect lights. The sun has none.
+     * @returns {Uint32Array}
+     */
+    light_ids() {
+        const ret = wasm.triaengine_light_ids(this.__wbg_ptr);
+        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
+     * Replaces the numbers of a light.
+     * @param {number} id
+     * @param {Float32Array} values
+     */
+    set_light(id, values) {
+        const ptr0 = passArrayF32ToWasm0(values, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_light(this.__wbg_ptr, id, ptr0, len0);
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }

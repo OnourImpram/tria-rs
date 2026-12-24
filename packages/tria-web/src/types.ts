@@ -333,7 +333,7 @@ export interface MaterialOptions {
   blend?: boolean;
   /** Tangent-space normal map, linear. */
   normalTexture?: TextureId | null;
-  /** Strength of the normal map, 0 or more, default 1. */
+  /** Finite signed normal map XY scale, default 1. Negative reverses XY; zero disables. */
   normalScale?: number;
   /** Roughness in green and metallic in blue, linear, as in glTF. */
   metallicRoughnessTexture?: TextureId | null;
@@ -418,7 +418,10 @@ export interface DirectionalLightOptions {
   color?: RgbTuple;
   /** Multiplies `color`, default 1. */
   intensity?: number;
-  /** Follow this node, along its -Z axis. Overrides direction. The light goes with it. */
+  /**
+   * Follow this node, along its -Z axis. Overrides direction. The light goes with it.
+   * To detach in an update, use null; the current world direction stays unless supplied.
+   */
   node?: NodeId | null;
 }
 
@@ -442,7 +445,10 @@ interface LocalLightOptions {
   range: number;
   /** Cast shadows. At most 2 point and 4 spot lights can. Default false. */
   castShadow?: boolean | LightShadowOptions;
-  /** Follow this node, along its -Z axis. Overrides position and direction. The light goes with it. */
+  /**
+   * Follow this node, along its -Z axis. Overrides position and direction. The light goes with it.
+   * To detach in an update, use null; the current world pose stays except for supplied fields.
+   */
   node?: NodeId | null;
 }
 
@@ -473,7 +479,10 @@ export interface RectLightOptions {
   width?: number;
   /** Default 1. */
   height?: number;
-  /** Follow this node. Overrides position and rotation. The light goes with it. */
+  /**
+   * Follow this node. Overrides position and rotation. The light goes with it.
+   * To detach in an update, use null; the current world pose stays except for supplied fields.
+   */
   node?: NodeId | null;
 }
 

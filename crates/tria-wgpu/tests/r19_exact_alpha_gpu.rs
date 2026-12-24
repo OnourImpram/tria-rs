@@ -5,7 +5,9 @@
 use std::sync::Arc;
 use tria_geometry::{MeshData, Vertex};
 use tria_math::{Mat4, Vec3};
-use tria_render::{AddressMode, Draw, Frame, LineStyle, Material, Texture};
+use tria_render::{
+    AddressMode, ColorSpace, Draw, Frame, LineStyle, Material, Texture, TextureFilter,
+};
 use tria_scene::{Node, Scene};
 use tria_wgpu::{Options, Renderer};
 
@@ -165,6 +167,27 @@ fn exact_constant_alpha_mask_threshold_with_varying_controls() {
                 ("opaque texture alpha", 1., None, Some(255), 1.),
                 ("opaque texture with half factor", 0.5, None, Some(255), 0.5),
                 ("constant RGBA8 alpha 128", 1., None, Some(128), 128. / 255.),
+                (
+                    "constant RGBA8 alpha 128 with half factor",
+                    0.5,
+                    None,
+                    Some(128),
+                    (128. / 255.) * 0.5,
+                ),
+                (
+                    "constant RGBA8 alpha 128 with half vertex alpha",
+                    1.,
+                    Some([0.5; 3]),
+                    Some(128),
+                    (128. / 255.) * 0.5,
+                ),
+                (
+                    "constant RGBA8 alpha 17, factor and vertex 0.1 (non-associative)",
+                    0.1,
+                    Some([0.1; 3]),
+                    Some(17),
+                    (0.1_f32 * 0.1) * (17.0_f32 / 255.0),
+                ),
             ] {
                 let mesh = triangle(tilted, vertex);
                 let mut frame = fitted(&mesh);
@@ -287,6 +310,139 @@ fn exact_constant_alpha_mask_threshold_with_varying_controls() {
 
 #[test]
 #[ignore = "requires WebGPU adapter"]
+fn uniform_decoded_texture_alpha_preserves_rgb_mips_filters_and_warm_replacement() {
+    let mut failures = Vec::new();
+    let alpha = 128.0_f32 / 255.0;
+    for (force_tier1, samples) in [(false, 1), (false, 4), (true, 1)] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count: samples,
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        for (space, filter, explicit_mips, wrap, minified) in [
+            (
+                ColorSpace::Srgb,
+                TextureFilter::Linear,
+                false,
+                AddressMode::Repeat,
+                false,
+            ),
+            (
+                ColorSpace::Linear,
+                TextureFilter::Linear,
+                true,
+                AddressMode::MirrorRepeat,
+                false,
+            ),
+            (
+                ColorSpace::Srgb,
+                TextureFilter::Nearest,
+                true,
+                AddressMode::ClampToEdge,
+                false,
+            ),
+            (
+                ColorSpace::Srgb,
+                TextureFilter::Linear,
+                true,
+                AddressMode::Repeat,
+                true,
+            ),
+        ] {
+            let pixels = (0..15)
+                .flat_map(|i| [48 + 13 * i, 40 + 7 * i, 255, 128])
+                .collect();
+            let mut texture = Texture::new(5, 3, pixels)
+                .unwrap()
+                .with_color_space(space)
+                .with_filter(filter)
+                .with_address_modes(wrap, wrap);
+            if explicit_mips {
+                texture.generate_mipmaps();
+            }
+            let mesh = triangle(true, None);
+            let mut frame = fitted(&mesh);
+            let mut material = mask_material(1., Some(Arc::new(texture)));
+            if minified {
+                material.base_color_uv.scale = [64.0, 64.0];
+            }
+            frame.draws.push(draw(mesh, material, Mat4::IDENTITY));
+            let label = format!(
+                "uniform alpha with varying RGB 5x3 {space:?}/{filter:?} explicit_mips={explicit_mips} wrap={wrap:?} minified={minified}"
+            );
+            constant_case(&mut gpu, &mut frame, &label, alpha, &mut failures);
+            let lower = masked(&mut gpu, &mut frame, alpha * 0.5);
+            let colors = lower
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|p| p[0] > 0)
+                .map(|p| p[0])
+                .collect::<std::collections::HashSet<_>>();
+            if !minified {
+                assert!(
+                    colors.len() > 3,
+                    "constant alpha proof must retain sampled RGB: {label}"
+                );
+            }
+        }
+        // Warm replacement with one independent, similarly sized texture
+        // must invalidate proof without affecting the old frame snapshot.
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::ZERO);
+        frame.clear = [0.; 4];
+        let with_pixels = |bytes| {
+            Arc::new(
+                Texture::new(2, 2, bytes)
+                    .unwrap()
+                    .with_address_modes(AddressMode::ClampToEdge, AddressMode::ClampToEdge),
+            )
+        };
+        let constant = with_pixels([255, 255, 255, 128].repeat(4));
+        frame.draws.push(draw(
+            triangle(false, None),
+            mask_material(1., Some(constant.clone())),
+            Mat4::from_translation(Vec3::Z * 0.5),
+        ));
+        let equal = masked(&mut gpu, &mut frame, alpha);
+        assert!(covered(&equal) > 1000);
+        let above = masked(&mut gpu, &mut frame, alpha.next_up());
+        assert_eq!(covered(&above), 0);
+        let old = frame.clone();
+        let varied = with_pixels(vec![
+            255, 255, 255, 64, 255, 255, 255, 192, 255, 255, 255, 64, 255, 255, 255, 192,
+        ]);
+        Arc::make_mut(&mut frame.draws[0].material).texture = Some(varied);
+        let updated = read(&mut gpu, &frame);
+        assert!(covered(&updated) > 100 && covered(&updated) < covered(&equal));
+        assert_eq!(sample(&updated, W / 4, 3 * H / 4)[0], 0);
+        assert!(sample(&updated, 3 * W / 4, 3 * H / 4)[0] > 200);
+        assert_eq!(read(&mut gpu, &old), above);
+        Arc::make_mut(&mut frame.draws[0].material).texture = Some(constant);
+        assert_eq!(read(&mut gpu, &frame), above);
+        assert_eq!(masked(&mut gpu, &mut frame, alpha), equal);
+        // A proven uniform texture must not flatten genuinely varying
+        // vertex alpha either (nor an interpolated RGB gradient).
+        let mut varied_vertex = frame.clone();
+        varied_vertex.draws[0].mesh = Arc::new(triangle(false, Some([0.25, 0.75, 0.5])));
+        let varied_image = masked(&mut gpu, &mut varied_vertex, alpha * 0.5);
+        assert!(covered(&varied_image) > 100 && covered(&varied_image) < covered(&equal));
+        assert_eq!(sample(&varied_image, W / 4, 3 * H / 4)[0], 0);
+        assert!(sample(&varied_image, 3 * W / 4, 3 * H / 4)[0] > 200);
+        gpu.check_errors().unwrap();
+        eprintln!(
+            "{} uniform RGB/mips/filter scenarios and warm uniform→varying→uniform exact",
+            gpu.backend_label()
+        );
+    }
+    assert!(
+        failures.is_empty(),
+        "constant texture alpha mismatches: {failures:#?}"
+    );
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
 fn exact_constant_alpha_in_gpu_color_shadow_and_selection_passes() {
     let mut failures = Vec::new();
     for force_tier1 in [false, true] {
@@ -309,27 +465,47 @@ fn exact_constant_alpha_in_gpu_color_shadow_and_selection_passes() {
             Material::default(),
             Mat4::from_translation(Vec3::Z * 0.75),
         ));
-        for vertex_alpha in [false, true] {
+        let non_dyadic = (0.1_f32 * 0.1) * (17.0_f32 / 255.0);
+        assert_eq!(non_dyadic.to_bits(), 0x3a2e_c340);
+        assert_eq!(((17.0_f32 / 255.0) * 0.1 * 0.1).to_bits(), 0x3a2e_c33f);
+        for (label, factor, vertex_alpha, texture_alpha, threshold) in [
+            ("factor half", 0.5, None, None, 0.5_f32),
+            ("vertex half", 1., Some(0.5), None, 0.5_f32),
+            ("texture byte 128", 1., None, Some(128), 128.0_f32 / 255.0),
+            (
+                "texture byte 128 with vertex half",
+                1.,
+                Some(0.5),
+                Some(128),
+                (128.0_f32 / 255.0) * 0.5,
+            ),
+            (
+                "texture byte 17, factor and vertex 0.1 (non-associative)",
+                0.1,
+                Some(0.1),
+                Some(17),
+                non_dyadic,
+            ),
+        ] {
             let mut caster = MeshData::plane(0.34, 0.34).unwrap();
-            if vertex_alpha {
+            if let Some(alpha) = vertex_alpha {
                 caster
-                    .set_colors(Some(vec![[1., 1., 1., 0.5]; caster.vertices().len()]))
+                    .set_colors(Some(vec![[1., 1., 1., alpha]; caster.vertices().len()]))
                     .unwrap();
             }
-            let alpha = if vertex_alpha { 1. } else { 0.5 };
             let caster = draw(
                 caster,
-                mask_material(alpha, None),
+                mask_material(factor, texture_alpha.map(solid_texture)),
                 Mat4::from_translation(Vec3::Z * 0.25),
             )
             .with_selected(true);
             frame.draws.truncate(1);
             frame.draws.push(caster);
-            let lower = masked(&mut gpu, &mut frame, 0.25);
-            let equal = masked(&mut gpu, &mut frame, 0.5);
-            let above = masked(&mut gpu, &mut frame, 0.5_f32.next_up());
+            let lower = masked(&mut gpu, &mut frame, threshold * 0.5);
+            let equal = masked(&mut gpu, &mut frame, threshold);
+            let above = masked(&mut gpu, &mut frame, threshold.next_up());
             Arc::make_mut(&mut frame.draws[1].material).base_color[3] = 0.;
-            let hole = masked(&mut gpu, &mut frame, 0.25);
+            let hole = masked(&mut gpu, &mut frame, threshold * 0.5);
             // Same geometric caster/selection and shadow fit in every image.
             // Show this really exercised all three render paths.
             let shadow = sample(&lower, W / 4, H / 2)[0];
@@ -353,7 +529,7 @@ fn exact_constant_alpha_in_gpu_color_shadow_and_selection_passes() {
             let missing = differing(&lower, &equal);
             let leaked = differing(&hole, &above);
             let row = format!(
-                "{} shadow+selection vertex_alpha={vertex_alpha}: lit/shade={lit}/{shadow}; outlines={}; equal differs={missing}, next_up leaks={leaked}",
+                "{} shadow+selection {label} vertex_alpha={vertex_alpha:?}: lit/shade={lit}/{shadow}; outlines={}; equal differs={missing}, next_up leaks={leaked}",
                 gpu.backend_label(),
                 outlines(&lower)
             );

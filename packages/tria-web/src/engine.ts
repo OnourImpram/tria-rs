@@ -711,7 +711,15 @@ export class Lights {
     const found = this.raw.light_kind(checkId("lightId", id));
     if (found !== kind) throw new TypeError(`light ${id} is a ${found} light, not a ${kind} light`);
     const before = this.raw.light_values(id);
-    this.raw.set_light(id, this.pack(kind, options, before));
+    // Explicit detachment freezes the current world pose, not the last draw.
+    // Resolve only omitted pose fields: a fully supplied world pose can even
+    // detach a light from a node whose composed transform is invalid.
+    const omittedPose = kind === "directional" ? options.direction === undefined
+      : kind === "point" ? options.position === undefined
+      : kind === "spot" ? options.position === undefined || options.direction === undefined
+      : options.position === undefined || options.rotation === undefined;
+    const base = options.node === null && omittedPose ? this.raw.light_resolved_values(id) : before;
+    this.raw.set_light(id, this.pack(kind, options, base));
     try {
       this.finish(id, options);
     } catch (error) {

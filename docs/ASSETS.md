@@ -161,7 +161,10 @@ coordinates; their base vertices have zero UVs.
 QEM with an already-small mesh returns its unchanged clone.
 Scene JSON snapshots report the inactive authored UV0 as left out; arbitrary rebuilt meshes
 and higher UV sets still require the source Asset for full authoring fidelity. Interpret base-color and emissive RGB as sRGB,
-and normal, occlusion and metallic-roughness samples as data. In an OPAQUE material,
+and normal, occlusion and metallic-roughness samples as data. The glTF normal map
+scale is a finite signed scalar: a negative value reverses both tangent-space XY
+components, zero disables perturbation, and positive values retain the usual
+strength. Occlusion strength remains in [0, 1]. In an OPAQUE material,
 the renderer sets base-color alpha to one and may discard original texture alpha.
 For MASK materials, a finite nonnegative cutoff greater than one is valid glTF and
 makes the entire draw invisible. Tria retains the exact cutoff and authored geometry,

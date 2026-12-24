@@ -26,9 +26,11 @@
 
 mod bridge;
 mod collision;
+mod contact_impulse;
 mod friction;
 mod joint;
 mod mesh;
+mod normal;
 mod precision;
 
 // Test-only algorithmic work counts, not wall-time estimates.
@@ -1845,7 +1847,9 @@ impl PhysicsWorld {
                 } else {
                     self.bodies[ib].inv_mass * ease[ib].mass
                 };
-                if inv_ma + inv_mb <= 0.0 {
+                if !(inv_ma >= 0.0 && inv_ma.is_finite() && inv_mb >= 0.0 && inv_mb.is_finite())
+                    || (inv_ma == 0.0 && inv_mb == 0.0)
+                {
                     continue;
                 }
                 let inv_ia = if self.bodies[ia].is_sleeping {
@@ -1871,17 +1875,32 @@ impl PhysicsWorld {
                     + inv_mb
                     + inv_ia.mul_vec3(rn_a).cross(ra).dot(c.normal)
                     + inv_ib.mul_vec3(rn_b).cross(rb).dot(c.normal);
-                if k_n > 1e-8 {
-                    let delta_j = (rest_bias[ci] - vel_n) / k_n;
-                    let new_j = (accum_normal[ci] + delta_j).max(0.0);
-                    let applied_j = new_j - accum_normal[ci];
-                    accum_normal[ci] = new_j;
+                if let Some(new_j) =
+                    normal::accumulate(accum_normal[ci], rest_bias[ci], vel_n, k_n, || {
+                        normal::effective_mass(
+                            [inv_ma, inv_mb],
+                            [inv_ia, inv_ib],
+                            [ra, rb],
+                            c.normal,
+                        )
+                    })
+                {
+                    let old_j = accum_normal[ci];
+                    let applied_j = new_j - old_j;
                     let impulse = c.normal * applied_j;
-
-                    self.bodies[ia].velocity -= impulse * inv_ma;
-                    self.bodies[ia].angular_velocity -= inv_ia.mul_vec3(ra.cross(impulse));
-                    self.bodies[ib].velocity += impulse * inv_mb;
-                    self.bodies[ib].angular_velocity += inv_ib.mul_vec3(rb.cross(impulse));
+                    // Only a committed finite velocity response contributes
+                    // to the accumulated normal impulse and its friction cap.
+                    if contact_impulse::apply(
+                        &mut self.bodies,
+                        [ia, ib],
+                        [inv_ma, inv_mb],
+                        [inv_ia, inv_ib],
+                        [ra, rb],
+                        impulse,
+                        || Wide::from(c.normal) * (f64::from(new_j) - f64::from(old_j)),
+                    ) {
+                        accum_normal[ci] = new_j;
+                    }
                 }
 
                 // Coupled tangential impulse with a circular Coulomb bound.
@@ -1899,14 +1918,27 @@ impl PhysicsWorld {
                 let rv_f = vb_f - va_f;
                 let next =
                     friction::update_prepared(mass, [rv_f.dot(t1), rv_f.dot(t2)], old, max_f);
-                accum_t1[ci] = next[0];
-                accum_t2[ci] = next[1];
                 let f_imp = t1 * (next[0] - old[0]) + t2 * (next[1] - old[1]);
-
-                self.bodies[ia].velocity -= f_imp * inv_ma;
-                self.bodies[ia].angular_velocity -= inv_ia.mul_vec3(ra.cross(f_imp));
-                self.bodies[ib].velocity += f_imp * inv_mb;
-                self.bodies[ib].angular_velocity += inv_ib.mul_vec3(rb.cross(f_imp));
+                // R24 admits wider normal loads, which also admit wider
+                // tangential impulses. Stage both tangential accumulator
+                // components with the same finite response guard.
+                if next.iter().all(|v| v.is_finite())
+                    && contact_impulse::apply(
+                        &mut self.bodies,
+                        [ia, ib],
+                        [inv_ma, inv_mb],
+                        [inv_ia, inv_ib],
+                        [ra, rb],
+                        f_imp,
+                        || {
+                            Wide::from(t1) * (f64::from(next[0]) - f64::from(old[0]))
+                                + Wide::from(t2) * (f64::from(next[1]) - f64::from(old[1]))
+                        },
+                    )
+                {
+                    accum_t1[ci] = next[0];
+                    accum_t2[ci] = next[1];
+                }
             }
             // Contacts push joined bodies apart, so the joints answer in the same round.
             for (joint, _) in self.joints.iter().flatten() {

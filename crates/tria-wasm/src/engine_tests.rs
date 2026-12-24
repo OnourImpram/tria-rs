@@ -229,6 +229,43 @@ fn a_texture_shows_updates_and_is_freed() {
     assert!(error.unwrap_err().0.contains("colorSpace: \"linear\""));
 }
 
+#[test]
+fn signed_normal_scale_can_be_created_and_updated_but_nonfinite_changes_are_atomic() {
+    let mut engine = engine();
+    let id = engine
+        .set_material(None, "normalScale,roughness", &[-0.5, 0.25])
+        .unwrap();
+    assert_eq!(
+        engine.material_values(id, "normalScale,roughness").unwrap(),
+        [-0.5, 0.25]
+    );
+    for value in [-2.0, 0.0, 0.5, -1.0] {
+        assert_eq!(
+            engine
+                .set_material(Some(id), "normalScale", &[value])
+                .unwrap(),
+            id
+        );
+        assert_eq!(
+            engine.material_values(id, "normalScale,roughness").unwrap(),
+            [value, 0.25]
+        );
+    }
+    for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 1e100, -1e100] {
+        for existing in [Some(id), None] {
+            let error = engine
+                .set_material(existing, "roughness,normalScale", &[0.75, invalid])
+                .unwrap_err();
+            assert!(error.0.contains("`normalScale`"));
+            assert!(error.0.contains("finite number"));
+        }
+        assert_eq!(
+            engine.material_values(id, "normalScale,roughness").unwrap(),
+            [-1.0, 0.25]
+        );
+    }
+}
+
 /// Every option with a value unlike the default, in the form of `set_material`.
 const EVERY_FIELD: [(&str, &[f64]); 36] = [
     ("baseColor", &[0.125, 0.25, 0.375, 0.5]),
@@ -571,6 +608,107 @@ fn attached_light_export_roundtrips_pixels_and_rejects_invalid_world() {
     e.remove_node(parent).unwrap();
     assert_eq!(e.export_scene_json().unwrap(), saved);
     assert_eq!(e.render_cpu().unwrap(), dark);
+}
+
+#[test]
+fn one_light_resolved_values_match_the_draw_without_mutating_the_rig() {
+    let mut e = engine();
+    let node = e
+        .add_node("lamp", None, None, None, &at([0., 0., 3.]), true)
+        .unwrap();
+    let directional = e
+        .add_light("directional", &[0., 1., 0., 1., 1., 1., 1.])
+        .unwrap();
+    let point = e.add_light("point", &POINT).unwrap();
+    let spot = e.add_light("spot", &SPOT).unwrap();
+    let rect = e
+        .add_light(
+            "rect",
+            &[0., 0., 0., 0., 0., 0., 1., 1., 1., 1., 2., 1., 2.],
+        )
+        .unwrap();
+    let ids = [directional, point, spot, rect];
+    for id in ids {
+        e.attach_light(id, Some(node)).unwrap();
+    }
+    e.render_cpu().unwrap();
+    let old = ids.map(|id| e.light_values(id).unwrap());
+    e.set_node_position(node, 4., 5., 6.).unwrap();
+    let turn = e.euler_rotation(0., FRAC_PI_2, 0., "XYZ").unwrap();
+    e.set_node_rotation(node, turn[0], turn[1], turn[2], turn[3])
+        .unwrap();
+    let count = e.frame_count;
+    let resolved = ids.map(|id| e.light_resolved_values(id).unwrap());
+    assert_ne!(resolved, old);
+    assert!((Vec3::new(resolved[0][0], resolved[0][1], resolved[0][2]) - Vec3::X).length() < 1e-5);
+    for values in &resolved[1..] {
+        assert_eq!(values[..3], [4., 5., 6.]);
+    }
+    assert!((Vec3::new(resolved[2][3], resolved[2][4], resolved[2][5]) + Vec3::X).length() < 1e-5);
+    assert_eq!(ids.map(|id| e.light_values(id).unwrap()), old);
+    assert_eq!(e.frame_count, count);
+    e.render_cpu().unwrap();
+    assert_eq!(ids.map(|id| e.light_values(id).unwrap()), resolved);
+    // Keep the same collapsed-pose fallback as a draw.
+    e.set_node_scale(node, 0., 1., 1.).unwrap();
+    e.set_node_position(node, -1., -2., -3.).unwrap();
+    assert_eq!(ids.map(|id| e.light_resolved_values(id).unwrap()), resolved);
+
+    // Detached values are already in world space.
+    e.attach_light(point, None).unwrap();
+    e.set_light(point, &POINT).unwrap();
+    assert_eq!(e.light_resolved_values(point).unwrap(), POINT);
+    e.remove_node(node).unwrap();
+    assert_eq!(e.light_ids(), [point]);
+    assert!(e.light_resolved_values(spot).is_err());
+}
+
+#[test]
+fn one_light_resolved_values_reject_only_the_target_nodes_invalid_pose() {
+    let mut e = engine();
+    let good = e
+        .add_node("good", None, None, None, &at([1., 2., 3.]), true)
+        .unwrap();
+    let bad = e
+        .add_node("bad", None, None, None, &at([0., 0., 0.]), true)
+        .unwrap();
+    let good_light = e.add_light("point", &POINT).unwrap();
+    let bad_light = e.add_light("point", &POINT).unwrap();
+    e.attach_light(good_light, Some(good)).unwrap();
+    e.attach_light(bad_light, Some(bad)).unwrap();
+    let live = e.light_values(bad_light).unwrap();
+
+    let mut large = STILL;
+    large[7..10].fill(1e30);
+    let parent = e.add_node("large", None, None, None, &large, true).unwrap();
+    let child = e
+        .add_node(
+            "overflow",
+            Some(parent),
+            None,
+            None,
+            &at([1e30, 0., 0.]),
+            true,
+        )
+        .unwrap();
+    e.set_node_parent(bad, Some(child), false).unwrap();
+    e.set_node_position(good, 4., 5., 6.).unwrap();
+    assert_eq!(
+        e.light_resolved_values(good_light).unwrap()[..3],
+        [4., 5., 6.]
+    );
+    assert!(e.light_resolved_values(bad_light).is_err());
+    assert_eq!(e.light_values(bad_light).unwrap(), live);
+    assert_eq!(e.frame_count, 0);
+    assert_eq!(e.light_ids(), [good_light, bad_light]);
+
+    // A supplied world pose can be set and detached without sampling the
+    // invalid source node. The standalone light then survives node removal.
+    e.set_light(bad_light, &POINT).unwrap();
+    e.attach_light(bad_light, None).unwrap();
+    assert_eq!(e.light_resolved_values(bad_light).unwrap(), POINT);
+    e.remove_node(parent).unwrap();
+    assert_eq!(e.light_ids(), [good_light, bad_light]);
 }
 
 #[test]

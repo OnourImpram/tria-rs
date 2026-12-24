@@ -318,70 +318,6 @@ export class TriaEngine {
    */
   camera_up(): Float32Array;
   /**
-   * Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
-   */
-  light_kind(id: number): string;
-  /**
-   * Sets the light that reaches every surface from everywhere.
-   */
-  set_ambient(r: number, g: number, b: number): void;
-  /**
-   * Lets a light follow a node, or stand still again without one.
-   */
-  attach_light(id: number, node?: number | null): void;
-  /**
-   * Numbers of a light in the order that `add_light` takes.
-   */
-  light_values(id: number): Float32Array;
-  /**
-   * Removes a light with its shadow.
-   */
-  remove_light(id: number): void;
-  /**
-   * Sets the light from sky and ground.
-   */
-  set_hemisphere(sky_r: number, sky_g: number, sky_b: number, ground_r: number, ground_g: number, ground_b: number, intensity: number): void;
-  /**
-   * Turns the light from sky and ground off.
-   */
-  clear_hemisphere(): void;
-  /**
-   * Turns the shadow of a point or spot light on or off.
-   */
-  set_light_shadow(id: number, on: boolean, near: number, bias: number): void;
-  /**
-   * Turns cascaded shadows of the sun on.
-   */
-  set_csm(cascades: number, resolution: number, max_distance: number, lambda: number, depth_bias: number, normal_bias: number): void;
-  /**
-   * Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
-   *
-   * Directional lights take the direction towards them, color and intensity. Points take position, color, intensity and range. Spots take position, direction, color,
-   * intensity, range, inner and outer angle. Rectangles take position, rotation as
-   * `[x, y, z, w]`, color, intensity, width and height.
-   */
-  add_light(kind: string, values: Float32Array): number;
-  /**
-   * Turns cascaded shadows off.
-   */
-  clear_csm(): void;
-  /**
-   * Turns image based lighting off.
-   */
-  clear_ibl(): void;
-  /**
-   * Turns the sun off.
-   */
-  clear_sun(): void;
-  /**
-   * Ids of all directional, point, spot and rect lights. The sun has none.
-   */
-  light_ids(): Uint32Array;
-  /**
-   * Replaces the numbers of a light.
-   */
-  set_light(id: number, values: Float32Array): void;
-  /**
    * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
    */
   step_physics(dt: number): number;
@@ -443,6 +379,78 @@ export class TriaEngine {
    * Frees a material. It must not be in use.
    */
   remove_material(id: number): void;
+  /**
+   * Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
+   */
+  light_kind(id: number): string;
+  /**
+   * Sets the light that reaches every surface from everywhere.
+   */
+  set_ambient(r: number, g: number, b: number): void;
+  /**
+   * Lets a light follow a node, or stand still again without one.
+   * Detaching keeps the stored values; callers that want the current world
+   * pose before a draw can obtain it with `light_resolved_values`.
+   */
+  attach_light(id: number, node?: number | null): void;
+  /**
+   * Numbers of a light in the order that `add_light` takes.
+   */
+  light_values(id: number): Float32Array;
+  /**
+   * Removes a light with its shadow.
+   */
+  remove_light(id: number): void;
+  /**
+   * Sets the light from sky and ground.
+   */
+  set_hemisphere(sky_r: number, sky_g: number, sky_b: number, ground_r: number, ground_g: number, ground_b: number, intensity: number): void;
+  /**
+   * Turns the light from sky and ground off.
+   */
+  clear_hemisphere(): void;
+  /**
+   * Turns the shadow of a point or spot light on or off.
+   */
+  set_light_shadow(id: number, on: boolean, near: number, bias: number): void;
+  /**
+   * Numbers of one light at its current node-resolved pose, without drawing
+   * or changing the live rig. The regular `light_values` remain the stored
+   * values for edits and rollback. Only this light's node is resolved.
+   */
+  light_resolved_values(id: number): Float32Array;
+  /**
+   * Turns cascaded shadows of the sun on.
+   */
+  set_csm(cascades: number, resolution: number, max_distance: number, lambda: number, depth_bias: number, normal_bias: number): void;
+  /**
+   * Adds a `"directional"`, `"point"`, `"spot"` or `"rect"` light and returns its id.
+   *
+   * Directional lights take the direction towards them, color and intensity. Points take position, color, intensity and range. Spots take position, direction, color,
+   * intensity, range, inner and outer angle. Rectangles take position, rotation as
+   * `[x, y, z, w]`, color, intensity, width and height.
+   */
+  add_light(kind: string, values: Float32Array): number;
+  /**
+   * Turns cascaded shadows off.
+   */
+  clear_csm(): void;
+  /**
+   * Turns image based lighting off.
+   */
+  clear_ibl(): void;
+  /**
+   * Turns the sun off.
+   */
+  clear_sun(): void;
+  /**
+   * Ids of all directional, point, spot and rect lights. The sun has none.
+   */
+  light_ids(): Uint32Array;
+  /**
+   * Replaces the numbers of a light.
+   */
+  set_light(id: number, values: Float32Array): void;
   /**
    * Encodes the latest CPU render into a standards-compliant PNG byte buffer.
    */
@@ -623,6 +631,7 @@ export interface InitOutput {
   readonly triaengine_join_physics_hinge: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number, number];
   readonly triaengine_light_ids: (a: number) => [number, number];
   readonly triaengine_light_kind: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_light_resolved_values: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_light_values: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_load_splats_packed: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_material_values: (a: number, b: number, c: number, d: number) => [number, number, number, number];

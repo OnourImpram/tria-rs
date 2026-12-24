@@ -1,0 +1,60 @@
+   Compiling tria-wgpu v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-wgpu)
+    Finished `test` profile [unoptimized] target(s) in 3.10s
+     Running unittests src/lib.rs (<WORKSPACE>/tria-target-gpuint/debug/build/tria-wgpu/7ba4b8fbe1a36c73/out/tria_wgpu-7ba4b8fbe1a36c73)
+
+running 41 tests
+test cache::residency_tests::custom_pipeline_source_is_retained_once_across_state_variants ... ignored, requires WebGPU adapter
+test cache::residency_tests::historical_material_group_retention_is_bounded_on_both_tiers ... ignored, requires WebGPU adapter
+test cache::residency_tests::retiring_a_texture_invalidates_only_its_bind_groups ... ignored, requires WebGPU adapter
+test cache::residency_tests::texture_replacement_and_resize_preserve_other_pixels_and_residency ... ignored, requires WebGPU adapter
+test cache::buffer_growth_tests::capacity_never_crosses_binding_limit_or_wraps ... ok
+test cache::buffer_growth_tests::constant_mask_flag_preserves_draw_record_storage_and_data_texture_layout ... ok
+test cache::buffer_growth_tests::exact_mask_texture_alpha_preserves_material_storage_and_data_texture_layout ... ok
+test draw_upload::tests::record_mirror_replays_exactly_one_dirty_span_into_simulated_gpu_memory ... ok
+test gpu::constrained_limit_tests::rejected_late_upload_rebinds_next_valid_frame_on_both_tiers ... ignored, actual constrained GPU device
+test gpu::constrained_limit_tests::whole_morph_binding_rejects_only_oversized_payload_and_recovers ... ignored, actual constrained GPU device
+test gpu::constrained_limit_tests::whole_storage_growth_respects_actual_limit_and_recovers ... ignored, actual constrained GPU device
+test gpu::post_residency_tests::post_handles_reuse_graph_and_both_ping_pong_views_then_retire ... ignored, requires WebGPU adapter
+test draw_upload::tests::sequential_id_prefix_reuses_shrink_and_growth_within_high_water ... ok
+test draw_upload::tests::randomized_dirty_records_never_leave_stale_bytes_or_split_writes ... ok
+test gpu::tests::legacy_shadow_size_uses_physical_minimum_for_prepared_texel_math ... ok
+test gpu::tests::schedule_reflects_enabled_passes_and_aliases_transients ... ok
+test gpu_types_v4::tests::uniform_structs_satisfy_wgsl_alignment ... ok
+test gpu_types_v5::tests::v5_uniform_structs_satisfy_wgsl_alignment ... ok
+test material_groups::tests::oldest_inactive_groups_are_evicted_and_recent_revisits_are_reused ... ok
+test material_groups::tests::rollover_never_mistakes_old_groups_for_current_and_ties_are_deterministic ... ok
+test pipeline::tests::vertex_attribute_offsets_match_packed_structs ... ok
+test material_groups::tests::immediate_retirement_in_every_slot_and_reset_work_across_frames ... ok
+test scene::tests::caster_fit_shadow_marker_preserves_the_map_and_not_camera_splits ... ok
+test material_groups::tests::inactive_budget_never_evicts_active_groups_and_counts_duplicate_passes_once ... ok
+test scene::tests::constant_mask_flag_belongs_to_draw_not_shared_material ... ok
+test scene::tests::custom_and_splat_vertex_records_match_expected_sizes ... ok
+test scene::tests::explicit_mask_uses_only_proven_constant_decoded_texture_alpha ... ok
+test scene::tests::overhead_and_oblique_suns_cover_every_corner ... ok
+test scene::tests::culling_does_not_move_the_shadow_map ... ok
+test scene::tests::absolute_jitter_keeps_gpu_shadow_and_cluster_camera_inputs_unjittered ... ok
+test transient::tests::d3_and_multimip_descriptors_never_alias_d2_single_mip ... ok
+test transient::tests::shadow_arrays_never_look_like_cube_maps ... ok
+test transient::tests::render_graph_physically_aliases_ssao_and_bloom_slots ... ok
+test transient::tests::unlisted_formats_never_alias_physical_slots ... ok
+test scene::tests::fully_masked_draws_make_no_gpu_records_even_for_shadows_or_selection ... ok
+test scene::tests::shared_material_rows_are_exact_and_first_seen_for_every_draw_pass ... ok
+test gpu_types_v6::tests::v6_uniform_struct_satisfies_wgsl_alignment_and_shader_validates ... ok
+test effects::tests::the_shader_is_valid_for_both_kinds_of_depth ... ok
+test gpu_types_v4::tests::all_v4_wgpu_shaders_pass_naga_validation ... ok
+test gpu_types_v4::tests::all_tria_shader_presets_pass_naga_validation ... ok
+test gpu_types_v5::tests::all_v5_wgpu_shaders_pass_naga_validation ... ok
+
+test result: ok. 33 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/wave0_webgl2_spike.rs (<WORKSPACE>/tria-target-gpuint/debug/build/tria-wgpu/9ea7f0328478e7d1/out/wave0_webgl2_spike-9ea7f0328478e7d1)
+
+running 6 tests
+test probe_c_data_texture_load_es300_webgl ... ok
+test probe_a_csm_depth_2d_array_es300_webgl ... ok
+test styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback ... ok
+test validate_all_six_live_wgsl_shaders_with_naga ... ok
+test probe_b_live_shaders_and_depth_msaa_es300_webgl ... ok
+test wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s

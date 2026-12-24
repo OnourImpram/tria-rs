@@ -1561,6 +1561,19 @@ mod buffer_growth_tests {
     }
 
     #[test]
+    fn exact_mask_texture_alpha_preserves_material_storage_and_data_texture_layout() {
+        let alpha = 128.0_f32 / 255.0;
+        let mut record = PhysicalMaterialUniformV5::zeroed();
+        record.flags[2] = 1;
+        record.anisotropy[3] = alpha;
+        assert_eq!(size_of::<PhysicalMaterialUniformV5>(), 240);
+        let texels = pack_materials_texels(&[record]);
+        assert_eq!(texels.len(), 15);
+        assert_eq!(texels[6][2], 1.0);
+        assert_eq!(texels[14][3].to_bits(), alpha.to_bits());
+    }
+
+    #[test]
     fn capacity_never_crosses_binding_limit_or_wraps() {
         assert_eq!(growth_capacity(40_000, 49_152, true).unwrap(), 49_152);
         assert_eq!(growth_capacity(49_152, 49_153, true).unwrap(), 49_152);

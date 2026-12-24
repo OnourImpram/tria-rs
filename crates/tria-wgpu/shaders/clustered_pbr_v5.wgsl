@@ -59,7 +59,7 @@ struct PhysicalMaterial {
     iridescence_params: vec4<f32>, // iridescence, ior, thickness, specular
     // x: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided,
     // bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture,
-    // bit9=receives no shadows. y: toon bands
+    // bit9=receives no shadows. y: toon bands, z: constant decoded MASK texture alpha proof
     flags: vec4<u32>,
     uv_base: vec4<f32>,
     uv_normal: vec4<f32>,
@@ -68,7 +68,7 @@ struct PhysicalMaterial {
     uv_emissive: vec4<f32>,
     uv_rot0: vec4<f32>,
     uv_rot1: vec4<f32>, // emissive uv rotation, specular_color rgb
-    anisotropy: vec4<f32>, // strength, cos and sin of the rotation, 0
+    anisotropy: vec4<f32>, // strength, cos and sin of the rotation, exact mask texture alpha
 };
 
 // === TRIA_BINDINGS_BEGIN ===
@@ -609,10 +609,16 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     let cutoff = mat.emissive_cutoff.w;
     if (cutoff >= 0.0) {
         var mask_alpha = base.a;
-        // Perspective interpolation may round even a constant slightly
-        // below the authored alpha. For a proven constant mesh use the
-        // original (flat) alpha instead, keeping the strict comparison.
-        if (p.mask_vertex_alpha.y != 0.0) {
+        // Both perspective interpolation and normalized hardware texture
+        // filtering can perturb a mathematically uniform alpha by one ULP.
+        // Substitute only proven constants, never the sampled RGB or varying
+        // alpha, and keep the original strict comparison.
+        if (mat.flags.z != 0u) {
+            let vertex_alpha = select(p.vertex_color.a, p.mask_vertex_alpha.x, p.mask_vertex_alpha.y != 0.0);
+            // Match canonical CPU MASK multiplication order: factor × vertex,
+            // then the texture alpha. Reassociation can change a cutoff ULP.
+            mask_alpha = (mat.base_color.a * vertex_alpha) * mat.anisotropy.w;
+        } else if (p.mask_vertex_alpha.y != 0.0) {
             mask_alpha = tex_base.a * mat.base_color.a * p.mask_vertex_alpha.x;
         }
         if (mask_alpha < cutoff) {
@@ -637,7 +643,7 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     }
 
     // Tangent-space normal map (vertex tangent or derivative cotangent frame fallback)
-    if ((mat.flags.x & 4u) != 0u && mat.pbr_params.z > 0.0) {
+    if ((mat.flags.x & 4u) != 0u && mat.pbr_params.z != 0.0) {
         let map_n = vec3<f32>(
             (tex_norm.x * 2.0 - 1.0) * mat.pbr_params.z,
             (tex_norm.y * 2.0 - 1.0) * mat.pbr_params.z,
@@ -798,7 +804,11 @@ fn fs_selection(p: VertexOut) -> @location(0) vec4<f32> {
     if (constant_uv(uv)) {
         tex_a = textureSampleLevel(t_base_color, s_base_color, uv, 0.0).a;
     }
-    let alpha = tex_a * mat.base_color.a * p.vertex_color.a;
+    var alpha = tex_a * mat.base_color.a * p.vertex_color.a;
+    if (mat.flags.z != 0u) {
+        let vertex_alpha = select(p.vertex_color.a, p.mask_vertex_alpha.x, p.mask_vertex_alpha.y != 0.0);
+        alpha = (mat.base_color.a * vertex_alpha) * mat.anisotropy.w;
+    }
     if (alpha < mat.emissive_cutoff.w) {
         discard;
     }

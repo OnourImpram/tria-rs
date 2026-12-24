@@ -185,6 +185,9 @@ pub struct Texture {
     // Level-zero texels are immutable. Cloned views can change sampling and
     // encoding metadata without allocating another copy of the base image.
     rgba: Arc<Vec<u8>>,
+    // Exact alpha byte if every decoded source texel agrees. Generated
+    // mips preserve it; GPU-compressed payloads never claim this proof.
+    constant_alpha: Option<u8>,
     modes: [AddressMode; 2],
     color_space: ColorSpace,
     filter: TextureFilter,
@@ -199,10 +202,18 @@ impl Texture {
         if count == 0 || count > 64 * 1024 * 1024 || count * 4 != rgba.len() as u64 {
             return Err(FrameError::InvalidTexture);
         }
+        let alpha = rgba[3];
+        let constant_alpha = rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .all(|p| p[3] == alpha)
+            .then_some(alpha);
         Ok(Self {
             width,
             height,
             rgba: Arc::new(rgba),
+            constant_alpha,
             modes: [AddressMode::Repeat; 2],
             color_space: ColorSpace::Srgb,
             filter: TextureFilter::Linear,
@@ -256,6 +267,7 @@ impl Texture {
             width,
             height,
             rgba: Arc::new(vec![255, 255, 255, 255]),
+            constant_alpha: None,
             modes: [AddressMode::Repeat; 2],
             color_space: if format.is_srgb() {
                 ColorSpace::Srgb
@@ -333,6 +345,14 @@ impl Texture {
     pub fn rgba(&self) -> &[u8] {
         &self.rgba
     }
+    /// The exact shared alpha byte when every decoded RGBA texel is uniform in
+    /// alpha, independently of RGB. This proof also holds for generated mip
+    /// levels and cloned sampling views. Returns `None` for varying alpha or
+    /// GPU block-compressed payloads (whose CPU RGBA placeholder is not proof).
+    #[must_use]
+    pub const fn constant_alpha_byte(&self) -> Option<u8> {
+        self.constant_alpha
+    }
     /// Number of stored mip levels (`1` when [`Self::generate_mipmaps`] has not been called).
     pub fn mip_levels(&self) -> u32 {
         if let Some((_, mips)) = &self.compressed {
@@ -384,6 +404,7 @@ impl Texture {
                     &mut next,
                     self.color_space,
                     lut,
+                    self.constant_alpha,
                 );
             } else {
                 for y in 0..next_h {
@@ -413,7 +434,9 @@ impl Texture {
                                 ColorSpace::Linear => (avg.clamp(0.0, 1.0) * 255.0).round() as u8,
                             };
                         }
-                        next[dst + 3] = ((sum[3] * 0.25).clamp(0.0, 1.0) * 255.0).round() as u8;
+                        next[dst + 3] = self.constant_alpha.unwrap_or_else(|| {
+                            ((sum[3] * 0.25).clamp(0.0, 1.0) * 255.0).round() as u8
+                        });
                     }
                 }
             }
@@ -523,6 +546,7 @@ fn area_mip(
     next: &mut [u8],
     color_space: ColorSpace,
     lut: &[f32; 256],
+    constant_alpha: Option<u8>,
 ) {
     // At most 192 KiB on a 64-bit target, independent of texture height.
     // A very wide image (or failed reservation) uses the exact same bounded
@@ -571,7 +595,8 @@ fn area_mip(
                     ColorSpace::Linear => (sum[k].clamp(0.0, 1.0) * 255.0).round() as u8,
                 };
             }
-            next[dst + 3] = (sum[3].clamp(0.0, 1.0) * 255.0).round() as u8;
+            next[dst + 3] =
+                constant_alpha.unwrap_or_else(|| (sum[3].clamp(0.0, 1.0) * 255.0).round() as u8);
         }
     }
 }
@@ -719,7 +744,8 @@ pub struct Material {
     pub blend: bool,
     /// Optional tangent-space normal map (expected [`ColorSpace::Linear`]).
     pub normal_texture: Option<Arc<Texture>>,
-    /// Normal map XY perturbation scale (`>= 0.0`, default `1.0`).
+    /// Finite signed normal map XY scale (default `1.0`).
+    /// Negative reverses both tangent-space XY axes; zero disables perturbation.
     pub normal_scale: f32,
     /// Optional glTF packed metallic (`B`) + roughness (`G`) map (expected [`ColorSpace::Linear`]).
     pub metallic_roughness_texture: Option<Arc<Texture>>,
@@ -884,7 +910,7 @@ impl Material {
                 self.alpha_cutoff.unwrap_or(0.0),
                 Span::NonNegative,
             ),
-            ("normal_scale", self.normal_scale, Span::NonNegative),
+            ("normal_scale", self.normal_scale, Span::Finite),
             ("occlusion_strength", self.occlusion_strength, Span::Unit),
             ("clearcoat", self.clearcoat, Span::Unit),
             ("clearcoat_roughness", self.clearcoat_roughness, Span::Unit),
@@ -3267,6 +3293,60 @@ struct Placed {
 mod tests {
     use super::*;
     use tria_scene::Node;
+
+    #[test]
+    fn constant_decoded_alpha_is_exact_across_generated_mips_and_texture_views() {
+        for (w, h) in [(2, 2), (5, 3), (1, 7)] {
+            for alpha in 0..=u8::MAX {
+                let rgba = (0..w * h)
+                    .flat_map(|i| [(i * 17) as u8, (i * 29) as u8, 91, alpha])
+                    .collect();
+                let source = Texture::new(w, h, rgba).unwrap();
+                assert_eq!(source.constant_alpha_byte(), Some(alpha));
+                for space in [ColorSpace::Srgb, ColorSpace::Linear] {
+                    let view = source
+                        .clone()
+                        .with_mipmaps()
+                        .with_color_space(space)
+                        .with_filter(TextureFilter::Nearest)
+                        .with_address_modes(AddressMode::MirrorRepeat, AddressMode::ClampToEdge);
+                    assert_eq!(view.constant_alpha_byte(), Some(alpha));
+                    assert_eq!(view.mip_levels(), view.max_mip_levels());
+                    for level in 0..view.mip_levels() {
+                        let (_, _, bytes) = view.mip_level_data(level).unwrap();
+                        assert!(bytes.as_chunks::<4>().0.iter().all(|p| p[3] == alpha));
+                    }
+                }
+            }
+        }
+        // Even a single one-byte difference means the exact uniform proof
+        // must not be used. The compressed RGBA placeholder is not evidence
+        // about any of the encoded texels, even if it is opaque white.
+        let varied = Texture::new(2, 1, vec![255, 0, 0, 127, 255, 0, 0, 128])
+            .unwrap()
+            .with_mipmaps();
+        assert_eq!(varied.constant_alpha_byte(), None);
+        let compressed = Texture::from_compressed(
+            4,
+            4,
+            CompressedFormat::Bc7RgbaUnorm,
+            vec![CompressedMip {
+                width: 4,
+                height: 4,
+                data: vec![0; 16],
+            }],
+        )
+        .unwrap();
+        assert_eq!(compressed.rgba(), &[255, 255, 255, 255]);
+        assert_eq!(compressed.constant_alpha_byte(), None);
+        assert_eq!(
+            compressed
+                .with_color_space(ColorSpace::Srgb)
+                .with_mipmaps()
+                .constant_alpha_byte(),
+            None
+        );
+    }
 
     #[test]
     fn nearest_filter_matches_texel_centers_wrap_and_gamma() {

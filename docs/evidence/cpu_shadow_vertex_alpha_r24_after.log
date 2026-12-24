@@ -1,0 +1,46 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-math v1.0.0 (tria-r24-shadow-vertex-alpha/crates/tria-math)
+   Compiling tria-geometry v1.0.0 (tria-r24-shadow-vertex-alpha/crates/tria-geometry)
+   Compiling tria-camera v1.0.0 (tria-r24-shadow-vertex-alpha/crates/tria-camera)
+   Compiling tria-scene v1.0.0 (tria-r24-shadow-vertex-alpha/crates/tria-scene)
+   Compiling tria-render v1.0.0 (tria-r24-shadow-vertex-alpha/crates/tria-render)
+    Finished `release` profile [optimized] target(s) in 33.85s
+     Running tests/r24_shadow_vertex_alpha.rs (tria-target-r21-render/release/build/tria-render/de70d02f5f29c83e/out/r24_shadow_vertex_alpha-de70d02f5f29c83e)
+
+running 2 tests
+test constant_vertex_alpha_matches_material_factor_in_all_cpu_shadow_maps ... directional vertex=0.0 factor=1.0 texture=None cutoff=0.5: shade actual/expected=194/194, lit=194/194, center actual/expected=[194, 194, 194, 255]/[194, 194, 194, 255]; differing_pixels=0, depth_exact=true
+directional vertex=0.25 factor=1.0 texture=None cutoff=0.5: shade actual/expected=194/194, lit=194/194, center actual/expected=[194, 194, 194, 255]/[194, 194, 194, 255]; differing_pixels=0, depth_exact=true
+directional vertex=0.5 factor=1.0 texture=None cutoff=0.5: shade actual/expected=67/67, lit=194/194, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+directional vertex=0.5 factor=1.0 texture=None cutoff=0.50000006: shade actual/expected=194/194, lit=194/194, center actual/expected=[194, 194, 194, 255]/[194, 194, 194, 255]; differing_pixels=0, depth_exact=true
+directional vertex=1.0 factor=1.0 texture=None cutoff=1.0: shade actual/expected=67/67, lit=194/194, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+directional vertex=0.5 factor=0.5 texture=Some(128) cutoff=0.1254902: shade actual/expected=67/67, lit=194/194, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+directional vertex=0.5 factor=0.5 texture=Some(128) cutoff=0.12549022: shade actual/expected=194/194, lit=194/194, center actual/expected=[194, 194, 194, 255]/[194, 194, 194, 255]; differing_pixels=0, depth_exact=true
+spot vertex=0.0 factor=1.0 texture=None cutoff=0.5: shade actual/expected=151/151, lit=137/137, center actual/expected=[155, 155, 155, 255]/[155, 155, 155, 255]; differing_pixels=0, depth_exact=true
+spot vertex=0.25 factor=1.0 texture=None cutoff=0.5: shade actual/expected=151/151, lit=137/137, center actual/expected=[155, 155, 155, 255]/[155, 155, 155, 255]; differing_pixels=0, depth_exact=true
+spot vertex=0.5 factor=1.0 texture=None cutoff=0.5: shade actual/expected=0/0, lit=137/137, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+spot vertex=0.5 factor=1.0 texture=None cutoff=0.50000006: shade actual/expected=151/151, lit=137/137, center actual/expected=[155, 155, 155, 255]/[155, 155, 155, 255]; differing_pixels=0, depth_exact=true
+spot vertex=1.0 factor=1.0 texture=None cutoff=1.0: shade actual/expected=0/0, lit=137/137, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+spot vertex=0.5 factor=0.5 texture=Some(128) cutoff=0.1254902: shade actual/expected=0/0, lit=137/137, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+spot vertex=0.5 factor=0.5 texture=Some(128) cutoff=0.12549022: shade actual/expected=151/151, lit=137/137, center actual/expected=[155, 155, 155, 255]/[155, 155, 155, 255]; differing_pixels=0, depth_exact=true
+point vertex=0.0 factor=1.0 texture=None cutoff=0.5: shade actual/expected=151/151, lit=137/137, center actual/expected=[155, 155, 155, 255]/[155, 155, 155, 255]; differing_pixels=0, depth_exact=true
+point vertex=0.25 factor=1.0 texture=None cutoff=0.5: shade actual/expected=151/151, lit=137/137, center actual/expected=[155, 155, 155, 255]/[155, 155, 155, 255]; differing_pixels=0, depth_exact=true
+point vertex=0.5 factor=1.0 texture=None cutoff=0.5: shade actual/expected=0/0, lit=137/137, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+point vertex=0.5 factor=1.0 texture=None cutoff=0.50000006: shade actual/expected=151/151, lit=137/137, center actual/expected=[155, 155, 155, 255]/[155, 155, 155, 255]; differing_pixels=0, depth_exact=true
+point vertex=1.0 factor=1.0 texture=None cutoff=1.0: shade actual/expected=0/0, lit=137/137, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+point vertex=0.5 factor=0.5 texture=Some(128) cutoff=0.1254902: shade actual/expected=0/0, lit=137/137, center actual/expected=[255, 255, 255, 255]/[255, 255, 255, 255]; differing_pixels=0, depth_exact=true
+point vertex=0.5 factor=0.5 texture=Some(128) cutoff=0.12549022: shade actual/expected=151/151, lit=137/137, center actual/expected=[155, 155, 155, 255]/[155, 155, 155, 255]; differing_pixels=0, depth_exact=true
+ok
+test varying_vertex_alpha_preserves_the_shadow_hole_on_only_one_side ... directional gradient left/right=194/67; open=194/194, opaque=67/67
+spot gradient left/right=151/0; open=151/151, opaque=0/0
+point gradient left/right=151/0; open=151/151, opaque=0/0
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s

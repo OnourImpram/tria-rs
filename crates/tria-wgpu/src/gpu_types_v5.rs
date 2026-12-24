@@ -64,6 +64,7 @@ pub struct PhysicalMaterialUniformV5 {
     /// `x`: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided,
     /// bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture (in the emissive
     /// slot), bit9=receives no shadows. `y`: bands of toon shading, 0 for every other model.
+    /// `z`: exact constant decoded texture alpha proof for an explicit MASK (0/1); `w`: 0.
     pub flags: [u32; 4],
     /// Base color UV transform `[offset_x, offset_y, scale_x, scale_y]`.
     pub uv_base: [f32; 4],
@@ -79,7 +80,8 @@ pub struct PhysicalMaterialUniformV5 {
     pub uv_rot0: [f32; 4],
     /// `x` = emissive UV rotation in radians, `yzw` = `specular_color`.
     pub uv_rot1: [f32; 4],
-    /// `[anisotropy, cos(anisotropy_rotation), sin(anisotropy_rotation), 0.0]`.
+    /// `[anisotropy, cos(anisotropy_rotation), sin(anisotropy_rotation), exact_mask_texture_alpha]`.
+    /// The last lane is used only when `flags.z` proves uniform decoded alpha.
     pub anisotropy: [f32; 4],
 }
 

@@ -443,6 +443,15 @@ impl CpuCsm {
                         draw.mesh.vertices()[tri[1] as usize].uv,
                         draw.mesh.vertices()[tri[2] as usize].uv,
                     ];
+                    // Orthographic shadow maps interpolate authored vertex
+                    // alpha with the same affine triangle weights as UV.
+                    // Ordinary opaque triangles need no alpha work.
+                    let mask = draw.material.alpha_cutoff.map(|cutoff| {
+                        let colors = draw.mesh.colors();
+                        let alphas = tri.map(|i| colors.map_or(1.0, |c| c[i as usize][3]));
+                        let [a, b, c] = alphas;
+                        (cutoff, alphas, (a == b && b == c).then_some(a))
+                    });
                     for y in min_y..=max_y {
                         for x in min_x..=max_x {
                             let px = x as f32 + 0.5;
@@ -457,7 +466,7 @@ impl CpuCsm {
                                 if !(0.0..=1.0).contains(&z) {
                                     continue;
                                 }
-                                if let Some(cutoff) = draw.material.alpha_cutoff {
+                                if let Some((cutoff, alphas, constant_alpha)) = mask {
                                     let uv = [
                                         w0 * uvs[0][0] + w1 * uvs[1][0] + w2 * uvs[2][0],
                                         w0 * uvs[0][1] + w1 * uvs[1][1] + w2 * uvs[2][1],
@@ -468,7 +477,13 @@ impl CpuCsm {
                                         .texture
                                         .as_ref()
                                         .map_or(1.0, |t| t.sample(uv)[3]);
-                                    if tex_a * draw.material.base_color[3] < cutoff {
+                                    // Keep an authored constant exact at the
+                                    // strict MASK boundary, not an epsilon.
+                                    let vertex_alpha = constant_alpha.unwrap_or_else(|| {
+                                        w0 * alphas[0] + w1 * alphas[1] + w2 * alphas[2]
+                                    });
+                                    if (draw.material.base_color[3] * vertex_alpha) * tex_a < cutoff
+                                    {
                                         continue;
                                     }
                                 }
@@ -724,7 +739,7 @@ fn shade(
 
     // Tangent-space normal map perturbation
     if let Some(ntex) = &m.normal_texture
-        && m.normal_scale > 0.0
+        && m.normal_scale != 0.0
     {
         let uv_n = m.normal_uv.apply(uv);
         let ns = ntex.sample(uv_n);

@@ -131,10 +131,9 @@ pub(super) fn load<'a>(
             .as_ref()
             .and_then(|t| t.strength)
             .unwrap_or(1.0);
-        if !normal_scale.is_finite()
-            || normal_scale < 0.0
-            || !(0.0..=1.0).contains(&occlusion_strength)
-        {
+        // glTF normalTexture.scale is signed; only occlusion strength
+        // has the unit-interval restriction.
+        if !normal_scale.is_finite() || !(0.0..=1.0).contains(&occlusion_strength) {
             return Err(AssetError::Invalid("material texture scale out of range"));
         }
         let material = Material {

@@ -1,0 +1,106 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-math v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-math)
+   Compiling tria-geometry v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-geometry)
+   Compiling tria-scene v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-scene)
+   Compiling tria-camera v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-camera)
+   Compiling tria-render v1.0.0 (<WORKSPACE>/tria-r24-alpha-webgpu/crates/tria-render)
+    Finished `test` profile [unoptimized] target(s) in 6.45s
+     Running unittests src/lib.rs (<WORKSPACE>/tria-target-gpuint/debug/build/tria-render/678ebf48045e3d0b/out/tria_render-678ebf48045e3d0b)
+
+running 86 tests
+test bands::tests::strips_cover_the_image_in_order ... ok
+test clustered::tests::eon_and_physical_brdf_return_finite_positive_energy ... ok
+test effects::tests::film_print_curve_matches_values_by_hand ... ok
+test clustered::tests::cluster_grid_assigns_only_overlapping_froxels ... ok
+test flat::tests::bad_styles_are_named ... ok
+test flat::tests::dashes_below_a_pixel_stay_few_and_keep_their_share ... ok
+test flat::tests::lines_through_the_camera_are_cut_at_the_near_plane ... ok
+test effects::tests::agx_matches_independent_linear_srgb_reference ... ok
+test effects::tests::neutral_keeps_base_colors_and_compresses_highlights ... ok
+test flat::tests::neighbors_share_the_corners_of_a_miter ... ok
+test flat::tests::a_point_is_a_picture_around_its_anchor ... ok
+test batch::tests::ordered_same_as_serial ... ok
+test frame::tests::a_node_scaled_to_zero_is_left_out ... ok
+test flat::tests::dashes_run_on_through_a_polyline ... ok
+test flat::tests::width_is_measured_in_pixels_or_world_units ... ok
+test frame::tests::a_settled_stage_notices_swapped_parts_and_keeps_no_resource ... ok
+test frame::tests::texture_color_space_and_mipmaps_work ... ok
+test frame::tests::temporal_history_tracks_prev_matrices_and_jitter_is_excluded_from_cpu_reference ... ok
+test frame::tests::nearest_filter_matches_texel_centers_wrap_and_gamma ... ok
+test graph::tests::explicit_order_is_stable ... ok
+test bands::tests::every_job_runs_once_for_any_worker_count ... ok
+test frame::tests::material_pbr_extensions_and_custom_shader_snapshot_validate ... ok
+test graph::tests::first_read_requires_external_or_prior_write ... ok
+test graph::tests::rejects_cycle ... ok
+test graph::tests::lifetime_allocation_excludes_touching_passes ... ok
+test graph::tests::rejects_foreign_handles_even_across_clones ... ok
+test graph::tests::rejects_missing_resource ... ok
+test graph::tests::rejects_duplicate_pass ... ok
+test ibl::tests::faces_meet_at_all_twelve_edges_and_have_an_inverse ... ok
+test graph::tests::resource_hazards_order_passes ... ok
+test lighting::tests::multi_light_and_fog_produce_finite_monotonic_lighting ... ok
+test frame::tests::constant_decoded_alpha_is_exact_across_generated_mips_and_texture_views ... ok
+test local_lights::tests::bad_settings_are_named ... ok
+test local_lights::tests::a_square_overhead_has_the_textbook_form_factor ... ok
+test local_lights::tests::a_surface_without_specular_reflects_diffuse_light_alone ... ok
+test local_lights::tests::shadow_views_follow_the_lists ... ok
+test local_lights::tests::a_far_rectangle_equals_a_directional_light ... ok
+test local_lights::tests::toon_surfaces_band_the_cosine_and_not_the_falloff ... ok
+test png::tests::deflate_round_trips_flat_noisy_and_repeating_data ... ok
+test png::tests::flat_images_shrink_and_bad_sizes_are_refused ... ok
+test ibl::tests::a_cube_reads_like_its_map_and_has_no_seams ... ok
+test ibl::tests::blur_keeps_an_even_light_and_matches_many_samples ... ok
+test post::tests::bloom_spreads_around_a_light_and_skips_dark_images ... ok
+test post::tests::grain_keeps_the_brightness_and_repeats ... ok
+test post::tests::a_blurred_foreground_spreads_by_its_radius_over_a_sharp_background ... ok
+test post::tests::outline_distances_are_exact ... ok
+test ibl::tests::an_even_environment_reflects_the_split_sum ... ok
+test raster::tests::bumps_without_tangents_keep_the_proportions_of_the_texture ... ok
+test raster::tests::only_caster_fit_shadow_maps_test_receivers_beyond_far_plane ... ok
+test raster::tests::perspective_splat_sort_depth_is_not_the_radius_clamp ... ok
+test post::tests::motion_blur_smears_an_edge_by_the_way_of_the_camera ... ok
+test post::tests::the_blur_radius_follows_the_distance_along_the_view ... ok
+test raster::tests::row_index_declines_low_poly_and_all_fullscreen_geometry ... ok
+test post::tests::a_sharp_foreground_stays_exact_and_does_not_bleed_into_the_background ... ok
+test post::tests::a_flat_floor_stays_open_and_a_contact_darkens ... ok
+test raster::tests::row_index_merges_large_fallback_with_small_triangles_in_paint_order ... ok
+test raster::tests::small_nonzero_morph_weights_deform_position_normal_and_tangent ... ok
+test raster::tests::srgb_table_equals_the_curve ... ok
+test raster::tests::stereo_cpu_cascades_contain_actual_frustum_edges ... ok
+test raster::tests::unit_to_byte_rounds_like_the_library ... ok
+test shared::tests::edits_copy_only_when_shared_and_reset_validation ... ok
+test raster::tests::row_index_uses_exact_perspective_clipping_and_selection_geometry ... ok
+test software::tests::depth_test_prefers_nearer_triangle ... ok
+test software::tests::draws_triangle ... ok
+test software::tests::rejects_degenerate_and_zero_sized_targets ... ok
+test raster::tests::row_index_covers_large_styled_sprite_and_dash_batches ... ok
+test store::tests::stale_and_foreign_keys_never_alias ... ok
+test store::tests::shared_replacement_keeps_slot_identity_and_rejects_invalid_keys ... ok
+test surface::tests::camera_axes_ignore_projection_and_image_shift ... ok
+test surface::tests::anisotropy_stretches_the_highlight_along_one_direction ... ok
+test surface::tests::depth_view_is_white_near_and_black_far ... ok
+test surface::tests::directional_lights_add_up_on_every_lit_model ... ok
+test surface::tests::matcap_looks_up_the_normal_on_a_lit_sphere ... ok
+test surface::tests::specular_scales_and_tints_only_the_dielectric_reflection ... ok
+test surface::tests::normal_view_stores_camera_space_axes ... ok
+test surface::tests::toon_light_takes_the_nearest_band ... ok
+test surface::tests::toon_surface_reflects_banded_diffuse_light_alone ... ok
+test world::tests::invisible_ancestor_hides_descendants ... ok
+test world::tests::extracts_immutable_depth_first_snapshot ... ok
+test software::tests::cpu_reference_renders_multilight_physical_csm_splats_particles_lines_and_tonemap ... ok
+test local_lights::tests::the_form_factor_equals_numeric_integration ... ok
+test frame::tests::a_settled_stage_gives_the_same_frames_after_any_edit ... ok
+test local_lights::tests::highlights_stay_close_to_the_integrated_brdf ... ok
+test raster::tests::row_index_counts_for_release_workloads ... ok
+test ibl::tests::an_edited_map_never_reads_an_old_cube ... ok
+test raster::tests::shared_edges_leave_no_hole_and_no_double_coverage ... ok
+
+test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.75s

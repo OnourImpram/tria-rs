@@ -1,0 +1,170 @@
+✖ CPU: all four lights detach at the same current pose with or without an intervening draw (13.107395ms)
+✖ CPU: moving then detaching before draw keeps the current full picture (12.05195ms)
+✖ CPU: explicit detach fields override resolved pose while omitted ones follow it (1.019982ms)
+✔ CPU: rejected detachment preserves the prior settings, shadow and attachment (95.499254ms)
+✖ CPU: detachment with omitted pose rejects invalid world without retiring the attachment (1.087985ms)
+✔ CPU: fully explicit detach may recover from an invalid former node pose (0.950467ms)
+✖ GPU module: all four lights detach at the same current pose with or without an intervening draw (19.727474ms)
+✖ GPU module: moving then detaching before draw keeps the current full picture (23.818178ms)
+✖ GPU module: explicit detach fields override resolved pose while omitted ones follow it (1.246525ms)
+✔ GPU module: rejected detachment preserves the prior settings, shadow and attachment (63.07527ms)
+✖ GPU module: detachment with omitted pose rejects invalid world without retiring the attachment (1.041175ms)
+✔ GPU module: fully explicit detach may recover from an invalid former node pose (0.554449ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 4
+ℹ fail 8
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 597.594555
+
+✖ failing tests:
+
+test at packages/tria-web/test/r24-detached-light-pose.test.mjs:30:3
+✖ CPU: all four lights detach at the same current pose with or without an intervening draw (13.107395ms)
+  AssertionError [ERR_ASSERTION]: 0,1,0 != 1,0,0
+      at near (./packages/tria-web/test/r24-detached-light-pose.test.mjs:12:50)
+      at TestContext.<anonymous> (./packages/tria-web/test/r24-detached-light-pose.test.mjs:50:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r24-detached-light-pose.test.mjs:61:3
+✖ CPU: moving then detaching before draw keeps the current full picture (12.05195ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   132,
+  +   132,
+  +   132,
+  -   0,
+  -   0,
+  -   0,
+      255
+    ]
+
+      at TestContext.<anonymous> (./packages/tria-web/test/r24-detached-light-pose.test.mjs:78:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 132, 132, 132, 255 ],
+    expected: [ 0, 0, 0, 255 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r24-detached-light-pose.test.mjs:87:3
+✖ CPU: explicit detach fields override resolved pose while omitted ones follow it (1.019982ms)
+  AssertionError [ERR_ASSERTION]: 0,1,0 != -1,0,0
+      at near (./packages/tria-web/test/r24-detached-light-pose.test.mjs:12:50)
+      at TestContext.<anonymous> (./packages/tria-web/test/r24-detached-light-pose.test.mjs:102:7)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r24-detached-light-pose.test.mjs:131:3
+✖ CPU: detachment with omitted pose rejects invalid world without retiring the attachment (1.087985ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (./packages/tria-web/test/r24-detached-light-pose.test.mjs:137:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /invalid.*transform/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r24-detached-light-pose.test.mjs:30:3
+✖ GPU module: all four lights detach at the same current pose with or without an intervening draw (19.727474ms)
+  AssertionError [ERR_ASSERTION]: 0,1,0 != 1,0,0
+      at near (./packages/tria-web/test/r24-detached-light-pose.test.mjs:12:50)
+      at TestContext.<anonymous> (./packages/tria-web/test/r24-detached-light-pose.test.mjs:50:9)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r24-detached-light-pose.test.mjs:61:3
+✖ GPU module: moving then detaching before draw keeps the current full picture (23.818178ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+
+    [
+  +   132,
+  +   132,
+  +   132,
+  -   0,
+  -   0,
+  -   0,
+      255
+    ]
+
+      at TestContext.<anonymous> (./packages/tria-web/test/r24-detached-light-pose.test.mjs:78:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 132, 132, 132, 255 ],
+    expected: [ 0, 0, 0, 255 ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r24-detached-light-pose.test.mjs:87:3
+✖ GPU module: explicit detach fields override resolved pose while omitted ones follow it (1.246525ms)
+  AssertionError [ERR_ASSERTION]: 0,1,0 != -1,0,0
+      at near (./packages/tria-web/test/r24-detached-light-pose.test.mjs:12:50)
+      at TestContext.<anonymous> (./packages/tria-web/test/r24-detached-light-pose.test.mjs:102:7)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r24-detached-light-pose.test.mjs:131:3
+✖ GPU module: detachment with omitted pose rejects invalid world without retiring the attachment (1.041175ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (./packages/tria-web/test/r24-detached-light-pose.test.mjs:137:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /invalid.*transform/,
+    operator: 'throws',
+    diff: 'simple'
+  }

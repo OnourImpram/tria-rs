@@ -418,6 +418,27 @@ export function sceneTests(name, load) {
     engine.dispose();
   });
 
+  test(`${name}: signed normal scale reads back exactly and rejects nonfinite updates atomically`, () => {
+    const { engine } = make();
+    const id = engine.materials.create({ normalScale: -0.5, roughness: 0.25 });
+    assert.equal(engine.materials.get(id).normalScale, -0.5);
+    for (const normalScale of [-2, 0, 0.5, -1]) {
+      engine.materials.update(id, { normalScale });
+      assert.equal(engine.materials.get(id).normalScale, normalScale);
+      assert.equal(engine.materials.get(id).roughness, 0.25);
+    }
+    const before = engine.materials.get(id);
+    for (const normalScale of [NaN, Infinity, -Infinity, 1e100, -1e100]) {
+      assert.throws(() => engine.materials.create({ normalScale }), /`normalScale`.*finite number/);
+      assert.throws(
+        () => engine.materials.update(id, { roughness: 0.75, normalScale }),
+        /`normalScale`.*finite number/,
+      );
+      assert.deepEqual(engine.materials.get(id), before);
+    }
+    engine.dispose();
+  });
+
   test(`${name}: a wrong material option names the right one`, () => {
     const { engine } = make();
     const id = engine.materials.create({ metallic: 0.5 });

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Round 24: exact mask boundaries, signed normal maps and finite contact responses
+- Preserve exact normalized alpha from proven immutable, uniform decoded RGBA data in explicit GPU masks, including color, selection and shadow paths. Retain sampled RGB and genuinely varying alpha, compressed/no-proof paths, strict cutoff comparison and the existing material-table footprint. Use the canonical multiplication order for the proved branch, with non-dyadic one-ULP controls. Local actual Vulkan cases pass; the hosted Mesa25.2.8 regression still requires same-driver verification.
+- Honor authored vertex alpha in CPU directional, spot and point shadow-map masks, with perspective-correct interpolation in local shadows, near-plane clipping and exact constant boundary behavior. Preserve depth fitting, biases and PCF.
+- Accept finite signed normal-map scale as specified by glTF; preserve sign through import, native material/JSON and exported geometry, CPU and GPU tangent-space paths. Zero retains bypass behavior; nonfinite values remain invalid and occlusion-strength range is unchanged.
+- Detach attached regular lights at the current resolved world pose when pose fields are omitted, independent of whether an intervening draw occurred. Explicit field overrides and existing rollback behavior remain, including explicit recovery from an invalid former node pose.
+- Solve finite normal contact rows below the previous absolute inverse-mass cutoff while preserving successful ordinary f32 operations. Stage both normal and friction impulse responses and accumulator changes; use wider finite fallback for transient cross-product or response overflow where final represented velocities are finite, otherwise avoid corrupting body state. The regression suite covers actual previously reachable nonfinite friction output; no promise of arbitrary extreme-coordinate simulation.
+
 ### Rounds 21–23: precise world synchronization, pipeline identity and selective reuse
 - Add checked, transactional world-space scene/physics synchronization alongside the existing local-space bridge. Stage parent-first poses, preserve local scale, reject singular/sheared/unrepresentable transforms without applying partial changes, and avoid unchanged revision or wake transitions.
 - Reuse exact adjacent shared skin bounds within a single frame extraction for sufficiently large shared palettes, recomputing world bounds per instance. Keep morph and unknown-bound paths conservative and preserve older frame snapshots. Scope timing evidence to the actual repeated-pose fixture, not general rendering speed.

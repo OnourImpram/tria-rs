@@ -1,0 +1,8 @@
+   Compiling tria-wasm v1.0.0 (./crates/tria-wasm)
+    Finished `test` profile [unoptimized] target(s) in 3.24s
+     Running unittests src/lib.rs (<host-target>/debug/build/tria-wasm/de64d52a4d61eb05/out/tria_wasm-de64d52a4d61eb05)
+
+running 1 test
+test engine_tests::detached_light_current_pose_raw_sequence ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 60 filtered out; finished in 0.02s

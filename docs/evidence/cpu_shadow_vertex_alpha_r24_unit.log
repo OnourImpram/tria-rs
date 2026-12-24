@@ -1,0 +1,18 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-render v1.0.0 (tria-r24-shadow-vertex-alpha/crates/tria-render)
+    Finished `release` profile [optimized] target(s) in 28.01s
+     Running unittests src/lib.rs (tria-target-r21-render/release/build/tria-render/6b9361ddd56c1bfe/out/tria_render-6b9361ddd56c1bfe)
+
+running 2 tests
+test local_shadows::vertex_alpha_tests::vertex_alpha_follows_perspective_correct_weights_in_local_map ... ok
+test local_shadows::vertex_alpha_tests::local_near_clip_interpolates_alpha_and_preserves_constant_strict_cutoff ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 85 filtered out; finished in 0.00s

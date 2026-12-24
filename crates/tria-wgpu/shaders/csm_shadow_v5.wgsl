@@ -15,7 +15,7 @@ struct DrawRecord {
     model: mat4x4<f32>,
     normal: mat4x4<f32>,
     draw_info: vec4<u32>,  // material_index, skin_offset, skin_count, morph_weight_offset
-    morph_meta: vec4<u32>, // morph_target_count, vertex_count, 0, 0
+    morph_meta: vec4<u32>, // morph_target_count, vertex_count, constant_mask_vertex_alpha, 0
 };
 
 struct PhysicalMaterial {
@@ -25,7 +25,7 @@ struct PhysicalMaterial {
     clearcoat_ior_trans: vec4<f32>,
     sheen_color_rough: vec4<f32>,
     iridescence_params: vec4<f32>,
-    flags: vec4<u32>,
+    flags: vec4<u32>, // z: constant decoded MASK texture alpha proof
     uv_base: vec4<f32>,
     uv_normal: vec4<f32>,
     uv_mr: vec4<f32>,
@@ -33,7 +33,7 @@ struct PhysicalMaterial {
     uv_emissive: vec4<f32>,
     uv_rot0: vec4<f32>,
     uv_rot1: vec4<f32>,
-    anisotropy: vec4<f32>,
+    anisotropy: vec4<f32>, // w: exact mask texture alpha
 };
 
 // === TRIA_BINDINGS_BEGIN ===
@@ -73,6 +73,10 @@ struct ShadowOut {
     @location(0) uv: vec2<f32>,
     @location(1) alpha_mul: f32,
     @location(2) @interpolate(flat) alpha_cutoff: f32,
+    // Component x is the exact decoded texture alpha if proved. Component y
+    // is the exact complete alpha when vertex alpha is also constant. A
+    // negative component leaves the original sampled/interpolated path.
+    @location(3) @interpolate(flat) mask_alpha: vec2<f32>,
 };
 
 fn apply_uv_xform(uv: vec2<f32>, off_scale: vec4<f32>, rot: f32) -> vec2<f32> {
@@ -132,6 +136,11 @@ fn vs_csm_depth(@builtin(vertex_index) vid: u32, v: VertexIn) -> ShadowOut {
     out.uv = apply_uv_xform(v.uv, mat.uv_base, mat.uv_rot0.x);
     out.alpha_mul = mat.base_color.a * v.color.a;
     out.alpha_cutoff = mat.emissive_cutoff.w;
+    let tex_alpha = select(-1.0, mat.anisotropy.w, mat.flags.z != 0u);
+    out.mask_alpha = vec2<f32>(
+        tex_alpha,
+        select(-1.0, (mat.base_color.a * v.color.a) * tex_alpha, tex_alpha >= 0.0 && rec.morph_meta.z != 0u),
+    );
     return out;
 }
 
@@ -143,7 +152,11 @@ fn fs_csm_depth(p: ShadowOut) {
     if all(dx == vec2<f32>(0.0)) && all(dy == vec2<f32>(0.0)) {
         tex_a = textureSampleLevel(t_base_color, s_base_color, p.uv, 0.0).a;
     }
-    if (p.alpha_cutoff >= 0.0 && tex_a * p.alpha_mul < p.alpha_cutoff) {
+    var alpha = tex_a * p.alpha_mul;
+    if (p.mask_alpha.x >= 0.0) {
+        alpha = select(p.mask_alpha.x * p.alpha_mul, p.mask_alpha.y, p.mask_alpha.y >= 0.0);
+    }
+    if (p.alpha_cutoff >= 0.0 && alpha < p.alpha_cutoff) {
         discard;
     }
 }

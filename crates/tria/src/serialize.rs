@@ -430,7 +430,7 @@ pub struct SerializedMaterial {
     pub alpha_cutoff: Option<f32>,
     /// Explicit alpha blend flag.
     pub blend: bool,
-    /// Normal scale factor.
+    /// Finite signed normal map XY scale.
     pub normal_scale: f32,
     /// Ambient occlusion strength.
     pub occlusion_strength: f32,

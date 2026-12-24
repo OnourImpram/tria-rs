@@ -249,6 +249,15 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
         ShadingModel::Depth => 128,
         _ => 0,
     };
+    // For explicit MASK only, use exact normalized decoded alpha wherever the
+    // entire source and generated mips prove it. Compute the f32 on CPU so
+    // shader UNORM division/reciprocal and texture filtering cannot round it
+    // across a one-ULP cutoff. Compressed/fallback/varying alpha is unproven.
+    let mask_texture_alpha = m
+        .alpha_cutoff
+        .and(m.texture.as_ref())
+        .and_then(|texture| texture.constant_alpha_byte())
+        .map(|alpha| f32::from(alpha) / 255.0);
     PhysicalMaterialUniformV5 {
         base_color: m.base_color,
         emissive_cutoff: [
@@ -283,7 +292,12 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.iridescence_thickness,
             m.specular * lobes,
         ],
-        flags: [flags, toon_steps, 0, 0],
+        flags: [
+            flags,
+            toon_steps,
+            u32::from(mask_texture_alpha.is_some()),
+            0,
+        ],
         uv_base: uv_pair(m.base_color_uv),
         uv_normal: uv_pair(m.normal_uv),
         uv_mr: uv_pair(m.metallic_roughness_uv),
@@ -305,7 +319,7 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.anisotropy * lobes,
             m.anisotropy_rotation.cos(),
             m.anisotropy_rotation.sin(),
-            0.0,
+            mask_texture_alpha.unwrap_or(0.0),
         ],
     }
 }
@@ -1851,6 +1865,63 @@ mod tests {
             let (culled, full) = (shadow(true), shadow(false));
             assert_eq!((culled.0, full.0), (1, 2));
             assert_eq!(culled.1, full.1);
+        }
+    }
+
+    #[test]
+    fn explicit_mask_uses_only_proven_constant_decoded_texture_alpha() {
+        use tria_render::{CompressedFormat, CompressedMip, Texture};
+        let uniform = Arc::new(Texture::new(2, 1, vec![255, 0, 0, 128, 0, 255, 0, 128]).unwrap());
+        let varying = Arc::new(Texture::new(2, 1, vec![255, 0, 0, 127, 0, 255, 0, 128]).unwrap());
+        let compressed = Arc::new(
+            Texture::from_compressed(
+                4,
+                4,
+                CompressedFormat::Bc7RgbaUnorm,
+                vec![CompressedMip {
+                    width: 4,
+                    height: 4,
+                    data: vec![0; 16],
+                }],
+            )
+            .unwrap(),
+        );
+        let expected = 128.0_f32 / 255.0;
+        let equal = pack_material(&Material {
+            alpha_cutoff: Some(expected),
+            texture: Some(uniform.clone()),
+            ..Default::default()
+        });
+        assert_eq!(equal.flags[2], 1);
+        assert_eq!(equal.anisotropy[3].to_bits(), expected.to_bits());
+        for mat in [
+            Material {
+                texture: Some(uniform.clone()),
+                blend: true,
+                ..Default::default()
+            },
+            Material {
+                texture: Some(uniform),
+                ..Default::default()
+            },
+            Material {
+                alpha_cutoff: Some(expected),
+                texture: Some(varying),
+                ..Default::default()
+            },
+            Material {
+                alpha_cutoff: Some(expected),
+                texture: Some(compressed),
+                ..Default::default()
+            },
+            Material {
+                alpha_cutoff: Some(expected),
+                ..Default::default()
+            },
+        ] {
+            let packed = pack_material(&mat);
+            assert_eq!(packed.flags[2], 0);
+            assert_eq!(packed.anisotropy[3].to_bits(), 0.0_f32.to_bits());
         }
     }
 

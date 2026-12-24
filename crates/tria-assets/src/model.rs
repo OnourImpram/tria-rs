@@ -161,7 +161,7 @@ pub struct Material {
     pub occlusion_texture: Option<usize>,
     /// sRGB emissive texture index.
     pub emissive_texture: Option<usize>,
-    /// Normal map XY scale (`>= 0.0`, default `1.0`).
+    /// Finite signed normal map XY scale (default `1.0`). Negative reverses XY.
     pub normal_scale: f32,
     /// Ambient occlusion blend strength in `[0.0, 1.0]` (default `1.0`).
     pub occlusion_strength: f32,

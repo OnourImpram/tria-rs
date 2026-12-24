@@ -1,0 +1,138 @@
+//! Staged contact velocity response with a finite wide fallback.
+
+use tria_math::{Mat3, Vec3};
+
+use crate::{RigidBody, precision::Wide};
+
+fn transform(matrix: Mat3, v: Wide) -> Wide {
+    Wide::from(matrix.col(0)) * v.0[0]
+        + Wide::from(matrix.col(1)) * v.0[1]
+        + Wide::from(matrix.col(2)) * v.0[2]
+}
+
+/// Apply a contact impulse to both bodies, or leave both untouched.
+///
+/// Keep the ordinary f32 operation order. If an intermediate overflows, the
+/// same represented inputs can still produce four finite final velocities:
+/// form the impulse, rotational moment, inertia response and sum in f64
+/// before narrowing. The caller commits its accumulator only on success.
+pub(crate) fn apply(
+    bodies: &mut [RigidBody],
+    [a, b]: [usize; 2],
+    [ma, mb]: [f32; 2],
+    [ia, ib]: [Mat3; 2],
+    [ra, rb]: [Vec3; 2],
+    impulse: Vec3,
+    precise_impulse: impl FnOnce() -> Wide,
+) -> bool {
+    let (va, wa) = (bodies[a].velocity, bodies[a].angular_velocity);
+    let (vb, wb) = (bodies[b].velocity, bodies[b].angular_velocity);
+    let mut next = [
+        va - impulse * ma,
+        wa - ia.mul_vec3(ra.cross(impulse)),
+        vb + impulse * mb,
+        wb + ib.mul_vec3(rb.cross(impulse)),
+    ];
+    let finite = |v: &[Vec3; 4]| v.iter().all(|v| v.is_finite());
+    if !finite(&next) {
+        let impulse = precise_impulse();
+        next = [
+            (Wide::from(va) - impulse * f64::from(ma)).narrow(),
+            (Wide::from(wa) - transform(ia, Wide::from(ra).cross(impulse))).narrow(),
+            (Wide::from(vb) + impulse * f64::from(mb)).narrow(),
+            (Wide::from(wb) + transform(ib, Wide::from(rb).cross(impulse))).narrow(),
+        ];
+        if !finite(&next) {
+            return false;
+        }
+    }
+    let [va, wa, vb, wb] = next;
+    bodies[a].velocity = va;
+    bodies[a].angular_velocity = wa;
+    bodies[b].velocity = vb;
+    bodies[b].angular_velocity = wb;
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ordinary_response_never_uses_wide_fallback() {
+        let mut bodies = [RigidBody::dynamic_sphere(Vec3::ZERO, 1., 1.); 2];
+        bodies[0].velocity = Vec3::new(0.3, -0.4, 1.);
+        bodies[0].angular_velocity = Vec3::new(-0.1, 0.2, 0.3);
+        bodies[1].velocity = Vec3::new(-0.7, 1.2, 0.9);
+        bodies[1].angular_velocity = Vec3::new(0.4, -0.1, 0.9);
+        let impulse = Vec3::new(0.2, 0.3, -0.4);
+        let arms = [Vec3::Y, Vec3::Z];
+        let masses = [0.7, 1.2];
+        let inertia = [Mat3::from_scale(1., 2., 3.), Mat3::from_scale(0.5, 0.2, 1.)];
+        let expected = [
+            bodies[0].velocity - impulse * masses[0],
+            bodies[0].angular_velocity - inertia[0].mul_vec3(arms[0].cross(impulse)),
+            bodies[1].velocity + impulse * masses[1],
+            bodies[1].angular_velocity + inertia[1].mul_vec3(arms[1].cross(impulse)),
+        ];
+        assert!(apply(
+            &mut bodies,
+            [0, 1],
+            masses,
+            inertia,
+            arms,
+            impulse,
+            || panic!("finite ordinary response must not widen"),
+        ));
+        assert_eq!(
+            [
+                bodies[0].velocity,
+                bodies[0].angular_velocity,
+                bodies[1].velocity,
+                bodies[1].angular_velocity,
+            ]
+            .map(|v| v.to_array().map(f32::to_bits)),
+            expected.map(|v| v.to_array().map(f32::to_bits))
+        );
+    }
+
+    #[test]
+    fn unrepresentable_final_update_leaves_both_bodies_unchanged() {
+        let mut bodies = [RigidBody::dynamic_sphere(Vec3::ZERO, 1., 1.); 2];
+        bodies[1].velocity = Vec3::X * f32::MAX;
+        let old = bodies;
+        let impulse = Vec3::X * f32::MAX;
+        assert!(!apply(
+            &mut bodies,
+            [0, 1],
+            [1.; 2],
+            [Mat3::IDENTITY; 2],
+            [Vec3::ZERO; 2],
+            impulse,
+            || Wide::from(impulse),
+        ));
+        assert_eq!(bodies, old);
+    }
+
+    #[test]
+    fn representable_response_can_use_impulse_widened_before_subtraction() {
+        // Two opposite accumulated f32 components can differ by more than
+        // f32::MAX even when the represented velocities after applying that
+        // change are finite.
+        let mut bodies = [RigidBody::dynamic_sphere(Vec3::ZERO, 1., 4.); 2];
+        let delta = 2. * f64::from(f32::MAX);
+        assert!(apply(
+            &mut bodies,
+            [0, 1],
+            [0.25; 2],
+            [Mat3::ZERO; 2],
+            [Vec3::ZERO; 2],
+            Vec3::new(f32::INFINITY, 0., 0.),
+            || Wide([delta, 0., 0.]),
+        ));
+        assert_eq!(bodies[0].velocity, -Vec3::X * (f32::MAX * 0.5));
+        assert_eq!(bodies[1].velocity, Vec3::X * (f32::MAX * 0.5));
+        assert_eq!(bodies[0].angular_velocity, Vec3::ZERO);
+        assert_eq!(bodies[1].angular_velocity, Vec3::ZERO);
+    }
+}
