@@ -1,0 +1,88 @@
+name: R29 kinematic contact baseline
+on:
+  push:
+    branches: [hezarfen/r29-kinematic-contact-baseline]
+permissions:
+  contents: read
+jobs:
+  physics-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Verify exact unchanged R28 production and test-only baseline
+        run: |
+          set -euo pipefail
+          base=5e01be96b5c7a49c05aea1c602e875cd2b170c17
+          test "$(git rev-parse HEAD^)" = "$base"
+          test "$(git rev-parse "$base^{tree}")" = 5becf834d0d3841ab23ffa601f90c1a549d47108
+          actual="$(git diff --name-only "$base" HEAD | sort)"
+          expected="$(printf '%s\n' .github/workflows/ci.yml .github/workflows/r29-kinematic-baseline.yml crates/tria-physics/tests/r29_kinematic_contact_wake.rs | sort)"
+          test "$actual" = "$expected"
+          git diff --exit-code "$base" HEAD -- crates/tria-physics/src
+          mkdir -p dist/r29-physics-red
+          git rev-parse HEAD HEAD^{tree} "$base" "$base^{tree}" | tee dist/r29-physics-red/source.txt
+          rustc -Vv | tee -a dist/r29-physics-red/source.txt
+          printf '%s\n' \
+            '41648d1854db1634101937bb8f3be8d7853a33611129beaa4cc2d510bd1b3ac0  crates/tria-physics/src/lib.rs' \
+            'ffdd055ca69a65b473b6a1a80456cf52b8b40a11c9e23a2000519fe151872e45  crates/tria-physics/tests/r29_kinematic_contact_wake.rs' | sha256sum --check | tee -a dist/r29-physics-red/source.txt
+      - name: Actual debug and release test-only witnesses
+        run: |
+          set -euo pipefail
+          for profile in debug release; do
+            flags=()
+            if [ "$profile" = release ]; then flags=(--release); fi
+            log="dist/r29-physics-red/$profile.log"
+            set +e
+            cargo test --locked "${flags[@]}" -p tria-physics --test r29_kinematic_contact_wake -- --nocapture --test-threads=1 2>&1 | tee "$log"
+            status=${PIPESTATUS[0]}
+            set -e
+            printf '%s\n' "$status" > "dist/r29-physics-red/$profile.exit"
+          done
+          # A compile error or unrelated assertion must not masquerade as a red.
+          python3 - <<'PY' | tee dist/r29-physics-red/assessment.txt
+          import pathlib
+          import re
+          root = pathlib.Path("dist/r29-physics-red")
+          markers = [
+              "R29 newly arriving kinematic contact closure mismatch",
+              "R29 old-pose kinematic contact closure mismatch",
+              "R29 mixed driver contact-order mismatch",
+          ]
+          valid = True
+          for profile in ("debug", "release"):
+              log = (root / (profile + ".log")).read_text()
+              code = int((root / (profile + ".exit")).read_text())
+              result = re.search(r"test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;", log)
+              quiet = all(f"quiet controls reverse={str(x).lower()}: stationary / moving sensor / AABB-only miss unchanged" in log for x in (False, True))
+              witnesses = [m for m in markers if m in log]
+              if not result or "running 4 tests" not in log or not quiet:
+                  print(profile, "INVALID_BASELINE", "status", code, "quiet", quiet)
+                  valid = False
+                  continue
+              passed, failed, ignored = map(int, result.groups()[1:])
+              print(profile, "passed", passed, "failed", failed, "ignored", ignored, "status", code, "quiet", quiet, "witnesses", witnesses)
+              if code == 0 and passed == 4 and failed == 0 and ignored == 0 and not witnesses:
+                  print(profile, "OBSERVED_ALL_PASS")
+              elif code == 101 and failed > 0 and passed + failed == 4 and ignored == 0 and failed == len(witnesses):
+                  print(profile, "OBSERVED_SCOPED_RED")
+              else:
+                  print(profile, "INVALID_BASELINE")
+                  valid = False
+          if not valid:
+              raise SystemExit("compile error, missing control, or non-witness failure: not valid red evidence")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r29-kinematic-contact-test-only
+          path: dist/r29-physics-red/
+          if-no-files-found: error
