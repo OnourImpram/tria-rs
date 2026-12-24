@@ -302,7 +302,7 @@ async function main(){
     report.launch={profile:launch.profile,mode:launch.mode,headless:launch.options.headless,flags:launch.options.args};
     server=createServer(async(req,res)=>{
       const path=new URL(req.url,"http://127.0.0.1").pathname;report.requests.push({method:req.method,path});
-      if(path==="/")return res.writeHead(200,{"Content-Type":"text/html"}).end('<!doctype html><style>body{margin:0;display:flex;gap:8px}canvas{display:block}</style><canvas id="gpu" width="65" height="65"></canvas><canvas id="ref" width="81" height="49"></canvas>');
+      if(path==="/")return res.writeHead(200,{"Content-Type":"text/html"}).end('<!doctype html><style>body{margin:0;display:flex;gap:8px;align-items:flex-start}canvas{display:block}</style><canvas id="gpu" width="65" height="65"></canvas><canvas id="ref" width="81" height="49"></canvas>');
       if(path==="/favicon.ico")return res.writeHead(204).end();
       const file=resolve(root,"."+path);
       if(!["dist","wasm"].some(dir=>file.startsWith(resolve(root,dir)+sep)))return res.writeHead(404).end();

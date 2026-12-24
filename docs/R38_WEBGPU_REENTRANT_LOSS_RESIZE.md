@@ -1,6 +1,8 @@
 # R38 actual WebGPU reentrant loss-resize diagnostic (test only)
 
-Status: prepared, syntax and pure classifier controls verified only; no actual R38 browser run or observed target result at this stage. No production changes.
+Status: actual first R38 diagnostic ran, but remained inconclusive under the strict classifier (see retained receipt below). The fixture CSS correction is test-only. No production changes.
+
+Original actual hosted run 51689154057/job 159783046540, helper `e5ee9e3d38a7b7359feb46d0dfe262b6eab6fefe`, artifact 17809318397 (80,841 bytes, SHA-256 `d48150c4b20994ee725b2dc4f2acd0d1769d85a5746bba637fb8cbae40e200fe`). Four complete real WebGPU captures preceded a rejected reference capture. Actual nested callback returned 81×49, the outer returned and restored 97×65, and old/restored/reference native device identities were distinct. The independent reference's true canvas/engine/desired extent was 81×49, but default CSS flex cross-axis stretch made the locator PNG 81×65. The exact physical screenshot assertion rejected it, runner exit 2, original independent receipt `classification=inconclusive`, `classificationVerified=false`, `targetPass=false`, `validationError=exact complete case inventory`. That original evidence remains incomplete and is not considered guarded product red or green. The one-line fixture-only `align-items:flex-start` leaves actual drawing buffer, capture decoder, expected extents, independent raw parser, test cases and target classification unchanged. A separately authorized browser-only replay must complete all three cases before any production correction can be considered.
 
 ## Exact candidate and hypothesis
 
