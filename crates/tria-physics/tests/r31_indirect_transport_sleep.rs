@@ -265,31 +265,36 @@ fn frictionless_and_sliding_indirect_loads_keep_ordinary_sleep() {
 fn frictional_transport_recovers_initial_slip_without_periodic_sleep() {
     for reverse in [false, true] {
         for direction in [-1., 1.] {
-            let (mut w, ids) = fixture(reverse);
-            let [platform, middle, load] = ids;
-            for id in [platform, middle] {
-                w.body_mut(id).unwrap().velocity = Vec3::X * (SPEED * direction);
-            }
-            w.body_mut(load).unwrap().velocity = Vec3::ZERO;
-            let mut manual = w.clone();
-            for step in 0..600 {
-                manual.body_mut(load).unwrap().wake();
-                w.step(DT);
-                manual.step(DT);
-                flat_chain(&w, ids, step);
-                flat_chain(&manual, ids, step);
-                assert_eq!(w.last_contacts(), manual.last_contacts());
-                for id in ids {
-                    let a = w.body(id).unwrap();
-                    let b = manual.body(id).unwrap();
-                    assert_eq!(a.position, b.position);
-                    assert_eq!(a.velocity, b.velocity);
-                    assert_eq!(a.rotation, b.rotation);
-                    assert_eq!(a.angular_velocity, b.angular_velocity);
-                    assert_eq!(a.is_sleeping, b.is_sleeping);
+            for iterations in [10, 32] {
+                let (mut w, ids) = fixture(reverse);
+                w.solver_iterations = iterations;
+                let [platform, middle, load] = ids;
+                for id in [platform, middle] {
+                    w.body_mut(id).unwrap().velocity = Vec3::X * (SPEED * direction);
                 }
+                w.body_mut(load).unwrap().velocity = Vec3::ZERO;
+                let mut manual = w.clone();
+                for step in 0..600 {
+                    manual.body_mut(load).unwrap().wake();
+                    w.step(DT);
+                    manual.step(DT);
+                    flat_chain(&w, ids, step);
+                    flat_chain(&manual, ids, step);
+                    assert_eq!(w.last_contacts(), manual.last_contacts());
+                    for id in ids {
+                        let a = w.body(id).unwrap();
+                        let b = manual.body(id).unwrap();
+                        assert_eq!(a.position, b.position);
+                        assert_eq!(a.velocity, b.velocity);
+                        assert_eq!(a.rotation, b.rotation);
+                        assert_eq!(a.angular_velocity, b.angular_velocity);
+                        assert_eq!(a.is_sleeping, b.is_sleeping);
+                    }
+                }
+                println!(
+                    "R31 initial slip reverse={reverse} direction={direction} iterations={iterations}: exact awake response"
+                );
             }
-            println!("R31 initial slip reverse={reverse} direction={direction}: exact awake response");
         }
     }
 }
