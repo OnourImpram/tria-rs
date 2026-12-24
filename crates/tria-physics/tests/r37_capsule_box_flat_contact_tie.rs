@@ -52,7 +52,11 @@ impl Case {
     fn half_box(self) -> Vec3 {
         Vec3::new(
             0.5,
-            if self == Self::ClippedPlateau { 0.5 } else { 2.0 },
+            if self == Self::ClippedPlateau {
+                0.5
+            } else {
+                2.0
+            },
             0.5,
         )
     }
@@ -64,8 +68,16 @@ impl Case {
             Self::CornerMiss => 0.6875,
             _ => 0.625,
         };
-        let y = if self == Self::ClippedPlateau { 0.25 } else { 0.0 };
-        let z = if self == Self::CornerMiss { 0.6875 } else { 0.0 };
+        let y = if self == Self::ClippedPlateau {
+            0.25
+        } else {
+            0.0
+        };
+        let z = if self == Self::CornerMiss {
+            0.6875
+        } else {
+            0.0
+        };
         Vec3::new(side * x, y, z)
     }
 
@@ -109,8 +121,7 @@ fn independent_inertia_z() -> f64 {
     let sphere = (4.0 / 3.0) * r * r * r;
     let mc = cylinder / (cylinder + sphere);
     let ms = sphere / (cylinder + sphere);
-    mc * (h * h / 3.0 + 0.25 * r * r)
-        + ms * (0.4 * r * r + h * h + 0.75 * h * r)
+    mc * (h * h / 3.0 + 0.25 * r * r) + ms * (0.4 * r * r + h * h + 0.75 * h * r)
 }
 
 struct Oracle {
@@ -135,7 +146,11 @@ fn oracle(
     // the independent finite-feature calculation.
     let center = at_end.position.to_array().map(f64::from);
     let origin = translation.to_array().map(f64::from);
-    let center = [center[0] - origin[0], center[1] - origin[1], center[2] - origin[2]];
+    let center = [
+        center[0] - origin[0],
+        center[1] - origin[1],
+        center[2] - origin[2],
+    ];
     let up = at_end.rotation.rotate_vec3(Vec3::Y).unwrap();
     assert!(up.is_finite());
     let half_box = case.half_box();
@@ -226,7 +241,11 @@ fn oracle(
         assert_eq!(dz, 0.1875);
         let clearance = dx.hypot(dz);
         assert!(clearance - f64::from(RADIUS) > 0.015);
-        let outward = Vec3::new((dx * side64 / clearance) as f32, 0.0, (dz / clearance) as f32);
+        let outward = Vec3::new(
+            (dx * side64 / clearance) as f32,
+            0.0,
+            (dz / clearance) as f32,
+        );
         return Oracle {
             interval_y: [lo, hi],
             clearance,
@@ -298,8 +317,8 @@ fn run_case(
         radius: RADIUS,
         half_height: HALF,
     };
-    let mut capsule = RigidBody::try_dynamic(end_pose - velocity * DT, shape, 1.0)
-        .expect("checked capsule");
+    let mut capsule =
+        RigidBody::try_dynamic(end_pose - velocity * DT, shape, 1.0).expect("checked capsule");
     capsule.rotation = case.rotation(side, reversed_axis);
     capsule.velocity = velocity;
     capsule.angular_damping = 0.0;
@@ -308,14 +327,14 @@ fn run_case(
     capsule.material.restitution = 0.0;
     assert_eq!(capsule.inv_mass, 1.0);
     assert!(capsule.inv_inertia_local.is_finite());
-    assert!(
-        (f64::from(capsule.inv_inertia_local.z) - 1.0 / independent_inertia_z()).abs()
-            < 1e-5
-    );
+    assert!((f64::from(capsule.inv_inertia_local.z) - 1.0 / independent_inertia_z()).abs() < 1e-5);
     assert!((capsule.rotation.dot(capsule.rotation) - 1.0).abs() < 1e-5);
     let mut at_end = capsule;
     at_end.position += velocity * DT;
-    assert_eq!(at_end.position, end_pose, "{label}: exact represented end pose");
+    assert_eq!(
+        at_end.position, end_pose,
+        "{label}: exact represented end pose"
+    );
     assert!(
         (at_end.position - capsule.position).length_squared() < RADIUS * RADIUS,
         "{label}: ordinary discrete motion"
@@ -325,7 +344,12 @@ fn run_case(
     block.material.friction = 0.0;
     block.material.restitution = 0.0;
     block.is_sensor = case == Case::SensorPlateau;
-    assert!(at_end.world_aabb().unwrap().touches(block.world_aabb().unwrap()));
+    assert!(
+        at_end
+            .world_aabb()
+            .unwrap()
+            .touches(block.world_aabb().unwrap())
+    );
 
     let mut world = PhysicsWorld::new(Vec3::ZERO);
     world.sleep_enabled = false;
@@ -344,9 +368,7 @@ fn run_case(
     assert_eq!(body.inv_inertia_local, capsule.inv_inertia_local);
     assert_eq!(body.rotation, capsule.rotation);
     assert!(
-        body.position.is_finite()
-            && body.velocity.is_finite()
-            && body.angular_velocity.is_finite()
+        body.position.is_finite() && body.velocity.is_finite() && body.angular_velocity.is_finite()
     );
     assert!(!body.is_sleeping && !body.is_kinematic && !body.is_sensor);
     assert_eq!(body.force, Vec3::ZERO);
@@ -420,16 +442,26 @@ fn run_case(
         if case == Case::UniqueTilt {
             assert!(near(body.position, expected_position, GEOMETRY_TOL));
         } else {
-            assert_eq!(body.position, expected_position, "{label}: exact separation");
+            assert_eq!(
+                body.position, expected_position,
+                "{label}: exact separation"
+            );
         }
         let arm = c.point - at_end.position;
         let contact_velocity = body.velocity + body.angular_velocity.cross(arm);
         residual = contact_velocity.dot(actual_normal);
-        assert!(residual.abs() < TOL, "{label}: solved representative normal");
+        assert!(
+            residual.abs() < TOL,
+            "{label}: solved representative normal"
+        );
         if case == Case::FullPlateau {
             if midpoint {
                 assert_eq!(body.velocity, Vec3::ZERO, "{label}: centered impulse");
-                assert_eq!(body.angular_velocity, Vec3::ZERO, "{label}: no spurious torque");
+                assert_eq!(
+                    body.angular_velocity,
+                    Vec3::ZERO,
+                    "{label}: no spurious torque"
+                );
             } else {
                 // The opposite cap is still closing almost twice as fast
                 // despite this arbitrary endpoint being at rest.
