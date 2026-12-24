@@ -804,6 +804,29 @@ A call between JavaScript and WebAssembly has a fixed cost, so large data crosse
 `updateInstances10k`, `stepParticles100k`). From a source checkout,
 `node scripts/benchmark-web.mjs` verifies and measures these six kernels; it does not compare rendering performance.
 
+## Loading Gaussian splat PLY
+
+The strict 3DGS PLY loader accepts vertex-only float32 ASCII or binary
+little-endian data with complete degree 0–3 spherical harmonics. It accepts a
+local file's bytes, not an image or an arbitrary model URL. For an initialized
+engine, load and explicitly project:
+
+```js
+// `file` is a user-provided standard 3DGS .ply file (not a mesh PLY).
+const bytes = await file.arrayBuffer();
+engine.splats.loadPly(bytes, 250_000); // optional smaller splat-count limit
+engine.camera.lookAt({ eye: [0, 0, 3], target: [0, 0, 0] });
+engine.splats.project(); // repeat after camera movement, before rendering
+```
+
+Use `shDegree()` to read the loaded schema degree and `telemetry().splats` for
+its count. A failed load leaves the old cloud and projection intact. Successful
+PLY loads clear old projected batches. Count, input and decoded-storage budgets
+apply; raw transfer copies and projection work are separate. No SPZ or
+Gaussian-specific glTF extension importer is implied, and numeric SH colors
+follow the existing linear renderer (not every producer's display convention).
+See [asset format boundaries](../../docs/ASSETS.md) for the full contract.
+
 ## Building
 
 From a source checkout, use Rust with the `wasm32-unknown-unknown` target,

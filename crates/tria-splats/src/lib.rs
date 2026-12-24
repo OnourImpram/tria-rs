@@ -10,7 +10,7 @@ use std::f32::consts::TAU;
 use tria_geometry::Aabb;
 use tria_math::{Mat3, Mat4, Quat, Vec3};
 
-pub use ply::{MAX_HEADER_BYTES, MAX_PLY_BYTES, MAX_PROPERTIES, SH_C0};
+pub use ply::{MAX_3DGS_DECODED_BYTES, MAX_HEADER_BYTES, MAX_PLY_BYTES, MAX_PROPERTIES, SH_C0};
 
 /// A single anisotropic 3D Gaussian splat primitive.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -24,6 +24,8 @@ pub struct GaussianSplat {
     /// Opacity in `[0.0, 1.0]`.
     pub opacity: f32,
     /// Base linear RGB color (0th-order Spherical Harmonics DC term already mapped when loaded from `.ply`).
+    /// With higher-order SH from the strict loader, the DC offset remains signed
+    /// until all view-dependent terms have been added by `SplatCloud::evaluate_color`.
     pub color: [f32; 3],
 }
 
@@ -391,6 +393,19 @@ impl SplatCloud {
                 .then_with(|| a.source_index.cmp(&b.source_index))
         });
         projected
+    }
+
+    /// Parses standard vertex-only float32 3DGS PLY (ASCII or binary little-endian).
+    /// Requires complete XYZ, DC, logit opacity, log-scale and scalar-first quaternion
+    /// properties, plus a complete degree 0–3 SH coefficient set. Validates every
+    /// declared record; never returns a partially parsed cloud. The caller's count
+    /// limit must not exceed `DEFAULT_MAX_SPLATS`; input and decoded storage have
+    /// independent hard limits. Scale must decode to finite positive and is clamped
+    /// to the existing operational range. Saturated opacity logits ±infinity are valid.
+    /// A conservative magnitude bound prevents overflow when accumulating SH terms.
+    /// Positions are not reoriented and numeric SH colors follow the linear render path.
+    pub fn parse_3dgs_ply(bytes: &[u8], max_splats: usize) -> Result<Self, &'static str> {
+        ply::parse_3dgs_ply_bytes(bytes, max_splats)
     }
 
     /// Parses either an ASCII or binary little-endian 3DGS `.ply` byte buffer with strict caps.

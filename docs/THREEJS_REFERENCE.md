@@ -99,7 +99,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 |---|---|---|---|
 | glTF and GLB | addon | partly | `Imported` supports a bounded subset including default Draco triangle compression and opt-in BasisU. See [ASSETS.md](ASSETS.md) for exact import surface and loss cases. |
 | OBJ, STL, PLY | addon | yes | `Imported::obj`, `parse_stl`, `parse_ply` |
-| Gaussian splats | addon, WebGPU | partly | `SplatCloud::parse_ply` reads `.ply` only, not `.splat`, `.ksplat` or `.spz`. Drawn on every backend |
+| Gaussian splats | addon, WebGPU | partly | Native `SplatCloud::parse_3dgs_ply` and Web `splats.loadPly` read bounded standard 3DGS PLY with degree 0–3 SH; explicit camera projection. Legacy native `parse_ply` also accepts simpler clouds. No `.splat`, `.ksplat`, `.spz` or Gaussian glTF extension importer. Drawn on every backend |
 | FBX, USD, COLLADA, 3MF, SVG, LDraw, VRML and others | addon | no | |
 | PNG, JPEG, WebP, TGA, HDR, EXR | yes, some as addon | yes | `decode_image`, `decode_hdr`, `decode_exr` |
 | AVIF | yes, by the browser | no | The web package reads it through the browser with `engine.textures.load`, but not inside a glTF file |
