@@ -1,0 +1,268 @@
+name: R30 stable full core Clippy then exact fresh Web validation (v2)
+on:
+  push:
+    branches: [hezarfen/r30-clippy-first-fresh-web-v2]
+permissions:
+  contents: read
+jobs:
+  fresh-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify helper-only lineage and exact source checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=12480113842e2fc53a88d96aa76bfde30dd6ecb4
+          test "$(git rev-parse "$base^{tree}")" = 47a10384598e4c01de6fca2734c42448703db6f1
+          test "$(git rev-parse HEAD^)" = "$base"
+          mkdir -p dist/r30-clippy-first-web
+          git diff --name-only "$base" HEAD | tee dist/r30-clippy-first-web/helper-paths.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          paths=set(Path('dist/r30-clippy-first-web/helper-paths.txt').read_text().splitlines())
+          assert paths=={'.github/workflows/ci.yml','.github/workflows/r30-clippy-first-web.yml'}, paths
+          PY
+          rustup update stable --no-self-update 2>&1 | tee dist/r30-clippy-first-web/rustup-update.log
+          {
+            git rev-parse HEAD HEAD^{tree}
+            git rev-parse "$base" "$base^{tree}"
+            rustc -Vv
+            cargo -V
+            cargo clippy --version
+            node -v
+            npm --version
+            python3 --version
+          } | tee dist/r30-clippy-first-web/source.txt
+          git switch --detach "$base"
+          test "$(git rev-parse HEAD)" = "$base"
+          test "$(git rev-parse HEAD^{tree})" = 47a10384598e4c01de6fca2734c42448703db6f1
+          test -z "$(git status --porcelain --untracked-files=no)"
+          sha256sum scripts/package.py scripts/artifact_inputs.py scripts/crate_bundle.py scripts/test_release_quality.py crates/tria-physics/src/lib.rs crates/tria-physics/src/mesh.rs crates/tria-wasm/src/models.rs crates/tria-wasm/src/engine_tests.rs crates/tria-wasm/src/lib.rs crates/tria-splats/src/ply/strict.rs crates/tria-render/src/raster.rs crates/tria-render/src/local_shadows.rs crates/tria-render/tests/support/r29_raw_mask.rs crates/tria-wgpu/src/cache.rs crates/tria-wgpu/src/scene.rs crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl scripts/verify-web-splat-ply.cjs packages/tria-web/src/engine.ts | tee dist/r30-clippy-first-web/source-sha256.txt
+          sha256sum -c dist/r30-clippy-first-web/source-sha256.txt
+          test "$(git rev-parse HEAD:crates/tria-wasm/src/engine_tests.rs)" = fa1363b5e1f5086c89dafbbbcab54ed08e0ab328
+          test "$(git rev-parse HEAD:crates/tria-render/src/raster.rs)" = 7919d6f777b90b292153f925487c03641e825ee0
+          test "$(git rev-parse HEAD:crates/tria-render/tests/support/r29_raw_mask.rs)" = 61720f88c2006632bd18037eeeff70c47ab0f6bf
+          test "$(git rev-parse HEAD:scripts/verify-web-splat-ply.cjs)" = 1330bfbfd892afe07404536c1841d5201a816094
+          rustup target add wasm32-unknown-unknown 2>&1 | tee dist/r30-clippy-first-web/rustup-wasm-target.log
+      - name: Current-stable full required core workspace strict Clippy (stop before WASM on failure)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 12480113842e2fc53a88d96aa76bfde30dd6ecb4
+          rustc -Vv | tee dist/r30-clippy-first-web/clippy-toolchain.log
+          cargo clippy --version | tee -a dist/r30-clippy-first-web/clippy-toolchain.log
+          cargo clippy --locked --workspace --all-features --all-targets -- -D warnings 2>&1 | tee dist/r30-clippy-first-web/core-clippy.log
+      - name: Five format manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all --check 2>&1 | tee dist/r30-clippy-first-web/format-core.log
+          for manifest in crates/tria-wgpu/Cargo.toml crates/tria-wasm/Cargo.toml apps/studio/Cargo.toml apps/showcase-game/Cargo.toml; do
+            label="$(basename "$(dirname "$manifest")")"
+            cargo fmt --manifest-path "$manifest" --all --check 2>&1 | tee "dist/r30-clippy-first-web/format-$label.log"
+          done
+      - name: Full Python release and inventory controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          for suite in release_quality package_inventory web_sources dependency_inventory native_readback_evidence offline_gate npm_package_inventory; do
+            python3 -B "scripts/test_${suite}.py" 2>&1 | tee "dist/r30-clippy-first-web/test-${suite}.log"
+          done
+          python3 -B - <<'PY' | tee dist/r30-clippy-first-web/python-counts.json
+          import json,re
+          from pathlib import Path
+          expected={'release_quality':24,'package_inventory':12,'web_sources':9,'dependency_inventory':6,'native_readback_evidence':4,'offline_gate':1,'npm_package_inventory':4}
+          found={}
+          for name,count in expected.items():
+              log=Path(f'dist/r30-clippy-first-web/test-{name}.log').read_text()
+              match=re.search(r'^Ran (\d+) tests? in ',log,re.M)
+              assert match and int(match[1])==count,(name,match,count)
+              assert re.search(r'^OK\s*$',log,re.M),name
+              found[name]=int(match[1])
+          print(json.dumps({'suites':found,'total':sum(found.values())},indent=2))
+          PY
+      - name: Actual exact checkout preflight and 19 staged archive path inventories
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/crate_bundle.py --preflight 2>&1 | tee dist/r30-clippy-first-web/preflight.json
+          python3 -B - <<'PY' | tee dist/r30-clippy-first-web/staging.json
+          import hashlib,json,sys,tempfile
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from package import ROOT,project
+          from crate_bundle import stage_project_sources,prepare_shared_includes,verify_include_inventory,preflight_shared_includes
+          sources=list(project())
+          plan=preflight_shared_includes(ROOT,{n for n,_ in sources})
+          assert plan['local_literal_includes']==30 and plan['external_literal_includes']==26
+          assert len(plan['shared_destinations'])==13
+          witnesses={
+              'r28_point_shadow_seam':('9eeeee8d6e51530c46b57e978a3510cd631287ea2723f144273ed39ba1459824','r28_point_shadow_seam_gpu.rs'),
+              'r29_raw_mask':('6df2317549fd7b4aebc2f558d39dcf78b9cca71c870ec116daee0e98bf27216c','r29_raw_mask_gpu.rs'),
+          }
+          original={}
+          for stem,(digest,consumer) in witnesses.items():
+              canonical=f'crates/tria-render/tests/support/{stem}.rs'
+              target=f'tests/support/{stem}.rs'
+              expected=f'crates/tria-wgpu/{target}'
+              assert plan['shared_destinations'][expected]==canonical
+              assert not (ROOT/expected).exists()
+              original[consumer]=(ROOT/'crates/tria-wgpu/tests'/consumer).read_bytes()
+              assert f'#[path = "../../tria-render/tests/support/{stem}.rs"]'.encode() in original[consumer]
+              assert hashlib.sha256((ROOT/canonical).read_bytes()).hexdigest()==digest
+          segment='crates/tria-wgpu/tests/r29_raw_mask_segments_gpu.rs'
+          assert (ROOT/segment).is_file()
+          # Segment fixture does not import the shared helper; extraction compiles both separately.
+          assert b'#[path =' not in (ROOT/segment).read_bytes()
+          with tempfile.TemporaryDirectory() as work:
+              stage=Path(work).resolve()/'staged'
+              stage_project_sources(sources,stage)
+              report={}
+              for crate in sorted(p.parent for p in (stage/'crates').glob('*/Cargo.toml')):
+                  report[crate.name]=prepare_shared_includes(stage,crate)
+                  verify_include_inventory(crate)
+              assert len(report)==19
+              canonical_bytes={}
+              for dest,source in plan['shared_destinations'].items():
+                  copied=(stage/dest).read_bytes()
+                  assert copied==(ROOT/source).read_bytes(),(dest,source)
+                  canonical_bytes[dest]={'source':source,'bytes':len(copied),'sha256':hashlib.sha256(copied).hexdigest()}
+              gpu=stage/'crates/tria-wgpu'
+              for stem,(digest,consumer) in witnesses.items():
+                  canonical=f'crates/tria-render/tests/support/{stem}.rs'
+                  target=f'tests/support/{stem}.rs'
+                  test=f'tests/{consumer}'
+                  assert any(r=={'file':test,'source':canonical,'local':target} for r in report['tria-wgpu'])
+                  assert f'#[path = "support/{stem}.rs"]'.encode() in (gpu/test).read_bytes()
+                  assert (ROOT/'crates/tria-wgpu'/test).read_bytes()==original[consumer]
+                  assert not (ROOT/'crates/tria-wgpu'/target).exists()
+              assert (stage/segment).read_bytes()==(ROOT/segment).read_bytes()
+              print(json.dumps({'staged_crate_inventories_passed':len(report),'shared_destinations':len(plan['shared_destinations']),'canonical_bytes':canonical_bytes,'checkout_unchanged':True,'shared_rewrites':report},indent=2))
+          PY
+      - name: Verify inherited binding is stale and exact joined input inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain --untracked-files=no)"
+          python3 -B - <<'PY' | tee dist/r30-clippy-first-web/web-inputs-before.json
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from artifact_inputs import input_snapshot
+          from package import ROOT,project
+          fresh=input_snapshot(ROOT,{n for n,_ in project()},'web')
+          inherited=json.loads(Path('packages/tria-web/wasm/BUILD_BINDING.json').read_text())
+          assert len(fresh['files'])==208
+          assert fresh['sha256']=='1b17f0ed6db8f717a5c82ec480d7b05dd6a6eef1175dbebe61adc01f081449a3'
+          assert inherited['inputs']['sha256']!=fresh['sha256'],'expected inherited R29 binding to be stale'
+          print(json.dumps({'expected_input_count':208,'inherited_binding_sha256':inherited['inputs']['sha256'],'source_snapshot':fresh},indent=2))
+          PY
+      - name: Fresh rebuild both actual Web modules and verify binding and notices
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 12480113842e2fc53a88d96aa76bfde30dd6ecb4
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked 2>&1 | tee dist/r30-clippy-first-web/bindgen-install.log
+          npm ci --prefix packages/tria-web --no-audit --no-fund 2>&1 | tee dist/r30-clippy-first-web/npm-ci.log
+          python3 scripts/web_sources.py --build 2>&1 | tee dist/r30-clippy-first-web/web-rebuild.log
+          python3 scripts/web_sources.py 2>&1 | tee dist/r30-clippy-first-web/binding.log
+          python3 scripts/notices.py --web --check 2>&1 | tee dist/r30-clippy-first-web/notices.log
+          python3 -B - <<'PY' | tee dist/r30-clippy-first-web/web-binding-inventory.json
+          import hashlib,json,sys,subprocess
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from artifact_inputs import WEB_REBUILD_FILES,WEB_OUTPUT_NAMES,input_snapshot
+          from package import ROOT,project
+          from verify_bundle import parse_manifest
+          b=json.loads(Path('packages/tria-web/wasm/BUILD_BINDING.json').read_text())
+          assert b['mode']=='fresh_build'
+          current=input_snapshot(ROOT,{n for n,_ in project()},'web')
+          before=json.loads(Path('dist/r30-clippy-first-web/web-inputs-before.json').read_text())['source_snapshot']
+          assert b['inputs']==current==before and len(b['inputs']['files'])==208
+          assert set(b['outputs'])==WEB_OUTPUT_NAMES and len(b['outputs'])==11
+          for name,digest in {**b['inputs']['files'],**b['outputs']}.items():
+              assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==digest,name
+          assert parse_manifest(Path('packages/tria-web/wasm/SOURCES.sha256').read_bytes())=={**b['inputs']['files'],**b['outputs']}
+          changed=set(subprocess.check_output(['git','diff','--name-only'],text=True).splitlines())
+          assert changed<=WEB_REBUILD_FILES, sorted(changed-WEB_REBUILD_FILES)
+          required={'crates/tria-physics/src/lib.rs','crates/tria-physics/src/mesh.rs','crates/tria-wasm/src/models.rs','crates/tria-wasm/src/engine_tests.rs','crates/tria-wasm/src/lib.rs','crates/tria-render/src/local_shadows.rs','crates/tria-render/src/raster.rs','crates/tria-splats/src/ply/strict.rs','crates/tria-wgpu/src/cache.rs','crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl','scripts/package.py','scripts/artifact_inputs.py'}
+          assert required<=set(b['inputs']['files']),sorted(required-set(b['inputs']['files']))
+          print(json.dumps({'inputs':len(b['inputs']['files']),'outputs':len(b['outputs']),'mode':b['mode'],'changed_generated_paths':sorted(changed),'bound_input_sha256':b['inputs']['sha256'],'verified_all_input_output_sha256':True,'verified_exact_source':'12480113842e2fc53a88d96aa76bfde30dd6ecb4'},indent=2))
+          PY
+      - name: Actual SDK, pure lifecycle controls, and installed npm package
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build --prefix packages/tria-web 2>&1 | tee dist/r30-clippy-first-web/typescript.log
+          {
+            for file in packages/tria-web/wasm/tria_wasm.d.ts packages/tria-web/wasm/tria_wasm_gpu.d.ts; do
+              printf '%s\n' "$file"
+              grep -F 'load_splats_ply(' "$file"
+              grep -F 'splat_sh_degree(' "$file"
+            done
+            grep -F 'loadPly(data: FileData, maxSplats?: number): number' packages/tria-web/dist/engine.d.ts
+            grep -F 'shDegree(): number' packages/tria-web/dist/engine.d.ts
+          } | tee dist/r30-clippy-first-web/ply-declarations.log
+          node --check scripts/verify-web-splat-ply.cjs 2>&1 | tee dist/r30-clippy-first-web/browser-verifier-syntax.log
+          node --test --test-reporter=tap packages/tria-web/test/r30-splats-ply.test.mjs 2>&1 | tee dist/r30-clippy-first-web/ply-sdk.log
+          grep -Fxq '# tests 6' dist/r30-clippy-first-web/ply-sdk.log
+          grep -Fxq '# pass 6' dist/r30-clippy-first-web/ply-sdk.log
+          grep -Fxq '# fail 0' dist/r30-clippy-first-web/ply-sdk.log
+          grep -Fxq '# skipped 0' dist/r30-clippy-first-web/ply-sdk.log
+          node --test --test-reporter=tap packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs 2>&1 | tee dist/r30-clippy-first-web/sdk.log
+          grep -Fxq '# tests 253' dist/r30-clippy-first-web/sdk.log
+          grep -Fxq '# pass 253' dist/r30-clippy-first-web/sdk.log
+          grep -Fxq '# fail 0' dist/r30-clippy-first-web/sdk.log
+          grep -Fxq '# skipped 0' dist/r30-clippy-first-web/sdk.log
+          node --test --test-reporter=tap scripts/test_browser_launch.cjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs 2>&1 | tee dist/r30-clippy-first-web/pure-lifecycle.log
+          grep -Fxq '# tests 15' dist/r30-clippy-first-web/pure-lifecycle.log
+          grep -Fxq '# pass 15' dist/r30-clippy-first-web/pure-lifecycle.log
+          grep -Fxq '# fail 0' dist/r30-clippy-first-web/pure-lifecycle.log
+          grep -Fxq '# skipped 0' dist/r30-clippy-first-web/pure-lifecycle.log
+          python3 scripts/npm_consumer.py --out dist/npm 2>&1 | tee dist/r30-clippy-first-web/npm.log
+          python3 -B - <<'PY' | tee dist/r30-clippy-first-web/npm-inventory.json
+          import json
+          from pathlib import Path
+          p=json.loads(Path('dist/npm/web-package-report.json').read_text())
+          assert p['name']=='@tria-rs/web' and p['version']=='1.0.0'
+          assert len(p['files'])==61
+          print(json.dumps({'name':p['name'],'version':p['version'],'members':len(p['files']),'archiveBytes':p['archiveBytes'],'unpackedBytes':p['unpackedBytes']},indent=2))
+          PY
+      - name: Record exact fresh output inventory and digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 12480113842e2fc53a88d96aa76bfde30dd6ecb4
+          sha256sum -c dist/r30-clippy-first-web/source-sha256.txt | tee dist/r30-clippy-first-web/source-after.log
+          mkdir -p /tmp/r30-clippy-first-web
+          cp -r packages/tria-web/wasm /tmp/r30-clippy-first-web/
+          cp packages/tria-web/{THIRD_PARTY.txt,LICENSE-MIT,LICENSE-APACHE} /tmp/r30-clippy-first-web/
+          cp -r dist/r30-clippy-first-web /tmp/r30-clippy-first-web/evidence
+          cp -r dist/npm /tmp/r30-clippy-first-web/npm
+          git rev-parse HEAD > /tmp/r30-clippy-first-web/source-commit.txt
+          (cd /tmp/r30-clippy-first-web; find . -type f -not -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tria-r30-clippy-first-fresh-web
+          path: /tmp/r30-clippy-first-web/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: tria-r30-clippy-first-fresh-web-failure-logs
+          path: dist/r30-clippy-first-web/
+          if-no-files-found: ignore
