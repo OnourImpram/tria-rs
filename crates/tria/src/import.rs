@@ -1,6 +1,9 @@
 use crate::assets::Material as SourceMaterial;
 use crate::{
-    assets::{AlphaMode, Asset, AssetError, PunctualLightKind, UvTransform, WrapMode},
+    assets::{
+        AlphaMode, Asset, AssetError, GltfTextureFilter, ParsedGltf, PunctualLightKind,
+        UvTransform, WrapMode,
+    },
     prelude::*,
     render::TextureTransform,
 };
@@ -153,13 +156,14 @@ impl DroppedMaps {
 /// while still rejecting hostile oversized texture sets.
 pub const DEFAULT_MAX_STAGE_TEXTURE_BYTES: usize = 512 << 20;
 
-type TextureCacheKey = (usize, WrapMode, WrapMode, ColorSpace, bool);
+type TextureCacheKey = (usize, WrapMode, WrapMode, ColorSpace, bool, TextureFilter);
 
 struct TextureDecoder<'a, 'b> {
     asset: &'a Asset,
+    texture_filters: Option<&'a [GltfTextureFilter]>,
     textures: HashMap<TextureCacheKey, Arc<Texture>>,
     // Base RGBA storage is separate from each texture view's wrapping,
-    // color-space metadata and resource handle. Opacity may change bytes.
+    // filter, color-space metadata and resource handle. Opacity may change bytes.
     decoded: HashMap<(usize, bool), Texture>,
     stage: &'b mut Stage,
     bytes: usize,
@@ -183,12 +187,17 @@ impl TextureDecoder<'_, '_> {
             .get(t)
             .copied()
             .ok_or(AssetError::Invalid("texture index"))?;
+        let filter = match self.texture_filters.and_then(|filters| filters.get(t)) {
+            Some(GltfTextureFilter::Nearest) => TextureFilter::Nearest,
+            _ => TextureFilter::Linear,
+        };
         let key = (
             sampler.image,
             sampler.wrap_s,
             sampler.wrap_t,
             color_space,
             force_opaque,
+            filter,
         );
         if let Some(texture) = self.textures.get(&key) {
             return Ok(Some(texture.clone()));
@@ -199,7 +208,8 @@ impl TextureDecoder<'_, '_> {
         self.bytes = self.view_total(base.rgba().len())?;
         let tex = Arc::new(
             base.with_address_modes(wrap_mode(sampler.wrap_s), wrap_mode(sampler.wrap_t))
-                .with_color_space(color_space),
+                .with_color_space(color_space)
+                .with_filter(filter),
         );
         self.stage.textures.share(tex.clone());
         self.textures.insert(key, tex.clone());
@@ -268,7 +278,11 @@ impl TextureDecoder<'_, '_> {
 impl Imported {
     /// Load a standalone binary glTF document with embedded resources.
     pub fn glb(bytes: &[u8]) -> Result<Self, ImportError> {
-        Self::from_asset(&crate::assets::load_glb(bytes)?)
+        Self::glb_with_limits(
+            bytes,
+            crate::assets::Limits::default(),
+            DEFAULT_MAX_STAGE_TEXTURE_BYTES,
+        )
     }
     /// Load a standalone binary glTF document with explicit import limits and decoded texture budget.
     /// Image dimension and pixel limits apply to each decoded stage texture; the separate
@@ -281,8 +295,8 @@ impl Imported {
         if !bytes.starts_with(b"glTF") {
             return Err(AssetError::Invalid("GLB magic").into());
         }
-        let asset = crate::assets::load_gltf_with(bytes, limits, |_| None)?;
-        Self::from_asset_with_limits(&asset, limits, max_stage_texture_bytes)
+        let parsed = crate::assets::load_gltf_with_sampler_filters(bytes, limits, |_| None)?;
+        Self::from_parsed_gltf_with_limits(&parsed, limits, max_stage_texture_bytes)
     }
     /// Load a JSON glTF document (`.gltf`).
     ///
@@ -316,8 +330,9 @@ impl Imported {
         mut resolve: impl FnMut(&str) -> Option<Vec<u8>>,
     ) -> Result<Self, ImportError> {
         let find = |uri: &str| resolve(uri).map(Into::into);
-        let asset = crate::assets::load_gltf_from(json.as_bytes(), limits, find)?;
-        Self::from_asset_with_limits(&asset, limits, max_stage_texture_bytes)
+        let parsed =
+            crate::assets::load_gltf_with_sampler_filters(json.as_bytes(), limits, find)?;
+        Self::from_parsed_gltf_with_limits(&parsed, limits, max_stage_texture_bytes)
     }
     /// Load Wavefront geometry from memory.
     pub fn obj(source: &str) -> Result<Self, ImportError> {
@@ -326,6 +341,8 @@ impl Imported {
     /// Instantiate a parsed asset. Static primitives share geometry. Animated shapes have per-instance destinations.
     /// Counts distinct image/wrap/color/alpha sampling views against `DEFAULT_MAX_STAGE_TEXTURE_BYTES`
     /// (512 MiB); immutable decoded CPU pixels can be shared across these views.
+    /// A wrapping-only asset uses the native default filter. Use [`Self::from_parsed_gltf`]
+    /// to retain the supported glTF filter interpretation.
     pub fn from_asset(asset: &Asset) -> Result<Self, ImportError> {
         Self::from_asset_with_texture_budget(asset, DEFAULT_MAX_STAGE_TEXTURE_BYTES)
     }
@@ -338,6 +355,32 @@ impl Imported {
             asset,
             crate::assets::Limits::default(),
             max_stage_texture_bytes,
+            None,
+        )
+    }
+
+    /// Instantiate filter-aware glTF data parsed by
+    /// [`crate::assets::load_gltf_with_sampler_filters`]. With the default
+    /// stage budget, distinct filters count as independent logical views, even
+    /// when their immutable decoded image bytes are shared.
+    pub fn from_parsed_gltf(parsed: &ParsedGltf) -> Result<Self, ImportError> {
+        Self::from_parsed_gltf_with_limits(
+            parsed,
+            crate::assets::Limits::default(),
+            DEFAULT_MAX_STAGE_TEXTURE_BYTES,
+        )
+    }
+
+    fn from_parsed_gltf_with_limits(
+        parsed: &ParsedGltf,
+        limits: crate::assets::Limits,
+        max_stage_texture_bytes: usize,
+    ) -> Result<Self, ImportError> {
+        Self::from_asset_with_limits(
+            parsed.asset(),
+            limits,
+            max_stage_texture_bytes,
+            Some(parsed.texture_filters()),
         )
     }
 
@@ -345,6 +388,7 @@ impl Imported {
         asset: &Asset,
         limits: crate::assets::Limits,
         max_stage_texture_bytes: usize,
+        texture_filters: Option<&[GltfTextureFilter]>,
     ) -> Result<Self, ImportError> {
         let instance = asset.instantiate()?;
         let mut stage = Stage::new(instance.scene);
@@ -354,6 +398,7 @@ impl Imported {
         let mut masks_by_primitive = HashMap::new();
         let mut tex_decoder = TextureDecoder {
             asset,
+            texture_filters,
             textures: HashMap::new(),
             decoded: HashMap::new(),
             stage: &mut stage,

@@ -39,6 +39,39 @@ const SUPPORTED_EXTENSIONS: &[&str] = &[
     "KHR_texture_basisu",
 ];
 
+/// Renderer-compatible sampling interpretation of a glTF texture.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GltfTextureFilter {
+    /// Existing linear sampling policy, including unsupported filter fallbacks.
+    Linear,
+    /// Explicit glTF NEAREST magnification and NEAREST minification (level zero).
+    Nearest,
+}
+
+/// A parsed glTF asset with renderer-compatible filter information for each texture.
+///
+/// The public wrapping-only `Asset` and `Texture` literal APIs remain unchanged.
+/// Use the accompanying filter slice by source texture index when creating sampling
+/// views. A wrapping-only consumer should use the legacy loader and its warnings instead.
+#[derive(Debug)]
+pub struct ParsedGltf {
+    asset: Asset,
+    texture_filters: Vec<GltfTextureFilter>,
+}
+
+impl ParsedGltf {
+    /// Parsed asset. Warnings omit the supported exact nearest pair because its
+    /// filter is retained; other non-default filter warnings are unchanged.
+    pub fn asset(&self) -> &Asset {
+        &self.asset
+    }
+
+    /// One filter interpretation per `asset().textures` entry, in source order.
+    pub fn texture_filters(&self) -> &[GltfTextureFilter] {
+        &self.texture_filters
+    }
+}
+
 /// Load JSON glTF or GLB from memory. Embedded resources work out of the box.
 /// An external buffer needs [`load_gltf_with`]. Unresolved images remain URIs.
 pub fn load_gltf(bytes: &[u8]) -> Result<Asset> {
@@ -87,8 +120,35 @@ pub fn load_gltf_with<'a>(
 /// ```
 pub fn load_gltf_from<'a>(
     bytes: &'a [u8],
+    limits: Limits,
+    resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
+) -> Result<Asset> {
+    load_gltf_impl(bytes, limits, resolve, None)
+}
+
+/// Parse JSON glTF or GLB with the same resource and metadata budgets as
+/// [`load_gltf_from`], retaining explicit NEAREST/NEAREST sampling for a
+/// filter-aware renderer. Other non-default or mixed filter pairs still
+/// warn and use the existing linear sampling policy. No resources are fetched
+/// except through the caller's resolver; the document is parsed only once.
+pub fn load_gltf_with_sampler_filters<'a>(
+    bytes: &'a [u8],
+    limits: Limits,
+    resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
+) -> Result<ParsedGltf> {
+    let mut texture_filters = Vec::new();
+    let asset = load_gltf_impl(bytes, limits, resolve, Some(&mut texture_filters))?;
+    Ok(ParsedGltf {
+        asset,
+        texture_filters,
+    })
+}
+
+fn load_gltf_impl<'a>(
+    bytes: &'a [u8],
     mut limits: Limits,
     mut resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
+    texture_filters: Option<&mut Vec<GltfTextureFilter>>,
 ) -> Result<Asset> {
     let (doc, bin) = parse_document(bytes, &mut limits)?;
     let inferred = meshopt_inferred_placeholders(&doc, bin.is_some())?;
@@ -102,7 +162,14 @@ pub fn load_gltf_from<'a>(
     }
     let buffers = buffers(&doc.buffers, bin, &inferred, &mut limits, &mut resolve)?;
     let reader = Reader::new(&doc, &buffers, &mut limits)?;
-    material::load(&doc, &reader, &mut asset, &mut limits, &mut resolve)?;
+    material::load(
+        &doc,
+        &reader,
+        &mut asset,
+        &mut limits,
+        &mut resolve,
+        texture_filters,
+    )?;
     geometry::load(&doc, &reader, &mut asset, &mut limits)?;
     // Resolve the format's implicit material after all authored references were checked.
     // A single appended resource keeps those source indices stable and avoids applying

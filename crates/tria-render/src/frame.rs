@@ -300,8 +300,10 @@ impl Texture {
     /// Texture sharing is unchanged: all slots sharing this texture see the same filter.
     /// For distinct filters, clone the texture and use a separate shared resource.
     /// A clone shares immutable RGBA base data without sharing filter changes.
-    /// The Rust and TypeScript APIs expose this option; scene-file schema and glTF
-    /// decoding still use the default filter. GLB export writes the chosen sampler.
+    /// The Rust and TypeScript APIs expose this option. Scene-file schema and
+    /// wrapping-only asset loading use the default filter; filter-aware glTF
+    /// imports also preserve an explicit NEAREST/NEAREST pair.
+    /// GLB export writes the chosen sampler.
     /// GPU-only compressed textures remain undecoded on CPU.
     #[must_use]
     pub fn with_filter(mut self, filter: TextureFilter) -> Self {

@@ -83,7 +83,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm` and unadorned `map_Kd` | Whitespace separates library names. Texture option strings, spectral colors and alternate lighting models are ignored. Map names are resolved verbatim. |
 | glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
 | Nodes | TRS, decomposable column-major matrices, scene selection, shared mesh resources, instance TRS expansion | Sheared, projective or singular matrix decompositions fail. Instanced nodes generate child nodes sharing one mesh; a shared authored node-wide morph animation is sampled on those children without duplicating key data. Per-instance skin or explicit instanced-node morph-weight override is unsupported; independent per-instance animation is not added; custom instance attributes are ignored. This is import/playback support, not automatic EXT animation re-export. No draw-call batching guarantee. |
-| Materials | Metallic-roughness, emissive, alpha mode/cutoff, unlit, double-sided flag, five texture slots with wrapping and per-slot UV transforms, and the factors of the material extensions below | Extension textures are not rendered; specular and anisotropy extension textures warn. The stage uses the maximum iridescence thickness and approximates transmission, not full physical refraction. Non-default glTF sampler filters warn; imported stage textures use the default linear filter. Native nearest is separate. |
+| Materials | Metallic-roughness, emissive, alpha mode/cutoff, unlit, double-sided flag, five texture slots with wrapping and per-slot UV transforms, and the factors of the material extensions below | Extension textures are not rendered; specular and anisotropy extension textures warn. The stage uses the maximum iridescence thickness and approximates transmission, not full physical refraction. Filter-aware native and Web model imports preserve explicit NEAREST/NEAREST. Other unsupported non-default, mixed or mip filter pairs warn and fall back to the existing linear policy. The wrapping-only Asset route still uses linear. |
 | Textures | PNG, JPEG, WebP and supported TGA to RGBA8 on request. Opt-in `ktx2` supports RGBA8, LDR BasisLZ/ETC1S and UASTC. Low-level assets retain UV coordinates and encoded images | No AVIF decoder in the asset crate (optional supported core fallback works). No general color-profile or KTX orientation/alpha normalization guarantee. See the texture path table below. |
 | Lights | Directional, point and spot lights of `KHR_lights_punctual`. The first directional light becomes the sun | Lights take their nodes' world pose at import and do not follow animation. The native stage substitutes range 100 for an omitted point/spot range. |
 | Environment images | `decode_hdr` for Radiance `.hdr` and `decode_exr` for OpenEXR give linear RGB `f32` pixels for `IblData::from_equirectangular_hdr` | HDR flat/adaptive-RLE scanlines; EXR first compatible flat RGB part only, no deep data or alpha output. |
@@ -343,8 +343,8 @@ round-tripped. Geometry compression (Draco/meshopt) and texture compression (KTX
 re-encoded. RGBA texture bytes can be converted between linear and sRGB for the target
 glTF slot; the alpha policy and original mip metadata are not guaranteed to survive. A
 GPU-only compressed texture fails rather than being exported as fake RGBA.
-Light hierarchy/animation, imported cameras, ignored material-extension maps, distinct source
-sampler filters, original image codec/profile, arbitrary material shading models, environment,
+Light hierarchy/animation, imported cameras, ignored material-extension maps, unsupported source
+sampler filter pairs, original image codec/profile, arbitrary material shading models, environment,
 shadows, particles, splats, debug lines and image effects do not survive as equivalent authored
 glTF features. Lines and points export basic topology, not renderer-specific sizes or dash styles.
 Normals, tangents and rotations are normalized, skin weights normalized, and some equivalent
@@ -387,7 +387,7 @@ separate reference ZIP. No bytes from the third-party model collection are inclu
 
 ## Round 4 asset boundary
 
-CPU tangent morphs preserve the tangent handedness, and GLB export scales the tangent delta with the base tangent normalization. A tangent morph requires a declared base tangent. For glTF triangles without authored NORMAL, flat normals are generated and the authored TANGENT and its morph deltas are ignored after validation, as required by glTF 2.0.1. The tangent target slot and other offsets retain their indexing. This does not introduce new tangent synthesis or change nontriangle geometry. Native nearest sampling exports a nearest sampler; the current glTF importer warns and uses linear sampling for non-default filters. A drawable still uses one UV set.
+CPU tangent morphs preserve the tangent handedness, and GLB export scales the tangent delta with the base tangent normalization. A tangent morph requires a declared base tangent. For glTF triangles without authored NORMAL, flat normals are generated and the authored TANGENT and its morph deltas are ignored after validation, as required by glTF 2.0.1. The tangent target slot and other offsets retain their indexing. This does not introduce new tangent synthesis or change nontriangle geometry. Native nearest sampling exports a nearest sampler. Filter-aware glTF import also accepts the exact explicit NEAREST/NEAREST pair; wrapping-only assets and other non-default pairs retain the previous linear fallback. A drawable still uses one UV set.
 
 
 ## Round 5 asset correctness
@@ -489,14 +489,14 @@ untextured fixture, not a general-purpose material, extension or scene conversio
 Native RGBA textures now share immutable level-zero bytes across cloned sampling views.
 Wrapping, filtering, color-space interpretation and derived mipmaps remain independent.
 glTF stage construction caches decoded CPU base images by source image and alpha policy,
-rather than decoding separately for every wrap/color-space combination. A cached raw
+rather than decoding separately for every wrap/color-space/filter combination. A cached raw
 (alpha-preserving) image can derive an opaque view without decoding again; a fully opaque
 image can share its storage across both alpha policies. If only an opaque version of a
 non-opaque image was retained, a later alpha-preserving request decodes the original bytes
 again rather than fabricating discarded alpha.
 
 The explicit image limits still govern each source decode. The aggregate texture-view byte
-budget still charges the logical RGBA8 size of each distinct image/wrapping/color-space/alpha
+budget still charges the logical RGBA8 size of each distinct image/wrapping/color-space/alpha/filter
 variant (identical views are deduplicated). This is conservative: CPU base storage can now
 be smaller than the budget, while GPU resources may still be separate. This change does
 not claim reduced GPU residency, share derived mipmaps across views, or bound total process RSS.
@@ -555,3 +555,28 @@ cargo test --locked -p tria-render --lib store::tests
 These are exact fixture-specific checks, not a new corpus-wide compatibility claim.
 The source-backed full corpus records remain historical and keep their original
 versions, counts and caveats.
+
+## Exact glTF nearest sampling
+
+`Imported::gltf` / `Imported::glb` (including the explicit-limit variants) and
+asset-enabled Web model loading map explicit glTF `magFilter = 9728` and
+`minFilter = 9728` together to the existing level-zero `TextureFilter::Nearest`.
+The linear default is unchanged. Mixed, omitted-with-non-default, or unsupported
+mipmap/filter pairs retain their existing warning and linear fallback. This is
+one supported sampling policy, not independent minification/magnification
+controls or arbitrary sampler preservation.
+
+The low-level `Asset` and `Texture` structs retain their wrapping-only literal
+API, including the old warnings and default filter when used with
+`Imported::from_asset`. Native applications needing filter-aware parsed data
+can use `tria_assets::load_gltf_with_sampler_filters` and
+`Imported::from_parsed_gltf`. This typed wrapper carries one renderable filter
+interpretation per source texture without adding fields to those existing
+structs or reparsing glTF. Use the direct explicit-limit facade methods when
+per-image decoding must also use custom limits.
+
+Different filters are separate sampling views and count against the logical
+decoded-stage texture byte budget. If image and alpha policy otherwise match,
+the views can still share immutable decoded RGBA bytes. GLB export writes the
+two supported native policies; the writer does not promise lossless source
+metadata or shared encoded-image deduplication across different views.
