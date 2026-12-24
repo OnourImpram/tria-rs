@@ -1,0 +1,571 @@
+name: R33 guarded test-only baselines (temporary)
+on:
+  push:
+    branches:
+      - hezarfen/r33-guarded-baselines
+permissions:
+  contents: read
+jobs:
+  physics:
+    name: Physics guarded near-parallel OBB SAT (${{ matrix.profile }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [debug, release]
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r33-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper ancestry and detach test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-baseline"
+          mkdir -p "$e"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r33-guarded-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd"
+          test "$(git rev-parse HEAD)" = "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd"
+          test "$(git rev-parse HEAD^{tree})" = "06eab7db489c4473fd93c66462f51f17c872ff3a"
+          test "$(git rev-parse HEAD^)" = "192e8e306df2a4d963b7bf609ad126c648b54b9c"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-assets/tests/r33_meshopt_fallback.rs
+          crates/tria-physics/tests/r33_near_parallel_obb_sat.rs
+          crates/tria-render/tests/r33_raw_line_coverage.rs
+          docs/evidence/r33-raw-line-coverage-test-design.md
+          packages/tria-web/test/r33-texture-transport.test.mjs
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          55a045bb73c207668b7cad3ced04e9bf91f66de1b96d0da2d9038571e6fd24b9  crates/tria-assets/tests/r33_meshopt_fallback.rs
+          7c1663ab8af8c4e22d3258ae3e9675c296cb00df25094383d6e3e6d0f92f5dba  crates/tria-physics/tests/r33_near_parallel_obb_sat.rs
+          5923c74f87bfe58104660d4b63b63176418815f7c74c0a314368de02809f9c14  crates/tria-render/tests/r33_raw_line_coverage.rs
+          2aed49ba271f6360961cffe3f290a1af2dad79757117d3dc7d1decf87ede80a1  docs/evidence/r33-raw-line-coverage-test-design.md
+          e13971b06ea78834b8302823028aff1fe2c21d862b30808db939a6593486a2e1  packages/tria-web/test/r33-texture-transport.test.mjs
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-assets/tests/r33_meshopt_fallback.rs crates/tria-physics/tests/r33_near_parallel_obb_sat.rs crates/tria-render/tests/r33_raw_line_coverage.rs docs/evidence/r33-raw-line-coverage-test-design.md packages/tria-web/test/r33-texture-transport.test.mjs > "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 275bb5b1a3bc9d616a5e1073a0a3c530451207e4	crates/tria-assets/tests/r33_meshopt_fallback.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 107980633edb4a9357f22a217afe4017bcc661eb	crates/tria-physics/tests/r33_near_parallel_obb_sat.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 2ffcf7ff0d8a4d65c1a303d0e04649071e39b6e8	crates/tria-render/tests/r33_raw_line_coverage.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 695fcce93fd1a3e04758b0deaad7d2a17954e559	docs/evidence/r33-raw-line-coverage-test-design.md' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 1b02a06eebfacf9cd920c846e6fba4d31dcd2182	packages/tria-web/test/r33-texture-transport.test.mjs' "$e/source-fixtures.git-tree.txt"
+          git diff --exit-code HEAD^ HEAD -- packages/tria-web/src packages/tria-web/wasm
+          printf '%s\n' 'Test-only source checkpoint: five added fixtures/design paths. Prior R32 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh build. Original committed R32 runtime bytes reused.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record Rust toolchain
+        shell: bash
+        run: |
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r33-baseline/toolchain.txt"
+      - name: Run exact profile and preserve actual exit
+        shell: bash
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-baseline"
+          args=()
+          if [[ "$PROFILE" == release ]]; then args+=(--release); else test "$PROFILE" = debug; fi
+          printf '%s\n' "$PROFILE" > "$e/profile.txt"
+          set +e
+          cargo test --locked -p tria-physics "${args[@]}" --test r33_near_parallel_obb_sat -- --nocapture --test-threads=1 > "$e/physics.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/physics.exit"
+          cat "$e/physics.log"
+      - name: Require all 56 exact SAT cases and specific guard-valid near-miss red or observed no-gap
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/r33-baseline" <<'PY'
+          import json, math, re, sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);log=(root/"physics.log").read_text(errors="replace");rc=int((root/"physics.exit").read_text().strip())
+          cases={"near_miss":(False,True),"near_overlap":(True,True),"above_cutoff_miss":(False,True),"clear_miss":(False,False),"parallel_overlap":(True,True),"parallel_miss":(False,False),"ordinary_overlap":(True,True)}
+          def require(c,m):
+              if not c:raise ValueError(m)
+          def classify():
+              require("R33 GUARD:" not in log,"fixture guard failed")
+              rows=re.findall(r"R33 obb case=(\w+) translated=(true|false) reverse=(true|false) sensor=(true|false) oracle_overlap=(true|false) min_overlap=(\S+) cross00_len2=(\S+) broadphase=(true|false) actual=(true|false) contacts=(\d+) triggers=(\d+)",log)
+              keys=[x[:4]for x in rows];expected={(c,t,r,s)for c in cases for t in ("true","false")for r in ("true","false")for s in ("true","false")}
+              require(len(rows)==56 and len(set(keys))==56 and set(keys)==expected and log.count("R33 obb case=")==56,"incomplete, duplicate or malformed case inventory")
+              out=[];near=[]
+              for c,t,r,s,oracle,minimum,cross,broad,actual,contacts,triggers in rows:
+                  o,br=cases[c];m=float(minimum);l=float(cross);a=actual=="true";sens=s=="true";nc=int(contacts);nt=int(triggers)
+                  require((oracle=="true")==o and (broad=="true")==br and math.isfinite(m)and math.isfinite(l)and (m>0)==o and abs(m)>.0001 and l>=0,"oracle/AABB/numeric guard:"+c)
+                  require((sens and nc==0 and nt==int(a))or(not sens and nt==0 and (nc>0)==a),"sensor/solid identity/count guard")
+                  if c in ("near_miss","above_cutoff_miss"):
+                      require(-.00036<=m<-.00035,"unexpected sole separator gap")
+                      require(6e-7<=l<1e-6 if c=="near_miss"else l>1e-6,"axis cutoff guard")
+                  if c.startswith("parallel_"):require(l==0,"exact parallel axis")
+                  if c=="near_miss":near.append(a)
+                  else:require(a==o,"positive/negative control mismatch:"+c)
+                  out.append(dict(case=c,translated=t,reverse=r,sensor=s,oracle_overlap=o,min_overlap=m,cross00_len2=l,broadphase=br,actual=a,contacts=nc,triggers=nt))
+              marker="R33 guard-valid separated near-parallel OBB produced false manifolds/triggers:"
+              if rc==0:
+                  require(not any(near)and marker not in log and re.search(r"test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",log),"passing test did not meet exact guarded no-gap")
+                  return "observed_no_gap",out
+              require(rc==101 and all(near)and len(near)==8 and log.count(marker)==1 and len(re.findall(r"\bpanicked at\b",log))==1,"wrong or partial guarded red")
+              require(re.search(r"test result: FAILED\. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out",log)and re.search(r"(?m)^\s+near_parallel_obb_separation_matches_full_sat_for_solids_and_sensors\s*$",log),"wrong named Rust failure/counts")
+              return "confirmed_guarded_red",out
+          try:
+              status,rows=classify();receipt={"status":status,"exit":rc,"rows":rows}
+          except Exception as err:receipt={"status":"inconclusive","exit":rc,"reason":str(err)}
+          (root/"physics-classification.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print(json.dumps(receipt,indent=2))
+          sys.exit(1 if receipt["status"]=="inconclusive" else 0)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r33-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r33-physics-${{ matrix.profile }}
+          path: ${{ runner.temp }}/r33-baseline
+          if-no-files-found: error
+  assets:
+    name: Native default-feature meshopt descriptor and fallback baseline
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r33-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper ancestry and detach test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-baseline"
+          mkdir -p "$e"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r33-guarded-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd"
+          test "$(git rev-parse HEAD)" = "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd"
+          test "$(git rev-parse HEAD^{tree})" = "06eab7db489c4473fd93c66462f51f17c872ff3a"
+          test "$(git rev-parse HEAD^)" = "192e8e306df2a4d963b7bf609ad126c648b54b9c"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-assets/tests/r33_meshopt_fallback.rs
+          crates/tria-physics/tests/r33_near_parallel_obb_sat.rs
+          crates/tria-render/tests/r33_raw_line_coverage.rs
+          docs/evidence/r33-raw-line-coverage-test-design.md
+          packages/tria-web/test/r33-texture-transport.test.mjs
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          55a045bb73c207668b7cad3ced04e9bf91f66de1b96d0da2d9038571e6fd24b9  crates/tria-assets/tests/r33_meshopt_fallback.rs
+          7c1663ab8af8c4e22d3258ae3e9675c296cb00df25094383d6e3e6d0f92f5dba  crates/tria-physics/tests/r33_near_parallel_obb_sat.rs
+          5923c74f87bfe58104660d4b63b63176418815f7c74c0a314368de02809f9c14  crates/tria-render/tests/r33_raw_line_coverage.rs
+          2aed49ba271f6360961cffe3f290a1af2dad79757117d3dc7d1decf87ede80a1  docs/evidence/r33-raw-line-coverage-test-design.md
+          e13971b06ea78834b8302823028aff1fe2c21d862b30808db939a6593486a2e1  packages/tria-web/test/r33-texture-transport.test.mjs
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-assets/tests/r33_meshopt_fallback.rs crates/tria-physics/tests/r33_near_parallel_obb_sat.rs crates/tria-render/tests/r33_raw_line_coverage.rs docs/evidence/r33-raw-line-coverage-test-design.md packages/tria-web/test/r33-texture-transport.test.mjs > "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 275bb5b1a3bc9d616a5e1073a0a3c530451207e4	crates/tria-assets/tests/r33_meshopt_fallback.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 107980633edb4a9357f22a217afe4017bcc661eb	crates/tria-physics/tests/r33_near_parallel_obb_sat.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 2ffcf7ff0d8a4d65c1a303d0e04649071e39b6e8	crates/tria-render/tests/r33_raw_line_coverage.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 695fcce93fd1a3e04758b0deaad7d2a17954e559	docs/evidence/r33-raw-line-coverage-test-design.md' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 1b02a06eebfacf9cd920c846e6fba4d31dcd2182	packages/tria-web/test/r33-texture-transport.test.mjs' "$e/source-fixtures.git-tree.txt"
+          git diff --exit-code HEAD^ HEAD -- packages/tria-web/src packages/tria-web/wasm
+          printf '%s\n' 'Test-only source checkpoint: five added fixtures/design paths. Prior R32 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh build. Original committed R32 runtime bytes reused.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record Rust toolchain
+        shell: bash
+        run: |
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r33-baseline/toolchain.txt"
+      - name: Run exact native assets default-feature fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-baseline"
+          set +e
+          cargo test --locked -p tria-assets --test r33_meshopt_fallback -- --nocapture --test-threads=1 > "$e/assets.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/assets.exit"
+          cat "$e/assets.log"
+      - name: Require exact tagged/plain controls and five named native error/geometry assertions or observed no-gap
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/r33-baseline" <<'PY'
+          import json,re,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);log=(root/"assets.log").read_text(errors="replace");rc=int((root/"assets.exit").read_text().strip())
+          positive={"r32_controls_plain_tagged_meshopt_triangle_and_exact_budget","r32_controls_unusable_uri_less_buffers_must_not_be_inferred_as_fallback"}
+          red={
+          "r33_desired_untagged_required_meshopt_json_matches_tagged":'valid untagged required EXT JSON rejected: Some(Invalid("missing GLB BIN chunk")); resolver calls: ["./compressed%20mesh.bin"]',
+          "r33_desired_untagged_required_meshopt_glb_manifest_and_import_match_tagged":'valid untagged required EXT GLB rejected: manifest=Some(Invalid("GLB buffer index, length or padding")), import=Some(Invalid("GLB buffer index, length or padding"))',
+          "r33_desired_meshopt_parent_stride_mismatch_rejects_not_wrong_geometry":'parent stride12/ext stride16 accepted invalid descriptor: positions=[[0.0, 0.0, 0.0], [2.0, 1.0, 0.0], [0.0, 3.0, 0.0]]; resolver calls=["./compressed%20mesh.bin"]',
+          "r33_desired_meshopt_declared_parent_span_is_checked":'parent offset4+length48/declared48 accepted invalid descriptor: positions=[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]; resolver calls=["./compressed%20mesh.bin"]',
+          "r33_desired_meshopt_parent_buffer_index_is_checked":'parent buffer index99 accepted invalid descriptor: positions=[[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]]; resolver calls=["./compressed%20mesh.bin"]',
+          }
+          def require(c,m):
+              if not c:raise ValueError(m)
+          def classify():
+              # Single-thread exact names; a fixture failure before the intended panic is not accepted.
+              names=re.findall(r"(?m)^test ([a-z0-9_]+) \.\.\.",log)
+              require(len(names)==7 and set(names)==positive|set(red),"wrong/incomplete native test inventory")
+              if rc==0:
+                  require(re.search(r"test result: ok\. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",log)and all(re.search(r"(?m)^test "+name+r" \.\.\. ok\s*$",log) for name in names)and "panicked at"not in log,"passing result has unexpected test/panic")
+                  return {"status":"observed_no_gap","exit":rc,"positive":sorted(names),"failures":[]}
+              require(rc==101 and re.search(r"test result: FAILED\. 2 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out",log),"wrong exact Rust test exit/count")
+              require(all(re.search(r"(?m)^test "+name+r" \.\.\. ok\s*$",log)for name in positive),"tagged/plain/unusable positive did not pass")
+              headings=list(re.finditer(r"(?m)^thread '([^']+)'(?: \(\d+\))? panicked at [^\n]+\n",log))
+              require(len(headings)==5 and set(x[1]for x in headings)==set(red),"unexpected panic identity/multiplicity")
+              observations=[]
+              for i,x in enumerate(headings):
+                  body=log[x.end():headings[i+1].start()if i+1<len(headings)else len(log)]
+                  name=x[1];expected=red[name]
+                  require(re.search(r"(?m)^"+re.escape(expected)+r"\s*$",body),"wrong actual native rejection/geometry:"+name)
+                  require(re.search(r"(?m)^\s+"+re.escape(name)+r"\s*$",log),"name absent from failure list")
+                  observations.append({"name":name,"panic":expected})
+              return {"status":"confirmed_guarded_red","exit":rc,"positive":sorted(positive),"failures":observations}
+          try:receipt=classify()
+          except Exception as err:receipt={"status":"inconclusive","exit":rc,"reason":str(err)}
+          (root/"assets-classification.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print(json.dumps(receipt,indent=2))
+          sys.exit(1 if receipt["status"]=="inconclusive" else 0)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r33-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r33-assets
+          path: ${{ runner.temp }}/r33-baseline
+          if-no-files-found: error
+  render:
+    name: CPU raw line coverage/compositing guarded baseline
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r33-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper ancestry and detach test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-baseline"
+          mkdir -p "$e"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r33-guarded-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd"
+          test "$(git rev-parse HEAD)" = "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd"
+          test "$(git rev-parse HEAD^{tree})" = "06eab7db489c4473fd93c66462f51f17c872ff3a"
+          test "$(git rev-parse HEAD^)" = "192e8e306df2a4d963b7bf609ad126c648b54b9c"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-assets/tests/r33_meshopt_fallback.rs
+          crates/tria-physics/tests/r33_near_parallel_obb_sat.rs
+          crates/tria-render/tests/r33_raw_line_coverage.rs
+          docs/evidence/r33-raw-line-coverage-test-design.md
+          packages/tria-web/test/r33-texture-transport.test.mjs
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          55a045bb73c207668b7cad3ced04e9bf91f66de1b96d0da2d9038571e6fd24b9  crates/tria-assets/tests/r33_meshopt_fallback.rs
+          7c1663ab8af8c4e22d3258ae3e9675c296cb00df25094383d6e3e6d0f92f5dba  crates/tria-physics/tests/r33_near_parallel_obb_sat.rs
+          5923c74f87bfe58104660d4b63b63176418815f7c74c0a314368de02809f9c14  crates/tria-render/tests/r33_raw_line_coverage.rs
+          2aed49ba271f6360961cffe3f290a1af2dad79757117d3dc7d1decf87ede80a1  docs/evidence/r33-raw-line-coverage-test-design.md
+          e13971b06ea78834b8302823028aff1fe2c21d862b30808db939a6593486a2e1  packages/tria-web/test/r33-texture-transport.test.mjs
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-assets/tests/r33_meshopt_fallback.rs crates/tria-physics/tests/r33_near_parallel_obb_sat.rs crates/tria-render/tests/r33_raw_line_coverage.rs docs/evidence/r33-raw-line-coverage-test-design.md packages/tria-web/test/r33-texture-transport.test.mjs > "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 275bb5b1a3bc9d616a5e1073a0a3c530451207e4	crates/tria-assets/tests/r33_meshopt_fallback.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 107980633edb4a9357f22a217afe4017bcc661eb	crates/tria-physics/tests/r33_near_parallel_obb_sat.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 2ffcf7ff0d8a4d65c1a303d0e04649071e39b6e8	crates/tria-render/tests/r33_raw_line_coverage.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 695fcce93fd1a3e04758b0deaad7d2a17954e559	docs/evidence/r33-raw-line-coverage-test-design.md' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 1b02a06eebfacf9cd920c846e6fba4d31dcd2182	packages/tria-web/test/r33-texture-transport.test.mjs' "$e/source-fixtures.git-tree.txt"
+          git diff --exit-code HEAD^ HEAD -- packages/tria-web/src packages/tria-web/wasm
+          printf '%s\n' 'Test-only source checkpoint: five added fixtures/design paths. Prior R32 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh build. Original committed R32 runtime bytes reused.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record Rust toolchain
+        shell: bash
+        run: |
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r33-baseline/toolchain.txt"
+      - name: Run single exact CPU raw line witness
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-baseline"
+          set +e
+          cargo test --locked -p tria-render --all-features --test r33_raw_line_coverage cpu_nonwriting_line_composites_once_per_source_segment_pixel -- --exact --nocapture --test-threads=1 > "$e/render.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/render.exit"
+          cat "$e/render.log"
+      - name: Require exact 24 fractional witnesses and 36 positive controls, named duplicate-blend red or observed no-gap
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/r33-baseline" <<'PY'
+          import json,re,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);log=(root/"render.log").read_text(errors="replace");rc=int((root/"render.exit").read_text().strip())
+          pol=("RawBlend","DebugScene","DebugOverlay"); rev=("true","false"); cases=("subpixel","fractional_diagonal")
+          def require(c,m):
+              if not c:raise ValueError(m)
+          def inv(rows,expected,n,label):
+              keys=[x[:n]for x in rows];require(len(keys)==len(set(keys))and set(keys)==expected,label+" inventory")
+          def rgba(s):
+              values=tuple(int(v.strip())for v in s.split(","))
+              require(len(values)==4 and all(0<=v<=255 for v in values),"malformed RGBA")
+              return values
+          def red(n):return (n,0,0,255)
+          def classify():
+              pattern=r" case=(\w+) policy=(\w+) reverse=(true|false) copies=([12]) alpha_bits=([0-9a-f]{8}) coverage=(\d+) pixel_diff=(\d+) depth_diff=(\d+) worker_exact=(true|false) actual=\[([0-9, ]+)\] reference=\[([0-9, ]+)\]"
+              witness=re.findall("R33_DDA_WITNESS"+pattern,log)
+              control=re.findall("R33_DDA_CONTROL"+pattern,log)
+              depths=re.findall(r"R33_DDA_DEPTH_CONTROL policy=(\w+) reverse=(true|false) pixel_diff=(\d+) depth_diff=(\d+) actual=\[([0-9, ]+)\] reference=\[([0-9, ]+)\]",log)
+              inv(witness,{(a,b,c,d,"3f000000")for a in cases for b in pol for c in rev for d in ("1","2")},5,"fractional witnesses")
+              controls={("integer_horizontal",b,c,d,"3f000000")for b in pol for c in rev for d in ("1","2")}
+              controls|={("subpixel",b,c,"1",a)for b in pol for c in rev for a in ("00000000","3f800000")}
+              controls|={(a,b,c,"1","3f000000")for a in cases for b in ("Opaque","Mask")for c in rev}
+              inv(control,controls,5,"alpha/depth-writing/integer control")
+              inv(depths,{(p,t)for p in ("RawBlend","DebugScene")for t in rev},2,"rejected-first depth")
+              for key,num in (("R33_DDA_WITNESS",24),("R33_DDA_CONTROL",32),("R33_DDA_DEPTH_CONTROL",4)):
+                  require(log.count(key+" ")==num,"unexpected/malformed extra "+key)
+              for c,p,t,n,a,coverage,diff,depth,worker,actual,reference in control:
+                  expected_red=0 if a=="00000000" else 255 if a=="3f800000"or p in("Opaque","Mask")else 188 if n=="1"else 225
+                  expected_cov=0 if expected_red==0 else 1 if c=="subpixel"else 5
+                  require(int(coverage)==expected_cov and diff==depth=="0"and worker=="true" and rgba(actual)==rgba(reference)==red(expected_red),"control numerical/coverage/depth mismatch")
+              for p,t,diff,depth,actual,reference in depths:
+                  require(diff==depth=="0"and rgba(actual)==rgba(reference)==(188,0,188,255),"rejected-first depth control mismatch")
+              for c,p,t,n,a,coverage,diff,depth,worker,actual,reference in witness:
+                  expected_red=188 if n=="1"else 225
+                  require(int(coverage)==(1 if c=="subpixel"else 5)and depth=="0"and worker=="true"and rgba(reference)==red(expected_red),"witness positive coverage/reference/depth")
+                  if rc==0:require(diff=="0"and rgba(actual)==rgba(reference),"passing result differs")
+                  else:require(diff=="1"and rgba(actual)==red(225 if n=="1"else 248),"not exact duplicate-blend witness")
+              marker="raw non-writing DDA must composite each source segment at most once per covered pixel"
+              expected_summary="R33_DDA_SUMMARY witnesses=24 differing="+("0"if rc==0 else"24")+" controls=36"
+              require(log.count("R33_DDA_SUMMARY ")==1 and expected_summary in log,"wrong aggregate diagnostic")
+              if rc==0:
+                  require(re.search(r"test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",log)and marker not in log and "panicked at"not in log,"no-gap completion mismatch")
+                  status="observed_no_gap"
+              else:
+                  require(rc==101 and log.count(marker)==1 and len(re.findall(r"\bpanicked at\b",log))==1 and re.search(r"(?m)^\s*left:\s*24\s*$",log)and re.search(r"(?m)^\s*right:\s*0\s*$",log),"wrong terminal expected assertion")
+                  require(re.search(r"test result: FAILED\. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out",log)and re.search(r"(?m)^\s+cpu_nonwriting_line_composites_once_per_source_segment_pixel\s*$",log),"wrong named Rust failure")
+                  status="confirmed_guarded_red"
+              return {"status":status,"exit":rc,"witnesses":witness,"controls":control,"depth_controls":depths,"summary":expected_summary}
+          try:receipt=classify()
+          except Exception as err:receipt={"status":"inconclusive","exit":rc,"reason":str(err)}
+          (root/"render-classification.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print(json.dumps(receipt,indent=2))
+          sys.exit(1 if receipt["status"]=="inconclusive" else 0)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r33-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r33-render
+          path: ${{ runner.temp }}/r33-baseline
+          if-no-files-found: error
+  web:
+    name: Standalone texture transport opt-in guarded baseline (existing R32 dual modules)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r33-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper ancestry and detach test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-baseline"
+          mkdir -p "$e"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r33-guarded-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd"
+          test "$(git rev-parse HEAD)" = "4571c57f5ec4d1ebf594d14f1b3a6de7c3f544cd"
+          test "$(git rev-parse HEAD^{tree})" = "06eab7db489c4473fd93c66462f51f17c872ff3a"
+          test "$(git rev-parse HEAD^)" = "192e8e306df2a4d963b7bf609ad126c648b54b9c"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-assets/tests/r33_meshopt_fallback.rs
+          crates/tria-physics/tests/r33_near_parallel_obb_sat.rs
+          crates/tria-render/tests/r33_raw_line_coverage.rs
+          docs/evidence/r33-raw-line-coverage-test-design.md
+          packages/tria-web/test/r33-texture-transport.test.mjs
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          55a045bb73c207668b7cad3ced04e9bf91f66de1b96d0da2d9038571e6fd24b9  crates/tria-assets/tests/r33_meshopt_fallback.rs
+          7c1663ab8af8c4e22d3258ae3e9675c296cb00df25094383d6e3e6d0f92f5dba  crates/tria-physics/tests/r33_near_parallel_obb_sat.rs
+          5923c74f87bfe58104660d4b63b63176418815f7c74c0a314368de02809f9c14  crates/tria-render/tests/r33_raw_line_coverage.rs
+          2aed49ba271f6360961cffe3f290a1af2dad79757117d3dc7d1decf87ede80a1  docs/evidence/r33-raw-line-coverage-test-design.md
+          e13971b06ea78834b8302823028aff1fe2c21d862b30808db939a6593486a2e1  packages/tria-web/test/r33-texture-transport.test.mjs
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-assets/tests/r33_meshopt_fallback.rs crates/tria-physics/tests/r33_near_parallel_obb_sat.rs crates/tria-render/tests/r33_raw_line_coverage.rs docs/evidence/r33-raw-line-coverage-test-design.md packages/tria-web/test/r33-texture-transport.test.mjs > "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 275bb5b1a3bc9d616a5e1073a0a3c530451207e4	crates/tria-assets/tests/r33_meshopt_fallback.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 107980633edb4a9357f22a217afe4017bcc661eb	crates/tria-physics/tests/r33_near_parallel_obb_sat.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 2ffcf7ff0d8a4d65c1a303d0e04649071e39b6e8	crates/tria-render/tests/r33_raw_line_coverage.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 695fcce93fd1a3e04758b0deaad7d2a17954e559	docs/evidence/r33-raw-line-coverage-test-design.md' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 1b02a06eebfacf9cd920c846e6fba4d31dcd2182	packages/tria-web/test/r33-texture-transport.test.mjs' "$e/source-fixtures.git-tree.txt"
+          git diff --exit-code HEAD^ HEAD -- packages/tria-web/src packages/tria-web/wasm
+          printf '%s\n' 'Test-only source checkpoint: five added fixtures/design paths. Prior R32 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh build. Original committed R32 runtime bytes reused.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Verify exact committed R32 dual modules unchanged (no build or install)
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-baseline"
+          node --version | tee "$e/node-version.txt"
+          cat <<'HASHES' > "$e/r32-runtime.sha256"
+          d8b6ae8eeafcf0aa5ed84a05b278109d21a1dc80dd92445cec03a3629c94aec3  packages/tria-web/wasm/tria_wasm_bg.wasm
+          7a371e7c370357aa0b42b904812e70d86c232e68f04c288f098636283966dcaa  packages/tria-web/wasm/tria_wasm_gpu_bg.wasm
+          676dace3db593929f51a324fe3cdf7e5b735f0f6e311f279670624cb3dbf0355  packages/tria-web/wasm/BUILD_BINDING.json
+          c5a2897880abb22bc2a944fbf20f08ac9101163b27569467e4f7eecbf3babce4  packages/tria-web/wasm/SOURCES.sha256
+          HASHES
+          sha256sum -c "$e/r32-runtime.sha256"
+          python3 -B scripts/web_sources.py | tee "$e/web-binding.log"
+          grep -Fx 'Bound 208 source files and 11 generated files' "$e/web-binding.log"
+      - name: Run 14 exact Node test-only witnesses against existing modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r33-baseline"
+          set +e
+          node --test --test-reporter=tap packages/tria-web/test/r33-texture-transport.test.mjs > "$e/web.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/web.exit"
+          cat "$e/web.log"
+      - name: Require two legacy positives and 12 exact opt-in opt-out assertion witnesses or observed no-gap
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/r33-baseline" <<'PY'
+          import json,re,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);s=(root/"web.log").read_text(errors="replace");rc=int((root/"web.exit").read_text().strip())
+          prefixes=["cpu","asset-enabled CPU"]
+          suffixes=[
+          "legacy two-argument texture URL load retains exact pixels, bytes, close and HTTP error",
+          "opt-in texture exact bytes, HTTP rejection and original decode error are preserved",
+          "opt-in invalid limits and pre-aborted texture signal reject before fetching",
+          "opt-in texture source limit charges actual stream bytes and stops before decoding",
+          "aborting texture source body cancels the reader before decode or upload",
+          "abort while bitmap decoding is pending rejects promptly and closes the late result once",
+          "bitmap fulfillment microtask races cancel before upload and transfer cleanup once"]
+          def require(c,m):
+              if not c:raise ValueError(m)
+          def line(b,num):return re.search(r"r33-texture-transport\.test\.mjs:"+str(num)+r":\d+",b)
+          def field(b,k,v):return re.search(r"(?m)^\s+"+k+r":\s*"+v+r"\s*$",b)
+          def assertion(b,marker,actual,expected,location):
+              require(marker in b if marker else True,"wrong assertion marker")
+              require(field(b,"actual",actual)and field(b,"expected",expected),"wrong assertion values")
+              require(all(line(b,x)for x in location),"wrong assertion stack location")
+          def classify():
+              expected={p+": "+x for p in prefixes for x in suffixes}
+              rows=list(re.finditer(r"(?m)^(ok|not ok) (\d+) - (.+)$",s))
+              require(len(rows)==14 and len({x[3]for x in rows})==14 and set(x[3]for x in rows)==expected and [int(x[2])for x in rows]==list(range(1,15)),"wrong exact TAP test inventory")
+              blocks={x[3]:(x[1],s[x.start():rows[i+1].start()if i+1<len(rows)else len(s)])for i,x in enumerate(rows)}
+              def counts(p,f):
+                  for k,v in (("tests",14),("pass",p),("fail",f),("cancelled",0),("skipped",0),("todo",0)):
+                      require(re.findall(r"(?m)^# "+k+r" (\d+)\s*$",s)==[str(v)],"wrong TAP count:"+k)
+              if rc==0:
+                  counts(14,0);require(all(x[0]=="ok"for x in blocks.values()),"no-gap includes failure");status="observed_no_gap"
+              else:
+                  require(rc==1,"wrong Node exit");counts(2,12)
+                  for p in prefixes:
+                      require(blocks[p+": "+suffixes[0]][0]=="ok","legacy positive missing")
+                      for i,x in enumerate(suffixes[1:],1):
+                          result,b=blocks[p+": "+x]
+                          require(result=="not ok"and "ERR_ASSERTION" in b,"not exact assertion failure: "+x)
+                          if i==1:
+                              assertion(b,"opt-in transport must pass a live fetch signal","false","true",[])
+                              require(line(b,185)or line(b,186),"wrong fetch signal assertion site")
+                          elif i==2:
+                              require("invalid/pre-aborted opt-in texture must not fetch" in b and line(b,203) and re.search(r"(?m)^\s*-\s*\[\]\s*$",b),"wrong invalid input guard")
+                              # Node TAP serializes arrays as numeric YAML keys under actual.
+                              actual=re.search(r"(?ms)^\s+actual:\s*\n(.*?)(?=^\s+(?:operator|stack|at|duration_ms):|\Z)",b)
+                              require(actual is not None,"missing actual five-request array")
+                              keys=re.findall(r"(?m)^\s+([0-9]+):\s*$",actual[1])
+                              require(keys==list("01234") and len(re.findall(r"(?m)^\s+input:\s*['\"]?https://texture-transport\.invalid/pixel\.png['\"]?\s*$",actual[1]))==5,"wrong request array inventory")
+                          elif i==3:assertion(b,None,"true","false",[220])
+                          elif i==4:assertion(b,"caller abort must reject, not return a texture id","true","false",[124,238])
+                          elif i==5:assertion(b,"do not wait for non-abortable bitmap decoding","false","true",[269])
+                          elif i==6:assertion(b,"caller abort must reject, not return a texture id","true","false",[124,326])
+                  status="confirmed_guarded_red"
+              return {"status":status,"exit":rc,"tests":[{"name":x[3],"outcome":x[1]}for x in rows]}
+          try:receipt=classify()
+          except Exception as err:receipt={"status":"inconclusive","exit":rc,"reason":str(err)}
+          (root/"web-classification.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print(json.dumps(receipt,indent=2))
+          sys.exit(1 if receipt["status"]=="inconclusive" else 0)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r33-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r33-web
+          path: ${{ runner.temp }}/r33-baseline
+          if-no-files-found: error
