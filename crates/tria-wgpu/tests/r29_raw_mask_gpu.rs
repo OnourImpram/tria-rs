@@ -91,10 +91,7 @@ fn raw_points_and_lines_apply_explicit_mask_before_color_and_depth() {
                     );
                 }
                 if equality != 0 || zero_equality != 0 || uncovered != 0 || witness != 0 {
-                    failures.push(format!(
-                        "{tier:?} {sample_count}× {shape:?} {}",
-                        alpha.name
-                    ));
+                    failures.push(format!("{tier:?} {sample_count}× {shape:?} {}", alpha.name));
                 }
             }
         }
@@ -112,7 +109,9 @@ fn raw_points_and_lines_apply_explicit_mask_before_color_and_depth() {
                 "Opaque must ignore vertex alpha"
             );
             if count_diff(&masked, &back) != 0 {
-                failures.push(format!("{tier:?} {sample_count}× {shape:?} explicit zero mask"));
+                failures.push(format!(
+                    "{tier:?} {sample_count}× {shape:?} explicit zero mask"
+                ));
             }
         }
         for shape in [Shape::Line, Shape::NearClipped, Shape::NearClippedReversed] {

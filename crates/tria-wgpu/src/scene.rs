@@ -1936,9 +1936,7 @@ mod tests {
         };
         let meshes = [
             Arc::new(MeshData::plane(1., 1.).unwrap()),
-            Arc::new(
-                MeshData::from_lines(vec![vertex(-0.5), vertex(0.5)], vec![0, 1]).unwrap(),
-            ),
+            Arc::new(MeshData::from_lines(vec![vertex(-0.5), vertex(0.5)], vec![0, 1]).unwrap()),
             Arc::new(MeshData::from_points(vec![vertex(0.)], vec![0]).unwrap()),
         ];
         let mut scene = Scene::new();
