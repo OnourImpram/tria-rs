@@ -2,6 +2,26 @@
   "name": "@tria-rs/web",
   "version": "1.0.0",
   "description": "TypeScript SDK for Tria.rs: scenes in WebAssembly, drawn on the CPU, WebGPU or WebGL2",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OnourImpram/tria-rs.git",
+    "directory": "packages/tria-web"
+  },
+  "homepage": "https://github.com/OnourImpram/tria-rs#readme",
+  "bugs": {
+    "url": "https://github.com/OnourImpram/tria-rs/issues"
+  },
+  "keywords": [
+    "rust",
+    "webassembly",
+    "wasm",
+    "webgpu",
+    "webgl2",
+    "3d",
+    "rendering",
+    "gltf",
+    "physics"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

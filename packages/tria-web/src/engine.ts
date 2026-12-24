@@ -1,6 +1,6 @@
 /// <reference lib="esnext.disposable" preserve="true" />
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm.js";
-import { FrameLoop, OrbitControls } from "./controls.ts";
+import { FrameLoop, OrbitControls, trackRendererLoop, untrackRendererLoop } from "./controls.ts";
 import { fetchBytes, readPixels } from "./images.ts";
 import { localTypedView, requiredTypedView } from "./views.ts";
 import {
@@ -1607,7 +1607,8 @@ export abstract class EngineBase {
    *
    * It runs {@link update} first and draws with `options.renderer` afterwards. The loop rests
    * while the page is hidden, without a jump in time after that, and ends with `stop()`, when
-   * the engine or the renderer is freed, or when `frame` throws.
+   * the engine or SDK GPU renderer is freed, or when `frame` throws. A custom renderer's
+   * `"freed"` state ends the loop before the next frame.
    */
   animate(frame: (dt: number, time: number) => void, options: AnimateOptions<this> = {}): FrameLoop {
     checkOptions("animate", options, { renderer: true });
@@ -1620,9 +1621,13 @@ export abstract class EngineBase {
         if (!this.freed && renderer?.state !== "freed") renderer?.render(this);
       },
       () => !this.freed && renderer?.state !== "freed",
-      () => this.loops.delete(loop),
+      () => {
+        this.loops.delete(loop);
+        untrackRendererLoop(renderer, loop);
+      },
     );
     this.loops.add(loop);
+    trackRendererLoop(renderer, loop);
     return loop;
   }
 

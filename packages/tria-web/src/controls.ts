@@ -195,6 +195,37 @@ export class OrbitControls implements Disposable {
   }
 }
 
+// Only SDK-owned renderers register here. Structural custom renderers keep
+// their existing state polling; they cannot notify us when freed. The weak
+// key owns only its live loops, which unregister on every stop path.
+const rendererLoops = new WeakMap<object, Set<FrameLoop>>();
+
+/** @internal Registers a live SDK renderer for immediate loop cleanup. */
+export function registerRendererOwner(renderer: object): void {
+  rendererLoops.set(renderer, new Set());
+}
+
+/** @internal Associates a loop with a registered renderer, if any. */
+export function trackRendererLoop(renderer: object | undefined, loop: FrameLoop): void {
+  if (renderer) rendererLoops.get(renderer)?.add(loop);
+}
+
+/** @internal Removes a stopped loop from its registered renderer. */
+export function untrackRendererLoop(renderer: object | undefined, loop: FrameLoop): void {
+  if (renderer) rendererLoops.get(renderer)?.delete(loop);
+}
+
+/** @internal Immediately ends all loops of a renderer that has been freed. */
+export function stopRendererLoops(renderer: object): void {
+  const loops = rendererLoops.get(renderer);
+  if (!loops) return;
+  // Remove the owner first: stop() unregisters the loop and can run from
+  // inside a callback. No stale renderer can affect a replacement owner.
+  rendererLoops.delete(renderer);
+  for (const loop of loops) loop.stop();
+  loops.clear();
+}
+
 /** Longest step in seconds, so that nothing jumps after a pause. */
 const LONGEST_STEP = 0.1;
 
@@ -219,7 +250,8 @@ export class FrameLoop implements Disposable {
     this.#visibility();
   }
 
-  /** False after `stop()` and after the engine or renderer was freed. */
+  /** False after `stop()` or when the engine or SDK GPU renderer is freed.
+   * A custom renderer's state is polled before the next frame. */
   get running(): boolean {
     return this.#running;
   }

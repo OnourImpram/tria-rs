@@ -3,15 +3,55 @@
 TypeScript SDK for **Tria.rs v1.0.0**. The scene, physics, particles and splats live in
 WebAssembly, and the picture is drawn on the GPU or on the CPU.
 
-| Import | Draws with | glTF models | WebAssembly | gzip |
-|---|---|---|---|---|
-| `@tria-rs/web` | CPU, also in Node | no | 1.3 MB | 430 kB |
-| `@tria-rs/web/gpu` | WebGPU, WebGL2 and CPU | yes | 4.4 MB | 1521 kB |
+| Import | Draws with | glTF models |
+|---|---|---|
+| `@tria-rs/web` | CPU, also in Node | no |
+| `@tria-rs/web/gpu` | WebGPU, WebGL2 and CPU | yes |
 
-Both have the same `TriaEngine`, but only the second one has `engine.models`, because the file
-and image decoders alone take 1.9 MB in the first. They are separate modules, so CPU users do
-not download the GPU renderer. In Node the second one works as well. Import everything from one of them, not from both. The sizes are those of the
-`.wasm` files on 22 December 2026, with `gzip -9`.
+Both have the same `TriaEngine`, but only the second module has `engine.models`.
+In a browser the selected entry point loads its own WASM; a CPU-only import does not
+initialize the GPU-capable module. **The npm tarball contains both modules**, so an npm
+installation downloads both. Import a scene's engine and renderer from one module,
+not both. In Node the GPU-capable module can also draw on the CPU.
+
+This is an ESM package (`import`), not a CommonJS `require()` entry point. The
+examples and source tests below use Node 22.18 or later. The installed-package
+release gate records the actual Node and TypeScript versions it exercises; no
+untested minimum engine version is declared in the manifest.
+
+### First render in Node (no fixture, browser or GPU)
+
+From a project directory, install an available release tarball, then run the
+included example:
+
+```sh
+npm install /path/to/tria-rs-web-1.0.0.tgz
+node node_modules/@tria-rs/web/examples/first.mjs tria-first-output
+```
+
+This uses only the public CPU entry point and a generated sphere. Open
+`tria-first-output/first.png`; `witness.json` records the render size, actual
+CPU backend, changed pixels and screen extent, geometric center hit and image hashes. In a
+built source checkout the equivalent command, from the repository root, is
+`node packages/tria-web/examples/first.mjs tria-first-output`.
+The pack-and-install release test proves local tarball use, not public npm
+registry availability, package ownership or publication.
+
+### Measure the installed module sizes
+
+Inspect the exact local `.wasm` bytes instead of relying on a size table from an
+older build:
+
+```sh
+node node_modules/@tria-rs/web/examples/wasm-size.mjs
+```
+
+From a source checkout, use `node packages/tria-web/examples/wasm-size.mjs`.
+The JSON reports uncompressed bytes, reference gzip level-9 bytes, hashes and
+zlib version. It is not a measured HTTP transfer: server compression, JS glue,
+cache state and bundler settings affect the bytes a browser transfers. The
+release test records compressed npm tarball size, unpacked file inventory and
+actual per-module byte measurements in `dist/npm/web-package-report.json`.
 
 ## On a canvas with the GPU
 
@@ -708,8 +748,8 @@ initTriaSync(readFileSync(new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wa
 
 No window, browser or GPU needed. The model-loading API lives in `@tria-rs/web/gpu`,
 whose `renderCpu()` uses the Rust software renderer. Use the project's small synthetic
-[`ribbon.glb`](../../crates/tria-assets/fixtures/ribbon.glb) fixture (2,664 bytes,
-created by [`build_ribbon.py`](../../crates/tria-assets/fixtures/build_ribbon.py),
+`crates/tria-assets/fixtures/ribbon.glb` fixture (2,664 bytes,
+created by `crates/tria-assets/fixtures/build_ribbon.py` in the [source repository](https://github.com/OnourImpram/tria-rs),
 Tria.rs Contributors, MIT OR Apache-2.0; see [LICENSE-MIT](LICENSE-MIT) and
 [LICENSE-APACHE](LICENSE-APACHE)). It has a two-joint skin, a morph target and the
 one-second **Lift and billow** clip. There are no third-party model downloads.
@@ -800,9 +840,14 @@ checks its integrity without asserting a fresh compilation. CI, source ZIPs and 
 the fresh `--build` mode. A fresh build can recreate missing known Web-generated files in a checkout; missing Rust inputs or extra generated files remain errors. From a checkout, npm prepack also runs the Rust source check; from a standalone
 package it can verify the recorded generated outputs only. After rebuilding in a checkout, stage the
 new `wasm/BUILD_BINDING.json` and `wasm/SOURCES.sha256` and generated modules before packaging.
-`TRIA_PAGE=web node scripts/browser-smoke.cjs` draws the example in a browser with Playwright. [Release controls](../../docs/RELEASE_VALIDATION.md) describes forced backends and the flat-canvas negative control.
+`TRIA_PAGE=web node scripts/browser-smoke.cjs` draws the example in a browser with Playwright. `docs/RELEASE_VALIDATION.md` in the [source repository](https://github.com/OnourImpram/tria-rs) describes forced backends and the flat-canvas negative control.
 
-From the repository root, `python3 scripts/npm_consumer.py` packs a fresh copy without prebuilt JavaScript, installs only that tarball in a clean consumer, and renders through both exported entry points.
+From the repository root, `python3 scripts/npm_consumer.py` packs a clean tracked-source
+stage without prebuilt JavaScript and rejects extra, missing, unsafe or changed tarball
+members. It installs only that tarball in a clean consumer, checks the actual emitted
+declarations with strict Bundler and NodeNext TypeScript settings, renders through both
+exported entry points, runs the fixture-free first image and animated ribbon examples,
+and writes the byte-derived `web-package-report.json`. It does not publish to npm.
 
 ## Licences
 

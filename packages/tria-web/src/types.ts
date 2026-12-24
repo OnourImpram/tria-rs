@@ -635,8 +635,9 @@ export interface OrbitOptions {
 /** What {@link EngineBase.animate} needs besides the callback. */
 export interface AnimateOptions<Engine> {
   /**
-   * Drawn after each callback, a `GpuRenderer` for example. The loop ends when it is freed.
-   * Without it the callback draws.
+   * Drawn after each callback, a `GpuRenderer` for example. Freeing a `GpuRenderer`
+   * immediately ends its loops. A custom renderer's `"freed"` state is polled before
+   * the next frame. Without a renderer the callback draws.
    */
   renderer?: FrameRenderer<Engine>;
 }
@@ -645,7 +646,7 @@ export interface AnimateOptions<Engine> {
 export interface FrameRenderer<Engine> {
   /** Draws the scene with its camera. */
   render(engine: Engine): unknown;
-  /** `"freed"` ends the loop. */
+  /** `"freed"` ends the loop before the next frame. SDK GPU renderers stop immediately. */
   readonly state?: string;
 }
 

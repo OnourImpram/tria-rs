@@ -1,0 +1,76 @@
+name: R28 SDK and packed npm candidate validation
+on:
+  push:
+    branches: [hezarfen/r28-npm-sdk-validation]
+permissions:
+  contents: read
+jobs:
+  actual-sdk-and-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact R27 generated inputs and pinned compiler
+        run: |
+          set -euo pipefail
+          base=b8f4f6aac2f30287ff8eed69f4b8f1c555fe9291
+          test "$(git rev-parse "$base^{tree}")" = 8e706af9347aa58928e3bb48d53966e642279309
+          git diff --exit-code "$base" HEAD -- crates apps packages/tria-web/wasm
+          mkdir -p dist/r28-npm-evidence
+          git rev-parse HEAD HEAD^{tree} | tee dist/r28-npm-evidence/source.txt
+          python3 scripts/web_sources.py 2>&1 | tee dist/r28-npm-evidence/binding.log
+          npm install --no-save --no-package-lock typescript@6.0.2
+          npx tsc --version | tee -a dist/r28-npm-evidence/source.txt
+          grep -F 'Version 6.0.2' dist/r28-npm-evidence/source.txt
+      - name: Actual SDK test suite
+        run: |
+          set -euo pipefail
+          npx tsc -p packages/tria-web
+          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs 2>&1 | tee dist/r28-npm-evidence/sdk.log
+          grep -F 'fail 0' dist/r28-npm-evidence/sdk.log
+          grep -F 'skipped 0' dist/r28-npm-evidence/sdk.log
+      - name: Strict actual packed consumer and deterministic first-use receipt
+        run: |
+          set -euo pipefail
+          python3 scripts/test_npm_package_inventory.py 2>&1 | tee dist/r28-npm-evidence/inventory.log
+          python3 scripts/npm_consumer.py --out dist/npm 2>&1 | tee dist/r28-npm-evidence/npm.log
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path('dist/npm');r=json.loads((root/'web-package-report.json').read_text())
+          b=json.loads(Path('packages/tria-web/wasm/BUILD_BINDING.json').read_text())
+          assert b['mode']=='fresh_build' and r['name']=='@tria-rs/web' and r['version']=='1.0.0'
+          p=root/r['archive']; assert p.stat().st_size==r['archiveBytes']
+          assert hashlib.sha256(p.read_bytes()).hexdigest()==r['archiveSha256']
+          assert r['unpackedBytes']==sum(x['bytes'] for x in r['files'])
+          assert len(r['files'])==len({x['path'] for x in r['files']})==61
+          assert r['toolchain']['typescript']=='Version 6.0.2'
+          for key in ('cpu','gpu'):
+              info=r['wasm'][key]; path=Path('packages/tria-web/wasm')/info['file']
+              assert info['sha256']==hashlib.sha256(path.read_bytes()).hexdigest()==b['outputs'][path.as_posix()]
+              assert info['bytes']==path.stat().st_size and info['gzipBytes']>0
+          w=r['firstCpuWitness']; lo,hi=w['pixelBounds']['min'],w['pixelBounds']['max']
+          assert w['backend']=='cpu' and w['viewport']==[192,144] and w['hit']['node']=='Copper sphere'
+          assert 0<w['changedPixels']<192*144 and 0<lo[0]<=hi[0]<191 and 0<lo[1]<=hi[1]<143
+          assert w['rgbaSha256']=='959afd979bad860c94d64bfcaa99d0a0eab2f5934c73aba8c30af90af515d778'
+          assert w['pngSha256']=='6f8a857de2f0509ba54438a25f5dc6efc3de3c7535b993255af9a0d1a4284032'
+          assert len(r['ribbonWitness']['poses'])==3
+          print(r['archiveSha256'],r['archiveBytes'],r['unpackedBytes'],len(r['files']),r['toolchain'])
+          print(w['rgbaSha256'],w['pngSha256'],w['pixelBounds'])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r28-sdk-npm-evidence
+          path: |
+            dist/r28-npm-evidence/
+            dist/npm/
+          if-no-files-found: error

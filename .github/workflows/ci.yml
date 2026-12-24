@@ -1,6 +1,8 @@
 name: Tria quality and distribution
 on:
   push:
+    # Temporary package-only validation; normal gates run on the final integrated candidate.
+    branches-ignore: [hezarfen/r28-npm-sdk-validation]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -20,6 +22,7 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: python scripts/test_release_quality.py
       - run: python scripts/test_package_inventory.py
+      - run: python scripts/test_npm_package_inventory.py
       - run: python scripts/test_web_sources.py
       - run: python scripts/test_dependency_inventory.py
       - run: python scripts/test_native_readback_evidence.py
