@@ -1,0 +1,121 @@
+name: R32 raw BLEND follow-up unit format and Clippy only
+
+on:
+  push:
+    branches: ["hezarfen/r32-raw-blend-unit-format"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scoped:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_TARGET_DIR: target
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.101.0
+          components: rustfmt, clippy
+      - name: Verify helper-only lineage and detach exact source
+        shell: bash
+        run: |
+          mkdir -p dist/r32-raw-blend-unit-format
+          {
+            rustc -Vv
+            cargo -V
+            git rev-parse HEAD HEAD^ 'HEAD^{tree}' 'HEAD^1^{tree}'
+            git diff --name-only HEAD^ HEAD
+          } | tee dist/r32-raw-blend-unit-format/source.txt
+          test "$(git rev-parse HEAD^)" = 4743960fada29e8bcc932903507870f4d7ba1c3b
+          test "$(git rev-parse 'HEAD^1^{tree}')" = 9beea282bb8c208e88efbe6f6e5447ffccb032bd
+          test "$(git diff --name-only HEAD^ HEAD)" = "$(printf '%s\n%s' .github/workflows/ci.yml .github/workflows/r32-raw-blend-unit-format.yml)"
+          git switch --detach 4743960fada29e8bcc932903507870f4d7ba1c3b
+          test "$(git rev-parse HEAD)" = 4743960fada29e8bcc932903507870f4d7ba1c3b
+          test "$(git rev-parse 'HEAD^{tree}')" = 9beea282bb8c208e88efbe6f6e5447ffccb032bd
+          git diff --quiet
+          git diff --cached --quiet
+          test -z "$(git status --porcelain --untracked-files=no)"
+          {
+            echo "DETACHED EXACT TEST SOURCE"
+            git rev-parse HEAD 'HEAD^{tree}'
+            echo "tracked_worktree_clean=true"
+          } | tee -a dist/r32-raw-blend-unit-format/source.txt
+      - name: Configure build dependencies only
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+      - name: Exact regular unit and shader controls, format and strict lint
+        shell: bash
+        run: |
+          set -o pipefail
+          set +e
+          out=dist/r32-raw-blend-unit-format
+          : > "$out/rc.txt"
+          run_case() {
+            name=$1
+            shift
+            "$@" 2>&1 | tee "$out/$name.log"
+            rc=$?
+            printf '%s=%s\n' "$name" "$rc" | tee -a "$out/rc.txt"
+          }
+          # Deliberately do not re-run the already executed named actual
+          # renderer/runtime suites. This is the fixture/formatter follow-up.
+          run_case unit cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib --test wave0_webgl2_spike -- --nocapture --test-threads=1
+          run_case clippy-render cargo clippy --locked -p tria-render --all-features --all-targets -- -D warnings
+          run_case clippy-gpu cargo clippy --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --all-targets -- -D warnings
+          run_case fmt-core cargo fmt --manifest-path crates/tria-render/Cargo.toml --all -- --check
+          run_case fmt-gpu cargo fmt --manifest-path crates/tria-wgpu/Cargo.toml --all -- --check
+          python3 - <<'PY' 2>&1 | tee "$out/guard.log"
+          import json
+          import pathlib
+          import re
+
+          root=pathlib.Path("dist/r32-raw-blend-unit-format")
+          expected=("unit","clippy-render","clippy-gpu","fmt-core","fmt-gpu")
+          lines=(root/"rc.txt").read_text().splitlines()
+          rc={k:int(v) for k,v in (line.split("=",1) for line in lines)}
+          assert len(lines)==len(expected) and set(rc)==set(expected), rc
+          log=(root/"unit.log").read_text()
+          result=re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;",log)
+          required=(
+              "raw_blend_joins_stable_transparent_order_without_mask_markers",
+              "raw_mask_line_buffer_runs_preserve_original_group_order",
+              "shared_material_rows_are_exact_and_first_seen_for_every_draw_pass",
+              "styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback",
+              "wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets",
+          )
+          receipt={
+              "tested_source":"4743960fada29e8bcc932903507870f4d7ba1c3b",
+              "source_tree":"9beea282bb8c208e88efbe6f6e5447ffccb032bd",
+              "rc":rc,"regular_lib_and_shader_test_counts":result,
+              "named_passes":{n:(n+" ... ok" in log) for n in required},
+              "scope":"follow-up regular GPU library unit/Naga GLSL source tests and strict lint/format only; original actual renderer controls belong to d163b4f; no actual adapter runtime in this follow-up"
+          }
+          (root/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          assert rc==dict.fromkeys(expected,0), rc
+          assert result==[("42","0","15"),("6","0","0")], result
+          assert all(receipt["named_passes"].values()),receipt["named_passes"]
+          assert "test result: FAILED" not in log and "NOT RUN:" not in log
+          print("R32_UNIT_FORMAT_CLIPPY_GREEN regular_lib=42 ignored_adapter=15 shader=6")
+          PY
+          exit $?
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r32-raw-blend-unit-format
+          path: dist/r32-raw-blend-unit-format/
+          if-no-files-found: error
+          retention-days: 30
