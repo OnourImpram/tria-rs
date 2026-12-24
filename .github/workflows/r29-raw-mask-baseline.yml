@@ -1,0 +1,107 @@
+name: R29 raw primitive MASK expected-red baseline
+on:
+  push:
+    branches: [hezarfen/r29-raw-mask-baseline-v2]
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: '2'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: never
+  WGPU_BACKEND: vulkan
+jobs:
+  raw-mask-native-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact source and real software Vulkan
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r29-raw-mask-red
+          test "$(git rev-parse HEAD^)" = 75c8dfcf4d51984b2861e3e0f76f141bdce1c640
+          test "$(git rev-parse HEAD^^{tree})" = 91e1e4a793913ed5eb534686ac666c498233ee44
+          git rev-parse HEAD HEAD^ HEAD^^{tree} | tee dist/r29-raw-mask-red/source.txt
+          rustc -Vv | tee -a dist/r29-raw-mask-red/source.txt
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers vulkan-tools libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" XDG_RUNTIME_DIR="$RUNNER_TEMP/r29-xdg"
+          mkdir -m700 "$XDG_RUNTIME_DIR"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nXDG_RUNTIME_DIR=%s\n' "$icd" "$icd" "$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          vulkaninfo --summary 2>&1 | tee dist/r29-raw-mask-red/vulkan.log
+          grep -E 'deviceType[[:space:]]*=[[:space:]]*PHYSICAL_DEVICE_TYPE_CPU' dist/r29-raw-mask-red/vulkan.log
+          grep -Ei 'deviceName[[:space:]]*=.*llvmpipe' dist/r29-raw-mask-red/vulkan.log
+      - name: Guarded native CPU expected-red witness
+        run: |
+          set -euo pipefail
+          set +e
+          cargo test --locked -p tria-render --test r29_raw_mask -- --nocapture --test-threads=1 2>&1 | tee dist/r29-raw-mask-red/cpu.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          printf 'cpu_rc=%s\n' "$rc" | tee dist/r29-raw-mask-red/cpu-rc.txt
+          test "$rc" -eq 101
+          grep -F 'R29 raw MASK coverage failures:' dist/r29-raw-mask-red/cpu.log
+          grep -F 'test result: FAILED. 0 passed; 2 failed' dist/r29-raw-mask-red/cpu.log
+          python - <<'PY'
+          import pathlib,re
+          text=pathlib.Path('dist/r29-raw-mask-red/cpu.log').read_text(errors='replace')
+          rows=re.findall(r'R29 CPU (\w+) (.+?) effective=\S+ visible=\((\d+), (\d+)\) lower_equal=\((\d+), (\d+)\) zero_equal=\((\d+), (\d+)\) above=\((\d+), (\d+)\) witness=\((\d+), (\d+)\)',text)
+          assert len(rows)==28, len(rows)
+          cases={'factor','vertex','product','fractional product','zero factor','zero vertex','one'}
+          assert {(shape,label) for shape,label,*_ in rows}=={(s,l) for s in ('Line','Point','NearClipped','NearClippedReversed') for l in cases}
+          red=0
+          for shape,label,*n in rows:
+              v,d,lo,ld,ze,zd,a,ad,w,wd=map(int,n)
+              assert v>0 and d>0 and lo==ld==ze==zd==0,(shape,label,n)
+              if label=='one': assert a==ad==w==wd==0,(shape,label,n)
+              else:
+                  assert a==v and ad==d and w==v and wd==d,(shape,label,n)
+                  red+=1
+          assert red==24
+          print('R29_CPU_EXPECTED_RED exact_cases=28 threshold_failures=24')
+          PY
+      - name: Guarded actual Vulkan expected-red witness in three negotiated modes
+        run: |
+          set -euo pipefail
+          set +e
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r29_raw_mask_gpu -- --ignored --nocapture --test-threads=1 2>&1 | tee dist/r29-raw-mask-red/gpu.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          printf 'gpu_rc=%s\n' "$rc" | tee dist/r29-raw-mask-red/gpu-rc.txt
+          test "$rc" -eq 101
+          grep -F 'R29 raw MASK coverage failures:' dist/r29-raw-mask-red/gpu.log
+          grep -F 'test result: FAILED. 0 passed; 1 failed' dist/r29-raw-mask-red/gpu.log
+          python - <<'PY'
+          import pathlib,re
+          text=pathlib.Path('dist/r29-raw-mask-red/gpu.log').read_text(errors='replace')
+          rows=re.findall(r'R29 GPU (WebGpuFull|WebGl2Downlevel) samples=(\d+) (\w+) (.+?) effective=\S+ visible=(\d+) lower_equal=(\d+) zero_equal=(\d+) above=(\d+) witness=(\d+)',text)
+          assert len(rows)==84,len(rows)
+          configs={('WebGpuFull','1'),('WebGpuFull','4'),('WebGl2Downlevel','1')}
+          cases={'factor','vertex','product','fractional product','zero factor','zero vertex','one'}
+          assert {(tier,samples,shape,label) for tier,samples,shape,label,*_ in rows}=={(t,n,s,l) for t,n in configs for s in ('Line','Point','NearClipped','NearClippedReversed') for l in cases}
+          for t,n in configs:
+              assert re.search(r'R29 '+t+r' samples='+n+r' .*device_type: Cpu.*backend: Vulkan',text),(t,n)
+          red=0
+          for tier,samples,shape,label,*nums in rows:
+              v,lo,ze,a,w=map(int,nums)
+              assert v>0 and lo==ze==0,(tier,samples,shape,label,nums)
+              if label=='one': assert a==w==0,(tier,samples,shape,label,nums)
+              else:
+                  assert a==v and w>0,(tier,samples,shape,label,nums)
+                  red+=1
+          assert red==72
+          assert 'llvmpipe' in text.lower()
+          print('R29_GPU_EXPECTED_RED exact_cases=84 threshold_failures=72 modes=3')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r29-raw-mask-native-baseline
+          path: dist/r29-raw-mask-red/
+          if-no-files-found: error

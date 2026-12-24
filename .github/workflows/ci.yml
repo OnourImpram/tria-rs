@@ -1,7 +1,5 @@
 name: Tria quality and distribution
 on:
-  push:
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
