@@ -1,0 +1,68 @@
+name: R29 raw per-segment extrema expected-red baseline
+on:
+  push:
+    branches: [hezarfen/r29-segment-extrema-baseline]
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: '2'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: never
+  WGPU_BACKEND: vulkan
+jobs:
+  raw-segment-extrema-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact source and real software Vulkan
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r29-segment-red
+          test "$(git rev-parse HEAD^)" = bce207593f25f7aab3b43eee3d28f6a57c6cd13c
+          test "$(git rev-parse HEAD^^{tree})" = 6a998822286514187811c82326234871998ca4ed
+          git rev-parse HEAD HEAD^ HEAD^^{tree} | tee dist/r29-segment-red/source.txt
+          rustc -Vv | tee -a dist/r29-segment-red/source.txt
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers vulkan-tools libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" XDG_RUNTIME_DIR="$RUNNER_TEMP/r29-xdg"
+          mkdir -m700 "$XDG_RUNTIME_DIR"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nXDG_RUNTIME_DIR=%s\n' "$icd" "$icd" "$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          vulkaninfo --summary 2>&1 | tee dist/r29-segment-red/vulkan.log
+          grep -E 'deviceType[[:space:]]*=[[:space:]]*PHYSICAL_DEVICE_TYPE_CPU' dist/r29-segment-red/vulkan.log
+          grep -Ei 'deviceName[[:space:]]*=.*llvmpipe' dist/r29-segment-red/vulkan.log
+      - name: Actual segment extrema red on original varying MASK path
+        run: |
+          set -euo pipefail
+          set +e
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r29_raw_mask_segments_gpu raw_mask_segment_extrema_are_not_mesh_wide_extrema -- --ignored --nocapture --test-threads=1 2>&1 | tee dist/r29-segment-red/segment.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          test "$rc" -eq 101
+          grep -F 'R29 exact segment extrema failures:' dist/r29-segment-red/segment.log
+          grep -F 'test result: FAILED. 0 passed; 1 failed' dist/r29-segment-red/segment.log
+          python - <<'PY'
+          import re,pathlib
+          text=pathlib.Path('dist/r29-segment-red/segment.log').read_text(errors='replace')
+          high=re.findall(r'R29_SEGMENT_MAX (WebGpuFull|WebGl2Downlevel) samples=(\d+) reverse=(true|false) cutoff=(\S+) difference=(\d+)',text)
+          low=re.findall(r'R29_SEGMENT_MIN (WebGpuFull|WebGl2Downlevel) samples=(\d+) reverse=(true|false) cutoff=0.4 difference=(\d+)',text)
+          point=re.findall(r'R29_POINT_SINGLETON (WebGpuFull|WebGl2Downlevel) samples=(\d+) cutoff=(\S+) difference=(\d+)',text)
+          assert len(high)==12 and len(low)==6 and len(point)==9,(len(high),len(low),len(point))
+          for rev in ('true','false'):
+              assert any(t=='WebGpuFull' and n=='4' and r==rev and float(c)==1.0 and int(d)>0 for t,n,r,c,d in high),(rev,high)
+          assert any(int(d)>0 for *_,d in low),low
+          assert all(int(d)==0 for *_,d in point),point
+          print('R29_SEGMENT_EXPECTED_RED max_rows=12 min_rows=6 point_rows=9')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r29-segment-extrema-baseline
+          path: dist/r29-segment-red/
+          if-no-files-found: error
