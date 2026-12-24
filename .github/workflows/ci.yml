@@ -1,6 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore: ['hezarfen/r29-clippy-first-fresh-web']
   pull_request:
   workflow_dispatch:
 permissions:
