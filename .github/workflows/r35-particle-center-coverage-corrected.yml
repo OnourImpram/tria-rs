@@ -1,0 +1,351 @@
+name: R35 exact scoped CPU textured billboard pixel-center correction
+on:
+  push:
+    branches: ["hezarfen/r35-particle-center-coverage-corrected"]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_TARGET_DIR: target
+      CARGO_TERM_COLOR: never
+    steps:
+      - name: Initialize evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r35-particle-corrected"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.101.0
+          components: rustfmt, clippy
+      - name: Verify exact helper ancestry, detach correction source and verify pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r35-particle-corrected"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "4fc1f3a5725876985db83803b53ca75a5972eb95"
+          test "$(git rev-parse 'HEAD^1^{tree}')" = "09a4f807d6f4c80e9f0eb200a4842cd1f055bede"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r35-particle-center-coverage-corrected.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git switch --detach "4fc1f3a5725876985db83803b53ca75a5972eb95"
+          test "$(git rev-parse HEAD)" = "4fc1f3a5725876985db83803b53ca75a5972eb95"
+          test "$(git rev-parse HEAD^{tree})" = "09a4f807d6f4c80e9f0eb200a4842cd1f055bede"
+          test "$(git rev-parse HEAD^)" = "a1d4f39848511f132490359a2126d284608c3c60"
+          test "$(git rev-parse 'HEAD^1^{tree}')" = "9f28f1d3273f5cc3b6a7306800899a1ad7bc67c1"
+          git diff --quiet
+          git diff --cached --quiet
+          test -z "$(git status --porcelain --untracked-files=no)"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" "tracked_worktree_clean=true" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/correction-paths.txt"
+          printf '%s\n' 'crates/tria-render/src/raster.rs' 'docs/PARTICLE_PIXEL_CENTER_COVERAGE.md' | LC_ALL=C sort | diff -u - "$e/correction-paths.txt"
+          git diff --exit-code HEAD^ HEAD -- crates/tria-render/tests/r35_particle_pixel_center_coverage.rs crates/tria-render/src/frame.rs crates/tria-render/src/software.rs
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          d58a3411c0f3e837b5ebe5c91a377c949e6f21bba4ef6ab47b00f2fd6a876fa8  crates/tria-render/src/raster.rs
+          a170eb46e79e8a0445df9292f269c734b85896fcd27476b9665bf4e447de88e6  crates/tria-render/tests/r35_particle_pixel_center_coverage.rs
+          9b99a53c3040708c0b1c63f5660853500245ae230a8e786b8dc5bb33af176cb0  crates/tria-render/src/frame.rs
+          e83f4d25d86c95edb4e23080487d34129860c68a385f3cfcee1b755d506e87e0  crates/tria-render/src/software.rs
+          fee674d47406c3d3fbc1e17d5ebaeb6ac95ac14d7c7e106a31d08378a5796417  crates/tria-render/Cargo.toml
+          b20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90  Cargo.lock
+          67d81287beae041b97f8c7b1f521046fcc3c63f44b75c6a71f0bda8d882e4f81  docs/PARTICLE_PIXEL_CENTER_COVERAGE.md
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-render/src/raster.rs crates/tria-render/tests/r35_particle_pixel_center_coverage.rs crates/tria-render/src/frame.rs crates/tria-render/src/software.rs crates/tria-render/Cargo.toml Cargo.lock docs/PARTICLE_PIXEL_CENTER_COVERAGE.md > "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 59135e6101fdb84fbd8fdd8486487074e99d4ce5	crates/tria-render/src/raster.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 2b48cf9c8b9ba4714bb1979992a9b01969ce79ee	crates/tria-render/tests/r35_particle_pixel_center_coverage.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob ae7310f93c1af9901ff64b2f899534c02c4a667a	crates/tria-render/src/frame.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob e3101af649c59c7a2b67c2eabe77b274957ba542	crates/tria-render/src/software.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 307f894c0f2deabbc69387ef57717b21e70f2c21	crates/tria-render/Cargo.toml' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 37d8ea46bd04722b3434788a4f4f0ecd7fb4065d	Cargo.lock' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob a854617c97d7c26a551cebe96ce1c266f3c500c7	docs/PARTICLE_PIXEL_CENTER_COVERAGE.md' "$e/source-fixtures.git-tree.txt"
+          cat "$e/source.txt" "$e/source-fixtures.git-tree.txt"
+          { rustc -Vv; cargo -V; rustfmt -V; cargo clippy -V; } | tee "$e/toolchain.txt"
+      - name: Preserve exact original baseline classifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r35-particle-corrected"
+          cat <<'PYTHON' > "$e/renderer-guard.py"
+          """Strict guarded R35 CPU particle coverage baseline classifier.
+          
+          Source-only parser. Pure Python standard library; no runtime/model claims.
+          Invocation: python3 guard.py <raw-log> <cargo-exit-integer> <receipt-json>.
+          Return 0 ONLY for confirmed_guarded_red or confirmed_no_gap. Caller must
+          check status explicitly for the intended baseline/fixed activity.
+          """
+          import json
+          import pathlib
+          import re
+          import sys
+          
+          TEST = "cpu_textured_billboards_cover_only_pixel_centers_inside_their_quad"
+          TERMINAL = "R35 textured particle quad has exterior pixels outside pixel-center geometry"
+          BLENDS = ("Alpha", "Additive")
+          G = {
+              "integer": (16, 16),
+              "quarter": (16, 25),
+              "opposite_quarter": (16, 25),
+              "half_edge": (16, 25),
+              "left_clipped": (8, 15),
+              "right_clipped": (8, 15),
+              "larger": (256, 289),
+              "perspective_integer": (16, 16),
+              "perspective_quarter": (16, 25),
+              "orthographic_quarter": (16, 25),
+          }
+          ROW = re.compile(
+              r"R35_PARTICLE_(WITNESS|CONTROL) case=(\w+) blend=(Alpha|Additive)"
+              r" sprite=(Solid|Quadrants\(ClampToEdge\)|Quadrants\(Repeat\))"
+              r" alpha_bits=(3f800000|3f000000|00000000) copies=(1|2)"
+              r" blocker=(None|Front|Equal|Behind) expected_coverage=(\d+)"
+              r" actual_coverage=(\d+) pixel_diff=(\d+) old_extra=(\d+)"
+              r" depth_diff=0 reference_exact=true inside_exact=true worker_exact=true"
+          )
+          PROCEDURAL = re.compile(
+              r"R35_PARTICLE_PROCEDURAL blend=(Alpha|Additive) coverage=9"
+              r" pixel_diff=0 depth_diff=0 worker_exact=true"
+          )
+          ZERO_SIZE = re.compile(
+              r"R35_PARTICLE_ZERO_SIZE blend=(Alpha|Additive) coverage=0"
+              r" pixel_diff=0 depth_diff=0 worker_exact=true"
+          )
+          END = re.compile(
+              r"R35_PARTICLE_GUARDS_OK witnesses=26 controls=14 procedural=2 zero_size=2"
+              r" failures=(0|26) exterior_pixel_diff_sum=(0|274)"
+          )
+          
+          def require(condition, label):
+              if not condition:
+                  raise ValueError(label)
+          
+          def expected_rows():
+              rows = {}
+              def add(case, blend, sprite, alpha, copies, blocker, expected, old):
+                  key = (case, blend, sprite, alpha, str(copies), blocker)
+                  require(key not in rows, "duplicate expected inventory")
+                  rows[key] = (expected, old)
+              for blend in BLENDS:
+                  for case, (expected, old) in G.items():
+                      add(case, blend, "Solid", "3f800000", 1, "None", expected, old)
+                  for sprite in ("Quadrants(ClampToEdge)", "Quadrants(Repeat)"):
+                      add("quarter", blend, sprite, "3f800000", 1, "None", 16, 25)
+                  for copies in (1, 2):
+                      add("integer", blend, "Solid", "3f000000", copies, "None", 16, 16)
+                      add("quarter", blend, "Solid", "3f000000", copies, "None", 16, 25)
+                  add("quarter", blend, "Solid", "00000000", 1, "None", 0, 0)
+                  for blocker, expected, old in (("Front", 0, 0), ("Equal", 0, 0), ("Behind", 16, 25)):
+                      add("quarter", blend, "Solid", "3f800000", 1, blocker, expected, old)
+              require(len(rows) == 40, "internal expected row inventory")
+              require(sum(a != b for a, b in rows.values()) == 26, "internal witness inventory")
+              require(sum(b - a for a, b in rows.values()) == 274, "internal exterior sum")
+              return rows
+          
+          def classify(log, rc):
+              """Only validated complete old-red or complete no-gap, never partial."""
+              try:
+                  return _classify(log, rc)
+              except Exception as error:
+                  return {"status": "inconclusive", "cargo_exit": rc, "reason": str(error)}
+          
+          def _classify(log, rc):
+              require(rc in (0, 101), "unexpected cargo exit")
+              require("NOT RUN" not in log, "explicit NOT RUN")
+              require(not re.search(r"(?m)^error: (?:could not compile|aborting|failed to)", log),
+                      "compile/infrastructure failure")
+              require(re.findall(r"(?m)^running (\d+) tests?\s*$", log) == ["1"],
+                      "one actually executed test")
+              require(re.findall(r"(?m)^test (\w+) \.\.\.", log) == [TEST],
+                      "exact named test inventory")
+          
+              # First actual marker can share the Rust test-name prefix on nocapture.
+              # All marker suffixes must completely match their schema; unknown or
+              # malformed R35_PARTICLE_ lines, missing rows, duplicates all fail.
+              markers = [line[line.index("R35_PARTICLE_"):].strip()
+                         for line in log.splitlines() if "R35_PARTICLE_" in line]
+              require(len(markers) == 45, "44 proof rows plus one terminal marker")
+              rows, procedural, zero, ends = {}, [], [], []
+              expected = expected_rows()
+              for marker in markers:
+                  m = ROW.fullmatch(marker)
+                  if m:
+                      label, case, blend, sprite, alpha, copies, blocker, count, actual, diff, extra = m.groups()
+                      key = (case, blend, sprite, alpha, copies, blocker)
+                      require(key in expected and key not in rows, "unexpected or duplicate textured key: " + repr(key))
+                      target, old = expected[key]
+                      target_extra = old - target
+                      require(label == ("WITNESS" if target_extra else "CONTROL"),
+                              "witness/control label mismatch: " + repr(key))
+                      require(int(count) == target and int(extra) == target_extra,
+                              "expected coverage/exterior mismatch: " + repr(key))
+                      desired_actual = old if rc == 101 else target
+                      desired_diff = target_extra if rc == 101 else 0
+                      require((int(actual), int(diff)) == (desired_actual, desired_diff),
+                              "actual coverage/difference mismatch: " + repr(key))
+                      rows[key] = {
+                          "key": list(key), "label": label, "expected_coverage": target,
+                          "actual_coverage": int(actual), "pixel_diff": int(diff),
+                          "old_extra": target_extra, "depth_diff": 0,
+                          "reference_exact": True, "inside_exact": True, "worker_exact": True,
+                      }
+                  elif (m := PROCEDURAL.fullmatch(marker)):
+                      procedural.append(m.group(1))
+                  elif (m := ZERO_SIZE.fullmatch(marker)):
+                      zero.append(m.group(1))
+                  elif (m := END.fullmatch(marker)):
+                      ends.append(tuple(map(int, m.groups())))
+                  else:
+                      raise ValueError("malformed or unknown marker: " + marker[:200])
+              require(len(rows) == 40 and set(rows) == set(expected), "complete textured inventory")
+              require(sorted(procedural) == sorted(BLENDS), "complete procedural inventory")
+              require(sorted(zero) == sorted(BLENDS), "complete zero-size inventory")
+              terminal = (26, 274) if rc == 101 else (0, 0)
+              require(ends == [terminal] and END.fullmatch(markers[-1]) is not None,
+                      "unique final guard marker after all controls")
+              require(sum(row["pixel_diff"] != 0 for row in rows.values()) == terminal[0],
+                      "failure count")
+              require(sum(row["pixel_diff"] for row in rows.values()) == terminal[1],
+                      "exact exterior difference sum")
+          
+              summaries = re.findall(
+                  r"(?m)^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; "
+                  r"(\d+) ignored; (\d+) measured; (\d+) filtered out; finished in [0-9.]+s\s*$", log)
+              result = ("FAILED", "0", "1", "0", "0", "0") if rc == 101 else ("ok", "1", "0", "0", "0", "0")
+              require(summaries == [result], "named Rust summary")
+              panics = re.findall(r"(?m)^thread '[^'\n]+'(?: \(\d+\))? panicked at [^\n]*$", log)
+              if rc == 101:
+                  require(len(panics) == 1 and re.fullmatch(
+                      r"thread '" + TEST + r"'(?: \(\d+\))? panicked at "
+                      r"(?:crates/tria-render/)?tests/r35_particle_pixel_center_coverage\.rs:\d+:\d+:",
+                      panics[0]) is not None, "single exact terminal fixture panic")
+                  require(log.count(TERMINAL) == 1 and
+                          "assertion `left == right` failed: " + TERMINAL in log,
+                          "exact terminal assertion message")
+                  require(re.findall(r"(?m)^\s*left: (\d+)\s*$", log) == ["26"] and
+                          re.findall(r"(?m)^\s*right: (\d+)\s*$", log) == ["0"], "terminal left/right")
+                  require(log.index(markers[-1]) < log.index(panics[0]) < log.index(TERMINAL),
+                          "all actual controls before terminal candidate assertion")
+                  status = "confirmed_guarded_red"
+              else:
+                  require(not panics and TERMINAL not in log and re.search(r"(?m)^ok\s*$", log),
+                          "named successful completion without panic")
+                  status = "confirmed_no_gap"
+              return {
+                  "status": status, "cargo_exit": rc, "test": TEST, "summary": list(summaries[0]),
+                  "witnesses": 26, "textured_controls": 14, "procedural_controls": len(procedural),
+                  "zero_size_controls": len(zero), "failures": terminal[0],
+                  "exterior_pixel_diff_sum": terminal[1], "rows": list(rows.values()),
+                  "procedural": procedural, "zero_size": zero,
+                  "scope": "CPU native same-backend billboard pixel-center geometry only; no GPU or performance claim",
+              }
+          
+          def main(argv):
+              if len(argv) != 4:
+                  raise SystemExit("usage: guard.py <raw-log> <cargo-exit> <receipt-json>")
+              log = pathlib.Path(argv[1]).read_text(errors="replace")
+              receipt = classify(log, int(argv[2]))
+              pathlib.Path(argv[3]).write_text(json.dumps(receipt, indent=2) + "\n")
+              print(json.dumps({k: v for k, v in receipt.items() if k != "rows"}, sort_keys=True))
+              return 0 if receipt["status"] in ("confirmed_guarded_red", "confirmed_no_gap") else 1
+          
+          if __name__ == "__main__":
+              sys.exit(main(sys.argv))
+          PYTHON
+          echo "522b772d5cf2f00c331c328bdf8ac4c04b2c66e18d53813d0cf24a66597457bd  $e/renderer-guard.py" | sha256sum -c -
+      - name: Execute exact CPU primary, complete old/new library and strict lint/format
+        shell: bash
+        run: |
+          set -o pipefail
+          set +e
+          e="$RUNNER_TEMP/r35-particle-corrected"
+          : > "$e/rc.txt"
+          run_case() {
+            name=$1
+            shift
+            "$@" 2>&1 | tee "$e/$name.log"
+            rc=$?
+            printf '%s\n' "$rc" > "$e/$name.exit"
+            printf '%s=%s\n' "$name" "$rc" | tee -a "$e/rc.txt"
+          }
+          run_case primary cargo test --locked -p tria-render --all-features --test r35_particle_pixel_center_coverage cpu_textured_billboards_cover_only_pixel_centers_inside_their_quad -- --exact --nocapture --test-threads=1
+          run_case old-lib cargo test --locked -p tria-render --all-features --lib -- --nocapture --test-threads=1
+          run_case clippy-render cargo clippy --locked -p tria-render --all-features --all-targets -- -D warnings
+          run_case fmt-render cargo fmt --manifest-path crates/tria-render/Cargo.toml --check
+          python3 "$e/renderer-guard.py" "$e/primary.log" "$(cat "$e/primary.exit")" "$e/primary-classification.json" 2>&1 | tee "$e/primary-guard.log"
+          python3 - "$e" <<'PY' 2>&1 | tee "$e/guard.log"
+          import hashlib
+          import json
+          import pathlib
+          import re
+          import sys
+          
+          root = pathlib.Path(sys.argv[1])
+          names = ["primary", "old-lib", "clippy-render", "fmt-render"]
+          rc = {name: int((root / (name + ".exit")).read_text()) for name in names}
+          primary = json.loads((root / "primary-classification.json").read_text())
+          old = (root / "old-lib.log").read_text()
+          summary = re.findall(
+              r"(?m)^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out; finished in [0-9.]+s\s*$",
+              old,
+          )
+          expected_summary = [("ok", "94", "0", "0", "0", "0")]
+          required = [
+              "raster::tests::textured_particle_center_range_preserves_exact_half_open_edges",
+              "raster::tests::textured_particle_center_range_clips_large_finite_bounds",
+              "raster::tests::line_color_preserves_equal_w_bits_and_constant_channels",
+              "raster::tests::perspective_splat_sort_depth_is_not_the_radius_clamp",
+              "software::tests::cpu_reference_renders_multilight_physical_csm_splats_particles_lines_and_tonemap",
+          ]
+          named = {test: old.count("test " + test + " ... ok") == 1 for test in required}
+          primary_verified = (
+              rc["primary"] == 0 and primary.get("status") == "confirmed_no_gap"
+              and primary.get("witnesses") == 26 and primary.get("textured_controls") == 14
+              and primary.get("procedural_controls") == 2 and primary.get("zero_size_controls") == 2
+              and primary.get("failures") == 0 and primary.get("exterior_pixel_diff_sum") == 0
+          )
+          lib_verified = rc["old-lib"] == 0 and summary == expected_summary and all(named.values())
+          receipt = {
+              "tested_source": "4fc1f3a5725876985db83803b53ca75a5972eb95",
+              "source_tree": "09a4f807d6f4c80e9f0eb200a4842cd1f055bede",
+              "rc": rc, "primary_verified": primary_verified, "primary": primary,
+              "old_lib_verified": lib_verified, "old_lib_summary": summary, "old_lib_named": named,
+              "primary_classifier_sha256": hashlib.sha256((root / "renderer-guard.py").read_bytes()).hexdigest(),
+              "scope": "Native CPU finite textured particle pixel-center coverage; prior CPU library controls and strict scoped Clippy/fmt; no GPU/browser/performance claim",
+          }
+          (root / "correction-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+          if primary_verified:
+              print("R35_PARTICLE_CORRECTED_EXACT witnesses=26 textured_controls=14 procedural=2 zero_size=2 exterior_pixel_diff_sum=0")
+          if lib_verified:
+              print("R35_PARTICLE_PRIOR_LIB_EXACT tests=94 named=5")
+          assert primary_verified, "strict unchanged primary guard"
+          assert lib_verified, "complete prior/new library tests"
+          assert receipt["primary_classifier_sha256"] == "522b772d5cf2f00c331c328bdf8ac4c04b2c66e18d53813d0cf24a66597457bd"
+          assert rc == dict.fromkeys(names, 0), rc
+          print("R35_PARTICLE_CORRECTED_SCOPED_GATES_GREEN")
+          PY
+          exit $?
+      - name: Hash original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r35-particle-corrected"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r35-particle-center-coverage-corrected
+          path: ${{ runner.temp }}/r35-particle-corrected
+          if-no-files-found: error
+          retention-days: 30

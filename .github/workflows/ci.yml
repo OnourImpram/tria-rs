@@ -1,6 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore: ["hezarfen/r35-particle-center-coverage-corrected"]
   pull_request:
   workflow_dispatch:
 permissions:
