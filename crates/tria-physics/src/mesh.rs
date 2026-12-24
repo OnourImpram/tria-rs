@@ -426,8 +426,53 @@ impl TriangleMesh {
         }
     }
 
+    /// Recover a strictly interior contact on an exposed mesh boundary
+    /// edge if the legacy capsule path did not produce a contact.
+    fn precise_exposed_edge(
+        &self,
+        t: &Triangle,
+        k: usize,
+        a: Vec3,
+        b: Vec3,
+        radius: f32,
+        out: &mut Vec<Touch>,
+    ) {
+        let (start, end) = t.edges[k];
+        // A single incident face is an exposed edge. Do not expand
+        // shared-edge, crease, seam or nonmanifold contact behavior.
+        if end - start != 1 {
+            return;
+        }
+        let (p, q) = (t.corners[k], t.corners[(k + 1) % 3]);
+        let Some((point, away, distance)) = precise_interior_edge(a, b, p, q, radius) else {
+            return;
+        };
+        let normal = if distance > f64::from(radius) * 1e-4 {
+            (away / distance).narrow()
+        } else {
+            t.normal
+        };
+        let point = point.narrow();
+        let depth = (f64::from(radius) - distance) as f32;
+        let region = Region::Edge(k);
+        if point.is_finite()
+            && normal.is_finite()
+            && depth.is_finite()
+            && depth > 0.0
+            && normal.dot(t.normal) > 0.0
+            && self.closest(t, region, normal)
+        {
+            out.push(Touch {
+                normal,
+                depth,
+                point,
+            });
+        }
+    }
+
     /// Contacts of a capsule between the centers `a` and `b` of its ends. One whose axis runs
-    /// through a face is pushed back out.
+    /// through a face is pushed back out. Recover omitted exposed boundary-edge
+    /// contacts only if the legacy cap, corner, edge and plane paths have no touch.
     pub fn capsule(&self, a: Vec3, b: Vec3, radius: f32, out: &mut Vec<Touch>) {
         let first = out.len();
         self.ball(a, radius, out);
@@ -442,6 +487,10 @@ impl TriangleMesh {
         let Some(bounds) = Aabb::new(a.min(b) - reach, a.max(b) + reach) else {
             return;
         };
+        // Keep recovered touches separate. If any legacy feature (even
+        // a later triangle or the face-crossing fallback) succeeds, retain
+        // that manifold unchanged. Reuse this existing candidate traversal.
+        let mut recovered = Vec::new();
         self.near(bounds, |t| {
             for k in 0..3 {
                 let (p, q) = (t.corners[k], t.corners[(k + 1) % 3]);
@@ -460,6 +509,9 @@ impl TriangleMesh {
                     let point = p + edge * e;
                     let away = a + along * s - point;
                     self.rounded(t, Region::Edge(k), away, point, radius, out);
+                }
+                if out.len() == first {
+                    self.precise_exposed_edge(t, k, a, b, radius, &mut recovered);
                 }
             }
         });
@@ -487,7 +539,11 @@ impl TriangleMesh {
                 });
             }
         });
-        out.extend(sunk);
+        if let Some(sunk) = sunk {
+            out.push(sunk);
+        } else {
+            out.extend(recovered);
+        }
     }
 
     /// Contacts of a box. One whose center went through a face by less than its own reach is
@@ -771,6 +827,52 @@ fn crossing(p: Vec3, d: Vec3, q: Vec3, e: Vec3) -> Option<(f32, f32)> {
     Some(((de * er - dr * ee) / square, (dd * er - de * dr) / square))
 }
 
+/// A finite, strictly interior segment/edge witness within the capsule radius.
+/// Form the relative directions from the represented endpoints in f64. The
+/// cross-product denominator avoids the cancellation in the dot determinant.
+/// Use the actual relative witness separation rather than treating two
+/// infinite lines as intersecting or rounding their points independently.
+fn precise_interior_edge(
+    a: Vec3,
+    b: Vec3,
+    p: Vec3,
+    q: Vec3,
+    radius: f32,
+) -> Option<(Wide, Wide, f64)> {
+    let [a, b, p, q] = [a, b, p, q].map(Wide::from);
+    let radius = f64::from(radius);
+    if !(radius > 0.0 && radius.is_finite() && [a, b, p, q].iter().all(|v| v.finite())) {
+        return None;
+    }
+    // Cheap conservative interval rejection on represented endpoints.
+    // This does not affect the existing BVH or legacy f32 candidates.
+    for i in 0..3 {
+        let lo = a.0[i].min(b.0[i]);
+        let hi = a.0[i].max(b.0[i]);
+        let edge_lo = p.0[i].min(q.0[i]);
+        let edge_hi = p.0[i].max(q.0[i]);
+        if edge_lo - hi >= radius || lo - edge_hi >= radius {
+            return None;
+        }
+    }
+    let (d, e, r) = (b - a, q - p, a - p);
+    let cross = d.cross(e);
+    let square = cross.dot(cross);
+    if !(square > 0.0 && square.is_finite()) {
+        return None;
+    }
+    let s = -r.cross(e).dot(cross) / square;
+    let t = -r.cross(d).dot(cross) / square;
+    if !(s > 0.0 && s < 1.0 && t > 0.0 && t < 1.0) {
+        return None;
+    }
+    let point = p + e * t;
+    let away = r + d * s - e * t;
+    let distance = away.length();
+    (point.finite() && away.finite() && distance.is_finite() && distance < radius)
+        .then_some((point, away, distance))
+}
+
 /// Closest point of a triangle and the part it lies on (Ericson, 2005, section 5.1.5).
 fn closest_on_triangle(p: Vec3, t: &Triangle) -> (Vec3, Region) {
     let [a, b, c] = t.corners;
@@ -862,4 +964,113 @@ pub(crate) fn thin_out(touches: &mut Vec<Touch>) {
         }
     }
     *touches = kept;
+}
+
+#[cfg(test)]
+mod exposed_edge_tests {
+    use super::*;
+
+    #[test]
+    fn precise_exposed_crossing_resolves_represented_near_parallel_interior() {
+        let a = Vec3::new(-5.0, 0.0175, -0.0225);
+        let b = Vec3::new(5.0, 0.0225, -0.0175);
+        let p = Vec3::X * 10.0;
+        let q = -p;
+        let radius = 0.02839;
+        assert!(crossing(a, b - a, p, q - p).is_none());
+        // Symmetric represented endpoints have a closest midpoint at x=0.
+        let y = (f64::from(a.y) + f64::from(b.y)) * 0.5;
+        let z = (f64::from(a.z) + f64::from(b.z)) * 0.5;
+        let expected = y.hypot(z);
+        for (a, b) in [(a, b), (b, a)] {
+            for (p, q) in [(p, q), (q, p)] {
+                let (point, away, distance) =
+                    precise_interior_edge(a, b, p, q, radius).unwrap();
+                assert!(point.length() < 1e-8);
+                assert!(away.0[0].abs() < 1e-8);
+                assert!((away.0[1] - y).abs() < 1e-10);
+                assert!((away.0[2] - z).abs() < 1e-10);
+                assert!((distance - expected).abs() < 1e-10);
+            }
+        }
+        assert!(precise_interior_edge(a, b, p, q, 0.0282).is_none());
+    }
+
+    #[test]
+    fn precise_exposed_crossing_handles_finite_wide_scale_arithmetic() {
+        // Direct arithmetic helper controls, not a claim about admission
+        // or complete simulation of shapes at these scales.
+        for scale in [1e-25_f32, 1.0, 1e19] {
+            let a = Vec3::new(-scale, scale, 0.0);
+            let b = Vec3::new(scale, scale, 0.0);
+            let p = -Vec3::Z * scale;
+            let q = Vec3::Z * scale;
+            let (point, away, distance) =
+                precise_interior_edge(a, b, p, q, 2.0 * scale).unwrap();
+            assert_eq!(point.0, [0.0; 3]);
+            assert_eq!(away.0, [0.0, f64::from(scale), 0.0]);
+            assert!((distance / f64::from(scale) - 1.0).abs() < 1e-15);
+        }
+    }
+
+    #[test]
+    fn precise_exposed_crossing_rejects_noninterior_parallel_and_invalid_inputs() {
+        let a = Vec3::new(-1.0, 1.0, 0.0);
+        let b = Vec3::new(1.0, 1.0, 0.0);
+        let p = -Vec3::Z;
+        let q = Vec3::Z;
+        assert!(precise_interior_edge(a, b, p, q, 1.0).is_none());
+        assert!(precise_interior_edge(a, b, p, q, 1.0_f32.next_up()).is_some());
+        assert!(precise_interior_edge(a, b, -Vec3::X, Vec3::X, 2.0).is_none());
+        assert!(precise_interior_edge(a, a, p, q, 2.0).is_none());
+        assert!(precise_interior_edge(a, b, p, p, 2.0).is_none());
+        // Both boundary cases intersect the infinite lines but put a
+        // parameter on an endpoint, which belongs to the legacy paths.
+        assert!(precise_interior_edge(Vec3::ZERO, Vec3::X, -Vec3::Y, Vec3::Y, 1.0).is_none());
+        assert!(precise_interior_edge(-Vec3::X, Vec3::X, Vec3::ZERO, Vec3::Y, 1.0).is_none());
+        for invalid in [-1.0, 0.0, f32::INFINITY, f32::NAN] {
+            assert!(precise_interior_edge(a, b, p, q, invalid).is_none());
+        }
+        assert!(precise_interior_edge(Vec3::new(f32::NAN, 0.0, 0.0), b, p, q, 2.0).is_none());
+        assert!(precise_interior_edge(a, b, p, Vec3::new(0.0, f32::INFINITY, 0.0), 2.0).is_none());
+    }
+
+    #[test]
+    fn precise_exposed_recovery_keeps_existing_cap_manifold() {
+        let a = Vec3::new(-5.0, 0.0175, -0.0225);
+        let b = Vec3::new(5.0, 0.0225, -0.0175);
+        let radius = 0.02839;
+        let edge = [
+            Vec3::X * 10.0,
+            -Vec3::X * 10.0,
+            Vec3::Z * 10.0,
+        ];
+        let support = [
+            Vec3::new(-4.0, 0.0, -0.5),
+            Vec3::new(-6.0, 0.0, -0.5),
+            Vec3::new(-5.0, 0.0, 0.5),
+        ];
+        let built = |vertices, indices| {
+            TriangleMesh::new(&MeshData::from_positions(vertices, indices).unwrap()).unwrap()
+        };
+        let edge_only = built(edge.to_vec(), vec![0, 1, 2]);
+        let support_only = built(support.to_vec(), vec![0, 1, 2]);
+        let both = built([edge, support].concat(), vec![0, 1, 2, 3, 4, 5]);
+        let mut recovered = Vec::new();
+        edge_only.capsule(a, b, radius, &mut recovered);
+        assert_eq!(recovered.len(), 1);
+        let mut legacy = Vec::new();
+        support_only.capsule(a, b, radius, &mut legacy);
+        assert!(!legacy.is_empty());
+        assert!(legacy.iter().any(|c| c.normal == Vec3::Y));
+        let mut actual = Vec::new();
+        both.capsule(a, b, radius, &mut actual);
+        let fields = |touches: &[Touch]| {
+            touches
+                .iter()
+                .map(|c| (c.normal, c.depth, c.point))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(fields(&actual), fields(&legacy));
+    }
 }
