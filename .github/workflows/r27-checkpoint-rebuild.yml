@@ -1,0 +1,48 @@
+name: R27 source checkpoint rebuild (temporary)
+on:
+  push:
+    branches: ['hezarfen/r27-source-recovery']
+permissions:
+  contents: read
+jobs:
+  fresh-web-rebuild:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build tools
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked
+          npm install --no-save --no-package-lock typescript@6.0.2
+          rustc -Vv
+          wasm-bindgen --version
+      - name: Rebuild tracked Web artifacts from checkpoint
+        run: |
+          set -o pipefail
+          python3 scripts/web_sources.py --build 2>&1 | tee /tmp/tria-r27-web-rebuild.log
+          python3 scripts/web_sources.py
+          python3 scripts/notices.py --web --check
+      - name: Actual SDK tests
+        run: |
+          set -o pipefail
+          npx tsc -p packages/tria-web
+          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs 2>&1 | tee /tmp/tria-r27-sdk.log
+      - name: Record verified generated outputs
+        run: |
+          mkdir -p /tmp/r27-rebuild
+          cp -r packages/tria-web/wasm /tmp/r27-rebuild/
+          cp packages/tria-web/{THIRD_PARTY.txt,LICENSE-MIT,LICENSE-APACHE} /tmp/r27-rebuild/
+          cp /tmp/tria-r27-{web-rebuild,sdk}.log /tmp/r27-rebuild/
+          git rev-parse HEAD > /tmp/r27-rebuild/source-commit.txt
+          (cd /tmp/r27-rebuild; find . -type f -not -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r27-rebuilt-web
+          path: /tmp/r27-rebuild/
+          if-no-files-found: error
