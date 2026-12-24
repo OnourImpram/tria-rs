@@ -3012,7 +3012,8 @@ mod tests {
             let center = Vec3::new(0., (group % 32) as f32 * 4., (group / 32) as f32 * 4.);
             for i in 0..5 {
                 let role = if reverse { 4 - i } else { i };
-                let mut body = RigidBody::dynamic_sphere(center + Vec3::X * (role as f32 * 0.395), 0.2, 1.);
+                let mut body =
+                    RigidBody::dynamic_sphere(center + Vec3::X * (role as f32 * 0.395), 0.2, 1.);
                 body.is_sleeping = matches!(role, 1 | 2) || (group == 0 && role == 4);
                 body.sleep_timer = if body.is_sleeping { 0.5 } else { 0.125 };
                 ids[group][role] = w.add_body(body);
@@ -3023,7 +3024,14 @@ mod tests {
             for i in [0, 2, 3] {
                 let (a, b) = (group[i].min(group[i + 1]), group[i].max(group[i + 1]));
                 let before = present.len();
-                collision::collide_pair(a, &w.bodies[a.0], b, &w.bodies[b.0], &w.meshes, &mut present);
+                collision::collide_pair(
+                    a,
+                    &w.bodies[a.0],
+                    b,
+                    &w.bodies[b.0],
+                    &w.meshes,
+                    &mut present,
+                );
                 assert_eq!(present.len(), before + 1);
             }
         }
@@ -3032,7 +3040,14 @@ mod tests {
         let mut expected = present.clone();
         // The only omitted pair reachable from the actual driven seed is B-C.
         let (a, b) = (ids[0][1].min(ids[0][2]), ids[0][1].max(ids[0][2]));
-        collision::collide_pair(a, &w.bodies[a.0], b, &w.bodies[b.0], &w.meshes, &mut expected);
+        collision::collide_pair(
+            a,
+            &w.bodies[a.0],
+            b,
+            &w.bodies[b.0],
+            &w.meshes,
+            &mut expected,
+        );
         expected.sort_by_key(|c| (c.body_a, c.body_b));
         assert_eq!(expected.len(), count * 3 + 1);
         w.last_contacts = present;
@@ -3047,18 +3062,17 @@ mod tests {
     // Separate reference-index measurement through the public BoundsBvh
     // callbacks. It measures these four explicit queries, not hidden work
     // inside restore_woken_dynamic_contacts.
-    fn r31_reference_wake_index(
-        w: &PhysicsWorld,
-        ids: &[[BodyId; 5]],
-    ) -> (usize, usize, usize) {
+    fn r31_reference_wake_index(w: &PhysicsWorld, ids: &[[BodyId; 5]]) -> (usize, usize, usize) {
         let mut indexed = vec![ids[0][0], ids[0][1], ids[0][2], ids[0][4]];
         for group in &ids[1..] {
             indexed.extend([group[1], group[2]]);
         }
         indexed.sort_unstable();
-        let tree = BoundsBvh::new(indexed.iter().map(|id| {
-            (id.0, w.bodies[id.0].world_aabb().unwrap())
-        }));
+        let tree = BoundsBvh::new(
+            indexed
+                .iter()
+                .map(|id| (id.0, w.bodies[id.0].world_aabb().unwrap())),
+        );
         let box_tests = std::cell::Cell::new(0);
         let mut leaf_visits = 0;
         for (role, mut expected) in [
@@ -3112,8 +3126,13 @@ mod tests {
                 let mut awakened_repeat = Vec::new();
                 let (supported, labels) =
                     w.restore_woken_dynamic_contacts(&mut awakened, &[], &driven, &[], &[]);
-                let (supported_repeat, labels_repeat) = repeat
-                    .restore_woken_dynamic_contacts(&mut awakened_repeat, &[], &driven, &[], &[]);
+                let (supported_repeat, labels_repeat) = repeat.restore_woken_dynamic_contacts(
+                    &mut awakened_repeat,
+                    &[],
+                    &driven,
+                    &[],
+                    &[],
+                );
                 assert_eq!(awakened, awakened_repeat);
                 assert_eq!(labels, labels_repeat);
                 assert_eq!(supported, supported_repeat);

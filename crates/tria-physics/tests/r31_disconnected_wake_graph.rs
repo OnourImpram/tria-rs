@@ -30,18 +30,15 @@ fn one_actual_driver_has_identical_response_with_disconnected_contact_background
                 let count = background + 1;
                 let mut w = PhysicsWorld::new(Vec3::ZERO);
                 let mut groups = vec![[BodyId(0); 5]; count];
-                let origin = |g: usize| {
-                    Vec3::new(0., (g % 16) as f32 * 4., (g / 16) as f32 * 4.)
-                };
+                let origin = |g: usize| Vec3::new(0., (g % 16) as f32 * 4., (g / 16) as f32 * 4.);
                 let driver_body = || ball(-Vec3::X * 0.5).with_kinematic(kinematic);
                 let early_driver = reverse.then(|| w.add_body(driver_body()));
                 // Sleep separated even roles naturally, as in the R30 red.
                 for n in 0..count {
                     let group = if reverse { count - 1 - n } else { n };
                     for role in if reverse { [4, 2, 0] } else { [0, 2, 4] } {
-                        groups[group][role] = w.add_body(ball(
-                            origin(group) + Vec3::X * (role as f32 * 0.395),
-                        ));
+                        groups[group][role] =
+                            w.add_body(ball(origin(group) + Vec3::X * (role as f32 * 0.395)));
                     }
                 }
                 for _ in 0..40 {
@@ -57,9 +54,8 @@ fn one_actual_driver_has_identical_response_with_disconnected_contact_background
                 for n in 0..count {
                     let group = if reverse { count - 1 - n } else { n };
                     for role in if reverse { [3, 1] } else { [1, 3] } {
-                        groups[group][role] = w.add_body(ball(
-                            origin(group) + Vec3::X * (role as f32 * 0.395),
-                        ));
+                        groups[group][role] =
+                            w.add_body(ball(origin(group) + Vec3::X * (role as f32 * 0.395)));
                     }
                 }
                 let driver = early_driver.unwrap_or_else(|| w.add_body(driver_body()));
@@ -85,10 +81,11 @@ fn one_actual_driver_has_identical_response_with_disconnected_contact_background
                         assert_eq!(quiet.body(group[role]), w.body(group[role]));
                     }
                 }
-                assert!(quiet.trigger_overlaps().contains(&(
-                    sensor.min(groups[0][0]),
-                    sensor.max(groups[0][0]),
-                )));
+                assert!(
+                    quiet
+                        .trigger_overlaps()
+                        .contains(&(sensor.min(groups[0][0]), sensor.max(groups[0][0]),))
+                );
 
                 let actuator = w.body_mut(driver).unwrap();
                 actuator.wake();
@@ -131,7 +128,9 @@ fn one_actual_driver_has_identical_response_with_disconnected_contact_background
                 }
                 assert_eq!(w.body(sensor), quiet.body(sensor));
                 assert_eq!(w.trigger_overlaps(), quiet.trigger_overlaps());
-                let momentum = groups[0].into_iter().chain([driver])
+                let momentum = groups[0]
+                    .into_iter()
+                    .chain([driver])
                     .map(|id| w.body(id).unwrap().velocity.x)
                     .sum::<f32>();
                 if !kinematic {

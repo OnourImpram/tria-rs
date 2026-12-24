@@ -1,4 +1,4 @@
-//! R31 proposed low-speed indirect support diagnostic. Uncompiled draft.
+//! R31 low-speed indirect support regression; actual red recorded in both profiles.
 //! One moving kinematic flat support, one directly driven dynamic box, one
 //! upper dynamic sphere moving with it. No expected permanent-awake rule;
 //! compare actual accumulated relative translation with an explicitly awake
@@ -15,10 +15,8 @@ fn fixture(reverse: bool) -> (PhysicsWorld, [BodyId; 3]) {
     // Lock rotation so all flat-face normal impulses are exactly vertical;
     // use extra iterations to remove ordinary friction-convergence noise.
     w.solver_iterations = 32;
-    let mut platform = RigidBody::kinematic_box(
-        Vec3::new(0., -0.25, 0.),
-        Vec3::new(1.5, 0.25, 1.5),
-    );
+    let mut platform =
+        RigidBody::kinematic_box(Vec3::new(0., -0.25, 0.), Vec3::new(1.5, 0.25, 1.5));
     let mut middle = RigidBody::try_dynamic(
         Vec3::Y * 0.24,
         ColliderShape::Box {
@@ -28,8 +26,7 @@ fn fixture(reverse: bool) -> (PhysicsWorld, [BodyId; 3]) {
     )
     .unwrap();
     let mut load =
-        RigidBody::try_dynamic(Vec3::Y * 0.58, ColliderShape::Sphere { radius: 0.1 }, 1.)
-            .unwrap();
+        RigidBody::try_dynamic(Vec3::Y * 0.58, ColliderShape::Sphere { radius: 0.1 }, 1.).unwrap();
     for b in [&mut platform, &mut middle, &mut load] {
         b.velocity = Vec3::X * SPEED;
         b.linear_damping = 0.;
@@ -61,11 +58,24 @@ fn relative_x(w: &PhysicsWorld, middle: BodyId, load: BodyId) -> f32 {
 
 fn flat_chain(w: &PhysicsWorld, ids: [BodyId; 3], step: usize) {
     let [platform, middle, load] = ids;
-    assert!(has_contact(w, platform, middle), "fixture lost driven contact at {step}");
-    assert!(has_contact(w, middle, load), "fixture lost indirect contact at {step}");
-    assert!(!has_contact(w, platform, load), "fixture acquired direct load contact at {step}");
-    assert!(w.last_contacts().iter().all(|c| c.normal.y.abs() > 0.99999
-        && c.normal.x.abs() < 1e-6 && c.normal.z.abs() < 1e-6), "fixture lost flat normals at {step}");
+    assert!(
+        has_contact(w, platform, middle),
+        "fixture lost driven contact at {step}"
+    );
+    assert!(
+        has_contact(w, middle, load),
+        "fixture lost indirect contact at {step}"
+    );
+    assert!(
+        !has_contact(w, platform, load),
+        "fixture acquired direct load contact at {step}"
+    );
+    assert!(
+        w.last_contacts().iter().all(|c| c.normal.y.abs() > 0.99999
+            && c.normal.x.abs() < 1e-6
+            && c.normal.z.abs() < 1e-6),
+        "fixture lost flat normals at {step}"
+    );
     for id in ids {
         let b = w.body(id).unwrap();
         assert!(b.position.is_finite() && b.velocity.is_finite() && b.angular_velocity.is_finite());
@@ -81,15 +91,34 @@ fn low_speed_indirect_transport_does_not_accumulate_sleep_induced_tangential_sli
         let initial = w.clone();
         let mut manual = w.clone();
         let mut skipped_advances = 0;
+        let mut first_skip = None;
         for step in 0..STEPS {
-            if w.body(load).unwrap().is_sleeping {
+            let before = *w.body(load).unwrap();
+            let manual_before = manual.body(load).unwrap().position.x;
+            if before.is_sleeping {
                 skipped_advances += 1;
+                if first_skip.is_none() {
+                    first_skip = Some(step);
+                }
             }
             manual.body_mut(load).unwrap().wake();
             w.step(DT);
             manual.step(DT);
             flat_chain(&w, ids, step);
             flat_chain(&manual, ids, step);
+            if first_skip.is_some_and(|first| step - first <= 1) {
+                let after = w.body(load).unwrap();
+                let manual_after = manual.body(load).unwrap();
+                println!(
+                    "R31 transition reverse={reverse} step={step} before_sleep={} after_sleep={} actual_dx={} manual_dx={} before_vx={} after_vx={}",
+                    before.is_sleeping,
+                    after.is_sleeping,
+                    after.position.x - before.position.x,
+                    manual_after.position.x - manual_before,
+                    before.velocity.x,
+                    after.velocity.x,
+                );
+            }
             assert!(!w.body(middle).unwrap().is_sleeping);
             assert!(!manual.body(load).unwrap().is_sleeping);
             if step < 20 {
@@ -114,9 +143,14 @@ fn low_speed_indirect_transport_does_not_accumulate_sleep_induced_tangential_sli
         }
         let actual_slip = relative_x(&w, middle, load);
         let manual_slip = relative_x(&manual, middle, load);
-        assert!(manual_slip.abs() < 0.002, "awake control did not maintain the flat no-slip case");
+        assert!(
+            manual_slip.abs() < 0.002,
+            "awake control did not maintain the flat no-slip case"
+        );
         let difference = (actual_slip - manual_slip).abs();
-        println!("R31 transport summary reverse={reverse}: skipped_advances={skipped_advances} actual_slip={actual_slip} manual_slip={manual_slip} difference={difference}");
+        println!(
+            "R31 transport summary reverse={reverse}: skipped_advances={skipped_advances} actual_slip={actual_slip} manual_slip={manual_slip} difference={difference}"
+        );
         if difference > 0.02 {
             failures.push((reverse, skipped_advances, actual_slip, manual_slip));
         }
@@ -171,7 +205,10 @@ fn low_speed_indirect_transport_does_not_accumulate_sleep_induced_tangential_sli
             held_manual.body_mut(load).unwrap().wake();
             held.step(DT);
             held_manual.step(DT);
-            assert!(has_contact(&held, platform, middle), "held fixture lost driver contact at {step}");
+            assert!(
+                has_contact(&held, platform, middle),
+                "held fixture lost driver contact at {step}"
+            );
             assert!(!has_contact(&held, middle, load));
             assert!(!held.body(load).unwrap().is_sleeping);
             assert_eq!(held.body(load).unwrap().sleep_timer, 0.);
@@ -181,5 +218,78 @@ fn low_speed_indirect_transport_does_not_accumulate_sleep_induced_tangential_sli
             }
         }
     }
-    assert!(failures.is_empty(), "R31 persistent tangential drift above 20% of load radius: {failures:?}");
+    assert!(
+        failures.is_empty(),
+        "R31 persistent tangential drift above 20% of load radius: {failures:?}"
+    );
+}
+
+/// Only genuine co-moving friction contacts are protected by the transport
+/// sleep rule. A frictionless or persistently sliding connected load may
+/// still sleep under the ordinary threshold, then wake under R30's existing
+/// actual drive closure. This is not a permanent-awake contact-island rule.
+#[test]
+fn frictionless_and_sliding_indirect_loads_keep_ordinary_sleep() {
+    for reverse in [false, true] {
+        for sliding in [false, true] {
+            let (mut w, ids) = fixture(reverse);
+            let [_, middle, load] = ids;
+            let initial_speed = if sliding { SPEED * 0.5 } else { 0. };
+            let b = w.body_mut(load).unwrap();
+            b.material.friction = if sliding { 1e-8 } else { 0. };
+            b.velocity = Vec3::X * initial_speed;
+            let mut slept = false;
+            for step in 0..120 {
+                w.step(DT);
+                flat_chain(&w, ids, step);
+                assert!(!w.body(middle).unwrap().is_sleeping);
+                let b = w.body(load).unwrap();
+                if step < 20 {
+                    assert!((w.body(middle).unwrap().velocity.x - b.velocity.x).abs() > 0.005);
+                }
+                if !sliding {
+                    assert_eq!(b.position.x, 0.);
+                    assert_eq!(b.velocity.x, 0.);
+                }
+                slept |= b.is_sleeping;
+            }
+            println!("R31 ordinary sleep reverse={reverse} sliding={sliding}: slept={slept}");
+            assert!(slept, "non-co-moving load never reached ordinary sleep");
+        }
+    }
+}
+
+/// The transport protection also admits a load that starts with relative
+/// slip but actually settles into co-motion before reaching the rest limit.
+#[test]
+fn frictional_transport_recovers_initial_slip_without_periodic_sleep() {
+    for reverse in [false, true] {
+        for direction in [-1., 1.] {
+            let (mut w, ids) = fixture(reverse);
+            let [platform, middle, load] = ids;
+            for id in [platform, middle] {
+                w.body_mut(id).unwrap().velocity = Vec3::X * (SPEED * direction);
+            }
+            w.body_mut(load).unwrap().velocity = Vec3::ZERO;
+            let mut manual = w.clone();
+            for step in 0..600 {
+                manual.body_mut(load).unwrap().wake();
+                w.step(DT);
+                manual.step(DT);
+                flat_chain(&w, ids, step);
+                flat_chain(&manual, ids, step);
+                assert_eq!(w.last_contacts(), manual.last_contacts());
+                for id in ids {
+                    let a = w.body(id).unwrap();
+                    let b = manual.body(id).unwrap();
+                    assert_eq!(a.position, b.position);
+                    assert_eq!(a.velocity, b.velocity);
+                    assert_eq!(a.rotation, b.rotation);
+                    assert_eq!(a.angular_velocity, b.angular_velocity);
+                    assert_eq!(a.is_sleeping, b.is_sleeping);
+                }
+            }
+            println!("R31 initial slip reverse={reverse} direction={direction}: exact awake response");
+        }
+    }
 }
