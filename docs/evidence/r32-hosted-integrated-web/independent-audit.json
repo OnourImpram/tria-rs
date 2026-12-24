@@ -1,0 +1,190 @@
+{
+  "r32_adaptation": {
+    "archiveSha256": "263a7b9fa7c055e5d81afb852fb499c2eb1d15d4bdd9f4f9e08e5e63fd196759",
+    "archiveBytes": 2405144,
+    "installedMembers": 65,
+    "literalImportAndWasmUrlChangesOnly": true,
+    "scope": "same tests using exact offline installed published CPU/GPU and raw WASM wildcard subpaths; CPU render/spy/transport only, no browser/device/external network",
+    "tests": [
+      {
+        "source": "r32-render-disposed-engine.test.mjs",
+        "sourceSha256": "72158e713fc50eb9426de67218879121b18a38d7213c235ab8e374828f10aea5",
+        "adapted": "installed-r32-render-disposed-engine.test.mjs",
+        "adaptedSha256": "0b2f8f6a7e3a27a550584097c469a909d183352d4ff96cfb5b125792de9a8e64",
+        "changedLines": [
+          7,
+          8,
+          9,
+          12,
+          13
+        ],
+        "replacements": [
+          {
+            "from": "from \"../src/index.ts\"",
+            "to": "from \"@tria-rs/web\""
+          },
+          {
+            "from": "from \"../src/gpu.ts\"",
+            "to": "from \"@tria-rs/web/gpu\""
+          },
+          {
+            "from": "from \"../wasm/tria_wasm_gpu.js\"",
+            "to": "from \"@tria-rs/web/wasm/tria_wasm_gpu.js\""
+          },
+          {
+            "from": "new URL(\"../wasm/tria_wasm_bg.wasm\", import.meta.url)",
+            "to": "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_bg.wasm\"))"
+          },
+          {
+            "from": "new URL(\"../wasm/tria_wasm_gpu_bg.wasm\", import.meta.url)",
+            "to": "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm\"))"
+          }
+        ],
+        "declaredTests": 2
+      },
+      {
+        "source": "r32-glb-external-sidecars.test.mjs",
+        "sourceSha256": "641f013575611da778cd0e90ab0849cef3184baf3da73e880e9fbb002cf2e395",
+        "adapted": "installed-r32-glb-external-sidecars.test.mjs",
+        "adaptedSha256": "6095d6088247fd1f8929ad56a5e6aded9e6205b3cf4cae164a3edb43823988fc",
+        "changedLines": [
+          9,
+          14
+        ],
+        "replacements": [
+          {
+            "from": "from \"../src/gpu.ts\"",
+            "to": "from \"@tria-rs/web/gpu\""
+          },
+          {
+            "from": "new URL(\"../wasm/tria_wasm_gpu_bg.wasm\", import.meta.url)",
+            "to": "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm\"))"
+          }
+        ],
+        "declaredTests": 7
+      },
+      {
+        "source": "r32-glb-manifest-abi.test.mjs",
+        "sourceSha256": "89d9fd8c72c113e4937247cb77478f1bc02c372b670e56d85fbd8cab36c750fe",
+        "adapted": "installed-r32-glb-manifest-abi.test.mjs",
+        "adaptedSha256": "7a366c61783b4ca908e7a94b9858484014b83a07e10055b6a078f22375efeb6b",
+        "changedLines": [
+          6,
+          7,
+          8,
+          9,
+          14,
+          15
+        ],
+        "replacements": [
+          {
+            "from": "from \"../src/index.ts\"",
+            "to": "from \"@tria-rs/web\""
+          },
+          {
+            "from": "from \"../src/gpu.ts\"",
+            "to": "from \"@tria-rs/web/gpu\""
+          },
+          {
+            "from": "from \"../wasm/tria_wasm.js\"",
+            "to": "from \"@tria-rs/web/wasm/tria_wasm.js\""
+          },
+          {
+            "from": "from \"../wasm/tria_wasm_gpu.js\"",
+            "to": "from \"@tria-rs/web/wasm/tria_wasm_gpu.js\""
+          },
+          {
+            "from": "new URL(\"../wasm/tria_wasm_bg.wasm\", import.meta.url)",
+            "to": "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_bg.wasm\"))"
+          },
+          {
+            "from": "new URL(\"../wasm/tria_wasm_gpu_bg.wasm\", import.meta.url)",
+            "to": "new URL(import.meta.resolve(\"@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm\"))"
+          }
+        ],
+        "declaredTests": 2
+      }
+    ]
+  },
+  "r32_raw_exports": {
+    "scope": "fresh raw ABI export split; no renderer or GPU execution",
+    "rows": [
+      {
+        "path": "./wasm/tria_wasm_bg.wasm",
+        "sha256": "d8b6ae8eeafcf0aa5ed84a05b278109d21a1dc80dd92445cec03a3629c94aec3",
+        "bytes": 1524797,
+        "exports": [
+          {
+            "name": "triaengine_glb_dependency_names",
+            "present": false
+          },
+          {
+            "name": "triaengine_load_glb_with",
+            "present": false
+          }
+        ]
+      },
+      {
+        "path": "./wasm/tria_wasm_gpu_bg.wasm",
+        "sha256": "7a371e7c370357aa0b42b904812e70d86c232e68f04c288f098636283966dcaa",
+        "bytes": 4677249,
+        "exports": [
+          {
+            "name": "triaengine_glb_dependency_names",
+            "present": true
+          },
+          {
+            "name": "triaengine_load_glb_with",
+            "present": true
+          }
+        ]
+      }
+    ]
+  },
+  "source": "1ca63fe12453eb465340b5c1dbaeb1032c779f13",
+  "zip_bytes": 4763487,
+  "zip_sha256": "eaea04c309751865dde34d044874bd7bb40c3cfcdb8da7352b347def78ce831c",
+  "zip_members": 85,
+  "manifest_rows": 84,
+  "binding_sha256": "676dace3db593929f51a324fe3cdf7e5b735f0f6e311f279670624cb3dbf0355",
+  "web_input_count": 208,
+  "output_count": 11,
+  "npm_members": 65,
+  "npm_bytes": 2405144,
+  "npm_sha256": "263a7b9fa7c055e5d81afb852fb499c2eb1d15d4bdd9f4f9e08e5e63fd196759",
+  "cpu_wasm_sha256": "d8b6ae8eeafcf0aa5ed84a05b278109d21a1dc80dd92445cec03a3629c94aec3",
+  "gpu_wasm_sha256": "7a371e7c370357aa0b42b904812e70d86c232e68f04c288f098636283966dcaa",
+  "raw_manifest": {
+    "status": "PASS",
+    "baseExport": false,
+    "assetEnabledExport": true,
+    "orderedLiteralNames": [
+      "../mesh%20a.bin?x=1",
+      "./other.bin",
+      "textures/p.png"
+    ],
+    "emptyNames": [],
+    "rejectedControls": [
+      "unsupported-required",
+      "invalid-empty-buffer",
+      "external-aggregate-bytes",
+      "JSON-depth",
+      "malformed-JSON"
+    ],
+    "priorSceneUnchanged": true,
+    "priorTelemetryUnchanged": true,
+    "priorPixelsUnchanged": true,
+    "priorSceneSha256": "b006511edf3b3af723500e72bd38cf8b72eeea28bea66c42f6794b1c4fe8e64e",
+    "priorPixelsSha256": "d4d6f08c502a1f7033d1e4a53335bfb23801dd6b89d1b954817617d7640b6d99",
+    "priorNodes": 1,
+    "scope": "actual fresh asset-enabled raw WASM CPU-side manifest; no browser or GPU device"
+  },
+  "installed_transport": {
+    "regularMembersVerified": 65,
+    "allBytesMatchAuditedPackage": true,
+    "sourceMapContainsNewTransport": true,
+    "runtimeJsSha256": "fda1983dc956e7414a80be13c0336918514c9c6add4f5b646ab797174e7a8dcb",
+    "wasmSha256": "7a371e7c370357aa0b42b904812e70d86c232e68f04c288f098636283966dcaa",
+    "archiveSha256": "263a7b9fa7c055e5d81afb852fb499c2eb1d15d4bdd9f4f9e08e5e63fd196759"
+  }
+}

@@ -600,10 +600,14 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_1641(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_1980(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_1980(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_1648(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_1641(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_1648(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -616,16 +620,12 @@ function __wasm_bindgen_func_elem_1641(arg0, arg1, arg2) {
     }
 }
 
-function __wasm_bindgen_func_elem_2848(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2848(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_2855(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2855(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_1973(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_1973(arg0, arg1, addHeapObject(arg2));
-}
-
-function __wasm_bindgen_func_elem_8337(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8337(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_8344(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_8344(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -2709,6 +2709,34 @@ export class TriaEngine {
         }
     }
     /**
+     * Loads a binary glTF file whose external resources are in `files`.
+     * @param {Uint8Array} bytes
+     * @param {Map<string, Uint8Array>} files
+     * @param {string} name
+     * @param {boolean} lights
+     * @returns {number}
+     */
+    load_glb_with(bytes, files, name, lights) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_load_glb_with(retptr, this.__wbg_ptr, ptr0, len0, addBorrowedObject(files), ptr1, len1, lights);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            heap[stack_pointer++] = undefined;
+        }
+    }
+    /**
      * What the file asked for and the engine left out.
      * @param {number} id
      * @returns {string[]}
@@ -2792,6 +2820,32 @@ export class TriaEngine {
             var v1 = getArrayU32FromWasm0(r0, r1).slice();
             wasm.__wbindgen_export4(r0, r1 * 4, 4);
             return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Validates binary glTF metadata and returns unique literal external resource names.
+     * The container and embedded BIN are checked without resolving or importing sidecars.
+     * @param {Uint8Array} bytes
+     * @returns {string[]}
+     */
+    glb_dependency_names(bytes) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.triaengine_glb_dependency_names(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v2 = getArrayJsValueFromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v2;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -4595,7 +4649,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8337(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_8344(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -5561,12 +5615,12 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_468edea832b15dba = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 120, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 216, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1887, __wasm_bindgen_func_elem_1973);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1894, __wasm_bindgen_func_elem_1980);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_68c1de2a41e5062c = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 486, function: Function { arguments: [Externref], shim_idx: 487, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2839, __wasm_bindgen_func_elem_2848);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2846, __wasm_bindgen_func_elem_2855);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {
@@ -5581,7 +5635,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_966fb8fc0cce3974 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 55, function: Function { arguments: [Externref], shim_idx: 60, ret: Result(Externref), inner_ret: Some(Result(Externref)) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1548, __wasm_bindgen_func_elem_1641);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1555, __wasm_bindgen_func_elem_1648);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_bbb4883c6389f1de = function(arg0, arg1) {

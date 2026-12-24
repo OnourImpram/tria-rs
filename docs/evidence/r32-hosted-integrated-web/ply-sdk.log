@@ -1,0 +1,54 @@
+TAP version 13
+# R30_SH_WITNESS {"module":"cpu","degree":0,"front":[178,178,178,255],"back":[178,178,178,255],"frontSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","backSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"cpu","degree":1,"front":[152,178,178,255],"back":[200,178,178,255],"frontSha256":"5326c7a92760eeb402700ec8082b5d6ce11b06c055678012929e99c37d3f035e","backSha256":"273483b9b8ee5e447acbd2cb98869097d2173ff0065158baa9aec3914055e5be","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"cpu","degree":3,"front":[137,178,178,255],"back":[210,178,178,255],"frontSha256":"aa4936047133e948e75446aab8e0440d0fbdc3dbeb937a8b93e8473a12e9f916","backSha256":"19eb778dc9b0c5e5db48752cf0e85f8945e90d2c67868ddf16fe7da282c95a2e","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"cpu","degree":2,"positive":193,"reflected":158,"antipodal":193}
+# R30_SH_WITNESS {"module":"gpu-feature CPU","degree":0,"front":[178,178,178,255],"back":[178,178,178,255],"frontSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","backSha256":"8301e4bbe0c54b911375623026a0bb88759029badd49aed4a519233905e6eb8b","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"gpu-feature CPU","degree":1,"front":[152,178,178,255],"back":[200,178,178,255],"frontSha256":"5326c7a92760eeb402700ec8082b5d6ce11b06c055678012929e99c37d3f035e","backSha256":"273483b9b8ee5e447acbd2cb98869097d2173ff0065158baa9aec3914055e5be","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"gpu-feature CPU","degree":3,"front":[137,178,178,255],"back":[210,178,178,255],"frontSha256":"aa4936047133e948e75446aab8e0440d0fbdc3dbeb937a8b93e8473a12e9f916","backSha256":"19eb778dc9b0c5e5db48752cf0e85f8945e90d2c67868ddf16fe7da282c95a2e","frontChanged":1004,"backChanged":1004}
+# R30_SH_WITNESS {"module":"gpu-feature CPU","degree":2,"positive":193,"reflected":158,"antipodal":193}
+# Subtest: cpu: PLY preserves spherical harmonics across explicit camera projection
+ok 1 - cpu: PLY preserves spherical harmonics across explicit camera projection
+  ---
+  duration_ms: 31.760563
+  type: 'test'
+  ...
+# Subtest: cpu: degree-2 xy basis changes reflected view but not antipodal sign
+ok 2 - cpu: degree-2 xy basis changes reflected view but not antipodal sign
+  ---
+  duration_ms: 1.172749
+  type: 'test'
+  ...
+# Subtest: cpu: malformed PLY and invalid caps do not replace cloud or projected pixels
+ok 3 - cpu: malformed PLY and invalid caps do not replace cloud or projected pixels
+  ---
+  duration_ms: 24.276569
+  type: 'test'
+  ...
+# Subtest: gpu-feature CPU: PLY preserves spherical harmonics across explicit camera projection
+ok 4 - gpu-feature CPU: PLY preserves spherical harmonics across explicit camera projection
+  ---
+  duration_ms: 29.879556
+  type: 'test'
+  ...
+# Subtest: gpu-feature CPU: degree-2 xy basis changes reflected view but not antipodal sign
+ok 5 - gpu-feature CPU: degree-2 xy basis changes reflected view but not antipodal sign
+  ---
+  duration_ms: 1.769142
+  type: 'test'
+  ...
+# Subtest: gpu-feature CPU: malformed PLY and invalid caps do not replace cloud or projected pixels
+ok 6 - gpu-feature CPU: malformed PLY and invalid caps do not replace cloud or projected pixels
+  ---
+  duration_ms: 20.920385
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 299.431266

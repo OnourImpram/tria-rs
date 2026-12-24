@@ -1,0 +1,33 @@
+{
+  "run": 51637310740,
+  "job": 159611074972,
+  "artifact": 17788323568,
+  "source": "1ca63fe12453eb465340b5c1dbaeb1032c779f13",
+  "helper": "893bd7f101bf11238858b5794bbbcf886d5bb6d0",
+  "archiveBytes": 4670,
+  "archiveSha256": "9eeba61df4d1bac4d615972ad6050429754a86a638af87cbb5a933388d109c5f",
+  "crcPass": true,
+  "members": {
+    "joined-source-paths.txt": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "joined-source-pins.sha256": {
+      "bytes": 8119,
+      "sha256": "d846cae71fa20e1aedb3da180ecdf6d859a8ed764ba6899dde0d8f6c2dbd7baf"
+    },
+    "helper-paths.txt": {
+      "bytes": 68,
+      "sha256": "ee710fb9d51173a0f77ade39f98c34656ef940dd91e6cda93fefc4a3666c223f"
+    },
+    "rustup-update.log": {
+      "bytes": 562,
+      "sha256": "ef1d2f4de289acc9dcbece5bf48edca480060c273f02a8d6febf74a104ea25fa"
+    },
+    "source.txt": {
+      "bytes": 470,
+      "sha256": "4668b7afe3223af552809606b62f8c7ff47390ef46dd8c6ec4910056b9106755"
+    }
+  },
+  "observed": "All 68 source SHA pins passed; helper checkout depth 2 omitted exact R31 grandparent; fatal bad object at exact diff, before all Clippy/format/Web gates. V2 helper-only depth3 change; identical product source."
+}

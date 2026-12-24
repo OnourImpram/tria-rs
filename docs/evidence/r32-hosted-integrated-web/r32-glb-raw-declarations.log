@@ -1,0 +1,2 @@
+  glb_dependency_names(bytes: Uint8Array): string[];
+  load_glb_with(bytes: Uint8Array, files: Map<string, Uint8Array>, name: string, lights: boolean): number;
