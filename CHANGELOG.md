@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Round 27: exact line interpolation, restored fixed support, resource ownership, and stronger runtime evidence
+- Interpolate line color and alpha perspectively, preserving equal-w, clipping and depth behavior.
+- Restore omitted fixed-solid and plane support contacts for bodies newly awakened by an energetic contact, with narrowly scoped rest-timer synchronization. Do not claim the separate dormant-dynamic contact closure.
+- Acquire WASM batch scratch views after allocation and memory growth, use the actual final model/image response URL for relative resources, and preserve cross-realm and resource cleanup controls.
+- Record passive WebGPU validation and device-loss diagnostics and distinguish the splat scene's actual clear region from a near-stale prior frame. The hosted strict Apple witness still requires verification.
+- Provide fixture-free ribbon and same-scene exercises with actual qualified software-renderer examples, retain the failed 4,096-instance strict image comparison, and make no Three.js comparator claim.
+- Two cloud workspace resets required exact source archives and hosted Web regeneration. Fresh hosted 237 Node/SDK tests and 207-source/11-output binding passed; complete integrated release gates are pending. See [recovery evidence](docs/evidence/r27-hosted-web/README.md).
+
 ### Round 26: first-response correctness, reliable temporal recovery and legacy material interoperability
 - Separate ordinary mesh-line strict depth comparison from read-only scene-tested and overlay diagnostic lines. Preserve nearer mesh writes and ordinary debug visibility; avoid diagnostic depth writes that can hide later lines.
 - Propagate an awake dynamic member to its joint island before first joint substeps, including external impulse/force and directly driven kinematic joints, and after energetic contact wakes before paired solver iterations. Preserve separate immovable-anchor branches and awake timers. Previously omitted dormant contact candidates are not retroactively regenerated; the exact manual-wake tests are scoped to free islands and direct drive controls.
