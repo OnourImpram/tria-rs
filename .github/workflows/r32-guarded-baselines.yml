@@ -1,0 +1,457 @@
+name: R32 guarded test-only baselines (temporary)
+on:
+  push:
+    branches:
+      - hezarfen/r32-guarded-baselines
+permissions:
+  contents: read
+jobs:
+  physics:
+    name: Physics guarded joint transport (${{ matrix.profile }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [debug, release]
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r32-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper ancestry and detach test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r32-baseline"
+          mkdir -p "$e"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "f242ff0a7a1c487530d9094f9f314eb1a79109ea"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r32-guarded-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "f242ff0a7a1c487530d9094f9f314eb1a79109ea"
+          test "$(git rev-parse HEAD)" = "f242ff0a7a1c487530d9094f9f314eb1a79109ea"
+          test "$(git rev-parse HEAD^{tree})" = "158e69c5e73ee90f8d48a919afed8b545c47b503"
+          test "$(git rev-parse HEAD^)" = "48734171d9287bd3a319a27a0b11ced4e0eda9f5"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs
+          crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs
+          docs/evidence/r32-raw-blend-depth-order-test-design.md
+          packages/tria-web/test/r32-glb-external-sidecars.test.mjs
+          packages/tria-web/test/r32-render-disposed-engine.test.mjs
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          fae7ef29e330959fc1f8555182a144222855384834a061b28fa6eb3bff8c29a3  crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs
+          e8600bbaf7c94e8e55b779c4507c3e5d8fe93a63169c772c690a27197a72c6f8  crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs
+          34f5ad0eee6aee2bb4e9b7a9bcee1d2bce0a94005852f663779a7dd0b716663a  docs/evidence/r32-raw-blend-depth-order-test-design.md
+          641f013575611da778cd0e90ab0849cef3184baf3da73e880e9fbb002cf2e395  packages/tria-web/test/r32-glb-external-sidecars.test.mjs
+          72158e713fc50eb9426de67218879121b18a38d7213c235ab8e374828f10aea5  packages/tria-web/test/r32-render-disposed-engine.test.mjs
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs docs/evidence/r32-raw-blend-depth-order-test-design.md packages/tria-web/test/r32-glb-external-sidecars.test.mjs packages/tria-web/test/r32-render-disposed-engine.test.mjs > "$e/source-fixtures.git-tree.txt"
+          cat "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 5d79aa5ab31214dd5bab148ef41be6232e6a0539	crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 24b4c05c4e2bf1edf363e880c9951ba176fe0a0d	crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 6729cbcec6adfa279af30ffd23485e4874875702	docs/evidence/r32-raw-blend-depth-order-test-design.md' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 66880c55ec131d2010a8fc743160da9ee563051e	packages/tria-web/test/r32-glb-external-sidecars.test.mjs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 1fa14b45550236b7dcc8599878098453ea8acea5	packages/tria-web/test/r32-render-disposed-engine.test.mjs' "$e/source-fixtures.git-tree.txt"
+          git diff --exit-code HEAD^ HEAD -- packages/tria-web/src packages/tria-web/wasm
+          printf '%s\n' 'Test-only source checkpoint: five added fixtures/design paths. Prior R31 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh build. Original committed R31 runtime bytes reused.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record Rust toolchain
+        shell: bash
+        run: |
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r32-baseline/toolchain.txt"
+      - name: Run exact profile without masking actual test exit
+        shell: bash
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r32-baseline"
+          args=()
+          if [[ "$PROFILE" == release ]]; then args+=(--release); else test "$PROFILE" = debug; fi
+          printf '%s\n' "$PROFILE" > "$e/profile.txt"
+          set +e
+          cargo test --locked -p tria-physics "${args[@]}" --test r32_joint_supported_transport_sleep -- --nocapture --test-threads=1 > "$e/physics.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/physics.exit"
+          cat "$e/physics.log"
+      - name: Require complete positive guard inventory and exact drift assertion or observed no-gap
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/r32-baseline" <<'PY'
+          import json, math, pathlib, re, sys
+          root=pathlib.Path(sys.argv[1])
+          log=(root/"physics.log").read_text(errors="replace")
+          rc=int((root/"physics.exit").read_text().strip())
+          keys={(r,d) for r in ("true","false") for d in ("-1","1")}
+          def require(c,m):
+              if not c: raise ValueError(m)
+          def unique(rows,keyset,label):
+              actual=[tuple(x) for x in rows]
+              require(len(actual)==len(set(actual)) and set(actual)==keyset,label+" inventory")
+          def classify():
+              require("R32 GUARD:" not in log,"fixture guard failed")
+              main=re.findall(r"R32 joint transport summary reverse=(true|false) direction=(-?1) dormant_steps=(\d+) actual_slip=(\S+) manual_slip=(\S+) difference=(\S+) actual_max_joint_error=(\S+) manual_max_joint_error=(\S+)",log)
+              unique([x[:2] for x in main],keys,"summary")
+              unique(re.findall(r"R32 joint stopped reverse=(true|false) direction=(-?1): slept=true unrelated_unchanged=true",log),keys,"stopped")
+              unique(re.findall(r"R32 joint transport reverse=(true|false) direction=(-?1) step=1200 dormant_steps=\d+ actual_rel_x=\S+ manual_rel_x=\S+ actual_vx=\S+ manual_vx=\S+",log),keys,"final milestone")
+              unique([(x,) for x in re.findall(r"R32 stationary joint support reverse=(true|false): slept=true",log)],{("true",),("false",)},"stationary")
+              unique(re.findall(r"R32 nonsticking joint support reverse=(true|false) sliding=(true|false): slept=true",log),{(r,s) for r in ("true","false") for s in ("true","false")},"nonsticking")
+              rows=[]
+              for reverse,direction,dormant,a,m,d,j,k in main:
+                  values=list(map(float,(a,m,d,j,k)))
+                  require(all(math.isfinite(x) for x in values) and abs(values[1])<.002 and 0<=values[3]<.01 and 0<=values[4]<.01,"numeric/awake/joint-error guard")
+                  require(abs(abs(values[0]-values[1])-values[2])<1e-6,"difference arithmetic")
+                  rows.append(dict(reverse=reverse,direction=int(direction),dormant_steps=int(dormant),actual_slip=values[0],manual_slip=values[1],difference=values[2],actual_max_joint_error=values[3],manual_max_joint_error=values[4]))
+              marker="R32 guard-valid joint-only transport drift above 20% of load radius:"
+              if rc==0:
+                  require(re.search(r"test result: ok\. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out",log) and marker not in log and all(x["difference"]<=.02 for x in rows),"passing test count/rows")
+                  return "observed_no_gap",rows
+              require(rc==101 and log.count(marker)==1 and len(re.findall(r"\bpanicked at\b",log))==1,"not the single expected drift assertion")
+              require(re.search(r"test result: FAILED\. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out",log),"wrong Rust test counts")
+              require(re.search(r"(?m)^\s+remote_joint_supported_transport_matches_same_order_awake_control\s*$",log),"wrong failing test")
+              require(all(x["difference"]>.02 and x["dormant_steps"]>0 for x in rows),"one or more predicted drift cases absent")
+              return "confirmed_guarded_red",rows
+          try:
+              status,rows=classify(); receipt={"status":status,"exit":rc,"rows":rows}
+          except Exception as err:
+              receipt={"status":"inconclusive","exit":rc,"reason":str(err)}
+          (root/"physics-classification.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          print(json.dumps(receipt,indent=2))
+          sys.exit(1 if receipt["status"]=="inconclusive" else 0)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r32-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r32-physics-${{ matrix.profile }}
+          path: ${{ runner.temp }}/r32-baseline
+          if-no-files-found: error
+  render:
+    name: Raw BLEND CPU and actual software Vulkan guarded baseline
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r32-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper ancestry and detach test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r32-baseline"
+          mkdir -p "$e"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "f242ff0a7a1c487530d9094f9f314eb1a79109ea"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r32-guarded-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "f242ff0a7a1c487530d9094f9f314eb1a79109ea"
+          test "$(git rev-parse HEAD)" = "f242ff0a7a1c487530d9094f9f314eb1a79109ea"
+          test "$(git rev-parse HEAD^{tree})" = "158e69c5e73ee90f8d48a919afed8b545c47b503"
+          test "$(git rev-parse HEAD^)" = "48734171d9287bd3a319a27a0b11ced4e0eda9f5"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs
+          crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs
+          docs/evidence/r32-raw-blend-depth-order-test-design.md
+          packages/tria-web/test/r32-glb-external-sidecars.test.mjs
+          packages/tria-web/test/r32-render-disposed-engine.test.mjs
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          fae7ef29e330959fc1f8555182a144222855384834a061b28fa6eb3bff8c29a3  crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs
+          e8600bbaf7c94e8e55b779c4507c3e5d8fe93a63169c772c690a27197a72c6f8  crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs
+          34f5ad0eee6aee2bb4e9b7a9bcee1d2bce0a94005852f663779a7dd0b716663a  docs/evidence/r32-raw-blend-depth-order-test-design.md
+          641f013575611da778cd0e90ab0849cef3184baf3da73e880e9fbb002cf2e395  packages/tria-web/test/r32-glb-external-sidecars.test.mjs
+          72158e713fc50eb9426de67218879121b18a38d7213c235ab8e374828f10aea5  packages/tria-web/test/r32-render-disposed-engine.test.mjs
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs docs/evidence/r32-raw-blend-depth-order-test-design.md packages/tria-web/test/r32-glb-external-sidecars.test.mjs packages/tria-web/test/r32-render-disposed-engine.test.mjs > "$e/source-fixtures.git-tree.txt"
+          cat "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 5d79aa5ab31214dd5bab148ef41be6232e6a0539	crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 24b4c05c4e2bf1edf363e880c9951ba176fe0a0d	crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 6729cbcec6adfa279af30ffd23485e4874875702	docs/evidence/r32-raw-blend-depth-order-test-design.md' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 66880c55ec131d2010a8fc743160da9ee563051e	packages/tria-web/test/r32-glb-external-sidecars.test.mjs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 1fa14b45550236b7dcc8599878098453ea8acea5	packages/tria-web/test/r32-render-disposed-engine.test.mjs' "$e/source-fixtures.git-tree.txt"
+          git diff --exit-code HEAD^ HEAD -- packages/tria-web/src packages/tria-web/wasm
+          printf '%s\n' 'Test-only source checkpoint: five added fixtures/design paths. Prior R31 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh build. Original committed R31 runtime bytes reused.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Install standard Linux renderer dependencies and record exact software ICD
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r32-baseline"
+          sudo apt-get update 2>&1 | tee "$e/apt-update.log"
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev 2>&1 | tee "$e/apt-install.log"
+          shopt -s nullglob
+          icds=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+          test "${#icds[@]}" = 1
+          mkdir -p "$RUNNER_TEMP/r32-xdg"
+          chmod 700 "$RUNNER_TEMP/r32-xdg"
+          {
+            printf 'VK_DRIVER_FILES=%s\nVK_ICD_FILENAMES=%s\nWGPU_BACKEND=vulkan\nTRIA_R32_REQUIRE_SOFTWARE_VULKAN=1\nXDG_RUNTIME_DIR=%s\n' "${icds[0]}" "${icds[0]}" "$RUNNER_TEMP/r32-xdg"
+          } | tee -a "$GITHUB_ENV" > "$e/vulkan-env.txt"
+          { rustc -Vv; cargo -V; cat "${icds[0]}"; dpkg-query -W mesa-vulkan-drivers; } | tee "$e/toolchain.txt"
+      - name: Execute both named CPU and actual Vulkan tests independently
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r32-baseline"
+          set +e
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r32_raw_blend_depth_order cpu_raw_blend_depth_and_order -- --exact --nocapture --test-threads=1 > "$e/cpu.log" 2>&1
+          cpu_rc=$?
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r32_raw_blend_depth_order gpu_raw_blend_depth_and_order -- --exact --ignored --nocapture --test-threads=1 > "$e/gpu.log" 2>&1
+          gpu_rc=$?
+          set -e
+          printf '%s\n' "$cpu_rc" > "$e/cpu.exit"
+          printf '%s\n' "$gpu_rc" > "$e/gpu.exit"
+          cat "$e/cpu.log" "$e/gpu.log"
+      - name: Require complete CPU and software Vulkan per-mode controls and exact guarded red or observed no-gap
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/r32-baseline" <<'PY'
+          import json, pathlib, re, sys
+          root=pathlib.Path(sys.argv[1])
+          def require(c,m):
+              if not c: raise ValueError(m)
+          def inventory(rows,expected,label,n):
+              actual=[tuple(row[:n]) for row in rows]
+              require(len(actual)==len(set(actual)) and set(actual)==expected,label+" inventory")
+          def classify(kind):
+              log=(root/(kind+".log")).read_text(errors="replace")
+              rc=int((root/(kind+".exit")).read_text().strip())
+              gpu=kind=="gpu"; modes=("GPU Full samples=1","GPU Full samples=4","GPU Tier1 samples=1") if gpu else ("CPU",)
+              shapes=("Line","Point"); alphas=("00000000","3f000000","3f7fbe77","3f800000")
+              mode=r"(CPU|GPU (?:Full|Tier1) samples=[14])"
+              controls=re.findall(r"R32_RAW_BLEND_CONTROL "+mode+r" kind=(Line|Point) overlap=(\d+) opaque_blocked=(\d+) mask_exact=true opaque_blocker_exact=true",log)
+              depth=re.findall(r"R32_RAW_BLEND_DEPTH "+mode+r" kind=(Line|Point) alpha_bits=([0-9a-f]{8}) colored=(\d+) debug_diff=(\d+) raw_depth=(\d+|na) tested_depth=(\d+|na) always_depth=(\d+|na)",log)
+              order=re.findall(r"R32_RAW_BLEND_ORDER "+mode+r" kind=(Line|Point) raw_near=(true|false) diff=(\d+) reversed_diff=(\d+) actual_depth=(\d+|na) reversed_depth=(\d+|na) center=\[([0-9, ]+)\] reference_center=\[([0-9, ]+)\]",log)
+              inventory(controls,{(m,s) for m in modes for s in shapes},"control",2)
+              inventory(depth,{(m,s,a) for m in modes for s in shapes for a in alphas},"depth",3)
+              inventory(order,{(m,s,n) for m in modes for s in shapes for n in ("true","false")},"order",3)
+              require(log.count("R32_RAW_BLEND_CONTROL ")==len(controls) and log.count("R32_RAW_BLEND_DEPTH ")==len(depth) and log.count("R32_RAW_BLEND_ORDER ")==len(order),"malformed/duplicate witness row")
+              require(all(int(x[2])>0 and int(x[3])>0 for x in controls),"opaque/MASK/control coverage")
+              require(all((int(x[3])==0 if x[2]=="00000000" else int(x[3])>0) for x in depth),"missing visible/invisible alpha control")
+              require(all(all(v=="na" for v in x[5:]) if gpu else all(v.isdigit() for v in x[5:]) for x in depth),"depth telemetry type")
+              for x in order:
+                  ref=list(map(int,x[8].split(","))); actual=list(map(int,x[7].split(",")))
+                  require(len(ref)==len(actual)==4 and all(0<=v<=255 for v in ref+actual) and ref[0]>0 and ref[2]>0 and ref[3]==255,"order overlap reference")
+                  require(all(v=="na" for v in x[5:7]) if gpu else all(v.isdigit() for v in x[5:7]),"order depth telemetry")
+              adapters=re.findall(r"R32_RAW_BLEND_ADAPTER (Full|Tier1) samples=([14]) hdr=(\S+) (.*)",log)
+              if gpu:
+                  inventory(adapters,{("Full","1"),("Full","4"),("Tier1","1")},"adapter",2)
+                  require(log.count("R32_RAW_BLEND_ADAPTER ")==3 and all("device_type: Cpu" in x[3] and "backend: Vulkan" in x[3] and "llvmpipe" in x[3].lower() for x in adapters),"not strict software Vulkan")
+              else: require(not adapters,"unexpected CPU adapter")
+              marker="R32_RAW_BLEND_CONTRACT_RED"
+              if rc==0:
+                  require(re.search(r"test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out",log) and marker not in log,"unexpected passing test count")
+                  require(all(int(x[4])==0 and (gpu or all(v=="0" for v in x[5:])) for x in depth),"depth contract not green")
+                  require(all(int(x[3])==int(x[4])==0 and (gpu or x[5]==x[6]=="0") for x in order),"order contract not green")
+                  status="observed_no_gap"
+              else:
+                  require(rc==101 and log.count(marker)==1 and len(re.findall(r"\bpanicked at\b",log))==1,"not exact guarded native contract panic")
+                  require(re.search(r"test result: FAILED\. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out",log),"wrong Rust counts")
+                  require(re.search(r"(?m)^\s+"+kind+r"_raw_blend_depth_and_order\s*$",log),"wrong failing test")
+                  if gpu:
+                      require(all(int(x[4])>0 for x in depth if x[2]=="00000000"),"not all invisible occlusion cases red")
+                      require(all((int(x[3])>0 and int(x[4])>0) if x[2]=="true" else (x[3]==x[4]=="0") for x in order),"near/far order pattern not guarded")
+                  else:
+                      require(all(x[4]=="0" and all(v=="0" for v in x[5:]) for x in depth if x[2] in ("00000000","3f000000")),"CPU alpha0/.5 positive control")
+                      require(all(int(x[4])>0 and all(int(v)>0 for v in x[5:]) for x in depth if x[2]=="3f800000"),"CPU alpha1 red absent")
+                      require(all(x[3]==x[4]==x[5]==x[6]=="0" for x in order),"CPU order positive control")
+                  status="confirmed_guarded_red"
+              return {"status":status,"exit":rc,"controls":controls,"depth":depth,"order":order,"adapters":adapters}
+          results={}
+          for kind in ("cpu","gpu"):
+              try: results[kind]=classify(kind)
+              except Exception as err: results[kind]={"status":"inconclusive","reason":str(err)}
+          (root/"render-classification.json").write_text(json.dumps(results,indent=2)+"\n")
+          print(json.dumps(results,indent=2))
+          sys.exit(1 if any(x["status"]=="inconclusive" for x in results.values()) else 0)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r32-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r32-render
+          path: ${{ runner.temp }}/r32-baseline
+          if-no-files-found: error
+  web:
+    name: SDK disposed renderer and external GLB transport guarded baselines
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r32-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper ancestry and detach test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r32-baseline"
+          mkdir -p "$e"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "f242ff0a7a1c487530d9094f9f314eb1a79109ea"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r32-guarded-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "f242ff0a7a1c487530d9094f9f314eb1a79109ea"
+          test "$(git rev-parse HEAD)" = "f242ff0a7a1c487530d9094f9f314eb1a79109ea"
+          test "$(git rev-parse HEAD^{tree})" = "158e69c5e73ee90f8d48a919afed8b545c47b503"
+          test "$(git rev-parse HEAD^)" = "48734171d9287bd3a319a27a0b11ced4e0eda9f5"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs
+          crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs
+          docs/evidence/r32-raw-blend-depth-order-test-design.md
+          packages/tria-web/test/r32-glb-external-sidecars.test.mjs
+          packages/tria-web/test/r32-render-disposed-engine.test.mjs
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          fae7ef29e330959fc1f8555182a144222855384834a061b28fa6eb3bff8c29a3  crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs
+          e8600bbaf7c94e8e55b779c4507c3e5d8fe93a63169c772c690a27197a72c6f8  crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs
+          34f5ad0eee6aee2bb4e9b7a9bcee1d2bce0a94005852f663779a7dd0b716663a  docs/evidence/r32-raw-blend-depth-order-test-design.md
+          641f013575611da778cd0e90ab0849cef3184baf3da73e880e9fbb002cf2e395  packages/tria-web/test/r32-glb-external-sidecars.test.mjs
+          72158e713fc50eb9426de67218879121b18a38d7213c235ab8e374828f10aea5  packages/tria-web/test/r32-render-disposed-engine.test.mjs
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs docs/evidence/r32-raw-blend-depth-order-test-design.md packages/tria-web/test/r32-glb-external-sidecars.test.mjs packages/tria-web/test/r32-render-disposed-engine.test.mjs > "$e/source-fixtures.git-tree.txt"
+          cat "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 5d79aa5ab31214dd5bab148ef41be6232e6a0539	crates/tria-physics/tests/r32_joint_supported_transport_sleep.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 24b4c05c4e2bf1edf363e880c9951ba176fe0a0d	crates/tria-wgpu/tests/r32_raw_blend_depth_order.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 6729cbcec6adfa279af30ffd23485e4874875702	docs/evidence/r32-raw-blend-depth-order-test-design.md' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 66880c55ec131d2010a8fc743160da9ee563051e	packages/tria-web/test/r32-glb-external-sidecars.test.mjs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 1fa14b45550236b7dcc8599878098453ea8acea5	packages/tria-web/test/r32-render-disposed-engine.test.mjs' "$e/source-fixtures.git-tree.txt"
+          git diff --exit-code HEAD^ HEAD -- packages/tria-web/src packages/tria-web/wasm
+          printf '%s\n' 'Test-only source checkpoint: five added fixtures/design paths. Prior R31 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh build. Original committed R31 runtime bytes reused.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Verify actual committed R31 modules unchanged (no build or install)
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r32-baseline"
+          node --version | tee "$e/node-version.txt"
+          cat <<'HASHES' > "$e/r31-runtime.sha256"
+          bb7a2be4e5ec15ef9cfb81ef29e4e22befce562f58894ef2e7565bcf65fc2574  packages/tria-web/wasm/tria_wasm_bg.wasm
+          479c21af079a9e2faf35bab383ff0a7406f8725ae6adc317e214ff2d85667464  packages/tria-web/wasm/tria_wasm_gpu_bg.wasm
+          1b7f88750dc5a1bf88a2c1e3163c801a7bce0ea046d4a52d7d34b519be0aa066  packages/tria-web/wasm/BUILD_BINDING.json
+          9099e3a1da81bd392c8e4bd9e89b25bab035411634102eb52908bef957aefcf5  packages/tria-web/wasm/SOURCES.sha256
+          HASHES
+          sha256sum -c "$e/r31-runtime.sha256"
+          python3 -B scripts/web_sources.py | tee "$e/web-binding.log"
+          grep -Fx 'Bound 208 source files and 11 generated files' "$e/web-binding.log"
+      - name: Run both separated Node source tests against existing modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r32-baseline"
+          set +e
+          node --test --test-reporter=tap packages/tria-web/test/r32-render-disposed-engine.test.mjs > "$e/disposed.log" 2>&1
+          disposed_rc=$?
+          node --test --test-reporter=tap packages/tria-web/test/r32-glb-external-sidecars.test.mjs > "$e/glb.log" 2>&1
+          glb_rc=$?
+          set -e
+          printf '%s\n' "$disposed_rc" > "$e/disposed.exit"
+          printf '%s\n' "$glb_rc" > "$e/glb.exit"
+          cat "$e/disposed.log" "$e/glb.log"
+      - name: Require exact TAP positive controls and named native or sentinel cause or observed no-gap
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/r32-baseline" <<'PY'
+          import json, pathlib, re, sys
+          root=pathlib.Path(sys.argv[1])
+          disposed=[f"{b}: explicit render of a disposed engine rejects before the raw renderer boundary" for b in ("webgpu","webgl2")]
+          assets_pass=["R31 controls: JSON and embedded GLB render the same triangle; direct mixed GLB is standalone","R31 controls: unknown required, corrupt GLB and too-small source cap never start sidecars"]
+          assets_red=["R32 desired: external-sidecar GLB URL renders the exact triangle (direct)","R32 desired: external-sidecar GLB URL renders the exact triangle (redirected final URI)","R32 desired: external GLB sidecars obey aggregate byte and resource bounds","R32 desired: abort while reading actual external GLB bytes stops queued sidecars","R32 desired: missing required GLB sidecar rejects from actual transport"]
+          def require(c,m):
+              if not c: raise ValueError(m)
+          def classify(kind,names,positive,red):
+              s=(root/(kind+".log")).read_text(errors="replace")
+              rc=int((root/(kind+".exit")).read_text().strip())
+              rows=list(re.finditer(r"(?m)^(ok|not ok) (\d+) - (.+)$",s))
+              require(len(rows)==len(names) and len(set(x[3] for x in rows))==len(names) and set(x[3] for x in rows)==set(names),"unexpected TAP test set")
+              require([int(x[2]) for x in rows]==list(range(1,len(names)+1)),"TAP ids")
+              blocks={x[3]:(x[1],s[x.start():rows[i+1].start() if i+1<len(rows) else len(s)]) for i,x in enumerate(rows)}
+              def counts(p,f):
+                  for key,want in [("tests",len(names)),("pass",p),("fail",f),("cancelled",0),("skipped",0),("todo",0)]:
+                      require(re.findall(r"(?m)^# "+key+r" (\d+)\s*$",s)==[str(want)],"wrong TAP count "+key)
+              if rc==0:
+                  counts(len(names),0);require(all(x[0]=="ok" for x in blocks.values()),"nonpassing case"); status="observed_no_gap"
+              else:
+                  require(rc==1,"unexpected Node exit")
+                  counts(len(positive),len(red))
+                  require(all(blocks[x][0]=="ok" for x in positive) and all(blocks[x][0]=="not ok" for x in red),"wrong positive/failure names")
+                  for name in red:
+                      b=blocks[name][1].replace(r'\"','"')
+                      if kind=="disposed":
+                          require("disposed engine reached raw renderer boundary (spy stopped it safely)" in b and re.search(r"(?m)^\s+expected:\s+0\s*$",b) and re.search(r"(?m)^\s+actual:\s+1\s*$",b),"wrong raw-boundary spy assertion: "+name)
+                      else:
+                          require(re.search(r'missing resource\s+["\x27]?normal\.bin',b,re.I),"missing actual native MissingResource evidence: "+name)
+                          if "renders the exact triangle" in name:
+                              require('calls=["https://glb-transport.invalid/alias/triangle.glb"]' in b,"unexpected source-only request receipt")
+                  status="confirmed_guarded_red"
+              return {"status":status,"exit":rc,"tests":[{"name":x[3],"outcome":x[1]}for x in rows]}
+          results={}
+          for kind,names,pos,red in (("disposed",disposed,[],disposed),("glb",assets_pass+assets_red,assets_pass,assets_red)):
+              try: results[kind]=classify(kind,names,pos,red)
+              except Exception as err: results[kind]={"status":"inconclusive","reason":str(err)}
+          (root/"node-classification.json").write_text(json.dumps(results,indent=2)+"\n")
+          print(json.dumps(results,indent=2))
+          sys.exit(1 if any(x["status"]=="inconclusive" for x in results.values()) else 0)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r32-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r32-web
+          path: ${{ runner.temp }}/r32-baseline
+          if-no-files-found: error
