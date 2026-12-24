@@ -47,7 +47,7 @@ struct DrawRecord {
     model: mat4x4<f32>,
     normal: mat4x4<f32>,
     draw_info: vec4<u32>,  // material_index, skin_offset, skin_count, morph_weight_offset
-    morph_meta: vec4<u32>, // morph_target_count, vertex_count, constant_mask_vertex_alpha, 0
+    morph_meta: vec4<u32>, // morph_target_count, vertex_count, constant_mask_vertex_alpha, raw_mask_line_bounds
 };
 
 struct PhysicalMaterial {
@@ -133,8 +133,9 @@ struct VertexOut {
     @location(4) vertex_color: vec4<f32>,
     @location(5) view_depth: f32,
     @location(6) @interpolate(flat) mat_index: u32,
-    // Authored vertex alpha and an exact-per-draw proof that every vertex
-    // has the same alpha. No RGB or varying-alpha interpolation change.
+    // Authored vertex alpha and exact constant proof, or the exact
+    // per-segment alpha extrema of a marked raw MASK line. The center
+    // vertex color remains independent.
     @location(7) @interpolate(flat) mask_vertex_alpha: vec2<f32>,
 };
 
@@ -153,6 +154,12 @@ fn apply_uv_xform(uv: vec2<f32>, off_scale: vec4<f32>, rot: f32) -> vec2<f32> {
 @vertex
 fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     let rec = fetch_draw_record(v.draw_id);
+    var source_vid = vid;
+    if (rec.morph_meta.w != 0u) {
+        // The unindexed raw MASK line buffer uses two exact 16-bit halves,
+        // rather than converting a full u32 vertex ID to f32.
+        source_vid = u32(v.uv1.x) | (u32(v.uv1.y) << 16u);
+    }
     var pos = v.position;
     var norm = v.normal;
     var tang = v.tangent;
@@ -165,7 +172,7 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
         let w = fetch_morph_weight(mw_offset + t);
         // Culling includes every nonzero weight; the delta scale is unbounded.
         if (w != 0.0) {
-            let idx = (t * vert_count + vid) * 3u;
+            let idx = (t * vert_count + source_vid) * 3u;
             pos = pos + fetch_morph_delta(idx).xyz * w;
             norm = norm + fetch_morph_delta(idx + 1u).xyz * w;
             tang = vec4<f32>(tang.xyz + fetch_morph_delta(idx + 2u).xyz * w, tang.w);
@@ -220,6 +227,11 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     out.view_depth = max(-view_pos.z, 0.0);
     out.mat_index = rec.draw_info.x;
     out.mask_vertex_alpha = vec2<f32>(v.color.a, f32(rec.morph_meta.z));
+    if (rec.morph_meta.w != 0u) {
+        // Both endpoints of every expanded line occurrence carry the same
+        // exact authored alpha bounds in the raw-unused UV0 attribute.
+        out.mask_vertex_alpha = v.uv;
+    }
     return out;
 }
 
@@ -824,11 +836,19 @@ fn fs_selection(p: VertexOut) -> @location(0) vec4<f32> {
 fn fs_primitive(p: VertexOut) -> @location(0) vec4<f32> {
     let mat = fetch_material(p.mat_index);
     let col = mat.base_color * p.vertex_color;
-    // Raw primitives do not sample a texture. Test the authored tint and
-    // vertex alpha, substituting the existing exact constant proof only.
-    // The explicit MASK marker also distinguishes cutoff zero from Opaque.
+    // Raw primitives do not sample a texture. The MASK marker separates
+    // cutoff zero from Opaque, and identifies the exact per-primitive
+    // range for varying line masks or the authored singleton point alpha.
     if (mat.flags.w != 0u) {
-        let vertex_alpha = select(p.vertex_color.a, p.mask_vertex_alpha.x, p.mask_vertex_alpha.y != 0.0);
+        var vertex_alpha = p.vertex_color.a;
+        if (mat.flags.w == 2u) {
+            // Native line interpolation can extrapolate even at a covered
+            // MSAA sample. Clamp only MASK alpha to the two actual endpoints,
+            // not the mesh-wide range or the existing center RGBA.
+            vertex_alpha = clamp(vertex_alpha, p.mask_vertex_alpha.x, p.mask_vertex_alpha.y);
+        } else if (mat.flags.w == 3u || p.mask_vertex_alpha.y != 0.0) {
+            vertex_alpha = p.mask_vertex_alpha.x;
+        }
         if (mat.base_color.a * vertex_alpha < mat.emissive_cutoff.w) {
             discard;
         }

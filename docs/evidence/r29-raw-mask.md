@@ -94,3 +94,62 @@ No local compiler was used to validate this proposal. A fresh native CPU red
 and corrected gate, actual full and downlevel Vulkan gates, earlier alpha,
 transmission and perspective-line controls, strict Clippy, and formatting
 checks are still required before reporting the fix as verified.
+
+## Native segment-extrema audit and bounded alternative buffer proposal
+
+Actual corrected-v2 native CPU 28 exact rows and 84 constant GPU controls
+passed, but partial MSAA line interpolation could extrapolate outside
+the authored range. Both centroid and sample-qualified probes were
+rejected by actual rendering, not assumed sufficient. The sample probe
+[51600623900](https://github.com/OnourImpram/tria-rs/actions/runs/51600623900)
+(artifact 17773487733, SHA-256
+`671ffebca68265babedb3f442904998436c23b37716df7a0c28671e39d21335a`)
+isolated the two covered samples at (49,32); estimated alpha 1.098 and
+.910 despite max .8. One sample still survived cutoff1.
+
+A separate test-only actual native baseline
+[51602098154](https://github.com/OnourImpram/tria-rs/actions/runs/51602098154)
+(artifact 17774303321, SHA-256
+`3ff7b73ac64abe25577610f9103a661eba858422d271efbe43b14ceb7d113330`)
+tested a shared vertex behind the near plane, two differently colored
+segments and an unrelated third segment, forward and reverse. All CPU
+expected reference image/depth assertions passed. Actual Full4× low-max
+segment leaked one pixel at each .9 and 1 cutoff (despite its own .8
+maximum), and low-min .4 comparison lost one pixel, both directions.
+The ordinary 1× tier controls passed. The test also found a new varying
+PointList issue: one-ULP-above-.8 leaked 1/2/1 pixels in Full1×, Full4×,
+Tier1, though the cutoff .2 and .8 point controls passed. The expected-red
+workflow itself stopped on this additional unexpected point discrepancy,
+but all 27 actual rows and the named native test failure are preserved.
+
+The bounded proposal retains the original GPU shader interface,
+LineList pipeline and center color interpolation. Only when an explicit
+raw line MASK has varying source alpha, lazily allocate one alternate
+vertex buffer per immutable source mesh, one original vertex occurrence
+per validated index. No geometry tessellation or extra pipeline variant
+is introduced. The 96-byte existing vertex format is unchanged:
+raw-unused UV0 carries exact per-segment endpoint alpha extrema (identical
+on both occurrences) and raw-unused UV1 carries original u32 vertex ID
+as two exact 16-bit numeric f32 halves. DrawRecordV5's previously reserved
+morph_meta.w selects this buffer's metadata and original morph delta ID;
+all position, normal, tangent, skin joint/weight and color attributes are
+copied exactly. Existing flat MASK varying carries the range. Only raw
+MASK alpha is confined to that exact segment's authored extrema before
+the unchanged strict cutoff; singleton raw points use their exact flat
+vertex alpha. Opaque, BLEND, custom, styled, shadow, outline and original
+indexed mesh buffers retain their prior paths. The alternate buffer
+stays with the original weak-source mesh cache entry, at most one per
+live source; allocation is checked against validated even u32 count,
+checked count × 96 bytes, the actual device buffer-size limit, and
+fallible CPU reservation before upload. No silent fallback. Additional
+resident geometry cost is 96 bytes per index occurrence of a varying
+masked raw line mesh, not a universal zero-cost change. Contiguous
+buffer-mode runs preserve the existing line group/instance order, and
+both native first-instance and downlevel vertex-buffer-offset semantics.
+
+Candidate tests include exact shared-index segment extrema, singleton
+points, high original vertex IDs above 65535 with actual morph/skin
+pose, same-run masked/opaque/BLEND images, interleaved equal-depth order,
+lazy alternate upload/reuse/retirement and packing/byte-limit controls.
+Actual corrected native/GLSL ES/previous regression/full/Clippy/fmt gates
+remain required before reporting this proposal as verified.
