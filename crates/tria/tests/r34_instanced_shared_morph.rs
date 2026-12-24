@@ -340,3 +340,30 @@ fn r34_control_shared_morph_ranges_gaps_and_clip_switches() {
         }
     }
 }
+
+#[test]
+fn r34_control_shared_morph_implicit_zero_mesh_defaults() {
+    let marker = r#""weights":[0.25],"#;
+    assert_eq!(FIXTURE.matches(marker).count(), 1);
+    let document = FIXTURE.replacen(marker, "", 1);
+    let parsed = load_gltf(document.as_bytes()).unwrap();
+    assert_eq!(parsed.meshes[0].weights, [0.]);
+    assert_ordinary_channel(&parsed, 0);
+    assert_eq!(parsed.nodes[0].children, [2, 3]);
+    let mut model = Imported::from_asset(&parsed).unwrap();
+    assert_eq!(child_tips(&model), [1., 1.]);
+    assert_tip(&model, 1, 1.4);
+
+    model
+        .motion
+        .sample(&mut model.stage, 0, 1., Playback::Once)
+        .unwrap();
+    assert_eq!(child_tips(&model), [2., 2.]);
+    assert_tip(&model, 1, 1.4);
+    model
+        .motion
+        .sample_gpu(&mut model.stage, 0, 0.5, Playback::Once)
+        .unwrap();
+    assert_eq!(child_gpu_weights(&model), [0.625, 0.625]);
+    assert_eq!(gpu_weight(&model, 1), 0.4);
+}
