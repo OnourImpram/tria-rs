@@ -912,6 +912,70 @@ export function placement(
   return { parent: above, trs, visible };
 }
 
+// Use the intrinsic typed-array name, not constructor identity (which breaks
+// across realms) or an overridable Symbol.toStringTag. An ordinary number
+// array is supported through a validated copy; the typed-array path is direct.
+const typedArrayPrototype = Object.getPrototypeOf(Uint32Array.prototype);
+const typedArrayName = Object.getOwnPropertyDescriptor(typedArrayPrototype, Symbol.toStringTag)?.get;
+const typedArrayLength = Object.getOwnPropertyDescriptor(typedArrayPrototype, "length")!.get!;
+const typedArrayBuffer = Object.getOwnPropertyDescriptor(typedArrayPrototype, "buffer")!.get!;
+const typedArrayByteOffset = Object.getOwnPropertyDescriptor(typedArrayPrototype, "byteOffset")!.get!;
+
+function packedBatch(
+  ids: Uint32Array | readonly NodeId[],
+  values: Float32Array | readonly number[],
+  stride: number,
+  name: string,
+): [Uint32Array, Float32Array] {
+  const typedIds = ArrayBuffer.isView(ids) && typedArrayName?.call(ids) === "Uint32Array";
+  const typedValues = ArrayBuffer.isView(values) && typedArrayName?.call(values) === "Float32Array";
+  if (!typedIds && !Array.isArray(ids)) {
+    throw new TypeError("`ids` must be a Uint32Array or an array of node ids");
+  }
+  if (!typedValues && !Array.isArray(values)) {
+    throw new TypeError(`\`${name}\` must be a Float32Array or an array of numbers`);
+  }
+  // Hand a plain local view to wasm-bindgen. Its glue reads .length and
+  // copies the typed-array data; an own accessor must not disagree with the
+  // real buffer length. These views share the existing bytes without copying.
+  const idView = typedIds ? new Uint32Array(
+    typedArrayBuffer.call(ids), typedArrayByteOffset.call(ids), typedArrayLength.call(ids)) : null;
+  const valueView = typedValues ? new Float32Array(
+    typedArrayBuffer.call(values), typedArrayByteOffset.call(values), typedArrayLength.call(values)) : null;
+  const count = idView?.length ?? ids.length;
+  const length = valueView?.length ?? values.length;
+  if (length !== count * stride) {
+    throw new RangeError(`${name} length must equal ids.length * ${stride}`);
+  }
+
+  // Validate before integer conversion. A genuine Uint32Array has already
+  // been converted by its caller, so the original values cannot be recovered.
+  let packedIds: Uint32Array;
+  if (idView) {
+    packedIds = idView;
+  } else {
+    const checked: number[] = [];
+    for (let i = 0; i < count; i++) checked.push(checkId(`ids[${i}]`, ids[i]));
+    packedIds = Uint32Array.from(checked);
+  }
+  let packedValues: Float32Array;
+  if (valueView) {
+    // Native validation checks representability/decomposition of every record.
+    packedValues = valueView;
+  } else {
+    const checked: number[] = [];
+    for (let i = 0; i < length; i++) {
+      const value = Math.fround(checkNumber(`${name}[${i}]`, values[i]));
+      if (!Number.isFinite(value)) {
+        throw new TypeError(`\`${name}[${i}]\` must be a finite Float32 number`);
+      }
+      checked.push(value);
+    }
+    packedValues = Float32Array.from(checked);
+  }
+  return [packedIds, packedValues];
+}
+
 /** The node tree, `engine.scene`. */
 export class Scene {
   private readonly raw: RawEngine;
@@ -968,19 +1032,14 @@ export class Scene {
     rotation: QuatTuple = [0, 0, 0, 1],
     scale: Vec3Tuple = [1, 1, 1],
   ): this {
-    this.raw.set_node_transform(
-      checkId("nodeId", nodeId),
-      position[0],
-      position[1],
-      position[2],
-      rotation[0],
-      rotation[1],
-      rotation[2],
-      rotation[3],
-      scale[0],
-      scale[1],
-      scale[2],
-    );
+    const id = checkId("nodeId", nodeId);
+    const p = checkTuple("position", position, 3);
+    const q = checkTuple("rotation", rotation, 4);
+    const s = checkTuple("scale", scale, 3);
+    this.raw.set_node_transform(id,
+      checkNumber("position[0]", p[0]), checkNumber("position[1]", p[1]), checkNumber("position[2]", p[2]),
+      checkNumber("rotation[0]", q[0]), checkNumber("rotation[1]", q[1]), checkNumber("rotation[2]", q[2]), checkNumber("rotation[3]", q[3]),
+      checkNumber("scale[0]", s[0]), checkNumber("scale[1]", s[1]), checkNumber("scale[2]", s[2]));
     return this;
   }
 
@@ -992,26 +1051,30 @@ export class Scene {
 
   /** Moves a node within its parent. */
   setPosition(nodeId: NodeId, x: number, y: number, z: number): this {
-    this.raw.set_node_position(checkId("nodeId", nodeId), x, y, z);
+    this.raw.set_node_position(checkId("nodeId", nodeId),
+      checkNumber("x", x), checkNumber("y", y), checkNumber("z", z));
     return this;
   }
 
   /** Turns a node within its parent, by a quaternion. */
   setRotation(nodeId: NodeId, x: number, y: number, z: number, w: number): this {
-    this.raw.set_node_rotation(checkId("nodeId", nodeId), x, y, z, w);
+    this.raw.set_node_rotation(checkId("nodeId", nodeId),
+      checkNumber("x", x), checkNumber("y", y), checkNumber("z", z), checkNumber("w", w));
     return this;
   }
 
   /** Turns a node within its parent, by three angles in radians. */
   setEuler(nodeId: NodeId, x: number, y: number, z: number, order: EulerOrder = "XYZ"): this {
-    const q = this.raw.euler_rotation(x, y, z, order);
-    this.raw.set_node_rotation(checkId("nodeId", nodeId), q[0], q[1], q[2], q[3]);
+    const id = checkId("nodeId", nodeId);
+    const q = this.raw.euler_rotation(checkNumber("x", x), checkNumber("y", y), checkNumber("z", z), order);
+    this.raw.set_node_rotation(id, q[0], q[1], q[2], q[3]);
     return this;
   }
 
   /** Resizes a node within its parent, evenly with one number. */
   setScale(nodeId: NodeId, x: number, y = x, z = x): this {
-    this.raw.set_node_scale(checkId("nodeId", nodeId), x, y, z);
+    this.raw.set_node_scale(checkId("nodeId", nodeId),
+      checkNumber("x", x), checkNumber("y", y), checkNumber("z", z));
     return this;
   }
 
@@ -1148,11 +1211,25 @@ export class Scene {
   }
 
   /**
-   * Packed batch transform update (`ids.length * 16` column-major floats).
-   * An unknown id or a singular matrix throws and moves nothing.
+   * Packed local matrix update (`ids.length * 16` column-major floats).
+   * Invalid input, unknown ids or matrices that cannot be decomposed to TRS
+   * throw and move nothing. Returns record count; the last duplicate id wins.
+   * Typed arrays avoid the extra JavaScript conversion of plain number arrays.
    */
-  updateInstancesBatch(ids: Uint32Array, matrices: Float32Array): number {
-    return this.raw.update_instances_batch(ids, matrices);
+  updateInstancesBatch(ids: Uint32Array | readonly NodeId[], matrices: Float32Array | readonly number[]): number {
+    const [packedIds, packedMatrices] = packedBatch(ids, matrices, 16, "matrices");
+    return this.raw.update_instances_batch(packedIds, packedMatrices);
+  }
+
+  /**
+   * Packed local TRS update: 10 floats per node (position xyz, rotation xyzw,
+   * scale xyz). Preserves authored components, including zero or negative scale.
+   * Invalid input or an unknown id throws and moves nothing. Returns record
+   * count; the last duplicate id wins. Use typed arrays for large batches.
+   */
+  updateTransformsBatch(ids: Uint32Array | readonly NodeId[], transforms: Float32Array | readonly number[]): number {
+    const [packedIds, packedTransforms] = packedBatch(ids, transforms, 10, "transforms");
+    return this.raw.update_transforms_batch(packedIds, packedTransforms);
   }
 }
 

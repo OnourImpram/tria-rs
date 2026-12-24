@@ -208,7 +208,7 @@ The R4 red-team cases and added controls are reproduced by
 
 The explicit `Imported::glb_with_limits` and `Imported::gltf_with_limits` paths apply the
 caller-provided image dimension and pixel limits to each decoded stage texture, not just to the parsed asset.
-The separate decoded stage texture byte budget accounts for retained RGBA8 allocations in aggregate,
+The separate decoded stage texture byte budget accounts for logical RGBA8 views in aggregate,
 deduplicated by image, sampler wrapping, color space and opacity policy. Constructing a stage from an
 already parsed asset with `Imported::from_asset_with_texture_budget` uses default per-image limits.
 
@@ -265,3 +265,34 @@ cargo test --locked -p tria --test red_shape_authoring_r7
 
 The re-export example demonstrates the geometry and animation of this known unskinned,
 untextured fixture, not a general-purpose material, extension or scene conversion pipeline.
+
+
+## Round 8: immutable shared texture views
+
+Native RGBA textures now share immutable level-zero bytes across cloned sampling views.
+Wrapping, filtering, color-space interpretation and derived mipmaps remain independent.
+glTF stage construction caches decoded CPU base images by source image and alpha policy,
+rather than decoding separately for every wrap/color-space combination. A cached raw
+(alpha-preserving) image can derive an opaque view without decoding again; a fully opaque
+image can share its storage across both alpha policies. If only an opaque version of a
+non-opaque image was retained, a later alpha-preserving request decodes the original bytes
+again rather than fabricating discarded alpha.
+
+The explicit image limits still govern each source decode. The aggregate texture-view byte
+budget still charges the logical RGBA8 size of each distinct image/wrapping/color-space/alpha
+variant (identical views are deduplicated). This is conservative: CPU base storage can now
+be smaller than the budget, while GPU resources may still be separate. This change does
+not claim reduced GPU residency, share derived mipmaps across views, or bound total process RSS.
+
+The deterministic synthetic [R8 benchmark](evidence/r8_texture_view_benchmark.json)
+uses one 1024 × 1024 PNG in nine sampler-wrap combinations. It measured 9 distinct live base
+allocations (36 MiB) before and one (4 MiB) after, with the logical 36 MiB budget unchanged.
+In six alternating single-view/nine-view imports after a warmup, stage-from-asset median time
+for nine views was 468,347 µs before and 43,243 µs after in the debug build on the same shared
+executor. These are measurements for this fixture and build, not a general release benchmark.
+
+```sh
+cargo run --locked -p tria --no-default-features --features assets --example texture_view_bench
+cargo test --locked -p tria --test red_texture_views_r8
+cargo test --locked -p tria-render --test shared_texture_views
+```

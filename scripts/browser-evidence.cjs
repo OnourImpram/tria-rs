@@ -2,14 +2,16 @@
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const {writeFileSync} = require('node:fs');
+const {awaitStudioGpuFence,studioFrameState,assertStudioFrame} = require('./studio-gpu-fence.cjs');
 const ISOLATE_STYLE = 'body *:not(canvas):not(:has(canvas)) {visibility:hidden !important;}';
 
 function score(samples, width, height) {
   assert.equal(samples.length, width * height * 4);
-  const exact = new Set(), bins = new Map(), keys = [];
+  const exact = new Map(), bins = new Map(), keys = [];
   for (let i = 0; i < samples.length; i += 4) {
     const [r,g,b] = [samples[i],samples[i+1],samples[i+2]];
-    exact.add((r << 16) | (g << 8) | b);
+    const rgb=(r << 16) | (g << 8) | b;
+    exact.set(rgb,(exact.get(rgb)||0)+1);
     const bin = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
     bins.set(bin, (bins.get(bin) || 0) + 1);
     keys.push(bin);
@@ -23,7 +25,10 @@ function score(samples, width, height) {
     totals[cell]++;
     if (key!==dominant) { changed++; counts[cell]++; }
   });
+  const [commonRgb, commonCount]=[...exact].reduce((a,b)=>a[1]>=b[1]?a:b);
   return {colors:exact.size, coverage:changed/keys.length,
+          dominantRgb:[commonRgb>>16&255,commonRgb>>8&255,commonRgb&255],
+          dominantRgbCoverage:commonCount/keys.length,
           occupiedCells:counts.filter((n,i)=>n>0 && n >= totals[i]*0.02).length};
 }
 function assertPicture(stats, kind) {
@@ -60,7 +65,7 @@ async function inspectCanvas(page, locator, outPath, kind) {
   assertPicture(stats,kind);
   return stats;
 }
-async function inspectStudioCanvas(page, locator, outPath, scene, backend) {
+async function inspectStudioCanvas(page, locator, outPath, scene, backend, previousHashes=[]) {
   // Install isolation before drawing, not during the screenshot. A paused
   // WebGPU/WebGL swapchain may be blank/stale after an unrelated repaint.
   const style = await page.addStyleTag({content:ISOLATE_STYLE});
@@ -88,20 +93,36 @@ async function inspectStudioCanvas(page, locator, outPath, scene, backend) {
       const completion=await handle.jsonValue();
       await handle.dispose();
       assert(!completion.changed, 'Backend changed while capturing scene '+scene+': '+completion.backend);
-      // Let the browser present/composite the successful render. No arbitrary
-      // sleep and no acceptance of the earlier frame marker.
-      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-      const png=await locator.screenshot();
-      const stats=await sampleCanvas(page,png);
+      let fence, frameState, png, stats;
       try {
+        // A successful submission marker is not GPU completion. The WebGPU
+        // queue can still be rendering for many rAF ticks on software adapters.
+        fence=await awaitStudioGpuFence(page,id,scene,backend,completion.serial);
+        // Fence completion does not itself mean composition. Keep the existing
+        // compositor settling steps and capture the actual visible canvas.
+        await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+        frameState=await studioFrameState(page,id);
+        assertStudioFrame(frameState,scene,backend,fence.serial,true);
+        png=await locator.screenshot();
+        assertStudioFrame(await studioFrameState(page,id),scene,backend,fence.serial,true);
+        stats=await sampleCanvas(page,png);
         assertPicture(stats,'studio');
+        // A nonblank image can still be a stale composite of an earlier scene.
+        assert(!previousHashes.includes(stats.sha256),
+          'Identical canvas across distinct scenes: '+scene+' (sha256='+stats.sha256+')');
         writeFileSync(outPath,png);
-        return {...stats,renderSerial:completion.serial,captureAttempts:attempt,rejectedCaptures:rejected};
+        return {...stats,renderSerial:fence.serial,gpuFence:fence,canvasState:frameState,
+          captureAttempts:attempt,rejectedCaptures:rejected};
       } catch(error) {
-        rejected.push({...stats,renderSerial:completion.serial});
-        writeFileSync(outPath.replace(/\.png$/,'-attempt'+attempt+'.png'),png);
+        rejected.push({...stats,renderSerial:fence?.serial??completion.serial,gpuFence:fence,
+          canvasState:frameState??await studioFrameState(page,id),reason:error.message});
+        if(png)writeFileSync(outPath.replace(/\.png$/,'-attempt'+attempt+'.png'),png);
         console.error('Rejected composited scene '+scene+' capture '+attempt+': '+JSON.stringify(rejected.at(-1)));
         lastError=error;
+        // Do not queue yet more work on a stalled GPU. The failed gate must
+        // surface the bounded fence timeout or missing native queue explicitly.
+        if(/evidence fence timed out|No configured WebGPU device queue|Native GPU evidence fence not installed/.test(error.message))
+          throw error;
       }
     }
     throw lastError;

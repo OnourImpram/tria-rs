@@ -5,6 +5,7 @@ mod effects;
 mod gpu;
 mod ibl;
 mod pipeline;
+mod post_groups;
 mod presenter;
 mod scene;
 mod shader_compose;

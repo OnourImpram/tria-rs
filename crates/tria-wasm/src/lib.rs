@@ -460,18 +460,55 @@ impl TriaEngine {
 
     /// Packed batch transform update: `ids[i]` receives column-major `Mat4` from `matrices[i*16..i*16+16]`.
     /// An unknown id or a matrix that is not translation, rotation and scale changes nothing.
+    /// Counts records; if a live id occurs more than once, its last record wins.
     pub fn update_instances_batch(&mut self, ids: &[u32], matrices: &[f32]) -> Result<u32> {
-        if matrices.len() != ids.len() * 16 {
+        let (records, trailing) = matrices.as_chunks::<16>();
+        if records.len() != ids.len() || !trailing.is_empty() {
             return Err(Failure("matrices length must equal ids.len() * 16".into()));
         }
         let mut updates = Vec::with_capacity(ids.len());
-        for (&node_idx, &elements) in ids.iter().zip(matrices.as_chunks::<16>().0) {
+        for (&node_idx, &elements) in ids.iter().zip(records) {
             let node_id = *self.nodes.get(node_idx)?;
             let trs = Transform::from_matrix(Mat4 { elements })
                 .ok_or_else(|| format!("singular matrix for node {node_idx}"))?;
             updates.push((node_id, trs));
         }
-        for &(node_id, trs) in &updates {
+        self.commit_transforms(updates)
+    }
+
+    /// Packed local TRS update. Each id receives 10 floats: position xyz,
+    /// rotation xyzw and scale xyz. Unlike decomposing matrices, this preserves
+    /// authored components and supports zero scale. A bad record changes
+    /// nothing. Counts records; the last record for a duplicate live id wins.
+    pub fn update_transforms_batch(&mut self, ids: &[u32], transforms: &[f32]) -> Result<u32> {
+        let (records, trailing) = transforms.as_chunks::<10>();
+        if records.len() != ids.len() || !trailing.is_empty() {
+            return Err(Failure(
+                "transforms length must equal ids.len() * 10".into(),
+            ));
+        }
+        let mut updates = Vec::with_capacity(ids.len());
+        for (i, (&node_idx, record)) in ids.iter().zip(records).enumerate() {
+            let node_id = *self.nodes.get(node_idx)?;
+            let trs = graph::transform_from(record).map_err(|error| {
+                Failure(format!("transforms[{i}] for node {node_idx}: {}", error.0))
+            })?;
+            updates.push((node_id, trs));
+        }
+        self.commit_transforms(updates)
+    }
+
+    fn commit_transforms(&mut self, updates: Vec<(NodeId, Transform)>) -> Result<u32> {
+        let count = u32::try_from(updates.len()).map_err(|_| "too many transform records")?;
+        // Check the scene itself before committing, not only the public id
+        // table; no callbacks can invalidate these nodes during this borrow.
+        if updates
+            .iter()
+            .any(|(node, _)| self.stage.scene.node(*node).is_none())
+        {
+            return Err("missing node".into());
+        }
+        for (node_id, trs) in updates {
             *self
                 .stage
                 .scene
@@ -479,7 +516,7 @@ impl TriaEngine {
                 .ok_or("missing node")?
                 .transform_mut() = trs;
         }
-        Ok(updates.len() as u32)
+        Ok(count)
     }
 
     /// Spawns a deterministic particle emitter preset (`"sparks"`, `"fire"`, `"smoke"`, `"snow"`, `"fountain"`).

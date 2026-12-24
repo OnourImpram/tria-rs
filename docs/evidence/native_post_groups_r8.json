@@ -1,0 +1,34 @@
+{
+  "scope": "Actual native Vulkan, Mesa lavapipe software ICD; full 1x and 4x MSAA plus forced downlevel tier.",
+  "commands": [
+    "cargo test --offline --locked --manifest-path crates/tria-wgpu/Cargo.toml --test red_r8_post_control -- --ignored --nocapture",
+    "cargo test --offline --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib post_residency_tests -- --ignored --nocapture"
+  ],
+  "baseline_result": {
+    "test": "post_pixels_survive_graph_switch_resize_clear_and_temporal_invalidation",
+    "passed": 1,
+    "seconds": 13.48
+  },
+  "optimized_results": [
+    {
+      "test": "post_handles_reuse_graph_and_both_ping_pong_views_then_retire",
+      "passed": 1,
+      "seconds": 8.5
+    },
+    {
+      "test": "post_pixels_survive_graph_switch_resize_clear_and_temporal_invalidation",
+      "passed": 1,
+      "seconds": 5.72
+    }
+  ],
+  "tests_cover": [
+    "exact bind group handle identities",
+    "graph switch",
+    "resizing",
+    "clear_cache",
+    "TAA two ping-pong views",
+    "history invalidation",
+    "exact readback pixels in tested scenes"
+  ],
+  "source_base": "30493647b164b5dd4a104bfc59d7e3d41066d459"
+}

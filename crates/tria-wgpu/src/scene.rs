@@ -1439,6 +1439,102 @@ mod tests {
     use super::*;
 
     #[test]
+    fn absolute_jitter_keeps_gpu_shadow_and_cluster_camera_inputs_unjittered() {
+        let projection = Mat4::perspective_rh_zo(1., 64. / 48., 0.1, 30.).unwrap();
+        let view = Mat4::IDENTITY;
+        let mesh = Arc::new(tria_geometry::MeshData::cuboid(0.8, 0.8, 0.8).unwrap());
+        let m = Arc::new(Material::default());
+        let node = tria_scene::Scene::new()
+            .add_root(tria_scene::Node::new("shadow caster"))
+            .unwrap();
+        for separate in [false, true] {
+            let mut f = if separate {
+                Frame::new_with_camera(view, projection, Vec3::ZERO)
+            } else {
+                Frame::new(projection, Vec3::ZERO)
+            };
+            f.csm = Some(tria_render::CsmSettings {
+                cascade_count: 4,
+                resolution: 64,
+                ..Default::default()
+            });
+            f.lights.points.push(tria_render::PointLight {
+                position: Vec3::new(0., 0., -1.),
+                color: [1.; 3],
+                intensity: 2.,
+                range: 8.,
+            });
+            f.draws.push(
+                Draw::new(
+                    node,
+                    mesh.clone(),
+                    m.clone(),
+                    Mat4::from_translation(-Vec3::Z * 3.),
+                )
+                .unwrap(),
+            );
+            let prep = |frame: &Frame| Prepared::new(frame, 64, 64, 48, true, true, false).unwrap();
+            let before = prep(&f);
+            assert_eq!(before.cascade_count, if separate { 4 } else { 1 });
+            assert_eq!(before.globals.cluster_params[3], u32::from(separate));
+            let expected_proj = if separate { projection } else { Mat4::IDENTITY };
+            assert_eq!(before.advanced_uniform.projection, mat4_cols(expected_proj));
+            f.apply_subpixel_jitter([0.02, -0.03]).unwrap();
+            let first = prep(&f);
+            assert_ne!(first.globals.view_proj, before.globals.view_proj);
+            assert_eq!(first.globals.view_proj, mat4_cols(f.view_projection));
+            assert_eq!(first.cascade_count, before.cascade_count);
+            assert_eq!(
+                bytemuck::bytes_of(&first.csm),
+                bytemuck::bytes_of(&before.csm)
+            );
+            assert_eq!(first.globals.cluster_params, before.globals.cluster_params);
+            assert_eq!(first.cluster_cells, before.cluster_cells);
+            assert_eq!(first.cluster_indices, before.cluster_indices);
+            assert_eq!(
+                first.advanced_uniform.inv_view_proj,
+                before.advanced_uniform.inv_view_proj
+            );
+            assert_eq!(
+                first.advanced_uniform.projection,
+                before.advanced_uniform.projection
+            );
+            assert_eq!(
+                first.advanced_uniform.inv_projection,
+                before.advanced_uniform.inv_projection
+            );
+            assert_eq!(
+                first.advanced_uniform.prev_view_proj,
+                before.advanced_uniform.prev_view_proj
+            );
+            assert_eq!(
+                first.advanced_uniform.camera_pos_near,
+                before.advanced_uniform.camera_pos_near
+            );
+            assert_eq!(
+                first.advanced_uniform.sun_dir_far,
+                before.advanced_uniform.sun_dir_far
+            );
+            f.apply_subpixel_jitter([0.02, -0.03]).unwrap();
+            assert_eq!(prep(&f).globals.view_proj, first.globals.view_proj);
+            f.apply_subpixel_jitter([0., 0.]).unwrap();
+            let restored = prep(&f);
+            assert_eq!(
+                bytemuck::bytes_of(&restored.globals),
+                bytemuck::bytes_of(&before.globals)
+            );
+            assert_eq!(
+                bytemuck::bytes_of(&restored.csm),
+                bytemuck::bytes_of(&before.csm)
+            );
+            assert_eq!(
+                bytemuck::bytes_of(&restored.advanced_uniform),
+                bytemuck::bytes_of(&before.advanced_uniform)
+            );
+        }
+    }
+
+    #[test]
     fn overhead_and_oblique_suns_cover_every_corner() {
         let bounds = Aabb::new(Vec3::new(-2.0, -3.0, -1.0), Vec3::new(7.0, 4.0, 2.0)).unwrap();
         for sun in [Vec3::Y, -Vec3::Y, Vec3::ONE.try_normalize().unwrap()] {

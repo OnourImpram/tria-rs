@@ -7,6 +7,9 @@ function sample(fn) {
   return score(buf,w,h);
 }
 test('flat frame and tiny multicolor label do not count as rendering',()=>{
+  const flat=sample(()=>[1,2,3]);
+  assert.deepEqual(flat.dominantRgb,[1,2,3]);
+  assert.equal(flat.dominantRgbCoverage,1);
   for(const image of [sample(()=>[1,2,3]),sample((x,y)=>x<16&&y<16?[x*16,y*16,(x+y)*8]:[1,2,3])])
     for(const kind of ['web','studio'])assert.throws(()=>assertPicture(image,kind),/Empty or localized/);
 });

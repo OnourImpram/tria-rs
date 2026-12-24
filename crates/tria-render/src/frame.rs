@@ -148,11 +148,16 @@ pub struct CompressedMip {
 
 /// Tightly packed, top-left origin 8-bit RGBA or GPU block-compressed texture with
 /// configurable [`ColorSpace`], [`TextureFilter`] and optional mipmap pyramid.
+/// Cloned RGBA textures share immutable level-zero texels; sampling metadata
+/// and derived mip pyramids remain independent. This does not imply shared
+/// native GPU allocations or shared compressed payloads.
 #[derive(Debug, Clone)]
 pub struct Texture {
     width: u32,
     height: u32,
-    rgba: Vec<u8>,
+    // Level-zero texels are immutable. Cloned views can change sampling and
+    // encoding metadata without allocating another copy of the base image.
+    rgba: Arc<Vec<u8>>,
     modes: [AddressMode; 2],
     color_space: ColorSpace,
     filter: TextureFilter,
@@ -170,7 +175,7 @@ impl Texture {
         Ok(Self {
             width,
             height,
-            rgba,
+            rgba: Arc::new(rgba),
             modes: [AddressMode::Repeat; 2],
             color_space: ColorSpace::Srgb,
             filter: TextureFilter::Linear,
@@ -218,7 +223,7 @@ impl Texture {
         Ok(Self {
             width,
             height,
-            rgba: vec![255, 255, 255, 255],
+            rgba: Arc::new(vec![255, 255, 255, 255]),
             modes: [AddressMode::Repeat; 2],
             color_space: if format.is_srgb() {
                 ColorSpace::Srgb
@@ -250,6 +255,7 @@ impl Texture {
     ///
     /// Texture sharing is unchanged: all slots sharing this texture see the same filter.
     /// For distinct filters, clone the texture and use a separate shared resource.
+    /// A clone shares immutable RGBA base data without sharing filter changes.
     /// The Rust and TypeScript APIs expose this option; scene-file schema and glTF
     /// decoding still use the default filter. GLB export writes the chosen sampler.
     /// GPU-only compressed textures remain undecoded on CPU.
@@ -1582,9 +1588,15 @@ pub struct Frame {
     pub view: Mat4,
     /// Camera view-to-clip projection matrix (defaults to [`Mat4::IDENTITY`] when built via [`Frame::new`]).
     pub projection: Mat4,
-    /// Unjittered camera view-to-clip projection matrix (always used by CSM, culling, picking, and CPU reference).
+    /// Saved unjittered camera projection. While jitter is active on a
+    /// combined-only frame (no separate view/projection matrices), this slot
+    /// retains the original combined view-projection instead, to preserve
+    /// the exact matrix without adding required public struct fields.
+    /// Use [`Self::unjittered_projection_matrix`] and
+    /// [`Self::unjittered_view_projection`] to obtain their respective matrices.
     pub unjittered_projection: Mat4,
-    /// Subpixel NDC camera jitter offset `[dx, dy]` applied to [`Self::projection`] / [`Self::view_projection`].
+    /// Current absolute subpixel NDC camera jitter offset `[dx, dy]`.
+    /// Use [`Self::apply_subpixel_jitter`] to change it and keep the matrices in sync.
     pub jitter_offset: [f32; 2],
     /// Previous frame's unjittered view-projection matrix for temporal reprojection.
     pub prev_view_projection: Mat4,
@@ -1671,23 +1683,53 @@ impl Frame {
         frame.unjittered_projection = projection;
         frame
     }
-    /// Returns the unjittered projection matrix (falling back to [`Self::projection`]).
+    fn jitter_active(&self) -> bool {
+        self.jitter_offset != [0.0, 0.0]
+    }
+
+    fn has_camera_matrices(&self) -> bool {
+        // Identity is not an invalid view: a camera at the origin looking
+        // along -Z has exactly that view. A supplied projection OR view is
+        // sufficient. Legacy callers may fill the public matrices directly.
+        // When jitter is active, the saved slot alone cannot identify a
+        // separate camera because a combined-only frame uses it as storage.
+        self.view != Mat4::IDENTITY
+            || self.projection != Mat4::IDENTITY
+            || (!self.jitter_active() && self.unjittered_projection != Mat4::IDENTITY)
+    }
+
+    /// Returns the unjittered camera projection matrix, falling back to
+    /// [`Self::projection`] before the first jitter is applied. For a
+    /// combined-only frame this remains identity: there is no known separate
+    /// camera projection, even while its combined matrix is jittered.
     #[must_use]
     pub fn unjittered_projection_matrix(&self) -> Mat4 {
-        if self.unjittered_projection != Mat4::IDENTITY {
+        if self.jitter_active() {
+            if self.has_camera_matrices() {
+                // Identity itself is a possible unjittered projection.
+                self.unjittered_projection
+            } else {
+                self.projection
+            }
+        } else if self.unjittered_projection != Mat4::IDENTITY {
             self.unjittered_projection
         } else {
             self.projection
         }
     }
-    /// Returns the unjittered view-projection matrix used by CSM, culling, picking, and CPU reference rendering.
+
+    /// Returns the unjittered view-projection matrix used by CSM, culling,
+    /// picking, and CPU reference rendering, regardless of the current jitter.
     #[must_use]
     pub fn unjittered_view_projection(&self) -> Mat4 {
-        if (self.jitter_offset[0] != 0.0 || self.jitter_offset[1] != 0.0)
-            && self.unjittered_projection != Mat4::IDENTITY
-            && self.view != Mat4::IDENTITY
-        {
-            self.unjittered_projection.mul_mat4(self.view)
+        if self.jitter_active() {
+            if self.has_camera_matrices() {
+                self.unjittered_projection.mul_mat4(self.view)
+            } else {
+                // Frame::new carries only the combined matrix. Recover the
+                // original from its saved slot, not by undoing a rounded shift.
+                self.unjittered_projection
+            }
         } else {
             self.view_projection
         }
@@ -1729,26 +1771,77 @@ impl Frame {
             && draw.mesh.topology() == Topology::TriangleList
             && !draw.mesh.indices().is_empty()
     }
-    /// Applies a subpixel NDC jitter offset to [`Self::projection`] and [`Self::view_projection`]
-    /// while preserving [`Self::unjittered_projection`] for shadows, culling, picking, and CPU rasterization.
+    /// Sets an absolute subpixel NDC jitter offset on this camera. Calling
+    /// this repeatedly replaces, rather than accumulates, earlier offsets.
+    /// Passing `[0.0, 0.0]` restores the unjittered matrices exactly.
+    ///
+    /// A separate camera updates both projection and view-projection. A
+    /// combined-only [`Frame::new`] updates just the combined matrix; its
+    /// identity projection/view remain unknown, not inferred from the product.
+    /// If both supplied matrices are identity they are indistinguishable
+    /// from a combined-only camera and use the combined path.
+    ///
+    /// The unjittered accessors (and previous-frame temporal history) retain
+    /// their original values across replacement and reset. Rebuild the frame
+    /// or reset jitter before editing the public camera matrices directly.
+    /// Rejects nonfinite offsets or invalid/unrepresentable camera states
+    /// without changing the frame. A synthetic separate camera whose shifted
+    /// projection and view would both equal identity at a nonzero offset is
+    /// unrepresentable as separate in the public identity-sentinel fields.
     pub fn apply_subpixel_jitter(&mut self, offset_ndc: [f32; 2]) -> Result<(), FrameError> {
-        if !offset_ndc[0].is_finite() || !offset_ndc[1].is_finite() {
+        if !offset_ndc.iter().all(|v| v.is_finite()) {
             return Err(FrameError::InvalidCamera);
         }
-        let base_proj = if self.unjittered_projection != Mat4::IDENTITY {
-            self.unjittered_projection
+        let separate = self.has_camera_matrices();
+        let base_proj = self.unjittered_projection_matrix();
+        let base_vp = if separate {
+            base_proj.mul_mat4(self.view)
         } else {
-            self.unjittered_projection = self.projection;
-            self.projection
+            self.unjittered_view_projection()
         };
+        let reset = offset_ndc == [0.0, 0.0];
         let shift = Mat4::from_translation(Vec3::new(offset_ndc[0], offset_ndc[1], 0.0));
-        self.jitter_offset = offset_ndc;
-        if base_proj != Mat4::IDENTITY && self.view != Mat4::IDENTITY {
-            self.projection = shift.mul_mat4(base_proj);
-            self.view_projection = self.projection.mul_mat4(self.view);
+
+        let (projection, view_projection, saved) = if separate {
+            let projection = if reset {
+                base_proj
+            } else {
+                shift.mul_mat4(base_proj)
+            };
+            let view_projection = if reset {
+                base_vp
+            } else {
+                projection.mul_mat4(self.view)
+            };
+            (projection, view_projection, base_proj)
         } else {
-            self.view_projection = shift.mul_mat4(self.view_projection);
+            let view_projection = if reset {
+                base_vp
+            } else {
+                shift.mul_mat4(base_vp)
+            };
+            // No separate projection was supplied. Keep its identity
+            // sentinel visible through the projection accessor and save
+            // only the exact combined matrix until jitter is cleared.
+            let saved = if reset { Mat4::IDENTITY } else { base_vp };
+            (self.projection, view_projection, saved)
+        };
+        // Do not allow a synthetic separate camera (such as a pure
+        // translation projection) to collide with the combined-only marker
+        // after applying a nonzero offset. Standard perspective and
+        // orthographic projections cannot make this transition.
+        if (separate && !reset && self.view == Mat4::IDENTITY && projection == Mat4::IDENTITY)
+            || !projection.is_finite()
+            || base_vp.inverse().is_none()
+            || view_projection.inverse().is_none()
+        {
+            return Err(FrameError::InvalidCamera);
         }
+
+        self.projection = projection;
+        self.view_projection = view_projection;
+        self.unjittered_projection = saved;
+        self.jitter_offset = offset_ndc;
         Ok(())
     }
     /// World box to fit when one sun shadow map covers the whole scene, as for cameras

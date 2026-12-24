@@ -1,0 +1,586 @@
+{
+  "scope": "Studio screenshot readiness diagnostics, test-only native browser fence, exact image acceptance unchanged. Local real Chromium 156 software-GPU evidence cannot certify hosted Chrome151/WebKit fixes.",
+  "hosted_prior_failure": {
+    "repository_job": 159319820950,
+    "browser": "Chrome Headless Shell 151.0.7922.34",
+    "size": [
+      993,
+      784
+    ],
+    "colors": 1,
+    "coverage": 0,
+    "capture_serials": [
+      2,
+      3,
+      4
+    ],
+    "sha256": "5c43e86885fc887eab8d0a0184e244979f6b39314352ef4bcd42b65f68c1cf50",
+    "exact_rgb_not_reported_by_old_scorer": true,
+    "exact_browser_download_locally": "Connection timed out; no matching-host reproduction"
+  },
+  "local_studio_observations": [
+    {
+      "browser": "156.0.8078.79",
+      "gpu": {
+        "devices": [
+          {
+            "vendorId": 0,
+            "deviceId": 0,
+            "vendorString": "Google Inc. (Mesa)",
+            "deviceString": "ANGLE (Mesa, Vulkan 1.4.305 (llvmpipe (LLVM 19.1.7 256 bits) (0x00000000)), llvmpipe-0.0.1)",
+            "driverVendor": "Mesa",
+            "driverVersion": "0.0.1"
+          }
+        ],
+        "featureStatus": {
+          "2d_canvas": "enabled",
+          "direct_rendering_display_compositor": "disabled_off_ok",
+          "gpu_compositing": "enabled",
+          "multiple_raster_threads": "enabled_on",
+          "opengl": "enabled_on",
+          "rasterization": "enabled",
+          "raw_draw": "disabled_off_ok",
+          "skia_graphite": "unavailable_off",
+          "trees_in_viz": "disabled_off",
+          "video_decode": "enabled",
+          "video_encode": "disabled_software",
+          "vulkan": "enabled_on",
+          "webgl": "enabled",
+          "webgpu": "unavailable_software",
+          "webgpu_on_vk_via_gl_interop": "disabled_off",
+          "webnn": "disabled_off"
+        },
+        "glRenderer": "ANGLE (Mesa, Vulkan 1.4.305 (llvmpipe (LLVM 19.1.7 256 bits) (0x00000000)), llvmpipe-0.0.1)",
+        "glVersion": "OpenGL ES 3.0 (ANGLE 2.1 git hash: unknown hash)"
+      },
+      "html": "/workspace/scratch/d5abfbe329c6/tria-dot-integrate/dist/Tria-Studio.html"
+    },
+    {
+      "mode": "file",
+      "stage": "boot",
+      "state": {
+        "backend": "WebGPU · 4× MSAA",
+        "serial": "1",
+        "playing": false,
+        "hidden": false,
+        "visibility": "visible",
+        "opacity": "1",
+        "display": "block",
+        "rect": [
+          992.8125,
+          784
+        ],
+        "config": {
+          "format": "rgba8unorm",
+          "usage": 16
+        },
+        "configs": [
+          {
+            "at": 5234.200000000186,
+            "format": "rgba8unorm",
+            "usage": 16,
+            "width": 800,
+            "height": 600,
+            "hidden": false
+          },
+          {
+            "at": 5249.700000000186,
+            "format": "rgba8unorm",
+            "usage": 16,
+            "width": 993,
+            "height": 784,
+            "hidden": false
+          }
+        ],
+        "submissions": [
+          {
+            "start": 5304.700000000186,
+            "serial": null
+          }
+        ]
+      },
+      "screenshot": {
+        "colors": 2853,
+        "dominant": [
+          "9,14,24,255",
+          5715
+        ]
+      }
+    },
+    {
+      "mode": "file",
+      "stage": "existing-helper",
+      "data": {
+        "serial": 2,
+        "previous": 1,
+        "submitted": {
+          "start": 12239.899999999441,
+          "serial": "1"
+        },
+        "timeUntilTwoRaf": 25.700000000186265,
+        "fenceMs": null,
+        "serialAfter": "2",
+        "documentHidden": false,
+        "hidden": false
+      },
+      "screenshot": {
+        "colors": 2786,
+        "dominant": [
+          "9,14,24,255",
+          5889
+        ]
+      }
+    },
+    {
+      "mode": "file",
+      "stage": "fenced",
+      "data": {
+        "serial": 3,
+        "previous": 2,
+        "submitted": {
+          "start": 15494.899999999441,
+          "serial": "2",
+          "finished": 16799.299999999814
+        },
+        "timeUntilTwoRaf": 1313.0999999996275,
+        "fenceMs": 1302.2999999998137,
+        "directAfter": {
+          "colors": 1,
+          "corner": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "afterTwo": {
+          "colors": 1,
+          "corner": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "serialAfter": "3",
+        "documentHidden": false,
+        "hidden": false
+      },
+      "screenshot": {
+        "colors": 2786,
+        "dominant": [
+          "9,14,24,255",
+          5889
+        ]
+      }
+    },
+    {
+      "mode": "file",
+      "stage": "direct-sync",
+      "data": {
+        "serial": 4,
+        "previous": 3,
+        "submitted": {
+          "start": 17061.200000000186,
+          "serial": "3",
+          "finished": 19097
+        },
+        "timeUntilTwoRaf": 32.60000000055879,
+        "fenceMs": 3.1000000005587935,
+        "directBefore": {
+          "colors": 2814,
+          "corner": [
+            8,
+            13,
+            22,
+            255
+          ]
+        },
+        "directAfter": {
+          "colors": 1,
+          "corner": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "afterTwo": {
+          "colors": 1,
+          "corner": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "serialAfter": "4",
+        "documentHidden": false,
+        "hidden": false
+      },
+      "screenshot": {
+        "colors": 2786,
+        "dominant": [
+          "9,14,24,255",
+          5889
+        ]
+      }
+    },
+    {
+      "mode": "file",
+      "stage": "saturated",
+      "data": {
+        "serial": 7,
+        "previous": 6,
+        "submitted": {
+          "start": 21486.799999999814,
+          "serial": "6"
+        },
+        "timeUntilTwoRaf": 1704,
+        "fenceMs": null,
+        "afterTwo": {
+          "colors": 2814,
+          "corner": [
+            8,
+            13,
+            22,
+            255
+          ]
+        },
+        "serialAfter": "9",
+        "documentHidden": false,
+        "hidden": false
+      },
+      "screenshot": {
+        "colors": 2786,
+        "dominant": [
+          "9,14,24,255",
+          5889
+        ]
+      }
+    },
+    {
+      "mode": "http",
+      "stage": "boot",
+      "state": {
+        "backend": "WebGPU · 4× MSAA",
+        "serial": "1",
+        "playing": false,
+        "hidden": false,
+        "visibility": "visible",
+        "opacity": "1",
+        "display": "block",
+        "rect": [
+          992.8125,
+          784
+        ],
+        "config": {
+          "format": "rgba8unorm",
+          "usage": 16
+        },
+        "configs": [
+          {
+            "at": 3038.7999999998137,
+            "format": "rgba8unorm",
+            "usage": 16,
+            "width": 800,
+            "height": 600,
+            "hidden": false
+          },
+          {
+            "at": 3051.7999999998137,
+            "format": "rgba8unorm",
+            "usage": 16,
+            "width": 993,
+            "height": 784,
+            "hidden": false
+          }
+        ],
+        "submissions": [
+          {
+            "start": 3078.100000000559,
+            "serial": null
+          }
+        ]
+      },
+      "screenshot": {
+        "colors": 2852,
+        "dominant": [
+          "9,14,24,255",
+          5715
+        ]
+      }
+    },
+    {
+      "mode": "http",
+      "stage": "existing-helper",
+      "data": {
+        "serial": 2,
+        "previous": 1,
+        "submitted": {
+          "start": 7466.200000000186,
+          "serial": "1",
+          "finished": 9209.100000000559
+        },
+        "timeUntilTwoRaf": 1755.3999999994412,
+        "fenceMs": null,
+        "serialAfter": "2",
+        "documentHidden": false,
+        "hidden": false
+      },
+      "screenshot": {
+        "colors": 2786,
+        "dominant": [
+          "9,14,24,255",
+          5889
+        ]
+      }
+    },
+    {
+      "mode": "http",
+      "stage": "fenced",
+      "data": {
+        "serial": 3,
+        "previous": 2,
+        "submitted": {
+          "start": 9548.799999999814,
+          "serial": "2",
+          "finished": 11606.600000000559
+        },
+        "timeUntilTwoRaf": 2217.899999999441,
+        "fenceMs": 2058,
+        "directAfter": {
+          "colors": 1,
+          "corner": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "afterTwo": {
+          "colors": 1,
+          "corner": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "serialAfter": "3",
+        "documentHidden": false,
+        "hidden": false
+      },
+      "screenshot": {
+        "colors": 2786,
+        "dominant": [
+          "9,14,24,255",
+          5889
+        ]
+      }
+    },
+    {
+      "mode": "http",
+      "stage": "direct-sync",
+      "data": {
+        "serial": 4,
+        "previous": 3,
+        "submitted": {
+          "start": 12116.799999999814,
+          "serial": "3",
+          "finished": 13845.100000000559
+        },
+        "timeUntilTwoRaf": 35.700000000186265,
+        "fenceMs": 10.900000000372529,
+        "directBefore": {
+          "colors": 2814,
+          "corner": [
+            8,
+            13,
+            22,
+            255
+          ]
+        },
+        "directAfter": {
+          "colors": 1,
+          "corner": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "afterTwo": {
+          "colors": 1,
+          "corner": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "serialAfter": "4",
+        "documentHidden": false,
+        "hidden": false
+      },
+      "screenshot": {
+        "colors": 2786,
+        "dominant": [
+          "9,14,24,255",
+          5889
+        ]
+      }
+    },
+    {
+      "mode": "http",
+      "stage": "saturated",
+      "data": {
+        "serial": 7,
+        "previous": 6,
+        "submitted": {
+          "start": 16519.700000000186,
+          "serial": "6"
+        },
+        "timeUntilTwoRaf": 1757.6000000005588,
+        "fenceMs": null,
+        "afterTwo": {
+          "colors": 2814,
+          "corner": [
+            8,
+            13,
+            22,
+            255
+          ]
+        },
+        "serialAfter": "9",
+        "documentHidden": false,
+        "hidden": false
+      },
+      "screenshot": {
+        "colors": 2786,
+        "dominant": [
+          "9,14,24,255",
+          5889
+        ]
+      }
+    }
+  ],
+  "native_fence_controls": [
+    {
+      "mode": "configured-device",
+      "browser": "156.0.8078.79",
+      "result": {
+        "kind": "webgpu",
+        "serial": 1,
+        "ms": 187.6000000005588
+      },
+      "pixel": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "state": {
+        "id": "gpu",
+        "backend": "WebGPU control",
+        "scene": "0",
+        "serial": 1,
+        "hidden": false,
+        "documentHidden": false,
+        "opacity": "1",
+        "display": "inline",
+        "visibility": "visible",
+        "rect": [
+          64,
+          64
+        ],
+        "physical": [
+          64,
+          64
+        ]
+      }
+    },
+    {
+      "mode": "configuration-observer",
+      "browser": "156.0.8078.79",
+      "result": {
+        "kind": "webgpu",
+        "serial": 1,
+        "ms": 63.89999999944121
+      },
+      "pixel": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "state": {
+        "id": "gpu",
+        "backend": "WebGPU control",
+        "scene": "0",
+        "serial": 1,
+        "hidden": false,
+        "documentHidden": false,
+        "opacity": "1",
+        "display": "inline",
+        "visibility": "visible",
+        "rect": [
+          64,
+          64
+        ],
+        "physical": [
+          64,
+          64
+        ]
+      }
+    },
+    {
+      "mode": "webgl2",
+      "browser": "156.0.8078.79",
+      "result": {
+        "kind": "webgl2",
+        "serial": 1,
+        "ms": 0.19999999925494194
+      },
+      "pixel": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "state": {
+        "id": "gpu",
+        "backend": "WebGL2 control",
+        "scene": "0",
+        "serial": 1,
+        "hidden": false,
+        "documentHidden": false,
+        "opacity": "1",
+        "display": "inline",
+        "visibility": "visible",
+        "rect": [
+          64,
+          64
+        ],
+        "physical": [
+          64,
+          64
+        ]
+      }
+    }
+  ],
+  "mock_controls": {
+    "scorer_tests_passed": 4,
+    "fresh_capture_after_skipped_frame": true,
+    "transient_blank_retry": true,
+    "delayed_gpu_fence_first_capture_passed": true,
+    "delayed_gpu_fence_ms": 156.9,
+    "changed_serial_during_fence_rejected": true,
+    "fence_timeout_ms": 40,
+    "fence_timeout_rejected": true,
+    "transient_duplicate_rejected": true,
+    "persistent_duplicate_rejected_all_three": true,
+    "persistent_invisible_rejected_all_three": true
+  },
+  "interpretation": "Native GPU completion took over 1.3s and 2.0s on observed gallery frames; two rAF can finish much earlier. Direct readback can become transparent after successful presentation while composited screenshot remains nonblank, so direct readback must not be an acceptance substitute."
+}

@@ -55,3 +55,7 @@ required-features = ["assets"]
 [[example]]
 name = "shape_key_reexport"
 required-features = ["assets"]
+
+[[example]]
+name = "texture_view_bench"
+required-features = ["assets"]

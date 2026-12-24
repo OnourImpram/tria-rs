@@ -1432,3 +1432,90 @@ fn incompatible_camera_orbit_changes_are_atomic_and_import_disables_native_contr
     assert!(!e.camera_controls_active());
     assert_eq!(e.camera_up(), [0., 0., -1.]);
 }
+
+#[test]
+fn packed_trs_preserves_authored_components_and_is_atomic() {
+    let mut e = engine();
+    let parent = e
+        .add_node("parent", None, None, None, &STILL, true)
+        .unwrap();
+    let child = e
+        .add_node("child", Some(parent), None, None, &STILL, true)
+        .unwrap();
+    let other = e.add_node("other", None, None, None, &STILL, true).unwrap();
+    let mut p = at([2., 0., 0.]);
+    let mut c = at([3., 0., 0.]);
+    c[6] = 2.0; // retain the same authored quaternion as set_node_transform
+    c[7..].copy_from_slice(&[1., 0., -2.]);
+    let mut b = at([7., 1., 0.]);
+    b[7..].copy_from_slice(&[1., -2., 1.]);
+    let records = [p, c, b].concat();
+    assert_eq!(
+        e.update_transforms_batch(&[parent, child, other], &records)
+            .unwrap(),
+        3
+    );
+    assert_eq!(e.node_values(parent).unwrap(), p);
+    assert_eq!(e.node_values(child).unwrap(), c);
+    assert_eq!(e.node_values(other).unwrap(), b);
+    assert_eq!(&e.node_world(child).unwrap()[12..15], &[5., 0., 0.]);
+
+    // A failed later record must not modify any preceding record.
+    let mut next = at([99., 0., 0.]);
+    let mut invalid = b;
+    invalid[3..7].fill(0.);
+    let bad = [next, invalid].concat();
+    let error = e
+        .update_transforms_batch(&[parent, other], &bad)
+        .unwrap_err()
+        .0;
+    assert!(
+        error.contains("transforms[1]") && error.contains("rotation"),
+        "{error}"
+    );
+    assert_eq!(e.node_values(parent).unwrap(), p);
+    assert_eq!(e.node_values(other).unwrap(), b);
+    for invalid_number in [f32::NAN, f32::INFINITY] {
+        invalid = b;
+        invalid[7] = invalid_number;
+        assert!(
+            e.update_transforms_batch(&[parent, other], &[next, invalid].concat())
+                .is_err()
+        );
+        assert_eq!(e.node_values(parent).unwrap(), p);
+        assert_eq!(e.node_values(other).unwrap(), b);
+    }
+    assert!(
+        e.update_transforms_batch(&[parent, u32::MAX], &[next, b].concat())
+            .is_err()
+    );
+    assert_eq!(e.node_values(parent).unwrap(), p);
+    assert!(e.update_transforms_batch(&[parent], &next[..9]).is_err());
+    assert!(e.update_transforms_batch(&[], &[0.]).is_err());
+    assert_eq!(e.node_values(parent).unwrap(), p);
+    assert_eq!(e.update_transforms_batch(&[], &[]).unwrap(), 0);
+
+    // The old matrix path still rejects a singular matrix, without changing the scene.
+    let matrix = e.node_world(child).unwrap();
+    assert!(e.update_instances_batch(&[child], &matrix).is_err());
+    assert_eq!(e.node_values(child).unwrap(), c);
+    // Repeated id semantics are deterministic and count records in both paths.
+    p[0] = 5.;
+    next[0] = 10.;
+    assert_eq!(
+        e.update_transforms_batch(&[parent, parent], &[p, next].concat())
+            .unwrap(),
+        2
+    );
+    assert_eq!(e.node_values(parent).unwrap(), next);
+    let first = Mat4::from_translation(Vec3::new(11., 0., 0.)).elements;
+    let last = Mat4::from_translation(Vec3::new(12., 0., 0.)).elements;
+    assert_eq!(
+        e.update_instances_batch(&[parent, parent], &[first, last].concat())
+            .unwrap(),
+        2
+    );
+    assert_eq!(e.node_values(parent).unwrap()[0], 12.);
+    e.import_scene_json(r#"{"nodes":[]}"#).unwrap();
+    assert!(e.update_transforms_batch(&[parent], &next).is_err());
+}

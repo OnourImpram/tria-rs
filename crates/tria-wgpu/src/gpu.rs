@@ -14,6 +14,7 @@ use crate::{
     gpu_types_v6::{FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
     ibl::IblGpu,
     pipeline::{DEPTH_FORMAT, HDR_FORMAT, Pipelines},
+    post_groups::PostBindGroups,
     scene::{CustomInstance, ParticleInstanceGpu, Prepared},
     shader_compose::RenderTier,
     transient::{FrameGraphPlan, GraphKey, PersistentPingPong, TextureClassDesc, TransientPool},
@@ -185,6 +186,7 @@ pub struct Renderer {
     dummy_shadow_view: wgpu::TextureView,
     // Active RenderGraph transient attachment pool (recreated on resolution / pass config change)
     pool: Option<TransientPool>,
+    post_groups: PostBindGroups,
     default_plan: FrameGraphPlan,
     // Persistent cross-frame temporal ping-pong histories (Tier 0 TAA & 3D Volumetric Froxels)
     taa_history: Option<PersistentPingPong>,
@@ -409,6 +411,7 @@ impl Renderer {
             _dummy_shadow_tex: dummy_shadow_tex,
             dummy_shadow_view,
             pool: None,
+            post_groups: PostBindGroups::default(),
             default_plan,
             taa_history: None,
             froxel_history: None,
@@ -555,6 +558,7 @@ impl Renderer {
     /// Release all cached mesh, texture, custom pipeline, and transient attachment resources.
     pub fn clear_cache(&mut self) {
         self.cache.clear();
+        self.post_groups.clear();
         self.pool = None;
         self.taa_history = None;
         self.froxel_history = None;
@@ -710,6 +714,9 @@ impl Renderer {
         };
         let mut pool_rebuilt = false;
         if self.pool.as_ref().is_none_or(|p| p.plan.key != graph_key) {
+            // Cached groups keep GPU resource handles live; release the old graph's
+            // groups before replacing its transient resources.
+            self.post_groups.clear();
             self.pool = Some(TransientPool::new(&self.device, graph_key).map_err(GpuError::Graph)?);
             pool_rebuilt = true;
         }
@@ -725,6 +732,9 @@ impl Renderer {
                 .as_ref()
                 .is_none_or(|h| h.desc() != taa_desc)
             {
+                // The post composite may read a history view. Its two stable ping-pong
+                // identities are reusable, but a new allocation invalidates old keys.
+                self.post_groups.clear();
                 self.taa_history = Some(PersistentPingPong::new(
                     &self.device,
                     "Tria TAA history",
@@ -854,49 +864,17 @@ impl Renderer {
             .effects
             .outline_view()
             .map_or(&self.cache.black_view, |r| pool.view(r));
-        let make_post_bg_with = |color_view: &wgpu::TextureView,
-                                 bloom_view: &wgpu::TextureView,
-                                 ao_view: &wgpu::TextureView,
-                                 outline_view: &wgpu::TextureView| {
-            self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("Tria post pass inputs"),
-                layout: &pipe.post_group_layout,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
-                            buffer: &pipe.post_buf,
-                            offset: 0,
-                            size: wgpu::BufferSize::new(size_of::<PostUniformV4>() as u64),
-                        }),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::TextureView(color_view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 2,
-                        resource: wgpu::BindingResource::TextureView(bloom_view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 3,
-                        resource: wgpu::BindingResource::TextureView(ao_view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 4,
-                        resource: wgpu::BindingResource::Sampler(&pipe.linear_clamp_sampler),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 5,
-                        resource: wgpu::BindingResource::TextureView(outline_view),
-                    },
-                ],
-            })
+        let make_post_bg = |groups: &mut PostBindGroups,
+                            color: &wgpu::TextureView,
+                            bloom: &wgpu::TextureView,
+                            ao: &wgpu::TextureView,
+                            outline: Option<&wgpu::TextureView>| {
+            groups.post(
+                &self.device,
+                pipe,
+                [color, bloom, ao, outline.unwrap_or(&self.cache.black_view)],
+            )
         };
-        let make_post_bg =
-            |color: &wgpu::TextureView, bloom: &wgpu::TextureView, ao: &wgpu::TextureView| {
-                make_post_bg_with(color, bloom, ao, &self.cache.black_view)
-            };
         // The image before and after the lens and motion effects
         let scene_view = if plan.pass_taa.is_some() {
             self.taa_history.as_ref().unwrap().write_view()
@@ -1602,29 +1580,24 @@ impl Renderer {
                 let raw_view = pool.view(plan.res_ssao_raw.unwrap());
                 let depth_view = pool.view(plan.res_depth);
                 let dummy_post_bg = make_post_bg(
+                    &mut self.post_groups,
                     self.cache.white_view(),
                     &self.cache.black_view,
                     self.cache.white_view(),
+                    None,
                 );
                 let msaa = pipe.ssao_4x_layout.as_ref().zip(pipe.ssao_4x.as_ref());
                 let msaa = msaa.filter(|_| self.effective_samples > 1);
                 let is_msaa = msaa.is_some();
                 let (ssao_layout, ssao_pipe) =
                     msaa.unwrap_or((&pipe.ssao_1x_layout, &pipe.ssao_1x));
-                let ssao_bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                    label: Some("Tria SSAO depth bind group"),
-                    layout: ssao_layout,
-                    entries: &[
-                        wgpu::BindGroupEntry {
-                            binding: 0,
-                            resource: pipe.ssao_buf.as_entire_binding(),
-                        },
-                        wgpu::BindGroupEntry {
-                            binding: if is_msaa { 2 } else { 1 },
-                            resource: wgpu::BindingResource::TextureView(depth_view),
-                        },
-                    ],
-                });
+                let ssao_bg = self.post_groups.ssao(
+                    &self.device,
+                    ssao_layout,
+                    &pipe.ssao_buf,
+                    depth_view,
+                    if is_msaa { 2 } else { 1 },
+                );
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Pass 7a: SSAO"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -1647,7 +1620,13 @@ impl Renderer {
             if Some(pass_id) == plan.pass_ssao_blur {
                 let raw_view = pool.view(plan.res_ssao_raw.unwrap());
                 let blur_view = pool.view(plan.res_ssao_blur.unwrap());
-                let bg = make_post_bg(raw_view, &self.cache.black_view, self.cache.white_view());
+                let bg = make_post_bg(
+                    &mut self.post_groups,
+                    raw_view,
+                    &self.cache.black_view,
+                    self.cache.white_view(),
+                    None,
+                );
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Pass 7a: SSAO blur"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -1674,7 +1653,13 @@ impl Renderer {
                     pool.view(plan.res_bloom_mips[level - 1])
                 };
                 let dst_view = pool.view(plan.res_bloom_mips[level]);
-                let bg = make_post_bg(src_view, &self.cache.black_view, self.cache.white_view());
+                let bg = make_post_bg(
+                    &mut self.post_groups,
+                    src_view,
+                    &self.cache.black_view,
+                    self.cache.white_view(),
+                    None,
+                );
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Pass 7b: Bloom downsample"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -1698,7 +1683,13 @@ impl Renderer {
                 let dst_level = (plan.res_bloom_mips.len() - 2) - up_idx;
                 let src_view = pool.view(plan.res_bloom_mips[dst_level + 1]);
                 let dst_view = pool.view(plan.res_bloom_mips[dst_level]);
-                let bg = make_post_bg(src_view, &self.cache.black_view, self.cache.white_view());
+                let bg = make_post_bg(
+                    &mut self.post_groups,
+                    src_view,
+                    &self.cache.black_view,
+                    self.cache.white_view(),
+                    None,
+                );
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Pass 7b: Bloom upsample"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -1727,7 +1718,13 @@ impl Renderer {
                     .res_ssao_blur
                     .filter(|_| !plan.key.effects.lens)
                     .map_or(self.cache.white_view(), |r| pool.view(r));
-                let bg = make_post_bg_with(effect_view, bloom_view, ao_view, outline_view);
+                let bg = make_post_bg(
+                    &mut self.post_groups,
+                    effect_view,
+                    bloom_view,
+                    ao_view,
+                    Some(outline_view),
+                );
                 let (dst_view, pipeline) = if let Some(ldr_res) = plan.res_ldr_pre_fxaa {
                     (pool.view(ldr_res), &pipe.post_to_hdr)
                 } else {
@@ -1754,7 +1751,13 @@ impl Renderer {
             // --- Pass 7d: FXAA -> Final Presentation Target ---
             if Some(pass_id) == plan.pass_fxaa {
                 let ldr_view = pool.view(plan.res_ldr_pre_fxaa.unwrap());
-                let bg = make_post_bg(ldr_view, &self.cache.black_view, self.cache.white_view());
+                let bg = make_post_bg(
+                    &mut self.post_groups,
+                    ldr_view,
+                    &self.cache.black_view,
+                    self.cache.white_view(),
+                    None,
+                );
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("Tria Pass 7d: FXAA"),
                     color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -2018,5 +2021,119 @@ mod tests {
         assert!(names.contains(&"velocity"));
         assert!(names.contains(&"taa_resolve"));
         assert!(full.compiled.scratch_slots() < full.logical_transients);
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod post_residency_tests {
+    use super::*;
+    use tria_geometry::MeshData;
+    use tria_math::{Mat4, Vec3};
+    use tria_render::{Draw, Material, PostProcessConfig};
+    use tria_scene::{Node, Scene};
+
+    #[test]
+    #[ignore = "requires WebGPU adapter"]
+    fn post_handles_reuse_graph_and_both_ping_pong_views_then_retire() {
+        let mut scene = Scene::new();
+        let node = scene.add_root(Node::new("panel")).unwrap();
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.0);
+        frame.draws.push(
+            Draw::new(
+                node,
+                Arc::new(MeshData::plane(1.3, 1.3).unwrap()),
+                Arc::new(Material {
+                    base_color: [1.0, 0.2, 0.1, 1.0],
+                    unlit: true,
+                    ..Default::default()
+                }),
+                Mat4::from_translation(Vec3::Z * 0.4),
+            )
+            .unwrap(),
+        );
+        for (sample_count, force_tier1) in [(1, false), (4, false), (1, true)] {
+            let mut gpu = pollster::block_on(Renderer::headless(Options {
+                sample_count,
+                force_tier1,
+                ..Default::default()
+            }))
+            .unwrap();
+            frame.post_process = PostProcessConfig::default();
+            let initial = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+            let plain = gpu.post_groups.handles();
+            assert_eq!(plain.0.len(), 1);
+            assert!(plain.1.is_empty());
+            let second = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+            assert_eq!(second.rgba, initial.rgba);
+            assert_eq!(gpu.post_groups.handles(), plain);
+
+            frame.post_process = PostProcessConfig::cinematic();
+            let cinematic = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+            let graph = gpu.post_groups.handles();
+            assert!(graph.0.len() > plain.0.len());
+            assert_eq!(graph.1.len(), 1);
+            assert!(graph.0.is_disjoint(&plain.0));
+            for _ in 0..3 {
+                let warm = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+                assert_eq!(warm.rgba, cinematic.rgba);
+                assert_eq!(gpu.post_groups.handles(), graph);
+            }
+
+            gpu.render_to_rgba(&frame, 160, 96).unwrap();
+            let resized = gpu.post_groups.handles();
+            assert!(resized.0.is_disjoint(&graph.0));
+            assert!(resized.1.is_disjoint(&graph.1));
+            gpu.render_to_rgba(&frame, 160, 96).unwrap();
+            assert_eq!(gpu.post_groups.handles(), resized);
+
+            gpu.clear_cache();
+            assert_eq!(gpu.post_groups.handles(), Default::default());
+            let new = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+            assert_eq!(new.rgba, cinematic.rgba);
+            let rebuilt = gpu.post_groups.handles();
+            assert!(rebuilt.0.is_disjoint(&graph.0));
+            assert!(rebuilt.0.is_disjoint(&resized.0));
+
+            if gpu.tier() == RenderTier::WebGpuFull {
+                // A TAA-only graph's final composite alternates exactly two history
+                // input views, not new per-frame textures or dynamic uniform offsets.
+                frame.post_process = PostProcessConfig {
+                    taa_enabled: true,
+                    ..Default::default()
+                };
+                let first = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+                assert_eq!(gpu.post_groups.handles().0.len(), 1);
+                gpu.render_to_rgba(&frame, 128, 128).unwrap();
+                let pair = gpu.post_groups.handles();
+                assert_eq!(pair.0.len(), 2);
+                assert!(pair.1.is_empty());
+                for _ in 0..4 {
+                    gpu.render_to_rgba(&frame, 128, 128).unwrap();
+                    assert_eq!(gpu.post_groups.handles(), pair);
+                }
+                gpu.invalidate_temporal_history();
+                assert_eq!(
+                    gpu.render_to_rgba(&frame, 128, 128).unwrap().rgba,
+                    first.rgba
+                );
+                assert_eq!(gpu.post_groups.handles(), pair);
+                gpu.render_to_rgba(&frame, 160, 96).unwrap();
+                let fresh = gpu.post_groups.handles();
+                assert_eq!(fresh.0.len(), 1);
+                assert!(fresh.0.is_disjoint(&pair.0));
+                gpu.render_to_rgba(&frame, 160, 96).unwrap();
+                assert_eq!(gpu.post_groups.handles().0.len(), 2);
+            }
+
+            frame.post_process = PostProcessConfig::default();
+            assert_eq!(
+                gpu.render_to_rgba(&frame, 128, 128).unwrap().rgba,
+                initial.rgba
+            );
+            assert_eq!(gpu.post_groups.handles().0.len(), 1);
+            assert!(gpu.post_groups.handles().1.is_empty());
+            gpu.clear_cache();
+            assert_eq!(gpu.post_groups.handles(), Default::default());
+        }
     }
 }

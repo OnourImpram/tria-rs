@@ -1,7 +1,7 @@
 //! Joints that hold two bodies together.
 use tria_math::{Mat3, Vec3};
 
-use crate::{BodyId, RigidBody, collision::unturned, orthonormal_basis};
+use crate::{BodyId, RigidBody, collision::unturned, orthonormal_basis, precision::Wide};
 
 /// Unique identifier for a [`Joint`] in a [`crate::PhysicsWorld`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -43,8 +43,9 @@ pub enum JointKind {
 ///
 /// A body between two others can carry about 100 times its own mass. Beyond that it answers as
 /// if it were heavier, so that a chain of light links holds a load of 10,000 times their mass
-/// without flying apart, but the links then swing less freely than real ones. What hangs on a
-/// single joint can have any mass.
+/// without flying apart, but the links then swing less freely than real ones. A
+/// single-joint load is not mass-ratio limited by the solver, subject to
+/// finite, representable simulation state.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Joint {
     /// First body.
@@ -421,12 +422,89 @@ fn correct(body: &mut RigidBody, turn: Vec3) {
     }
 }
 
-/// Solves `m * x = v` for a symmetric matrix of any scale.
+/// Solve the positive-definite translational effective mass matrix in f64.
+/// Normalizing the symmetric matrix before LDLᵀ factorization avoids a raw
+/// f32 determinant that underflows/overflows for otherwise representable
+/// inverse masses. A nonpositive pivot denotes an unsolvable numerical frame.
 fn solve(m: &Mat3, v: Vec3) -> Option<Vec3> {
-    let [a, b, c] = [m.col(0), m.col(1), m.col(2)];
-    let across = b.cross(c);
-    let x = Vec3::new(v.dot(across), a.dot(v.cross(c)), a.dot(b.cross(v))) / a.dot(across);
-    x.is_finite().then_some(x)
+    let cols = [0, 1, 2].map(|i| m.col(i).to_array().map(f64::from));
+    if !cols.iter().flatten().all(|x| x.is_finite()) || !v.is_finite() {
+        return None;
+    }
+    let scale = cols.iter().flatten().map(|x| x.abs()).fold(0.0, f64::max);
+    if scale == 0.0 {
+        return None;
+    }
+    // The columns originate in separate response evaluations, so average
+    // their off-diagonal terms to remove insignificant numerical asymmetry.
+    let at = |i: usize, j: usize| (cols[i][j] + cols[j][i]) * 0.5 / scale;
+    let (a, b, c, d, e, f) = (at(0, 0), at(0, 1), at(0, 2), at(1, 1), at(1, 2), at(2, 2));
+    if a <= 0.0 {
+        return None;
+    }
+    let (l10, l20) = (b / a, c / a);
+    let d1 = d - l10 * b;
+    if d1 <= 0.0 {
+        return None;
+    }
+    let remainder = e - l20 * b;
+    let l21 = remainder / d1;
+    let d2 = f - l20 * c - l21 * remainder;
+    if d2 <= 0.0 {
+        return None;
+    }
+    let [x, y, z] = v.to_array().map(|value| f64::from(value) / scale);
+    let y1 = y - l10 * x;
+    let y2 = z - l20 * x - l21 * y1;
+    let z2 = y2 / d2;
+    let z1 = y1 / d1 - l21 * z2;
+    let z0 = x / a - l10 * z1 - l20 * z2;
+    let result = Wide([z0, z1, z2]).narrow();
+    result.is_finite().then_some(result)
+}
+
+/// Solve the two hinge rows in the plane perpendicular to the hinge axis.
+/// A rank-deficient angular effective mass can still answer one row. Use the
+/// symmetric pseudoinverse on its positive eigenvector; directions below the
+/// precision of the source f32 matrix are treated as numerical nullspace.
+fn solve_planar(m: [f64; 3], v: [f64; 2]) -> Option<[f64; 2]> {
+    if !m.iter().chain(&v).all(|x| x.is_finite()) {
+        return None;
+    }
+    let scale = m.iter().map(|x| x.abs()).fold(0.0, f64::max);
+    if scale == 0.0 {
+        return None;
+    }
+    let [a, b, c] = m.map(|x| x / scale);
+    let [x, y] = v.map(|x| x / scale);
+    let largest = (a + c) * 0.5 + ((a - c) * 0.5).hypot(b);
+    if largest <= 0.0 {
+        return None;
+    }
+    let det = a * c - b * b;
+    let smallest = det / largest;
+    let tolerance = largest * 8.0 * f64::from(f32::EPSILON);
+    let result = if smallest > tolerance {
+        [(c * x - b * y) / det, (a * y - b * x) / det]
+    } else if smallest >= -tolerance {
+        // Pick the longer of the two analytic principal eigenvectors to
+        // avoid cancellation when either coordinate dominates.
+        let q = [b, largest - a];
+        let r = [largest - c, b];
+        let norm = |v: [f64; 2]| v[0].hypot(v[1]);
+        let q = if norm(q) >= norm(r) { q } else { r };
+        let length = norm(q);
+        if length == 0.0 {
+            return None;
+        }
+        let q = q.map(|v| v / length);
+        let amplitude = (q[0] * x + q[1] * y) / largest;
+        q.map(|v| v * amplitude)
+    } else {
+        // Indefinite matrices cannot arise from a valid inverse inertia.
+        return None;
+    };
+    result.iter().all(|x| x.is_finite()).then_some(result)
 }
 
 impl<'a> Pair<'a> {
@@ -492,7 +570,12 @@ impl<'a> Pair<'a> {
 
     /// The push along unit `along` that changes the length of the gap by `change`.
     fn push_along(&self, along: Vec3, change: f32) -> Option<Vec3> {
-        let push = along * (change / self.give(along).dot(along));
+        let along64 = Wide::from(along);
+        let give = Wide::from(self.give(along)).dot(along64);
+        if give <= 0.0 || !give.is_finite() {
+            return None;
+        }
+        let push = (along64 * (f64::from(change) / give)).narrow();
         push.is_finite().then_some(push)
     }
 
@@ -503,10 +586,16 @@ impl<'a> Pair<'a> {
         let (s, t) = orthonormal_basis(axis);
         // Two equations for the parts along `s` and `t`.
         let (gs, gt) = (both(s), both(t));
-        let (ss, st, tt) = (gs.dot(s), gs.dot(t), gt.dot(t));
-        let (cs, ct) = (change.dot(s), change.dot(t));
-        let det = ss * tt - st * st;
-        let twist = s * ((cs * tt - ct * st) / det) + t * ((ct * ss - cs * st) / det);
+        let (s, t, gs, gt, change) = (
+            Wide::from(s),
+            Wide::from(t),
+            Wide::from(gs),
+            Wide::from(gt),
+            Wide::from(change),
+        );
+        let (ss, st, tt) = (gs.dot(s), (gs.dot(t) + gt.dot(s)) * 0.5, gt.dot(t));
+        let [x, y] = solve_planar([ss, st, tt], [change.dot(s), change.dot(t)])?;
+        let twist = (s * x + t * y).narrow();
         twist.is_finite().then_some(twist)
     }
 
@@ -608,5 +697,59 @@ pub(crate) fn solve_position(bodies: &mut [RigidBody], joint: &Joint, ease: &[Ea
     };
     if let Some(push) = push {
         pair.shift(push, Vec3::ZERO);
+    }
+}
+
+#[cfg(test)]
+mod numerical_tests {
+    use super::*;
+
+    #[test]
+    fn normalized_anchor_ldlt_solves_coupled_matrices_across_scales() {
+        let expected = Vec3::new(1.0, -2.0, 0.5);
+        for scale in [1e-30, 1e-18, 1.0, 1e18, 1e30] {
+            let matrix = Mat3::from_cols(
+                Vec3::new(4.0, 1.0, 0.5) * scale,
+                Vec3::new(1.0, 3.0, 0.2) * scale,
+                Vec3::new(0.5, 0.2, 2.0) * scale,
+            );
+            let rhs = matrix.mul_vec3(expected);
+            let actual = solve(&matrix, rhs).unwrap();
+            assert!(
+                actual.distance(expected) < 1e-5,
+                "scale {scale}: {actual:?}"
+            );
+        }
+        assert!(solve(&Mat3::ZERO, Vec3::X).is_none());
+    }
+
+    #[test]
+    fn planar_pseudoinverse_corrects_only_positive_eigenspace() {
+        for scale in [1e-30, 1., 1e30] {
+            let q = [0.6, 0.8];
+            let v = [q[0] * 0.5 - q[1] * 0.7, q[1] * 0.5 + q[0] * 0.7];
+            let result = solve_planar(
+                [
+                    q[0] * q[0] * scale,
+                    q[0] * q[1] * scale,
+                    q[1] * q[1] * scale,
+                ],
+                v.map(|x| x * scale),
+            )
+            .unwrap();
+            assert!(
+                (result[0] - 0.5 * q[0]).hypot(result[1] - 0.5 * q[1]) < 1e-10,
+                "{result:?}"
+            );
+            assert!(
+                (-q[1] * result[0] + q[0] * result[1]).abs() < 1e-10,
+                "null impulse"
+            );
+            let full =
+                solve_planar([2. * scale, scale, 3. * scale], [4. * scale, 7. * scale]).unwrap();
+            assert!((full[0] - 1.).hypot(full[1] - 2.) < 1e-10);
+        }
+        assert!(solve_planar([0.; 3], [1., 1.]).is_none());
+        assert!(solve_planar([1., 2., 1.], [1., 1.]).is_none());
     }
 }

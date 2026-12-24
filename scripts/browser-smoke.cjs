@@ -9,6 +9,7 @@ const { extname, resolve, sep } = require('node:path');
 const { readFileSync, writeFileSync, mkdirSync } = require('node:fs');
 const os = require('node:os');
 const {inspectCanvas, inspectStudioCanvas, assertBackend, assertWidth} = require('./browser-evidence.cjs');
+const {installStudioGpuFence} = require('./studio-gpu-fence.cjs');
 const chromeProfile = process.env.TRIA_CHROMIUM_PROFILE || 'default';
 if (!['default','software-vulkan'].includes(chromeProfile)) throw new Error('Unknown Chromium profile: '+chromeProfile);
 
@@ -188,6 +189,7 @@ async function smokeWebPackage(page, url) {
     };
     const counts = async () => Promise.all(['backend', 'instances', 'draw', 'tri'].map(read));
 
+    await installStudioGpuFence(page);
     await page.goto(target + urlHash);
     try {
       await wait('instances', '16');
@@ -219,7 +221,8 @@ async function smokeWebPackage(page, url) {
       const id=label.includes('CPU') ? 'cpu' : 'gpu';
       const canvas=page.locator('#'+id);
       if(i===0 && process.env.TRIA_FLAT_CONTROL==='1') await canvas.evaluate(el=>{el.style.opacity='0';});
-      const pixels=await inspectStudioCanvas(page,canvas,resolve(output,'canvas-'+String(i+1).padStart(2,'0')+'.png'),i,label);
+      const pixels=await inspectStudioCanvas(page,canvas,resolve(output,'canvas-'+String(i+1).padStart(2,'0')+'.png'),i,label,
+        scenes.map(entry=>entry.pixels.sha256));
       assert(!scenes.some(entry=>entry.pixels.sha256===pixels.sha256),'Identical canvas across distinct scenes: '+i);
       assertBackend(await read('backend'),expectBackend,gallery[0],i);
       const layout=mobileMode ? await verifyWidth(expectedNames[i]) : undefined;

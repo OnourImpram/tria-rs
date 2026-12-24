@@ -1,0 +1,3477 @@
+{
+  "pinned_rust_source_revision": "087f646ae35ee2d55f9479322e6063f8e0eb6e61",
+  "studio_presentation_followup": "20ea19395548712333252590798ab3ce2c1bee24",
+  "scope": "Local Linux x86_64 host and installed wasm32-unknown-unknown; exact cached lockfiles. Actual compiler checks, not physical target/device tests.",
+  "primary_references": [
+    "https://doc.rust-lang.org/cargo/commands/cargo-vendor.html",
+    "https://doc.rust-lang.org/cargo/reference/rust-version.html",
+    "https://rust-lang.github.io/rustup/concepts/toolchains.html"
+  ],
+  "lockfile_inventory": {
+    "schema": "tria-lockfile-inventory-v1",
+    "workspaces": {
+      "core": {
+        "manifest": "Cargo.toml",
+        "lockfile": "Cargo.lock",
+        "lock_sha256": "b20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90",
+        "registry_packages": 65
+      },
+      "gpu": {
+        "manifest": "crates/tria-wgpu/Cargo.toml",
+        "lockfile": "crates/tria-wgpu/Cargo.lock",
+        "lock_sha256": "29d4e15656a17500f46ab128143ee09322c689378b7df6da1e198136079eaf29",
+        "registry_packages": 268
+      },
+      "wasm": {
+        "manifest": "crates/tria-wasm/Cargo.toml",
+        "lockfile": "crates/tria-wasm/Cargo.lock",
+        "lock_sha256": "d117673a0a184edaf422ee65ebd32ffe74656ce1dabae82da8f4557c82fb0dca",
+        "registry_packages": 164
+      },
+      "studio": {
+        "manifest": "apps/studio/Cargo.toml",
+        "lockfile": "apps/studio/Cargo.lock",
+        "lock_sha256": "a92c22b73724d55285486cc3e4355d9053f1927f9c5092d0ac726c37365a4cb1",
+        "registry_packages": 170
+      },
+      "game": {
+        "manifest": "apps/showcase-game/Cargo.toml",
+        "lockfile": "apps/showcase-game/Cargo.lock",
+        "lock_sha256": "37bce6c1e41bfc8b57e189de4c8bb533aba7a75a4dd4c057021954e8435fadb7",
+        "registry_packages": 60
+      }
+    },
+    "registry_packages": 277,
+    "packages": {
+      "adler2-2.0.1": {
+        "name": "adler2",
+        "version": "2.0.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "ahash-0.8.17": {
+        "name": "ahash",
+        "version": "0.8.17",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "android-activity-0.6.1": {
+        "name": "android-activity",
+        "version": "0.6.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "0f2a1bb052857d5dd49572219344a7332b31b76405648eabac5bc68978251bcd",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "android-properties-0.2.2": {
+        "name": "android-properties",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "fc7eb209b1518d6bb87b283c20095f5228ecda460da70b44f0802523dea6da04",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "android_system_properties-0.1.7": {
+        "name": "android_system_properties",
+        "version": "0.1.7",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "204ddd8b860c1ff4b89d3cef1d23180caa4d0c34d34c9c2b009bc441ffb94d0f",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "arrayvec-0.7.9": {
+        "name": "arrayvec",
+        "version": "0.7.9",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "47a64a0fd06e123e9e3cf3ad01432af17dcab8185e8023edcf184fe696f9675d",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "as-raw-xcb-connection-1.0.1": {
+        "name": "as-raw-xcb-connection",
+        "version": "1.0.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "175571dd1d178ced59193a6fc02dde1b972eb0bc56c892cde9beeceac5bf0f6b",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "ash-0.38.0+1.3.281": {
+        "name": "ash",
+        "version": "0.38.0+1.3.281",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "0bb44936d800fea8f016d7f2311c6a4f97aebd5dc86f09906139ec848cf3a46f",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "atomic-waker-1.1.2": {
+        "name": "atomic-waker",
+        "version": "1.1.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "autocfg-1.5.2": {
+        "name": "autocfg",
+        "version": "1.5.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "base64-0.22.1": {
+        "name": "base64",
+        "version": "0.22.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "bit-set-0.8.0": {
+        "name": "bit-set",
+        "version": "0.8.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "08807e080ed7f9d5433fa9b275196cfc35414f66a0c79d864dc51a0d825231a3",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "bit-vec-0.8.0": {
+        "name": "bit-vec",
+        "version": "0.8.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "bit_field-0.10.4": {
+        "name": "bit_field",
+        "version": "0.10.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "cb2907cc03d08cdb1c6724ad0670ce67c4a71e1c45a6d7635224011714cfc4b1",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "bitflags-1.3.2": {
+        "name": "bitflags",
+        "version": "1.3.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "bef38d45163c2f1dde094a7dfd33ccf595c92905c8f8f4fdc18d06fb1037718a",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "bitflags-2.13.2": {
+        "name": "bitflags",
+        "version": "2.13.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "block-0.1.6": {
+        "name": "block",
+        "version": "0.1.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "0d8c1fef690941d3e7788d328517591fecc684c084084702d6ff1641e993699a",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "block2-0.5.1": {
+        "name": "block2",
+        "version": "0.5.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "2c132eebf10f5cad5289222520a4a058514204aed6d791f1cf4fe8088b82d15f",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "bumpalo-3.20.4": {
+        "name": "bumpalo",
+        "version": "3.20.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "bytemuck-1.25.2": {
+        "name": "bytemuck",
+        "version": "1.25.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "bytemuck_derive-1.12.1": {
+        "name": "bytemuck_derive",
+        "version": "1.12.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "6a1f896587b6f2c069c73d2f0913e2d590c3990285cd2f0b6aa02b786b4c679c",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "byteorder-lite-0.1.0": {
+        "name": "byteorder-lite",
+        "version": "0.1.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "8f1fe948ff07f4bd06c30984e69f5b4899c516a3ef74f34df92a2df2ab535495",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "calloop-0.13.0": {
+        "name": "calloop",
+        "version": "0.13.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "b99da2f8558ca23c71f4fd15dc57c906239752dd27ff3c00a1d56b685b7cbfec",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "calloop-wayland-source-0.3.0": {
+        "name": "calloop-wayland-source",
+        "version": "0.3.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "95a66a987056935f7efce4ab5668920b5d0dac4a7c99991a67395f13702ddd20",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "cc-1.14.0": {
+        "name": "cc",
+        "version": "1.14.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "cfg-if-1.0.5": {
+        "name": "cfg-if",
+        "version": "1.0.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "cfg_aliases-0.2.2": {
+        "name": "cfg_aliases",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "codespan-reporting-0.11.1": {
+        "name": "codespan-reporting",
+        "version": "0.11.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "3538270d33cc669650c4b093848450d380def10c331d38c768e34cac80576e6e",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "concurrent-queue-2.5.0": {
+        "name": "concurrent-queue",
+        "version": "2.5.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4ca0197aee26d1ae37445ee532fefce43251d24cc7c166799f4d46817f1d3973",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "core-foundation-0.9.4": {
+        "name": "core-foundation",
+        "version": "0.9.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "91e195e091a93c46f7102ec7818a2aa394e1e1771c3ab4825963fa03e45afb8f",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "core-foundation-sys-0.8.7": {
+        "name": "core-foundation-sys",
+        "version": "0.8.7",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "core-graphics-0.23.2": {
+        "name": "core-graphics",
+        "version": "0.23.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "c07782be35f9e1140080c6b96f0d44b739e2278479f64e02fdab4e32dfd8b081",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "core-graphics-types-0.1.3": {
+        "name": "core-graphics-types",
+        "version": "0.1.3",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "45390e6114f68f718cc7a830514a96f903cccd70d02a8f6d9f643ac4ba45afaf",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "crc32fast-1.5.6": {
+        "name": "crc32fast",
+        "version": "1.5.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "fd9ae8fcb3ea71b0b26338b4ffb13006bb175de8fd07921089a906ce7e5e6945",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "crossbeam-utils-0.8.23": {
+        "name": "crossbeam-utils",
+        "version": "0.8.23",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "crunchy-0.2.4": {
+        "name": "crunchy",
+        "version": "0.2.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "cursor-icon-1.2.0": {
+        "name": "cursor-icon",
+        "version": "1.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "dispatch-0.2.0": {
+        "name": "dispatch",
+        "version": "0.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "bd0c93bb4b0c6d9b77f4435b0ae98c24d17f1c45b2ff844c6151a07256ca923b",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "dlib-0.5.3": {
+        "name": "dlib",
+        "version": "0.5.3",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "ab8ecd87370524b461f8557c119c405552c396ed91fc0a8eec68679eab26f94a",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "document-features-0.2.12": {
+        "name": "document-features",
+        "version": "0.2.12",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "d4b8a88685455ed29a21542a33abd9cb6510b6b129abadabdcef0f4c55bc8f61",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "downcast-rs-1.2.1": {
+        "name": "downcast-rs",
+        "version": "1.2.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "75b325c5dbd37f80359721ad39aca5a29fb04c89279657cffdda8736d0c0b9d2",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "dpi-0.1.2": {
+        "name": "dpi",
+        "version": "0.1.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "draco-core-2.6.0": {
+        "name": "draco-core",
+        "version": "2.6.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "c9e72b31bd28988cf679d8327143002dfa27d8884877fd5779a20a4b59dddbf7",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "equivalent-1.0.3": {
+        "name": "equivalent",
+        "version": "1.0.3",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "errno-0.3.15": {
+        "name": "errno",
+        "version": "0.3.15",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "exr-1.74.3": {
+        "name": "exr",
+        "version": "1.74.3",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "cb29d0be702adf92c645d9b2f93472906ba83d400e59f98adb3770ce5c18c2f6",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "fdeflate-0.3.7": {
+        "name": "fdeflate",
+        "version": "0.3.7",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "find-msvc-tools-0.1.18": {
+        "name": "find-msvc-tools",
+        "version": "0.1.18",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "flate2-1.1.11": {
+        "name": "flate2",
+        "version": "1.1.11",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "foldhash-0.1.5": {
+        "name": "foldhash",
+        "version": "0.1.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "d9c4f5dac5e15c24eb999c26181a6ca40b39fe946cbe4c263c7209467bc83af2",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "foldhash-0.2.0": {
+        "name": "foldhash",
+        "version": "0.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "font-types-0.12.7": {
+        "name": "font-types",
+        "version": "0.12.7",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "835ae9d781464a79026cde387f9cbc650c9a4909d7cf7e658b127e3c35d2f35d",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "foreign-types-0.5.0": {
+        "name": "foreign-types",
+        "version": "0.5.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "d737d9aa519fb7b749cbc3b962edcf310a8dd1f4b67c91c4f83975dbdd17d965",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "foreign-types-macros-0.2.4": {
+        "name": "foreign-types-macros",
+        "version": "0.2.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "ea5190182e6915eb873ddbc16e23b711b6eb1f9c00a0d0a3a91b5f6228475225",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "foreign-types-shared-0.3.1": {
+        "name": "foreign-types-shared",
+        "version": "0.3.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "aa9a19cbb55df58761df49b23516a86d432839add4af60fc256da840f66ed35b",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "gethostname-1.1.0": {
+        "name": "gethostname",
+        "version": "1.1.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "1bd49230192a3797a9a4d6abe9b3eed6f7fa4c8a8a4947977c6f80025f92cbd8",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "getrandom-0.4.4": {
+        "name": "getrandom",
+        "version": "0.4.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "gl_generator-0.14.0": {
+        "name": "gl_generator",
+        "version": "0.14.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "1a95dfc23a2b4a9a2f5ab41d194f8bfda3cabec42af4e39f08c339eb2a0c124d",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "glow-0.16.0": {
+        "name": "glow",
+        "version": "0.16.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "c5e5ea60d70410161c8bf5da3fdfeaa1c72ed2c15f8bbb9d19fe3a4fad085f08",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "glutin_wgl_sys-0.6.1": {
+        "name": "glutin_wgl_sys",
+        "version": "0.6.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "2c4ee00b289aba7a9e5306d57c2d05499b2e5dc427f84ac708bd2c090212cf3e",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "gpu-alloc-0.6.2": {
+        "name": "gpu-alloc",
+        "version": "0.6.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "45cf04b2726f02df5508c6de726acdc90cdf97ac771a9a0ffd8ba10a6e696bf9",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "gpu-alloc-types-0.3.1": {
+        "name": "gpu-alloc-types",
+        "version": "0.3.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "b2bbed164dd10ed526c2e4fe3e721ca4a71c61730e5aafac6844b417b3227058",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "gpu-allocator-0.27.0": {
+        "name": "gpu-allocator",
+        "version": "0.27.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "c151a2a5ef800297b4e79efa4f4bec035c5f51d5ae587287c9b952bdf734cacd",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "gpu-descriptor-0.3.2": {
+        "name": "gpu-descriptor",
+        "version": "0.3.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "b89c83349105e3732062a895becfc71a8f921bb71ecbbdd8ff99263e3b53a0ca",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "gpu-descriptor-types-0.2.0": {
+        "name": "gpu-descriptor-types",
+        "version": "0.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "fdf242682df893b86f33a73828fb09ca4b2d3bb6cc95249707fc684d27484b91",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "half-2.7.1": {
+        "name": "half",
+        "version": "2.7.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "6ea2d84b969582b4b1864a92dc5d27cd2b77b622a8d79306834f1be5ba20d84b",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "hashbrown-0.15.5": {
+        "name": "hashbrown",
+        "version": "0.15.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "9229cfe53dfd69f0609a49f65461bd93001ea1ef889cd5529dd176593f5338a1",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "hashbrown-0.17.2": {
+        "name": "hashbrown",
+        "version": "0.17.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "heck-0.5.0": {
+        "name": "heck",
+        "version": "0.5.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "hermit-abi-0.5.3": {
+        "name": "hermit-abi",
+        "version": "0.5.3",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "hexf-parse-0.2.1": {
+        "name": "hexf-parse",
+        "version": "0.2.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "dfa686283ad6dd069f105e5ab091b04c62850d3e4cf5d67debad1933f55023df",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "image-0.25.10": {
+        "name": "image",
+        "version": "0.25.10",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "85ab80394333c02fe689eaf900ab500fbd0c2213da414687ebf995a65d5a6104",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "image-webp-0.2.5": {
+        "name": "image-webp",
+        "version": "0.2.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "7c8d2831f3eb9706eeac62164959a288f12c047a3c53b353c6c00d5d60eb5c7f",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "indexmap-2.15.0": {
+        "name": "indexmap",
+        "version": "2.15.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "itoa-1.0.19": {
+        "name": "itoa",
+        "version": "1.0.19",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "jni-0.22.5": {
+        "name": "jni",
+        "version": "0.22.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4248e6ad2d64f22d2571c2797765524dd5b54edb4fa77179bdee2130d85baf34",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "jni-macros-0.22.5": {
+        "name": "jni-macros",
+        "version": "0.22.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "672258ce91341391d5c8d2cea722d54890592df5f63c388d8316d01814fb38f9",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "jni-sys-0.3.1": {
+        "name": "jni-sys",
+        "version": "0.3.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "41a652e1f9b6e0275df1f15b32661cf0d4b78d4d87ddec5e0c3c20f097433258",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "jni-sys-0.4.1": {
+        "name": "jni-sys",
+        "version": "0.4.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "c6377a88cb3910bee9b0fa88d4f42e1d2da8e79915598f65fb0c7ee14c878af2",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "jni-sys-macros-0.4.1": {
+        "name": "jni-sys-macros",
+        "version": "0.4.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "38c0b942f458fe50cdac086d2f946512305e5631e720728f2a61aabcd47a6264",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "jobserver-0.1.35": {
+        "name": "jobserver",
+        "version": "0.1.35",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "1c00acbd29eabad4a2392fa0e921c874934dbbf4194312ad20f04a0ed67a3cb3",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "js-sys-0.3.82": {
+        "name": "js-sys",
+        "version": "0.3.82",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "b011eec8cc36da2aab2d5cff675ec18454fad408585853910a202391cf9f8e65",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "khronos-egl-6.0.0": {
+        "name": "khronos-egl",
+        "version": "6.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "6aae1df220ece3c0ada96b8153459b67eebe9ae9212258bb0134ae60416fdf76",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "khronos_api-3.1.0": {
+        "name": "khronos_api",
+        "version": "3.1.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "ktx-rs-4.4.4": {
+        "name": "ktx-rs",
+        "version": "4.4.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "6f12067b6259a26ec0d194386f140c16caebcd1647e25ca2886a34e34207fd2b",
+        "workspaces": [
+          "core",
+          "studio"
+        ]
+      },
+      "ktx-rs-macros-4.4.4": {
+        "name": "ktx-rs-macros",
+        "version": "4.4.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "7e91204558dc718c9e003b55b6023960a2980e2c89127de709a9cd63bbc13a07",
+        "workspaces": [
+          "core",
+          "studio"
+        ]
+      },
+      "lebe-0.5.3": {
+        "name": "lebe",
+        "version": "0.5.3",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "7a79a3332a6609480d7d0c9eab957bca6b455b91bb84e66d19f5ff66294b85b8",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "libc-0.2.191": {
+        "name": "libc",
+        "version": "0.2.191",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "libloading-0.8.9": {
+        "name": "libloading",
+        "version": "0.8.9",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "d7c4b02199fee7c5d21a5ae7d8cfa79a6ef5bb2fc834d6e9058e89c825efdc55",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "libredox-0.1.25": {
+        "name": "libredox",
+        "version": "0.1.25",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "61ff90caf6077a803a240f62fdbe88645a890bbca49ef8174c3cb0404362171d",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "linux-raw-sys-0.12.1": {
+        "name": "linux-raw-sys",
+        "version": "0.12.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "linux-raw-sys-0.4.15": {
+        "name": "linux-raw-sys",
+        "version": "0.4.15",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "d26c52dbd32dccf2d10cac7725f8eae5296885fb5703b261f7d0a0739ec807ab",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "litrs-1.1.0": {
+        "name": "litrs",
+        "version": "1.1.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "02b614978e47ce529faee66579f2b2fe19c94aa96d910a6a9a8043b2b02d8175",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "lock_api-0.4.14": {
+        "name": "lock_api",
+        "version": "0.4.14",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "log-0.4.35": {
+        "name": "log",
+        "version": "0.4.35",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "malloc_buf-0.0.6": {
+        "name": "malloc_buf",
+        "version": "0.0.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "62bb907fe88d54d8d9ce32a3cceab4218ed2f6b7d35617cafe9adf84e43919cb",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "memchr-2.8.4": {
+        "name": "memchr",
+        "version": "2.8.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "memmap2-0.9.12": {
+        "name": "memmap2",
+        "version": "0.9.12",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "6b0ca1155a9ecc25aa12e8313a119f32edf0255fea2f44839c4ac0a12b2ac157",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "metal-0.31.0": {
+        "name": "metal",
+        "version": "0.31.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "f569fb946490b5743ad69813cb19629130ce9374034abe31614a36402d18f99e",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "miniz_oxide-0.8.9": {
+        "name": "miniz_oxide",
+        "version": "0.8.9",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "1fa76a2c86f704bdb222d66965fb3d63269ce38518b83cb0575fca855ebb6316",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "miniz_oxide-0.9.1": {
+        "name": "miniz_oxide",
+        "version": "0.9.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "moxcms-0.8.2": {
+        "name": "moxcms",
+        "version": "0.8.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "c43bc72de2af4ccf9054523f29f90a5d5358c7fa55b10cbed92de2208ba71191",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "multiversion-0.8.1": {
+        "name": "multiversion",
+        "version": "0.8.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "eb8a68be21d0755f83bfe47e79b896cc732687cf1903f0e50585e8d6ecc53076",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "multiversion-macros-0.8.1": {
+        "name": "multiversion-macros",
+        "version": "0.8.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "a05e0c3c3e4edaa21d87c645852ed0b0c3663752bcc6ec43353bd6189dce35e1",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "naga-24.0.0": {
+        "name": "naga",
+        "version": "24.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e380993072e52eef724eddfcde0ed013b0c023c3f0417336ed041aa9f076994e",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "ndk-0.9.0": {
+        "name": "ndk",
+        "version": "0.9.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "c3f42e7bbe13d351b6bead8286a43aac9534b82bd3cc43e47037f012ebfd62d4",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "ndk-context-0.1.1": {
+        "name": "ndk-context",
+        "version": "0.1.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "27b02d87554356db9e9a873add8782d4ea6e3e58ea071a9adb9a2e8ddb884a8b",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "ndk-sys-0.5.0+25.2.9519653": {
+        "name": "ndk-sys",
+        "version": "0.5.0+25.2.9519653",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "8c196769dd60fd4f363e11d948139556a344e79d451aeb2fa2fd040738ef7691",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "ndk-sys-0.6.0+11769913": {
+        "name": "ndk-sys",
+        "version": "0.6.0+11769913",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "ee6cda3051665f1fb8d9e08fc35c96d5a244fb1be711a03b71118828afc9a873",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "num-traits-0.2.19": {
+        "name": "num-traits",
+        "version": "0.2.19",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "num_enum-0.7.6": {
+        "name": "num_enum",
+        "version": "0.7.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "5d0bca838442ec211fa11de3a8b0e0e8f3a4522575b5c4c06ed722e005036f26",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "num_enum_derive-0.7.6": {
+        "name": "num_enum_derive",
+        "version": "0.7.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "680998035259dcfcafe653688bf2aa6d3e2dc05e98be6ab46afb089dc84f1df8",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc-0.2.7": {
+        "name": "objc",
+        "version": "0.2.7",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "915b1b472bc21c53464d6c8461c9d3af805ba1ef837e1cac254428f4a77177b1",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "objc-sys-0.3.5": {
+        "name": "objc-sys",
+        "version": "0.3.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "cdb91bdd390c7ce1a8607f35f3ca7151b65afc0ff5ff3b34fa350f7d7c7e4310",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-0.5.3": {
+        "name": "objc2",
+        "version": "0.5.3",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "19d5490aaf8f1d7cf7688dfa9b0ce07900e168852c45cd2c03f534dfd27cfd0b",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-app-kit-0.2.2": {
+        "name": "objc2-app-kit",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e4e89ad9e3d7d297152b17d39ed92cd50ca8063a89a9fa569046d41568891eff",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-cloud-kit-0.2.2": {
+        "name": "objc2-cloud-kit",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "74dd3b56391c7a0596a295029734d3c1c5e7e510a4cb30245f8221ccea96b009",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-contacts-0.2.2": {
+        "name": "objc2-contacts",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "a5ff520e9c33812fd374d8deecef01d4a840e7b41862d849513de77e44aa4889",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-core-data-0.2.2": {
+        "name": "objc2-core-data",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "617fbf49e071c178c0b24c080767db52958f716d9eabdf0890523aeae54773ef",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-core-image-0.2.2": {
+        "name": "objc2-core-image",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "55260963a527c99f1819c4f8e3b47fe04f9650694ef348ffd2227e8196d34c80",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-core-location-0.2.2": {
+        "name": "objc2-core-location",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "000cfee34e683244f284252ee206a27953279d370e309649dc3ee317b37e5781",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-encode-4.1.0": {
+        "name": "objc2-encode",
+        "version": "4.1.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "ef25abbcd74fb2609453eb695bd2f860d389e457f67dc17cafc8b8cbc89d0c33",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-foundation-0.2.2": {
+        "name": "objc2-foundation",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "0ee638a5da3799329310ad4cfa62fbf045d5f56e3ef5ba4149e7452dcf89d5a8",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-link-presentation-0.2.2": {
+        "name": "objc2-link-presentation",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "a1a1ae721c5e35be65f01a03b6d2ac13a54cb4fa70d8a5da293d7b0020261398",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-metal-0.2.2": {
+        "name": "objc2-metal",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "dd0cba1276f6023976a406a14ffa85e1fdd19df6b0f737b063b95f6c8c7aadd6",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-quartz-core-0.2.2": {
+        "name": "objc2-quartz-core",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e42bee7bff906b14b167da2bac5efe6b6a07e6f7c0a21a7308d40c960242dc7a",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-symbols-0.2.2": {
+        "name": "objc2-symbols",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "0a684efe3dec1b305badae1a28f6555f6ddd3bb2c2267896782858d5a78404dc",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-ui-kit-0.2.2": {
+        "name": "objc2-ui-kit",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "b8bb46798b20cd6b91cbd113524c490f1686f4c4e8f49502431415f3512e2b6f",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-uniform-type-identifiers-0.2.2": {
+        "name": "objc2-uniform-type-identifiers",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "44fa5f9748dbfe1ca6c0b79ad20725a11eca7c2218bceb4b005cb1be26273bfe",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "objc2-user-notifications-0.2.2": {
+        "name": "objc2-user-notifications",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "76cfcbf642358e8689af64cee815d139339f3ed8ad05103ed5eaf73db8d84cb3",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "once_cell-1.21.4": {
+        "name": "once_cell",
+        "version": "1.21.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "orbclient-0.3.55": {
+        "name": "orbclient",
+        "version": "0.3.55",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "5df339f526ea9a60e371768d50efc2f2508c7203290731565d1f7a6f71d21747",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "ordered-float-4.6.0": {
+        "name": "ordered-float",
+        "version": "4.6.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "7bb71e1b3fa6ca1c61f383464aaf2bb0e2f8e772a1f01d486832464de363b951",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "parking_lot-0.12.5": {
+        "name": "parking_lot",
+        "version": "0.12.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "parking_lot_core-0.9.12": {
+        "name": "parking_lot_core",
+        "version": "0.9.12",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "paste-1.0.15": {
+        "name": "paste",
+        "version": "1.0.15",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "percent-encoding-2.3.2": {
+        "name": "percent-encoding",
+        "version": "2.3.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "pin-project-1.2.0": {
+        "name": "pin-project",
+        "version": "1.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "a6c2123f4708bbd422630a6dae7c03f678b1ce1f1c99e4c4b3beac69c8174cc9",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "pin-project-internal-1.2.0": {
+        "name": "pin-project-internal",
+        "version": "1.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "358938fd6df944c1e44bb328b60fb275f13c804aac47ba26a1165d45a3f87756",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "pin-project-lite-0.2.19": {
+        "name": "pin-project-lite",
+        "version": "0.2.19",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "pkg-config-0.3.34": {
+        "name": "pkg-config",
+        "version": "0.3.34",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "plain-0.2.3": {
+        "name": "plain",
+        "version": "0.2.3",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "png-0.18.1": {
+        "name": "png",
+        "version": "0.18.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "60769b8b31b2a9f263dae2776c37b1b28ae246943cf719eb6946a1db05128a61",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "polling-3.12.0": {
+        "name": "polling",
+        "version": "3.12.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "7ef68681b8567f8908e84dbaf3e0ca8d6200671d9c4b6b791b6ced20341465bb",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "pollster-0.4.0": {
+        "name": "pollster",
+        "version": "0.4.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "2f3a9f18d041e6d0e102a0a46750538147e5e8992d3b4873aaafee2520b00ce3",
+        "workspaces": [
+          "gpu",
+          "studio"
+        ]
+      },
+      "presser-0.3.1": {
+        "name": "presser",
+        "version": "0.3.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e8cf8e6a8aa66ce33f63993ffc4ea4271eb5b0530a9002db8455ea6050c77bfa",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "proc-macro-crate-3.5.0": {
+        "name": "proc-macro-crate",
+        "version": "3.5.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e67ba7e9b2b56446f1d419b1d807906278ffa1a658a8a5d8a39dcb1f5a78614f",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "proc-macro2-1.0.107": {
+        "name": "proc-macro2",
+        "version": "1.0.107",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "profiling-1.0.18": {
+        "name": "profiling",
+        "version": "1.0.18",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "pxfm-0.2.2": {
+        "name": "pxfm",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "9d5207175643fe365c695fd1305b42d6092df342c55a9e9468fed7f65b6ad54f",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "quick-error-2.0.1": {
+        "name": "quick-error",
+        "version": "2.0.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "a993555f31e5a609f617c12db6250dedcac1b0a85076912c436e6fc9b2c8e6a3",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "quick-xml-0.41.0": {
+        "name": "quick-xml",
+        "version": "0.41.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e660451e55124f798a69a5af3f49ccfbefbd41910eefd25caf2393e1f3473ec1",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "quote-1.0.47": {
+        "name": "quote",
+        "version": "1.0.47",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "r-efi-7.2.0": {
+        "name": "r-efi",
+        "version": "7.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "range-alloc-0.1.5": {
+        "name": "range-alloc",
+        "version": "0.1.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "ca45419789ae5a7899559e9512e58ca889e41f04f1f2445e9f4b290ceccd1d08",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "raw-window-handle-0.6.2": {
+        "name": "raw-window-handle",
+        "version": "0.6.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "read-fonts-0.47.0": {
+        "name": "read-fonts",
+        "version": "0.47.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "a39d2f8f681030a7bcbbcf3e8568775ac2393afd51401a2e2133ee89e3953897",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "redox_syscall-0.4.1": {
+        "name": "redox_syscall",
+        "version": "0.4.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4722d768eff46b75989dd134e5c353f0d6296e5aaa3132e776cbdb56be7731aa",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "redox_syscall-0.5.18": {
+        "name": "redox_syscall",
+        "version": "0.5.18",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "redox_syscall-0.9.5": {
+        "name": "redox_syscall",
+        "version": "0.9.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "580c875845b41ecb1564ad1ae4703044cef774145e3d7a94dc2b3fa7c97868fd",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "renderdoc-sys-1.1.0": {
+        "name": "renderdoc-sys",
+        "version": "1.1.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "19b30a45b0cd0bcca8037f3d0dc3421eaf95327a17cad11964fb8179b4fc4832",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "rustc-hash-1.1.0": {
+        "name": "rustc-hash",
+        "version": "1.1.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "08d43f7aa6b08d49f382cde6a7982047c3426db949b1424bc4b7ec9ae12c6ce2",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "rustc_version-0.4.1": {
+        "name": "rustc_version",
+        "version": "0.4.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "rustix-0.38.44": {
+        "name": "rustix",
+        "version": "0.38.44",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "fdb5bc1ae2baa591800df16c9ca78619bf65c0488b41b96ccec5d11220d8c154",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "rustix-1.1.6": {
+        "name": "rustix",
+        "version": "1.1.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "rustversion-1.0.23": {
+        "name": "rustversion",
+        "version": "1.0.23",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "ruzstd-0.9.1": {
+        "name": "ruzstd",
+        "version": "0.9.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "69e4ce4a039f42bf25920b95667e4d789e98749ab11bbb8d2c2936f788421bb5",
+        "workspaces": [
+          "core",
+          "studio"
+        ]
+      },
+      "scoped-tls-1.0.1": {
+        "name": "scoped-tls",
+        "version": "1.0.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e1cf6437eb19a8f4a6cc0f7dca544973b0b78843adbfeb3683d1a94a0024a294",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "scopeguard-1.2.0": {
+        "name": "scopeguard",
+        "version": "1.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "semver-1.0.28": {
+        "name": "semver",
+        "version": "1.0.28",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "serde-1.0.230": {
+        "name": "serde",
+        "version": "1.0.230",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "serde_core-1.0.230": {
+        "name": "serde_core",
+        "version": "1.0.230",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "serde_derive-1.0.230": {
+        "name": "serde_derive",
+        "version": "1.0.230",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "serde_json-1.0.157": {
+        "name": "serde_json",
+        "version": "1.0.157",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "shlex-2.0.1": {
+        "name": "shlex",
+        "version": "2.0.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "simd-adler32-0.3.10": {
+        "name": "simd-adler32",
+        "version": "0.3.10",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "simd_cesu8-1.2.1": {
+        "name": "simd_cesu8",
+        "version": "1.2.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "51d61a816cde498a2e06c57cadc42c3f2f149eadcaf9e18ab388d4190d683873",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "simdutf8-0.1.5": {
+        "name": "simdutf8",
+        "version": "0.1.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "skrifa-0.50.0": {
+        "name": "skrifa",
+        "version": "0.50.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e85ba678a6023a063d0a78c8770f1c166674ef46af13523d05eff67430f79dfe",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "slab-0.4.12": {
+        "name": "slab",
+        "version": "0.4.12",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "slotmap-1.1.1": {
+        "name": "slotmap",
+        "version": "1.1.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "bdd58c3c93c3d278ca835519292445cb4b0d4dc59ccfdf7ceadaab3f8aeb4038",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "smallvec-1.16.6": {
+        "name": "smallvec",
+        "version": "1.16.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59",
+        "workspaces": [
+          "gpu",
+          "studio"
+        ]
+      },
+      "smallvec-1.16.7": {
+        "name": "smallvec",
+        "version": "1.16.7",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b",
+        "workspaces": [
+          "core",
+          "wasm",
+          "game"
+        ]
+      },
+      "smithay-client-toolkit-0.19.2": {
+        "name": "smithay-client-toolkit",
+        "version": "0.19.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "3457dea1f0eb631b4034d61d4d8c32074caa6cd1ab2d59f2327bd8461e2c0016",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "smol_str-0.2.2": {
+        "name": "smol_str",
+        "version": "0.2.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "dd538fb6910ac1099850255cf94a94df6551fbdd602454387d0adb2d1ca6dead",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "spirv-0.3.0+sdk-1.3.268.0": {
+        "name": "spirv",
+        "version": "0.3.0+sdk-1.3.268.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "eda41003dc44290527a59b13432d4a0379379fa074b70174882adfbdfd917844",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "stable_deref_trait-1.2.1": {
+        "name": "stable_deref_trait",
+        "version": "1.2.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "static_assertions-1.1.0": {
+        "name": "static_assertions",
+        "version": "1.1.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "strum-0.26.3": {
+        "name": "strum",
+        "version": "0.26.3",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "8fec0f0aef304996cf250b31b5a10dee7980c85da9d759361292b8bca5a18f06",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "strum_macros-0.26.4": {
+        "name": "strum_macros",
+        "version": "0.26.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4c6bee85a5a24955dc440386795aa378cd9cf82acd5f764469152d2270e581be",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "syn-2.0.119": {
+        "name": "syn",
+        "version": "2.0.119",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "syn-3.0.10": {
+        "name": "syn",
+        "version": "3.0.10",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4ae9ccbea3a7b0b09443036490c8f34a8b1b760fd345e5c0dae0aac718faea79",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "synstructure-0.14.0": {
+        "name": "synstructure",
+        "version": "0.14.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "901704edd0dfe137f1987838ee4f259e4e063c31371bdb423f7ae38ec6f77f02",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "target-features-0.1.6": {
+        "name": "target-features",
+        "version": "0.1.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "c1bbb9f3c5c463a01705937a24fdabc5047929ac764b2d5b9cf681c1f5041ed5",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "termcolor-1.4.1": {
+        "name": "termcolor",
+        "version": "1.4.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "06794f8f6c5c898b3275aebefa6b8a1cb24cd2c6c79397ab15774837a0bc5755",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "thiserror-1.0.69": {
+        "name": "thiserror",
+        "version": "1.0.69",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "b6aaf5339b578ea85b50e080feb250a3e8ae8cfcdff9a461c9ec2904bc923f52",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "thiserror-2.0.21": {
+        "name": "thiserror",
+        "version": "2.0.21",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "thiserror-impl-1.0.69": {
+        "name": "thiserror-impl",
+        "version": "1.0.69",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4fee6c4efc90059e10f81e6d42c60a18f76588c3d74cb83a0b242a2b6c7504c1",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "thiserror-impl-2.0.21": {
+        "name": "thiserror-impl",
+        "version": "2.0.21",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "toml_datetime-1.1.3+spec-1.1.0": {
+        "name": "toml_datetime",
+        "version": "1.1.3+spec-1.1.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "173f25c883cd2176a2d8212155638c0a60d484a9d84546d270866f40f56b6e49",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "toml_edit-0.25.21+spec-1.1.0": {
+        "name": "toml_edit",
+        "version": "0.25.21+spec-1.1.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "88497dab46de5bf343ec66b05c251e48c6213f3e9170c70a70a823f7abe886a4",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "toml_parser-1.1.7+spec-1.1.0": {
+        "name": "toml_parser",
+        "version": "1.1.7+spec-1.1.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "0bb28d6e049a9766c3bd91a8326e6179f5b132dec87906bb97018ef7a2f3431a",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "tracing-0.1.45": {
+        "name": "tracing",
+        "version": "0.1.45",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "9261c4c33832b1ab2d4467efefbcb48b616461db0bc85dbbb398ef8058d71e77",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "tracing-core-0.1.37": {
+        "name": "tracing-core",
+        "version": "0.1.37",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "twox-hash-2.1.5": {
+        "name": "twox-hash",
+        "version": "2.1.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "86a801b3cea342a06d468c8710662aa29e5e05e4f5c0d62f00bbb7f2ad7941c2",
+        "workspaces": [
+          "core",
+          "studio"
+        ]
+      },
+      "unicode-ident-1.0.27": {
+        "name": "unicode-ident",
+        "version": "1.0.27",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "unicode-segmentation-1.14.0": {
+        "name": "unicode-segmentation",
+        "version": "1.14.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "8d309bcbf7a8c8c9b320728bfe9b8c49c0f177e26fd5bff47528db4cb7df8ddc",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "unicode-width-0.1.14": {
+        "name": "unicode-width",
+        "version": "0.1.14",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "7dd6e30e90baa6f72411720665d41d89b9a3d039dc45b8faea1ddd07f617f6af",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "unicode-xid-0.2.6": {
+        "name": "unicode-xid",
+        "version": "0.2.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "version_check-0.9.5": {
+        "name": "version_check",
+        "version": "0.9.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "wasm-bindgen-0.2.105": {
+        "name": "wasm-bindgen",
+        "version": "0.2.105",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "da95793dfc411fbbd93f5be7715b0578ec61fe87cb1a42b12eb625caa5c5ea60",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "wasm-bindgen-futures-0.4.55": {
+        "name": "wasm-bindgen-futures",
+        "version": "0.4.55",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "551f88106c6d5e7ccc7cd9a16f312dd3b5d36ea8b4954304657d5dfba115d4a0",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "wasm-bindgen-macro-0.2.105": {
+        "name": "wasm-bindgen-macro",
+        "version": "0.2.105",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "04264334509e04a7bf8690f2384ef5265f05143a4bff3889ab7a3269adab59c2",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "wasm-bindgen-macro-support-0.2.105": {
+        "name": "wasm-bindgen-macro-support",
+        "version": "0.2.105",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "420bc339d9f322e562942d52e115d57e950d12d88983a14c79b86859ee6c7ebc",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "wasm-bindgen-shared-0.2.105": {
+        "name": "wasm-bindgen-shared",
+        "version": "0.2.105",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "76f218a38c84bcb33c25ec7059b07847d465ce0e0a76b995e134a45adcb6af76",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "wayland-backend-0.3.17": {
+        "name": "wayland-backend",
+        "version": "0.3.17",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "38a91b4eaddff87b1cd1074985e3713da4af2c49742d1b356b2c01670a67a078",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "wayland-client-0.31.15": {
+        "name": "wayland-client",
+        "version": "0.31.15",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e3c36a0f861ad76d0901f2800b46321410d9f73f2ea88aac0650d86c32688073",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "wayland-csd-frame-0.3.0": {
+        "name": "wayland-csd-frame",
+        "version": "0.3.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "625c5029dbd43d25e6aa9615e88b829a5cad13b2819c4ae129fdbb7c31ab4c7e",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "wayland-cursor-0.31.14": {
+        "name": "wayland-cursor",
+        "version": "0.31.14",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4a52d18780be9b1314328a3de5f930b73d2200112e3849ca6cb11822793fb34d",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "wayland-protocols-0.32.12": {
+        "name": "wayland-protocols",
+        "version": "0.32.12",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "563a85523cade2429938e790815fd7319062103b9f4a2dc806e9b53b95982d8f",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "wayland-protocols-plasma-0.3.12": {
+        "name": "wayland-protocols-plasma",
+        "version": "0.3.12",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "2b6d8cf1eb2c1c31ed1f5643c88a6e53538129d4af80030c8cabd1f9fa884d91",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "wayland-protocols-wlr-0.3.12": {
+        "name": "wayland-protocols-wlr",
+        "version": "0.3.12",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "eb04e52f7836d7c7976c78ca0250d61e33873c34156a2a1fc9474828ec268234",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "wayland-scanner-0.31.11": {
+        "name": "wayland-scanner",
+        "version": "0.31.11",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "338e30461b3a2b67d70eb30a6d89f8e0c93a833e07d2ae89085cd070c4a00ac0",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "wayland-sys-0.31.11": {
+        "name": "wayland-sys",
+        "version": "0.31.11",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "d8eab23fefc9e41f8e841df4a9c707e8a8c4ed26e944ef69297184de2785e3be",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "web-sys-0.3.82": {
+        "name": "web-sys",
+        "version": "0.3.82",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "3a1f95c0d03a47f4ae1f7a64643a6bb97465d9b740f0fa8f90ea33915c99a9a1",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "web-time-1.1.0": {
+        "name": "web-time",
+        "version": "1.1.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "5a6580f308b1fad9207618087a65c04e7a10bc77e02c8e84e9b00dd4b12fa0bb",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "wgpu-24.0.5": {
+        "name": "wgpu",
+        "version": "24.0.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "6b0b3436f0729f6cdf2e6e9201f3d39dc95813fad61d826c1ed07918b4539353",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "wgpu-core-24.0.5": {
+        "name": "wgpu-core",
+        "version": "24.0.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "7f0aa306497a238d169b9dc70659105b4a096859a34894544ca81719242e1499",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "wgpu-hal-24.0.4": {
+        "name": "wgpu-hal",
+        "version": "24.0.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "f112f464674ca69f3533248508ee30cb84c67cf06c25ff6800685f5e0294e259",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "wgpu-types-24.0.0": {
+        "name": "wgpu-types",
+        "version": "24.0.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "50ac044c0e76c03a0378e7786ac505d010a873665e2d51383dcff8dd227dc69c",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "winapi-util-0.1.11": {
+        "name": "winapi-util",
+        "version": "0.1.11",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows-0.58.0": {
+        "name": "windows",
+        "version": "0.58.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "dd04d41d93c4992d421894c18c8b43496aa748dd4c081bac0dc93eb0489272b6",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows-core-0.58.0": {
+        "name": "windows-core",
+        "version": "0.58.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "6ba6d44ec8c2591c134257ce647b7ea6b20335bf6379a27dac5f1641fcf59f99",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows-implement-0.58.0": {
+        "name": "windows-implement",
+        "version": "0.58.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "2bbd5b46c938e506ecbce286b6628a02171d56153ba733b6c741fc627ec9579b",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows-interface-0.58.0": {
+        "name": "windows-interface",
+        "version": "0.58.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "053c4c462dc91d3b1504c6fe5a726dd15e216ba718e84a0e46a88fbe5ded3515",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows-link-0.100.0": {
+        "name": "windows-link",
+        "version": "0.100.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "9b39de7c7fe78858b0144c50c3fc000bab3be17d5e9b85b1053871693c7f7415",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "windows-link-0.101.0": {
+        "name": "windows-link",
+        "version": "0.101.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "windows-link-0.2.1": {
+        "name": "windows-link",
+        "version": "0.2.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows-result-0.2.0": {
+        "name": "windows-result",
+        "version": "0.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "1d1043d8214f791817bab27572aaa8af63732e11bf84aa21a45a78d6c317ae0e",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows-strings-0.1.0": {
+        "name": "windows-strings",
+        "version": "0.1.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "4cd9b125c486025df0eabcb585e62173c6c9eddcec5d117d3b6e8c30e2ee4d10",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows-sys-0.101.0": {
+        "name": "windows-sys",
+        "version": "0.101.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "eed2df9f5f458664c87437f6758f0d93085b06433bf66b2b84c23c19f3d2012c",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "windows-sys-0.52.0": {
+        "name": "windows-sys",
+        "version": "0.52.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "282be5f36a8ce781fad8c8ae18fa3f9beff57ec1b52cb3de0789201425d9a33d",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "windows-sys-0.59.0": {
+        "name": "windows-sys",
+        "version": "0.59.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "1e38bc4d79ed67fd075bcc251a1c39b32a1776bbe92e5bef1f0bf1f8c531853b",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "windows-sys-0.61.2": {
+        "name": "windows-sys",
+        "version": "0.61.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows-targets-0.52.6": {
+        "name": "windows-targets",
+        "version": "0.52.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "9b724f72796e036ab90c1021d4780d4d3d648aca59e491e6b98e725b84e99973",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows_aarch64_gnullvm-0.52.6": {
+        "name": "windows_aarch64_gnullvm",
+        "version": "0.52.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "32a4622180e7a0ec044bb555404c800bc9fd9ec262ec147edd5989ccd0c02cd3",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows_aarch64_msvc-0.52.6": {
+        "name": "windows_aarch64_msvc",
+        "version": "0.52.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "09ec2a7bb152e2252b53fa7803150007879548bc709c039df7627cabbd05d469",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows_i686_gnu-0.52.6": {
+        "name": "windows_i686_gnu",
+        "version": "0.52.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "8e9b5ad5ab802e97eb8e295ac6720e509ee4c243f69d781394014ebfe8bbfa0b",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows_i686_gnullvm-0.52.6": {
+        "name": "windows_i686_gnullvm",
+        "version": "0.52.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "0eee52d38c090b3caa76c563b86c3a4bd71ef1a819287c19d586d7334ae8ed66",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows_i686_msvc-0.52.6": {
+        "name": "windows_i686_msvc",
+        "version": "0.52.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "240948bc05c5e7c6dabba28bf89d89ffce3e303022809e73deaefe4f6ec56c66",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows_x86_64_gnu-0.52.6": {
+        "name": "windows_x86_64_gnu",
+        "version": "0.52.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "147a5c80aabfbf0c7d901cb5895d1de30ef2907eb21fbbab29ca94c5b08b1a78",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows_x86_64_gnullvm-0.52.6": {
+        "name": "windows_x86_64_gnullvm",
+        "version": "0.52.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "24d5b23dc417412679681396f2b49f3de8c1473deb516bd34410872eff51ed0d",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "windows_x86_64_msvc-0.52.6": {
+        "name": "windows_x86_64_msvc",
+        "version": "0.52.6",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "winit-0.30.12": {
+        "name": "winit",
+        "version": "0.30.12",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "c66d4b9ed69c4009f6321f762d6e61ad8a2389cd431b97cb1e146812e9e6c732",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "winnow-1.0.5": {
+        "name": "winnow",
+        "version": "1.0.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "x11-dl-2.21.0": {
+        "name": "x11-dl",
+        "version": "2.21.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "38735924fedd5314a6e548792904ed8c6de6636285cb9fec04d5b1db85c1516f",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "x11rb-0.13.2": {
+        "name": "x11rb",
+        "version": "0.13.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "9993aa5be5a26815fe2c3eacfc1fde061fc1a1f094bf1ad2a18bf9c495dd7414",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "x11rb-protocol-0.13.2": {
+        "name": "x11rb-protocol",
+        "version": "0.13.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "ea6fc2961e4ef194dcbfe56bb845534d0dc8098940c7e5c012a258bfec6701bd",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "xcursor-0.3.12": {
+        "name": "xcursor",
+        "version": "0.3.12",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "083a6e8d274c0502e7dc9b37f9bc26fdaf666efc9002c38815ea50d19a179aac",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "xkbcommon-dl-0.4.2": {
+        "name": "xkbcommon-dl",
+        "version": "0.4.2",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "d039de8032a9a8856a6be89cea3e5d12fdd82306ab7c94d74e6deab2460651c5",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "xkeysym-0.2.1": {
+        "name": "xkeysym",
+        "version": "0.2.1",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "b9cc00251562a284751c9973bace760d86c0276c471b4be569fe6b068ee97a56",
+        "workspaces": [
+          "gpu"
+        ]
+      },
+      "xml-rs-0.8.29": {
+        "name": "xml-rs",
+        "version": "0.8.29",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "e450f9b2ed1dff33c94c12589a87338689467b9c4f5d8a5710bd09a847d2c8a7",
+        "workspaces": [
+          "gpu",
+          "wasm",
+          "studio"
+        ]
+      },
+      "yoke-0.8.4": {
+        "name": "yoke",
+        "version": "0.8.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "417ef3fcf6c300b7dbd25c85531a746931c02ad536f3cf4786ed1e88223340b3",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "yoke-derive-0.8.4": {
+        "name": "yoke-derive",
+        "version": "0.8.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "zerocopy-0.8.66": {
+        "name": "zerocopy",
+        "version": "0.8.66",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "cba8a86aee14fc8cc6c208af60854b3d4ab7185a9a369a12c648faa2716ff42a",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "zerocopy-derive-0.8.66": {
+        "name": "zerocopy-derive",
+        "version": "0.8.66",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "f89bca3b96ceb3cfcb4572790402f977442270d252b9a8504ebc258760c55f94",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "zerofrom-0.1.8": {
+        "name": "zerofrom",
+        "version": "0.1.8",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "0ec05a11813ea801ff6d75110ad09cd0824ddba17dfe17128ea0d5f68e6c5272",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "zerofrom-derive-0.1.8": {
+        "name": "zerofrom-derive",
+        "version": "0.1.8",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "f75b4683f6c7f45248d4d64056a24298c6281e0993356d7d1b4a1a962ef10d4a",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "zlib-rs-0.6.10": {
+        "name": "zlib-rs",
+        "version": "0.6.10",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "7e4ed0bf7436019eef56a2c8f4a7a7b420b63852ef94040b93a82877682feb14",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "game"
+        ]
+      },
+      "zlib-rs-0.6.9": {
+        "name": "zlib-rs",
+        "version": "0.6.9",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "aa76918995d776d9dd34d371030be228d021137449771493d56e29f77e4148ac",
+        "workspaces": [
+          "studio"
+        ]
+      },
+      "zmij-1.0.23": {
+        "name": "zmij",
+        "version": "1.0.23",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "zstd-pure-rs-0.2.0": {
+        "name": "zstd-pure-rs",
+        "version": "0.2.0",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "71cafafebc1c81515698e9b97846d619f993db5cbcf50b72e4c6e58a8477b86f",
+        "workspaces": [
+          "core",
+          "studio"
+        ]
+      },
+      "zune-core-0.5.4": {
+        "name": "zune-core",
+        "version": "0.5.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "c1a65ee146f41cb456b005bc898af3ab1495ded4ee61ac3637103f40ccacac18",
+        "workspaces": [
+          "studio"
+        ]
+      },
+      "zune-core-0.5.5": {
+        "name": "zune-core",
+        "version": "0.5.5",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "3514e5fd6f1c692bc739bae3db0800e91556c305919b06c4d757f69be1da4453",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "game"
+        ]
+      },
+      "zune-inflate-0.2.55": {
+        "name": "zune-inflate",
+        "version": "0.2.55",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "486bacec05a987e052652dcf937e695b83e3920e19c02e01836b2d2dc561eac9",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "studio",
+          "game"
+        ]
+      },
+      "zune-jpeg-0.5.15": {
+        "name": "zune-jpeg",
+        "version": "0.5.15",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "27bc9d5b815bc103f142aa054f561d9187d191692ec7c2d1e2b4737f8dbd7296",
+        "workspaces": [
+          "studio"
+        ]
+      },
+      "zune-jpeg-0.5.17": {
+        "name": "zune-jpeg",
+        "version": "0.5.17",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "6eb1cee40a2340f6da285a47e41ff72a40a3a62b23ded56a1612683014489165",
+        "workspaces": [
+          "core",
+          "gpu",
+          "wasm",
+          "game"
+        ]
+      }
+    },
+    "cache": {
+      "registry_packages": 277,
+      "valid_cached_archive_digests": 220,
+      "missing_sources": [
+        "android-activity-0.6.1",
+        "android-properties-0.2.2",
+        "atomic-waker-1.1.2",
+        "block2-0.5.1",
+        "concurrent-queue-2.5.0",
+        "core-graphics-0.23.2",
+        "crossbeam-utils-0.8.23",
+        "dispatch-0.2.0",
+        "hermit-abi-0.5.3",
+        "jni-0.22.5",
+        "jni-macros-0.22.5",
+        "libredox-0.1.25",
+        "ndk-0.9.0",
+        "ndk-context-0.1.1",
+        "ndk-sys-0.6.0+11769913",
+        "num_enum-0.7.6",
+        "num_enum_derive-0.7.6",
+        "objc-sys-0.3.5",
+        "objc2-0.5.3",
+        "objc2-app-kit-0.2.2",
+        "objc2-cloud-kit-0.2.2",
+        "objc2-contacts-0.2.2",
+        "objc2-core-data-0.2.2",
+        "objc2-core-image-0.2.2",
+        "objc2-core-location-0.2.2",
+        "objc2-encode-4.1.0",
+        "objc2-foundation-0.2.2",
+        "objc2-link-presentation-0.2.2",
+        "objc2-metal-0.2.2",
+        "objc2-quartz-core-0.2.2",
+        "objc2-symbols-0.2.2",
+        "objc2-ui-kit-0.2.2",
+        "objc2-uniform-type-identifiers-0.2.2",
+        "objc2-user-notifications-0.2.2",
+        "orbclient-0.3.55",
+        "pin-project-1.2.0",
+        "pin-project-internal-1.2.0",
+        "plain-0.2.3",
+        "proc-macro-crate-3.5.0",
+        "r-efi-7.2.0",
+        "redox_syscall-0.4.1",
+        "redox_syscall-0.9.5",
+        "rustc_version-0.4.1",
+        "semver-1.0.28",
+        "simd_cesu8-1.2.1",
+        "simdutf8-0.1.5",
+        "toml_datetime-1.1.3+spec-1.1.0",
+        "toml_edit-0.25.21+spec-1.1.0",
+        "toml_parser-1.1.7+spec-1.1.0",
+        "unicode-segmentation-1.14.0",
+        "web-time-1.1.0",
+        "windows-link-0.100.0",
+        "windows-link-0.101.0",
+        "windows-sys-0.101.0",
+        "windows-sys-0.52.0",
+        "windows-sys-0.59.0",
+        "winnow-1.0.5"
+      ],
+      "missing_archives": [
+        "android-activity-0.6.1",
+        "android-properties-0.2.2",
+        "atomic-waker-1.1.2",
+        "block2-0.5.1",
+        "concurrent-queue-2.5.0",
+        "core-graphics-0.23.2",
+        "crossbeam-utils-0.8.23",
+        "dispatch-0.2.0",
+        "hermit-abi-0.5.3",
+        "jni-0.22.5",
+        "jni-macros-0.22.5",
+        "libredox-0.1.25",
+        "ndk-0.9.0",
+        "ndk-context-0.1.1",
+        "ndk-sys-0.6.0+11769913",
+        "num_enum-0.7.6",
+        "num_enum_derive-0.7.6",
+        "objc-sys-0.3.5",
+        "objc2-0.5.3",
+        "objc2-app-kit-0.2.2",
+        "objc2-cloud-kit-0.2.2",
+        "objc2-contacts-0.2.2",
+        "objc2-core-data-0.2.2",
+        "objc2-core-image-0.2.2",
+        "objc2-core-location-0.2.2",
+        "objc2-encode-4.1.0",
+        "objc2-foundation-0.2.2",
+        "objc2-link-presentation-0.2.2",
+        "objc2-metal-0.2.2",
+        "objc2-quartz-core-0.2.2",
+        "objc2-symbols-0.2.2",
+        "objc2-ui-kit-0.2.2",
+        "objc2-uniform-type-identifiers-0.2.2",
+        "objc2-user-notifications-0.2.2",
+        "orbclient-0.3.55",
+        "pin-project-1.2.0",
+        "pin-project-internal-1.2.0",
+        "plain-0.2.3",
+        "proc-macro-crate-3.5.0",
+        "r-efi-7.2.0",
+        "redox_syscall-0.4.1",
+        "redox_syscall-0.9.5",
+        "rustc_version-0.4.1",
+        "semver-1.0.28",
+        "simd_cesu8-1.2.1",
+        "simdutf8-0.1.5",
+        "toml_datetime-1.1.3+spec-1.1.0",
+        "toml_edit-0.25.21+spec-1.1.0",
+        "toml_parser-1.1.7+spec-1.1.0",
+        "unicode-segmentation-1.14.0",
+        "web-time-1.1.0",
+        "windows-link-0.100.0",
+        "windows-link-0.101.0",
+        "windows-sys-0.101.0",
+        "windows-sys-0.52.0",
+        "windows-sys-0.59.0",
+        "winnow-1.0.5"
+      ],
+      "unmatched_archive_digests": [],
+      "scope": "cache presence and cached compressed archive digest; not an offline build or security scan"
+    }
+  },
+  "platform_metadata": {
+    "Cargo.toml": {
+      "x86_64-unknown-linux-gnu": {
+        "exit": 0,
+        "registry_packages": 64,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 14
+      },
+      "wasm32-unknown-unknown": {
+        "exit": 0,
+        "registry_packages": 61,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 12
+      },
+      "x86_64-pc-windows-msvc": {
+        "exit": 0,
+        "registry_packages": 64,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 14
+      },
+      "aarch64-apple-darwin": {
+        "exit": 0,
+        "registry_packages": 61,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 12
+      },
+      "aarch64-apple-ios": {
+        "exit": 0,
+        "registry_packages": 61,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 12
+      },
+      "aarch64-apple-ios-sim": {
+        "exit": 0,
+        "registry_packages": 61,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 12
+      }
+    },
+    "crates/tria-wgpu/Cargo.toml": {
+      "x86_64-unknown-linux-gnu": {
+        "exit": 0,
+        "registry_packages": 158,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 41
+      },
+      "wasm32-unknown-unknown": {
+        "exit": 101,
+        "error": "error: failed to download `pin-project v1.2.0`\n\nCaused by:\n  attempting to make an HTTP request, but --offline was specified\n"
+      },
+      "x86_64-pc-windows-msvc": {
+        "exit": 101,
+        "error": "error: failed to download `concurrent-queue v2.5.0`\n\nCaused by:\n  attempting to make an HTTP request, but --offline was specified\n"
+      },
+      "aarch64-apple-darwin": {
+        "exit": 101,
+        "error": "error: failed to download `block2 v0.5.1`\n\nCaused by:\n  attempting to make an HTTP request, but --offline was specified\n"
+      },
+      "aarch64-apple-ios": {
+        "exit": 101,
+        "error": "error: failed to download `block2 v0.5.1`\n\nCaused by:\n  attempting to make an HTTP request, but --offline was specified\n"
+      },
+      "aarch64-apple-ios-sim": {
+        "exit": 101,
+        "error": "error: failed to download `block2 v0.5.1`\n\nCaused by:\n  attempting to make an HTTP request, but --offline was specified\n"
+      }
+    },
+    "crates/tria-wasm/Cargo.toml": {
+      "x86_64-unknown-linux-gnu": {
+        "exit": 0,
+        "registry_packages": 86,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 23
+      },
+      "wasm32-unknown-unknown": {
+        "exit": 0,
+        "registry_packages": 103,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 26
+      },
+      "x86_64-pc-windows-msvc": {
+        "exit": 0,
+        "registry_packages": 89,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 24
+      },
+      "aarch64-apple-darwin": {
+        "exit": 0,
+        "registry_packages": 83,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 21
+      },
+      "aarch64-apple-ios": {
+        "exit": 0,
+        "registry_packages": 83,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 21
+      },
+      "aarch64-apple-ios-sim": {
+        "exit": 0,
+        "registry_packages": 83,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 21
+      }
+    },
+    "apps/studio/Cargo.toml": {
+      "x86_64-unknown-linux-gnu": {
+        "exit": 0,
+        "registry_packages": 114,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 36
+      },
+      "wasm32-unknown-unknown": {
+        "exit": 0,
+        "registry_packages": 108,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 28
+      },
+      "x86_64-pc-windows-msvc": {
+        "exit": 0,
+        "registry_packages": 134,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 40
+      },
+      "aarch64-apple-darwin": {
+        "exit": 0,
+        "registry_packages": 123,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 45
+      },
+      "aarch64-apple-ios": {
+        "exit": 0,
+        "registry_packages": 123,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 45
+      },
+      "aarch64-apple-ios-sim": {
+        "exit": 0,
+        "registry_packages": 123,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 45
+      }
+    },
+    "apps/showcase-game/Cargo.toml": {
+      "x86_64-unknown-linux-gnu": {
+        "exit": 0,
+        "registry_packages": 59,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 12
+      },
+      "wasm32-unknown-unknown": {
+        "exit": 0,
+        "registry_packages": 56,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 10
+      },
+      "x86_64-pc-windows-msvc": {
+        "exit": 0,
+        "registry_packages": 59,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 12
+      },
+      "aarch64-apple-darwin": {
+        "exit": 0,
+        "registry_packages": 56,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 10
+      },
+      "aarch64-apple-ios": {
+        "exit": 0,
+        "registry_packages": 56,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 10
+      },
+      "aarch64-apple-ios-sim": {
+        "exit": 0,
+        "registry_packages": 56,
+        "declared_rust_versions_over_1_88": [],
+        "unknown_rust_version": 10
+      }
+    }
+  },
+  "actual_full_vendor_attempt": {
+    "command": "cargo vendor --locked --offline --versioned-dirs --sync crates/tria-wgpu/Cargo.toml --sync crates/tria-wasm/Cargo.toml --sync apps/studio/Cargo.toml --sync apps/showcase-game/Cargo.toml vendor",
+    "exit": 101,
+    "first_missing_package": "android-activity v0.6.1",
+    "result": "full vendor sources not available on this cache; actual full Tria vendored build NOT RUN"
+  },
+  "old_gate_negative_fixture": {
+    "actual_verifier_exit": 0,
+    "old_gates": [
+      "cargo test --locked --offline --workspace",
+      "cargo check --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --all-features --all-targets",
+      "cargo check --locked --offline --manifest-path apps/studio/Cargo.toml --target wasm32-unknown-unknown --lib"
+    ],
+    "actual_omitted_checks": {
+      "crates/tria-wasm": {
+        "exit": 101,
+        "error": "error: no matching package named `tria-synthetic-missing-fixture` found"
+      },
+      "apps/showcase-game": {
+        "exit": 101,
+        "error": "error: no matching package named `tria-synthetic-missing-fixture` found"
+      }
+    },
+    "inherited_target_used": true
+  },
+  "new_gate_genuine_cargo_vendor_fixture": {
+    "scope": "actual one-package (base64 0.22.1) vendor from five tiny fixture workspaces, not Tria full vendor",
+    "status": "passed",
+    "empty_cargo_home": true,
+    "empty_target_dir": true,
+    "inherited_target_used": false,
+    "vendor": {
+      "status": "passed",
+      "registry_packages": 1,
+      "verified_files": 37,
+      "verified_bytes": 341868,
+      "scope": "vendor metadata and locked checksums, not a security review"
+    },
+    "gates": [
+      {
+        "name": "core-host",
+        "command": "cargo test --locked --offline --manifest-path Cargo.toml --workspace --all-features",
+        "exit": 0
+      },
+      {
+        "name": "core-minimal",
+        "command": "cargo test --locked --offline --manifest-path Cargo.toml -p tria --no-default-features",
+        "exit": 0
+      },
+      {
+        "name": "gpu-host",
+        "command": "cargo check --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --all-features --all-targets",
+        "exit": 0
+      },
+      {
+        "name": "gpu-webgl-wasm",
+        "command": "cargo check --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown",
+        "exit": 0
+      },
+      {
+        "name": "wasm-host",
+        "command": "cargo test --locked --offline --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib",
+        "exit": 0
+      },
+      {
+        "name": "wasm-target",
+        "command": "cargo check --locked --offline --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+        "exit": 0
+      },
+      {
+        "name": "studio-target",
+        "command": "cargo check --locked --offline --manifest-path apps/studio/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+        "exit": 0
+      },
+      {
+        "name": "game-host",
+        "command": "cargo test --locked --offline --manifest-path apps/showcase-game/Cargo.toml --all-features",
+        "exit": 0
+      },
+      {
+        "name": "game-target",
+        "command": "cargo check --locked --offline --manifest-path apps/showcase-game/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+        "exit": 0
+      }
+    ],
+    "negative_missing": "Vendor inventory mismatch: missing 1 (tria-synthetic-missing-fixture-0.0.1); extra 0 ()",
+    "negative_tamper": "Vendor file checksum mismatch: base64-0.22.1/src/lib.rs"
+  },
+  "actual_msrv": {
+    "rustc": "1.88.0 (6b00bc388 2025-06-23)",
+    "cargo": "1.88.0 (873a06493 2025-05-10)",
+    "wasm32_stdlib_installed": true,
+    "install_command_exit": 1,
+    "install_note": "Official Rustup installed the numbered compiler and stdlib; final default-proxy step reported isolated CARGO_HOME missing rustup proxy installation. Direct installed compiler/Cargo binaries verified and executed successfully.",
+    "checks": {
+      "minimal": {
+        "command": "cargo +1.88.0 check --locked --offline -p tria --no-default-features",
+        "actual_exit": 0,
+        "completion": "Finished `dev` profile [unoptimized] target(s) in 6.57s"
+      },
+      "core": {
+        "command": "cargo +1.88.0 check --locked --offline --workspace --all-features --all-targets",
+        "actual_exit": 0,
+        "completion": "Finished `dev` profile [unoptimized] target(s) in 1m 31s"
+      },
+      "game": {
+        "command": "cargo +1.88.0 check --locked --offline --manifest-path apps/showcase-game/Cargo.toml --all-features --all-targets",
+        "actual_exit": 0,
+        "completion": "Finished `dev` profile [unoptimized] target(s) in 7.58s"
+      },
+      "gpu": {
+        "command": "cargo +1.88.0 check --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib",
+        "actual_exit": 0,
+        "completion": "Finished `dev` profile [unoptimized] target(s) in 1m 27s"
+      },
+      "gpu-webgl": {
+        "command": "cargo +1.88.0 check --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown",
+        "actual_exit": 0,
+        "completion": "Finished `dev` profile [unoptimized] target(s) in 1m 44s"
+      },
+      "wasm": {
+        "command": "cargo +1.88.0 check --locked --offline --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+        "actual_exit": 0,
+        "completion": "Finished `dev` profile [unoptimized] target(s) in 1m 17s"
+      },
+      "studio": {
+        "command": "cargo +1.88.0 check --locked --offline --manifest-path apps/studio/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+        "actual_exit": 0,
+        "completion": "Finished `dev` profile [unoptimized] target(s) in 1m 09s"
+      }
+    }
+  },
+  "ordinary_stable": "1.100.1",
+  "unit_control_counts": {
+    "dependency_inventory": 6,
+    "cold_offline": 1
+  },
+  "rebased_r7_source_recheck": {
+    "source_revision": "0f231f71a780bc620aa6e783bc8322ab49c0e696",
+    "toolchain": "same official Rust/Cargo 1.88.0 and wasm32 standard library",
+    "lockfiles_byte_identical": true,
+    "registry_package_union_identical": true,
+    "checks": {
+      "minimal": {
+        "command": "cargo +1.88.0 check --locked --offline -p tria --no-default-features",
+        "actual_exit": 0,
+        "completion": "Finished `dev` profile [unoptimized] target(s) in 5.57s"
+      },
+      "core": {
+        "command": "cargo +1.88.0 check --locked --offline --workspace --all-features --all-targets",
+        "actual_exit": 0,
+        "completion": "Finished `dev` profile [unoptimized] target(s) in 57.77s"
+      },
+      "game": {
+        "command": "cargo +1.88.0 check --locked --offline --manifest-path apps/showcase-game/Cargo.toml --all-features --all-targets",
+        "actual_exit": 0,
+        "completion": "Finished `dev` profile [unoptimized] target(s) in 7.83s"
+      },
+      "gpu": {
+        "command": "cargo +1.88.0 check --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib",
+        "actual_exit": 0,
+        "completion": "Finished `dev` profile [unoptimized] target(s) in 1m 15s"
+      },
+      "gpu-webgl": {
+        "command": "cargo +1.88.0 check --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown",
+        "actual_exit": 0,
+        "completion": "Finished `dev` profile [unoptimized] target(s) in 56.12s"
+      },
+      "wasm": {
+        "command": "cargo +1.88.0 check --locked --offline --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+        "actual_exit": 0,
+        "completion": "Finished `dev` profile [unoptimized] target(s) in 1m 16s"
+      },
+      "studio": {
+        "command": "cargo +1.88.0 check --locked --offline --manifest-path apps/studio/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+        "actual_exit": 0,
+        "completion": "Finished `dev` profile [unoptimized] target(s) in 52.11s"
+      }
+    }
+  }
+}

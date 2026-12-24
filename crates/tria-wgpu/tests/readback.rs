@@ -57,6 +57,44 @@ fn flat(base_color: [f32; 4]) -> Material {
 
 #[test]
 #[ignore = "requires WebGPU adapter"]
+fn explicit_jitter_replaces_and_resets_gpu_pixels_for_origin_and_combined_cameras() {
+    let projection = Mat4::perspective_rh_zo(1., 64. / 48., 0.1, 30.).unwrap();
+    let mesh = Arc::new(MeshData::plane(0.84, 0.7).unwrap());
+    for force_tier1 in [false, true] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count: 1,
+            shadow_size: 0,
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        for separate in [false, true] {
+            let mut f = if separate {
+                Frame::new_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO)
+            } else {
+                Frame::new(projection, Vec3::ZERO)
+            };
+            f.clear = [0., 0., 0., 1.];
+            f.draws.push(plane(&mesh, flat([1., 0., 0., 1.]), -2.));
+            let before = gpu.render_to_rgba(&f, 64, 48).unwrap().rgba;
+            f.apply_subpixel_jitter([0.025, -0.035]).unwrap();
+            let shifted = gpu.render_to_rgba(&f, 64, 48).unwrap().rgba;
+            assert_ne!(
+                before,
+                shifted,
+                "{} separate={separate}: GPU should use the shifted camera",
+                gpu.backend_label()
+            );
+            f.apply_subpixel_jitter([0.025, -0.035]).unwrap();
+            assert_eq!(gpu.render_to_rgba(&f, 64, 48).unwrap().rgba, shifted);
+            f.apply_subpixel_jitter([0., 0.]).unwrap();
+            assert_eq!(gpu.render_to_rgba(&f, 64, 48).unwrap().rgba, before);
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
 fn odd_rows_instancing_depth_blending_and_eviction() {
     let mut gpu = renderer(4, 256);
     let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * -2.0);

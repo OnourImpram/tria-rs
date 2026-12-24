@@ -609,8 +609,16 @@ export class TriaEngine {
   /**
    * Packed batch transform update: `ids[i]` receives column-major `Mat4` from `matrices[i*16..i*16+16]`.
    * An unknown id or a matrix that is not translation, rotation and scale changes nothing.
+   * Counts records; if a live id occurs more than once, its last record wins.
    */
   update_instances_batch(ids: Uint32Array, matrices: Float32Array): number;
+  /**
+   * Packed local TRS update. Each id receives 10 floats: position xyz,
+   * rotation xyzw and scale xyz. Unlike decomposing matrices, this preserves
+   * authored components and supports zero scale. A bad record changes
+   * nothing. Counts records; the last record for a duplicate live id wins.
+   */
+  update_transforms_batch(ids: Uint32Array, transforms: Float32Array): number;
   /**
    * Switches between default Reinhard and cinematic (ACES + Bloom + SSAO + FXAA) post-processing.
    */
@@ -786,6 +794,7 @@ export interface InitOutput {
   readonly triaengine_update_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number, s: number) => void;
   readonly triaengine_update_instances_batch: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_update_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly triaengine_update_transforms_batch: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_width: (a: number) => number;
   readonly triaengine_world_bounds: (a: number, b: number, c: number) => void;
   readonly triaengine_zoom_controls: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -793,11 +802,11 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_1866: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1778: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2740: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2731: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8296: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2770: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2761: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1894: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_1806: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8326: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

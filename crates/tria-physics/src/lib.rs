@@ -802,13 +802,23 @@ impl PhysicsWorld {
         at: Vec3,
         axis: Vec3,
     ) -> Result<JointId, JointError> {
-        let direction = |id: BodyId| Ok(self.local(id, at + axis)? - self.local(id, at)?);
+        let (anchor_a, anchor_b) = (self.local(a, at)?, self.local(b, at)?);
+        let axis = axis.try_normalize().ok_or(JointError::InvalidFrame)?;
+        let direction = |id: BodyId| {
+            let body = self.body(id).ok_or(JointError::MissingBody(id))?;
+            // A direction is independent of translation. Adding it to a
+            // distant world-space point can round it away entirely.
+            collision::unturned(body)
+                .rotate_vec3(axis)
+                .and_then(Vec3::try_normalize)
+                .ok_or(JointError::InvalidFrame)
+        };
         self.add_joint(Joint {
             body_a: a,
             body_b: b,
             kind: JointKind::Hinge {
-                anchor_a: self.local(a, at)?,
-                anchor_b: self.local(b, at)?,
+                anchor_a,
+                anchor_b,
                 axis_a: direction(a)?,
                 axis_b: direction(b)?,
             },

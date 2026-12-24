@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Round 8: stable joints, absolute camera jitter, and less repeated work
+- Solve rank-deficient joint rows and extreme represented mass ranges without discarding valid constraint directions; use scale-conditioned local solves.
+- Set absolute subpixel jitter for GPU presentation, retaining unjittered CPU reference pixels, picking, cluster and shadow camera inputs.
+- Share immutable CPU texture RGBA backing across sampler views; preserve independent alpha, color-space, filter and mip policies. A controlled nine-view fixture retains one rather than nine 4 MiB base allocations.
+- Add atomic packed authored TRS updates in the web SDK, preserving zero and signed scales, and reject invalid batch IDs rather than coercing them to live nodes.
+- Cache graph-scoped post-processing and SSAO bind groups, preserving full image bytes in the measured 44-frame WebGPU comparison (330 to 33 group creations).
+- Add exact five-workspace dependency inventory, cold offline fixture and separate pinned Rust 1.88 CI lane. The complete real vendor closure is not yet available in the local cache.
+- Keep Studio browser evidence strict: reject stale distinct-scene duplicates, wait for the actual configured GPU queue before composited capture, and preserve blank/timeout negative controls. Hosted compositor retest remains pending.
+
+### Round 7: scalable raster bands, texture residency, and asset interchange
+- Index CPU raster work by row bands, with exact color and depth controls and bounded fallback for small or unfavorable workloads.
+- Update GPU bind groups by affected texture residency rather than rebuilding all material groups; preserve exact sampled pixels and draw statistics in the measured 22-frame software WebGPU workload.
+- Correct coupled Coulomb friction and native camera up/ray behavior; retain pose-aware picking.
+- Verify synthetic morph-target/weight-key interchange through actual Blender 4.5.18 LTS, including Unicode and quoted target names.
+- Require complete tracked source and generated crate inventories, deterministic archive-local includes and a fresh consumer/library/doctest/asset/viewer gate; canonicalize staging paths for Windows and macOS aliases.
+
 ### Round 6: throughput, developer APIs and resource boundaries
 - Prepare immutable viewport geometry once with a bounded tile index for allocation-free repeated pixel picks; one-off and prepared results agree in the measured regression corpus.
 - Prune ineligible BVH subtree pairs in the physics world rather than materializing static-static and dormant pairs; retain unrestricted public broadphase pair enumeration. Use exact external capsule/box segment clearance with tested contact semantics.

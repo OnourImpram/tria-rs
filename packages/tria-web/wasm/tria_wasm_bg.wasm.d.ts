@@ -115,6 +115,7 @@ export const triaengine_update: (a: number, b: number) => [number, number, numbe
 export const triaengine_update_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => [number, number];
 export const triaengine_update_instances_batch: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
 export const triaengine_update_texture: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+export const triaengine_update_transforms_batch: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
 export const triaengine_width: (a: number) => number;
 export const triaengine_world_bounds: (a: number, b: number) => [number, number, number, number];
 export const triaengine_zoom_controls: (a: number, b: number, c: number, d: number) => [number, number];

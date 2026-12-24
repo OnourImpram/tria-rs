@@ -525,8 +525,16 @@ export class TriaEngine {
   /**
    * Packed batch transform update: `ids[i]` receives column-major `Mat4` from `matrices[i*16..i*16+16]`.
    * An unknown id or a matrix that is not translation, rotation and scale changes nothing.
+   * Counts records; if a live id occurs more than once, its last record wins.
    */
   update_instances_batch(ids: Uint32Array, matrices: Float32Array): number;
+  /**
+   * Packed local TRS update. Each id receives 10 floats: position xyz,
+   * rotation xyzw and scale xyz. Unlike decomposing matrices, this preserves
+   * authored components and supports zero scale. A bad record changes
+   * nothing. Counts records; the last record for a duplicate live id wins.
+   */
+  update_transforms_batch(ids: Uint32Array, transforms: Float32Array): number;
   /**
    * Switches between default Reinhard and cinematic (ACES + Bloom + SSAO + FXAA) post-processing.
    */
@@ -680,6 +688,7 @@ export interface InitOutput {
   readonly triaengine_update_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => [number, number];
   readonly triaengine_update_instances_batch: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_update_texture: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
+  readonly triaengine_update_transforms_batch: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
   readonly triaengine_width: (a: number) => number;
   readonly triaengine_world_bounds: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_zoom_controls: (a: number, b: number, c: number, d: number) => [number, number];

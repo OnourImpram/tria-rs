@@ -146,7 +146,8 @@ impl DroppedMaps {
     }
 }
 
-/// Default aggregate decoded RGBA8 texture budget for [`Imported::from_asset`] (`512 MiB`).
+/// Default conservative logical RGBA8 texture budget for [`Imported::from_asset`] (`512 MiB`).
+/// Distinct sampling views count against this budget even when they share CPU texels.
 ///
 /// Accommodates full 5-map PBR assets such as `dungeon_warkarma.glb` (25x 2048x2048 = 400 MiB)
 /// while still rejecting hostile oversized texture sets.
@@ -157,6 +158,9 @@ type TextureCacheKey = (usize, WrapMode, WrapMode, ColorSpace, bool);
 struct TextureDecoder<'a, 'b> {
     asset: &'a Asset,
     textures: HashMap<TextureCacheKey, Arc<Texture>>,
+    // Base RGBA storage is separate from each texture view's wrapping,
+    // color-space metadata and resource handle. Opacity may change bytes.
+    decoded: HashMap<(usize, bool), Texture>,
     stage: &'b mut Stage,
     bytes: usize,
     max_bytes: usize,
@@ -186,29 +190,78 @@ impl TextureDecoder<'_, '_> {
             color_space,
             force_opaque,
         );
-        if let std::collections::hash_map::Entry::Vacant(e) = self.textures.entry(key) {
-            // The explicit import limits also govern each decoded texture. The
-            // parser's encoded-byte accounting alone cannot bound decoded pixels.
-            let mut image = self.asset.decode_texture_with_limits(t, self.limits)?;
-            self.bytes = self
-                .bytes
-                .checked_add(image.pixels.len())
-                .filter(|n| *n <= self.max_bytes)
-                .ok_or(AssetError::Limit("decoded stage textures"))?;
-            if force_opaque {
-                for a in image.pixels[3..].iter_mut().step_by(4) {
-                    *a = 255;
-                }
-            }
-            let tex = Arc::new(
-                Texture::new(image.width, image.height, image.pixels)?
-                    .with_address_modes(wrap_mode(sampler.wrap_s), wrap_mode(sampler.wrap_t))
-                    .with_color_space(color_space),
-            );
-            self.stage.textures.share(tex.clone());
-            e.insert(tex);
+        if let Some(texture) = self.textures.get(&key) {
+            return Ok(Some(texture.clone()));
         }
-        Ok(self.textures.get(&key).cloned())
+        let base = self.decode_base(t, sampler.image, force_opaque)?;
+        // Preserve the logical per-view budget: backends may still allocate
+        // separate GPU resources, and per-view sampling metadata is independent.
+        self.bytes = self.view_total(base.rgba().len())?;
+        let tex = Arc::new(
+            base.with_address_modes(wrap_mode(sampler.wrap_s), wrap_mode(sampler.wrap_t))
+                .with_color_space(color_space),
+        );
+        self.stage.textures.share(tex.clone());
+        self.textures.insert(key, tex.clone());
+        Ok(Some(tex))
+    }
+
+    fn view_total(&self, len: usize) -> Result<usize, ImportError> {
+        self.bytes
+            .checked_add(len)
+            .filter(|n| *n <= self.max_bytes)
+            .ok_or_else(|| AssetError::Limit("decoded stage textures").into())
+    }
+
+    /// Decode once for a source image and byte-changing alpha policy. A raw
+    /// cached image can derive an opaque view without another decode. An opaque
+    /// version cannot restore discarded alpha; if raw was not cached it must
+    /// be decoded on demand. This avoids retaining unused extra source copies.
+    fn decode_base(
+        &mut self,
+        texture: usize,
+        image: usize,
+        force_opaque: bool,
+    ) -> Result<Texture, ImportError> {
+        if let Some(base) = self.decoded.get(&(image, force_opaque)) {
+            return Ok(base.clone());
+        }
+        if force_opaque && let Some(raw) = self.decoded.get(&(image, false)) {
+            self.view_total(raw.rgba().len())?;
+            let base = if raw.rgba()[3..].iter().step_by(4).all(|&a| a == 255) {
+                raw.clone()
+            } else {
+                let mut pixels = raw.rgba().to_vec();
+                for alpha in pixels[3..].iter_mut().step_by(4) {
+                    *alpha = 255;
+                }
+                Texture::new(raw.width(), raw.height(), pixels)?
+            };
+            self.decoded.insert((image, true), base.clone());
+            return Ok(base);
+        }
+
+        // The explicit import limits also govern each decoded texture. The
+        // parser's encoded-byte accounting alone cannot bound decoded pixels.
+        let mut data = self
+            .asset
+            .decode_texture_with_limits(texture, self.limits)?;
+        self.view_total(data.pixels.len())?;
+        let mut already_opaque = force_opaque;
+        if force_opaque {
+            for alpha in data.pixels[3..].iter_mut().step_by(4) {
+                already_opaque &= *alpha == 255;
+                *alpha = 255;
+            }
+        }
+        let base = Texture::new(data.width, data.height, data.pixels)?;
+        self.decoded.insert((image, force_opaque), base.clone());
+        if already_opaque {
+            // A fully opaque source did not need alpha modification, so it can
+            // also satisfy later alpha-preserving requests with the same pixels.
+            self.decoded.insert((image, false), base.clone());
+        }
+        Ok(base)
     }
 }
 
@@ -218,8 +271,8 @@ impl Imported {
         Self::from_asset(&crate::assets::load_glb(bytes)?)
     }
     /// Load a standalone binary glTF document with explicit import limits and decoded texture budget.
-    /// Image dimension and pixel limits apply to each decoded stage texture; the separate byte
-    /// budget applies to their retained RGBA8 allocations in aggregate.
+    /// Image dimension and pixel limits apply to each decoded stage texture; the separate
+    /// conservative byte budget counts distinct RGBA8 sampling views in aggregate.
     pub fn glb_with_limits(
         bytes: &[u8],
         limits: crate::assets::Limits,
@@ -254,8 +307,8 @@ impl Imported {
         Self::gltf_with_limits(json, limits, DEFAULT_MAX_STAGE_TEXTURE_BYTES, resolve)
     }
     /// Load a JSON glTF document with explicit import limits and decoded texture budget.
-    /// Image dimension and pixel limits apply to each decoded stage texture; the separate byte
-    /// budget applies to their retained RGBA8 allocations in aggregate.
+    /// Image dimension and pixel limits apply to each decoded stage texture; the separate
+    /// conservative byte budget counts distinct RGBA8 sampling views in aggregate.
     pub fn gltf_with_limits(
         json: &str,
         limits: crate::assets::Limits,
@@ -271,11 +324,12 @@ impl Imported {
         Self::from_asset(&crate::assets::load_obj(source)?)
     }
     /// Instantiate a parsed asset. Static primitives share geometry. Animated shapes have per-instance destinations.
-    /// Limits total decoded image memory to `DEFAULT_MAX_STAGE_TEXTURE_BYTES` (512 MiB), deduplicating by image, wrap modes, color space, and alpha policy.
+    /// Counts distinct image/wrap/color/alpha sampling views against `DEFAULT_MAX_STAGE_TEXTURE_BYTES`
+    /// (512 MiB); immutable decoded CPU pixels can be shared across these views.
     pub fn from_asset(asset: &Asset) -> Result<Self, ImportError> {
         Self::from_asset_with_texture_budget(asset, DEFAULT_MAX_STAGE_TEXTURE_BYTES)
     }
-    /// Instantiate a parsed asset with an explicit aggregate decoded RGBA8 texture memory budget in bytes.
+    /// Instantiate a parsed asset with an explicit conservative logical RGBA8 texture-view budget in bytes.
     pub fn from_asset_with_texture_budget(
         asset: &Asset,
         max_stage_texture_bytes: usize,
@@ -301,6 +355,7 @@ impl Imported {
         let mut tex_decoder = TextureDecoder {
             asset,
             textures: HashMap::new(),
+            decoded: HashMap::new(),
             stage: &mut stage,
             bytes: 0,
             max_bytes: max_stage_texture_bytes,

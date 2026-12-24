@@ -12,7 +12,7 @@ use wasm_bindgen::prelude::*;
 use crate::{Failure, Result, TriaEngine, finite, node_transform};
 
 /// `[x, y, z]` position, `[x, y, z, w]` rotation, `[x, y, z]` scale.
-fn transform_from(trs: &[f32]) -> Result<Transform> {
+pub(crate) fn transform_from(trs: &[f32]) -> Result<Transform> {
     let [px, py, pz, x, y, z, w, sx, sy, sz] = <[f32; 10]>::try_from(trs)
         .map_err(|_| "a transform has 10 numbers: position, rotation, scale")?;
     node_transform(

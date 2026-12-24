@@ -20,6 +20,9 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: python scripts/test_release_quality.py
       - run: python scripts/test_package_inventory.py
+      - run: python scripts/test_dependency_inventory.py
+      - if: runner.os == 'Linux'
+        run: python scripts/test_offline_gate.py
       - run: python scripts/verify_bundle.py --checkout
       - run: python scripts/check.py --group core
       - run: python scripts/check.py --group wasm
@@ -28,6 +31,47 @@ jobs:
       - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --all-targets --all-features --locked
       - run: cargo check --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown --locked
       - run: cargo test --manifest-path crates/tria-wgpu/Cargo.toml --test wave0_webgl2_spike --locked -- --nocapture
+
+  msrv-linux-wasm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          rustup toolchain install 1.88.0 --profile minimal --target wasm32-unknown-unknown
+          rustc +1.88.0 -Vv
+          cargo +1.88.0 -V
+      - run: cargo +1.88.0 check --locked -p tria --no-default-features
+      - run: cargo +1.88.0 check --locked --workspace --all-features --all-targets
+      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib
+      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown
+      - run: cargo +1.88.0 check --locked --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib --target wasm32-unknown-unknown
+      - run: cargo +1.88.0 check --locked --manifest-path apps/studio/Cargo.toml --all-features --lib --target wasm32-unknown-unknown
+      - run: cargo +1.88.0 check --locked --manifest-path apps/showcase-game/Cargo.toml --all-features --all-targets
+
+  offline-vendor:
+    # Full vendoring fetches every cross-platform locked source. Keep this explicitly
+    # requested job distinct from the ordinary faster cached build lanes.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          rustup target add wasm32-unknown-unknown
+          mkdir -p .cargo
+          cargo vendor --locked --versioned-dirs --sync crates/tria-wgpu/Cargo.toml --sync crates/tria-wasm/Cargo.toml --sync apps/studio/Cargo.toml --sync apps/showcase-game/Cargo.toml vendor > .cargo/config.toml
+          python3 scripts/verify_offline.py --report dist/offline.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-offline-report
+          path: dist/offline.json
 
   graphics-linux:
     runs-on: ubuntu-24.04

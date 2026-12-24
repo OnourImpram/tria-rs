@@ -1830,6 +1830,7 @@ export class TriaEngine {
     /**
      * Packed batch transform update: `ids[i]` receives column-major `Mat4` from `matrices[i*16..i*16+16]`.
      * An unknown id or a matrix that is not translation, rotation and scale changes nothing.
+     * Counts records; if a live id occurs more than once, its last record wins.
      * @param {Uint32Array} ids
      * @param {Float32Array} matrices
      * @returns {number}
@@ -1840,6 +1841,26 @@ export class TriaEngine {
         const ptr1 = passArrayF32ToWasm0(matrices, wasm.__wbindgen_malloc);
         const len1 = WASM_VECTOR_LEN;
         const ret = wasm.triaengine_update_instances_batch(this.__wbg_ptr, ptr0, len0, ptr1, len1);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
+     * Packed local TRS update. Each id receives 10 floats: position xyz,
+     * rotation xyzw and scale xyz. Unlike decomposing matrices, this preserves
+     * authored components and supports zero scale. A bad record changes
+     * nothing. Counts records; the last record for a duplicate live id wins.
+     * @param {Uint32Array} ids
+     * @param {Float32Array} transforms
+     * @returns {number}
+     */
+    update_transforms_batch(ids, transforms) {
+        const ptr0 = passArray32ToWasm0(ids, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(transforms, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_update_transforms_batch(this.__wbg_ptr, ptr0, len0, ptr1, len1);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }

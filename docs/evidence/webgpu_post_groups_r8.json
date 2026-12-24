@@ -1,0 +1,2248 @@
+{
+  "pass": true,
+  "baseline": false,
+  "browser": "156.0.8078.79",
+  "label": "WebGPU \u00b7 1\u00d7",
+  "frames": [
+    {
+      "phase": "default",
+      "action": "default",
+      "i": 0,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria mesh morph bind group",
+          "key": "[15,[0,14,0,0]]"
+        },
+        {
+          "label": "Tria 5-slot PBR textures",
+          "key": "[17,[0,11,0,0],[1,12,0,0],[2,16,0,0],[3,12,0,0],[4,11,0,0],[5,12,0,0],[6,11,0,0],[7,12,0,0],[8,11,0,0],[9,12,0,0]]"
+        },
+        {
+          "label": "Tria CSM global group",
+          "key": "[24,[0,18,0,0],[1,19,0,16],[2,20,0,0],[3,21,0,0],[4,22,0,0],[5,23,0,0]]"
+        },
+        {
+          "label": "Tria PBR global group",
+          "key": "[35,[0,25,0,0],[1,18,0,0],[2,26,0,0],[3,27,0,0],[4,28,0,0],[5,29,0,0],[6,30,0,0],[7,31,0,0],[8,32,0,0],[9,33,0,0],[10,34,0,0]]"
+        },
+        {
+          "label": "Tria PBR draw group",
+          "key": "[36,[0,20,0,0],[1,21,0,0],[2,22,0,0],[3,23,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,38,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        }
+      ],
+      "textures": 2,
+      "cpuSubmitMs": 12.100000000558794,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 1,
+      "uniqueTargetKeys": 1,
+      "newTargetKeys": 1
+    },
+    {
+      "phase": "default",
+      "action": "steady-default",
+      "i": 1,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 1.1000000005587935,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "default",
+      "action": "steady-default",
+      "i": 2,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.7000000001862645,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "default",
+      "action": "steady-default",
+      "i": 3,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.7999999998137355,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "default",
+      "action": "steady-default",
+      "i": 4,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.7999999998137355,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "default",
+      "action": "steady-default",
+      "i": 5,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.6000000005587935,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "center": [
+          255,
+          124,
+          89,
+          255
+        ],
+        "sha256": "d955bc484feaa7fb45fbf4fbebaebe9ed1e5f7661a5dbcbc1e4daa5863eb5974"
+      }
+    },
+    {
+      "phase": "cinematic",
+      "action": "cinematic",
+      "i": 0,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria CSM global group",
+          "key": "[24,[0,18,0,0],[1,19,0,16],[2,20,0,0],[3,21,0,0],[4,22,0,0],[5,23,0,0]]"
+        },
+        {
+          "label": "Tria PBR global group",
+          "key": "[35,[0,25,0,0],[1,18,0,0],[2,26,0,0],[3,27,0,0],[4,28,0,0],[5,29,0,0],[6,30,0,0],[7,31,0,0],[8,32,0,0],[9,33,0,0],[10,34,0,0]]"
+        },
+        {
+          "label": "Tria PBR draw group",
+          "key": "[36,[0,20,0,0],[1,21,0,0],[2,22,0,0],[3,23,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,11,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria SSAO depth bind group",
+          "key": "[43,[0,41,0,0],[1,42,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,44,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,45,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,46,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,47,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,48,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,45,0,0],[2,44,0,0],[3,49,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,50,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        }
+      ],
+      "textures": 8,
+      "cpuSubmitMs": 2.800000000745058,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 9,
+      "uniqueTargetKeys": 9,
+      "newTargetKeys": 9
+    },
+    {
+      "phase": "cinematic",
+      "action": "steady-cinematic",
+      "i": 1,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.6000000005587935,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "cinematic",
+      "action": "steady-cinematic",
+      "i": 2,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 4.5,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "cinematic",
+      "action": "steady-cinematic",
+      "i": 3,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.900000000372529,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "cinematic",
+      "action": "steady-cinematic",
+      "i": 4,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.599999999627471,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "cinematic",
+      "action": "steady-cinematic",
+      "i": 5,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.6000000005587935,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "center": [
+          232,
+          149,
+          99,
+          255
+        ],
+        "sha256": "59ff91e15ef78ab5e4ac54212bc6443c777b9c57d317a9cf2337025145463183"
+      }
+    },
+    {
+      "phase": "cinematic-move",
+      "action": "cinematic-move",
+      "i": 0,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.7999999998137355,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "cinematic-move",
+      "action": "cinematic-move",
+      "i": 1,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.7999999998137355,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "cinematic-move",
+      "action": "cinematic-move",
+      "i": 2,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.900000000372529,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "cinematic-move",
+      "action": "cinematic-move",
+      "i": 3,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.7000000001862645,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "cinematic-move",
+      "action": "cinematic-move",
+      "i": 4,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.7000000001862645,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "cinematic-move",
+      "action": "cinematic-move",
+      "i": 5,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.7000000001862645,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "center": [
+          232,
+          149,
+          99,
+          255
+        ],
+        "sha256": "2532480d44bc7d4fcb246bf85a90d9357c130f440f1303b952c9e50b672fd398"
+      }
+    },
+    {
+      "phase": "advanced",
+      "action": "advanced",
+      "i": 0,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria CSM global group",
+          "key": "[24,[0,18,0,0],[1,19,0,16],[2,20,0,0],[3,21,0,0],[4,22,0,0],[5,23,0,0]]"
+        },
+        {
+          "label": "Tria PBR global group",
+          "key": "[35,[0,25,0,0],[1,18,0,0],[2,26,0,0],[3,27,0,0],[4,28,0,0],[5,29,0,0],[6,30,0,0],[7,31,0,0],[8,32,0,0],[9,33,0,0],[10,34,0,0]]"
+        },
+        {
+          "label": "Tria PBR draw group",
+          "key": "[36,[0,20,0,0],[1,21,0,0],[2,22,0,0],[3,23,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z depth copy bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,53,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,55,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,56,0,0]]"
+        },
+        {
+          "label": "Tria SSR inputs bg",
+          "key": "[59,[2,57,0,0],[3,58,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,60,0,0],[4,61,0,0],[5,62,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,11,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria SSAO depth bind group",
+          "key": "[43,[0,41,0,0],[1,51,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,64,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,66,0,0],[2,39,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,69,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,70,0,0],[2,71,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,66,0,0],[2,64,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,72,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,58,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,73,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,74,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,60,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,70,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,75,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,76,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,77,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,60,0,0],[2,70,0,0],[3,11,0,0],[4,9,0,0],[5,73,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,58,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        }
+      ],
+      "textures": 18,
+      "cpuSubmitMs": 3.599999999627471,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 10,
+      "uniqueTargetKeys": 10,
+      "newTargetKeys": 10
+    },
+    {
+      "phase": "advanced",
+      "action": "steady-advanced",
+      "i": 1,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Hi-Z depth copy bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,53,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,55,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,56,0,0]]"
+        },
+        {
+          "label": "Tria SSR inputs bg",
+          "key": "[59,[2,57,0,0],[3,58,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,60,0,0],[4,66,0,0],[5,62,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,61,0,0],[2,39,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,69,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,70,0,0],[2,71,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,61,0,0],[2,64,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,72,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,58,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,73,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,74,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 1,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "advanced",
+      "action": "steady-advanced",
+      "i": 2,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Hi-Z depth copy bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,53,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,55,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,56,0,0]]"
+        },
+        {
+          "label": "Tria SSR inputs bg",
+          "key": "[59,[2,57,0,0],[3,58,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,60,0,0],[4,61,0,0],[5,62,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,66,0,0],[2,39,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,69,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,70,0,0],[2,71,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,66,0,0],[2,64,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,72,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,58,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,73,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,74,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 1.099999999627471,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "advanced",
+      "action": "steady-advanced",
+      "i": 3,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Hi-Z depth copy bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,53,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,55,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,56,0,0]]"
+        },
+        {
+          "label": "Tria SSR inputs bg",
+          "key": "[59,[2,57,0,0],[3,58,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,60,0,0],[4,66,0,0],[5,62,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,61,0,0],[2,39,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,69,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,70,0,0],[2,71,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,61,0,0],[2,64,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,72,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,58,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,73,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,74,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 1.7000000001862645,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "advanced",
+      "action": "steady-advanced",
+      "i": 4,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Hi-Z depth copy bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,53,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,55,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,56,0,0]]"
+        },
+        {
+          "label": "Tria SSR inputs bg",
+          "key": "[59,[2,57,0,0],[3,58,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,60,0,0],[4,61,0,0],[5,62,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,66,0,0],[2,39,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,69,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,70,0,0],[2,71,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,66,0,0],[2,64,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,72,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,58,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,73,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,74,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 3.5,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "advanced",
+      "action": "steady-advanced",
+      "i": 5,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Hi-Z depth copy bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,53,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,55,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,56,0,0]]"
+        },
+        {
+          "label": "Tria SSR inputs bg",
+          "key": "[59,[2,57,0,0],[3,58,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,60,0,0],[4,66,0,0],[5,62,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,61,0,0],[2,39,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,69,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,70,0,0],[2,71,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,61,0,0],[2,64,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,72,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,58,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,73,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,74,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 0.900000000372529,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "advanced",
+      "action": "steady-advanced",
+      "i": 6,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Hi-Z depth copy bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,53,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,55,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,56,0,0]]"
+        },
+        {
+          "label": "Tria SSR inputs bg",
+          "key": "[59,[2,57,0,0],[3,58,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,60,0,0],[4,61,0,0],[5,62,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,66,0,0],[2,39,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,69,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,70,0,0],[2,71,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,66,0,0],[2,64,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,72,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,58,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,73,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,74,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 2.599999999627471,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "advanced",
+      "action": "steady-advanced",
+      "i": 7,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Hi-Z depth copy bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,53,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,55,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,56,0,0]]"
+        },
+        {
+          "label": "Tria SSR inputs bg",
+          "key": "[59,[2,57,0,0],[3,58,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,51,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,60,0,0],[4,66,0,0],[5,62,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,61,0,0],[2,39,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,64,0,0],[2,69,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,70,0,0],[2,71,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,61,0,0],[2,64,0,0],[3,67,0,0],[4,9,0,0],[5,51,0,0],[6,72,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,58,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,73,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,74,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,51,0,0],[6,39,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 0.6999999992549419,
+      "viewport": [
+        128,
+        128
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0,
+      "image": {
+        "width": 128,
+        "height": 128,
+        "center": [
+          232,
+          149,
+          99,
+          255
+        ],
+        "sha256": "f14adff850a17a3fbbce951b1ec4a6b5470e3ccc129e58af011b94785abe6431"
+      }
+    },
+    {
+      "phase": "resize",
+      "action": "resize",
+      "i": 0,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria CSM global group",
+          "key": "[24,[0,18,0,0],[1,19,0,16],[2,20,0,0],[3,21,0,0],[4,22,0,0],[5,23,0,0]]"
+        },
+        {
+          "label": "Tria PBR global group",
+          "key": "[35,[0,25,0,0],[1,18,0,0],[2,26,0,0],[3,27,0,0],[4,28,0,0],[5,29,0,0],[6,30,0,0],[7,31,0,0],[8,32,0,0],[9,33,0,0],[10,34,0,0]]"
+        },
+        {
+          "label": "Tria PBR draw group",
+          "key": "[36,[0,20,0,0],[1,21,0,0],[2,22,0,0],[3,23,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z depth copy bg",
+          "key": "[52,[0,78,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,79,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,80,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,81,0,0]]"
+        },
+        {
+          "label": "Tria SSR inputs bg",
+          "key": "[59,[2,82,0,0],[3,83,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,78,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,84,0,0],[4,85,0,0],[5,86,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,11,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria SSAO depth bind group",
+          "key": "[43,[0,41,0,0],[1,78,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,87,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,88,0,0],[2,39,0,0],[3,89,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,87,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,87,0,0],[2,90,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,91,0,0],[2,92,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,88,0,0],[2,87,0,0],[3,89,0,0],[4,9,0,0],[5,78,0,0],[6,93,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,83,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,94,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,95,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,84,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,91,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,96,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,97,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,98,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,84,0,0],[2,91,0,0],[3,11,0,0],[4,9,0,0],[5,94,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,83,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        }
+      ],
+      "textures": 18,
+      "cpuSubmitMs": 1.3999999994412065,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 10,
+      "uniqueTargetKeys": 10,
+      "newTargetKeys": 10
+    },
+    {
+      "phase": "resize",
+      "action": "steady-resize",
+      "i": 1,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Hi-Z depth copy bg",
+          "key": "[52,[0,78,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,79,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,80,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,81,0,0]]"
+        },
+        {
+          "label": "Tria SSR inputs bg",
+          "key": "[59,[2,82,0,0],[3,83,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,78,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,84,0,0],[4,88,0,0],[5,86,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,85,0,0],[2,39,0,0],[3,89,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,87,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,87,0,0],[2,90,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,91,0,0],[2,92,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,85,0,0],[2,87,0,0],[3,89,0,0],[4,9,0,0],[5,78,0,0],[6,93,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,83,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,94,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,95,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 7.099999999627471,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "resize",
+      "action": "steady-resize",
+      "i": 2,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Hi-Z depth copy bg",
+          "key": "[52,[0,78,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,79,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,80,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,81,0,0]]"
+        },
+        {
+          "label": "Tria SSR inputs bg",
+          "key": "[59,[2,82,0,0],[3,83,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,78,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,84,0,0],[4,85,0,0],[5,86,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,88,0,0],[2,39,0,0],[3,89,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,87,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,87,0,0],[2,90,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,91,0,0],[2,92,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,88,0,0],[2,87,0,0],[3,89,0,0],[4,9,0,0],[5,78,0,0],[6,93,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,83,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,94,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,95,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 1.1000000005587935,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "resize",
+      "action": "steady-resize",
+      "i": 3,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Hi-Z depth copy bg",
+          "key": "[52,[0,78,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,79,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,80,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,81,0,0]]"
+        },
+        {
+          "label": "Tria SSR inputs bg",
+          "key": "[59,[2,82,0,0],[3,83,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,78,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,84,0,0],[4,88,0,0],[5,86,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,85,0,0],[2,39,0,0],[3,89,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,87,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,87,0,0],[2,90,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,91,0,0],[2,92,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,85,0,0],[2,87,0,0],[3,89,0,0],[4,9,0,0],[5,78,0,0],[6,93,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,83,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,94,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,95,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 2.400000000372529,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "resize",
+      "action": "steady-resize",
+      "i": 4,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Hi-Z depth copy bg",
+          "key": "[52,[0,78,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,79,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,80,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,81,0,0]]"
+        },
+        {
+          "label": "Tria SSR inputs bg",
+          "key": "[59,[2,82,0,0],[3,83,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,78,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,84,0,0],[4,85,0,0],[5,86,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,88,0,0],[2,39,0,0],[3,89,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,87,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,87,0,0],[2,90,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,91,0,0],[2,92,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,88,0,0],[2,87,0,0],[3,89,0,0],[4,9,0,0],[5,78,0,0],[6,93,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,83,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,94,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,95,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 0.8999999994412065,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "resize",
+      "action": "steady-resize",
+      "i": 5,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Hi-Z depth copy bg",
+          "key": "[52,[0,78,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,79,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,80,0,0]]"
+        },
+        {
+          "label": "Tria Hi-Z downsample bg",
+          "key": "[54,[2,81,0,0]]"
+        },
+        {
+          "label": "Tria SSR inputs bg",
+          "key": "[59,[2,82,0,0],[3,83,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,78,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,84,0,0],[4,88,0,0],[5,86,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,85,0,0],[2,39,0,0],[3,89,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,87,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,87,0,0],[2,90,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,91,0,0],[2,92,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,85,0,0],[2,87,0,0],[3,89,0,0],[4,9,0,0],[5,78,0,0],[6,93,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,83,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,94,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        },
+        {
+          "label": "Tria effect inputs",
+          "key": "[68,[0,65,0,0],[1,95,0,0],[2,39,0,0],[3,39,0,0],[4,9,0,0],[5,78,0,0],[6,39,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 1.2000000001862645,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0,
+      "image": {
+        "width": 160,
+        "height": 96,
+        "center": [
+          232,
+          149,
+          99,
+          255
+        ],
+        "sha256": "1120cc93a38475e2ee0b55c754cf8a151a8ff794b834c213705b9ea44c62f2b6"
+      }
+    },
+    {
+      "phase": "default-again",
+      "action": "default-again",
+      "i": 0,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria CSM global group",
+          "key": "[24,[0,18,0,0],[1,19,0,16],[2,20,0,0],[3,21,0,0],[4,22,0,0],[5,23,0,0]]"
+        },
+        {
+          "label": "Tria PBR global group",
+          "key": "[35,[0,25,0,0],[1,18,0,0],[2,26,0,0],[3,27,0,0],[4,28,0,0],[5,29,0,0],[6,30,0,0],[7,31,0,0],[8,32,0,0],[9,33,0,0],[10,34,0,0]]"
+        },
+        {
+          "label": "Tria PBR draw group",
+          "key": "[36,[0,20,0,0],[1,21,0,0],[2,22,0,0],[3,23,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,99,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        }
+      ],
+      "textures": 2,
+      "cpuSubmitMs": 0.7999999998137355,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 1,
+      "uniqueTargetKeys": 1,
+      "newTargetKeys": 1
+    },
+    {
+      "phase": "default-again",
+      "action": "steady-default-again",
+      "i": 1,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.6999999992549419,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "default-again",
+      "action": "steady-default-again",
+      "i": 2,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.599999999627471,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "default-again",
+      "action": "steady-default-again",
+      "i": 3,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.599999999627471,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "default-again",
+      "action": "steady-default-again",
+      "i": 4,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.5,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "default-again",
+      "action": "steady-default-again",
+      "i": 5,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [],
+      "textures": 0,
+      "cpuSubmitMs": 0.5,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0,
+      "image": {
+        "width": 160,
+        "height": 96,
+        "center": [
+          255,
+          124,
+          89,
+          255
+        ],
+        "sha256": "ecb32adbdd5aeca5a8fdefe0a1ca4e6f24df91ec71f97f6a2621fa1fbe898448"
+      }
+    },
+    {
+      "phase": "taa-only",
+      "action": "taa-only",
+      "i": 0,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria CSM global group",
+          "key": "[24,[0,18,0,0],[1,19,0,16],[2,20,0,0],[3,21,0,0],[4,22,0,0],[5,23,0,0]]"
+        },
+        {
+          "label": "Tria PBR global group",
+          "key": "[35,[0,25,0,0],[1,18,0,0],[2,26,0,0],[3,27,0,0],[4,28,0,0],[5,29,0,0],[6,30,0,0],[7,31,0,0],[8,32,0,0],[9,33,0,0],[10,34,0,0]]"
+        },
+        {
+          "label": "Tria PBR draw group",
+          "key": "[36,[0,20,0,0],[1,21,0,0],[2,22,0,0],[3,23,0,0]]"
+        },
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,100,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,101,0,0],[4,85,0,0],[5,102,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,88,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        }
+      ],
+      "textures": 3,
+      "cpuSubmitMs": 1.1000000005587935,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 1,
+      "uniqueTargetKeys": 1,
+      "newTargetKeys": 1
+    },
+    {
+      "phase": "taa-only",
+      "action": "steady-taa-only",
+      "i": 1,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,100,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,101,0,0],[4,88,0,0],[5,102,0,0]]"
+        },
+        {
+          "label": "Tria post pass inputs",
+          "key": "[40,[0,37,0,80],[1,85,0,0],[2,39,0,0],[3,11,0,0],[4,9,0,0],[5,39,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 0.5,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 1,
+      "uniqueTargetKeys": 1,
+      "newTargetKeys": 1
+    },
+    {
+      "phase": "taa-only",
+      "action": "steady-taa-only",
+      "i": 2,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,100,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,101,0,0],[4,85,0,0],[5,102,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 0.900000000372529,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "taa-only",
+      "action": "steady-taa-only",
+      "i": 3,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,100,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,101,0,0],[4,88,0,0],[5,102,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 4.400000000372529,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "taa-only",
+      "action": "steady-taa-only",
+      "i": 4,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,100,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,101,0,0],[4,85,0,0],[5,102,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 0.7999999998137355,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0
+    },
+    {
+      "phase": "taa-only",
+      "action": "steady-taa-only",
+      "i": 5,
+      "stats": {
+        "instances": 1,
+        "triangles": 528,
+        "drawCalls": 1,
+        "shadowDrawCalls": 0,
+        "residentMeshes": 1,
+        "residentTextures": 0
+      },
+      "groups": [
+        {
+          "label": "Tria Velocity depth bg",
+          "key": "[52,[0,100,0,0]]"
+        },
+        {
+          "label": "Tria TAA resolve bg",
+          "key": "[63,[3,101,0,0],[4,88,0,0],[5,102,0,0]]"
+        }
+      ],
+      "textures": 0,
+      "cpuSubmitMs": 1.400000000372529,
+      "viewport": [
+        160,
+        96
+      ],
+      "targetGroups": 0,
+      "uniqueTargetKeys": 0,
+      "newTargetKeys": 0,
+      "image": {
+        "width": 160,
+        "height": 96,
+        "center": [
+          188,
+          113,
+          85,
+          255
+        ],
+        "sha256": "f5d9938f706dc417e4d998a8180799253bc8a036acb0754ed72c5025c1294f6a"
+      }
+    }
+  ],
+  "scope": "Actual software WebGPU gated post/SSAO cache measurements, all seven phase endpoint full raw RGBA hashes compared exactly, not hardware FPS or other browsers.",
+  "source_and_wasm_revision": "19e63d813fcdbb6892a38e3c9dc0398064b11954",
+  "gpu_wasm_sha256": "907b0ffb198944edb9dd8e1ed94849e9e160966c083579579f2b1de0fd223d9b",
+  "cpu_wasm_sha256": "504be6f9009902a3ef4db1039764b210fc901a1877294f7ec15ee76fb49697a5",
+  "verifier_sha256": "b97ea449fc43c058877071cc41c1a9c3bd79e48615ec6eac18b9b480d219fb56",
+  "baseline_record_sha256": "10ce9cd2009f7ce816e581be422ba10497e752daedf60019261302b3a12726d8",
+  "pre_fix_r7_crosscheck": {
+    "gpu_wasm_sha256": "19bf9a94f5b910767c8288707d3be0d2176eb35b91d15f96f9a6863107b9b482",
+    "frames": 44,
+    "target_groups": 330,
+    "all_seven_screenshot_rgba_hashes_match_original_baseline": true
+  },
+  "comparison": {
+    "frames": 44,
+    "baseline_groups": 330,
+    "optimized_groups": 33,
+    "reduction_percent": 90,
+    "full_image_rgba_hashes_exact": {
+      "default": "d955bc484feaa7fb45fbf4fbebaebe9ed1e5f7661a5dbcbc1e4daa5863eb5974",
+      "cinematic": "59ff91e15ef78ab5e4ac54212bc6443c777b9c57d317a9cf2337025145463183",
+      "cinematic-move": "2532480d44bc7d4fcb246bf85a90d9357c130f440f1303b952c9e50b672fd398",
+      "advanced": "f14adff850a17a3fbbce951b1ec4a6b5470e3ccc129e58af011b94785abe6431",
+      "resize": "1120cc93a38475e2ee0b55c754cf8a151a8ff794b834c213705b9ea44c62f2b6",
+      "default-again": "ecb32adbdd5aeca5a8fdefe0a1ca4e6f24df91ec71f97f6a2621fa1fbe898448",
+      "taa-only": "f5d9938f706dc417e4d998a8180799253bc8a036acb0754ed72c5025c1294f6a"
+    },
+    "draw_stats_match_every_frame": true
+  }
+}

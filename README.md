@@ -42,7 +42,7 @@ renderer.render(engine);
 
 ## Use it from Rust
 
-Building needs Rust 1.88 or newer. Take the crates from a copy of this repository:
+The declared minimum Rust version is 1.88. See [dependency reproducibility](docs/DEPENDENCY_REPRODUCIBILITY.md) for the tested toolchains and scope. Take the crates from a copy of this repository:
 
 ```toml
 [dependencies]

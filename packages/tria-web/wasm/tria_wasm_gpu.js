@@ -600,16 +600,16 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_1866(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_1866(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_2770(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2770(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_2740(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2740(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_1894(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_1894(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_8296(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8296(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_8326(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_8326(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -3240,6 +3240,7 @@ export class TriaEngine {
     /**
      * Packed batch transform update: `ids[i]` receives column-major `Mat4` from `matrices[i*16..i*16+16]`.
      * An unknown id or a matrix that is not translation, rotation and scale changes nothing.
+     * Counts records; if a live id occurs more than once, its last record wins.
      * @param {Uint32Array} ids
      * @param {Float32Array} matrices
      * @returns {number}
@@ -3252,6 +3253,34 @@ export class TriaEngine {
             const ptr1 = passArrayF32ToWasm0(matrices, wasm.__wbindgen_export);
             const len1 = WASM_VECTOR_LEN;
             wasm.triaengine_update_instances_batch(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Packed local TRS update. Each id receives 10 floats: position xyz,
+     * rotation xyzw and scale xyz. Unlike decomposing matrices, this preserves
+     * authored components and supports zero scale. A bad record changes
+     * nothing. Counts records; the last record for a duplicate live id wins.
+     * @param {Uint32Array} ids
+     * @param {Float32Array} transforms
+     * @returns {number}
+     */
+    update_transforms_batch(ids, transforms) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArray32ToWasm0(ids, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(transforms, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.triaengine_update_transforms_batch(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -4422,7 +4451,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8296(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_8326(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -5386,9 +5415,9 @@ function __wbg_get_imports() {
         const ret = getStringFromWasm0(arg0, arg1);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_2eab6f6adaa15bfa = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 477, function: Function { arguments: [Externref], shim_idx: 478, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2731, __wasm_bindgen_func_elem_2740);
+    imports.wbg.__wbindgen_cast_59531f0be643907c = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 481, function: Function { arguments: [Externref], shim_idx: 482, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2761, __wasm_bindgen_func_elem_2770);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {
@@ -5401,9 +5430,9 @@ function __wbg_get_imports() {
         const ret = getArrayI32FromWasm0(arg0, arg1);
         return addHeapObject(ret);
     };
-    imports.wbg.__wbindgen_cast_ab08c10f767f53c6 = function(arg0, arg1) {
-        // Cast intrinsic for `Closure(Closure { dtor_idx: 105, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 201, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1778, __wasm_bindgen_func_elem_1866);
+    imports.wbg.__wbindgen_cast_9942224fad434dbd = function(arg0, arg1) {
+        // Cast intrinsic for `Closure(Closure { dtor_idx: 109, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 205, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1806, __wasm_bindgen_func_elem_1894);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_bbb4883c6389f1de = function(arg0, arg1) {

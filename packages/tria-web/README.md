@@ -79,7 +79,7 @@ in both modules, only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `remove`, `find`, `setParent`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition` |
+| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `remove`, `find`, `setParent`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `updateInstancesBatch`, `updateTransformsBatch` |
 | `engine.geometries` | `create` from flat lists, `update`, `info`, `primitive`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `update`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
@@ -104,6 +104,42 @@ in both modules, only `engine.models` needs `@tria-rs/web/gpu`.
 - While `enableStudioIbl()` is on, ambient and hemisphere light have no effect.
 - `engine.animate()` advances model clips and camera controls. With a loop of your own, call
   `engine.update(dt)` for that. It returns false when nothing moves, so you can stop drawing.
+
+### Atomic local transform batches
+
+For an animation or a scene editor, update many local transforms without a
+separate call for every node. Use `updateTransformsBatch` if the authored
+values are position, quaternion and scale: ten floats per node, in the order
+`[px, py, pz, qx, qy, qz, qw, sx, sy, sz]`. Zero scale and signed scale
+components are supported, just like `setTransform`, so a scale-to-zero
+animation does not need a special path.
+
+```ts
+const first = engine.scene.addGroup("first");
+const second = engine.scene.addGroup("second");
+engine.scene.updateTransformsBatch(
+  new Uint32Array([first, second]),
+  new Float32Array([
+    1, 0, 0,  0, 0, 0, 1,  1, 1, 1,
+    2, 0, 0,  0, 0, 0, 1,  1, 0, -1,
+  ])
+);
+```
+
+`updateInstancesBatch` is unchanged for clients that start with matrices: it
+takes sixteen column-major floats per node and rejects matrices that cannot
+be decomposed to translation, rotation and scale (including singular axes,
+shear and projective matrices). Both methods validate the entire batch
+before applying any records, return the number of records, and use the last
+record for a duplicated live ID. A stale ID or invalid record leaves
+everything unchanged.
+
+Use `Uint32Array` IDs and `Float32Array` values for large batches; validated
+plain number arrays are also accepted. No fractions, strings, NaN or
+out-of-range IDs are silently coerced. A pre-constructed `Uint32Array` has
+already converted its values: fill it with IDs actually returned by this
+engine. Individual transform setters also require numeric coordinates of the
+documented shapes.
 
 ### Rigid bodies and joints
 
@@ -540,7 +576,7 @@ for example ``"`sun direction` is [0, 0, 0], expected a finite vector that is no
 ## Batches
 
 A call between JavaScript and WebAssembly has a fixed cost, so large data crosses in one packed
-`Float32Array`, `Float64Array` or `Uint32Array`: `scene.updateInstancesBatch`,
+`Float32Array`, `Float64Array` or `Uint32Array`: `scene.updateInstancesBatch`, `scene.updateTransformsBatch`,
 `splats.loadPacked`, `particles.stepBatch`. `bench_runner.mjs` exports the benchmark functions
 (`sampleCurvesBatch`, `bezier3dBatch`, `traverseFlat10k`, `traverseHier10k`,
 `updateInstances10k`, `stepParticles100k`). From a source checkout,
