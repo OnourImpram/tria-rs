@@ -138,6 +138,17 @@ struct VertexOut {
     @location(7) @interpolate(flat) mask_vertex_alpha: vec2<f32>,
 };
 
+// Keep the standard PBR interface unchanged. Only the raw color path uses
+// a coverage-safe varying alpha, separate from its original center-sampled
+// vertex color and the exact flat MASK proof.
+struct PrimitiveOut {
+    @builtin(position) clip_pos: vec4<f32>,
+    @location(0) vertex_color: vec4<f32>,
+    @location(1) @interpolate(flat) mat_index: u32,
+    @location(2) @interpolate(flat) mask_vertex_alpha: vec2<f32>,
+    @location(3) @interpolate(perspective, centroid) mask_coverage_alpha: f32,
+};
+
 fn safe_unit(v: vec3<f32>) -> vec3<f32> {
     return v * inverseSqrt(max(dot(v, v), 1e-20));
 }
@@ -150,8 +161,7 @@ fn apply_uv_xform(uv: vec2<f32>, off_scale: vec4<f32>, rot: f32) -> vec2<f32> {
     return vec2<f32>(sx * c - sy * s + off_scale.x, sx * s + sy * c + off_scale.y);
 }
 
-@vertex
-fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
+fn vertex_output(vid: u32, v: VertexIn) -> VertexOut {
     let rec = fetch_draw_record(v.draw_id);
     var pos = v.position;
     var norm = v.normal;
@@ -221,6 +231,20 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     out.mat_index = rec.draw_info.x;
     out.mask_vertex_alpha = vec2<f32>(v.color.a, f32(rec.morph_meta.z));
     return out;
+}
+
+@vertex
+fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
+    return vertex_output(vid, v);
+}
+
+@vertex
+fn vs_primitive(@builtin(vertex_index) vid: u32, v: VertexIn) -> PrimitiveOut {
+    let common = vertex_output(vid, v);
+    return PrimitiveOut(
+        common.clip_pos, common.vertex_color, common.mat_index,
+        common.mask_vertex_alpha, common.vertex_color.a
+    );
 }
 
 fn sample_csm_cascade(cascade_idx: i32, world_pos: vec3<f32>, n: vec3<f32>, n_dot_l: f32) -> f32 {
@@ -821,14 +845,17 @@ fn fs_selection(p: VertexOut) -> @location(0) vec4<f32> {
 
 // Fragment entry point for LineList and PointList mesh draws (reusing full GPU morph/skin vertex path)
 @fragment
-fn fs_primitive(p: VertexOut) -> @location(0) vec4<f32> {
+fn fs_primitive(p: PrimitiveOut) -> @location(0) vec4<f32> {
     let mat = fetch_material(p.mat_index);
     let col = mat.base_color * p.vertex_color;
     // Raw primitives do not sample a texture. Test the authored tint and
     // vertex alpha, substituting the existing exact constant proof only.
     // The explicit MASK marker also distinguishes cutoff zero from Opaque.
     if (mat.flags.w != 0u) {
-        let vertex_alpha = select(p.vertex_color.a, p.mask_vertex_alpha.x, p.mask_vertex_alpha.y != 0.0);
+        // At a partially covered MSAA line endpoint, center interpolation
+        // can extrapolate past the authored alpha range. The raw MASK's
+        // separate centroid value is evaluated within covered samples.
+        let vertex_alpha = select(p.mask_coverage_alpha, p.mask_vertex_alpha.x, p.mask_vertex_alpha.y != 0.0);
         if (mat.base_color.a * vertex_alpha < mat.emissive_cutoff.w) {
             discard;
         }

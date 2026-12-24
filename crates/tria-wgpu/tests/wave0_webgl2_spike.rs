@@ -271,8 +271,14 @@ fn wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets() {
     let splats = fs::read_to_string(dir.join("gaussian_splat_v5.wgsl")).expect("read splats");
     let primitives = fs::read_to_string(dir.join("primitives.wgsl")).expect("read primitives");
 
-    let cases: [(&str, &str, &str, naga::ShaderStage); 19] = [
+    let cases: [(&str, &str, &str, naga::ShaderStage); 20] = [
         ("pbr_tier1", &pbr_t1, "vs_main", naga::ShaderStage::Vertex),
+        (
+            "pbr_tier1",
+            &pbr_t1,
+            "vs_primitive",
+            naga::ShaderStage::Vertex,
+        ),
         ("pbr_tier1", &pbr_t1, "fs_main", naga::ShaderStage::Fragment),
         (
             "pbr_tier1",
@@ -427,6 +433,12 @@ fn wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets() {
             glsl.contains("#version 300 es"),
             "{name}::{entry} did not emit GLSL ES 3.00"
         );
+        if name == "pbr_tier1" && entry == "fs_primitive" {
+            assert!(
+                glsl.contains("centroid"),
+                "the raw MASK varying must retain coverage-safe interpolation"
+            );
+        }
         if name == "pbr_tier1" || (name == "csm_tier1" && stage == naga::ShaderStage::Vertex) {
             assert!(
                 glsl.contains("texelFetch"),

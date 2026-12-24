@@ -94,3 +94,39 @@ No local compiler was used to validate this proposal. A fresh native CPU red
 and corrected gate, actual full and downlevel Vulkan gates, earlier alpha,
 transmission and perspective-line controls, strict Clippy, and formatting
 checks are still required before reporting the fix as verified.
+
+## Actual MSAA diagnostic before the coverage-safe raw varying proposal
+
+The corrected-v2 source passed all 28 native CPU and 84 actual Vulkan
+constant-alpha image/depth witness comparisons, but the new gradient
+control found a separate one-pixel failure at cutoff 1 in Full 4× MSAA,
+in both directions of the near-clipped line. Both 1× tiers were correct.
+A dedicated diagnostic at source `5f9d5ce2933a454f3a2c80efd8772ff6af24174a`
+used the same unmodified production shader to render actual solo primitive
+alpha, with an opaque coverage reference and factors .25 and .5. Actual
+Vulkan llvmpipe Mesa 25.2.8 diagnostic run
+[51597817691](https://github.com/OnourImpram/tria-rs/actions/runs/51597817691),
+artifact 17773680548, SHA-256
+`4f38c108b48ea85b99765bd63425a68cb42db658930f0090d4296e98233aa61d`.
+
+At (49,32) Full 4× near-clipped forward and reverse, opaque pixel alpha
+127 (~two covered samples), blended alpha 40 (.25 factor) or 79 (.5 factor)
+implies an approximate interpolation of 1.260 or 1.244 respectively from
+the resolved RGBA8 values, despite authored maximum .8. The actual
+cutoff-one pixel was [187,187,0,255] instead of the green [0,255,0,255].
+The other tier/mode endpoint controls did not leak. These are quantized
+readback estimates, not direct shader-register reads.
+
+The [WGSL interpolation specification](https://www.w3.org/TR/WGSL/#interpolation)
+defines centroid sampling within covered samples, unlike center sampling.
+A dedicated raw primitive vertex interface now proposes perspective-
+centroid alpha for the strict varying MASK comparison only. It shares
+the original deformation/transform calculation with the unchanged
+standard PBR vertex interface. The center-sampled vertex color remains
+unchanged, including RGB and ordinary BLEND; the old exact flat constant
+alpha proof remains the priority. Raw pipelines use four varying
+locations (eight scalar components) rather than the previous eight
+locations. No new GPU buffer/texture binding, material bytes, pipeline
+variant, or sample-frequency shading is introduced. Actual corrected
+native and GLSL ES compiler gates remain required; no finished green
+claim is made from the diagnostic alone.

@@ -712,7 +712,12 @@ impl Pipelines {
                 layout: Some(&pbr_layout),
                 vertex: wgpu::VertexState {
                     module: &pbr_module,
-                    entry_point: Some("vs_main"),
+                    entry_point: Some(match topology {
+                        wgpu::PrimitiveTopology::LineList | wgpu::PrimitiveTopology::PointList => {
+                            "vs_primitive"
+                        }
+                        _ => "vs_main",
+                    }),
                     compilation_options: Default::default(),
                     buffers: &gpu_vertex_buffers,
                 },
