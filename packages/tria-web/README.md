@@ -183,7 +183,13 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   latest-wins; abort your own pending requests before replacing a scene if
   desired. A disposed owner is rejected before final adoption; use your own
   signal for prompt cancellation of outstanding reads on disposal. Standalone
-  `textures.load(url)` retains its previous transport behavior.
+  `textures.load(url, textureOptions)` retains its previous transport behavior.
+  Opt in separately with `textures.load(url, textureOptions, { signal, maxSourceBytes })`:
+  actual fetched bytes before image decoding are bounded to 64 MiB by default
+  (configurable from 0 to 64 MiB), without trusting Content-Length. A caller
+  signal rejects before upload with `AbortError`. Bitmap decoding itself cannot
+  be aborted; late bitmaps are closed once and never uploaded. These source-byte
+  limits are not decoded image dimensions or total process-memory limits.
 - An option with a wrong name is an error that names the right one, also for names of three.js:
   ``unknown material option `metalness`, did you mean `metallic`?``
 - Nodes and resources have separate lifetimes. Removing an ordinary node removes its descendants,

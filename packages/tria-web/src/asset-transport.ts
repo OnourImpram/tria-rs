@@ -1,4 +1,4 @@
-/** Internal bounded model transport. Native parser/import budgets remain independent. */
+/** Internal bounded asset transport. Native parser/import and image decode budgets remain independent. */
 import { fetchResponse } from "./images.ts";
 import { checkOptions, type Keys } from "./options.ts";
 import { arrayBufferBytes, localTypedView } from "./views.ts";
@@ -57,7 +57,7 @@ function aborted(signal: AbortSignal): boolean {
   return get.call(signal);
 }
 
-/** A single async import owns its own cancellation and transport-byte accounting. */
+/** A single async asset load owns its own cancellation and transport-byte accounting. */
 export class AssetTransfer {
   readonly #controller = new AbortController();
   readonly #maxSource: number;
@@ -202,14 +202,45 @@ export class AssetTransfer {
     /** Successful response, with its final URL after redirects. */
     response: Response;
     /** Admitted source body bytes, after any transport decompression. */
-    bytes: Uint8Array
+    bytes: Uint8Array<ArrayBuffer>
   }> {
     const response = await this.response(url);
     return { response, bytes: await this.readSource(response) };
   }
 
   /** Reads an available response body under the actual source byte budget. */
-  readSource(response: Response): Promise<Uint8Array> { return this.readBody(response, "source"); }
+  readSource(response: Response): Promise<Uint8Array<ArrayBuffer>> { return this.readBody(response, "source"); }
+
+  /** Decodes one admitted source into a bitmap and closes it after synchronous use or cancellation. */
+  async withImageBitmap<T>(bytes: Uint8Array<ArrayBuffer>, consume: (image: ImageBitmap) => T): Promise<T> {
+    this.check();
+    let acquired: ImageBitmap | undefined;
+    let released = false;
+    const release = (image: ImageBitmap): void => {
+      if (released) return;
+      released = true;
+      // Cleanup must not replace the original abort, decode or upload error.
+      try { image.close(); } catch { /* best effort */ }
+    };
+    // Bitmap decoding has no AbortSignal. Track acquisition separately from
+    // the cancellable wait: abort may win after fulfillment but before the
+    // awaiting consumer receives its bitmap.
+    const tracked = createImageBitmap(new Blob([bytes]), {
+      premultiplyAlpha: "none",
+      colorSpaceConversion: "none",
+    }).then(image => {
+      acquired = image;
+      return image;
+    });
+    try {
+      const image = await this.wait(tracked);
+      this.check();
+      return consume(image);
+    } finally {
+      if (acquired) release(acquired);
+      else void tracked.then(release, () => undefined);
+    }
+  }
 
   private chargeDependency(resourceBytes: number, additional: number): void {
     if (resourceBytes > this.#maxResource) throw new RangeError("asset dependency resource byte limit exceeded");
@@ -218,7 +249,7 @@ export class AssetTransfer {
   }
 
   /** Read real decoded stream bytes; Content-Length is not an admission proof. */
-  private async readBody(response: Response, phase: "source" | "dependencies", uri?: string): Promise<Uint8Array> {
+  private async readBody(response: Response, phase: "source" | "dependencies", uri?: string): Promise<Uint8Array<ArrayBuffer>> {
     try { this.check(); } catch (error) {
       if (response.body && !response.body.locked) {
         try { void response.body.cancel(error).catch(() => undefined); } catch { /* best effort */ }
