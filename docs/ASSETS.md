@@ -102,7 +102,12 @@ The importer reads these extensions within the limits above:
 Unknown required extensions are rejected before sidecars are requested. Unknown optional extensions
 add a warning. A recognized extension can still be limited by the decoder or renderer.
 Source cameras, arbitrary custom attributes and arbitrary extras are not carried into the
-stage; conventional `extras.targetNames` is a specific exception, not general extras support.
+stage; conventional `mesh.extras.targetNames` is a specific exception, not general extras support.
+Mesh extras may also be non-object JSON metadata (including arrays and scalars). The importer
+ignores those values instead of rejecting otherwise valid models or interpreting positional
+arrays as morph names. Only the conventional object key supplies names; malformed object
+`targetNames` retains its existing typed validation. Shared manifest and full import keep the
+same source, JSON parser and token/depth/resource budgets.
 The importer checks consumed data and references, not every normative glTF rule. Use a full glTF
 validator for conformance auditing.
 

@@ -1,0 +1,396 @@
+{
+  "verified": true,
+  "scope": "Actual software Chromium forced WebGL2 two independent owners; independently raw-verified exact options ownership and policy only. No physical GPU, WebGPU, production correction or final release claim.",
+  "run": 51672379023,
+  "job": 159727667182,
+  "artifactId": 17803242028,
+  "archiveBytes": 93580,
+  "archiveSha256": "85717b45f544ce1596f7cab44cafd685734262568d8c901b4f0577e09871331e",
+  "zipFiles": 95,
+  "manifestRows": 94,
+  "manifestSha256": "4af09a9620e19497f89d34fad37d098452104a41b132b8538929f2d63b915368",
+  "classification": "confirmed_guarded_red",
+  "targetPass": false,
+  "originalExit": 1,
+  "actualBrowser": "151.0.7922.34",
+  "actualPackage": {
+    "reference": {
+      "commit": "8ddb7fa709a0bbf0122143e6a5ab8f1b3995a54b",
+      "tree": "63c88f31b2bdd3512353b1bf6251c839c90cd92e",
+      "buildSource": "a33a6c9db66edbfacb0b170a12b2d2a06b3ab32a",
+      "buildHelper": "c877f030cf6fc40096b254fb9a373d5063aab4df",
+      "freshRun": 51667174298,
+      "freshJob": 159710371133,
+      "artifactId": 17801893627,
+      "archiveSha256": "a0e8db3228bf7ef3ea221a9efa83b741f6a99234112d98d12534adfc336853db",
+      "npmSha256": "3ea3fd123000b83b670d0c7d937e215ef593d95be9a2deb8e1a13b8d0543747a",
+      "npmBytes": 2417726,
+      "npmReportSha256": "0cb0a1b7c7fbcbcd7a35540fd773816e757f293b33a4d1b84f10e30d582f994d",
+      "npmMembers": 65,
+      "unpackedBytes": 7497032,
+      "bindingSha256": "051b18981cf12f16c5e234c033fd164acf66c3c7b19ce274137f579be6886af9",
+      "bindingInputSha256": "7e0fa5a5094841c0eef5a87693b0516e927624ebdd26e1509030347c682c1790",
+      "bindingInputs": 208,
+      "bindingOutputs": 11,
+      "stampSha256": "59f683859923ef905149d159af5100b3395236faa5e2d839b3b17cfd061320d4",
+      "gpuBlob": "01704a05f5c90c9f2e89a658c5baf35045c6bac5",
+      "gpuSourceSha256": "bcc35bbf0acfd219c9e51e78dface3b4c091f9996cededcd4f1fa92487b60e65",
+      "gpuSourceBytes": 16666,
+      "typesBlob": "c4b37b75b269eaaa9974dbce2ddeb2bccfcea948",
+      "typesSourceSha256": "0d7f68ba8269c3dbe103c504b908f70016ee7a2e20de1eb6386f2d63a31a9a1e",
+      "typesSourceBytes": 29279,
+      "gpuJsSha256": "d42fdf4acbb43691da58e2d4110d616348f3e4206871235b4b210b86f262b367",
+      "cpuWasmSha256": "a11117a3444b7c80dfe7bc07ef964a55b3309e5e84b5978937c6ca4c9f0d9e1d",
+      "gpuWasmSha256": "3c813794df6b21619676f2bd0d0e5df7ef38fc7dadb4af0bfdf6f2ed96cb7648"
+    },
+    "members": 65,
+    "exactAllBytes": true
+  },
+  "rawReportSha256": "d16509ea198ea59609b30d6ec4b79a49fb4097033bce3715374fe5398c046559",
+  "guardReceiptSha256": "428cad3bcce3dc5182253bf0b5016a4a799f491427f3f116505a0b04faf56f0f",
+  "target": {
+    "controlsPass": true,
+    "actualEventBarrier": true,
+    "aRestoreMode": "auto",
+    "aReturnState": "ready",
+    "manualACalls": 0,
+    "bRestoreMode": "auto",
+    "manualBCalls": 0,
+    "callbackSequence": [
+      "B:lost:a-loss",
+      "B:restored:a-return",
+      "B:lost:b-loss",
+      "B:restored:b-return"
+    ]
+  },
+  "actualTrustedNativeEvents": {
+    "A": [
+      {
+        "owner": "A",
+        "type": "webglcontextlost",
+        "isTrusted": true,
+        "cancelable": true,
+        "defaultPrevented": true,
+        "nativeLost": true,
+        "sdkState": "lost",
+        "error": {
+          "name": "TriaGpuError",
+          "code": "device_lost",
+          "message": "the browser took the WebGL2 context"
+        },
+        "callbackCount": 1,
+        "phase": "a-loss",
+        "ms": 2726
+      },
+      {
+        "owner": "A",
+        "type": "webglcontextrestored",
+        "isTrusted": true,
+        "cancelable": true,
+        "defaultPrevented": false,
+        "nativeLost": false,
+        "sdkState": "ready",
+        "error": null,
+        "callbackCount": 2,
+        "phase": "a-return",
+        "ms": 3206.2000000000116
+      }
+    ],
+    "B": [
+      {
+        "owner": "B",
+        "type": "webglcontextlost",
+        "isTrusted": true,
+        "cancelable": true,
+        "defaultPrevented": true,
+        "nativeLost": true,
+        "sdkState": "lost",
+        "error": {
+          "name": "TriaGpuError",
+          "code": "device_lost",
+          "message": "the browser took the WebGL2 context"
+        },
+        "callbackCount": 3,
+        "phase": "b-loss",
+        "ms": 4344.200000000012
+      },
+      {
+        "owner": "B",
+        "type": "webglcontextrestored",
+        "isTrusted": true,
+        "cancelable": true,
+        "defaultPrevented": false,
+        "nativeLost": false,
+        "sdkState": "ready",
+        "error": null,
+        "callbackCount": 4,
+        "phase": "b-return",
+        "ms": 4762.600000000006
+      }
+    ]
+  },
+  "actualCallbacks": [
+    {
+      "receiver": "B",
+      "kind": "lost",
+      "phase": "a-loss",
+      "error": {
+        "name": "TriaGpuError",
+        "code": "device_lost",
+        "message": "the browser took the WebGL2 context"
+      },
+      "states": {
+        "A": {
+          "sdkState": "lost",
+          "nativeLost": true,
+          "frameCount": 4,
+          "nativeEventCount": 0
+        },
+        "B": {
+          "sdkState": "ready",
+          "nativeLost": false,
+          "frameCount": 2,
+          "nativeEventCount": 0
+        }
+      },
+      "ms": 2725.9000000000233
+    },
+    {
+      "receiver": "B",
+      "kind": "restored",
+      "phase": "a-return",
+      "error": null,
+      "states": {
+        "A": {
+          "sdkState": "ready",
+          "nativeLost": false,
+          "frameCount": 4,
+          "nativeEventCount": 1
+        },
+        "B": {
+          "sdkState": "ready",
+          "nativeLost": false,
+          "frameCount": 4,
+          "nativeEventCount": 0
+        }
+      },
+      "ms": 3206.2000000000116
+    },
+    {
+      "receiver": "B",
+      "kind": "lost",
+      "phase": "b-loss",
+      "error": {
+        "name": "TriaGpuError",
+        "code": "device_lost",
+        "message": "the browser took the WebGL2 context"
+      },
+      "states": {
+        "A": {
+          "sdkState": "ready",
+          "nativeLost": false,
+          "frameCount": 6,
+          "nativeEventCount": 2
+        },
+        "B": {
+          "sdkState": "lost",
+          "nativeLost": true,
+          "frameCount": 6,
+          "nativeEventCount": 0
+        }
+      },
+      "ms": 4344.200000000012
+    },
+    {
+      "receiver": "B",
+      "kind": "restored",
+      "phase": "b-return",
+      "error": null,
+      "states": {
+        "A": {
+          "sdkState": "ready",
+          "nativeLost": false,
+          "frameCount": 8,
+          "nativeEventCount": 2
+        },
+        "B": {
+          "sdkState": "ready",
+          "nativeLost": false,
+          "frameCount": 6,
+          "nativeEventCount": 1
+        }
+      },
+      "ms": 4762.600000000006
+    }
+  ],
+  "actualPngFiles": 9,
+  "actualRgbaFiles": 18,
+  "actualSceneFiles": 9,
+  "frames": [
+    {
+      "owner": "A",
+      "name": "a-initial",
+      "frameCounts": [
+        0,
+        2
+      ],
+      "cpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+      "gpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+      "png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+      "scene": "b3cb67bdf22954c76ec76d6464f006d21a6b1b8705b2a6ce4e499542da8f0313"
+    },
+    {
+      "owner": "B",
+      "name": "b-initial",
+      "frameCounts": [
+        0,
+        2
+      ],
+      "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+      "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+      "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+      "scene": "ed01bba04704fa89248e5d440305a217eb2e6ad6ed2d04d090b58be1275be563"
+    },
+    {
+      "owner": "A",
+      "name": "a-after-options-reuse",
+      "frameCounts": [
+        2,
+        4
+      ],
+      "cpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+      "gpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+      "png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+      "scene": "b3cb67bdf22954c76ec76d6464f006d21a6b1b8705b2a6ce4e499542da8f0313"
+    },
+    {
+      "owner": "B",
+      "name": "b-during-a-loss",
+      "frameCounts": [
+        2,
+        4
+      ],
+      "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+      "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+      "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+      "scene": "ed01bba04704fa89248e5d440305a217eb2e6ad6ed2d04d090b58be1275be563"
+    },
+    {
+      "owner": "A",
+      "name": "a-after-a-restoration",
+      "frameCounts": [
+        4,
+        6
+      ],
+      "cpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+      "gpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+      "png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+      "scene": "b3cb67bdf22954c76ec76d6464f006d21a6b1b8705b2a6ce4e499542da8f0313"
+    },
+    {
+      "owner": "B",
+      "name": "b-after-a-restoration",
+      "frameCounts": [
+        4,
+        6
+      ],
+      "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+      "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+      "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+      "scene": "ed01bba04704fa89248e5d440305a217eb2e6ad6ed2d04d090b58be1275be563"
+    },
+    {
+      "owner": "A",
+      "name": "a-during-b-loss",
+      "frameCounts": [
+        6,
+        8
+      ],
+      "cpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+      "gpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+      "png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+      "scene": "b3cb67bdf22954c76ec76d6464f006d21a6b1b8705b2a6ce4e499542da8f0313"
+    },
+    {
+      "owner": "B",
+      "name": "b-after-b-auto",
+      "frameCounts": [
+        6,
+        8
+      ],
+      "cpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+      "gpu": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+      "png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+      "scene": "ed01bba04704fa89248e5d440305a217eb2e6ad6ed2d04d090b58be1275be563"
+    },
+    {
+      "owner": "A",
+      "name": "a-after-b-auto",
+      "frameCounts": [
+        8,
+        10
+      ],
+      "cpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+      "gpu": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+      "png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+      "scene": "b3cb67bdf22954c76ec76d6464f006d21a6b1b8705b2a6ce4e499542da8f0313"
+    }
+  ],
+  "jointClassification": {
+    "scope": "Actual independent test-only browser diagnostics on one exact prior installed R35 package. Successful wrapper establishes only each guarded red or observed no-gap; not a product correction.",
+    "cssContentBox": {
+      "classification": "confirmed_guarded_red",
+      "targetPass": false,
+      "originalExit": 1,
+      "entries": 2,
+      "rgba": 14
+    },
+    "fixedOptions": {
+      "classification": "confirmed_guarded_red",
+      "targetPass": false,
+      "originalExit": 1,
+      "png": 9,
+      "rgba": 18,
+      "scenes": 9,
+      "trustedEvents": 4
+    }
+  },
+  "rawSha256": {
+    "a-initial-cpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+    "a-initial-gpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+    "a-initial.png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+    "a-initial.scene.json": "b3cb67bdf22954c76ec76d6464f006d21a6b1b8705b2a6ce4e499542da8f0313",
+    "b-initial-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "b-initial-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "b-initial.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+    "b-initial.scene.json": "ed01bba04704fa89248e5d440305a217eb2e6ad6ed2d04d090b58be1275be563",
+    "a-after-options-reuse-cpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+    "a-after-options-reuse-gpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+    "a-after-options-reuse.png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+    "a-after-options-reuse.scene.json": "b3cb67bdf22954c76ec76d6464f006d21a6b1b8705b2a6ce4e499542da8f0313",
+    "b-during-a-loss-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "b-during-a-loss-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "b-during-a-loss.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+    "b-during-a-loss.scene.json": "ed01bba04704fa89248e5d440305a217eb2e6ad6ed2d04d090b58be1275be563",
+    "a-after-a-restoration-cpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+    "a-after-a-restoration-gpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+    "a-after-a-restoration.png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+    "a-after-a-restoration.scene.json": "b3cb67bdf22954c76ec76d6464f006d21a6b1b8705b2a6ce4e499542da8f0313",
+    "b-after-a-restoration-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "b-after-a-restoration-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "b-after-a-restoration.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+    "b-after-a-restoration.scene.json": "ed01bba04704fa89248e5d440305a217eb2e6ad6ed2d04d090b58be1275be563",
+    "a-during-b-loss-cpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+    "a-during-b-loss-gpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+    "a-during-b-loss.png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+    "a-during-b-loss.scene.json": "b3cb67bdf22954c76ec76d6464f006d21a6b1b8705b2a6ce4e499542da8f0313",
+    "b-after-b-auto-cpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "b-after-b-auto-gpu.rgba": "9065f33504beea43002f53c6f9cbe6be351261ae8bb7dd4125ca107015d0d9b2",
+    "b-after-b-auto.png": "4b26c899d12c8562000e82b8a0d855028d946a6c6469ebfa58bd2b30041d1805",
+    "b-after-b-auto.scene.json": "ed01bba04704fa89248e5d440305a217eb2e6ad6ed2d04d090b58be1275be563",
+    "a-after-b-auto-cpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+    "a-after-b-auto-gpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+    "a-after-b-auto.png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+    "a-after-b-auto.scene.json": "b3cb67bdf22954c76ec76d6464f006d21a6b1b8705b2a6ce4e499542da8f0313"
+  }
+}

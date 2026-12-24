@@ -321,7 +321,10 @@ fn witness(
     let ref_diff = actual.color_diff(correct);
     let legacy_diff = actual.color_diff(old_sign);
     let separation = correct.color_diff(old_sign);
-    assert!(separation > 0, "independent bases must be visually different");
+    assert!(
+        separation > 0,
+        "independent bases must be visually different"
+    );
     match kind {
         Appearance::Normal => {
             normal_code(correct, expected_center);
@@ -409,11 +412,7 @@ fn control(
     );
 }
 
-fn run_cases(
-    mode: &str,
-    render: &mut impl FnMut(&Frame) -> Capture,
-    failures: &mut Vec<String>,
-) {
+fn run_cases(mode: &str, render: &mut impl FnMut(&Frame) -> Capture, failures: &mut Vec<String>) {
     let node = Scene::new()
         .add_root(Node::new("static tangent parity"))
         .unwrap();
@@ -465,14 +464,7 @@ fn run_cases(
             // A second actual ordinary PBR image witness with the same
             // independent geometry and positive directional contrast.
             let pbr = material(Appearance::Pbr, &map);
-            let actual_frame = frame(
-                case,
-                hand,
-                Bake::Model,
-                Appearance::Pbr,
-                pbr.clone(),
-                node,
-            );
+            let actual_frame = frame(case, hand, Bake::Model, Appearance::Pbr, pbr.clone(), node);
             let reference_frame = frame(
                 case,
                 hand,

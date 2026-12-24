@@ -378,8 +378,14 @@ fn solid_witnesses(
             };
             let away = center - target;
             let expected_normal = away.try_normalize().unwrap();
-            assert!(same_vec(point, target, POINT_TOL), "{label}: point {point:?}");
-            assert!(same_vec(n, expected_normal, NORMAL_TOL), "{label}: normal {n:?}");
+            assert!(
+                same_vec(point, target, POINT_TOL),
+                "{label}: point {point:?}"
+            );
+            assert!(
+                same_vec(n, expected_normal, NORMAL_TOL),
+                "{label}: normal {n:?}"
+            );
             assert!((c.penetration - (radius - away.length())).abs() < DEPTH_TOL);
         } else {
             // Corrected candidates need the actual interior witness. The
@@ -389,9 +395,16 @@ fn solid_witnesses(
             } else {
                 (old.point, old.normal, radius - old.distance)
             };
-            assert!(same_vec(point, target, POINT_TOL), "{label}: point {point:?} vs {target:?}");
+            assert!(
+                same_vec(point, target, POINT_TOL),
+                "{label}: point {point:?} vs {target:?}"
+            );
             assert!(same_vec(n, normal, NORMAL_TOL), "{label}: normal {n:?}");
-            assert!((c.penetration - depth).abs() < DEPTH_TOL, "{label}: depth {}", c.penetration);
+            assert!(
+                (c.penetration - depth).abs() < DEPTH_TOL,
+                "{label}: depth {}",
+                c.penetration
+            );
         }
         let before = VELOCITY.dot(n);
         assert!(before < -0.10, "{label}: actual approach");
@@ -451,7 +464,13 @@ fn run_case(case: Case, translated: bool, reverse: bool, sensor: bool) -> Option
     let radius = if case.miss() { MISS_RADIUS } else { RADIUS };
     assert_eq!(initial.inv_mass, 1.0);
     assert!(initial.inv_inertia_local.is_finite());
-    assert!(initial.inv_inertia_local.to_array().iter().all(|&x| x > 0.0));
+    assert!(
+        initial
+            .inv_inertia_local
+            .to_array()
+            .iter()
+            .all(|&x| x > 0.0)
+    );
     assert_eq!(
         initial.shape,
         ColliderShape::Capsule {
@@ -463,7 +482,10 @@ fn run_case(case: Case, translated: bool, reverse: bool, sensor: bool) -> Option
     let mut at_end = initial;
     at_end.position += VELOCITY * DT;
     let travel2 = (at_end.position - initial.position).length_squared();
-    assert!(travel2 > 0.0 && travel2 < radius * radius, "{label}: discrete only");
+    assert!(
+        travel2 > 0.0 && travel2 < radius * radius,
+        "{label}: discrete only"
+    );
     let o = oracle(at_end, translation);
     let old = legacy_edge(o.ends, radius);
     geometry_guards(case, radius, &o, &old, &label);
@@ -475,17 +497,24 @@ fn run_case(case: Case, translated: bool, reverse: bool, sensor: bool) -> Option
     )
     .unwrap();
     let actor_bounds = at_end.world_aabb().unwrap();
-    assert!(actor_bounds.touches(bounds), "{label}: intersecting broadphase bounds");
+    assert!(
+        actor_bounds.touches(bounds),
+        "{label}: intersecting broadphase bounds"
+    );
 
     let mut world = PhysicsWorld::new(Vec3::ZERO);
     world.sleep_enabled = false;
     let data = mesh(case);
     let ids = if reverse {
         let capsule = world.add_body(initial);
-        let mesh = world.add_static_mesh(&data, translation, Quat::IDENTITY).unwrap();
+        let mesh = world
+            .add_static_mesh(&data, translation, Quat::IDENTITY)
+            .unwrap();
         [mesh, capsule]
     } else {
-        let mesh = world.add_static_mesh(&data, translation, Quat::IDENTITY).unwrap();
+        let mesh = world
+            .add_static_mesh(&data, translation, Quat::IDENTITY)
+            .unwrap();
         [mesh, world.add_body(initial)]
     };
     let fixed = world.body_mut(ids[0]).unwrap();
@@ -517,7 +546,10 @@ fn run_case(case: Case, translated: bool, reverse: bool, sensor: bool) -> Option
     let contacts = world.last_contacts();
     let triggers = world.trigger_overlaps();
     if sensor {
-        assert!(contacts.is_empty(), "{label}: sensor cannot have solid contacts");
+        assert!(
+            contacts.is_empty(),
+            "{label}: sensor cannot have solid contacts"
+        );
         assert!(triggers.len() <= 1);
         if !triggers.is_empty() {
             assert_eq!(triggers, &[(ids[0].min(ids[1]), ids[0].max(ids[1]))]);
@@ -526,15 +558,31 @@ fn run_case(case: Case, translated: bool, reverse: bool, sensor: bool) -> Option
     } else {
         assert!(triggers.is_empty(), "{label}: solid cannot trigger");
     }
-    let hit = if sensor { !triggers.is_empty() } else { !contacts.is_empty() };
+    let hit = if sensor {
+        !triggers.is_empty()
+    } else {
+        !contacts.is_empty()
+    };
     let expected = case.expected_contact_count() > 0;
     // Only the hypothesized missing exposed interior contact may be red.
     // Other unexpected geometry, solver response, or controls are guards.
     let missing = case.candidate() && !hit;
-    assert!(missing || hit == expected, "{label}: unexpected control result");
+    assert!(
+        missing || hit == expected,
+        "{label}: unexpected control result"
+    );
     let witnesses = if hit && !sensor {
         solid_witnesses(
-            case, contacts, ids, actual, at_end, translation, radius, &o, &old, &label,
+            case,
+            contacts,
+            ids,
+            actual,
+            at_end,
+            translation,
+            radius,
+            &o,
+            &old,
+            &label,
         )
     } else {
         no_response(actual, at_end, &label);

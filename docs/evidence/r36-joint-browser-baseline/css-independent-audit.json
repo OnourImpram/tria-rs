@@ -1,0 +1,1362 @@
+{
+  "schema": 1,
+  "verified": true,
+  "classification": "confirmed_guarded_red",
+  "targetPass": false,
+  "originalExit": 1,
+  "scope": "Independent original archive-only replay, no new product/browser execution",
+  "run": 51672379023,
+  "job": 159727667182,
+  "artifact": 17803242028,
+  "archiveBytes": 93580,
+  "archiveSha256": "85717b45f544ce1596f7cab44cafd685734262568d8c901b4f0577e09871331e",
+  "archiveEntries": 95,
+  "manifestDigests": 94,
+  "freshArchiveEntries": 153,
+  "npmMembers": 65,
+  "npmArchiveSha256": "3ea3fd123000b83b670d0c7d937e215ef593d95be9a2deb8e1a13b8d0543747a",
+  "bindingInputs": 208,
+  "bindingOutputs": 11,
+  "actualEntries": 2,
+  "rawRgbaFiles": 14,
+  "actualServerRequests": 23,
+  "browser": "151.0.7922.34",
+  "node": "v24.24.0",
+  "guardSha256": "d9c1baf6ec45492127a4ae9e2135a18eaf367e7c6551e044a66da1bb1e648c5c",
+  "receiptSha256": "18f72c6f4fecf6d807d053e6b8d8c1227c1dd08523752a4cc3612e3467a4bc48",
+  "jointSha256": "f2712a8e2ed2d86bded74c486fdb63e84cdf327f43483d231896b3ae797fb748",
+  "caseResults": [
+    {
+      "entry": "cpu",
+      "layout": {
+        "plain": {
+          "actualCanvas": true,
+          "connected": true,
+          "physical": [
+            128,
+            96
+          ],
+          "client": [
+            64,
+            48
+          ],
+          "offset": [
+            70,
+            54
+          ],
+          "rect": [
+            70,
+            54
+          ],
+          "boxSizing": "content-box",
+          "width": "64px",
+          "height": "48px",
+          "padding": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "border": [
+            "3px",
+            "3px",
+            "3px",
+            "3px"
+          ],
+          "transform": "none"
+        },
+        "padded": {
+          "actualCanvas": true,
+          "connected": true,
+          "physical": [
+            128,
+            96
+          ],
+          "client": [
+            96,
+            96
+          ],
+          "offset": [
+            102,
+            102
+          ],
+          "rect": [
+            102,
+            102
+          ],
+          "boxSizing": "content-box",
+          "width": "64px",
+          "height": "48px",
+          "padding": [
+            "16px",
+            "16px",
+            "24px",
+            "24px"
+          ],
+          "border": [
+            "3px",
+            "3px",
+            "3px",
+            "3px"
+          ],
+          "transform": "none"
+        },
+        "borderBox": {
+          "actualCanvas": true,
+          "connected": true,
+          "physical": [
+            128,
+            96
+          ],
+          "client": [
+            96,
+            96
+          ],
+          "offset": [
+            102,
+            102
+          ],
+          "rect": [
+            102,
+            102
+          ],
+          "boxSizing": "border-box",
+          "width": "102px",
+          "height": "102px",
+          "padding": [
+            "16px",
+            "16px",
+            "24px",
+            "24px"
+          ],
+          "border": [
+            "3px",
+            "3px",
+            "3px",
+            "3px"
+          ],
+          "transform": "none"
+        },
+        "zeroContent": {
+          "actualCanvas": true,
+          "connected": true,
+          "physical": [
+            128,
+            96
+          ],
+          "client": [
+            32,
+            96
+          ],
+          "offset": [
+            38,
+            102
+          ],
+          "rect": [
+            38,
+            102
+          ],
+          "boxSizing": "content-box",
+          "width": "0px",
+          "height": "48px",
+          "padding": [
+            "16px",
+            "16px",
+            "24px",
+            "24px"
+          ],
+          "border": [
+            "3px",
+            "3px",
+            "3px",
+            "3px"
+          ],
+          "transform": "none"
+        },
+        "zeroPlain": {
+          "actualCanvas": true,
+          "connected": true,
+          "physical": [
+            128,
+            96
+          ],
+          "client": [
+            0,
+            48
+          ],
+          "offset": [
+            6,
+            54
+          ],
+          "rect": [
+            6,
+            54
+          ],
+          "boxSizing": "content-box",
+          "width": "0px",
+          "height": "48px",
+          "padding": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "border": [
+            "3px",
+            "3px",
+            "3px",
+            "3px"
+          ],
+          "transform": "none"
+        }
+      },
+      "direct": {
+        "centerRay": {
+          "origin": [
+            0,
+            0,
+            3.9000000953674316
+          ],
+          "direction": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "oldPaddedRay": {
+          "origin": [
+            -0.025660011917352676,
+            0.028867512941360474,
+            3.9000000953674316
+          ],
+          "direction": [
+            -0.23936651647090912,
+            0.2692873477935791,
+            -0.9328386187553406
+          ]
+        },
+        "oldZeroRay": {
+          "origin": [
+            -0.07698003202676773,
+            0.028867512941360474,
+            3.9000000953674316
+          ],
+          "direction": [
+            -0.5946353673934937,
+            0.22298826277256012,
+            -0.7724539041519165
+          ]
+        },
+        "outsideRay": {
+          "origin": [
+            -0.09622503817081451,
+            -0.08660253882408142,
+            3.9000000953674316
+          ],
+          "direction": [
+            -0.5882353186607361,
+            -0.529411792755127,
+            -0.6113120317459106
+          ]
+        },
+        "centerPhysicalRay": {
+          "origin": [
+            0,
+            0,
+            3.9000000953674316
+          ],
+          "direction": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "centerPick": {
+          "nodeId": 0,
+          "primitive": {
+            "kind": "triangle",
+            "index": 0
+          },
+          "depth": 0.9848485589027405,
+          "position": [
+            0.02405625209212303,
+            -0.02405625209212303,
+            0
+          ],
+          "uv": [
+            0,
+            0
+          ]
+        },
+        "wrongCenterPick": null,
+        "wrongRightPick": {
+          "nodeId": 1,
+          "primitive": {
+            "kind": "triangle",
+            "index": 0
+          },
+          "depth": 0.9848485589027405,
+          "position": [
+            1.0344191789627075,
+            1.1306443214416504,
+            0
+          ],
+          "uv": [
+            0,
+            0
+          ]
+        },
+        "wrongZeroPick": {
+          "nodeId": 2,
+          "primitive": {
+            "kind": "triangle",
+            "index": 0
+          },
+          "depth": 0.9848484992980957,
+          "position": [
+            -3.055145025253296,
+            1.13064444065094,
+            0
+          ],
+          "uv": [
+            0,
+            0
+          ]
+        },
+        "rightOutsidePick": null,
+        "pixels": {
+          "center": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "wrongCenter": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "wrongRight": [
+            0,
+            255,
+            0,
+            255
+          ],
+          "wrongZero": [
+            0,
+            0,
+            255,
+            255
+          ],
+          "corner": [
+            0,
+            0,
+            0,
+            255
+          ]
+        }
+      },
+      "queries": {
+        "plain": {
+          "centerRay": {
+            "origin": [
+              0,
+              0,
+              3.9000000953674316
+            ],
+            "direction": [
+              0,
+              0,
+              -1
+            ]
+          },
+          "centerPick": {
+            "nodeId": 0,
+            "primitive": {
+              "kind": "triangle",
+              "index": 0
+            },
+            "depth": 0.9848485589027405,
+            "position": [
+              0.02405625209212303,
+              -0.02405625209212303,
+              0
+            ],
+            "uv": [
+              0,
+              0
+            ]
+          },
+          "rightPick": null,
+          "zeroRay": {
+            "origin": [
+              -0.07698003202676773,
+              0,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.6099942922592163,
+              0,
+              -0.7924057841300964
+            ]
+          },
+          "zeroPick": null,
+          "outsideRay": {
+            "origin": [
+              -0.09622503817081451,
+              -0.08660253882408142,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.5882353186607361,
+              -0.529411792755127,
+              -0.6113120317459106
+            ]
+          },
+          "leftOutsidePick": null,
+          "bottomOutsidePick": null
+        },
+        "padded": {
+          "centerRay": {
+            "origin": [
+              -0.025660011917352676,
+              0.028867512941360474,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.23936651647090912,
+              0.2692873477935791,
+              -0.9328386187553406
+            ]
+          },
+          "centerPick": null,
+          "rightPick": {
+            "nodeId": 1,
+            "primitive": {
+              "kind": "triangle",
+              "index": 0
+            },
+            "depth": 0.9848485589027405,
+            "position": [
+              1.0344191789627075,
+              1.1306443214416504,
+              0
+            ],
+            "uv": [
+              0,
+              0
+            ]
+          },
+          "zeroRay": {
+            "origin": [
+              -0.07698003202676773,
+              0.028867512941360474,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.5946353673934937,
+              0.22298826277256012,
+              -0.7724539041519165
+            ]
+          },
+          "zeroPick": {
+            "nodeId": 2,
+            "primitive": {
+              "kind": "triangle",
+              "index": 0
+            },
+            "depth": 0.9848484992980957,
+            "position": [
+              -3.055145025253296,
+              1.13064444065094,
+              0
+            ],
+            "uv": [
+              0,
+              0
+            ]
+          },
+          "outsideRay": {
+            "origin": [
+              -0.08981002867221832,
+              -0.014433756470680237,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.6643638014793396,
+              -0.1067727729678154,
+              -0.7397434115409851
+            ]
+          },
+          "leftOutsidePick": null,
+          "bottomOutsidePick": null
+        },
+        "borderBox": {
+          "centerRay": {
+            "origin": [
+              -0.025660011917352676,
+              0.028867512941360474,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.23936651647090912,
+              0.2692873477935791,
+              -0.9328386187553406
+            ]
+          },
+          "centerPick": null,
+          "rightPick": {
+            "nodeId": 1,
+            "primitive": {
+              "kind": "triangle",
+              "index": 0
+            },
+            "depth": 0.9848485589027405,
+            "position": [
+              1.0344191789627075,
+              1.1306443214416504,
+              0
+            ],
+            "uv": [
+              0,
+              0
+            ]
+          },
+          "zeroRay": {
+            "origin": [
+              -0.07698003202676773,
+              0.028867512941360474,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.5946353673934937,
+              0.22298826277256012,
+              -0.7724539041519165
+            ]
+          },
+          "zeroPick": {
+            "nodeId": 2,
+            "primitive": {
+              "kind": "triangle",
+              "index": 0
+            },
+            "depth": 0.9848484992980957,
+            "position": [
+              -3.055145025253296,
+              1.13064444065094,
+              0
+            ],
+            "uv": [
+              0,
+              0
+            ]
+          },
+          "outsideRay": {
+            "origin": [
+              -0.08981002867221832,
+              -0.014433756470680237,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.6643638014793396,
+              -0.1067727729678154,
+              -0.7397434115409851
+            ]
+          },
+          "leftOutsidePick": null,
+          "bottomOutsidePick": null
+        },
+        "zeroContent": {
+          "centerRay": {
+            "origin": [
+              0.07698003202676773,
+              0.028867512941360474,
+              3.9000000953674316
+            ],
+            "direction": [
+              0.5946353673934937,
+              0.22298826277256012,
+              -0.7724539041519165
+            ]
+          },
+          "centerPick": null,
+          "rightPick": null,
+          "zeroRay": {
+            "origin": [
+              -0.07698003202676773,
+              0.028867512941360474,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.5946353673934937,
+              0.22298826277256012,
+              -0.7724539041519165
+            ]
+          },
+          "zeroPick": {
+            "nodeId": 2,
+            "primitive": {
+              "kind": "triangle",
+              "index": 0
+            },
+            "depth": 0.9848484992980957,
+            "position": [
+              -3.055145025253296,
+              1.13064444065094,
+              0
+            ],
+            "uv": [
+              0,
+              0
+            ]
+          },
+          "outsideRay": {
+            "origin": [
+              -0.1154700517654419,
+              -0.014433756470680237,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.7525767087936401,
+              -0.09407208859920502,
+              -0.6517505049705505
+            ]
+          },
+          "leftOutsidePick": null,
+          "bottomOutsidePick": null
+        },
+        "zeroPlain": {
+          "centerRay": null,
+          "centerPick": null,
+          "rightPick": null,
+          "zeroRay": null,
+          "zeroPick": null,
+          "outsideRay": null,
+          "leftOutsidePick": null,
+          "bottomOutsidePick": null
+        }
+      },
+      "frameBefore": 1,
+      "frameAfterQueries": 1,
+      "frameAfterExplicitRender": 2,
+      "guard": {
+        "classification": "confirmed_guarded_red",
+        "rows": [
+          {
+            "name": "padded",
+            "old": true,
+            "good": false
+          },
+          {
+            "name": "borderBox",
+            "old": true,
+            "good": false
+          },
+          {
+            "name": "zeroContent",
+            "old": true,
+            "good": false
+          }
+        ],
+        "nonblank": 232,
+        "raw": {
+          "before": {
+            "bytes": 49152,
+            "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+          },
+          "after": {
+            "bytes": 49152,
+            "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+          },
+          "canvas-plain": {
+            "bytes": 49152,
+            "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+          },
+          "canvas-padded": {
+            "bytes": 49152,
+            "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+          },
+          "canvas-borderBox": {
+            "bytes": 49152,
+            "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+          },
+          "canvas-zeroContent": {
+            "bytes": 49152,
+            "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+          },
+          "canvas-zeroPlain": {
+            "bytes": 49152,
+            "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+          }
+        }
+      }
+    },
+    {
+      "entry": "asset-module",
+      "layout": {
+        "plain": {
+          "actualCanvas": true,
+          "connected": true,
+          "physical": [
+            128,
+            96
+          ],
+          "client": [
+            64,
+            48
+          ],
+          "offset": [
+            70,
+            54
+          ],
+          "rect": [
+            70,
+            54
+          ],
+          "boxSizing": "content-box",
+          "width": "64px",
+          "height": "48px",
+          "padding": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "border": [
+            "3px",
+            "3px",
+            "3px",
+            "3px"
+          ],
+          "transform": "none"
+        },
+        "padded": {
+          "actualCanvas": true,
+          "connected": true,
+          "physical": [
+            128,
+            96
+          ],
+          "client": [
+            96,
+            96
+          ],
+          "offset": [
+            102,
+            102
+          ],
+          "rect": [
+            102,
+            102
+          ],
+          "boxSizing": "content-box",
+          "width": "64px",
+          "height": "48px",
+          "padding": [
+            "16px",
+            "16px",
+            "24px",
+            "24px"
+          ],
+          "border": [
+            "3px",
+            "3px",
+            "3px",
+            "3px"
+          ],
+          "transform": "none"
+        },
+        "borderBox": {
+          "actualCanvas": true,
+          "connected": true,
+          "physical": [
+            128,
+            96
+          ],
+          "client": [
+            96,
+            96
+          ],
+          "offset": [
+            102,
+            102
+          ],
+          "rect": [
+            102,
+            102
+          ],
+          "boxSizing": "border-box",
+          "width": "102px",
+          "height": "102px",
+          "padding": [
+            "16px",
+            "16px",
+            "24px",
+            "24px"
+          ],
+          "border": [
+            "3px",
+            "3px",
+            "3px",
+            "3px"
+          ],
+          "transform": "none"
+        },
+        "zeroContent": {
+          "actualCanvas": true,
+          "connected": true,
+          "physical": [
+            128,
+            96
+          ],
+          "client": [
+            32,
+            96
+          ],
+          "offset": [
+            38,
+            102
+          ],
+          "rect": [
+            38,
+            102
+          ],
+          "boxSizing": "content-box",
+          "width": "0px",
+          "height": "48px",
+          "padding": [
+            "16px",
+            "16px",
+            "24px",
+            "24px"
+          ],
+          "border": [
+            "3px",
+            "3px",
+            "3px",
+            "3px"
+          ],
+          "transform": "none"
+        },
+        "zeroPlain": {
+          "actualCanvas": true,
+          "connected": true,
+          "physical": [
+            128,
+            96
+          ],
+          "client": [
+            0,
+            48
+          ],
+          "offset": [
+            6,
+            54
+          ],
+          "rect": [
+            6,
+            54
+          ],
+          "boxSizing": "content-box",
+          "width": "0px",
+          "height": "48px",
+          "padding": [
+            "0px",
+            "0px",
+            "0px",
+            "0px"
+          ],
+          "border": [
+            "3px",
+            "3px",
+            "3px",
+            "3px"
+          ],
+          "transform": "none"
+        }
+      },
+      "direct": {
+        "centerRay": {
+          "origin": [
+            0,
+            0,
+            3.9000000953674316
+          ],
+          "direction": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "oldPaddedRay": {
+          "origin": [
+            -0.025660011917352676,
+            0.028867512941360474,
+            3.9000000953674316
+          ],
+          "direction": [
+            -0.23936651647090912,
+            0.2692873477935791,
+            -0.9328386187553406
+          ]
+        },
+        "oldZeroRay": {
+          "origin": [
+            -0.07698003202676773,
+            0.028867512941360474,
+            3.9000000953674316
+          ],
+          "direction": [
+            -0.5946353673934937,
+            0.22298826277256012,
+            -0.7724539041519165
+          ]
+        },
+        "outsideRay": {
+          "origin": [
+            -0.09622503817081451,
+            -0.08660253882408142,
+            3.9000000953674316
+          ],
+          "direction": [
+            -0.5882353186607361,
+            -0.529411792755127,
+            -0.6113120317459106
+          ]
+        },
+        "centerPhysicalRay": {
+          "origin": [
+            0,
+            0,
+            3.9000000953674316
+          ],
+          "direction": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "centerPick": {
+          "nodeId": 0,
+          "primitive": {
+            "kind": "triangle",
+            "index": 0
+          },
+          "depth": 0.9848485589027405,
+          "position": [
+            0.02405625209212303,
+            -0.02405625209212303,
+            0
+          ],
+          "uv": [
+            0,
+            0
+          ]
+        },
+        "wrongCenterPick": null,
+        "wrongRightPick": {
+          "nodeId": 1,
+          "primitive": {
+            "kind": "triangle",
+            "index": 0
+          },
+          "depth": 0.9848485589027405,
+          "position": [
+            1.0344191789627075,
+            1.1306443214416504,
+            0
+          ],
+          "uv": [
+            0,
+            0
+          ]
+        },
+        "wrongZeroPick": {
+          "nodeId": 2,
+          "primitive": {
+            "kind": "triangle",
+            "index": 0
+          },
+          "depth": 0.9848484992980957,
+          "position": [
+            -3.055145025253296,
+            1.13064444065094,
+            0
+          ],
+          "uv": [
+            0,
+            0
+          ]
+        },
+        "rightOutsidePick": null,
+        "pixels": {
+          "center": [
+            255,
+            0,
+            0,
+            255
+          ],
+          "wrongCenter": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "wrongRight": [
+            0,
+            255,
+            0,
+            255
+          ],
+          "wrongZero": [
+            0,
+            0,
+            255,
+            255
+          ],
+          "corner": [
+            0,
+            0,
+            0,
+            255
+          ]
+        }
+      },
+      "queries": {
+        "plain": {
+          "centerRay": {
+            "origin": [
+              0,
+              0,
+              3.9000000953674316
+            ],
+            "direction": [
+              0,
+              0,
+              -1
+            ]
+          },
+          "centerPick": {
+            "nodeId": 0,
+            "primitive": {
+              "kind": "triangle",
+              "index": 0
+            },
+            "depth": 0.9848485589027405,
+            "position": [
+              0.02405625209212303,
+              -0.02405625209212303,
+              0
+            ],
+            "uv": [
+              0,
+              0
+            ]
+          },
+          "rightPick": null,
+          "zeroRay": {
+            "origin": [
+              -0.07698003202676773,
+              0,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.6099942922592163,
+              0,
+              -0.7924057841300964
+            ]
+          },
+          "zeroPick": null,
+          "outsideRay": {
+            "origin": [
+              -0.09622503817081451,
+              -0.08660253882408142,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.5882353186607361,
+              -0.529411792755127,
+              -0.6113120317459106
+            ]
+          },
+          "leftOutsidePick": null,
+          "bottomOutsidePick": null
+        },
+        "padded": {
+          "centerRay": {
+            "origin": [
+              -0.025660011917352676,
+              0.028867512941360474,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.23936651647090912,
+              0.2692873477935791,
+              -0.9328386187553406
+            ]
+          },
+          "centerPick": null,
+          "rightPick": {
+            "nodeId": 1,
+            "primitive": {
+              "kind": "triangle",
+              "index": 0
+            },
+            "depth": 0.9848485589027405,
+            "position": [
+              1.0344191789627075,
+              1.1306443214416504,
+              0
+            ],
+            "uv": [
+              0,
+              0
+            ]
+          },
+          "zeroRay": {
+            "origin": [
+              -0.07698003202676773,
+              0.028867512941360474,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.5946353673934937,
+              0.22298826277256012,
+              -0.7724539041519165
+            ]
+          },
+          "zeroPick": {
+            "nodeId": 2,
+            "primitive": {
+              "kind": "triangle",
+              "index": 0
+            },
+            "depth": 0.9848484992980957,
+            "position": [
+              -3.055145025253296,
+              1.13064444065094,
+              0
+            ],
+            "uv": [
+              0,
+              0
+            ]
+          },
+          "outsideRay": {
+            "origin": [
+              -0.08981002867221832,
+              -0.014433756470680237,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.6643638014793396,
+              -0.1067727729678154,
+              -0.7397434115409851
+            ]
+          },
+          "leftOutsidePick": null,
+          "bottomOutsidePick": null
+        },
+        "borderBox": {
+          "centerRay": {
+            "origin": [
+              -0.025660011917352676,
+              0.028867512941360474,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.23936651647090912,
+              0.2692873477935791,
+              -0.9328386187553406
+            ]
+          },
+          "centerPick": null,
+          "rightPick": {
+            "nodeId": 1,
+            "primitive": {
+              "kind": "triangle",
+              "index": 0
+            },
+            "depth": 0.9848485589027405,
+            "position": [
+              1.0344191789627075,
+              1.1306443214416504,
+              0
+            ],
+            "uv": [
+              0,
+              0
+            ]
+          },
+          "zeroRay": {
+            "origin": [
+              -0.07698003202676773,
+              0.028867512941360474,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.5946353673934937,
+              0.22298826277256012,
+              -0.7724539041519165
+            ]
+          },
+          "zeroPick": {
+            "nodeId": 2,
+            "primitive": {
+              "kind": "triangle",
+              "index": 0
+            },
+            "depth": 0.9848484992980957,
+            "position": [
+              -3.055145025253296,
+              1.13064444065094,
+              0
+            ],
+            "uv": [
+              0,
+              0
+            ]
+          },
+          "outsideRay": {
+            "origin": [
+              -0.08981002867221832,
+              -0.014433756470680237,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.6643638014793396,
+              -0.1067727729678154,
+              -0.7397434115409851
+            ]
+          },
+          "leftOutsidePick": null,
+          "bottomOutsidePick": null
+        },
+        "zeroContent": {
+          "centerRay": {
+            "origin": [
+              0.07698003202676773,
+              0.028867512941360474,
+              3.9000000953674316
+            ],
+            "direction": [
+              0.5946353673934937,
+              0.22298826277256012,
+              -0.7724539041519165
+            ]
+          },
+          "centerPick": null,
+          "rightPick": null,
+          "zeroRay": {
+            "origin": [
+              -0.07698003202676773,
+              0.028867512941360474,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.5946353673934937,
+              0.22298826277256012,
+              -0.7724539041519165
+            ]
+          },
+          "zeroPick": {
+            "nodeId": 2,
+            "primitive": {
+              "kind": "triangle",
+              "index": 0
+            },
+            "depth": 0.9848484992980957,
+            "position": [
+              -3.055145025253296,
+              1.13064444065094,
+              0
+            ],
+            "uv": [
+              0,
+              0
+            ]
+          },
+          "outsideRay": {
+            "origin": [
+              -0.1154700517654419,
+              -0.014433756470680237,
+              3.9000000953674316
+            ],
+            "direction": [
+              -0.7525767087936401,
+              -0.09407208859920502,
+              -0.6517505049705505
+            ]
+          },
+          "leftOutsidePick": null,
+          "bottomOutsidePick": null
+        },
+        "zeroPlain": {
+          "centerRay": null,
+          "centerPick": null,
+          "rightPick": null,
+          "zeroRay": null,
+          "zeroPick": null,
+          "outsideRay": null,
+          "leftOutsidePick": null,
+          "bottomOutsidePick": null
+        }
+      },
+      "frameBefore": 1,
+      "frameAfterQueries": 1,
+      "frameAfterExplicitRender": 2,
+      "guard": {
+        "classification": "confirmed_guarded_red",
+        "rows": [
+          {
+            "name": "padded",
+            "old": true,
+            "good": false
+          },
+          {
+            "name": "borderBox",
+            "old": true,
+            "good": false
+          },
+          {
+            "name": "zeroContent",
+            "old": true,
+            "good": false
+          }
+        ],
+        "nonblank": 232,
+        "raw": {
+          "before": {
+            "bytes": 49152,
+            "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+          },
+          "after": {
+            "bytes": 49152,
+            "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+          },
+          "canvas-plain": {
+            "bytes": 49152,
+            "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+          },
+          "canvas-padded": {
+            "bytes": 49152,
+            "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+          },
+          "canvas-borderBox": {
+            "bytes": 49152,
+            "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+          },
+          "canvas-zeroContent": {
+            "bytes": 49152,
+            "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+          },
+          "canvas-zeroPlain": {
+            "bytes": 49152,
+            "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+          }
+        }
+      }
+    }
+  ]
+}

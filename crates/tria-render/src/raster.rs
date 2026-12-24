@@ -1466,6 +1466,9 @@ impl ScreenMesh {
         }
         let vertices = draw.mesh.vertices();
         let colors = draw.mesh.colors();
+        // An orientation-reversing model changes the authored tangent
+        // frame's hand. Leave deformation and missing/zero hands alone.
+        let reflected_tangent = draw.mesh.tangents().is_some() && upper3_det(draw.model) < 0.0;
         let mut corners = Vec::new();
         corners
             .try_reserve_exact(vertices.len())
@@ -1488,6 +1491,11 @@ impl ScreenMesh {
             let world_t = draw
                 .model
                 .transform_vector(Vec3::new(tang[0], tang[1], tang[2]));
+            let tangent_w = if reflected_tangent && tang[3] != 0.0 {
+                -tang[3]
+            } else {
+                tang[3]
+            };
             in_front &= clip[3] > 0.0;
             let y = clip[1] / clip[3];
             low = low.min(y);
@@ -1495,7 +1503,7 @@ impl ScreenMesh {
             corners.push(Corner {
                 world: p,
                 normal: draw.normal.transform_vector(norm),
-                tangent: [world_t.x, world_t.y, world_t.z, tang[3]],
+                tangent: [world_t.x, world_t.y, world_t.z, tangent_w],
                 clip,
                 uv: v.uv,
                 color: colors.map_or([1.0; 4], |cs| cs[vi]),
@@ -3031,6 +3039,46 @@ mod tests {
     use std::sync::Arc;
     use tria_geometry::{MeshData, Vertex};
     use tria_scene::{Node, Scene};
+
+    #[test]
+    fn mirrored_model_flips_nonzero_tangent_hand_and_preserves_zero_bits() {
+        let node = Scene::new().add_root(Node::new("tangent hand")).unwrap();
+        let frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 2.0);
+        for (sx, sy, reflected) in [
+            (1.0, 1.0, false),
+            (-1.0, 1.0, true),
+            (1.0, -1.0, true),
+            (-1.0, -1.0, false),
+        ] {
+            let model = Mat4::from_translation(Vec3::Z * 0.25)
+                .mul_mat4(Mat4::from_scale(Vec3::new(sx, sy, 1.0)));
+            for hand in [1.0_f32, -1.0, 0.25, -0.25, 0.0, -0.0] {
+                let mut mesh = MeshData::plane(1.0, 1.0).unwrap();
+                let count = mesh.vertices().len();
+                mesh.set_tangents(Some(vec![[1.0, 0.0, 0.0, hand]; count]))
+                    .unwrap();
+                let draw =
+                    Draw::new(node, Arc::new(mesh), Arc::new(Material::default()), model).unwrap();
+                let screen = ScreenMesh::new(&frame, &draw, Mat4::IDENTITY, [64, 64]).unwrap();
+                let expected = if reflected && hand != 0.0 {
+                    -hand
+                } else {
+                    hand
+                };
+                assert!(screen.corners.iter().all(|c| {
+                    c.tangent[..3] == [sx, 0.0, 0.0]
+                        && c.tangent[3].to_bits() == expected.to_bits()
+                        && c.normal == Vec3::Z
+                }));
+            }
+            let mesh = MeshData::plane(1.0, 1.0).unwrap();
+            assert!(mesh.tangents().is_none());
+            let draw =
+                Draw::new(node, Arc::new(mesh), Arc::new(Material::default()), model).unwrap();
+            let screen = ScreenMesh::new(&frame, &draw, Mat4::IDENTITY, [64, 64]).unwrap();
+            assert!(screen.corners.iter().all(|c| c.tangent[3].to_bits() == 0));
+        }
+    }
 
     #[test]
     fn textured_particle_center_range_preserves_exact_half_open_edges() {

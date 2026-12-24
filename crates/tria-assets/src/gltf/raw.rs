@@ -1,9 +1,12 @@
 //! Typed wire representation. Unknown optional properties are ignored.
 //! Required extensions are checked before any resource resolution.
 
-use serde::Deserialize;
+use serde::{
+    Deserialize, Deserializer,
+    de::{self, IgnoredAny, MapAccess, SeqAccess, Visitor, value::MapAccessDeserializer},
+};
 use serde_json::Value;
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, fmt};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -173,7 +176,7 @@ pub(super) struct Mesh {
     pub primitives: Vec<Primitive>,
     #[serde(default)]
     pub weights: Vec<f32>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_mesh_extras")]
     pub extras: MeshExtras,
 }
 
@@ -182,6 +185,62 @@ pub(super) struct Mesh {
 pub(super) struct MeshExtras {
     #[serde(default)]
     pub target_names: Vec<String>,
+}
+
+// glTF extras may have any JSON type. Only an actual object can use the
+// targetNames naming convention. In particular, derived struct deserialization
+// also accepts positional sequences; an unrelated array must not name targets.
+// Discard non-object metadata as it is parsed, without retaining a Value tree
+// or parsing it again. Keep the existing derived map policy (including invalid
+// or duplicate targetNames fields), and the caller's JSON/byte/depth budgets.
+fn deserialize_mesh_extras<'de, D>(deserializer: D) -> Result<MeshExtras, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    struct MeshExtrasVisitor;
+
+    impl<'de> Visitor<'de> for MeshExtrasVisitor {
+        type Value = MeshExtras;
+
+        fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+            formatter.write_str("mesh extras JSON")
+        }
+
+        fn visit_map<M: MapAccess<'de>>(self, map: M) -> Result<Self::Value, M::Error> {
+            MeshExtras::deserialize(MapAccessDeserializer::new(map))
+        }
+
+        fn visit_seq<S: SeqAccess<'de>>(self, mut sequence: S) -> Result<Self::Value, S::Error> {
+            while sequence.next_element::<IgnoredAny>()?.is_some() {}
+            Ok(MeshExtras::default())
+        }
+
+        fn visit_unit<E: de::Error>(self) -> Result<Self::Value, E> {
+            Ok(MeshExtras::default())
+        }
+
+        fn visit_bool<E: de::Error>(self, _: bool) -> Result<Self::Value, E> {
+            Ok(MeshExtras::default())
+        }
+
+        fn visit_i64<E: de::Error>(self, _: i64) -> Result<Self::Value, E> {
+            Ok(MeshExtras::default())
+        }
+
+        fn visit_u64<E: de::Error>(self, _: u64) -> Result<Self::Value, E> {
+            Ok(MeshExtras::default())
+        }
+
+        fn visit_f64<E: de::Error>(self, _: f64) -> Result<Self::Value, E> {
+            Ok(MeshExtras::default())
+        }
+
+        fn visit_str<E: de::Error>(self, _: &str) -> Result<Self::Value, E> {
+            Ok(MeshExtras::default())
+        }
+    }
+
+    deserializer.deserialize_any(MeshExtrasVisitor)
 }
 
 #[derive(Deserialize)]

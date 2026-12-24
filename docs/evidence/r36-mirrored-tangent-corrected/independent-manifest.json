@@ -1,0 +1,977 @@
+{
+  "scope": "Actual original scoped correction, independent immutable audit; no new runtime on formatter child or evidence commit",
+  "artifact": {
+    "run": 51673873926,
+    "job": 159732604576,
+    "id": 17804660325,
+    "bytes": 36193,
+    "sha256": "73d2cc7d728cd10699cd1a987f5c7ac34358d769722941d0f82baedb7e9f9d74",
+    "attempt": 1,
+    "original_job": "failure",
+    "reason": "fmt-render=1 fmt-gpu=1; remaining 12 commands RC0",
+    "members": {
+      "SHA256SUMS": {
+        "bytes": 3592,
+        "sha256": "ebd13df3bdaa8390bd6228e430ad4e10771761f128068013e2b4f4223e821069"
+      },
+      "clippy-gpu.log": {
+        "bytes": 6061,
+        "sha256": "9d037951d97aaaff2d5c9d5f961c816f6bc1e3609035ca6366b039f23298a931"
+      },
+      "clippy-gpu.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "clippy-render.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "correction-paths.txt": {
+        "bytes": 173,
+        "sha256": "c4c282eccbabb7e1c0941058fd10067cd0aaba55e09d3e6e5f5883ef04c75f22"
+      },
+      "clippy-render.log": {
+        "bytes": 825,
+        "sha256": "cb95447779ee547111dc4a72e8428e2ace947dcd517584a742fb2e0473a71a8a"
+      },
+      "correction-receipt.json": {
+        "bytes": 59772,
+        "sha256": "f05c002e47f5353c6958ed17353b4d5d916b5f112f5f9a3e9bc0dc5ab801d42c"
+      },
+      "cpu-classification.json": {
+        "bytes": 10071,
+        "sha256": "378d2c405d8602f21052477ca20e741b3387b8cc194822cdb51d6aab64d65455"
+      },
+      "cpu-guard.log": {
+        "bytes": 400,
+        "sha256": "d96bc126869192c93636b72b30d296f953c28037f40b069c2e37b48ad3fe8dd3"
+      },
+      "cpu-lib.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "cpu-lib.log": {
+        "bytes": 9209,
+        "sha256": "7b0cb89743b14ccd584a4f24dc9e074122657dfe57ab3f834d9814f7b2ff9e75"
+      },
+      "cpu.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "cpu.log": {
+        "bytes": 16666,
+        "sha256": "ac92ad9344a1fee87316bc15a190e16046a190c2a2bc42715cf86a4706ce5ae1"
+      },
+      "environment.txt": {
+        "bytes": 497,
+        "sha256": "afdc00b686ba477e508c004aa380bd5c33dd5925dda4f41f643901e0655a6f28"
+      },
+      "fmt-gpu.exit": {
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      "fmt-gpu.log": {
+        "bytes": 2176,
+        "sha256": "23ab5f6f548eac3b75765d27ddeb2ffd997ab759defd403b035cb8ad82d82290"
+      },
+      "fmt-render.exit": {
+        "bytes": 2,
+        "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+      },
+      "fmt-render.log": {
+        "bytes": 1662,
+        "sha256": "db3be75078da63ac8693934664c96da7a1a3fa0617021ab5084b4e174a13ced7"
+      },
+      "gpu-classification.json": {
+        "bytes": 31119,
+        "sha256": "e01ff11c8f73a7beb3796cac4f697b872f9f601a6849d62528c0acd8b18552c7"
+      },
+      "gpu-guard.log": {
+        "bytes": 1130,
+        "sha256": "3f040e7c33842a59eba53ea803f6fd875f03a6a3727d00c735a301ed26dfcbe6"
+      },
+      "gpu-lib.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "gpu-lib.log": {
+        "bytes": 6141,
+        "sha256": "13106136c6a2f8088c06beb767c5cbc9c233d85e198773a571da59091e05c182"
+      },
+      "gpu.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "gpu.log": {
+        "bytes": 16433,
+        "sha256": "366c8109c45176bf93f32003629a5c4308c110ef17bf9e81d549cd9f65334f6e"
+      },
+      "guard.log": {
+        "bytes": 660,
+        "sha256": "968068d2592aa9a412cd29235e4778f9914df775ed4487957ab94f641e9fc340"
+      },
+      "helper-paths.txt": {
+        "bytes": 78,
+        "sha256": "3940228eb6253a696375b2dc708f2492f59d95ece351cb9578dbbaefd7d0cf0c"
+      },
+      "rc.txt": {
+        "bytes": 166,
+        "sha256": "da5f03e98593bfd301160fb1bbfc6faf6c099351a529a656f3a17476c5c33ac4"
+      },
+      "shader-es300.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "renderer-guard.py": {
+        "bytes": 11271,
+        "sha256": "c7adb8c9c3a7760766cdd88ae2ab7dac1e71d51b5adce9d499d8936f6834a78f"
+      },
+      "shader-es300.log": {
+        "bytes": 5548,
+        "sha256": "e62e39de6f3662f5b0919ee13acb2c4ad8e22331c4a8392c706af66ba63f2ee7"
+      },
+      "signed-scale.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "signed-scale.log": {
+        "bytes": 962,
+        "sha256": "ea429a4289048e601fa39f0b36d989b463d1ae747d5a588ee85fe1951fc17939"
+      },
+      "small-morph.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "small-morph.log": {
+        "bytes": 568,
+        "sha256": "c5b540eea383601335a4ddf89d9fda10d4d54e4f8ae2ded539264b758517482f"
+      },
+      "source-fixtures.git-tree.txt": {
+        "bytes": 1799,
+        "sha256": "8585831b904678765ce96bdac098abb3bcd8eba7ba02c85a4495a71b99e0a415"
+      },
+      "source-fixtures.sha256": {
+        "bytes": 2059,
+        "sha256": "66d67c3d7e16fdc8f70e32902c712883cb7a790af4dc4ddd5f32a39995fd78a8"
+      },
+      "source.txt": {
+        "bytes": 233,
+        "sha256": "3297c70a990bf1f64de83b1ed883b2e1f9bbdcd4e5d99dad3bd58fae3a734437"
+      },
+      "tangent-morph.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "tangent-morph.log": {
+        "bytes": 449,
+        "sha256": "048651859fdc0248c3225f620b758c449af22a9efd56322ed1854f0c145a3974"
+      },
+      "toolchain.txt": {
+        "bytes": 320,
+        "sha256": "3cf869978a8b05409816a8565c005fc259dcc233de33d1a00421c26fd7ec06d9"
+      },
+      "zero-cpu.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "zero-cpu.log": {
+        "bytes": 1294,
+        "sha256": "9524b3efa51847cc90e6cad5c28e7f0a3c5dfea5b1244bd394fdb00befd8dbf6"
+      },
+      "zero-gpu.exit": {
+        "bytes": 2,
+        "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+      },
+      "zero-gpu.log": {
+        "bytes": 3873,
+        "sha256": "da1018e55fd57bad64aa3fd9d70725cf4821e48f584d8e5bf44562e223c99217"
+      }
+    },
+    "manifest_entries": 43,
+    "crc_verified": true,
+    "portable_unique_members": true
+  },
+  "sources": {
+    "common": "b147f80f88aa0726df056dbc18d115a2f7241a69",
+    "common_tree": "16848431472b0d39741b9a8340ca558eb350b5b4",
+    "tested": "51565f47e290a3a2c821beaf758c24b8a7e6df45",
+    "tested_tree": "00d53f5b10bb6ef293139861c822ee04658bb258",
+    "helper": "bd94f8e4a09173de3284a0a2c77c1bf1957f5829",
+    "helper_tree": "758abe4853b177e07bbcb75d932d675295c83135",
+    "pins": [
+      {
+        "path": "crates/tria-render/src/raster.rs",
+        "mode": "100644",
+        "blob": "4ed5585c94d99d72122f0013a8ed6fa21763e39a",
+        "sha256": "d66d3b81601e5872ac43675fc4f0332369c01baf49e6065f24d6490b8fc05d3e",
+        "bytes": 151467
+      },
+      {
+        "path": "crates/tria-render/src/frame.rs",
+        "mode": "100644",
+        "blob": "b322c14b21243280f8d46c419e165fed4cf22a67",
+        "sha256": "a896d49da10537b102d1d2abee41864f93c63db0cd2746a6b5e5b5efa3baf56c",
+        "bytes": 155288
+      },
+      {
+        "path": "crates/tria-render/src/surface.rs",
+        "mode": "100644",
+        "blob": "90282c18a5ab6c9535eb0ef5c6e145681bceb807",
+        "sha256": "3af3d9078b73e5880bf380f480a5bc21a4f8fc5db40521db6e438ebba2cdc994",
+        "bytes": 16008
+      },
+      {
+        "path": "crates/tria-render/src/software.rs",
+        "mode": "100644",
+        "blob": "e3101af649c59c7a2b67c2eabe77b274957ba542",
+        "sha256": "e83f4d25d86c95edb4e23080487d34129860c68a385f3cfcee1b755d506e87e0",
+        "bytes": 15432
+      },
+      {
+        "path": "crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl",
+        "mode": "100644",
+        "blob": "cee63bd5322ffec9ca7aa486f90feab78b4f17b0",
+        "sha256": "45b804f65fbef507f5a21fdf791b514f96762439123fff1ecd1905e1b7f63fae",
+        "bytes": 37822
+      },
+      {
+        "path": "crates/tria-wgpu/src/shader_compose.rs",
+        "mode": "100644",
+        "blob": "3bea72aac73cd2b488c3d142bc7a884f8ebe6f5e",
+        "sha256": "4c5e50f50c4747c822e824fe8b8bd9089128a65cfdb9ff1315fe359182b1337b",
+        "bytes": 13681
+      },
+      {
+        "path": "crates/tria-wgpu/src/scene.rs",
+        "mode": "100644",
+        "blob": "c0b631524273063606c5d0f64c7ca50de166e740",
+        "sha256": "0db99c88eb307527b2b9eaba391a91c41757715d3e2c4311dee4b29a9cb3d8c7",
+        "bytes": 94503
+      },
+      {
+        "path": "crates/tria-wgpu/src/gpu.rs",
+        "mode": "100644",
+        "blob": "1c4e7b5581c22f5fd6244266b7d245bb07ae3d78",
+        "sha256": "84dc28614e00d4c27322526533519a062665d9998253e19e27a84fff3011f032",
+        "bytes": 158714
+      },
+      {
+        "path": "crates/tria-wgpu/src/pipeline.rs",
+        "mode": "100644",
+        "blob": "3033d468be1998905951351462addf30d60a389e",
+        "sha256": "5bd319d9461b790084a2c9600489c2c9feebce6446a888ed179d61515acb8752",
+        "bytes": 64253
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs",
+        "mode": "100644",
+        "blob": "df360ed2b07d349b83ec30e31c5985a2f0e2ae22",
+        "sha256": "aef5be88309c9f4cad747b2ae1883a4dcef0902e2ad3504becc777431b22dd08",
+        "bytes": 20334
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r36_mirrored_tangent_zero_hand.rs",
+        "mode": "100644",
+        "blob": "6ef5de6453995b07c64ab9d33444f41ec0ad7f7d",
+        "sha256": "33839143e1c03e628ecae3316c8a486c414c352d00dd1a798d44c49fd0cb2393",
+        "bytes": 7065
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r24_signed_normal_scale.rs",
+        "mode": "100644",
+        "blob": "43a416a66336ef5001e13f523cec8e486cdbe925",
+        "sha256": "79648e64bd7c145e1edaed4492c9717dfd9d83e292b83cfc0e52e13dc1bcb40d",
+        "bytes": 4067
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r9_morph_weight_gpu.rs",
+        "mode": "100644",
+        "blob": "4516a309f67eaaf8124c2d9fe75ca9ab5885a061",
+        "sha256": "8eaa67dcfce9a6878f89085eabd20a24a596e1715308dfbd21c03aaf76605f58",
+        "bytes": 5887
+      },
+      {
+        "path": "crates/tria-wgpu/tests/tangent_morph_gpu.rs",
+        "mode": "100644",
+        "blob": "08ee7d98dd1749759bc9af37e8f6a0377c9a1ec2",
+        "sha256": "1254c453f0d129f46d18a523083fc6d9cf8996497ff176cbce8bce8a656894a7",
+        "bytes": 3413
+      },
+      {
+        "path": "crates/tria-wgpu/tests/wave0_webgl2_spike.rs",
+        "mode": "100644",
+        "blob": "8dc11f7c5851fe25d733c3aca33ef5760de6dff2",
+        "sha256": "72809d0e9e72a388183c7b296567653b54e11920a0dfe4570c87103b95c9ce45",
+        "bytes": 15550
+      },
+      {
+        "path": "crates/tria-render/Cargo.toml",
+        "mode": "100644",
+        "blob": "307f894c0f2deabbc69387ef57717b21e70f2c21",
+        "sha256": "fee674d47406c3d3fbc1e17d5ebaeb6ac95ac14d7c7e106a31d08378a5796417",
+        "bytes": 434
+      },
+      {
+        "path": "crates/tria-wgpu/Cargo.toml",
+        "mode": "100644",
+        "blob": "be412807a24d3e250d0d7bca5e400c9822af7ec8",
+        "sha256": "c6f6e40845abd6a455d6b502c1560e0d3233538cf376eb5ab4911f85a114c348",
+        "bytes": 1572
+      },
+      {
+        "path": "Cargo.lock",
+        "mode": "100644",
+        "blob": "37d8ea46bd04722b3434788a4f4f0ecd7fb4065d",
+        "sha256": "b20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90",
+        "bytes": 17092
+      },
+      {
+        "path": "crates/tria-wgpu/Cargo.lock",
+        "mode": "100644",
+        "blob": "66625b6c2c38baaaad6b7d8ad09fb74d5a9210bc",
+        "sha256": "29d4e15656a17500f46ab128143ee09322c689378b7df6da1e198136079eaf29",
+        "bytes": 68352
+      },
+      {
+        "path": "docs/MIRRORED_MODEL_TANGENT_HAND.md",
+        "mode": "100644",
+        "blob": "ea6083825ed94b428c19d79486e3e6ec02017ee4",
+        "sha256": "b2793eca39bbd7577d3ee6cbd6047d415bce339f15050ef863b8370bccabda0e",
+        "bytes": 4472
+      }
+    ],
+    "formatted": "e337765220726411c5615c84a5a02bae7c6471a9",
+    "formatted_tree": "95ecc7814740ac221925445da1af19c1f434ebfe",
+    "formatter_paths": [
+      {
+        "path": "crates/tria-render/src/raster.rs",
+        "mode": "100644",
+        "old_blob": "4ed5585c94d99d72122f0013a8ed6fa21763e39a",
+        "old_sha256": "d66d3b81601e5872ac43675fc4f0332369c01baf49e6065f24d6490b8fc05d3e",
+        "blob": "2db7f0ba70205627a56a857fa4bddb3c1efa321b",
+        "sha256": "7c613798af27900babf281145c9075b64449fbb9825b1d71559119d053952b36",
+        "bytes": 151537
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs",
+        "mode": "100644",
+        "old_blob": "df360ed2b07d349b83ec30e31c5985a2f0e2ae22",
+        "old_sha256": "aef5be88309c9f4cad747b2ae1883a4dcef0902e2ad3504becc777431b22dd08",
+        "blob": "d3a2fd9bcb9a11f66fbf6a1d9a1984e5e4174b53",
+        "sha256": "cb7dbe79a90b1438df98b5f42a5c31c6546895882433906e2243297d40390690",
+        "bytes": 20230
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r36_mirrored_tangent_zero_hand.rs",
+        "mode": "100644",
+        "old_blob": "6ef5de6453995b07c64ab9d33444f41ec0ad7f7d",
+        "old_sha256": "33839143e1c03e628ecae3316c8a486c414c352d00dd1a798d44c49fd0cb2393",
+        "blob": "e5c44f9bb73547c8177b332cbd252d462c2b173c",
+        "sha256": "cce282a8ea44dce8312b7882bab81e4ea2c32c507da6b0a72579ceb75fecfb88",
+        "bytes": 7137
+      }
+    ],
+    "format_hunks": [
+      {
+        "path": "crates/tria-render/src/raster.rs",
+        "line": 3057,
+        "from": "                let count = mesh.vertices().len();\n                mesh.set_tangents(Some(vec![[1.0, 0.0, 0.0, hand]; count]))\n                    .unwrap();\n                let draw = Draw::new(node, Arc::new(mesh), Arc::new(Material::default()), model)\n                    .unwrap();\n                let screen = ScreenMesh::new(&frame, &draw, Mat4::IDENTITY, [64, 64]).unwrap();\n                let expected = if reflected && hand != 0.0 { -hand } else { hand };\n                assert!(screen.corners.iter().all(|c| {\n                    c.tangent[..3] == [sx, 0.0, 0.0]\n                        && c.tangent[3].to_bits() == expected.to_bits()\n",
+        "to": "                let count = mesh.vertices().len();\n                mesh.set_tangents(Some(vec![[1.0, 0.0, 0.0, hand]; count]))\n                    .unwrap();\n                let draw =\n                    Draw::new(node, Arc::new(mesh), Arc::new(Material::default()), model).unwrap();\n                let screen = ScreenMesh::new(&frame, &draw, Mat4::IDENTITY, [64, 64]).unwrap();\n                let expected = if reflected && hand != 0.0 {\n                    -hand\n                } else {\n                    hand\n                };\n                assert!(screen.corners.iter().all(|c| {\n                    c.tangent[..3] == [sx, 0.0, 0.0]\n                        && c.tangent[3].to_bits() == expected.to_bits()\n"
+      },
+      {
+        "path": "crates/tria-render/src/raster.rs",
+        "line": 3069,
+        "from": "            }\n            let mesh = MeshData::plane(1.0, 1.0).unwrap();\n            assert!(mesh.tangents().is_none());\n            let draw = Draw::new(node, Arc::new(mesh), Arc::new(Material::default()), model)\n                .unwrap();\n            let screen = ScreenMesh::new(&frame, &draw, Mat4::IDENTITY, [64, 64]).unwrap();\n            assert!(screen.corners.iter().all(|c| c.tangent[3].to_bits() == 0));\n        }\n",
+        "to": "            }\n            let mesh = MeshData::plane(1.0, 1.0).unwrap();\n            assert!(mesh.tangents().is_none());\n            let draw =\n                Draw::new(node, Arc::new(mesh), Arc::new(Material::default()), model).unwrap();\n            let screen = ScreenMesh::new(&frame, &draw, Mat4::IDENTITY, [64, 64]).unwrap();\n            assert!(screen.corners.iter().all(|c| c.tangent[3].to_bits() == 0));\n        }\n"
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs",
+        "line": 321,
+        "from": "    let ref_diff = actual.color_diff(correct);\n    let legacy_diff = actual.color_diff(old_sign);\n    let separation = correct.color_diff(old_sign);\n    assert!(separation > 0, \"independent bases must be visually different\");\n    match kind {\n        Appearance::Normal => {\n            normal_code(correct, expected_center);\n",
+        "to": "    let ref_diff = actual.color_diff(correct);\n    let legacy_diff = actual.color_diff(old_sign);\n    let separation = correct.color_diff(old_sign);\n    assert!(\n        separation > 0,\n        \"independent bases must be visually different\"\n    );\n    match kind {\n        Appearance::Normal => {\n            normal_code(correct, expected_center);\n"
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs",
+        "line": 409,
+        "from": "    );\n}\n\nfn run_cases(\n    mode: &str,\n    render: &mut impl FnMut(&Frame) -> Capture,\n    failures: &mut Vec<String>,\n) {\n    let node = Scene::new()\n        .add_root(Node::new(\"static tangent parity\"))\n        .unwrap();\n",
+        "to": "    );\n}\n\nfn run_cases(mode: &str, render: &mut impl FnMut(&Frame) -> Capture, failures: &mut Vec<String>) {\n    let node = Scene::new()\n        .add_root(Node::new(\"static tangent parity\"))\n        .unwrap();\n"
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs",
+        "line": 465,
+        "from": "            // A second actual ordinary PBR image witness with the same\n            // independent geometry and positive directional contrast.\n            let pbr = material(Appearance::Pbr, &map);\n            let actual_frame = frame(\n                case,\n                hand,\n                Bake::Model,\n                Appearance::Pbr,\n                pbr.clone(),\n                node,\n            );\n            let reference_frame = frame(\n                case,\n                hand,\n",
+        "to": "            // A second actual ordinary PBR image witness with the same\n            // independent geometry and positive directional contrast.\n            let pbr = material(Appearance::Pbr, &map);\n            let actual_frame = frame(case, hand, Bake::Model, Appearance::Pbr, pbr.clone(), node);\n            let reference_frame = frame(\n                case,\n                hand,\n"
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r36_mirrored_tangent_zero_hand.rs",
+        "line": 137,
+        "from": "            let green = actual.pixel(32, 32)[1];\n            assert_eq!(\n                green,\n                if hand.is_some() { zero_green } else { absent_green }\n            );\n            rows.push((name, actual, green));\n        }\n",
+        "to": "            let green = actual.pixel(32, 32)[1];\n            assert_eq!(\n                green,\n                if hand.is_some() {\n                    zero_green\n                } else {\n                    absent_green\n                }\n            );\n            rows.push((name, actual, green));\n        }\n"
+      }
+    ]
+  },
+  "original_baselines": {
+    "cpu": "../r36-guarded-native-baselines/tria-r36-render-cpu-baseline.zip",
+    "gpu": "../r36-guarded-native-baselines/tria-r36-render-gpu-baseline.zip",
+    "cpu_sha": "dfa5f8b69ca2c99717829c92170e9013ed516c521cb5eb41920ca8c8fac43b46",
+    "gpu_sha": "6cbdd50282ea1d595f592d6495b23026dc87c8ba6703eb8c7cd59963504216b7"
+  },
+  "independent_audit": {
+    "primary_markers_host_exact": true,
+    "primary_count": 109,
+    "zero_markers_host_exact": true,
+    "zero_count": 29,
+    "hash": "73d2cc7d728cd10699cd1a987f5c7ac34358d769722941d0f82baedb7e9f9d74",
+    "members": 44,
+    "manifest": 43,
+    "receipt": "f05c002e47f5353c6958ed17353b4d5d916b5f112f5f9a3e9bc0dc5ab801d42c",
+    "primary_cpu": {
+      "receipt": "378d2c405d8602f21052477ca20e741b3387b8cc194822cdb51d6aab64d65455",
+      "log": "ac92ad9344a1fee87316bc15a190e16046a190c2a2bc42715cf86a4706ce5ae1"
+    },
+    "primary_gpu": {
+      "receipt": "e01ff11c8f73a7beb3796cac4f697b872f9f601a6849d62528c0acd8b18552c7",
+      "log": "366c8109c45176bf93f32003629a5c4308c110ef17bf9e81d549cd9f65334f6e"
+    },
+    "rc": {
+      "cpu": 0,
+      "gpu": 0,
+      "zero-cpu": 0,
+      "zero-gpu": 0,
+      "cpu-lib": 0,
+      "gpu-lib": 0,
+      "signed-scale": 0,
+      "small-morph": 0,
+      "tangent-morph": 0,
+      "shader-es300": 0,
+      "clippy-render": 0,
+      "clippy-gpu": 0,
+      "fmt-render": 1,
+      "fmt-gpu": 1
+    }
+  },
+  "wrapper_replay": {
+    "receipt": {
+      "tested_source": "51565f47e290a3a2c821beaf758c24b8a7e6df45",
+      "source_tree": "00d53f5b10bb6ef293139861c822ee04658bb258",
+      "rc": {
+        "cpu": 0,
+        "gpu": 0,
+        "zero-cpu": 0,
+        "zero-gpu": 0,
+        "cpu-lib": 0,
+        "gpu-lib": 0,
+        "signed-scale": 0,
+        "small-morph": 0,
+        "tangent-morph": 0,
+        "shader-es300": 0,
+        "clippy-render": 0,
+        "clippy-gpu": 0,
+        "fmt-render": 1,
+        "fmt-gpu": 1
+      },
+      "cpu_lib": [
+        "95",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "gpu_lib": [
+        "42",
+        "0",
+        "15",
+        "0",
+        "0"
+      ],
+      "cpu_lib_named": [
+        "raster::tests::mirrored_model_flips_nonzero_tangent_hand_and_preserves_zero_bits",
+        "raster::tests::textured_particle_center_range_preserves_exact_half_open_edges",
+        "raster::tests::textured_particle_center_range_clips_large_finite_bounds",
+        "raster::tests::perspective_splat_sort_depth_is_not_the_radius_clamp",
+        "software::tests::cpu_reference_renders_multilight_physical_csm_splats_particles_lines_and_tonemap"
+      ],
+      "r24_signed_scale": [
+        [
+          "WebGpuFull",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGl2Downlevel",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ]
+      ],
+      "r9_morph": [
+        "Vulkan · 1×",
+        "Vulkan · Tier1"
+      ],
+      "tangent_morph": true,
+      "shader_summary": [
+        "6",
+        "0",
+        "0",
+        "0",
+        "0"
+      ],
+      "shader_tests": [
+        "probe_a_csm_depth_2d_array_es300_webgl",
+        "probe_b_live_shaders_and_depth_msaa_es300_webgl",
+        "probe_c_data_texture_load_es300_webgl",
+        "styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback",
+        "validate_all_six_live_wgsl_shaders_with_naga",
+        "wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets"
+      ],
+      "wgsl": [
+        [
+          "clustered_pbr_v5.wgsl",
+          "47557"
+        ],
+        [
+          "csm_shadow_v5.wgsl",
+          "6167"
+        ],
+        [
+          "gaussian_splat_v5.wgsl",
+          "1611"
+        ],
+        [
+          "particles_v4.wgsl",
+          "1755"
+        ],
+        [
+          "post_v4.wgsl",
+          "16598"
+        ],
+        [
+          "primitives.wgsl",
+          "1869"
+        ]
+      ],
+      "es300": [
+        [
+          "pbr_tier1::vs_main",
+          "1",
+          "4",
+          "0",
+          "25569"
+        ],
+        [
+          "pbr_tier1::fs_main",
+          "3",
+          "12",
+          "0",
+          "51873"
+        ],
+        [
+          "pbr_tier1::fs_selection",
+          "0",
+          "2",
+          "0",
+          "19247"
+        ],
+        [
+          "pbr_tier1::fs_primitive",
+          "0",
+          "1",
+          "0",
+          "19169"
+        ],
+        [
+          "csm_tier1::vs_csm_depth",
+          "2",
+          "5",
+          "0",
+          "10194"
+        ],
+        [
+          "csm_tier1::fs_csm_depth",
+          "0",
+          "1",
+          "0",
+          "2580"
+        ],
+        [
+          "post_tier1::vs_fullscreen",
+          "0",
+          "0",
+          "0",
+          "5084"
+        ],
+        [
+          "post_tier1::fs_bloom_downsample",
+          "1",
+          "1",
+          "0",
+          "6851"
+        ],
+        [
+          "post_tier1::fs_bloom_upsample",
+          "1",
+          "1",
+          "0",
+          "6469"
+        ],
+        [
+          "post_tier1::fs_ssao_blur",
+          "1",
+          "1",
+          "0",
+          "6550"
+        ],
+        [
+          "post_tier1::fs_main",
+          "1",
+          "4",
+          "0",
+          "9312"
+        ],
+        [
+          "post_tier1::fs_fxaa",
+          "1",
+          "1",
+          "0",
+          "7911"
+        ],
+        [
+          "particles_v4::vs_main",
+          "1",
+          "0",
+          "0",
+          "1498"
+        ],
+        [
+          "particles_v4::fs_main",
+          "1",
+          "1",
+          "0",
+          "1367"
+        ],
+        [
+          "gaussian_splat_v5::vs_splat",
+          "1",
+          "0",
+          "0",
+          "1558"
+        ],
+        [
+          "gaussian_splat_v5::fs_splat",
+          "0",
+          "0",
+          "0",
+          "973"
+        ],
+        [
+          "primitives::vs_debug_line",
+          "1",
+          "0",
+          "0",
+          "1332"
+        ],
+        [
+          "primitives::fs_debug_line",
+          "0",
+          "0",
+          "0",
+          "867"
+        ],
+        [
+          "primitives::vs_custom",
+          "1",
+          "0",
+          "0",
+          "2278"
+        ]
+      ],
+      "note": "Exact full wrapper receipt in original ZIP; independently regenerated byte-identical SHA above, not duplicated here"
+    },
+    "guard": "import hashlib\nimport json\nimport pathlib\nimport re\nimport sys\n\nroot=pathlib.Path(sys.argv[1])\nnames=(\"cpu\",\"gpu\",\"zero-cpu\",\"zero-gpu\",\"cpu-lib\",\"gpu-lib\",\n       \"signed-scale\",\"small-morph\",\"tangent-morph\",\"shader-es300\",\n       \"clippy-render\",\"clippy-gpu\",\"fmt-render\",\"fmt-gpu\")\nrc_lines=(root/\"rc.txt\").read_text().splitlines()\nrc={k:int(v) for k,v in (l.split(\"=\",1) for l in rc_lines)}\nassert len(rc_lines)==len(names) and set(rc)==set(names)\ndef log(name):\n    return (root/(name+\".log\")).read_text()\ndef passed(name):\n    s=log(name)\n    assert rc[name]==0 and \"NOT RUN\" not in s and \"test result: FAILED\" not in s, name\n    return s\ndef summary(name,count,ignored=0,filtered=None):\n    s=passed(name)\n    result=re.findall(r\"(?m)^test result: ok\\. (\\d+) passed; (\\d+) failed; (\\d+) ignored; (\\d+) measured; (\\d+) filtered out; finished in [0-9.]+s\\s*$\",s)\n    assert len(result)==1 and result[0][:4]==(str(count),\"0\",str(ignored),\"0\"),(name,result)\n    if filtered is not None:\n        assert result[0][4]==str(filtered),(name,result)\n    return result[0]\ndef named(name,test,filtered):\n    assert re.findall(r\"(?m)^test (\\w+) \\.\\.\\.\",passed(name))==[test],(name,test)\n    return summary(name,1,0,filtered)\n\nguard=(root/\"renderer-guard.py\").read_bytes()\nassert hashlib.sha256(guard).hexdigest()==\"c7adb8c9c3a7760766cdd88ae2ab7dac1e71d51b5adce9d499d8936f6834a78f\"\nspace={\"__name__\":\"strict_correction_guard\"}\nexec(compile(guard,\"<exact original renderer guard>\",\"exec\"),space)\nmain={}\nfor name in (\"cpu\",\"gpu\"):\n    actual=space[\"classify\"](log(name),rc[name],name==\"gpu\")\n    assert json.dumps(actual,indent=2)+\"\\n\"==(root/(name+\"-classification.json\")).read_text(),name\n    n=1 if name==\"cpu\" else 3\n    assert actual[\"status\"]==\"confirmed_no_gap\" and rc[name]==0,actual\n    assert (actual[\"witnesses\"],actual[\"controls\"],actual[\"differing\"],len(actual[\"adapters\"]))==(8*n,18*n,0,0 if n==1 else 3)\n    assert all(x[\"reference_diff\"]==0 and x[\"legacy_diff\"]==x[\"separation\"]==1024 for x in actual[\"witness_rows\"])\n    main[name]=actual\nprint(\"R36_CORRECTED_TANGENT_EXACT cpu_witnesses=8 cpu_controls=18 gpu_witnesses=24 gpu_controls=54 adapters=3\")\n\nMODES={(\"WebGpuFull\",\"1\"),(\"WebGpuFull\",\"4\"),(\"WebGl2Downlevel\",\"1\")}\nMODE=r\"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])\"\nzero={}\nfor kind in (\"cpu\",\"gpu\"):\n    name=\"zero-\"+kind\n    named(name,kind+\"_mirrored_zero_or_absent_tangent_hand_preserves_existing_behavior\",1)\n    s=passed(name)\n    modes={\"CPU\"} if kind==\"cpu\" else {f\"GPU {t} samples={a}\" for t,a in MODES}\n    rows=re.findall(\n        r\"R36_ZERO_HAND_CONTROL \"+MODE+r\" case=(mirror_x|mirror_y) hand=(plus_zero|minus_zero|absent)\"\n        r\" coverage=1024 reference_diff=0 depth=(exact|na) green=(\\d+) zero_pair_exact=true\",s)\n    expected={(mode,case,hand) for mode in modes for case in (\"mirror_x\",\"mirror_y\")\n              for hand in (\"plus_zero\",\"minus_zero\",\"absent\")}\n    assert len(rows)==len(expected) and {x[:3]for x in rows}==expected,(name,rows)\n    assert s.count(\"R36_ZERO_HAND_CONTROL \")==len(rows)\n    for mode,case,hand,depth,green in rows:\n        target=230 if (case==\"mirror_x\")==(hand==\"absent\") else 25\n        assert int(green)==target and depth==(\"exact\" if kind==\"cpu\" else \"na\"),(mode,case,hand,green,depth)\n    ad=re.findall(\n        r\"R36_ZERO_HAND_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\\S+) (AdapterInfo \\{[^\\n]+\\})\",s)\n    assert len(ad)==(3 if kind==\"gpu\" else 0) and {x[:2]for x in ad}==(MODES if kind==\"gpu\" else set()),ad\n    assert s.count(\"R36_ZERO_HAND_ADAPTER \")==len(ad)\n    assert all(h==\"Rgba16Float\" and \"device_type: Cpu\"in a and \"backend: Vulkan\"in a and 'driver: \"llvmpipe\"'in a for _,_,h,a in ad)\n    assert re.findall(r\"R36_ZERO_HAND_SUMMARY (CPU|GPU) controls=(\\d+)\",s)==[(kind.upper(),str(len(expected)))]\n    zero[kind]={\"rows\":rows,\"adapters\":ad}\nprint(\"R36_CORRECTED_ZERO_HAND_EXACT cpu_controls=6 gpu_controls=18 adapters=3\")\n\nlib_cpu=summary(\"cpu-lib\",95,0,0)\nlib_gpu=summary(\"gpu-lib\",42,15,0)\nrequired_cpu=[\n    \"raster::tests::mirrored_model_flips_nonzero_tangent_hand_and_preserves_zero_bits\",\n    \"raster::tests::textured_particle_center_range_preserves_exact_half_open_edges\",\n    \"raster::tests::textured_particle_center_range_clips_large_finite_bounds\",\n    \"raster::tests::perspective_splat_sort_depth_is_not_the_radius_clamp\",\n    \"software::tests::cpu_reference_renders_multilight_physical_csm_splats_particles_lines_and_tonemap\",\n]\nassert all(passed(\"cpu-lib\").count(\"test \"+t+\" ... ok\")==1 for t in required_cpu),required_cpu\nassert \"custom_and_splat_vertex_records_match_expected_sizes ... ok\" in passed(\"gpu-lib\")\nnamed(\"signed-scale\",\"signed_normal_scale_matches_complemented_texture_and_preserves_zero\",0)\nr24=re.findall(r\"GPU signed normal scale (WebGpuFull|WebGl2Downlevel), adapter (AdapterInfo \\{[^\\n]+\\})\",passed(\"signed-scale\"))\nassert len(r24)==2 and {t for t,_ in r24}=={\"WebGpuFull\",\"WebGl2Downlevel\"},r24\nassert all(\"device_type: Cpu\"in a and \"backend: Vulkan\"in a and 'driver: \"llvmpipe\"'in a for _,a in r24)\nnamed(\"small-morph\",\"small_nonzero_morphs_match_baked_color_normal_tangent_and_shadow\",0)\nmorph=re.findall(r\"tiny morph color and shadow exact on ([^\\n]+)\",passed(\"small-morph\"))\nassert sorted(morph)==sorted([\"Vulkan · 1×\",\"Vulkan · Tier1\"]),morph\nnamed(\"tangent-morph\",\"tangent_only_morph_matches_cpu_baked_reference_on_gpu\",0)\nprint(\"R36_CORRECTED_PRIOR_NATIVE_EXACT cpu_lib=95 gpu_lib=42 ignored=15 signed_scale=2 small_morph=2 tangent_morph=1\")\n\nshader_summary=summary(\"shader-es300\",6,0,0)\nshader=passed(\"shader-es300\")\nshader_tests=re.findall(r\"(?m)^test (\\w+) \\.\\.\\.\",shader)\nexpected_shader={\n \"styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback\",\n \"validate_all_six_live_wgsl_shaders_with_naga\",\n \"probe_a_csm_depth_2d_array_es300_webgl\",\n \"probe_b_live_shaders_and_depth_msaa_es300_webgl\",\n \"probe_c_data_texture_load_es300_webgl\",\n \"wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets\",\n}\nassert len(shader_tests)==6 and set(shader_tests)==expected_shader\nwgsl=re.findall(r\"\\[WGSL OK\\] (\\w+\\.wgsl) \\((\\d+) bytes\\)\",shader)\nassert len(wgsl)==6 and {n for n,_ in wgsl}=={\n \"clustered_pbr_v5.wgsl\",\"csm_shadow_v5.wgsl\",\"gaussian_splat_v5.wgsl\",\n \"particles_v4.wgsl\",\"post_v4.wgsl\",\"primitives.wgsl\"}\nassert all(int(b)>0 for _,b in wgsl)\nes=re.findall(r\"\\[TIER1 ES300 OK\\] (\\w+::\\w+) \\(ubos=(\\d+), tex=(\\d+), storage=(\\d+), glsl=(\\d+) B\\)\",shader)\nexpected_es=[\n \"pbr_tier1::vs_main\",\"pbr_tier1::fs_main\",\"pbr_tier1::fs_selection\",\"pbr_tier1::fs_primitive\",\n \"csm_tier1::vs_csm_depth\",\"csm_tier1::fs_csm_depth\",\"post_tier1::vs_fullscreen\",\n \"post_tier1::fs_bloom_downsample\",\"post_tier1::fs_bloom_upsample\",\"post_tier1::fs_ssao_blur\",\n \"post_tier1::fs_main\",\"post_tier1::fs_fxaa\",\"particles_v4::vs_main\",\"particles_v4::fs_main\",\n \"gaussian_splat_v5::vs_splat\",\"gaussian_splat_v5::fs_splat\",\"primitives::vs_debug_line\",\n \"primitives::fs_debug_line\",\"primitives::vs_custom\"]\nassert [x[0]for x in es]==expected_es and shader.count(\"[TIER1 ES300 OK]\")==19\nassert all(int(u)<=11 and int(t)<=16 and int(st)==0 and int(b)>0 for _,u,t,st,b in es)\nprint(\"R36_CORRECTED_SHADER_EXACT wgsl=6 es300_entries=19 tests=6\")\nreceipt={\n \"tested_source\":\"51565f47e290a3a2c821beaf758c24b8a7e6df45\",\n \"source_tree\":\"00d53f5b10bb6ef293139861c822ee04658bb258\",\n \"rc\":rc,\"main\":main,\"zero\":zero,\"cpu_lib\":lib_cpu,\"gpu_lib\":lib_gpu,\n \"cpu_lib_named\":required_cpu,\"r24_signed_scale\":r24,\"r9_morph\":morph,\"tangent_morph\":True,\n \"shader_summary\":shader_summary,\"shader_tests\":shader_tests,\"wgsl\":wgsl,\"es300\":es,\n \"scope\":\"native static authored nonzero model mirror tangent sign, exact same-backend baked controls and zero-hand compatibility; no cull/skin/ABI, physical GPU/browser or performance claim\",\n}\n(root/\"correction-receipt.json\").write_text(json.dumps(receipt,indent=2)+\"\\n\")\nassert rc==dict.fromkeys(names,0),rc\nprint(\"R36_CORRECTED_SCOPED_GATES_GREEN\")\n",
+    "guard_sha256": "2c904f1d6cc32f73a81493561088d83203ad54b86576d4f9b247af2041f3a8c4",
+    "receipt_sha256": "f05c002e47f5353c6958ed17353b4d5d916b5f112f5f9a3e9bc0dc5ab801d42c",
+    "exact": true,
+    "rc": 1,
+    "markers": [
+      "R36_CORRECTED_TANGENT_EXACT cpu_witnesses=8 cpu_controls=18 gpu_witnesses=24 gpu_controls=54 adapters=3",
+      "R36_CORRECTED_ZERO_HAND_EXACT cpu_controls=6 gpu_controls=18 adapters=3",
+      "R36_CORRECTED_PRIOR_NATIVE_EXACT cpu_lib=95 gpu_lib=42 ignored=15 signed_scale=2 small_morph=2 tangent_morph=1",
+      "R36_CORRECTED_SHADER_EXACT wgsl=6 es300_entries=19 tests=6",
+      "AssertionError: {'cpu': 0, 'gpu': 0, 'zero-cpu': 0, 'zero-gpu': 0, 'cpu-lib': 0, 'gpu-lib': 0, 'signed-scale': 0, 'small-morph': 0, 'tangent-morph': 0, 'shader-es300': 0, 'clippy-render': 0, 'clippy-gpu': 0, 'fmt-render': 1, 'fmt-gpu': 1}"
+    ]
+  },
+  "primary_receipt_replay": {
+    "cpu": {
+      "classification": {
+        "status": "confirmed_no_gap",
+        "controls": 18,
+        "witnesses": 8,
+        "differing": 0,
+        "adapters": [],
+        "cargo_exit": 0,
+        "summary": [
+          "ok",
+          "1",
+          "0",
+          "0",
+          "0",
+          "1"
+        ],
+        "scope": "static ordinary authored mirrored tangent frame; CPU and independent actual software Vulkan, no skin/culling/general parity/performance"
+      },
+      "receipt_sha256": "378d2c405d8602f21052477ca20e741b3387b8cc194822cdb51d6aab64d65455",
+      "log_sha256": "ac92ad9344a1fee87316bc15a190e16046a190c2a2bc42715cf86a4706ce5ae1",
+      "markers": [
+        "R36_TANGENT_CONTROL CPU case=identity hand=+1 kind=Normal coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[128, 230, 204, 255]",
+        "R36_TANGENT_CONTROL CPU case=positive_nonuniform hand=+1 kind=Normal coverage=1152 reference_diff=0 depth=exact pick=exact worker=exact center=[128, 230, 204, 255]",
+        "R36_TANGENT_WITNESS CPU case=mirror_x hand=+1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=exact pick=exact worker=exact actual=[127, 230, 204, 255] expected=[127, 230, 204, 255] legacy=[127, 25, 204, 255]",
+        "R36_TANGENT_WITNESS CPU case=mirror_x hand=+1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=exact pick=exact worker=exact actual=[229, 209, 161, 255] expected=[229, 209, 161, 255] legacy=[56, 51, 36, 255]",
+        "R36_TANGENT_CONTROL CPU case=mirror_x hand=+1 kind=NoMap coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[128, 128, 255, 255]",
+        "R36_TANGENT_CONTROL CPU case=mirror_x hand=+1 kind=ZeroScale coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[128, 128, 255, 255]",
+        "R36_TANGENT_CONTROL CPU case=mirror_x hand=+1 kind=Fallback coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[127, 25, 204, 255]",
+        "R36_TANGENT_WITNESS CPU case=mirror_y hand=+1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=exact pick=exact worker=exact actual=[128, 25, 204, 255] expected=[128, 25, 204, 255] legacy=[128, 230, 204, 255]",
+        "R36_TANGENT_WITNESS CPU case=mirror_y hand=+1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=exact pick=exact worker=exact actual=[56, 51, 36, 255] expected=[56, 51, 36, 255] legacy=[229, 209, 161, 255]",
+        "R36_TANGENT_CONTROL CPU case=mirror_y hand=+1 kind=NoMap coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[128, 128, 255, 255]",
+        "R36_TANGENT_CONTROL CPU case=mirror_y hand=+1 kind=ZeroScale coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[128, 128, 255, 255]",
+        "R36_TANGENT_CONTROL CPU case=mirror_y hand=+1 kind=Fallback coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[128, 230, 204, 255]",
+        "R36_TANGENT_CONTROL CPU case=double_mirror hand=+1 kind=Normal coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[127, 25, 204, 255]",
+        "R36_TANGENT_CONTROL CPU case=identity hand=-1 kind=Normal coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[128, 25, 204, 255]",
+        "R36_TANGENT_CONTROL CPU case=positive_nonuniform hand=-1 kind=Normal coverage=1152 reference_diff=0 depth=exact pick=exact worker=exact center=[128, 25, 204, 255]",
+        "R36_TANGENT_WITNESS CPU case=mirror_x hand=-1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=exact pick=exact worker=exact actual=[127, 25, 204, 255] expected=[127, 25, 204, 255] legacy=[127, 230, 204, 255]",
+        "R36_TANGENT_WITNESS CPU case=mirror_x hand=-1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=exact pick=exact worker=exact actual=[56, 51, 36, 255] expected=[56, 51, 36, 255] legacy=[229, 209, 161, 255]",
+        "R36_TANGENT_CONTROL CPU case=mirror_x hand=-1 kind=NoMap coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[128, 128, 255, 255]",
+        "R36_TANGENT_CONTROL CPU case=mirror_x hand=-1 kind=ZeroScale coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[128, 128, 255, 255]",
+        "R36_TANGENT_CONTROL CPU case=mirror_x hand=-1 kind=Fallback coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[127, 230, 204, 255]",
+        "R36_TANGENT_WITNESS CPU case=mirror_y hand=-1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=exact pick=exact worker=exact actual=[128, 230, 204, 255] expected=[128, 230, 204, 255] legacy=[128, 25, 204, 255]",
+        "R36_TANGENT_WITNESS CPU case=mirror_y hand=-1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=exact pick=exact worker=exact actual=[229, 209, 161, 255] expected=[229, 209, 161, 255] legacy=[56, 51, 36, 255]",
+        "R36_TANGENT_CONTROL CPU case=mirror_y hand=-1 kind=NoMap coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[128, 128, 255, 255]",
+        "R36_TANGENT_CONTROL CPU case=mirror_y hand=-1 kind=ZeroScale coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[128, 128, 255, 255]",
+        "R36_TANGENT_CONTROL CPU case=mirror_y hand=-1 kind=Fallback coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[128, 25, 204, 255]",
+        "R36_TANGENT_CONTROL CPU case=double_mirror hand=-1 kind=Normal coverage=1024 reference_diff=0 depth=exact pick=exact worker=exact center=[127, 230, 204, 255]",
+        "R36_TANGENT_SUMMARY CPU witnesses=8 controls=18 differing=0"
+      ],
+      "exact_independent_original_baseline_comparison": true
+    },
+    "gpu": {
+      "classification": {
+        "status": "confirmed_no_gap",
+        "controls": 54,
+        "witnesses": 24,
+        "differing": 0,
+        "adapters": [
+          [
+            "WebGpuFull",
+            "1",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ],
+          [
+            "WebGpuFull",
+            "4",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ],
+          [
+            "WebGl2Downlevel",
+            "1",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ]
+        ],
+        "cargo_exit": 0,
+        "summary": [
+          "ok",
+          "1",
+          "0",
+          "0",
+          "0",
+          "1"
+        ],
+        "scope": "static ordinary authored mirrored tangent frame; CPU and independent actual software Vulkan, no skin/culling/general parity/performance"
+      },
+      "receipt_sha256": "e01ff11c8f73a7beb3796cac4f697b872f9f601a6849d62528c0acd8b18552c7",
+      "log_sha256": "366c8109c45176bf93f32003629a5c4308c110ef17bf9e81d549cd9f65334f6e",
+      "markers": [
+        "R36_TANGENT_ADAPTER WebGpuFull samples=1 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=identity hand=+1 kind=Normal coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[128, 230, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=positive_nonuniform hand=+1 kind=Normal coverage=1152 reference_diff=0 depth=na pick=na worker=na center=[128, 230, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=1 case=mirror_x hand=+1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[127, 230, 204, 255] expected=[127, 230, 204, 255] legacy=[127, 25, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=1 case=mirror_x hand=+1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[229, 209, 161, 255] expected=[229, 209, 161, 255] legacy=[56, 51, 36, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=mirror_x hand=+1 kind=NoMap coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=mirror_x hand=+1 kind=ZeroScale coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=mirror_x hand=+1 kind=Fallback coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 25, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=1 case=mirror_y hand=+1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[128, 25, 204, 255] expected=[128, 25, 204, 255] legacy=[128, 230, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=1 case=mirror_y hand=+1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[56, 51, 36, 255] expected=[56, 51, 36, 255] legacy=[229, 209, 161, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=mirror_y hand=+1 kind=NoMap coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=mirror_y hand=+1 kind=ZeroScale coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=mirror_y hand=+1 kind=Fallback coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[128, 230, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=double_mirror hand=+1 kind=Normal coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 25, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=identity hand=-1 kind=Normal coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[128, 25, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=positive_nonuniform hand=-1 kind=Normal coverage=1152 reference_diff=0 depth=na pick=na worker=na center=[128, 25, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=1 case=mirror_x hand=-1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[127, 25, 204, 255] expected=[127, 25, 204, 255] legacy=[127, 230, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=1 case=mirror_x hand=-1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[56, 51, 36, 255] expected=[56, 51, 36, 255] legacy=[229, 209, 161, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=mirror_x hand=-1 kind=NoMap coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=mirror_x hand=-1 kind=ZeroScale coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=mirror_x hand=-1 kind=Fallback coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 230, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=1 case=mirror_y hand=-1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[128, 230, 204, 255] expected=[128, 230, 204, 255] legacy=[128, 25, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=1 case=mirror_y hand=-1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[229, 209, 161, 255] expected=[229, 209, 161, 255] legacy=[56, 51, 36, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=mirror_y hand=-1 kind=NoMap coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=mirror_y hand=-1 kind=ZeroScale coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=mirror_y hand=-1 kind=Fallback coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[128, 25, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=1 case=double_mirror hand=-1 kind=Normal coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 230, 204, 255]",
+        "R36_TANGENT_ADAPTER WebGpuFull samples=4 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=identity hand=+1 kind=Normal coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[128, 230, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=positive_nonuniform hand=+1 kind=Normal coverage=1152 reference_diff=0 depth=na pick=na worker=na center=[128, 230, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=4 case=mirror_x hand=+1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[127, 230, 204, 255] expected=[127, 230, 204, 255] legacy=[127, 25, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=4 case=mirror_x hand=+1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[229, 209, 161, 255] expected=[229, 209, 161, 255] legacy=[56, 51, 36, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=mirror_x hand=+1 kind=NoMap coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=mirror_x hand=+1 kind=ZeroScale coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=mirror_x hand=+1 kind=Fallback coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 25, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=4 case=mirror_y hand=+1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[128, 25, 204, 255] expected=[128, 25, 204, 255] legacy=[128, 230, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=4 case=mirror_y hand=+1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[56, 51, 36, 255] expected=[56, 51, 36, 255] legacy=[229, 209, 161, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=mirror_y hand=+1 kind=NoMap coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=mirror_y hand=+1 kind=ZeroScale coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=mirror_y hand=+1 kind=Fallback coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[128, 230, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=double_mirror hand=+1 kind=Normal coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 25, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=identity hand=-1 kind=Normal coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[128, 25, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=positive_nonuniform hand=-1 kind=Normal coverage=1152 reference_diff=0 depth=na pick=na worker=na center=[128, 25, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=4 case=mirror_x hand=-1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[127, 25, 204, 255] expected=[127, 25, 204, 255] legacy=[127, 230, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=4 case=mirror_x hand=-1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[56, 51, 36, 255] expected=[56, 51, 36, 255] legacy=[229, 209, 161, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=mirror_x hand=-1 kind=NoMap coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=mirror_x hand=-1 kind=ZeroScale coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=mirror_x hand=-1 kind=Fallback coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 230, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=4 case=mirror_y hand=-1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[128, 230, 204, 255] expected=[128, 230, 204, 255] legacy=[128, 25, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGpuFull samples=4 case=mirror_y hand=-1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[229, 209, 161, 255] expected=[229, 209, 161, 255] legacy=[56, 51, 36, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=mirror_y hand=-1 kind=NoMap coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=mirror_y hand=-1 kind=ZeroScale coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=mirror_y hand=-1 kind=Fallback coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[128, 25, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGpuFull samples=4 case=double_mirror hand=-1 kind=Normal coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 230, 204, 255]",
+        "R36_TANGENT_ADAPTER WebGl2Downlevel samples=1 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=identity hand=+1 kind=Normal coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[128, 230, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=positive_nonuniform hand=+1 kind=Normal coverage=1152 reference_diff=0 depth=na pick=na worker=na center=[128, 230, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGl2Downlevel samples=1 case=mirror_x hand=+1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[127, 230, 204, 255] expected=[127, 230, 204, 255] legacy=[127, 25, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGl2Downlevel samples=1 case=mirror_x hand=+1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[229, 209, 161, 255] expected=[229, 209, 161, 255] legacy=[56, 51, 36, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_x hand=+1 kind=NoMap coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_x hand=+1 kind=ZeroScale coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_x hand=+1 kind=Fallback coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 25, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGl2Downlevel samples=1 case=mirror_y hand=+1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[128, 25, 204, 255] expected=[128, 25, 204, 255] legacy=[128, 230, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGl2Downlevel samples=1 case=mirror_y hand=+1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[56, 51, 36, 255] expected=[56, 51, 36, 255] legacy=[229, 209, 161, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_y hand=+1 kind=NoMap coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_y hand=+1 kind=ZeroScale coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_y hand=+1 kind=Fallback coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[128, 230, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=double_mirror hand=+1 kind=Normal coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 25, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=identity hand=-1 kind=Normal coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[128, 25, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=positive_nonuniform hand=-1 kind=Normal coverage=1152 reference_diff=0 depth=na pick=na worker=na center=[128, 25, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGl2Downlevel samples=1 case=mirror_x hand=-1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[127, 25, 204, 255] expected=[127, 25, 204, 255] legacy=[127, 230, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGl2Downlevel samples=1 case=mirror_x hand=-1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[56, 51, 36, 255] expected=[56, 51, 36, 255] legacy=[229, 209, 161, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_x hand=-1 kind=NoMap coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_x hand=-1 kind=ZeroScale coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_x hand=-1 kind=Fallback coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 230, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGl2Downlevel samples=1 case=mirror_y hand=-1 kind=Normal coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[128, 230, 204, 255] expected=[128, 230, 204, 255] legacy=[128, 25, 204, 255]",
+        "R36_TANGENT_WITNESS GPU WebGl2Downlevel samples=1 case=mirror_y hand=-1 kind=Pbr coverage=1024 reference_diff=0 legacy_diff=1024 separation=1024 depth=na pick=na worker=na actual=[229, 209, 161, 255] expected=[229, 209, 161, 255] legacy=[56, 51, 36, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_y hand=-1 kind=NoMap coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_y hand=-1 kind=ZeroScale coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 127, 255, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_y hand=-1 kind=Fallback coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[128, 25, 204, 255]",
+        "R36_TANGENT_CONTROL GPU WebGl2Downlevel samples=1 case=double_mirror hand=-1 kind=Normal coverage=1024 reference_diff=0 depth=na pick=na worker=na center=[127, 230, 204, 255]",
+        "R36_TANGENT_SUMMARY GPU witnesses=24 controls=54 differing=0"
+      ],
+      "exact_independent_original_baseline_comparison": true
+    }
+  },
+  "zero_markers": {
+    "zero-cpu": [
+      "R36_ZERO_HAND_CONTROL CPU case=mirror_x hand=plus_zero coverage=1024 reference_diff=0 depth=exact green=25 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL CPU case=mirror_x hand=minus_zero coverage=1024 reference_diff=0 depth=exact green=25 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL CPU case=mirror_x hand=absent coverage=1024 reference_diff=0 depth=exact green=230 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL CPU case=mirror_y hand=plus_zero coverage=1024 reference_diff=0 depth=exact green=230 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL CPU case=mirror_y hand=minus_zero coverage=1024 reference_diff=0 depth=exact green=230 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL CPU case=mirror_y hand=absent coverage=1024 reference_diff=0 depth=exact green=25 zero_pair_exact=true",
+      "R36_ZERO_HAND_SUMMARY CPU controls=6"
+    ],
+    "zero-gpu": [
+      "R36_ZERO_HAND_ADAPTER WebGpuFull samples=1 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "R36_ZERO_HAND_CONTROL GPU WebGpuFull samples=1 case=mirror_x hand=plus_zero coverage=1024 reference_diff=0 depth=na green=25 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGpuFull samples=1 case=mirror_x hand=minus_zero coverage=1024 reference_diff=0 depth=na green=25 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGpuFull samples=1 case=mirror_x hand=absent coverage=1024 reference_diff=0 depth=na green=230 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGpuFull samples=1 case=mirror_y hand=plus_zero coverage=1024 reference_diff=0 depth=na green=230 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGpuFull samples=1 case=mirror_y hand=minus_zero coverage=1024 reference_diff=0 depth=na green=230 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGpuFull samples=1 case=mirror_y hand=absent coverage=1024 reference_diff=0 depth=na green=25 zero_pair_exact=true",
+      "R36_ZERO_HAND_ADAPTER WebGpuFull samples=4 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "R36_ZERO_HAND_CONTROL GPU WebGpuFull samples=4 case=mirror_x hand=plus_zero coverage=1024 reference_diff=0 depth=na green=25 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGpuFull samples=4 case=mirror_x hand=minus_zero coverage=1024 reference_diff=0 depth=na green=25 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGpuFull samples=4 case=mirror_x hand=absent coverage=1024 reference_diff=0 depth=na green=230 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGpuFull samples=4 case=mirror_y hand=plus_zero coverage=1024 reference_diff=0 depth=na green=230 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGpuFull samples=4 case=mirror_y hand=minus_zero coverage=1024 reference_diff=0 depth=na green=230 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGpuFull samples=4 case=mirror_y hand=absent coverage=1024 reference_diff=0 depth=na green=25 zero_pair_exact=true",
+      "R36_ZERO_HAND_ADAPTER WebGl2Downlevel samples=1 hdr=Rgba16Float AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "R36_ZERO_HAND_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_x hand=plus_zero coverage=1024 reference_diff=0 depth=na green=25 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_x hand=minus_zero coverage=1024 reference_diff=0 depth=na green=25 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_x hand=absent coverage=1024 reference_diff=0 depth=na green=230 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_y hand=plus_zero coverage=1024 reference_diff=0 depth=na green=230 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_y hand=minus_zero coverage=1024 reference_diff=0 depth=na green=230 zero_pair_exact=true",
+      "R36_ZERO_HAND_CONTROL GPU WebGl2Downlevel samples=1 case=mirror_y hand=absent coverage=1024 reference_diff=0 depth=na green=25 zero_pair_exact=true",
+      "R36_ZERO_HAND_SUMMARY GPU controls=18"
+    ]
+  },
+  "other_actual_log_markers": {
+    "cpu-lib": [
+      "test result: ok. 95 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.39s"
+    ],
+    "gpu-lib": [
+      "test result: ok. 42 passed; 0 failed; 15 ignored; 0 measured; 0 filtered out; finished in 0.10s"
+    ],
+    "signed-scale": [
+      "test signed_normal_scale_matches_complemented_texture_and_preserves_zero ... GPU signed normal scale WebGpuFull, adapter AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "GPU signed normal scale WebGl2Downlevel, adapter AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s"
+    ],
+    "small-morph": [
+      "test small_nonzero_morphs_match_baked_color_normal_tangent_and_shadow ... tiny morph color and shadow exact on Vulkan · 1×",
+      "tiny morph color and shadow exact on Vulkan · Tier1",
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s"
+    ],
+    "tangent-morph": [
+      "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s"
+    ],
+    "shader-es300": [
+      "test validate_all_six_live_wgsl_shaders_with_naga ... [WGSL OK] clustered_pbr_v5.wgsl (47557 bytes)",
+      "[WGSL OK] csm_shadow_v5.wgsl (6167 bytes)",
+      "[WGSL OK] gaussian_splat_v5.wgsl (1611 bytes)",
+      "[WGSL OK] particles_v4.wgsl (1755 bytes)",
+      "[WGSL OK] post_v4.wgsl (16598 bytes)",
+      "[WGSL OK] primitives.wgsl (1869 bytes)",
+      "test wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets ... [TIER1 ES300 OK] pbr_tier1::vs_main (ubos=1, tex=4, storage=0, glsl=25569 B)",
+      "[TIER1 ES300 OK] pbr_tier1::fs_main (ubos=3, tex=12, storage=0, glsl=51873 B)",
+      "[TIER1 ES300 OK] pbr_tier1::fs_selection (ubos=0, tex=2, storage=0, glsl=19247 B)",
+      "[TIER1 ES300 OK] pbr_tier1::fs_primitive (ubos=0, tex=1, storage=0, glsl=19169 B)",
+      "[TIER1 ES300 OK] csm_tier1::vs_csm_depth (ubos=2, tex=5, storage=0, glsl=10194 B)",
+      "[TIER1 ES300 OK] csm_tier1::fs_csm_depth (ubos=0, tex=1, storage=0, glsl=2580 B)",
+      "[TIER1 ES300 OK] post_tier1::vs_fullscreen (ubos=0, tex=0, storage=0, glsl=5084 B)",
+      "[TIER1 ES300 OK] post_tier1::fs_bloom_downsample (ubos=1, tex=1, storage=0, glsl=6851 B)",
+      "[TIER1 ES300 OK] post_tier1::fs_bloom_upsample (ubos=1, tex=1, storage=0, glsl=6469 B)",
+      "[TIER1 ES300 OK] post_tier1::fs_ssao_blur (ubos=1, tex=1, storage=0, glsl=6550 B)",
+      "[TIER1 ES300 OK] post_tier1::fs_main (ubos=1, tex=4, storage=0, glsl=9312 B)",
+      "[TIER1 ES300 OK] post_tier1::fs_fxaa (ubos=1, tex=1, storage=0, glsl=7911 B)",
+      "[TIER1 ES300 OK] particles_v4::vs_main (ubos=1, tex=0, storage=0, glsl=1498 B)",
+      "[TIER1 ES300 OK] particles_v4::fs_main (ubos=1, tex=1, storage=0, glsl=1367 B)",
+      "[TIER1 ES300 OK] gaussian_splat_v5::vs_splat (ubos=1, tex=0, storage=0, glsl=1558 B)",
+      "[TIER1 ES300 OK] gaussian_splat_v5::fs_splat (ubos=0, tex=0, storage=0, glsl=973 B)",
+      "[TIER1 ES300 OK] primitives::vs_debug_line (ubos=1, tex=0, storage=0, glsl=1332 B)",
+      "[TIER1 ES300 OK] primitives::fs_debug_line (ubos=0, tex=0, storage=0, glsl=867 B)",
+      "[TIER1 ES300 OK] primitives::vs_custom (ubos=1, tex=0, storage=0, glsl=2278 B)",
+      "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s"
+    ]
+  },
+  "toolchain": {
+    "environment.txt": "VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json\nVK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json\nXDG_RUNTIME_DIR=/home/runner/work/_temp/tria-r36-corrected-xdg\nLinux runnervmdxvd2 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:36:36 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux\nlibgl1-mesa-dri:amd64\t25.2.8-0ubuntu0.24.04.5\nmesa-vulkan-drivers:amd64\t25.2.8-0ubuntu0.24.04.5\n70d49f7fd41a7593a4e283543ed4855c139c700e5c1b31792f56e9576ede2398  /usr/share/vulkan/icd.d/lvp_icd.json\n",
+    "toolchain.txt": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\nrustfmt 1.12.0-stable (4fe83d837d 2026-12-22)\nclippy 0.1.101 (4fe83d837d 2026-12-22)\n"
+  },
+  "format_logs": {
+    "fmt-render": "Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/src/raster.rs:3057:\n                 let count = mesh.vertices().len();\n                 mesh.set_tangents(Some(vec![[1.0, 0.0, 0.0, hand]; count]))\n                     .unwrap();\n-                let draw = Draw::new(node, Arc::new(mesh), Arc::new(Material::default()), model)\n-                    .unwrap();\n+                let draw =\n+                    Draw::new(node, Arc::new(mesh), Arc::new(Material::default()), model).unwrap();\n                 let screen = ScreenMesh::new(&frame, &draw, Mat4::IDENTITY, [64, 64]).unwrap();\n-                let expected = if reflected && hand != 0.0 { -hand } else { hand };\n+                let expected = if reflected && hand != 0.0 {\n+                    -hand\n+                } else {\n+                    hand\n+                };\n                 assert!(screen.corners.iter().all(|c| {\n                     c.tangent[..3] == [sx, 0.0, 0.0]\n                         && c.tangent[3].to_bits() == expected.to_bits()\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-render/src/raster.rs:3069:\n             }\n             let mesh = MeshData::plane(1.0, 1.0).unwrap();\n             assert!(mesh.tangents().is_none());\n-            let draw = Draw::new(node, Arc::new(mesh), Arc::new(Material::default()), model)\n-                .unwrap();\n+            let draw =\n+                Draw::new(node, Arc::new(mesh), Arc::new(Material::default()), model).unwrap();\n             let screen = ScreenMesh::new(&frame, &draw, Mat4::IDENTITY, [64, 64]).unwrap();\n             assert!(screen.corners.iter().all(|c| c.tangent[3].to_bits() == 0));\n         }\n",
+    "fmt-gpu": "Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs:321:\n     let ref_diff = actual.color_diff(correct);\n     let legacy_diff = actual.color_diff(old_sign);\n     let separation = correct.color_diff(old_sign);\n-    assert!(separation > 0, \"independent bases must be visually different\");\n+    assert!(\n+        separation > 0,\n+        \"independent bases must be visually different\"\n+    );\n     match kind {\n         Appearance::Normal => {\n             normal_code(correct, expected_center);\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs:409:\n     );\n }\n \n-fn run_cases(\n-    mode: &str,\n-    render: &mut impl FnMut(&Frame) -> Capture,\n-    failures: &mut Vec<String>,\n-) {\n+fn run_cases(mode: &str, render: &mut impl FnMut(&Frame) -> Capture, failures: &mut Vec<String>) {\n     let node = Scene::new()\n         .add_root(Node::new(\"static tangent parity\"))\n         .unwrap();\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs:465:\n             // A second actual ordinary PBR image witness with the same\n             // independent geometry and positive directional contrast.\n             let pbr = material(Appearance::Pbr, &map);\n-            let actual_frame = frame(\n-                case,\n-                hand,\n-                Bake::Model,\n-                Appearance::Pbr,\n-                pbr.clone(),\n-                node,\n-            );\n+            let actual_frame = frame(case, hand, Bake::Model, Appearance::Pbr, pbr.clone(), node);\n             let reference_frame = frame(\n                 case,\n                 hand,\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-wgpu/tests/r36_mirrored_tangent_zero_hand.rs:137:\n             let green = actual.pixel(32, 32)[1];\n             assert_eq!(\n                 green,\n-                if hand.is_some() { zero_green } else { absent_green }\n+                if hand.is_some() {\n+                    zero_green\n+                } else {\n+                    absent_green\n+                }\n             );\n             rows.push((name, actual, green));\n         }\n"
+  },
+  "limitations": [
+    "No physical GPU or browser equivalence claimed",
+    "No general mirrored culling, skin, morph determinant parity or ABI change",
+    "No universal performance claim",
+    "No raw PNGs produced; exact full-image assertions and numeric logs",
+    "Integrated formatted-source strict gates and final named runtime are required"
+  ]
+}

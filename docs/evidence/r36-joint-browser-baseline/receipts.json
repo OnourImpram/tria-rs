@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "scope": "Two genuine browser test-only baseline diagnostics from one exact prior R35 installed package, guards report observed old behavior red, not a correction.",
+  "boundSource": "8ddb7fa709a0bbf0122143e6a5ab8f1b3995a54b",
+  "source": "b147f80f88aa0726df056dbc18d115a2f7241a69",
+  "sourceTree": "16848431472b0d39741b9a8340ca558eb350b5b4",
+  "helper": "bf50a924b9c64a4cf9b3b5d4486a550fef300303",
+  "helperTree": "4bbccc54c945a5a2dfdb17e7776cb74d27ae1111",
+  "run": 51672379023,
+  "job": 159727667182,
+  "sourcePaths": [
+    {
+      "path": "crates/tria-assets/tests/r36_mesh_extras_any_json.rs",
+      "mode": "100644",
+      "bytes": 10614,
+      "sha": "18ca9cadb6cd04fac72edddf56ceb4d316d48d28",
+      "sha256": "85bb83f1937ea73d1b389541acd538566706e74cd1df3a3f03b566a17b9d2a46"
+    },
+    {
+      "path": "crates/tria-physics/tests/r36_capsule_mesh_interior_edge.rs",
+      "mode": "100644",
+      "bytes": 21180,
+      "sha": "5cf8e6a1d14f51757017c7f26e3d8d652a5019a5",
+      "sha256": "57cacd673978722ec3cb3ac75630b27536a79f35b3f7fc46b75bf0fe16fbb97f"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs",
+      "mode": "100644",
+      "bytes": 20334,
+      "sha": "df360ed2b07d349b83ec30e31c5985a2f0e2ae22",
+      "sha256": "aef5be88309c9f4cad747b2ae1883a4dcef0902e2ad3504becc777431b22dd08"
+    },
+    {
+      "path": "docs/R36_CSS_CONTENT_BOX_QUERIES.md",
+      "mode": "100644",
+      "bytes": 11219,
+      "sha": "d079af393306eef2a9f7cc2a15e537c8b18d34d2",
+      "sha256": "53288faa76d10537799d3ac8f1964efb09b53ebddd25db7b94164ce7b6114aa9"
+    },
+    {
+      "path": "docs/R36_GPU_RENDERER_FIXED_OPTIONS.md",
+      "mode": "100644",
+      "bytes": 8478,
+      "sha": "2b226a3f70cd663c22858a0be86d4f3fef2bd6b3",
+      "sha256": "57fd2855f28f670dfc6eaeff882612aa715d1eaf63b50a734b65441a7e1e7660"
+    },
+    {
+      "path": "docs/evidence/r36-static-mirrored-tangent-frame-test-design.md",
+      "mode": "100644",
+      "bytes": 8382,
+      "sha": "fd7339423213888d7b1b9aa04017a068ae0c9f5d",
+      "sha256": "f9f2b5b73c13a843357d0a67b60438ecf4e6a5da94db6ef23362be9a775663f7"
+    },
+    {
+      "path": "scripts/r36-css-content-box-fixture.mjs",
+      "mode": "100644",
+      "bytes": 6737,
+      "sha": "3f1a9289dd55cb27a645ece5b581516b7d7fb345",
+      "sha256": "c3a43788fb89ed99aecba1d6e9f29ccb1a72bb22fd97630045b4452ba66743ef"
+    },
+    {
+      "path": "scripts/verify-css-content-box-queries.cjs",
+      "mode": "100644",
+      "bytes": 21467,
+      "sha": "1b545f5dbb305c3103653687d3dcf2bacd668bbe",
+      "sha256": "ddb6d169ed8c98f2a9d42af114fc385fc46f3b82974f7a36996c61a45bf07bcf"
+    },
+    {
+      "path": "scripts/verify-webgl2-fixed-renderer-options.cjs",
+      "mode": "100644",
+      "bytes": 33955,
+      "sha": "198f08ab2af86acd98962a5ac2ee014954ae170a",
+      "sha256": "2431da9f81e05edc92c51b64715fa4b3135dee85f8e36f4ecf4e690762220675"
+    }
+  ],
+  "archive": {
+    "name": "tria-r36-joint-browser-baselines",
+    "artifact": 17803242028,
+    "bytes": 93580,
+    "sha256": "85717b45f544ce1596f7cab44cafd685734262568d8c901b4f0577e09871331e",
+    "members": 95,
+    "manifestRows": 94,
+    "manifestSha256": "4af09a9620e19497f89d34fad37d098452104a41b132b8538929f2d63b915368",
+    "source": "b147f80f88aa0726df056dbc18d115a2f7241a69",
+    "sourcePins": 9,
+    "classification": "both_confirmed_guarded_red",
+    "packageMembers": 65,
+    "diagnostics": {
+      "css-content-box": {
+        "classification": "confirmed_guarded_red",
+        "rawExit": 1,
+        "guardSha256": "d9c1baf6ec45492127a4ae9e2135a18eaf367e7c6551e044a66da1bb1e648c5c",
+        "receiptSha256": "18f72c6f4fecf6d807d053e6b8d8c1227c1dd08523752a4cc3612e3467a4bc48",
+        "replayByteExact": true
+      },
+      "fixed-options": {
+        "classification": "confirmed_guarded_red",
+        "rawExit": 1,
+        "guardSha256": "6f8f28bebafb5f8618be2a4fe2f739b0c45f10b167ea85771e0d011efa376786",
+        "receiptSha256": "428cad3bcce3dc5182253bf0b5016a4a799f491427f3f116505a0b04faf56f0f",
+        "replayByteExact": true
+      }
+    },
+    "storedFile": "original.zip",
+    "wrapperConclusion": "success"
+  },
+  "originalPackage": {
+    "artifact": 17801893627,
+    "run": 51667174298,
+    "sha256": "a0e8db3228bf7ef3ea221a9efa83b741f6a99234112d98d12534adfc336853db",
+    "members": 153,
+    "digests": 152,
+    "npmSha256": "3ea3fd123000b83b670d0c7d937e215ef593d95be9a2deb8e1a13b8d0543747a",
+    "npmMembers": 65
+  },
+  "ownerIndependentAudits": [
+    {
+      "name": "css-independent-audit.py",
+      "sha256": "e0641c4495f1be7c548c967cabec631923da05a58e9260fc692ecb9281b36ca5",
+      "gitBlob": "7942f3cc79dad3ea5991b7bf4ae55286343acda3",
+      "bytes": 9257
+    },
+    {
+      "name": "css-independent-audit.json",
+      "sha256": "274838b538527e0d5d3343df73e01c290062383ab5d1885eba45a063d324242d",
+      "gitBlob": "2c48d665b3cf4b6e3b7bf9a0a35bbec8bfed66ff",
+      "bytes": 31868
+    },
+    {
+      "name": "fixed-options-independent-audit.py",
+      "sha256": "e53d303e24267658b8b1b5e560428bba2fb0297d804e64157cf552dbb2eb5676",
+      "gitBlob": "a7256b054f6747451fe4fa20d52eebba1563e7a1",
+      "bytes": 12352
+    },
+    {
+      "name": "fixed-options-independent-audit.json",
+      "sha256": "64997f25664b9b48d8ed3541cc4ae153bc1de26cd893e047ede4adaddd9d993e",
+      "gitBlob": "8b05469a3cc063889d851449e946f2fca78c7a2d",
+      "bytes": 15056
+    }
+  ]
+}

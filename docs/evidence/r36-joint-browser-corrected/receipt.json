@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "scope": "Scoped actual correction using one strict combined TypeScript emission and disjoint derived member views of exact previously installed R35 package; not a new npm tar, no native build or final R36 claim.",
+  "baseline": {
+    "common": "b147f80f88aa0726df056dbc18d115a2f7241a69",
+    "originalEvidence": "docs/evidence/r36-joint-browser-baseline/original.zip",
+    "artifact": 17803242028,
+    "sha256": "85717b45f544ce1596f7cab44cafd685734262568d8c901b4f0577e09871331e"
+  },
+  "source": "9b11bea39b2264d47f4dad8816fd25cdb64fb87d",
+  "sourceTree": "4c92a8d9ecc34e578ccfb5ef445a52c28b5ad4a9",
+  "sourcePaths": [
+    {
+      "path": "packages/tria-web/src/engine.ts",
+      "mode": "100644",
+      "sha": "4e6685a3c27908c31343e6fb436e7858ce62012e",
+      "sha256": "c04498877b3c3a1a9ce61c0c40dc4b4ab89d6ba270e757fc9597ea22f1bd08c5",
+      "bytes": 67859,
+      "oldSha": "3e3dce26cdabf2c98616b99c2d5f209b436b22d1",
+      "source": "bfae063c7fc3d3631a366e85d6f483fc9315356c"
+    },
+    {
+      "path": "packages/tria-web/test/r36-content-box-queries.test.mjs",
+      "mode": "100644",
+      "sha": "ca1874429e0078e4f0b48843a79b786b9c4d2b9d",
+      "sha256": "055048f282f45fb8e61390072a7429046ba7215cf14820e08a1a75a4a84f7825",
+      "bytes": 3322,
+      "oldSha": null,
+      "source": "bfae063c7fc3d3631a366e85d6f483fc9315356c"
+    },
+    {
+      "path": "packages/tria-web/src/gpu.ts",
+      "mode": "100644",
+      "sha": "5d13aaccd8306b60e07ba05398bff786a3af91fb",
+      "sha256": "bd3085b089a026536029d79a33e62f653fe462edbf94d9ecf275c6070dd0f2be",
+      "bytes": 17214,
+      "oldSha": "01704a05f5c90c9f2e89a658c5baf35045c6bac5",
+      "source": "a6f0659aa07287a1f3c3124ecef952a3ed6cecf4"
+    },
+    {
+      "path": "packages/tria-web/test/r36-renderer-options-snapshot.test.mjs",
+      "mode": "100644",
+      "sha": "514ca6521bd214a47dee1a934db434d5bc1477e1",
+      "sha256": "a21bfc7f466964ab10b716aa3ebca89149bcf023320e9c376de1f6c30c4cf5b1",
+      "bytes": 7343,
+      "oldSha": null,
+      "source": "a6f0659aa07287a1f3c3124ecef952a3ed6cecf4"
+    }
+  ],
+  "helper": "cd417d272e8fc0f26f9dadca9c331f07f6b53899",
+  "helperTree": "1e20a28d19d6bfb885bea70b19a7d9f47a7c5815",
+  "run": 51673988910,
+  "job": 159732984880,
+  "artifact": 17804885078,
+  "archiveBytes": 242440,
+  "archiveSha256": "1cbcfcdf99670e750b8a8df3de979d1a5d2e997847ef0c08c19b69cf1c77dd11",
+  "manifestRows": 125,
+  "manifestSha256": "664d4b4823d3f4cbd23b9436b55b5ce01663061addc48387ef362f1e081b7534",
+  "actual": {
+    "allVerified": true,
+    "artifact": 17804885078,
+    "bytes": 242440,
+    "sha256": "1cbcfcdf99670e750b8a8df3de979d1a5d2e997847ef0c08c19b69cf1c77dd11",
+    "members": 126,
+    "manifestRows": 125,
+    "manifestSha256": "664d4b4823d3f4cbd23b9436b55b5ce01663061addc48387ef362f1e081b7534",
+    "source": "9b11bea39b2264d47f4dad8816fd25cdb64fb87d",
+    "sourceTree": "4c92a8d9ecc34e578ccfb5ef445a52c28b5ad4a9",
+    "sourcePins": 13,
+    "originalNpmMembers": 65,
+    "derivedEngineMembers": 4,
+    "derivedGpuMembers": 3,
+    "emittedDistChanges": 5,
+    "sourceSdk": 319,
+    "focusedEach": 2,
+    "provenanceAdapterInverseReplayExact": true,
+    "diagnostics": {
+      "css-content-box": {
+        "classification": "no_gap_observed",
+        "actualExit": 0,
+        "exactReceiptReplay": true,
+        "receiptSha256": "b5b24664963baf57757e4adb95c9919271eb831f9378380b99bf0cea995f1ed7"
+      },
+      "fixed-options": {
+        "classification": "no_gap_observed",
+        "actualExit": 0,
+        "exactReceiptReplay": true,
+        "receiptSha256": "7c5ed2be0dba73c02825fbc71b2cbb57d43d1547b7faf03e60ffc7d46e71023d"
+      }
+    },
+    "postRehashExactAllThree65": true
+  },
+  "artifactBase": {
+    "sourceArtifact": 17801893627,
+    "archiveSha256": "a0e8db3228bf7ef3ea221a9efa83b741f6a99234112d98d12534adfc336853db",
+    "npmSha256": "3ea3fd123000b83b670d0c7d937e215ef593d95be9a2deb8e1a13b8d0543747a",
+    "members": 65
+  },
+  "causalEngine": {
+    "changedMembers": [
+      "src/engine.ts",
+      "dist/engine.js",
+      "dist/engine.js.map",
+      "dist/engine.d.ts"
+    ],
+    "derivedReportSha256": "92fb49642b8b8690b834e48ae2f2ef7f11e83ac308d04cafc63ad3eba7e18c74",
+    "emittedJsSha256": "8a266f29ccb17a00ce02734634cc3ce44044009f2b4878be3977a6531744a037",
+    "publicDeclarationAstUnchanged": true
+  },
+  "causalGpu": {
+    "changedMembers": [
+      "src/gpu.ts",
+      "dist/gpu.js",
+      "dist/gpu.js.map"
+    ],
+    "derivedReportSha256": "6b0d87688b5c847812e9758d421fdcace3b5acd6dc3096841cbe0efec5299e9e",
+    "emittedJsSha256": "57511ed5fd3b2f8a2c6c723009272e64d8828540c3898c3beba0064b52cd4824"
+  },
+  "actualCSS": {
+    "entries": 2,
+    "rgba": 14,
+    "allPriorRgbaByteExact": true,
+    "frameSha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "requests": 23
+  },
+  "actualGL2": {
+    "png": 9,
+    "rgba": 18,
+    "scenes": 9,
+    "events": 4,
+    "owners": 2,
+    "commonPriorImageAndSceneFilesExact": 36
+  },
+  "files": [
+    {
+      "name": "original.zip",
+      "bytes": 242440,
+      "sha256": "1cbcfcdf99670e750b8a8df3de979d1a5d2e997847ef0c08c19b69cf1c77dd11",
+      "gitBlob": "bce24a6e27e555fe4ba33432ddae56979c68f88b"
+    },
+    {
+      "name": "css-independent-audit.py",
+      "bytes": 15084,
+      "sha256": "08679970343372138b7beca47342821d1305155208b710b59a60bed8695e4057",
+      "gitBlob": "bf3d9d9b7d5d66cda112114d021d8d5b948432e9"
+    },
+    {
+      "name": "css-independent-audit.json",
+      "bytes": 29355,
+      "sha256": "ed75dc261989f63f3baeacb3ecdb3f44ba8b26342d558b14ded5ec3950e35c26",
+      "gitBlob": "5d4e6350da164a3ff7a5bb2634d500557ee43b0f"
+    },
+    {
+      "name": "fixed-options-independent-audit.py",
+      "bytes": 15164,
+      "sha256": "67e54ce9dd6ef415f41cd628e0fd033cc09d5088cc6be06550651e80bdfd141d",
+      "gitBlob": "476d104c85e5e1a64c8681d51c81beee7f30025b"
+    },
+    {
+      "name": "fixed-options-independent-audit.json",
+      "bytes": 14820,
+      "sha256": "4392639ffc8d8e994f7ff28d91ed4cd9a0a74e867535a63a54dd55508bfc9395",
+      "gitBlob": "0f7be705fd514d11d695676bf34f833b8d5a19c1"
+    }
+  ]
+}

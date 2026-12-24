@@ -216,12 +216,18 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     let view_pos = u_globals.view * world;
     let normal_mat = mat3x3<f32>(rec.normal[0].xyz, rec.normal[1].xyz, rec.normal[2].xyz);
     let model3 = mat3x3<f32>(rec.model[0].xyz, rec.model[1].xyz, rec.model[2].xyz);
+    // Model reflection changes the handedness of authored tangent frames.
+    // Preserve zero/missing hands and the existing skin/morph deformation.
+    var tangent_w = tang.w;
+    if (tangent_w != 0.0 && determinant(model3) < 0.0) {
+        tangent_w = -tangent_w;
+    }
 
     var out: VertexOut;
     out.clip_pos = u_globals.view_proj * world;
     out.world_pos = world.xyz;
     out.world_normal = normal_mat * norm;
-    out.world_tangent = vec4<f32>(model3 * tang.xyz, tang.w);
+    out.world_tangent = vec4<f32>(model3 * tang.xyz, tangent_w);
     out.uv = v.uv;
     out.vertex_color = v.color;
     out.view_depth = max(-view_pos.z, 0.0);

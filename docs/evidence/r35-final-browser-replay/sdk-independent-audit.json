@@ -1,0 +1,425 @@
+{
+  "schema": 1,
+  "verified": true,
+  "scope": "Independent archive-only final R35 Offscreen worker and orbit actual raw replay; provenance inverse exact; no compiler, browser or new product runtime.",
+  "boundCommit": "8ddb7fa709a0bbf0122143e6a5ab8f1b3995a54b",
+  "boundTree": "63c88f31b2bdd3512353b1bf6251c839c90cd92e",
+  "workflowRun": 51670429091,
+  "job": 159721200824,
+  "artifact": 17802701613,
+  "zipBytes": 498286,
+  "zipSha256": "26b520326a978d23f2e16bd3faac74e0585029780213608a8c580e5e68097d00",
+  "zipFiles": 418,
+  "manifestRows": 417,
+  "freshZipSha256": "a0e8db3228bf7ef3ea221a9efa83b741f6a99234112d98d12534adfc336853db",
+  "freshZipFiles": 153,
+  "npmSha256": "3ea3fd123000b83b670d0c7d937e215ef593d95be9a2deb8e1a13b8d0543747a",
+  "npmMembers": 65,
+  "bindingInputs": 208,
+  "bindingOutputs": 11,
+  "offscreen": {
+    "classification": "actual_final_offscreen_worker_verified",
+    "targetPass": true,
+    "originalExit": 0,
+    "originalGuardSha256": "99e7f94b727eeb8757fdb6b46b396db4cd998908a52887fd411d7094879e9e3f",
+    "originalHelperSha256": "651f212b0738a560ae4f17eda7a8ff04fd324ed6adb413d84697c4034e8ce6d6",
+    "adaptedHelperSha256": "3e5a2cf50e1f50bd7979780720e5483b0087da2aad6cbffc120d55af76199008",
+    "inverseRestoreExact": true,
+    "runnerFixtureUnchanged": {
+      "verify-worker-cpu-offscreen.cjs": "eba6310271ba4c35d500db23c7feb6c8e977e39e36144535f3754d685e9e1225",
+      "worker-cpu-offscreen-fixture.mjs": "e5feec5929d6e164d61cbe8229013939da4242620950e78f01bb74480531daf5"
+    },
+    "adapterReceiptSha256": "5e3a09d009373201d7c2c8069777d9af9976b5d0e5f93af95c0e0e1680e15bcd",
+    "inputReceiptSha256": "fd590e4724acf15e5b47c6a7a441c6f168a30c3fbc083ed65313f7236bd1e1cc",
+    "rawReportSha256": "778843601d71138a2d44aa9508da6d237eff25b962ce048d7f9363a34e87f941",
+    "workerReceiptSha256": "2aef05e3415cf36e510aecf5feb1bc5b990e94d2031b1ccd48e996f44165b664",
+    "workerLogSha256": "a3bbcf525851e7d21a33494c737883e8a55f412e9d0f838e8f8e88290585a8c2",
+    "actual": {
+      "status": "actual_worker_runtime_supported",
+      "verified": true,
+      "originalExit": 0,
+      "browser": "151.0.7922.34",
+      "node": "v24.22.3",
+      "workers": 2,
+      "pixelPhases": 8,
+      "rawRgbaFiles": 16,
+      "actualServerRequests": 22,
+      "cases": [
+        {
+          "entry": "cpu",
+          "phases": [
+            {
+              "name": "first-red",
+              "size": [
+                64,
+                48
+              ],
+              "center": [
+                255,
+                0,
+                0,
+                255
+              ],
+              "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+              "frameBefore": 0,
+              "frameAfter": 2
+            },
+            {
+              "name": "repeat-red",
+              "size": [
+                64,
+                48
+              ],
+              "center": [
+                255,
+                0,
+                0,
+                255
+              ],
+              "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+              "frameBefore": 2,
+              "frameAfter": 4
+            },
+            {
+              "name": "same-size-blue",
+              "size": [
+                64,
+                48
+              ],
+              "center": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "sha256": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+              "frameBefore": 4,
+              "frameAfter": 6
+            },
+            {
+              "name": "resized-blue",
+              "size": [
+                72,
+                40
+              ],
+              "center": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "sha256": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+              "frameBefore": 6,
+              "frameAfter": 8
+            }
+          ]
+        },
+        {
+          "entry": "asset-module",
+          "phases": [
+            {
+              "name": "first-red",
+              "size": [
+                64,
+                48
+              ],
+              "center": [
+                255,
+                0,
+                0,
+                255
+              ],
+              "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+              "frameBefore": 0,
+              "frameAfter": 2
+            },
+            {
+              "name": "repeat-red",
+              "size": [
+                64,
+                48
+              ],
+              "center": [
+                255,
+                0,
+                0,
+                255
+              ],
+              "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+              "frameBefore": 2,
+              "frameAfter": 4
+            },
+            {
+              "name": "same-size-blue",
+              "size": [
+                64,
+                48
+              ],
+              "center": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "sha256": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+              "frameBefore": 4,
+              "frameAfter": 6
+            },
+            {
+              "name": "resized-blue",
+              "size": [
+                72,
+                40
+              ],
+              "center": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "sha256": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+              "frameBefore": 6,
+              "frameAfter": 8
+            }
+          ]
+        }
+      ],
+      "fileSha256": {
+        "asset-module-case.json": "0ba4ecbd09ab20443d11d9305dd0292db89ba65c610122b89c8f343863baa7d0",
+        "asset-module-first-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "asset-module-first-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "asset-module-repeat-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "asset-module-repeat-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "asset-module-resized-blue-canvas.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+        "asset-module-resized-blue-reference.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+        "asset-module-same-size-blue-canvas.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+        "asset-module-same-size-blue-reference.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+        "cpu-case.json": "407cd1bc3b940230afd153572278e3ee58f527fc952a45ba4b524e1ee899833f",
+        "cpu-first-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "cpu-first-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "cpu-repeat-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "cpu-repeat-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "cpu-resized-blue-canvas.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+        "cpu-resized-blue-reference.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+        "cpu-same-size-blue-canvas.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+        "cpu-same-size-blue-reference.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+        "report.json": "778843601d71138a2d44aa9508da6d237eff25b962ce048d7f9363a34e87f941"
+      }
+    }
+  },
+  "orbit": {
+    "classification": "no_gap_observed",
+    "targetPass": true,
+    "originalExit": 0,
+    "originalRunnerSha256": "bf3b67a3086715ca9e0518107ee7b8d7285ed0d3c5402486afc6039e8d9a9320",
+    "originalParserSha256": "8d3b5b4b360fff7a1f91bf5230b186c542f2568117d3317c587e10d7d15c42d5",
+    "adaptedRunnerSha256": "b95d2d917fdac88edf1c2ee9db5d90ab4976559495786adcb8a77e6d0d0a60ea",
+    "adaptedParserSha256": "2d001a75e72fe97eb5c0874de571666c9fc452cacf3b3e7e02605c34bccaf952",
+    "inverseRestoreExact": true,
+    "countSubstitutions": 0,
+    "adapterReceiptSha256": "37775ece92c593c7b1a1fd527a0e1f839d16d74bacd2209cca6f467a133b127e",
+    "rawReportSha256": "93b6aad7c04c15542162e02653c99b10b27441300842bc67837755d9e0aeed48",
+    "receiptSha256": "d34c1f2d3141ce794c00c338ed1c659f47e9cc87fb27a0978d00df9b0647bc19",
+    "logSha256": "e9252e4861f4915e5fb6106c5a21737867ef94603155d0cbfd94c2659d88de21",
+    "browser": "151.0.7922.34",
+    "node": "v24.22.3",
+    "actualServerRequests": 105,
+    "heldTargetsReleased": 8,
+    "healthyControls": 2,
+    "rawFiles": 11,
+    "cases": [
+      {
+        "entry": "cpu",
+        "name": "rejected-replacement-normal-up",
+        "outcome": "healthy-rejected-replacement",
+        "immediateCapture": {
+          "A": true,
+          "B": false
+        },
+        "afterHeldMoveCapture": {
+          "A": true,
+          "B": false
+        },
+        "physicalHit": "B",
+        "eventTarget": "A",
+        "buttons": 1,
+        "trusted": true,
+        "rawEvents": 15,
+        "sha256": "9f6fe4cdd6554e8b3d2d3bc92fa19145a4694c375c25943c75762c37b0f1e20e"
+      },
+      {
+        "entry": "cpu",
+        "name": "explicit-dispose",
+        "outcome": "released-before-up",
+        "immediateCapture": {
+          "A": false,
+          "B": false
+        },
+        "afterHeldMoveCapture": {
+          "A": false,
+          "B": false
+        },
+        "physicalHit": "B",
+        "eventTarget": "B",
+        "buttons": 1,
+        "trusted": true,
+        "rawEvents": 15,
+        "sha256": "8ab62a7d01e350a276542faf7edec87e7ab5e7412220df67ba971947950b7aae"
+      },
+      {
+        "entry": "cpu",
+        "name": "different-element-replacement",
+        "outcome": "released-before-up",
+        "immediateCapture": {
+          "A": false,
+          "B": false
+        },
+        "afterHeldMoveCapture": {
+          "A": false,
+          "B": false
+        },
+        "physicalHit": "B",
+        "eventTarget": "B",
+        "buttons": 1,
+        "trusted": true,
+        "rawEvents": 15,
+        "sha256": "b3ee2064e42bbc706ecf25891e7f776a6b30c5ea6a93ec7e2f4fb45ffc3715af"
+      },
+      {
+        "entry": "cpu",
+        "name": "same-element-replacement",
+        "outcome": "released-before-up",
+        "immediateCapture": {
+          "A": false,
+          "B": false
+        },
+        "afterHeldMoveCapture": {
+          "A": false,
+          "B": false
+        },
+        "physicalHit": "B",
+        "eventTarget": "B",
+        "buttons": 1,
+        "trusted": true,
+        "rawEvents": 15,
+        "sha256": "348d4f9b086f54c32eea577666898626437f3bac01b64e099e85898b8d053328"
+      },
+      {
+        "entry": "cpu",
+        "name": "engine-dispose",
+        "outcome": "released-before-up",
+        "immediateCapture": {
+          "A": false,
+          "B": false
+        },
+        "afterHeldMoveCapture": {
+          "A": false,
+          "B": false
+        },
+        "physicalHit": "B",
+        "eventTarget": "B",
+        "buttons": 1,
+        "trusted": true,
+        "rawEvents": 15,
+        "sha256": "56eb14ff9807c115beb060e42c1c396fea8ca0d2d6332dc725751a107076ebdd"
+      },
+      {
+        "entry": "asset-module",
+        "name": "rejected-replacement-normal-up",
+        "outcome": "healthy-rejected-replacement",
+        "immediateCapture": {
+          "A": true,
+          "B": false
+        },
+        "afterHeldMoveCapture": {
+          "A": true,
+          "B": false
+        },
+        "physicalHit": "B",
+        "eventTarget": "A",
+        "buttons": 1,
+        "trusted": true,
+        "rawEvents": 15,
+        "sha256": "09b6186f1849e173c7089e2823ad7d0d8d82f6c8bf8b4800b277e49a26215b9a"
+      },
+      {
+        "entry": "asset-module",
+        "name": "explicit-dispose",
+        "outcome": "released-before-up",
+        "immediateCapture": {
+          "A": false,
+          "B": false
+        },
+        "afterHeldMoveCapture": {
+          "A": false,
+          "B": false
+        },
+        "physicalHit": "B",
+        "eventTarget": "B",
+        "buttons": 1,
+        "trusted": true,
+        "rawEvents": 15,
+        "sha256": "dcfe270ebaaa374c46568c09f6c25f5e25415e1564d5ae8f5dbdf0316d069224"
+      },
+      {
+        "entry": "asset-module",
+        "name": "different-element-replacement",
+        "outcome": "released-before-up",
+        "immediateCapture": {
+          "A": false,
+          "B": false
+        },
+        "afterHeldMoveCapture": {
+          "A": false,
+          "B": false
+        },
+        "physicalHit": "B",
+        "eventTarget": "B",
+        "buttons": 1,
+        "trusted": true,
+        "rawEvents": 15,
+        "sha256": "52e9d0add47de0a3634783991c2e5f142083ebed6a54db3a1a44e70c257215be"
+      },
+      {
+        "entry": "asset-module",
+        "name": "same-element-replacement",
+        "outcome": "released-before-up",
+        "immediateCapture": {
+          "A": false,
+          "B": false
+        },
+        "afterHeldMoveCapture": {
+          "A": false,
+          "B": false
+        },
+        "physicalHit": "B",
+        "eventTarget": "B",
+        "buttons": 1,
+        "trusted": true,
+        "rawEvents": 15,
+        "sha256": "0efcc4f2b08b6492d60cd64d63e206da5fbc743dab227bbf2bedceb177e3f3e3"
+      },
+      {
+        "entry": "asset-module",
+        "name": "engine-dispose",
+        "outcome": "released-before-up",
+        "immediateCapture": {
+          "A": false,
+          "B": false
+        },
+        "afterHeldMoveCapture": {
+          "A": false,
+          "B": false
+        },
+        "physicalHit": "B",
+        "eventTarget": "B",
+        "buttons": 1,
+        "trusted": true,
+        "rawEvents": 15,
+        "sha256": "9b6d37709193a3171bb722cb8997e389ad4255e5540cc411b1d8ea32d2dafb0d"
+      }
+    ]
+  },
+  "joinReceiptSha256": "7355e8b786722a6fb8055f448366b76f95353863e6d6115f15bce77abdac5362",
+  "actualInstalledMembersAfterAllLanes": 65
+}

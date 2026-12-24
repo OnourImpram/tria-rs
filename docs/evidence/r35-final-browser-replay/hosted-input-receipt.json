@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "boundCommit": "8ddb7fa709a0bbf0122143e6a5ab8f1b3995a54b",
+  "boundTree": "63c88f31b2bdd3512353b1bf6251c839c90cd92e",
+  "buildSourceCommit": "a33a6c9db66edbfacb0b170a12b2d2a06b3ab32a",
+  "buildSourceTree": "551e286c78712466cd5bc885eec445d7d05cc2ed",
+  "buildRunHead": "c877f030cf6fc40096b254fb9a373d5063aab4df",
+  "buildHelperTree": "bd606051609eeb27db2a3f407da866bed7dbe1c8",
+  "buildRunId": 51667174298,
+  "buildJobId": 159710371133,
+  "artifactId": 17801893627,
+  "artifactSha256": "a0e8db3228bf7ef3ea221a9efa83b741f6a99234112d98d12534adfc336853db",
+  "archiveManifestFiles": 152,
+  "npmArchiveSha256": "3ea3fd123000b83b670d0c7d937e215ef593d95be9a2deb8e1a13b8d0543747a",
+  "npmFiles": 65,
+  "bindingSha256": "051b18981cf12f16c5e234c033fd164acf66c3c7b19ce274137f579be6886af9",
+  "bindingInputSha256": "7e0fa5a5094841c0eef5a87693b0516e927624ebdd26e1509030347c682c1790",
+  "boundParentCommit": "6cf114a138b090034ffc1bda6b7038da438e25dd",
+  "boundParentTree": "534e4ddacc5aacb2afaba99f5d04214b4efc601c",
+  "buildToParentDiffSha256": "0ce1d81a2ce654a1fbbf5f4ea59ab24d2380e5809e5d5b1d017eaebd5f6744e8",
+  "originalArchiveManifestSha256": "70a0dbea1f308a16b1eb316aa834f6826d321d8f70d0ccb8f86944e9ede52a11",
+  "bindingInputs": 208,
+  "bindingOutputs": 11,
+  "modules": {
+    "tria_wasm.d.ts": {
+      "sha256": "e83a541113528118a75df389c44e24f29a83f51c0a67940e5b1c036ddb9b7a9e",
+      "bytes": 37929
+    },
+    "tria_wasm.js": {
+      "sha256": "40ffdfd499f22586b2088a3028cee028ffccdcbdc07a38c0d02e217b3d2d4ad9",
+      "bytes": 74730
+    },
+    "tria_wasm_bg.wasm": {
+      "sha256": "a11117a3444b7c80dfe7bc07ef964a55b3309e5e84b5978937c6ca4c9f0d9e1d",
+      "bytes": 1532820
+    },
+    "tria_wasm_bg.wasm.d.ts": {
+      "sha256": "e67a3fa07f2269569a64203b334b45a4193e8ef41222295baf2cb7c47bdac0e6",
+      "bytes": 13609
+    },
+    "tria_wasm_gpu.d.ts": {
+      "sha256": "bdecb6ebbb7b2988108e0cf9a9c8aae7c9d0571a307a93dd3e2caf3a0f35aeb4",
+      "bytes": 43771
+    },
+    "tria_wasm_gpu.js": {
+      "sha256": "5284b18620922ab95241df6a638c97cfb054f2b434b896268c760874cec14165",
+      "bytes": 251010
+    },
+    "tria_wasm_gpu_bg.wasm": {
+      "sha256": "3c813794df6b21619676f2bd0d0e5df7ef38fc7dadb4af0bfdf6f2ed96cb7648",
+      "bytes": 4687080
+    },
+    "tria_wasm_gpu_bg.wasm.d.ts": {
+      "sha256": "795821efb8ae159b24f8f3aeb362339ba86679a07484ee6b3ac4d43f7aeb5bce",
+      "bytes": 15572
+    }
+  },
+  "dist": {
+    "dist/asset-transport.d.ts": "055b9cba1ede7183d5dc96fd5f3a8e08b5bfa9c6a0a10827b64ef4e94525493e",
+    "dist/asset-transport.js": "ee738841308b0195f941a5623a10eba402a005746b934b5e88f3baf0cf804eac",
+    "dist/asset-transport.js.map": "5ffbf4e2681b44725339a74ec46c7060f6dbd5573ac33c6a51e55818368b93d1",
+    "dist/controls.d.ts": "bb3563580ef24d957d25dcab8c46897ac677a51e989db92f415677146ab5c8cb",
+    "dist/controls.js": "77418399bb0bca65e4a7974326349b69dc65e94199249c371d5af663ddb63000",
+    "dist/controls.js.map": "44609b468ab67b1cdd6595819e978c41ff3d3ff00edf17705aa7da345513496b",
+    "dist/engine.d.ts": "4760c1816760db109be7280471f05c3adc4ad8216456599562ee421ef09fb148",
+    "dist/engine.js": "91d8bcb1235b12a0b6a63601d2d76ec8f2c5d97db49e53eeb4aaa87b1cfd2ed6",
+    "dist/engine.js.map": "bf62544fe3ffb0e2d5d4f712c40c1e4a18d54a74d3bff1e8d41dff07c3022b2c",
+    "dist/gpu.d.ts": "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b",
+    "dist/gpu.js": "d42fdf4acbb43691da58e2d4110d616348f3e4206871235b4b210b86f262b367",
+    "dist/gpu.js.map": "b8d13ff1eab6445ae7dd0255ff338ceb219805deead0ba6c12319c6375c98e41",
+    "dist/images.d.ts": "433e8d6bc5dd5ca7d4c04927593a9a0d2d0f8b714b11f85574a82e5ec780180f",
+    "dist/images.js": "3a73f80126e942dfaed2431bbfbd964ffa1b509b10dbc333f2a70d0757f45917",
+    "dist/images.js.map": "cc1c266a452b3703f8d31b24f488bd7208b78a5f31dc62f2c5f3d70e04850976",
+    "dist/index.d.ts": "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a",
+    "dist/index.js": "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c",
+    "dist/index.js.map": "17ed30f75163d7688924f4a3272f643fb53d94d2a0cdf16656435aaaf1850930",
+    "dist/models.d.ts": "a05db41469de863586851b3b954f3fc21a46325fd24796a24c6bb8a38eca8a84",
+    "dist/models.js": "605a346f3045da0b3cf0e6a9d6a7eb267c7716633e19c52f6bf17efd057370ef",
+    "dist/models.js.map": "08fe201a37d04de3e87b17bbb0eae1c853a79488a0f8c32e5d8fdfcb13795db1",
+    "dist/options.d.ts": "c844294bfdf0a185dbf369faa8dba144c372f22cd063216efc1d315c3a391891",
+    "dist/options.js": "b0827a12603c450ab14ed45a1b86dc51a853e5b304361c7e94c867e7af30499e",
+    "dist/options.js.map": "973b43b9b034bb1c564ec68a0678782848a3e5631e8c9a63a4f02e0e5d26a28b",
+    "dist/types.d.ts": "13647f610cef54e01cb1e5871730c013063d27936d991827c1f2e6029d566c19",
+    "dist/types.js": "01ae2a5b120382f9a648ced7ee8507493a134f216d100fc61600c6c9738235d2",
+    "dist/types.js.map": "a7de897b48fe57bf54d6f84169135ff2e89e2fc95ea0a0a815761cc29a41efee",
+    "dist/views.d.ts": "640933f28a8a8dc098c4044523b53343dd280df41594b7011291303fe640a6f1",
+    "dist/views.js": "2399786cb9d6bbccbce2764491fc48a73332dd267d088a343238610e2d73985b",
+    "dist/views.js.map": "ebfbffc5259acf4439167fc2eebc3f2dba78ab780863f6d2ea662c5f326be800"
+  },
+  "verifierBlob": "1330bfbfd892afe07404536c1841d5201a816094",
+  "recoveryVerifierBlob": "84bde0d26a346cc32abdd9dfe85edadfa0b9dc44",
+  "recoveryDocBlob": "dcda5565248ba386f021aada01be5179b4d72d11",
+  "firstResizeVerifierBlob": "7752648b36b6f347d4ab74e36cba3124d82c5935",
+  "firstResizeDocBlob": "e32a64502fb97098651942e8b79b054c5b31c0d0",
+  "launchBlob": "950dd5063f6c077b1ed0f212f87172bb787b96be",
+  "fenceBlob": "a892ff92195d409f054048dc991d1744ae55b5f5",
+  "workerVerifierBlob": "b17041fb51dc786cccb43de3551c221c3aeb47e6",
+  "workerFixtureBlob": "a860678b160bd1ff0b0628dc7158d32d92758263",
+  "workerDocBlob": "25641cdd5a197fcaa6c4da775a3ef2297cc7c960",
+  "boundaryCodeSha256": "004b90c8a15bb23886f6df59f4e5d46c32d94a9e5db0bda1a8c243849290c0b6",
+  "canvasVerifierBlob": "295c7025962caa3c872d55a399e69c0189586e96",
+  "canvasDocBlob": "4c5edb2a289092c00eefd790e45d480af8882e1f",
+  "orbitVerifierBlob": "ffdc023b90f5cb33c8591241d4fcfdae894c042e",
+  "orbitDocBlob": "e0816efd0a131005221d30b61c85815f15b4c9f5",
+  "orbitControlsBlob": "17f42897f8044c6ce11e2307c65d4d5ae2d75eae",
+  "gl2LateVerifierBlob": "2dee068da24083736a2955975fc24aee8b6e1c03",
+  "gl2LateDocBlob": "64cb38453f5dda2294451883b18d67ebfc02442f",
+  "offscreenHelperBlob": "b82596c3e06c47955b5325b92380fa4dfa22c770",
+  "offscreenVerifierBlob": "95cd92574cfa545e4c3b5392c73608cbf71e3817",
+  "offscreenFixtureBlob": "9130878e997acb93b0a8537f19a794521e4b2e82",
+  "offscreenEngineBlob": "3e3dce26cdabf2c98616b99c2d5f209b436b22d1",
+  "offscreenReferenceSha256": "c7fb21cc9aaffd885d9396c0647de82943520fdd26f0bf2b05ea9b671e3e178b",
+  "offscreenMemberPinsSha256": "4bdf6783c2526bb8722e1887ac3a28e7573c299dcfceea465c9c1e27431b173d",
+  "buildRunAttempt": 1,
+  "archiveFiles": 153,
+  "archivePathsSha256": "a4c78bf320d48341eb2913b6b3026e0d003ab47dd0421fab892f01a6cc1a2bd2",
+  "npmPathsSha256": "5419a75fa8b79c8128ddb4a2b24861e96e252daaa9553458c73ef41497a2cfe0",
+  "npmToolchain": {
+    "node": "v24.22.3",
+    "npm": "11.19.1",
+    "typescript": "Version 6.0.2"
+  },
+  "freshBuildReceipt": true,
+  "recompiledInThisJob": false
+}

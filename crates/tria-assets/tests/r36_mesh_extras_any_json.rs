@@ -14,9 +14,8 @@ const OMITTED: &str = r#"{"asset":{"version":"2.0"},"buffers":[{"uri":"mesh.bin"
 
 fn wire() -> Vec<u8> {
     [
-        -0.5_f32, -0.5, 0., 0.5, -0.5, 0., 0., 0.5, 0.,
-        0., 0., 1., 0., 0., 1., 0., 0., 1.,
-        0., 0., 0., 0., 0., 0., 0., 1., 0.,
+        -0.5_f32, -0.5, 0., 0.5, -0.5, 0., 0., 0.5, 0., 0., 0., 1., 0., 0., 1., 0., 0., 1., 0., 0.,
+        0., 0., 0., 0., 0., 1., 0.,
     ]
     .into_iter()
     .flat_map(f32::to_le_bytes)
@@ -41,7 +40,11 @@ fn exact_limits(json: &str) -> Limits {
 
 fn assert_geometry(asset: &Asset, expected_name: Option<&str>, label: &str) {
     assert_eq!(asset.meshes.len(), 1, "{label}: one mesh");
-    assert_eq!(asset.meshes[0].weights, [0.25], "{label}: authored default weight");
+    assert_eq!(
+        asset.meshes[0].weights,
+        [0.25],
+        "{label}: authored default weight"
+    );
     assert_eq!(asset.meshes[0].primitives.len(), 1);
     let primitive = &asset.meshes[0].primitives[0];
     assert_eq!(primitive.mesh.triangle_count(), 1);
@@ -58,7 +61,10 @@ fn assert_geometry(asset: &Asset, expected_name: Option<&str>, label: &str) {
     );
     let targets = primitive.mesh.morph_targets();
     assert_eq!(targets.len(), 1);
-    assert_eq!(targets[0].position_deltas, [[0., 0., 0.], [0., 0., 0.], [0., 1., 0.]]);
+    assert_eq!(
+        targets[0].position_deltas,
+        [[0., 0., 0.], [0., 0., 0.], [0., 1., 0.]]
+    );
     assert_eq!(
         targets[0].name.as_deref(),
         expected_name,
@@ -171,8 +177,10 @@ fn r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits() {
             expected
         );
         assert_eq!(
-            load_gltf_with(json.as_bytes(), budget, |uri| panic!("rejected JSON resolved {uri}"))
-                .unwrap_err(),
+            load_gltf_with(json.as_bytes(), budget, |uri| panic!(
+                "rejected JSON resolved {uri}"
+            ))
+            .unwrap_err(),
             expected
         );
         assert_eq!(
@@ -190,8 +198,10 @@ fn r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits() {
         AssetError::Limit("JSON depth")
     );
     assert_eq!(
-        load_gltf_with(nested.as_bytes(), limits, |uri| panic!("deep JSON resolved {uri}"))
-            .unwrap_err(),
+        load_gltf_with(nested.as_bytes(), limits, |uri| panic!(
+            "deep JSON resolved {uri}"
+        ))
+        .unwrap_err(),
         AssetError::Limit("JSON depth")
     );
 }
@@ -287,4 +297,19 @@ fn r36_mesh_extras_array_does_not_invent_target_names() {
     let json = with_extras(r#"[["unrelated metadata"]]"#);
     assert_eq!(json.len(), 722);
     assert_admitted(&json, None, "positional-looking array");
+}
+
+#[test]
+fn r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored() {
+    for extras in [
+        "false",
+        "-7",
+        "1.25",
+        r#""""#,
+        "[]",
+        r#"[null,{"targetNames":["not an authored morph name"]},[true,3]]"#,
+    ] {
+        let json = with_extras(extras);
+        assert_admitted(&json, None, extras);
+    }
 }
