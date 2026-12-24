@@ -76,7 +76,7 @@ fn vertex(position: Vec3) -> Vertex {
 }
 
 fn material(policy: Policy, alpha: f32) -> Material {
-    Material {
+    let material = Material {
         unlit: true,
         base_color: [1.0, 0.0, 0.0, alpha],
         blend: matches!(
@@ -86,7 +86,11 @@ fn material(policy: Policy, alpha: f32) -> Material {
         alpha_cutoff: matches!(policy, Policy::Mask).then_some(0.5),
         double_sided: true,
         ..Default::default()
+    };
+    if matches!(policy, Policy::Opaque | Policy::Mask) {
+        assert!(!material.alpha_blended(), "writing control material");
     }
+    material
 }
 
 fn add(frame: &mut Frame, scene: &mut Scene, mesh: MeshData, material: Material) {
@@ -237,7 +241,11 @@ fn check_clear_case(
         );
     }
     assert_eq!(actual.depth(), expected.depth(), "exact depth policy");
-    if !matches!(policy, Policy::Opaque | Policy::Mask) {
+    if matches!(policy, Policy::Opaque | Policy::Mask) {
+        for (i, &d) in expected.depth().iter().enumerate() {
+            assert_eq!(d, if intended.contains(&i) { 0.25 } else { 1.0 });
+        }
+    } else {
         assert!(actual.depth().iter().all(|&d| d == 1.0));
     }
     let diff = actual
@@ -301,8 +309,13 @@ fn cpu_nonwriting_line_composites_once_per_source_segment_pixel() {
     }
     for case in &CASES[..2] {
         for policy in [Policy::Opaque, Policy::Mask] {
+            let alpha = if matches!(policy, Policy::Opaque) {
+                1.0 // Non-masked tint alpha < 1 implicitly blends.
+            } else {
+                0.5 // Explicit equal-cutoff MASK remains depth-writing.
+            };
             for reverse in [false, true] {
-                assert_eq!(check_clear_case(case, policy, reverse, 1, 0.5, false), 0);
+                assert_eq!(check_clear_case(case, policy, reverse, 1, alpha, false), 0);
             }
         }
     }
