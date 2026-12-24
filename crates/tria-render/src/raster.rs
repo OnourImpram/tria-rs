@@ -1214,8 +1214,11 @@ impl SoftwareFramebuffer {
 
         // Transform a bounded number of vertices, then let every strip draw them all in
         // order. Blending order per pixel matches a single-threaded pass.
-        let visible =
-            |d: &&Draw| (d.layer_mask & frame.layer_mask) != 0 && !d.mesh.indices().is_empty();
+        let visible = |d: &&Draw| {
+            (d.layer_mask & frame.layer_mask) != 0
+                && !d.mesh.indices().is_empty()
+                && !d.material.fully_masked()
+        };
         let mut draws = frame.draws.iter().filter(visible).peekable();
         while draws.peek().is_some() {
             let mut batch = Vec::new();
@@ -2711,20 +2714,21 @@ fn project_splats(frame: &Frame, width: usize, height: usize) -> Vec<DrawSplat> 
                     continue;
                 }
                 let view_depth = if is_persp {
-                    frame
-                        .view
-                        .transform_point(world_pos)
-                        .map_or(1.0, |v| (-v.z).max(0.05))
+                    frame.view.transform_point(world_pos).map_or(1.0, |v| -v.z)
                 } else {
                     1.0
                 };
+                // Keep the existing radius clamp, but not in the painter
+                // order: raw perspective and projected splats must compare
+                // the same true view-space depths.
+                let radius_depth = view_depth.max(0.05);
                 let _rot = Quat::new(s.rotation[0], s.rotation[1], s.rotation[2], s.rotation[3]);
                 let max_scale = s.scale_or_conic[0]
                     .max(s.scale_or_conic[1])
                     .max(s.scale_or_conic[2])
                     .max(1e-4);
-                let var_x = ((fx * max_scale) / view_depth).powi(2) + 0.3;
-                let var_y = ((fy * max_scale) / view_depth).powi(2) + 0.3;
+                let var_x = ((fx * max_scale) / radius_depth).powi(2) + 0.3;
+                let var_y = ((fy * max_scale) / radius_depth).powi(2) + 0.3;
                 let det = (var_x * var_y).max(1e-6);
                 let conic = [var_y / det, 0.0, var_x / det];
                 let radius_px = (3.0 * var_x.max(var_y).sqrt()).clamp(1.0, w.max(h));
@@ -2732,7 +2736,7 @@ fn project_splats(frame: &Frame, width: usize, height: usize) -> Vec<DrawSplat> 
                     ndc_x: ndc.x,
                     ndc_y: ndc.y,
                     ndc_z: ndc.z,
-                    sort_depth: ndc.z,
+                    sort_depth: if is_persp { view_depth } else { ndc.z },
                     conic,
                     radius_px,
                     rgba: [s.color[0], s.color[1], s.color[2], s.opacity],
@@ -2751,6 +2755,32 @@ mod tests {
     use std::sync::Arc;
     use tria_geometry::{MeshData, Vertex};
     use tria_scene::{Node, Scene};
+
+    #[test]
+    fn perspective_splat_sort_depth_is_not_the_radius_clamp() {
+        let projection = Mat4::perspective_rh_zo(1., 1., 0.001, 1.).unwrap();
+        let mut frame = Frame::new_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO);
+        let record = |d: f32| crate::SplatRecord {
+            position: [0., 0., -d],
+            opacity: 0.5,
+            scale_or_conic: [0.001; 3],
+            radius_px: 1.0,
+            rotation: [0., 0., 0., 1.],
+            color: [1., 0., 0., 0.5],
+        };
+        frame.splat_batches.push(crate::SplatBatch {
+            splats: vec![record(0.02), record(0.04)].into(),
+            projected: false,
+            model: Mat4::IDENTITY,
+        });
+        let splats = project_splats(&frame, 64, 64);
+        assert_eq!(splats.len(), 2);
+        assert_eq!(splats[0].sort_depth, 0.04);
+        assert_eq!(splats[1].sort_depth, 0.02);
+        // Both still use the original .05 radius stabilization.
+        assert_eq!(splats[0].radius_px, splats[1].radius_px);
+        assert!(splats[0].ndc_z > splats[1].ndc_z);
+    }
 
     #[test]
     fn only_caster_fit_shadow_maps_test_receivers_beyond_far_plane() {

@@ -41,11 +41,13 @@ pub enum JointKind {
 
 /// Holds two bodies together. Joined bodies do not collide with each other.
 ///
-/// A body between two others can carry about 100 times its own mass. Beyond that it answers as
-/// if it were heavier, so that a chain of light links holds a load of 10,000 times their mass
-/// without flying apart, but the links then swing less freely than real ones. A
-/// single-joint load is not mass-ratio limited by the solver, subject to
-/// finite, representable simulation state.
+/// To stabilize a light body between much heavier joint-connected bodies,
+/// the solver increases its effective mass when the intermediate-body
+/// load-to-mass ratio exceeds about 100. Light-link chains can then swing
+/// less freely than their physical mass would imply. This heuristic is not
+/// a general stability guarantee for arbitrary chains or time steps. A
+/// single-joint load is not subject to this mass-ratio heuristic, but still
+/// requires finite, representable simulation state.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Joint {
     /// First body.

@@ -1,8 +1,11 @@
 <!doctype html>
 <!--
-  A scene on the GPU with @tria-rs/web/gpu. Build the package once and serve its folder:
+  A scene on the GPU with @tria-rs/web/gpu. From a source checkout, if the
+  Rust build inputs changed, first run python3 scripts/web_sources.py --build.
+  Then build the package and serve its folder:
 
-    cd packages/tria-web && tsc && python3 -m http.server 8000 --bind 127.0.0.1
+    cd packages/tria-web && npm ci && npm run build
+    python3 -m http.server 8000 --bind 127.0.0.1
 
   Then open http://127.0.0.1:8000/examples/gpu.html, with ?backend=webgl2 to force WebGL2.
 -->

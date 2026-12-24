@@ -174,9 +174,35 @@ impl TriangleMesh {
         ways.iter().all(|way| way.dot(direction) <= tolerance)
     }
 
-    /// The first hit of a ray from either side: distance and normal towards the ray.
-    pub fn raycast(&self, origin: Vec3, direction: Vec3) -> Option<(f32, Vec3)> {
-        self.ray_hit(origin, direction, f32::INFINITY, false)
+    /// Two-sided physics ray query with the relative origin and parameter
+    /// kept in f64. Near-first BVH traversal still prunes distant branches.
+    /// This does not replace the separate one-sided center-crossing fallback.
+    pub(crate) fn raycast_precise(
+        &self,
+        origin: Wide,
+        direction: Wide,
+        limit: f64,
+    ) -> Option<(f64, Vec3)> {
+        let (_, hit) = self.tree.nearest_by_entry(
+            |bounds| {
+                ray_bounds_entry(origin, direction, bounds)
+                    .filter(|&near| near <= limit + 32.0 * f64::EPSILON * limit.max(1.0))
+            },
+            |i| {
+                let triangle = &self.triangles[i];
+                let distance = precise_triangle_distance(origin, direction, triangle.corners)?;
+                if distance > limit {
+                    return None;
+                }
+                let normal = if Wide::from(triangle.normal).dot(direction) < 0.0 {
+                    triangle.normal
+                } else {
+                    -triangle.normal
+                };
+                Some((distance, (distance, normal)))
+            },
+        )?;
+        Some(hit)
     }
 
     /// The nearest front face along a finite center path. A closer back face must not
@@ -187,8 +213,8 @@ impl TriangleMesh {
         direction: Vec3,
         limit: f32,
     ) -> Option<(f32, Vec3)> {
-        // The public raycast is unbounded, but an unrelated floor far along the ray
-        // should not trigger a tree traversal on every fast step.
+        // This fallback only considers a finite center path. An unrelated
+        // floor should not trigger a tree traversal on every fast step.
         let end = origin + direction * limit;
         if !Aabb::new(origin.min(end), origin.max(end))?.touches(self.bounds) {
             return None;
@@ -672,6 +698,64 @@ fn cut(polygon: &[Vec3], normal: Vec3, offset: f32) -> Vec<Vec3> {
         }
     }
     out
+}
+
+/// Conservative slab entry for the represented mesh bounds.
+fn ray_bounds_entry(origin: Wide, direction: Wide, bounds: Aabb) -> Option<f64> {
+    let (low, high) = (Wide::from(bounds.min()), Wide::from(bounds.max()));
+    let (mut near, mut far) = (0.0_f64, f64::INFINITY);
+    for i in 0..3 {
+        let (o, d) = (origin.0[i], direction.0[i]);
+        if d == 0.0 {
+            if o < low.0[i] || o > high.0[i] {
+                return None;
+            }
+        } else {
+            let a = (low.0[i] - o) / d;
+            let b = (high.0[i] - o) / d;
+            near = near.max(a.min(b));
+            far = far.min(a.max(b));
+            if near > far {
+                return None;
+            }
+        }
+    }
+    near.is_finite().then_some(near)
+}
+
+/// Same ray-aligned edge-function construction as geometry's triangle ray
+/// test, but without narrowing the transformed origin or the hit distance.
+/// Opposite shared edges use identical products with their signs reversed.
+fn precise_triangle_distance(origin: Wide, direction: Wide, corners: [Vec3; 3]) -> Option<f64> {
+    let d = direction.0;
+    let mut z = 0;
+    if d[1].abs() > d[z].abs() {
+        z = 1;
+    }
+    if d[2].abs() > d[z].abs() {
+        z = 2;
+    }
+    if d[z] == 0.0 {
+        return None;
+    }
+    let x = (z + 1) % 3;
+    let y = (z + 2) % 3;
+    let [a, b, c] = corners.map(|p| {
+        let p = (Wide::from(p) - origin).0;
+        let t = p[z] / d[z];
+        [p[x] - t * d[x], p[y] - t * d[y], t]
+    });
+    let edge = |p: [f64; 3], q: [f64; 3]| p[0] * q[1] - p[1] * q[0];
+    let weights = [edge(b, c), edge(c, a), edge(a, b)];
+    if weights.iter().any(|&w| w < 0.0) && weights.iter().any(|&w| w > 0.0) {
+        return None;
+    }
+    let denominator = weights.iter().sum::<f64>();
+    if denominator == 0.0 || !denominator.is_finite() {
+        return None;
+    }
+    let t = (weights[0] * a[2] + weights[1] * b[2] + weights[2] * c[2]) / denominator;
+    (t.is_finite() && t >= 0.0).then_some(t)
 }
 
 /// Shares along the lines `p + d * s` and `q + e * t` where they come closest, or `None` for

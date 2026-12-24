@@ -52,6 +52,11 @@ impl WorldBounds {
         }
     }
 
+    /// Center of the transformed object (before any styling expansion).
+    pub(crate) const fn center(&self) -> Vec3 {
+        self.center
+    }
+
     /// World-aligned box that is larger by `margin` on every side.
     pub(crate) fn grown(self, margin: f32) -> Self {
         let reach = self.reach + Vec3::ONE * margin;
@@ -68,6 +73,63 @@ impl WorldBounds {
     }
 }
 
+fn morph_bounds(mesh: &MeshData, morph_weights: &[f32]) -> Option<Aabb> {
+    if morph_weights.is_empty() || mesh.morph_targets().is_empty() {
+        mesh.bounds()
+    } else {
+        mesh.morphed_bounds(morph_weights)
+    }
+}
+
+/// Whether the broad culling box already uses exactly the relevant skin
+/// palette (or no skin at all). Only transparent sorting needs the subset.
+pub(crate) fn transparency_bounds_reuse_culling(
+    mesh: &MeshData,
+    skin: Option<&SkinPalette>,
+) -> bool {
+    let Some(palette) = skin.filter(|p| !p.matrices.is_empty()) else {
+        return true;
+    };
+    if mesh.joints().is_none() || mesh.weights().is_none() {
+        return true;
+    }
+    let active = mesh.active_skin_joints();
+    active.len() == palette.matrices.len()
+        && active.iter().enumerate().all(|(i, &j)| i == usize::from(j))
+}
+
+/// Conservative positional bounds for transparent ordering only. Restrict
+/// the joint union to indices that actually deform vertices. Mixed-weight
+/// poses remain conservatively approximated by transformed whole-mesh boxes.
+pub(crate) fn transparency_pose_bounds(
+    mesh: &MeshData,
+    morph_weights: &[f32],
+    skin: Option<&SkinPalette>,
+) -> Option<Aabb> {
+    let morphed = morph_bounds(mesh, morph_weights)?;
+    let Some(palette) = skin.filter(|p| !p.matrices.is_empty()) else {
+        return Some(morphed);
+    };
+    if mesh.active_skin_joints().is_empty() {
+        return Some(morphed);
+    }
+    // The raw ID cache is sorted; clamping the same way as CPU/GPU
+    // deformation keeps it monotonic, including out-of-range IDs.
+    let max = palette.matrices.len() - 1;
+    let mut last = None;
+    let mut posed = (!mesh.is_fully_weighted()).then_some(morphed);
+    for &id in mesh.active_skin_joints() {
+        let index = usize::from(id).min(max);
+        if last == Some(index) {
+            continue;
+        }
+        last = Some(index);
+        let part = morphed.transformed(palette.matrices[index])?;
+        posed = Some(posed.map_or(part, |bounds| bounds.union(part)));
+    }
+    posed
+}
+
 /// Local bounds of a mesh as drawn, after morph targets and skinning.
 ///
 /// Linear blend skinning places each vertex at a weighted mean of its joint
@@ -78,11 +140,7 @@ pub(crate) fn posed_bounds(
     morph_weights: &[f32],
     skin: Option<&SkinPalette>,
 ) -> Option<Aabb> {
-    let morphed = if morph_weights.is_empty() || mesh.morph_targets().is_empty() {
-        mesh.bounds()?
-    } else {
-        mesh.morphed_bounds(morph_weights)?
-    };
+    let morphed = morph_bounds(mesh, morph_weights)?;
     match skin {
         Some(palette)
             if !palette.matrices.is_empty()

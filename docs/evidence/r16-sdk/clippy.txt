@@ -1,0 +1,83 @@
+    Checking tria-math v1.0.0 (/tria/crates/tria-math)
+    Checking simd-adler32 v0.3.10
+    Checking cfg-if v1.0.5
+    Checking bytemuck v1.25.2
+    Checking tria-geometry v1.0.0 (/tria/crates/tria-geometry)
+    Checking adler2 v2.0.1
+    Checking tria-scene v1.0.0 (/tria/crates/tria-scene)
+    Checking smallvec v1.16.7
+    Checking zerofrom v0.1.8
+    Checking crc32fast v1.5.6
+    Checking miniz_oxide v0.8.9
+    Checking miniz_oxide v0.9.1
+    Checking bitflags v2.13.2
+    Checking once_cell v1.21.4
+    Checking stable_deref_trait v1.2.1
+    Checking yoke v0.8.4
+    Checking flate2 v1.1.11
+    Checking zerocopy v0.8.66
+    Checking num-traits v0.2.19
+    Checking serde_core v1.0.230
+    Checking target-features v0.1.6
+    Checking font-types v0.12.7
+    Checking fdeflate v0.3.7
+    Checking foldhash v0.2.0
+    Checking pxfm v0.2.2
+    Checking quick-error v2.0.1
+    Checking byteorder-lite v0.1.0
+    Checking zune-core v0.5.5
+    Checking zune-jpeg v0.5.17
+    Checking moxcms v0.8.2
+    Checking image-webp v0.2.5
+    Checking half v2.7.1
+    Checking read-fonts v0.47.0
+    Checking png v0.18.1
+    Checking multiversion v0.8.1
+    Checking zmij v1.0.23
+    Checking tria-camera v1.0.0 (/tria/crates/tria-camera)
+    Checking zune-inflate v0.2.55
+    Checking itoa v1.0.19
+    Checking bit_field v0.10.4
+    Checking lebe v0.5.3
+    Checking memchr v2.8.4
+    Checking serde_json v1.0.157
+    Checking exr v1.74.3
+    Checking serde v1.0.230
+    Checking tria-render v1.0.0 (/tria/crates/tria-render)
+    Checking image v0.25.10
+    Checking tria-lod v1.0.0 (/tria/crates/tria-lod)
+    Checking tria-animation v1.0.0 (/tria/crates/tria-animation)
+    Checking tria-splats v1.0.0 (/tria/crates/tria-splats)
+    Checking tria-physics v1.0.0 (/tria/crates/tria-physics)
+    Checking skrifa v0.50.0
+    Checking tria-audio v1.0.0 (/tria/crates/tria-audio)
+    Checking draco-core v2.6.0
+    Checking tria-particles v1.0.0 (/tria/crates/tria-particles)
+    Checking unicode-ident v1.0.27
+    Checking base64 v0.22.1
+    Checking tria-assets v1.0.0 (/tria/crates/tria-assets)
+    Checking tria-text v1.0.0 (/tria/crates/tria-text)
+    Checking wasm-bindgen-shared v0.2.105
+    Checking tria-extras v1.0.0 (/tria/crates/tria-extras)
+    Checking tria-shadows v1.0.0 (/tria/crates/tria-shadows)
+    Checking tria-shader v1.0.0 (/tria/crates/tria-shader)
+    Checking termcolor v1.4.1
+    Checking bit-vec v0.8.0
+    Checking equivalent v1.0.3
+    Checking unicode-width v0.1.14
+    Checking hashbrown v0.17.2
+    Checking tria v1.0.0 (/tria/crates/tria)
+    Checking indexmap v2.15.0
+    Checking codespan-reporting v0.11.1
+    Checking bit-set v0.8.0
+    Checking thiserror v2.0.21
+    Checking wasm-bindgen v0.2.105
+    Checking strum v0.26.3
+    Checking unicode-xid v0.2.6
+    Checking hexf-parse v0.2.1
+    Checking rustc-hash v1.1.0
+    Checking arrayvec v0.7.9
+    Checking log v0.4.35
+    Checking naga v24.0.0
+    Checking tria-wasm v1.0.0 (/tria/crates/tria-wasm)
+    Finished `dev` profile [unoptimized] target(s) in 31.38s

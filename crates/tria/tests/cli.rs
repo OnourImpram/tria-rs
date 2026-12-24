@@ -119,10 +119,9 @@ fn mistakes_are_named_and_change_the_exit_code() {
 /// Regenerate with `cargo run -p tria -- schema > docs/scene.schema.json`.
 #[test]
 fn the_committed_schema_is_current() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/scene.schema.json");
-    let Ok(saved) = std::fs::read_to_string(path) else {
-        return; // The published crate does not contain the repository docs.
-    };
+    // The archive builder copies the canonical tracked schema and rewrites
+    // this literal include. A missing schema must fail compilation, not skip.
+    let saved = include_str!("../../../docs/scene.schema.json");
     assert_eq!(saved.trim(), text(&tria(&["schema"], "").stdout).trim());
 }
 
@@ -139,12 +138,9 @@ fn a_scene_file_becomes_a_glb() {
 
 #[test]
 fn the_scenes_in_the_agent_guide_are_valid() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../AGENTS.md");
-    let Ok(guide) = std::fs::read_to_string(path) else {
-        return; // The published crate does not contain the guide.
-    };
-    // A checkout on Windows may use CRLF line ends.
-    let guide = guide.replace("\r\n", "\n");
+    // This same tracked guide is copied for standalone crate doctests.
+    // The literal include also requires it when running archive-local CLI tests.
+    let guide = include_str!("../../../AGENTS.md").replace("\r\n", "\n");
     let folder = std::env::temp_dir().join(format!("tria-guide-{}", std::process::id()));
     std::fs::create_dir_all(folder.join("textures")).unwrap();
     let wood = tria::render::encode_png(1, 1, &[150, 100, 50, 255]).unwrap();

@@ -5,6 +5,37 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 WASM='wasm32-unknown-unknown'
 
+# These three compressed texture formats are optional device features. Treat
+# advertised+sampled and unadvertised+verified fallback as separate outcomes;
+# never reinterpret an unrelated required GPU skip as an optional capability.
+_COMPRESSION_MARKER='COMPRESSION_CAPABILITY'
+_COMPRESSION_PATTERN=re.compile(r'(?:test [^\r\n]+ \.\.\. )?COMPRESSION_CAPABILITY tier=(full|downlevel) family=(bc7|etc2|astc) advertised=(true|false) result=(sampled-exact|fallback-exact)$')
+
+def compression_capabilities(output):
+    expected={(tier,family) for tier in ('full','downlevel') for family in ('bc7','etc2','astc')}
+    seen={}
+    for line in output.splitlines():
+        if _COMPRESSION_MARKER not in line:
+            continue
+        # The first marker may follow a libtest "test name ... " prefix,
+        # but a merged/duplicated line or malformed marker must not count.
+        match=_COMPRESSION_PATTERN.fullmatch(line.strip())
+        if line.count(_COMPRESSION_MARKER)!=1 or not match:
+            raise ValueError('Malformed compression capability evidence')
+        tier,family,advertised,result=match.groups()
+        key=(tier,family)
+        if key in seen:
+            raise ValueError(f'Duplicate compression capability evidence: {tier}/{family}')
+        advertised=advertised=='true'
+        if result!=('sampled-exact' if advertised else 'fallback-exact'):
+            raise ValueError(f'Compression capability outcome is inconsistent: {tier}/{family}')
+        seen[key]={'tier':tier,'family':family,'advertised':advertised,'result':result}
+    if set(seen)!=expected:
+        raise ValueError('Missing compression capability evidence: '+str(sorted(expected-set(seen))))
+    rows=[seen[key] for key in sorted(seen)]
+    return {'cases':rows,'sampled_exact':sum(row['advertised'] for row in rows),
+            'fallback_exact':sum(not row['advertised'] for row in rows)}
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--group',choices=('all','core','gpu','wasm','studio','game'),default='all')
@@ -29,6 +60,11 @@ def main():
         if name=='native-window':row['output']=[s for s in r.stdout.splitlines() if s.startswith('Presented ')]
         if opts.require_vulkan_parity and name=='adapter-tests':
             row['skipped_capabilities']=[s.strip() for s in r.stdout.splitlines() if 'NOT RUN:' in s]
+            if r.returncode==0:
+                try:
+                    row['optional_compression']=compression_capabilities(r.stdout)
+                except ValueError as error:
+                    row['compression_evidence_error']=str(error)
         results['checks'].append(row)
         opts.report.parent.mkdir(parents=True,exist_ok=True)
         opts.report.write_text(json.dumps(results,indent=2)+'\n',encoding='utf8')
@@ -37,6 +73,9 @@ def main():
             raise SystemExit(r.returncode)
         if row.get('skipped_capabilities'):
             raise SystemExit('Required adapter tests skipped: '+str(row['skipped_capabilities']))
+        if row.get('compression_evidence_error'):
+            print(r.stdout)
+            raise SystemExit(row['compression_evidence_error'])
         if name.endswith('-tests') and not row.get('passed'):
             raise SystemExit('No successful tests in '+name)
     if opts.group in ('core','all'):
@@ -56,7 +95,7 @@ def main():
         if label=='gpu':
             run('gpu-webgl-wasm',['cargo','clippy',*manifest,'--locked','--features','webgl','--lib','--target',WASM,'--','-D','warnings'])
         if label=='gpu' and opts.adapter:
-            harness=['--ignored','--test-threads=1']
+            harness=['--ignored','--test-threads=1','--nocapture']
             if opts.require_vulkan_parity:
                 # Capture the strict parity comparison separately, not twice.
                 run('tier0-vulkan-parity',[sys.executable,'scripts/parity_evidence.py','--out',str(opts.report.parent/'parity-vulkan')])

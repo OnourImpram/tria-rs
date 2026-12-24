@@ -30,7 +30,7 @@ pub struct Asset {
     pub warnings: Vec<String>,
 }
 
-/// A named collection of independently materialized triangle primitives.
+/// A named collection of independently materialized mesh primitives.
 #[derive(Debug, Clone)]
 pub struct Mesh {
     /// Source mesh, object or group name.
@@ -44,18 +44,20 @@ pub struct Mesh {
 /// One draw's geometry and optional material.
 #[derive(Debug, Clone)]
 pub struct Primitive {
-    /// Indexed triangles with positions, normals and primary UVs.
+    /// Indexed triangles, lines or points with positions, normals and primary UVs.
     pub mesh: MeshData,
     /// Source material index, or the default material.
     pub material: Option<usize>,
-    /// Every glTF UV set as the file stores it. The mesh holds a copy of the set that
-    /// [`Material::uv_set`] names, also without a transform: [`Material::uv`] has those.
+    /// Decoded glTF UV sets aligned to the imported vertices (including any
+    /// flat-normal expansion). The mesh holds the set named by [`Material::uv_set`]
+    /// without applying [`Material::uv`] transforms.
     pub uv_sets: std::collections::BTreeMap<usize, Vec<[f32; 2]>>,
     /// Optional linear RGBA vertex colors aligned with [`MeshData::vertices`].
     pub colors: Option<Vec<[f32; 4]>>,
     /// First four bone influences for each vertex, if present.
     pub influences: Option<Vec<SkinWeights>>,
-    /// Vertex displacements in the same order as the mesh's default weights.
+    /// Position/normal displacements in the same order as the mesh's default weights.
+    /// Target names and tangent deltas are retained in [`MeshData::morph_targets`].
     pub morph_targets: Vec<MorphTarget>,
     /// Whether to regenerate triangle normals after applying morph offsets.
     pub flat_normals: bool,

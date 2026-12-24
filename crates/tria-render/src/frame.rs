@@ -12,7 +12,10 @@ use tria_geometry::{Aabb, BoundsBvh, MeshBvh, MeshData, MeshHit, Ray, Topology};
 use tria_math::{Mat4, Vec3};
 use tria_scene::{NodeId, NodeMap, Scene, SceneRevision, WorldNode};
 
-use crate::culling::{CasterVolume, ViewVolume, WorldBounds, fitted_slack, posed_bounds};
+use crate::culling::{
+    CasterVolume, ViewVolume, WorldBounds, fitted_slack, posed_bounds,
+    transparency_bounds_reuse_culling, transparency_pose_bounds,
+};
 use crate::flat::{self, LineStyle, PointStyle, SizeUnit};
 use crate::raster::extract_perspective;
 
@@ -110,6 +113,30 @@ impl CompressedFormat {
         )
     }
 
+    // All currently supported compressed encodings have a layout-compatible
+    // linear/sRGB pair. Exhaustive matching makes any future unpaired format
+    // require an explicit policy rather than silently lying about its encoding.
+    fn reinterpret_color_space(self, color_space: ColorSpace) -> Self {
+        match (self, color_space) {
+            (Self::Bc7RgbaUnorm | Self::Bc7RgbaUnormSrgb, ColorSpace::Linear) => Self::Bc7RgbaUnorm,
+            (Self::Bc7RgbaUnorm | Self::Bc7RgbaUnormSrgb, ColorSpace::Srgb) => {
+                Self::Bc7RgbaUnormSrgb
+            }
+            (Self::Etc2Rgba8Unorm | Self::Etc2Rgba8UnormSrgb, ColorSpace::Linear) => {
+                Self::Etc2Rgba8Unorm
+            }
+            (Self::Etc2Rgba8Unorm | Self::Etc2Rgba8UnormSrgb, ColorSpace::Srgb) => {
+                Self::Etc2Rgba8UnormSrgb
+            }
+            (Self::Astc4x4RgbaUnorm | Self::Astc4x4RgbaUnormSrgb, ColorSpace::Linear) => {
+                Self::Astc4x4RgbaUnorm
+            }
+            (Self::Astc4x4RgbaUnorm | Self::Astc4x4RgbaUnormSrgb, ColorSpace::Srgb) => {
+                Self::Astc4x4RgbaUnormSrgb
+            }
+        }
+    }
+
     /// Block width and height in texels (`(4, 4)` for all supported formats).
     #[must_use]
     pub const fn block_dimensions(self) -> (u32, u32) {
@@ -187,8 +214,12 @@ impl Texture {
     /// Creates a GPU-compressed texture carrying pre-encoded block-compressed mip levels
     /// directly to GPU upload without CPU RGBA8 expansion.
     ///
-    /// Level-0 dimensions must be non-zero multiples of the 4x4 block size (`<= 64 Mi` pixels)
-    /// and every mip level's byte length must match [`CompressedFormat::expected_bytes`].
+    /// Level-0 dimensions must be non-zero multiples of the 4x4 block size (`<= 64 Mi` pixels).
+    /// Partial and full mip chains are accepted, but their logical dimensions
+    /// must halve with floor rounding and stop no later than the unique 1x1
+    /// level. Each mip's byte length must match [`CompressedFormat::expected_bytes`]
+    /// even for sub-block logical dimensions. Device-specific size and format
+    /// support limits are checked by the GPU renderer.
     pub fn from_compressed(
         width: u32,
         height: u32,
@@ -202,6 +233,7 @@ impl Texture {
             || !width.is_multiple_of(bw)
             || !height.is_multiple_of(bh)
             || mips.is_empty()
+            || mips.len() > full_mip_levels(width, height) as usize
         {
             return Err(FrameError::InvalidTexture);
         }
@@ -269,10 +301,17 @@ impl Texture {
         self.filter
     }
     /// Configure the RGB channel [`ColorSpace`] (`Srgb` vs `Linear`).
+    ///
+    /// This reinterprets existing texel values. On compressed textures it
+    /// selects the layout-compatible sRGB or linear GPU format without
+    /// changing, decoding, copying, or transcoding the compressed mip bytes.
+    /// Derived uncompressed mipmaps are regenerated in the selected color space.
     pub fn with_color_space(mut self, color_space: ColorSpace) -> Self {
         if self.color_space != color_space {
             self.color_space = color_space;
-            if !self.mipmaps.is_empty() {
+            if let Some((format, _)) = &mut self.compressed {
+                *format = format.reinterpret_color_space(color_space);
+            } else if !self.mipmaps.is_empty() {
                 self.generate_mipmaps();
             }
         }
@@ -304,7 +343,7 @@ impl Texture {
     }
     /// Full theoretical mip chain count `floor(log2(max(width, height))) + 1`.
     pub fn max_mip_levels(&self) -> u32 {
-        32 - self.width.max(self.height).leading_zeros()
+        full_mip_levels(self.width, self.height)
     }
     /// Returns `(width, height, rgba_bytes)` for a stored mip level (`0` is base).
     pub fn mip_level_data(&self, level: u32) -> Option<(u32, u32, &[u8])> {
@@ -435,6 +474,10 @@ impl Texture {
         out
     }
 }
+fn full_mip_levels(width: u32, height: u32) -> u32 {
+    32 - width.max(height).leading_zeros()
+}
+
 /// At most three source texels overlap a floor-halved destination cell.
 /// Compute endpoints in integer units of 1/destination_size to avoid losing
 /// the last texel (or precision on large single-row textures).
@@ -653,8 +696,9 @@ pub struct Material {
     pub unlit: bool,
     /// Optional sRGB base color map.
     pub texture: Option<Arc<Texture>>,
-    /// Discard fragments below this alpha. A cutoff overrides blending and
-    /// surviving fragments are fully opaque, even for an unlit material.
+    /// Discard fragments below this finite, nonnegative alpha. A cutoff overrides
+    /// blending; survivors are fully opaque. Values greater than one mask the
+    /// entire draw, including its shadows and outline.
     pub alpha_cutoff: Option<f32>,
     /// Enable sorted transparency even for an opaque tint.
     pub blend: bool,
@@ -787,6 +831,13 @@ impl Material {
             self.shading_model
         }
     }
+    /// The entire draw is masked out (glTF MASK with cutoff above 1).
+    /// Rasterization and shadow/outline passes skip it; authored draws and
+    /// geometry-only queries keep their geometry and exact cutoff value.
+    #[must_use]
+    pub fn fully_masked(&self) -> bool {
+        self.alpha_cutoff.is_some_and(|cutoff| cutoff > 1.0)
+    }
     /// Returns `true` if the material should bypass PBR lighting.
     #[must_use]
     pub const fn is_unlit(&self) -> bool {
@@ -813,7 +864,11 @@ impl Material {
                 self.emissive_strength,
                 Span::NonNegative,
             ),
-            ("alpha_cutoff", self.alpha_cutoff.unwrap_or(0.0), Span::Unit),
+            (
+                "alpha_cutoff",
+                self.alpha_cutoff.unwrap_or(0.0),
+                Span::NonNegative,
+            ),
             ("normal_scale", self.normal_scale, Span::NonNegative),
             ("occlusion_strength", self.occlusion_strength, Span::Unit),
             ("clearcoat", self.clearcoat, Span::Unit),
@@ -1593,22 +1648,40 @@ impl Draw {
         self.normal = normal;
         Ok(())
     }
-    fn sort_key(&self, eye: Vec3, index: usize) -> u64 {
-        sort_key(&self.mesh, &self.material, self.model, eye, index)
+    fn sort_key(&self, eye: Vec3, index: usize, posed_center: Option<Vec3>) -> u64 {
+        sort_key(
+            &self.mesh,
+            &self.material,
+            self.model,
+            eye,
+            index,
+            posed_center,
+        )
     }
 }
-/// Whether shadow maps draw this mesh. Blended surfaces, lines and points let light through.
+/// Whether shadow maps draw this mesh. Blended/fully masked surfaces, lines and points let light through.
 pub(crate) fn casts_shadow(mesh: &MeshData, material: &Material) -> bool {
     !material.transparent()
+        && !material.fully_masked()
         && mesh.topology() == Topology::TriangleList
         && !mesh.indices().is_empty()
 }
 // Opaque first, near to far, then transparent, far to near. Ties keep their index
 // order, so an unstable sort of these integers equals the stable sort of the draws.
-fn sort_key(mesh: &MeshData, material: &Material, model: Mat4, eye: Vec3, index: usize) -> u64 {
-    let center = mesh.bounds().map_or(Vec3::ZERO, |b| {
-        let [x, y, z, _] = model.transform_vec4([b.center().x, b.center().y, b.center().z, 1.0]);
-        Vec3::new(x, y, z)
+fn sort_key(
+    mesh: &MeshData,
+    material: &Material,
+    model: Mat4,
+    eye: Vec3,
+    index: usize,
+    posed_center: Option<Vec3>,
+) -> u64 {
+    let center = posed_center.unwrap_or_else(|| {
+        mesh.bounds().map_or(Vec3::ZERO, |b| {
+            let [x, y, z, _] =
+                model.transform_vec4([b.center().x, b.center().y, b.center().z, 1.0]);
+            Vec3::new(x, y, z)
+        })
     });
     // Nonnegative floats order like their bits. The mask also sends any NaN last.
     let distance = (center - eye).length_squared().to_bits() & 0x7FFF_FFFF;
@@ -1619,6 +1692,21 @@ fn sort_key(mesh: &MeshData, material: &Material, model: Mat4, eye: Vec3, index:
     };
     (u64::from(depth) << 32) | (index as u64 & 0xFFFF_FFFF)
 }
+// No per-vertex work is needed for the typical static/normal-only draw.
+fn has_positional_pose(mesh: &MeshData, weights: &[f32], skin: Option<&SkinPalette>) -> bool {
+    let skin_moves = skin.filter(|p| !p.matrices.is_empty()).is_some_and(|p| {
+        let max = p.matrices.len() - 1;
+        mesh.active_skin_joints()
+            .iter()
+            .any(|&j| p.matrices[usize::from(j).min(max)] != Mat4::IDENTITY)
+    });
+    skin_moves
+        || weights
+            .iter()
+            .zip(mesh.morph_targets())
+            .any(|(&weight, target)| weight != 0.0 && !target.position_deltas.is_empty())
+}
+
 #[derive(Default)]
 struct CheckedMaterials {
     last: Option<*const Material>,
@@ -1870,6 +1958,7 @@ impl Frame {
     #[must_use]
     pub fn outlines(&self, draw: &Draw) -> bool {
         draw.selected
+            && !draw.material.fully_masked()
             && (draw.layer_mask & self.layer_mask) != 0
             && draw.mesh.topology() == Topology::TriangleList
             && !draw.mesh.indices().is_empty()
@@ -2071,11 +2160,40 @@ impl Frame {
         }
         Ok(())
     }
+    /// Conservative posed world-bounds center for a transparent, potentially
+    /// position-deformed draw. The GPU renderer uses this same center when
+    /// sorting blended draws. Returns `None` for rest/opaque draws or an
+    /// unknown pose extent so callers retain their ordinary rest sort.
+    ///
+    /// This is a draw-center distance heuristic, not exact per-triangle
+    /// transparency ordering or order-independent transparency.
+    #[must_use]
+    pub fn posed_transparency_center(&self, draw: &Draw) -> Option<Vec3> {
+        if !draw.material.transparent() {
+            return None;
+        }
+        let skin = draw
+            .skin_index
+            .and_then(|i| self.skin_palettes.get(i as usize));
+        if !has_positional_pose(&draw.mesh, &draw.morph_weights, skin) {
+            return None;
+        }
+        let local = transparency_pose_bounds(&draw.mesh, &draw.morph_weights, skin)?;
+        let center = WorldBounds::new(local, draw.model).center();
+        center.is_finite().then_some(center)
+    }
+
     /// Stable front-to-back opaque and back-to-front transparent order, measured from the eye.
+    /// Transparent positional poses use the conservative posed center; ties
+    /// preserve input order. This does not sort individual triangles.
     pub fn sort(&mut self) {
         let mut keys: [Vec<u64>; 2] = [Vec::new(), Vec::new()];
         for (i, d) in self.draws.iter().enumerate() {
-            keys[usize::from(d.material.transparent())].push(d.sort_key(self.eye, i));
+            keys[usize::from(d.material.transparent())].push(d.sort_key(
+                self.eye,
+                i,
+                self.posed_transparency_center(d),
+            ));
         }
         let mut slots: Vec<Option<Draw>> = std::mem::take(&mut self.draws)
             .into_iter()
@@ -2779,8 +2897,35 @@ impl Stage {
                 return Ok(());
             }
             let casts = casts_shadow(mesh, material) && self.node_shadows(item.node()).cast;
-            let bounds = if cull || casts {
+            let transparent = material.transparent();
+            let skin = if transparent {
+                item.binding()
+                    .skin_index
+                    .and_then(|i| self.skin_palettes.get(i as usize))
+            } else {
+                None
+            };
+            let pose_sort = transparent && has_positional_pose(mesh, item.morph_weights(), skin);
+            let reuse_sort_bounds = pose_sort && transparency_bounds_reuse_culling(mesh, skin);
+            let bounds = if cull || casts || reuse_sort_bounds {
                 item.bounds(self)
+            } else {
+                None
+            };
+            // Reuse pre-expansion culling bounds only when they contain the
+            // same active joints. A transparent pose with a sparse active
+            // palette gets a separate conservative subset center; culling
+            // and shadow fitting retain their original broader bounds.
+            let posed_center = if pose_sort {
+                let sort_bounds = if reuse_sort_bounds {
+                    bounds
+                } else {
+                    transparency_pose_bounds(mesh, item.morph_weights(), skin)
+                        .map(|local| WorldBounds::new(local, *item.world()))
+                };
+                sort_bounds
+                    .map(|b| b.center())
+                    .filter(|center| center.is_finite())
             } else {
                 None
             };
@@ -2811,8 +2956,15 @@ impl Stage {
                 return Ok(());
             }
             checked.check(material)?;
-            let key = sort_key(mesh, material, *item.world(), eye, items.len());
-            keys[usize::from(material.transparent())].push(key);
+            let key = sort_key(
+                mesh,
+                material,
+                *item.world(),
+                eye,
+                items.len(),
+                posed_center,
+            );
+            keys[usize::from(transparent)].push(key);
             items.push(item);
             Ok(())
         })?;

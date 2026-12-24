@@ -41,18 +41,26 @@ fn filter(name: &str) -> Result<TextureFilter> {
 }
 
 fn image(width: u32, height: u32, rgba: Vec<u8>) -> Result<Texture> {
-    let expected = u64::from(width) * u64::from(height) * 4;
+    const MAX_TEXTURE_PIXELS: u64 = 64 * 1024 * 1024;
+    let pixels = u64::from(width) * u64::from(height);
+    let invalid_size = || {
+        Failure(format!(
+            "a texture of {width} x {height} pixels is not possible, use 1 to {MAX_TEXTURE_PIXELS} pixels"
+        ))
+    };
+    // The pixel product fits u64 for every pair of u32 dimensions, but
+    // multiplying it by four before checking the limit need not.
+    if pixels == 0 || pixels > MAX_TEXTURE_PIXELS {
+        return Err(invalid_size());
+    }
+    let expected = pixels * 4;
     if rgba.len() as u64 != expected {
         return Err(Failure(format!(
             "`data` has {} bytes, expected {expected}, which is RGBA for {width} x {height} pixels",
             rgba.len()
         )));
     }
-    Texture::new(width, height, rgba).map_err(|_| {
-        Failure(format!(
-            "a texture of {width} x {height} pixels is not possible, use 1 to 67108864 pixels"
-        ))
-    })
+    Texture::new(width, height, rgba).map_err(|_| invalid_size())
 }
 
 #[wasm_bindgen]

@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+### Rounds 12–17 and R18 planar sensor control: cross-feature hardening and recovery
+- Keep precise ray parameters through nearest-hit selection and max-distance checks, and bound existing static-mesh CCD candidates by conservative swept bounds. A 131,072-candidate synthetic mesh audit reaches the same result after 128 narrow-phase probes; this is not a universal speedup or expanded CCD support.
+- Bound KTX2 mip allocation before inflating data, retain exact mixed Basis/PNG glTF interchange controls, and test truncation and mutation failure isolation. Document separate compressed manual GPU upload versus decoded texture paths.
+- Validate compressed mip counts and reinterpret compatible linear/sRGB formats without copying block storage. Sort animated translucent mesh and mixed perspective splat draws in the correct posed/view space; retain the static lightweight path and honor only weighted active skin joints for transparent pose ordering.
+- Reject invalid skin-weight totals before deforming meshes and require finite representable primitive mass properties at checked native and SDK construction boundaries. Reject SDK mass underflow to zero without changing deliberate zero-mass statics; invalid creation does not consume slots or link the scene.
+- Validate raw texture dimensions before multiplying and JavaScript dimensions before converting to WASM. Stress resource cleanup, scene replacement, serialization and model ownership; document intentionally lossy canonical scene JSON and explicit resource lifetime.
+- Respect actual whole-storage binding limit during geometric GPU buffer growth, precheck morph payloads and clear frame-group bindings after any partial upload failure. A 49,152-byte constrained software Vulkan device now accepts 40,000-byte valid draws and rejects 64,000-byte storage requests; the next valid frame matches fresh output without manual cache clear.
+- Bind canonical CLI guide/schema and required shared fixtures explicitly in archive preflight; run a real archive-local CLI gate, including cold missing-input negative controls. No full vendor closure claimed.
+- Accept the full glTF finite nonnegative alpha-cutoff range. Values above one remain authored exactly but contribute no visible, outline or shadow fragments, without changing geometric picking or ordinary thresholds.
+- Stabilize sphere-sphere geometry and physically radial contact arms using represented-input precision, avoiding spurious torque and squared-distance overflow; independent translated, elastic and friction controls verify the result. Planar sensor queries now include kinematic solids under the same event filters as finite sensors, with no impulse or solver changes.
+
 ### Round 11: fixed-step precision, mixed asset streams and bounded binding retention
 - Preserve exact fixed-step accumulator boundaries and stabilize near-parallel capsule contact calculations with translated analytic controls.
 - Decode mixed Draco and core glTF vertex streams together, retaining core UV and color attributes; include the exact shared fixture in archived crate validation.

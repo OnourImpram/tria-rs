@@ -13,6 +13,7 @@ import init, {
 } from "../wasm/tria_wasm_gpu.js";
 
 import { EngineBase } from "./engine.ts";
+import { checkViewportDimensions } from "./options.ts";
 import { Models } from "./models.ts";
 import type { GpuBackend, GpuRendererOptions, GpuRendererState, GpuStats } from "./types.ts";
 
@@ -76,6 +77,7 @@ export class TriaEngine extends EngineBase {
   public readonly models: Models;
 
   constructor(width: number, height: number) {
+    checkViewportDimensions(width, height);
     const raw = new RawEngine(width, height);
     super(raw, wasm_memory);
     this.models = new Models(raw);

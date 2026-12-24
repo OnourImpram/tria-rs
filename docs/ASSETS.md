@@ -18,8 +18,19 @@ cargo run --locked -p tria-assets --example inspect_asset -- \
 Use `tria::Imported::glb(bytes)`, `tria::Imported::gltf(json, resolver)` or
 `tria::Imported::obj(text)` for a renderable stage.
 Use `tria::assets` or the `tria-assets` crate directly to control resource resolution,
-inspect a hierarchy, select a different scene, or defer image decoding. Pass a parsed asset
-to `tria::Imported::from_asset(&asset)` when ready for the renderer.
+inspect a hierarchy, select a different scene, or defer image decoding. A parsed
+`Asset` retains source indices and decoded geometry; a live `Imported` stage
+selects rendering resources, decodes referenced supported stage textures, and may bake deformation.
+Pass a parsed asset to `tria::Imported::from_asset(&asset)` when ready for the
+renderer. Use the lower-level Asset rather than the renderer's live snapshot
+when preserving authoring data is the objective.
+
+`Imported::glb` expects a standalone GLB with embedded resources. For a GLB or JSON
+glTF with sidecars, `load_gltf_with` accepts borrowed resource bytes and
+`load_gltf_from` accepts borrowed or owned bytes, using the caller's resolver.
+The facade's `Imported::gltf` takes a JSON string and owned resolver bytes.
+`Imported::obj` takes text alone; use the lower-level `load_obj_with` to resolve MTL
+and image sidecars.
 
 ```rust
 use tria_assets::{AssetError, Limits, load_gltf_with};
@@ -34,7 +45,7 @@ fn load(bytes: &[u8], geometry: &[u8]) -> Result<tria_assets::Asset, AssetError>
 
 Resolvers receive the exact source string. Match against an allowlist or a controlled asset
 store. The parser opens no files, makes no requests and performs no path or URL normalization.
-A missing geometry buffer is an error. An unresolved image stays an `Image::External` until
+Embedded data URIs must use base64. A missing geometry buffer is an error. An unresolved image stays an `Image::External` until
 decoding is requested. A missing OBJ library leaves named slots with default factors and adds
 a warning. In a browser, fetch allowed resources before entering the synchronous importer.
 
@@ -53,13 +64,13 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | Wavefront OBJ | Objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit normals and smoothing groups | Polygon faces only. Each `o` or `g` starts a mesh and each `usemtl` starts a primitive. Smoothing spans UV seams within a batch. The fourth position weight is ignored. No continuation lines or free-form geometry. |
 | OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Author planar, non-self-intersecting faces with at most 256 corners. Degenerate triangles can have a zero normal. |
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm` and unadorned `map_Kd` | Whitespace separates library names. Texture option strings, spectral colors and alternate lighting models are ignored. Map names are resolved verbatim. |
-| glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, normalized and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, lines and points. Draws without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
-| Nodes | TRS, decomposable column-major matrices, scene selection, shared mesh resources, instance TRS expansion | Sheared, projective or singular matrix decompositions fail. Instanced nodes generate child nodes sharing one mesh. This carries no guarantee about draw-call batching. Custom instance attributes are ignored. |
-| Materials | Metallic-roughness, emissive, alpha mode/cutoff, unlit, double-sided flag, five texture slots with wrapping modes, and the factors of the material extensions below | Textures of the material extensions are not used. Those of `KHR_materials_specular` and `KHR_materials_anisotropy` give a warning. Filter modes of samplers are ignored, textures are always smooth. |
-| Textures | PNG, JPEG, WebP and TGA to unpremultiplied RGBA8 on request. KTX2 with BasisLZ or UASTC with the feature `ktx2` of `tria-assets`. UV sets are retained, and every map keeps its own UV transform | No AVIF decoder. A file with `EXT_texture_avif` parses, but its textures fail to decode. No ICC profiles. The GPU renderer makes the mipmaps. |
-| Lights | Directional, point and spot lights of `KHR_lights_punctual`. The first directional light becomes the sun | The lights take the place that their nodes have at import and do not follow them. |
-| Environment images | `decode_hdr` for Radiance `.hdr` and `decode_exr` for OpenEXR give linear pixels for `IblData::from_equirectangular_hdr` | |
-| Motion | Translation, rotation, scale and morph weights with STEP, LINEAR or CUBICSPLINE. Four joint indices and weights per vertex. Identity fallback for omitted inverse binds | Position and normal morph offsets only. The first influence set is normalized. Additional joint sets warn. The CPU skinning path needs an invertible palette. |
+| glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
+| Nodes | TRS, decomposable column-major matrices, scene selection, shared mesh resources, instance TRS expansion | Sheared, projective or singular matrix decompositions fail. Instanced nodes generate child nodes sharing one mesh. Per-instance skin or node morph-weight override is unsupported; custom instance attributes are ignored. No draw-call batching guarantee. |
+| Materials | Metallic-roughness, emissive, alpha mode/cutoff, unlit, double-sided flag, five texture slots with wrapping and per-slot UV transforms, and the factors of the material extensions below | Extension textures are not rendered; specular and anisotropy extension textures warn. The stage uses the maximum iridescence thickness and approximates transmission, not full physical refraction. Non-default glTF sampler filters warn; imported stage textures use the default linear filter. Native nearest is separate. |
+| Textures | PNG, JPEG, WebP and supported TGA to RGBA8 on request. Opt-in `ktx2` supports RGBA8, LDR BasisLZ/ETC1S and UASTC. Low-level assets retain UV coordinates and encoded images | No AVIF decoder in the asset crate (optional supported core fallback works). No general color-profile or KTX orientation/alpha normalization guarantee. See the texture path table below. |
+| Lights | Directional, point and spot lights of `KHR_lights_punctual`. The first directional light becomes the sun | Lights take their nodes' world pose at import and do not follow animation. The native stage substitutes range 100 for an omitted point/spot range. |
+| Environment images | `decode_hdr` for Radiance `.hdr` and `decode_exr` for OpenEXR give linear RGB `f32` pixels for `IblData::from_equirectangular_hdr` | HDR flat/adaptive-RLE scanlines; EXR first compatible flat RGB part only, no deep data or alpha output. |
+| Motion | TRS and morph weights with STEP, LINEAR or CUBICSPLINE. Position, normal and tangent morph offsets; conventional `extras.targetNames` names. Four joint indices and weights per vertex. Omitted inverse binds use identity; a longer accessor uses its joint prefix | Tangent morphs require base tangents and are held on `Primitive::mesh.morph_targets()` alongside target names. First influence set normalized; additional joint sets warn. CPU skinning needs an invertible palette. |
 
 The importer reads these extensions within the limits above:
 
@@ -68,18 +79,77 @@ The importer reads these extensions within the limits above:
 - Geometry: `KHR_mesh_quantization`, `EXT_mesh_gpu_instancing`, `EXT_meshopt_compression`, and
   `KHR_draco_mesh_compression` with the feature `draco`, which is on by default
 - Textures and lights: `KHR_texture_transform`, `EXT_texture_webp`, `KHR_lights_punctual`, and
-  `KHR_texture_basisu` with the feature `ktx2`, which is off by default
+  `KHR_texture_basisu` with the feature `ktx2`, which is off by default.
+  `EXT_texture_avif` is recognized for source selection, not AVIF decoding.
 
 Unknown required extensions are rejected before sidecars are requested. Unknown optional extensions
-add a warning. Cameras, custom attributes and extras have no destination here. A second UV set is kept in the
-mesh. All maps of a drawable primitive are read with one UV set. A map on an incompatible or missing set is left out with a warning for that drawable; other instances of the material keep compatible maps. This importer checks
-consumed data and references. Use a full glTF validator for conformance auditing.
+add a warning. A recognized extension can still be limited by the decoder or renderer.
+Source cameras, arbitrary custom attributes and arbitrary extras are not carried into the
+stage; conventional `extras.targetNames` is a specific exception, not general extras support.
+The importer checks consumed data and references, not every normative glTF rule. Use a full glTF
+validator for conformance auditing.
+
+### Compression and feature selection
+
+| Native build | Draco | BasisU |
+|---|---|---|
+| Default `tria-assets` (or `tria` with `assets`) | Enabled | Disabled; a valid optional core PNG/JPEG fallback is selected |
+| `tria-assets --no-default-features` | Disabled; valid optional Draco assets use core accessor fallback | Disabled |
+| `tria-assets --features ktx2` | Enabled | Enabled |
+| `tria-assets --no-default-features --features ktx2` | Disabled | Enabled |
+
+A required Draco/BasisU extension without the relevant feature is rejected before resolving sidecars.
+With Draco enabled, only triangle-list compressed primitives are supported, not Draco triangle strips
+or morph targets on Draco primitives. The compressed attribute map may be a subset of the primitive's
+attributes: additional supported core attributes are read normally, aligned to the **decoded point order**.
+Compressed declarations and core accessors are checked against that point count, and flat-normal
+expansion remaps every retained stream. This is tested with real Blender 4.5.18 compressed geometry,
+UV and color side streams, and additional normal/tangent and skin streams.
+
+For a texture with an optional AVIF alternative and a core fallback, the asset crate selects the core image.
+AVIF-only texture data is not decoded; even a successfully parsed asset may therefore fail when
+instantiated as a textured stage. The shipped Web modules do not automatically enable the native
+KTX2 feature; a browser's ability to load an individual AVIF image does not imply AVIF support
+inside a glTF asset.
+
+From the workspace root:
+
+```sh
+cargo run --locked -p tria-assets --features ktx2 --example inspect_asset -- model.glb --exercise
+cargo test --locked -p tria-assets --no-default-features --test draco_mixed
+cargo test --locked -p tria --no-default-features --features assets,tria-assets/ktx2 --test r13_asset_interchange_soak
+```
+
+### Texture decoding and rendering
+
+| Path | Result | Important limits |
+|---|---|---|
+| `Asset::decode_texture_with_limits` / `decode_image` | Ordinary PNG/JPEG/WebP/TGA RGBA8, or KTX2 level-zero RGBA8 when enabled | TGA types 2/10 (24/32-bit truecolor) and 3/11 (8-bit grayscale), uncompressed or RLE; no color-map expansion. Per-call limits. |
+| `decode_ktx2` (`ktx2`) | Level-zero RGBA8 of RGBA8 UNORM/sRGB or LDR ETC1S/UASTC. Verified raw/ZLIB/Zstandard RGBA8, ETC1S BasisLZ and UASTC raw/Zstandard controls | Single image plane; validates header/table, declared mip byte lengths and dimension/pixel caps before loading image data. Does not retain original mip chain in RGBA output. |
+| `decode_ktx2_compressed` (`ktx2`) | LDR Basis to BC7, ETC2 RGBA8 or ASTC 4×4 block mips | Explicit transcode, not arbitrary compressed KTX2 conversion; checks all mip ranges/lengths. |
+| Ordinary `Imported` / GLB stage | RGBA8 level zero in a native `Texture`; sampling color space is determined by the material slot | KTX2 imported here is decoded to RGBA8, not automatically uploaded as a compressed GPU texture. Mips can be derived, not restored from original KTX2. |
+| Manual compressed `Texture::from_compressed` | GPU block mips supplied by the app as `CompressedMip` values | Choose a corresponding linear or sRGB `CompressedFormat`; base dimensions must be multiples of 4 and each mip layout validated. GPU adapter must support the chosen format. Software samples and unsupported GPU formats use white, not a decoded copy. |
+
+Keep RGBA8 data if the same stage must render on the software renderer or export GLB.
+A GPU-only compressed texture has no decoded source for those paths. Its white CPU
+sample is a placeholder, not the image; GLB export returns `ExportError::CompressedTexture`.
+The KTX2 preflight bounds known image/mip sizes, including sub-block tail levels, not
+every third-party codec's temporary workspace or total process memory. Original mip
+levels and legacy zeroed DFD metadata are accepted within the supported format boundary.
 
 Tria uses a right-handed, Y-up scene, column vectors and local translation × rotation × scale.
 The importer converts glTF XYZW rotations to scalar-first quaternions. UVs start at the top
 left. OBJ texture V is converted to `1 - v`. glTF texture V is unchanged. For glTF,
-`primitive.uv_sets` holds all original coordinates. `primitive.mesh.vertices()[i].uv` holds
+`primitive.uv_sets` holds the decoded authored coordinate sets aligned to the imported
+vertices (remapped on flat-normal expansion). `primitive.mesh.vertices()[i].uv` holds
 the selected raw sampling set; each map applies its own `UvTransform` at sampling time.
+The primary set belongs to base color, otherwise the first used slot in the order normal,
+metallic-roughness, occlusion, emissive. All retained maps on one drawable sample that set.
+A non-primary map with a different, incompatible or missing set is omitted with a warning
+for that drawable; equal coordinate arrays can share the active set. A missing selected
+set with a non-default transform or set number is an import error. The default-UV0 path
+can tolerate absent coordinates by supplying zero UVs; this is compatibility behavior,
+not proof of a valid textured glTF.
 When UV1 is selected and the asset also supplies UV0, `MeshData::source_uv0` retains the
 inactive authored UV0. Direct GLB export restores both streams and writes compatible texture
 slots with `texCoord: 1`. This metadata follows CPU morph/skin baking, weld and transform
@@ -91,7 +161,15 @@ coordinates; their base vertices have zero UVs.
 QEM with an already-small mesh returns its unchanged clone.
 Scene JSON snapshots report the inactive authored UV0 as left out; arbitrary rebuilt meshes
 and higher UV sets still require the source Asset for full authoring fidelity. Interpret base-color and emissive RGB as sRGB,
-and normal, occlusion and metallic-roughness samples as data.
+and normal, occlusion and metallic-roughness samples as data. In an OPAQUE material,
+the renderer sets base-color alpha to one and may discard original texture alpha.
+For MASK materials, a finite nonnegative cutoff greater than one is valid glTF and
+makes the entire draw invisible. Tria retains the exact cutoff and authored geometry,
+but skips the draw in color, shadow and outline rendering. Geometric picking remains
+alpha-independent. Ordinary cutoff values from zero through one keep their existing
+per-fragment behavior.
+The parsed Asset retains the encoded image; an opaque render-stage re-export need not
+preserve its hidden alpha channel.
 
 ## Motion order and a numerical check
 
@@ -132,25 +210,73 @@ the middle column toward the camera. The middle vertex is influenced equally by 
 When no weight channel is active, use the node's authored override or the mesh's default
 weights. `Animation::clip` returns `None` for morph-only animations. Weight sampling still
 works. For repeated playback `weights_at` uses the same duration as the bound transform
-clip, even when the longest source channel affects only weights.
+clip, even when the longest source channel affects only weights. Key times must normally
+be finite, nonnegative and strictly increasing; `Limits::allow_duplicate_key_times`
+opts in to collapsing adjacent identical times to their last key. Decreasing times still
+fail. One-key cubic sources are tolerated as constants, even though the glTF specification
+requires at least two cubic keys; GLB export writes an equivalent STEP constant.
+
+A skin retains one inverse bind per joint. The accessor may legally be longer than the
+joint list, but the full declared count is charged to the sample budget and its dense
+or sparse span/values are checked. Only the required prefix is allocated and retained;
+a short accessor or invalid used inverse bind fails. If the accessor is present, missing
+elements are not invented; if it is absent, the format's identity default is used.
 
 ## Resource budgets
 
 | Default limit | Scope |
 |---|---|
 | 64 MiB | Source bytes |
-| 128 MiB | Sum of referenced buffers, MTL libraries and retained encoded images. An embedded image is charged again when copied out of a buffer. |
+| 128 MiB | Sum of referenced buffers, MTL libraries and retained encoded images; an embedded image is charged again when copied from a buffer. Meshopt decoded bytes also debit this budget, and Draco's decode uses the remaining byte cap. A separate image decode checks its encoded bytes against the caller's per-call buffer cap. |
 | 2,000,000 vertices | Cumulative output across primitives. glTF charges the greater of source and expanded counts per primitive. OBJ source tables also have this per-table limit. |
-| 6,000,000 indices | Cumulative triangle indices after strip/fan conversion |
-| 3,000,000 samples | Animation times and outputs, inverse binds, morph vertices and additional UV sets |
-| 500,000 entries | JSON structural token budget, instance expansion budget and OBJ metadata budget |
-| 8,192 per dimension and 16,777,216 pixels | Per-call image decoding limit. Use `decode_texture_with_limits` to override it independently of parsing. |
+| 6,000,000 indices | Cumulative indices after topology conversion, including strips, fans and line loops. |
+| 3,000,000 samples | Animation input/output accessor elements, declared inverse-bind matrix count, morph vertices and additional UV samples. Not a count of scalar bytes. |
+| 500,000 entries | JSON structural token budget, instance expansion budget and OBJ metadata budget. |
+| 8,192 per dimension and 16,777,216 pixels | Per-call image decoding limit. `decode_texture_with_limits` overrides it independently of parsing. |
+| 512 MiB default stage texture budget | Aggregate *logical* RGBA8 size of distinct image/wrapping/color-space/alpha-policy views, even when they share immutable CPU pixels. Repeated identical views do not count again. |
+| 2,000,000 deformed vertices / 500,000 primitive instances | Additional hard stage limits when instantiating imported assets. |
+| 64 Mi pixels per native RGBA texture | Hard texture-construction limit even if the caller raises the asset decoder's pixel cap. |
 
 JSON nesting has a hard depth cap of 64. OBJ ear clipping also has a cumulative work cap.
+The explicit `Imported::glb_with_limits` and `Imported::gltf_with_limits` methods
+apply the specified image dimensions/pixels on stage decoding; their final byte
+budget is a separate logical aggregate. If a parsed asset is later passed to
+`Imported::from_asset` or `Imported::from_asset_with_texture_budget`, the stage's
+per-image decode uses default image limits, not the previously supplied parser's
+custom limits. The decoded-stage budget is checked on newly decoded views, not
+a guarantee against all temporary decoder allocations.
+
 The limits constrain specific data structures. They do not bound total process memory or
 CPU time. Caller allocations, temporary arrays, decoder internals, scene instances and
 renderer uploads add to the cost. For hostile public uploads, impose request, process
 memory and time budgets outside the importer and keep each resolver restricted.
+
+## GLB export is stage authoring, not lossless source conversion
+
+`GlbExport::new(&stage)` writes an ordinary binary glTF 2.0 file. It writes the visible node
+tree, supported mesh streams, named morph targets, five core textures as PNG, retained material
+factors and stage punctual lights. Attach an optional native perspective camera with
+`GlbExport::camera`, clips with `clip`/`animation`/`asset_animation`, and skins with
+`skin(node, &skin)`. The exporter does not discover original source clips or skeletons from
+the live stage. For actual authoring use the unbaked source geometry and a selected-scene node
+mapping rather than a CPU-deformed snapshot.
+
+These are explicit loss boundaries: source mesh/material names and arbitrary extras do not
+have general stage destinations; arbitrary vertex semantics and higher UV sets are not
+round-tripped. Geometry compression (Draco/meshopt) and texture compression (KTX2) are not
+re-encoded. RGBA texture bytes can be converted between linear and sRGB for the target
+glTF slot; the alpha policy and original mip metadata are not guaranteed to survive. A
+GPU-only compressed texture fails rather than being exported as fake RGBA.
+Light hierarchy/animation, imported cameras, ignored material-extension maps, distinct source
+sampler filters, original image codec/profile, arbitrary material shading models, environment,
+shadows, particles, splats, debug lines and image effects do not survive as equivalent authored
+glTF features. Lines and points export basic topology, not renderer-specific sizes or dash styles.
+Normals, tangents and rotations are normalized, skin weights normalized, and some equivalent
+constant/terminal animation keys may be rewritten. Oversized or unrepresentable values return
+an error. Re-exported source bytes need not match the original container.
+
+The tested shape-key and mixed Draco/core/Basis round trips below verify particular retained
+signals, not general byte-for-byte preservation of arbitrary third-party files.
 
 ## Fixtures and reproducibility
 
@@ -160,6 +286,9 @@ The node named `Atlas` rotates around its own Y axis under a tilted parent.
 `build_ribbon.py` creates the skin and morph check. Both use Python's standard library.
 The Wayfinder OBJ and MTL exercise negative indices and a concave polygon.
 The gallery has 12 nodes, 9 mesh resources, 7 materials and 36,552 triangles.
+The original Blender shape-key and Draco triangle/quad fixtures and the synthetic
+optional BasisU/PNG GLB are reproducible with their neighboring generator scripts.
+Those fixtures contain no third-party model or texture bytes.
 
 ```sh
 cargo test --locked -p tria-assets --all-targets
@@ -175,6 +304,9 @@ separate reference ZIP. No bytes from the third-party model collection are inclu
 - [Khronos glTF 2.0 specification, sections 3–5](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)
 - [Texture transform extension](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_texture_transform/README.md)
 - [Mesh instancing extension](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Vendor/EXT_mesh_gpu_instancing/README.md)
+- [Draco compression and mixed attributes](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_draco_mesh_compression/README.md)
+- [KTX2 specification, level index and DFD](https://registry.khronos.org/KTX/specs/2.0/ktxspec.v2.html)
+- [BasisU glTF texture extension](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_texture_basisu/README.md)
 - [Wavefront OBJ reference](https://paulbourke.net/dataformats/obj/)
 
 ## Round 4 asset boundary
@@ -234,7 +366,9 @@ duration; the exporter may add a terminal hold key but does not resample the cur
 For a parsed source animation, `Animation::morph_channels` exposes the original decoded
 key streams as borrowed views, and `GlbExport::asset_animation(&animation, &nodes)`
 binds selected transform and morph-weight channels to an authoring stage. This preserves
-the decoded key values and interpolation, including morph-only animations.
+the decoded multikey weight streams and interpolation, including morph-only animations,
+subject to the earlier-described terminal hold, one-key cubic STEP conversion and normalized
+rotation values. Original normalized-integer encodings are not re-created.
 The caller must attach unbaked meshes with their original targets, use authored mesh/node
 weights, and explicitly bind skins when needed; a CPU-deformed `Imported` stage is not a
 full-fidelity authoring snapshot. Missing mappings omit their channels rather than inventing
@@ -324,3 +458,17 @@ cargo run --locked -p tria --no-default-features --features assets --example res
 cargo test --locked -p tria --test red_rest_mesh_r9
 cargo test --locked -p tria-render --lib store::tests
 ```
+
+
+## Rounds 10–13: focused interchange evidence
+
+| Verified case | Reproduction evidence |
+|---|---|
+| A 3-matrix inverse-bind accessor shared by a 2-joint ribbon retains the exact joint prefix and equal poses; short/truncated/sparse-invalid data and over-budget declarations fail | [R10 inverse binds](evidence/r10_inverse_bind_accessors.md) |
+| Real Blender Draco geometry with ordinary core UV/color/mapping data imports and re-exports with exact retained native streams and decoded pixels | [R11 mixed Draco/core](evidence/r11_draco_mixed_streams.md) |
+| Tiny forged ZLIB/Zstandard KTX2 level lengths are rejected before inflation; valid RGBA8, ETC1S and UASTC and all three GPU block targets retain tested outputs | [R12 KTX2 preflight](evidence/r12_ktx2_preflight.md) |
+| Bounded synthetic progressive corruption/budget soak; independently built Basis-enabled and PNG-fallback stages return byte-identical GLBs for the same mixed Draco/core fixture | [R13 cross-feature soak](evidence/r13_cross_feature_asset_soak.md) |
+
+These are exact fixture-specific checks, not a new corpus-wide compatibility claim.
+The source-backed full corpus records remain historical and keep their original
+versions, counts and caveats.

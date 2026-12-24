@@ -32,7 +32,7 @@ STUDIO_CONTRACT={
 }
 CRATE_CONTRACT={
     'cargo_package':['package','--locked','--offline','--allow-dirty','--no-verify','--exclude-lockfile'],
-    'validation':['extracted-include-inventory','extracted-consumer','tria-doctests','wasm-assets-tests','wgpu-viewer-compile'],
+    'validation':['extracted-include-inventory','extracted-consumer','tria-doctests','tria-cli-tests','wasm-assets-tests','wgpu-viewer-compile'],
     'local_dependencies':'exact workspace package version; normalize manifests with approved shared includes',
 }
 WEB_CONTRACT={
@@ -53,7 +53,7 @@ CONTRACTS={'studio':STUDIO_CONTRACT,'crates':CRATE_CONTRACT,'web':WEB_CONTRACT}
 COMMON={'Cargo.toml','rust-toolchain.toml','.gitattributes','scripts/package.py','scripts/artifact_inputs.py','scripts/verify_bundle.py'}
 STUDIO_REQUIRED=COMMON|{'apps/studio/Cargo.toml','apps/studio/Cargo.lock','apps/studio/index.html',
                          'apps/studio/node_editor.js','docs/STUDIO-LICENSES.txt','scripts/studio.py'}
-CRATE_REQUIRED=COMMON|{'Cargo.lock','AGENTS.md','LICENSE-MIT','LICENSE-APACHE','scripts/crate_bundle.py'}
+CRATE_REQUIRED=COMMON|{'Cargo.lock','AGENTS.md','docs/scene.schema.json','LICENSE-MIT','LICENSE-APACHE','scripts/crate_bundle.py'}
 WEB_REQUIRED=COMMON|{'crates/tria-wasm/Cargo.toml','crates/tria-wasm/Cargo.lock','scripts/web_sources.py',
                      'scripts/notices.py','LICENSE-MIT','LICENSE-APACHE'}
 INCLUDE_ANY=re.compile(r'\binclude(?:_bytes|_str)?!\s*\(\s*')

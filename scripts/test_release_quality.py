@@ -9,8 +9,49 @@ import zipfile
 
 from parity_evidence import SCENE_LIMITS, parity_evidence
 from package import project, tracked
-from crate_bundle import prepare_shared_includes, verify_include_inventory
+from crate_bundle import (prepare_shared_includes, verify_include_inventory,
+                          preflight_shared_includes, stage_project_sources)
 from verify_bundle import verify_archive, data_stats, count, manifests, parse_manifest, safe
+
+
+class OptionalCompressionEvidenceTests(unittest.TestCase):
+    def setUp(self):
+        from check import compression_capabilities
+        self.parse=compression_capabilities
+        self.lines=[f'COMPRESSION_CAPABILITY tier={tier} family={family} advertised={"true" if family=="bc7" else "false"} result={"sampled-exact" if family=="bc7" else "fallback-exact"}'
+                    for tier in ('full','downlevel') for family in ('bc7','etc2','astc')]
+
+    def test_advertised_samples_and_unadvertised_fallback_are_separate(self):
+        result=self.parse('test compression ... '+ '\n'.join(self.lines)+'\nok')
+        self.assertEqual((result['sampled_exact'],result['fallback_exact']),(2,4))
+        self.assertEqual(len(result['cases']),6)
+        self.assertTrue(all(r['result']=='sampled-exact' for r in result['cases'] if r['advertised']))
+
+    def test_missing_duplicate_malformed_and_wrong_outcome_fail(self):
+        for lines in (self.lines[:-1],self.lines+[self.lines[0]],
+                      [self.lines[0].replace('sampled-exact','fallback-exact')]+self.lines[1:],
+                      [self.lines[0].replace('bc7','unknown')]+self.lines[1:],
+                      [self.lines[0].replace('advertised=true','advertised=false')]+self.lines[1:]):
+            with self.subTest(lines=lines), self.assertRaises(ValueError):self.parse('\n'.join(lines))
+
+    def test_concatenated_or_malformed_extra_marker_cannot_false_pass(self):
+        good='\n'.join(self.lines)
+        bad=(
+            good.replace(self.lines[0],self.lines[0]+' '+self.lines[0],1),
+            good+'\nCOMPRESSION_CAPABILITY\ttier=bogus',
+            good+'\nCOMPRESSION_CAPABILITY',
+            good+'\nBAD_COMPRESSION_CAPABILITY '+self.lines[0].split(' ',1)[1],
+            good.replace(self.lines[0],'garbage '+self.lines[0],1),
+        )
+        for body in bad:
+            with self.subTest(body=body), self.assertRaisesRegex(ValueError,'Malformed compression capability evidence'):
+                self.parse(body)
+        # A genuine libtest nocapture prefix is still accepted.
+        self.assertEqual(self.parse('test compressed_texture_gpu ... '+good)['sampled_exact'],2)
+
+    def test_all_optional_unavailable_records_only_fallback(self):
+        result=self.parse('\n'.join(line.replace('advertised=true result=sampled-exact','advertised=false result=fallback-exact') for line in self.lines))
+        self.assertEqual((result['sampled_exact'],result['fallback_exact']),(0,6))
 
 
 class TierEvidenceTests(unittest.TestCase):
@@ -78,6 +119,75 @@ class CrateIncludeTests(unittest.TestCase):
             (crate/"fixtures/ribbon.glb").unlink()
             with self.assertRaisesRegex(ValueError, "missing or nonlocal"):
                 verify_include_inventory(crate)
+
+
+    def test_canonical_cli_schema_and_guide_are_staged_and_required(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory).resolve()/'source'
+            stage=Path(directory).resolve()/'stage'
+            fixture={'AGENTS.md':b'# canonical guide\n','docs/scene.schema.json':b'{"canonical":true}\n',
+                     'crates/tria/tests/cli.rs':b'include_str!("../../../docs/scene.schema.json");\n'
+                                                 b'include_str!("../../../AGENTS.md");\n'}
+            for name,data in fixture.items():
+                path=root/name
+                path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_bytes(data)
+            plan=preflight_shared_includes(root,set(fixture))
+            self.assertEqual(plan['external_literal_includes'],2)
+            self.assertEqual(plan['shared_destinations'],{
+                'crates/tria/AGENTS.md':'AGENTS.md',
+                'crates/tria/fixtures/scene.schema.json':'docs/scene.schema.json'})
+            # Preflight did not create staged copies inside real source.
+            self.assertFalse((root/'crates/tria/AGENTS.md').exists())
+            stage_project_sources([(name,root/name) for name in fixture],stage)
+            crate=stage/'crates/tria'
+            self.assertEqual(len(prepare_shared_includes(stage,crate)),2)
+            rewritten=(crate/'tests/cli.rs').read_text()
+            self.assertIn('include_str!("../fixtures/scene.schema.json")',rewritten)
+            self.assertIn('include_str!("../AGENTS.md")',rewritten)
+            self.assertEqual((crate/'fixtures/scene.schema.json').read_bytes(),fixture['docs/scene.schema.json'])
+            self.assertEqual((crate/'AGENTS.md').read_bytes(),fixture['AGENTS.md'])
+            self.assertEqual((root/'crates/tria/tests/cli.rs').read_bytes(),fixture['crates/tria/tests/cli.rs'])
+            verify_include_inventory(crate)
+            for local in ('fixtures/scene.schema.json','AGENTS.md'):
+                target=crate/local
+                data=target.read_bytes()
+                target.unlink()
+                with self.assertRaisesRegex(ValueError,'missing or nonlocal'):
+                    verify_include_inventory(crate)
+                target.write_bytes(data)
+
+    def test_preflight_reports_all_missing_untracked_and_conflicting_inputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory).resolve()
+            tracked={
+                'AGENTS.md':b'canonical',
+                'crates/tria/AGENTS.md':b'conflicting old copy',
+                'unknown-a.bin':b'unknown',
+                'unknown-b.bin':b'unknown',
+                'crates/tria/src/lib.rs':(
+                    b'include_bytes!("../../../unknown-a.bin");\n'
+                    b'include_bytes!("../../../unknown-b.bin");\n'
+                    b'include_bytes!("../../../missing.bin");\n'
+                    b'include_bytes!("untracked.bin");\n'
+                    b'include_str!("../../../AGENTS.md");\n'
+                    b'include_str!(concat!("unresolved"));\n')}
+            for name,data in tracked.items():
+                path=root/name
+                path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_bytes(data)
+            (root/'crates/tria/src/untracked.bin').write_bytes(b'there but not tracked')
+            with self.assertRaises(ValueError) as caught:
+                preflight_shared_includes(root,set(tracked))
+            message=str(caught.exception)
+            for failure in ('undeclared shared include: unknown-a.bin','undeclared shared include: unknown-b.bin',
+                            'Untracked or missing build input: missing.bin',
+                            'Untracked or missing build input: crates/tria/src/untracked.bin',
+                            'conflicting shared include destination: crates/tria/AGENTS.md',
+                            'unsupported nonliteral include'):
+                self.assertIn(failure,message)
+            self.assertEqual((root/'crates/tria/src/lib.rs').read_bytes(),tracked['crates/tria/src/lib.rs'])
+            self.assertEqual((root/'crates/tria/AGENTS.md').read_bytes(),tracked['crates/tria/AGENTS.md'])
 
     def test_noncanonical_staging_paths(self):
         # A portable lexical alias reproduces macOS /var -> /private/var and

@@ -7,6 +7,7 @@ import {
   checkNumber,
   checkOptions,
   checkTuple,
+  checkViewportDimensions,
   floats,
   indices,
   vec3,
@@ -1238,6 +1239,18 @@ export class Scene {
   }
 }
 
+/** Reject a nonzero mass that wasm-bindgen would silently round to static zero. */
+function physicsMass(value: number): number {
+  const mass = checkNumber("mass", value);
+  if (!Number.isFinite(mass) || mass < 0) {
+    throw new RangeError(`\`mass\` is ${mass}, expected a finite number >= 0`);
+  }
+  if (mass > 0 && Math.fround(mass) === 0) {
+    throw new RangeError(`\`mass\` is ${mass}, expected a positive mass representable as nonzero f32 or exactly zero`);
+  }
+  return mass;
+}
+
 /** Rigid-body physics facade synced with the WASM scene graph. */
 export class Physics {
   private readonly raw: RawEngine;
@@ -1252,7 +1265,7 @@ export class Physics {
 
   /** Lets a node fall and bounce as a ball. Mass 0 makes it immovable. */
   addSphere(nodeId: NodeId, radius: number, mass: number): BodyId {
-    return this.raw.add_physics_sphere(checkId("nodeId", nodeId), checkNumber("radius", radius), checkNumber("mass", mass));
+    return this.raw.add_physics_sphere(checkId("nodeId", nodeId), checkNumber("radius", radius), physicsMass(mass));
   }
 
   /** Lets a node fall and tumble as a box. Mass 0 makes it immovable. */
@@ -1263,7 +1276,7 @@ export class Physics {
       halfExtents[0],
       halfExtents[1],
       halfExtents[2],
-      checkNumber("mass", mass),
+      physicsMass(mass),
     );
   }
 
@@ -1276,7 +1289,7 @@ export class Physics {
       checkId("nodeId", nodeId),
       checkNumber("radius", radius),
       checkNumber("halfHeight", halfHeight),
-      checkNumber("mass", mass),
+      physicsMass(mass),
     );
   }
 
@@ -1538,6 +1551,7 @@ export abstract class EngineBase {
 
   /** Resizes the picture. `GpuRenderer.render()` does it to fit its canvas. */
   resize(width: number, height: number): this {
+    checkViewportDimensions(width, height);
     this.raw.resize(width, height);
     return this;
   }

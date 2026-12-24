@@ -1,0 +1,22 @@
+{
+  "want": {
+    "maxStorageBufferBindingSize": 32768,
+    "maxBufferSize": 131072
+  },
+  "limits": {
+    "storage": 134217728,
+    "buffer": 268435456
+  },
+  "result": [
+    {
+      "size": 32768,
+      "bufferSize": 32768,
+      "error": null
+    },
+    {
+      "size": 65536,
+      "bufferSize": 65536,
+      "error": null
+    }
+  ]
+}

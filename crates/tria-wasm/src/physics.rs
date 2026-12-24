@@ -1,7 +1,7 @@
 //! Physics world and stable JavaScript handles, on both CPU and GPU entry points.
 use std::collections::HashSet;
 use tria::math::{Quat, Vec3};
-use tria::physics::RigidBody;
+use tria::physics::{ColliderShape, RigidBody};
 use tria::scene::Transform;
 use wasm_bindgen::prelude::*;
 
@@ -28,7 +28,7 @@ impl TriaEngine {
     pub fn add_physics_sphere(&mut self, node_idx: u32, radius: f32, mass: f32) -> Result<u32> {
         positive("radius", &[radius])?;
         nonnegative("mass", &[mass])?;
-        self.add_body(node_idx, |at| RigidBody::dynamic_sphere(at, radius, mass))
+        self.add_body(node_idx, ColliderShape::Sphere { radius }, mass)
     }
 
     /// Binds a dynamic box rigid body to an existing scene node. Mass 0 makes it immovable.
@@ -43,7 +43,7 @@ impl TriaEngine {
         positive("half extents", &[hx, hy, hz])?;
         nonnegative("mass", &[mass])?;
         let half = Vec3::new(hx, hy, hz);
-        self.add_body(node_idx, |at| RigidBody::dynamic_box(at, half, mass))
+        self.add_body(node_idx, ColliderShape::Box { half_extents: half }, mass)
     }
 
     /// Binds a capsule along the node's local +Y axis. Half height is half the cylinder length,
@@ -58,9 +58,14 @@ impl TriaEngine {
         positive("radius", &[radius])?;
         nonnegative("halfHeight", &[half_height])?;
         nonnegative("mass", &[mass])?;
-        self.add_body(node_idx, |at| {
-            RigidBody::dynamic_capsule(at, radius, half_height, mass)
-        })
+        self.add_body(
+            node_idx,
+            ColliderShape::Capsule {
+                radius,
+                half_height,
+            },
+            mass,
+        )
     }
 
     /// Casts a world-space ray against the solid physics colliders, not the visible scene.
@@ -220,10 +225,13 @@ impl TriaEngine {
 
 impl TriaEngine {
     /// Starts a body where the node is in the world.
-    fn add_body(&mut self, id: u32, make: impl FnOnce(Vec3) -> RigidBody) -> Result<u32> {
+    fn add_body(&mut self, id: u32, shape: ColliderShape, mass: f32) -> Result<u32> {
         let node = *self.nodes.get(id)?;
         let world = self.stage.scene.world_matrix(node)?;
-        let mut body = make(world.transform_point(Vec3::ZERO).ok_or("no position")?);
+        let at = world.transform_point(Vec3::ZERO).ok_or("no position")?;
+        // Validate both reciprocal mass and primitive inertia before touching
+        // a reusable world slot, the public handle table or the scene link.
+        let mut body = RigidBody::try_dynamic(at, shape, mass)?;
         if let Some(world) = Transform::from_matrix(world) {
             body.rotation = world.rotation();
         }

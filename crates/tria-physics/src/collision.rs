@@ -206,7 +206,7 @@ fn mesh_contacts(
     }));
 }
 
-/// Mesh, box and rounded capsule contacts on a sphere have an analytic radial lever arm.
+/// Mesh, box and rounded-shape contacts on a sphere have an analytic radial lever arm.
 /// Reconstruct it without subtracting large world coordinates (which could
 /// otherwise add spurious torque or weaken the response of a tiny sphere).
 /// The arm changes sign for an interior or sunken sphere.
@@ -215,6 +215,16 @@ pub(crate) fn contact_arms(c: &ContactManifold, bodies: &[RigidBody]) -> (Vec3, 
     let mut ra = c.point - a.position;
     let mut rb = c.point - b.position;
     match (a.shape, b.shape) {
+        (
+            ColliderShape::Sphere { radius: radius_a },
+            ColliderShape::Sphere { radius: radius_b },
+        ) => {
+            // The shared midpoint of the two radial witnesses is on the
+            // center line. Recover both arms locally: subtracting a rounded
+            // world point can otherwise invent a normal-impulse torque.
+            ra = c.normal * (radius_a - 0.5 * c.penetration);
+            rb = -c.normal * (radius_b - 0.5 * c.penetration);
+        }
         (ColliderShape::Sphere { radius }, ColliderShape::Mesh(_) | ColliderShape::Box { .. }) => {
             ra = c.normal * (radius - c.penetration);
         }
@@ -248,22 +258,14 @@ fn sphere_sphere(
     pb: Vec3,
     rb: f32,
 ) -> Option<ContactManifold> {
-    let delta = pb - pa;
-    let dist_sq = delta.length_squared();
-    let min_d = ra + rb;
-    if dist_sq < min_d * min_d {
-        let dist = dist_sq.sqrt();
-        let normal = delta.try_normalize().unwrap_or(Vec3::Y);
-        Some(ContactManifold {
-            body_a: a,
-            body_b: b,
-            normal,
-            penetration: min_d - dist,
-            point: pa + normal * (ra - 0.5 * (min_d - dist)),
-        })
-    } else {
-        None
-    }
+    let base = Wide::from(pa);
+    rounded_axes_contact(
+        [a, b],
+        base,
+        [Wide::from(Vec3::ZERO), Wide::from(pb) - base],
+        [ra, rb],
+        Wide::from(Vec3::Y),
+    )
 }
 
 fn sphere_plane(
@@ -1056,10 +1058,10 @@ pub(crate) fn raycast_body(
     id: BodyId,
     body: &RigidBody,
     meshes: &[Arc<TriangleMesh>],
-    origin: Vec3,
-    dir: Vec3,
-    max_dist: f32,
-) -> Option<RaycastHit> {
+    origin: Wide,
+    dir: Wide,
+    max_dist: f64,
+) -> Option<(f64, RaycastHit)> {
     let hit = match body.shape {
         ColliderShape::Sphere { radius } => ray_sphere(origin, dir, body.position, radius),
         ColliderShape::Plane { normal, offset } => ray_plane(origin, dir, normal, offset),
@@ -1070,45 +1072,51 @@ pub(crate) fn raycast_body(
         } => ray_capsule(origin, dir, body, radius, half_height),
         ColliderShape::Mesh(id) => {
             let back = unturned(body);
-            let start = back.rotate_vec3(origin - body.position)?;
-            let (distance, normal) = meshes.get(id.0)?.raycast(start, back.rotate_vec3(dir)?)?;
-            Some((distance, body.rotation.rotate_vec3(normal)?))
+            let start = (origin - Wide::from(body.position)).rotate(back)?;
+            let along = dir.rotate(back)?;
+            let (distance, normal) = meshes.get(id.0)?.raycast_precise(start, along, max_dist)?;
+            Some((distance, Wide::from(normal).rotate(body.rotation)?.narrow()))
         }
     }?;
     if !hit.0.is_finite() || hit.0 < 0.0 || hit.0 > max_dist {
         return None;
     }
-    let point = (Wide::from(origin) + Wide::from(dir) * f64::from(hit.0)).narrow();
-    point.is_finite().then_some(RaycastHit {
-        body: id,
-        distance: hit.0,
-        point,
-        normal: hit.1.try_normalize()?,
-    })
+    // Reconstruct the point before rounding the public distance. For long
+    // rays the surface point can remain representable even when the f32
+    // distance has fewer significant bits than the shape's radius.
+    let point = (origin + dir * hit.0).narrow();
+    point.is_finite().then_some((
+        hit.0,
+        RaycastHit {
+            body: id,
+            distance: hit.0 as f32,
+            point,
+            normal: hit.1.try_normalize()?,
+        },
+    ))
 }
 
-fn ray_sphere(origin: Vec3, dir: Vec3, center: Vec3, radius: f32) -> Option<(f32, Vec3)> {
-    let offset = Wide::from(origin) - Wide::from(center);
-    let dir = Wide::from(dir);
+fn ray_sphere(origin: Wide, dir: Wide, center: Vec3, radius: f32) -> Option<(f64, Vec3)> {
+    let offset = origin - Wide::from(center);
     let t = entry_distance(offset, dir, f64::from(radius))?;
     let normal = (offset + dir * t).unit().map_or(Vec3::Y, Wide::narrow);
-    Some((t as f32, normal))
+    Some((t, normal))
 }
 
-fn ray_plane(origin: Vec3, dir: Vec3, normal: Vec3, offset: f32) -> Option<(f32, Vec3)> {
+fn ray_plane(origin: Wide, dir: Wide, normal: Vec3, offset: f32) -> Option<(f64, Vec3)> {
     let n = Wide::from(normal);
-    let denom = n.dot(Wide::from(dir));
+    let denom = n.dot(dir);
     if denom == 0.0 || !denom.is_finite() || !offset.is_finite() {
         return None;
     }
-    let t = (f64::from(offset) - n.dot(Wide::from(origin))) / denom;
+    let t = (f64::from(offset) - n.dot(origin)) / denom;
     if t < 0.0 || !t.is_finite() {
         return None;
     }
-    Some((t as f32, if denom < 0.0 { normal } else { -normal }))
+    Some((t, if denom < 0.0 { normal } else { -normal }))
 }
 
-fn ray_obb(origin: Vec3, dir: Vec3, body: &RigidBody, half: Vec3) -> Option<(f32, Vec3)> {
+fn ray_obb(origin: Wide, dir: Wide, body: &RigidBody, half: Vec3) -> Option<(f64, Vec3)> {
     if !(body.position.is_finite()
         && half.is_finite()
         && half.x > 0.0
@@ -1119,9 +1127,9 @@ fn ray_obb(origin: Vec3, dir: Vec3, body: &RigidBody, half: Vec3) -> Option<(f32
     }
     let axes = Mat3::from_quat(body.rotation).ok()?;
     let axes = [axes.col(0), axes.col(1), axes.col(2)];
-    let rel = Wide::from(origin) - Wide::from(body.position);
+    let rel = origin - Wide::from(body.position);
     let o = axes.map(|a| rel.dot(Wide::from(a)));
-    let d = axes.map(|a| Wide::from(dir).dot(Wide::from(a)));
+    let d = axes.map(|a| dir.dot(Wide::from(a)));
     let h = half.to_array().map(f64::from);
 
     let mut t_min = 0.0_f64;
@@ -1154,24 +1162,23 @@ fn ray_obb(origin: Vec3, dir: Vec3, body: &RigidBody, half: Vec3) -> Option<(f32
             }
         }
     }
-    Some((t_min as f32, hit_normal))
+    Some((t_min, hit_normal))
 }
 
 fn ray_capsule(
-    origin: Vec3,
-    dir: Vec3,
+    origin: Wide,
+    dir: Wide,
     body: &RigidBody,
     radius: f32,
     half_height: f32,
-) -> Option<(f32, Vec3)> {
+) -> Option<(f64, Vec3)> {
     let r = f64::from(radius);
     let half = f64::from(half_height);
     if !(body.position.is_finite() && r > 0.0 && r.is_finite() && half >= 0.0 && half.is_finite()) {
         return None;
     }
-    let up = Wide::from(body.rotation.rotate_vec3(Vec3::Y)?).unit()?;
-    let rel = Wide::from(origin) - Wide::from(body.position);
-    let dir = Wide::from(dir);
+    let up = capsule_axis(body)?;
+    let rel = origin - Wide::from(body.position);
     let radial = |p: Wide| p - up * p.dot(up);
     let from_axis = rel - up * rel.dot(up).clamp(-half, half);
     if from_axis.dot(from_axis) <= r * r {
@@ -1212,5 +1219,5 @@ fn ray_capsule(
             }
         }
     }
-    best.map(|(t, n)| (t as f32, n.narrow()))
+    best.map(|(t, n)| (t, n.narrow()))
 }

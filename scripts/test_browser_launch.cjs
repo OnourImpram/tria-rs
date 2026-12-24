@@ -46,3 +46,15 @@ test('known local software headless and default other-platform paths stay unchan
   assert.equal(webkit.options.headless,true);
   assert.equal(webkit.options.args,undefined);
 });
+
+test('both hosted headed steps clear any inherited CHROME_BIN before launching',()=>{
+  const workflow=require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../.github/workflows/ci.yml'),'utf8');
+  const steps=workflow.split(/\r?\n      - (?=name:|run:|uses:|id:|shell:)/);
+  const headed=steps.filter(step=>/^\s+TRIA_CHROMIUM_PROFILE:\s*software-vulkan-headful\s*$/m.test(step));
+  assert.equal(headed.length,2);
+  for(const step of headed){
+    const clear=step.search(/^\s+unset CHROME_BIN\s*$/m);
+    const invoke=step.search(/^\s+xvfb-run\s/m);
+    assert(clear>=0&&invoke>clear,'Headed CI must clear the ambient browser binary before Xvfb launches');
+  }
+});

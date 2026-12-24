@@ -24,6 +24,7 @@ class DistributionInventoryTests(unittest.TestCase):
         self.root = Path(self.temp.name).resolve()
         self.put('README.md', b'project')
         self.put('AGENTS.md', b'project guide')
+        self.put('docs/scene.schema.json', b'{"fixture":true}')
         self.put('Cargo.lock', b'version=4')
         self.put('Cargo.toml', b'[workspace.package]\nversion="1.0.0"')
         self.put('crates/tria/Cargo.toml', b'[package]\nname="tria"\nversion.workspace=true')
@@ -142,6 +143,7 @@ class DistributionInventoryTests(unittest.TestCase):
         self.assertIn('crates/tria/src/lib.rs',snapshots['studio']['files'])
         self.assertIn('crates/tria/fixtures/model.bin',snapshots['studio']['files'])
         self.assertIn('apps/studio/Cargo.lock',snapshots['studio']['files'])
+        self.assertIn('docs/scene.schema.json',snapshots['crates']['files'])
         self.put('docs/evidence/new-check.json',b'{}')
         subprocess.run(['git','-C',str(self.root),'add','docs/evidence/new-check.json'],check=True)
         names={name for name,_ in project(self.root)}
@@ -175,6 +177,22 @@ class DistributionInventoryTests(unittest.TestCase):
         guide=self.root/'AGENTS.md'
         guide.write_bytes(guide.read_bytes()+b' updated')
         with self.assertRaisesRegex(ValueError,'crates build inputs changed'):
+            list(artifacts(self.root,names))
+
+    def test_schema_bytes_are_bound_and_archive_cli_gate_required(self):
+        names=self.ready()
+        schema=self.root/'docs/scene.schema.json'
+        before=schema.read_bytes()
+        schema.write_bytes(before+b'\n')
+        with self.assertRaisesRegex(ValueError,'crates build inputs changed.*docs/scene.schema.json'):
+            list(artifacts(self.root,names))
+        schema.write_bytes(before)
+        report=self.root/CRATE_REPORT
+        record=json.loads(report.read_bytes())
+        self.assertEqual(record['archive_gates']['tria-cli-tests'],'passed')
+        del record['archive_gates']['tria-cli-tests']
+        report.write_text(json.dumps(record))
+        with self.assertRaisesRegex(ValueError,'crate archive validation report is missing completed gates'):
             list(artifacts(self.root,names))
 
     def test_altered_genuine_container_and_unverified_reuse_rejected(self):

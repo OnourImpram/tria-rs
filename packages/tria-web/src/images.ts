@@ -20,6 +20,21 @@ function sizeOf(source: Drawable): [number, number] {
   return [source.width, source.height];
 }
 
+/** The same maximum as the native RGBA texture constructor, in pixels. */
+const MAX_TEXTURE_PIXELS = 64 * 1024 * 1024;
+
+function checkImageDimensions(width: number, height: number): number {
+  if (!Number.isInteger(width) || !Number.isInteger(height) ||
+      width < 1 || height < 1 || width > 0xffffffff || height > 0xffffffff) {
+    throw new TypeError(`image is ${width} x ${height}, expected positive whole numbers of pixels`);
+  }
+  const pixels = width * height;
+  if (pixels > MAX_TEXTURE_PIXELS) {
+    throw new RangeError(`a texture of ${width} x ${height} pixels is not possible, use 1 to ${MAX_TEXTURE_PIXELS} pixels`);
+  }
+  return pixels;
+}
+
 let scratch: OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D | null = null;
 
 function scratchContext(): OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D {
@@ -47,11 +62,14 @@ export function readPixels(source: ImageSource): RgbaBytes {
   }
   if (isPixels(source)) {
     const { width, height, data } = source;
-    if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
-      throw new TypeError(`image is ${width} x ${height}, expected whole numbers of pixels`);
-    }
+    const pixels = checkImageDimensions(width, height);
     if (!(data instanceof Uint8Array || data instanceof Uint8ClampedArray)) {
       throw new TypeError("`data` is not a Uint8Array or Uint8ClampedArray");
+    }
+    // Reject a malformed byte layout before wasm-bindgen copies the buffer.
+    const expected = pixels * 4;
+    if (data.byteLength !== expected) {
+      throw new TypeError(`\`data\` has ${data.byteLength} bytes, expected ${expected}, which is RGBA for ${width} x ${height} pixels`);
     }
     return { width, height, data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength) };
   }
@@ -59,6 +77,7 @@ export function readPixels(source: ImageSource): RgbaBytes {
   if (!(width > 0 && height > 0)) {
     throw new Error("the image has no pixels yet, wait until it is loaded");
   }
+  checkImageDimensions(width, height);
   const context = scratchContext();
   const { canvas } = context;
   // Setting the size also clears the canvas.

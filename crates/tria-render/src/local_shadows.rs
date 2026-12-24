@@ -162,6 +162,7 @@ fn casts(frame: &Frame, draw: &Draw) -> bool {
     (draw.layer_mask & frame.layer_mask) != 0
         && draw.shadows.cast
         && !draw.material.transparent()
+        && !draw.material.fully_masked()
         && draw.mesh.topology() == Topology::TriangleList
         && !matches!(
             draw.material.effective_shading_model(),

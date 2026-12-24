@@ -22,6 +22,7 @@ import init, {
 } from "../wasm/tria_wasm.js";
 
 import { EngineBase } from "./engine.ts";
+import { checkViewportDimensions } from "./options.ts";
 
 export { FrameLoop, OrbitControls } from "./controls.ts";
 export {
@@ -166,6 +167,7 @@ export function stepParticles100k(dt: number): number {
  */
 export class TriaEngine extends EngineBase {
   constructor(width: number, height: number) {
+    checkViewportDimensions(width, height);
     super(new WasmTriaEngine(width, height), wasm_memory);
   }
 }

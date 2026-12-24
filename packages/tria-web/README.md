@@ -62,38 +62,50 @@ Errors of the renderer are `TriaGpuError` with a stable `code`:
 ```ts
 import { GpuRenderer, TriaGpuError } from "@tria-rs/web/gpu";
 
-try {
-  await GpuRenderer.create(canvas);
-} catch (error) {
-  if (error instanceof TriaGpuError && error.code === "no_backend") {
-    // Neither WebGPU nor WebGL2: engine.renderToCanvas() draws on the CPU, on a new canvas.
+async function tryGpu(canvas: HTMLCanvasElement): Promise<GpuRenderer | null> {
+  try {
+    return await GpuRenderer.create(canvas);
+  } catch (error) {
+    if (error instanceof TriaGpuError && error.code === "no_backend") {
+      return null; // The caller can use engine.renderToCanvas() on a new CPU canvas.
+    }
+    throw error; // Do not hide invalid options, ownership errors, or other failures.
   }
 }
 ```
 
+The caller owns any returned renderer and must call `free()` when done. Calling
+`GpuRenderer.create()` again on a canvas still owned by a renderer is an error.
+
 ## Building a scene
 
-An engine has one object for each kind of thing. What `create` and `add` return is a number, an
-id, for the other calls. An id is never used again, so an old one is an error. All of this works
-in both modules, only `engine.models` needs `@tria-rs/web/gpu`.
+An engine has one object for each kind of thing. What `create` and `add`
+return is usually a numeric resource ID. IDs are scoped to the **engine and
+resource kind** that issued them: two engines, or a geometry and a material,
+may have the same number. Do not exchange IDs between them. Treat removed
+resources and IDs from previous scene imports as retired. All of this works
+in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `remove`, `find`, `setParent`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `updateInstancesBatch`, `updateTransformsBatch` |
+| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `remove`, `find`, `setParent`, `setMesh`, `setMaterial`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `updateInstancesBatch`, `updateTransformsBatch` |
 | `engine.geometries` | `create` from flat lists, `update`, `info`, `primitive`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `update`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setFogExp2` |
-| `engine.models` | `load`, `loadGlb`, `loadGltf`, then `model.play`, `model.find`, `model.remove` |
+| `engine.models` | `load`, `loadGlb`, `loadGltf`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
-| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `dispose` |
+| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `exportSceneJson`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
 - An option with a wrong name is an error that names the right one, also for names of three.js:
   ``unknown material option `metalness`, did you mean `metallic`?``
-- `remove` frees memory at once. A geometry, texture or material that is still in use is an
-  error. Removing a node removes all nodes below it with their lights and physics bodies.
+- Nodes and resources have separate lifetimes. Removing an ordinary node removes its descendants,
+  attached lights and physics bodies, but not the independent geometries, materials or images
+  they used. Explicitly remove unused resources, or dispose the engine. Removing a resource
+  while another node or material references it is an error. Releasing WASM allocations does
+  not necessarily shrink the linear memory reported by the browser.
 - Normal, metallic-roughness and occlusion maps hold numbers, so create them with
   `colorSpace: "linear"`. Texture creation and loading accept `filter: "nearest"` for
   exact pixel-art sampling (mip 0 on CPU and GPU); the default `"linear"` is
@@ -104,6 +116,32 @@ in both modules, only `engine.models` needs `@tria-rs/web/gpu`.
 - While `enableStudioIbl()` is on, ambient and hemisphere light have no effect.
 - `engine.animate()` advances model clips and camera controls. With a loop of your own, call
   `engine.update(dt)` for that. It returns false when nothing moves, so you can stop drawing.
+
+### Resource ownership
+
+Two nodes can share one geometry and material. Free the resources only after
+their last users are gone (a texture is used by its material even if no node
+currently draws that material):
+
+```ts
+const shape = engine.geometries.create({ positions: [0, 0, 0, 1, 0, 0, 0, 1, 0] });
+const map = engine.textures.create({ width: 1, height: 1, data: new Uint8Array([255, 0, 0, 255]) });
+const paint = engine.materials.create({ unlit: true, texture: map });
+const left = engine.scene.addMesh("left", shape, paint);
+const right = engine.scene.addMesh("right", shape, paint, { position: [2, 0, 0] });
+
+engine.scene.remove(left); // right still uses the same geometry and material
+engine.scene.remove(right);
+engine.geometries.remove(shape);
+engine.materials.remove(paint);
+engine.textures.remove(map);
+```
+
+`model.remove()` also tries to free the resources the file imported. If
+another node still uses one, it stays live; after its last remaining user is
+removed, explicitly remove that shared resource if you no longer need it.
+A disposed engine releases its own scene, controls and animation loops;
+the GPU renderer is a separate owner, so free it separately.
 
 ### Atomic local transform batches
 
@@ -159,7 +197,11 @@ engine.physics.removeJoint(rod);
 
 For terrain, `addStaticMesh(geometryId, position?, rotation?)` copies a snapshot at the given
 world-space position and quaternion (xyzw). Counter-clockwise triangles are solid only from the
-front; there is no swept collision for fast bodies. The terrain does not draw, inherit a node's
+front. Against fixed mesh fronts, free dynamic bodies translating at least their smallest
+half-extent have a limited swept test: spheres sweep their full radius, including exposed edges
+and corners; boxes and capsules test the center path only. This is not general continuous
+collision detection (jointed bodies and rotation-only hits still use discrete contacts).
+Use short fixed steps for accurate simulation. The terrain does not draw, inherit a node's
 scale or track geometry edits; it lives until scene replacement or disposal. Removing a bound
 node removes its body and connected joints. Never keep their IDs across scene imports.
 
@@ -167,6 +209,10 @@ Use `engine.physics.addCapsule(nodeId, radius, halfHeight, mass)` for body-shape
 The capsule starts at the node's world pose; its central cylinder is aligned with the node's
 local +Y, has length twice the half-height, and has a hemisphere of the given radius at each end.
 A half-height of zero is spherical, and mass zero makes the capsule static.
+For spheres, boxes and capsules, positive mass must remain nonzero when
+converted to f32 and have finite representable reciprocal mass and primitive
+inertia. Invalid body creation throws before allocating a body handle or
+linking it to a scene node.
 
 A query such as `engine.physics.raycast([0, 5, 0], [0, -1, 0], 10)` returns the
 closest solid collider (or `null`): its live `bodyId`, `distance` in world units,
@@ -174,8 +220,10 @@ world-space `point` and unit surface `normal`. Static triangle colliders are inc
 after the render geometry they were made from is deleted. The direction need not be normalized,
 but it must be finite and nonzero; the maximum distance must be finite and nonnegative.
 Removed bodies are never hit, and IDs refer to live physics bodies, not scene nodes.
-Start the ray outside colliders for a surface intersection; an origin inside a collider may
-report a zero-distance overlap, rather than its exit surface.
+Start the ray outside volumetric colliders for a surface intersection; an origin inside a
+sphere, box or capsule reports a zero-distance overlap at the origin with a representative
+outward normal, not its exit surface. Meshes and planes can be raycast from either side,
+with a surface normal opposing the ray.
 Use `engine.pick()` for visual selection instead.
 
 ### Overhead views and pointer rays
@@ -252,7 +300,13 @@ mapped before evaluating the pose: once mode clamps, repeat wraps at
 the clip duration, and pingpong keeps a two-duration phase and samples
 forward then backward. A zero-duration clip stays at time zero.
 This lets a long-running or externally synchronized timeline seek without
-losing fractional frame times before wrapping.
+losing fractional frame times before wrapping. Call `play()` with a clip
+name or index from `model.clips` before assigning `model.time` or
+`model.speed`: both setters throw if no clip plays. A speed of zero pauses,
+negative speed plays backward, and a once-mode clip at its end still counts
+as playing. `model.stop()` returns to the authored rest pose (with an optional
+nonnegative fade in seconds). Use `engine.update(dt)` or `engine.animate()`
+to advance the clock.
 
 Animations are sampled before committing their transforms, morph weights,
 and clocks. If an authored interpolation cannot produce a finite valid
@@ -278,14 +332,37 @@ with `materials.remove(id)`, `model.material(name)` returns `undefined`
 (or the next still-live material with that name). Replacing a node's material
 does not rename or rebind the imported material lookup.
 
-### Scene replacement and transient effects
+### Scene JSON and scene replacement
 
-A successful `engine.importSceneJson(json)` replaces the current scene. The
-canonical JSON does not serialize runtime-only particle emitters or splat
-clouds, so any such resources in the previous scene are discarded on import.
-The next `particles.stepBatch(dt)` or `splats.project()` cannot revive those
-old effects; add or load them again if the new scene needs them. A failed
-import leaves the current scene and runtime effects intact.
+`engine.exportSceneJson()` is a deterministic structural scene document,
+**not a lossless glTF export or a running-session save**. It records the
+hierarchy, transforms, meshes, material parameters, camera and lighting.
+Image texture bindings and UV transforms, custom shaders, HDR environment
+images, skin and morph deformation, model clips/playback, physics runtime
+bodies/joints, particles, splats and debug lines are not preserved by this
+web API's JSON round trip. A textured or animated scene may look different
+after import. Keep the original GLB/glTF and image files if you need to
+reconstruct those assets.
+
+A successful `engine.importSceneJson(json)` replaces the current scene and
+retires the old model and resource handles. Resolve node names and obtain
+new IDs from `scene.find()`, `scene.ids()` and the resource accessors. Runtime
+particle emitters and splat clouds in the previous scene are discarded too;
+the next `particles.stepBatch(dt)` or `splats.project()` cannot revive them.
+Add or load them again if the new scene needs them. A failed import leaves
+the current scene and runtime effects intact.
+
+### Physical pixel dimensions
+
+`new TriaEngine(width, height)` and `engine.resize(width, height)` take
+positive whole numbers of physical pixels, at most 16 Mi pixels in total.
+GPU renderer canvases retain their own size rules, including zero width or
+height while suspended. For a GPU canvas with zero initial size or a size
+beyond the CPU viewport limit, initialize the engine at `1, 1` and let the
+first successful GPU draw synchronize its viewport. Texture images must have positive whole
+pixel dimensions and at most 64 Mi pixels. Invalid dimensions or RGBA byte
+counts are rejected before copying pixels or allocating a scratch canvas,
+leaving the previous viewport or texture image intact.
 
 ## Coming from three.js
 
@@ -562,7 +639,7 @@ engine.dispose(); // ends the controls and the loop as well
 
 Differences to know: of the directional lights only the sun casts shadows. Lights are no objects of
 their own, so give a light a `node` to move it. UVs start at the top left as in glTF, so there is no
-`flipY`. Every mesh throws and receives shadows until `engine.scene.setShadows()` says otherwise.
+`flipY`. Every mesh casts and receives shadows until `engine.scene.setShadows()` says otherwise.
 
 ## Image effects
 
@@ -613,8 +690,11 @@ import { initTriaSync } from "@tria-rs/web";
 initTriaSync(readFileSync(new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_bg.wasm"))));
 ```
 
-Every method checks its arguments. A wrong value throws an `Error` at the call that names it,
+Use the documented TypeScript argument types. Rejected values and operations
+throw an `Error` (sometimes a `TypeError`) with context about the problem,
 for example ``"`sun direction` is [0, 0, 0], expected a finite vector that is not zero"``.
+TypeScript types are not a runtime validator for untrusted input; validate it
+before packing into typed arrays, which may already have converted values.
 
 ## Batches
 
@@ -627,6 +707,18 @@ A call between JavaScript and WebAssembly has a fixed cost, so large data crosse
 
 ## Building
 
+From a source checkout, use Rust with the `wasm32-unknown-unknown` target,
+Python 3.11 or newer, Node 22.18 or newer, and the pinned wasm-bindgen CLI
+(0.2.105; see the crate manifest). Install the target and matching CLI if
+needed:
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.105 --locked
+```
+
+Then, from the repository root:
+
 ```sh
 python3 scripts/web_sources.py --build   # both WebAssembly modules, from the repository root
 cd packages/tria-web
@@ -635,8 +727,11 @@ npm run build                            # generates dist; npm pack checks the f
 npm test                                 # Node 22.18 or newer, no browser
 ```
 
-`npm test` also typechecks every TypeScript block of this file, and runs those of the table
-above, when it finds `tsc`.
+`npm test` typechecks every TypeScript block of this file when it finds the
+compiler, and runs the Tria table examples using local fixtures and headless
+stubs. Node tests exercise the CPU renderer of both modules; browser GPU
+drawing is tested separately. Run the remaining repository scripts below
+from the repository root again (`cd ../..` from `packages/tria-web`).
 
 `python3 scripts/web_sources.py` checks the fresh build binding against the committed Rust build inputs
 and the exact CPU/GPU generated file inventory. It is a local integrity check, not a signed attestation.

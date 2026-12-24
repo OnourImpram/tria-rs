@@ -7,7 +7,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { initTriaSync, rgb, TriaEngine } from "../src/gpu.ts";
+import { GpuRenderer, initTriaSync, rgb, TriaEngine, TriaGpuError } from "../src/gpu.ts";
+import { initTriaSync as initCpu, TriaEngine as CpuEngine } from "../src/index.ts";
 import { Element, fakePage } from "./shared.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -34,8 +35,12 @@ declare global {
 `;
 
 function compiler() {
-  const local = fileURLToPath(new URL("../../../node_modules/typescript/bin/tsc", import.meta.url));
-  if (existsSync(local)) return [process.execPath, local];
+  // npm ci in the package installs the pinned compiler here. The root
+  // node_modules fallback also supports source checkouts using a shared install.
+  for (const at of ["../node_modules/typescript/bin/tsc", "../../../node_modules/typescript/bin/tsc"]) {
+    const local = fileURLToPath(new URL(at, import.meta.url));
+    if (existsSync(local)) return [process.execPath, local];
+  }
   try {
     execFileSync("tsc", ["--version"]);
     return ["tsc"];
@@ -165,4 +170,126 @@ test("the examples of the table run in their order", async (t) => {
   const { loop } = await run(...Object.values(names));
   assert.equal(loop.running, false);
   assert.equal(canvas.style.touchAction, "pan-y");
+});
+
+/** Select a prose section's examples without changing the comparison table. */
+function section(start, end) {
+  const first = readme.indexOf(start), last = readme.indexOf(end, first + start.length);
+  assert.ok(first >= 0 && last > first);
+  return readme.slice(first, last);
+}
+
+test("the resource ownership example runs on both emitted engines", () => {
+  initCpu(readFileSync(join(root, "wasm/tria_wasm_bg.wasm")));
+  initTriaSync(readFileSync(join(root, "wasm/tria_wasm_gpu_bg.wasm")));
+  const [code] = blocks("ts", section("### Resource ownership", "### Atomic local transform batches"));
+  const run = new Function("engine", stripTypeScriptTypes(code) + "\nreturn {shape,map,paint,left,right};");
+  for (const Engine of [CpuEngine, TriaEngine]) {
+    const engine = new Engine(32, 32);
+    try {
+      const { shape, map, paint, left, right } = run(engine);
+      assert.deepEqual(engine.scene.ids(), []);
+      for (const node of [left, right]) assert.throws(() => engine.scene.getName(node), /nodeId/);
+      assert.throws(() => engine.geometries.info(shape), /geometryId/);
+      assert.throws(() => engine.materials.get(paint), /materialId/);
+      assert.throws(() => engine.textures.size(map), /textureId/);
+    } finally { engine.dispose(); }
+  }
+});
+
+test("the standalone CPU page example renders, exports PNG and saves structural JSON", () => {
+  initCpu(readFileSync(join(root, "wasm/tria_wasm_bg.wasm")));
+  const [code] = blocks("ts", section("## On the CPU", "## Batches"));
+  const body = stripTypeScriptTypes(code.replace(/^import .*\n/m, "").replace(/^await initTria\(\);\n/m, ""));
+  const { rgba, png, json } = new Function("TriaEngine", body + "\nreturn {rgba,png,json};")(CpuEngine);
+  assert.equal(rgba.length, 640 * 360 * 4);
+  assert.deepEqual([...png.slice(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.deepEqual(JSON.parse(json).nodes.map((node) => node.name), ["copper_sphere"]);
+});
+
+test("the GPU error example handles no backend without hiding other errors", async () => {
+  initTriaSync(readFileSync(join(root, "wasm/tria_wasm_gpu_bg.wasm")));
+  const [code] = blocks("ts", section("### Errors", "## Building a scene"));
+  const body = stripTypeScriptTypes(code.replace(/^import .*\n/m, ""));
+  const tryGpu = new Function("GpuRenderer", "TriaGpuError", body + "\nreturn tryGpu;")(GpuRenderer, TriaGpuError);
+  const unavailable = { width: 32, height: 32, getContext: () => null };
+  assert.equal(await tryGpu(unavailable), null);
+  await assert.rejects(tryGpu(null), (error) => error instanceof TriaGpuError && error.code === "invalid_canvas");
+});
+
+test("canonical JSON does not carry texture bindings or preserve the old resource IDs", () => {
+  initCpu(readFileSync(join(root, "wasm/tria_wasm_bg.wasm")));
+  initTriaSync(readFileSync(join(root, "wasm/tria_wasm_gpu_bg.wasm")));
+  for (const Engine of [CpuEngine, TriaEngine]) {
+    const engine = new Engine(64, 64);
+    try {
+      engine.camera.lookAt({ eye: [0, 0, 4], target: [0, 0, 0] });
+      const texture = engine.textures.create({ width: 1, height: 1, data: Uint8Array.of(255, 0, 0, 255) });
+      const material = engine.materials.create({ unlit: true, texture });
+      const geometry = engine.geometries.create({
+        positions: [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0],
+        indices: [0, 1, 2, 0, 2, 3], uvs: [0, 0, 1, 0, 1, 1, 0, 1],
+      });
+      const node = engine.scene.addMesh("painted", geometry, material);
+      const center = () => [...engine.renderCpu().slice((32 * 64 + 32) * 4, (32 * 64 + 32) * 4 + 4)];
+      assert.deepEqual(center(), [255, 0, 0, 255]);
+      assert.equal(engine.importSceneJson(engine.exportSceneJson()), 1);
+      const restored = engine.scene.find("painted");
+      assert.notEqual(restored, undefined);
+      assert.notEqual(restored, node);
+      assert.equal(engine.materials.get(engine.scene.getMaterials(restored)[0]).texture, null);
+      assert.throws(() => engine.textures.size(texture), /textureId/);
+      assert.deepEqual(center(), [255, 255, 255, 255]);
+    } finally { engine.dispose(); }
+  }
+});
+
+test("model clocks require a playing clip and JSON is not an animation-session save", () => {
+  initTriaSync(readFileSync(join(root, "wasm/tria_wasm_gpu_bg.wasm")));
+  const engine = new TriaEngine(64, 64);
+  try {
+    const ribbon = readFileSync(new URL("../../../crates/tria-assets/fixtures/ribbon.glb", import.meta.url));
+    const model = engine.models.loadGlb(ribbon);
+    assert.throws(() => { model.time = 0.5; }, /no clip plays/);
+    assert.throws(() => { model.speed = 2; }, /no clip plays/);
+    const cloth = model.find("Ribbon");
+    model.play(0, { loop: "once", time: 1, speed: 0 });
+    assert.equal(model.playing, model.clips[0]);
+    assert.deepEqual(engine.scene.worldBounds(cloth).max, [1, 1.5, 1]);
+    engine.importSceneJson(engine.exportSceneJson());
+    const restored = engine.scene.find("Ribbon");
+    assert.notEqual(restored, undefined);
+    assert.notEqual(restored, cloth);
+    assert.deepEqual(engine.scene.worldBounds(restored).max, [1, 0.5, 0]);
+    assert.throws(() => model.playing, /modelId/);
+  } finally { engine.dispose(); }
+});
+
+test("fixed mesh front sweep and two-sided ray semantics match the terrain documentation", () => {
+  initCpu(readFileSync(join(root, "wasm/tria_wasm_bg.wasm")));
+  initTriaSync(readFileSync(join(root, "wasm/tria_wasm_gpu_bg.wasm")));
+  for (const Engine of [CpuEngine, TriaEngine]) {
+    for (const back of [false, true]) {
+      const engine = new Engine(32, 32);
+      try {
+        const floor = engine.geometries.create({
+          positions: [-2, 0, -2, -2, 0, 2, 2, 0, 2, 2, 0, -2],
+          indices: back ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3],
+        });
+        engine.physics.addStaticMesh(floor);
+        assert.deepEqual(engine.physics.raycast([0, 1, 0], [0, -1, 0], 2).normal, [0, 1, 0]);
+        assert.deepEqual(engine.physics.raycast([0, -1, 0], [0, 1, 0], 2).normal, [0, -1, 0]);
+        const node = engine.scene.addGroup("ball", { position: [0, 2, 0] });
+        const body = engine.physics.addSphere(node, 0.25, 1);
+        const inside = engine.physics.raycast([0, 2, 0], [1, 0, 0], 1);
+        assert.equal(inside.bodyId, body);
+        assert.equal(inside.distance, 0);
+        // Deliberately large step for this regression, not recommended gameplay timing.
+        engine.physics.step(0.5);
+        const y = engine.scene.worldPosition(node)[1];
+        if (back) assert.ok(y < 0, "non-solid back face");
+        else assert.ok(y > 0.2 && y < 0.3, "fast sphere stopped at the fixed solid front");
+      } finally { engine.dispose(); }
+    }
+  }
 });

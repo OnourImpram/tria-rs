@@ -35,8 +35,8 @@ use crate::json::write_json_str;
 pub enum ExportError {
     /// The scene graph is invalid.
     Scene(SceneError),
-    /// The material on this node uses a block-compressed texture, which glTF cannot hold
-    /// without a KTX2 encoder. Keep the RGBA source for export.
+    /// The material uses GPU-only compressed mip bytes. This writer exports PNG,
+    /// not KTX2 containers. Keep the RGBA source for export.
     CompressedTexture(String),
     /// A clip or skin refers to a node that is not in the scene.
     MissingNode(NodeId),
@@ -132,13 +132,16 @@ struct ExportAnimation<'a> {
 
 /// Collects what goes into the file.
 ///
-/// Exported are the node tree, all vertex streams, named morph targets, skins, transform and morph-weight clips, lights, one
-/// camera, textures as PNG, and materials with clearcoat, sheen, iridescence, transmission,
-/// IOR, specular, anisotropy, emissive strength and the unlit flag. Hidden nodes, particles,
-/// splats, debug lines, rectangular lights, shadows, the environment and image effects have no
-/// place in glTF and are left out, and so have the width and dashes of lines and the size of points
-/// and sprites, which become lines and points of one pixel. Toon, matcap, normal, depth and custom
-/// shading become the standard model.
+/// Exported are the visible node tree, supported vertex streams, named morph targets, explicitly
+/// supplied skins, transform and morph-weight clips, punctual stage lights, an optional native
+/// perspective camera, RGBA textures as PNG, and materials with clearcoat, sheen, iridescence, transmission,
+/// IOR, specular, anisotropy, emissive strength and the unlit flag. This writer omits hidden
+/// nodes, particles, splats, debug lines, rectangular lights, shadows, the environment and
+/// image effects, as well as widths and dashes of lines and sizes of points and sprites.
+/// Toon, matcap, normal, depth and custom
+/// shading become the standard model. This is stage authoring, not a lossless source-format
+/// converter: arbitrary source metadata, original compression and unavailable image/vertex
+/// streams are not reconstructed.
 ///
 /// Values are written in the form glTF asks for: rotations, normals and tangents get unit
 /// length, skin weights sum to 1, and a spot light with a hard edge gets an inner angle just
@@ -248,8 +251,8 @@ impl<'a> GlbExport<'a> {
 
     /// Writes the file. Equal input gives equal bytes.
     ///
-    /// `Imported::glb` opens every file this returns. Stages beyond the default import budget
-    /// need `Imported::glb_with_limits`.
+    /// Intended for glTF readers, including `Imported::glb` within its supported surface.
+    /// Stages beyond the default import budget need `Imported::glb_with_limits`.
     pub fn to_bytes(&self) -> Result<Vec<u8>, ExportError> {
         let mut out = Writer::default();
         let scene = &self.stage.scene;

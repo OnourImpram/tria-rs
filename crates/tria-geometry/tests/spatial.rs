@@ -255,3 +255,38 @@ fn bvh_group_pairs_match_filtered_unrestricted_traversal() {
         );
     }
 }
+
+#[test]
+fn precise_bvh_entry_orders_true_parameters_and_prunes_far_branches() {
+    use tria_geometry::{Aabb, BoundsBvh};
+    use tria_math::Vec3;
+    let mut positions = vec![0.03_f32, -0.02, -0.02];
+    positions.extend((1..130).map(|i| i as f32));
+    let tree = BoundsBvh::new(positions.iter().enumerate().map(|(id, &x)| {
+        let a = Vec3::new(x, -1., -1.);
+        let b = Vec3::new(x, 1., 1.);
+        (id, Aabb::new(a, b).unwrap())
+    }));
+    let mut evaluated = 0;
+    let hit = tree.nearest_by_entry(
+        |b| Some(1_000_000.0 + f64::from(b.min().x)),
+        |id| {
+            evaluated += 1;
+            Some((1_000_000.0 + f64::from(positions[id]), id))
+        },
+    );
+    assert_eq!(hit, Some((1, 1)));
+    assert!(
+        evaluated < 20,
+        "evaluated {evaluated} of {} leaves",
+        positions.len()
+    );
+    assert!(
+        tree.nearest_by_entry(|_| None, |_| Some((0., ())))
+            .is_none()
+    );
+    assert!(
+        tree.nearest_by_entry(|_| Some(0.), |_| Some((f64::NAN, ())))
+            .is_none()
+    );
+}

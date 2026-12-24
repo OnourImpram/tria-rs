@@ -93,6 +93,17 @@ export function checkId(name: string, id: number): number {
   return id;
 }
 
+/**
+ * Validate viewport scalar types before wasm-bindgen's unsigned conversion.
+ * Rust still checks zero size and the renderer's total pixel limit.
+ */
+export function checkViewportDimensions(width: number, height: number): void {
+  if (!Number.isInteger(width) || !Number.isInteger(height) ||
+      width < 0 || height < 0 || width > 0xffffffff || height > 0xffffffff) {
+    throw new TypeError(`invalid ${width}x${height} viewport, expected whole numbers of pixels`);
+  }
+}
+
 /** WebAssembly reads `undefined` as NaN and a text as a number, so the type is checked. */
 export function checkNumber(name: string, value: number): number {
   if (typeof value !== "number") {

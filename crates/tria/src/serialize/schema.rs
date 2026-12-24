@@ -302,9 +302,10 @@ const FIELDS: &[Row] = &[
     unit("materials[].roughness", "0 is a mirror, 1 is chalk"),
     min("materials[].emissive", "Linear RGB the surface emits", 0.0),
     row("materials[].unlit", "Show the color without lighting"),
-    unit(
+    min(
         "materials[].alpha_cutoff",
-        "Hide pixels below this alpha, null for off",
+        "Hide pixels below this alpha, above 1 hides all, null for off",
+        0.0,
     ),
     row("materials[].blend", "Blend by alpha even when it is 1"),
     min("materials[].normal_scale", "Normal map strength", 0.0),
@@ -1227,6 +1228,24 @@ mod tests {
         );
         assert_eq!(get(&roughness, &["maximum"]), JsonValue::Number(1.0));
         assert_eq!(get(&roughness, &["default"]), JsonValue::Number(0.55));
+        let cutoff = get(
+            &schema,
+            &[
+                "properties",
+                "materials",
+                "items",
+                "properties",
+                "alpha_cutoff",
+            ],
+        );
+        assert_eq!(get(&cutoff, &["minimum"]), JsonValue::Number(0.0));
+        assert_eq!(get(&cutoff, &["default"]), JsonValue::Null);
+        assert!(
+            !cutoff
+                .as_object("alpha_cutoff")
+                .unwrap()
+                .contains_key("maximum")
+        );
     }
 
     #[test]

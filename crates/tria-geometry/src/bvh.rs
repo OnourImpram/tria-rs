@@ -207,6 +207,67 @@ impl BoundsBvh {
         nearest.map(|(_, id, hit)| (id, hit))
     }
 
+    /// Finds the nearest exact hit using caller-provided f64 entry bounds
+    /// and hit parameters. This permits a relative-coordinate or transformed
+    /// query to keep its precise parameter until final result conversion.
+    ///
+    /// Return a nonnegative conservative lower bound from `entry`, or
+    /// `None` when the box cannot intersect the query. The object callback
+    /// returns the true hit parameter and its payload. Nonfinite or negative
+    /// parameters are ignored, and equal hits prefer the smaller object ID.
+    #[must_use]
+    pub fn nearest_by_entry<T>(
+        &self,
+        entry: impl Fn(Aabb) -> Option<f64>,
+        mut query: impl FnMut(usize) -> Option<(f64, T)>,
+    ) -> Option<(usize, T)> {
+        let root = self.nodes.len().checked_sub(1)?;
+        let bound = |i: usize| {
+            entry(self.nodes[i].bounds)
+                .filter(|n| n.is_finite() && *n >= 0.0)
+                .map(|n| (n, i))
+        };
+        let mut open = vec![bound(root)?];
+        let mut best: Option<(f64, usize, T)> = None;
+        while let Some((near, index)) = open.pop() {
+            // Preserve equal-distance branches in the presence of a little
+            // floating-point rounding in the conservative entry calculation.
+            if best
+                .as_ref()
+                .is_some_and(|&(d, _, _)| near > d + 32.0 * f64::EPSILON * d.max(1.0))
+            {
+                continue;
+            }
+            match self.nodes[index].contents {
+                Contents::Leaf { start, count } => {
+                    for &id in &self.ids[start..start + count] {
+                        if let Some((distance, hit)) = query(id)
+                            && distance.is_finite()
+                            && distance >= 0.0
+                            && best.as_ref().is_none_or(|&(d, old, _)| {
+                                distance < d || (distance == d && id < old)
+                            })
+                        {
+                            best = Some((distance, id, hit));
+                        }
+                    }
+                }
+                Contents::Branch { left, right } => {
+                    let mut pair = [bound(left), bound(right)];
+                    if let [Some((a, _)), Some((b, _))] = pair
+                        && a > b
+                    {
+                        pair.swap(0, 1);
+                    }
+                    // LIFO stack: visit the nearer box first, then prune the
+                    // farther one if its entry exceeds the exact hit.
+                    open.extend(pair.into_iter().rev().flatten());
+                }
+            }
+        }
+        best.map(|(_, id, hit)| (id, hit))
+    }
+
     /// Visits the IDs in every leaf whose box `touches` accepts, until `visit` returns
     /// `false`. A leaf may hold objects whose own box would not be accepted, so `visit`
     /// tests them.

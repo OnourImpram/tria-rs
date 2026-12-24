@@ -140,6 +140,38 @@ fn odd_rows_instancing_depth_blending_and_eviction() {
 
 #[test]
 #[ignore = "requires WebGPU adapter"]
+fn fully_masked_draws_leave_gpu_color_and_shadow_passes_unchanged() {
+    let mut gpu = renderer(1, 64);
+    let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+    frame.clear = [0., 0., 0., 0.];
+    frame.post_process.outline_width = 2.0;
+    let mesh = Arc::new(MeshData::plane(1.2, 1.2).unwrap());
+    frame.draws.push(plane(&mesh, flat([0., 1., 0., 1.]), 0.7));
+    let baseline = gpu.render_to_rgba(&frame, 41, 27).unwrap();
+    assert!(baseline.rgba.as_chunks::<4>().0.contains(&[0, 255, 0, 255]));
+    for cutoff in [1.0_f32.next_up(), 2.0] {
+        let mut masked = frame.clone();
+        let hidden = plane(
+            &mesh,
+            Material {
+                alpha_cutoff: Some(cutoff),
+                ..flat([1., 0., 0., 1.])
+            },
+            0.2,
+        )
+        .with_selected(true);
+        masked.draws.push(hidden.clone());
+        masked.shadow_casters.push(hidden);
+        let result = gpu.render_to_rgba(&masked, 41, 27).unwrap();
+        assert_eq!(result.rgba, baseline.rgba);
+        assert_eq!(result.stats.instances, baseline.stats.instances);
+        assert_eq!(result.stats.shadow_draws, baseline.stats.shadow_draws);
+        assert_eq!(result.stats.color_draws, baseline.stats.color_draws);
+    }
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
 fn textured_lighting_and_mask_agree_with_cpu() {
     let mut gpu = renderer(1, 0);
     let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.0);

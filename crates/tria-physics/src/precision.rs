@@ -1,7 +1,7 @@
 //! Higher precision local geometry for time-of-impact and ray queries.
 use core::ops::{Add, Div, Mul, Neg, Sub};
 
-use tria_math::Vec3;
+use tria_math::{Quat, Vec3};
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Wide(pub [f64; 3]);
@@ -35,6 +35,21 @@ impl Wide {
     pub(crate) fn unit(self) -> Option<Self> {
         let length = self.length();
         (length > 0.0 && length.is_finite()).then(|| self / length)
+    }
+
+    /// Quaternion rotation without narrowing a long relative ray origin
+    /// or its direction to f32. The rotation itself uses the represented
+    /// quaternion components, normalized in f64.
+    pub(crate) fn rotate(self, q: Quat) -> Option<Self> {
+        let [w, x, y, z] = [q.w, q.x, q.y, q.z].map(f64::from);
+        let length = (w * w + x * x + y * y + z * z).sqrt();
+        if !(length > 0.0 && length.is_finite()) {
+            return None;
+        }
+        let axis = Self([x / length, y / length, z / length]);
+        let twice = axis.cross(self) * 2.0;
+        let result = self + twice * (w / length) + axis.cross(twice);
+        result.finite().then_some(result)
     }
 
     pub(crate) fn finite(self) -> bool {

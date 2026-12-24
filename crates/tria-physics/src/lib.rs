@@ -1,8 +1,27 @@
 //! Deterministic, `unsafe`-free 6-DOF 3D rigid-body physics, tree broadphase,
 //! narrowphase contact manifolds (Sphere, OBB, Capsule, Plane with OBB-OBB SAT),
 //! accumulated sequential impulse resolution with angular impulses, raycasting,
-//! static triangle meshes, ball, hinge and distance joints, fixed-timestep stepping, and [`tria_scene::Scene`]
-//! synchronization.
+//! static triangle meshes, ball, hinge and distance joints, fixed-timestep stepping,
+//! and [`tria_scene::Scene`] synchronization.
+//!
+//! # Simulation limits
+//!
+//! Deterministic stepping means replaying the same initial world and ordered
+//! operations with the same build and platform. Contacts and joint solving are
+//! iterative and may change with body or joint insertion order. Bitwise replay
+//! across platforms or builds is not guaranteed.
+//!
+//! Most contacts and sensors are discrete. The additional translation sweep is
+//! limited to free dynamic spheres against fixed, solid mesh fronts (including
+//! exposed edges and corners), and center paths for boxes and capsules. It does
+//! not provide general swept-volume CCD, rotation-only CCD, or moving-mesh CCD.
+//! See [`PhysicsWorld::add_static_mesh`] for the threshold and impact behavior.
+//!
+//! This is a low-level simulation API, not a validator of untrusted scenes.
+//! Keep geometry, poses, physical parameters and resulting f32 state finite
+//! and representable. Application code accepting untrusted input should validate
+//! it and constrain elapsed time, solver iterations, substep count, body,
+//! joint and triangle counts; a densely overlapping scene can require quadratic work.
 
 mod bridge;
 mod collision;
@@ -10,6 +29,32 @@ mod friction;
 mod joint;
 mod mesh;
 mod precision;
+
+// Test-only algorithmic work counts, not wall-time estimates.
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, Default)]
+struct CcdWork {
+    builds: usize,
+    nodes: usize,
+    path_bounds: usize,
+    common_checks: usize,
+    bounds_checks: usize,
+    surface_probes: usize,
+}
+#[cfg(test)]
+thread_local! {
+    static CCD_WORK: std::cell::Cell<CcdWork> = const {
+        std::cell::Cell::new(CcdWork { builds: 0, nodes: 0, path_bounds: 0, common_checks: 0, bounds_checks: 0, surface_probes: 0 })
+    };
+}
+#[cfg(test)]
+fn count_ccd_work(update: impl FnOnce(&mut CcdWork)) {
+    CCD_WORK.with(|count| {
+        let mut work = count.get();
+        update(&mut work);
+        count.set(work);
+    });
+}
 
 use std::sync::Arc;
 
@@ -21,11 +66,13 @@ use precision::Wide;
 pub use bridge::PhysicsBridge;
 pub use joint::{Joint, JointError, JointId, JointKind};
 
-/// Unique identifier for a [`RigidBody`] in a [`PhysicsWorld`].
+/// World-local index of a [`RigidBody`] in a [`PhysicsWorld`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct BodyId(pub usize);
 
-/// Unique identifier for the triangles of a [`ColliderShape::Mesh`] in a [`PhysicsWorld`].
+/// World-local index of the triangles of a [`ColliderShape::Mesh`].
+/// Not a globally unique handle: the same index in another world may name a
+/// different mesh.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct MeshId(pub usize);
 
@@ -34,11 +81,14 @@ pub struct MeshId(pub usize);
 pub struct RaycastHit {
     /// Body struck by the ray.
     pub body: BodyId,
-    /// Distance along the unit ray direction from `origin`.
+    /// Distance along the unit ray direction from `origin`, rounded to f32
+    /// after nearest-hit selection and the maximum-distance check.
     pub distance: f32,
-    /// World-space hit position.
+    /// World-space hit position, computed before rounding the public distance.
     pub point: Vec3,
-    /// Outward unit surface normal at the hit point.
+    /// Outward unit normal for a sphere, box or capsule. If the ray starts
+    /// inside, this is a representative outward direction, not an exit-surface
+    /// normal. For planes and triangle meshes, the normal faces against the ray.
     pub normal: Vec3,
 }
 
@@ -63,6 +113,8 @@ pub enum ColliderShape {
         half_height: f32,
     },
     /// Infinite half-space plane `dot(normal, x) = d` (static only).
+    /// The normal and offset are in world space; a body's position and
+    /// rotation do not transform the plane.
     Plane {
         /// Outward unit normal.
         normal: Vec3,
@@ -70,7 +122,8 @@ pub enum ColliderShape {
         offset: f32,
     },
     /// Triangles that were added with [`PhysicsWorld::add_static_mesh`] (static or kinematic
-    /// only). Other worlds do not know the ID, and the body collides with nothing there.
+    /// only). The ID is an index into that world's mesh storage, not a portable
+    /// asset identifier. Add the mesh separately in each independent world.
     Mesh(MeshId),
 }
 
@@ -94,7 +147,45 @@ impl Default for PhysicsMaterial {
     }
 }
 
+/// Why a checked primitive body could not be constructed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BodyError {
+    /// The initial position contains a nonfinite coordinate.
+    InvalidPosition,
+    /// The shape is not a supported primitive or its dimensions are invalid.
+    InvalidShape,
+    /// Mass is negative or nonfinite.
+    InvalidMass,
+    /// Positive mass has a nonfinite inverse mass in f32.
+    UnrepresentableInverseMass,
+    /// The primitive's mass properties cannot be computed as finite f32 values.
+    UnrepresentableInertia,
+}
+
+impl std::fmt::Display for BodyError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::InvalidPosition => "body position must be finite",
+            Self::InvalidShape => "expected a sphere, box or capsule with finite valid dimensions",
+            Self::InvalidMass => "body mass must be finite and nonnegative",
+            Self::UnrepresentableInverseMass => "body mass has a nonfinite inverse mass in f32",
+            Self::UnrepresentableInertia => "body mass and shape produce nonfinite inertia in f32",
+        })
+    }
+}
+
+impl std::error::Error for BodyError {}
+
 /// Rigid body state inside a [`PhysicsWorld`].
+///
+/// Fields are public for direct simulation control, not individually validated.
+/// Changes must preserve valid dimensions, a normalized rotation, finite state,
+/// and consistent mass, inverse inertia and body-type flags. Constructors clamp
+/// sphere/capsule radii and box half-extents to at least 0.001, and capsule
+/// half-height to at least zero. A nonpositive or nonfinite mass creates zero
+/// inverse mass; a positive dynamic mass must have a representable reciprocal.
+/// Use [`Self::try_dynamic`] to check primitive mass properties before adding
+/// a body from external input. The infallible constructors remain unchecked.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct RigidBody {
     /// World-space center of mass.
@@ -133,45 +224,23 @@ pub struct RigidBody {
     pub material: PhysicsMaterial,
 }
 
-fn box_inv_inertia(half: Vec3, mass: f32) -> Vec3 {
-    if !(mass > 0.0 && mass.is_finite()) {
-        return Vec3::ZERO;
-    }
+// Preserve the existing f32 formulas and small-moment rotation-lock policy.
+// The checked constructor can inspect the moments *before* a nonfinite one
+// would be converted to zero inverse inertia by the legacy constructors.
+fn box_moments(half: Vec3, mass: f32) -> Vec3 {
     let hx2 = half.x * half.x;
     let hy2 = half.y * half.y;
     let hz2 = half.z * half.z;
     let k = mass / 3.0;
-    let inv = |i: f32| {
-        if i > 1e-8 && i.is_finite() {
-            1.0 / i
-        } else {
-            0.0
-        }
-    };
-    Vec3::new(
-        inv(k * (hy2 + hz2)),
-        inv(k * (hx2 + hz2)),
-        inv(k * (hx2 + hy2)),
-    )
+    Vec3::new(k * (hy2 + hz2), k * (hx2 + hz2), k * (hx2 + hy2))
 }
 
-fn sphere_inv_inertia(radius: f32, mass: f32) -> Vec3 {
-    if !(mass > 0.0 && mass.is_finite()) {
-        return Vec3::ZERO;
-    }
+fn sphere_moments(radius: f32, mass: f32) -> Vec3 {
     let i = 0.4 * mass * radius * radius;
-    let inv = if i > 1e-8 && i.is_finite() {
-        1.0 / i
-    } else {
-        0.0
-    };
-    Vec3::new(inv, inv, inv)
+    Vec3::new(i, i, i)
 }
 
-fn capsule_inv_inertia(radius: f32, half_height: f32, mass: f32) -> Vec3 {
-    if !(mass > 0.0 && mass.is_finite()) {
-        return Vec3::ZERO;
-    }
+fn capsule_moments(radius: f32, half_height: f32, mass: f32) -> Vec3 {
     let h = half_height.max(0.0);
     let r = radius.max(1e-3);
     let vol_cyl = core::f32::consts::PI * r * r * (2.0 * h);
@@ -182,18 +251,108 @@ fn capsule_inv_inertia(radius: f32, half_height: f32, mass: f32) -> Vec3 {
     let i_y = 0.5 * m_cyl * r * r + 0.4 * m_sph * r * r;
     let offset = h + 0.375 * r;
     let i_xz = m_cyl * (h * h / 3.0 + 0.25 * r * r) + m_sph * (0.4 * r * r + offset * offset);
-    let inv = |i: f32| {
+    Vec3::new(i_xz, i_y, i_xz)
+}
+
+fn inverse_moments(moments: Vec3) -> Vec3 {
+    let [x, y, z] = moments.to_array().map(|i| {
         if i > 1e-8 && i.is_finite() {
             1.0 / i
         } else {
             0.0
         }
-    };
-    Vec3::new(inv(i_xz), inv(i_y), inv(i_xz))
+    });
+    Vec3::new(x, y, z)
+}
+
+fn primitive_moments(shape: ColliderShape, mass: f32) -> Option<Vec3> {
+    Some(match shape {
+        ColliderShape::Sphere { radius } => sphere_moments(radius, mass),
+        ColliderShape::Box { half_extents } => box_moments(half_extents, mass),
+        ColliderShape::Capsule {
+            radius,
+            half_height,
+        } => capsule_moments(radius, half_height, mass),
+        ColliderShape::Plane { .. } | ColliderShape::Mesh(_) => return None,
+    })
+}
+
+fn primitive_inv_inertia(shape: ColliderShape, mass: f32) -> Vec3 {
+    if mass > 0.0 && mass.is_finite() {
+        primitive_moments(shape, mass).map_or(Vec3::ZERO, inverse_moments)
+    } else {
+        Vec3::ZERO
+    }
 }
 
 impl RigidBody {
-    /// Creates a dynamic sphere body.
+    /// Constructs a checked sphere, oriented box or capsule body.
+    ///
+    /// The position and dimensions must be finite, radii/half-extents must
+    /// be positive, capsule half-height must be nonnegative, and mass must
+    /// be finite and nonnegative. Mass zero creates an immovable body as
+    /// in the infallible constructors. Positive mass must have a finite f32
+    /// reciprocal and finite computed principal moments. An unrepresentable
+    /// combination is an error rather than a silently changed mass or
+    /// nonfinite state.
+    ///
+    /// Admitted shapes retain the existing minimum dimension (0.001 for
+    /// radius and box half-extents) and rotation-lock policy for moments at
+    /// or below 1e-8. This checks construction only, not the safety of every
+    /// later force, time step, pose or public field edit.
+    ///
+    /// ```
+    /// use tria_math::Vec3;
+    /// use tria_physics::{BodyError, ColliderShape, RigidBody};
+    /// let shape = ColliderShape::Sphere { radius: 0.25 };
+    /// assert!(RigidBody::try_dynamic(Vec3::ZERO, shape, 1.0).is_ok());
+    /// assert_eq!(
+    ///     RigidBody::try_dynamic(Vec3::ZERO, shape, f32::from_bits(1)),
+    ///     Err(BodyError::UnrepresentableInverseMass)
+    /// );
+    /// ```
+    pub fn try_dynamic(position: Vec3, shape: ColliderShape, mass: f32) -> Result<Self, BodyError> {
+        if !position.is_finite() {
+            return Err(BodyError::InvalidPosition);
+        }
+        if !mass.is_finite() || mass < 0.0 {
+            return Err(BodyError::InvalidMass);
+        }
+        if mass > 0.0 && !(1.0 / mass).is_finite() {
+            return Err(BodyError::UnrepresentableInverseMass);
+        }
+        let positive = |v: f32| v.is_finite() && v > 0.0;
+        let body = match shape {
+            ColliderShape::Sphere { radius } if positive(radius) => {
+                Self::dynamic_sphere(position, radius, mass)
+            }
+            ColliderShape::Box { half_extents }
+                if half_extents.to_array().into_iter().all(positive) =>
+            {
+                Self::dynamic_box(position, half_extents, mass)
+            }
+            ColliderShape::Capsule {
+                radius,
+                half_height,
+            } if positive(radius) && half_height.is_finite() && half_height >= 0.0 => {
+                Self::dynamic_capsule(position, radius, half_height, mass)
+            }
+            _ => return Err(BodyError::InvalidShape),
+        };
+        if mass > 0.0 {
+            let moments = primitive_moments(body.shape, mass).ok_or(BodyError::InvalidShape)?;
+            if !moments.is_finite()
+                || moments.to_array().into_iter().any(|m| m < 0.0)
+                || !body.inv_inertia_local.is_finite()
+            {
+                return Err(BodyError::UnrepresentableInertia);
+            }
+        }
+        Ok(body)
+    }
+
+    /// Creates a dynamic sphere body using unchecked low-level parameters.
+    /// Use [`Self::try_dynamic`] for checked construction.
     #[must_use]
     pub fn dynamic_sphere(position: Vec3, radius: f32, mass: f32) -> Self {
         let r = radius.max(1e-3);
@@ -210,7 +369,7 @@ impl RigidBody {
             force: Vec3::ZERO,
             torque: Vec3::ZERO,
             inv_mass,
-            inv_inertia_local: sphere_inv_inertia(r, mass),
+            inv_inertia_local: primitive_inv_inertia(ColliderShape::Sphere { radius: r }, mass),
             linear_damping: 0.02,
             angular_damping: 0.05,
             is_sleeping: false,
@@ -222,7 +381,8 @@ impl RigidBody {
         }
     }
 
-    /// Creates a dynamic oriented box body.
+    /// Creates a dynamic oriented box body using unchecked low-level parameters.
+    /// Use [`Self::try_dynamic`] for checked construction.
     #[must_use]
     pub fn dynamic_box(position: Vec3, half_extents: Vec3, mass: f32) -> Self {
         let h = Vec3::new(
@@ -243,7 +403,7 @@ impl RigidBody {
             force: Vec3::ZERO,
             torque: Vec3::ZERO,
             inv_mass,
-            inv_inertia_local: box_inv_inertia(h, mass),
+            inv_inertia_local: primitive_inv_inertia(ColliderShape::Box { half_extents: h }, mass),
             linear_damping: 0.02,
             angular_damping: 0.05,
             is_sleeping: false,
@@ -255,7 +415,8 @@ impl RigidBody {
         }
     }
 
-    /// Creates a dynamic capsule body aligned along local `+Y`.
+    /// Creates a dynamic capsule body aligned along local `+Y` using unchecked
+    /// low-level parameters. Use [`Self::try_dynamic`] for checked construction.
     #[must_use]
     pub fn dynamic_capsule(position: Vec3, radius: f32, half_height: f32, mass: f32) -> Self {
         let r = radius.max(1e-3);
@@ -273,7 +434,13 @@ impl RigidBody {
             force: Vec3::ZERO,
             torque: Vec3::ZERO,
             inv_mass,
-            inv_inertia_local: capsule_inv_inertia(r, hh, mass),
+            inv_inertia_local: primitive_inv_inertia(
+                ColliderShape::Capsule {
+                    radius: r,
+                    half_height: hh,
+                },
+                mass,
+            ),
             linear_damping: 0.02,
             angular_damping: 0.05,
             is_sleeping: false,
@@ -367,7 +534,24 @@ impl RigidBody {
         b
     }
 
-    /// Marks this body as kinematic (`inv_mass = 0`, integrated from scripted velocity).
+    /// Changes the kinematic flag.
+    ///
+    /// Passing `true` sets inverse mass and inverse inertia to zero; the
+    /// body advances from its scripted velocities. Passing `false` clears
+    /// only the flag. A formerly kinematic body stays zero-inverse-mass
+    /// rather than regaining its previous dynamic mass or inertia. Construct
+    /// a new dynamic body to recover those parameters.
+    ///
+    /// ```
+    /// use tria_math::Vec3;
+    /// use tria_physics::RigidBody;
+    /// let body = RigidBody::dynamic_sphere(Vec3::ZERO, 0.5, 2.0);
+    /// assert_eq!(body.inv_mass, 0.5);
+    /// let static_body = body.with_kinematic(true).with_kinematic(false);
+    /// assert!(!static_body.is_kinematic);
+    /// assert_eq!(static_body.inv_mass, 0.0);
+    /// assert_eq!(static_body.inv_inertia_local, Vec3::ZERO);
+    /// ```
     #[must_use]
     pub const fn with_kinematic(mut self, kinematic: bool) -> Self {
         self.is_kinematic = kinematic;
@@ -559,8 +743,10 @@ pub struct ContactManifold {
 
 /// Finds pairs of bodies whose boxes overlap, with a tree that is built for each query.
 ///
-/// The cost grows with the number of bodies and overlaps. How large the bodies are, how far
-/// apart they lie and whether they form clusters matters little.
+/// The tree avoids testing every possible pair in spatially sparse worlds,
+/// but the output itself can be quadratic when many bounds overlap. Insert
+/// each body ID once per query. The public query returns all overlapping
+/// bounds; [`PhysicsWorld`] additionally filters ineligible simulation pairs.
 #[derive(Clone, Debug, Default)]
 pub struct Broadphase {
     boxes: Vec<(BodyId, Aabb)>,
@@ -633,12 +819,117 @@ fn solid_active(body: &RigidBody) -> bool {
     (body.inv_mass != 0.0 || body.is_kinematic) && !body.is_sleeping
 }
 
+/// These are *candidate-only* bounds for the existing CCD path, not extra
+/// collision shapes. Expand for roundoff in the f32 relative origin,
+/// normalized quaternion/vector transforms and the reconstructed swept path.
+/// If finite outward-rounded bounds cannot be represented, use the original
+/// unfiltered scan rather than dropping the potentially valid surface.
+fn ccd_padded_bounds(low: Wide, high: Wide, scale: f64) -> Option<Aabb> {
+    let margin = 128.0 * f64::from(f32::EPSILON) * scale.max(1.0);
+    if !low.finite() || !high.finite() || !margin.is_finite() {
+        return None;
+    }
+    let low = low.0.map(|v| ((v - margin) as f32).next_down());
+    let high = high.0.map(|v| ((v + margin) as f32).next_up());
+    Aabb::new(
+        Vec3::new(low[0], low[1], low[2]),
+        Vec3::new(high[0], high[1], high[2]),
+    )
+}
+
+fn ccd_mesh_bounds(body: &RigidBody, mesh: &mesh::TriangleMesh) -> Option<Aabb> {
+    let low = Wide::from(mesh.bounds.min());
+    let high = Wide::from(mesh.bounds.max());
+    let origin = Wide::from(body.position);
+    let center = origin + ((low + high) * 0.5).rotate(body.rotation)?;
+    let half = (high - low) * 0.5;
+    let [x, y, z] = [Vec3::X, Vec3::Y, Vec3::Z].map(|axis| Wide::from(axis).rotate(body.rotation));
+    let axes = [x?, y?, z?];
+    let extent = Wide(core::array::from_fn(|i| {
+        (0..3).map(|j| axes[j].0[i].abs() * half.0[j]).sum()
+    }));
+    let scale = low.length().max(high.length()) + origin.length();
+    ccd_padded_bounds(center - extent, center + extent, scale)
+}
+
+fn ccd_path_bounds(body: &RigidBody, start: Vec3) -> Option<Aabb> {
+    #[cfg(test)]
+    count_ccd_work(|work| work.path_bounds += 1);
+    let start = Wide::from(start);
+    let end = Wide::from(body.position);
+    // Sphere CCD already sweeps its radius; boxes/capsules only test their
+    // center path. This query box deliberately does not expand that support.
+    let reach = match body.shape {
+        ColliderShape::Sphere { radius } if radius.is_finite() && radius > 0.0 => f64::from(radius),
+        ColliderShape::Sphere { .. } => return None,
+        _ => 0.0,
+    };
+    let low = Wide(core::array::from_fn(|i| start.0[i].min(end.0[i]) - reach));
+    let high = Wide(core::array::from_fn(|i| start.0[i].max(end.0[i]) + reach));
+    let scale = start.length().max(end.length()) + (end - start).length() + reach;
+    ccd_padded_bounds(low, high, scale)
+}
+
+struct MeshSweepIndex {
+    bounds: Vec<Option<Aabb>>,
+    tree: BoundsBvh,
+    unbounded: Vec<usize>,
+}
+
+impl MeshSweepIndex {
+    fn new(bounds: Vec<Option<Aabb>>) -> Self {
+        let tree = BoundsBvh::new(
+            bounds
+                .iter()
+                .enumerate()
+                .filter_map(|(i, b)| b.map(|a| (i, a))),
+        );
+        let unbounded = bounds
+            .iter()
+            .enumerate()
+            .filter_map(|(i, b)| b.is_none().then_some(i))
+            .collect();
+        #[cfg(test)]
+        count_ccd_work(|work| work.nodes += tree.node_count());
+        Self {
+            bounds,
+            tree,
+            unbounded,
+        }
+    }
+
+    fn candidates(&self, path: Aabb, out: &mut Vec<usize>) {
+        out.clear();
+        self.tree.search(
+            |bounds| {
+                #[cfg(test)]
+                count_ccd_work(|work| work.bounds_checks += 1);
+                bounds.touches(path)
+            },
+            |i| {
+                #[cfg(test)]
+                count_ccd_work(|work| work.bounds_checks += 1);
+                if self.bounds[i].is_some_and(|b| b.touches(path)) {
+                    out.push(i);
+                }
+                true
+            },
+        );
+        // Invalid/unrepresentable surface bounds always use the old scan.
+        out.extend_from_slice(&self.unbounded);
+        // The original surface order is ascending BodyId. Preserve it
+        // exactly, including simultaneous impact tie selection.
+        out.sort_unstable();
+    }
+}
+
 /// Deterministic 6-DOF 3D rigid-body physics world.
 #[derive(Clone, Debug)]
 pub struct PhysicsWorld {
     /// Constant gravity acceleration (default `(0, -9.81, 0)`).
     pub gravity: Vec3,
-    /// Solver velocity iterations per step.
+    /// Solver velocity iterations per step. Application code should bound
+    /// this if a setting can be supplied by an untrusted caller.
     pub solver_iterations: usize,
     /// Enable velocity/angular sleeping for resting bodies. Dynamic bodies
     /// touching moving solid kinematics stay awake while driven.
@@ -685,7 +976,9 @@ impl PhysicsWorld {
         }
     }
 
-    /// Adds a body and returns its [`BodyId`].
+    /// Adds a body and returns its [`BodyId`] without validating its public fields.
+    /// Use [`RigidBody::try_dynamic`] to check primitive construction from
+    /// external inputs before adding it.
     pub fn add_body(&mut self, body: RigidBody) -> BodyId {
         let id = BodyId(self.bodies.len());
         self.bodies.push(body);
@@ -695,16 +988,18 @@ impl PhysicsWorld {
     /// Adds a triangle mesh as fixed ground or walls for spheres, boxes and capsules.
     ///
     /// Only the front of the triangles is solid, where they turn counter-clockwise. Bodies
-    /// slide over edges between faces that share their corner positions. If a free dynamic
-    /// body's center travels at least its smallest half-extent, the step also tests
+    /// slide over edges between faces that share their corner positions. If an awake, free,
+    /// non-sensor dynamic body's center travels at least its radius (sphere/capsule)
+    /// or smallest half-extent (box), the step also tests
     /// fast translation against fixed, solid mesh fronts: spheres sweep their full
     /// radius (including exposed edges and corners); boxes and capsules test their
     /// center path. It stops at the first crossing and hands contact response to
     /// the usual solver. Sphere impacts retain the analytic finite-feature contact
     /// even if the rounded end pose misses it; approaching front-side initial
-    /// overlaps can be resolved at time zero. Rotation-only hits, jointed bodies and moving meshes still
-    /// use discrete contacts. Use shorter fixed steps for those cases and for
-    /// accurate motion during the remainder of an impact step.
+    /// overlaps can be resolved at time zero. Rotation-only hits, jointed bodies,
+    /// moving meshes, other collider pairings and sensors still use discrete
+    /// detection. Use shorter fixed steps for those cases. The step does not
+    /// repeatedly advance the remainder of the time after each swept impact.
     /// Lines, points and meshes without area are errors.
     ///
     /// ```
@@ -745,6 +1040,10 @@ impl PhysicsWorld {
     }
 
     /// Returns a mutable reference to a body by ID.
+    ///
+    /// Direct edits are the caller's responsibility. In particular, wake a
+    /// sleeping body when manually changing its pose, velocity or forces.
+    /// The edit is not a swept movement or a contact validation.
     pub fn body_mut(&mut self, id: BodyId) -> Option<&mut RigidBody> {
         self.bodies.get_mut(id.0)
     }
@@ -928,19 +1227,27 @@ impl PhysicsWorld {
         }
     }
 
-    /// Contacts generated during the most recent [`Self::step`].
+    /// Solid contacts generated during the most recent valid [`Self::step`].
+    /// These are solver inputs (including recovered swept sphere contacts),
+    /// not a fresh query of the final corrected poses. Inactive/sleeping
+    /// pairs may be omitted.
     #[must_use]
     pub fn last_contacts(&self) -> &[ContactManifold] {
         &self.last_contacts
     }
 
-    /// Non-solid sensor/trigger body pairs overlapping during the most recent [`Self::step`].
+    /// Detected sensor/trigger pairs during the most recent valid [`Self::step`].
+    /// A sensor tests a movable solid, including a sleeping dynamic body,
+    /// subject to the supported shape pair and joint filters. Sensor-sensor
+    /// and sensor-static-solid pairs are omitted. This is a discrete overlap
+    /// snapshot, not a swept event history or a set of enter/exit callbacks.
     #[must_use]
     pub fn trigger_overlaps(&self) -> &[(BodyId, BodyId)] {
         &self.trigger_overlaps
     }
 
-    /// Remaining sub-frame time held by the fixed-timestep accumulator.
+    /// Remaining sub-frame time held by the fixed-timestep accumulator,
+    /// rounded to f32 for the public API.
     #[must_use]
     pub const fn accumulator(&self) -> f32 {
         self.accumulator as f32
@@ -953,6 +1260,19 @@ impl PhysicsWorld {
     /// interval is available. Excess time beyond the substep cap is discarded.
     ///
     /// Returns the number of fixed substeps executed (bounded by `max_substeps`).
+    /// Nonfinite or nonpositive intervals and a zero cap leave the world and
+    /// accumulator unchanged. Choose a bounded cap for external frame times.
+    ///
+    /// ```
+    /// use tria_physics::PhysicsWorld;
+    /// let mut world = PhysicsWorld::default();
+    /// let dt = 1.0 / 64.0; // exactly representable
+    /// assert_eq!(world.step_fixed(dt / 2.0, dt, 4), 0);
+    /// assert_eq!(world.accumulator(), dt / 2.0);
+    /// assert_eq!(world.step_fixed(dt / 2.0, dt, 4), 1);
+    /// assert_eq!(world.step_fixed(1.0, dt, 4), 4); // cap discards excess
+    /// assert_eq!(world.accumulator(), 0.0);
+    /// ```
     pub fn step_fixed(&mut self, frame_dt: f32, fixed_dt: f32, max_substeps: usize) -> usize {
         if !frame_dt.is_finite()
             || !fixed_dt.is_finite()
@@ -974,35 +1294,65 @@ impl PhysicsWorld {
         steps
     }
 
-    /// Casts a ray against all non-sensor colliders in deterministic [`BodyId`] order,
-    /// returning the closest hit. For a volumetric shape containing the origin,
-    /// the distance is zero and the normal is a representative outward direction.
-    /// Meshes and planes report surface intersection from either side.
+    /// Casts a ray against all non-sensor colliders, returning the closest hit.
+    /// A finite, nonzero direction is normalized internally; `max_dist` is an
+    /// inclusive, finite, nonnegative distance in world units. Invalid query
+    /// input or no hit returns `None`. Equal internal hit distances select the
+    /// lower [`BodyId`], before the public distance is rounded to f32.
+    ///
+    /// A sphere, box or capsule containing the origin reports distance zero,
+    /// the origin as the point, and a representative outward direction.
+    /// Meshes and planes are two-sided surface queries, regardless of their
+    /// one-sided contact behavior: their normals face against the ray.
+    ///
+    /// ```
+    /// use tria_math::Vec3;
+    /// use tria_physics::{PhysicsWorld, RigidBody};
+    /// let mut world = PhysicsWorld::default();
+    /// let plane = world.add_body(RigidBody::static_plane(Vec3::Y, 0.0));
+    /// let hit = world.raycast(-Vec3::Y, Vec3::Y * 7.0, 1.0).unwrap();
+    /// assert_eq!((hit.body, hit.distance, hit.point, hit.normal),
+    ///            (plane, 1.0, Vec3::ZERO, -Vec3::Y));
+    /// assert!(world.raycast(-Vec3::Y, Vec3::Y, 0.99).is_none());
+    /// let ball = world.add_body(RigidBody::static_sphere(Vec3::X, 0.5));
+    /// let inside = world.raycast(Vec3::X, Vec3::Z, 0.0).unwrap();
+    /// assert_eq!((inside.body, inside.distance, inside.point),
+    ///            (ball, 0.0, Vec3::X));
+    /// ```
     #[must_use]
     pub fn raycast(&self, origin: Vec3, dir: Vec3, max_dist: f32) -> Option<RaycastHit> {
         if !origin.is_finite() || !max_dist.is_finite() || max_dist < 0.0 {
             return None;
         }
-        let unit_dir = dir.try_normalize()?;
-        let mut best: Option<RaycastHit> = None;
+        let origin = Wide::from(origin);
+        let unit_dir = Wide::from(dir).unit()?;
+        let mut best: Option<(f64, RaycastHit)> = None;
         for (i, body) in self.bodies.iter().enumerate() {
             if body.is_sensor {
                 continue;
             }
-            let limit = best.map_or(max_dist, |h| h.distance);
+            let limit = best.map_or(f64::from(max_dist), |h| h.0);
             if let Some(hit) =
                 collision::raycast_body(BodyId(i), body, &self.meshes, origin, unit_dir, limit)
-                && best.is_none_or(|b| hit.distance < b.distance)
+                && best.is_none_or(|b| hit.0 < b.0)
             {
                 best = Some(hit);
             }
         }
-        best
+        best.map(|(_, hit)| hit)
     }
 
     /// Recover crossings that an end-pose AABB would miss. Only gather static mesh
     /// transforms if a dynamic body actually traveled far enough to need the test.
     fn stop_mesh_crossings(&mut self, moving: &[(usize, Vec3)]) -> Vec<ContactManifold> {
+        self.stop_mesh_crossings_mode(moving, true)
+    }
+
+    fn stop_mesh_crossings_mode(
+        &mut self,
+        moving: &[(usize, Vec3)],
+        allow_index: bool,
+    ) -> Vec<ContactManifold> {
         if moving.is_empty() {
             return Vec::new();
         }
@@ -1026,6 +1376,51 @@ impl PhysicsWorld {
                 ))
             })
             .collect();
+        // For a handful of sweeps or meshes, the linear walk is cheaper
+        // than preparing a tree. Require enough sweeps to amortize the
+        // O(surfaces * log surfaces) median-split construction, even in a
+        // large mostly-static scene. Build just once for a larger mixed world.
+        let index = if allow_index
+            && surfaces.len() >= 32
+            && moving.len() >= 2 * surfaces.len().ilog2() as usize
+            && surfaces.len().saturating_mul(moving.len()) >= 4096
+        {
+            let bounds: Vec<_> = surfaces
+                .iter()
+                .map(|(id, mesh, ..)| {
+                    #[cfg(test)]
+                    count_ccd_work(|work| work.builds += 1);
+                    ccd_mesh_bounds(&self.bodies[id.0], mesh)
+                })
+                .collect();
+            let mut finite = bounds.iter().filter_map(|b| *b);
+            let first = finite.next();
+            let common = first.and_then(|b| {
+                finite.try_fold(b, |a, b| {
+                    #[cfg(test)]
+                    count_ccd_work(|work| work.common_checks += 1);
+                    Aabb::new(a.min().max(b.min()), a.max().min(b.max()))
+                })
+            });
+            // If every path reaches the common intersection of *all*
+            // bounded surfaces, none can possibly be culled. In that case
+            // avoid building/traversing a useless tree.
+            let no_culling = common.is_some_and(|common| {
+                moving.iter().all(|&(i, start)| {
+                    #[cfg(test)]
+                    count_ccd_work(|work| work.bounds_checks += 1);
+                    ccd_path_bounds(&self.bodies[i], start).is_none_or(|path| path.touches(common))
+                })
+            });
+            if first.is_none() || no_culling {
+                None
+            } else {
+                Some(MeshSweepIndex::new(bounds))
+            }
+        } else {
+            None
+        };
+        let mut candidates = Vec::new();
         let mut contacts = Vec::new();
         for &(i, start) in moving {
             let body = &mut self.bodies[i];
@@ -1040,7 +1435,20 @@ impl PhysicsWorld {
                 _ => None,
             };
             let mut hit = None;
-            for &(id, mesh, origin, rotation, inverse) in &surfaces {
+            let filtered = if let Some(index) = &index
+                && let Some(path) = ccd_path_bounds(body, start)
+            {
+                index.candidates(path, &mut candidates);
+                true
+            } else {
+                false
+            };
+            let selected = if filtered { candidates.as_slice() } else { &[] };
+            let direct_count = if filtered { 0 } else { surfaces.len() };
+            for si in selected.iter().copied().chain(0..direct_count) {
+                let (id, mesh, origin, rotation, inverse) = surfaces[si];
+                #[cfg(test)]
+                count_ccd_work(|work| work.surface_probes += 1);
                 let Some(from) = inverse.rotate_vec3(start - origin) else {
                     continue;
                 };
@@ -1092,7 +1500,11 @@ impl PhysicsWorld {
         contacts
     }
 
-    /// Advances the simulation deterministically by `dt` seconds.
+    /// Advances the simulation by `dt` seconds using the world's ordered
+    /// bodies and joints. A nonfinite or nonpositive `dt` leaves the world
+    /// unchanged. Use a small, fixed `dt` within the application's validated
+    /// simulation range; this method does not subdivide arbitrary frame times
+    /// or guarantee finite results for arbitrary input magnitudes.
     pub fn step(&mut self, dt: f32) {
         if !dt.is_finite() || dt <= 0.0 {
             return;
@@ -1181,9 +1593,15 @@ impl PhysicsWorld {
             self.broadphase.world_pairs(&self.bodies)
         };
         for &plane_id in &planes {
+            let sensor = self.bodies[plane_id.0].is_sensor;
             for (i, body) in self.bodies.iter().enumerate() {
                 let id = BodyId(i);
-                if id != plane_id && body.inv_mass > 0.0 {
+                // Planes bypass the finite bounds tree. A sensor plane must
+                // still be able to see zero-inverse-mass kinematic solids,
+                // just as a bounded trigger can. Keep solid-plane candidate
+                // behavior and the existing downstream pair/joint filters.
+                let kinematic_target = sensor && body.is_kinematic && !body.is_sensor;
+                if id != plane_id && (body.inv_mass > 0.0 || kinematic_target) {
                     pairs.push((id, plane_id));
                 }
             }
@@ -1587,6 +2005,241 @@ mod tests {
     fn noise(seed: &mut u32) -> f32 {
         *seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         (*seed >> 8) as f32 / (1 << 24) as f32
+    }
+
+    #[test]
+    fn ccd_disjoint_static_tiles_do_not_require_cartesian_surface_probes() {
+        let tile = MeshData::from_positions(
+            vec![
+                Vec3::new(-1., 0., -1.),
+                Vec3::new(-1., 0., 1.),
+                Vec3::new(1., 0., -1.),
+                Vec3::new(1., 0., 1.),
+            ],
+            vec![0, 1, 2, 2, 1, 3],
+        )
+        .unwrap();
+        let mut observations = Vec::new();
+        for (side, movers) in [(8, 8), (16, 32), (32, 4), (32, 128)] {
+            let tiles = side * side;
+            let mut w = PhysicsWorld::new(Vec3::ZERO);
+            let center = |i: usize| Vec3::new((i % side) as f32 * 4., 0., (i / side) as f32 * 4.);
+            for i in 0..tiles {
+                w.add_static_mesh(&tile, center(i), Quat::IDENTITY).unwrap();
+            }
+            // Each projectile traverses just one isolated mesh tile.
+            let mut ids = Vec::new();
+            for i in 0..movers {
+                let mut body = RigidBody::dynamic_sphere(center(i * 8) + Vec3::Y, 0.1, 1.);
+                body.velocity = -Vec3::Y * 128.0_f32;
+                body.linear_damping = 0.;
+                body.material.restitution = 0.;
+                ids.push(w.add_body(body));
+            }
+            CCD_WORK.with(|n| n.set(CcdWork::default()));
+            w.step(1. / 60.);
+            let work = CCD_WORK.with(|n| n.get());
+            assert_eq!(w.last_contacts().len(), movers);
+            for id in ids {
+                let b = w.body(id).unwrap();
+                assert!((b.position.y - 0.1).abs() < 0.005 && b.velocity.y.abs() < 0.001);
+            }
+            println!("static tiles={tiles}, movers={movers}, work={work:?}, actual hits={movers}");
+            observations.push((tiles, movers, work));
+        }
+        let (tiles, movers, work) = observations[3];
+        assert!(
+            work.surface_probes <= movers * 2,
+            "Cartesian CCD work {work:?} for {tiles} tiles/{movers} hits"
+        );
+        assert_eq!(observations[0].2.nodes, 0, "small scans must stay linear");
+        assert_eq!(observations[0].2.builds, 0);
+        assert_eq!(
+            observations[2].2.builds, 0,
+            "too few sweeps to amortize a large build"
+        );
+        assert_eq!(observations[2].2.surface_probes, 4096);
+        assert!(
+            work.bounds_checks
+                + work.nodes
+                + work.builds
+                + work.path_bounds
+                + work.common_checks
+                + work.surface_probes
+                < tiles * movers / 8
+        );
+    }
+
+    #[test]
+    fn ccd_all_overlap_keeps_direct_scan_without_tree_traversal() {
+        let tile = MeshData::from_positions(
+            vec![
+                Vec3::new(-1., 0., -1.),
+                Vec3::new(-1., 0., 1.),
+                Vec3::new(1., 0., -1.),
+                Vec3::new(1., 0., 1.),
+            ],
+            vec![0, 1, 2, 2, 1, 3],
+        )
+        .unwrap();
+        let mut w = PhysicsWorld::new(Vec3::ZERO);
+        for _ in 0..256 {
+            w.add_static_mesh(&tile, Vec3::ZERO, Quat::IDENTITY)
+                .unwrap();
+        }
+        let mut moving = Vec::new();
+        for i in 0..32 {
+            let start = Vec3::new((i % 8) as f32 * 0.2 - 0.7, 1., (i / 8) as f32 * 0.3 - 0.45);
+            let end = Vec3::new(start.x, -1., start.z);
+            let id = w.add_body(RigidBody::dynamic_sphere(end, 0.05, 1.));
+            moving.push((id.0, start));
+        }
+        let mut reference = w.clone();
+        CCD_WORK.with(|n| n.set(CcdWork::default()));
+        let expected = reference.stop_mesh_crossings_mode(&moving, false);
+        let baseline = CCD_WORK.with(|n| n.get());
+        CCD_WORK.with(|n| n.set(CcdWork::default()));
+        let actual = w.stop_mesh_crossings_mode(&moving, true);
+        let work = CCD_WORK.with(|n| n.get());
+        println!("all overlap baseline {baseline:?}, candidate {work:?}");
+        assert_eq!(actual, expected);
+        assert_eq!(w.bodies(), reference.bodies());
+        assert_eq!(actual.len(), moving.len());
+        assert!(
+            actual.iter().all(|c| c.body_a == BodyId(0)),
+            "equal-time lower BodyId must win"
+        );
+        assert_eq!(work.nodes, 0, "no index can cull a common overlap");
+        assert_eq!(work.builds, 256);
+        assert_eq!(work.bounds_checks, moving.len());
+        assert_eq!(work.path_bounds, moving.len());
+        assert_eq!(work.common_checks, 255);
+        assert_eq!(work.surface_probes, baseline.surface_probes);
+    }
+
+    #[test]
+    fn ccd_index_matches_unfiltered_rotated_translated_and_mixed_sweeps_bitwise() {
+        let tile = MeshData::from_positions(
+            vec![
+                Vec3::new(-1., 0., -1.),
+                Vec3::new(-1., 0., 1.),
+                Vec3::new(1., 0., -1.),
+                Vec3::new(1., 0., 1.),
+            ],
+            vec![0, 1, 2, 2, 1, 3],
+        )
+        .unwrap();
+        for seed in [13_u32, 71, 0x5eed] {
+            let mut rng = seed;
+            let mut random = || {
+                rng = rng.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                (rng >> 8) as f32 / (1_u32 << 24) as f32
+            };
+            let mut w = PhysicsWorld::new(Vec3::ZERO);
+            let mut poses = Vec::new();
+            let mut fixed = 0;
+            for i in 0..128 {
+                let base = [
+                    Vec3::ZERO,
+                    Vec3::new(2048., 4., -4096.),
+                    Vec3::new(-32768., 8., 16384.),
+                ][i % 3];
+                let center =
+                    base + Vec3::new((i % 16) as f32 * 8., random() * 3., (i / 16) as f32 * 8.);
+                let turn =
+                    Quat::from_axis_angle(Vec3::new(1. + random(), 2., 3.), random() * 2. - 1.)
+                        .unwrap();
+                let up = turn.rotate_vec3(Vec3::Y).unwrap();
+                if i % 7 == 0 {
+                    let sensor = w.add_static_mesh(&tile, center + up * 0.4, turn).unwrap();
+                    w.body_mut(sensor).unwrap().is_sensor = true;
+                    let kin = w.add_static_mesh(&tile, center + up * 0.2, turn).unwrap();
+                    w.body_mut(kin).unwrap().is_kinematic = true;
+                }
+                w.add_static_mesh(&tile, center, turn).unwrap();
+                fixed += 1;
+                if i % 8 == 0 {
+                    w.add_static_mesh(&tile, center, turn).unwrap();
+                    fixed += 1;
+                }
+                poses.push((center, turn));
+            }
+            // These bounds cannot be indexed; both versions must retain the
+            // same original fallback visits, without inventing an impact.
+            let far = w
+                .add_static_mesh(&tile, Vec3::new(f32::MAX, 0., 0.), Quat::IDENTITY)
+                .unwrap();
+            let invalid = w
+                .add_static_mesh(
+                    &tile,
+                    Vec3::ZERO,
+                    Quat {
+                        w: f32::NAN,
+                        x: 0.,
+                        y: 0.,
+                        z: 0.,
+                    },
+                )
+                .unwrap();
+            for id in [far, invalid] {
+                let body = w.body(id).unwrap();
+                let ColliderShape::Mesh(mesh_id) = body.shape else {
+                    panic!("mesh")
+                };
+                assert!(ccd_mesh_bounds(body, &w.meshes[mesh_id.0]).is_none());
+            }
+            fixed += 2;
+            let mut moving = Vec::new();
+            for (i, &(center, turn)) in poses.iter().enumerate() {
+                let (start, end) = match i % 7 {
+                    0 => (Vec3::new(0.2, 1., 0.3), Vec3::new(0.2, -1., 0.3)),
+                    1 => (Vec3::new(-2., 0.06, 0.3), Vec3::new(2., 0.06, 0.3)),
+                    2 => (Vec3::new(-2., 0.03, 1.08), Vec3::new(2., 0.03, 1.08)),
+                    3 => (Vec3::new(2.5, 1., 0.1), Vec3::new(2.5, -1., 0.1)),
+                    4 => (Vec3::new(0.1, -1., 0.1), Vec3::new(0.1, 1., 0.1)),
+                    5 => (Vec3::new(0.1, 2048., 0.2), Vec3::new(0.1, -2048., 0.2)),
+                    _ => (Vec3::new(0.2, 1., -0.3), Vec3::new(0.2, -1., -0.3)),
+                };
+                let world = |v| center + turn.rotate_vec3(v).unwrap();
+                let (start, end) = (world(start), world(end));
+                let body = match i % 7 {
+                    5 => RigidBody::dynamic_sphere(end, 0.001, 1.),
+                    6 => RigidBody::dynamic_capsule(end, 0.1, 0.2, 1.),
+                    0 if i % 2 == 0 => RigidBody::dynamic_box(end, Vec3::splat(0.1), 1.),
+                    _ => RigidBody::dynamic_sphere(end, 0.1, 1.),
+                };
+                let id = w.add_body(body);
+                moving.push((id.0, start));
+            }
+            // The world endpoint itself is representable but conservative
+            // padding exceeds f32::MAX, so its path must use a full scan.
+            let start = Vec3::new(f32::MAX, 0., 0.);
+            let end = Vec3::new(f32::MAX.next_down(), 0., 0.);
+            let body = RigidBody::dynamic_sphere(end, 0.1, 1.);
+            assert!(ccd_path_bounds(&body, start).is_none());
+            let id = w.add_body(body);
+            moving.push((id.0, start));
+            let mut reference = w.clone();
+            CCD_WORK.with(|n| n.set(CcdWork::default()));
+            let expected = reference.stop_mesh_crossings_mode(&moving, false);
+            let baseline = CCD_WORK.with(|n| n.get());
+            CCD_WORK.with(|n| n.set(CcdWork::default()));
+            let actual = w.stop_mesh_crossings_mode(&moving, true);
+            let work = CCD_WORK.with(|n| n.get());
+            assert_eq!(expected, actual, "seed {seed}, contact divergence");
+            // Invalid rotation is a deliberate NaN fixture, so compare
+            // poses and velocities of the moving bodies (not the NaN body).
+            for &(id, _) in &moving {
+                assert_eq!(w.bodies[id], reference.bodies[id], "seed {seed}, body {id}");
+            }
+            assert_eq!(baseline.surface_probes, moving.len() * fixed);
+            assert_eq!(work.builds, fixed);
+            assert!(work.nodes > 0 && work.surface_probes < baseline.surface_probes / 3);
+            println!(
+                "seed={seed}, impacts={}, baseline={baseline:?}, indexed={work:?}",
+                actual.len()
+            );
+        }
     }
 
     #[test]

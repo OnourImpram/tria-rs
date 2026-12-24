@@ -392,7 +392,10 @@ impl Prepared {
         let visible = frame.draws.iter().map(|draw| (draw, false));
         let casters = frame.shadow_casters.iter().map(|draw| (draw, true));
         for (draw, caster_only) in visible.chain(casters) {
-            if (draw.layer_mask & frame.layer_mask) == 0 || draw.mesh.indices().is_empty() {
+            if (draw.layer_mask & frame.layer_mask) == 0
+                || draw.mesh.indices().is_empty()
+                || draw.material.fully_masked()
+            {
                 continue;
             }
             let world = draw
@@ -503,7 +506,17 @@ impl Prepared {
                 selected.push((key, rec, mat_gpu));
             }
 
-            let distance = (world.center() - frame.eye).length();
+            let distance = if draw.material.transparent() {
+                // Match Stage/Frame pose-center sorting without reading
+                // animated vertices back from the GPU. Static draws keep
+                // their original world-AABB center and distance convention.
+                let center = frame
+                    .posed_transparency_center(draw)
+                    .unwrap_or_else(|| world.center());
+                (center - frame.eye).length()
+            } else {
+                0.0
+            };
             let size = [width, height];
             if let Some(flat) = frame.flat_triangles(draw, frame.view_projection, size) {
                 let start = flat_vertices.len() as u32;
@@ -1829,6 +1842,48 @@ mod tests {
             let (culled, full) = (shadow(true), shadow(false));
             assert_eq!((culled.0, full.0), (1, 2));
             assert_eq!(culled.1, full.1);
+        }
+    }
+
+    #[test]
+    fn fully_masked_draws_make_no_gpu_records_even_for_shadows_or_selection() {
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        frame.post_process.outline_width = 2.0;
+        let node = tria_scene::Scene::new()
+            .add_root(tria_scene::Node::new("peer"))
+            .unwrap();
+        let mesh = std::sync::Arc::new(tria_geometry::MeshData::plane(1.2, 1.2).unwrap());
+        let peer = Draw::new(
+            node,
+            mesh,
+            std::sync::Arc::new(Material::default()),
+            Mat4::from_translation(Vec3::Z * 0.7),
+        )
+        .unwrap();
+        frame.draws.push(peer.clone());
+        let prepare = |frame: &Frame| Prepared::new(frame, 64, 32, 32, true, true, false).unwrap();
+        let baseline = prepare(&frame);
+        assert_eq!(baseline.stats.instances, 1);
+        for cutoff in [1.0_f32.next_up(), 2.0] {
+            let mut masked = frame.clone();
+            let mut hidden = peer.clone().with_selected(true);
+            hidden.material = std::sync::Arc::new(Material {
+                alpha_cutoff: Some(cutoff),
+                ..Default::default()
+            });
+            hidden
+                .set_model(Mat4::from_translation(Vec3::Z * 0.2))
+                .unwrap();
+            masked.draws.push(hidden.clone());
+            masked.shadow_casters.push(hidden);
+            let prepared = prepare(&masked);
+            assert_eq!(prepared.stats.instances, baseline.stats.instances);
+            assert_eq!(prepared.stats.triangles, baseline.stats.triangles);
+            assert_eq!(prepared.draw_records.len(), baseline.draw_records.len());
+            assert_eq!(prepared.materials.len(), baseline.materials.len());
+            assert_eq!(prepared.csm.light_vp, baseline.csm.light_vp);
+            assert!(prepared.caster_batches.is_empty());
+            assert!(prepared.selected_batches.is_empty());
         }
     }
 

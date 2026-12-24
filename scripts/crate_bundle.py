@@ -3,13 +3,90 @@
 from pathlib import Path
 import argparse,hashlib,json,os,re,shutil,subprocess,tarfile,tempfile,tomllib
 from package import project,ROOT,SHARED,CRATES
-from artifact_inputs import input_snapshot,build_options,tool_versions,make_binding
+from artifact_inputs import (input_snapshot,build_options,tool_versions,make_binding,
+                             INCLUDE_ANY,tracked_path,PATH_ATTR)
+from verify_bundle import validate_inventory
 VERSION=tomllib.loads((ROOT/'Cargo.toml').read_text())['workspace']['package']['version']
 
-INCLUDE = re.compile(r'(include_(?:bytes|str)!\(\s*")([^"\n]+)(")')
+INCLUDE = re.compile(r'(\binclude(?:_bytes|_str)?!\s*\(\s*")([^"\n]+)(")')
 # Copy only explicitly approved shared project assets into archive staging. Do not
 # maintain duplicate fixtures or rewrite live source files.
 
+
+
+def preflight_shared_includes(root, source_names):
+    """Read-only, aggregate shared-input validation before any Cargo packaging.
+
+    The actual staged rewrite and extracted include audit still run. This gate
+    names every unknown mapping or missing/untracked/conflicting path first;
+    it never silently approves a new shared source or writes a fixture.
+    """
+    root=root.resolve()
+    names=set(source_names)
+    problems=[]
+    unmapped={}
+    destinations={}
+    external=local=0
+    for name in sorted(names):
+        relative=Path(name)
+        if len(relative.parts)<3 or relative.parts[0]!='crates' or relative.suffix!='.rs':
+            continue
+        crate=root/Path(*relative.parts[:2])
+        source=root/name
+        text=source.read_text(encoding="utf8")
+        matches=list(INCLUDE.finditer(text))
+        if len(matches)!=len(list(INCLUDE_ANY.finditer(text))):
+            problems.append(f"{name}: unsupported nonliteral include")
+        for path_ref in PATH_ATTR.findall(text):
+            try:
+                ref=tracked_path(root,names,source.parent/path_ref)
+                if not (root/ref).is_relative_to(crate):
+                    problems.append(f"{name}: unsupported external #[path] {ref}")
+            except ValueError as exc:
+                problems.append(f"{name}: {exc}")
+        for match in matches:
+            try:
+                target_name=tracked_path(root,names,source.parent/match[2])
+            except ValueError as exc:
+                problems.append(f"{name}: {exc}")
+                continue
+            target=root/target_name
+            if target.is_relative_to(crate):
+                local+=1
+                continue
+            external+=1
+            if target_name not in SHARED:
+                unmapped.setdefault(target_name,set()).add(name)
+                continue
+            dest=crate/SHARED[target_name]
+            dest_name=dest.relative_to(root).as_posix()
+            # Only tracked existing destinations enter staging. Ignore unrelated
+            # untracked scratch bytes, not inputs the compiler actually reads.
+            previous=destinations.get(dest_name)
+            if previous and previous!=target_name:
+                problems.append(f"conflicting shared include destination: {dest_name} ({previous}, {target_name})")
+            elif dest_name in names and dest.read_bytes()!=target.read_bytes():
+                problems.append(f"conflicting shared include destination: {dest_name}")
+            destinations[dest_name]=target_name
+    for name,users in sorted(unmapped.items()):
+        problems.append(f"undeclared shared include: {name} (used by {', '.join(sorted(users))})")
+    try:
+        validate_inventory(names|set(destinations))
+    except ValueError as exc:
+        problems.append(str(exc))
+    if problems:
+        raise ValueError("Shared include preflight failed:\n"+'\n'.join(sorted(set(problems))))
+    return {'local_literal_includes':local,'external_literal_includes':external,
+            'shared_destinations':dict(sorted(destinations.items()))}
+
+
+def stage_project_sources(sources, stage):
+    """Copy tracked crate sources plus the explicit single-source shared inputs."""
+    for name,p in sources:
+        if name.startswith('crates/') or name in ('Cargo.toml','Cargo.lock','rust-toolchain.toml') or name in SHARED:
+            d=stage/name
+            d.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(p,d)
 
 
 def prepare_shared_includes(stage, crate):
@@ -68,10 +145,22 @@ def main():
     arg=argparse.ArgumentParser(description=__doc__)
     arg.add_argument('--output',type=Path,default=ROOT/'dist/crates')
     arg.add_argument('--report',type=Path,default=ROOT/'dist/crate-check.json')
+    arg.add_argument('--preflight',action='store_true',help='Check all tracked shared includes without creating archives or running Cargo')
     opts=arg.parse_args()
-    opts.output.mkdir(exist_ok=True,parents=True)
     sources=list(project())
-    prepared_inputs=input_snapshot(ROOT,{name for name,_ in sources},'crates')
+    names={name for name,_ in sources}
+    try:
+        preflight=preflight_shared_includes(ROOT,names)
+    except ValueError as exc:
+        raise SystemExit(str(exc))
+    prepared_inputs=input_snapshot(ROOT,names,'crates')
+    missing_binding=set(preflight['shared_destinations'].values())-set(prepared_inputs['files'])
+    if missing_binding:
+        raise SystemExit("Shared input missing from crate build binding: "+', '.join(sorted(missing_binding)))
+    if opts.preflight:
+        print(json.dumps({**preflight,'bound_source_files':len(prepared_inputs['files'])},indent=2))
+        return
+    opts.output.mkdir(exist_ok=True,parents=True)
     options=build_options(ROOT,os.environ,'crates')
     tools=tool_versions(ROOT,os.environ,'crates')
     with tempfile.TemporaryDirectory() as work:
@@ -80,11 +169,7 @@ def main():
         final=top/'unpacked'
         final.mkdir()
         # Generate standalone manifest versions and copy both license files into each tarball.
-        for name,p in sources:
-            if name.startswith('crates/') or name in ('Cargo.toml','Cargo.lock','rust-toolchain.toml','AGENTS.md'):
-                d=stage/name
-                d.parent.mkdir(parents=True,exist_ok=True)
-                shutil.copyfile(p,d)
+        stage_project_sources(sources,stage)
         targets=sorted((stage/'crates').glob('*/Cargo.toml'))
         packages={}
         shared={}
@@ -156,6 +241,8 @@ fn main(){
              str(final/f'tria-{VERSION}/fixtures/ribbon.glb')],env,cwd=top)
         gates={
             'tria-doctests': ['cargo','test','--offline','--doc','--manifest-path',str(final/f'tria-{VERSION}/Cargo.toml')],
+            'tria-cli-tests': ['cargo','test','--offline','--test','cli','--manifest-path',
+                               str(final/f'tria-{VERSION}/Cargo.toml')],
             'wasm-assets-tests': ['cargo','test','--offline','--lib','--features','assets','--manifest-path',
                                    str(final/f'tria-wasm-{VERSION}/Cargo.toml')],
             'wgpu-viewer-compile': ['cargo','check','--offline','--features','window','--example','viewer','--manifest-path',

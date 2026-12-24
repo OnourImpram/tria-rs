@@ -191,6 +191,27 @@ impl GpuMesh {
         let count = u32::try_from(source.indices().len())
             .map_err(|_| GpuError::InvalidFrame("index count exceeds u32"))?;
 
+        // Each (target, vertex) has three vec4 deltas in one whole storage
+        // binding. Check the real device limit before allocating or uploading
+        // any part of this mesh, and avoid overflow in large morph products.
+        let targets = source.morph_targets();
+        let morph_texels = if targets.is_empty() || v_count == 0 {
+            3
+        } else {
+            (targets.len() as u64)
+                .checked_mul(v_count as u64)
+                .and_then(|n| n.checked_mul(3))
+                .ok_or(GpuError::InvalidFrame("morph delta count overflow"))?
+        };
+        let morph_bytes = morph_texels
+            .checked_mul(size_of::<[f32; 4]>() as u64)
+            .ok_or(GpuError::InvalidFrame("morph delta byte size overflow"))?;
+        if tier == RenderTier::WebGpuFull {
+            check_storage_buffer(device, morph_bytes)?;
+        }
+        let morph_capacity = usize::try_from(morph_texels)
+            .map_err(|_| GpuError::InvalidFrame("morph delta count exceeds usize"))?;
+
         let tangents = source.tangents();
         let colors = source.colors();
         let joints = source.joints();
@@ -225,11 +246,13 @@ impl GpuMesh {
         });
 
         // Pack per-vertex morph deltas (3 x vec4 per (target, vertex): pos, norm, tangent)
-        let targets = source.morph_targets();
         let morph_data: Vec<[f32; 4]> = if targets.is_empty() || v_count == 0 {
             vec![[0.0; 4]; 3]
         } else {
-            let mut packed = Vec::with_capacity(targets.len() * v_count * 3);
+            let mut packed = Vec::new();
+            packed
+                .try_reserve_exact(morph_capacity)
+                .map_err(|_| GpuError::InvalidFrame("could not allocate morph deltas"))?;
             for target in targets {
                 for vi in 0..v_count {
                     let dp = target.position_deltas.get(vi).copied().unwrap_or([0.0; 3]);
@@ -244,7 +267,6 @@ impl GpuMesh {
         };
         let morph_group = match tier {
             RenderTier::WebGpuFull => {
-                check_buffer(device, size_of_val(morph_data.as_slice()) as u64)?;
                 let morph_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
                     label: Some("Tria morph target deltas"),
                     contents: bytemuck::cast_slice(&morph_data),
@@ -1113,23 +1135,52 @@ fn ensure_buffer_capacity(
     usage: wgpu::BufferUsages,
     required: u64,
 ) -> Result<bool, GpuError> {
-    if required <= buffer.size() {
+    // The storage streams allocated here are bound in their entirety, not
+    // through a window into a larger allocation. Their binding limit can be
+    // strictly lower than the device's generic maximum buffer size.
+    let storage = usage.contains(wgpu::BufferUsages::STORAGE);
+    let max = if storage {
+        storage_buffer_limit(device)
+    } else {
+        device.limits().max_buffer_size
+    };
+    check_buffer_size(required, max)?;
+    if required <= buffer.size() && buffer.size() <= max {
         return Ok(false);
     }
-    check_buffer(device, required)?;
-    let cap = required
-        .next_power_of_two()
-        .min(device.limits().max_buffer_size);
+    let cap = growth_capacity(required, max, storage)?;
     *buffer = make_buffer(device, label, cap, usage);
     Ok(true)
 }
 
-pub(crate) fn check_buffer(device: &wgpu::Device, size: u64) -> Result<(), GpuError> {
-    let max = device.limits().max_buffer_size;
+/// Geometric growth may not cross a whole-storage binding limit, including
+/// a non-power-of-two limit. The storage binding range must be 4-byte aligned.
+fn growth_capacity(required: u64, max: u64, storage: bool) -> Result<u64, GpuError> {
+    let max = if storage { max & !3 } else { max };
+    check_buffer_size(required, max)?;
+    Ok(required.checked_next_power_of_two().unwrap_or(max).min(max))
+}
+
+fn storage_buffer_limit(device: &wgpu::Device) -> u64 {
+    let limits = device.limits();
+    limits
+        .max_buffer_size
+        .min(u64::from(limits.max_storage_buffer_binding_size))
+}
+
+fn check_buffer_size(size: u64, max: u64) -> Result<(), GpuError> {
     if size > max {
         return Err(GpuError::BufferTooLarge { size, max });
     }
     Ok(())
+}
+
+fn check_storage_buffer(device: &wgpu::Device, size: u64) -> Result<(), GpuError> {
+    check_buffer_size(size, storage_buffer_limit(device))
+}
+
+pub(crate) fn check_buffer(device: &wgpu::Device, size: u64) -> Result<(), GpuError> {
+    check_buffer_size(size, device.limits().max_buffer_size)
 }
 
 fn create_1x1_texture(
@@ -1477,6 +1528,32 @@ fn make_sampler(
         anisotropy_clamp: if nearest { 1 } else { anisotropy_clamp.max(1) },
         ..Default::default()
     })
+}
+
+#[cfg(test)]
+mod buffer_growth_tests {
+    use super::*;
+
+    #[test]
+    fn capacity_never_crosses_binding_limit_or_wraps() {
+        assert_eq!(growth_capacity(40_000, 49_152, true).unwrap(), 49_152);
+        assert_eq!(growth_capacity(49_152, 49_153, true).unwrap(), 49_152);
+        assert_eq!(growth_capacity(640, 49_152, true).unwrap(), 1024);
+        assert!(matches!(
+            growth_capacity(64_000, 49_152, true),
+            Err(GpuError::BufferTooLarge {
+                size: 64_000,
+                max: 49_152
+            })
+        ));
+        assert_eq!(growth_capacity(64_000, 131_072, false).unwrap(), 65_536);
+        // Checked power-of-two growth falls back to the actual cap without
+        // overflowing even with hypothetical enormous limits.
+        assert_eq!(
+            growth_capacity(u64::MAX - 3, u64::MAX, true).unwrap(),
+            u64::MAX - 3
+        );
+    }
 }
 
 #[cfg(all(test, not(target_arch = "wasm32")))]

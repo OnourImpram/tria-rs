@@ -48,7 +48,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 | Back faces only, blend modes, stencil, clipping planes, depth settings | yes | no | `double_sided`, alpha blending and `alpha_cutoff` exist. Particles can add |
 | Shader graph | TSL to WGSL and GLSL | partly | `ShaderGraph` to WGSL, for surface materials. Seen as a standard material on the CPU |
 | Compute shaders of your own | yes, WebGPU | no | |
-| KTX2, compressed textures | addon | partly | Feature `ktx2` of `tria-assets`, off by default. BC7, ETC2 and ASTC reach the GPU with `Texture` |
+| KTX2, compressed textures | addon | partly | Native opt-in `tria-assets/ktx2`: known single-plane RGBA8 and LDR Basis payloads. Ordinary glTF stage decode is RGBA8. Explicit `decode_ktx2_compressed` + `Texture::from_compressed` provides BC7/ETC2/ASTC mips on compatible GPU adapters; no CPU compressed-image rendering or GLB compressed export. |
 | Video and canvas textures | yes | partly | Web package: call `engine.textures.update` for every new picture |
 | Cube, 3D and array textures, nearest filter | yes | partly | TextureFilter::Nearest and web TextureOptions.filter at mip 0; GLB export supported, non-default glTF import warns. No general cube/3D/array textures |
 | Textures drawn by the engine | yes | partly | `Renderer::render` draws into your `wgpu` texture. A `Material` cannot use that texture |
@@ -97,13 +97,13 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 
 | Feature | three.js | Tria.rs | Tria API and limits |
 |---|---|---|---|
-| glTF and GLB | addon | yes | `Imported`. See [ASSETS.md](ASSETS.md) for extensions |
+| glTF and GLB | addon | partly | `Imported` supports a bounded subset including default Draco triangle compression and opt-in BasisU. See [ASSETS.md](ASSETS.md) for exact import surface and loss cases. |
 | OBJ, STL, PLY | addon | yes | `Imported::obj`, `parse_stl`, `parse_ply` |
 | Gaussian splats | addon, WebGPU | partly | `SplatCloud::parse_ply` reads `.ply` only, not `.splat`, `.ksplat` or `.spz`. Drawn on every backend |
 | FBX, USD, COLLADA, 3MF, SVG, LDraw, VRML and others | addon | no | |
 | PNG, JPEG, WebP, TGA, HDR, EXR | yes, some as addon | yes | `decode_image`, `decode_hdr`, `decode_exr` |
 | AVIF | yes, by the browser | no | The web package reads it through the browser with `engine.textures.load`, but not inside a glTF file |
-| Export of GLB, OBJ, STL, PLY | addon | yes | `GlbExport`, `to_obj`, `to_stl`, `to_ply` |
+| Export of GLB, OBJ, STL, PLY | addon | yes | `GlbExport`, `to_obj`, `to_stl`, `to_ply`. GLB writes supported stage features, not a general lossless source-container conversion. |
 | Export of USDZ, EXR, KTX2, Draco | addon | no | |
 
 ## Backends

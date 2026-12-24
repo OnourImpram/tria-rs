@@ -138,7 +138,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | Light | Sun with up to four shadow cascades, any number of point, spot and directional lights, shadows for 4 spots and 2 points, rectangular area lights, HDR environments, fog |
 | Image effects | Ambient occlusion, bloom, depth of field, camera motion blur, outlines, film grain, six tone maps with exposure, FXAA. On WebGPU and native GPUs also temporal smoothing, screen-space reflections, light shafts in fog and 4x MSAA |
 | Geometry | Built-in shapes, shapes with holes, bevels, extrusion along curves, convex hulls, text from fonts, terrain, simplification, wide and dashed lines, sprites, particles, Gaussian splats |
-| Files | Reads glTF, GLB, OBJ, STL, PLY, HDR, EXR, PNG, JPEG, WebP, TGA, and KTX2 as an option. Writes GLB, OBJ, STL, PLY, PNG and its own JSON scenes. [Limits](docs/ASSETS.md) |
+| Files | Bounded glTF/GLB and OBJ import; STL, PLY, HDR, EXR, PNG, JPEG, WebP and TGA; optional native KTX2. GLB, OBJ, STL, PLY, PNG and native JSON export. [Supported extensions, limits and round-trip boundaries](docs/ASSETS.md) |
 | Motion | Clips, blending, skins and morph targets on the CPU or GPU, inverse kinematics, springs |
 | Physics and sound | Rigid bodies, joints, static triangle meshes, sensors, rays, and a 3D sound mixer that gives you samples to play |
 | Tools | Orbit, trackball, arcball, fly and drag controls, a transform gizmo, undo, picking, `inspect` for a report of a scene in text |

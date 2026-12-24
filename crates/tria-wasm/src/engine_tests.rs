@@ -1980,3 +1980,138 @@ fn scene_replacement_discards_transient_particle_and_splat_resources() {
     assert!(stats.contains("\"active_particles\":0"));
     assert!(stats.contains("\"splats\":0"));
 }
+
+#[test]
+fn texture_dimensions_are_bounded_before_byte_count_multiplication() {
+    let mut e = engine();
+    let invalid = [(u32::MAX, u32::MAX), (4097, 16384), (0, 1)];
+    for (w, h) in invalid {
+        // No allocation of the requested giant texture, and no u64 overflow.
+        let error = e
+            .create_texture(w, h, Vec::new(), "srgb", "repeat", "repeat")
+            .unwrap_err();
+        assert!(error.0.contains("67108864 pixels"), "{error:?}");
+    }
+    let id = e
+        .create_texture_with_filter(
+            2,
+            1,
+            [255, 0, 0, 255].repeat(2),
+            "srgb",
+            "repeat",
+            "clamp",
+            "nearest",
+        )
+        .unwrap();
+    assert_eq!(id, 0, "a failed allocation consumed no id");
+    let material = e
+        .set_material(None, "unlit,texture", &[1., f64::from(id)])
+        .unwrap();
+    let geometry = quad(&mut e);
+    e.add_node("image", None, Some(geometry), Some(material), &STILL, true)
+        .unwrap();
+    let before = e.render_cpu().unwrap();
+    let old = e.textures.get(id).unwrap().clone();
+    for (w, h) in invalid {
+        let error = e.update_texture(id, w, h, Vec::new()).unwrap_err();
+        assert!(error.0.contains("67108864 pixels"), "{error:?}");
+        assert_eq!(e.texture_size(id).unwrap(), vec![2, 1]);
+        assert!(std::sync::Arc::ptr_eq(&old, e.textures.get(id).unwrap()));
+        assert_eq!(e.render_cpu().unwrap(), before);
+    }
+    let mismatch = e.update_texture(id, 2, 1, vec![0; 4]).unwrap_err();
+    assert!(mismatch.0.contains("has 4 bytes, expected 8"));
+    e.update_texture(id, 1, 1, vec![0, 255, 0, 255]).unwrap();
+    assert_eq!(e.texture_size(id).unwrap(), vec![1, 1]);
+    assert_ne!(e.render_cpu().unwrap(), before);
+}
+
+#[test]
+fn checked_sdk_body_creation_preserves_slots_handles_and_scene_on_rejection() {
+    let mut e = engine();
+    let seed = e
+        .add_node("retired", None, None, None, &at([10., 0., 0.]), true)
+        .unwrap();
+    let retired = e.add_physics_sphere(seed, 0.25, 1.).unwrap();
+    let native = *e.body_ids.get(retired).unwrap();
+    e.remove_node(seed).unwrap();
+    assert_eq!(e.free_bodies, vec![native]);
+
+    let geometry = quad(&mut e);
+    let material = unlit(&mut e, [1., 0., 0.]);
+    let node = e
+        .add_node(
+            "candidate",
+            None,
+            Some(geometry),
+            Some(material),
+            &STILL,
+            true,
+        )
+        .unwrap();
+    let before = e.node_values(node).unwrap();
+    let pixels = e.render_cpu().unwrap();
+    let slots = e.physics.bodies().len();
+    for (mass, size, expected) in [
+        (f32::from_bits(1), 0.25, "inverse mass"),
+        (f32::MAX, 2., "inertia"),
+    ] {
+        for kind in 0..3 {
+            let old_slot = *e.physics.body(native).unwrap();
+            let result = match kind {
+                0 => e.add_physics_sphere(node, size, mass),
+                1 => e.add_physics_box(node, size, size, size, mass),
+                _ => e.add_physics_capsule(node, size, size, mass),
+            };
+            let error = result.unwrap_err();
+            assert!(error.0.contains(expected), "{error:?}");
+            assert_eq!(e.physics.bodies().len(), slots, "no allocation");
+            assert_eq!(
+                e.physics.body(native),
+                Some(&old_slot),
+                "no slot replacement"
+            );
+            assert_eq!(e.free_bodies, vec![native]);
+            assert!(e.physics_links.is_empty());
+            assert_eq!(e.body_ids.len(), 0);
+            assert_eq!(e.step_physics(1. / 60.).unwrap(), 0);
+            assert_eq!(e.node_values(node).unwrap(), before);
+            assert_eq!(e.render_cpu().unwrap(), pixels);
+        }
+    }
+    let admitted = e.add_physics_capsule(node, 0.25, 0.25, 1.).unwrap();
+    assert_eq!(admitted, retired + 1);
+    assert_eq!(e.body_ids.get(admitted).unwrap(), &native);
+    assert!(e.free_bodies.is_empty());
+    assert_eq!(e.step_physics(1. / 60.).unwrap(), 1);
+    assert!(e.node_values(node).unwrap()[1] < before[1]);
+    assert_eq!(&e.node_values(node).unwrap()[3..7], &[0., 0., 0., 1.]);
+    assert!(e.render_cpu().is_ok());
+}
+
+#[test]
+fn checked_sdk_primitive_bodies_keep_static_and_representable_mass_behavior() {
+    for kind in 0..3 {
+        for mass in [0., 1., 1e-18, 1e18] {
+            let mut e = engine();
+            let node = e
+                .add_node("body", None, None, None, &at([0., 2., 0.]), true)
+                .unwrap();
+            let result = match kind {
+                0 => e.add_physics_sphere(node, 0.25, mass),
+                1 => e.add_physics_box(node, 0.25, 0.25, 0.25, mass),
+                _ => e.add_physics_capsule(node, 0.25, 0.25, mass),
+            };
+            assert_eq!(result.unwrap(), 0);
+            assert_eq!(e.step_physics(1. / 60.).unwrap(), 1);
+            let pose = e.node_values(node).unwrap();
+            assert!(pose.iter().all(|v| v.is_finite()));
+            if mass == 0. {
+                assert_eq!(&pose[..3], &[0., 2., 0.]);
+            } else {
+                assert!(pose[1] < 2.);
+            }
+            assert_eq!(&pose[3..7], &[0., 0., 0., 1.]);
+        }
+    }
+}

@@ -88,6 +88,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Preflight all tracked shared crate inputs before builds
+        run: python3 scripts/crate_bundle.py --preflight
       - run: |
           echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-xdg" >> "$GITHUB_ENV"
           mkdir -p -m 700 "$RUNNER_TEMP/tria-xdg"
@@ -118,6 +120,8 @@ jobs:
           test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
           echo "Headful software Vulkan ICD: $icd"
           export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
+          # Hosted images can export CHROME_BIN; this lane requires bundled full Chromium.
+          unset CHROME_BIN
           # Run the independent raw canvas diagnostic and the real Studio gate
           # under the same headed profile, even if the first one fails.
           xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
@@ -169,6 +173,8 @@ jobs:
           test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
           echo "Headful software Vulkan ICD: $icd"
           export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
+          # Hosted images can export CHROME_BIN; this lane requires bundled full Chromium.
+          unset CHROME_BIN
           xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/browser-smoke.cjs dist/test-web-package-webgpu
       - name: Web package draws on a canvas with WebGL2
         env:

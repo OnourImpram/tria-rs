@@ -79,6 +79,9 @@ pub struct MeshData {
     colors: Option<Vec<[f32; 4]>>,
     joints: Option<Vec<[u16; 4]>>,
     weights: Option<Vec<[f32; 4]>>,
+    // Sorted unique raw indices of actual nonzero normalized influences;
+    // no per-frame scan of vertices is needed for transparent pose sorting.
+    active_skin_joints: Vec<u16>,
     morph_targets: Vec<MorphTarget>,
     // Smallest and largest position delta per target, so posed bounds cost no vertex scan.
     morph_extents: Vec<[Vec3; 2]>,
@@ -99,6 +102,8 @@ pub enum MeshError {
     NonFiniteVertex,
     /// An optional vertex stream or morph delta length does not match the vertex count.
     AttributeLengthMismatch,
+    /// A skin weight is negative or the per-vertex total overflows f32.
+    InvalidSkinWeights,
     /// A morph target contains non-finite deltas.
     InvalidMorphTarget,
     /// Primitive dimensions or tessellation parameters are invalid.
@@ -117,6 +122,7 @@ impl std::fmt::Display for MeshError {
             Self::AttributeLengthMismatch => {
                 "optional vertex stream length does not match vertex count"
             }
+            Self::InvalidSkinWeights => "skin weights must be nonnegative with a finite total",
             Self::InvalidMorphTarget => "non-finite morph target delta",
             Self::InvalidPrimitive => "invalid primitive dimensions or tessellation",
             Self::TooManyVertices => "procedural mesh exceeds vertex budget",
@@ -166,6 +172,58 @@ fn validate_f32_stream<const N: usize>(
     Ok(())
 }
 
+// The renderers normalize each positive weight total in f32, and posed
+// bounds rely on convex blending. Keep the existing malformed-stream and
+// nonfinite-component errors, then check the full weight-domain contract.
+// Return whether no vertex uses the existing zero/tiny-weight rest fallback.
+fn validate_skin_weights(vertex_count: usize, weights: &[[f32; 4]]) -> Result<bool, MeshError> {
+    validate_f32_stream(vertex_count, weights)?;
+    let mut fully_weighted = true;
+    for w in weights {
+        let total: f32 = w.iter().sum();
+        if w.iter().any(|&v| v < 0.0) || !total.is_finite() {
+            return Err(MeshError::InvalidSkinWeights);
+        }
+        fully_weighted &= total > 1e-5;
+    }
+    Ok(fully_weighted)
+}
+
+// Bounded by the u16 index domain, not the vertex count. A temporary
+// 8 KiB bitset deduplicates indices without a per-influence allocation or
+// sort; only the sorted unique indices remain on the mesh.
+fn collect_active_skin_joints(
+    joints: Option<&[[u16; 4]]>,
+    weights: Option<&[[f32; 4]]>,
+) -> Vec<u16> {
+    let (Some(joints), Some(weights)) = (joints, weights) else {
+        return Vec::new();
+    };
+    let mut bits = [0_u64; 1024];
+    for (ids, w) in joints.iter().zip(weights) {
+        let total: f32 = w.iter().sum();
+        if total <= 1e-5 {
+            continue;
+        }
+        for (&joint, &weight) in ids.iter().zip(w) {
+            // Match the direct renderers: an underflowed normalized slot,
+            // as well as a zero slot, cannot transform a vertex.
+            if weight > 0.0 && weight / total > 0.0 {
+                let index = usize::from(joint);
+                bits[index / 64] |= 1_u64 << (index % 64);
+            }
+        }
+    }
+    let mut result = Vec::new();
+    for (i, mut word) in bits.into_iter().enumerate() {
+        while word != 0 {
+            result.push((i * 64 + word.trailing_zeros() as usize) as u16);
+            word &= word - 1;
+        }
+    }
+    result
+}
+
 impl MeshData {
     /// Builds a triangle mesh preserving all supplied normals and texture coordinates.
     /// Empty meshes are valid. Every attribute must be finite, even on unreferenced vertices.
@@ -203,6 +261,7 @@ impl MeshData {
             colors: None,
             joints: None,
             weights: None,
+            active_skin_joints: Vec::new(),
             morph_targets: Vec::new(),
             morph_extents: Vec::new(),
             fully_weighted: false,
@@ -334,26 +393,36 @@ impl MeshData {
         Ok(self)
     }
 
-    /// Sets or clears per-vertex joint indices (`JOINTS_0`).
+    /// Sets or clears per-vertex joint indices (`JOINTS_0`), refreshing the
+    /// active joint cache for the existing weight stream.
     pub fn set_joints(&mut self, joints: Option<Vec<[u16; 4]>>) -> Result<(), MeshError> {
         if let Some(ref stream) = joints
             && stream.len() != self.vertices.len()
         {
             return Err(MeshError::AttributeLengthMismatch);
         }
+        let active = collect_active_skin_joints(joints.as_deref(), self.weights.as_deref());
         self.joints = joints;
+        self.active_skin_joints = active;
         Ok(())
     }
 
     /// Sets or clears per-vertex skin weights (`WEIGHTS_0`).
+    ///
+    /// Components must be finite and nonnegative, with a finite f32 total.
+    /// Positive totals are normalized at deformation time; zero and totals
+    /// at or below 1e-5 retain the renderer's rest-vertex fallback. Invalid
+    /// input leaves the previous weight stream, cached active joints, and
+    /// bounds flag intact.
     pub fn set_weights(&mut self, weights: Option<Vec<[f32; 4]>>) -> Result<(), MeshError> {
-        if let Some(ref stream) = weights {
-            validate_f32_stream(self.vertices.len(), stream)?;
-        }
-        self.fully_weighted = weights
-            .as_ref()
-            .is_some_and(|all| all.iter().all(|w| w.iter().sum::<f32>() > 1e-5));
+        let fully_weighted = match &weights {
+            Some(stream) => validate_skin_weights(self.vertices.len(), stream)?,
+            None => false,
+        };
+        let active = collect_active_skin_joints(self.joints.as_deref(), weights.as_deref());
+        self.fully_weighted = fully_weighted;
         self.weights = weights;
+        self.active_skin_joints = active;
         Ok(())
     }
 
@@ -417,7 +486,7 @@ impl MeshData {
             return Err(MeshError::AttributeLengthMismatch);
         }
         if let Some(ref weights) = self.weights {
-            validate_f32_stream(self.vertices.len(), weights)?;
+            validate_skin_weights(self.vertices.len(), weights)?;
         }
         for target in &self.morph_targets {
             target.validate(self.vertices.len())?;
@@ -479,7 +548,17 @@ impl MeshData {
         self.weights.as_deref()
     }
 
-    /// True when every vertex has nonzero total skin weight.
+    /// Sorted unique raw joint indices referenced by positive normalized
+    /// weights on vertices whose totals exceed the direct renderer's 1e-5
+    /// rest fallback threshold. Empty if no vertex is actually skinned.
+    /// The palette-specific index clamp is applied by the renderer.
+    #[must_use]
+    pub fn active_skin_joints(&self) -> &[u16] {
+        &self.active_skin_joints
+    }
+
+    /// True when every vertex has a total above the direct renderer's
+    /// 1e-5 rest fallback threshold.
     #[must_use]
     pub const fn is_fully_weighted(&self) -> bool {
         self.fully_weighted
@@ -540,6 +619,17 @@ impl MeshData {
 mod tests {
     use super::{MeshData, MeshError, MorphTarget, Topology, Vertex};
     use tria_math::Vec3;
+
+    #[test]
+    fn revalidation_checks_skinning_weight_domain() {
+        let mut mesh = MeshData::plane(1., 1.).unwrap();
+        let count = mesh.vertices().len();
+        for weights in [[2., -1., 0., 0.], [f32::MAX, f32::MAX, 0., 0.]] {
+            // Bypass the setter to exercise revalidation independently.
+            mesh.weights = Some(vec![weights; count]);
+            assert_eq!(mesh.validate(), Err(MeshError::InvalidSkinWeights));
+        }
+    }
 
     #[test]
     fn triangle_generates_normal_and_bounds() {

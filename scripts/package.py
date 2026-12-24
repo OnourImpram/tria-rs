@@ -24,10 +24,12 @@ CRATES = 'dist/crates/'
 # Single inventory shared with archive staging, so a newly approved fixture
 # cannot be packaged and then rejected by the distribution validator.
 SHARED = {"AGENTS.md": "AGENTS.md",
+          "docs/scene.schema.json": "fixtures/scene.schema.json",
           "crates/tria-assets/fixtures/ribbon.glb": "fixtures/ribbon.glb",
           "crates/tria-assets/fixtures/gallery.glb": "fixtures/gallery.glb",
           "crates/tria-assets/fixtures/blender_shape_keys.glb": "fixtures/blender_shape_keys.glb",
-          "crates/tria-assets/fixtures/draco_mixed_uv_color.glb": "fixtures/draco_mixed_uv_color.glb"}
+          "crates/tria-assets/fixtures/draco_mixed_uv_color.glb": "fixtures/draco_mixed_uv_color.glb",
+          "crates/tria-assets/fixtures/r13_basis_mixed.glb": "fixtures/r13_basis_mixed.glb"}
 LOCKS = ('Cargo.lock', 'apps/studio/Cargo.lock', 'apps/showcase-game/Cargo.lock',
          'crates/tria-wgpu/Cargo.lock', 'crates/tria-wasm/Cargo.lock')
 
