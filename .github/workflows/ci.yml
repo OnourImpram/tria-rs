@@ -1,7 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
-    branches-ignore: [hezarfen/r30-awake-contact-intermediary-baseline, hezarfen/r30-awake-contact-intermediary-corrected]
+    branches-ignore: [hezarfen/r30-awake-contact-intermediary-baseline, hezarfen/r30-awake-contact-intermediary-corrected, hezarfen/r30-current-stable-check]
   pull_request:
   workflow_dispatch:
 permissions:

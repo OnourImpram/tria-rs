@@ -1,0 +1,54 @@
+name: R30 current stable scoped Clippy and format
+on:
+  push:
+    branches: [hezarfen/r30-current-stable-check]
+permissions:
+  contents: read
+jobs:
+  stable-quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - name: Verify exact runtime-corrected source and one-line compatibility commit
+        id: source
+        run: |
+          set -euo pipefail
+          compat=6bdd796bd1e5b39b034f3ec2190c1677a9745411
+          test "$(git rev-parse HEAD^)" = "$compat"
+          test "$(git rev-parse "$compat^{tree}")" = c59f639f9d94b40f513e8fab44179d73e68e87c3
+          test "$(git rev-parse "$compat^")" = 4eeeb2489015237534468e466069e94f93657ac0
+          actual="$(git diff --name-only "$compat" HEAD | sort)"
+          expected="$(printf '%s\n' .github/workflows/ci.yml .github/workflows/r30-current-stable-check.yml | sort)"
+          test "$actual" = "$expected"
+          mkdir -p dist/r30-stable-quality
+          git rev-parse HEAD HEAD^{tree} "$compat" "$compat^{tree}" | tee dist/r30-stable-quality/source.txt
+          rustc -Vv | tee -a dist/r30-stable-quality/source.txt
+          cargo clippy -V | tee -a dist/r30-stable-quality/source.txt
+          grep -F 'release: 1.101.0' dist/r30-stable-quality/source.txt
+          printf '%s\n' \
+            '2491f3db7f4406c4f74deea527d726bb2fb936ff4db1c229ce949c30351e1bb0  crates/tria-physics/src/lib.rs' \
+            'd40a52f7e8fc8dd072757a610634449e9ae4424b1207d3d9a7cb4af96178f9c9  crates/tria-physics/tests/r30_awake_contact_intermediary.rs' \
+            '0db8ade96d35df46299099884763d60b589501981aaa1d8477d1be57976d5489  crates/tria-physics/src/mesh.rs' | sha256sum --check | tee -a dist/r30-stable-quality/source.txt
+      - name: Current stable strict scoped Clippy
+        run: |
+          set -euo pipefail
+          cargo clippy --locked -p tria-physics -p tria-geometry -p tria-scene --all-targets -- -D warnings 2>&1 | tee dist/r30-stable-quality/clippy.log
+      - name: Formatting (do not silently repair)
+        if: always() && steps.source.outcome == 'success'
+        run: |
+          set -euo pipefail
+          cargo fmt --all --check 2>&1 | tee dist/r30-stable-quality/format.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r30-current-stable-quality
+          path: dist/r30-stable-quality/
+          if-no-files-found: error
