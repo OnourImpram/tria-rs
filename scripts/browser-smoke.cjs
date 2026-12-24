@@ -9,7 +9,7 @@ const { extname, resolve, sep } = require('node:path');
 const { readFileSync, writeFileSync, mkdirSync } = require('node:fs');
 const os = require('node:os');
 const {inspectCanvas, inspectStudioCanvas, assertBackend, assertWidth} = require('./browser-evidence.cjs');
-const {installStudioGpuFence} = require('./studio-gpu-fence.cjs');
+const {installStudioGpuFence,studioFailureDiagnostics} = require('./studio-gpu-fence.cjs');
 const {browserLaunchOptions}=require('./browser-launch.cjs');
 
 const browserName = (process.env.TRIA_BROWSER || 'chromium').toLowerCase();
@@ -99,7 +99,7 @@ async function smokeWebPackage(page, url) {
 
   console.log('Browser launch profile:', JSON.stringify({profile:chromeProfile,mode:launch.mode,
     headless:launch.options.headless,args:launch.options.args||[]}));
-  let browser;
+  let browser, page, requestedScene = 0;
   try {
     browser=await playwright[browserName].launch(launch.options);
     const contextOpts = {
@@ -111,7 +111,7 @@ async function smokeWebPackage(page, url) {
       contextOpts.hasTouch = true;
     }
     const context = await browser.newContext(contextOpts);
-    const page = await context.newPage();
+    page = await context.newPage();
     page.setDefaultTimeout(60000);
     const errors = [];
     const external = [];
@@ -255,6 +255,7 @@ async function smokeWebPackage(page, url) {
 
     // Exercise ALL 10 Rust-rendered showcase scenes
     for (let i = 1; i < expectedNames.length; i++) {
+      requestedScene=i;
       const btn = page.locator('#choices button').nth(i);
       await btn.scrollIntoViewIfNeeded();
       await btn.click();
@@ -366,6 +367,20 @@ async function smokeWebPackage(page, url) {
       writeFileSync(resolve(output, 'browser.json'), JSON.stringify(report, null, 2) + '\n');
     }
     console.log(report);
+  } catch(error) {
+    if(!webPackage && page){
+      // Supplementary snapshot before intentional browser cleanup;
+      // the failed backend/pixel assertion remains authoritative.
+      try{
+        const diagnostics={schema:1,phase:'before-browser-cleanup',requestedScene,
+          expectedName:expectedNames[requestedScene],artifactSha256:sha256,
+          failure:String(error?.message??error).replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,1024),
+          ...(await studioFailureDiagnostics(page))};
+        writeFileSync(resolve(output,'studio-failure-diagnostics.json'),JSON.stringify(diagnostics,null,2)+'\n');
+        console.error('Studio failure diagnostics:',JSON.stringify(diagnostics));
+      }catch{/* Never replace the failed gate with a diagnostic failure. */}
+    }
+    throw error;
   } finally {
     try { if (browser) await browser.close(); }
     finally { if (local) local.server.close(); }

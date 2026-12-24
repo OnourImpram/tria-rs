@@ -1,0 +1,80 @@
+<!doctype html>
+<!-- Serve the repository root with python3 -m http.server 8000 --bind 127.0.0.1
+     after building packages/tria-web. Canonical GLB stays in crates/tria-assets. -->
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tria.rs — Lift and billow</title>
+<style>
+  body { max-width: 38rem; margin: 2rem auto; padding: 0 1rem; background: #10151d; color: #eef0f5; font: 16px/1.5 system-ui, sans-serif; }
+  canvas { display: block; width: min(100%, 480px); height: auto; border: 1px solid #3b4657; }
+  button { min-height: 44px; padding: 0 1rem; margin: .25rem .25rem .25rem 0; font: inherit; }
+  button:focus-visible { outline: 3px solid #72d9f2; outline-offset: 2px; }
+  output { display: block; white-space: pre-wrap; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
+</style>
+<h1>Lift and billow</h1>
+<p>One small GLB, a two-joint skin and a morph target. Sample the same poses as the Node CPU witness, then click the ribbon to inspect geometric picking.</p>
+<canvas id="view" width="192" height="144" aria-label="Animated ribbon preview"></canvas>
+<div aria-label="Pose time">
+  <button type="button" data-time="0" disabled>0 s</button>
+  <button type="button" data-time="0.5" disabled>0.5 s</button>
+  <button type="button" data-time="1" disabled>1 s</button>
+</div>
+<output id="status" aria-live="polite">Starting…</output>
+<output id="pick" aria-live="polite">Pick a visible triangle.</output>
+<script type="module">
+  import { GpuRenderer, initTria, TriaEngine } from "../dist/gpu.js";
+  const canvas = document.querySelector("canvas");
+  const status = document.querySelector("#status");
+  const pick = document.querySelector("#pick");
+  const buttons = [...document.querySelectorAll("button[data-time]")];
+  let engine, renderer;
+  function dispose() {
+    renderer?.free();
+    engine?.dispose();
+  }
+  try {
+    await initTria();
+    engine = new TriaEngine(192, 144);
+    engine.camera.lookAt({ eye: [0, 0, 4], target: [0, 0, 0] });
+    const asset = new URL("../../../crates/tria-assets/fixtures/ribbon.glb", import.meta.url);
+    const model = await engine.models.load(asset.href);
+    model.play("Lift and billow", { loop: "once", speed: 0, time: 1 });
+    engine.camera.fit(model.root);
+    const backend = new URLSearchParams(location.search).get("backend") ?? "auto";
+    const draw = time => {
+      model.time = time;
+      const frame = renderer.render(engine);
+      status.textContent = `${renderer.backend} · ${renderer.label}\n` +
+        (renderer.fallbackReason ? `WebGPU fallback: ${renderer.fallbackReason.message}\n` : "") +
+        `${model.time}s · ${engine.width} × ${engine.height}\n` +
+        (frame ? `${frame.triangles} triangles submitted` : "No frame submitted") +
+        `\nBounds: ${JSON.stringify(engine.scene.worldBounds(model.root)?.size)}\n` +
+        `Import warnings: ${model.warnings.length ? model.warnings.join("; ") : "none"}`;
+      pick.textContent = "Pick a visible triangle.";
+    };
+    renderer = await GpuRenderer.create(canvas, {
+      backend, onLost: error => { status.textContent = `Lost: ${error.message}`; },
+      onRestored: () => draw(model.time),
+    });
+    for (const button of buttons) {
+      button.disabled = false;
+      button.addEventListener("click", () => {
+        try { draw(Number(button.dataset.time)); }
+        catch (error) { status.textContent = `Failed: ${error.message}`; }
+      });
+    }
+    canvas.addEventListener("click", event => {
+      const hit = engine.pickPixel(event.offsetX, event.offsetY, canvas);
+      pick.textContent = hit ? `${engine.scene.getName(hit.nodeId)} · ${hit.primitive.kind} ${hit.primitive.index}` : "No geometric hit.";
+    });
+    addEventListener("pagehide", event => { if (!event.persisted) dispose(); });
+    draw(0);
+  } catch (error) {
+    dispose();
+    status.textContent = `Failed: ${error.message}`;
+    for (const button of buttons) button.disabled = true;
+  }
+</script>
+<p><small>Tria.rs Contributors · synthetic fixture by <code>build_ribbon.py</code> · MIT OR Apache-2.0. A submitted triangle count is not proof of presentation or CPU/GPU pixel equivalence.</small></p>
+</html>

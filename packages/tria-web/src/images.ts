@@ -108,9 +108,15 @@ export function readPixels(source: ImageSource): RgbaBytes {
   }
 }
 
-/** Downloads a file. */
-export async function fetchBytes(url: string | URL): Promise<Uint8Array<ArrayBuffer>> {
+/** Fetches a successful response, preserving its final retrieval URL. */
+export async function fetchResponse(url: string | URL): Promise<Response> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${String(url)} answered ${response.status} ${response.statusText}`);
+  return response;
+}
+
+/** Downloads a file. */
+export async function fetchBytes(url: string | URL): Promise<Uint8Array<ArrayBuffer>> {
+  const response = await fetchResponse(url);
   return new Uint8Array(await response.arrayBuffer());
 }

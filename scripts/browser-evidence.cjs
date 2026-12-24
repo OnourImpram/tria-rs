@@ -36,6 +36,30 @@ function assertPicture(stats, kind) {
   assert(stats.colors>=required.colors && stats.coverage>=required.coverage && stats.occupiedCells>=required.cells,
     'Empty or localized canvas: '+JSON.stringify(stats));
 }
+// Fixed Studio GPU Gaussian-splat showcase has a different clear color
+// from the preceding physics sandbox. A stale physics image can change
+// slightly while retaining the wrong scene. Keep all prior gates; do not
+// generalize this witness to arbitrary scenes or CPU.
+function splatBackgroundWitness(samples,width,height){
+  assert.equal(samples.length,width*height*4);
+  const expected=[6,9,18],tolerance=2,minimum=0.9;
+  const regions=[[0.02,0.07],[0.93,0.98]].map(([left,right])=>{
+    let total=0,matching=0;
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const px=(x+0.5)/width,py=(y+0.5)/height;
+      if(px<left||px>=right||py<0.08||py>=0.13)continue;
+      total++;
+      const i=4*(y*width+x);
+      if(expected.every((channel,k)=>Math.abs(samples[i+k]-channel)<=tolerance))matching++;
+    }
+    return {total,matching,fraction:total?matching/total:0};
+  });
+  return {expected,tolerance,minimum,regions};
+}
+function assertSplatBackground(witness){
+  assert(witness.regions.every(region=>region.fraction>=witness.minimum),
+    'Wrong Gaussian-splat showcase background (possible stale physics canvas): '+JSON.stringify(witness));
+}
 function assertBackend(label, expected, boot, scene) {
   assert.match(label, expected, 'Wrong backend at scene '+scene);
   if (boot) assert.equal(label, boot, 'Backend changed at scene '+scene);
@@ -44,7 +68,7 @@ function assertWidth(dimensions, expected, scene) {
   assert(dimensions.document<=expected+1 && dimensions.viewport<=expected+1,
     'Page exceeds configured viewport at '+scene+': '+JSON.stringify({expected,...dimensions}));
 }
-async function sampleCanvas(page, png) {
+async function sampleCanvas(page, png, splatWitness=false) {
   const sample=await page.evaluate(async bytes=>{
     const image=new Image(); image.src='data:image/png;base64,'+bytes; await image.decode();
     const w=Math.min(128,image.width),h=Math.min(96,image.height);
@@ -56,6 +80,7 @@ async function sampleCanvas(page, png) {
   },png.toString('base64'));
   const stats={...score(sample.rgba,sample.w,sample.h),width:sample.sourceWidth,height:sample.sourceHeight,
     sha256:crypto.createHash('sha256').update(png).digest('hex')};
+  if(splatWitness)stats.splatBackground=splatBackgroundWitness(sample.rgba,sample.w,sample.h);
   return stats;
 }
 async function inspectCanvas(page, locator, outPath, kind) {
@@ -105,8 +130,9 @@ async function inspectStudioCanvas(page, locator, outPath, scene, backend, previ
         assertStudioFrame(frameState,scene,backend,fence.serial,true);
         png=await locator.screenshot();
         assertStudioFrame(await studioFrameState(page,id),scene,backend,fence.serial,true);
-        stats=await sampleCanvas(page,png);
+        stats=await sampleCanvas(page,png,scene===6&&/WebGPU|WebGL2/.test(backend));
         assertPicture(stats,'studio');
+        if(stats.splatBackground)assertSplatBackground(stats.splatBackground);
         // A nonblank image can still be a stale composite of an earlier scene.
         assert(!previousHashes.includes(stats.sha256),
           'Identical canvas across distinct scenes: '+scene+' (sha256='+stats.sha256+')');
@@ -130,4 +156,4 @@ async function inspectStudioCanvas(page, locator, outPath, scene, backend, previ
     await style.evaluate(node=>node.remove());
   }
 }
-module.exports={score,assertPicture,assertBackend,assertWidth,inspectCanvas,inspectStudioCanvas};
+module.exports={score,assertPicture,assertBackend,assertWidth,inspectCanvas,inspectStudioCanvas,splatBackgroundWitness,assertSplatBackground};

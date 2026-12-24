@@ -148,7 +148,7 @@ jobs:
           cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml
           python3 scripts/notices.py --web --check
           npx tsc -p packages/tria-web
-          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs
+          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs
           python3 scripts/npm_consumer.py
           node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
       - name: Browser SDK runtime contracts and picking on software WebGPU and WebGL2

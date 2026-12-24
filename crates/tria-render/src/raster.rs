@@ -2318,6 +2318,33 @@ impl LineDepth {
     }
 }
 
+/// Perspective-correct RGBA at the existing screen-space DDA sample. The
+/// homogeneous cross-products stay finite in f64 for positive finite f32 W,
+/// even where a reciprocal would overflow or underflow in f32.
+fn line_color(a: Corner, b: Corner, t: f32) -> Option<[f32; 4]> {
+    let (wa, wb) = (a.clip[3], b.clip[3]);
+    if !(0.0..=1.0).contains(&t) || !wa.is_finite() || !wb.is_finite() || wa <= 0.0 || wb <= 0.0 {
+        return None;
+    }
+    // Preserve the existing affine arithmetic bit-for-bit at equal W.
+    if wa == wb {
+        return Some(std::array::from_fn(|k| {
+            a.color[k] * (1.0 - t) + b.color[k] * t
+        }));
+    }
+    let t = f64::from(t);
+    let qa = (1.0 - t) * f64::from(wb);
+    let qb = t * f64::from(wa);
+    let sum = qa + qb;
+    Some(std::array::from_fn(|k| {
+        if a.color[k] == b.color[k] {
+            a.color[k]
+        } else {
+            ((qa * f64::from(a.color[k]) + qb * f64::from(b.color[k])) / sum) as f32
+        }
+    }))
+}
+
 impl Band<'_> {
     fn draw_mesh(&mut self, light: &Lighting<'_>, draw: &Draw, mesh: &ScreenMesh) {
         let corners = &mesh.corners;
@@ -2572,7 +2599,9 @@ impl Band<'_> {
             if !depth.passes(pz, self.depth[idx]) {
                 continue;
             }
-            let col: [f32; 4] = std::array::from_fn(|k| a.color[k] * (1.0 - t) + b.color[k] * t);
+            let Some(col) = line_color(a, b, t) else {
+                continue;
+            };
             let alpha = col[3].clamp(0.0, 1.0);
             let dst = self.hdr[idx];
             self.hdr[idx] = [
@@ -2824,6 +2853,158 @@ mod tests {
     use std::sync::Arc;
     use tria_geometry::{MeshData, Vertex};
     use tria_scene::{Node, Scene};
+
+    #[test]
+    fn line_color_preserves_equal_w_bits_and_constant_channels() {
+        let make = |w, color| Corner {
+            clip: [0., 0., 0., w],
+            color,
+            ..Corner::default()
+        };
+        let a = [0.13, 0., 1., 0.4];
+        let b = [0.87, 1., 1., 0.8];
+        for t in [0_f32, 0.13, 0.5, 0.7, 1.] {
+            let old: [f32; 4] = std::array::from_fn(|k| a[k] * (1.0 - t) + b[k] * t);
+            let actual = line_color(make(3., a), make(3., b), t).unwrap();
+            assert_eq!(actual.map(f32::to_bits), old.map(f32::to_bits));
+            let actual = line_color(make(1., a), make(4., b), t).unwrap();
+            assert_eq!(actual[2].to_bits(), a[2].to_bits());
+        }
+        let a = make(f32::from_bits(1), [1., 0., 0.5, 1.]);
+        let b = make(f32::MAX, [0., 1., 0.5, 1.]);
+        assert_eq!(line_color(a, b, 0.5), Some(a.color));
+        assert_eq!(line_color(b, a, 0.5), Some(a.color));
+        assert_eq!(line_color(a, b, 0.), Some(a.color));
+        assert_eq!(line_color(a, b, 1.), Some(b.color));
+        assert!(line_color(make(0., a.color), b, 0.5).is_none());
+        assert!(line_color(a, make(f32::INFINITY, b.color), 0.5).is_none());
+        assert!(line_color(a, b, f32::NAN).is_none());
+    }
+
+    #[test]
+    fn raw_mesh_and_debug_line_perspective_rgba_matches_constant_sample() {
+        // Actual output routes: ordinary mesh LineList, scene-tested debug, and
+        // always-on-top debug. For a unique DDA-covered interior pixel, an
+        // independently computed homogeneous color must equal a constant-color
+        // line rendered at identical geometry and depth. Include near-only
+        // clipping, endpoint reversal, varying alpha, constant, and equal W.
+        const SIZE: u32 = 128;
+        let eye = Vec3::ZERO;
+        let projection = Mat4::perspective_rh_zo(std::f32::consts::FRAC_PI_2, 1., 1., 16.).unwrap();
+        let node = Scene::new().add_root(Node::new("raw line")).unwrap();
+        for mode in 0..3 {
+            for near_clip in [false, true] {
+                for reverse in [false, true] {
+                    for varying_alpha in [false, true] {
+                        let mut endpoints = if near_clip {
+                            [Vec3::new(-0.45, 0., -0.5), Vec3::new(1.6, 0., -4.)]
+                        } else {
+                            [Vec3::new(-0.6, 0., -1.5), Vec3::new(2.4, 0., -4.)]
+                        };
+                        let mut colors = [
+                            [1., 0., 0.25, if varying_alpha { 0.25 } else { 1. }],
+                            [0., 1., 0.25, if varying_alpha { 0.75 } else { 1. }],
+                        ];
+                        if reverse {
+                            endpoints.reverse();
+                            colors.reverse();
+                        }
+                        let render = |ends: [Vec3; 2], colors: [[f32; 4]; 2]| {
+                            let mut frame = Frame::new_with_camera(Mat4::IDENTITY, projection, eye);
+                            frame.clear = [0., 0., 0., 1.];
+                            frame.post_process.tone_map = ToneMapMode::Linear;
+                            if mode == 0 {
+                                let vertices = ends.map(|position| Vertex {
+                                    position,
+                                    normal: Vec3::Z,
+                                    uv: [0., 0.],
+                                });
+                                let mesh = MeshData::from_lines(vertices.to_vec(), vec![0, 1])
+                                    .unwrap()
+                                    .with_colors(colors.to_vec())
+                                    .unwrap();
+                                let material = Material {
+                                    base_color: [1.; 4],
+                                    unlit: true,
+                                    blend: varying_alpha,
+                                    ..Default::default()
+                                };
+                                frame.draws.push(
+                                    Draw::new(
+                                        node,
+                                        Arc::new(mesh),
+                                        Arc::new(material),
+                                        Mat4::IDENTITY,
+                                    )
+                                    .unwrap(),
+                                );
+                            } else {
+                                frame.debug_lines.push(crate::DebugLineBatch {
+                                    vertices: ends
+                                        .into_iter()
+                                        .zip(colors)
+                                        .map(|(position, color)| crate::DebugLineVertex {
+                                            position: position.to_array(),
+                                            color,
+                                        })
+                                        .collect(),
+                                    depth_test: mode == 1,
+                                });
+                            }
+                            let mut image = SoftwareFramebuffer::new(SIZE, SIZE).unwrap();
+                            image.render_with_workers(&frame, 1).unwrap();
+                            image
+                        };
+                        let corners = std::array::from_fn(|i| Corner {
+                            clip: projection.transform_vec4([
+                                endpoints[i].x,
+                                endpoints[i].y,
+                                endpoints[i].z,
+                                1.,
+                            ]),
+                            color: colors[i],
+                            ..Corner::default()
+                        });
+                        let [a, b] = corners;
+                        let (a, b) = clip_segment(a, b).expect("visible near-only segment");
+                        let sx = |c: Corner| (c.clip[0] / c.clip[3] * 0.5 + 0.5) * SIZE as f32;
+                        let (ax, bx) = (sx(a), sx(b));
+                        let steps = (bx - ax).abs().ceil().max(1.) as usize;
+                        let px = |s: usize| {
+                            (ax + (bx - ax) * (s as f32 / steps as f32)).floor() as usize
+                        };
+                        // Choose a unique sample near the middle, not a pixel
+                        // with two DDA visits (which matters for alpha blending).
+                        let step = (steps / 3..2 * steps / 3)
+                            .find(|&s| (0..=steps).filter(|&i| px(i) == px(s)).count() == 1)
+                            .unwrap();
+                        let t = f64::from(step as f32 / steps as f32);
+                        let qa = (1. - t) / f64::from(a.clip[3]);
+                        let qb = t / f64::from(b.clip[3]);
+                        let expected: [f32; 4] = std::array::from_fn(|i| {
+                            ((f64::from(a.color[i]) * qa + f64::from(b.color[i]) * qb) / (qa + qb))
+                                as f32
+                        });
+                        let actual = render(endpoints, colors);
+                        let control = render(endpoints, [expected; 2]);
+                        let index = (SIZE as usize / 2) * SIZE as usize + px(step);
+                        assert_eq!(
+                            actual.pixels()[index],
+                            control.pixels()[index],
+                            "mode={mode}, clipped={near_clip}, reversed={reverse}, alpha={varying_alpha}"
+                        );
+                        assert!(
+                            actual
+                                .depth()
+                                .iter()
+                                .zip(control.depth())
+                                .all(|(a, b)| a.to_bits() == b.to_bits())
+                        );
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn perspective_splat_sort_depth_is_not_the_radius_clamp() {

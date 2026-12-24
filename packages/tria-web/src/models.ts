@@ -1,7 +1,7 @@
 /** glTF and GLB models with their animations. */
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm_gpu.js";
 import { NODE_KEYS, placement } from "./engine.ts";
-import { fetchBytes } from "./images.ts";
+import { fetchBytes, fetchResponse } from "./images.ts";
 import { arrayBufferBytes, localTypedView } from "./views.ts";
 import { checkNumber, checkOptions, type Keys } from "./options.ts";
 import type {
@@ -184,15 +184,20 @@ export class Models {
     return this.place(options, (name, lights) => this.raw.load_gltf(text, files, name, lights));
   }
 
-  /** Downloads a `.glb`, or a `.gltf` with the files next to it, and adds it to the scene. */
+  /** Downloads a `.glb`, or a `.gltf` with files relative to its final URL after redirects. */
   async load(url: string | URL, options: ModelOptions = {}): Promise<Model> {
     checkOptions("model", options, MODEL_KEYS);
     const page = typeof document === "undefined" ? undefined : document.baseURI;
     const base = new URL(url, page);
-    const bytes = await fetchBytes(base);
+    const response = await fetchResponse(base);
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    // Keep the caller-visible name based on the originally requested URL.
     const named = { name: base.pathname.split("/").pop() || "model", ...options };
     if (String.fromCharCode(...bytes.subarray(0, 4)) === "glTF") return this.loadGlb(bytes, named);
     const text = new TextDecoder().decode(bytes);
-    return this.loadGltf(text, (uri) => fetchBytes(new URL(uri, base)), named);
+    // RFC 3986 §5.1.3: after redirects the final retrieval URI is the
+    // base for relative references. A synthetic Response may have no URL.
+    const sidecarBase = response.url || base;
+    return this.loadGltf(text, (uri) => fetchBytes(new URL(uri, sidecarBase)), named);
   }
 }

@@ -1,0 +1,8 @@
+case css initial bytes 1245184
+first TypeError Cannot perform Construct on a detached ArrayBuffer
+after first bytes 9371648
+retry [ 0.5 ] reference [ 0.5 ]
+case bezier initial bytes 1245184
+first TypeError Cannot perform Construct on a detached ArrayBuffer
+after first bytes 9371648
+retry [ 1.5, 3, 4.5 ] reference [ 1.5, 3, 4.5 ]

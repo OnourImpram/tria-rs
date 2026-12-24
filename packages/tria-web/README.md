@@ -99,6 +99,10 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `exportSceneJson`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
+- `engine.models.load(url)` resolves relative glTF buffers and images next to the final
+  document URL after any HTTP redirects; the default model name still comes from the
+  original request. Normal browser fetch/CORS rules apply. In contrast, `loadGltf` passes
+  exact source URI strings to your supplied resolver.
 - An option with a wrong name is an error that names the right one, also for names of three.js:
   ``unknown material option `metalness`, did you mean `metallic`?``
 - Nodes and resources have separate lifetimes. Removing an ordinary node removes its descendants,
@@ -699,6 +703,51 @@ import { initTriaSync } from "@tria-rs/web";
 
 initTriaSync(readFileSync(new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_bg.wasm"))));
 ```
+
+### First animated GLB in Node: render, inspect, and pick
+
+No window, browser or GPU needed. The model-loading API lives in `@tria-rs/web/gpu`,
+whose `renderCpu()` uses the Rust software renderer. Use the project's small synthetic
+[`ribbon.glb`](../../crates/tria-assets/fixtures/ribbon.glb) fixture (2,664 bytes,
+created by [`build_ribbon.py`](../../crates/tria-assets/fixtures/build_ribbon.py),
+Tria.rs Contributors, MIT OR Apache-2.0; see [LICENSE-MIT](LICENSE-MIT) and
+[LICENSE-APACHE](LICENSE-APACHE)). It has a two-joint skin, a morph target and the
+one-second **Lift and billow** clip. There are no third-party model downloads.
+
+With Node 22.18+ and the built Web package (see [Building](#building)), run this
+one command from the repository root:
+
+```sh
+node packages/tria-web/examples/ribbon.mjs crates/tria-assets/fixtures/ribbon.glb ribbon-output
+```
+
+Or, after installing the Web package from a tarball, supply the same fixture from
+your checkout:
+
+```sh
+node node_modules/@tria-rs/web/examples/ribbon.mjs /path/to/ribbon.glb ribbon-output
+```
+
+[`examples/ribbon.mjs`](examples/ribbon.mjs) uses only the public SDK and Node
+standard library. It writes three **192 × 144 PNGs** and `witness.json` to the
+output directory, also printing that JSON. The camera is fitted once to the
+terminal pose (the complete envelope of this fixture), then rewound; no refit
+hides the changes in pose. At seconds 0, 0.5 and 1, the Lift joint's Y
+position is 0, 0.5 and 1; the world bounds grow from `[2,1,0]` to `[2,2,1]`,
+and the geometric pixel hits identify different Ribbon triangles. The witness
+records bounds, import warnings, changed pixels relative to an empty render,
+their screen extent, selected triangles, and source/RGBA/PNG hashes. Counts and hashes describe the
+actual run; they are not a performance measurement or a GPU parity claim.
+
+Optional browser preview from a **source checkout**: after building the Web package,
+serve the repository root with `python3 -m http.server 8000 --bind 127.0.0.1` and
+open <http://127.0.0.1:8000/packages/tria-web/examples/ribbon.html>.
+Use `?backend=webgpu` to require WebGPU or `?backend=webgl2` to require WebGL2;
+the default auto mode reports the actual backend, label and fallback reason.
+Buttons sample the same three pose times; click the canvas for a geometric hit.
+The browser preview is a recipe, not a measured GPU comparison. The direct CPU
+Node and packed-consumer tests were exercised independently; this particular
+browser page has not been verified on a browser GPU yet.
 
 Use the documented TypeScript argument types. Rejected values and operations
 throw an `Error` (sometimes a `TypeError`) with context about the problem,

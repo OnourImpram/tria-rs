@@ -788,6 +788,56 @@ impl Broadphase {
         pairs
     }
 
+    /// End-pose bounded pairs that the ordinary pass omitted because one
+    /// body slept and the other was a fixed solid. Query only the newly
+    /// woken bodies, not all active/dormant pairs a second time.
+    fn woken_static_pairs(
+        &self,
+        bodies: &[RigidBody],
+        awakened: &[BodyId],
+    ) -> Vec<(BodyId, BodyId)> {
+        const WOKEN: u64 = 1;
+        const FIXED: u64 = 2;
+        let entries: Vec<_> = self
+            .boxes
+            .iter()
+            .filter_map(|&(id, aabb)| {
+                let body = &bodies[id.0];
+                let role = if !body.is_sensor
+                    && body.inv_mass > 0.0
+                    && awakened.binary_search(&id).is_ok()
+                {
+                    WOKEN
+                } else if fixed_solid(body) {
+                    FIXED
+                } else {
+                    return None;
+                };
+                Some((id, aabb, role))
+            })
+            .collect();
+        if entries.iter().fold(0, |mask, entry| mask | entry.2) != (WOKEN | FIXED) {
+            return Vec::new();
+        }
+        let tree = BoundsBvh::new(entries.iter().enumerate().map(|(i, entry)| (i, entry.1)));
+        let mut pairs = Vec::new();
+        tree.pairs_with_groups(
+            |i| {
+                let role = entries[i].2;
+                (role, if role == WOKEN { FIXED } else { 0 })
+            },
+            |i, j| {
+                let ((a, one, _), (b, two, _)) = (entries[i], entries[j]);
+                if one.touches(two) {
+                    pairs.push((a.min(b), a.max(b)));
+                }
+            },
+        );
+        pairs.sort_unstable();
+        pairs.dedup();
+        pairs
+    }
+
     /// Same ordered pairs as the public query, but only those eligible for the
     /// world's solid-contact / sensor narrowphase. Group masks prune dormant
     /// and static-static subtrees before pair enumeration.
@@ -827,6 +877,10 @@ impl Broadphase {
 
 fn solid_active(body: &RigidBody) -> bool {
     (body.inv_mass != 0.0 || body.is_kinematic) && !body.is_sleeping
+}
+
+fn fixed_solid(body: &RigidBody) -> bool {
+    body.inv_mass == 0.0 && !body.is_kinematic && !body.is_sensor
 }
 
 fn kinematic_driving(body: &RigidBody) -> bool {
@@ -1375,7 +1429,7 @@ impl PhysicsWorld {
     /// joins multiple bodies. First signal its awake state, then wake the
     /// other dormant members. No allocation, no reset of already-awake
     /// timers, and no merging of separate loads through an immovable anchor.
-    fn wake_active_joint_groups(&mut self, groups: &[usize]) {
+    fn wake_active_joint_groups(&mut self, groups: &[usize], mut record: impl FnMut(BodyId)) {
         for (i, &root) in groups.iter().enumerate() {
             if i != root
                 && self.bodies[i].inv_mass > 0.0
@@ -1383,6 +1437,7 @@ impl PhysicsWorld {
                 && self.bodies[root].is_sleeping
             {
                 self.bodies[root].wake();
+                record(BodyId(root));
             }
         }
         for (i, &root) in groups.iter().enumerate() {
@@ -1392,8 +1447,111 @@ impl PhysicsWorld {
                 && !self.bodies[root].is_sleeping
             {
                 self.bodies[i].wake();
+                record(BodyId(i));
             }
         }
+    }
+
+    /// Restore fixed-solid contacts that were deliberately pruned while a
+    /// dynamic body was asleep, but became eligible with a contact wake.
+    /// Poses are unchanged since the first narrowphase. This is neither a
+    /// second integration nor a new swept/contact-wake chain.
+    fn restore_woken_static_contacts(
+        &mut self,
+        awakened: &mut Vec<BodyId>,
+        held: &[(BodyId, BodyId)],
+        planes: &[BodyId],
+    ) -> Vec<BodyId> {
+        if awakened.is_empty() {
+            return Vec::new();
+        }
+        awakened.sort_unstable();
+        awakened.dedup();
+        // Bounded pairs are unique and planes have no bounded tree entry.
+        // Keeping the IDs unique also makes the plane candidates unique.
+        let mut pairs = self.broadphase.woken_static_pairs(&self.bodies, awakened);
+        for &plane in planes {
+            if !fixed_solid(&self.bodies[plane.0]) {
+                continue;
+            }
+            for &id in awakened.iter() {
+                let body = &self.bodies[id.0];
+                if !body.is_sensor && body.inv_mass > 0.0 {
+                    pairs.push((id, plane));
+                }
+            }
+        }
+        if pairs.is_empty() {
+            return Vec::new();
+        }
+        // Retain the original directly-jointed exclusions and defend
+        // against duplicate manifold groups (including swept contacts).
+        let mut present: Vec<_> = self
+            .last_contacts
+            .iter()
+            .map(|c| (c.body_a.min(c.body_b), c.body_a.max(c.body_b)))
+            .collect();
+        present.sort_unstable();
+        present.dedup();
+        let mut restored = Vec::new();
+        let mut supported = Vec::new();
+        for (a, b) in pairs {
+            let key = (a.min(b), a.max(b));
+            if held.binary_search(&key).is_ok() {
+                continue;
+            }
+            if present.binary_search(&key).is_ok() {
+                continue;
+            }
+            let before = restored.len();
+            collision::collide_pair(
+                a,
+                &self.bodies[a.0],
+                b,
+                &self.bodies[b.0],
+                &self.meshes,
+                &mut restored,
+            );
+            if restored.len() > before {
+                supported.push(if self.bodies[a.0].inv_mass > 0.0 {
+                    a
+                } else {
+                    b
+                });
+            }
+        }
+        if restored.is_empty() {
+            return supported;
+        }
+
+        // The ordinary bounded candidates are sorted by canonical BodyId
+        // pair; planes follow by plane ID then dynamic body ID. Insert the
+        // recovered groups in that order without ever reordering existing
+        // contacts (including their swept-feature replacement order).
+        let bodies = &self.bodies;
+        let order = |c: &ContactManifold| {
+            if matches!(bodies[c.body_b.0].shape, ColliderShape::Plane { .. }) {
+                (1, c.body_b, c.body_a)
+            } else if matches!(bodies[c.body_a.0].shape, ColliderShape::Plane { .. }) {
+                (1, c.body_a, c.body_b)
+            } else {
+                (0, c.body_a.min(c.body_b), c.body_a.max(c.body_b))
+            }
+        };
+        let mut merged = Vec::with_capacity(self.last_contacts.len() + restored.len());
+        let mut restored = restored.into_iter().peekable();
+        for contact in self.last_contacts.drain(..) {
+            while restored
+                .peek()
+                .is_some_and(|new| order(new) < order(&contact))
+            {
+                merged.push(restored.next().unwrap());
+            }
+            merged.push(contact);
+        }
+        merged.extend(restored);
+        self.last_contacts = merged;
+        supported
     }
 
     /// Lets joined bodies fall asleep together only, since a sleeping one would hold the rest.
@@ -1427,7 +1585,8 @@ impl PhysicsWorld {
     /// Solid contacts generated during the most recent valid [`Self::step`].
     /// These are solver inputs (including recovered swept sphere contacts),
     /// not a fresh query of the final corrected poses. Inactive/sleeping
-    /// pairs may be omitted.
+    /// pairs may be omitted. Fixed-solid contacts of dynamics woken by the
+    /// contact pass are restored from the same end poses before solving.
     #[must_use]
     pub fn last_contacts(&self) -> &[ContactManifold] {
         &self.last_contacts
@@ -1752,7 +1911,7 @@ impl PhysicsWorld {
             // Propagate that wake, and explicit kinematic joint drives,
             // before any joint substep can absorb momentum into a sleeper.
             self.wake_kinematic_joint_loads();
-            self.wake_active_joint_groups(&groups);
+            self.wake_active_joint_groups(&groups, |_| {});
         }
         let joints: Vec<&Joint> = self.joints.iter().flatten().map(|(j, _)| j).collect();
         let ease = joint::ease(&self.bodies, &joints);
@@ -1901,6 +2060,8 @@ impl PhysicsWorld {
         // Allocate drive flags only if there actually is moving kinematic
         // contact with a dynamic body in this step.
         let mut kinematic_driven = Vec::new();
+        let mut awakened = Vec::new();
+        let mut wake_sources = Vec::new();
         for c in &self.last_contacts {
             let (a, b) = (c.body_a.0, c.body_b.0);
             let active = [energetic(&self.bodies[a]), energetic(&self.bodies[b])];
@@ -1919,9 +2080,17 @@ impl PhysicsWorld {
                     }
                     if !kinematic_driven[target] {
                         kinematic_driven[target] = true;
+                        if self.bodies[target].is_sleeping {
+                            awakened.push(BodyId(target));
+                        }
                         self.bodies[target].wake();
                     }
                 } else if active[i] && self.bodies[target].is_sleeping {
+                    awakened.push(BodyId(target));
+                    let source = [a, b][i];
+                    if self.bodies[source].inv_mass > 0.0 {
+                        wake_sources.push((BodyId(source), BodyId(target)));
+                    }
                     self.bodies[target].wake();
                 }
             }
@@ -1937,6 +2106,9 @@ impl PhysicsWorld {
             for (i, &group) in groups.iter().enumerate() {
                 if driven_groups[group] && self.bodies[i].inv_mass > 0.0 && !kinematic_driven[i] {
                     kinematic_driven[i] = true;
+                    if self.bodies[i].is_sleeping {
+                        awakened.push(BodyId(i));
+                    }
                     self.bodies[i].wake();
                 }
             }
@@ -1946,7 +2118,25 @@ impl PhysicsWorld {
         // member after the joint substeps. Its peers must answer in the same
         // contact/joint rounds rather than absorb the impulse as fixed bodies.
         if !groups.is_empty() {
-            self.wake_active_joint_groups(&groups);
+            self.wake_active_joint_groups(&groups, |id| awakened.push(id));
+        }
+        let supported = self.restore_woken_static_contacts(&mut awakened, &held, &planes);
+        // Restoring a fixed support can leave both sides of the waking
+        // impact almost stationary after solving. Restart the actual
+        // dynamic wake source's rest timer along with its supported target
+        // (or that target's joint island). Otherwise staggered timers can
+        // make a resting stack alternate sleeping and waking indefinitely.
+        // No restored support means no additional timer changes.
+        if self.sleep_enabled && !supported.is_empty() && !wake_sources.is_empty() {
+            let root = |id: BodyId| groups.get(id.0).copied().unwrap_or(id.0);
+            let mut supported_groups: Vec<_> = supported.into_iter().map(root).collect();
+            supported_groups.sort_unstable();
+            supported_groups.dedup();
+            for (source, target) in wake_sources {
+                if supported_groups.binary_search(&root(target)).is_ok() {
+                    self.bodies[source.0].sleep_timer = 0.0;
+                }
+            }
         }
 
         // Precompute inverse inertia tensors, tangent bases, and restitution biases per contact
@@ -2480,6 +2670,53 @@ mod tests {
                 "seed={seed}, impacts={}, baseline={baseline:?}, indexed={work:?}",
                 actual.len()
             );
+        }
+    }
+
+    #[test]
+    fn woken_static_candidates_match_only_exact_fixed_cross_role_pairs() {
+        for spread in [0., 2., 20.] {
+            let mut seed = 0x27ab_u32;
+            let mut broadphase = Broadphase::default();
+            let mut bodies = Vec::new();
+            let mut woken = Vec::new();
+            let mut fixed = Vec::new();
+            for i in 0..120 {
+                let p = Vec3::new(noise(&mut seed), noise(&mut seed), noise(&mut seed)) * spread;
+                let mut body = match i % 6 {
+                    0 | 2 | 3 => RigidBody::dynamic_sphere(p, 0.5, 1.),
+                    1 => RigidBody::static_box(p, Vec3::splat(0.5)),
+                    4 => RigidBody::kinematic_box(p, Vec3::splat(0.5)),
+                    _ => RigidBody::sensor_sphere(p, 0.5),
+                };
+                let id = BodyId(i);
+                match i % 6 {
+                    0 => woken.push(id),
+                    1 => fixed.push(id),
+                    2 => body.is_sleeping = true,
+                    _ => {}
+                }
+                broadphase.insert(id, body.world_aabb().unwrap());
+                bodies.push(body);
+            }
+            let mut expected = Vec::new();
+            for &a in &woken {
+                for &b in &fixed {
+                    if bodies[a.0]
+                        .world_aabb()
+                        .unwrap()
+                        .touches(bodies[b.0].world_aabb().unwrap())
+                    {
+                        expected.push((a.min(b), a.max(b)));
+                    }
+                }
+            }
+            expected.sort_unstable();
+            assert_eq!(broadphase.woken_static_pairs(&bodies, &woken), expected);
+            assert!(broadphase.woken_static_pairs(&bodies, &[]).is_empty());
+            if spread == 0. {
+                assert_eq!(expected.len(), 400);
+            }
         }
     }
 
