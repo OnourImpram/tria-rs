@@ -1,6 +1,8 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore:
+      - hezarfen/r37-joint-web-baselines
   pull_request:
   workflow_dispatch:
 permissions:
