@@ -97,7 +97,10 @@ fn platform(script: Script, mode: Mode) -> RigidBody {
     assert_eq!(fixed.position, original.position);
     assert_eq!(fixed.rotation, original.rotation);
     assert_eq!(fixed.velocity, v, "freeze must retain stored linear script");
-    assert_eq!(fixed.angular_velocity, w, "freeze must retain stored angular script");
+    assert_eq!(
+        fixed.angular_velocity, w,
+        "freeze must retain stored angular script"
+    );
     match mode {
         Mode::Clear => {
             fixed.velocity = Vec3::ZERO;
@@ -107,7 +110,10 @@ fn platform(script: Script, mode: Mode) -> RigidBody {
         Mode::Frozen => fixed,
         Mode::Drive => {
             let driven = fixed.with_kinematic(true);
-            assert_eq!(driven, original, "re-enable must retain the original script");
+            assert_eq!(
+                driven, original,
+                "re-enable must retain the original script"
+            );
             driven
         }
     }
@@ -133,10 +139,17 @@ fn guard_platform(
     assert_eq!(actual.is_kinematic, initial.is_kinematic, "{label}: role");
     assert_eq!(actual.is_sensor, initial.is_sensor, "{label}: sensor role");
     assert_eq!(actual.inv_mass, 0.0, "{label}: immovable mass");
-    assert_eq!(actual.inv_inertia_local, Vec3::ZERO, "{label}: immovable inertia");
+    assert_eq!(
+        actual.inv_inertia_local,
+        Vec3::ZERO,
+        "{label}: immovable inertia"
+    );
     assert_eq!(actual.position, position, "{label}: platform position");
     assert_eq!(actual.rotation, rotation, "{label}: platform rotation");
-    assert_eq!(actual.velocity, initial.velocity, "{label}: stored linear script");
+    assert_eq!(
+        actual.velocity, initial.velocity,
+        "{label}: stored linear script"
+    );
     assert_eq!(
         actual.angular_velocity, initial.angular_velocity,
         "{label}: stored angular script"
@@ -146,8 +159,14 @@ fn guard_platform(
 fn guard_load(actual: &RigidBody, initial: RigidBody, label: &str) {
     assert!(actual.position.is_finite(), "{label}: finite position");
     assert!(actual.velocity.is_finite(), "{label}: finite velocity");
-    assert!(actual.angular_velocity.is_finite(), "{label}: finite angular velocity");
-    assert!(actual.rotation.try_normalize().is_some(), "{label}: finite rotation");
+    assert!(
+        actual.angular_velocity.is_finite(),
+        "{label}: finite angular velocity"
+    );
+    assert!(
+        actual.rotation.try_normalize().is_some(),
+        "{label}: finite rotation"
+    );
     assert_eq!(actual.inv_mass, initial.inv_mass, "{label}: load mass");
     assert_eq!(actual.inv_inertia_local, initial.inv_inertia_local);
     assert!(!actual.is_sleeping && !actual.is_kinematic && !actual.is_sensor);
@@ -178,9 +197,7 @@ fn contact_oracle(script: Script, mode: Mode) -> ContactOracle {
         Vec3::ZERO
     };
     let platform_rotation = if driving && script == Script::Angular {
-        Quat::new(1.0, 0.0, 0.0, -2.0 * DT)
-            .try_normalize()
-            .unwrap()
+        Quat::new(1.0, 0.0, 0.0, -2.0 * DT).try_normalize().unwrap()
     } else {
         Quat::IDENTITY
     };
@@ -275,7 +292,10 @@ fn classify_motion(
     } else {
         near(actual[0], expected_script[0]) && near(actual[1], expected_script[1])
     };
-    assert!(expected_script[0].length() > 0.05, "{label}: nontrivial script");
+    assert!(
+        expected_script[0].length() > 0.05,
+        "{label}: nontrivial script"
+    );
     match mode {
         Mode::Clear => {
             assert_eq!(actual, [Vec3::ZERO; 2], "{label}: stationary control");
@@ -312,7 +332,10 @@ fn contact_case(script: Script, mode: Mode, reverse: bool) -> Option<String> {
         &label,
     );
     guard_load(load, initial_load, &label);
-    assert_eq!(load.rotation, initial_load.rotation, "{label}: precontact integration");
+    assert_eq!(
+        load.rotation, initial_load.rotation,
+        "{label}: precontact integration"
+    );
     assert_eq!(world.last_contacts().len(), 1, "{label}: single contact");
     assert!(world.trigger_overlaps().is_empty(), "{label}: no trigger");
     let c = world.last_contacts()[0];
@@ -345,8 +368,14 @@ fn contact_case(script: Script, mode: Mode, reverse: bool) -> Option<String> {
     } else {
         assert_eq!(normal, expected.normal, "{label}: exact normal");
         assert_eq!(c.point, expected.point, "{label}: exact point");
-        assert_eq!(c.penetration, expected.penetration, "{label}: exact penetration");
-        assert_eq!(load.position, expected.load_position, "{label}: exact position");
+        assert_eq!(
+            c.penetration, expected.penetration,
+            "{label}: exact penetration"
+        );
+        assert_eq!(
+            load.position, expected.load_position,
+            "{label}: exact position"
+        );
     }
     let actual = [load.velocity, load.angular_velocity];
     let observed = classify_motion(
@@ -395,8 +424,15 @@ fn negative_contact(sensor: bool, reverse: bool) {
     guard_load(load, initial_load, &label);
     assert_eq!(load.position, center, "{label}: no positional response");
     assert_eq!(load.velocity, Vec3::ZERO, "{label}: no linear response");
-    assert_eq!(load.angular_velocity, Vec3::ZERO, "{label}: no angular response");
-    assert!(world.last_contacts().is_empty(), "{label}: no solid contact");
+    assert_eq!(
+        load.angular_velocity,
+        Vec3::ZERO,
+        "{label}: no angular response"
+    );
+    assert!(
+        world.last_contacts().is_empty(),
+        "{label}: no solid contact"
+    );
     if sensor {
         let pair = (ids[0].min(ids[1]), ids[0].max(ids[1]));
         assert_eq!(world.trigger_overlaps(), &[pair], "{label}: one trigger");
@@ -421,7 +457,9 @@ fn joint_case(mode: Mode, reverse: bool, swapped: bool) -> Option<String> {
     let initial_load = sphere(Vec3::X, 0.0);
     let ids = add_pair(&mut world, initial_platform, initial_load, reverse);
     let joint_ids = if swapped { [ids[1], ids[0]] } else { ids };
-    let id = world.join_ball(joint_ids[0], joint_ids[1], Vec3::X).unwrap();
+    let id = world
+        .join_ball(joint_ids[0], joint_ids[1], Vec3::X)
+        .unwrap();
     let joint = *world.joint(id).unwrap();
     assert_eq!([joint.body_a, joint.body_b], joint_ids);
     let expected_anchors = if swapped {
@@ -446,15 +484,32 @@ fn joint_case(mode: Mode, reverse: bool, swapped: bool) -> Option<String> {
     } else {
         Vec3::ZERO
     };
-    guard_platform(deck, initial_platform, expected_platform, Quat::IDENTITY, &label);
+    guard_platform(
+        deck,
+        initial_platform,
+        expected_platform,
+        Quat::IDENTITY,
+        &label,
+    );
     guard_load(load, initial_load, &label);
-    assert_eq!(load.rotation, Quat::IDENTITY, "{label}: no angular constraint drive");
-    assert!(world.last_contacts().is_empty(), "{label}: held pair excluded");
+    assert_eq!(
+        load.rotation,
+        Quat::IDENTITY,
+        "{label}: no angular constraint drive"
+    );
+    assert!(
+        world.last_contacts().is_empty(),
+        "{label}: held pair excluded"
+    );
     assert!(world.trigger_overlaps().is_empty(), "{label}: no trigger");
     assert_eq!(*world.joint(id).unwrap(), joint, "{label}: same joint");
     let gap = load.position - (deck.position + Vec3::X);
     assert_eq!(gap, Vec3::ZERO, "{label}: exact anchor gap");
-    assert_eq!(load.position, expected_platform + Vec3::X, "{label}: exact joint pose");
+    assert_eq!(
+        load.position,
+        expected_platform + Vec3::X,
+        "{label}: exact joint pose"
+    );
     let observed = classify_motion(
         mode,
         [load.velocity, load.angular_velocity],
