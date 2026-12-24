@@ -297,6 +297,31 @@ fn feature_gated_required_extension_declarations_match_native_importer() {
             assert_eq!(calls, 0);
         }
     }
+
+    // Even without the decoder, retain typed Draco wire validation rather than
+    // silently accepting malformed optional metadata by dropping the fields.
+    let (mut doc, data) = triangle();
+    doc["extensionsUsed"] = json!(["KHR_draco_mesh_compression"]);
+    doc["meshes"][0]["primitives"][0]["extensions"] = json!({
+        "KHR_draco_mesh_compression": {
+            "bufferView": "not an integer",
+            "attributes": {"POSITION": 0}
+        }
+    });
+    let bytes = json_bytes(&doc);
+    assert!(matches!(
+        inspect_gltf_dependencies(&bytes, Limits::default()),
+        Err(AssetError::Decode(_))
+    ));
+    let mut calls = 0;
+    assert!(matches!(
+        load_gltf_with(&bytes, Limits::default(), |_| {
+            calls += 1;
+            Some(data.as_slice())
+        }),
+        Err(AssetError::Decode(_))
+    ));
+    assert_eq!(calls, 0);
 }
 
 #[test]
@@ -342,22 +367,28 @@ fn metadata_does_not_decode_images_or_replace_final_payload_validation() {
     // An embedded payload with invalid base64 is not an external dependency;
     // metadata-only preflight must not consume/decode it. Final import rejects.
     let embedded = br#"{"asset":{"version":"2.0"},"buffers":[{"uri":"data:application/octet-stream;base64,%%%","byteLength":4}]}"#;
-    assert!(inspect_gltf_dependencies(embedded, Limits::default())
-        .unwrap()
-        .is_empty());
-    assert!(load_gltf_with(embedded, Limits::default(), |_| {
-        panic!("embedded data must not call the external resolver")
-    })
-    .is_err());
+    assert!(
+        inspect_gltf_dependencies(embedded, Limits::default())
+            .unwrap()
+            .is_empty()
+    );
+    assert!(
+        load_gltf_with(embedded, Limits::default(), |_| {
+            panic!("embedded data must not call the external resolver")
+        })
+        .is_err()
+    );
 }
 
 #[test]
 fn source_and_metadata_limits_precede_the_dependency_list() {
     // bound_json counts the two objects and two colon tokens, not string bytes.
     let doc = br#"{"asset":{"version":"2.0"}}"#;
-    assert!(inspect_gltf_dependencies(doc, source_limit(doc.len()))
-        .unwrap()
-        .is_empty());
+    assert!(
+        inspect_gltf_dependencies(doc, source_limit(doc.len()))
+            .unwrap()
+            .is_empty()
+    );
     assert!(matches!(
         inspect_gltf_dependencies(doc, source_limit(doc.len() - 1)),
         Err(AssetError::Limit(_))
@@ -384,10 +415,7 @@ fn source_and_metadata_limits_precede_the_dependency_list() {
         Err(AssetError::Limit(_))
     ));
     assert!(matches!(
-        inspect_gltf_dependencies(
-            br#"{"asset":{"version":"1.0"}}"#,
-            Limits::default()
-        ),
+        inspect_gltf_dependencies(br#"{"asset":{"version":"1.0"}}"#, Limits::default()),
         Err(AssetError::Unsupported(_))
     ));
     assert!(matches!(

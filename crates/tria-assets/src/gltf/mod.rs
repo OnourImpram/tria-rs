@@ -148,9 +148,17 @@ pub fn inspect_gltf_dependencies(bytes: &[u8], mut limits: Limits) -> Result<Vec
     let mut seen = HashSet::new();
     for buffer in &doc.buffers {
         let length = buffer_length(buffer)?;
-        if let Some(uri) = buffer.uri.as_deref().filter(|uri| !uri.starts_with("data:")) {
+        if let Some(uri) = buffer
+            .uri
+            .as_deref()
+            .filter(|uri| !uri.starts_with("data:"))
+        {
             // Count every logical external buffer before deduplicating the download names.
-            charge(&mut limits.max_buffer_bytes, length, "external buffer bytes")?;
+            charge(
+                &mut limits.max_buffer_bytes,
+                length,
+                "external buffer bytes",
+            )?;
             if seen.insert(uri) {
                 names.push(uri.to_owned());
             }
