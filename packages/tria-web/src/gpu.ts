@@ -222,11 +222,22 @@ export class GpuRenderer {
     const claim = {};
     canvasOwners.set(canvas, claim);
     try {
+      // Options are fixed at creation, including across an asynchronous open or
+      // fallback and later restores. Read explicitly so inherited choices work;
+      // keep the caller's reusable object separate from this renderer's choices.
+      const creationOptions: GpuRendererOptions = {
+        backend,
+        samples: options.samples,
+        shadowMapSize: options.shadowMapSize,
+        autoRestore: options.autoRestore,
+        onLost: options.onLost,
+        onRestored: options.onRestored,
+      };
       let reason: TriaGpuError | null = null;
       if (backend !== "webgl2") {
         try {
-          const raw = await open(canvas, "webgpu", size, options);
-          return new GpuRenderer(canvas, "webgpu", raw, size, options, null, claim);
+          const raw = await open(canvas, "webgpu", size, creationOptions);
+          return new GpuRenderer(canvas, "webgpu", raw, size, creationOptions, null, claim);
         } catch (error) {
           reason = toGpuError(error);
           // Wrong arguments are as wrong for WebGL2.
@@ -234,8 +245,8 @@ export class GpuRenderer {
         }
       }
       try {
-        const raw = await open(canvas, "webgl2", size, options);
-        return new GpuRenderer(canvas, "webgl2", raw, size, options, reason, claim);
+        const raw = await open(canvas, "webgl2", size, creationOptions);
+        return new GpuRenderer(canvas, "webgl2", raw, size, creationOptions, reason, claim);
       } catch (error) {
         const second = toGpuError(error);
         if (!reason) throw second;

@@ -99,6 +99,24 @@ function toBounds(v: ArrayLike<number>, at = 0): Bounds {
   };
 }
 
+/** CSS content extent for the two content-box coordinate queries. */
+function contentBoxSize(element: HTMLElement): [number, number] {
+  const [width, height] = [element.clientWidth, element.clientHeight];
+  // A real element may belong to another window. Keep dimension-only
+  // structural callers working outside the DOM without a global window.
+  const view = element.ownerDocument?.defaultView;
+  if (element.nodeType !== 1 || !view || typeof view.getComputedStyle !== "function") {
+    return [width, height];
+  }
+  const style = view.getComputedStyle(element);
+  const pixels = (value: string): number => Number.parseFloat(value) || 0;
+  // Client dimensions already exclude borders, but still include padding.
+  return [
+    Math.max(0, width - pixels(style.paddingLeft) - pixels(style.paddingRight)),
+    Math.max(0, height - pixels(style.paddingTop) - pixels(style.paddingBottom)),
+  ];
+}
+
 const CAMERA_KEYS: Keys<CameraOptions> = { eye: true, target: true, up: true, fovY: true, near: true, far: true };
 
 /** The camera of an engine, `engine.camera`. */
@@ -151,15 +169,16 @@ export class Camera {
 
   /**
    * Like ray(), with continuous top-left-origin physical pixels or CSS content-box
-   * offsets of an element. Coordinates outside are allowed for dragging.
-   * Returns null if the element has no size. Nonfinite coordinates throw.
+   * offsets of an element. Element size uses client dimensions minus resolved
+   * CSS padding (client-size rounding applies). Coordinates outside are allowed
+   * for dragging. Returns null if there is no size. Nonfinite coordinates throw.
    */
   rayAt(x: number, y: number, element?: HTMLElement): CameraRay | null {
     if (!Number.isFinite(x) || !Number.isFinite(y)) {
       throw new TypeError("camera ray coordinates must be finite numbers");
     }
     const [width, height] = element
-      ? [element.clientWidth, element.clientHeight] : [this.raw.width(), this.raw.height()];
+      ? contentBoxSize(element) : [this.raw.width(), this.raw.height()];
     if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
     return this.ray(x / width * 2 - 1, 1 - y / height * 2);
   }
@@ -1727,7 +1746,8 @@ export abstract class EngineBase {
   /**
    * Geometric selection of the pixel containing (x, y), from the top left of the
    * picture. With an element, positions are its CSS content-box pixel offsets.
-   * Coordinates are floored after scaling to physical pixels. Outside returns
+   * The extent uses client dimensions minus resolved CSS padding (client-size
+   * rounding applies). Coordinates are floored after scaling to physical pixels. Outside returns
    * null; nonfinite coordinates throw. Queries are limited to 16 Mi pixels.
    *
    * Selects triangles (including skins and morphs), styled wide/dashed lines
@@ -1742,7 +1762,7 @@ export abstract class EngineBase {
     }
     const [width, height] = [this.width, this.height];
     const [sourceWidth, sourceHeight] = element
-      ? [element.clientWidth, element.clientHeight] : [width, height];
+      ? contentBoxSize(element) : [width, height];
     if (!Number.isFinite(sourceWidth) || !Number.isFinite(sourceHeight) ||
         sourceWidth <= 0 || sourceHeight <= 0 || width === 0 || height === 0 ||
         x < 0 || y < 0 || x >= sourceWidth || y >= sourceHeight) return null;
