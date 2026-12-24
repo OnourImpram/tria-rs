@@ -676,6 +676,23 @@ pub(crate) fn solve_velocity(
     }
 }
 
+// At an exactly collapsed distance joint, choose the line of distinct
+// finite body centers for a position-only recovery. Widen the represented
+// relative frame before deciding it is truly zero: independently rounded
+// world anchor positions can coincide even when their relative gap is not
+// zero. Leave ambiguous centers and unrepresentable directions alone.
+fn collapsed_distance_axis(centers: [Vec3; 2], arms: [Vec3; 2]) -> Option<Vec3> {
+    if !centers.iter().chain(&arms).all(|v| v.is_finite()) {
+        return None;
+    }
+    let center_gap = Wide::from(centers[1]) - Wide::from(centers[0]);
+    let relative_gap = center_gap + (Wide::from(arms[1]) - Wide::from(arms[0]));
+    if relative_gap.0 != [0.0; 3] {
+        return None;
+    }
+    (centers[1] - centers[0]).try_normalize()
+}
+
 /// Moves the bodies back to where the joint holds, without a change of velocity.
 pub(crate) fn solve_position(bodies: &mut [RigidBody], joint: &Joint, ease: &[Ease]) {
     let Some(mut pair) = Pair::new(bodies, joint, ease) else {
@@ -695,7 +712,11 @@ pub(crate) fn solve_position(bodies: &mut [RigidBody], joint: &Joint, ease: &[Ea
     }
     let gap = pair.gap();
     let push = if let JointKind::Distance { length, .. } = joint.kind {
-        let along = gap.try_normalize();
+        let along = if gap == Vec3::ZERO {
+            collapsed_distance_axis([pair.a.position, pair.b.position], pair.arms)
+        } else {
+            gap.try_normalize()
+        };
         along.and_then(|along| pair.push_along(along, length - gap.length()))
     } else {
         pair.push_for(-gap)
@@ -708,6 +729,62 @@ pub(crate) fn solve_position(bodies: &mut [RigidBody], joint: &Joint, ease: &[Ea
 #[cfg(test)]
 mod numerical_tests {
     use super::*;
+
+    #[test]
+    fn collapsed_distance_axis_uses_ordered_distinct_centers() {
+        for (origin, arm, direction) in [
+            (Vec3::ZERO, Vec3::X * 0.5, Vec3::X),
+            (
+                Vec3::new(3.0, -2.0, 1.0),
+                -Vec3::Y * 0.5,
+                -Vec3::Y,
+            ),
+            (
+                Vec3::new(-2.0, 4.0, 1.0),
+                Vec3::new(1.5, 2.0, 0.0),
+                Vec3::new(0.6, 0.8, 0.0),
+            ),
+        ] {
+            let centers = [origin - arm, origin + arm];
+            let arms = [arm, -arm];
+            assert_eq!(centers[0] + arms[0], centers[1] + arms[1]);
+            assert_eq!(collapsed_distance_axis(centers, arms), Some(direction));
+            assert_eq!(
+                collapsed_distance_axis([centers[1], centers[0]], [arms[1], arms[0]]),
+                Some(-direction)
+            );
+        }
+    }
+
+    #[test]
+    fn collapsed_distance_axis_rejects_rounded_gap_and_invalid_directions() {
+        // These f32 world anchors round to the same point, although the
+        // represented relative coordinates still have a positive gap.
+        let base = Vec3::X * 1_048_576.0;
+        let c = [base, base + Vec3::X * 0.25];
+        let arms = [Vec3::X * 0.125, -Vec3::X * 0.09375];
+        assert_eq!(c[0] + arms[0], c[1] + arms[1]);
+        let relative = (Wide::from(c[1]) - Wide::from(c[0]))
+            + (Wide::from(arms[1]) - Wide::from(arms[0]));
+        assert_eq!(relative.0, [0.03125, 0.0, 0.0]);
+        assert!(collapsed_distance_axis(c, arms).is_none());
+        assert!(collapsed_distance_axis([c[1], c[0]], [arms[1], arms[0]]).is_none());
+
+        let c = [-Vec3::X * 0.5, Vec3::X * 0.5];
+        let arms = [Vec3::X * 0.5, Vec3::X * (-0.5 + 1.0 / 1_048_576.0)];
+        assert!(collapsed_distance_axis(c, arms).is_none());
+        assert!(collapsed_distance_axis([Vec3::ZERO; 2], [Vec3::ZERO; 2]).is_none());
+
+        let invalid = Vec3::new(f32::NAN, 0.0, 0.0);
+        assert!(collapsed_distance_axis([invalid, Vec3::X], [Vec3::ZERO; 2]).is_none());
+        assert!(collapsed_distance_axis(c, [invalid, Vec3::ZERO]).is_none());
+
+        // Even an exactly collapsed widened frame does not admit a
+        // nonrepresentable f32 center difference as a new solver row.
+        let huge = Vec3::X * f32::MAX;
+        assert!(!(huge - -huge).is_finite());
+        assert!(collapsed_distance_axis([-huge, huge], [huge, -huge]).is_none());
+    }
 
     #[test]
     fn fixed_joint_brake_frame_ignores_stored_motion() {

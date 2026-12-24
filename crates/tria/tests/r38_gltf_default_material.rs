@@ -187,24 +187,27 @@ fn exported(model: &Imported) -> Asset {
 #[test]
 fn r38_gltf_default_material_legacy_asset_and_obj_defaults_unchanged() {
     let source = source_json(Authored::Omitted);
-    assert_source_geometry(&source);
-    assert_eq!(source.nodes.len(), 1);
-    assert!(source.materials.is_empty());
-    assert!(source.meshes[0].primitives[0].material.is_none());
     let binary = assets::load_glb(&glb(Authored::Omitted)).unwrap();
-    assert_source_geometry(&binary);
-    assert_eq!(binary.nodes.len(), 1);
-    assert!(binary.materials.is_empty());
-    assert!(binary.meshes[0].primitives[0].material.is_none());
     let parsed = parsed_glb(Authored::Omitted);
-    assert!(parsed.asset().materials.is_empty());
-    assert!(parsed.asset().meshes[0].primitives[0].material.is_none());
-    // The legacy generic Asset has no source-format discriminator or
-    // filter-aware policy. Preserve this native material fallback, as well
-    // as the direct OBJ route, rather than changing existing public literals.
-    assert_eq!(pair(&Imported::from_asset(&source).unwrap()), NATIVE_DEFAULT);
-    let obj = Imported::obj("o DefaultTriangle\nv -0.75 -0.75 0.25\nv 0.75 -0.75 0.25\nv 0 0.75 0.25\nvn 0 0 1\nf 1//1 2//1 3//1\n").unwrap();
-    assert_eq!(pair(&obj), NATIVE_DEFAULT);
+    // glTF material indices are resolved by the existing loader: one
+    // implicit glTF default is appended for material-less primitives.
+    for asset in [&source, &binary, parsed.asset()] {
+        assert_source_geometry(asset);
+        assert_eq!(asset.nodes.len(), 1);
+        assert_eq!(asset.materials.len(), 1);
+        assert_eq!(asset.meshes[0].primitives[0].material, Some(0));
+        assert_eq!(source_pair(asset), GLTF_DEFAULT);
+        assert_eq!(pair(&Imported::from_asset(asset).unwrap()), GLTF_DEFAULT);
+    }
+    // A genuinely unspecified generic Asset material, here from OBJ,
+    // still uses the native fallback. Do not change the OBJ/native policy.
+    const OBJ: &str = "o DefaultTriangle\nv -0.75 -0.75 0.25\nv 0.75 -0.75 0.25\nv 0 0.75 0.25\nvn 0 0 1\nf 1//1 2//1 3//1\n";
+    let obj_source = assets::load_obj(OBJ).unwrap();
+    assert_source_geometry(&obj_source);
+    assert!(obj_source.materials.is_empty());
+    assert!(obj_source.meshes[0].primitives[0].material.is_none());
+    assert_eq!(pair(&Imported::from_asset(&obj_source).unwrap()), NATIVE_DEFAULT);
+    assert_eq!(pair(&Imported::obj(OBJ).unwrap()), NATIVE_DEFAULT);
 }
 
 #[test]

@@ -350,12 +350,16 @@ export class Textures {
         return transfer.withImageBitmap(bytes, image => this.create(image, options));
       });
     }
-    const blob = new Blob([await fetchBytes(url)]);
+    assertEngineLive(this.raw);
+    const bytes = await fetchBytes(url);
+    assertEngineLive(this.raw);
+    const blob = new Blob([bytes]);
     const image = await createImageBitmap(blob, {
       premultiplyAlpha: "none",
       colorSpaceConversion: "none",
     });
     try {
+      assertEngineLive(this.raw);
       return this.create(image, options);
     } finally {
       image.close();
