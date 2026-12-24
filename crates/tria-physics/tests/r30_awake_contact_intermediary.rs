@@ -184,3 +184,78 @@ fn awake_intermediary_does_not_turn_a_dormant_contact_load_into_a_fixed_wall() {
         "R30 awake-intermediary contact wake mismatch {failures:?}"
     );
 }
+
+#[test]
+fn restored_support_through_awake_bridge_resets_only_the_causal_impact_timer() {
+    for reverse in [false, true] {
+        let mut w = PhysicsWorld::new(Vec3::ZERO);
+        w.add_body(RigidBody::static_plane(Vec3::Y, -0.99609375));
+        // Both the load and its eventual rear support sleep before the
+        // intermediary is spawned. The separate load has no support.
+        let mut ids = [BodyId(0); 3];
+        let positions = [
+            Vec3::ZERO,
+            -Vec3::Y * 0.796875,
+            Vec3::X * 10.,
+        ];
+        for i in 0..3 {
+            let role = if reverse { 2 - i } else { i };
+            ids[role] = w.add_body(ball(positions[role]));
+        }
+        let [front, rear, unrelated] = ids;
+        for _ in 0..180 {
+            w.step(DT);
+        }
+        assert!(ids.iter().all(|id| w.body(*id).unwrap().is_sleeping));
+        let light = |position| {
+            let mut b =
+                RigidBody::try_dynamic(position, ColliderShape::Sphere { radius: 0.2 }, 0.01)
+                    .unwrap();
+            b.linear_damping = 0.;
+            b.angular_damping = 0.;
+            b.material.friction = 0.;
+            b.material.restitution = 0.;
+            b
+        };
+        let a = w.add_body(light(Vec3::Y * 0.401));
+        let e = w.add_body(light(Vec3::new(10., 0.401, 0.)));
+        for _ in 0..12 {
+            w.step(DT);
+        }
+        let before_a = w.body(a).unwrap().sleep_timer;
+        let before_e = w.body(e).unwrap().sleep_timer;
+        assert!((before_a - 0.2).abs() < 1e-6);
+        assert_eq!(before_a, before_e);
+        assert!(w.last_contacts().is_empty());
+        assert!(ids.iter().all(|id| w.body(*id).unwrap().is_sleeping));
+        let mut bridge = ball(-Vec3::Y * 0.3984375);
+        // Cancel this freshly awake intermediary's one gravity increment.
+        // It reaches zero end-pose velocity, so it cannot itself be an
+        // energetic wake source for the rear. The two light actors fall.
+        bridge.velocity = Vec3::Y * (9.81_f32 * DT);
+        let middle = w.add_body(bridge);
+        w.gravity = -Vec3::Y * 9.81;
+        w.step(DT);
+        assert_eq!(w.last_contacts().len(), 5);
+        assert_eq!(contact(&w, a, front), 1);
+        assert_eq!(contact(&w, front, middle), 1);
+        assert_eq!(contact(&w, middle, rear), 1);
+        assert_eq!(contact(&w, rear, BodyId(0)), 1);
+        assert_eq!(contact(&w, e, unrelated), 1);
+        for id in [a, front, middle, rear, e, unrelated] {
+            let body = w.body(id).unwrap();
+            assert!(!body.is_sleeping);
+            assert!(body.velocity.length() < 0.08);
+        }
+        println!(
+            "selective timer reverse={reverse}: before={before_a}, causal={}, unrelated={}",
+            w.body(a).unwrap().sleep_timer,
+            w.body(e).unwrap().sleep_timer
+        );
+        assert_eq!(w.body(a).unwrap().sleep_timer, DT);
+        assert_eq!(w.body(e).unwrap().sleep_timer, before_e + DT);
+        for id in [front, middle, rear, unrelated] {
+            assert_eq!(w.body(id).unwrap().sleep_timer, DT);
+        }
+    }
+}

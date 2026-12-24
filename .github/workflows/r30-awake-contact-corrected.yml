@@ -1,0 +1,70 @@
+name: R30 corrected exact contact graph gates
+on:
+  push:
+    branches: [hezarfen/r30-awake-contact-intermediary-corrected]
+permissions:
+  contents: read
+jobs:
+  physics-corrected:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - name: Verify exact corrected source and prior test-only parent
+        run: |
+          set -euo pipefail
+          base=2136aad8455ea58dfdb0902819364cbbb4919e5f
+          test "$(git rev-parse HEAD^)" = "$base"
+          test "$(git rev-parse "$base^{tree}")" = 78cd945f3d4aba7e69c1f93c7aa1eee3bdb2e97a
+          test "$(git rev-parse "$base^")" = 1e4ed4e0b2c533436fa7df20f6dabcfd66e57c6f
+          actual="$(git diff --name-only "$base" HEAD | sort)"
+          expected="$(printf '%s\n' .github/workflows/ci.yml .github/workflows/r30-awake-contact-corrected.yml crates/tria-physics/src/lib.rs crates/tria-physics/tests/r30_awake_contact_intermediary.rs | sort)"
+          test "$actual" = "$expected"
+          mkdir -p dist/r30-physics-green
+          git rev-parse HEAD HEAD^{tree} "$base" "$base^{tree}" | tee dist/r30-physics-green/source.txt
+          rustc -Vv | tee -a dist/r30-physics-green/source.txt
+          printf '%s\n' \
+            '2491f3db7f4406c4f74deea527d726bb2fb936ff4db1c229ce949c30351e1bb0  crates/tria-physics/src/lib.rs' \
+            'd40a52f7e8fc8dd072757a610634449e9ae4424b1207d3d9a7cb4af96178f9c9  crates/tria-physics/tests/r30_awake_contact_intermediary.rs' | sha256sum --check | tee -a dist/r30-physics-green/source.txt
+      - name: Actual corrected graph, selective timers, unchanged stack, full scope
+        run: |
+          set -euo pipefail
+          for profile in debug release; do
+            flags=()
+            if [ "$profile" = release ]; then flags=(--release); fi
+            d=dist/r30-physics-green
+            cargo test --locked "${flags[@]}" -p tria-physics --test r30_awake_contact_intermediary -- --nocapture --test-threads=1 2>&1 | tee "$d/$profile-r30.log"
+            grep -F 'test result: ok. 2 passed; 0 failed' "$d/$profile-r30.log"
+            cargo test --locked "${flags[@]}" -p tria-physics --lib driven_seed_traverses_exact_present_edges_without_regenerating_active_pairs -- --nocapture 2>&1 | tee "$d/$profile-r30-oracle.log"
+            grep -F 'test result: ok. 1 passed; 0 failed' "$d/$profile-r30-oracle.log"
+            cargo test --locked "${flags[@]}" -p tria-physics --test r29_kinematic_contact_wake -- --nocapture --test-threads=1 2>&1 | tee "$d/$profile-r29.log"
+            grep -F 'test result: ok. 4 passed; 0 failed' "$d/$profile-r29.log"
+            cargo test --locked "${flags[@]}" -p tria-physics --test r28_dormant_contact_wake -- --nocapture --test-threads=1 2>&1 | tee "$d/$profile-r28.log"
+            grep -F 'test result: ok. 3 passed; 0 failed' "$d/$profile-r28.log"
+            cargo test --locked "${flags[@]}" -p tria-physics --lib dormant_contact_closure_matches_exhaustive_contact_component -- --nocapture 2>&1 | tee "$d/$profile-r28-oracle.log"
+            grep -F 'test result: ok. 1 passed; 0 failed' "$d/$profile-r28-oracle.log"
+            cargo test --locked "${flags[@]}" -p tria-physics --lib box_stack_rests_and_sleeps -- --nocapture 2>&1 | tee "$d/$profile-stack.log"
+            grep -F 'test result: ok. 1 passed; 0 failed' "$d/$profile-stack.log"
+            cargo test --locked "${flags[@]}" -p tria-physics --test r27_woken_static_contacts -- --nocapture 2>&1 | tee "$d/$profile-r27.log"
+            grep -F 'test result: ok. 8 passed; 0 failed' "$d/$profile-r27.log"
+            cargo test --locked "${flags[@]}" -p tria-physics -p tria-geometry -p tria-scene 2>&1 | tee "$d/$profile-full.log"
+          done
+          cargo clippy --locked -p tria-physics -p tria-geometry -p tria-scene --all-targets -- -D warnings 2>&1 | tee dist/r30-physics-green/clippy.log
+      - name: Formatting (do not silently repair)
+        run: |
+          set -euo pipefail
+          cargo fmt --all --check 2>&1 | tee dist/r30-physics-green/format.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r30-awake-contact-intermediary-corrected
+          path: dist/r30-physics-green/
+          if-no-files-found: error
