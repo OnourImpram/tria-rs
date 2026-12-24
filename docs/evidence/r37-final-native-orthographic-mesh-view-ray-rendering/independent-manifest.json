@@ -1,0 +1,489 @@
+{
+  "tested_source": "ad9391c249681ae1e474d73f525ccce0743fa429",
+  "source_tree": "4f368c6d51dc3984a185db03366bf5dfb9e7c2e6",
+  "helper": "ce3b425afe45c47377d62084de51203dddb4ac3b",
+  "helper_tree": "dad8995f96b2c87fe69534426bdf8e68068f4a2f",
+  "workflow_run": 51686177770,
+  "workflow_job": 159773193339,
+  "workflow_status": "success",
+  "artifact": {
+    "id": 17808408896,
+    "name": "tria-r37-native-named-final",
+    "bytes": 58814,
+    "sha256": "a7c1fe537f867984af83242ccc5728dcf103fb2863b379f4a25b64c4eac8388b",
+    "original_zip_members": 56,
+    "original_manifest_entries": 55,
+    "original_manifest_sha256": "52f1c6ff2159e6f64a1d9977e48c440c8f812cdf29ef2b0331944823b6d97b1d"
+  },
+  "independent_audit": {
+    "original_crc": true,
+    "full_manifest_verified": true,
+    "safe_portable_paths": true,
+    "exact_helper_source_tree_and_detach": true,
+    "exact_source_pins": 26,
+    "actual_runtime_commands": 16,
+    "all_named_exits_zero": true,
+    "raw_classifier_replays": {
+      "particle": {
+        "sha256": "17d21fec7bfde7c23ef9a9ec54ffd561023b955abb6422ccd9f98141d50150b4",
+        "status": "confirmed_no_gap",
+        "exact": true
+      },
+      "tangent-cpu": {
+        "sha256": "378d2c405d8602f21052477ca20e741b3387b8cc194822cdb51d6aab64d65455",
+        "status": "confirmed_no_gap",
+        "exact": true
+      },
+      "tangent-gpu": {
+        "sha256": "e01ff11c8f73a7beb3796cac4f697b872f9f601a6849d62528c0acd8b18552c7",
+        "status": "confirmed_no_gap",
+        "exact": true
+      },
+      "view-cpu": {
+        "sha256": "6134cf2352a7a01ec846e9e4a275381ec912fdba026899b14b0f506ada18ba55",
+        "status": "confirmed_no_gap",
+        "exact": true
+      },
+      "view-gpu": {
+        "sha256": "2e9afb8674650a3155d2fdb45213af7d9ddae762297365316e6a5b28e15a1a03",
+        "status": "confirmed_no_gap",
+        "exact": true
+      }
+    },
+    "whole_wrapper_byte_exact": true,
+    "wrapper_rc": 0,
+    "wrapper_receipt_sha256": "f0424e0a7e000e7d8f6828979556265fe073ecd00ced802fb1f278eea5d86377",
+    "zoom_receipt_sha256": "6f0431b625ede01c4357f2adbb8387d23d9ac10a9f5c915d5fddb1b0d7ede582",
+    "actual_wrapper_markers": [
+      "R37_FINAL_PRIOR_ORTHO_SPLAT_EXACT cpu_witnesses=3 cpu_controls=9 gpu_witnesses=9 gpu_controls=27 references=4",
+      "R37_FINAL_PRIOR_ORTHO_BOUNDARIES_EXACT math=1 cpu=2 gpu=6",
+      "R37_FINAL_PRIOR_PROJECTED_CONTROLS_EXACT cpu_lib=96 gpu_lib=43 ignored=15 cross_cpu=2 cross_gpu=6",
+      "R37_FINAL_PARTICLE_EXACT witnesses=26 textured_controls=14 procedural=2 zero_size=2 exterior_pixel_diff_sum=0",
+      "R37_FINAL_RENDER_LIB_EXACT cpu_tests=96 cpu_named=7 gpu_tests=43 gpu_named=3",
+      "R37_FINAL_TANGENT_EXACT cpu_witnesses=8 cpu_controls=18 gpu_witnesses=24 gpu_controls=54 adapters=3",
+      "R37_FINAL_ZERO_HAND_EXACT cpu_controls=6 gpu_controls=18 adapters=3",
+      "R37_FINAL_VIEW_RAY_EXACT cpu_witnesses=15 cpu_controls=43 cpu_refs=3 gpu_witnesses=45 gpu_controls=129 gpu_refs=9 adapters=3",
+      "R37_FINAL_NAMED_GATES_GREEN"
+    ],
+    "raw_host_marker_count": 512,
+    "raw_host_markers_exact": true,
+    "prior_exact_numeric_comparisons": {
+      "prior": {
+        "zoom": true,
+        "boundary_math": true,
+        "boundary": true,
+        "old_cross_cpu": true,
+        "old_cross_gpu": true,
+        "old_cross_adapters": true,
+        "particle": true,
+        "tangent": true,
+        "zero": true
+      },
+      "current": {
+        "cpu": true,
+        "gpu": true
+      },
+      "markers_exact": true,
+      "prior_markers": {
+        "zoom-cpu": true,
+        "zoom-gpu": true,
+        "boundary-math": true,
+        "boundary-cpu": true,
+        "boundary-gpu": true,
+        "old-cpu-lib": true,
+        "old-gpu-lib": true,
+        "old-cross-cpu": true,
+        "old-cross-gpu": true,
+        "particle": true,
+        "tangent-cpu": true,
+        "tangent-gpu": true,
+        "zero-cpu": true,
+        "zero-gpu": true
+      },
+      "sc_markers": {
+        "view-cpu": true,
+        "view-gpu": true,
+        "tangent-cpu": true,
+        "tangent-gpu": true,
+        "zero-cpu": true,
+        "zero-gpu": true,
+        "zoom-cpu": true,
+        "zoom-gpu": true,
+        "boundary-math": true,
+        "boundary-cpu": true,
+        "boundary-gpu": true
+      }
+    },
+    "prior_r36_final_source": "adba2a2cb25644afb3b2635ae07ba8c3d5adbd02",
+    "prior_r36_final_original_sha256": "8c35568a072fa2b476a7f65b36262713c215eefc6b98818de1752e51f395e6fb",
+    "prior_r37_scoped_source": "96d930637fc36c3deb787f6c45303cfd65631466",
+    "prior_r37_scoped_original_sha256": "6d19d6ad8f23c3a2beafffb7c8632c8d795d170f235bcc0cdc033c90262278de",
+    "prior_r37_scoped_wrapper_failed_only_fmt": true
+  },
+  "source_pins": [
+    {
+      "path": "crates/tria-render/src/frame.rs",
+      "blob": "0a2bd3c63ddb130f84c5baca91cbc5db983791a0",
+      "sha256": "65dae1919eb2e65a631807dcd00e77f4586afe568932e8b4684b81b948c39e0a",
+      "bytes": 160818,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-render/src/raster.rs",
+      "blob": "1c240b6a21c078d419166b4cd21631430735f660",
+      "sha256": "24769c0c32d45fbe457df562ea513a20dbe0304dee4ca9fdcd9dd6565f07cdd1",
+      "bytes": 151797,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/src/scene.rs",
+      "blob": "67bf441fb6ec1be0ec98b53e804fb3f22354991a",
+      "sha256": "ab39b78db3f9878cf3dd2c4c2ec594226b75614289af1b0499ef331e8a4542ee",
+      "bytes": 95837,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r34_raw_splat_orthographic_boundaries.rs",
+      "blob": "79cd1d5ebfd8ca9a901a03edce4ee1c0a3921540",
+      "sha256": "a2332bc997cb37f50b206160935050d2788947c41ece3385408bed546a9800b7",
+      "bytes": 8659,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs",
+      "blob": "854576db34f57c2c4d489894dc9926f2e31d3970",
+      "sha256": "4aa8ceb2df7b93ef6729b06aeb922a64d515142bacf78d5c7fc04317e30364b1",
+      "bytes": 14158,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs",
+      "blob": "9662696ab2a6135495d57af08996b4dda8c595ec",
+      "sha256": "823776ba339aab0fbdad32074a9e8df1518a0a0065518235c907f3ff268949a3",
+      "bytes": 13670,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/src/gpu.rs",
+      "blob": "1c4e7b5581c22f5fd6244266b7d245bb07ae3d78",
+      "sha256": "84dc28614e00d4c27322526533519a062665d9998253e19e27a84fff3011f032",
+      "bytes": 158714,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/src/pipeline.rs",
+      "blob": "3033d468be1998905951351462addf30d60a389e",
+      "sha256": "5bd319d9461b790084a2c9600489c2c9feebce6446a888ed179d61515acb8752",
+      "bytes": 64253,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-splats/src/lib.rs",
+      "blob": "8bc042997ba3eb5c3bd7a830c487766906d7fa02",
+      "sha256": "dee8149955842e7e1a738b88064833cb5d5d194ee6a85b434e5251187211d2b4",
+      "bytes": 25228,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl",
+      "blob": "101366a64d9c93bb2cdbde28da8b7ab3bec23eca",
+      "sha256": "313a92512a3c38ff53235ffc644ef48aef5dfaa86a387f9eb499b52f69470de5",
+      "bytes": 1611,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+      "blob": "9fadc90873b793ee41bc290718b8029fa0346558",
+      "sha256": "f31574812a9acd7a601132cce4c7d1ff5f3df587f31c2963450488db24c43d4f",
+      "bytes": 19121,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-render/src/software.rs",
+      "blob": "e3101af649c59c7a2b67c2eabe77b274957ba542",
+      "sha256": "e83f4d25d86c95edb4e23080487d34129860c68a385f3cfcee1b755d506e87e0",
+      "bytes": 15432,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-render/Cargo.toml",
+      "blob": "307f894c0f2deabbc69387ef57717b21e70f2c21",
+      "sha256": "fee674d47406c3d3fbc1e17d5ebaeb6ac95ac14d7c7e106a31d08378a5796417",
+      "bytes": 434,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "Cargo.lock",
+      "blob": "37d8ea46bd04722b3434788a4f4f0ecd7fb4065d",
+      "sha256": "b20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90",
+      "bytes": 17092,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/Cargo.toml",
+      "blob": "be412807a24d3e250d0d7bca5e400c9822af7ec8",
+      "sha256": "c6f6e40845abd6a455d6b502c1560e0d3233538cf376eb5ab4911f85a114c348",
+      "bytes": 1572,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/Cargo.lock",
+      "blob": "66625b6c2c38baaaad6b7d8ad09fb74d5a9210bc",
+      "sha256": "29d4e15656a17500f46ab128143ee09322c689378b7df6da1e198136079eaf29",
+      "bytes": 68352,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-render/src/surface.rs",
+      "blob": "90282c18a5ab6c9535eb0ef5c6e145681bceb807",
+      "sha256": "3af3d9078b73e5880bf380f480a5bc21a4f8fc5db40521db6e438ebba2cdc994",
+      "bytes": 16008,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl",
+      "blob": "3ee3536595a93862602b878a3c787894684fc185",
+      "sha256": "eca59d5338ee46295c3e685d2c1709b0559ef8abc26f3edf8d7510caa5b20ad1",
+      "bytes": 38463,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/src/shader_compose.rs",
+      "blob": "3bea72aac73cd2b488c3d142bc7a884f8ebe6f5e",
+      "sha256": "4c5e50f50c4747c822e824fe8b8bd9089128a65cfdb9ff1315fe359182b1337b",
+      "bytes": 13681,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs",
+      "blob": "d3a2fd9bcb9a11f66fbf6a1d9a1984e5e4174b53",
+      "sha256": "cb7dbe79a90b1438df98b5f42a5c31c6546895882433906e2243297d40390690",
+      "bytes": 20230,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r36_mirrored_tangent_zero_hand.rs",
+      "blob": "e5c44f9bb73547c8177b332cbd252d462c2b173c",
+      "sha256": "cce282a8ea44dce8312b7882bab81e4ea2c32c507da6b0a72579ceb75fecfb88",
+      "bytes": 7137,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/src/gpu_types_v5.rs",
+      "blob": "78070b1d8fa6b56be2edb067316af859734383ee",
+      "sha256": "5156280f1451e0d33677d471192459e6d7b096cb0d565950030bb4bfe2f1e09f",
+      "bytes": 9973,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs",
+      "blob": "cc7137cbf9e10499f2d7d6065d5aa5f62bd0523a",
+      "sha256": "c46e03b58eea4155d98fe75e9411ba178518ed26d57daf9c09eaf46f7bf4f985",
+      "bytes": 22062,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-math/src/mat4.rs",
+      "blob": "e2037cb87a10d2315274b68c1aab62f5b3aa0f9c",
+      "sha256": "e517ff52b4aa664b7c8f0e74dbd45b4b0fe5298cf7716b3edcbb2feb5a805296",
+      "bytes": 17034,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-geometry/src/primitives.rs",
+      "blob": "2a736d92a0c8c6dac693c4c2fc1556b87965b437",
+      "sha256": "6fbc538cc140978ef19915da3b6d32117a14b8a10982875f5681eeff7d52fde3",
+      "bytes": 20985,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    },
+    {
+      "path": "crates/tria-render/src/lighting.rs",
+      "blob": "0a115e38673ca2ac7bfdf3f03ad08743ea9f20e5",
+      "sha256": "be336c99de0a70543e56874aa7054458bdaa70f894f81b5a63424d048e6b2efd",
+      "bytes": 19248,
+      "mode": "100644",
+      "source_ref": "ad9391c249681ae1e474d73f525ccce0743fa429"
+    }
+  ],
+  "toolchain_environment": {
+    "toolchain.txt": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\n",
+    "environment.txt": "VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json\nVK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json\nXDG_RUNTIME_DIR=/home/runner/work/_temp/tria-r37-final-xdg\nLinux runnervmdxvd2 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:36:36 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux\nlibgl1-mesa-dri:amd64\t25.2.8-0ubuntu0.24.04.5\nmesa-vulkan-drivers:amd64\t25.2.8-0ubuntu0.24.04.5\n70d49f7fd41a7593a4e283543ed4855c139c700e5c1b31792f56e9576ede2398  /usr/share/vulkan/icd.d/lvp_icd.json\n"
+  },
+  "scope": "Exact final bound source and named software Vulkan/CPU runtime gates only. Same-backend per-run image/depth controls are strict; cross-run comparisons are recorded marker/receipt equality, not unrecorded raw image hashes. No physical GPU/browser/pixel-wide cross-backend parity, broader optical/fog/culling/skinning behavior, or performance claim.",
+  "exact_runtime_marker_sha256_by_command": {
+    "zoom-cpu": {
+      "count": 14,
+      "sha256": "544a9d9ca42f1825e5b228148eff7016396c33b42058cf1307d47035f19a1f75"
+    },
+    "zoom-gpu": {
+      "count": 43,
+      "sha256": "48f61bb6e31ac539e53533b9aae6c4e78eac36ca8eb5e099edc16c2e8abfdade"
+    },
+    "boundary-math": {
+      "count": 1,
+      "sha256": "39084cbe8ee4ccff3d50d8df7b3deec2608a50238bb314b07e039ac9ae0ad543"
+    },
+    "boundary-cpu": {
+      "count": 2,
+      "sha256": "286b5da55759e4a46dc9cd43ac12f367a7e32ff376f58f88217d3e3700c463b4"
+    },
+    "boundary-gpu": {
+      "count": 9,
+      "sha256": "70fd17d6d0f80a534b20c56b849b2ee0d48cdce9cde362b8c95892a330abfef2"
+    },
+    "old-cpu-lib": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "old-gpu-lib": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "old-cross-cpu": {
+      "count": 2,
+      "sha256": "a1b0ea17a68264b456ae365991dd36d1140a619d2f203eef38888ac073ef0c36"
+    },
+    "old-cross-gpu": {
+      "count": 9,
+      "sha256": "0d12be77f0f454bcdb051fa7af57e4a42c763b57770543307b8822040c1c7d99"
+    },
+    "particle": {
+      "count": 45,
+      "sha256": "4be4fc694d97c67d9d78ab2cb040d47675ffe445ab99085ec7c05258ae8199ff"
+    },
+    "tangent-cpu": {
+      "count": 27,
+      "sha256": "3aa8db93d3d7ee6a7e0e434446e2e448070b787b2c1832a3f5570ee14a0f5943"
+    },
+    "tangent-gpu": {
+      "count": 82,
+      "sha256": "7fd5974e2866da3c0f5406e8d449bf349905beb4cca01c5466b915838530e94f"
+    },
+    "zero-cpu": {
+      "count": 7,
+      "sha256": "332ae4a669331f4c1bc269631d45ed65b004ce4434cf2a3a8501075cf20d202f"
+    },
+    "zero-gpu": {
+      "count": 22,
+      "sha256": "39df606ee1177a7ad1f7e705c83829634f2c3ac00b71912a4800a469d88fd6cb"
+    },
+    "view-cpu": {
+      "count": 62,
+      "sha256": "adae8bcb185752cb9b08127d6baa2f15da533eb3967b80b4521b379bbc4fe2a2"
+    },
+    "view-gpu": {
+      "count": 187,
+      "sha256": "f0b18e7da8062e3b673b528ec739a8d49a73414e143aa56a0c3a486b6645e68c"
+    }
+  },
+  "structured_receipt_summary": {
+    "rc": {
+      "zoom-cpu": 0,
+      "zoom-gpu": 0,
+      "boundary-math": 0,
+      "boundary-cpu": 0,
+      "boundary-gpu": 0,
+      "old-cpu-lib": 0,
+      "old-gpu-lib": 0,
+      "old-cross-cpu": 0,
+      "old-cross-gpu": 0,
+      "particle": 0,
+      "tangent-cpu": 0,
+      "tangent-gpu": 0,
+      "zero-cpu": 0,
+      "zero-gpu": 0,
+      "view-cpu": 0,
+      "view-gpu": 0
+    },
+    "old_cpu_lib": [
+      [
+        "96",
+        "0",
+        "0"
+      ]
+    ],
+    "old_gpu_lib": [
+      [
+        "43",
+        "0",
+        "15"
+      ]
+    ],
+    "old_cpu_named": [
+      "frame::tests::orthographic_mesh_view_direction_is_explicit_stable_and_unjittered",
+      "raster::tests::mirrored_model_flips_nonzero_tangent_hand_and_preserves_zero_bits",
+      "raster::tests::textured_particle_center_range_preserves_exact_half_open_edges",
+      "raster::tests::textured_particle_center_range_clips_large_finite_bounds",
+      "raster::tests::line_color_preserves_equal_w_bits_and_constant_channels",
+      "raster::tests::perspective_splat_sort_depth_is_not_the_radius_clamp",
+      "software::tests::cpu_reference_renders_multilight_physical_csm_splats_particles_lines_and_tonemap"
+    ],
+    "old_gpu_named": [
+      "scene::tests::orthographic_mesh_view_flag_preserves_global_eye_and_custom_frame",
+      "gpu_types_v5::tests::v5_uniform_structs_satisfy_wgsl_alignment",
+      "gpu_types_v5::tests::all_v5_wgpu_shaders_pass_naga_validation"
+    ],
+    "view_ray": {
+      "cpu": {
+        "witnesses": 15,
+        "controls": 43,
+        "references": 3,
+        "differing": 0,
+        "status": "confirmed_no_gap",
+        "adapters": []
+      },
+      "gpu": {
+        "witnesses": 45,
+        "controls": 129,
+        "references": 9,
+        "differing": 0,
+        "status": "confirmed_no_gap",
+        "adapters": [
+          [
+            "WebGpuFull",
+            "1",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ],
+          [
+            "WebGpuFull",
+            "4",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ],
+          [
+            "WebGl2Downlevel",
+            "1",
+            "Rgba16Float",
+            "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+          ]
+        ]
+      }
+    }
+  }
+}
