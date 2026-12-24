@@ -6,7 +6,8 @@ use tria::render::{
     CsmSettings, DirectionalLight, HemisphereLight, LightShadow, LightingRig, PointLight,
     RectAreaLight, SpotLight,
 };
-use tria::scene::NodeId;
+use tria::scene::{NodeId, Scene};
+use tria::serialize::SceneDocument;
 use wasm_bindgen::prelude::*;
 
 use crate::{Failure, Result, TriaEngine, direction, finite, nonnegative, positive};
@@ -118,6 +119,54 @@ impl LightIds {
             return true;
         }
         self.all().any(|lamp| lamp.node.is_some())
+    }
+
+    /// Resolve node-following lights into a live rig or a copied scene document.
+    /// Both callers must observe the same placement and collapsed-basis rules.
+    fn resolve_regular_poses(
+        &self,
+        scene: &Scene,
+        directionals: &mut [DirectionalLight],
+        points: &mut [PointLight],
+        spots: &mut [SpotLight],
+        rects: &mut [RectAreaLight],
+    ) -> Result<()> {
+        let place = |node: Option<NodeId>| -> Result<Option<(Vec3, Vec3, [Vec3; 3])>> {
+            let Some(node) = node else { return Ok(None) };
+            let world = scene.world_matrix(node)?;
+            let axis = |v: Vec3| world.transform_vector(v).try_normalize();
+            // A node without extent keeps the last direction.
+            let axes = match (axis(Vec3::X), axis(Vec3::Y), axis(Vec3::Z)) {
+                (Some(x), Some(y), Some(z)) => [x, y, z],
+                _ => return Ok(None),
+            };
+            let position = world.transform_point(Vec3::ZERO).ok_or("no position")?;
+            Ok(Some((position, axes[2] * -1.0, axes)))
+        };
+        for (lamp, light) in self.directionals.iter().zip(directionals) {
+            if let Some((_, forward, _)) = place(lamp.node)? {
+                light.direction = forward * -1.0;
+            }
+        }
+        for (lamp, light) in self.points.iter().zip(points) {
+            if let Some((position, ..)) = place(lamp.node)? {
+                light.position = position;
+            }
+        }
+        for (lamp, light) in self.spots.iter().zip(spots) {
+            if let Some((position, forward, _)) = place(lamp.node)? {
+                (light.position, light.direction) = (position, forward);
+            }
+        }
+        for (lamp, light) in self.rects.iter().zip(rects) {
+            if let Some((position, _, [x, y, z])) = place(lamp.node)? {
+                light.position = position;
+                if let Some(turn) = Quat::from_basis(x, y, z) {
+                    light.orientation = turn;
+                }
+            }
+        }
+        Ok(())
     }
 
     /// An explicit setSun / clearSun (or import) supersedes imported suns.
@@ -567,6 +616,18 @@ impl TriaEngine {
         }
     }
 
+    /// Resolves attached regular lights into the document's own copies, without
+    /// rendering or changing the live rig (including its last-drawn pose).
+    pub(crate) fn resolve_document_lights(&self, doc: &mut SceneDocument) -> Result<()> {
+        self.lights.resolve_regular_poses(
+            &self.stage.scene,
+            &mut doc.directionals,
+            &mut doc.points,
+            &mut doc.spots,
+            &mut doc.rects,
+        )
+    }
+
     /// Puts every light that follows a node where the node is now.
     pub(crate) fn move_lights(&mut self) -> Result<()> {
         if !self.lights.moves() {
@@ -574,41 +635,13 @@ impl TriaEngine {
         }
         let scene = &self.stage.scene;
         let rig = &mut self.stage.lights;
-        let place = |node: Option<NodeId>| -> Result<Option<(Vec3, Vec3, [Vec3; 3])>> {
-            let Some(node) = node else { return Ok(None) };
-            let world = scene.world_matrix(node)?;
-            let axis = |v: Vec3| world.transform_vector(v).try_normalize();
-            // A node without extent keeps the last direction.
-            let axes = match (axis(Vec3::X), axis(Vec3::Y), axis(Vec3::Z)) {
-                (Some(x), Some(y), Some(z)) => [x, y, z],
-                _ => return Ok(None),
-            };
-            let position = world.transform_point(Vec3::ZERO).ok_or("no position")?;
-            Ok(Some((position, axes[2] * -1.0, axes)))
-        };
-        for (lamp, light) in self.lights.directionals.iter().zip(&mut rig.directionals) {
-            if let Some((_, forward, _)) = place(lamp.node)? {
-                light.direction = forward * -1.0;
-            }
-        }
-        for (lamp, light) in self.lights.points.iter().zip(&mut rig.points) {
-            if let Some((position, ..)) = place(lamp.node)? {
-                light.position = position;
-            }
-        }
-        for (lamp, light) in self.lights.spots.iter().zip(&mut rig.spots) {
-            if let Some((position, forward, _)) = place(lamp.node)? {
-                (light.position, light.direction) = (position, forward);
-            }
-        }
-        for (lamp, light) in self.lights.rects.iter().zip(&mut rig.rects) {
-            if let Some((position, _, [x, y, z])) = place(lamp.node)? {
-                light.position = position;
-                if let Some(turn) = Quat::from_basis(x, y, z) {
-                    light.orientation = turn;
-                }
-            }
-        }
+        self.lights.resolve_regular_poses(
+            scene,
+            &mut rig.directionals,
+            &mut rig.points,
+            &mut rig.spots,
+            &mut rig.rects,
+        )?;
         #[cfg(feature = "assets")]
         self.refresh_model_sun();
         Ok(())

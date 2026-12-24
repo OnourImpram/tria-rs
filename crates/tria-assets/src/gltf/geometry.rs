@@ -303,9 +303,12 @@ fn primitive(
         _ => return Err(AssetError::Invalid("incomplete skin attributes")),
     };
 
+    // glTF triangles without authored normals have implicit flat normals.
+    // Validate an authored tangent stream even when it must be ignored.
     let tangents = attr("TANGENT")
         .map(|id| reader.values::<4>(id, Usage::Tangent, count))
         .transpose()?
+        .filter(|_| !flat_normals)
         .map(|data| remap(data, order));
     let mut morph_targets = Vec::with_capacity(p.targets.len());
     let mut geo_morphs = Vec::with_capacity(p.targets.len());
@@ -323,9 +326,12 @@ fn primitive(
         let positions = offset("POSITION")?;
         let normals = offset("NORMAL")?;
         let tangent_deltas = offset("TANGENT")?;
-        if tangents.is_none() && tangent_deltas.is_some() {
+        if attr("TANGENT").is_none() && tangent_deltas.is_some() {
             return Err(AssetError::Invalid("morph tangent without base tangent"));
         }
+        // The discarded base tangent cannot become active via a morph.
+        // Keep the target slot, its name and all other supported offsets.
+        let tangent_deltas = tangent_deltas.filter(|_| !flat_normals);
         geo_morphs.push(GeoMorphTarget {
             name: target_names
                 .get(ti)

@@ -1,0 +1,11 @@
+ac7973b renderer/culling/raster, MeshData, Aabb, Scene, Node and Mat4 exact source match isolated R21 build.
+rustc 1.100.1 (20ddd0171 2026-11-25)
+step=0 camera=0: culled/full and shared/unique, combined/separate, cold/warm exact, draws=6
+step=0 camera=1: culled/full and shared/unique, combined/separate, cold/warm exact, draws=6
+step=1 camera=0: culled/full and shared/unique, combined/separate, cold/warm exact, draws=6
+step=1 camera=1: culled/full and shared/unique, combined/separate, cold/warm exact, draws=6
+step=2 camera=0: culled/full and shared/unique, combined/separate, cold/warm exact, draws=6
+step=2 camera=1: culled/full and shared/unique, combined/separate, cold/warm exact, draws=6
+step=3 camera=0: culled/full and shared/unique, combined/separate, cold/warm exact, draws=4
+step=3 camera=1: culled/full and shared/unique, combined/separate, cold/warm exact, draws=4
+48 exact CPU images and old snapshot preserved

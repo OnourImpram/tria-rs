@@ -1,0 +1,154 @@
+✖ CPU: Uint8Array from another realm creates an exact RGBA subarray (19.959209ms)
+✖ CPU: Uint8Array from another realm updates an exact RGBA subarray (2.623018ms)
+✖ CPU: Uint8ClampedArray from another realm creates an exact RGBA subarray (2.136502ms)
+✖ CPU: Uint8ClampedArray from another realm updates an exact RGBA subarray (1.640212ms)
+✖ CPU: foreign malformed layout and spoofed/non-byte views do not create or change a texture (11.843259ms)
+✖ GPU module: Uint8Array from another realm creates an exact RGBA subarray (12.591761ms)
+✖ GPU module: Uint8Array from another realm updates an exact RGBA subarray (1.336902ms)
+✖ GPU module: Uint8ClampedArray from another realm creates an exact RGBA subarray (0.856976ms)
+✖ GPU module: Uint8ClampedArray from another realm updates an exact RGBA subarray (0.821944ms)
+✖ GPU module: foreign malformed layout and spoofed/non-byte views do not create or change a texture (5.592201ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 0
+ℹ fail 10
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 328.683791
+
+✖ failing tests:
+
+test at packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:31:5
+✖ CPU: Uint8Array from another realm creates an exact RGBA subarray (19.959209ms)
+  TypeError [Error]: `data` is not a Uint8Array or Uint8ClampedArray
+      at readPixels (file:///tria/packages/tria-web/src/images.ts:67:13)
+      at Textures.create (file:///tria/packages/tria-web/src/engine.ts:287:37)
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:45:35)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+
+test at packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:51:5
+✖ CPU: Uint8Array from another realm updates an exact RGBA subarray (2.623018ms)
+  TypeError [Error]: `data` is not a Uint8Array or Uint8ClampedArray
+      at readPixels (file:///tria/packages/tria-web/src/images.ts:67:13)
+      at Textures.update (file:///tria/packages/tria-web/src/engine.ts:311:37)
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:64:33)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:31:5
+✖ CPU: Uint8ClampedArray from another realm creates an exact RGBA subarray (2.136502ms)
+  TypeError [Error]: `data` is not a Uint8Array or Uint8ClampedArray
+      at readPixels (file:///tria/packages/tria-web/src/images.ts:67:13)
+      at Textures.create (file:///tria/packages/tria-web/src/engine.ts:287:37)
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:45:35)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:51:5
+✖ CPU: Uint8ClampedArray from another realm updates an exact RGBA subarray (1.640212ms)
+  TypeError [Error]: `data` is not a Uint8Array or Uint8ClampedArray
+      at readPixels (file:///tria/packages/tria-web/src/images.ts:67:13)
+      at Textures.update (file:///tria/packages/tria-web/src/engine.ts:311:37)
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:64:33)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:76:3
+✖ CPU: foreign malformed layout and spoofed/non-byte views do not create or change a texture (11.843259ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /has 8 bytes, expected 4/. Input:
+
+  'TypeError: `data` is not a Uint8Array or Uint8ClampedArray'
+
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:102:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: `data` is not a Uint8Array or Uint8ClampedArray
+        at readPixels (file:///tria/packages/tria-web/src/images.ts:67:13)
+        at Textures.create (file:///tria/packages/tria-web/src/engine.ts:287:37)
+        at file:///tria/packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:102:40
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:102:16)
+        at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+        at Test.run (node:internal/test_runner/test:1432:25)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7),
+    expected: /has 8 bytes, expected 4/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:31:5
+✖ GPU module: Uint8Array from another realm creates an exact RGBA subarray (12.591761ms)
+  TypeError [Error]: `data` is not a Uint8Array or Uint8ClampedArray
+      at readPixels (file:///tria/packages/tria-web/src/images.ts:67:13)
+      at Textures.create (file:///tria/packages/tria-web/src/engine.ts:287:37)
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:45:35)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:51:5
+✖ GPU module: Uint8Array from another realm updates an exact RGBA subarray (1.336902ms)
+  TypeError [Error]: `data` is not a Uint8Array or Uint8ClampedArray
+      at readPixels (file:///tria/packages/tria-web/src/images.ts:67:13)
+      at Textures.update (file:///tria/packages/tria-web/src/engine.ts:311:37)
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:64:33)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:31:5
+✖ GPU module: Uint8ClampedArray from another realm creates an exact RGBA subarray (0.856976ms)
+  TypeError [Error]: `data` is not a Uint8Array or Uint8ClampedArray
+      at readPixels (file:///tria/packages/tria-web/src/images.ts:67:13)
+      at Textures.create (file:///tria/packages/tria-web/src/engine.ts:287:37)
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:45:35)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:51:5
+✖ GPU module: Uint8ClampedArray from another realm updates an exact RGBA subarray (0.821944ms)
+  TypeError [Error]: `data` is not a Uint8Array or Uint8ClampedArray
+      at readPixels (file:///tria/packages/tria-web/src/images.ts:67:13)
+      at Textures.update (file:///tria/packages/tria-web/src/engine.ts:311:37)
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:64:33)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+
+test at packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:76:3
+✖ GPU module: foreign malformed layout and spoofed/non-byte views do not create or change a texture (5.592201ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /has 8 bytes, expected 4/. Input:
+
+  'TypeError: `data` is not a Uint8Array or Uint8ClampedArray'
+
+      at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:102:16)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: `data` is not a Uint8Array or Uint8ClampedArray
+        at readPixels (file:///tria/packages/tria-web/src/images.ts:67:13)
+        at Textures.create (file:///tria/packages/tria-web/src/engine.ts:287:37)
+        at file:///tria/packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:102:40
+        at getActual (node:assert:611:5)
+        at strict.throws (node:assert:759:24)
+        at TestContext.<anonymous> (file:///tria/packages/tria-web/test/r22-cross-realm-texture-bytes.test.mjs:102:16)
+        at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+        at Test.run (node:internal/test_runner/test:1432:25)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7),
+    expected: /has 8 bytes, expected 4/,
+    operator: 'throws',
+    diff: 'simple'
+  }

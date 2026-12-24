@@ -13,6 +13,18 @@ function isPixels(source: ImageSource): source is PixelSource {
   return "data" in source;
 }
 
+// Read the intrinsic typed-array brand rather than a realm-specific
+// constructor or an object's possibly overwritten Symbol.toStringTag.
+const typedArrayTag = Object.getOwnPropertyDescriptor(
+  Object.getPrototypeOf(Uint8Array.prototype), Symbol.toStringTag,
+)!.get!;
+
+function isByteView(data: unknown): data is Uint8Array | Uint8ClampedArray {
+  if (!ArrayBuffer.isView(data)) return false;
+  const tag = typedArrayTag.call(data);
+  return tag === "Uint8Array" || tag === "Uint8ClampedArray";
+}
+
 /** Size of the picture itself, not of the element that shows it. */
 function sizeOf(source: Drawable): [number, number] {
   if ("videoWidth" in source) return [source.videoWidth, source.videoHeight];
@@ -63,7 +75,7 @@ export function readPixels(source: ImageSource): RgbaBytes {
   if (isPixels(source)) {
     const { width, height, data } = source;
     const pixels = checkImageDimensions(width, height);
-    if (!(data instanceof Uint8Array || data instanceof Uint8ClampedArray)) {
+    if (!isByteView(data)) {
       throw new TypeError("`data` is not a Uint8Array or Uint8ClampedArray");
     }
     // Reject a malformed byte layout before wasm-bindgen copies the buffer.

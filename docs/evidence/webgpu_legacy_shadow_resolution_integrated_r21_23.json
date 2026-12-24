@@ -1,0 +1,554 @@
+{
+  "pass": true,
+  "probeComplete": true,
+  "baseline": false,
+  "browser": "156.0.8078.79",
+  "physicalUniformMismatch": false,
+  "smallAndMinPhysicalExtentEqual": true,
+  "smallAndMinImageEqual": true,
+  "results": [
+    {
+      "shadowMapSize": 0,
+      "label": "WebGPU · 1×",
+      "cast": {
+        "stats": {
+          "instances": 2,
+          "triangles": 4,
+          "drawCalls": 2,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "allocations": [],
+        "packed": [
+          {
+            "bytes": 1600,
+            "split0": 0,
+            "depthBias": 0,
+            "normalBias": 0,
+            "reciprocalResolution": 0,
+            "cascades": 0,
+            "worldTexelSize": 0
+          }
+        ],
+        "samples": [
+          [
+            97,
+            80
+          ],
+          [
+            97,
+            67
+          ],
+          [
+            39,
+            80
+          ]
+        ]
+      },
+      "castImage": {
+        "width": 160,
+        "height": 160,
+        "covered": 13456,
+        "pixels": [
+          [
+            203,
+            203,
+            203,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ]
+        ],
+        "sha256": "59fd0b822b3976010e1836457b779604f4c8b0677f6185e015e0d427561c0c11"
+      },
+      "bare": {
+        "stats": {
+          "instances": 2,
+          "triangles": 4,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "allocations": [],
+        "packed": [
+          {
+            "bytes": 1600,
+            "split0": 0,
+            "depthBias": 0,
+            "normalBias": 0,
+            "reciprocalResolution": 0,
+            "cascades": 0,
+            "worldTexelSize": 0
+          }
+        ],
+        "samples": [
+          [
+            97,
+            80
+          ],
+          [
+            97,
+            67
+          ],
+          [
+            39,
+            80
+          ]
+        ]
+      },
+      "bareImage": {
+        "width": 160,
+        "height": 160,
+        "covered": 13456,
+        "pixels": [
+          [
+            203,
+            203,
+            203,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ]
+        ],
+        "sha256": "59fd0b822b3976010e1836457b779604f4c8b0677f6185e015e0d427561c0c11"
+      },
+      "errors": []
+    },
+    {
+      "shadowMapSize": 8,
+      "label": "WebGPU · 1×",
+      "cast": {
+        "stats": {
+          "instances": 2,
+          "triangles": 4,
+          "drawCalls": 2,
+          "shadowDrawCalls": 1,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "allocations": [
+          {
+            "label": "Tria RG slot 0",
+            "width": 16,
+            "height": 16,
+            "layers": 4,
+            "format": "depth32float",
+            "samples": 1
+          }
+        ],
+        "packed": [
+          {
+            "bytes": 1600,
+            "split0": -1,
+            "depthBias": 0,
+            "normalBias": 0,
+            "reciprocalResolution": 0.0625,
+            "cascades": 1,
+            "worldTexelSize": 0.0312541164457798
+          }
+        ],
+        "samples": [
+          [
+            97,
+            80
+          ],
+          [
+            97,
+            67
+          ],
+          [
+            39,
+            80
+          ]
+        ]
+      },
+      "castImage": {
+        "width": 160,
+        "height": 160,
+        "covered": 13456,
+        "pixels": [
+          [
+            67,
+            67,
+            67,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ]
+        ],
+        "sha256": "aaaecdeeee847eb3e35251b22b85404652867688997e88ab3f89a71d63e7b874"
+      },
+      "bare": {
+        "stats": {
+          "instances": 2,
+          "triangles": 4,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "allocations": [],
+        "packed": [
+          {
+            "bytes": 1600,
+            "split0": 0,
+            "depthBias": 0,
+            "normalBias": 0,
+            "reciprocalResolution": 0,
+            "cascades": 0,
+            "worldTexelSize": 0
+          }
+        ],
+        "samples": [
+          [
+            97,
+            80
+          ],
+          [
+            97,
+            67
+          ],
+          [
+            39,
+            80
+          ]
+        ]
+      },
+      "bareImage": {
+        "width": 160,
+        "height": 160,
+        "covered": 13456,
+        "pixels": [
+          [
+            203,
+            203,
+            203,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ]
+        ],
+        "sha256": "59fd0b822b3976010e1836457b779604f4c8b0677f6185e015e0d427561c0c11"
+      },
+      "errors": []
+    },
+    {
+      "shadowMapSize": 16,
+      "label": "WebGPU · 1×",
+      "cast": {
+        "stats": {
+          "instances": 2,
+          "triangles": 4,
+          "drawCalls": 2,
+          "shadowDrawCalls": 1,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "allocations": [
+          {
+            "label": "Tria RG slot 0",
+            "width": 16,
+            "height": 16,
+            "layers": 4,
+            "format": "depth32float",
+            "samples": 1
+          }
+        ],
+        "packed": [
+          {
+            "bytes": 1600,
+            "split0": -1,
+            "depthBias": 0,
+            "normalBias": 0,
+            "reciprocalResolution": 0.0625,
+            "cascades": 1,
+            "worldTexelSize": 0.0312541164457798
+          }
+        ],
+        "samples": [
+          [
+            97,
+            80
+          ],
+          [
+            97,
+            67
+          ],
+          [
+            39,
+            80
+          ]
+        ]
+      },
+      "castImage": {
+        "width": 160,
+        "height": 160,
+        "covered": 13456,
+        "pixels": [
+          [
+            67,
+            67,
+            67,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ]
+        ],
+        "sha256": "aaaecdeeee847eb3e35251b22b85404652867688997e88ab3f89a71d63e7b874"
+      },
+      "bare": {
+        "stats": {
+          "instances": 2,
+          "triangles": 4,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "allocations": [],
+        "packed": [
+          {
+            "bytes": 1600,
+            "split0": 0,
+            "depthBias": 0,
+            "normalBias": 0,
+            "reciprocalResolution": 0,
+            "cascades": 0,
+            "worldTexelSize": 0
+          }
+        ],
+        "samples": [
+          [
+            97,
+            80
+          ],
+          [
+            97,
+            67
+          ],
+          [
+            39,
+            80
+          ]
+        ]
+      },
+      "bareImage": {
+        "width": 160,
+        "height": 160,
+        "covered": 13456,
+        "pixels": [
+          [
+            203,
+            203,
+            203,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ]
+        ],
+        "sha256": "59fd0b822b3976010e1836457b779604f4c8b0677f6185e015e0d427561c0c11"
+      },
+      "errors": []
+    },
+    {
+      "shadowMapSize": 32,
+      "label": "WebGPU · 1×",
+      "cast": {
+        "stats": {
+          "instances": 2,
+          "triangles": 4,
+          "drawCalls": 2,
+          "shadowDrawCalls": 1,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "allocations": [
+          {
+            "label": "Tria RG slot 0",
+            "width": 32,
+            "height": 32,
+            "layers": 4,
+            "format": "depth32float",
+            "samples": 1
+          }
+        ],
+        "packed": [
+          {
+            "bytes": 1600,
+            "split0": -1,
+            "depthBias": 0,
+            "normalBias": 0,
+            "reciprocalResolution": 0.03125,
+            "cascades": 1,
+            "worldTexelSize": 0.0156270582228899
+          }
+        ],
+        "samples": [
+          [
+            97,
+            80
+          ],
+          [
+            97,
+            67
+          ],
+          [
+            39,
+            80
+          ]
+        ]
+      },
+      "castImage": {
+        "width": 160,
+        "height": 160,
+        "covered": 13456,
+        "pixels": [
+          [
+            67,
+            67,
+            67,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ]
+        ],
+        "sha256": "a97bf0739dd32cd26b02c5583a91c8da405e9ab500975f8e1dbc39148c5e226a"
+      },
+      "bare": {
+        "stats": {
+          "instances": 2,
+          "triangles": 4,
+          "drawCalls": 1,
+          "shadowDrawCalls": 0,
+          "residentMeshes": 1,
+          "residentTextures": 0
+        },
+        "allocations": [],
+        "packed": [
+          {
+            "bytes": 1600,
+            "split0": 0,
+            "depthBias": 0,
+            "normalBias": 0,
+            "reciprocalResolution": 0,
+            "cascades": 0,
+            "worldTexelSize": 0
+          }
+        ],
+        "samples": [
+          [
+            97,
+            80
+          ],
+          [
+            97,
+            67
+          ],
+          [
+            39,
+            80
+          ]
+        ]
+      },
+      "bareImage": {
+        "width": 160,
+        "height": 160,
+        "covered": 13456,
+        "pixels": [
+          [
+            203,
+            203,
+            203,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ],
+          [
+            203,
+            203,
+            203,
+            255
+          ]
+        ],
+        "sha256": "59fd0b822b3976010e1836457b779604f4c8b0677f6185e015e0d427561c0c11"
+      },
+      "errors": []
+    }
+  ]
+}

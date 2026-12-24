@@ -8,7 +8,7 @@ use tria_render::{CompiledGraph, Frame, FrameError, RenderGraphError};
 use wgpu::{Device, Queue, TextureFormat};
 
 use crate::{
-    cache::{Cache, CustomPipelineKey, FrameDataStore},
+    cache::{Cache, CustomPipelineState, FrameDataStore},
     effects::{EffectInputs, EffectKey, Effects},
     gpu_types_v4::PostUniformV4,
     gpu_types_v6::{FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z},
@@ -1152,13 +1152,15 @@ impl Renderer {
                         pass.set_vertex_buffer(1, self.cache.custom_instances.slice(..));
                     }
                     for item in data.custom_draws.iter().filter(|d| !d.transparent) {
-                        let cpipe = self.cache.custom_pipeline(CustomPipelineKey {
-                            hash: item.shader.hash,
-                            transparent: false,
-                            double_sided: item.double_sided,
-                            sample_count: pipe.samples,
-                            format: pipe.hdr_format,
-                        });
+                        let cpipe = self.cache.custom_pipeline(
+                            &item.shader.wgsl,
+                            CustomPipelineState {
+                                transparent: false,
+                                double_sided: item.double_sided,
+                                sample_count: pipe.samples,
+                                format: pipe.hdr_format,
+                            },
+                        );
                         let mesh = self.cache.mesh(item.mesh_key);
                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
                         pass.set_pipeline(cpipe);
@@ -1235,13 +1237,15 @@ impl Renderer {
                         pass.set_vertex_buffer(1, self.cache.custom_instances.slice(..));
                     }
                     for item in data.custom_draws.iter().filter(|d| d.transparent) {
-                        let cpipe = self.cache.custom_pipeline(CustomPipelineKey {
-                            hash: item.shader.hash,
-                            transparent: true,
-                            double_sided: item.double_sided,
-                            sample_count: pipe.samples,
-                            format: pipe.hdr_format,
-                        });
+                        let cpipe = self.cache.custom_pipeline(
+                            &item.shader.wgsl,
+                            CustomPipelineState {
+                                transparent: true,
+                                double_sided: item.double_sided,
+                                sample_count: pipe.samples,
+                                format: pipe.hdr_format,
+                            },
+                        );
                         let mesh = self.cache.mesh(item.mesh_key);
                         let pbg = self.cache.custom_tex_group(item.base_tex_key);
                         pass.set_pipeline(cpipe);

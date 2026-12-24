@@ -598,7 +598,7 @@ fn srgb_encode(c: f32) -> u8 {
     (v.clamp(0.0, 1.0) * 255.0).round() as u8
 }
 
-/// Deterministic 64-bit FNV-1a hash for shader pipeline cache keying.
+/// Deterministic 64-bit FNV-1a fingerprint for shader source metadata.
 fn fnv1a_64(bytes: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for &b in bytes {
@@ -615,7 +615,9 @@ pub struct CustomShaderSource {
     pub wgsl: String,
     /// Human-readable pipeline/debug label.
     pub label: String,
-    /// Deterministic 64-bit hash over `wgsl` bytes for pipeline cache lookup.
+    /// FNV-1a fingerprint of the initial `wgsl` bytes, retained for compatibility.
+    /// This caller-editable metadata is not pipeline identity: the renderer uses
+    /// exact WGSL text, so a stale or colliding hash cannot alias another shader.
     pub hash: u64,
     /// Sixteen scalar `f32` uniform parameters (`array<vec4<f32>, 4>` in `@group(1)`).
     pub uniform_params: [f32; 16],
@@ -2904,9 +2906,19 @@ impl Stage {
         let mut outside: Vec<(T, f32)> = Vec::new();
         let mut checked = CheckedMaterials::default();
         let mut casts_from = [Vec3::ONE * f32::INFINITY, Vec3::ONE * f32::NEG_INFINITY];
+        // Local skin bounds depend on a shared mesh and the exact palette,
+        // not its instance world matrix. Reuse only adjacent eligible poses
+        // within this extraction, never across a public palette edit.
+        let mut shared_pose = None;
+        // Entirely static and small-palette scenes keep the old bounds path.
+        let memo_enabled = self
+            .skin_palettes
+            .iter()
+            .any(|p| p.matrices.len() >= MIN_SHARED_PALETTE);
         visit(&mut |item: T| {
             let (mesh, material) = item.resources();
             if (item.binding().layer_mask & self.layer_mask) == 0 || mesh.indices().is_empty() {
+                shared_pose = None;
                 return Ok(());
             }
             let casts = casts_shadow(mesh, material) && self.node_shadows(item.node()).cast;
@@ -2921,8 +2933,13 @@ impl Stage {
             let pose_sort = transparent && has_positional_pose(mesh, item.morph_weights(), skin);
             let reuse_sort_bounds = pose_sort && transparency_bounds_reuse_culling(mesh, skin);
             let bounds = if cull || casts || reuse_sort_bounds {
-                item.bounds(self)
+                if memo_enabled {
+                    collect_pose_bounds(&item, mesh, self, &mut shared_pose)
+                } else {
+                    item.bounds(self)
+                }
             } else {
+                shared_pose = None;
                 None
             };
             // Reuse pre-expansion culling bounds only when they contain the
@@ -3071,6 +3088,61 @@ trait Item {
     /// Checked normal matrix, `None` for an object that is scaled to nothing, and the world
     /// matrix of the frame before.
     fn matrices(&self, stage: &Stage) -> Result<(Option<Mat4>, Mat4), FrameError>;
+}
+
+/// One exact local pose result, including an unknown extent (`None`). The
+/// entry is stack-local to `Stage::collect`, so neither an uncounted palette
+/// mutation nor a resource/scene edit can leave a stale snapshot cache.
+#[derive(Clone, Copy)]
+struct SharedLocalPose {
+    mesh: *const MeshData,
+    skin: u32,
+    local: Option<Aabb>,
+}
+
+const MIN_SHARED_PALETTE: usize = 8;
+
+fn collect_pose_bounds<T: Item>(
+    item: &T,
+    mesh: &Arc<MeshData>,
+    stage: &Stage,
+    memo: &mut Option<SharedLocalPose>,
+) -> Option<WorldBounds> {
+    let Some(skin) = item.binding().skin_index else {
+        *memo = None;
+        // Settled non-skinned items already have their cached world bounds.
+        return item.bounds(stage);
+    };
+    let palette = stage.skin_palettes.get(skin as usize);
+    let weights = item.morph_weights();
+    // A tiny palette needs little work; nonempty morph weights may differ
+    // even between instances of the same mesh. Preserve the ordinary path
+    // for these, missing/invalid palettes, and independently cleared streams.
+    let local = if weights.is_empty()
+        && palette.is_some_and(|p| p.matrices.len() >= MIN_SHARED_PALETTE)
+        && mesh.joints().is_some()
+        && mesh.weights().is_some()
+    {
+        let ptr = Arc::as_ptr(mesh);
+        match *memo {
+            Some(entry) if entry.mesh == ptr && entry.skin == skin => entry.local,
+            _ => {
+                // Same original conservative union of every joint transform;
+                // do not substitute the active-joint transparency bounds.
+                let local = posed_bounds(mesh, weights, palette);
+                *memo = Some(SharedLocalPose {
+                    mesh: ptr,
+                    skin,
+                    local,
+                });
+                local
+            }
+        }
+    } else {
+        *memo = None;
+        posed_bounds(mesh, weights, palette)
+    };
+    local.map(|local| WorldBounds::new(local, *item.world()))
 }
 
 /// [`Item`] straight from the stage.

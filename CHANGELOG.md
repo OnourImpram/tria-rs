@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Rounds 21–23: precise world synchronization, pipeline identity and selective reuse
+- Add checked, transactional world-space scene/physics synchronization alongside the existing local-space bridge. Stage parent-first poses, preserve local scale, reject singular/sheared/unrepresentable transforms without applying partial changes, and avoid unchanged revision or wake transitions.
+- Reuse exact adjacent shared skin bounds within a single frame extraction for sufficiently large shared palettes, recomputing world bounds per instance. Keep morph and unknown-bound paths conservative and preserve older frame snapshots. Scope timing evidence to the actual repeated-pose fixture, not general rendering speed.
+- Accept genuine cross-realm byte-typed arrays for RGBA texture creation and updates; reject other typed-array brands and forged objects. Actual iframe controls compare exact pixels with same-realm reference data.
+- Resolve node-attached regular light positions and directions into exported document copies without rendering or modifying live lights. Document the export as resolved world-space lighting, not preservation of runtime attachment relationships.
+- Key native custom GPU pipelines by exact WGSL source and complete render state rather than public advisory hashes; retain one source text across pipeline variants. Native full/downlevel software Vulkan gates cover hot reload, intentional hash collisions, opaque/transparent variants and captured frame stability.
+- When glTF triangle normals are omitted, validate but discard authored tangent and tangent-morph streams as required by published glTF 2.0.1. Preserve authored-normal and nontriangle behavior and validate malformed core/Draco accessors.
+- Record paired scaling and timing evidence for implicit-zero mixed morph export and broad-phase active/static workloads, distinguishing measured cases from general performance claims.
+
 ### Rounds 18–21: boundary-equivalent rendering and reliable interactive state
 - Preserve mathematically constant alpha through CPU clipping, triangle interpolation and texture sampling, plus the primary GPU mask threshold. A proven per-mesh flag and exact flat vertex alpha retain the 160-byte draw record across both tiers. No epsilon; genuine varying alpha and already-correct shadow/selection paths unchanged.
 - Treat absent joint or weight stream as rest geometry on GPU, matching the CPU renderer without retiring shared palettes; warm stream edits and reattachment retain correct color and culling.

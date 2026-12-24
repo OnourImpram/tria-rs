@@ -248,6 +248,61 @@ fn core_normal_and_tangent_can_accompany_compressed_position() {
 
 #[cfg(feature = "draco")]
 #[test]
+fn mixed_tangent_without_authored_normals_is_ignored_but_still_validated() {
+    let (mut doc, mut bytes) = unpack(TRIANGLE);
+    let p = &mut doc["meshes"][0]["primitives"][0];
+    p["attributes"].as_object_mut().unwrap().remove("NORMAL");
+    p["extensions"]["KHR_draco_mesh_compression"]["attributes"]
+        .as_object_mut()
+        .unwrap()
+        .remove("NORMAL");
+    attribute(
+        &mut doc,
+        &mut bytes,
+        "TEXCOORD_0",
+        "VEC2",
+        3,
+        5126,
+        &float_bytes(&[0., 0., 1., 0., 0.5, 1.]),
+    );
+    let baseline = load(&doc, &bytes, Limits::default()).unwrap();
+    let tangent = attribute(
+        &mut doc,
+        &mut bytes,
+        "TANGENT",
+        "VEC4",
+        3,
+        5126,
+        &float_bytes(&[-1., 0., 0., 1., -1., 0., 0., 1., -1., 0., 0., 1.]),
+    );
+    let decoded = load(&doc, &bytes, Limits::default()).unwrap();
+    let p = &decoded.meshes[0].primitives[0];
+    let fallback = &baseline.meshes[0].primitives[0];
+    assert!(p.flat_normals);
+    assert!(p.mesh.tangents().is_none());
+    assert_eq!(p.mesh.vertices(), fallback.mesh.vertices());
+    assert_eq!(p.mesh.indices(), fallback.mesh.indices());
+    assert_eq!(p.uv_sets, fallback.uv_sets);
+    let view = doc["accessors"][tangent]["bufferView"].as_u64().unwrap() as usize;
+    for (path, value) in [
+        (format!("/accessors/{tangent}/type"), json!("VEC3")),
+        (format!("/accessors/{tangent}/count"), json!(2)),
+        (format!("/bufferViews/{view}/byteLength"), json!(44)),
+    ] {
+        let mut malformed = doc.clone();
+        *malformed.pointer_mut(&path).unwrap() = value;
+        assert!(
+            load(&malformed, &bytes, Limits::default()).is_err(),
+            "{path}"
+        );
+    }
+    let offset = doc["bufferViews"][view]["byteOffset"].as_u64().unwrap() as usize;
+    bytes[offset..offset + 4].copy_from_slice(&f32::NAN.to_le_bytes());
+    assert!(load(&doc, &bytes, Limits::default()).is_err());
+}
+
+#[cfg(feature = "draco")]
+#[test]
 fn mixed_and_compressed_accessor_metadata_and_bounds_are_checked() {
     let (doc, bytes) = unpack(MIXED);
     let color = doc["meshes"][0]["primitives"][0]["attributes"]["COLOR_0"]

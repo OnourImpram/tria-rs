@@ -704,6 +704,9 @@ impl TriaEngine {
         let mut doc = SceneDocument::from_stage(&self.stage, self.camera)?;
         doc.clear = self.clear_color;
         doc.ambient = self.ambient.unwrap_or(doc.ambient);
+        // Resolve node-following lights in the document only. Export represents
+        // the current world positions even if no frame has been drawn yet.
+        self.resolve_document_lights(&mut doc)?;
         // Model placement may have changed since the last draw. Serialize the
         // current sun direction, not the previous frame's lighting.
         #[cfg(feature = "assets")]

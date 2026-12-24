@@ -1,0 +1,18 @@
+✔ CPU: Uint8Array from another realm creates an exact RGBA subarray (23.446104ms)
+✔ CPU: Uint8Array from another realm updates an exact RGBA subarray (3.955254ms)
+✔ CPU: Uint8ClampedArray from another realm creates an exact RGBA subarray (2.929853ms)
+✔ CPU: Uint8ClampedArray from another realm updates an exact RGBA subarray (3.493766ms)
+✔ CPU: foreign malformed layout and spoofed/non-byte views do not create or change a texture (12.087128ms)
+✔ GPU module: Uint8Array from another realm creates an exact RGBA subarray (15.053747ms)
+✔ GPU module: Uint8Array from another realm updates an exact RGBA subarray (2.956534ms)
+✔ GPU module: Uint8ClampedArray from another realm creates an exact RGBA subarray (1.987858ms)
+✔ GPU module: Uint8ClampedArray from another realm updates an exact RGBA subarray (2.751363ms)
+✔ GPU module: foreign malformed layout and spoofed/non-byte views do not create or change a texture (11.562384ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 401.103462

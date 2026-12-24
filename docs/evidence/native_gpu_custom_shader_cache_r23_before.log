@@ -1,0 +1,37 @@
+   Compiling tria-math v1.0.0 (<repo>/crates/tria-math)
+   Compiling tria-shader v1.0.0 (<repo>/crates/tria-shader)
+   Compiling tria-geometry v1.0.0 (<repo>/crates/tria-geometry)
+   Compiling tria-scene v1.0.0 (<repo>/crates/tria-scene)
+   Compiling tria-audio v1.0.0 (<repo>/crates/tria-audio)
+   Compiling tria-particles v1.0.0 (<repo>/crates/tria-particles)
+   Compiling tria-camera v1.0.0 (<repo>/crates/tria-camera)
+   Compiling tria-render v1.0.0 (<repo>/crates/tria-render)
+   Compiling tria-splats v1.0.0 (<repo>/crates/tria-splats)
+   Compiling tria-animation v1.0.0 (<repo>/crates/tria-animation)
+   Compiling tria-lod v1.0.0 (<repo>/crates/tria-lod)
+   Compiling tria-physics v1.0.0 (<repo>/crates/tria-physics)
+   Compiling tria-shadows v1.0.0 (<repo>/crates/tria-shadows)
+   Compiling tria-extras v1.0.0 (<repo>/crates/tria-extras)
+   Compiling tria-assets v1.0.0 (<repo>/crates/tria-assets)
+   Compiling tria-text v1.0.0 (<repo>/crates/tria-text)
+   Compiling tria-wgpu v1.0.0 (<repo>/crates/tria-wgpu)
+   Compiling tria v1.0.0 (<repo>/crates/tria)
+    Finished `test` profile [unoptimized] target(s) in 12.04s
+     Running tests/r23_custom_shader_cache_probe.rs (<target>/debug/build/tria-wgpu/8e5c178b63a838a3/out/r23_custom_shader_cache_probe-8e5c178b63a838a3)
+
+running 1 test
+test stale_custom_shader_hash_aliases_distinct_source_observed ... actual adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, tier WebGpuFull
+hot reload stale hash 0973c685b16153b8, reused [255, 0, 0, 255], fresh [0, 255, 0, 255], count 1
+explicit cache clear restores complete green image
+deliberate collision actual [[255, 0, 0, 255], [255, 0, 0, 255]], distinct hash control [[255, 0, 0, 255], [0, 255, 0, 255]], counts 1/2
+same WGSL distinct label/params [[255, 0, 0, 255], [0, 255, 0, 255]], one pipeline; shader bytes 194
+identical shader text with different hash hint created 2 pipelines; pixels identical
+actual adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }, tier WebGl2Downlevel
+hot reload stale hash 0973c685b16153b8, reused [255, 0, 0, 255], fresh [0, 255, 0, 255], count 1
+explicit cache clear restores complete green image
+deliberate collision actual [[255, 0, 0, 255], [255, 0, 0, 255]], distinct hash control [[255, 0, 0, 255], [0, 255, 0, 255]], counts 1/2
+same WGSL distinct label/params [[255, 0, 0, 255], [0, 255, 0, 255]], one pipeline; shader bytes 194
+identical shader text with different hash hint created 2 pipelines; pixels identical
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.58s

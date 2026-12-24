@@ -339,6 +339,8 @@ does not rename or rebind the imported material lookup.
 `engine.exportSceneJson()` is a deterministic structural scene document,
 **not a lossless glTF export or a running-session save**. It records the
 hierarchy, transforms, meshes, material parameters, camera and lighting.
+Attached lights are saved at their resolved world pose even before drawing,
+but their node attachments are not preserved by the JSON round trip.
 Image texture bindings and UV transforms, custom shaders, HDR environment
 images, skin and morph deformation, model clips/playback, physics runtime
 bodies/joints, particles, splats and debug lines are not preserved by this

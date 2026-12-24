@@ -64,7 +64,7 @@ use tria_math::{Mat3, Quat, Vec3};
 
 use precision::Wide;
 
-pub use bridge::PhysicsBridge;
+pub use bridge::{BridgeSyncError, PhysicsBridge};
 pub use joint::{Joint, JointError, JointId, JointKind};
 
 /// World-local index of a [`RigidBody`] in a [`PhysicsWorld`].

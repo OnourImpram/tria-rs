@@ -320,8 +320,7 @@ struct GpuTexture {
 }
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-pub(crate) struct CustomPipelineKey {
-    pub hash: u64,
+pub(crate) struct CustomPipelineState {
     pub transparent: bool,
     pub double_sided: bool,
     pub sample_count: u32,
@@ -336,7 +335,9 @@ pub(crate) struct Cache {
     material_groups: MaterialGroups<wgpu::BindGroup>,
     single_tex_groups: HashMap<usize, wgpu::BindGroup>,
     custom_tex_groups: HashMap<usize, wgpu::BindGroup>,
-    custom_pipelines: HashMap<CustomPipelineKey, wgpu::RenderPipeline>,
+    // Exact WGSL text is the outer key: public source.hash may be stale or
+    // collide. Retain one owned text per source across pipeline variants.
+    custom_pipelines: HashMap<String, HashMap<CustomPipelineState, wgpu::RenderPipeline>>,
     samplers: HashMap<SamplerKey, wgpu::Sampler>,
     // Fallback 1x1 textures
     white_view: wgpu::TextureView,
@@ -1053,18 +1054,29 @@ impl Cache {
         transparent: bool,
         double_sided: bool,
     ) -> Result<(), GpuError> {
-        let key = CustomPipelineKey {
-            hash: source.hash,
+        let state = CustomPipelineState {
             transparent,
             double_sided,
             sample_count: pipe.samples,
             format: pipe.hdr_format,
         };
-        if self.custom_pipelines.contains_key(&key) {
-            return Ok(());
+        // Borrow the source text for hits, including additional pipeline
+        // states: neither uniform params nor labels/hints identify a program.
+        if let Some(variants) = self.custom_pipelines.get_mut(source.wgsl.as_str()) {
+            if let Entry::Vacant(entry) = variants.entry(state) {
+                entry.insert(pipe.compile_custom_pipeline(
+                    device,
+                    source,
+                    transparent,
+                    double_sided,
+                )?);
+            }
+        } else {
+            let pipeline =
+                pipe.compile_custom_pipeline(device, source, transparent, double_sided)?;
+            self.custom_pipelines
+                .insert(source.wgsl.clone(), HashMap::from([(state, pipeline)]));
         }
-        let pipeline = pipe.compile_custom_pipeline(device, source, transparent, double_sided)?;
-        self.custom_pipelines.insert(key, pipeline);
         Ok(())
     }
 
@@ -1088,12 +1100,12 @@ impl Cache {
         &self.custom_tex_groups[&key]
     }
 
-    pub fn custom_pipeline(&self, key: CustomPipelineKey) -> &wgpu::RenderPipeline {
-        &self.custom_pipelines[&key]
+    pub fn custom_pipeline(&self, wgsl: &str, state: CustomPipelineState) -> &wgpu::RenderPipeline {
+        &self.custom_pipelines[wgsl][&state]
     }
 
     pub fn cached_custom_pipeline_count(&self) -> usize {
-        self.custom_pipelines.len()
+        self.custom_pipelines.values().map(HashMap::len).sum()
     }
 }
 
@@ -1574,6 +1586,97 @@ mod buffer_growth_tests {
 mod residency_tests {
     use super::*;
     use crate::{Options, Renderer};
+
+    #[test]
+    #[ignore = "requires WebGPU adapter"]
+    fn custom_pipeline_source_is_retained_once_across_state_variants() {
+        const WGSL: &str = r#"
+struct CustomParams { params: array<vec4<f32>, 4>, };
+@group(1) @binding(0) var<uniform> u_params: CustomParams;
+@fragment fn fs_main() -> @location(0) vec4<f32> { return u_params.params[0]; }
+"#;
+        for force_tier1 in [false, true] {
+            let renderer = pollster::block_on(Renderer::headless(Options {
+                force_tier1,
+                ..Default::default()
+            }))
+            .unwrap();
+            let device = renderer.device();
+            let queue = renderer.queue();
+            let pipe = Pipelines::new(
+                device,
+                queue,
+                renderer.format(),
+                renderer.hdr_format(),
+                renderer.sample_count(),
+                renderer.tier(),
+            );
+            let mut cache = Cache::new(device, queue, &pipe, 1).unwrap();
+            let source = CustomShaderSource::new("first label", WGSL);
+            let states = [(false, false), (false, true), (true, false), (true, true)].map(
+                |(transparent, double_sided)| CustomPipelineState {
+                    transparent,
+                    double_sided,
+                    sample_count: pipe.samples,
+                    format: pipe.hdr_format,
+                },
+            );
+            for state in states {
+                cache
+                    .ensure_custom_pipeline(
+                        device,
+                        &pipe,
+                        &source,
+                        state.transparent,
+                        state.double_sided,
+                    )
+                    .unwrap();
+            }
+            let pipelines = states.map(|state| cache.custom_pipeline(WGSL, state).clone());
+            for (i, pipeline) in pipelines.iter().enumerate() {
+                assert!(pipelines[..i].iter().all(|previous| previous != pipeline));
+            }
+            let mut changed_metadata = source.with_uniform_params([0.5; 16]);
+            changed_metadata.label = "second label".to_owned();
+            changed_metadata.hash ^= 1;
+            for (state, pipeline) in states.into_iter().zip(&pipelines) {
+                cache
+                    .ensure_custom_pipeline(
+                        device,
+                        &pipe,
+                        &changed_metadata,
+                        state.transparent,
+                        state.double_sided,
+                    )
+                    .unwrap();
+                assert_eq!(cache.custom_pipeline(WGSL, state), pipeline);
+            }
+            assert_eq!(cache.cached_custom_pipeline_count(), 4);
+            assert_eq!(cache.custom_pipelines.len(), 1);
+            let retained_source_bytes = cache
+                .custom_pipelines
+                .keys()
+                .map(String::len)
+                .sum::<usize>();
+            let retained_source_capacity = cache
+                .custom_pipelines
+                .keys()
+                .map(String::capacity)
+                .sum::<usize>();
+            assert_eq!(retained_source_bytes, WGSL.len());
+            println!(
+                "tier {:?}: four unique blend/cull pipeline states reuse one {}-byte WGSL key ({} byte capacity) despite changed params, label and hash",
+                renderer.tier(),
+                retained_source_bytes,
+                retained_source_capacity
+            );
+            cache.clear();
+            assert_eq!(cache.cached_custom_pipeline_count(), 0);
+            assert!(cache.custom_pipelines.is_empty());
+            let _ = device.poll(wgpu::Maintain::Wait);
+            renderer.check_errors().unwrap();
+        }
+    }
 
     #[test]
     #[ignore = "requires WebGPU adapter"]

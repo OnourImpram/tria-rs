@@ -1686,7 +1686,11 @@ export abstract class EngineBase {
       position: vec3(hit, 4), uv: [hit[7], hit[8]] };
   }
 
-  /** Exports the current scene state as deterministic canonical JSON (`tria::serialize`). */
+  /**
+   * Exports the current scene state as deterministic canonical JSON (`tria::serialize`).
+   * Attached lights are saved at their resolved world pose without drawing;
+   * the node attachments themselves are not serialized.
+   */
   exportSceneJson(): string {
     return this.raw.export_scene_json();
   }

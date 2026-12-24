@@ -311,7 +311,7 @@ separate reference ZIP. No bytes from the third-party model collection are inclu
 
 ## Round 4 asset boundary
 
-CPU tangent morphs preserve the tangent handedness, and GLB export scales the tangent delta with the base tangent normalization. A tangent morph requires a base tangent. Native nearest sampling exports a nearest sampler; the current glTF importer warns and uses linear sampling for non-default filters. A drawable still uses one UV set.
+CPU tangent morphs preserve the tangent handedness, and GLB export scales the tangent delta with the base tangent normalization. A tangent morph requires a declared base tangent. For glTF triangles without authored NORMAL, flat normals are generated and the authored TANGENT and its morph deltas are ignored after validation, as required by glTF 2.0.1. The tangent target slot and other offsets retain their indexing. This does not introduce new tangent synthesis or change nontriangle geometry. Native nearest sampling exports a nearest sampler; the current glTF importer warns and uses linear sampling for non-default filters. A drawable still uses one UV set.
 
 
 ## Round 5 asset correctness

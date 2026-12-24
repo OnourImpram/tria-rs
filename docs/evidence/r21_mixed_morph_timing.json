@@ -1,0 +1,245 @@
+{
+  "scope": "original R20 mixed-morph fixture; optimized release test, 7 alternating runs after 1 warmup of each condition; shared host",
+  "source_base": "3aa82284918f4e63e751b8e425f293297ac88566",
+  "phase_order": [
+    "parse_asset",
+    "create_stage",
+    "cpu_sample",
+    "gpu_rest_switch"
+  ],
+  "timing_unit": "microseconds (integer resolution)",
+  "logical_cpus": 9,
+  "load_average_before": [
+    6.83,
+    6.47,
+    5.89
+  ],
+  "load_average_after": [
+    6.83,
+    6.47,
+    5.89
+  ],
+  "caveat": "Fixture-specific timings only. Small omitted pose times at or below timer resolution are not a defensible speedup ratio. Not process RSS or GPU latency/residency.",
+  "rows": [
+    {
+      "grid_side": 64,
+      "target_count": 16,
+      "static_vertices": 4225,
+      "median_us": {
+        "omitted": [
+          311,
+          14,
+          1,
+          2
+        ],
+        "published_padded": [
+          565,
+          313,
+          217,
+          38
+        ]
+      },
+      "raw_us": {
+        "omitted": [
+          [
+            311,
+            19,
+            1,
+            2
+          ],
+          [
+            198,
+            14,
+            0,
+            1
+          ],
+          [
+            318,
+            14,
+            0,
+            2
+          ],
+          [
+            313,
+            20,
+            1,
+            3
+          ],
+          [
+            316,
+            16,
+            1,
+            3
+          ],
+          [
+            280,
+            14,
+            1,
+            2
+          ],
+          [
+            274,
+            11,
+            0,
+            2
+          ]
+        ],
+        "published_padded": [
+          [
+            551,
+            337,
+            235,
+            38
+          ],
+          [
+            602,
+            362,
+            191,
+            62
+          ],
+          [
+            411,
+            215,
+            126,
+            27
+          ],
+          [
+            355,
+            224,
+            220,
+            39
+          ],
+          [
+            606,
+            313,
+            243,
+            39
+          ],
+          [
+            565,
+            306,
+            193,
+            29
+          ],
+          [
+            758,
+            345,
+            217,
+            32
+          ]
+        ]
+      },
+      "semantics": "pixel and depth exact at all tested CPU and GPU-rest software poses"
+    },
+    {
+      "grid_side": 128,
+      "target_count": 16,
+      "static_vertices": 16641,
+      "median_us": {
+        "omitted": [
+          1109,
+          91,
+          1,
+          3
+        ],
+        "published_padded": [
+          3335,
+          6405,
+          1173,
+          1379
+        ]
+      },
+      "raw_us": {
+        "omitted": [
+          [
+            1070,
+            111,
+            1,
+            3
+          ],
+          [
+            1205,
+            99,
+            1,
+            4
+          ],
+          [
+            1109,
+            46,
+            1,
+            3
+          ],
+          [
+            1046,
+            91,
+            1,
+            4
+          ],
+          [
+            1116,
+            75,
+            1,
+            3
+          ],
+          [
+            1122,
+            182,
+            1,
+            4
+          ],
+          [
+            923,
+            46,
+            0,
+            3
+          ]
+        ],
+        "published_padded": [
+          [
+            3355,
+            6177,
+            1173,
+            1276
+          ],
+          [
+            3269,
+            6003,
+            1206,
+            1561
+          ],
+          [
+            3343,
+            6982,
+            1358,
+            1379
+          ],
+          [
+            3165,
+            6405,
+            1068,
+            1396
+          ],
+          [
+            3335,
+            6764,
+            1169,
+            1301
+          ],
+          [
+            3583,
+            6416,
+            1350,
+            1433
+          ],
+          [
+            2883,
+            5735,
+            1146,
+            1192
+          ]
+        ]
+      },
+      "semantics": "pixel and depth exact at all tested CPU and GPU-rest software poses"
+    }
+  ]
+}

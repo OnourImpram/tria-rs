@@ -417,6 +417,163 @@ fn a_light_follows_its_node_and_leaves_with_it() {
 }
 
 #[test]
+fn attached_light_export_resolves_pose_without_drawing_or_mutating() {
+    let mut e = engine();
+    let root = e
+        .add_node("root", None, None, None, &at([2., 3., 4.]), true)
+        .unwrap();
+    let node = e
+        .add_node("lamp", Some(root), None, None, &at([1., 0., 0.]), true)
+        .unwrap();
+    let directional = e
+        .add_light("directional", &[1., 0., 0., 1., 1., 1., 1.])
+        .unwrap();
+    let point = e.add_light("point", &POINT).unwrap();
+    let spot = e.add_light("spot", &SPOT).unwrap();
+    let rect = e
+        .add_light(
+            "rect",
+            &[0., 0., 0., 0., 0., 0., 1., 1., 1., 1., 2., 1., 2.],
+        )
+        .unwrap();
+    let attached = [directional, point, spot, rect];
+    for id in attached {
+        e.attach_light(id, Some(node)).unwrap();
+    }
+    e.set_light_shadow(point, true, 0.1, 0.01).unwrap();
+    let fixed = e.add_light("point", &POINT).unwrap();
+    let values = |e: &TriaEngine| {
+        [directional, point, spot, rect, fixed].map(|id| e.light_values(id).unwrap())
+    };
+    let live = values(&e);
+    let before = e.export_scene_json().unwrap();
+    let doc = SceneDocument::from_json(&before).unwrap();
+    assert_eq!(doc.directionals[0].direction, Vec3::Z);
+    for position in [
+        doc.points[0].position,
+        doc.spots[0].position,
+        doc.rects[0].position,
+    ] {
+        assert_eq!(position, Vec3::new(3., 3., 4.));
+    }
+    assert_eq!(doc.spots[0].direction, -Vec3::Z);
+    assert_eq!(doc.points[1].position, Vec3::new(1., 2., 3.));
+    assert_eq!(
+        values(&e),
+        live,
+        "export must not change the live light rig"
+    );
+    assert_eq!(e.frame_count, 0);
+    e.render_cpu().unwrap();
+    assert_eq!(e.export_scene_json().unwrap(), before);
+
+    let other = e
+        .add_node("other", None, None, None, &at([5., 6., 7.]), true)
+        .unwrap();
+    e.set_node_parent(node, Some(other), false).unwrap();
+    e.set_node_position(node, 0., 0., 0.).unwrap();
+    let turn = e.euler_rotation(0., FRAC_PI_2, 0., "XYZ").unwrap();
+    e.set_node_rotation(node, turn[0], turn[1], turn[2], turn[3])
+        .unwrap();
+    let live = values(&e);
+    let count = e.frame_count;
+    let before = e.export_scene_json().unwrap();
+    let doc = SceneDocument::from_json(&before).unwrap();
+    for position in [
+        doc.points[0].position,
+        doc.spots[0].position,
+        doc.rects[0].position,
+    ] {
+        assert_eq!(position, Vec3::new(5., 6., 7.));
+    }
+    assert!((doc.directionals[0].direction - Vec3::X).length() < 1e-5);
+    assert!((doc.spots[0].direction + Vec3::X).length() < 1e-5);
+    assert_eq!(values(&e), live);
+    assert_eq!(e.frame_count, count);
+    e.render_cpu().unwrap();
+    assert_eq!(e.export_scene_json().unwrap(), before, "no stale pose");
+    // Keep the same fallback for a collapsed directional basis as a draw.
+    e.set_node_scale(node, 0., 1., 1.).unwrap();
+    e.set_node_position(node, 1., 2., 3.).unwrap();
+    let before = e.export_scene_json().unwrap();
+    e.render_cpu().unwrap();
+    assert_eq!(e.export_scene_json().unwrap(), before);
+
+    e.attach_light(point, None).unwrap();
+    let mut standalone = POINT;
+    standalone[..3].copy_from_slice(&[9., 8., 7.]);
+    e.set_light(point, &standalone).unwrap();
+    e.set_node_scale(node, 1., 1., 1.).unwrap();
+    e.set_node_position(other, -3., -2., -1.).unwrap();
+    let doc = SceneDocument::from_json(&e.export_scene_json().unwrap()).unwrap();
+    assert_eq!(doc.points[0].position, Vec3::new(9., 8., 7.));
+    assert_eq!(doc.points[1].position, Vec3::new(1., 2., 3.));
+    e.remove_node(node).unwrap();
+    assert_eq!(e.light_ids(), [point, fixed]);
+}
+
+#[test]
+fn attached_light_export_roundtrips_pixels_and_rejects_invalid_world() {
+    let mut e = engine();
+    let mut imported = engine();
+    e.clear_sun();
+    e.set_ambient(0., 0., 0.).unwrap();
+    let material = e
+        .set_material(
+            None,
+            "baseColor,roughness,metallic",
+            &[1., 1., 1., 1., 1., 0.],
+        )
+        .unwrap();
+    let sphere = e.primitive_geometry("sphere").unwrap();
+    e.add_node("sphere", None, Some(sphere), Some(material), &STILL, true)
+        .unwrap();
+    let node = e
+        .add_node("lamp", None, None, None, &at([0., 0., 3.]), true)
+        .unwrap();
+    let point = e
+        .add_light("point", &[0., 0., 0., 1., 1., 1., 10., 4.])
+        .unwrap();
+    e.attach_light(point, Some(node)).unwrap();
+    let bright = e.render_cpu().unwrap();
+    e.set_node_position(node, 10., 0., 3.).unwrap();
+    let saved = e.export_scene_json().unwrap();
+    imported.import_scene_json(&saved).unwrap();
+    let dark = e.render_cpu().unwrap();
+    assert_ne!(bright, dark);
+    assert!(
+        imported.render_cpu().unwrap() == dark,
+        "the imported picture used a stale light pose"
+    );
+    assert_eq!(e.export_scene_json().unwrap(), saved);
+
+    let previous = e.light_values(point).unwrap();
+    let count = e.frame_count;
+    let mut large = STILL;
+    large[7..10].fill(1e30);
+    let parent = e.add_node("large", None, None, None, &large, true).unwrap();
+    let child = e
+        .add_node(
+            "overflow",
+            Some(parent),
+            None,
+            None,
+            &at([1e30, 0., 0.]),
+            true,
+        )
+        .unwrap();
+    e.set_node_parent(node, Some(child), false).unwrap();
+    assert!(e.export_scene_json().is_err());
+    assert_eq!(e.frame_count, count);
+    assert_eq!(e.light_values(point).unwrap(), previous);
+    assert_eq!(e.node_parent(node).unwrap(), Some(child));
+    e.set_node_parent(node, None, false).unwrap();
+    e.remove_node(parent).unwrap();
+    assert_eq!(e.export_scene_json().unwrap(), saved);
+    assert_eq!(e.render_cpu().unwrap(), dark);
+}
+
+#[test]
 fn the_tree_moves_hides_finds_and_removes_whole_branches() {
     let mut engine = engine();
     let red = unlit(&mut engine, [1.0, 0.0, 0.0]);

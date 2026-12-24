@@ -1,0 +1,22 @@
+57779cf1b942ebd903a29effa568e4bcd66e529e
+ crates/tria-render/src/frame.rs | 72 ++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 71 insertions(+), 1 deletion(-)
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-render v1.0.0 (/build/tria-r21-render-memo/crates/tria-render)
+    Finished `release` profile [optimized] target(s) in 22.79s
+     Running tests/r21_shared_pose_memo.rs (/build/tria-target-r21-render/release/build/tria-render/5b08171d3ffb4bda/out/r21_shared_pose_memo-5b08171d3ffb4bda)
+
+running 3 tests
+test different_palettes_morphs_and_unknown_bounds_never_alias_shared_memo ... ok
+test shared_pose_culling_and_shadows_match_unique_resources_after_live_edits ... ok
+test shared_pose_extraction_workload ... ignored, local optimized timing only, no CI time assertions
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.05s

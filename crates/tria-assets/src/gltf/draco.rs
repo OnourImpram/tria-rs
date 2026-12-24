@@ -328,8 +328,11 @@ pub(super) fn decode_primitive(
         super::geometry::flat(&mut vertices);
     }
 
+    // Validate both compressed and core tangent declarations/values,
+    // but implicit flat normals require ignoring the authored tangent.
     let tangents = attributes
         .values::<4>("TANGENT", Usage::Tangent)?
+        .filter(|_| !flat_normals)
         .map(|v| remap(v, order));
 
     let colors = if let Some(&index) = p.attributes.get("COLOR_0") {
