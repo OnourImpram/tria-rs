@@ -1,0 +1,59 @@
+name: Scoped raw MASK compatibility Clippy
+
+on:
+  push:
+    branches: ["hezarfen/r30-raw-mask-clippy"]
+  workflow_dispatch:
+
+jobs:
+  scoped-clippy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.101.0
+          components: clippy,rustfmt
+      - run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+      - name: Pin exact source and toolchain
+        shell: bash
+        run: |
+          mkdir -p receipts
+          {
+            rustc -Vv
+            cargo -V
+            cargo clippy -V
+            git rev-parse HEAD HEAD^ HEAD^^ 'HEAD^{tree}' 'HEAD^^{tree}'
+            git diff --name-only HEAD^ HEAD
+          } | tee receipts/source.txt
+          test "$(git rev-parse HEAD^)" = 379cbf7bc41a1f7348baad747228a64f04852dd2
+          test "$(git rev-parse HEAD^^)" = 6af1c24c4b9db0ec494cdd193ef18a7157385981
+          test "$(git rev-parse 'HEAD^^{tree}')" = b5338ec91490e076951c25dfb5e2fa30fab4c963
+          test "$(git rev-parse 'HEAD^1^{tree}')" = f5a382e91cb661a89bfb85b2c75574fa01fc6346
+      - name: Exact scoped strict Clippy
+        shell: bash
+        run: |
+          set +e
+          cargo clippy --locked -p tria-render --all-targets -- -D warnings 2>&1 | tee receipts/render-clippy.log
+          render=${PIPESTATUS[0]}
+          cargo clippy --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --all-targets -- -D warnings 2>&1 | tee receipts/wgpu-clippy.log
+          wgpu=${PIPESTATUS[0]}
+          cargo fmt --all -- --check 2>&1 | tee receipts/render-fmt.log
+          fmt1=${PIPESTATUS[0]}
+          cargo fmt --manifest-path crates/tria-wgpu/Cargo.toml --all -- --check 2>&1 | tee receipts/wgpu-fmt.log
+          fmt2=${PIPESTATUS[0]}
+          printf 'render_clippy=%s\nwgpu_clippy=%s\nrender_fmt=%s\nwgpu_fmt=%s\n' "$render" "$wgpu" "$fmt1" "$fmt2" | tee receipts/rc.txt
+          test "$render" = 0 && test "$wgpu" = 0 && test "$fmt1" = 0 && test "$fmt2" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r30-raw-mask-clippy
+          path: receipts/
+          if-no-files-found: error
