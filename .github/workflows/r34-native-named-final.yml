@@ -1,0 +1,351 @@
+name: R34 exact final native named orthographic splat and prior controls
+on:
+  push:
+    branches: ["hezarfen/r34-native-named-final"]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_TARGET_DIR: target
+      CARGO_TERM_COLOR: never
+      WGPU_BACKEND: vulkan
+      TRIA_R34_REQUIRE_SOFTWARE_VULKAN: "1"
+      TRIA_EWA_REQUIRE_SOFTWARE_VULKAN: "1"
+    steps:
+      - name: Initialize original evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r34-native-named-final"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.101.0
+      - name: Verify helper-only ancestry and detach exact final bound source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r34-native-named-final"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "ec776386c8eb1feddf6d395c3bf2e114313c3489"
+          test "$(git rev-parse 'HEAD^1^{tree}')" = "727e875c65cb1c00dbc0c08e90f29199ea2930cf"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r34-native-named-final.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git switch --detach "ec776386c8eb1feddf6d395c3bf2e114313c3489"
+          test "$(git rev-parse HEAD)" = "ec776386c8eb1feddf6d395c3bf2e114313c3489"
+          test "$(git rev-parse HEAD^{tree})" = "727e875c65cb1c00dbc0c08e90f29199ea2930cf"
+          git diff --quiet
+          git diff --cached --quiet
+          test -z "$(git status --porcelain --untracked-files=no)"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "tracked_worktree_clean=true" >> "$e/source.txt"
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          9b99a53c3040708c0b1c63f5660853500245ae230a8e786b8dc5bb33af176cb0  crates/tria-render/src/frame.rs
+          44373e8439a1b93abf0336a84f7318e373a09da9ed9196f7d0c3f3938f067465  crates/tria-render/src/raster.rs
+          0db99c88eb307527b2b9eaba391a91c41757715d3e2c4311dee4b29a9cb3d8c7  crates/tria-wgpu/src/scene.rs
+          a2332bc997cb37f50b206160935050d2788947c41ece3385408bed546a9800b7  crates/tria-wgpu/tests/r34_raw_splat_orthographic_boundaries.rs
+          4aa8ceb2df7b93ef6729b06aeb922a64d515142bacf78d5c7fc04317e30364b1  crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs
+          823776ba339aab0fbdad32074a9e8df1518a0a0065518235c907f3ff268949a3  crates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs
+          84dc28614e00d4c27322526533519a062665d9998253e19e27a84fff3011f032  crates/tria-wgpu/src/gpu.rs
+          5bd319d9461b790084a2c9600489c2c9feebce6446a888ed179d61515acb8752  crates/tria-wgpu/src/pipeline.rs
+          dee8149955842e7e1a738b88064833cb5d5d194ee6a85b434e5251187211d2b4  crates/tria-splats/src/lib.rs
+          313a92512a3c38ff53235ffc644ef48aef5dfaa86a387f9eb499b52f69470de5  crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          test "$(git rev-parse HEAD:crates/tria-render/src/frame.rs)" = "ae7310f93c1af9901ff64b2f899534c02c4a667a"
+          test "$(git rev-parse HEAD:crates/tria-render/src/raster.rs)" = "25a596f41b1cf7c4646d71bbf205a3dbd43bd95a"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/scene.rs)" = "c0b631524273063606c5d0f64c7ca50de166e740"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r34_raw_splat_orthographic_boundaries.rs)" = "79cd1d5ebfd8ca9a901a03edce4ee1c0a3921540"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs)" = "854576db34f57c2c4d489894dc9926f2e31d3970"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs)" = "9662696ab2a6135495d57af08996b4dda8c595ec"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/gpu.rs)" = "1c4e7b5581c22f5fd6244266b7d245bb07ae3d78"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/pipeline.rs)" = "3033d468be1998905951351462addf30d60a389e"
+          test "$(git rev-parse HEAD:crates/tria-splats/src/lib.rs)" = "8bc042997ba3eb5c3bd7a830c487766906d7fa02"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl)" = "101366a64d9c93bb2cdbde28da8b7ab3bec23eca"
+          git ls-tree HEAD -- crates/tria-render/src/frame.rs crates/tria-render/src/raster.rs crates/tria-wgpu/src/scene.rs crates/tria-wgpu/tests/r34_raw_splat_orthographic_boundaries.rs crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs crates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs crates/tria-wgpu/src/gpu.rs crates/tria-wgpu/src/pipeline.rs crates/tria-splats/src/lib.rs crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl > "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob ae7310f93c1af9901ff64b2f899534c02c4a667a	crates/tria-render/src/frame.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 25a596f41b1cf7c4646d71bbf205a3dbd43bd95a	crates/tria-render/src/raster.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob c0b631524273063606c5d0f64c7ca50de166e740	crates/tria-wgpu/src/scene.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 79cd1d5ebfd8ca9a901a03edce4ee1c0a3921540	crates/tria-wgpu/tests/r34_raw_splat_orthographic_boundaries.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 854576db34f57c2c4d489894dc9926f2e31d3970	crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 9662696ab2a6135495d57af08996b4dda8c595ec	crates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 1c4e7b5581c22f5fd6244266b7d245bb07ae3d78	crates/tria-wgpu/src/gpu.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 3033d468be1998905951351462addf30d60a389e	crates/tria-wgpu/src/pipeline.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 8bc042997ba3eb5c3bd7a830c487766906d7fa02	crates/tria-splats/src/lib.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 101366a64d9c93bb2cdbde28da8b7ab3bec23eca	crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl' "$e/source-fixtures.git-tree.txt"
+          cat "$e/source.txt" "$e/source-fixtures.git-tree.txt"
+          { rustc -Vv; cargo -V; } | tee "$e/toolchain.txt"
+      - name: Pin actual software Vulkan adapter and build dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          e="$RUNNER_TEMP/r34-native-named-final"
+          icd=$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' | sort)
+          test "$(printf '%s\n' "$icd" | sed '/^$/d' | wc -l)" -eq 1
+          mkdir -p -m 700 "$RUNNER_TEMP/tria-r34-corrected-xdg"
+          {
+            echo "VK_DRIVER_FILES=$icd"
+            echo "VK_ICD_FILENAMES=$icd"
+            echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-r34-corrected-xdg"
+          } | tee -a "$GITHUB_ENV" "$e/environment.txt"
+          { uname -a; dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri; sha256sum "$icd"; } >> "$e/environment.txt"
+      - name: Execute nine exact final native runtime commands
+        shell: bash
+        run: |
+          set -o pipefail
+          set +e
+          e="$RUNNER_TEMP/r34-native-named-final"
+          : > "$e/rc.txt"
+          run_case() {
+            name=$1
+            shift
+            "$@" 2>&1 | tee "$e/$name.log"
+            rc=$?
+            printf '%s\n' "$rc" > "$e/$name.exit"
+            printf '%s=%s\n' "$name" "$rc" | tee -a "$e/rc.txt"
+          }
+          run_case zoom-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_zoom cpu_raw_isotropic_splat_obeys_orthographic_zoom -- --exact --nocapture --test-threads=1
+          run_case zoom-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_zoom gpu_raw_isotropic_splat_obeys_orthographic_zoom -- --ignored --exact --nocapture --test-threads=1
+          run_case boundary-math cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_boundaries orthographic_raw_splat_scale_and_finite_footprint_boundaries -- --exact --nocapture --test-threads=1
+          run_case boundary-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_boundaries cpu_orthographic_raw_splat_finite_and_flipped_bounds -- --exact --nocapture --test-threads=1
+          run_case boundary-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_boundaries gpu_orthographic_raw_splat_finite_and_flipped_bounds -- --ignored --exact --nocapture --test-threads=1
+          run_case old-cpu-lib cargo test --locked -p tria-render --all-features --lib -- --nocapture --test-threads=1
+          run_case old-gpu-lib cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib -- --nocapture --test-threads=1
+          run_case old-cross-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r30_splat_raw_mask_interaction cpu_strict_ply_projected_splat_respects_raw_mask_depth -- --exact --nocapture --test-threads=1
+          run_case old-cross-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r30_splat_raw_mask_interaction gpu_strict_ply_projected_splat_respects_raw_mask_depth_and_cache -- --ignored --exact --nocapture --test-threads=1
+          python3 - "$e" <<'PY' 2>&1 | tee "$e/guard.log"
+          import re
+          
+          MODES = {("WebGpuFull", "1"), ("WebGpuFull", "4"), ("WebGl2Downlevel", "1")}
+          WITNESSES = {"uniform_zoom", "translated_zoom", "asymmetric_x_zoom"}
+          CONTROLS = {
+              "unit_projected", "scaled_projected", "legacy_identity", "translated_unit",
+              "projected_uniform", "projected_asymmetric", "clear_camera", "zero_opacity",
+              "opaque_blocker",
+          }
+          BLACK = (0, 0, 0, 255)
+          MODE = r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+          RGBA = r"\[([0-9, ]+)\]"
+          
+          def require(condition, label):
+              if not condition:
+                  raise ValueError(label)
+          
+          def rgba(s):
+              values = tuple(int(v.strip()) for v in s.split(","))
+              require(len(values) == 4 and all(0 <= v <= 255 for v in values), "malformed RGBA")
+              return values
+          
+          def inventory(keys, expected, label):
+              require(len(keys) == len(set(keys)) == len(expected)
+                      and set(keys) == expected, label + " inventory")
+          
+          def classify_orthographic_splat(log, rc, gpu):
+              """Strict actual named baseline classifier; caller preserves original logs."""
+              try:
+                  return _classify_orthographic_splat(log, rc, gpu)
+              except Exception as err:
+                  return {"status": "inconclusive", "exit": rc, "reason": str(err)}
+          
+          def _classify_orthographic_splat(log, rc, gpu):
+              modes = {"GPU %s samples=%s" % (t, s) for t, s in MODES} if gpu else {"CPU"}
+              test = ("gpu" if gpu else "cpu") + "_raw_isotropic_splat_obeys_orthographic_zoom"
+              require(rc in (0, 101), "unexpected Rust command status")
+              require("NOT RUN:" not in log, "explicit NOT RUN")
+              require(re.findall(r"(?m)^test (\w+) \.\.\.", log) == [test], "exact named test inventory")
+              expected_n = len(modes)
+              controls = re.findall(
+                  r"R34_ORTHO_SPLAT_CONTROL " + MODE
+                  + r" case=(\w+) color_diff=(\d+) depth_diff=(\d+|na)"
+                  + r" coverage=(\d+) reference_coverage=(\d+)", log)
+              refs = re.findall(
+                  r"R34_ORTHO_SPLAT_REFERENCE " + MODE
+                  + r" wide_coverage=(\d+) uniform_coverage=(\d+) x_coverage=(\d+)"
+                  + r" wide_x=" + RGBA + r" wide_y=" + RGBA
+                  + r" uniform_x=" + RGBA + r" uniform_y=" + RGBA
+                  + r" x_x=" + RGBA + r" x_y=" + RGBA, log)
+              witnesses = re.findall(
+                  r"R34_ORTHO_SPLAT_WITNESS " + MODE
+                  + r" case=(\w+) reference_diff=(\d+) old_wide_diff=(\d+)"
+                  + r" depth_diff=(\d+|na) coverage=(\d+) reference_coverage=(\d+) wide_coverage=(\d+)"
+                  + r" actual_x=" + RGBA + r" reference_x=" + RGBA
+                  + r" actual_y=" + RGBA + r" reference_y=" + RGBA, log)
+              adapters = re.findall(
+                  r"R34_ORTHO_SPLAT_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14])"
+                  + r" hdr=(\S+) (AdapterInfo \{[^\n]+\})", log)
+              inventory([x[:2] for x in controls], {(m, c) for m in modes for c in CONTROLS}, "control")
+              inventory([x[0] for x in refs], modes, "positive reference")
+              inventory([x[:2] for x in witnesses], {(m, c) for m in modes for c in WITNESSES}, "witness")
+              inventory([x[:2] for x in adapters], MODES if gpu else set(), "actual adapter")
+              for marker, count in (
+                  ("R34_ORTHO_SPLAT_CONTROL", 9 * expected_n),
+                  ("R34_ORTHO_SPLAT_REFERENCE", expected_n),
+                  ("R34_ORTHO_SPLAT_WITNESS", 3 * expected_n),
+                  ("R34_ORTHO_SPLAT_ADAPTER", len(MODES) if gpu else 0),
+              ):
+                  require(log.count(marker + " ") == count, "malformed or extra " + marker)
+              for tier, samples, hdr, info in adapters:
+                  require(hdr == "Rgba16Float" and "device_type: Cpu" in info
+                          and "backend: Vulkan" in info and 'driver: "llvmpipe"' in info,
+                          "actual required software Vulkan adapter/HDR")
+          
+              reference = {}
+              for mode, w, u, x, wx, wy, ux, uy, xx, xy in refs:
+                  w, u, x = map(int, (w, u, x))
+                  wx, wy, ux, uy, xx, xy = map(rgba, (wx, wy, ux, uy, xx, xy))
+                  require(0 < w < x < u <= 4096, "nonempty and distinct reference footprints")
+                  require(wx == wy == xy == BLACK, "wide and X-only orthogonal black probes")
+                  require(all(p[0] > 0 and p[3] == 255 for p in (ux, uy, xx)),
+                          "expanded positive red probes")
+                  reference[mode] = (w, u, x, wx, wy, ux, uy, xx, xy)
+          
+              expected_depth = "na" if gpu else "0"
+              for mode, case, color, depth, cov, ref_cov in controls:
+                  w, u, x, *_ = reference[mode]
+                  cov, ref_cov = map(int, (cov, ref_cov))
+                  require(color == "0" and depth == expected_depth and cov == ref_cov,
+                          "control exact color/depth/coverage")
+                  expected = {
+                      "unit_projected": w, "legacy_identity": w, "translated_unit": w,
+                      "scaled_projected": u, "projected_uniform": u, "projected_asymmetric": x,
+                      "clear_camera": 0, "zero_opacity": 0,
+                  }
+                  if case == "opaque_blocker":
+                      require(0 < cov <= 4096, "nonempty opaque blocker")
+                  else:
+                      require(cov == expected[case], "control reference coverage " + case)
+          
+              observed_fails = {}
+              for mode, case, ref_diff, old_diff, depth, cov, ref_cov, wide_cov, ax, rx, ay, ry in witnesses:
+                  w, u, x, wx, wy, ux, uy, xx, xy = reference[mode]
+                  ref_diff, old_diff, cov, ref_cov, wide_cov = map(int, (ref_diff, old_diff, cov, ref_cov, wide_cov))
+                  ax, rx, ay, ry = map(rgba, (ax, rx, ay, ry))
+                  expected = (x, xx, xy) if case == "asymmetric_x_zoom" else (u, ux, uy)
+                  require(depth == expected_depth and wide_cov == w and (ref_cov, rx, ry) == expected,
+                          "same-backend exact witness reference/depth")
+                  require(0 <= ref_diff <= 4096 and 0 <= old_diff <= 4096 and 0 < cov <= 4096,
+                          "finite nonempty witness markers")
+                  if rc == 0:
+                      require(ref_diff == 0 and old_diff > 0 and cov == ref_cov
+                              and ax == rx and ay == ry, "observed no-gap mismatch")
+                  else:
+                      require(ref_diff > 0 and old_diff == 0 and cov == w
+                              and ax == wx and ay == wy, "not exact predicted orthographic gap")
+                      observed_fails[(mode, case)] = ref_diff
+          
+              expected_diff = 0 if rc == 0 else 3 * expected_n
+              header = "GPU" if gpu else "CPU"
+              summary = (f"R34_ORTHO_SPLAT_SUMMARY {header} witnesses={3 * expected_n}"
+                         f" controls={9 * expected_n} references={expected_n} differing={expected_diff}")
+              require(log.count("R34_ORTHO_SPLAT_SUMMARY ") == 1 and summary in log, "aggregate diagnostic")
+              marker = "R34_ORTHO_RAW_SPLAT_ZOOM_RED"
+              if rc == 0:
+                  require(re.search(r"test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out", log)
+                          and marker not in log and "panicked at" not in log, "named no-gap completion")
+                  status = "observed_no_gap"
+              else:
+                  require(log.count(marker) == 1 and len(re.findall(r"\bpanicked at\b", log)) == 1
+                          and re.search(r"(?m)^\s*left:\s*" + str(expected_diff) + r"\s*$", log)
+                          and re.search(r"(?m)^\s*right:\s*0\s*$", log), "exact terminal expected assertion")
+                  require(re.search(r"test result: FAILED\. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out", log)
+                          and re.search(r"(?m)^\s+" + test + r"\s*$", log), "exact named failure")
+                  failure_rows = re.findall(
+                      r'(?m)^\s+"'+ MODE + r' (\w+) reference_diff=(\d+)",?\s*$', log)
+                  require(len(failure_rows) == expected_diff
+                          and {(m,c): int(d) for m,c,d in failure_rows} == observed_fails,
+                          "terminal failure vector exact rows")
+                  status = "confirmed_guarded_red"
+              return {"status": status, "exit": rc, "reference": refs, "controls": controls,
+                      "witnesses": witnesses, "adapters": adapters, "summary": summary}
+          import pathlib, json, sys
+          root=pathlib.Path(sys.argv[1])
+          rc_lines=(root/"rc.txt").read_text().splitlines()
+          rc={k:int(v) for k,v in (l.split("=",1)for l in rc_lines)}
+          names=("zoom-cpu","zoom-gpu","boundary-math","boundary-cpu","boundary-gpu","old-cpu-lib","old-gpu-lib","old-cross-cpu","old-cross-gpu")
+          assert len(rc_lines)==len(names) and set(rc)==set(names),rc
+          def read(name):return (root/(name+".log")).read_text()
+          zooms={kind:classify_orthographic_splat(read("zoom-"+kind),rc["zoom-"+kind],kind=="gpu") for kind in ("cpu","gpu")}
+          (root/"zoom-classification.json").write_text(json.dumps(zooms,indent=2)+"\n")
+          assert all(z["status"]=="observed_no_gap" and z["exit"]==0 for z in zooms.values()),zooms
+          def log(name):
+              s=read(name)
+              assert "NOT RUN:" not in s and "test result: FAILED" not in s,name
+              return s
+          def results(name):
+              return re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;",log(name))
+          def named(name, test, filtered):
+              s=log(name)
+              assert re.findall(r"(?m)^test (\w+) \.\.\.",s)==[test],(name,"test inventory")
+              assert results(name)==[("1","0","0")],(name,results(name))
+              assert re.search(rf"test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; {filtered} filtered out",s),name
+          named("boundary-math","orthographic_raw_splat_scale_and_finite_footprint_boundaries",2)
+          math_marker="R34_ORTHO_BOUNDARY_MATH canonical=true unit=true flipped=true perspective=true custom=true combined=true jitter=true sigma_overflow=true determinant_overflow=true tiny_finite=true"
+          assert log("boundary-math").count(math_marker)==1
+          boundaries={}
+          for kind in ("cpu","gpu"):
+              name="boundary-"+kind
+              named(name,kind+"_orthographic_raw_splat_finite_and_flipped_bounds",2)
+              s=log(name)
+              modes={"CPU"} if kind=="cpu" else {f"GPU {t} samples={a}"for t,a in MODES}
+              rows=re.findall(r"R34_ORTHO_BOUNDARY "+MODE+r" case=(\w+) color_diff=(\d+) depth_diff=(\d+|na) coverage=(\d+) reference_coverage=(\d+)",s)
+              inventory([x[:2]for x in rows],{(m,c)for m in modes for c in ("determinant_overflow","flipped_zoom")},"boundary")
+              assert s.count("R34_ORTHO_BOUNDARY ")==len(rows)
+              refs={v[0]:(int(v[1]),int(v[2]))for v in zooms[kind]["reference"]}
+              for m,c,d,z,cov,ref in rows:
+                  expected=refs[m][0 if c=="determinant_overflow"else 1]
+                  assert d=="0" and z==("0"if kind=="cpu"else"na") and int(cov)==int(ref)==expected>0,(m,c,d,z,cov,ref,expected)
+              adapter=re.findall(r"R34_ORTHO_BOUNDARY_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\S+) (AdapterInfo \{[^\n]+\})",s)
+              inventory([x[:2]for x in adapter],MODES if kind=="gpu"else set(),"boundary adapter")
+              assert s.count("R34_ORTHO_BOUNDARY_ADAPTER ")==len(adapter)
+              assert all(h=="Rgba16Float"and "device_type: Cpu"in a and "backend: Vulkan"in a and 'driver: "llvmpipe"'in a for _,_,h,a in adapter)
+              boundaries[kind]={"rows":rows,"adapters":adapter}
+          # Core perspective mixed raw/projected sort and whole existing native lib.
+          assert results("old-cpu-lib")==[("92","0","0")],results("old-cpu-lib")
+          assert "perspective_splat_sort_depth_is_not_the_radius_clamp ... ok" in log("old-cpu-lib")
+          # Existing GPU scene/ABI unit controls (adapter-ignored tests intentional;
+          # actual adapter tests run explicitly above and below).
+          assert results("old-gpu-lib")==[("42","0","15")],results("old-gpu-lib")
+          assert "custom_and_splat_vertex_records_match_expected_sizes ... ok" in log("old-gpu-lib")
+          named("old-cross-cpu","cpu_strict_ply_projected_splat_respects_raw_mask_depth",1)
+          cross_cpu=re.findall(r"R30_SPLAT_RAW_MASK_CPU angle=([-\d.]+) exact_rgba_depth=true bare_coverage_equal=true",log("old-cross-cpu"))
+          assert len(cross_cpu)==2 and set(cross_cpu)=={"0.7853982","-0.7853982"},cross_cpu
+          named("old-cross-gpu","gpu_strict_ply_projected_splat_respects_raw_mask_depth_and_cache",1)
+          cross_gpu=re.findall(r"R30_SPLAT_RAW_MASK_GPU (WebGpuFull|WebGl2Downlevel) samples=([14]) angle=([-\d.]+) exact_rgba=true bare_coverage_equal=true lazy=1 repeat=0 retired=0",log("old-cross-gpu"))
+          inventory(cross_gpu,{(t,s,a)for t,s in MODES for a in ("0.7853982","-0.7853982")},"old projected EWA cross")
+          cross_adapters=re.findall(r"R30_SPLAT_RAW_MASK_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) (AdapterInfo \{[^\n]+\})",log("old-cross-gpu"))
+          inventory([x[:2]for x in cross_adapters],MODES,"old cross adapter")
+          assert all("device_type: Cpu"in a and "backend: Vulkan"in a and 'driver: "llvmpipe"'in a for _,_,a in cross_adapters)
+          receipt={"tested_source":"ec776386c8eb1feddf6d395c3bf2e114313c3489","source_tree":"727e875c65cb1c00dbc0c08e90f29199ea2930cf","rc":rc,"zoom":zooms,"boundary_math":math_marker,"boundary":boundaries,"old_cpu_lib":results("old-cpu-lib"),"old_gpu_lib":results("old-gpu-lib"),"old_cross_cpu":cross_cpu,"old_cross_gpu":cross_gpu,"old_cross_adapters":cross_adapters,"scope":"exact bound final native same-backend CPU and actual software Vulkan isotropic orthographic zoom, finite boundaries and prior controls; integrated strict lint/format/distribution separate; no broader covariance, physical GPU/browser parity or performance claim"}
+          (root/"correction-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          assert rc==dict.fromkeys(names,0),rc
+          print("R34_FINAL_ORTHO_SPLAT_CORRECTED_EXACT cpu_witnesses=3 cpu_controls=9 gpu_witnesses=9 gpu_controls=27 references=4")
+          print("R34_FINAL_ORTHO_BOUNDARIES_EXACT math=1 cpu=2 gpu=6")
+          print("R34_FINAL_PRIOR_PROJECTED_CONTROLS_EXACT cpu_lib=92 gpu_lib=42 ignored=15 cross_cpu=2 cross_gpu=6")
+          print("R34_FINAL_NAMED_GATES_GREEN")
+          PY
+          exit $?
+      - name: Hash original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r34-native-named-final"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r34-native-named-final
+          path: ${{ runner.temp }}/r34-native-named-final
+          if-no-files-found: error
+          retention-days: 30
