@@ -1,0 +1,242 @@
+name: R30 final named native render evidence
+
+on:
+  push:
+    branches: ["hezarfen/r30-native-named-final"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  named-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_TARGET_DIR: target
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+      CARGO_TERM_COLOR: never
+      WGPU_BACKEND: vulkan
+      TRIA_EWA_REQUIRE_SOFTWARE_VULKAN: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.101.0
+      - name: Pin exact final source and workflow-only helper
+        shell: bash
+        run: |
+          mkdir -p dist/r30-native-named/ewa-rgba
+          {
+            rustc -Vv
+            cargo -V
+            git rev-parse HEAD HEAD^ 'HEAD^{tree}' 'HEAD^1^{tree}'
+            git diff --name-only HEAD^ HEAD
+          } | tee dist/r30-native-named/source.txt
+          test "$(git rev-parse HEAD^)" = 8a15dc8e8f639b41ebd7b7a6259104af2d0b24c9
+          test "$(git rev-parse 'HEAD^1^{tree}')" = c7677939335651373fbabb54dfa66cfa505ea697
+          test "$(git diff --name-only HEAD^ HEAD)" = "$(printf '%s\n%s' .github/workflows/ci.yml .github/workflows/r30-native-named-evidence.yml)"
+          # Workflow execution continues from the helper, but all subsequent
+          # tested files come from the exact detached, final bound candidate.
+          git switch --detach 8a15dc8e8f639b41ebd7b7a6259104af2d0b24c9
+          test "$(git rev-parse HEAD)" = 8a15dc8e8f639b41ebd7b7a6259104af2d0b24c9
+          test "$(git rev-parse 'HEAD^{tree}')" = c7677939335651373fbabb54dfa66cfa505ea697
+          git diff --quiet
+          git diff --cached --quiet
+          test -z "$(git status --porcelain --untracked-files=no)"
+          {
+            echo "DETACHED EXACT TEST SOURCE"
+            git rev-parse HEAD 'HEAD^{tree}'
+            echo "tracked_worktree_clean=true"
+          } | tee -a dist/r30-native-named/source.txt
+      - name: Configure actual lavapipe adapter and evidence directory
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          icd=$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' | sort)
+          test "$(printf '%s\n' "$icd" | sed '/^$/d' | wc -l)" -eq 1
+          mkdir -p -m 700 "$RUNNER_TEMP/tria-named-xdg"
+          {
+            echo "VK_DRIVER_FILES=$icd"
+            echo "VK_ICD_FILENAMES=$icd"
+            echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-named-xdg"
+            echo "TRIA_EWA_EVIDENCE_DIR=$PWD/dist/r30-native-named/ewa-rgba"
+          } | tee -a "$GITHUB_ENV" dist/r30-native-named/environment.txt
+      - name: Named CPU and actual Vulkan raw MASK and projected EWA gates
+        shell: bash
+        run: |
+          set -o pipefail
+          set +e
+          out=dist/r30-native-named
+          : > "$out/rc.txt"
+          run_case() {
+            name=$1
+            shift
+            "$@" 2>&1 | tee "$out/$name.log"
+            rc=$?
+            printf '%s=%s\n' "$name" "$rc" | tee -a "$out/rc.txt"
+          }
+          run_case raw-cpu cargo test --locked -p tria-render --test r29_raw_mask -- --nocapture --test-threads=1
+          run_case raw-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r29_raw_mask_gpu -- --ignored --nocapture --test-threads=1
+          run_case segments-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r29_raw_mask_segments_gpu -- --ignored --nocapture --test-threads=1
+          run_case ewa-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r30_projected_splat_y_up cpu_projected_anisotropic_conic_uses_y_up -- --exact --nocapture --test-threads=1
+          run_case ewa-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r30_projected_splat_y_up gpu_projected_anisotropic_conic_uses_y_up -- --ignored --exact --nocapture --test-threads=1
+          python3 - <<'PY' 2>&1 | tee "$out/guard.log"
+          import collections
+          import hashlib
+          import json
+          import pathlib
+          import re
+
+          root = pathlib.Path("dist/r30-native-named")
+          counts = {"raw-cpu": 2, "raw-gpu": 1, "segments-gpu": 2, "ewa-cpu": 1, "ewa-gpu": 1}
+          rc = {name: int(value) for name, value in
+                (line.split("=", 1) for line in (root / "rc.txt").read_text().splitlines())}
+          assert rc == dict.fromkeys(counts, 0), rc
+          logs = {name: (root / (name + ".log")).read_text() for name in counts}
+          for name, n in counts.items():
+              log = logs[name]
+              assert "NOT RUN" not in log and "test result: FAILED" not in log, name
+              result = re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;", log)
+              assert result == [(str(n), "0", "0")], (name, result)
+
+          # Exact scoped row gates; libtest may print a test name and actual
+          # rows on separate lines under --nocapture, so don't rely on name ... ok.
+          raw_cpu, raw_gpu, segments = (logs[k] for k in ("raw-cpu", "raw-gpu", "segments-gpu"))
+          shapes = {"Line", "Point", "NearClipped", "NearClippedReversed"}
+          cases = {"factor", "vertex", "product", "fractional product", "zero factor", "zero vertex", "one"}
+          modes = {("WebGpuFull", "1"), ("WebGpuFull", "4"), ("WebGl2Downlevel", "1")}
+          cpu = re.findall(
+              r"R29 CPU (\w+) (.+?) effective=\S+ visible=\((\d+), (\d+)\) lower_equal=\((\d+), (\d+)\) zero_equal=\((\d+), (\d+)\) above=\((\d+), (\d+)\) witness=\((\d+), (\d+)\)",
+              raw_cpu)
+          assert len(cpu) == 28 and {(s, l) for s, l, *_ in cpu} == {
+              (s, l) for s in shapes for l in cases}, cpu
+          for shape, label, *nums in cpu:
+              v, d, *diffs = map(int, nums)
+              assert v > 0 and d > 0 and all(x == 0 for x in diffs), (shape, label, nums)
+
+          gpu = re.findall(
+              r"R29 GPU (WebGpuFull|WebGl2Downlevel) samples=(\d+) (\w+) (.+?) effective=\S+ visible=(\d+) lower_equal=(\d+) zero_equal=(\d+) above=(\d+) witness=(\d+)",
+              raw_gpu)
+          assert len(gpu) == 84 and {(t, n, s, l) for t, n, s, l, *_ in gpu} == {
+              (t, n, s, l) for t, n in modes for s in shapes for l in cases}, gpu
+          for t, n, shape, label, *nums in gpu:
+              v, *diffs = map(int, nums)
+              assert v > 0 and all(x == 0 for x in diffs), (t, n, shape, label, nums)
+
+          gradients = re.findall(
+              r"R29 GPU (WebGpuFull|WebGl2Downlevel) samples=(\d+) (\w+) gradient full=(\d+) mid=(\d+) empty=(\d+)",
+              raw_gpu)
+          assert len(gradients) == 9 and {(t, n, s) for t, n, s, *_ in gradients} == {
+              (t, n, s) for t, n in modes for s in shapes - {"Point"}}, gradients
+          assert all(int(full) > int(mid) > 0 and int(empty) == 0
+                     for *_, full, mid, empty in gradients), gradients
+
+          def adapter_rows(prefix, log, repeats):
+              found = re.findall(prefix + r" (WebGpuFull|WebGl2Downlevel) samples=(\d+) (AdapterInfo \{[^\r\n]+\})", log)
+              assert collections.Counter((t, n) for t, n, _ in found) == {
+                  mode: repeats for mode in modes}, found
+              assert all("device_type: Cpu" in a and "backend: Vulkan" in a and
+                         "llvmpipe" in a.lower() for _, _, a in found), found
+              return found
+
+          raw_adapters = adapter_rows("R29", raw_gpu, 1)
+          segment_adapters = adapter_rows("R29_SEGMENT", segments, 2)
+          high = re.findall(r"R29_SEGMENT_MAX (WebGpuFull|WebGl2Downlevel) samples=(\d+) reverse=(true|false) cutoff=(\S+) difference=(\d+)", segments)
+          low = re.findall(r"R29_SEGMENT_MIN (WebGpuFull|WebGl2Downlevel) samples=(\d+) reverse=(true|false) cutoff=0.4 difference=(\d+)", segments)
+          point = re.findall(r"R29_POINT_SINGLETON (WebGpuFull|WebGl2Downlevel) samples=(\d+) cutoff=(\S+) difference=(\d+)", segments)
+          cache = re.findall(r"R29_SEGMENT_CACHE (WebGpuFull|WebGl2Downlevel) samples=(\d+) lazy_upload=1 reuse=0 retire=0 exact_pose_rgba=true", segments)
+          assert len(high) == 12 and {(t, n, rev, c) for t, n, rev, c, _ in high} == {
+              (t, n, rev, c) for t, n in modes for rev in ("true", "false") for c in ("0.9", "1.0")}
+          assert len(low) == 6 and {(t, n, rev) for t, n, rev, _ in low} == {
+              (t, n, rev) for t, n in modes for rev in ("true", "false")}
+          assert len(point) == 9 and {(t, n, c) for t, n, c, _ in point} == {
+              (t, n, c) for t, n in modes for c in ("0.2", "0.8", "0.8000001")}
+          assert all(int(diff) == 0 for *_, diff in high + low + point)
+          assert len(cache) == 3 and set(cache) == modes
+          print("R30_NAMED_RAW_EXACT cpu=28 gpu=84 gradients=9 max=12 min=6 singleton=9 pose_cache_modes=3")
+
+          # Independently decode actual native EWA raw buffers instead of
+          # treating a passed test count as pixel evidence.
+          ewa_cpu, ewa_gpu = logs["ewa-cpu"], logs["ewa-gpu"]
+          reported = {}
+          def case(angle, iso):
+              return "isotropic" if iso == "true" else ("plus" if float(angle) > 0 else "minus")
+          def add(backend, angle, iso, pixels):
+              key = (backend, case(angle, iso))
+              assert key not in reported, key
+              reported[key] = json.loads(pixels)
+          for angle, iso, pixels in re.findall(r"CPU angle=(\S+) isotropic=(true|false)[^\r\n]* actual=(\[\[[^\r\n]+\]\])", ewa_cpu):
+              add("cpu-native", angle, iso, pixels)
+          for forced, angle, iso, pixels in re.findall(r"force_tier1=(true|false) angle=(\S+) isotropic=(true|false)[^\r\n]* actual=(\[\[[^\r\n]+\]\])", ewa_gpu):
+              add("gpu-tier1" if forced == "true" else "gpu-full", angle, iso, pixels)
+          ewa_adapters = re.findall(r"ADAPTER [^\r\n]*: (AdapterInfo \{[^\r\n]+\})", ewa_gpu)
+          assert len(ewa_adapters) == 2 and all(
+              "device_type: Cpu" in a and "backend: Vulkan" in a and "llvmpipe" in a.lower()
+              for a in ewa_adapters), ewa_adapters
+          expected_keys = {(b, c) for b in ("cpu-native", "gpu-full", "gpu-tier1")
+                           for c in ("isotropic", "plus", "minus")}
+          assert set(reported) == expected_keys, reported
+          directory = root / "ewa-rgba"
+          assert {p.name for p in directory.glob("*.rgba")} == {
+              f"{b}-{c}.rgba" for b, c in expected_keys}
+          scoped = json.loads(pathlib.Path("docs/evidence/r30-projected-splat-y-up-corrected-native.json").read_text())
+          coords = [(32, 32), (37, 27), (37, 37)]
+          ewa = []
+          for backend, name in sorted(expected_keys):
+              data = (directory / f"{backend}-{name}.rgba").read_bytes()
+              assert len(data) == 65 * 65 * 4
+              pixels = [list(data[4 * (y * 65 + x):4 * (y * 65 + x) + 4]) for x, y in coords]
+              assert pixels == reported[(backend, name)], (backend, name, pixels)
+              assert pixels[0][0] > 150 and all(g <= 2 and b <= 2 and a == 255 for _, g, b, a in pixels)
+              if name == "isotropic":
+                  assert pixels[1][0] > 80 and abs(pixels[1][0] - pixels[2][0]) <= 2
+              elif name == "plus":
+                  assert pixels[1][0] > 100 and pixels[2][0] <= 5
+              else:
+                  assert pixels[2][0] > 100 and pixels[1][0] <= 5
+              digest = hashlib.sha256(data).hexdigest()
+              expected = scoped["backends"][backend]["images"][name]
+              ewa.append({"backend": backend, "case": name, "pixels": pixels, "sha256": digest,
+                          "scoped_sha256": expected["sha256"],
+                          "matches_scoped_whole_image": digest == expected["sha256"] and pixels == expected["pixels"]})
+          receipt = {
+              "parent_source": "8a15dc8e8f639b41ebd7b7a6259104af2d0b24c9",
+              "source_tree": "c7677939335651373fbabb54dfa66cfa505ea697",
+              "scope": "named actual software Vulkan and CPU, no browser/WASM or additional full gate",
+              "rc": rc, "test_counts": counts,
+              "raw_cpu_rows": cpu, "raw_gpu_rows": gpu, "gradient_rows": gradients,
+              "segment_max": high, "segment_min": low, "point_singleton": point,
+              "pose_cache": cache, "raw_adapters": raw_adapters, "segment_adapters": segment_adapters,
+              "ewa_adapters": ewa_adapters, "ewa_images": ewa,
+              "ewa_native_orientation_assertions_passed": True,
+              "ewa_scoped_hash_diagnostic": {
+                  "reference_driver": "Mesa 25.2.8-0ubuntu0.24.04.5 llvmpipe LLVM 20.1.2",
+                  "whole_image_matches": sum(x["matches_scoped_whole_image"] for x in ewa),
+                  "total": len(ewa),
+              },
+          }
+          (root / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+          print("R30_NAMED_EWA_NATIVE_ASSERTIONS_GREEN cpu=3 gpu_full=3 gpu_tier1=3")
+          # Separate diagnostic deliberately detects host/driver drift instead
+          # of silently claiming scoped byte equality. Native orientation
+          # assertions above remain strict. Preserve images on a mismatch.
+          if not all(x["matches_scoped_whole_image"] for x in ewa):
+              raise SystemExit("EWA scoped whole-image diagnostic mismatch; native orientation assertions passed, investigate actual adapter/source bytes")
+          print("R30_NAMED_EWA_EXACT cpu=3 gpu_full=3 gpu_tier1=3 scoped_whole_image_matches=9")
+          PY
+          guard=$?
+          exit "$guard"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r30-native-named-final
+          path: dist/r30-native-named/
+          if-no-files-found: error
