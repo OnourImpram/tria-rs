@@ -3112,19 +3112,21 @@ freely, subject to the following restrictions:
 
 THE RUST STANDARD LIBRARY
 
-From rustc 1.100.1 (20ddd0171 2026-11-25). MIT OR Apache-2.0, Unicode-3.0 for its Unicode tables.
+From rustc 1.101.0 (4fe83d837 2026-12-22). MIT OR Apache-2.0, Unicode-3.0 for its Unicode tables.
 Copyright: The Rust Project Developers (see https://thanks.rust-lang.org).
 Unicode tables: Copyright 1991-2024 Unicode, Inc
 
 It contains these crates, some in more versions than one module uses:
 
 cfg-if-1.0.4 | MIT OR Apache-2.0
+cfg-if-1.0.5 | MIT OR Apache-2.0
 dlmalloc-0.2.14 | MIT/Apache-2.0
 hashbrown-0.12.3 | MIT OR Apache-2.0
 hashbrown-0.15.5 | MIT OR Apache-2.0
 hashbrown-0.16.1 | MIT OR Apache-2.0
 hashbrown-0.17.1 | MIT OR Apache-2.0
 memchr-2.8.0 | Unlicense OR MIT
+memchr-2.8.3 | Unlicense OR MIT
 rustc-demangle-0.1.28 | MIT/Apache-2.0
 
 ================================================================================
@@ -3145,6 +3147,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 Rust Standard Library / Apache-2.0.txt
 cfg-if-1.0.4 / LICENSE-APACHE
+cfg-if-1.0.5 / LICENSE-APACHE
 dlmalloc-0.2.14 / LICENSE-APACHE
 hashbrown-0.12.3 / LICENSE-APACHE
 hashbrown-0.15.5 / LICENSE-APACHE
@@ -3273,6 +3276,7 @@ authorization of the copyright holder.
 ================================================================================
 
 cfg-if-1.0.4 / LICENSE-MIT
+cfg-if-1.0.5 / LICENSE-MIT
 dlmalloc-0.2.14 / LICENSE-MIT
 rustc-demangle-0.1.28 / LICENSE-MIT
 
@@ -3338,6 +3342,7 @@ DEALINGS IN THE SOFTWARE.
 ================================================================================
 
 memchr-2.8.0 / LICENSE-MIT
+memchr-2.8.3 / LICENSE-MIT
 
 The MIT License (MIT)
 
@@ -3364,6 +3369,7 @@ THE SOFTWARE.
 ================================================================================
 
 memchr-2.8.0 / UNLICENSE
+memchr-2.8.3 / UNLICENSE
 
 This is free and unencumbered software released into the public domain.
 

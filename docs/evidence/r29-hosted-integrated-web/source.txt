@@ -1,0 +1,26 @@
+60c3be67cfd9aaae261a73c74faa8ff9b64931ac
+754de8a0c9fbaa4f09ad6447ff8e0aa6bcc4561b
+d00abd4f095bb18987c2677f0cef21cb46e8512c
+7d35761c1abe572b8cec897e393353f67b5abb5e
+rustc 1.101.0 (4fe83d837 2026-12-22)
+binary: rustc
+commit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25
+commit-date: 2026-12-22
+host: x86_64-unknown-linux-gnu
+release: 1.101.0
+LLVM version: 23.1.8
+cargo 1.101.0 (6b5fa4792 2026-12-16)
+clippy 0.1.101 (4fe83d837d 2026-12-22)
+v24.22.3
+11.19.1
+Python 3.12.16
+5ec60933e0c32700e29c10dc2cbb4ceff5bf8246eb6bf000b1ee53fce8daa1bf  scripts/package.py
+92e9d9c6eff7ed67db31908f626b8120b0ba569e23638d0b036b0bad93e3329f  scripts/artifact_inputs.py
+641cd95d58a38f8365c8937ed3ec094cee6e0f578a1d3a6ce98285c084a4e661  scripts/crate_bundle.py
+07bb2c6fdd3e10cf1af7140dc5d06b38f9c10337be03cd54e85343a36adc0e41  scripts/test_release_quality.py
+f7fec11335bae4de886f562eb2230415570374be8666f896bd6dd6bafefd5748  docs/RELEASE_VALIDATION.md
+6b0c0ec8f347b14ab4442a435d3dad7689f49d8fdbdc15675219d932ee02087f  crates/tria-physics/src/lib.rs
+0db8ade96d35df46299099884763d60b589501981aaa1d8477d1be57976d5489  crates/tria-physics/src/mesh.rs
+cf3099802a833240fed3410196fd91edf72ef6d09a5e7c638ea07c6e20619b97  crates/tria-wasm/src/models.rs
+629e037fb756072b6f8fe81dbb26f7dc439287a7447db03152e938fad5a358d5  crates/tria-wasm/src/engine_tests.rs
+73dacd881b7270587df7c14d97b894ad20b2bc22f1bc0b275d087c1232864a8f  crates/tria-render/src/local_shadows.rs
