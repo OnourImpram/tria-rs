@@ -719,7 +719,10 @@ impl TriaEngine {
     /// Validates glTF metadata using the native import limits and returns unique
     /// literal external resource names, before any Web transport or scene change.
     pub fn gltf_dependency_names(&self, json: &str) -> Result<Vec<String>> {
-        Ok(inspect_gltf_dependencies(json.as_bytes(), Limits::default())?)
+        Ok(inspect_gltf_dependencies(
+            json.as_bytes(),
+            Limits::default(),
+        )?)
     }
 
     /// Loads a JSON glTF file whose other files are in `files`.
