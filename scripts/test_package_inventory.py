@@ -2,6 +2,9 @@
 import base64
 import gzip
 import io
+import json
+import sys
+import zipfile
 from pathlib import Path
 import subprocess
 import tarfile
@@ -10,6 +13,8 @@ import unittest
 
 from package import artifacts, expected_crates, project, SHARED
 from verify_bundle import manifests
+from artifact_inputs import (input_snapshot, make_binding, file_sha, sha, CONTRACTS,
+                             STUDIO_REPORT, CRATE_REPORT, CRATE_CONTRACT)
 
 
 class DistributionInventoryTests(unittest.TestCase):
@@ -24,6 +29,19 @@ class DistributionInventoryTests(unittest.TestCase):
         self.put('crates/tria/Cargo.toml', b'[package]\nname="tria"\nversion.workspace=true')
         self.put('crates/tria/src/lib.rs', b'pub fn example() {}')
         self.put('additional-root-file.txt', b'tracked outside traditional source groups')
+        self.put('.gitattributes', b'* text=auto eol=lf')
+        self.put('LICENSE-MIT', b'fixture license')
+        self.put('LICENSE-APACHE', b'fixture license')
+        self.put('rust-toolchain.toml', b'[toolchain]\nchannel="stable"')
+        self.put('apps/studio/Cargo.toml', b'[package]\nname="studio"\nversion="1.0.0"\n[dependencies]\ntria={path="../../crates/tria"}')
+        self.put('apps/studio/Cargo.lock', b'version=4')
+        self.put('apps/studio/index.html', b'fixture Studio template')
+        self.put('apps/studio/node_editor.js', b'fixture node editor')
+        self.put('apps/studio/src/lib.rs', b'include_bytes!("../../../crates/tria/fixtures/model.bin");')
+        self.put('crates/tria/fixtures/model.bin', b'fixture model')
+        self.put('docs/STUDIO-LICENSES.txt', b'fixture notices')
+        for name in ('package.py','artifact_inputs.py','verify_bundle.py','studio.py','crate_bundle.py'):
+            self.put('scripts/'+name, (Path(__file__).resolve().parent/name).read_bytes())
 
     def put(self, name, content):
         p = self.root / name
@@ -77,19 +95,121 @@ class DistributionInventoryTests(unittest.TestCase):
         return self.put('dist/Tria-Studio.html', b"<!doctype html>\nconst wasmGz = Uint8Array.from(atob('"
                         + base64.b64encode(payload) + b"'), c=>c.charCodeAt(0));")
 
-    def synthetic_crate(self, package='tria', version='1.0.0', member='Cargo.toml', extras=()):
+    def synthetic_crate(self, package='tria', version='1.0.0', member='Cargo.toml', extras=(), lib=b'pub fn example() {}'):
         p = self.root / 'dist/crates/tria-1.0.0.crate'
         p.parent.mkdir(parents=True, exist_ok=True)
         manifest = f'[package]\nname="{package}"\nversion="{version}"'.encode()
         with tarfile.open(p, 'w:gz') as archive:
             entries = {member: manifest, 'Cargo.toml.orig':manifest, 'LICENSE-MIT':b' ',
-                       'LICENSE-APACHE':b' ', 'README.md':b' ', 'src/lib.rs':b'pub fn example() {}'}
+                       'LICENSE-APACHE':b' ', 'README.md':b' ', 'src/lib.rs':lib, 'fixtures/model.bin':b'fixture model'}
             entries.update({name:b"shared fixture" for name in extras})
             for name, data in entries.items():
                 info = tarfile.TarInfo('tria-1.0.0/' + name)
                 info.size = len(data)
                 archive.addfile(info, io.BytesIO(data))
         return p
+
+    def synthetic_bindings(self, names, mode='fresh_build'):
+        # Explicitly synthetic records to exercise validators, not production
+        # attestations or a substitute for a real Rust/WASM build.
+        def record(kind,outputs):
+            tools={k:'synthetic control' for k in ('cargo','rustc','python','wasm-bindgen','zlib')}
+            options={'contract':CONTRACTS[kind], 'environment_sha256':{}, 'cargo_config_sha256':{}}
+            return make_binding(kind,input_snapshot(self.root,names,kind),outputs,tools,options,mode)
+        studio='dist/Tria-Studio.html'
+        crate='dist/crates/tria-1.0.0.crate'
+        studio_record=record('studio',{studio:file_sha(self.root/studio)})
+        studio_record['embedded_wasm_sha256']=sha(b'\0asm\x01\0\0\0')
+        self.put(STUDIO_REPORT,json.dumps(studio_record,sort_keys=True).encode())
+        crate_record=record('crates',{crate:file_sha(self.root/crate)})
+        report={'binding':crate_record,'sha256':{'tria':crate_record['outputs'][crate]},
+                'archive_includes':'passed','extracted_consumer':'passed',
+                'archive_gates':dict.fromkeys(CRATE_CONTRACT['validation'][2:],'passed')}
+        self.put(CRATE_REPORT,json.dumps(report,sort_keys=True).encode())
+
+    def ready(self):
+        self.git_setup()
+        names={name for name,_ in project(self.root)}
+        self.synthetic_studio()
+        self.synthetic_crate()
+        self.synthetic_bindings(names)
+        return names
+
+    def test_input_inventory_tracks_compile_includes_but_not_evidence_churn(self):
+        self.git_setup()
+        names={name for name,_ in project(self.root)}
+        snapshots={kind:input_snapshot(self.root,names,kind) for kind in ('studio','crates')}
+        self.assertIn('crates/tria/src/lib.rs',snapshots['studio']['files'])
+        self.assertIn('crates/tria/fixtures/model.bin',snapshots['studio']['files'])
+        self.assertIn('apps/studio/Cargo.lock',snapshots['studio']['files'])
+        self.put('docs/evidence/new-check.json',b'{}')
+        subprocess.run(['git','-C',str(self.root),'add','docs/evidence/new-check.json'],check=True)
+        names={name for name,_ in project(self.root)}
+        for kind,snapshot in snapshots.items():
+            self.assertEqual(input_snapshot(self.root,names,kind),snapshot)
+
+    def test_nonliteral_include_needs_explicit_input_policy(self):
+        self.git_setup()
+        names={name for name,_ in project(self.root)}
+        source=self.root/'apps/studio/src/lib.rs'
+        source.write_text('include_str!(concat!("not-a-literal"));')
+        with self.assertRaisesRegex(ValueError,'nonliteral include'):
+            input_snapshot(self.root,names,'studio')
+
+    def test_old_source_and_studio_same_version_artifacts_rejected(self):
+        names=self.ready()
+        self.assertEqual(len(list(artifacts(self.root,names))),4)
+        source=self.root/'crates/tria/src/lib.rs'
+        old=source.read_bytes()
+        source.write_bytes(old+b'\n// updated Rust source')
+        with self.assertRaisesRegex(ValueError,'build inputs changed'):
+            list(artifacts(self.root,names))
+        source.write_bytes(old)
+        template=self.root/'apps/studio/index.html'
+        old=template.read_bytes()
+        template.write_bytes(old+b'<!-- updated Studio template -->')
+        with self.assertRaisesRegex(ValueError,'studio build inputs changed'):
+            list(artifacts(self.root,names))
+        template.write_bytes(old)
+        # The crate-only input set includes tracked example and guide bytes.
+        guide=self.root/'AGENTS.md'
+        guide.write_bytes(guide.read_bytes()+b' updated')
+        with self.assertRaisesRegex(ValueError,'crates build inputs changed'):
+            list(artifacts(self.root,names))
+
+    def test_altered_genuine_container_and_unverified_reuse_rejected(self):
+        names=self.ready()
+        studio=self.root/'dist/Tria-Studio.html'
+        original=studio.read_bytes()
+        studio.write_bytes(original+b'<!-- changed artifact bytes -->')
+        with self.assertRaisesRegex(ValueError,'studio artifact checksum'):
+            list(artifacts(self.root,names))
+        studio.write_bytes(original)
+        crate=self.root/'dist/crates/tria-1.0.0.crate'
+        old_crate=crate.read_bytes()
+        self.synthetic_crate(lib=b'pub fn changed() {}')
+        with self.assertRaisesRegex(ValueError, 'crates artifact checksum'):
+            list(artifacts(self.root,names))
+        crate.write_bytes(old_crate)
+        self.synthetic_bindings(names,mode='reused_wasm_unverified')
+        with self.assertRaisesRegex(ValueError,'studio release requires a fresh build'):
+            list(artifacts(self.root,names))
+
+    def test_exact_repack_with_embedded_bindings(self):
+        names=self.ready()
+        original=self.root/'original.zip'
+        cmd=[sys.executable,str(self.root/'scripts/package.py'),str(original)]
+        subprocess.run(cmd,cwd=self.root,check=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        extracted=self.root/'extracted'
+        with zipfile.ZipFile(original) as archive:
+            archive.extractall(extracted)
+            self.assertIn('tria-rs/'+STUDIO_REPORT,archive.namelist())
+            self.assertIn('tria-rs/'+CRATE_REPORT,archive.namelist())
+        tree=extracted/'tria-rs'
+        repack=self.root/'repacked.zip'
+        subprocess.run([sys.executable,str(tree/'scripts/package.py'),str(repack)],cwd=tree,
+                       check=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        self.assertEqual(file_sha(original),file_sha(repack))
 
     def test_missing_extra_invalid_and_mismatched_artifacts(self):
         self.git_setup()
@@ -102,7 +222,10 @@ class DistributionInventoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Missing or non-regular'):
             list(artifacts(self.root, names))
         self.synthetic_studio()
-        self.assertEqual(len(list(artifacts(self.root, names))), 2)
+        with self.assertRaisesRegex(ValueError, 'Missing or non-regular'):
+            list(artifacts(self.root, names))
+        self.synthetic_bindings(names)
+        self.assertEqual(len(list(artifacts(self.root, names))), 4)
         extra = self.put('dist/crates/tria-stale-0.0.0.crate', b'not actually a crate')
         with self.assertRaisesRegex(ValueError, 'Generated crate inventory mismatch'):
             list(artifacts(self.root, names))
@@ -130,7 +253,8 @@ class DistributionInventoryTests(unittest.TestCase):
         names = {name for name, _ in project(self.root)}
         self.synthetic_studio()
         self.synthetic_crate(extras=SHARED.values())
-        self.assertEqual(len(list(artifacts(self.root, names))), 2)
+        self.synthetic_bindings(names)
+        self.assertEqual(len(list(artifacts(self.root, names))), 4)
         self.synthetic_crate(extras=[*SHARED.values(), 'fixtures/unapproved.glb'])
         with self.assertRaisesRegex(ValueError, 'Unexpected crate members'):
             list(artifacts(self.root, names))

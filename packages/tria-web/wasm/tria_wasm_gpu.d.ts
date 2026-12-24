@@ -416,55 +416,6 @@ export class TriaEngine {
    */
   set_light(id: number, values: Float32Array): void;
   /**
-   * Clip, time and speed of what was played last, or an empty list.
-   */
-  clip_state(id: number): Float64Array;
-  /**
-   * Node that holds everything of a model.
-   */
-  model_root(id: number): number;
-  /**
-   * Stops all clips. The model returns to the pose of the file over `fade` seconds.
-   */
-  stop_clips(id: number, fade: number): void;
-  /**
-   * Clip names in the order of the file.
-   */
-  model_clips(id: number): string[];
-  /**
-   * What the file asked for and the engine left out.
-   */
-  model_warnings(id: number): string[];
-  /**
-   * Changes the time or the speed of what was played last.
-   */
-  set_clip_state(id: number, time: number, speed: number): void;
-  /**
-   * Clip lengths in seconds in the order of the file.
-   */
-  model_durations(id: number): Float32Array;
-  /**
-   * Material ids of a model, in the order of `model_material_names`.
-   */
-  model_materials(id: number): Uint32Array;
-  /**
-   * Material names of the file.
-   */
-  model_material_names(id: number): string[];
-  /**
-   * Loads a binary glTF file and returns the id of the model.
-   */
-  load_glb(bytes: Uint8Array, name: string, lights: boolean): number;
-  /**
-   * Loads a JSON glTF file whose other files are in `files`.
-   */
-  load_gltf(json: string, files: Map<string, Uint8Array>, name: string, lights: boolean): number;
-  /**
-   * Starts a clip and fades all others out over `fade` seconds. A clip that already plays
-   * takes the new settings.
-   */
-  play_clip(id: number, clip: number, mode: string, speed: number, start: number, fade: number): void;
-  /**
    * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
    */
   step_physics(dt: number): number;
@@ -526,6 +477,60 @@ export class TriaEngine {
    * Frees a material. It must not be in use.
    */
   remove_material(id: number): void;
+  /**
+   * Clip, time and speed of what was played last, or an empty list.
+   */
+  clip_state(id: number): Float64Array;
+  /**
+   * Node that holds everything of a model.
+   */
+  model_root(id: number): number;
+  /**
+   * Stops all clips. The model returns to the pose of the file over `fade` seconds.
+   */
+  stop_clips(id: number, fade: number): void;
+  /**
+   * Clip names in the order of the file.
+   */
+  model_clips(id: number): string[];
+  /**
+   * Starts a clip at a precise f64 clock, mapping playback before sampling.
+   * An invalid sample leaves the prior actions and scene pose unchanged.
+   */
+  play_clip_at(id: number, clip: number, mode: string, speed: number, start: number, fade: number): void;
+  /**
+   * What the file asked for and the engine left out.
+   */
+  model_warnings(id: number): string[];
+  /**
+   * Changes the time or the speed of what was played last.
+   */
+  set_clip_state(id: number, time: number, speed: number): void;
+  /**
+   * Clip lengths in seconds in the order of the file.
+   */
+  model_durations(id: number): Float32Array;
+  /**
+   * Material ids of a model, in the order of `model_material_names`.
+   */
+  model_materials(id: number): Uint32Array;
+  /**
+   * Material names of the file.
+   */
+  model_material_names(id: number): string[];
+  /**
+   * Loads a binary glTF file and returns the id of the model.
+   */
+  load_glb(bytes: Uint8Array, name: string, lights: boolean): number;
+  /**
+   * Loads a JSON glTF file whose other files are in `files`.
+   */
+  load_gltf(json: string, files: Map<string, Uint8Array>, name: string, lights: boolean): number;
+  /**
+   * Starts a clip and fades all others out over `fade` seconds. A clip that already plays
+   * takes the new settings. Kept with its original f32-start signature.
+   */
+  play_clip(id: number, clip: number, mode: string, speed: number, start: number, fade: number): void;
   /**
    * Encodes the latest CPU render into a standards-compliant PNG byte buffer.
    */
@@ -742,6 +747,7 @@ export interface InitOutput {
   readonly triaengine_pick_ndc: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_pick_pixel: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_play_clip: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
+  readonly triaengine_play_clip_at: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_post_process_values: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_primitive_geometry: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_project_point: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -802,11 +808,11 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2770: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2761: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1894: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1806: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8326: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1915: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_1827: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2791: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2782: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8347: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

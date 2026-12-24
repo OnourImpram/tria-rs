@@ -101,10 +101,18 @@ jobs:
       - run: python3 scripts/studio.py
       - name: Studio fresh-frame synchronization controls
         run: node scripts/test_studio_capture.cjs
-      - name: Chromium WebGPU 4x MSAA smoke (10 scenes)
+      - name: Chromium WebGPU 4x MSAA smoke (10 scenes, explicit Linux software Vulkan)
         env:
           TRIA_EXPECT_BACKEND: WebGPU
-        run: node scripts/browser-smoke.cjs dist/test-linux-chromium
+          TRIA_CHROMIUM_PROFILE: software-vulkan
+        run: |
+          # CI has no physical GPU; use the same explicit adapter selection as
+          # the browser lifecycle lane rather than relying on ambient ICDs.
+          # Actual composited-pixel, scene distinctness and backend gates remain strict.
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
+          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
+          node scripts/browser-smoke.cjs dist/test-linux-chromium
       - name: Chromium Tier1 WebGL2 smoke (10 scenes)
         env:
           TRIA_HASH: '#webgl2'
@@ -136,12 +144,17 @@ jobs:
           export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
           node scripts/verify-web-sdk-contracts.cjs 2>&1 | tee dist/web-sdk-contracts.log
           node scripts/verify-web-sdk-features.cjs 2>&1 | tee dist/web-sdk-features.log
-      - name: Web package draws on a canvas with WebGPU
+      - name: Web package draws on a canvas with WebGPU (explicit Linux software Vulkan)
         env:
           TRIA_WEB_BACKEND: webgpu
           TRIA_PAGE: web
           TRIA_EXPECT_BACKEND: WebGPU
-        run: node scripts/browser-smoke.cjs dist/test-web-package-webgpu
+          TRIA_CHROMIUM_PROFILE: software-vulkan
+        run: |
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
+          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
+          node scripts/browser-smoke.cjs dist/test-web-package-webgpu
       - name: Web package draws on a canvas with WebGL2
         env:
           TRIA_PAGE: web

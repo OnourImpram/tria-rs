@@ -1519,3 +1519,197 @@ fn packed_trs_preserves_authored_components_and_is_atomic() {
     e.import_scene_json(r#"{"nodes":[]}"#).unwrap();
     assert!(e.update_transforms_batch(&[parent], &next).is_err());
 }
+
+#[cfg(feature = "assets")]
+fn overflowing_morph_gltf() -> (&'static str, Vec<u8>) {
+    // Finite authored cubic tangents exceed the representable range at t=8,
+    // while the independent translation channel is perfectly valid.
+    let values: [f32; 32] = [
+        -0.5, -0.5, 0., 0.5, -0.5, 0., 0., 0.5, 0., 0., 0., 1., 0., 0., 1., 0., 0., 1., 0., 16.,
+        0., 0., 0., 0., 1., 0., 0., 0., 3e38, -3e38, 0., 0.,
+    ];
+    let json = r#"{
+      "asset":{"version":"2.0"},
+      "buffers":[{"uri":"anim.bin","byteLength":128}],
+      "bufferViews":[
+        {"buffer":0,"byteOffset":0,"byteLength":36},
+        {"buffer":0,"byteOffset":36,"byteLength":36},
+        {"buffer":0,"byteOffset":72,"byteLength":8},
+        {"buffer":0,"byteOffset":80,"byteLength":24},
+        {"buffer":0,"byteOffset":104,"byteLength":24}],
+      "accessors":[
+        {"bufferView":0,"type":"VEC3","componentType":5126,"count":3,"min":[-0.5,-0.5,0],"max":[0.5,0.5,0]},
+        {"bufferView":1,"type":"VEC3","componentType":5126,"count":3,"min":[0,0,1],"max":[0,0,1]},
+        {"bufferView":2,"type":"SCALAR","componentType":5126,"count":2,"min":[0],"max":[16]},
+        {"bufferView":3,"type":"VEC3","componentType":5126,"count":2},
+        {"bufferView":4,"type":"SCALAR","componentType":5126,"count":6}],
+      "meshes":[{"weights":[0],"primitives":[{"attributes":{"POSITION":0},"targets":[{"POSITION":1}]}]}],
+      "nodes":[{"name":"Morpher","mesh":0}],
+      "scenes":[{"nodes":[0]}],"scene":0,
+      "animations":[{"name":"Overflow morph",
+        "samplers":[{"input":2,"output":3,"interpolation":"LINEAR"},{"input":2,"output":4,"interpolation":"CUBICSPLINE"}],
+        "channels":[{"sampler":0,"target":{"node":0,"path":"translation"}},{"sampler":1,"target":{"node":0,"path":"weights"}}]}]
+    }"#;
+    (
+        json,
+        values.into_iter().flat_map(f32::to_le_bytes).collect(),
+    )
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn model_animation_clock_maps_f64_before_sampling() {
+    let mut e = engine();
+    let ribbon = include_bytes!("../../tria-assets/fixtures/ribbon.glb");
+    let id = e.load_glb(ribbon, "clock", true).unwrap();
+    let lift = e
+        .find_nodes(Some("Lift".into()), Some(e.model_root(id).unwrap()))
+        .unwrap()[0];
+    let height = |e: &TriaEngine| e.node_values(lift).unwrap()[1];
+    let check = |e: &TriaEngine, time: f64, y: f32| {
+        assert!((e.clip_state(id).unwrap()[1] - time).abs() < 1e-9);
+        assert!((height(e) - y).abs() < 1e-5);
+    };
+
+    e.play_clip_at(id, 0, "repeat", 0., 16_777_216.25, 0.)
+        .unwrap();
+    check(&e, 0.25, 0.25);
+    assert!(!e.update(0.).unwrap());
+    check(&e, 0.25, 0.25);
+    e.set_clip_state(id, 1e100, 0.).unwrap();
+    check(&e, 0., 0.);
+    e.set_clip_state(id, -0.25, 0.).unwrap();
+    check(&e, 0.75, 0.75);
+    let near_end = 1.0 - 2f64.powi(-30);
+    e.set_clip_state(id, near_end, 0.).unwrap();
+    check(&e, near_end, 1.);
+    e.play_clip_at(id, 0, "pingpong", 0., 16_777_217.25, 0.)
+        .unwrap();
+    check(&e, 1.25, 0.75);
+    e.set_clip_state(id, -0.25, 0.).unwrap();
+    check(&e, 1.75, 0.25);
+    e.play_clip_at(id, 0, "once", 0., 1e100, 0.).unwrap();
+    check(&e, 1., 1.);
+    assert!(e.set_clip_state(id, f64::NAN, 0.).is_err());
+    check(&e, 1., 1.);
+    assert!(
+        e.play_clip_at(id, 0, "once", 0., f64::INFINITY, 0.)
+            .is_err()
+    );
+    check(&e, 1., 1.);
+    // The old raw f32-start method remains supported.
+    e.play_clip(id, 0, "repeat", 0., 0.5, 0.).unwrap();
+    check(&e, 0.5, 0.5);
+    e.stop_clips(id, 0.).unwrap();
+
+    // A positive subnormal f32 fade must not jump on update(0).
+    e.play_clip_at(id, 0, "once", 0., 0.75, 1e-40).unwrap();
+    check(&e, 0.75, 0.);
+    assert!(e.update(0.).unwrap());
+    check(&e, 0.75, 0.);
+    assert!(!e.update(1e-6).unwrap());
+    check(&e, 0.75, 0.75);
+    e.stop_clips(id, 0.).unwrap();
+
+    // A legitimate single-frame animation has no advancing clock, even at
+    // extreme finite speed/delta values whose product cannot fit in f32.
+    let still = r#"{"asset":{"version":"2.0"},"buffers":[{"uri":"still.bin","byteLength":16}],
+      "bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":4},{"buffer":0,"byteOffset":4,"byteLength":12}],
+      "accessors":[{"bufferView":0,"type":"SCALAR","componentType":5126,"count":1,"min":[0],"max":[0]},
+      {"bufferView":1,"type":"VEC3","componentType":5126,"count":1}],
+      "nodes":[{"name":"Still"}],"scenes":[{"nodes":[0]}],"scene":0,
+      "animations":[{"samplers":[{"input":0,"output":1}],
+      "channels":[{"sampler":0,"target":{"node":0,"path":"translation"}}]}]}"#;
+    let bytes: Vec<_> = [0.0_f32, 0., 1., 0.]
+        .into_iter()
+        .flat_map(f32::to_le_bytes)
+        .collect();
+    let still = e
+        .gltf_from(still, "still", false, |_| Some(bytes.clone()))
+        .unwrap();
+    let node = e
+        .find_nodes(Some("Still".into()), Some(e.model_root(still).unwrap()))
+        .unwrap()[0];
+    assert_eq!(e.model_durations(still).unwrap(), [0.]);
+    e.play_clip_at(still, 0, "repeat", f32::MAX, 1e100, 0.)
+        .unwrap();
+    assert_eq!(e.clip_state(still).unwrap()[1], 0.);
+    assert!(!e.update(f32::MAX).unwrap());
+    assert_eq!(e.clip_state(still).unwrap()[1], 0.);
+    assert_eq!(e.node_values(node).unwrap()[1], 1.);
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn failed_animation_samples_leave_actions_and_all_model_poses_unchanged() {
+    let mut e = engine();
+    let (json, bytes) = overflowing_morph_gltf();
+    let bad = e
+        .gltf_from(json, "overflow", false, |_| Some(bytes.clone()))
+        .unwrap();
+    let node = e
+        .find_nodes(Some("Morpher".into()), Some(e.model_root(bad).unwrap()))
+        .unwrap()[0];
+    let native = *e.nodes.get(node).unwrap();
+    e.play_clip_at(bad, 0, "once", 0., 0., 0.).unwrap();
+    let state = e.clip_state(bad).unwrap();
+    let old = e.node_values(node).unwrap();
+    let weights = e.stage.node_morph_weights(native).unwrap().to_vec();
+    let rendered = e.render_cpu().unwrap();
+
+    let err = e.set_clip_state(bad, 8., 0.).unwrap_err().0;
+    assert!(err.contains("morph interpolation overflow"), "{err}");
+    assert_eq!(e.clip_state(bad).unwrap(), state);
+    assert_eq!(e.node_values(node).unwrap(), old);
+    assert_eq!(e.stage.node_morph_weights(native).unwrap(), weights);
+    assert_eq!(e.render_cpu().unwrap(), rendered);
+    assert!(
+        !e.update(0.016).unwrap(),
+        "a rejected seek does not poison a paused clip"
+    );
+    assert!(e.play_clip_at(bad, 0, "once", 0., 8., 0.).is_err());
+    assert_eq!(e.clip_state(bad).unwrap(), state);
+    assert_eq!(e.node_values(node).unwrap(), old);
+
+    // A fading-in zero-weight clip is dormant. Its invalid sample is rejected
+    // only when it would contribute; that tick must not advance the fade.
+    e.stop_clips(bad, 0.).unwrap();
+    e.play_clip_at(bad, 0, "once", 0., 8., 1.).unwrap();
+    assert_eq!(e.node_values(node).unwrap(), old);
+    assert!(e.update(0.).unwrap());
+    assert!(e.update(0.1).is_err());
+    assert_eq!(e.node_values(node).unwrap(), old);
+    assert_eq!(e.stage.node_morph_weights(native).unwrap(), weights);
+    assert!(
+        e.update(0.).unwrap(),
+        "failed update left fade weight at zero"
+    );
+    e.stop_clips(bad, 0.).unwrap();
+
+    let good = e
+        .load_glb(
+            include_bytes!("../../tria-assets/fixtures/ribbon.glb"),
+            "good",
+            true,
+        )
+        .unwrap();
+    let lift = e
+        .find_nodes(Some("Lift".into()), Some(e.model_root(good).unwrap()))
+        .unwrap()[0];
+    e.play_clip_at(good, 0, "once", 1., 0., 0.).unwrap();
+    e.play_clip_at(bad, 0, "once", 1., 0., 0.).unwrap();
+    let before_good = e.clip_state(good).unwrap();
+    let before_bad = e.clip_state(bad).unwrap();
+    let old_good = e.node_values(lift).unwrap();
+    let pixels = e.render_cpu().unwrap();
+    assert!(e.update(8.).is_err());
+    assert_eq!(e.clip_state(good).unwrap(), before_good);
+    assert_eq!(e.clip_state(bad).unwrap(), before_bad);
+    assert_eq!(e.node_values(lift).unwrap(), old_good);
+    assert_eq!(e.node_values(node).unwrap(), old);
+    assert_eq!(e.stage.node_morph_weights(native).unwrap(), weights);
+    assert_eq!(e.render_cpu().unwrap(), pixels);
+    e.stop_clips(bad, 0.).unwrap();
+    e.update(0.25).unwrap();
+    assert!((e.node_values(lift).unwrap()[1] - 0.25).abs() < 1e-5);
+}

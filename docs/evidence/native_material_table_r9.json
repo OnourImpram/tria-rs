@@ -1,0 +1,64 @@
+{
+  "source_base": "6153b2c7033150baad4de546798e3af17aeac2b5",
+  "adapter_constraints": {
+    "backend": "Vulkan",
+    "software_ICD": "Mesa lavapipe/llvmpipe",
+    "tiers": [
+      "full 1x",
+      "full 4x MSAA",
+      "forced downlevel"
+    ]
+  },
+  "tests": [
+    {
+      "name": "scene::tests::shared_material_rows_are_exact_and_first_seen_for_every_draw_pass",
+      "passed": true,
+      "scope": "deterministic exact bits, ordered texture binding, alpha/receive flags, transparent sort, line/point/flat, caster, selected/custom and empty fallback"
+    },
+    {
+      "name": "material_interning::shared_and_unique_texture_bindings_draw_identical_full_and_downlevel_pixels",
+      "passed": true,
+      "seconds": 13.59,
+      "scope": "exact full-target GPU pixels, compact vs deliberately separate equal-texture bindings; full 1x,4x and forced downlevel"
+    },
+    {
+      "name": "readback::constant_uv_alpha_masks_agree_across_color_shadow_and_outline_passes",
+      "passed": true,
+      "seconds": 3.62
+    },
+    {
+      "name": "draw::shadow_switches_match",
+      "passed": true,
+      "seconds": 2.47,
+      "mean_channel_difference_of_255": 0.0857
+    },
+    {
+      "name": "post::outlines_follow_the_drawn_shape",
+      "passed": true,
+      "seconds": 2.9,
+      "reported_outline_pixels": {
+        "skin": [
+          533,
+          0
+        ],
+        "morph": [
+          537,
+          0
+        ],
+        "mirror": [
+          583,
+          5
+        ],
+        "shader": [
+          535,
+          0
+        ]
+      }
+    }
+  ],
+  "strict_clippy": {
+    "command": "cargo clippy --offline --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib --tests -- -D warnings",
+    "pass": true,
+    "seconds": 35.91
+  }
+}

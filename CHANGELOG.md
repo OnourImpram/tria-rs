@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Round 9: resource sharing, transactional animation and fresh artifact verification
+- Intern equivalent GPU material records by exact numeric representation plus five ordered texture binding identities, leaving draw order, draw IDs and shader semantics unchanged. In the measured 4,096-instance software WebGPU fixture, material uploads fell from 15,237,360 to 9,120 bytes over 17 fenced frames; all 12 full image hashes and draw statistics matched.
+- Share one immutable GPU-rest mesh payload across instances while retaining independent handles, joint palettes, morph weights and previously captured frames. The synthetic 64-instance fixture uses 219,216 rather than 14,029,824 unique CPU stream bytes.
+- Keep moving kinematic-contact bodies awake before the solver even below the sleep-speed threshold; stationary platforms and moving sensors retain their prior behavior.
+- Make playback clock updates precise before f32 sampling; prepare all active model poses and morph results before committing a tick. Reject invalid play, seek and fade input without partial state mutation.
+- Apply every nonzero morph weight consistently in bounds, CPU rasterization/picking and GPU color and shadow shaders. Tiny weighted large-displacement controls exactly match baked images on both Vulkan tiers.
+- Bind fresh Studio HTML and crate artifacts to source-controlled build-input snapshots, tool options and actual output checksums; distinguish reused/unverified builds from fresh releases. This detects stale local artifacts, not authorship or cryptographic authenticity.
+- Specify the installed software Vulkan ICD explicitly on Linux Chromium WebGPU CI. This does not weaken pixel, backend, distinctness or completion controls; hosted Linux verification still required. Apple WebKit and Windows graphics and pinned Rust 1.88 hosted R8 checks passed.
+
 ### Round 8: stable joints, absolute camera jitter, and less repeated work
 - Solve rank-deficient joint rows and extreme represented mass ranges without discarding valid constraint directions; use scale-conditioned local solves.
 - Set absolute subpixel jitter for GPU presentation, retaining unjittered CPU reference pixels, picking, cluster and shadow camera inputs.

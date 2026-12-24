@@ -15,6 +15,7 @@ import tempfile
 import zipfile
 import tomllib
 from verify_bundle import CONFIG as CONFIG_NAME, MANIFEST, META, parse_manifest, safe, verify_archive
+from artifact_inputs import STUDIO_REPORT, CRATE_REPORT, verify_binding, CRATE_CONTRACT
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = b'[source.crates-io]\nreplace-with = "vendored-sources"\n\n[source.vendored-sources]\ndirectory = "vendor"\n'
@@ -53,7 +54,7 @@ def tracked(root):
 
 
 def is_generated(name):
-    return name == STUDIO or name.startswith(CRATES) or name.startswith('vendor/') or name == CONFIG_NAME
+    return name in (STUDIO, STUDIO_REPORT, CRATE_REPORT) or name.startswith(CRATES) or name.startswith('vendor/') or name == CONFIG_NAME
 
 
 def archive_sources(root):
@@ -145,6 +146,7 @@ def validate_studio(path):
         raise ValueError('Invalid embedded Studio WASM') from exc
     if len(wasm) > 64 * 1024 * 1024 or not wasm.startswith(b'\0asm\x01\0\0\0'):
         raise ValueError('Invalid Studio WASM module')
+    return hashlib.sha256(wasm).hexdigest()
 
 
 def validate_crate(path, expected):
@@ -186,12 +188,31 @@ def artifacts(root, source_names):
         difference = sorted(actual ^ set(expected))
         raise ValueError('Generated crate inventory mismatch: ' + ', '.join(difference[:8]))
     studio = regular(root, STUDIO)
-    validate_studio(studio)
-    yield STUDIO, studio
+    embedded_wasm_sha = validate_studio(studio)
+    crates = {}
     for name, identity in sorted(expected.items()):
         path = regular(root, name)
         validate_crate(path, identity)
-        yield name, path
+        crates[name] = path
+    studio_report = regular(root, STUDIO_REPORT)
+    studio_binding = json.loads(studio_report.read_text(encoding='utf8'))
+    verify_binding(root, source_names, 'studio', studio_binding, {STUDIO: studio})
+    if studio_binding.get('embedded_wasm_sha256') != embedded_wasm_sha:
+        raise ValueError('Studio embedded WASM checksum differs from build binding')
+    crate_report = regular(root, CRATE_REPORT)
+    report = json.loads(crate_report.read_text(encoding='utf8'))
+    gates = {k: 'passed' for k in CRATE_CONTRACT['validation'][2:]}
+    if (not isinstance(report,dict) or report.get('archive_includes') != 'passed' or report.get('extracted_consumer') != 'passed'
+            or report.get('archive_gates') != gates):
+        raise ValueError('Local crate archive validation report is missing completed gates')
+    verify_binding(root, source_names, 'crates', report.get('binding'), crates)
+    declared = {identity[1]: report['binding']['outputs'][name] for name, identity in expected.items()}
+    if report.get('sha256') != declared:
+        raise ValueError('Crate validation hashes differ from build binding')
+    yield STUDIO, studio
+    yield STUDIO_REPORT, studio_report
+    yield CRATE_REPORT, crate_report
+    yield from sorted(crates.items())
 
 
 def external(vendor):

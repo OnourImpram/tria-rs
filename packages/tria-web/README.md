@@ -244,6 +244,23 @@ const pixelArt = engine.textures.create(
 );
 ```
 
+### Model playback clocks and failed samples
+
+For loaded models, `model.play(clip, {time: ...})` and
+`model.time = ...` accept finite clock times in seconds. The clock is
+mapped before evaluating the pose: once mode clamps, repeat wraps at
+the clip duration, and pingpong keeps a two-duration phase and samples
+forward then backward. A zero-duration clip stays at time zero.
+This lets a long-running or externally synchronized timeline seek without
+losing fractional frame times before wrapping.
+
+Animations are sampled before committing their transforms, morph weights,
+and clocks. If an authored interpolation cannot produce a finite valid
+pose, the call throws and leaves the previous model pose and animation
+state intact. If any animation sample in a tick fails, **all** active
+models remain at their prior state. You can stop or seek a valid time rather than
+recovering a partially applied pose.
+
 ## Coming from three.js
 
 Both sides assume a `scene`, a `camera` and a `renderer`, or an `engine` and a `renderer`.

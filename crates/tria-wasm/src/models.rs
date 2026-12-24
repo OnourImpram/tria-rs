@@ -13,7 +13,7 @@ use tria::animation::{Clip, Layer, Mixer, Playback, Sample, Skin};
 use tria::assets::{Animation, Asset, Limits, load_glb, load_gltf_from};
 use tria::math::Mat4;
 use tria::render::{Handle, Material, NodeBinding, SkinPalette, Texture};
-use tria::scene::{Node, NodeId, NodeMap};
+use tria::scene::{Node, NodeId, NodeMap, Scene, Transform};
 use wasm_bindgen::prelude::*;
 
 use crate::{Failure, Result, TriaEngine, geometry::Geometry, nonnegative};
@@ -59,6 +59,7 @@ struct Morph {
 }
 
 /// A clip that plays or fades.
+#[derive(Clone, Copy)]
 struct Action {
     clip: usize,
     /// In f64, so a page that is open for a week still moves smoothly.
@@ -67,28 +68,54 @@ struct Action {
     playback: Playback,
     weight: f32,
     goal: f32,
-    /// Change of the weight per second.
-    rate: f32,
+    /// Change of the weight per second. Even a positive subnormal f32
+    /// fade duration has a finite reciprocal in f64.
+    rate: f64,
 }
 
 impl Action {
-    /// Clip time, which stays small for clips that repeat.
-    fn advance(&mut self, dt: f32, duration: f32) {
-        self.time += f64::from(dt) * f64::from(self.speed);
+    /// Maps a finite clock into the playback phase *before* converting to
+    /// f32 sample time. Repeating clocks never accumulate loss of precision;
+    /// a zero-duration clip has a single pose and no advancing clock.
+    fn clock(time: f64, duration: f32, playback: Playback) -> f64 {
         let duration = f64::from(duration);
-        if duration > 0.0 {
-            self.time = match self.playback {
-                Playback::Once => self.time.clamp(0.0, duration),
-                Playback::Repeat => self.time.rem_euclid(duration),
-                Playback::PingPong => self.time.rem_euclid(2.0 * duration),
-            };
+        if duration == 0.0 {
+            return 0.0;
         }
-        let step = self.rate * dt;
-        self.weight = if self.weight < self.goal {
-            (self.weight + step).min(self.goal)
-        } else {
-            (self.weight - step).max(self.goal)
+        let time = match playback {
+            Playback::Once => time.clamp(0.0, duration),
+            Playback::Repeat => time.rem_euclid(duration),
+            Playback::PingPong => time.rem_euclid(2.0 * duration),
         };
+        // Canonicalize negative zero as well.
+        if time == 0.0 { 0.0 } else { time }
+    }
+
+    /// Fold the pingpong phase only for sampling. The action clock itself
+    /// retains the full two-duration phase so reversing playback works.
+    fn sample_time(&self, duration: f32) -> f32 {
+        let duration = f64::from(duration);
+        let time = if self.playback == Playback::PingPong {
+            duration - (self.time - duration).abs()
+        } else {
+            self.time
+        };
+        time.clamp(0.0, duration) as f32
+    }
+
+    fn advance(&mut self, dt: f32, duration: f32) {
+        self.time = Self::clock(
+            self.time + f64::from(dt) * f64::from(self.speed),
+            duration,
+            self.playback,
+        );
+        let step = self.rate * f64::from(dt);
+        let (weight, goal) = (f64::from(self.weight), f64::from(self.goal));
+        self.weight = if weight < goal {
+            (weight + step).min(goal)
+        } else {
+            (weight - step).max(goal)
+        } as f32;
     }
 
     fn moves(&self, duration: f32) -> bool {
@@ -110,6 +137,96 @@ fn playback(name: &str) -> Result<Playback> {
         _ => Err(Failure(format!(
             "`loop` is \"{name}\", use repeat, once or pingpong"
         ))),
+    }
+}
+
+/// Validated detached pose for a model. The scene is unchanged until both the
+/// transform channels and every morph channel have been sampled successfully.
+struct ModelPose {
+    transforms: Vec<(NodeId, Transform)>,
+    morphs: Vec<(NodeId, Vec<f32>)>,
+}
+
+impl Model {
+    fn sample_pose(&self, scene: &Scene, actions: &[Action]) -> Result<ModelPose> {
+        if actions
+            .iter()
+            .any(|action| !action.weight.is_finite() || action.weight < 0.0)
+        {
+            return Err("invalid animation weight".into());
+        }
+        // Zero-weight layers don't contribute. In particular, don't make a
+        // not-yet-visible fading-in clip fail because its pose can't be sampled.
+        let active: Vec<_> = actions
+            .iter()
+            .filter(|a| a.weight > 0.0)
+            .map(|action| {
+                (
+                    action,
+                    action.sample_time(self.clips[action.clip].0.duration),
+                )
+            })
+            .collect();
+        let layers: Vec<Layer<'_>> = active
+            .iter()
+            .filter_map(|(action, time)| {
+                Some(Layer {
+                    clip: self.clips[action.clip].1.as_ref()?,
+                    time: *time,
+                    // The phase has already been mapped in f64. Clamping here
+                    // avoids wrapping a near-end sample rounded to the last key.
+                    playback: Playback::Once,
+                    weight: action.weight,
+                })
+            })
+            .collect();
+        let sampled = self.mixer.sample(&layers)?;
+        // Group the ordered channels into complete local transforms, retaining
+        // properties the clips do not animate. Validate before committing and
+        // write each live scene node only once.
+        let mut transforms: Vec<(NodeId, Transform)> = Vec::new();
+        for (id, _, sample) in sampled.channels() {
+            let Some(node) = scene.node(id) else {
+                continue;
+            };
+            if transforms.last().is_none_or(|(last, _)| *last != id) {
+                transforms.push((id, *node.transform()));
+            }
+            let local = &mut transforms.last_mut().expect("just staged").1;
+            match sample {
+                Sample::Translation(v) => local.set_translation(v),
+                Sample::Rotation(q) => local.set_rotation(q),
+                Sample::Scale(v) => local.set_scale(v),
+            }
+        }
+        if transforms.iter().any(|(_, local)| local.matrix().is_none()) {
+            return Err("invalid animation pose".into());
+        }
+
+        let total: f64 = active.iter().map(|(a, _)| f64::from(a.weight)).sum();
+        let left = (1.0 - total).max(0.0);
+        let mut morphs = Vec::with_capacity(self.morphs.len());
+        for morph in &self.morphs {
+            let mut blend: Vec<f64> = morph.rest.iter().map(|&w| f64::from(w) * left).collect();
+            for (action, time) in &active {
+                let animation = &self.clips[action.clip].0;
+                let sampled = animation.weights(morph.source, *time)?;
+                let weights = sampled.as_ref().unwrap_or(&morph.rest);
+                if weights.len() != blend.len() {
+                    return Err("morph animation weight count does not match the mesh".into());
+                }
+                for (sum, &weight) in blend.iter_mut().zip(weights) {
+                    *sum += f64::from(weight) * f64::from(action.weight);
+                }
+            }
+            let weights: Vec<f32> = blend
+                .into_iter()
+                .map(|w| (w / total.max(1.0)) as f32)
+                .collect();
+            crate::finite("morph blend", &weights)?;
+            morphs.push((morph.node, weights));
+        }
+        Ok(ModelPose { transforms, morphs })
     }
 }
 
@@ -438,70 +555,47 @@ impl TriaEngine {
     }
 
     /// Advances all clips and poses their nodes. Returns whether any still moves.
+    /// Sample every active model before committing any: a bad animation
+    /// interpolation must not partially advance a tick or poison its clock.
     pub(crate) fn play_models(&mut self, dt: f32) -> Result<bool> {
         let mut moving = false;
-        let ids: Vec<u32> = self.models.iter().map(|(id, _)| id).collect();
-        for id in ids {
-            let model = self.models.get_mut(id)?;
+        let mut pending = Vec::new();
+        for (id, model) in self.models.iter() {
             if model.actions.is_empty() {
                 continue;
             }
-            for action in &mut model.actions {
+            let mut actions = model.actions.clone();
+            for action in &mut actions {
                 let duration = model.clips[action.clip].0.duration;
                 action.advance(dt, duration);
-                moving |= action.moves(duration);
             }
-            model.actions.retain(|a| a.weight > 0.0 || a.goal > 0.0);
-            self.pose_model(id)?;
+            actions.retain(|a| a.weight > 0.0 || a.goal > 0.0);
+            moving |= actions
+                .iter()
+                .any(|a| a.moves(model.clips[a.clip].0.duration));
+            let pose = model.sample_pose(&self.stage.scene, &actions)?;
+            pending.push((id, actions, pose));
+        }
+        for (id, actions, pose) in pending {
+            self.commit_pose(id, actions, pose)?;
         }
         Ok(moving)
     }
 
-    /// Writes the blend of all actions to the nodes of a model, or its rest pose.
-    fn pose_model(&mut self, id: u32) -> Result<()> {
-        let model = self.models.get(id)?;
-        let layers: Vec<Layer<'_>> = model
-            .actions
-            .iter()
-            .filter_map(|action| {
-                Some(Layer {
-                    clip: model.clips[action.clip].1.as_ref()?,
-                    time: action.time as f32,
-                    playback: action.playback,
-                    weight: action.weight,
-                })
-            })
-            .collect();
-        for (node, _, sample) in model.mixer.sample(&layers)?.channels() {
-            // The page may have removed a part of the model.
-            let Some(mut node) = self.stage.scene.node_mut(node) else {
-                continue;
-            };
-            match sample {
-                Sample::Translation(v) => node.transform_mut().set_translation(v),
-                Sample::Rotation(q) => node.transform_mut().set_rotation(q),
-                Sample::Scale(v) => node.transform_mut().set_scale(v),
+    /// Publish a fully evaluated action state and its pose. Sampling and
+    /// validation happened before mutable scene access. Retired channels
+    /// are ignored, as before, so removing part of a model stays supported.
+    fn commit_pose(&mut self, id: u32, actions: Vec<Action>, pose: ModelPose) -> Result<()> {
+        self.models.get_mut(id)?.actions = actions;
+        for (node, transform) in pose.transforms {
+            if let Some(mut node) = self.stage.scene.node_mut(node) {
+                *node.transform_mut() = transform;
             }
         }
-        let total: f32 = model.actions.iter().map(|a| a.weight).sum();
-        for morph in &model.morphs {
-            let left = (1.0 - total).max(0.0);
-            let mut blend: Vec<f32> = morph.rest.iter().map(|w| w * left).collect();
-            for action in &model.actions {
-                let animation = &model.clips[action.clip].0;
-                let time = action
-                    .playback
-                    .sample_time(action.time as f32, animation.duration)?;
-                let sampled = animation.weights(morph.source, time)?;
-                let weights = sampled.as_ref().unwrap_or(&morph.rest);
-                for (sum, weight) in blend.iter_mut().zip(weights) {
-                    *sum += weight * action.weight;
-                }
+        for (node, weights) in pose.morphs {
+            if self.stage.scene.node(node).is_some() {
+                self.stage.set_node_morph_weights(node, weights);
             }
-            for weight in &mut blend {
-                *weight /= total.max(1.0);
-            }
-            self.stage.set_node_morph_weights(morph.node, blend);
         }
         Ok(())
     }
@@ -626,7 +720,7 @@ impl TriaEngine {
     }
 
     /// Starts a clip and fades all others out over `fade` seconds. A clip that already plays
-    /// takes the new settings.
+    /// takes the new settings. Kept with its original f32-start signature.
     #[allow(clippy::too_many_arguments)]
     pub fn play_clip(
         &mut self,
@@ -637,15 +731,39 @@ impl TriaEngine {
         start: f32,
         fade: f32,
     ) -> Result<()> {
+        self.play_clip_at(id, clip, mode, speed, f64::from(start), fade)
+    }
+
+    /// Starts a clip at a precise f64 clock, mapping playback before sampling.
+    /// An invalid sample leaves the prior actions and scene pose unchanged.
+    #[allow(clippy::too_many_arguments)]
+    pub fn play_clip_at(
+        &mut self,
+        id: u32,
+        clip: u32,
+        mode: &str,
+        speed: f32,
+        start: f64,
+        fade: f32,
+    ) -> Result<()> {
         let clip = self.clip_index(id, clip)?;
         let playback = playback(mode)?;
         crate::finite("speed", &[speed])?;
-        crate::finite("time", &[start])?;
+        if !start.is_finite() {
+            return Err(Failure(format!(
+                "`time` is {start}, expected a finite number"
+            )));
+        }
         nonnegative("fade", &[fade])?;
-        let model = self.models.get_mut(id)?;
-        let rate = if fade > 0.0 { 1.0 / fade } else { f32::MAX };
+        let model = self.models.get(id)?;
+        let mut actions = model.actions.clone();
+        let rate = if fade > 0.0 {
+            1.0 / f64::from(fade)
+        } else {
+            0.0
+        };
         let mut weight = if fade > 0.0 { 0.0 } else { 1.0 };
-        model.actions.retain_mut(|action| {
+        actions.retain_mut(|action| {
             if action.clip == clip {
                 weight = action.weight.max(weight);
                 return false;
@@ -653,33 +771,38 @@ impl TriaEngine {
             (action.goal, action.rate) = (0.0, rate);
             fade > 0.0
         });
-        model.actions.push(Action {
+        actions.push(Action {
             clip,
-            time: f64::from(start),
+            time: Action::clock(start, model.clips[clip].0.duration, playback),
             speed,
             playback,
             weight,
             goal: 1.0,
             rate,
         });
-        self.pose_model(id)
+        let pose = model.sample_pose(&self.stage.scene, &actions)?;
+        self.commit_pose(id, actions, pose)
     }
 
     /// Stops all clips. The model returns to the pose of the file over `fade` seconds.
     pub fn stop_clips(&mut self, id: u32, fade: f32) -> Result<()> {
         nonnegative("fade", &[fade])?;
-        let model = self.models.get_mut(id)?;
+        let model = self.models.get(id)?;
         if model.actions.is_empty() {
             return Ok(());
         }
-        if fade > 0.0 {
-            for action in &mut model.actions {
-                (action.goal, action.rate) = (0.0, 1.0 / fade);
-            }
+        let mut actions = if fade > 0.0 {
+            model.actions.clone()
         } else {
-            model.actions.clear();
+            Vec::new()
+        };
+        if fade > 0.0 {
+            for action in &mut actions {
+                (action.goal, action.rate) = (0.0, 1.0 / f64::from(fade));
+            }
         }
-        self.pose_model(id)
+        let pose = model.sample_pose(&self.stage.scene, &actions)?;
+        self.commit_pose(id, actions, pose)
     }
 
     /// Clip, time and speed of what was played last, or an empty list.
@@ -698,11 +821,14 @@ impl TriaEngine {
             )));
         }
         crate::finite("speed", &[speed])?;
-        let model = self.models.get_mut(id)?;
-        let Some(action) = model.actions.last_mut().filter(|a| a.goal > 0.0) else {
+        let model = self.models.get(id)?;
+        let mut actions = model.actions.clone();
+        let Some(action) = actions.last_mut().filter(|a| a.goal > 0.0) else {
             return Err(Failure("no clip plays, call play() first".into()));
         };
-        (action.time, action.speed) = (time, speed);
-        self.pose_model(id)
+        action.time = Action::clock(time, model.clips[action.clip].0.duration, action.playback);
+        action.speed = speed;
+        let pose = model.sample_pose(&self.stage.scene, &actions)?;
+        self.commit_pose(id, actions, pose)
     }
 }

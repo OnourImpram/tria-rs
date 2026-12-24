@@ -128,7 +128,9 @@ impl Motion {
     }
 
     /// Sample a source animation for GPU skinning and morphing without mutating CPU
-    /// rest vertex buffers.
+    /// rest vertex buffers. Instances of the same source primitive share the
+    /// immutable rest allocation; their mesh handles, palettes and weights remain
+    /// independent.
     ///
     /// Updates node TRS transforms, writes joint matrix palettes into
     /// `stage.skin_palettes`, attaches `draw.skin_index` on skinned primitives,
@@ -157,6 +159,7 @@ impl Motion {
             let mut morph_updates = HashMap::new();
             let mut bindings = SkinBindings::new();
             let mut meshes = Vec::new();
+            let mut rest_by_primitive = HashMap::new();
 
             // Prepare all changes before modifying the stage. In particular, a missing
             // material or bad pose cannot leave a mixture of CPU and GPU bindings.
@@ -208,13 +211,26 @@ impl Motion {
                     .or_default()
                     .insert(item.handle, skin_idx);
                 if !mode.active {
-                    meshes.push((item.handle, item.primitive.mesh.clone()));
+                    // The importer retains one immutable Primitive allocation per
+                    // source mesh/primitive. Clone its rest data at most once for
+                    // this transition, not once per live instance. Separate
+                    // destination handles still carry each node's own weights and
+                    // palette, and CPU sampling will replace each independently.
+                    let rest = rest_by_primitive
+                        .entry(Arc::as_ptr(&item.primitive))
+                        .or_insert_with(|| Arc::new(item.primitive.mesh.clone()));
+                    meshes.push((item.handle, rest.clone()));
                 }
             }
 
             let bindings = Self::prepare_bindings(stage, &bindings)?;
             // All destinations, palettes and morph values are now validated.
-            Self::commit_meshes(stage, meshes);
+            for (key, mesh) in meshes {
+                stage
+                    .meshes
+                    .replace_shared(key, mesh)
+                    .expect("prevalidated destination");
+            }
             Self::commit_bindings(stage, bindings);
             for (slot, palette) in palettes {
                 if slot as usize == stage.skin_palettes.len() {

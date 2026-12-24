@@ -120,6 +120,14 @@ impl<T> Store<T> {
         self.edits += 1;
         self.slots[key.slot].value.replace(Arc::new(value))
     }
+    /// Replace one live slot with an existing shared allocation. Other handles
+    /// remain independent; earlier snapshots retain their old allocation.
+    /// A stale or foreign key changes nothing, just as with [`Self::replace`].
+    pub fn replace_shared(&mut self, key: Handle<T>, value: Arc<T>) -> Option<Arc<T>> {
+        self.get(key)?;
+        self.edits += 1;
+        self.slots[key.slot].value.replace(value)
+    }
     /// Retire the key. A generation that would wrap retires the slot permanently.
     pub fn remove(&mut self, key: Handle<T>) -> Option<Arc<T>> {
         self.get(key)?;
@@ -136,6 +144,47 @@ impl<T> Store<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn shared_replacement_keeps_slot_identity_and_rejects_invalid_keys() {
+        let mut store = Store::default();
+        let mut other = Store::default();
+        let first = store.insert(vec![1]);
+        let second = store.insert(vec![2]);
+        let foreign = other.insert(vec![3]);
+        let old = store.get(first).unwrap().clone();
+        let shared = Arc::new(vec![9]);
+        let before = store.revision();
+        assert_eq!(
+            *store.replace_shared(first, shared.clone()).unwrap(),
+            vec![1]
+        );
+        assert_eq!(
+            *store.replace_shared(second, shared.clone()).unwrap(),
+            vec![2]
+        );
+        assert_eq!(store.revision(), (before.0, before.1 + 2));
+        assert_eq!(store.len(), 2);
+        assert!(Arc::ptr_eq(
+            store.get(first).unwrap(),
+            store.get(second).unwrap()
+        ));
+        assert_eq!(*old, vec![1]);
+
+        // Replacing just one slot cannot mutate a shared value or its other handles.
+        store.replace(first, vec![8]).unwrap();
+        assert_eq!(**store.get(first).unwrap(), vec![8]);
+        assert!(Arc::ptr_eq(store.get(second).unwrap(), &shared));
+        store.remove(first).unwrap();
+        let next = store.insert(vec![7]);
+        assert_ne!(first, next);
+        let before = store.revision();
+        assert!(store.replace_shared(first, shared.clone()).is_none());
+        assert!(store.replace_shared(foreign, shared).is_none());
+        assert_eq!(store.revision(), before);
+        assert_eq!(**store.get(next).unwrap(), vec![7]);
+        assert_eq!(**other.get(foreign).unwrap(), vec![3]);
+    }
+
     #[test]
     fn stale_and_foreign_keys_never_alias() {
         let mut a = Store::default();

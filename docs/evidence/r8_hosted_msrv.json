@@ -1,0 +1,39 @@
+{
+  "run_id": 51554324250,
+  "job_id": 159333705737,
+  "remote_revision": "1e0e72b88953563ff2009dfab2ba68b8c7aa1877",
+  "job": "msrv-linux-wasm",
+  "status": "completed",
+  "conclusion": "success",
+  "checks": [
+    {
+      "name": "Run cargo +1.88.0 check --locked -p tria --no-default-features",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run cargo +1.88.0 check --locked --workspace --all-features --all-targets",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run cargo +1.88.0 check --locked --manifest-path crates/tria-wgpu/Cargo.toml --features webgl --lib --target wasm32-unknown-unknown",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run cargo +1.88.0 check --locked --manifest-path crates/tria-wasm/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run cargo +1.88.0 check --locked --manifest-path apps/studio/Cargo.toml --all-features --lib --target wasm32-unknown-unknown",
+      "conclusion": "success"
+    },
+    {
+      "name": "Run cargo +1.88.0 check --locked --manifest-path apps/showcase-game/Cargo.toml --all-features --all-targets",
+      "conclusion": "success"
+    }
+  ],
+  "source": "GitHub Actions jobs metadata; 7 exact pinned compiler checks"
+}

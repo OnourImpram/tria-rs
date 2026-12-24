@@ -2,7 +2,8 @@
 """Build local .crate archives, then compile a fresh app from extracted packages only."""
 from pathlib import Path
 import argparse,hashlib,json,os,re,shutil,subprocess,tarfile,tempfile,tomllib
-from package import project,ROOT,SHARED
+from package import project,ROOT,SHARED,CRATES
+from artifact_inputs import input_snapshot,build_options,tool_versions,make_binding
 VERSION=tomllib.loads((ROOT/'Cargo.toml').read_text())['workspace']['package']['version']
 
 INCLUDE = re.compile(r'(include_(?:bytes|str)!\(\s*")([^"\n]+)(")')
@@ -69,13 +70,17 @@ def main():
     arg.add_argument('--report',type=Path,default=ROOT/'dist/crate-check.json')
     opts=arg.parse_args()
     opts.output.mkdir(exist_ok=True,parents=True)
+    sources=list(project())
+    prepared_inputs=input_snapshot(ROOT,{name for name,_ in sources},'crates')
+    options=build_options(ROOT,os.environ,'crates')
+    tools=tool_versions(ROOT,os.environ,'crates')
     with tempfile.TemporaryDirectory() as work:
         top=Path(work).resolve()
         stage=top/'sources'
         final=top/'unpacked'
         final.mkdir()
         # Generate standalone manifest versions and copy both license files into each tarball.
-        for name,p in project():
+        for name,p in sources:
             if name.startswith('crates/') or name in ('Cargo.toml','Cargo.lock','rust-toolchain.toml','AGENTS.md'):
                 d=stage/name
                 d.parent.mkdir(parents=True,exist_ok=True)
@@ -158,9 +163,22 @@ fn main(){
         }
         for gate in gates.values():
             run(gate,env,cwd=final)
-        opts.report.parent.mkdir(parents=True,exist_ok=True)
-        opts.report.write_text(json.dumps({'version':VERSION,'sha256':packages,'archive_includes':'passed',
-                                          'shared_includes':shared,'extracted_consumer':'passed',
-                                          'archive_gates':dict.fromkeys(gates,'passed')},indent=2)+'\n')
+        current_inputs=input_snapshot(ROOT,{name for name,_ in project()},'crates')
+        if current_inputs!=prepared_inputs or build_options(ROOT,os.environ,'crates')!=options:
+            raise ValueError('Crate build inputs or options changed during packaging; rerun')
+        artifact_digests={CRATES+name+'-'+VERSION+'.crate':digest for name,digest in packages.items()}
+        binding=make_binding('crates',prepared_inputs,artifact_digests,tools,options)
+        report={'version':VERSION,'sha256':packages,'archive_includes':'passed',
+                'shared_includes':shared,'extracted_consumer':'passed',
+                'archive_gates':dict.fromkeys(gates,'passed'),'binding':binding}
+        text=json.dumps(report,indent=2)+'\n'
+        # Preserve the standard distribution sidecar even if an independent
+        # evidence report is requested outside the dist folder.
+        canonical=opts.output.parent/'crate-check.json'
+        canonical.write_text(text,encoding='utf8',newline='\n')
+        if opts.report.resolve()!=canonical.resolve():
+            opts.report.parent.mkdir(parents=True,exist_ok=True)
+            opts.report.write_text(text,encoding='utf8',newline='\n')
+
 if __name__=='__main__':
     main()

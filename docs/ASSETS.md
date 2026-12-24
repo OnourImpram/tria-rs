@@ -296,3 +296,31 @@ cargo run --locked -p tria --no-default-features --features assets --example tex
 cargo test --locked -p tria --test red_texture_views_r8
 cargo test --locked -p tria-render --test shared_texture_views
 ```
+
+## Round 9: shared GPU animation rest meshes
+
+`Motion::sample_gpu` switches live destinations back to their immutable rest geometry.
+Instances of the **same source primitive** now share one CPU rest allocation rather
+than cloning every vertex/index/attribute/morph stream into each destination.
+`Store::replace_shared` changes one independent live handle to an already-owned
+allocation while preserving its provenance, generation, and older snapshots.
+Per-node weights, palettes, draw bindings, layer masks and resource handles stay
+independent; a CPU sample still bakes and replaces each destination independently.
+Different source primitives are not merged merely because their vertices match.
+
+The logical deformed-vertex and other import limits are unchanged. Shared CPU
+stream storage is not a claim of reduced GPU upload/residency or render frame time.
+In the [synthetic R9 benchmark](evidence/r9_rest_mesh_benchmark.json), one 2,145-vertex
+skinned/morphed sphere source is referenced by 64 nodes with independent palettes.
+The transition retained 64 rest mesh payload allocations before (14,029,824 bytes)
+and one after (219,216 bytes), saving 13,810,608 bytes of unique CPU stream storage
+(98.44%) while preserving all logical vertex data and 64 independent palettes.
+Software-reference rendering of the two-instance CPU-baked and GPU-rest poses at
+the same time was pixel-exact. Raw switch timings are included but noisy; no general
+latency speedup is claimed.
+
+```sh
+cargo run --locked -p tria --no-default-features --features assets --example rest_mesh_bench
+cargo test --locked -p tria --test red_rest_mesh_r9
+cargo test --locked -p tria-render --lib store::tests
+```

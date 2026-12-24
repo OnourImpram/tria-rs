@@ -560,7 +560,9 @@ pub(crate) fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f
 
         // Morph target blending
         for (ti, &w) in draw.morph_weights.iter().enumerate() {
-            if w.abs() <= 1e-6 {
+            // Bounds and GPU deformation include every nonzero weight.
+            // A small weight can still have a large authored delta.
+            if w == 0.0 {
                 continue;
             }
             let Some(mt) = morphs.get(ti) else { break };
@@ -2734,6 +2736,43 @@ mod tests {
     use std::sync::Arc;
     use tria_geometry::{MeshData, Vertex};
     use tria_scene::{Node, Scene};
+
+    #[test]
+    fn small_nonzero_morph_weights_deform_position_normal_and_tangent() {
+        let mesh = MeshData::plane(1., 1.).unwrap();
+        let count = mesh.vertices().len();
+        let mesh = Arc::new(
+            mesh.with_tangents(vec![[1., 0., 0., -1.]; count])
+                .unwrap()
+                .with_morph_targets(vec![tria_geometry::MorphTarget {
+                    position_deltas: vec![[4e6, 0., 0.]; count],
+                    normal_deltas: vec![[1e6, 0., -1e6]; count],
+                    tangent_deltas: vec![[-1e6, 1e6, 0.]; count],
+                    ..Default::default()
+                }])
+                .unwrap(),
+        );
+        let node = Scene::new().add_root(Node::new("morph streams")).unwrap();
+        let frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        for w in [0., -0., 5e-7, -5e-7, 1e-6, -1e-6, 0.5] {
+            let draw = Draw::new(
+                node,
+                mesh.clone(),
+                Arc::new(Material::default()),
+                Mat4::IDENTITY,
+            )
+            .unwrap()
+            .with_morph_weights(vec![w]);
+            for ((pos, norm, tangent), source) in deform_vertices(&frame, &draw)
+                .into_iter()
+                .zip(mesh.vertices())
+            {
+                assert_eq!(pos, source.position + Vec3::new(4e6, 0., 0.) * w);
+                assert_eq!(norm, source.normal + Vec3::new(1e6, 0., -1e6) * w);
+                assert_eq!(tangent, [1. - 1e6 * w, 1e6 * w, 0., -1.]);
+            }
+        }
+    }
 
     fn band_grid(n: u32, extent: f32, z: impl Fn(f32, f32) -> f32) -> (Vec<Vertex>, Vec<u32>) {
         let mut vertices = Vec::new();

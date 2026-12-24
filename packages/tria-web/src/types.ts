@@ -572,7 +572,7 @@ export interface PlayOptions {
   loop?: "repeat" | "once" | "pingpong";
   /** 1 as authored, 2 twice as fast, negative backwards, 0 stands still. Default 1. */
   speed?: number;
-  /** Start here, in seconds. Default 0. */
+  /** Finite starting clock in seconds, clamped or wrapped according to loop. Default 0. */
   time?: number;
   /** Seconds in which this clip replaces the one that plays. Default 0. */
   fade?: number;

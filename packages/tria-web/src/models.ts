@@ -2,7 +2,7 @@
 import type { TriaEngine as RawEngine } from "../wasm/tria_wasm_gpu.js";
 import { NODE_KEYS, placement } from "./engine.ts";
 import { fetchBytes } from "./images.ts";
-import { checkOptions, type Keys } from "./options.ts";
+import { checkNumber, checkOptions, type Keys } from "./options.ts";
 import type {
   ClipInfo,
   FileData,
@@ -59,6 +59,8 @@ export class Model {
   /**
    * Plays a clip by name or number, the first one by default, in place of the one that plays.
    * It moves in `engine.update(dt)`, which `engine.animate()` calls.
+   * The clock is clamped or wrapped by the loop mode before posing. An
+   * invalid sample leaves the preceding animation and pose unchanged.
    */
   play(clip: string | number = 0, options: PlayOptions = {}): this {
     checkOptions("play", options, PLAY_KEYS);
@@ -68,13 +70,17 @@ export class Model {
       const names = this.clips.map(({ name }) => JSON.stringify(name)).join(", ");
       throw new RangeError(`clip ${JSON.stringify(clip)} is not in the model, it has ${names || "none"}`);
     }
-    this.#raw.play_clip(this.#id, index, loop, speed, time, fade);
+    if (typeof loop !== "string") {
+      throw new TypeError("`loop` must be repeat, once or pingpong");
+    }
+    this.#raw.play_clip_at(this.#id, index, loop,
+      checkNumber("speed", speed), checkNumber("time", time), checkNumber("fade", fade));
     return this;
   }
 
   /** Stops, and returns to the pose of the file over `fade` seconds. */
   stop(fade = 0): this {
-    this.#raw.stop_clips(this.#id, fade);
+    this.#raw.stop_clips(this.#id, checkNumber("fade", fade));
     return this;
   }
 
@@ -84,14 +90,17 @@ export class Model {
     return index === undefined ? null : this.clips[index];
   }
 
-  /** Seconds into the clip that plays, 0 without one. */
+  /** Playback clock in seconds (pingpong spans two clip durations), 0 without a playing clip. */
   get time(): number {
     return this.#raw.clip_state(this.#id)[1] ?? 0;
   }
 
-  /** Jumps to this time. Throws when no clip plays. */
+  /**
+   * Jumps to a finite time, clamped or wrapped by its loop mode.
+   * Throws when no clip plays or the sample is invalid; a rejection changes nothing.
+   */
   set time(seconds: number) {
-    this.#raw.set_clip_state(this.#id, seconds, this.speed);
+    this.#raw.set_clip_state(this.#id, checkNumber("time", seconds), this.speed);
   }
 
   /** Speed of the clip that plays. 0 pauses it. */
@@ -101,7 +110,7 @@ export class Model {
 
   /** Changes the speed. Throws when no clip plays. */
   set speed(factor: number) {
-    this.#raw.set_clip_state(this.#id, this.time, factor);
+    this.#raw.set_clip_state(this.#id, this.time, checkNumber("speed", factor));
   }
 
   /**

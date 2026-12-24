@@ -589,26 +589,37 @@ impl Prepared {
             morph_weights.push(0.0);
         }
 
-        // Pack draw_records & materials linearly so draw_id == material_index!
+        // Keep every draw record and its existing order, but intern its material row.
+        // The shader already reads the material index from rec.meta[0]. Key on all
+        // packed bits (including receive-shadow/cutoff/UV flags) and the five ordered
+        // texture binding identities. Different texture groups never alias here,
+        // even when the numerical uniforms happen to match.
         let mut draw_records = Vec::with_capacity(stats.instances as usize + 1);
-        let mut materials = Vec::with_capacity(stats.instances as usize + 1);
+        let mut materials = Vec::new();
+        type MaterialBits = [u32; size_of::<PhysicalMaterialUniformV5>() / size_of::<u32>()];
+        let mut material_indices = HashMap::<(MaterialBits, MaterialTexKey), u32>::new();
         let mut batches = Vec::with_capacity(opaque_groups.len() + blended.len());
-        fn push_item(
-            draw_records: &mut Vec<DrawRecordV5>,
-            materials: &mut Vec<PhysicalMaterialUniformV5>,
-            mut rec: DrawRecordV5,
-            mat: PhysicalMaterialUniformV5,
-        ) {
-            let idx = materials.len() as u32;
+        let mut push_item = |draw_records: &mut Vec<DrawRecordV5>,
+                             mut rec: DrawRecordV5,
+                             mat: PhysicalMaterialUniformV5,
+                             textures: MaterialTexKey| {
+            let key = (
+                bytemuck::cast::<PhysicalMaterialUniformV5, MaterialBits>(mat),
+                textures,
+            );
+            let idx = *material_indices.entry(key).or_insert_with(|| {
+                let idx = materials.len() as u32;
+                materials.push(mat);
+                idx
+            });
             rec.meta[0] = idx;
             draw_records.push(rec);
-            materials.push(mat);
-        }
+        };
 
         for (key, items) in opaque_groups {
             let start = draw_records.len() as u32;
             for (rec, mat) in items {
-                push_item(&mut draw_records, &mut materials, rec, mat);
+                push_item(&mut draw_records, rec, mat, key.textures);
             }
             batches.push(Batch {
                 key,
@@ -627,9 +638,9 @@ impl Prepared {
                 let start = draw_records.len() as u32;
                 push_item(
                     &mut draw_records,
-                    &mut materials,
                     item.record,
                     item.material,
+                    item.key.textures,
                 );
                 start..start + 1
             });
@@ -645,7 +656,7 @@ impl Prepared {
         for (key, items) in line_groups {
             let start = draw_records.len() as u32;
             for (rec, mat) in items {
-                push_item(&mut draw_records, &mut materials, rec, mat);
+                push_item(&mut draw_records, rec, mat, key.textures);
             }
             line_batches.push(Batch {
                 key,
@@ -659,7 +670,7 @@ impl Prepared {
         for (key, items) in point_groups {
             let start = draw_records.len() as u32;
             for (rec, mat) in items {
-                push_item(&mut draw_records, &mut materials, rec, mat);
+                push_item(&mut draw_records, rec, mat, key.textures);
             }
             point_batches.push(Batch {
                 key,
@@ -673,7 +684,7 @@ impl Prepared {
         for (key, items) in caster_groups {
             let start = draw_records.len() as u32;
             for (rec, mat) in items {
-                push_item(&mut draw_records, &mut materials, rec, mat);
+                push_item(&mut draw_records, rec, mat, key.textures);
             }
             caster_batches.push(Batch {
                 key,
@@ -687,7 +698,7 @@ impl Prepared {
             .into_iter()
             .map(|(key, rec, mat)| {
                 let start = draw_records.len() as u32;
-                push_item(&mut draw_records, &mut materials, rec, mat);
+                push_item(&mut draw_records, rec, mat, key.textures);
                 Batch {
                     key,
                     range: start..start + 1,
@@ -1437,6 +1448,187 @@ pub(crate) fn texture_wgpu_format(cs: ColorSpace) -> wgpu::TextureFormat {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shared_material_rows_are_exact_and_first_seen_for_every_draw_pass() {
+        use tria_geometry::{MeshData, Vertex};
+        use tria_render::{LineStyle, NodeShadows, Store, Texture};
+        use tria_scene::{Node, Scene};
+        let mut scene = Scene::new();
+        let tri = Arc::new(MeshData::plane(0.25, 0.25).unwrap());
+        let vertices = vec![
+            Vertex {
+                position: Vec3::ZERO,
+                normal: Vec3::Z,
+                uv: [0., 0.],
+            },
+            Vertex {
+                position: Vec3::X * 0.2,
+                normal: Vec3::Z,
+                uv: [1., 0.],
+            },
+        ];
+        let line = Arc::new(MeshData::from_lines(vertices.clone(), vec![0, 1]).unwrap());
+        let point = Arc::new(MeshData::from_points(vertices, vec![0, 1]).unwrap());
+        let a = Arc::new(Texture::new(1, 1, vec![255; 4]).unwrap());
+        let b = Arc::new(Texture::new(1, 1, vec![128, 0, 255, 255]).unwrap());
+        let ordinary = Material {
+            unlit: true,
+            texture: Some(a),
+            ..Default::default()
+        };
+        let shared = Arc::new(ordinary.clone());
+        let second_binding = Arc::new(Material {
+            texture: Some(b),
+            ..ordinary.clone()
+        });
+        let alpha = Arc::new(Material {
+            alpha_cutoff: Some(0.4),
+            ..ordinary.clone()
+        });
+        let transparent = Arc::new(Material {
+            blend: true,
+            base_color: [1., 0., 0., 0.5],
+            ..ordinary.clone()
+        });
+        let styled = Arc::new(Material {
+            base_color: [0., 1., 0., 1.],
+            line: Some(LineStyle {
+                width: 8.,
+                ..Default::default()
+            }),
+            ..ordinary.clone()
+        });
+        // The custom color path never uses the standard material storage row;
+        // a selected custom draw still has a standard outline mask record.
+        let shader = CustomShaderSource::new("unit selected shader", "nonempty");
+        let mut shaders = Store::default();
+        let sh = shaders.insert(shader.clone());
+        let custom = Arc::new(Material {
+            shading_model: ShadingModel::CustomShader(sh),
+            unlit: false,
+            ..ordinary.clone()
+        });
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.);
+        frame.custom_shaders.insert(sh, Arc::new(shader));
+        let mut add = |mesh: &Arc<MeshData>, mat: &Arc<Material>, x: f32, z: f32| {
+            let id = scene.add_root(Node::new("material row")).unwrap();
+            Draw::new(
+                id,
+                mesh.clone(),
+                mat.clone(),
+                Mat4::from_translation(Vec3::new(x, 0., z)),
+            )
+            .unwrap()
+        };
+        // Repeated exact values, including independently allocated material Arcs.
+        let first = add(&tri, &shared, -0.8, 0.4).with_selected(true);
+        frame.draws.push(first);
+        for i in 0..128 {
+            frame.draws.push(add(
+                &tri,
+                &Arc::new(ordinary.clone()),
+                -0.6 + 0.001 * i as f32,
+                0.4,
+            ));
+        }
+        frame
+            .draws
+            .push(add(&tri, &shared, -0.35, 0.4).with_shadows(NodeShadows {
+                cast: true,
+                receive: false,
+            }));
+        frame.draws.push(add(&tri, &second_binding, -0.15, 0.4));
+        frame.draws.push(add(&tri, &alpha, 0.05, 0.4));
+        frame.draws.push(add(&tri, &transparent, 0.2, 0.8));
+        frame.draws.push(add(&tri, &transparent, 0.3, 0.1));
+        frame.draws.push(add(&line, &shared, -0.4, 0.2));
+        frame.draws.push(add(&point, &shared, -0.3, 0.2));
+        frame.draws.push(add(&line, &styled, 0.4, 0.3));
+        frame
+            .draws
+            .push(add(&tri, &custom, 0.55, 0.4).with_selected(true));
+        frame.shadow_casters.push(add(&tri, &shared, 3., 0.4));
+
+        for full_tier in [true, false] {
+            let prepared = Prepared::new(&frame, 64, 64, 64, true, full_tier, false).unwrap();
+            assert_eq!(prepared.materials.len(), 6);
+            assert_eq!(prepared.selected_batches.len(), 2);
+            assert_eq!(prepared.custom_draws.len(), 1);
+            assert_eq!(prepared.flat_batches.len(), 1);
+            assert_eq!(prepared.caster_batches.len(), 1);
+            let mut expected = HashMap::<(Vec<u8>, MaterialTexKey), u32>::new();
+            let mut draw_order = Vec::new();
+            for batch in prepared
+                .batches
+                .iter()
+                .chain(&prepared.line_batches)
+                .chain(&prepared.point_batches)
+                .chain(&prepared.caster_batches)
+                .chain(&prepared.selected_batches)
+            {
+                if batch.flat {
+                    continue;
+                }
+                for index in batch.range.clone() {
+                    let rec = &prepared.draw_records[index as usize];
+                    let source = frame
+                        .draws
+                        .iter()
+                        .chain(&frame.shadow_casters)
+                        .find(|draw| mat4_cols(draw.model) == rec.model)
+                        .unwrap();
+                    let mut mat = pack_material(&source.material);
+                    let custom = matches!(
+                        source.material.effective_shading_model(),
+                        ShadingModel::CustomShader(_)
+                    );
+                    if !source.shadows.receive && !custom {
+                        mat.flags[0] |= 512;
+                    }
+                    let mut textures = BatchKey::from_draw(source).textures;
+                    if custom {
+                        textures = [textures[0], 0, 0, 0, 0];
+                    }
+                    assert_eq!(textures, batch.key.textures);
+                    let key = (bytemuck::bytes_of(&mat).to_vec(), textures);
+                    let next = expected.len() as u32;
+                    let wanted = *expected.entry(key).or_insert(next);
+                    assert_eq!(rec.meta[0], wanted);
+                    assert_eq!(
+                        bytemuck::bytes_of(&prepared.materials[wanted as usize]),
+                        bytemuck::bytes_of(&mat)
+                    );
+                    draw_order.push(index);
+                }
+            }
+            assert_eq!(expected.len(), prepared.materials.len());
+            assert_eq!(
+                draw_order,
+                (0..prepared.draw_records.len() as u32).collect::<Vec<_>>()
+            );
+            let sorted: Vec<_> = prepared
+                .batches
+                .iter()
+                .filter(|batch| batch.transparent && !batch.flat)
+                .map(|batch| prepared.draw_records[batch.range.start as usize].model[3][2])
+                .collect();
+            assert_eq!(sorted, [0.1, 0.8], "transparent ordering must not change");
+        }
+        // Keep an actual valid dummy material/draw when only flat/custom color paths exist.
+        let empty = Prepared::new(
+            &Frame::new(Mat4::IDENTITY, Vec3::Z),
+            0,
+            16,
+            16,
+            true,
+            true,
+            false,
+        )
+        .unwrap();
+        assert_eq!(empty.materials.len(), 1);
+        assert_eq!(empty.draw_records.len(), 1);
+    }
 
     #[test]
     fn absolute_jitter_keeps_gpu_shadow_and_cluster_camera_inputs_unjittered() {

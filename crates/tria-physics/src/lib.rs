@@ -640,7 +640,8 @@ pub struct PhysicsWorld {
     pub gravity: Vec3,
     /// Solver velocity iterations per step.
     pub solver_iterations: usize,
-    /// Enable velocity/angular sleeping for resting bodies.
+    /// Enable velocity/angular sleeping for resting bodies. Dynamic bodies
+    /// touching moving solid kinematics stay awake while driven.
     pub sleep_enabled: bool,
     /// Linear speed threshold below which a body accumulates sleep time.
     pub sleep_linear_threshold: f32,
@@ -1256,31 +1257,61 @@ impl PhysicsWorld {
             }
         }
 
-        // Wake sleeping dynamic bodies hit by sufficiently energetic awake or kinematic bodies.
+        // Wake sleeping dynamic bodies hit by energetic awake bodies. A
+        // commanded kinematic motion is different: even an arbitrarily slow
+        // lift, conveyor or rotating platform must be able to move its load.
+        // Sensors are absent from this contact list.
         let wake_lin_sq = self.sleep_linear_threshold * self.sleep_linear_threshold * 4.0;
         let wake_ang_sq = self.sleep_angular_threshold * self.sleep_angular_threshold * 4.0;
+        let energetic = |body: &RigidBody| {
+            (body.inv_mass > 0.0 || body.is_kinematic)
+                && !body.is_sleeping
+                && (body.velocity.length_squared() > wake_lin_sq
+                    || body.angular_velocity.length_squared() > wake_ang_sq)
+        };
+        let driven = |body: &RigidBody| {
+            body.is_kinematic
+                && ((body.velocity.is_finite() && body.velocity != Vec3::ZERO)
+                    || (body.angular_velocity.is_finite() && body.angular_velocity != Vec3::ZERO))
+        };
+        // Allocate drive flags only if there actually is moving kinematic
+        // contact with a dynamic body in this step.
+        let mut kinematic_driven = Vec::new();
         for c in &self.last_contacts {
-            let a_active = (self.bodies[c.body_a.0].inv_mass > 0.0
-                || self.bodies[c.body_a.0].is_kinematic)
-                && !self.bodies[c.body_a.0].is_sleeping
-                && (self.bodies[c.body_a.0].velocity.length_squared() > wake_lin_sq
-                    || self.bodies[c.body_a.0].angular_velocity.length_squared() > wake_ang_sq);
-            let b_active = (self.bodies[c.body_b.0].inv_mass > 0.0
-                || self.bodies[c.body_b.0].is_kinematic)
-                && !self.bodies[c.body_b.0].is_sleeping
-                && (self.bodies[c.body_b.0].velocity.length_squared() > wake_lin_sq
-                    || self.bodies[c.body_b.0].angular_velocity.length_squared() > wake_ang_sq);
-            if a_active
-                && self.bodies[c.body_b.0].inv_mass > 0.0
-                && self.bodies[c.body_b.0].is_sleeping
-            {
-                self.bodies[c.body_b.0].wake();
+            let (a, b) = (c.body_a.0, c.body_b.0);
+            let active = [energetic(&self.bodies[a]), energetic(&self.bodies[b])];
+            let driving = [driven(&self.bodies[a]), driven(&self.bodies[b])];
+            for (i, target) in [b, a].into_iter().enumerate() {
+                let dynamic = self.bodies[target].inv_mass > 0.0;
+                if !dynamic {
+                    continue;
+                }
+                if driving[i] {
+                    if kinematic_driven.is_empty() {
+                        kinematic_driven.resize(self.bodies.len(), false);
+                    }
+                    if !kinematic_driven[target] {
+                        kinematic_driven[target] = true;
+                        self.bodies[target].wake();
+                    }
+                } else if active[i] && self.bodies[target].is_sleeping {
+                    self.bodies[target].wake();
+                }
             }
-            if b_active
-                && self.bodies[c.body_a.0].inv_mass > 0.0
-                && self.bodies[c.body_a.0].is_sleeping
-            {
-                self.bodies[c.body_a.0].wake();
+        }
+        // A joint-connected dynamic island must answer the first driven
+        // contact together, not leave sleeping links immovable until the next
+        // step. The existing group map excludes unrelated fixed anchors.
+        if !kinematic_driven.is_empty() && !groups.is_empty() {
+            let mut driven_groups = vec![false; self.bodies.len()];
+            for (i, &driven) in kinematic_driven.iter().enumerate() {
+                driven_groups[groups[i]] |= driven;
+            }
+            for (i, &group) in groups.iter().enumerate() {
+                if driven_groups[group] && self.bodies[i].inv_mass > 0.0 && !kinematic_driven[i] {
+                    kinematic_driven[i] = true;
+                    self.bodies[i].wake();
+                }
             }
         }
 
@@ -1500,11 +1531,15 @@ impl PhysicsWorld {
         if self.sleep_enabled {
             let lin_sq = self.sleep_linear_threshold * self.sleep_linear_threshold;
             let ang_sq = self.sleep_angular_threshold * self.sleep_angular_threshold;
-            for b in &mut self.bodies {
+            for (i, b) in self.bodies.iter_mut().enumerate() {
                 if b.inv_mass <= 0.0 || b.is_sleeping {
                     continue;
                 }
-                if b.velocity.length_squared() < lin_sq
+                if kinematic_driven.get(i).copied().unwrap_or(false) {
+                    // Do not accumulate even one step of sleep time while the
+                    // solid kinematic support (possibly via joints) is moving.
+                    b.sleep_timer = 0.0;
+                } else if b.velocity.length_squared() < lin_sq
                     && b.angular_velocity.length_squared() < ang_sq
                 {
                     b.sleep_timer += dt;

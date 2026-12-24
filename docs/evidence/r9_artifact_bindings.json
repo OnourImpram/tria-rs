@@ -1,0 +1,60 @@
+{
+  "pinned_source_for_implementation": "f5e0d138063bc02f7bbc81fe2507711dea16c26c",
+  "before": {
+    "scope": "Isolated harmless synthetic changes to tracked source of actual R7 source release, no Rust build or artifact modifications; package integrity is valid but source/artifact freshness is not bound.",
+    "original_release_sha256": "b0cb3c227c505630a390526dac0e932fe1eb4def93966aeda15e4db705f401a3",
+    "package_exit": 0,
+    "verify_exit": 0,
+    "retained_old_crate_sha256": "4610823cd67e64fe9408d33ef49af37ce3132c554861ebdb0e045c5d70b5c9b9",
+    "crate_member_sha256": "963b08ad54d4c83bdb1a2120ee97a491b7362c3a2f60d1f38d004fd9893835b9",
+    "initial_source_sha256": "963b08ad54d4c83bdb1a2120ee97a491b7362c3a2f60d1f38d004fd9893835b9",
+    "changed_source_sha256": "88d2d499aac7d058de0b45a293d025c35308ed2132433a9d38eb1c9dd5b04c90",
+    "initial_template_sha256": "0227ca991790fcb7fa44bd7fb26fd3f0b1ed338abb40bff1c55c17ef865b779c",
+    "changed_template_sha256": "b76ad2d25d8a4a569f723e57e6ccbc88b3953bf6ddc6c457208a4f9f6a8351cc",
+    "retained_old_studio_sha256": "6a4b0935bf8579a92275b8f2867471b7c8ab68146fb7321e26504f30627d8cad",
+    "new_archive_sha256": "fcbc5993f2d6e86b6c31c8b30e4abe590f91f4d4b3947dbc552eb4f6d2257c72",
+    "verify_output": "Matched all 503 SHA-256 digests and bundle counters"
+  },
+  "validator_fixture_replay": {
+    "scope": "Actual prior R7 artifact bytes replayed with deliberately synthetic binding records only to exercise validator. No historical artifact falsely claimed freshly built; no source/GPU compilation.",
+    "original_archive_sha256": "b0cb3c227c505630a390526dac0e932fe1eb4def93966aeda15e4db705f401a3",
+    "real_historical_crates": 19,
+    "initial_studio_inputs": 182,
+    "initial_crate_inputs": 280,
+    "positive_fixture_zip_sha256": "e0574d1cbc89fc71e1905e0b11026d75a38ce632a11168ffd8ac2bdf7cd09696",
+    "verified_output": "Matched all 506 SHA-256 digests and bundle counters",
+    "repack_byte_identical": true,
+    "negative_controls": {
+      "stale-crate-input": {
+        "exit": 1,
+        "message": "crates build inputs changed; regenerate artifacts: crates/tria-math/tests/numerics.rs"
+      },
+      "stale-studio-input": {
+        "exit": 1,
+        "message": "studio build inputs changed; regenerate artifacts: apps/studio/index.html"
+      },
+      "altered-studio-artifact": {
+        "exit": 1,
+        "message": "studio artifact checksum or inventory changed; regenerate artifacts"
+      },
+      "altered-valid-crate-artifact": {
+        "exit": 1,
+        "message": "crates artifact checksum or inventory changed; regenerate artifacts"
+      },
+      "unverified-no-build-mode": {
+        "exit": 1,
+        "message": "studio release requires a fresh build binding"
+      }
+    },
+    "existing_output_preserved": true
+  },
+  "scope": "R9 local source-controlled freshness controls. Historical artifacts were never represented as a freshly built R9 release.",
+  "unit_controls": {
+    "package_inventory": 11,
+    "release_quality": 9
+  },
+  "source_input_counts": {
+    "studio": 183,
+    "crates": 287
+  }
+}

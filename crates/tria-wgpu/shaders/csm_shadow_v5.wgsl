@@ -94,7 +94,8 @@ fn vs_csm_depth(@builtin(vertex_index) vid: u32, v: VertexIn) -> ShadowOut {
     let mw_offset = rec.draw_info.w;
     for (var t: u32 = 0u; t < morph_count; t = t + 1u) {
         let w = fetch_morph_weight(mw_offset + t);
-        if (abs(w) > 1e-6) {
+        // Culling includes every nonzero weight; the delta scale is unbounded.
+        if (w != 0.0) {
             let idx = (t * vert_count + vid) * 3u;
             pos = pos + fetch_morph_delta(idx).xyz * w;
         }

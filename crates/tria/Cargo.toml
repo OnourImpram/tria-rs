@@ -59,3 +59,7 @@ required-features = ["assets"]
 [[example]]
 name = "texture_view_bench"
 required-features = ["assets"]
+
+[[example]]
+name = "rest_mesh_bench"
+required-features = ["assets"]
