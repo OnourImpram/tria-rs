@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: one subtree removal retires cross-referenced imported textures (siblings)
+not ok 1 - one subtree removal retires cross-referenced imported textures (siblings)
+  ---
+  duration_ms: 79.451928
+  type: 'test'
+  location: './packages/tria-web/test/r29-co-retired-model-textures.test.mjs:30:3'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception: co-retired texture 0 stayed live'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file://./packages/tria-web/test/r29-co-retired-model-textures.test.mjs:33:45)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: one subtree removal retires cross-referenced imported textures (nested)
+not ok 2 - one subtree removal retires cross-referenced imported textures (nested)
+  ---
+  duration_ms: 32.026893
+  type: 'test'
+  location: './packages/tria-web/test/r29-co-retired-model-textures.test.mjs:30:3'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected exception: co-retired texture 0 stayed live'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  operator: 'throws'
+  stack: |-
+    TestContext.<anonymous> (file://./packages/tria-web/test/r29-co-retired-model-textures.test.mjs:33:45)
+    Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+    Test.run (node:internal/test_runner/test:1432:25)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1004:7)
+  ...
+# Subtest: unshared co-retired imports still remove both textures
+ok 3 - unshared co-retired imports still remove both textures
+  ---
+  duration_ms: 29.664416
+  type: 'test'
+  ...
+# Subtest: an external material retains an imported texture even without a visible node
+ok 4 - an external material retains an imported texture even without a visible node
+  ---
+  duration_ms: 24.087572
+  type: 'test'
+  ...
+# Subtest: separate model removals keep the documented explicit shared-resource cleanup
+ok 5 - separate model removals keep the documented explicit shared-resource cleanup
+  ---
+  duration_ms: 25.328647
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 3
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 749.781087

@@ -9,7 +9,10 @@ async function installStudioGpuFence(page) {
     // fence. No new GPU commands, context acquisition, error scope or configure.
     const ids = new WeakMap();
     const events = [];
-    let deviceCount = 0, eventCount = 0, firstError=null, firstLoss=null;
+    const contextIds = new WeakMap(), firstCalls = {}, callCounts = {};
+    const hooks = {deviceDestroy:'not-attempted',canvasConfigure:'not-attempted',
+      canvasUnconfigure:'not-attempted',studioFree:'not-installed-yet',gpuCanvasFree:'not-installed-yet'};
+    let deviceCount = 0, contextCount = 0, eventCount = 0, firstError=null, firstLoss=null;
     const text = (value,limit=1024) => typeof value==='string'
       ? value.replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,limit) : null;
     const state = () => {
@@ -32,6 +35,10 @@ async function installStudioGpuFence(page) {
         const entry={index:++eventCount,ms:performance.now(),kind,...detail,state:state()};
         if(kind==='uncaptured-error'&&!firstError)firstError=entry;
         if(kind==='device-lost'&&!firstLoss)firstLoss=entry;
+        if(kind.endsWith('-call')){
+          callCounts[kind]=(callCounts[kind]??0)+1;
+          if(!firstCalls[kind])firstCalls[kind]=entry;
+        }
         events.push(entry);
         if(events.length>64)events.shift();
       } catch {/* Diagnostics must never change the rendering result. */}
@@ -72,28 +79,69 @@ async function installStudioGpuFence(page) {
     };
     document.addEventListener('DOMContentLoaded',observeNotice,{once:true});
     globalThis.__triaStudioGpuDiagnostics=()=>({schema:1,
-      deviceCount,eventCount,dropped:Math.max(0,eventCount-events.length),
+      deviceCount,contextCount,eventCount,dropped:Math.max(0,eventCount-events.length),
+      hooks:{...hooks},firstCalls:{...firstCalls},callCounts:{...callCounts},
       firstError,firstLoss,events:events.slice(),state:state()});
-    // getConfiguration() is not present on all WebGPU implementations. Observe
-    // the actual successfully configured context/device for that fallback. This
-    // delegates unchanged to the native API, never creates a competing device.
-    const proto = globalThis.GPUCanvasContext?.prototype;
-    const configure = proto && Object.getOwnPropertyDescriptor(proto,'configure');
-    if(configure && typeof configure.value==='function'){
-      const original=configure.value;
+    const contextId = context => {
+      if(!contextIds.has(context))contextIds.set(context,++contextCount);
+      return contextIds.get(context);
+    };
+    const existingDeviceId = context => ids.get(devices.get(context))??null;
+    const callStack = () => {
+      try{return text(new Error().stack,1024);}catch{return null;}
+    };
+    // Test-only JS entry-point instrumentation. Preserve receiver, argument
+    // list, descriptor, native return and exception. The pre-call event means
+    // attempted invocation, not success or driver-side destruction. No GPU
+    // state query or additional native call and no strong device/wrapper pin.
+    const traceMethod = (proto,method,key,before,after) => {
+      if(hooks[key]==='installed')return;
       try{
-        Object.defineProperty(proto,'configure',{...configure,value:function(configuration){
-          const result=original.call(this,configuration);
-          const device=configuration.device;
-          devices.set(this,device);
-          try{
-            const id=observeDevice(device);
-            record('configured',{device:id??null,format:text(configuration.format,64)});
-          }catch{/* Preserve the native configure result. */}
+        const descriptor=proto&&Object.getOwnPropertyDescriptor(proto,method);
+        if(typeof descriptor?.value!=='function'){hooks[key]='unavailable';return;}
+        const original=descriptor.value;
+        Object.defineProperty(proto,method,{...descriptor,value:function(...args){
+          try{before?.(this,args);}catch{/* Diagnostic only. */}
+          const result=Reflect.apply(original,this,args);
+          try{after?.(this,args,result);}catch{/* Preserve native return. */}
           return result;
         }});
-      }catch{/* getConfiguration() may still be available; fail explicitly if neither is. */}
-    }
+        hooks[key]='installed';
+      }catch{hooks[key]='failed';}
+    };
+    traceMethod(globalThis.GPUDevice?.prototype,'destroy','deviceDestroy',
+      device=>record('device-destroy-call',{device:ids.get(device)??null,stack:callStack()}),
+      device=>record('device-destroy-returned',{device:ids.get(device)??null}));
+    // Keep the original configured-device fallback and observation semantics;
+    // do not read configuration properties until native configure succeeds.
+    const proto=globalThis.GPUCanvasContext?.prototype;
+    traceMethod(proto,'configure','canvasConfigure',
+      context=>record('canvas-configure-call',{context:contextId(context),
+        previousDevice:existingDeviceId(context),stack:callStack()}),
+      (context,args)=>{
+        const configuration=args[0],device=configuration.device;
+        devices.set(context,device);
+        const id=observeDevice(device);
+        record('configured',{context:contextId(context),device:id??null,
+          format:text(configuration.format,64)});
+      });
+    traceMethod(proto,'unconfigure','canvasUnconfigure',
+      context=>record('canvas-unconfigure-call',{context:contextId(context),
+        device:existingDeviceId(context),stack:callStack()}),
+      context=>record('canvas-unconfigure-returned',{context:contextId(context),
+        device:existingDeviceId(context)}));
+    // The wasm-bindgen exports are available only after Studio boot. Install
+    // these JS free-method traces before the first scene action, without
+    // wrapping native exports, changing finalization or retaining instances.
+    globalThis.__triaInstallStudioFreeTracing=glue=>{
+      traceMethod(glue?.Studio?.prototype,'free','studioFree',
+        ()=>record('studio-free-call',{stack:callStack()}),
+        ()=>record('studio-free-returned'));
+      traceMethod(glue?.GpuCanvas?.prototype,'free','gpuCanvasFree',
+        ()=>record('gpu-canvas-free-call',{stack:callStack()}),
+        ()=>record('gpu-canvas-free-returned'));
+      return {...hooks};
+    };
     globalThis.__triaCaptureFence=async(canvas,backend)=>{
       if(backend.includes('WebGPU')){
         const context=canvas.getContext('webgpu');
@@ -177,4 +225,20 @@ async function studioFailureDiagnostics(page,timeoutMs=2500){
   finally{clearTimeout(timer);}
 }
 
-module.exports={installStudioGpuFence,awaitStudioGpuFence,studioFrameState,assertStudioFrame,studioFailureDiagnostics};
+// Optional bounded hook setup: keep the strict visual/backend test independent
+// of whether a particular browser exposes replaceable JS methods.
+async function installStudioFreeTracing(page,timeoutMs=2500){
+  let timer;
+  try{
+    return await Promise.race([
+      page.evaluate(()=>{
+        const glue=typeof wasm_bindgen==='undefined'?globalThis.wasm_bindgen:wasm_bindgen;
+        return globalThis.__triaInstallStudioFreeTracing?.(glue)??{unavailable:'free trace hook not installed'};
+      }),
+      new Promise(resolve=>{timer=setTimeout(()=>resolve({unavailable:'free trace setup timed out'}),timeoutMs);})
+    ]);
+  }catch{return {unavailable:'free trace setup failed'};}
+  finally{clearTimeout(timer);}
+}
+
+module.exports={installStudioGpuFence,awaitStudioGpuFence,studioFrameState,assertStudioFrame,studioFailureDiagnostics,installStudioFreeTracing};

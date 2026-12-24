@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {browserLaunchOptions,VULKAN_HEADLESS,VULKAN_HEADFUL,sdkFeatureBackends,sdkFeatureLaunchOptions}=require('./browser-launch.cjs');
+const {browserLaunchOptions,VULKAN_HEADLESS,VULKAN_HEADFUL,sdkFeatureBackends,sdkFeatureLaunchOptions,nativeFenceLaunchOptions}=require('./browser-launch.cjs');
 const base={TRIA_CHROMIUM_PROFILE:'software-vulkan-headful',TRIA_VULKAN_ICD:'/fixture/lavapipe.json',
   TRIA_EXPECT_BACKEND:'WebGPU',DISPLAY:':99'};
 const choose=(name='chromium',platform='linux',env=base,isFile=()=>true)=>browserLaunchOptions(name,platform,env,isFile);
@@ -98,4 +98,42 @@ test('hosted SDK feature step executes both required explicit backend paths',()=
   assert(contract>=0&&gpu>contract&&clear>gpu&&headed>clear&&gl>headed);
   assert(step.includes('TRIA_EXPECT_BACKEND=WebGPU TRIA_VULKAN_ICD="$icd"'));
   assert(step.includes('|| gpu=$?')&&step.includes('|| gl=$?')&&step.includes('if ((gpu != 0 || gl != 0)); then exit 1; fi'));
+});
+
+
+test('native lifecycle WebGPU uses the explicit proven headed profile only when requested',()=>{
+  const env={...base,TRIA_NATIVE_FENCE_WEBGPU_PROFILE:'software-vulkan-headful'};
+  for(const control of ['configured-device','configuration-observer']){
+    const launch=nativeFenceLaunchOptions(control,'linux',env,()=>true);
+    assert.equal(launch.mode,'headful-x11');
+    assert.equal(launch.options.headless,false);
+    assert.equal(launch.options.executablePath,undefined);
+    assert.deepEqual(launch.options.args,VULKAN_HEADFUL);
+    assert.equal(launch.options.env.VK_ICD_FILENAMES,base.TRIA_VULKAN_ICD);
+    assert.equal(launch.options.env.VK_DRIVER_FILES,base.TRIA_VULKAN_ICD);
+  }
+  const gl=nativeFenceLaunchOptions('webgl2','linux',env,()=>true);
+  assert.equal(gl.mode,'headless');
+  assert.equal(gl.options.headless,true);
+  assert.deepEqual(gl.options.args,['--enable-unsafe-webgpu','--enable-unsafe-swiftshader',
+    '--ignore-gpu-blocklist','--use-gl=angle','--use-angle=swiftshader']);
+  // Ambient general/SDK profile variables cannot change the native default.
+  const defaults=nativeFenceLaunchOptions('configured-device','linux',{
+    ...base,TRIA_SDK_FEATURE_WEBGPU_PROFILE:'software-vulkan-headful',CHROME_BIN:'/local/shell'},()=>true);
+  assert.equal(defaults.mode,'headless');
+  assert.equal(defaults.options.executablePath,'/local/shell');
+  assert.deepEqual(defaults.options.args,VULKAN_HEADLESS);
+});
+test('native lifecycle explicit headed request cannot silently fall back or downgrade',()=>{
+  const env={...base,TRIA_NATIVE_FENCE_WEBGPU_PROFILE:'software-vulkan-headful'};
+  for(const [changed,expected] of [
+    [{...env,DISPLAY:''},/X11 DISPLAY/],
+    [{...env,CHROME_BIN:'/unexpected/shell'},/unset CHROME_BIN/],
+    [{...env,TRIA_EXPECT_BACKEND:'CPU'},/TRIA_EXPECT_BACKEND=WebGPU/],
+    [{...env,TRIA_VULKAN_ICD:undefined,VK_ICD_FILENAMES:undefined},/software Vulkan ICD/],
+    [{...env,TRIA_NATIVE_FENCE_WEBGPU_PROFILE:'auto'},/Unknown native fence WebGPU profile/]
+  ])assert.throws(()=>nativeFenceLaunchOptions('configured-device','linux',changed,()=>true),expected);
+  assert.throws(()=>nativeFenceLaunchOptions('configured-device','darwin',env,()=>true),/needs Linux Chromium/);
+  assert.throws(()=>nativeFenceLaunchOptions('configuration-observer','linux',env,()=>false),/ICD file does not exist/);
+  assert.throws(()=>nativeFenceLaunchOptions('cpu','linux',env,()=>true),/Unsupported native fence/);
 });

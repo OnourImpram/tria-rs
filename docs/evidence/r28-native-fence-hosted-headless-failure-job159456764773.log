@@ -1,0 +1,68 @@
+2026-12-24T13:07:37.8106887Z ##[group]Run set -o pipefail
+2026-12-24T13:07:37.8107191Z [36;1mset -o pipefail[0m
+2026-12-24T13:07:37.8107578Z [36;1mnode --test scripts/test_studio_gpu_diagnostics.cjs 2>&1 | tee dist/lifecycle-native/pure.log[0m
+2026-12-24T13:07:37.8108141Z [36;1mnode scripts/test_studio_native_fence.cjs 2>&1 | tee dist/lifecycle-native/actual.log[0m
+2026-12-24T13:07:37.8136887Z shell: /usr/bin/bash -e {0}
+2026-12-24T13:07:37.8137220Z env:
+2026-12-24T13:07:37.8137531Z   VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+2026-12-24T13:07:37.8137867Z   VK_DRIVER_FILES: /usr/share/vulkan/icd.d/lvp_icd.json
+2026-12-24T13:07:37.8138172Z   XDG_RUNTIME_DIR: /home/runner/work/_temp/lifecycle-xdg
+2026-12-24T13:07:37.8138482Z ##[endgroup]
+2026-12-24T13:07:37.8986158Z GPU diagnostic controls: native delegation/fence unchanged, uncaptured default unconsumed, loss and JS lifecycle calls ordered, descriptor and thrown errors preserved, notice/first calls retained, bounded cascade, failed/unresponsive snapshot.
+2026-12-24T13:07:37.9015166Z ✔ scripts/test_studio_gpu_diagnostics.cjs (52.674674ms)
+2026-12-24T13:07:37.9016625Z ℹ tests 1
+2026-12-24T13:07:37.9016896Z ℹ suites 0
+2026-12-24T13:07:37.9018306Z ℹ pass 1
+2026-12-24T13:07:37.9018598Z ℹ fail 0
+2026-12-24T13:07:37.9019018Z ℹ cancelled 0
+2026-12-24T13:07:37.9019273Z ℹ skipped 0
+2026-12-24T13:07:37.9019515Z ℹ todo 0
+2026-12-24T13:07:37.9019764Z ℹ duration_ms 59.257822
+2026-12-24T13:07:53.0217139Z AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+2026-12-24T13:07:53.0217634Z + actual - expected
+2026-12-24T13:07:53.0217801Z
+2026-12-24T13:07:53.0217881Z   [
+2026-12-24T13:07:53.0218098Z     255,
+2026-12-24T13:07:53.0218344Z -   0,
+2026-12-24T13:07:53.0218571Z -   0,
+2026-12-24T13:07:53.0218761Z     255,
+2026-12-24T13:07:53.0218956Z +   255,
+2026-12-24T13:07:53.0219145Z +   255
+2026-12-24T13:07:53.0219393Z   ]
+2026-12-24T13:07:53.0219485Z
+2026-12-24T13:07:53.0219778Z     at /home/runner/work/tria-rs/tria-rs/scripts/test_studio_native_fence.cjs:17:9 {
+2026-12-24T13:07:53.0220152Z   generatedMessage: true,
+2026-12-24T13:07:53.0220406Z   code: 'ERR_ASSERTION',
+2026-12-24T13:07:53.0220643Z   actual: [Array],
+2026-12-24T13:07:53.0220951Z   expected: [Array],
+2026-12-24T13:07:53.0221208Z   operator: 'deepStrictEqual',
+2026-12-24T13:07:53.0221452Z   diff: 'simple'
+2026-12-24T13:07:53.0221674Z }
+2026-12-24T13:07:53.0317732Z ##[error]Process completed with exit code 1.
+2026-12-24T13:07:53.0382555Z ##[group]Run actions/upload-artifact@v4
+2026-12-24T13:07:53.0382835Z with:
+2026-12-24T13:07:53.0383297Z   name: r28-lifecycle-native-controls
+2026-12-24T13:07:53.0383573Z   path: dist/lifecycle-native/
+2026-12-24T13:07:53.0383837Z   if-no-files-found: error
+2026-12-24T13:07:53.0384094Z   compression-level: 6
+2026-12-24T13:07:53.0384342Z   overwrite: false
+2026-12-24T13:07:53.0384571Z   include-hidden-files: false
+2026-12-24T13:07:53.0384799Z env:
+2026-12-24T13:07:53.0385045Z   VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.json
+2026-12-24T13:07:53.0385379Z   VK_DRIVER_FILES: /usr/share/vulkan/icd.d/lvp_icd.json
+2026-12-24T13:07:53.0385683Z   XDG_RUNTIME_DIR: /home/runner/work/_temp/lifecycle-xdg
+2026-12-24T13:07:53.0385979Z ##[endgroup]
+2026-12-24T13:07:53.1650094Z (node:3543) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-24T13:07:53.1650940Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-24T13:07:53.1692408Z With the provided path, there will be 3 files uploaded
+2026-12-24T13:07:53.1695971Z Artifact name is valid!
+2026-12-24T13:07:53.1696509Z Root directory input is valid!
+2026-12-24T13:07:53.4352548Z Beginning upload of artifact content to blob storage
+2026-12-24T13:07:53.4910691Z (node:3543) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-24T13:07:53.5336202Z Uploaded bytes 933
+2026-12-24T13:07:53.5494142Z Finished uploading artifact content to blob storage!
+2026-12-24T13:07:53.5494778Z SHA256 digest of uploaded artifact zip is 11bd8a34c4b01ebc616eec649bf1040fa770aa5d1aba78c37ad6914690ae210e
+2026-12-24T13:07:53.5495388Z Finalizing artifact upload
+2026-12-24T13:07:53.8365551Z Artifact r28-lifecycle-native-controls.zip successfully finalized. Artifact ID 17770785346
+2026-12-24T13:07:53.8366751Z Artifact r28-lifecycle-native-controls has been successfully uploaded! Final size is 933 bytes. Artifact ID is 17770785346
+2026-12-24T13:07:53.8370627Z Artifact download URL: https://github.com/OnourImpram/tria-rs/actions/runs/51591215174/artifacts/17770785346

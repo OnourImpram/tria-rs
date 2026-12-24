@@ -161,6 +161,8 @@ three.js is older, larger and better tested on real devices, and it has far more
 - Mirrors, automatic cube render targets, a drawn sky, textures drawn by the engine itself, decals and lens flares.
 - Blend modes, stencil, clipping planes, custom depth settings and arbitrary texture filter combinations. Native textures now support linear and nearest level-zero sampling.
 
+For asset interchange rather than API replacement, see the [Three.js GLB to Tria CPU bridge recipe](docs/THREEJS_GLB_BRIDGE.md), with an exact-pinned exporter and actual installed-package acceptance gate.
+
 [docs/THREEJS_REFERENCE.md](docs/THREEJS_REFERENCE.md) compares both, feature by feature. The [current WASM benchmark](docs/WEB_BENCHMARK.md) is reproducible and does not infer competitor scores. What Tria.rs adds is the CPU renderer, the text report of a scene, the command and MCP server, physics without another library, and native programs without a JavaScript engine.
 
 Speed was compared in [the historical paired report](docs/THREEJS_V1_BENCHMARK_REPORT.md). It covers scene updates and math in WebAssembly, not drawing. Tria.rs won some workloads and lost others. To measure the current checked-in WASM instead, run `node scripts/benchmark-web.mjs`; [the benchmark protocol](docs/WEB_BENCHMARK.md) explains the workload boundaries and repeatable checks.

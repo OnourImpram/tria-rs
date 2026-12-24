@@ -1,0 +1,6 @@
+81634ddcc693f4c3f550902b75228fddd6b01243
+503e165001c3dcffd03cf6f0ccd52836d0baf083
+cf3099802a833240fed3410196fd91edf72ef6d09a5e7c638ea07c6e20619b97  crates/tria-wasm/src/models.rs
+c7a99e379cb14e8b69283247983a6b8ce8f5c41fa3f579e07addc7958504a020  crates/tria-wasm/src/engine_tests.rs
+ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365  crates/tria-assets/fixtures/gallery.glb
+d99d9a0355c78f3bd375242fd3bc5a1646bcf7f2005aa350da407af461f5a0b4  packages/tria-web/test/r29-co-retired-model-textures.test.mjs

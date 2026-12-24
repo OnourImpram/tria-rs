@@ -66,4 +66,23 @@ function sdkFeatureLaunchOptions(backend,platform,env,isFile){
   return {profile:'default',mode:'headless',options:{
     headless:true,executablePath:env.CHROME_BIN||undefined,args:flags}};
 }
-module.exports={browserLaunchOptions,VULKAN_HEADLESS,VULKAN_HEADFUL,sdkFeatureBackends,sdkFeatureLaunchOptions};
+// Standalone native fence/lifecycle controls: require an explicitly
+// selected headed software-Vulkan path for the two WebGPU cases on
+// affected hosted Chromium. Preserve the original WebGL2 and default
+// paths. No retry, fallback, alternative renderer or screenshot oracle.
+function nativeFenceLaunchOptions(control,platform,env,isFile){
+  assert(['configured-device','configuration-observer','webgl2'].includes(control),
+    'Unsupported native fence control: '+control);
+  const requested=env.TRIA_NATIVE_FENCE_WEBGPU_PROFILE;
+  if(requested!==undefined){
+    assert(requested==='software-vulkan-headful','Unknown native fence WebGPU profile: '+requested);
+    if(control!=='webgl2')
+      return browserLaunchOptions('chromium',platform,{...env,TRIA_CHROMIUM_PROFILE:requested},isFile);
+  }
+  const flags=control==='webgl2'?[
+    '--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--ignore-gpu-blocklist',
+    '--use-gl=angle','--use-angle=swiftshader']:[...VULKAN_HEADLESS];
+  return {profile:'default',mode:'headless',options:{
+    headless:true,executablePath:env.CHROME_BIN||undefined,args:flags}};
+}
+module.exports={browserLaunchOptions,VULKAN_HEADLESS,VULKAN_HEADFUL,sdkFeatureBackends,sdkFeatureLaunchOptions,nativeFenceLaunchOptions};

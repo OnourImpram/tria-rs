@@ -497,6 +497,7 @@ impl TriaEngine {
     pub(crate) fn forget_models(&mut self, retired: &[NodeId]) {
         let ids: Vec<u32> = self.models.iter().map(|(id, _)| id).collect();
         let gone: HashSet<&NodeId> = retired.iter().collect();
+        let mut retiring = Added::default();
         for id in ids {
             let Ok(model) = self.models.get_mut(id) else {
                 continue;
@@ -511,12 +512,11 @@ impl TriaEngine {
                 for bound in model.skins {
                     self.forget_skin(bound);
                 }
-                self.free(&Added {
-                    geometries: model.geometries,
-                    materials: model.materials,
-                    textures: model.textures,
-                    palettes: Vec::new(),
-                });
+                // A co-retired model's material may still reference another
+                // removed model's imported texture until we free all of them.
+                retiring.geometries.extend(model.geometries);
+                retiring.materials.extend(model.materials);
+                retiring.textures.extend(model.textures);
                 continue;
             }
             model.morphs.retain(|morph| !gone.contains(&morph.node));
@@ -531,6 +531,9 @@ impl TriaEngine {
                 self.forget_skin(bound);
             }
         }
+        // Retire the whole subtree's model-owned materials before attempting
+        // any of its textures. Surviving references still prevent removal.
+        self.free(&retiring);
     }
 
     /// Explicit mesh replacement drops the mesh-specific drivers, but the

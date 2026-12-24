@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Round 29: moving-kinematic wake closure, imported-resource cleanup and scoped interchange
+- Snapshot actual dynamic and kinematic wake causes before mutating sleeping flags and restore exact dormant contacts for eligible moving-kinematic seeds. Scoped hosted debug and release each passed 293 tests (five pre-existing opt-in tests ignored) and strict Clippy. The clean source applies the exact reported format-only corrections; departed-support, sensor/miss and ordinary active traversal controls are preserved. [Physics evidence](docs/evidence/round29-kinematic-contact-wake.md).
+- Retire all co-removed model-owned materials before attempting their imported textures. Surviving material references and separate-call cleanup retain their existing contract. The actual prior native/SDK failures became 65/65 asset-native and 247/247 SDK/diagnostic passes after rebuilding both modules; strict Clippy and TypeScript succeeded. The clean test includes the exact reported format-only correction. [SDK differential](docs/evidence/r29-hosted-sdk/README.md).
+- Add an actual pinned Three.js r188 GLB export to an installed R28 Tria CPU import, render and geometric-pick witness. The procedural triangle preserves its names, transforms, material and bounds; this one interchange test is not renderer/API parity, publication or a performance claim. [Bridge and receipt](docs/THREEJS_GLB_BRIDGE.md).
+- Keep lifecycle tracing passive and the strict Studio pixel/backend gate unchanged. The scoped Apple WebKit replay verified all ten scenes; separate deliberate lifecycle controls verified native calls and actual headed software-Vulkan pixels, retaining the failed headless and earlier device-loss observations. This is not a causal device-loss fix. [Lifecycle trace](docs/STUDIO_GPU_LIFECYCLE_TRACE.md).
+- Unresolved varying near-clipped raw MASK controls are excluded from this round. The scoped physics and SDK jobs' overall format-only failures are retained in their evidence. Final combined native, browser, fresh Web/Studio/crate builds and package/source archive gates remain required.
+
 ### Round 28: dynamic contact wake closure, point-shadow seams and practical SDK first use
 - Restore exact dormant-dynamic contact chains after energetic impacts, including attached joint peers, while preserving fixed-support logic and no-impact/sensor controls. Only genuine restored contact components synchronize the relevant rest timers. Dense overlapping contact graphs can remain quadratic; no acceleration claim.
 - Select point-shadow cube faces from the already biased receiver coordinate on CPU and GPU, preserving existing overscan/PCF and spot behavior. Actual targeted software Vulkan Full 1×/4× and Tier1 controls agree with the CPU fixture.

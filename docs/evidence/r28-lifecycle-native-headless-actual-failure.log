@@ -1,0 +1,20 @@
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    255,
+-   0,
+-   0,
+    255,
++   255,
++   255
+  ]
+
+    at /home/runner/work/tria-rs/tria-rs/scripts/test_studio_native_fence.cjs:17:9 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [Array],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
