@@ -287,6 +287,44 @@ impl Mat4 {
         (matrix.is_finite() && matrix.elements[0] > 0.0).then_some(matrix)
     }
 
+    /// Eight camera-space corners of a perspective frustum slice at positive
+    /// forward depths `near` and `far`. Supports the standard right-handed
+    /// [0, 1] perspective matrix, including its X/Y off-axis terms at
+    /// elements 8 and 9. Corners run counterclockwise from lower-left at each
+    /// depth. Depths need not equal the projection's clipping distances.
+    ///
+    /// Returns `None` for unsupported projection forms, invalid depths or
+    /// unrepresentable corners.
+    #[must_use]
+    pub fn perspective_slice_corners(self, near: f32, far: f32) -> Option<[Vec3; 8]> {
+        let e = self.elements;
+        if !self.is_finite()
+            || !near.is_finite()
+            || !far.is_finite()
+            || near <= 0.0
+            || far <= near
+            || e[0] <= 0.0
+            || e[5] <= 0.0
+            || e[11] != -1.0
+            || [1, 2, 3, 4, 6, 7, 12, 13, 15].iter().any(|&i| e[i] != 0.0)
+        {
+            return None;
+        }
+        let e = e.map(f64::from);
+        let xy = [[-1.0_f64, -1.0], [1.0, -1.0], [1.0, 1.0], [-1.0, 1.0]];
+        let corners = core::array::from_fn(|i| {
+            let d = f64::from(if i < 4 { near } else { far });
+            let [x, y] = xy[i % 4];
+            // NDC x = p00*x_view/depth - p02 (and analogously for Y).
+            Vec3::new(
+                ((x + e[8]) * d / e[0]) as f32,
+                ((y + e[9]) * d / e[5]) as f32,
+                -d as f32,
+            )
+        });
+        corners.iter().all(|p| p.is_finite()).then_some(corners)
+    }
+
     /// Right-handed orthographic projection with WebGPU depth range [0, 1].
     #[must_use]
     pub fn orthographic_rh_zo(
@@ -386,6 +424,23 @@ impl Mat4 {
 mod tests {
     use super::Mat4;
     use crate::Vec3;
+
+    #[test]
+    fn asymmetric_frustum_slice_corners_project_to_both_ndc_axes() {
+        let mut proj = Mat4::perspective_rh_zo(1.2, 1.7, 0.1, 20.).unwrap();
+        proj.elements[8] = 0.4;
+        proj.elements[9] = -0.3;
+        let xy = [[-1., -1.], [1., -1.], [1., 1.], [-1., 1.]];
+        let corners = proj.perspective_slice_corners(1.5, 9.0).unwrap();
+        for (i, p) in corners.into_iter().enumerate() {
+            let ndc = proj.transform_point(p).unwrap();
+            assert!((ndc.x - xy[i % 4][0]).abs() < 1e-6);
+            assert!((ndc.y - xy[i % 4][1]).abs() < 1e-6);
+            assert_eq!(-p.z, if i < 4 { 1.5 } else { 9.0 });
+        }
+        assert!(proj.perspective_slice_corners(2., 1.).is_none());
+        assert!(Mat4::IDENTITY.perspective_slice_corners(1., 2.).is_none());
+    }
 
     #[test]
     fn translation_transforms_point() {

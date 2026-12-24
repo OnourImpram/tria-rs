@@ -338,7 +338,9 @@ fn agx_hdr_patches_match_reference_on_both_backends() {
             cpu.render(&frame).unwrap();
             let mapped = gpu.render_to_rgba(&frame, 8, 8).unwrap().rgba;
             assert_eq!(mapped.len(), 8 * 8 * 4);
-            for (cpu_pixel, gpu_pixel) in cpu.pixels().iter().zip(mapped.chunks_exact(4)) {
+            let (gpu_pixels, tail) = mapped.as_chunks::<4>();
+            assert!(tail.is_empty());
+            for (cpu_pixel, gpu_pixel) in cpu.pixels().iter().zip(gpu_pixels) {
                 assert_eq!(*cpu_pixel, expected, "CPU, patch {clear:?}");
                 for (actual, gold) in gpu_pixel.iter().zip(expected) {
                     // Input is stored in rgba16float; output is normalized to RGBA8.

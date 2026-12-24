@@ -537,7 +537,11 @@ export interface NodeTransform {
 export interface ModelOptions extends NodeOptions {
   /** Name of the root node. Default `"model"`, or the file name after `load()`. */
   name?: string;
-  /** Add the lights of the file. Its first directional light becomes the sun. Default true. */
+  /**
+   * Add the file's lights. Its first directional light becomes the sun; removing
+   * it restores the previous live sun. An explicit setSun or clearSun overrides
+   * imported suns. Default true.
+   */
   lights?: boolean;
 }
 

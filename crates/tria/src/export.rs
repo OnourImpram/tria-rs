@@ -483,7 +483,7 @@ struct Writer {
     extensions: Vec<&'static str>,
     seen_meshes: HashMap<(usize, usize, bool), String>,
     seen_groups: HashMap<String, usize>,
-    seen_materials: HashMap<usize, usize>,
+    seen_materials: HashMap<(usize, bool), usize>,
     seen_textures: HashMap<(usize, ColorSpace), usize>,
     seen_samplers: HashMap<([u32; 2], TextureFilter), usize>,
 }
@@ -587,7 +587,7 @@ impl Writer {
                     return Err(invalid(name, "base_color_uv", reason));
                 }
             }
-            let material = self.material(material, name)?;
+            let material = self.material(material, name, mesh.source_uv0().is_some())?;
             let part = self.primitive(mesh, material, name, skinned)?;
             self.seen_meshes.insert(key, part.clone());
             parts.push(part);
@@ -630,10 +630,20 @@ impl Writer {
             }
         }
         let uv = v.iter().map(|v| v.uv);
-        attributes.push(("TEXCOORD_0", self.floats(uv, "VEC2", VERTEX, false)));
-        if let Some(uv1) = mesh.uv1() {
-            let uv1 = self.floats(uv1.iter().copied(), "VEC2", VERTEX, false);
-            attributes.push(("TEXCOORD_1", uv1));
+        if let Some(source_uv0) = mesh.source_uv0() {
+            // Sampling uses UV1. Recover the original inactive UV0 and let each
+            // retained texture slot name UV1 in its material.
+            attributes.push((
+                "TEXCOORD_0",
+                self.floats(source_uv0.iter().copied(), "VEC2", VERTEX, false),
+            ));
+            attributes.push(("TEXCOORD_1", self.floats(uv, "VEC2", VERTEX, false)));
+        } else {
+            attributes.push(("TEXCOORD_0", self.floats(uv, "VEC2", VERTEX, false)));
+            if let Some(uv1) = mesh.uv1() {
+                let uv1 = self.floats(uv1.iter().copied(), "VEC2", VERTEX, false);
+                attributes.push(("TEXCOORD_1", uv1));
+            }
         }
         if let Some(colors) = mesh.colors() {
             // Importers clamp colors. Up to a rounding error that changes nothing.
@@ -797,6 +807,7 @@ impl Writer {
         uv: TextureTransform,
         more: &str,
         node: &str,
+        sample_uv1: bool,
     ) -> Result<Option<String>, ExportError> {
         let Some(texture) = texture else {
             return Ok(None);
@@ -809,6 +820,9 @@ impl Writer {
             "\"{name}\":{{\"index\":{}{more}",
             self.texture(texture, space, node)?
         );
+        if sample_uv1 {
+            json.push_str(",\"texCoord\":1");
+        }
         if uv != TextureTransform::default() {
             self.uses("KHR_texture_transform");
             let _ = write!(
@@ -822,8 +836,13 @@ impl Writer {
         Ok(Some(json))
     }
 
-    fn material(&mut self, m: &Arc<Material>, node: &str) -> Result<usize, ExportError> {
-        let key = Arc::as_ptr(m) as usize;
+    fn material(
+        &mut self,
+        m: &Arc<Material>,
+        node: &str,
+        sample_uv1: bool,
+    ) -> Result<usize, ExportError> {
+        let key = (Arc::as_ptr(m) as usize, sample_uv1);
         if let Some(at) = self.seen_materials.get(&key) {
             return Ok(*at);
         }
@@ -846,6 +865,7 @@ impl Writer {
             m.base_color_uv,
             "",
             node,
+            sample_uv1,
         )?);
         pbr.extend(self.slot(
             "metallicRoughnessTexture",
@@ -853,6 +873,7 @@ impl Writer {
             m.metallic_roughness_uv,
             "",
             node,
+            sample_uv1,
         )?);
         let mut all = vec![format!("\"pbrMetallicRoughness\":{{{}}}", pbr.join(","))];
         let scale = format!(",\"scale\":{:?}", m.normal_scale);
@@ -862,6 +883,7 @@ impl Writer {
             m.normal_uv,
             &scale,
             node,
+            sample_uv1,
         )?);
         let strength = format!(",\"strength\":{:?}", m.occlusion_strength);
         all.extend(self.slot(
@@ -870,6 +892,7 @@ impl Writer {
             m.occlusion_uv,
             &strength,
             node,
+            sample_uv1,
         )?);
         all.extend(self.slot(
             "emissiveTexture",
@@ -877,6 +900,7 @@ impl Writer {
             m.emissive_uv,
             "",
             node,
+            sample_uv1,
         )?);
         // glTF keeps emissive factors within 1 and stores the rest as a strength.
         let peak = m.emissive.into_iter().fold(1.0_f32, f32::max);
@@ -971,13 +995,30 @@ impl Writer {
         for track in clip.tracks() {
             let node = find(track.target())?;
             // A spline needs two keys. A single one, stored between its tangents, just holds.
-            let mut values = track.values();
+            let mut values = Cow::Borrowed(track.values());
             let mut interpolation = track.interpolation();
             if interpolation == Interpolation::CubicSpline && track.times().len() == 1 {
-                values = &values[1..2];
+                values = Cow::Borrowed(&track.values()[1..2]);
                 interpolation = Interpolation::Step;
             }
-            let input = self.floats(track.times().iter().map(|t| [*t]), "SCALAR", None, true);
+            // glTF derives duration from its final key. A clip may intentionally hold
+            // its final pose longer (e.g. synchronizing external weight channels).
+            let mut times = Cow::Borrowed(track.times());
+            if times.last().copied().unwrap_or(0.0) < clip.duration() {
+                times.to_mut().push(clip.duration());
+                if interpolation == Interpolation::CubicSpline {
+                    // Leave the incoming tangent on the original last key intact.
+                    // Only the new holding segment must have zero derivatives.
+                    let n = values.len();
+                    let last = values[n - 2];
+                    values.to_mut()[n - 1] = [0.0; 4];
+                    values.to_mut().extend([[0.0; 4], last, [0.0; 4]]);
+                } else {
+                    let last = *values.last().expect("validated track");
+                    values.to_mut().push(last);
+                }
+            }
+            let input = self.floats(times.iter().map(|t| [*t]), "SCALAR", None, true);
             let (path, output) = match track.property() {
                 Property::Rotation => {
                     let values = values.iter().map(|[w, x, y, z]| [*x, *y, *z, *w]);
@@ -1256,15 +1297,18 @@ mod tests {
         let json = std::str::from_utf8(&bytes[20..20 + json_len]).unwrap();
         assert!(json.contains(r#""magFilter":9728,"minFilter":9728"#));
         assert!(json.contains(r#""magFilter":9729,"minFilter":9987"#));
-        let back = crate::assets::load_glb(&bytes).unwrap();
-        assert_eq!(back.textures.len(), 2);
-        assert_eq!(
-            back.warnings
-                .iter()
-                .filter(|w| w.contains("non-default sampler filter"))
-                .count(),
-            1
-        );
+        #[cfg(feature = "assets")]
+        {
+            let back = crate::assets::load_glb(&bytes).unwrap();
+            assert_eq!(back.textures.len(), 2);
+            assert_eq!(
+                back.warnings
+                    .iter()
+                    .filter(|w| w.contains("non-default sampler filter"))
+                    .count(),
+                1
+            );
+        }
     }
 
     #[test]

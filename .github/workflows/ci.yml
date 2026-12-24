@@ -75,9 +75,11 @@ jobs:
           cargo fetch --locked --manifest-path crates/tria-wasm/Cargo.toml
           python3 scripts/notices.py --web --check
           npx tsc -p packages/tria-web
-          node --test packages/tria-web/test/*.test.mjs
+          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs
+          python3 scripts/npm_consumer.py
       - name: Web package draws on a canvas with WebGPU
         env:
+          TRIA_WEB_BACKEND: webgpu
           TRIA_PAGE: web
           TRIA_EXPECT_BACKEND: WebGPU
         run: node scripts/browser-smoke.cjs dist/test-web-package-webgpu
@@ -87,6 +89,17 @@ jobs:
           TRIA_WEB_BACKEND: webgl2
           TRIA_EXPECT_BACKEND: WebGL2
         run: node scripts/browser-smoke.cjs dist/test-web-package-webgl2
+      - name: Confirm the WebGL2 pixel gate rejects an invisible canvas even with the true HUD
+        env:
+          TRIA_PAGE: web
+          TRIA_WEB_BACKEND: webgl2
+          TRIA_EXPECT_BACKEND: WebGL2
+          TRIA_FLAT_CONTROL: '1'
+        run: |
+          if node scripts/browser-smoke.cjs dist/flat-control > dist/flat-control.log 2>&1; then
+            echo 'Invisible canvas unexpectedly passed'; exit 1
+          fi
+          grep -F 'Empty or localized canvas:' dist/flat-control.log
       - run: python3 scripts/crate_bundle.py
       - run: python3 scripts/package.py dist/tria-rs-source.zip
       - run: python3 scripts/verify_bundle.py dist/tria-rs-source.zip
@@ -163,17 +176,17 @@ jobs:
         run: |
           mkdir -p dist
           cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --lib --test wave0_webgl2_spike -- --nocapture
-          if cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture > dist/macos-metal-readback.log 2>&1; then
-            echo "METAL_ADAPTER=PASS" | tee dist/macos-metal-status.txt
-          else
-            cat dist/macos-metal-readback.log
-            if grep -qi "AdapterUnavailable\|no compatible WebGPU adapter" dist/macos-metal-readback.log; then
-              echo "METAL_ADAPTER=NOT_RUN (headless macOS VM exposed no Metal adapter)" | tee dist/macos-metal-status.txt
-            else
-              echo "METAL_ADAPTER=FAIL" | tee dist/macos-metal-status.txt
-              exit 1
-            fi
-          fi
+          probe="$(cargo run --quiet --locked --manifest-path crates/tria-wgpu/Cargo.toml --example adapter_probe)"
+          case "$probe" in
+            TRIA_ADAPTER_UNAVAILABLE)
+              echo "METAL_ADAPTER=NOT_RUN (preflight: no compatible adapter)" | tee dist/macos-metal-status.txt ;;
+            TRIA_ADAPTER_AVAILABLE)
+              set -o pipefail
+              cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | tee dist/macos-metal-readback.log
+              if grep -Fq 'NOT RUN:' dist/macos-metal-readback.log; then exit 1; fi
+              echo "METAL_ADAPTER=PASS" | tee dist/macos-metal-status.txt ;;
+            *) echo "Unexpected adapter probe output: $probe"; exit 1 ;;
+          esac
       - run: python3 scripts/studio.py
       - name: Desktop Apple WebKit smoke
         env:
@@ -185,10 +198,11 @@ jobs:
           TRIA_HASH: '#webgl2'
           TRIA_EXPECT_BACKEND: WebGL2
         run: node scripts/browser-smoke.cjs dist/test-macos-webkit-webgl2
-      - name: iOS Mobile WebKit viewport smoke
+      - name: Desktop WebKit mobile-viewport CPU emulation (not physical iOS)
         env:
           TRIA_BROWSER: webkit
           TRIA_MOBILE: '1'
+          TRIA_EXPECT_BACKEND: CPU
         run: node scripts/browser-smoke.cjs dist/test-ios-webkit
       - uses: actions/upload-artifact@v4
         if: always()

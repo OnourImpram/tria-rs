@@ -120,6 +120,21 @@ pub fn load_gltf_from<'a>(
     let reader = Reader::new(&doc, &buffers, &mut limits)?;
     material::load(&doc, &reader, &mut asset, &mut limits, &mut resolve)?;
     geometry::load(&doc, &reader, &mut asset, &mut limits)?;
+    // Resolve the format's implicit material after all authored references were checked.
+    // A single appended resource keeps those source indices stable and avoids applying
+    // the renderer's native (non-glTF) defaults to an unspecified glTF material.
+    let mut implicit = None;
+    for mesh in &mut asset.meshes {
+        for primitive in &mut mesh.primitives {
+            if primitive.material.is_none() {
+                primitive.material = Some(*implicit.get_or_insert_with(|| {
+                    let id = asset.materials.len();
+                    asset.materials.push(crate::Material::default());
+                    id
+                }));
+            }
+        }
+    }
     hierarchy(&doc, &mut asset)?;
     motion::load(&doc, &reader, &mut asset, &mut limits)?;
     expand_instances(&doc, &reader, &mut asset, &mut limits)?;

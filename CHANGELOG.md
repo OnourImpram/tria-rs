@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Round 5: independently tested hardening
+- Preserve geometric world-space picking under translated cameras, constant depth across triangle interiors, nearest repeated texels across negative UV seams and asymmetric stereo shadow coverage.
+- Validate CCD candidates against their actual mesh feature, carry the swept sphere manifold through world-coordinate rounding, handle approaching initial overlap, and make primitive ray intersections robust at distant and small scales.
+- Make motion CPU/GPU switches transactional and preserve unrelated draw bindings, layer assignments and palettes. Retain authored inactive UV0 for GLB export when the active sampling set is UV1; derived geometry has explicit loss boundaries.
+- Choose the supported core texture fallback for optional compressed/AVIF alternatives, use glTF implicit material defaults and retain clip terminal hold on export.
+- Keep web shader IDs distinct across scene replacement; synchronize parent/child bodies in hierarchy order; prune retired selected nodes; prevent stale skin palette reuse and failed model/light updates from corrupting the scene.
+- Fix constant-UV styled primitives on GPU: select level-zero sampling for zero texture footprint instead of undefined anisotropic derivatives. Software Vulkan wide-line error dropped from 15.5502 to 0.0839 on the same fixture.
+- Prevent a freed renderer's asynchronous WebGPU restoration from rebinding a replacement renderer's canvas.
+- Validate isolated canvas pixels, per-scene backend and viewport width, exact parity scene inventory and real installed npm tarballs. Fix mobile Shader Graph overflow. Distinguish actual software WebGPU controls from physical device coverage.
+
 ### Round 4: rendering and simulation extensions
 - Native `CubeCamera` (six oriented faces) and parallel-axis `StereoCamera` with explicit convergence; no reflection texture generation or WebXR.
 - Native `Frame::pick_pixel` selects clipped mesh triangles and styled line/sprite geometry without arbitrary ray thickness. It does not model transparency, shader displacement, particles or splats.

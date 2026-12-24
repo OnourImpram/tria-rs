@@ -543,6 +543,16 @@ fn apply_fog(color: vec3<f32>, cam_dist: f32) -> vec3<f32> {
     return mix(color, u_globals.fog_color.rgb, factor);
 }
 
+// Zero UV gradients have no texture footprint. Explicit level-zero
+// sampling avoids undefined anisotropic footprints while retaining the
+// original implicit mipmapped sampling for all nonconstant UVs. Evaluate
+// both derivatives in uniform control flow before any discard.
+fn constant_uv(uv: vec2<f32>) -> bool {
+    let dx = dpdx(uv);
+    let dy = dpdy(uv);
+    return all(dx == vec2<f32>(0.0)) && all(dy == vec2<f32>(0.0));
+}
+
 @fragment
 fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     let mat = fetch_material(p.mat_index);
@@ -561,11 +571,28 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     let duv1 = dpdx(uv_norm);
     let duv2 = dpdy(uv_norm);
 
-    let tex_base = textureSample(t_base_color, s_base_color, uv_base);
-    let tex_norm = textureSample(t_normal, s_normal, uv_norm);
-    let tex_mr = textureSample(t_mr, s_mr, uv_mr);
-    let tex_ao = textureSample(t_occlusion, s_occlusion, uv_ao);
-    let tex_em = textureSample(t_emissive, s_emissive, uv_em);
+    var tex_base = textureSample(t_base_color, s_base_color, uv_base);
+    var tex_norm = textureSample(t_normal, s_normal, uv_norm);
+    var tex_mr = textureSample(t_mr, s_mr, uv_mr);
+    var tex_ao = textureSample(t_occlusion, s_occlusion, uv_ao);
+    var tex_em = textureSample(t_emissive, s_emissive, uv_em);
+    // Each material slot has an independent UV transform; for example a
+    // zero normal-map scale must not disable the base-map mip filtering.
+    if (constant_uv(uv_base)) {
+        tex_base = textureSampleLevel(t_base_color, s_base_color, uv_base, 0.0);
+    }
+    if (constant_uv(uv_norm)) {
+        tex_norm = textureSampleLevel(t_normal, s_normal, uv_norm, 0.0);
+    }
+    if (constant_uv(uv_mr)) {
+        tex_mr = textureSampleLevel(t_mr, s_mr, uv_mr, 0.0);
+    }
+    if (constant_uv(uv_ao)) {
+        tex_ao = textureSampleLevel(t_occlusion, s_occlusion, uv_ao, 0.0);
+    }
+    if (constant_uv(uv_em)) {
+        tex_em = textureSampleLevel(t_emissive, s_emissive, uv_em, 0.0);
+    }
 
     let base = tex_base * mat.base_color * p.vertex_color;
     let cutoff = mat.emissive_cutoff.w;
@@ -747,7 +774,11 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
 fn fs_selection(p: VertexOut) -> @location(0) vec4<f32> {
     let mat = fetch_material(p.mat_index);
     let uv = apply_uv_xform(p.uv, mat.uv_base, mat.uv_rot0.x);
-    let alpha = textureSample(t_base_color, s_base_color, uv).a * mat.base_color.a * p.vertex_color.a;
+    var tex_a = textureSample(t_base_color, s_base_color, uv).a;
+    if (constant_uv(uv)) {
+        tex_a = textureSampleLevel(t_base_color, s_base_color, uv, 0.0).a;
+    }
+    let alpha = tex_a * mat.base_color.a * p.vertex_color.a;
     if (alpha < mat.emissive_cutoff.w) {
         discard;
     }

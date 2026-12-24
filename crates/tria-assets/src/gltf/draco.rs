@@ -307,6 +307,11 @@ pub(super) fn decode_primitive(
             .set_uv1(Some(uv1.clone()))
             .map_err(|_| AssetError::Invalid("Draco uv1"))?;
     }
+    if uv_set == 1 {
+        mesh_data
+            .set_source_uv0(uv_sets.get(&0).cloned())
+            .map_err(|_| AssetError::Invalid("Draco source uv0"))?;
+    }
     if let Some(ref c) = colors {
         mesh_data
             .set_colors(Some(c.clone()))

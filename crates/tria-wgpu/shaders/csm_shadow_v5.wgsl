@@ -136,7 +136,12 @@ fn vs_csm_depth(@builtin(vertex_index) vid: u32, v: VertexIn) -> ShadowOut {
 
 @fragment
 fn fs_csm_depth(p: ShadowOut) {
-    let tex_a = textureSample(t_base_color, s_base_color, p.uv).a;
+    let dx = dpdx(p.uv);
+    let dy = dpdy(p.uv);
+    var tex_a = textureSample(t_base_color, s_base_color, p.uv).a;
+    if all(dx == vec2<f32>(0.0)) && all(dy == vec2<f32>(0.0)) {
+        tex_a = textureSampleLevel(t_base_color, s_base_color, p.uv, 0.0).a;
+    }
     if (p.alpha_cutoff >= 0.0 && tex_a * p.alpha_mul < p.alpha_cutoff) {
         discard;
     }

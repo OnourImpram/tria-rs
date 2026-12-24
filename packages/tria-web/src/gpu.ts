@@ -328,10 +328,17 @@ export class GpuRenderer {
     }
     this.#state = "restoring";
     const size = this.#size;
-    let raw: RawRenderer;
+    const staged = this.backend === "webgpu";
+    let raw: RawRenderer | undefined;
     try {
-      raw = await open(this.canvas, this.backend, size, this.#options);
+      // A WebGPU device request can finish after free() and a new renderer may already
+      // own this canvas. Create the replacement suspended so the async open cannot
+      // configure the canvas; only bind it after verifying this owner is still live.
+      raw = await open(this.canvas, this.backend, staged ? [0, 0] : size, this.#options);
+      if (this.#isFreed()) throw freedError();
+      if (staged) raw.resize(...this.#size);
     } catch (error) {
+      raw?.free();
       const known = toGpuError(error);
       if (!this.#isFreed()) {
         this.#state = "lost";
@@ -339,16 +346,12 @@ export class GpuRenderer {
       }
       throw known;
     }
-    if (this.#isFreed()) {
-      raw.free();
-      throw freedError();
-    }
     this.#raw = raw;
     this.#label = raw.label();
     this.#state = "ready";
     this.#error = null;
     this.#frames = 0;
-    if (size !== this.#size) this.resize(...this.#size);
+    if (!staged && size !== this.#size) this.resize(...this.#size);
     this.#options.onRestored?.();
   }
 

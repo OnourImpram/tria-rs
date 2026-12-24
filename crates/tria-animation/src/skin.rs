@@ -241,6 +241,7 @@ fn copy_streams(
     });
     posed.set_tangents(tangents)?;
     posed.set_uv1(rest.uv1().map(<[_]>::to_vec))?;
+    posed.set_source_uv0(rest.source_uv0().map(<[_]>::to_vec))?;
     posed.set_colors(rest.colors().map(<[_]>::to_vec))?;
     posed.set_joints(rest.joints().map(<[_]>::to_vec))?;
     posed.set_weights(rest.weights().map(<[_]>::to_vec))?;

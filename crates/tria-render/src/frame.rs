@@ -39,7 +39,20 @@ impl AddressMode {
         self.wrapped(t) * n as f32 - 0.5
     }
     fn nearest(self, t: f32, n: u32) -> usize {
-        self.index((self.wrapped(t) * n as f32).floor() as i32, n)
+        // Keep a negative fractional coordinate negative until its integer texel
+        // has been selected. rem_euclid(1.0) can round -epsilon up to 1.0,
+        // which modulo-addresses the *first* texel instead of the last.
+        let n = i64::from(n);
+        let t = f64::from(t);
+        (match self {
+            Self::Repeat => ((t.fract() * n as f64).floor() as i64).rem_euclid(n),
+            Self::MirrorRepeat => {
+                let v = t.abs() % 2.0;
+                let v = if v > 1.0 { 2.0 - v } else { v };
+                ((v * n as f64).floor() as i64).clamp(0, n - 1)
+            }
+            Self::ClampToEdge => ((t.clamp(0., 1.) * n as f64).floor() as i64).clamp(0, n - 1),
+        }) as usize
     }
     fn index(self, i: i32, n: u32) -> usize {
         (match self {
@@ -1550,7 +1563,9 @@ pub struct PixelPick {
     pub draw: usize,
     /// Selected primitive.
     pub primitive: PickPrimitive,
-    /// World position reconstructed from the pixel center and depth.
+    /// World position on the selected raster geometry, using perspective-correct
+    /// interpolation before depth quantization. Styled primitives are on the
+    /// viewport-expanded geometry, not necessarily on the source line or point.
     pub position: Vec3,
     /// Unjittered WebGPU depth in `[0, 1)`; smaller values are nearer.
     pub depth: f32,
@@ -2338,10 +2353,18 @@ impl Stage {
         }
     }
     /// Remove all draw bindings and morph weights at this node.
+    ///
+    /// If the scene node has already been deleted, also forget its other per-node
+    /// state. Detaching a live node does not discard its selection or shadows.
     pub fn detach(&mut self, node: NodeId) {
         self.edits += 1;
         self.bindings.remove(&node);
         self.morph_weights.remove(&node);
+        if self.scene.node(node).is_none() {
+            self.prev_world_matrices.remove(&node);
+            self.selected.remove(&node);
+            self.shadows.remove(&node);
+        }
     }
     /// Remove bindings whose source nodes have been deleted.
     pub fn prune(&mut self) {

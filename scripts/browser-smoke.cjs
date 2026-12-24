@@ -8,6 +8,9 @@ const { pathToFileURL } = require('node:url');
 const { extname, resolve, sep } = require('node:path');
 const { readFileSync, writeFileSync, mkdirSync } = require('node:fs');
 const os = require('node:os');
+const {inspectCanvas, assertBackend, assertWidth} = require('./browser-evidence.cjs');
+const chromeProfile = process.env.TRIA_CHROMIUM_PROFILE || 'default';
+if (!['default','software-vulkan'].includes(chromeProfile)) throw new Error('Unknown Chromium profile: '+chromeProfile);
 
 const browserName = (process.env.TRIA_BROWSER || 'chromium').toLowerCase();
 const mobileMode = process.env.TRIA_MOBILE === '1';
@@ -81,17 +84,12 @@ async function smokeWebPackage(page, url) {
   console.log(`[${browserName}] @tria-rs/web/gpu, backend=${backend}: ${status}`);
   assert.match(status, /triangles/);
   assert.match(status, expectBackend);
-  const shot = await page.screenshot({ path: resolve(output, 'web-gpu.png') });
-  const colors = await page.evaluate(async data => {
-    const img = new Image();
-    img.src = 'data:image/png;base64,' + data;
-    await img.decode();
-    const ctx = new OffscreenCanvas(img.width, img.height).getContext('2d');
-    ctx.drawImage(img, 0, 0);
-    return new Set(new Uint32Array(ctx.getImageData(0, 0, img.width, img.height).data.buffer)).size;
-  }, shot.toString('base64'));
-  console.log('Colors on the screen:', colors);
-  assert(colors > 200, 'the canvas looks empty');
+  const canvas = page.locator('#view');
+  // Negative control: keep the genuine backend, telemetry and HUD; remove only the drawn image.
+  if (process.env.TRIA_FLAT_CONTROL==='1') await canvas.evaluate(el=>{ el.style.opacity='0'; });
+  const pixels=await inspectCanvas(page,canvas,resolve(output,'web-gpu.png'),'web');
+  console.log('Canvas evidence:',pixels);
+  return {backend:status,requestedBackend:backend,pixels};
 }
 
 (async () => {
@@ -129,6 +127,15 @@ async function smokeWebPackage(page, url) {
     };
   }
 
+  if (chromeProfile === 'software-vulkan') {
+    assert(browserName === 'chromium' && process.platform === 'linux', 'software-vulkan needs Linux Chromium');
+    const icd=process.env.TRIA_VULKAN_ICD || process.env.VK_ICD_FILENAMES;
+    assert(icd, 'Set TRIA_VULKAN_ICD to the software Vulkan ICD JSON file');
+    assert(require('node:fs').statSync(icd).isFile(), 'Vulkan ICD file does not exist');
+    launchOpts.env={...process.env,VK_ICD_FILENAMES:icd,VK_DRIVER_FILES:icd};
+    launchOpts.args=['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=vulkan',
+      '--enable-features=Vulkan','--use-vulkan=swiftshader','--disable-vulkan-surface'];
+  }
   const browser = await playwright[browserName].launch(launchOpts);
   try {
     const contextOpts = {
@@ -160,9 +167,11 @@ async function smokeWebPackage(page, url) {
     });
 
     if (webPackage) {
-      await smokeWebPackage(page, target);
+      const result=await smokeWebPackage(page, target);
       assert.deepEqual(errors, []);
       assert.deepEqual(external, []);
+      writeFileSync(resolve(output,'smoke-report.json'),JSON.stringify({...result,browser:browserName,
+        browserVersion:browser.version(),profile:chromeProfile,platform:os.platform(),errors,external},null,2)+'\n');
       return;
     }
 
@@ -190,7 +199,31 @@ async function smokeWebPackage(page, url) {
     const gallery = await counts();
     const noticeText = (await read('notice')).trim();
     console.log(`[${browserName}${mobileMode ? ':mobile' : ''}${urlHash}] Scene 01 (glTF PBR Gallery):`, gallery, noticeText ? `notice=${noticeText}` : '');
-    assert.match(gallery[0], expectBackend);
+    const scenes=[];
+    const verifyWidth=async (scene)=>{
+      // innerWidth can itself expand to the overflowing content on mobile. Compare to the
+      // emulated viewport we actually requested, not to another measurement of that overflow.
+      const expected=page.viewportSize().width;
+      const dimensions=await page.evaluate(()=>({document:document.documentElement.scrollWidth,
+        viewport:document.getElementById('viewport').getBoundingClientRect().width}));
+      assertWidth(dimensions,expected,scene);
+      return {expected,...dimensions};
+    };
+    const verifyScene=async (i)=>{
+      await page.waitForFunction(index=>['cpu','gpu'].some(id=>{
+        const c=document.getElementById(id);
+        return c && !c.hidden && c.dataset.renderedScene===String(index);
+      }),i);
+      const label=await read('backend');
+      assertBackend(label,expectBackend,gallery[0],i);
+      const id=label.includes('CPU') ? 'cpu' : 'gpu';
+      const pixels=await inspectCanvas(page,page.locator('#'+id),resolve(output,'canvas-'+String(i+1).padStart(2,'0')+'.png'),'studio');
+      assert(!scenes.some(entry=>entry.pixels.sha256===pixels.sha256),'Identical canvas across distinct scenes: '+i);
+      assertBackend(await read('backend'),expectBackend,gallery[0],i);
+      const layout=mobileMode ? await verifyWidth(expectedNames[i]) : undefined;
+      scenes.push({index:i,name:expectedNames[i],backend:label,pixels,layout});
+    };
+    await verifyScene(0);
     await snap('studio-01-gallery');
 
     let hit = 'skipped';
@@ -276,6 +309,7 @@ async function smokeWebPackage(page, url) {
         await page.selectOption('#lod-mode', '3'); // Force LOD2
         await page.selectOption('#lod-mode', '0'); // Auto Octree + QEM
       }
+      await verifyScene(i);
       if (!mobileMode && (i === 3 || i === 5 || i === 6 || i === 7 || i === 9)) {
         await snap(`studio-${String(i + 1).padStart(2, '0')}`);
       }
@@ -328,10 +362,10 @@ async function smokeWebPackage(page, url) {
       await page.reload();
       await wait('backend', 'CPU');
       await wait('instances', '16');
-      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await verifyWidth('responsive layout');
       await snap('studio-mobile');
     } else if (mobileMode) {
-      assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await verifyWidth('responsive layout');
       await snap('studio-mobile');
     }
 
@@ -343,14 +377,16 @@ async function smokeWebPackage(page, url) {
       browser: browserName,
       browserVersion: browser.version(),
       mobile: mobileMode,
+      deviceEvidence: mobileMode ? 'desktop-browser mobile viewport emulation; not physical iOS/Android' : 'desktop browser',
+      browserProfile: chromeProfile, sceneEvidence:scenes,
       platform: `${os.platform()}-${os.arch()}`,
       backend: gallery[0],
       sha256,
       pixelTest,
       gallery,
       hit,
-      scenesPassed: expectedNames.length,
-      scenesVerified: expectedNames.length,
+      scenesPassed: scenes.length,
+      scenesVerified: scenes.length,
       errors,
       external_requests: external,
       external,

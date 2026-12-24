@@ -320,7 +320,9 @@ impl TriaEngine {
                 }
                 Kind::Directional => {
                     has_sun = true;
-                    self.stage.lights.sun = rig.sun;
+                    if let Some(sun) = rig.sun {
+                        self.add_model_sun(*node, sun);
+                    }
                     continue;
                 }
                 Kind::Point => {
@@ -386,11 +388,17 @@ impl TriaEngine {
                 let Some(model) = self.models.remove(id) else {
                     continue;
                 };
+                // A model node can have been reparented outside its original root.
+                // Do not leave its binding referring to a freed palette, where it
+                // would follow the animation of the next unrelated model.
+                for bound in model.skins {
+                    self.forget_skin(bound);
+                }
                 self.free(&Added {
                     geometries: model.geometries,
                     materials: model.materials,
                     textures: model.textures,
-                    palettes: model.skins.iter().map(|skin| skin.palette).collect(),
+                    palettes: Vec::new(),
                 });
                 continue;
             }
@@ -403,15 +411,30 @@ impl TriaEngine {
                 })
                 .collect();
             for bound in broken {
-                let mut parts = self.stage.node_bindings(bound.node).to_vec();
-                for part in &mut parts {
-                    part.skin_index = None;
-                }
-                // The mesh node itself may be gone, then there is nothing to change.
-                let _ = self.stage.restore_node_bindings(bound.node, parts);
-                self.release_palette(bound.palette);
+                self.forget_skin(bound);
             }
         }
+    }
+
+    /// Break the binding before its palette may be recycled. A surviving mesh
+    /// keeps its geometry, materials and morph weights but no longer deforms
+    /// with these joints. Only this skin's bindings are affected.
+    fn forget_skin(&mut self, bound: Bound) {
+        if self.stage.scene.node(bound.node).is_some() {
+            let mut parts = self.stage.node_bindings(bound.node).to_vec();
+            let mut changed = false;
+            for part in &mut parts {
+                if part.skin_index == Some(bound.palette) {
+                    part.skin_index = None;
+                    changed = true;
+                }
+            }
+            if changed {
+                // These are the node's existing, live bindings.
+                let _ = self.stage.restore_node_bindings(bound.node, parts);
+            }
+        }
+        self.release_palette(bound.palette);
     }
 
     /// Advances all clips and poses their nodes. Returns whether any still moves.

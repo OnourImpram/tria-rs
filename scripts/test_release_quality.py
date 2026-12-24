@@ -6,20 +6,23 @@ import tempfile
 import unittest
 import zipfile
 
-from parity_evidence import parity_evidence
+from parity_evidence import SCENE_LIMITS, parity_evidence
+from package import project
 from verify_bundle import verify_archive
 
 
 class TierEvidenceTests(unittest.TestCase):
-    sample = """running 1 test
-test cpu_and_gpu_draw_the_same_picture ... Vulkan · 1× on llvmpipe
-scene                 mean   limit    over 16
-clay                 0.012    0.30     0.00 %
-aces                 0.051    0.30     0.00 %
-agx                  0.100    0.30     0.01 %
-ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
-"""
+    sample = ("running 1 test\ntest cpu_and_gpu_draw_the_same_picture ... Vulkan · 1× on llvmpipe\n"
+              + "\n".join(f"{name:18} 0.100 {limit:.2f} 0.01 %" for name, limit in SCENE_LIMITS.items())
+              + "\nok\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n")
+
+    def test_exact_scene_contract(self):
+        self.assertEqual(len(SCENE_LIMITS), 31)
+        rows = self.sample.splitlines()
+        stripped = "\n".join(s for s in rows if " %" not in s or s.split()[0] in {"clay", "aces", "agx"})
+        for bad in [stripped, self.sample + "\nclay 0.100 0.30 0.01 %", self.sample.replace("0.30", "9.99", 1),
+                    self.sample + "\nunknown 0.100 0.30 0.01 %", self.sample.replace("0.01 %", "200.00 %", 1)]:
+            self.assertEqual(parity_evidence(bad, 0)["status"], "failed")
 
     def test_real_metrics_required(self):
         data = parity_evidence(self.sample, 0)
@@ -41,6 +44,11 @@ test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
         self.assertEqual(parity_evidence("Error: AdapterUnavailable", 101)["status"], "adapter_unavailable")
         self.assertNotEqual(parity_evidence(self.sample, 101)["status"], "passed")
         self.assertNotEqual(parity_evidence(self.sample + "\nNOT RUN: full tier required", 0)["status"], "passed")
+
+
+class ProjectInventoryTests(unittest.TestCase):
+    def test_source_package_retains_checkout_line_endings(self):
+        self.assertIn(".gitattributes", {name for name, _ in project()})
 
 
 class ArchiveTests(unittest.TestCase):

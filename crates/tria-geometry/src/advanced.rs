@@ -560,6 +560,9 @@ pub fn merge_meshes(meshes: &[&MeshData]) -> Result<MeshData, MeshError> {
         });
         out.set_uv1(Some(uv1.collect()))?;
     }
+    // When every input samples authored UV1, retain its inactive UV0. Mixed
+    // primary-UV conventions still merge into the ordinary sampling-coordinate mesh.
+    out.set_source_uv0(all(meshes, MeshData::source_uv0))?;
     if let (Some(joints), Some(weights)) = (
         all(meshes, MeshData::joints),
         all(meshes, MeshData::weights),
@@ -571,6 +574,8 @@ pub fn merge_meshes(meshes: &[&MeshData]) -> Result<MeshData, MeshError> {
 }
 
 /// Recomputes area-weighted smooth vertex normals from triangle geometry.
+/// Rebuilds the base geometry only (including primary sampling UVs), without
+/// optional streams or inactive authored UV metadata.
 pub fn compute_smooth_normals(mesh: &MeshData) -> Result<MeshData, MeshError> {
     let mut vertices = mesh.vertices().to_vec();
     let indices = mesh.indices().to_vec();

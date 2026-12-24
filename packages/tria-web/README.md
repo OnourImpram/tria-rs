@@ -480,7 +480,8 @@ A call between JavaScript and WebAssembly has a fixed cost, so large data crosse
 ```sh
 python3 scripts/web_sources.py --build   # both WebAssembly modules, from the repository root
 cd packages/tria-web
-npm run build                            # dist, needs TypeScript
+npm ci                                   # installs the pinned TypeScript compiler
+npm run build                            # generates dist; npm pack also runs this step
 npm test                                 # Node 22.18 or newer, no browser
 ```
 
@@ -488,7 +489,9 @@ npm test                                 # Node 22.18 or newer, no browser
 above, when it finds `tsc`.
 
 `python3 scripts/web_sources.py` tells whether the committed modules match the Rust sources.
-`TRIA_PAGE=web node scripts/browser-smoke.cjs` draws the example in a browser with Playwright.
+`TRIA_PAGE=web node scripts/browser-smoke.cjs` draws the example in a browser with Playwright. [Release controls](../../docs/RELEASE_VALIDATION.md) describes forced backends and the flat-canvas negative control.
+
+From the repository root, `python3 scripts/npm_consumer.py` packs a fresh copy without prebuilt JavaScript, installs only that tarball in a clean consumer, and renders through both exported entry points.
 
 ## Licences
 

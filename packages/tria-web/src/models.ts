@@ -106,7 +106,8 @@ export class Model {
 
   /**
    * Removes the model from the scene and frees its geometries, materials and textures, except
-   * what other nodes show.
+   * what other nodes show. A mesh moved outside the model stays, but no longer
+   * deforms with skin joints owned by this model.
    */
   remove(): void {
     this.#raw.remove_node(this.root);
@@ -123,6 +124,8 @@ export class Models {
   private place(options: ModelOptions, load: (name: string, lights: boolean) => number): Model {
     checkOptions("model", options, MODEL_KEYS);
     const { parent, trs, visible } = placement(this.raw, options);
+    // Reject retired parents before allocating/adopting the asset and its lights.
+    if (parent !== undefined) this.raw.node_name(parent);
     const model = new Model(this.raw, load(options.name ?? "model", options.lights ?? true));
     const { root } = model;
     try {

@@ -8,6 +8,8 @@ use std::collections::HashMap;
 use tria_geometry::{Aabb, BoundsBvh, MeshData, Ray};
 use tria_math::Vec3;
 
+use crate::precision::{Wide, entry_distance};
+
 /// Cosine of the angle up to which a direction still counts as square to a neighbor.
 const SQUARE: f32 = 1e-3;
 
@@ -46,6 +48,14 @@ pub(crate) struct Touch {
     pub normal: Vec3,
     pub depth: f32,
     pub point: Vec3,
+}
+
+/// An analytic impact on the mesh, retaining the precise travel parameter and
+/// the actual finite feature instead of recovering the contact from a rounded pose.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct SweepHit {
+    pub distance: f64,
+    pub touch: Touch,
 }
 
 /// A box in the space of the mesh.
@@ -195,79 +205,108 @@ impl TriangleMesh {
         &self,
         origin: Vec3,
         direction: Vec3,
-        limit: f32,
+        limit: f64,
         radius: f32,
-    ) -> Option<(f32, Vec3)> {
-        let end = origin + direction * limit;
+    ) -> Option<SweepHit> {
+        if !(radius > 0.0 && radius.is_finite() && limit.is_finite() && limit >= 0.0) {
+            return None;
+        }
+        let direction = Wide::from(direction);
+        let origin = Wide::from(origin);
+        let end = (origin + direction * limit).narrow();
+        let origin32 = origin.narrow();
+        // Outward-round the bounds by one representable coordinate. A radius
+        // smaller than a world-coordinate ULP must not remove a boundary candidate.
         let reach = Vec3::splat(radius);
-        let bounds = Aabb::new(origin.min(end) - reach, origin.max(end) + reach)?;
+        let low = (origin32.min(end) - reach).to_array().map(f32::next_down);
+        let high = (origin32.max(end) + reach).to_array().map(f32::next_up);
+        let bounds = Aabb::new(
+            Vec3::new(low[0], low[1], low[2]),
+            Vec3::new(high[0], high[1], high[2]),
+        )?;
         if !bounds.touches(self.bounds) {
             return None;
         }
-        let dir = direction.to_array().map(f64::from);
-        let mut best = None;
+        let r = f64::from(radius);
+        let mut best: Option<SweepHit> = None;
         self.near(bounds, |t| {
-            // Validate each analytic entry against the *finite* triangle and
-            // neighboring features. Reject tangencies and exit roots.
-            let mut consider = |distance: f32| {
+            // Widen *before* subtracting. Absolute mesh coordinates and the
+            // origin may be far away even for a short local impact.
+            let base = Wide::from(t.corners[0]);
+            let corners = t.corners.map(|v| Wide::from(v) - base);
+            let from = origin - base;
+            let Some(front) = corners[1].cross(corners[2]).unit() else {
+                return;
+            };
+            let mut consider = |distance: f64, initial: bool| {
                 if !distance.is_finite()
                     || distance < 0.0
                     || distance > limit
-                    || best.is_some_and(|(d, _)| distance >= d)
+                    || best.is_some_and(|b| distance > b.distance)
                 {
                     return;
                 }
-                let center = origin + direction * distance;
-                let (point, region) = closest_on_triangle(center, t);
+                let center = from + direction * distance;
+                let (point, region) = closest_wide(center, corners, front);
                 let away = center - point;
-                // A candidate on an infinite edge/cylinder might hit a
-                // different feature first. Allow modest local f32 rounding.
-                if (away.length() - radius).abs() > radius * 0.01 {
+                let separation = away.length();
+                // Accept only a true root against the finite triangle. The
+                // tolerance covers f64 reconstruction, not a percentage of
+                // radius (which can turn actual clearance into a collision).
+                let roundoff = 64.0 * f64::EPSILON * (from.length() + distance + r) + r * 1e-10;
+                if (initial && separation > r) || (!initial && (separation - r).abs() > roundoff) {
                     return;
                 }
-                let normal = match region {
-                    Region::Face => t.normal,
-                    _ => match away.try_normalize() {
-                        Some(normal) => normal,
-                        None => return,
-                    },
+                let normal = if region == Region::Face {
+                    front
+                } else {
+                    away.unit().unwrap_or(front)
                 };
-                if away.dot(t.normal) < 0.0
-                    || normal.dot(t.normal) <= 0.0
-                    // A discrete manifold tolerates approximate perpendicularity,
-                    // but a sweep that stops the whole step must not treat tiny
-                    // seam errors or numerical tangencies as impact events.
+                if away.dot(front) < 0.0
+                    || normal.dot(front) <= 0.0
+                    // Preserve one-sidedness and do not arrest tangencies or
+                    // numerical seam noise when moving along the surface.
                     || direction.dot(normal) >= -1e-5
-                    || !self.closest_with_tolerance(t, region, normal, 8.0 * f32::EPSILON)
+                    || !self.closest_with_tolerance(
+                        t,
+                        region,
+                        normal.narrow(),
+                        8.0 * f32::EPSILON,
+                    )
                 {
                     return;
                 }
-                best = Some((distance, normal));
-            };
-            let facing = direction.dot(t.normal);
-            if facing < 0.0 {
-                let height = (origin - t.corners[0]).dot(t.normal);
-                consider((radius - height) / facing);
-            }
-            // Re-express the displacement perpendicular to each edge in
-            // double precision before solving its cylinder entry.
-            for k in 0..3 {
-                let a = t.corners[k];
-                let offset = (origin - a).to_array().map(f64::from);
-                if let Some(d) = entry_distance(offset, dir, radius) {
-                    consider(d);
-                }
-                let edge = (t.corners[(k + 1) % 3] - a).to_array().map(f64::from);
-                let square = dot64(edge, edge);
-                if square == 0.0 {
-                    continue;
-                }
-                let perpendicular = |v: [f64; 3]| {
-                    let scale = dot64(v, edge) / square;
-                    std::array::from_fn(|i| v[i] - scale * edge[i])
+                let touch = Touch {
+                    normal: normal.narrow(),
+                    depth: (r - separation).max(0.0) as f32,
+                    point: (point + base).narrow(),
                 };
-                if let Some(d) = entry_distance(perpendicular(offset), perpendicular(dir), radius) {
-                    consider(d);
+                // Equal-time candidates retain triangle order, except that a
+                // genuinely deeper starting overlap takes precedence.
+                if best.is_none_or(|b| {
+                    distance < b.distance || (distance == b.distance && touch.depth > b.touch.depth)
+                }) {
+                    best = Some(SweepHit { distance, touch });
+                }
+            };
+            consider(0.0, true);
+            let facing = direction.dot(front);
+            if facing < 0.0 {
+                consider((r - from.dot(front)) / facing, false);
+            }
+            for k in 0..3 {
+                let offset = from - corners[k];
+                if let Some(d) = entry_distance(offset, direction, r) {
+                    consider(d, false);
+                }
+                let edge = corners[(k + 1) % 3] - corners[k];
+                if let Some(edge) = edge.unit() {
+                    let perpendicular = |v: Wide| v - edge * v.dot(edge);
+                    if let Some(d) =
+                        entry_distance(perpendicular(offset), perpendicular(direction), r)
+                    {
+                        consider(d, false);
+                    }
                 }
             }
         });
@@ -635,25 +674,6 @@ fn cut(polygon: &[Vec3], normal: Vec3, offset: f32) -> Vec<Vec3> {
     out
 }
 
-fn dot64(a: [f64; 3], b: [f64; 3]) -> f64 {
-    a.into_iter().zip(b).map(|(a, b)| a * b).sum()
-}
-
-/// Entry (not exit) into a sphere/cylinder of radius `r`. The other root
-/// is often far from zero, so use the stable reciprocal form for the near
-/// root. Starting inside is left to the ordinary overlap solver.
-fn entry_distance(offset: [f64; 3], direction: [f64; 3], r: f32) -> Option<f32> {
-    let a = dot64(direction, direction);
-    let b = dot64(offset, direction);
-    let c = dot64(offset, offset) - f64::from(r).powi(2);
-    let discriminant = b * b - a * c;
-    if a <= 0.0 || b >= 0.0 || c < 0.0 || discriminant <= 0.0 {
-        return None;
-    }
-    let distance = (c / (-b + discriminant.sqrt())) as f32;
-    distance.is_finite().then_some(distance)
-}
-
 /// Shares along the lines `p + d * s` and `q + e * t` where they come closest, or `None` for
 /// parallel lines.
 fn crossing(p: Vec3, d: Vec3, q: Vec3, e: Vec3) -> Option<(f32, f32)> {
@@ -697,6 +717,37 @@ fn closest_on_triangle(p: Vec3, t: &Triangle) -> (Vec3, Region) {
         return (b + (c - b) * share, Region::Edge(1));
     }
     (p - t.normal * ap.dot(t.normal), Region::Face)
+}
+
+/// Double-precision closest feature for sweeps, in triangle-relative coordinates.
+fn closest_wide(p: Wide, [a, b, c]: [Wide; 3], normal: Wide) -> (Wide, Region) {
+    let (ab, ac) = (b - a, c - a);
+    let ap = p - a;
+    let (d1, d2) = (ab.dot(ap), ac.dot(ap));
+    if d1 <= 0.0 && d2 <= 0.0 {
+        return (a, Region::Corner(0));
+    }
+    let bp = p - b;
+    let (d3, d4) = (ab.dot(bp), ac.dot(bp));
+    if d3 >= 0.0 && d4 <= d3 {
+        return (b, Region::Corner(1));
+    }
+    if d1 * d4 - d3 * d2 <= 0.0 && d1 >= 0.0 && d3 <= 0.0 {
+        return (a + ab * (d1 / (d1 - d3)), Region::Edge(0));
+    }
+    let cp = p - c;
+    let (d5, d6) = (ab.dot(cp), ac.dot(cp));
+    if d6 >= 0.0 && d5 <= d6 {
+        return (c, Region::Corner(2));
+    }
+    if d5 * d2 - d1 * d6 <= 0.0 && d2 >= 0.0 && d6 <= 0.0 {
+        return (a + ac * (d2 / (d2 - d6)), Region::Edge(2));
+    }
+    if d3 * d6 - d5 * d4 <= 0.0 && d4 - d3 >= 0.0 && d5 - d6 >= 0.0 {
+        let share = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+        return (b + (c - b) * share, Region::Edge(1));
+    }
+    (p - normal * ap.dot(normal), Region::Face)
 }
 
 /// Keeps at most four contacts for each direction, far apart from each other. More of them

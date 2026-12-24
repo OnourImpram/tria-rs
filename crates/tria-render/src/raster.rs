@@ -272,9 +272,9 @@ impl CpuCsm {
         };
 
         let mut cascades = Vec::with_capacity(n);
-        if let Some((fov_y, aspect, near, far)) =
-            extract_perspective(frame.unjittered_projection_matrix())
-        {
+        let projection = frame.unjittered_projection_matrix();
+        let asymmetric = projection.elements[8] != 0.0 || projection.elements[9] != 0.0;
+        if let Some((fov_y, aspect, near, far)) = extract_perspective(projection) {
             let clamped_far = far.min(cfg.max_distance.max(near + 1.0));
             let inv_view = frame.view.inverse().unwrap_or(Mat4::IDENTITY);
             let lambda = cfg.lambda.clamp(0.0, 1.0);
@@ -292,7 +292,7 @@ impl CpuCsm {
                 let (zn, zf) = (pair[0], pair[1]);
                 let (xn, yn) = (zn * tan_x, zn * tan_y);
                 let (xf, yf) = (zf * tan_x, zf * tan_y);
-                let view_corners = [
+                let symmetric_corners = [
                     Vec3::new(-xn, -yn, -zn),
                     Vec3::new(xn, -yn, -zn),
                     Vec3::new(xn, yn, -zn),
@@ -302,6 +302,13 @@ impl CpuCsm {
                     Vec3::new(xf, yf, -zf),
                     Vec3::new(-xf, yf, -zf),
                 ];
+                let view_corners = if asymmetric {
+                    projection
+                        .perspective_slice_corners(zn, zf)
+                        .unwrap_or(symmetric_corners)
+                } else {
+                    symmetric_corners
+                };
                 let mut world_corners = [Vec3::ZERO; 8];
                 let mut center = Vec3::ZERO;
                 for (i, c) in view_corners.iter().enumerate() {
@@ -1463,6 +1470,80 @@ struct PixelTriangle {
     area: i64,
 }
 
+// Preserve exactly constant projected depths (especially the far plane and
+// coplanar geometry). Otherwise retain the existing linear edge interpolation.
+#[derive(Clone, Copy)]
+enum RasterDepth {
+    Constant(f32),
+    Linear([f32; 3]),
+}
+
+impl RasterDepth {
+    fn new(tri: [Corner; 3], area: i64) -> Self {
+        let z = tri.map(|v| v.clip[2] / v.clip[3]);
+        if z[0] == z[1] && z[1] == z[2] {
+            Self::Constant(z[0])
+        } else {
+            let per_area = 1.0 / area as f32;
+            Self::Linear(z.map(|v| v * per_area))
+        }
+    }
+
+    #[inline]
+    fn at(self, e: [f32; 3]) -> f32 {
+        match self {
+            Self::Constant(z) => z,
+            Self::Linear(z) => e[0] * z[0] + e[1] * z[1] + e[2] * z[2],
+        }
+    }
+}
+
+enum PickPosition {
+    World(Vec3),
+    Clip([f64; 4]),
+}
+
+struct PixelSample {
+    depth: f32,
+    uv: [f32; 2],
+    position: PickPosition,
+}
+
+// The expanded line/sprite corners already have homogeneous positions, so
+// recover world coordinates using three independent homogeneous equations,
+// not a divide followed by inversion of quantized NDC depth. For perspective
+// cameras the x/y/w equations preserve view depth; affine cameras use x/y/z.
+// Working in f64 avoids cancellation of large translations in this one-off
+// query. Alternate independent row triples cover other projective matrices.
+fn flat_world_position(vp: Mat4, clip: [f64; 4]) -> Option<Vec3> {
+    let e = vp.elements.map(f64::from);
+    let row = |i: usize| [e[i], e[i + 4], e[i + 8]];
+    let cross = |a: [f64; 3], b: [f64; 3]| {
+        [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ]
+    };
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    for ids in [[0, 1, 3], [0, 1, 2], [0, 2, 3], [1, 2, 3]] {
+        let [a, b, c] = ids.map(row);
+        let axes = [cross(b, c), cross(c, a), cross(a, b)];
+        let det = dot(a, axes[0]);
+        let scale = (dot(a, a) * dot(b, b) * dot(c, c)).sqrt();
+        if det.abs() <= 32.0 * f64::EPSILON * scale {
+            continue;
+        }
+        let rhs = ids.map(|i| clip[i] - e[12 + i]);
+        let p: [f32; 3] = std::array::from_fn(|i| {
+            ((rhs[0] * axes[0][i] + rhs[1] * axes[1][i] + rhs[2] * axes[2][i]) / det) as f32
+        });
+        let p = Vec3::new(p[0], p[1], p[2]);
+        return p.is_finite().then_some(p);
+    }
+    None
+}
+
 impl PixelTriangle {
     fn new(mut tri: [Corner; 3], [width, height]: [usize; 2], allow_both: bool) -> Option<Self> {
         if tri
@@ -1493,7 +1574,7 @@ impl PixelTriangle {
         })
     }
 
-    fn sample(&self, point: Point) -> Option<(f32, [f32; 2])> {
+    fn sample(&self, point: Point, flat: bool) -> Option<PixelSample> {
         let p = self.points;
         let tri = self.corners;
         let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
@@ -1505,10 +1586,8 @@ impl PixelTriangle {
         {
             return None;
         }
-        let per_area = 1.0 / self.area as f32;
         let e = edges.map(|v| v as f32);
-        let z = tri.map(|v| v.clip[2] / v.clip[3] * per_area);
-        let depth = e[0] * z[0] + e[1] * z[1] + e[2] * z[2];
+        let depth = RasterDepth::new(tri, self.area).at(e);
         if !(0.0..1.0).contains(&depth) {
             return None;
         }
@@ -1520,7 +1599,27 @@ impl PixelTriangle {
         }
         let [a, b, c] = w.map(|v| v / sum);
         let uv = std::array::from_fn(|k| tri[0].uv[k] * a + tri[1].uv[k] * b + tri[2].uv[k] * c);
-        Some((depth, uv))
+        let precise: [f64; 3] =
+            std::array::from_fn(|i| edges[i] as f64 / f64::from(tri[i].clip[3]));
+        let sum = precise.iter().sum::<f64>();
+        let mix = |values: [f32; 3]| {
+            let [a, b, c] = values.map(f64::from);
+            a + (precise[1] * (b - a) + precise[2] * (c - a)) / sum
+        };
+        let position = if flat {
+            PickPosition::Clip(std::array::from_fn(|k| mix(tri.map(|v| v.clip[k]))))
+        } else {
+            PickPosition::World(Vec3::new(
+                mix(tri.map(|v| v.world.x)) as f32,
+                mix(tri.map(|v| v.world.y)) as f32,
+                mix(tri.map(|v| v.world.z)) as f32,
+            ))
+        };
+        Some(PixelSample {
+            depth,
+            uv,
+            position,
+        })
     }
 }
 
@@ -1552,17 +1651,13 @@ impl Frame {
         }
         self.validate()?;
         let vp = self.unjittered_view_projection();
-        let inverse = vp.inverse().ok_or(FrameError::InvalidCamera)?;
+        vp.inverse().ok_or(FrameError::InvalidCamera)?;
         if pixel[0] >= width || pixel[1] >= height {
             return Ok(None);
         }
         let size = size.map(|v| v as usize);
         let center = pixel.map(|v| i64::from(v) * SUBPIXEL + SUBPIXEL / 2);
-        let mut best: Option<(usize, PickPrimitive, f32, [f32; 2])> = None;
-        let ndc = [
-            (pixel[0] as f32 + 0.5) / width as f32 * 2.0 - 1.0,
-            1.0 - (pixel[1] as f32 + 0.5) / height as f32 * 2.0,
-        ];
+        let mut best: Option<(usize, PickPrimitive, PixelSample)> = None;
         for (index, draw) in self.draws.iter().enumerate() {
             if draw.layer_mask & self.layer_mask == 0 || draw.mesh.indices().is_empty() {
                 continue;
@@ -1578,13 +1673,16 @@ impl Frame {
                 mesh.flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
             let mut sample = |primitive, tri: [Corner; 3]| {
                 visit_clipped_triangle(tri, |clipped| {
-                    let Some((depth, uv)) = PixelTriangle::new(clipped, size, allow_both)
-                        .and_then(|tri| tri.sample(center))
+                    let Some(hit) = PixelTriangle::new(clipped, size, allow_both)
+                        .and_then(|tri| tri.sample(center, mesh.flat))
                     else {
                         return;
                     };
-                    if best.is_none_or(|(_, _, current, _)| depth < current) {
-                        best = Some((index, primitive, depth, uv));
+                    if best
+                        .as_ref()
+                        .is_none_or(|(_, _, current)| hit.depth < current.depth)
+                    {
+                        best = Some((index, primitive, hit));
                     }
                 });
             };
@@ -1601,19 +1699,22 @@ impl Frame {
                 }
             }
         }
-        let Some((draw, primitive, depth, uv)) = best else {
+        let Some((draw, primitive, hit)) = best else {
             return Ok(None);
         };
-        let position = inverse
-            .transform_point(Vec3::new(ndc[0], ndc[1], depth))
-            .ok_or(FrameError::InvalidCamera)?;
+        let position = match hit.position {
+            PickPosition::World(world) => world,
+            PickPosition::Clip(clip) => {
+                flat_world_position(vp, clip).ok_or(FrameError::InvalidCamera)?
+            }
+        };
         Ok(Some(PixelPick {
             node: self.draws[draw].node,
             draw,
             primitive,
             position,
-            depth,
-            uv,
+            depth: hit.depth,
+            uv: hit.uv,
         }))
     }
 }
@@ -1734,9 +1835,8 @@ impl Band<'_> {
         let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
         let excluded = pairs.map(|(a, b)| i64::from(!inclusive(a, b)));
         let step = pairs.map(|(a, b)| (a[1] - b[1]) * SUBPIXEL);
-        let per_area = 1.0 / area as f32;
         let iw = tri.map(|v| 1.0 / v.clip[3]);
-        let z = tri.map(|v| v.clip[2] / v.clip[3] * per_area);
+        let depth_plane = RasterDepth::new(tri, area);
         let center = |pixel: usize| pixel as i64 * SUBPIXEL + SUBPIXEL / 2;
         for y in rows {
             let first = [center(columns.start), center(y)];
@@ -1757,7 +1857,7 @@ impl Band<'_> {
                 }
                 covered = true;
                 let e: [f32; 3] = std::array::from_fn(|i| (here[i] + excluded[i]) as f32);
-                let depth = e[0] * z[0] + e[1] * z[1] + e[2] * z[2];
+                let depth = depth_plane.at(e);
                 let i = self.index(x, y);
                 if !(0.0..self.depth[i]).contains(&depth) {
                     continue;
@@ -2117,6 +2217,43 @@ mod tests {
     use std::sync::Arc;
     use tria_geometry::{MeshData, Vertex};
     use tria_scene::{Node, Scene};
+
+    #[test]
+    fn stereo_cpu_cascades_contain_actual_frustum_edges() {
+        let center =
+            tria_camera::PerspectiveCamera::new(Vec3::ZERO, -Vec3::Z, Vec3::Y, 1., 2., 0.1, 20.)
+                .unwrap();
+        let cfg = CsmSettings {
+            max_distance: 20.,
+            resolution: 64,
+            ..Default::default()
+        };
+        for convergence in [None, Some(0.16), Some(4.0)] {
+            let stereo = tria_camera::StereoCamera::new(center, 0.064, convergence).unwrap();
+            for eye in stereo.views() {
+                let f =
+                    Frame::new_with_camera(eye.view_matrix(), eye.projection_matrix(), eye.eye());
+                let csm = CpuCsm::build(&f, cfg, -Vec3::Y, 1);
+                for (i, c) in csm.cascades.iter().enumerate() {
+                    for x in [-0.99, 0.99] {
+                        for y in [-0.99, 0., 0.99] {
+                            let r = eye.ray_from_ndc(x, y).unwrap();
+                            let z = -0.995 * c.split_far;
+                            let world = r.at((z - r.origin().z) / r.direction().z);
+                            let light = c.light_vp.transform_point(world).unwrap();
+                            assert!(
+                                light.x.abs() <= 1.
+                                    && light.y.abs() <= 1.
+                                    && (0.0..=1.).contains(&light.z),
+                                "eye {:?}, convergence {convergence:?}, split {i}, x {x} y {y}: {light:?}",
+                                eye.eye()
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn srgb_table_equals_the_curve() {

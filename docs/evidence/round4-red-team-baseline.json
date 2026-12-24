@@ -1,0 +1,149 @@
+{
+  "audited_revision": "11db9f18ea8da50c77c2f16c2e4b76a3adf4d5f8",
+  "scope": "Six independent parallel reviewers; local synthetic data; no production edits during review. Multiple failing tests may represent a single root cause.",
+  "render": {
+    "verified_defects": 4,
+    "existing_controls": {
+      "pixel_picking": 4,
+      "multiview": 6
+    },
+    "software_vulkan": {
+      "near_positive_cpu_gpu_pixels": [
+        613,
+        613
+      ],
+      "far_exact_plane_cpu_gpu_pixels": [
+        234,
+        0
+      ],
+      "negative_nearest_repeat_cpu_gpu": [
+        "red",
+        "green"
+      ]
+    },
+    "translated_pick": {
+      "expected": [
+        10000,
+        0,
+        -1000
+      ],
+      "observed": [
+        9997.68,
+        0,
+        -1000.55
+      ]
+    },
+    "stereo_shadow": {
+      "camera_ndc_x": 0.99,
+      "light_ndc_x": 1.01531
+    }
+  },
+  "physics": {
+    "new_failing_tests": 8,
+    "new_controls_passed": 2,
+    "existing_mesh_tests_passed": 14,
+    "false_contact_minimum_clearance": 0.100468,
+    "sphere_radius": 0.1,
+    "translated_small_sphere": "1mm radius, x=2048 local test; baked mesh tunneled, equivalent transformed mesh failed to generate manifold/velocity response"
+  },
+  "assets": {
+    "new_failing_tests": 6,
+    "existing_tests_passed": 49,
+    "cases": [
+      "extra draw and layer lost on GPU sampling",
+      "failed CPU switch loses existing palette and morph",
+      "optional Basis core PNG ignored",
+      "clip terminal hold lost",
+      "implicit glTF material differs from explicit defaults",
+      "inactive UV0 loss on renderable-stage roundtrip (authoring boundary)"
+    ]
+  },
+  "sdk": {
+    "new_failing_assertions": 13,
+    "controls_passed": 1,
+    "existing_tests_passed": 60,
+    "distinct_defects": 8,
+    "shared_physics_defects": 2,
+    "orphan_mesh_render_changed_channels": 1683,
+    "selection_memory_high_water": {
+      "unselected_control_bytes": 1245184,
+      "selected_then_deleted_bytes": 1966080,
+      "live_nodes": 0,
+      "note": "WASM allocator high-water, not direct leaked bytes"
+    }
+  },
+  "release": {
+    "revision": "11db9f18ea8da50c77c2f16c2e4b76a3adf4d5f8",
+    "engine": "Chromium 156.0.8078.79, Linux/software, not physical hardware",
+    "scorer": "original browser-smoke.cjs unique colors > 200; flat variant only sets canvas opacity to 0 before screenshot; labels were not changed",
+    "probes": {
+      "healthy": {
+        "width": 1360,
+        "height": 840,
+        "page_colors": 7271,
+        "area_above_status_colors": 6963
+      },
+      "flat": {
+        "width": 1360,
+        "height": 840,
+        "page_colors": 227,
+        "area_above_status_colors": 1
+      },
+      "webgpu-healthy": {
+        "width": 1360,
+        "height": 840,
+        "page_colors": 7541,
+        "area_above_status_colors": 7244
+      },
+      "webgpu-flat": {
+        "width": 1360,
+        "height": 840,
+        "page_colors": 226,
+        "area_above_status_colors": 1
+      }
+    },
+    "studio_synthetic_checker_negative_control": {
+      "version": "1.0.0",
+      "browser": "chromium",
+      "browserVersion": "156.0.8078.79",
+      "mobile": true,
+      "platform": "linux-x64",
+      "backend": "WebGL2 \u00b7 GLES",
+      "sha256": "7f07e9cb933e629b3628ce1fe851f2ba9f4e1d4eb7bf9323fe32873168daa7c8",
+      "pixelTest": null,
+      "gallery": [
+        "WebGL2 \u00b7 GLES",
+        "16",
+        "16",
+        "770"
+      ],
+      "hit": "skipped",
+      "scenesPassed": 10,
+      "scenesVerified": 10,
+      "errors": [],
+      "external_requests": [],
+      "external": []
+    },
+    "npm_pack_unbuilt": {
+      "files": 24,
+      "dist_entries": 0,
+      "consumer": "ERR_MODULE_NOT_FOUND"
+    },
+    "parity_scenes_full_vs_truncated": {
+      "pass_full": 31,
+      "pass_truncated": 3
+    }
+  },
+  "browser": {
+    "environment": "Chromium 156 software Vulkan compositor; raw JS failed on incompatible profile too",
+    "correct_profile": {
+      "raw_fenced_frames": 70,
+      "tria_1x_fenced_frames": 70,
+      "tria_4x_fenced_frames": 70,
+      "post_manual_restore_fenced_frames": 65,
+      "post_auto_restore_fenced_frames": 65,
+      "repeated_create_free_cycles": 4
+    },
+    "confirmed_defect": "Pending restore on freed renderer A can later configure canvas owned by replacement B; B fails with cross-device texture view."
+  }
+}

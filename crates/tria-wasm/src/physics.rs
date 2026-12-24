@@ -105,7 +105,22 @@ impl TriaEngine {
     pub fn step_physics(&mut self, dt: f32) -> Result<u32> {
         nonnegative("dt", &[dt])?;
         self.physics.step(dt);
+        // Parents must be synchronized before descendants, regardless of the order
+        // in which their bodies were bound. Unbound intermediate nodes inherit
+        // the updated world pose of their ancestors, too. Compute depth from the
+        // current tree because nodes may have been reparented between steps.
+        let mut ordered = Vec::with_capacity(self.physics_links.len());
         for &(_, body, node) in &self.physics_links {
+            let mut depth = 0;
+            let mut cursor = self.stage.scene.node(node).and_then(|n| n.parent());
+            while let Some(parent) = cursor {
+                depth += 1;
+                cursor = self.stage.scene.node(parent).and_then(|n| n.parent());
+            }
+            ordered.push((depth, body, node));
+        }
+        ordered.sort_by_key(|(depth, _, _)| *depth);
+        for (_, body, node) in ordered {
             let (Some(body), Some(at)) = (self.physics.body(body), self.stage.scene.node(node))
             else {
                 continue;

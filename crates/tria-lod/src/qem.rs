@@ -266,6 +266,9 @@ fn would_flip(verts: &[QemVertex], tri: [usize; 3], replaced: usize, new_pos: [f
 
 /// Simplifies a triangle mesh to at most `target_triangles` using Garland-Heckbert
 /// Quadric Error Metric (QEM) iterative edge collapse with boundary preservation.
+/// An actual collapse creates a render LOD with positions, normals and primary
+/// UVs only; secondary and inactive authored UV coordinates are not invented.
+/// An already-small mesh is cloned unchanged.
 pub fn simplify_mesh_qem(mesh: &MeshData, target_triangles: usize) -> Result<MeshData, MeshError> {
     if mesh.topology() != Topology::TriangleList {
         return Err(MeshError::InvalidPrimitive);

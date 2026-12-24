@@ -316,6 +316,94 @@ fn wide_lines_match() {
 
 #[test]
 #[ignore = "requires a hardware or software GPU adapter"]
+fn styled_lines_sample_constant_and_one_dimensional_uvs() {
+    // A zero-area UV footprint is common for a colored line or a line
+    // sampling a palette texel. It must not be read as black/NaN even with
+    // the default linear/anisotropic sampler. A rank-one UV gradient and
+    // nearest sampling are positive controls.
+    use tria_render::TextureFilter;
+    let base = Texture::new(2, 1, vec![255, 0, 0, 255, 0, 255, 0, 255])
+        .unwrap()
+        .with_address_modes(AddressMode::ClampToEdge, AddressMode::ClampToEdge);
+    let linear = Arc::new(base.clone());
+    let nearest = Arc::new(base.with_filter(TextureFilter::Nearest));
+
+    let mut stage = Stage::default();
+    let cases = [
+        (None, [0.0, 0.0], [0.0, 0.0], [0., 0., 1., 1.]),
+        (Some(linear.clone()), [0.25, 0.5], [0.25, 0.5], [1.; 4]),
+        (Some(linear.clone()), [0.75, 0.5], [0.75, 0.5], [1.; 4]),
+        (Some(linear), [-0.5, 0.5], [1.5, 0.5], [1.; 4]),
+        (Some(nearest), [0.75, 0.5], [0.75, 0.5], [1.; 4]),
+    ];
+    for (i, (texture, a, b, base_color)) in cases.into_iter().enumerate() {
+        let y = 0.8 - i as f32 * 0.4;
+        let mesh = MeshData::from_lines(
+            vec![
+                Vertex {
+                    position: Vec3::new(-0.8, y, 0.3),
+                    normal: Vec3::Z,
+                    uv: a,
+                },
+                Vertex {
+                    position: Vec3::new(0.8, y, 0.3),
+                    normal: Vec3::Z,
+                    uv: b,
+                },
+            ],
+            vec![0, 1],
+        )
+        .unwrap();
+        let material = Material {
+            texture,
+            base_color,
+            line: Some(LineStyle {
+                width: 9.,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        add(&mut stage, mesh, material, Vec3::ZERO);
+    }
+    let f = stage.extract(Mat4::IDENTITY, Vec3::Z, true).unwrap();
+    let mut cpu = SoftwareFramebuffer::new(WIDTH, HEIGHT).unwrap();
+    cpu.render(&f).unwrap();
+    for force_tier1 in [false, true] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count: 1,
+            shadow_size: 0,
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        let image = gpu.render_to_rgba(&f, WIDTH, HEIGHT).unwrap();
+        let (pixels, remainder) = image.rgba.as_chunks::<4>();
+        assert!(remainder.is_empty());
+        let red = [255, 0, 0, 255];
+        let green = [0, 255, 0, 255];
+        let blue = [0, 0, 255, 255];
+        for (x, y, expected) in [
+            (160, 20, blue),
+            (160, 60, red),
+            (160, 100, green),
+            (64, 140, red),
+            (256, 140, green),
+            (160, 180, green),
+        ] {
+            let index = (y * WIDTH + x) as usize;
+            assert_eq!(cpu.pixels()[index], expected, "CPU pixel {x},{y}");
+            assert_eq!(
+                pixels[index],
+                expected,
+                "{} pixel {x},{y}",
+                gpu.backend_label()
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires a hardware or software GPU adapter"]
 fn sprites_and_sized_points_match() {
     // A disc with soft edges and a white corner that shows which way is up.
     let texel = |i: usize| {

@@ -52,6 +52,15 @@ fn compile_wgsl_to_glsl_es300(
 }
 
 #[test]
+fn styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback() {
+    let source = include_str!("../shaders/flat.wgsl");
+    compile_wgsl_to_glsl_es300(source, "vs_flat", naga::ShaderStage::Vertex).unwrap();
+    let glsl = compile_wgsl_to_glsl_es300(source, "fs_flat", naga::ShaderStage::Fragment).unwrap();
+    assert!(glsl.contains("textureLod"), "{glsl}");
+    assert!(glsl.contains("dFdx") && glsl.contains("dFdy"), "{glsl}");
+}
+
+#[test]
 fn validate_all_six_live_wgsl_shaders_with_naga() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("shaders");
     let expected = [
@@ -262,9 +271,15 @@ fn wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets() {
     let splats = fs::read_to_string(dir.join("gaussian_splat_v5.wgsl")).expect("read splats");
     let primitives = fs::read_to_string(dir.join("primitives.wgsl")).expect("read primitives");
 
-    let cases: [(&str, &str, &str, naga::ShaderStage); 18] = [
+    let cases: [(&str, &str, &str, naga::ShaderStage); 19] = [
         ("pbr_tier1", &pbr_t1, "vs_main", naga::ShaderStage::Vertex),
         ("pbr_tier1", &pbr_t1, "fs_main", naga::ShaderStage::Fragment),
+        (
+            "pbr_tier1",
+            &pbr_t1,
+            "fs_selection",
+            naga::ShaderStage::Fragment,
+        ),
         (
             "pbr_tier1",
             &pbr_t1,

@@ -25,7 +25,19 @@ fn vs_flat(v: FlatIn) -> FlatOut {
 
 @fragment
 fn fs_flat(p: FlatOut) -> @location(0) vec4<f32> {
-    let color = p.color * textureSample(t_base_color, s_base_color, p.uv);
+    // A constant UV has no texture footprint. Passing a pair of zero
+    // gradients into anisotropic implicit-level sampling can return NaN on
+    // software Vulkan (even for the white fallback). Sample the base level
+    // instead; preserve ordinary mipmapped sampling everywhere else.
+    let dx = dpdx(p.uv);
+    let dy = dpdy(p.uv);
+    // Keep the implicit sample in uniform control flow for WebGL2 and
+    // preserve the original filtering of ordinary nonconstant UVs.
+    var texel = textureSample(t_base_color, s_base_color, p.uv);
+    if all(dx == vec2<f32>(0.0)) && all(dy == vec2<f32>(0.0)) {
+        texel = textureSampleLevel(t_base_color, s_base_color, p.uv, 0.0);
+    }
+    let color = p.color * texel;
     let cutoff = p.emissive_cutoff.w;
     if (cutoff >= 0.0 && color.a < cutoff) {
         discard;

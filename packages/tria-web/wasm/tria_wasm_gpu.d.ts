@@ -754,11 +754,11 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2701: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2692: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1827: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1739: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8257: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1845: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_1757: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2719: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2710: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8275: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

@@ -7,7 +7,7 @@ use tria::render::{
 };
 use wasm_bindgen::prelude::*;
 
-use crate::{Failure, Result, TriaEngine, geometry::in_use, textures::ImageSlot};
+use crate::{Failure, Result, TriaEngine, geometry::in_use, ids::Ids, textures::ImageSlot};
 
 /// One field of a [`Material`] and how it looks as numbers.
 enum Slot<'a> {
@@ -141,7 +141,7 @@ pub(crate) fn images(material: &mut Material) -> [&mut ImageSlot; 6] {
     ]
 }
 
-fn model_numbers(model: ShadingModel, shaders: &[ShaderHandle]) -> [f64; 2] {
+fn model_numbers(model: ShadingModel, shaders: &Ids<ShaderHandle>) -> [f64; 2] {
     match model {
         ShadingModel::Standard => [0.0, 0.0],
         ShadingModel::Physical => [1.0, 0.0],
@@ -151,13 +151,13 @@ fn model_numbers(model: ShadingModel, shaders: &[ShaderHandle]) -> [f64; 2] {
         ShadingModel::Depth => [5.0, 0.0],
         ShadingModel::Toon { steps } => [6.0, f64::from(steps)],
         ShadingModel::CustomShader(handle) => {
-            let index = shaders.iter().position(|shader| *shader == handle);
-            [7.0, index.map_or(-1.0, |i| i as f64)]
+            let index = shaders.find(|shader| *shader == handle);
+            [7.0, index.map_or(-1.0, f64::from)]
         }
     }
 }
 
-fn model_from([model, parameter]: [f64; 2], shaders: &[ShaderHandle]) -> Result<ShadingModel> {
+fn model_from([model, parameter]: [f64; 2], shaders: &Ids<ShaderHandle>) -> Result<ShadingModel> {
     Ok(match model as u32 {
         0 => ShadingModel::Standard,
         1 => ShadingModel::Physical,
@@ -173,8 +173,9 @@ fn model_from([model, parameter]: [f64; 2], shaders: &[ShaderHandle]) -> Result<
             return Err(Failure(message));
         }
         _ => {
-            let shader = (parameter >= 0.0)
-                .then(|| shaders.get(parameter as usize))
+            let shader = ((0.0..=f64::from(u32::MAX)).contains(&parameter)
+                && parameter.fract() == 0.0)
+                .then(|| shaders.get(parameter as u32).ok())
                 .flatten()
                 .ok_or_else(|| {
                     format!("`shader` is {parameter}, expected an id from compilePreset()")

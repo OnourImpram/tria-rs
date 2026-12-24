@@ -518,7 +518,6 @@ impl Imported {
                         weights: weights.clone(),
                         skin: skin.clone(),
                         handle,
-                        material,
                     });
                     handle
                 } else {

@@ -10,7 +10,14 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 TEST = "cpu_and_gpu_draw_the_same_picture"
-PROBE_SCENES = {"clay", "agx", "aces"}
+# Independent release contract. Adding or changing a scene requires deliberate review here.
+SCENE_LIMITS = dict.fromkeys((
+    "clay", "metal", "layers", "glass", "blended", "texture", "normal map", "lamps", "window",
+    "toon window", "hemisphere", "fog", "cascades", "studio clay", "studio mirror", "studio metal",
+    "room metal", "room rough", "room glass", "aces", "agx", "bloom", "occlusion", "fxaa",
+    "fxaa grain", "low sun", "holey opaque image", "scales", "instances",
+), 0.30)
+SCENE_LIMITS.update({"lines and points": 1.60, "glowing lines": 1.60})
 
 
 def parity_evidence(output, code):
@@ -32,9 +39,15 @@ def parity_evidence(output, code):
         mean, limit, far = map(float, match.groups()[1:])
         result["scenes"][name] = {"mean": mean, "limit": limit, "percent_over_16": far}
     completed = re.search(r"test result: ok\. 1 passed; 0 failed; 0 ignored;", output)
-    if not code and adapter and completed and "NOT RUN:" not in output and PROBE_SCENES <= result["scenes"].keys():
-        if all(row["mean"] <= row["limit"] for row in result["scenes"].values()):
-            result["status"] = "passed"
+    if result["scenes"].keys() != SCENE_LIMITS.keys():
+        result["reason"] = "scene inventory mismatch"
+        return result
+    if any(row["limit"] != SCENE_LIMITS[name] or row["mean"] > SCENE_LIMITS[name]
+           or not 0 <= row["percent_over_16"] <= 100 for name, row in result["scenes"].items()):
+        result["reason"] = "unexpected tolerance or out-of-range metric"
+        return result
+    if not code and adapter and completed and "NOT RUN:" not in output:
+        result["status"] = "passed"
     return result
 
 

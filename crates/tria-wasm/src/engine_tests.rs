@@ -1009,3 +1009,141 @@ fn physics_raycast_maps_live_handles_and_ignores_retired_bodies() {
             .is_err()
     );
 }
+
+#[test]
+fn scene_replacement_does_not_recycle_shader_ids() {
+    let mut e = engine();
+    let old = e.compile_shader_preset("toon", &[]).unwrap();
+    e.import_scene_json(r#"{"nodes":[]}"#).unwrap();
+    assert!(e.get_shader_wgsl(old).is_none());
+    let new = e.compile_shader_preset("water", &[]).unwrap();
+    assert_ne!(old, new);
+    assert!(e.get_shader_wgsl(new).is_some());
+    assert!(e.get_shader_wgsl(old).is_none());
+    assert!(
+        e.set_material(None, "shadingModel", &[7.0, f64::from(old)])
+            .is_err()
+    );
+    assert!(
+        e.set_material(None, "shadingModel", &[7.0, f64::from(new)])
+            .is_ok()
+    );
+}
+
+#[test]
+fn retiring_a_selected_node_forgets_its_selection_not_other_nodes() {
+    let mut e = engine();
+    let parent = e
+        .add_node("parent", None, None, None, &STILL, true)
+        .unwrap();
+    let child = e
+        .add_node("child", Some(parent), None, None, &STILL, true)
+        .unwrap();
+    e.set_node_selected(parent, true).unwrap();
+    e.set_node_selected(child, true).unwrap();
+    let parent_native = *e.nodes.get(parent).unwrap();
+    e.stage.detach(parent_native);
+    assert!(
+        e.stage.is_node_selected(parent_native),
+        "selection of live node is independent of its mesh"
+    );
+    e.remove_node(child).unwrap();
+    assert_eq!(
+        e.stage.selected_nodes().collect::<Vec<_>>(),
+        [parent_native]
+    );
+    e.remove_node(parent).unwrap();
+    assert_eq!(e.stage.selected_nodes().count(), 0);
+}
+
+#[test]
+fn physics_syncs_ancestor_before_descendant_even_across_unbound_groups() {
+    for child_first in [true, false] {
+        let mut e = engine();
+        let parent = e
+            .add_node("parent", None, None, None, &at([0.0, 6.0, 0.0]), true)
+            .unwrap();
+        let middle = e
+            .add_node("middle", Some(parent), None, None, &STILL, true)
+            .unwrap();
+        let child = e
+            .add_node(
+                "child",
+                Some(middle),
+                None,
+                None,
+                &at([5.0, 0.0, 0.0]),
+                true,
+            )
+            .unwrap();
+        let body = if child_first {
+            let body = e.add_physics_capsule(child, 0.5, 0.5, 0.0).unwrap();
+            e.add_physics_sphere(parent, 0.5, 1.0).unwrap();
+            body
+        } else {
+            e.add_physics_sphere(parent, 0.5, 1.0).unwrap();
+            e.add_physics_capsule(child, 0.5, 0.5, 0.0).unwrap()
+        };
+        for _ in 0..4 {
+            e.step_physics(0.1).unwrap();
+            let hit = e
+                .raycast_physics(&[5.0, 10.0, 0.0], &[0.0, -1.0, 0.0], 10.0)
+                .unwrap();
+            assert_eq!(hit[0], f64::from(body));
+            let node = e.node_world(child).unwrap();
+            assert!((f64::from(node[13]) - (hit[3] - 1.0)).abs() < 1e-5);
+            assert!(e.node_world(parent).unwrap()[13] < 6.0);
+        }
+    }
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn detached_skin_does_not_reuse_palette_of_removed_model() {
+    let mut e = engine();
+    let ribbon = include_bytes!("../../tria-assets/fixtures/ribbon.glb");
+    let a = e.load_glb(ribbon, "first", true).unwrap();
+    let root = e.model_root(a).unwrap();
+    let cloth = e.find_nodes(Some("Ribbon".into()), Some(root)).unwrap()[0];
+    e.set_node_parent(cloth, None, true).unwrap();
+    e.remove_node(root).unwrap();
+    let cloth_native = *e.nodes.get(cloth).unwrap();
+    assert!(
+        e.stage
+            .node_bindings(cloth_native)
+            .iter()
+            .all(|part| part.skin_index.is_none())
+    );
+    assert!(e.stage.skin_palettes.is_empty());
+    let b = e.load_glb(ribbon, "second", true).unwrap();
+    let before = e.world_bounds(Some(cloth)).unwrap();
+    e.play_clip(b, 0, "once", 0.0, 1.0, 0.0).unwrap();
+    assert_eq!(e.world_bounds(Some(cloth)).unwrap(), before);
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn imported_suns_restore_only_live_owners_and_never_override_explicit_sun() {
+    let json = r#"{"asset":{"version":"2.0"},"extensionsUsed":["KHR_lights_punctual"],
+      "extensions":{"KHR_lights_punctual":{"lights":[{"type":"directional"}]}},
+      "nodes":[{"name":"light","extensions":{"KHR_lights_punctual":{"light":0}}}],
+      "scenes":[{"nodes":[0]}],"scene":0}"#;
+    let mut e = engine();
+    e.clear_sun();
+    let first = e.gltf_from(json, "first", true, |_| None).unwrap();
+    let first_root = e.model_root(first).unwrap();
+    let second = e.gltf_from(json, "second", true, |_| None).unwrap();
+    let second_root = e.model_root(second).unwrap();
+    e.set_node_rotation(second_root, 0., 1., 0., 0.).unwrap();
+    e.move_lights().unwrap();
+    assert_eq!(e.stage.lights.sun.unwrap().direction, -Vec3::Z);
+    e.remove_node(second_root).unwrap();
+    assert_eq!(e.stage.lights.sun.unwrap().direction, Vec3::Z);
+    e.remove_node(first_root).unwrap();
+    assert!(e.stage.lights.sun.is_none());
+
+    let third = e.gltf_from(json, "third", true, |_| None).unwrap();
+    e.set_sun(1., 0., 0., 1., 1., 1.).unwrap();
+    e.remove_node(e.model_root(third).unwrap()).unwrap();
+    assert_eq!(e.stage.lights.sun.unwrap().direction, Vec3::X);
+}

@@ -74,6 +74,8 @@ pub struct MeshData {
     topology: Topology,
     tangents: Option<Vec<[f32; 4]>>,
     uv1: Option<Vec<[f32; 2]>>,
+    // Authored UV0 retained when the primary sampling coordinates are UV1.
+    source_uv0: Option<Vec<[f32; 2]>>,
     colors: Option<Vec<[f32; 4]>>,
     joints: Option<Vec<[u16; 4]>>,
     weights: Option<Vec<[f32; 4]>>,
@@ -197,6 +199,7 @@ impl MeshData {
             topology,
             tangents: None,
             uv1: None,
+            source_uv0: None,
             colors: None,
             joints: None,
             weights: None,
@@ -288,6 +291,17 @@ impl MeshData {
             validate_f32_stream(self.vertices.len(), stream)?;
         }
         self.uv1 = uv1;
+        Ok(())
+    }
+
+    /// Retains the source's UV0 when [`Vertex::uv`] contains UV1 for sampling.
+    /// Does not change rendering coordinates or the secondary UV stream. Exporters
+    /// can use this metadata to emit both original sets, with textures selecting UV1.
+    pub fn set_source_uv0(&mut self, uv0: Option<Vec<[f32; 2]>>) -> Result<(), MeshError> {
+        if let Some(ref stream) = uv0 {
+            validate_f32_stream(self.vertices.len(), stream)?;
+        }
+        self.source_uv0 = uv0;
         Ok(())
     }
 
@@ -391,6 +405,9 @@ impl MeshData {
         if let Some(ref uv1) = self.uv1 {
             validate_f32_stream(self.vertices.len(), uv1)?;
         }
+        if let Some(ref uv0) = self.source_uv0 {
+            validate_f32_stream(self.vertices.len(), uv0)?;
+        }
         if let Some(ref colors) = self.colors {
             validate_f32_stream(self.vertices.len(), colors)?;
         }
@@ -436,6 +453,12 @@ impl MeshData {
     #[must_use]
     pub fn uv1(&self) -> Option<&[[f32; 2]]> {
         self.uv1.as_deref()
+    }
+
+    /// Original UV0 coordinates, when [`Vertex::uv`] instead samples UV1.
+    #[must_use]
+    pub fn source_uv0(&self) -> Option<&[[f32; 2]]> {
+        self.source_uv0.as_deref()
     }
 
     /// Optional per-vertex linear RGBA colors (`COLOR_0`).

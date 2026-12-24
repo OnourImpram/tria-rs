@@ -1,5 +1,7 @@
 //! Lights with ids, shadows of their own and an optional node to follow.
 use tria::math::{Quat, Vec3};
+#[cfg(feature = "assets")]
+use tria::render::Sun;
 use tria::render::{
     CsmSettings, DirectionalLight, HemisphereLight, LightShadow, LightingRig, PointLight,
     RectAreaLight, SpotLight,
@@ -23,6 +25,12 @@ pub(crate) struct LightIds {
     points: Vec<Lamp>,
     spots: Vec<Lamp>,
     rects: Vec<Lamp>,
+    // There is a single shadow-casting sun. The most recently loaded model
+    // with a directional light owns it until that light's node goes away.
+    #[cfg(feature = "assets")]
+    model_suns: Vec<(NodeId, Sun)>,
+    #[cfg(feature = "assets")]
+    sun_before_models: Option<Sun>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -80,6 +88,8 @@ impl LightIds {
 
     /// Gives an id to every light of a rig that came from a file.
     pub(crate) fn adopt(&mut self, rig: &LightingRig) {
+        #[cfg(feature = "assets")]
+        self.clear_model_suns();
         for (kind, count) in [
             (Kind::Directional, rig.directionals.len()),
             (Kind::Point, rig.points.len()),
@@ -103,7 +113,18 @@ impl LightIds {
 
     /// Whether any light follows a node.
     fn moves(&self) -> bool {
+        #[cfg(feature = "assets")]
+        if !self.model_suns.is_empty() {
+            return true;
+        }
         self.all().any(|lamp| lamp.node.is_some())
+    }
+
+    /// An explicit setSun / clearSun (or import) supersedes imported suns.
+    #[cfg(feature = "assets")]
+    pub(crate) fn clear_model_suns(&mut self) {
+        self.model_suns.clear();
+        self.sun_before_models = None;
     }
 }
 
@@ -396,6 +417,8 @@ impl TriaEngine {
 
     /// Turns the sun off.
     pub fn clear_sun(&mut self) {
+        #[cfg(feature = "assets")]
+        self.lights.clear_model_suns();
         self.stage.lights.sun = None;
     }
 
@@ -486,6 +509,64 @@ impl TriaEngine {
         self.lights.add(Kind::Spot)
     }
 
+    /// Remember the previous (possibly absent) sun and bind the model's
+    /// first directional light to its own source node.
+    #[cfg(feature = "assets")]
+    pub(crate) fn add_model_sun(&mut self, node: NodeId, sun: Sun) {
+        if self.lights.model_suns.is_empty() {
+            self.lights.sun_before_models = self.stage.lights.sun;
+        }
+        self.lights.model_suns.push((node, sun));
+        self.stage.lights.sun = Some(sun);
+    }
+
+    /// Removing the active sun restores the newest still-live model sun, or
+    /// the earlier explicit scene sun. Rollback of a failed import uses this
+    /// same path. Removing a model whose light was reparented keeps the light.
+    #[cfg(feature = "assets")]
+    pub(crate) fn remove_model_suns(&mut self, retired: &[NodeId]) {
+        let before = self.lights.model_suns.len();
+        self.lights
+            .model_suns
+            .retain(|(node, _)| !retired.contains(node));
+        if self.lights.model_suns.len() == before {
+            return;
+        }
+        if let Some((_, sun)) = self.lights.model_suns.last() {
+            self.stage.lights.sun = Some(*sun);
+            self.refresh_model_sun();
+        } else {
+            self.stage.lights.sun = self.lights.sun_before_models.take();
+        }
+    }
+
+    #[cfg(feature = "assets")]
+    pub(crate) fn current_model_sun(&self) -> Option<Sun> {
+        let &(node, mut sun) = self.lights.model_suns.last()?;
+        // The light looks along local -Z, while the sun direction points
+        // towards the light (+Z). Keep the last direction if collapsed.
+        if let Some(direction) = self
+            .stage
+            .scene
+            .world_matrix(node)
+            .ok()
+            .and_then(|world| world.transform_vector(Vec3::Z).try_normalize())
+        {
+            sun.direction = direction;
+        }
+        Some(sun)
+    }
+
+    #[cfg(feature = "assets")]
+    fn refresh_model_sun(&mut self) {
+        if let Some(sun) = self.current_model_sun() {
+            if let Some((_, active)) = self.lights.model_suns.last_mut() {
+                *active = sun;
+            }
+            self.stage.lights.sun = Some(sun);
+        }
+    }
+
     /// Puts every light that follows a node where the node is now.
     pub(crate) fn move_lights(&mut self) -> Result<()> {
         if !self.lights.moves() {
@@ -528,6 +609,8 @@ impl TriaEngine {
                 }
             }
         }
+        #[cfg(feature = "assets")]
+        self.refresh_model_sun();
         Ok(())
     }
 }

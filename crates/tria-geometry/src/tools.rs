@@ -54,6 +54,7 @@ impl MeshData {
             add(&v.uv);
             self.tangents().inspect(|s| add(&s[i]));
             self.uv1().inspect(|s| add(&s[i]));
+            self.source_uv0().inspect(|s| add(&s[i]));
             self.colors().inspect(|s| add(&s[i]));
             self.weights().inspect(|s| add(&s[i]));
             for t in self.morph_targets() {
@@ -80,6 +81,7 @@ impl MeshData {
         let mut out = Self::from_vertices_with_topology(vertices, indices, self.topology())?;
         out.set_tangents(self.tangents().map(|s| pick(s, keep)))?;
         out.set_uv1(self.uv1().map(|s| pick(s, keep)))?;
+        out.set_source_uv0(self.source_uv0().map(|s| pick(s, keep)))?;
         out.set_colors(self.colors().map(|s| pick(s, keep)))?;
         out.set_joints(self.joints().map(|s| pick(s, keep)))?;
         out.set_weights(self.weights().map(|s| pick(s, keep)))?;
@@ -140,6 +142,7 @@ impl MeshData {
         };
         out.set_tangents(self.tangents().map(|s| s.iter().map(turn).collect()))?;
         out.set_uv1(self.uv1().map(<[_]>::to_vec))?;
+        out.set_source_uv0(self.source_uv0().map(<[_]>::to_vec))?;
         out.set_colors(self.colors().map(<[_]>::to_vec))?;
         out.set_joints(self.joints().map(<[_]>::to_vec))?;
         out.set_weights(self.weights().map(<[_]>::to_vec))?;

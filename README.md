@@ -174,7 +174,7 @@ Speed was last compared for version 1.0.0, in [this report](docs/THREEJS_V1_BENC
 | Web package | `npm test` in `packages/tria-web`, without a browser |
 | Real graphics cards and phones | Version 1.0.0 ran on one NVIDIA card, see the [validation report](docs/VALIDATION_REPORT.md). Nothing newer is recorded |
 
-Before a change, read [CONTRIBUTING.md](CONTRIBUTING.md).
+Before a change, read [CONTRIBUTING.md](CONTRIBUTING.md). The [release validation](docs/RELEASE_VALIDATION.md) describes the canvas-only, per-scene and package-consumer checks. [WebGPU recovery](docs/WEBGPU_LIFECYCLE.md) documents the real-device-loss lifecycle test and a reproducible software Chromium profile.
 
 ## Build the demo
 

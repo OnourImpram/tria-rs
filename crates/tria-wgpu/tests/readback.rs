@@ -211,6 +211,90 @@ fn shadow_follows_occluder_and_alpha_mask() {
 
 #[test]
 #[ignore = "requires WebGPU adapter"]
+fn constant_uv_alpha_masks_agree_across_color_shadow_and_outline_passes() {
+    // Sample a binary-alpha image at exact texel centers with a constant UV.
+    // The selected opaque texel must color, cast a shadow, and outline; the
+    // transparent texel must do none of those, on both GPU tiers.
+    let texture = Arc::new(Texture::new(2, 1, vec![255, 255, 255, 0, 255, 255, 255, 255]).unwrap());
+    let caster = MeshData::plane(0.34, 0.34).unwrap();
+    let mesh = |u| {
+        let vertices = caster
+            .vertices()
+            .iter()
+            .map(|v| tria_geometry::Vertex { uv: [u, 0.5], ..*v })
+            .collect();
+        Arc::new(MeshData::from_vertices(vertices, caster.indices().to_vec()).unwrap())
+    };
+    let material = || Material {
+        texture: Some(texture.clone()),
+        alpha_cutoff: Some(0.5),
+        unlit: true,
+        ..Default::default()
+    };
+    let receiver = Arc::new(MeshData::plane(2., 2.).unwrap());
+    let mut frame = Frame::new(Mat4::IDENTITY, -Vec3::Z * 3.);
+    frame.sun.direction = Vec3::new(1., 0., -1.).try_normalize().unwrap();
+    frame.sun.color = [5.; 3];
+    frame.ambient = [0.06; 3];
+    frame.post_process.outline_width = 3.;
+    frame.post_process.outline_color = [1., 0., 1., 1.];
+    frame.post_process.outline_hidden_color = [1., 0., 1., 1.];
+    frame
+        .draws
+        .push(plane(&receiver, Material::default(), 0.75));
+
+    for force_tier1 in [false, true] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            sample_count: 1,
+            shadow_size: 512,
+            force_tier1,
+            ..Default::default()
+        }))
+        .unwrap();
+        frame.draws.truncate(1);
+        frame
+            .draws
+            .push(plane(&mesh(0.75), material(), 0.25).with_selected(true));
+        let opaque = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+
+        frame.draws[1] = plane(&mesh(0.25), material(), 0.25).with_selected(true);
+        let hole = gpu.render_to_rgba(&frame, 128, 128).unwrap();
+        let sample = |x: usize, y: usize| 4 * (y * 128 + x);
+        let shade = sample(32, 64);
+        let lit = sample(96, 64);
+        let center = sample(64, 64);
+        assert_eq!(&opaque.rgba[center..center + 4], &[255; 4]);
+        assert_ne!(&hole.rgba[center..center + 4], &[255; 4]);
+        assert!(
+            opaque.rgba[lit] > opaque.rgba[shade].saturating_add(55),
+            "{}",
+            gpu.backend_label()
+        );
+        assert!(
+            hole.rgba[shade].abs_diff(hole.rgba[lit]) <= 3,
+            "{}",
+            gpu.backend_label()
+        );
+        assert!(
+            hole.rgba[shade] > opaque.rgba[shade].saturating_add(55),
+            "{}",
+            gpu.backend_label()
+        );
+        let outlines = |image: &[u8]| {
+            let (pixels, rem) = image.as_chunks::<4>();
+            assert!(rem.is_empty());
+            pixels
+                .iter()
+                .filter(|p| p[0] > 200 && p[2] > 200 && p[1] < 20)
+                .count()
+        };
+        assert!(outlines(&opaque.rgba) > 0, "{}", gpu.backend_label());
+        assert_eq!(outlines(&hole.rgba), 0, "{}", gpu.backend_label());
+    }
+}
+
+#[test]
+#[ignore = "requires WebGPU adapter"]
 fn sorted_alpha_and_invalid_target_are_deterministic() {
     let mut gpu = renderer(1, 0);
     let mut frame = Frame::new(Mat4::IDENTITY, -Vec3::Z * 3.0);

@@ -1,0 +1,132 @@
+{
+  "scope": "Dedicated browser WebGPU lifecycle/reference controls, not hardware performance or cross-browser certification.",
+  "base_revision": "11db9f18ea8da50c77c2f16c2e4b76a3adf4d5f8",
+  "inputs": {
+    "gpu_wasm_sha256": "9ebe41e5a4afc9212b8b74c146a48bd5b8fb117947362dd25bbc568715826d87",
+    "verifier_sha256": "180755ba6cecf794477a76790f41dc36a1bcaf200d2cc0eeaa31bd8887993b59"
+  },
+  "failing_base_handover": [
+    {
+      "browser": "156.0.8078.79",
+      "profile": "linux-vulkan",
+      "cases": [
+        "raw",
+        "handover"
+      ]
+    },
+    {
+      "case": "raw",
+      "pass": true,
+      "fenced": 70
+    },
+    {
+      "case": "handover",
+      "pass": false,
+      "error": "page.evaluate: Error: Canvas bound to a different device\n    at check (eval at evaluate (:311:30), <anonymous>:5:51)\n    at draw (eval at evaluate (:311:30), <anonymous>:50:5)\n    at probe (eval at evaluate (:311:30), <anonymous>:100:13)\n    at async <anonymous>:337:30"
+    }
+  ],
+  "fixed_lifecycle": [
+    {
+      "browser": "156.0.8078.79",
+      "profile": "linux-vulkan",
+      "cases": [
+        "raw",
+        "manual",
+        "auto",
+        "budget",
+        "churn",
+        "handover"
+      ]
+    },
+    {
+      "case": "raw",
+      "pass": true,
+      "fenced": 70
+    },
+    {
+      "case": "manual",
+      "pass": true,
+      "fenced": 67,
+      "events": [
+        "lost:device_lost",
+        "restored"
+      ]
+    },
+    {
+      "case": "auto",
+      "pass": true,
+      "fenced": 67,
+      "events": [
+        "lost:device_lost",
+        "restored"
+      ]
+    },
+    {
+      "case": "budget",
+      "pass": true,
+      "fenced": 5,
+      "events": [
+        "lost:device_lost",
+        "restored",
+        "lost:device_lost",
+        "restored",
+        "lost:device_lost",
+        "restored",
+        "lost:device_lost",
+        "restored"
+      ]
+    },
+    {
+      "case": "churn",
+      "pass": true,
+      "fenced": 4,
+      "events": []
+    },
+    {
+      "case": "handover",
+      "pass": true,
+      "fenced": 4,
+      "events": [
+        "lost:device_lost"
+      ]
+    }
+  ],
+  "unsupported_compositor_control": [
+    {
+      "browser": "156.0.8078.79",
+      "profile": "angle-swiftshader",
+      "cases": [
+        "raw"
+      ]
+    },
+    {
+      "case": "raw",
+      "pass": false,
+      "error": "page.evaluate: OperationError: A valid external Instance reference no longer exists."
+    }
+  ],
+  "context": {
+    "software_vulkan_icd": "Mesa lavapipe",
+    "headless": true,
+    "supported_profile": "linux-vulkan",
+    "unsupported_profile_on_this_host": "angle-swiftshader",
+    "loss_target": "WebGPU canvas configuration actual device",
+    "baseline_failure_impact": "After the delayed freed owner switched B’s canvas device, B subsequently reported gpu_error: a texture view belongs to a different device.",
+    "baseline_unmodified_example": {
+      "mode": "forced webgpu, software Vulkan",
+      "triangles": 770,
+      "screenshot": [
+        1360,
+        840
+      ],
+      "distinct_colors": 7544,
+      "interior_crop": [
+        204,
+        126,
+        1156,
+        604
+      ],
+      "distinct_interior_rgb_values": 7149
+    }
+  }
+}

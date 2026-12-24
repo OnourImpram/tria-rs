@@ -8,11 +8,14 @@ mod bridge;
 mod collision;
 mod joint;
 mod mesh;
+mod precision;
 
 use std::sync::Arc;
 
 use tria_geometry::{Aabb, BoundsBvh, MeshData, MeshError, Topology};
 use tria_math::{Mat3, Quat, Vec3};
+
+use precision::Wide;
 
 pub use bridge::PhysicsBridge;
 pub use joint::{Joint, JointError, JointId, JointKind};
@@ -653,7 +656,9 @@ impl PhysicsWorld {
     /// fast translation against fixed, solid mesh fronts: spheres sweep their full
     /// radius (including exposed edges and corners); boxes and capsules test their
     /// center path. It stops at the first crossing and hands contact response to
-    /// the usual solver. Rotation-only hits, jointed bodies and moving meshes still
+    /// the usual solver. Sphere impacts retain the analytic finite-feature contact
+    /// even if the rounded end pose misses it; approaching front-side initial
+    /// overlaps can be resolved at time zero. Rotation-only hits, jointed bodies and moving meshes still
     /// use discrete contacts. Use shorter fixed steps for those cases and for
     /// accurate motion during the remainder of an impact step.
     /// Lines, points and meshes without area are errors.
@@ -910,7 +915,10 @@ impl PhysicsWorld {
         steps
     }
 
-    /// Casts a ray against all colliders in deterministic [`BodyId`] order, returning the closest hit.
+    /// Casts a ray against all non-sensor colliders in deterministic [`BodyId`] order,
+    /// returning the closest hit. For a volumetric shape containing the origin,
+    /// the distance is zero and the normal is a representative outward direction.
+    /// Meshes and planes report surface intersection from either side.
     #[must_use]
     pub fn raycast(&self, origin: Vec3, dir: Vec3, max_dist: f32) -> Option<RaycastHit> {
         if !origin.is_finite() || !max_dist.is_finite() || max_dist < 0.0 {
@@ -935,14 +943,15 @@ impl PhysicsWorld {
 
     /// Recover crossings that an end-pose AABB would miss. Only gather static mesh
     /// transforms if a dynamic body actually traveled far enough to need the test.
-    fn stop_mesh_crossings(&mut self, moving: &[(usize, Vec3)]) {
+    fn stop_mesh_crossings(&mut self, moving: &[(usize, Vec3)]) -> Vec<ContactManifold> {
         if moving.is_empty() {
-            return;
+            return Vec::new();
         }
         let surfaces: Vec<_> = self
             .bodies
             .iter()
-            .filter_map(|floor| {
+            .enumerate()
+            .filter_map(|(i, floor)| {
                 let ColliderShape::Mesh(id) = floor.shape else {
                     return None;
                 };
@@ -950,6 +959,7 @@ impl PhysicsWorld {
                     return None;
                 }
                 Some((
+                    BodyId(i),
                     self.meshes.get(id.0)?,
                     floor.position,
                     floor.rotation,
@@ -957,58 +967,70 @@ impl PhysicsWorld {
                 ))
             })
             .collect();
+        let mut contacts = Vec::new();
         for &(i, start) in moving {
             let body = &mut self.bodies[i];
-            let delta = body.position - start;
+            let delta = Wide::from(body.position) - Wide::from(start);
             let length = delta.length();
-            let Some(direction) = delta.try_normalize() else {
+            let Some(direction) = delta.unit().map(Wide::narrow) else {
                 continue;
             };
             let mut limit = length;
-            // An initially overlapping sphere still needs the R3 center
-            // crossing recovery if it leaves the surface during this step.
             let radius = match body.shape {
                 ColliderShape::Sphere { radius } => Some(radius),
                 _ => None,
             };
             let mut hit = None;
-            for &(mesh, origin, rotation, inverse) in &surfaces {
+            for &(id, mesh, origin, rotation, inverse) in &surfaces {
                 let Some(from) = inverse.rotate_vec3(start - origin) else {
                     continue;
                 };
                 let Some(along) = inverse.rotate_vec3(direction) else {
                     continue;
                 };
-                let swept = radius.and_then(|radius| mesh.sphere_hit(from, along, limit, radius));
-                let center_limit = swept.map_or(limit, |(distance, _)| distance);
-                let candidate = match (swept, mesh.front_hit(from, along, center_limit)) {
-                    (Some((distance, normal)), center)
-                        if center.is_none_or(|(center_dist, _)| distance <= center_dist) =>
+                // For boxes/capsules, or as overlap recovery when a sphere
+                // has no volume hit, retain the documented center-ray fallback.
+                if let Some(sweep) = radius.and_then(|r| mesh.sphere_hit(from, along, limit, r)) {
+                    if (hit.is_none() || sweep.distance < limit)
+                        && let Some(normal) = rotation.rotate_vec3(sweep.touch.normal)
+                        && let Some(point) = rotation.rotate_vec3(sweep.touch.point)
                     {
-                        Some((distance, normal, true))
+                        limit = sweep.distance;
+                        hit = Some((id, normal, Some((origin + point, sweep.touch.depth))));
                     }
-                    (_, Some((distance, normal))) => Some((distance, normal, false)),
-                    _ => None,
-                };
-                if let Some((distance, normal, volume)) = candidate
-                    && (hit.is_none() || distance < limit)
+                } else if let Some((distance, normal)) = mesh.front_hit(from, along, limit as f32)
+                    && (hit.is_none() || f64::from(distance) < limit)
                     && let Some(normal) = rotation.rotate_vec3(normal)
                 {
-                    limit = distance;
-                    hit = Some((normal, volume));
+                    limit = f64::from(distance);
+                    hit = Some((id, normal, None));
                 }
             }
-            if let Some((normal, volume)) = hit {
-                // Leave a small front-side overlap so the manifold exists in
-                // the ordinary solver; don't apply a duplicate impact impulse.
-                let offset = if volume {
-                    -(body.thickness() * 0.05).min(0.002)
+            if let Some((solid, normal, touch)) = hit {
+                let offset = if let Some((point, depth)) = touch {
+                    // Resolve a starting overlap to a shallow contact; for an
+                    // entry retain the analytic feature even when the world
+                    // pose rounds *outside* a millimetre-sized contact.
+                    let pad = (body.thickness() * 0.05).min(0.002);
+                    let dynamic = BodyId(i);
+                    contacts.push(ContactManifold {
+                        body_a: solid.min(dynamic),
+                        body_b: solid.max(dynamic),
+                        normal: if solid < dynamic { normal } else { -normal },
+                        penetration: pad,
+                        point,
+                    });
+                    depth - pad
                 } else {
                     body.thickness() * 0.5
                 };
-                body.position = start + direction * limit + normal * offset;
+                body.position = (Wide::from(start)
+                    + Wide::from(direction) * limit
+                    + Wide::from(normal) * f64::from(offset))
+                .narrow();
             }
         }
+        contacts
     }
 
     /// Advances the simulation deterministically by `dt` seconds.
@@ -1040,7 +1062,7 @@ impl PhysicsWorld {
                 }
             }
         }
-        self.stop_mesh_crossings(&moving);
+        let swept_contacts = self.stop_mesh_crossings(&moving);
         let joints: Vec<&Joint> = self.joints.iter().flatten().map(|(j, _)| j).collect();
         let ease = joint::ease(&self.bodies, &joints);
         let mut groups = Vec::new();
@@ -1145,6 +1167,36 @@ impl PhysicsWorld {
             collision::collide_pair(a, ba, b, bb, &self.meshes, &mut self.last_contacts);
         }
 
+        // Replace a redundant discrete approximation of the same swept feature,
+        // or preserve the analytic contact if the end-pose broadphase/narrowphase
+        // missed it. Other manifold directions remain active.
+        for swept in swept_contacts {
+            let same = |c: &ContactManifold| {
+                (c.body_a, c.body_b) == (swept.body_a, swept.body_b)
+                    && c.normal.dot(swept.normal) > 0.999
+            };
+            let mut placed = false;
+            self.last_contacts.retain_mut(|contact| {
+                if !same(contact) {
+                    return true;
+                }
+                if placed {
+                    return false;
+                }
+                *contact = swept;
+                placed = true;
+                true
+            });
+            if !placed {
+                let index = self
+                    .last_contacts
+                    .iter()
+                    .position(|c| (c.body_a, c.body_b) > (swept.body_a, swept.body_b))
+                    .unwrap_or(self.last_contacts.len());
+                self.last_contacts.insert(index, swept);
+            }
+        }
+
         // Wake sleeping dynamic bodies hit by sufficiently energetic awake or kinematic bodies.
         let wake_lin_sq = self.sleep_linear_threshold * self.sleep_linear_threshold * 4.0;
         let wake_ang_sq = self.sleep_angular_threshold * self.sleep_angular_threshold * 4.0;
@@ -1195,8 +1247,7 @@ impl PhysicsWorld {
             .map(|c| {
                 let ia = c.body_a.0;
                 let ib = c.body_b.0;
-                let ra = c.point - self.bodies[ia].position;
-                let rb = c.point - self.bodies[ib].position;
+                let (ra, rb) = collision::contact_arms(c, &self.bodies);
                 let va = self.bodies[ia].velocity + self.bodies[ia].angular_velocity.cross(ra);
                 let vb = self.bodies[ib].velocity + self.bodies[ib].angular_velocity.cross(rb);
                 let vn = (vb - va).dot(c.normal);
@@ -1241,8 +1292,7 @@ impl PhysicsWorld {
                     inv_inertias[ib]
                 };
 
-                let ra = c.point - self.bodies[ia].position;
-                let rb = c.point - self.bodies[ib].position;
+                let (ra, rb) = collision::contact_arms(c, &self.bodies);
                 let va = self.bodies[ia].velocity + self.bodies[ia].angular_velocity.cross(ra);
                 let vb = self.bodies[ib].velocity + self.bodies[ib].angular_velocity.cross(rb);
                 let rv = vb - va;

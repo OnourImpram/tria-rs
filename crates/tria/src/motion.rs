@@ -7,18 +7,23 @@ use crate::{
     animation::{AnimationError, Clip, Playback, Skin},
     assets::{Animation, AssetError, Primitive},
     prelude::*,
-    render::Handle,
+    render::{Handle, NodeBinding},
 };
 use std::{
-    collections::HashMap,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
+    collections::{HashMap, HashSet},
+    sync::{Arc, Mutex},
 };
 
-type SkinBinding = (Handle<MeshData>, Handle<Material>, Option<u32>);
-type CpuBinding = (Handle<MeshData>, Handle<Material>);
+type MeshUpdates = Vec<(Handle<MeshData>, MeshData)>;
+type SkinBindings = HashMap<NodeId, HashMap<Handle<MeshData>, Option<u32>>>;
+type BindingUpdates = HashMap<NodeId, Vec<NodeBinding>>;
+
+/// Palette slots belonging to this motion, not to the rest of the stage.
+#[derive(Default)]
+struct GpuMode {
+    active: bool,
+    slots: HashMap<NodeId, u32>,
+}
 
 pub(crate) struct Deform {
     pub source: usize,
@@ -27,7 +32,6 @@ pub(crate) struct Deform {
     pub weights: Arc<[f32]>,
     pub skin: Option<Arc<Skin>>,
     pub handle: Handle<MeshData>,
-    pub material: Handle<Material>,
 }
 
 /// Animation channels bound to a particular stage and its typed mesh handles.
@@ -37,7 +41,7 @@ pub struct Motion {
     pub(crate) animations: Vec<(Animation, Option<Clip>)>,
     pub(crate) shapes: Vec<Deform>,
     pub(crate) rest: Vec<(NodeId, Transform)>,
-    gpu_mode: AtomicBool,
+    gpu_mode: Mutex<GpuMode>,
 }
 
 impl Motion {
@@ -119,12 +123,7 @@ impl Motion {
     ) -> Result<(), ImportError> {
         let (a, clip, tick) = self.resolve_tick(index, time, playback)?;
         self.with_trs_rollback(stage, clip, tick, |stage| {
-            if self.gpu_mode.load(Ordering::Relaxed) {
-                self.rebind_nodes_cpu(stage)?;
-                stage.skin_palettes.clear();
-                self.gpu_mode.store(false, Ordering::Relaxed);
-            }
-            self.deform(stage, Some((a, tick)))
+            self.deform_cpu(stage, Some((a, tick)))
         })
     }
 
@@ -146,72 +145,89 @@ impl Motion {
             if self.shapes.is_empty() {
                 return Ok(());
             }
+            let mut mode = self
+                .gpu_mode
+                .lock()
+                .map_err(|_| AnimationError::InvalidPose)?;
             let world = stage.scene.world_nodes().map_err(AnimationError::Scene)?;
-            let mut palette_by_node: HashMap<NodeId, u32> = HashMap::new();
-            let mut palettes: Vec<SkinPalette> = Vec::new();
-            let mut weights_by_source: HashMap<usize, Option<Vec<f32>>> = HashMap::new();
-            let mut morph_updates: HashMap<NodeId, Vec<f32>> = HashMap::new();
-            let mut node_bindings: HashMap<NodeId, Vec<SkinBinding>> = HashMap::new();
+            let mut slots = HashMap::new();
+            let mut palettes = Vec::new();
+            let mut next_slot = stage.skin_palettes.len();
+            let mut weights_by_source = HashMap::new();
+            let mut morph_updates = HashMap::new();
+            let mut bindings = SkinBindings::new();
+            let mut meshes = Vec::new();
 
+            // Prepare all changes before modifying the stage. In particular, a missing
+            // material or bad pose cannot leave a mixture of CPU and GPU bindings.
             for item in &self.shapes {
                 if stage.meshes.get(item.handle).is_none() || stage.scene.node(item.node).is_none()
                 {
                     return Err(FrameError::StaleResource(item.node).into());
                 }
                 let skin_idx = if let Some(skin) = &item.skin {
-                    match palette_by_node.get(&item.node) {
-                        Some(&existing) => Some(existing),
-                        None => {
+                    let slot = match slots.entry(item.node) {
+                        std::collections::hash_map::Entry::Occupied(e) => *e.get(),
+                        std::collections::hash_map::Entry::Vacant(e) => {
                             let computed = skin.palette_from_world(&world, item.node)?;
-                            let id = u32::try_from(palettes.len())
-                                .map_err(|_| AssetError::Limit("GPU skin palette count"))?;
-                            palettes.push(SkinPalette::new(computed.matrices().to_vec()));
-                            palette_by_node.insert(item.node, id);
-                            Some(id)
+                            let slot = if let Some(&id) = mode.slots.get(&item.node) {
+                                if id as usize >= stage.skin_palettes.len() {
+                                    return Err(FrameError::StaleResource(item.node).into());
+                                }
+                                id
+                            } else {
+                                let id = u32::try_from(next_slot)
+                                    .map_err(|_| AssetError::Limit("GPU skin palette count"))?;
+                                next_slot += 1;
+                                id
+                            };
+                            palettes.push((slot, SkinPalette::new(computed.matrices().to_vec())));
+                            *e.insert(slot)
                         }
-                    }
+                    };
+                    Some(slot)
                 } else {
                     None
                 };
 
                 if !item.primitive.morph_targets.is_empty() {
-                    let weights = weights_by_source
-                        .entry(item.source)
-                        .or_insert(a.weights(item.source, tick)?);
-                    let active = weights.as_deref().unwrap_or(&item.weights);
+                    if let std::collections::hash_map::Entry::Vacant(e) =
+                        weights_by_source.entry(item.source)
+                    {
+                        e.insert(a.weights(item.source, tick)?);
+                    }
+                    let active = weights_by_source[&item.source]
+                        .as_deref()
+                        .unwrap_or(&item.weights);
                     morph_updates
                         .entry(item.node)
                         .or_insert_with(|| active.to_vec());
                 }
-
-                node_bindings.entry(item.node).or_default().push((
-                    item.handle,
-                    item.material,
-                    skin_idx,
-                ));
+                bindings
+                    .entry(item.node)
+                    .or_default()
+                    .insert(item.handle, skin_idx);
+                if !mode.active {
+                    meshes.push((item.handle, item.primitive.mesh.clone()));
+                }
             }
 
-            let switched_to_gpu = !self.gpu_mode.load(Ordering::Relaxed);
-            if switched_to_gpu {
-                for item in &self.shapes {
-                    stage
-                        .meshes
-                        .replace(item.handle, item.primitive.mesh.clone())
-                        .expect("prevalidated destination");
+            let bindings = Self::prepare_bindings(stage, &bindings)?;
+            // All destinations, palettes and morph values are now validated.
+            Self::commit_meshes(stage, meshes);
+            Self::commit_bindings(stage, bindings);
+            for (slot, palette) in palettes {
+                if slot as usize == stage.skin_palettes.len() {
+                    stage.skin_palettes.push(palette);
+                } else {
+                    stage.skin_palettes[slot as usize] = palette;
                 }
-                for (node, list) in node_bindings {
-                    stage.detach(node);
-                    for (mesh, mat, skin_idx) in list {
-                        stage.attach_skinned(node, mesh, mat, skin_idx)?;
-                    }
-                }
-                self.gpu_mode.store(true, Ordering::Relaxed);
             }
-
-            stage.skin_palettes = palettes;
             for (node, weights) in morph_updates {
                 stage.set_node_morph_weights(node, weights);
             }
+            mode.active = true;
+            mode.slots = slots;
             Ok(())
         })
     }
@@ -219,41 +235,129 @@ impl Motion {
     /// Rebuild local geometry from base weights and current joint transforms.
     /// Useful for poses constructed in the mixer or edited interactively.
     pub fn refresh(&self, stage: &mut Stage) -> Result<(), ImportError> {
-        if self.gpu_mode.load(Ordering::Relaxed) {
-            self.rebind_nodes_cpu(stage)?;
-            stage.skin_palettes.clear();
-            self.gpu_mode.store(false, Ordering::Relaxed);
-        }
-        self.deform(stage, None)
+        self.deform_cpu(stage, None)
     }
 
-    fn rebind_nodes_cpu(&self, stage: &mut Stage) -> Result<(), ImportError> {
-        let mut by_node: HashMap<NodeId, Vec<CpuBinding>> = HashMap::new();
-        for item in &self.shapes {
-            if stage.meshes.get(item.handle).is_none() || stage.scene.node(item.node).is_none() {
-                return Err(FrameError::StaleResource(item.node).into());
+    /// Change skin indices on the existing imported mesh handles, not all draws at a node.
+    /// Material replacements, duplicate instances of the same handle, layer masks and
+    /// application-added draw bindings otherwise stay as they were.
+    fn prepare_bindings(
+        stage: &Stage,
+        plans: &SkinBindings,
+    ) -> Result<BindingUpdates, ImportError> {
+        let mut updates = HashMap::new();
+        for (&node, imports) in plans {
+            let mut found = HashSet::new();
+            let mut list = stage.node_bindings(node).to_vec();
+            for binding in &mut list {
+                if stage.materials.get(binding.material).is_none()
+                    || stage.meshes.get(binding.mesh).is_none()
+                {
+                    return Err(FrameError::StaleResource(node).into());
+                }
+                if let Some(&index) = imports.get(&binding.mesh) {
+                    binding.skin_index = index;
+                    found.insert(binding.mesh);
+                }
             }
-            by_node
-                .entry(item.node)
-                .or_default()
-                .push((item.handle, item.material));
-        }
-        for (node, list) in by_node {
-            stage.detach(node);
-            for (mesh, mat) in list {
-                stage.attach_skinned(node, mesh, mat, None)?;
+            if found.len() != imports.len() {
+                return Err(FrameError::StaleResource(node).into());
             }
+            updates.insert(node, list);
         }
-        Ok(())
+        Ok(updates)
     }
 
-    fn deform(
+    fn commit_bindings(stage: &mut Stage, bindings: BindingUpdates) {
+        for (node, list) in bindings {
+            stage
+                .restore_node_bindings(node, list)
+                .expect("prevalidated bindings");
+        }
+    }
+
+    fn commit_meshes(stage: &mut Stage, meshes: MeshUpdates) {
+        for (key, mesh) in meshes {
+            stage
+                .meshes
+                .replace(key, mesh)
+                .expect("prevalidated destination");
+        }
+    }
+
+    fn deform_cpu(
         &self,
         stage: &mut Stage,
         sample: Option<(&Animation, f32)>,
     ) -> Result<(), ImportError> {
+        let mut mode = self
+            .gpu_mode
+            .lock()
+            .map_err(|_| AnimationError::InvalidPose)?;
+        let pending = self.prepare_deform(stage, sample)?;
+        if mode.active {
+            let mut plans = SkinBindings::new();
+            let mut morph_nodes = HashSet::new();
+            for item in &self.shapes {
+                plans
+                    .entry(item.node)
+                    .or_default()
+                    .insert(item.handle, None);
+                if !item.primitive.morph_targets.is_empty() {
+                    morph_nodes.insert(item.node);
+                }
+            }
+            let bindings = Self::prepare_bindings(stage, &plans)?;
+            // Retire only our own palette slots, keeping indices of application-owned
+            // palettes stable. A slot still referenced by a different draw is kept.
+            let world = stage.scene.world_nodes().map_err(AnimationError::Scene)?;
+            let referenced: HashSet<_> = world
+                .iter()
+                .flat_map(|node| {
+                    let list = bindings
+                        .get(&node.id)
+                        .map_or_else(|| stage.node_bindings(node.id), Vec::as_slice);
+                    list.iter().filter_map(|binding| binding.skin_index)
+                })
+                .collect();
+            let retired: HashSet<_> = mode
+                .slots
+                .values()
+                .copied()
+                .filter(|i| !referenced.contains(i) && (*i as usize) < stage.skin_palettes.len())
+                .collect();
+            // Commit only once deformation and every binding update can succeed.
+            Self::commit_meshes(stage, pending);
+            Self::commit_bindings(stage, bindings);
+            for node in morph_nodes {
+                stage.set_node_morph_weights(node, Vec::new());
+            }
+            for &slot in &retired {
+                stage.skin_palettes[slot as usize] = SkinPalette::default();
+            }
+            while stage
+                .skin_palettes
+                .len()
+                .checked_sub(1)
+                .and_then(|i| u32::try_from(i).ok())
+                .is_some_and(|i| retired.contains(&i))
+            {
+                stage.skin_palettes.pop();
+            }
+            *mode = GpuMode::default();
+        } else {
+            Self::commit_meshes(stage, pending);
+        }
+        Ok(())
+    }
+
+    fn prepare_deform(
+        &self,
+        stage: &Stage,
+        sample: Option<(&Animation, f32)>,
+    ) -> Result<MeshUpdates, ImportError> {
         if self.shapes.is_empty() {
-            return Ok(());
+            return Ok(Vec::new());
         }
         let world = stage.scene.world_nodes().map_err(AnimationError::Scene)?;
         let mut palettes = HashMap::new();
@@ -295,12 +399,6 @@ impl Motion {
             };
             pending.push((item.handle, next))
         }
-        for (key, mesh) in pending {
-            stage
-                .meshes
-                .replace(key, mesh)
-                .expect("prevalidated destination");
-        }
-        Ok(())
+        Ok(pending)
     }
 }

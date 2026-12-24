@@ -9,6 +9,7 @@ use tria_math::{Mat3, Quat, Vec3};
 use crate::{
     BodyId, ColliderShape, ContactManifold, RaycastHit, RigidBody,
     mesh::{Block, Touch, TriangleMesh, thin_out},
+    precision::{Wide, entry_distance},
 };
 
 /// Computes the 3 orthonormal world axes of a rigid body.
@@ -203,6 +204,25 @@ fn mesh_contacts(
         penetration: t.depth,
         point: ba.position + forth(t.point),
     }));
+}
+
+/// Mesh contacts on a sphere have an analytic radial lever arm. Reconstruct
+/// it without subtracting large world coordinates (which could otherwise add
+/// spurious angular impulses or suppress the normal response of a tiny sphere).
+pub(crate) fn contact_arms(c: &ContactManifold, bodies: &[RigidBody]) -> (Vec3, Vec3) {
+    let (a, b) = (&bodies[c.body_a.0], &bodies[c.body_b.0]);
+    let mut ra = c.point - a.position;
+    let mut rb = c.point - b.position;
+    match (a.shape, b.shape) {
+        (ColliderShape::Sphere { radius }, ColliderShape::Mesh(_)) => {
+            ra = c.normal * (radius - c.penetration);
+        }
+        (ColliderShape::Mesh(_), ColliderShape::Sphere { radius }) => {
+            rb = -c.normal * (radius - c.penetration);
+        }
+        _ => {}
+    }
+    (ra, rb)
 }
 
 fn flip_range(out: &mut [ContactManifold], start: usize, a: BodyId, b: BodyId) {
@@ -804,67 +824,70 @@ pub(crate) fn raycast_body(
             Some((distance, body.rotation.rotate_vec3(normal)?))
         }
     }?;
-    (hit.0 >= 0.0 && hit.0 <= max_dist).then(|| RaycastHit {
+    if !hit.0.is_finite() || hit.0 < 0.0 || hit.0 > max_dist {
+        return None;
+    }
+    let point = (Wide::from(origin) + Wide::from(dir) * f64::from(hit.0)).narrow();
+    point.is_finite().then_some(RaycastHit {
         body: id,
         distance: hit.0,
-        point: origin + dir * hit.0,
-        normal: hit.1,
+        point,
+        normal: hit.1.try_normalize()?,
     })
 }
 
 fn ray_sphere(origin: Vec3, dir: Vec3, center: Vec3, radius: f32) -> Option<(f32, Vec3)> {
-    let oc = origin - center;
-    let b = oc.dot(dir);
-    let c = oc.length_squared() - radius * radius;
-    if c > 0.0 && b > 0.0 {
-        return None;
-    }
-    let disc = b * b - c;
-    if disc < 0.0 {
-        return None;
-    }
-    let t = (-b - disc.sqrt()).max(0.0);
-    let n = ((origin + dir * t) - center)
-        .try_normalize()
-        .unwrap_or(Vec3::Y);
-    Some((t, n))
+    let offset = Wide::from(origin) - Wide::from(center);
+    let dir = Wide::from(dir);
+    let t = entry_distance(offset, dir, f64::from(radius))?;
+    let normal = (offset + dir * t).unit().map_or(Vec3::Y, Wide::narrow);
+    Some((t as f32, normal))
 }
 
 fn ray_plane(origin: Vec3, dir: Vec3, normal: Vec3, offset: f32) -> Option<(f32, Vec3)> {
-    let denom = normal.dot(dir);
-    if denom.abs() <= 1e-7 {
+    let n = Wide::from(normal);
+    let denom = n.dot(Wide::from(dir));
+    if denom == 0.0 || !denom.is_finite() || !offset.is_finite() {
         return None;
     }
-    let t = (offset - normal.dot(origin)) / denom;
-    if t < 0.0 {
+    let t = (f64::from(offset) - n.dot(Wide::from(origin))) / denom;
+    if t < 0.0 || !t.is_finite() {
         return None;
     }
-    let out_n = if denom < 0.0 { normal } else { -normal };
-    Some((t, out_n))
+    Some((t as f32, if denom < 0.0 { normal } else { -normal }))
 }
 
 fn ray_obb(origin: Vec3, dir: Vec3, body: &RigidBody, half: Vec3) -> Option<(f32, Vec3)> {
-    let axes = body_axes(body);
-    let rel = origin - body.position;
-    let lo = Vec3::new(rel.dot(axes[0]), rel.dot(axes[1]), rel.dot(axes[2]));
-    let ld = Vec3::new(dir.dot(axes[0]), dir.dot(axes[1]), dir.dot(axes[2]));
-    let h = [half.x, half.y, half.z];
-    let o = lo.to_array();
-    let d = ld.to_array();
+    if !(body.position.is_finite()
+        && half.is_finite()
+        && half.x > 0.0
+        && half.y > 0.0
+        && half.z > 0.0)
+    {
+        return None;
+    }
+    let axes = Mat3::from_quat(body.rotation).ok()?;
+    let axes = [axes.col(0), axes.col(1), axes.col(2)];
+    let rel = Wide::from(origin) - Wide::from(body.position);
+    let o = axes.map(|a| rel.dot(Wide::from(a)));
+    let d = axes.map(|a| Wide::from(dir).dot(Wide::from(a)));
+    let h = half.to_array().map(f64::from);
 
-    let mut t_min = 0.0_f32;
-    let mut t_max = f32::INFINITY;
-    let mut hit_normal = Vec3::Y;
+    let mut t_min = 0.0_f64;
+    let mut t_max = f64::INFINITY;
+    // When the origin is inside, choose the nearest face as a representative
+    // outward direction. This also gives a consistent normal at distance zero.
+    let nearest = (0..3).min_by(|&a, &b| (h[a] - o[a].abs()).total_cmp(&(h[b] - o[b].abs())))?;
+    let mut hit_normal = axes[nearest] * if o[nearest] >= 0.0 { 1.0 } else { -1.0 };
 
     for i in 0..3 {
-        if d[i].abs() <= 1e-8 {
+        if d[i] == 0.0 {
             if o[i] < -h[i] || o[i] > h[i] {
                 return None;
             }
         } else {
-            let inv = 1.0 / d[i];
-            let mut t1 = (-h[i] - o[i]) * inv;
-            let mut t2 = (h[i] - o[i]) * inv;
+            let mut t1 = (-h[i] - o[i]) / d[i];
+            let mut t2 = (h[i] - o[i]) / d[i];
             let mut n_sign = -1.0_f32;
             if t1 > t2 {
                 core::mem::swap(&mut t1, &mut t2);
@@ -880,11 +903,7 @@ fn ray_obb(origin: Vec3, dir: Vec3, body: &RigidBody, half: Vec3) -> Option<(f32
             }
         }
     }
-    if t_min >= 0.0 {
-        Some((t_min, hit_normal))
-    } else {
-        None
-    }
+    Some((t_min as f32, hit_normal))
 }
 
 fn ray_capsule(
@@ -894,40 +913,53 @@ fn ray_capsule(
     radius: f32,
     half_height: f32,
 ) -> Option<(f32, Vec3)> {
-    let (p0, p1) = capsule_segment(body, half_height);
-    let mut best: Option<(f32, Vec3)> = None;
-    let mut consider = |cand: Option<(f32, Vec3)>| {
-        if let Some((t, n)) = cand
-            && t >= 0.0
+    let r = f64::from(radius);
+    let half = f64::from(half_height);
+    if !(body.position.is_finite() && r > 0.0 && r.is_finite() && half >= 0.0 && half.is_finite()) {
+        return None;
+    }
+    let up = Wide::from(body.rotation.rotate_vec3(Vec3::Y)?).unit()?;
+    let rel = Wide::from(origin) - Wide::from(body.position);
+    let dir = Wide::from(dir);
+    let radial = |p: Wide| p - up * p.dot(up);
+    let from_axis = rel - up * rel.dot(up).clamp(-half, half);
+    if from_axis.dot(from_axis) <= r * r {
+        let fallback = if up.0[0].abs() < 0.8 {
+            Vec3::X
+        } else {
+            Vec3::Z
+        };
+        let normal = from_axis
+            .unit()
+            .or_else(|| radial(Wide::from(fallback)).unit())?;
+        return Some((0.0, normal.narrow()));
+    }
+
+    let mut best: Option<(f64, Wide)> = None;
+    let mut consider = |t: f64, normal: Wide| {
+        if let Some(normal) = normal.unit()
             && best.is_none_or(|(bt, _)| t < bt)
         {
-            best = Some((t, n));
+            best = Some((t, normal));
         }
     };
-    consider(ray_sphere(origin, dir, p0, radius));
-    consider(ray_sphere(origin, dir, p1, radius));
-
-    let up = body.rotation.rotate_vec3(Vec3::Y).unwrap_or(Vec3::Y);
-    let rel = origin - body.position;
-    let d_perp = dir - up * dir.dot(up);
-    let r_perp = rel - up * rel.dot(up);
-    let a = d_perp.dot(d_perp);
-    if a > 1e-10 {
-        let b = d_perp.dot(r_perp);
-        let c = r_perp.dot(r_perp) - radius * radius;
-        let disc = b * b - a * c;
-        if disc >= 0.0 {
-            let t = (-b - disc.sqrt()) / a;
-            if t >= 0.0 {
-                let hit = origin + dir * t;
-                let y = (hit - body.position).dot(up);
-                if y.abs() <= half_height {
-                    let axis_pt = body.position + up * y;
-                    let n = (hit - axis_pt).try_normalize().unwrap_or(up);
-                    consider(Some((t, n)));
-                }
+    // Cylinder and hemispheres are restricted to their respective axial
+    // ranges; a cap's interior hemisphere is not an exterior hit.
+    if let Some(t) = entry_distance(radial(rel), radial(dir), r) {
+        let hit = rel + dir * t;
+        if hit.dot(up).abs() <= half {
+            consider(t, radial(hit));
+        }
+    }
+    for sign in [-1.0, 1.0] {
+        let offset = rel - up * (sign * half);
+        if let Some(t) = entry_distance(offset, dir, r) {
+            let normal = offset + dir * t;
+            // Roundoff can put an exact seam root on either hemisphere's rim.
+            if normal.dot(up) * sign >= -64.0 * f64::EPSILON * (rel.length() + t + r) {
+                consider(t, normal);
             }
         }
     }
-    best
+    best.map(|(t, n)| (t as f32, n.narrow()))
 }

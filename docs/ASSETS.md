@@ -78,7 +78,19 @@ consumed data and references. Use a full glTF validator for conformance auditing
 Tria uses a right-handed, Y-up scene, column vectors and local translation × rotation × scale.
 The importer converts glTF XYZW rotations to scalar-first quaternions. UVs start at the top
 left. OBJ texture V is converted to `1 - v`. glTF texture V is unchanged. For glTF,
-`primitive.uv_sets` holds original coordinates. `primitive.mesh.vertices()[i].uv` holds the original UV0 coordinates; the binding selects the supported raw UV set for a drawable. Each map applies its own `UvTransform` at sampling time, rather than baking transforms into shared vertices. Interpret base-color and emissive RGB as sRGB,
+`primitive.uv_sets` holds all original coordinates. `primitive.mesh.vertices()[i].uv` holds
+the selected raw sampling set; each map applies its own `UvTransform` at sampling time.
+When UV1 is selected and the asset also supplies UV0, `MeshData::source_uv0` retains the
+inactive authored UV0. Direct GLB export restores both streams and writes compatible texture
+slots with `texCoord: 1`. This metadata follows CPU morph/skin baking, weld and transform
+operations. The weld key includes authored UV0, so its seams are not erased. Merging meshes
+with different primary-UV conventions, rebuilding base geometry with smooth normals or
+wireframes, or creating simplified LOD geometry (grid/QEM) drops inactive authored UV
+metadata instead of inventing coordinates for the new geometry. Wireframes have no texture
+coordinates; their base vertices have zero UVs.
+QEM with an already-small mesh returns its unchanged clone.
+Scene JSON snapshots report the inactive authored UV0 as left out; arbitrary rebuilt meshes
+and higher UV sets still require the source Asset for full authoring fidelity. Interpret base-color and emissive RGB as sRGB,
 and normal, occlusion and metallic-roughness samples as data.
 
 ## Motion order and a numerical check
@@ -168,3 +180,25 @@ separate reference ZIP. No bytes from the third-party model collection are inclu
 ## Round 4 asset boundary
 
 CPU tangent morphs preserve the tangent handedness, and GLB export scales the tangent delta with the base tangent normalization. A tangent morph requires a base tangent. Native nearest sampling exports a nearest sampler; the current glTF importer warns and uses linear sampling for non-default filters. A drawable still uses one UV set.
+
+
+## Round 5 asset correctness
+
+- Implicit glTF materials use the format's default factors (metallic and roughness both 1),
+  with one shared default resource appended as needed. Authored material indices are unchanged;
+  the Wavefront default remains unchanged. Historical resource counts predate this explicit default.
+- A default build without KTX2 decoding selects a provided core PNG/JPEG fallback rather than
+  an optional Basis source. A texture with an optional AVIF alternative likewise selects the
+  provided core source. Required-only unsupported KTX2 still fails before resource resolution;
+  required AVIF decoding remains unsupported.
+- GLB animation export preserves extended clip duration by holding the final key through the
+  requested duration. Cubic extension preserves preceding Hermite segments and zeros the
+  tangents on the newly inserted holding segment.
+- CPU/GPU animation mode changes preserve draw lists, edited material bindings, layer masks,
+  and palette slots owned by other draws. Validation failures leave the previous deformation,
+  bindings, weights and palettes intact. App-added draws with the same imported mesh handle
+  share its pose; other handles keep their own skin binding. The node's morph weights remain
+  a node-wide setting as before.
+
+The R4 red-team cases and added controls are reproduced by
+`cargo test --locked -p tria --test red_assets_r4`.

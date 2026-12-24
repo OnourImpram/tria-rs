@@ -353,6 +353,10 @@ fn primitive(
         mesh.set_uv1(Some(uv1.clone()))
             .map_err(|_| AssetError::Invalid("mesh uv1"))?;
     }
+    if uv_set == 1 {
+        mesh.set_source_uv0(uv_sets.get(&0).cloned())
+            .map_err(|_| AssetError::Invalid("source uv0"))?;
+    }
     if let Some(ref c) = colors {
         mesh.set_colors(Some(c.clone()))
             .map_err(|_| AssetError::Invalid("mesh colors"))?;
@@ -454,6 +458,7 @@ impl Primitive {
             .and_then(|mut mesh| {
                 mesh.set_tangents(tangents)?;
                 mesh.set_uv1(self.mesh.uv1().map(<[_]>::to_vec))?;
+                mesh.set_source_uv0(self.mesh.source_uv0().map(<[_]>::to_vec))?;
                 mesh.set_colors(self.mesh.colors().map(<[_]>::to_vec))?;
                 Ok(mesh)
             })

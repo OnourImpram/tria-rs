@@ -154,7 +154,10 @@ impl TriaEngine {
             self.remove_light(light)?;
         }
         #[cfg(feature = "assets")]
-        self.forget_models(&retired);
+        {
+            self.remove_model_suns(&retired);
+            self.forget_models(&retired);
+        }
         Ok(retired.len() as u32)
     }
 

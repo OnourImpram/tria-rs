@@ -282,6 +282,40 @@ test("with the module loaded", async (t) => {
       engine.dispose();
     });
 
+    await t.test("a late WebGPU restore cannot rebind a freed canvas", async () => {
+      const createRaw = RawRenderer.create;
+      const canvas = new Canvas();
+      const engine = new TriaEngine(4, 4);
+      const a = await GpuRenderer.create(canvas);
+      let release;
+      const gate = new Promise((resolve) => { release = resolve; });
+      let bound = Raw.opened[0];
+      RawRenderer.create = async (canvas, backend, width, height) => {
+        RawRenderer.create = createRaw;
+        await gate;
+        const raw = await createRaw(canvas, backend, width, height);
+        // Presenter configures the canvas for every non-zero initial size or resize.
+        if (width && height) bound = raw;
+        const resize = raw.resize.bind(raw);
+        raw.resize = (w, h) => { if (w && h) bound = raw; resize(w, h); };
+        return raw;
+      };
+      Raw.opened[0].next = lost();
+      assert.equal(a.render(engine), null);
+      const pending = a.restore();
+      a.free();
+      const b = await GpuRenderer.create(canvas);
+      const current = Raw.opened.at(-1);
+      bound = current;
+      release();
+      await assert.rejects(pending, gpuError("freed"));
+      assert.equal(bound, current, "pending A must never configure B's live canvas");
+      assert.equal(Raw.opened.at(-1).freed, true, "late device was released");
+      assert.ok(b.render(engine));
+      b.free();
+      engine.dispose();
+    });
+
     await t.test("a device that keeps dying is given up", async () => {
       const engine = new TriaEngine(4, 4);
       const renderer = await GpuRenderer.create(new Canvas());

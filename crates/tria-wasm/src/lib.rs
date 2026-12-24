@@ -183,7 +183,7 @@ pub struct TriaEngine {
     models: Ids<models::Model>,
     #[cfg(feature = "assets")]
     free_palettes: Vec<u32>,
-    shaders: Vec<ShaderHandle>,
+    shaders: Ids<ShaderHandle>,
     frame_count: u64,
     last_draw_count: u32,
     last_triangle_count: u32,
@@ -233,7 +233,7 @@ impl TriaEngine {
             models: Ids::new("modelId"),
             #[cfg(feature = "assets")]
             free_palettes: Vec::new(),
-            shaders: Vec::new(),
+            shaders: Ids::new("shaderId"),
             frame_count: 0,
             last_draw_count: 0,
             last_triangle_count: 0,
@@ -311,6 +311,8 @@ impl TriaEngine {
         let direction = direction("sun direction", dx, dy, dz)?;
         let color = [r, g, b];
         nonnegative("sun color", &color)?;
+        #[cfg(feature = "assets")]
+        self.lights.clear_model_suns();
         self.stage.lights.sun = Some(Sun { direction, color });
         Ok(())
     }
@@ -392,15 +394,13 @@ impl TriaEngine {
 
         let src = custom_shader_source(preset, &compiled, uniform_params);
         let h = self.stage.register_shader(src);
-        let idx = self.shaders.len() as u32;
-        self.shaders.push(h);
-        Ok(idx)
+        Ok(self.shaders.insert(h))
     }
 
     /// Returns the compiled WGSL text for a registered shader handle index.
     #[must_use]
     pub fn get_shader_wgsl(&self, shader_id: u32) -> Option<String> {
-        let h = *self.shaders.get(shader_id as usize)?;
+        let h = *self.shaders.get(shader_id).ok()?;
         self.stage.custom_shaders.get(h).map(|s| s.wgsl.clone())
     }
 
@@ -640,6 +640,12 @@ impl TriaEngine {
         let mut doc = SceneDocument::from_stage(&self.stage, self.camera)?;
         doc.clear = self.clear_color;
         doc.ambient = self.ambient.unwrap_or(doc.ambient);
+        // Model placement may have changed since the last draw. Serialize the
+        // current sun direction, not the previous frame's lighting.
+        #[cfg(feature = "assets")]
+        if let Some(sun) = self.current_model_sun() {
+            doc.sun = Some(sun.into());
+        }
         Ok(doc.to_json()?)
     }
 

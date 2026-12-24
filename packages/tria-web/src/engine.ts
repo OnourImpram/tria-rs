@@ -622,12 +622,22 @@ export class Lights {
 
   private finish(id: LightId, options: AnyLight): void {
     const { castShadow, node } = options;
+    // Validate the attachment before changing shadow state. Both operations are
+    // synchronous; a subsequent attach cannot fail once the node and light
+    // have been checked. The caller can still rollback a rejected light edit.
+    const above = node == null ? undefined : checkId("node", node);
+    if (above !== undefined) this.raw.node_name(above);
     if (castShadow !== undefined) {
+      if (typeof castShadow !== "boolean" && typeof castShadow !== "object") {
+        throw new TypeError("`castShadow` must be a boolean or shadow options");
+      }
       const shadow = typeof castShadow === "object" ? castShadow : {};
       checkOptions("castShadow", shadow, SHADOW_KEYS);
-      this.raw.set_light_shadow(id, castShadow !== false, shadow.near ?? 0.1, shadow.bias ?? 0);
+      const near = checkNumber("shadow.near", shadow.near ?? 0.1);
+      const bias = checkNumber("shadow.bias", shadow.bias ?? 0);
+      this.raw.set_light_shadow(id, castShadow !== false, near, bias);
     }
-    if (node !== undefined) this.raw.attach_light(id, node === null ? undefined : checkId("node", node));
+    if (node !== undefined) this.raw.attach_light(id, above);
   }
 
   private add(kind: LightKind, options: AnyLight, base?: ArrayLike<number>): LightId {
@@ -1241,7 +1251,7 @@ export class ShaderGraph {
 
   /** WGSL source of a shader. */
   getWgsl(shaderId: number): string | undefined {
-    return this.raw.get_shader_wgsl(shaderId);
+    return this.raw.get_shader_wgsl(checkId("shaderId", shaderId));
   }
 }
 
