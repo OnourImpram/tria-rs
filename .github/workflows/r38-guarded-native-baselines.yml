@@ -1,0 +1,889 @@
+name: R38 guarded native test-only baselines (temporary)
+on:
+  push:
+    branches:
+      - hezarfen/r38-guarded-native-baselines
+permissions:
+  contents: read
+jobs:
+  physics:
+    name: Physics positive distance joint zero-gap guard (${{ matrix.profile }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [debug, release]
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r38-native-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach full test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r38-native-baseline"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "58eaa7fb9463174b0f5016a80c0ca83383078588"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r38-guarded-native-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "58eaa7fb9463174b0f5016a80c0ca83383078588"
+          test "$(git rev-parse HEAD)" = "58eaa7fb9463174b0f5016a80c0ca83383078588"
+          test "$(git rev-parse HEAD^{tree})" = "53d497e44c8118fd09dfbd5014df9d9d7f082819"
+          test "$(git rev-parse HEAD^)" = "ad9391c249681ae1e474d73f525ccce0743fa429"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          crates/tria/tests/r38_gltf_default_material.rs
+          docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          packages/tria-web/test/r38-default-material-raw.test.mjs
+          packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          scripts/verify-r38-legacy-texture-owner.py
+          scripts/verify-r38-shared-relocation-receipt.py
+          scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          scripts/verify-webgpu-reentrant-loss-resize.cjs
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          8bc5d981b8c9eca443f450109d143d249cdf88d953aec0fdbdb2505e876ff7b3  crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          e38db834366e6994fac7bec56854c2d3ef5ca0b41d1260ff8dfb2ecb9817eade  crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          508fc152e6ecbd838888846e6862d87b0391df6eaf3b673bad2767ae042f9c22  crates/tria/tests/r38_gltf_default_material.rs
+          6649fa86cfdeb164d11ca370777c1a8961e201d853e89cf6995c1a8d5ceb0251  docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          144080a0dd006be0a700474c4bfd0e9f126e31e01eb5f2463c3062789c2ebf0d  packages/tria-web/test/r38-default-material-raw.test.mjs
+          b30a1fc881d42d24dde0314e9e68aaebbb3c3d04e28a7cc2d273f6098f77bb2d  packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          e143ca79980576ab0ba915ac108fad5f5d22aee359737fa6128677bcc96665ca  scripts/verify-r38-legacy-texture-owner.py
+          52c6884120305140086f84991dc09ca00f8faf69e989ea11c25da0a948a98402  scripts/verify-r38-shared-relocation-receipt.py
+          09881ad474b525eecb1c541452a7b5ce1c48ec50a830f0977d0c1c69a25e7a3a  scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          ee3a8bb3ba617d79af9fc36f9db16d15cb37ef28ea6f9aca8e8455d07a77bd5f  scripts/verify-webgpu-reentrant-loss-resize.cjs
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r38_distance_joint_zero_gap.rs crates/tria-wgpu/tests/r38_static_small_tangent.rs crates/tria/tests/r38_gltf_default_material.rs docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md packages/tria-web/test/r38-default-material-raw.test.mjs packages/tria-web/test/r38-legacy-texture-owner.test.mjs scripts/verify-r38-legacy-texture-owner.py scripts/verify-r38-shared-relocation-receipt.py scripts/verify-webgpu-reentrant-loss-resize-receipt.py scripts/verify-webgpu-reentrant-loss-resize.cjs > "$e/source-fixtures.git-tree.txt"
+          cat <<'GIT_TREE' | LC_ALL=C sort | diff -u - <(LC_ALL=C sort "$e/source-fixtures.git-tree.txt")
+          100644 blob 41b0dd23e5417dc3bc7a86ea6f3814de3ba2e25c	crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          100644 blob c668b053556bffda7c98d8e4752972379648a363	crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          100644 blob 04c04d3496c33f463c4d29a724af684160cb2867	crates/tria/tests/r38_gltf_default_material.rs
+          100644 blob 6c145ac4f585603c4262e90397dd6c76478637cc	docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          100644 blob 50824e504116176e40671d3db644707b0a57d472	packages/tria-web/test/r38-default-material-raw.test.mjs
+          100644 blob 9710d68872b43877c567a8880acd5509593116f3	packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          100644 blob 2118742ede3787869a58e8dadc4f1a8a889a756b	scripts/verify-r38-legacy-texture-owner.py
+          100644 blob 6d8d96b6a5030435a1b86868d6467e762daa2856	scripts/verify-r38-shared-relocation-receipt.py
+          100644 blob bbbd4d040b126d5f4243ca0c17ce62938fa81618	scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          100644 blob 5fd1c1a19e2482c7be81d46c407d725e4e40dd47	scripts/verify-webgpu-reentrant-loss-resize.cjs
+          GIT_TREE
+          git diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm
+          for file in crates/tria-physics/tests/r38_distance_joint_zero_gap.rs crates/tria-wgpu/tests/r38_static_small_tangent.rs crates/tria/tests/r38_gltf_default_material.rs docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md packages/tria-web/test/r38-default-material-raw.test.mjs packages/tria-web/test/r38-legacy-texture-owner.test.mjs scripts/verify-r38-legacy-texture-owner.py scripts/verify-r38-shared-relocation-receipt.py scripts/verify-webgpu-reentrant-loss-resize-receipt.py scripts/verify-webgpu-reentrant-loss-resize.cjs; do
+            if git cat-file -e "HEAD^:$file" 2>/dev/null; then echo "Unexpected existing path $file"; exit 1; fi
+          done
+          printf '%s\n' 'Test-only source checkpoint: newly added fixture and guard paths only. Prior R37 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh Web build. No production code modified.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record exact Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r38-native-baseline/toolchain.txt"
+      - name: Run exact physics profile and preserve actual exit
+        env:
+          PROFILE: ${{ matrix.profile }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r38-native-baseline"
+          args=(); if [[ "$PROFILE" == release ]]; then args+=(--release); else test "$PROFILE" = debug; fi
+          printf '%s\n' "$PROFILE" > "$e/profile.txt"
+          set +e
+          cargo test --locked "${args[@]}" -p tria-physics --test r38_distance_joint_zero_gap distance_joint_positive_length_recovers_coincident_distinct_centers -- --exact --nocapture > "$e/physics.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/physics.exit"
+          cat "$e/physics.log"
+      - name: Require exact 152 rows and guard valid numerical witness or observed no-gap
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r38-native-baseline"
+          cat <<'GUARD' > "$e/physics-guard.py"
+          # R38 guarded positive-distance joint exact-zero-gap classifier.
+          # Pure stdlib independent represented-coordinate and mass-share oracle.
+          import json
+          import math
+          import re
+          import struct
+          
+          R38_TEST = "distance_joint_positive_length_recovers_coincident_distinct_centers"
+          R38_CASES = ("collapsed_direct", "collapsed_reset", "positive_gap", "crossed_gap",
+                       "tiny_crossed_gap", "ambiguous_centers", "fixed_pair")
+          R38_CANDIDATES = ("collapsed_direct", "collapsed_reset")
+          R38_MODES = ("fixed_a", "equal", "unequal", "both_fixed")
+          R38_PLACEMENTS = ("origin_x", "translated_neg_y")
+          R38_BOOL = ("false", "true")
+          R38_ORDER = [(case, mode, placement, reverse, swapped)
+                       for case in R38_CASES for mode in R38_MODES
+                       if (case=="fixed_pair") == (mode=="both_fixed")
+                       for placement in R38_PLACEMENTS for reverse in R38_BOOL for swapped in R38_BOOL]
+          R38_FAULTS = ["/".join(row) for row in R38_ORDER if row[0] in R38_CANDIDATES]
+          R38_KEYS = (
+              "case mass placement reverse swapped observed steps admitted rejected_invalid unrelated "
+              "contacts triggers target_length inverse direction local initial_positions initial_anchors "
+              "target_positions first_positions first_anchors final_positions final_anchors final_gap "
+              "gap_length velocity omega"
+          ).split()
+          _R38_NUM = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
+          _R38_ZERO = [0.0,0.0,0.0]
+          _R38_LENGTH = 0.75
+          _R38_TINY = 3.0/1_048_576.0
+          
+          def _r38_f(x):
+              v = struct.unpack("<f", struct.pack("<f",x))[0]
+              assert math.isfinite(v), "nonfinite represented value"
+              return v
+          
+          def _r38_scalar(raw,narrow=True):
+              assert _R38_NUM.fullmatch(raw), "malformed scalar"
+              v=float(raw)
+              assert math.isfinite(v), "nonfinite scalar"
+              return _r38_f(v) if narrow else v
+          
+          def _r38_number(value,narrow=True):
+              assert type(value) in (float,int) and math.isfinite(value), "nonfinite array value"
+              return _r38_f(float(value)) if narrow else float(value)
+          
+          def _r38_array(raw,count,narrow=True):
+              a=json.loads(raw)
+              assert isinstance(a,list) and len(a)==count, "wrong array shape"
+              return [_r38_number(v,narrow) for v in a]
+          
+          def _r38_pair(raw):
+              a=json.loads(raw)
+              assert isinstance(a,list) and len(a)==2 and all(isinstance(row,list) and len(row)==3 for row in a), "wrong position/anchor pair shape"
+              return [[_r38_number(v) for v in row] for row in a]
+          
+          def _r38_add(a,b):
+              return [_r38_f(x+y) for x,y in zip(a,b)]
+          
+          def _r38_sub(a,b):
+              return [_r38_f(x-y) for x,y in zip(a,b)]
+          
+          def _r38_mul(a,v):
+              return [_r38_f(x*v) for x in a]
+          
+          def _r38_gap(anchors):
+              return _r38_sub(anchors[1],anchors[0])
+          
+          def _r38_anchors(positions,local):
+              return [_r38_add(p,a) for p,a in zip(positions,local)]
+          
+          def _r38_moment(positions,masses):
+              if min(masses)==0.0:
+                  return None
+              return [masses[0]*positions[0][i]+masses[1]*positions[1][i] for i in range(3)]
+          
+          def _r38_model(order):
+              case,mode,placement,_,_=order
+              masses={"fixed_a":[0.0,1.0],"equal":[1.0,1.0],
+                      "unequal":[1.0,2.0],"both_fixed":[0.0,0.0]}[mode]
+              inverse=[1.0/m if m>0 else 0.0 for m in masses]
+              origin,direction=([0.0,0.0,0.0],[1.0,0.0,0.0]) if placement=="origin_x" else ([3.0,-2.0,1.0],[0.0,-1.0,0.0])
+              initial_signed_gap={"positive_gap":0.375,"crossed_gap":-0.375,
+                                  "tiny_crossed_gap":-_R38_TINY}.get(case,0.0)
+              ambiguous=case=="ambiguous_centers"
+              unchanged_boundary=case in ("ambiguous_centers","fixed_pair")
+              initial=[origin,origin] if ambiguous else [
+                  _r38_sub(origin,_r38_mul(direction,0.5)),
+                  _r38_add(origin,_r38_mul(direction,_r38_f(0.5+initial_signed_gap)))]
+              local=[_R38_ZERO,_R38_ZERO] if ambiguous else [_r38_mul(direction,0.5),_r38_mul(direction,-0.5)]
+              initial_anchors=_r38_anchors(initial,local)
+              assert initial_anchors==[origin,_r38_add(origin,_r38_mul(direction,initial_signed_gap))]
+              assert _r38_gap(initial_anchors)==_r38_mul(direction,initial_signed_gap)
+              center_sep=_r38_sub(initial[1],initial[0])
+              if ambiguous:
+                  assert center_sep==_R38_ZERO and local==[_R38_ZERO,_R38_ZERO]
+              else:
+                  assert sum(x*y for x,y in zip(center_sep,direction))>0.5
+              if case=="tiny_crossed_gap":
+                  assert math.hypot(*_r38_gap(initial_anchors))==_R38_TINY and 0<_R38_TINY<1e-5
+              signed_target=-_R38_LENGTH if initial_signed_gap<0 else _R38_LENGTH
+              if unchanged_boundary:
+                  target=initial
+                  signed_target=0.0
+              else:
+                  assert sum(inverse)>0.0
+                  delta=signed_target-initial_signed_gap
+                  target=[]
+                  for i in range(2):
+                      share=(1.0 if i else -1.0)*delta*inverse[i]/sum(inverse)
+                      exact=[x+share*d for x,d in zip(initial[i],direction)]
+                      rounded=[_r38_f(v) for v in exact]
+                      assert rounded==exact, "independent binary target must be representable"
+                      target.append(rounded)
+              target_anchors=_r38_anchors(target,local)
+              target_gap=_r38_gap(target_anchors)
+              assert target_gap==_r38_mul(direction,signed_target)
+              assert _r38_moment(initial,masses)==_r38_moment(target,masses)
+              return {"masses":masses,"inverse":inverse,"direction":direction,"local":local,
+                      "initial":initial,"initial_anchors":initial_anchors,"target":target,
+                      "target_anchors":target_anchors,"target_gap":target_gap,
+                      "unchanged_boundary":unchanged_boundary,"initial_signed_gap":initial_signed_gap}
+          
+          def _r38_row(line,order):
+              parts=re.split(r" (?=[a-z_][a-z0-9_]*=)",line)
+              vals=dict(part.split("=",1) for part in parts)
+              assert len(parts)==len(R38_KEYS) and list(vals)==R38_KEYS, "row schema or duplicate field"
+              assert tuple(vals[k] for k in ("case","mass","placement","reverse","swapped"))==order, "case order or identity"
+              case,mode,placement,_,_=order
+              assert vals["steps"]=="64", "incomplete repeated-step control"
+              assert all(vals[k]=="true" for k in ("admitted","rejected_invalid","unrelated")), "admission/transaction/unrelated state guard"
+              assert vals["contacts"]=="0" and vals["triggers"]=="0", "held pair or unrelated contact"
+              assert _r38_scalar(vals["target_length"])==_R38_LENGTH
+              m=_r38_model(order)
+              assert _r38_array(vals["inverse"],2,False)==m["inverse"], "independent mass ratio"
+              assert _r38_array(vals["direction"],3)==m["direction"], "represented fixture direction"
+              assert _r38_pair(vals["local"])==m["local"], "local anchors"
+              assert _r38_pair(vals["initial_positions"])==m["initial"], "represented initial centers"
+              assert _r38_pair(vals["initial_anchors"])==m["initial_anchors"], "represented initial anchors"
+              assert _r38_pair(vals["target_positions"])==m["target"], "independent expected position"
+              first=_r38_pair(vals["first_positions"])
+              first_anchors=_r38_pair(vals["first_anchors"])
+              final=_r38_pair(vals["final_positions"])
+              final_anchors=_r38_pair(vals["final_anchors"])
+              assert first==final and first_anchors==final_anchors, "64-step state stability"
+              assert first_anchors==_r38_anchors(first,m["local"]), "independent actual anchor construction"
+              assert _r38_pair(vals["velocity"])==[_R38_ZERO,_R38_ZERO], "position-only response injected linear motion"
+              assert _r38_pair(vals["omega"])==[_R38_ZERO,_R38_ZERO], "collinear arms injected angular motion"
+              actual_gap=_r38_gap(final_anchors)
+              assert _r38_array(vals["final_gap"],3)==actual_gap
+              assert _r38_scalar(vals["gap_length"])==_r38_f(math.hypot(*actual_gap)), "independent final length"
+              fault=False
+              if case in R38_CANDIDATES:
+                  assert m["initial"]!=m["target"] and m["initial_anchors"][0]==m["initial_anchors"][1]
+                  collapsed=first==m["initial"] and actual_gap==_R38_ZERO
+                  restored=first==m["target"] and actual_gap==m["target_gap"]
+                  assert collapsed!=restored, "exact candidate classification"
+                  assert vals["observed"]==("collapsed" if collapsed else "restored")
+                  fault=collapsed
+              else:
+                  assert vals["observed"]=="control"
+                  assert first==m["target"] and actual_gap==m["target_gap"], "nonzero/ambiguous/fixed control"
+              assert _r38_moment(final,m["masses"])==_r38_moment(m["initial"],m["masses"]), "center of mass moment"
+              for i in range(2):
+                  if m["masses"][i]==0.0:
+                      assert final[i]==m["initial"][i], "fixed pose changed"
+              return vals,fault
+          
+          def classify_r38_physics(log,rc):
+              rows=[]
+              faults=[]
+              try:
+                  actual=[line[line.index("R38_DISTANCE ")+len("R38_DISTANCE "):].strip()
+                          for line in log.splitlines() if "R38_DISTANCE " in line]
+                  assert len(actual)==152, "incomplete/extra guarded row inventory"
+                  for line,order in zip(actual,R38_ORDER):
+                      row,fault=_r38_row(line,order)
+                      rows.append(row)
+                      if fault:
+                          faults.append("/".join(order))
+                  markers=[]
+                  for line in log.splitlines():
+                      if "R38_DISTANCE_COMPLETE" in line:
+                          part=line[line.index("R38_DISTANCE_COMPLETE"):].strip()
+                          parsed=re.fullmatch(r"R38_DISTANCE_COMPLETE rows=152 controls=104 candidates=48 faults=(\[[^\]\r\n]*\])",part)
+                          assert parsed, "malformed completion marker"
+                          markers.append(json.loads(parsed.group(1)))
+                  assert markers==[faults], "completion fault inventory disagreement"
+                  red_result="test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;"
+                  green_result="test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;"
+                  assert log.count("test result: ")==1, "wrong harness count"
+                  if faults==R38_FAULTS:
+                      panic="R38 guarded positive-distance joint remains collapsed with distinct centers: "+json.dumps(R38_FAULTS)
+                      assert rc==101 and log.count(panic)==1 and log.count("panicked at ")==1
+                      assert log.count(red_result)==1 and re.search(r"thread '"+R38_TEST+r"'[^\r\n]* panicked at ",log)
+                      verdict="confirmed_guarded_red"
+                  elif not faults:
+                      assert rc==0 and log.count(green_result)==1
+                      assert "panicked at " not in log and "R38 guarded positive-distance joint remains collapsed with distinct centers:" not in log
+                      verdict="no_gap"
+                  else:
+                      raise AssertionError("partial/mixed candidate outcomes")
+                  return {"verdict":verdict,"rc":rc,"rows":rows,"faults":faults,"controls":104,"candidates":48}
+              except (AssertionError,ValueError,OverflowError,IndexError,KeyError,struct.error,TypeError) as exc:
+                  return {"verdict":"inconclusive_guard_or_compile","rc":rc,"rows":rows,"faults":faults,
+                          "reason":str(exc) or type(exc).__name__}
+          GUARD
+          test "$(sha256sum "$e/physics-guard.py" | cut -d' ' -f1)" = "b1db0c3999e9fabcbbeb5b94f50b13a48ba78604da5ef1bf19de73d99a2685cc"
+          python3 - "$e" <<'PY'
+          import json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);assert __debug__
+          ns={};exec(compile((root/"physics-guard.py").read_text(),"physics-guard.py","exec"),ns)
+          report=ns["classify_r38_physics"]((root/"physics.log").read_text(errors="strict"),int((root/"physics.exit").read_text()))
+          (root/"physics-classification.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2));sys.exit(0 if report["verdict"] in ("confirmed_guarded_red","no_gap") else 1)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r38-native-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r38-physics-${{ matrix.profile }}
+          path: ${{ runner.temp }}/r38-native-baseline
+          if-no-files-found: error
+  assets:
+    name: Native implicit glTF material default guarded baseline
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r38-native-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach full test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r38-native-baseline"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "58eaa7fb9463174b0f5016a80c0ca83383078588"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r38-guarded-native-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "58eaa7fb9463174b0f5016a80c0ca83383078588"
+          test "$(git rev-parse HEAD)" = "58eaa7fb9463174b0f5016a80c0ca83383078588"
+          test "$(git rev-parse HEAD^{tree})" = "53d497e44c8118fd09dfbd5014df9d9d7f082819"
+          test "$(git rev-parse HEAD^)" = "ad9391c249681ae1e474d73f525ccce0743fa429"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          crates/tria/tests/r38_gltf_default_material.rs
+          docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          packages/tria-web/test/r38-default-material-raw.test.mjs
+          packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          scripts/verify-r38-legacy-texture-owner.py
+          scripts/verify-r38-shared-relocation-receipt.py
+          scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          scripts/verify-webgpu-reentrant-loss-resize.cjs
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          8bc5d981b8c9eca443f450109d143d249cdf88d953aec0fdbdb2505e876ff7b3  crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          e38db834366e6994fac7bec56854c2d3ef5ca0b41d1260ff8dfb2ecb9817eade  crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          508fc152e6ecbd838888846e6862d87b0391df6eaf3b673bad2767ae042f9c22  crates/tria/tests/r38_gltf_default_material.rs
+          6649fa86cfdeb164d11ca370777c1a8961e201d853e89cf6995c1a8d5ceb0251  docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          144080a0dd006be0a700474c4bfd0e9f126e31e01eb5f2463c3062789c2ebf0d  packages/tria-web/test/r38-default-material-raw.test.mjs
+          b30a1fc881d42d24dde0314e9e68aaebbb3c3d04e28a7cc2d273f6098f77bb2d  packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          e143ca79980576ab0ba915ac108fad5f5d22aee359737fa6128677bcc96665ca  scripts/verify-r38-legacy-texture-owner.py
+          52c6884120305140086f84991dc09ca00f8faf69e989ea11c25da0a948a98402  scripts/verify-r38-shared-relocation-receipt.py
+          09881ad474b525eecb1c541452a7b5ce1c48ec50a830f0977d0c1c69a25e7a3a  scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          ee3a8bb3ba617d79af9fc36f9db16d15cb37ef28ea6f9aca8e8455d07a77bd5f  scripts/verify-webgpu-reentrant-loss-resize.cjs
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r38_distance_joint_zero_gap.rs crates/tria-wgpu/tests/r38_static_small_tangent.rs crates/tria/tests/r38_gltf_default_material.rs docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md packages/tria-web/test/r38-default-material-raw.test.mjs packages/tria-web/test/r38-legacy-texture-owner.test.mjs scripts/verify-r38-legacy-texture-owner.py scripts/verify-r38-shared-relocation-receipt.py scripts/verify-webgpu-reentrant-loss-resize-receipt.py scripts/verify-webgpu-reentrant-loss-resize.cjs > "$e/source-fixtures.git-tree.txt"
+          cat <<'GIT_TREE' | LC_ALL=C sort | diff -u - <(LC_ALL=C sort "$e/source-fixtures.git-tree.txt")
+          100644 blob 41b0dd23e5417dc3bc7a86ea6f3814de3ba2e25c	crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          100644 blob c668b053556bffda7c98d8e4752972379648a363	crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          100644 blob 04c04d3496c33f463c4d29a724af684160cb2867	crates/tria/tests/r38_gltf_default_material.rs
+          100644 blob 6c145ac4f585603c4262e90397dd6c76478637cc	docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          100644 blob 50824e504116176e40671d3db644707b0a57d472	packages/tria-web/test/r38-default-material-raw.test.mjs
+          100644 blob 9710d68872b43877c567a8880acd5509593116f3	packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          100644 blob 2118742ede3787869a58e8dadc4f1a8a889a756b	scripts/verify-r38-legacy-texture-owner.py
+          100644 blob 6d8d96b6a5030435a1b86868d6467e762daa2856	scripts/verify-r38-shared-relocation-receipt.py
+          100644 blob bbbd4d040b126d5f4243ca0c17ce62938fa81618	scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          100644 blob 5fd1c1a19e2482c7be81d46c407d725e4e40dd47	scripts/verify-webgpu-reentrant-loss-resize.cjs
+          GIT_TREE
+          git diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm
+          for file in crates/tria-physics/tests/r38_distance_joint_zero_gap.rs crates/tria-wgpu/tests/r38_static_small_tangent.rs crates/tria/tests/r38_gltf_default_material.rs docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md packages/tria-web/test/r38-default-material-raw.test.mjs packages/tria-web/test/r38-legacy-texture-owner.test.mjs scripts/verify-r38-legacy-texture-owner.py scripts/verify-r38-shared-relocation-receipt.py scripts/verify-webgpu-reentrant-loss-resize-receipt.py scripts/verify-webgpu-reentrant-loss-resize.cjs; do
+            if git cat-file -e "HEAD^:$file" 2>/dev/null; then echo "Unexpected existing path $file"; exit 1; fi
+          done
+          printf '%s\n' 'Test-only source checkpoint: newly added fixture and guard paths only. Prior R37 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh Web build. No production code modified.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record exact Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r38-native-baseline/toolchain.txt"
+      - name: Run exact eight native tests and preserve actual exit
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r38-native-baseline"
+          set +e
+          cargo test --locked -p tria --no-default-features --features assets --test r38_gltf_default_material -- --test-threads=1 --color never > "$e/assets.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/assets.exit"
+          cat "$e/assets.log"
+      - name: Require exact three positive controls and five named specific red assertions or observed no-gap
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r38-native-baseline"
+          cat <<'GUARD' > "$e/assets-guard.py"
+          import json,re
+          NATIVE_POS=["r38_gltf_default_material_legacy_asset_and_obj_defaults_unchanged","r38_gltf_default_material_explicit_empty_and_nondefault_controls","r38_gltf_default_material_explicit_pbr_frame_and_export_control"]
+          NATIVE_RED={"r38_gltf_default_material_json_omission_matches_empty":["JSON glTF omitted material used native defaults","left: [0.0, 0.55]","right: [1.0, 1.0]"],"r38_gltf_default_material_glb_omission_matches_empty":["GLB omitted material used native defaults","left: [0.0, 0.55]","right: [1.0, 1.0]"],"r38_gltf_default_material_parsed_omission_matches_empty":["filter-aware parsed glTF omitted material used native defaults","left: [0.0, 0.55]","right: [1.0, 1.0]"],"r38_gltf_default_material_omitted_pbr_frame_matches_empty":["glTF implicit material changed covered CPU PBR frame at pixel <index>; omitted [R,G,B,255]; empty [R,G,B,255]","Actual fixture same depth arrays, first differing pixel checked covered by both and alpha255; guard require distinct tuple, valid pixel index 0..5102, named panic. Do not force assumed numeric pixel."],"r38_gltf_default_material_omitted_export_matches_empty":["glTF implicit material became incorrect authored GLB factors","left: [0.0, 0.55]","right: [1.0, 1.0]"]}
+          NATIVE_ALL=set(NATIVE_POS)|set(NATIVE_RED)
+          RAW_POS=["R38 base CPU raw entry still has no asset-model ABI","R38 raw asset entry explicit empty and nondefault material controls"]
+          RAW_RED=["R38 raw asset entry JSON omitted material matches explicit empty","R38 raw asset entry GLB omitted material matches explicit empty"]
+          RAW_ALL=set(RAW_POS)|set(RAW_RED)
+          TARGET="r38_gltf_default_material"
+          
+          def require(value,why):
+              if not value:
+                  raise ValueError(why)
+          
+          def exact_names(rows,names):
+              n=[row[0] for row in rows]
+              return len(n)==len(names) and len(set(n))==len(names) and set(n)==set(names)
+          
+          def classify_native(log,rc):
+              try:
+                  require(rc in (0,101),"unexpected native exit")
+                  require(len(re.findall(r"(?m)^\s*Running tests/"+TARGET+r"\.rs \([^\n]+\)\s*$",log))==1,"exact native harness")
+                  require(len(re.findall(r"(?m)^running 8 tests\s*$",log))==1,"eight native test inventory")
+                  rows=re.findall(r"(?m)^test (\w+) \.\.\. (ok|FAILED|ignored)\s*$",log)
+                  require(exact_names(rows,NATIVE_ALL),"exact eight native rows")
+                  states=dict(rows)
+                  require(all(states[n]=="ok" for n in NATIVE_POS),"three positive native controls")
+                  require("could not compile" not in log and not re.search(r"(?m)^error(?:\[E\d+\])?: (?!test failed, to rerun pass `-p tria --test "+TARGET+r"`\s*$)",log),"no compile/setup error")
+                  require(log.count("test result: ")==1,"one native harness summary")
+                  if rc==0:
+                      require(all(v=="ok" for v in states.values()) and log.count("test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;")==1 and "panicked at " not in log,"exact native no-gap")
+                      return {"status":"observed_no_gap","exit":rc,"rows":rows}
+                  require(all(states[n]=="FAILED" for n in NATIVE_RED),"five intended native failures")
+                  require(log.count("test result: FAILED. 3 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out;")==1,"exact native red summary")
+                  require(log.count("panicked at ")==5,"five exact native panics")
+                  blocks=re.findall(r"(?ms)^---- (r38_gltf_default_material_\w+) stdout ----\s*\n(.*?)(?=^---- r38_gltf_default_material_\w+ stdout ----|^failures:\s*$|\Z)",log)
+                  require(exact_names(blocks,NATIVE_RED),"five named native blocks")
+                  pixel=None
+                  for name,block in blocks:
+                      require(len(re.findall(r"(?m)^thread '"+re.escape(name)+r"'[^\r\n]* panicked at crates/tria/tests/"+TARGET+r"\.rs:\d+:\d+:\s*$",block))==1,name+" exact fixture panic")
+                      if name.endswith("_omitted_pbr_frame_matches_empty"):
+                          hits=re.findall(r"(?m)^glTF implicit material changed covered CPU PBR frame at pixel (\d+); omitted \[(\d+), (\d+), (\d+), (\d+)\]; empty \[(\d+), (\d+), (\d+), (\d+)\]\s*$",block)
+                          require(len(hits)==1,"exact covered CPU pixel sentinel")
+                          i,*rgba=map(int,hits[0])
+                          a,b=rgba[:4],rgba[4:]
+                          require(0<=i<81*63 and all(0<=v<=255 for v in rgba) and a[3]==b[3]==255 and a!=b,"opaque same-geometry CPU pixel must differ")
+                          pixel={"index":i,"omitted":a,"empty":b}
+                      else:
+                          marker,left,right=NATIVE_RED[name]
+                          require(len(re.findall(r"(?m)^assertion `left == right` failed: "+re.escape(marker)+r"\s*$",block))==1,name+" exact factor assertion")
+                          require(len(re.findall(r"(?m)^\s*"+re.escape(left)+r"\s*$",block))==1,name+" exact native default factors")
+                          require(len(re.findall(r"(?m)^\s*"+re.escape(right)+r"\s*$",block))==1,name+" exact glTF default factors")
+                  require(pixel is not None,"actual CPU differential pixel")
+                  failures=re.findall(r"(?m)^ {4}(r38_gltf_default_material_\w+)\s*$",log)
+                  require(len(failures)==5 and set(failures)==set(NATIVE_RED),"exact native harness failure list")
+                  require(log.count("error: test failed, to rerun pass `-p tria --test "+TARGET+"`")==1,"exact Cargo failure footer")
+                  return {"status":"confirmed_guarded_red","exit":rc,"rows":rows,"pixelEvidence":pixel}
+              except Exception as e:
+                  return {"status":"inconclusive","exit":rc,"reason":str(e)}
+          
+          def classify_raw(log,rc):
+              try:
+                  require(rc in (0,1),"unexpected Node exit")
+                  require(len(re.findall(r"(?m)^TAP version 13\s*$",log))==1,"exact TAP reporter")
+                  rows=[(n.strip(),state,int(i)) for state,i,n in re.findall(r"(?m)^(ok|not ok) (\d+) - (R38 [^\n]+)\s*$",log)]
+                  require(exact_names(rows,RAW_ALL) and [r[2] for r in rows]==[1,2,3,4],"exact four TAP rows")
+                  states={name:state for name,state,_ in rows}
+                  require(all(states[n]=="ok" for n in RAW_POS),"two raw controls")
+                  require(len(re.findall(r"(?m)^1\.\.4\s*$",log))==1,"exact TAP plan")
+                  def count(label,n):
+                      require(len(re.findall(r"(?m)^# "+label+" "+str(n)+r"\s*$",log))==1,"exact TAP "+label)
+                  for key,num in [("tests",4),("suites",0),("cancelled",0),("skipped",0),("todo",0)]:
+                      count(key,num)
+                  # The --test child runner prefixes stdout with '# '; direct Node TAP
+                  # synthetic exercises may leave stdout unprefixed. Both are exact
+                  # machine-readable reporter receipts, not generic error text.
+                  witness=[json.loads(s) for s in re.findall(r"(?m)^(?:# )?R38 raw default material witness (\{[^\n]+\})\s*$",log)]
+                  require(len(witness)==2 and sorted(v["route"] for v in witness)==["GLB","JSON"],"one raw material receipt per route")
+                  require(all(set(v)=={"route","actual","reference"} and v["reference"]==[1,1] for v in witness),"exact explicit empty factors")
+                  if rc==0:
+                      count("pass",4);count("fail",0)
+                      require(all(v=="ok" for v in states.values()) and all(v["actual"]==[1,1] for v in witness),"raw no-gap exact factors")
+                      return {"status":"observed_no_gap","exit":rc,"rows":rows,"witness":witness}
+                  count("pass",2);count("fail",2)
+                  require(all(states[n]=="not ok" for n in RAW_RED) and all(v["actual"]==[0,0.550000011920929] for v in witness),"exact raw native defaults, both routes")
+                  blocks=[(n.strip(),b) for n,b in re.findall(r"(?ms)^not ok \d+ - (R38 [^\n]+)\s*\n(.*?)(?=^# Subtest:|^(?:not )?ok \d+ - |^1\.\.4\s*$|\Z)",log)]
+                  require(exact_names(blocks,RAW_RED),"two exact raw failure blocks")
+                  for n,b in blocks:
+                      route="JSON" if " JSON " in n else "GLB"
+                      require("R38 "+route+" omitted material used native defaults" in b and re.search(r"(?m)^  failureType: ['\"]?testCodeFailure",b) and re.search(r"(?m)^  code: ['\"]?ERR_ASSERTION",b) and re.search(r"(?m)^  operator: ['\"]?deepStrictEqual",b),"exact raw material mismatch "+route)
+                  return {"status":"confirmed_guarded_red","exit":rc,"rows":rows,"witness":witness}
+              except Exception as e:
+                  return {"status":"inconclusive","exit":rc,"reason":str(e)}
+          GUARD
+          test "$(sha256sum "$e/assets-guard.py" | cut -d' ' -f1)" = "b39da4619e2ac2048e25a681dc86b9da80266bb1a628f47aa6d9c14143023b2f"
+          python3 - "$e" <<'PY'
+          import json,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]);assert __debug__
+          ns={};exec(compile((root/"assets-guard.py").read_text(),"assets-guard.py","exec"),ns)
+          report=ns["classify_native"]((root/"assets.log").read_text(errors="strict"),int((root/"assets.exit").read_text()))
+          (root/"assets-classification.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2));sys.exit(0 if report["status"] in ("confirmed_guarded_red","observed_no_gap") else 1)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r38-native-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r38-assets
+          path: ${{ runner.temp }}/r38-native-baseline
+          if-no-files-found: error
+  renderer:
+    name: Native static authored tangent contraction guard (${{ matrix.backend }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [cpu, gpu]
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r38-native-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach full test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r38-native-baseline"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "58eaa7fb9463174b0f5016a80c0ca83383078588"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r38-guarded-native-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "58eaa7fb9463174b0f5016a80c0ca83383078588"
+          test "$(git rev-parse HEAD)" = "58eaa7fb9463174b0f5016a80c0ca83383078588"
+          test "$(git rev-parse HEAD^{tree})" = "53d497e44c8118fd09dfbd5014df9d9d7f082819"
+          test "$(git rev-parse HEAD^)" = "ad9391c249681ae1e474d73f525ccce0743fa429"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          crates/tria/tests/r38_gltf_default_material.rs
+          docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          packages/tria-web/test/r38-default-material-raw.test.mjs
+          packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          scripts/verify-r38-legacy-texture-owner.py
+          scripts/verify-r38-shared-relocation-receipt.py
+          scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          scripts/verify-webgpu-reentrant-loss-resize.cjs
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          8bc5d981b8c9eca443f450109d143d249cdf88d953aec0fdbdb2505e876ff7b3  crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          e38db834366e6994fac7bec56854c2d3ef5ca0b41d1260ff8dfb2ecb9817eade  crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          508fc152e6ecbd838888846e6862d87b0391df6eaf3b673bad2767ae042f9c22  crates/tria/tests/r38_gltf_default_material.rs
+          6649fa86cfdeb164d11ca370777c1a8961e201d853e89cf6995c1a8d5ceb0251  docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          144080a0dd006be0a700474c4bfd0e9f126e31e01eb5f2463c3062789c2ebf0d  packages/tria-web/test/r38-default-material-raw.test.mjs
+          b30a1fc881d42d24dde0314e9e68aaebbb3c3d04e28a7cc2d273f6098f77bb2d  packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          e143ca79980576ab0ba915ac108fad5f5d22aee359737fa6128677bcc96665ca  scripts/verify-r38-legacy-texture-owner.py
+          52c6884120305140086f84991dc09ca00f8faf69e989ea11c25da0a948a98402  scripts/verify-r38-shared-relocation-receipt.py
+          09881ad474b525eecb1c541452a7b5ce1c48ec50a830f0977d0c1c69a25e7a3a  scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          ee3a8bb3ba617d79af9fc36f9db16d15cb37ef28ea6f9aca8e8455d07a77bd5f  scripts/verify-webgpu-reentrant-loss-resize.cjs
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r38_distance_joint_zero_gap.rs crates/tria-wgpu/tests/r38_static_small_tangent.rs crates/tria/tests/r38_gltf_default_material.rs docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md packages/tria-web/test/r38-default-material-raw.test.mjs packages/tria-web/test/r38-legacy-texture-owner.test.mjs scripts/verify-r38-legacy-texture-owner.py scripts/verify-r38-shared-relocation-receipt.py scripts/verify-webgpu-reentrant-loss-resize-receipt.py scripts/verify-webgpu-reentrant-loss-resize.cjs > "$e/source-fixtures.git-tree.txt"
+          cat <<'GIT_TREE' | LC_ALL=C sort | diff -u - <(LC_ALL=C sort "$e/source-fixtures.git-tree.txt")
+          100644 blob 41b0dd23e5417dc3bc7a86ea6f3814de3ba2e25c	crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          100644 blob c668b053556bffda7c98d8e4752972379648a363	crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          100644 blob 04c04d3496c33f463c4d29a724af684160cb2867	crates/tria/tests/r38_gltf_default_material.rs
+          100644 blob 6c145ac4f585603c4262e90397dd6c76478637cc	docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          100644 blob 50824e504116176e40671d3db644707b0a57d472	packages/tria-web/test/r38-default-material-raw.test.mjs
+          100644 blob 9710d68872b43877c567a8880acd5509593116f3	packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          100644 blob 2118742ede3787869a58e8dadc4f1a8a889a756b	scripts/verify-r38-legacy-texture-owner.py
+          100644 blob 6d8d96b6a5030435a1b86868d6467e762daa2856	scripts/verify-r38-shared-relocation-receipt.py
+          100644 blob bbbd4d040b126d5f4243ca0c17ce62938fa81618	scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          100644 blob 5fd1c1a19e2482c7be81d46c407d725e4e40dd47	scripts/verify-webgpu-reentrant-loss-resize.cjs
+          GIT_TREE
+          git diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm
+          for file in crates/tria-physics/tests/r38_distance_joint_zero_gap.rs crates/tria-wgpu/tests/r38_static_small_tangent.rs crates/tria/tests/r38_gltf_default_material.rs docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md packages/tria-web/test/r38-default-material-raw.test.mjs packages/tria-web/test/r38-legacy-texture-owner.test.mjs scripts/verify-r38-legacy-texture-owner.py scripts/verify-r38-shared-relocation-receipt.py scripts/verify-webgpu-reentrant-loss-resize-receipt.py scripts/verify-webgpu-reentrant-loss-resize.cjs; do
+            if git cat-file -e "HEAD^:$file" 2>/dev/null; then echo "Unexpected existing path $file"; exit 1; fi
+          done
+          printf '%s\n' 'Test-only source checkpoint: newly added fixture and guard paths only. Prior R37 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh Web build. No production code modified.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record exact Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r38-native-baseline/toolchain.txt"
+      - name: Install standard Linux renderer dependencies and pin software Vulkan for GPU lane
+        env:
+          BACKEND: ${{ matrix.backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r38-native-baseline"
+          sudo apt-get update 2>&1 | tee "$e/apt-update.log"
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev 2>&1 | tee "$e/apt-install.log"
+          if [[ "$BACKEND" == gpu ]]; then
+            shopt -s nullglob
+            icds=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+            test "${#icds[@]}" = 1
+            mkdir -p "$RUNNER_TEMP/r38-xdg"
+            chmod 700 "$RUNNER_TEMP/r38-xdg"
+            printf 'VK_DRIVER_FILES=%s\nVK_ICD_FILENAMES=%s\nWGPU_BACKEND=vulkan\nTRIA_R38_REQUIRE_SOFTWARE_VULKAN=1\nXDG_RUNTIME_DIR=%s\n' "${icds[0]}" "${icds[0]}" "$RUNNER_TEMP/r38-xdg" | tee -a "$GITHUB_ENV" > "$e/vulkan-env.txt"
+            { cat "${icds[0]}"; dpkg-query -W mesa-vulkan-drivers; } | tee "$e/vulkan-toolchain.txt"
+          else
+            test "$BACKEND" = cpu
+          fi
+      - name: Run exact selected renderer actual native test and preserve actual exit
+        env:
+          BACKEND: ${{ matrix.backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r38-native-baseline"
+          printf '%s\n' "$BACKEND" > "$e/renderer-mode.txt"
+          set +e
+          if [[ "$BACKEND" == cpu ]]; then
+            cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r38_static_small_tangent cpu_static_small_model_preserves_authored_tangent_direction -- --exact --nocapture --test-threads=1 > "$e/cpu.log" 2>&1
+            rc=$?
+          elif [[ "$BACKEND" == gpu ]]; then
+            cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r38_static_small_tangent gpu_static_small_model_preserves_authored_tangent_direction -- --ignored --exact --nocapture --test-threads=1 > "$e/gpu.log" 2>&1
+            rc=$?
+          else
+            exit 1
+          fi
+          set -e
+          printf '%s\n' "$rc" > "$e/$BACKEND.exit"
+          cat "$e/$BACKEND.log"
+      - name: Require exact independent numeric, geometry and real adapter guards
+        env:
+          BACKEND: ${{ matrix.backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r38-native-baseline"
+          cat <<'GUARD' > "$e/renderer-guard.py"
+          """Guarded R38 static authored tangent contraction baseline classifier.
+          
+          Source-only tooling. Accept complete expected-red (actual exactly legacy)
+          or complete no-gap (actual exactly desired), with every named positive
+          guard and strict actual software Vulkan adapter. No mixed result accepted.
+          Usage: guard.py cpu|gpu <raw-log> <cargo-exit> <receipt-json>.
+          """
+          import json
+          import pathlib
+          import re
+          import sys
+          
+          CONSTANT = ("uniform_quarter", "uniform_eighth", "nonuniform_x", "mirror_small_x")
+          CANCEL = ("cancel_uniform", "cancel_nonuniform_x", "mixed_axes")
+          POSITIVE = ("identity", "expansion")
+          HANDS = ("+1.0", "-1.0", "+0.0", "-0.0")
+          MODES = {("WebGpuFull", "1"), ("WebGpuFull", "4"), ("WebGl2Downlevel", "1")}
+          MODE = r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+          RGBA = r"(\[[0-9, ]+\])"
+          HAND = r"([+-][01]\.0)"
+          PREFIX = "R38_TANGENT_"
+          TERMINAL = "R38 static model contraction lost authored tangent direction"
+          WITNESS = re.compile(
+              PREFIX + "WITNESS " + MODE + r" case=(\w+) hand=" + HAND + r" kind=(Normal|Pbr)"
+              r" coverage=(\d+) reference_diff=(\d+) legacy_diff=(\d+) separation=(\d+)"
+              r" depth=(exact|na) pick=(exact|na) worker=(exact|na) actual=" + RGBA
+              + " expected=" + RGBA + " legacy=" + RGBA
+          )
+          CONTROL = re.compile(
+              PREFIX + "CONTROL " + MODE + r" case=(\w+) hand=" + HAND + r" kind=(\w+)"
+              r" coverage=(\d+) reference_diff=0 depth=(exact|na) pick=(exact|na) worker=(exact|na) center=" + RGBA
+          )
+          ADAPTER = re.compile(
+              PREFIX + r"ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\S+) (AdapterInfo \{[^\n]+\})"
+          )
+          SUMMARY = re.compile(PREFIX + r"SUMMARY (CPU|GPU) witnesses=(\d+) controls=(\d+) differing=(\d+)")
+          
+          def require(condition, label):
+              if not condition:
+                  raise ValueError(label)
+          
+          def rgba(text):
+              values = tuple(int(v.strip()) for v in text[1:-1].split(","))
+              require(len(values) == 4 and all(0 <= v <= 255 for v in values) and values[3] == 255, "RGBA")
+              return values
+          
+          def coverage(case):
+              return 1536 if case == "mixed_axes" else 1024
+          
+          def normal_separation(case):
+              return 768 if case == "mixed_axes" else 512 if case in CANCEL else 1024
+          
+          def x_code(pixel, case, authored):
+              expected = (25 if authored else 87) if case == "mirror_small_x" else (230 if authored else 168)
+              require(abs(pixel[0] - expected) <= 1, "independent analytic X probe")
+          
+          def classify(log, rc, gpu):
+              try:
+                  return _classify(log, rc, gpu)
+              except (ValueError, AssertionError, KeyError, TypeError) as exc:
+                  return {"status":"inconclusive", "cargo_exit":rc, "mode":"GPU" if gpu else "CPU", "reason":str(exc)}
+          
+          def _classify(log, rc, gpu):
+              require(rc in (0, 101), "actual named test exit code")
+              require("NOT RUN" not in log, "missing adapter")
+              kind = "GPU" if gpu else "CPU"
+              test = kind.lower() + "_static_small_model_preserves_authored_tangent_direction"
+              require(re.findall(r"(?m)^test (\w+) \.\.\.", log) == [test], "single exact named test")
+              modes = {"CPU"} if not gpu else {f"GPU {t} samples={s}" for t,s in MODES}
+              want_w, want_c = set(), set()
+              for mode in modes:
+                  want_w.update((mode,c,h,"Normal") for c in CONSTANT for h in HANDS[:2])
+                  want_w.update((mode,CONSTANT[0],h,"Normal") for h in HANDS[2:])
+                  want_w.update((mode,c,HANDS[0],"Normal") for c in CANCEL)
+                  want_w.update((mode,c,HANDS[0],"Pbr") for c in (CONSTANT[0],CONSTANT[2]))
+                  want_c.update((mode,c,h,"Normal") for c in POSITIVE for h in HANDS)
+                  want_c.update((mode,c,HANDS[0],k) for c in CONSTANT+CANCEL
+                                for k in ("Absent","ZeroVector","NoMap","ZeroScale"))
+              n = 3 if gpu else 1
+              require((len(want_w), len(want_c)) == (15*n,36*n), "expected inventory")
+              markers = [line[line.index(PREFIX):].strip() for line in log.splitlines() if PREFIX in line]
+              require(len(markers) == len(want_w)+len(want_c)+(3 if gpu else 0)+1, "complete marker inventory")
+              witnesses, controls, adapters, ends = {}, {}, {}, []
+              geometry = "na" if gpu else "exact"
+              for line in markers:
+                  if (m := WITNESS.fullmatch(line)):
+                      (mode,c,hand,name,cov,ref,old,sep,depth,pick,worker,actual,expected,legacy) = m.groups()
+                      key = (mode,c,hand,name)
+                      require(key in want_w and key not in witnesses, "unique witness key")
+                      cov,ref,old,sep = map(int,(cov,ref,old,sep))
+                      require(cov==coverage(c) and depth==pick==worker==geometry and 0<sep<=cov,
+                              "witness geometry/separation")
+                      actual,expected,legacy = map(rgba,(actual,expected,legacy))
+                      if name=="Normal":
+                          require(sep==normal_separation(c), "independent normal/cancellation separation")
+                          x_code(expected,c,True)
+                          x_code(legacy,c,False)
+                      else:
+                          require(expected[0]>legacy[0], "independent PBR directional contrast")
+                      if rc==101:
+                          require(ref==sep and old==0 and actual==legacy and actual!=expected,
+                                  "guarded exact legacy image and probe")
+                      else:
+                          require(ref==0 and old==sep and actual==expected and actual!=legacy,
+                                  "guarded exact desired image and probe")
+                      witnesses[key] = {"key":list(key),"coverage":cov,"reference_diff":ref,
+                                        "legacy_diff":old,"separation":sep,"depth":depth,"pick":pick,
+                                        "worker":worker,"actual":list(actual),"expected":list(expected),
+                                        "legacy":list(legacy)}
+                  elif (m := CONTROL.fullmatch(line)):
+                      mode,c,hand,name,cov,depth,pick,worker,center=m.groups()
+                      key=(mode,c,hand,name)
+                      require(key in want_c and key not in controls, "unique control key")
+                      require(int(cov)==coverage(c) and depth==pick==worker==geometry, "control geometry")
+                      center=rgba(center)
+                      if name=="Normal":
+                          x_code(center,c,True)
+                      elif name in ("Absent","ZeroVector"):
+                          x_code(center,c,False)
+                      else:
+                          require(name in ("NoMap","ZeroScale") and center[0] in (127,128)
+                                  and center[1] in (127,128) and center[2]==255,"neutral normal control")
+                      controls[key]={"key":list(key),"coverage":int(cov),"reference_diff":0,
+                                     "depth":depth,"pick":pick,"worker":worker,"center":list(center)}
+                  elif (m := ADAPTER.fullmatch(line)):
+                      tier,samples,hdr,info=m.groups()
+                      key=(tier,samples)
+                      require(gpu and key in MODES and key not in adapters, "unique adapter key")
+                      require(hdr=="Rgba16Float" and "device_type: Cpu" in info and "backend: Vulkan" in info
+                              and 'driver: "llvmpipe"' in info, "strict actual software Vulkan adapter")
+                      adapters[key]=(hdr,info)
+                  elif (m := SUMMARY.fullmatch(line)):
+                      ends.append((m[1],*map(int,m.groups()[1:])))
+                  else:
+                      raise ValueError("unknown/malformed marker: "+line[:180])
+              require(set(witnesses)==want_w and set(controls)==want_c, "complete unique named rows")
+              require(set(adapters)==(MODES if gpu else set()),"complete actual adapter inventory")
+              differing=len(want_w) if rc==101 else 0
+              require(ends==[(kind,len(want_w),len(want_c),differing)]
+                      and SUMMARY.fullmatch(markers[-1]),"terminal summary after all guards")
+              summaries=re.findall(
+                  r"(?m)^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; "
+                  r"(\d+) measured; (\d+) filtered out; finished in [0-9.]+s\s*$",log)
+              expect=("FAILED","0","1","0","0","1") if rc==101 else ("ok","1","0","0","0","1")
+              require(summaries==[expect],"exact Rust named result")
+              panics=re.findall(r"(?m)^thread '[^'\n]+'(?: \(\d+\))? panicked at [^\n]*$",log)
+              if rc==101:
+                  require(len(panics)==1 and re.fullmatch(
+                      r"thread '"+test+r"'(?: \(\d+\))? panicked at "
+                      r"(?:crates/tria-wgpu/)?tests/r38_static_small_tangent\.rs:\d+:\d+:",
+                      panics[0]),"single intended terminal panic")
+                  require(log.count(TERMINAL)==1 and "assertion \x60left == right\x60 failed: "+TERMINAL in log,
+                          "intended exact terminal assertion")
+                  require(re.findall(r"(?m)^\s*left: (\d+)\s*$",log)==[str(differing)]
+                          and re.findall(r"(?m)^\s*right: (\d+)\s*$",log)==["0"],"exact terminal left/right")
+                  wanted_errors={f"{m} {c} hand={h} kind={k}" for m,c,h,k in want_w}
+                  errors=re.findall(
+                      r'(?m)^\s+"((?:CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14]) '
+                      r'\w+ hand=[+-][01]\.0 kind=(?:Normal|Pbr))",?\s*$',log)
+                  require(len(errors)==len(set(errors))==len(wanted_errors)
+                          and set(errors)==wanted_errors,"terminal exact failure vector")
+                  require(log.index(markers[-1])<log.index(panics[0])<log.index(TERMINAL),"all guards precede panic")
+                  status="confirmed_guarded_red"
+              else:
+                  require(not panics and TERMINAL not in log and re.search(r"(?m)^ok\s*$",log),
+                          "named successful completion")
+                  status="confirmed_no_gap"
+              return {"status":status,"cargo_exit":rc,"mode":kind,"test":test,
+                      "witnesses":len(want_w),"controls":len(want_c),"differing":differing,
+                      "summary":list(summaries[0]),"witness_rows":list(witnesses.values()),
+                      "control_rows":list(controls.values()),
+                      "adapters":[[tier,samples,*info] for (tier,samples),info in adapters.items()],
+                      "scope":"ordinary finite static modeled authored tangent direction, exact baked/absent and preserved true cancellation, same-backend only; no skin/morph, culling/ABI, physical GPU, arbitrary interpolation or extreme-scale claim"}
+          
+          def main(argv):
+              if len(argv)!=5 or argv[1] not in ("cpu","gpu"):
+                  raise SystemExit("usage: guard.py cpu|gpu <raw-log> <cargo-exit> <receipt-json>")
+              log=pathlib.Path(argv[2]).read_text(errors="replace")
+              result=classify(log,int(argv[3]),argv[1]=="gpu")
+              pathlib.Path(argv[4]).write_text(json.dumps(result,indent=2)+"\n")
+              print(json.dumps({k:v for k,v in result.items() if not k.endswith("_rows")},sort_keys=True))
+              return 0 if result["status"] in ("confirmed_guarded_red","confirmed_no_gap") else 1
+          
+          if __name__=="__main__":
+              sys.exit(main(sys.argv))
+          GUARD
+          test "$(sha256sum "$e/renderer-guard.py" | cut -d' ' -f1)" = "9d1a0e24b2bd0d1ec87934ed2c97e85c5ec0192f8d2c4047c4fff160775d7d30"
+          python3 "$e/renderer-guard.py" "$BACKEND" "$e/$BACKEND.log" "$(cat "$e/$BACKEND.exit")" "$e/$BACKEND-classification.json"
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r38-native-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r38-render-${{ matrix.backend }}
+          path: ${{ runner.temp }}/r38-native-baseline
+          if-no-files-found: error
