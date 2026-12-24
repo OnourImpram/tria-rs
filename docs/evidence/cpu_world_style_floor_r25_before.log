@@ -1,0 +1,15 @@
+Production pin aaa061c; prior compiled ff059a2/cb95c78 identical flat.rs, culling.rs and Stage.collect; no relevant changes in raster (signed normal mapping unrelated) or geometry/math/scene.
+rustc 1.100.1 (20ddd0171 2026-11-25)
+identity edge_tiny_world: draws full/culled=1/0 red full/culled=1/0 diff=1 depth_exact=false pick=true/false prepared_agree=true warm_exact=true quad_bounds=[127.25, 64.0]..[128.25, 65.0]
+identity inside_tiny_world: draws full/culled=1/1 red full/culled=1/1 diff=0 depth_exact=true pick=true/true prepared_agree=true warm_exact=true quad_bounds=[63.0, 64.0]..[64.0, 65.0]
+identity edge_tiny_pixel: draws full/culled=1/1 red full/culled=1/1 diff=0 depth_exact=true pick=true/true prepared_agree=true warm_exact=true quad_bounds=[127.25, 64.0]..[128.25, 65.0]
+identity far_tiny_world: draws full/culled=1/0 red full/culled=0/0 diff=0 depth_exact=true pick=false/false prepared_agree=true warm_exact=true quad_bounds=[383.0, 64.0]..[384.0, 65.0]
+identity edge_large_world: draws full/culled=1/1 red full/culled=625/625 diff=0 depth_exact=true pick=true/true prepared_agree=true warm_exact=true quad_bounds=[102.65, 51.7]..[128.25, 77.3]
+identity edge_tiny_centered: draws full/culled=1/0 red full/culled=0/0 diff=0 depth_exact=true pick=false/false prepared_agree=true warm_exact=true quad_bounds=[127.75, 64.0]..[128.75, 65.0]
+perspective edge_tiny_world: draws full/culled=1/0 red full/culled=1/0 diff=1 depth_exact=false pick=true/false prepared_agree=true warm_exact=true quad_bounds=[127.25, 64.0]..[128.25, 65.0]
+perspective inside_tiny_world: draws full/culled=1/1 red full/culled=1/1 diff=0 depth_exact=true pick=true/true prepared_agree=true warm_exact=true quad_bounds=[63.0, 64.0]..[64.0, 65.0]
+perspective edge_tiny_pixel: draws full/culled=1/1 red full/culled=1/1 diff=0 depth_exact=true pick=true/true prepared_agree=true warm_exact=true quad_bounds=[127.25, 64.0]..[128.25, 65.0]
+perspective far_tiny_world: draws full/culled=1/0 red full/culled=0/0 diff=0 depth_exact=true pick=false/false prepared_agree=true warm_exact=true quad_bounds=[383.0, 64.0]..[384.0, 65.0]
+perspective edge_large_world: draws full/culled=1/1 red full/culled=9/9 diff=0 depth_exact=true pick=true/true prepared_agree=true warm_exact=true quad_bounds=[125.05, 62.9]..[128.25, 66.1]
+perspective edge_tiny_centered: draws full/culled=1/0 red full/culled=0/0 diff=0 depth_exact=true pick=false/false prepared_agree=true warm_exact=true quad_bounds=[127.75, 64.0]..[128.75, 65.0]
+Visible image/depth/pick discrepancy in 2/2 floor-clamped edge cases, all ten controls exact.

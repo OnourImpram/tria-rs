@@ -264,9 +264,17 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
             m.emissive[0] * m.emissive_strength,
             m.emissive[1] * m.emissive_strength,
             m.emissive[2] * m.emissive_strength,
-            // Without holes 0 cuts nothing off and still makes an opaque surface solid.
-            m.alpha_cutoff
-                .unwrap_or(if m.transparent() { -1.0 } else { 0.0 }),
+            // Nonnegative values are cutoffs (0 for ordinary opaque),
+            // -1 is alpha coverage blending, -2 is optical-only blending.
+            // The latter must ignore vertex/texture alpha while preserving
+            // the existing transmission approximation and sort order.
+            m.alpha_cutoff.unwrap_or(if m.alpha_blended() {
+                -1.0
+            } else if m.transparent() {
+                -2.0
+            } else {
+                0.0
+            }),
         ],
         pbr_params: [
             m.metallic * lobes,
@@ -1865,6 +1873,30 @@ mod tests {
             let (culled, full) = (shadow(true), shadow(false));
             assert_eq!((culled.0, full.0), (1, 2));
             assert_eq!(culled.1, full.1);
+        }
+    }
+
+    #[test]
+    fn coverage_pack_distinguishes_optical_only_from_alpha_blend() {
+        for (transmission, blend, alpha, cutoff, packed, sorted) in [
+            (0.0, false, 1.0, None, 0.0, false),
+            (0.8, false, 1.0, None, -2.0, true),
+            (0.0, true, 1.0, None, -1.0, true),
+            (0.8, true, 1.0, None, -1.0, true),
+            (0.8, false, 0.25, None, -1.0, true),
+            (0.8, true, 0.25, Some(0.5), 0.5, false),
+            (0.8, false, 1.0, Some(2.0), 2.0, false),
+        ] {
+            let material = Material {
+                transmission,
+                blend,
+                base_color: [1., 1., 1., alpha],
+                alpha_cutoff: cutoff,
+                ..Default::default()
+            };
+            assert_eq!(material.transparent(), sorted);
+            assert_eq!(pack_material(&material).emissive_cutoff[3], packed);
+            assert_eq!(material.fully_masked(), cutoff == Some(2.0));
         }
     }
 

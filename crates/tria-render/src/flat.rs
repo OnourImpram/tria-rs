@@ -145,14 +145,39 @@ pub(crate) fn validate(m: &Material) -> Result<(), FieldIssue> {
 /// How far the picture of a line or point reaches beyond the positions of its mesh, and in
 /// which unit. `None` for everything that is drawn as its mesh.
 pub(crate) fn spread(mesh: &MeshData, m: &Material, model: Mat4) -> Option<(f32, SizeUnit)> {
+    spread_at_least(mesh, m, model, 0.0)
+}
+
+/// Conservative reach after a minimum width/size in the style's own units.
+/// The public physical spread stays unchanged; Stage alone supplies a world
+/// pixel floor when its camera can bound one without a viewport.
+pub(crate) fn spread_at_least(
+    mesh: &MeshData,
+    m: &Material,
+    model: Mat4,
+    minimum: f32,
+) -> Option<(f32, SizeUnit)> {
     match (mesh.topology(), &m.line, &m.point) {
         // A miter is at most twice as long as half the width.
-        (Topology::LineList, Some(line), _) => Some((line.width, line.units)),
+        (Topology::LineList, Some(line), _) => Some((
+            if minimum == 0.0 {
+                line.width
+            } else {
+                line.width.max(minimum)
+            },
+            line.units,
+        )),
         (Topology::PointList, _, Some(point)) => {
             let scale = point_scale(point, model);
             let [x, y] = [0, 1].map(|k| {
                 let anchor = point.anchor[k];
-                anchor.abs().max((1.0 - anchor).abs()) * point.size[k] * scale[k]
+                let reach = anchor.abs().max((1.0 - anchor).abs());
+                if minimum == 0.0 {
+                    // Keep the existing physical spread arithmetic.
+                    reach * point.size[k] * scale[k]
+                } else {
+                    reach * (point.size[k] * scale[k]).max(minimum)
+                }
             });
             Some((x.hypot(y), point.units))
         }

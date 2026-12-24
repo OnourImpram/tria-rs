@@ -604,7 +604,13 @@ impl Cache {
         self.retire_textures();
 
         for draw in frame.draws.iter().chain(&frame.shadow_casters) {
-            if (draw.layer_mask & frame.layer_mask) == 0 || draw.mesh.indices().is_empty() {
+            // Mirror Prepared's fully-masked draw exclusion: no color,
+            // shadow, selection or custom pass can reference these resources.
+            // Still-live resources shared by visible draws remain resident.
+            if (draw.layer_mask & frame.layer_mask) == 0
+                || draw.mesh.indices().is_empty()
+                || draw.material.fully_masked()
+            {
                 continue;
             }
             let mesh_key = Arc::as_ptr(&draw.mesh) as usize;

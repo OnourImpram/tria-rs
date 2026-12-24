@@ -216,6 +216,12 @@ converted to f32 and have finite representable reciprocal mass and primitive
 inertia. Invalid body creation throws before allocating a body handle or
 linking it to a scene node.
 
+A bound node's position is synchronized through an invertible parent world
+transform, including a hierarchy that composes to shear. If the parent
+cannot be decomposed to TRS, the node keeps its existing local rotation;
+this is not general rigid-body orientation support under shear. A singular
+parent cannot invert positions and retains the previous local pose.
+
 A query such as `engine.physics.raycast([0, 5, 0], [0, -1, 0], 10)` returns the
 closest solid collider (or `null`): its live `bodyId`, `distance` in world units,
 world-space `point` and unit surface `normal`. Static triangle colliders are included even

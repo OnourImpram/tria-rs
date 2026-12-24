@@ -107,6 +107,8 @@ impl TriaEngine {
     }
 
     /// Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
+    /// A nonsingular sheared parent still permits position synchronization, retaining the node's
+    /// local rotation when a parent TRS cannot be recovered. Singular parents keep their pose.
     pub fn step_physics(&mut self, dt: f32) -> Result<u32> {
         nonnegative("dt", &[dt])?;
         self.physics.step(dt);
@@ -130,21 +132,28 @@ impl TriaEngine {
             else {
                 continue;
             };
-            let (mut position, mut rotation) = (body.position, body.rotation);
+            let (mut position, body_rotation) = (body.position, body.rotation);
+            let mut rotation = Some(body_rotation);
             // Bodies live in the world, nodes within their parent.
             if let Some(parent) = at.parent() {
                 let parent = self.stage.scene.world_matrix(parent)?;
-                let inverse = parent.inverse().and_then(|m| m.transform_point(position));
-                let (Some(local), Some(parent)) = (inverse, Transform::from_matrix(parent)) else {
+                let Some(local) = parent.inverse().and_then(|m| m.transform_point(position)) else {
                     continue;
                 };
-                let q = parent.rotation();
                 position = local;
-                rotation = Quat::new(q.w, -q.x, -q.y, -q.z) * rotation;
+                // Invertible affine shear still has an exact position mapping.
+                // A non-TRS parent has no decomposed rotation to undo, so keep
+                // the existing local rotation instead of freezing translation.
+                rotation = Transform::from_matrix(parent).map(|parent| {
+                    let q = parent.rotation();
+                    Quat::new(q.w, -q.x, -q.y, -q.z) * body_rotation
+                });
             }
             if let Some(mut node) = self.stage.scene.node_mut(node) {
                 node.transform_mut().set_translation(position);
-                node.transform_mut().set_rotation(rotation);
+                if let Some(rotation) = rotation {
+                    node.transform_mut().set_rotation(rotation);
+                }
             }
         }
         Ok(self.body_ids.len() as u32)

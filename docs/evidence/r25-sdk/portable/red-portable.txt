@@ -1,0 +1,80 @@
+✖ CPU: a visible body's center follows physics through a nonsingular sheared ancestor (19.013233ms)
+✖ CPU: a live body reparented into shear resynchronizes its center, without inventing local rotation (1.426338ms)
+✔ CPU: pure-TRS and singular parent synchronization controls retain their prior semantics (0.74667ms)
+✖ GPU module: a visible body's center follows physics through a nonsingular sheared ancestor (8.171905ms)
+✖ GPU module: a live body reparented into shear resynchronizes its center, without inventing local rotation (1.222569ms)
+✔ GPU module: pure-TRS and singular parent synchronization controls retain their prior semantics (0.787742ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 2
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 433.582366
+
+✖ failing tests:
+
+test at packages/tria-web/test/r25-physics-sheared-parent.test.mjs:38:3
+✖ CPU: a visible body's center follows physics through a nonsingular sheared ancestor (19.013233ms)
+  AssertionError [ERR_ASSERTION]: -2.828427314758301,1.4142134189605713,0 != -2.828427314758301,1.3163095951080321,0
+      at close (./packages/tria-web/test/r25-physics-sheared-parent.test.mjs:12:39)
+      at TestContext.<anonymous> (./packages/tria-web/test/r25-physics-sheared-parent.test.mjs:53:7)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r25-physics-sheared-parent.test.mjs:59:3
+✖ CPU: a live body reparented into shear resynchronizes its center, without inventing local rotation (1.426338ms)
+  AssertionError [ERR_ASSERTION]: -2.828427314758301,1.4142134189605713,0 != 0,1.9020961761474608,0
+      at close (./packages/tria-web/test/r25-physics-sheared-parent.test.mjs:12:39)
+      at TestContext.<anonymous> (./packages/tria-web/test/r25-physics-sheared-parent.test.mjs:73:7)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r25-physics-sheared-parent.test.mjs:38:3
+✖ GPU module: a visible body's center follows physics through a nonsingular sheared ancestor (8.171905ms)
+  AssertionError [ERR_ASSERTION]: -2.828427314758301,1.4142134189605713,0 != -2.828427314758301,1.3163095951080321,0
+      at close (./packages/tria-web/test/r25-physics-sheared-parent.test.mjs:12:39)
+      at TestContext.<anonymous> (./packages/tria-web/test/r25-physics-sheared-parent.test.mjs:53:7)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r25-physics-sheared-parent.test.mjs:59:3
+✖ GPU module: a live body reparented into shear resynchronizes its center, without inventing local rotation (1.222569ms)
+  AssertionError [ERR_ASSERTION]: -2.828427314758301,1.4142134189605713,0 != 0,1.9020961761474608,0
+      at close (./packages/tria-web/test/r25-physics-sheared-parent.test.mjs:12:39)
+      at TestContext.<anonymous> (./packages/tria-web/test/r25-physics-sheared-parent.test.mjs:73:7)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

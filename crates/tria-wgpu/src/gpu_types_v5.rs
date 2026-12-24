@@ -51,7 +51,7 @@ pub struct CsmUniformV5 {
 pub struct PhysicalMaterialUniformV5 {
     /// Linear RGBA base color tint.
     pub base_color: [f32; 4],
-    /// `xyz` = `emissive * emissive_strength`, `w` = `alpha_cutoff` (`< 0.0` keeps the alpha, for blending).
+    /// `xyz` = `emissive * emissive_strength`, `w` = cutoff (>= 0), alpha coverage (-1), or optical-only (-2).
     pub emissive_cutoff: [f32; 4],
     /// `[metallic, roughness, normal_scale, occlusion_strength]`.
     pub pbr_params: [f32; 4],

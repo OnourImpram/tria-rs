@@ -1,0 +1,3 @@
+Actual old physical culling (compiled ff059a2/cb95c78, exact relevant aaa061c style/culling source).
+old physical x=1000000000 half=3.3333333 clip=[0.0, 0.0, 0.5, 1.0] represented_wide_x=11.920928955078125 draws=1/1 red=1/1 color_exact=true depth_exact=true picks=true/true
+old physical x=1000000 half=0.01001001 clip=[0.0, 0.0, 0.5, 1.0] represented_wide_x=1.525878906250000 draws=1/1 red=49/49 color_exact=true depth_exact=true picks=true/true

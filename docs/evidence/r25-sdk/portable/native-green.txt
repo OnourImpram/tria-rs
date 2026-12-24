@@ -1,0 +1,8 @@
+   Compiling tria-wasm v1.0.0 (./crates/tria-wasm)
+    Finished `test` profile [unoptimized] target(s) in 4.88s
+     Running unittests src/lib.rs (<host-target>/debug/build/tria-wasm/5177446548df7f6c/out/tria_wasm-5177446548df7f6c)
+
+running 1 test
+test engine_tests::physics_syncs_position_through_invertible_shear_and_retains_local_rotation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.00s

@@ -625,7 +625,9 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
             discard;
         }
     }
-    let final_alpha = select(base.a, 1.0, cutoff >= 0.0);
+    // A negative packed cutoff selects blending: -1 uses coverage
+    // alpha, -2 approximates optical transmission with full coverage.
+    let final_alpha = select(base.a, 1.0, cutoff != -1.0);
 
     // Unlit fast path bypasses lighting, fog, and tone mapping
     if ((mat.flags.x & 1u) != 0u) {
@@ -791,7 +793,9 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
         linear = linear / (vec3<f32>(1.0) + max(linear, vec3<f32>(0.0)));
     }
 
-    let out_alpha = select(final_alpha, clamp(final_alpha * (1.0 - transmission * 0.85), 0.05, 1.0), transmission > 0.0 && cutoff < 0.0);
+    // True alpha coverage can be exactly zero; optical attenuation must
+    // not create a surface where coverage says there is none.
+    let out_alpha = select(final_alpha, clamp(final_alpha * (1.0 - transmission * 0.85), 0.0, 1.0), transmission > 0.0 && cutoff < 0.0);
     return vec4<f32>(linear, out_alpha);
 }
 
@@ -820,5 +824,6 @@ fn fs_selection(p: VertexOut) -> @location(0) vec4<f32> {
 fn fs_primitive(p: VertexOut) -> @location(0) vec4<f32> {
     let mat = fetch_material(p.mat_index);
     let col = mat.base_color * p.vertex_color;
-    return vec4<f32>(col.rgb + mat.emissive_cutoff.xyz, select(col.a, 1.0, mat.emissive_cutoff.w >= 0.0));
+    // Lines and points do not model optical transmission.
+    return vec4<f32>(col.rgb + mat.emissive_cutoff.xyz, select(col.a, 1.0, mat.emissive_cutoff.w != -1.0));
 }

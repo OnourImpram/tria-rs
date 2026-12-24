@@ -725,6 +725,10 @@ fn shade(
             return None;
         }
         base[3] = 1.0;
+    } else if m.transmission > 0.0 && !m.alpha_blended() {
+        // Optical transmission is sorted like alpha blending, but an
+        // OPAQUE surface still ignores coverage alpha.
+        base[3] = 1.0;
     }
     if m.is_unlit() {
         return Some(base);
@@ -1019,7 +1023,9 @@ fn shade(
     }
 
     let out_alpha = if transmission > 0.0 {
-        (base[3] * (1.0 - transmission * 0.85)).clamp(0.05, 1.0)
+        // Coverage zero means no surface, regardless of optical transmission.
+        // Full coverage retains the same attenuation (at least 0.15).
+        (base[3] * (1.0 - transmission * 0.85)).clamp(0.0, 1.0)
     } else {
         base[3]
     };
@@ -1037,6 +1043,10 @@ fn flat_color(m: &Material, uv: [f32; 2], mut color: [f32; 4]) -> Option<[f32; 4
         if color[3] < cutoff {
             return None;
         }
+        color[3] = 1.0;
+    } else if m.transmission > 0.0 && !m.alpha_blended() {
+        // Flat primitives do not model optical transmission. It cannot
+        // enable coverage alpha by itself.
         color[3] = 1.0;
     }
     for (c, e) in color.iter_mut().zip(m.emissive) {
@@ -2304,7 +2314,7 @@ impl Band<'_> {
         // What `fs_primitive` in `clustered_pbr_v5.wgsl` writes.
         let paint = |color: [f32; 4]| {
             let [r, g, b, a] = std::array::from_fn(|k| color[k] * m.base_color[k]);
-            let alpha = if m.transparent() { a } else { 1.0 };
+            let alpha = if m.alpha_blended() { a } else { 1.0 };
             [r + glow[0], g + glow[1], b + glow[2], alpha]
         };
         match draw.mesh.topology() {

@@ -1352,7 +1352,12 @@ export class Physics {
     this.raw.remove_physics_joint(checkId("jointId", jointId));
   }
 
-  /** Advances by `dt` seconds and moves the nodes. Returns the number of bodies. */
+  /**
+   * Advances by `dt` seconds and moves the nodes. Returns the number of bodies.
+   * Invertible sheared parents permit position updates but retain the node's
+   * local rotation if the parent cannot be decomposed to TRS. Singular parents
+   * retain the previous local pose.
+   */
   step(dt: number): number {
     return this.raw.step_physics(checkNumber("dt", dt));
   }

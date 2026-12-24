@@ -1392,6 +1392,237 @@ fn physics_syncs_ancestor_before_descendant_even_across_unbound_groups() {
     }
 }
 
+#[test]
+fn physics_syncs_position_through_invertible_shear_and_retains_local_rotation() {
+    for initially_parented in [true, false] {
+        let mut e = engine();
+        let mut non_uniform = STILL;
+        non_uniform[7] = 2.0;
+        let scaled = e
+            .add_node("scaled", None, None, None, &non_uniform, true)
+            .unwrap();
+        let rotated = e
+            .add_node("rotated", Some(scaled), None, None, &STILL, true)
+            .unwrap();
+        let turn = e.euler_rotation(0., 0., FRAC_PI_2 * 0.5, "XYZ").unwrap();
+        e.set_node_rotation(rotated, turn[0], turn[1], turn[2], turn[3])
+            .unwrap();
+        let parent = Mat4::from_cols(e.node_world(rotated).unwrap().try_into().unwrap());
+        assert!(parent.inverse().is_some());
+        assert!(
+            Transform::from_matrix(parent).is_none(),
+            "genuine affine shear"
+        );
+
+        let mut trs = at([0., 2., 0.]);
+        let local_turn = e.euler_rotation(0.2, 0.1, 0.3, "XYZ").unwrap();
+        trs[3..7].copy_from_slice(&local_turn);
+        trs[7..].fill(0.1);
+        let node = e
+            .add_node(
+                "ball",
+                initially_parented.then_some(rotated),
+                None,
+                None,
+                &trs,
+                true,
+            )
+            .unwrap();
+        let body = e.add_physics_sphere(node, 0.1, 1.).unwrap();
+        let native = *e.body_ids.get(body).unwrap();
+        let initial = e.physics.body(native).unwrap().position;
+        let local = e.node_values(node).unwrap();
+        if !initially_parented {
+            e.set_node_parent(node, Some(rotated), false).unwrap();
+        }
+        e.physics.body_mut(native).unwrap().rotation = Quat::from_axis_angle(Vec3::Y, 0.7).unwrap();
+        assert_eq!(e.step_physics(0.1).unwrap(), 1);
+        let current = e.physics.body(native).unwrap().position;
+        assert!(current.y < initial.y - 0.01);
+        let world = e.node_world(node).unwrap();
+        let position = Vec3::new(world[12], world[13], world[14]);
+        assert!(
+            (position - current).length() < 1e-5,
+            "visible center must match collider"
+        );
+        assert_eq!(
+            e.node_values(node).unwrap()[3..],
+            local[3..],
+            "no arbitrary shear rotation or scale"
+        );
+        let hit = e
+            .raycast_physics(&[current.x, current.y + 2., current.z], &[0., -1., 0.], 5.)
+            .unwrap();
+        assert_eq!(hit[0], f64::from(body));
+        assert!((f64::from(position.y) - (hit[3] - 0.1)).abs() < 1e-5);
+
+        // Reparent to an ordinary uniform-scale TRS and confirm the previous
+        // position *and rotation* mapping resumes for the same live body.
+        let mut uniform = STILL;
+        uniform[7..].fill(2.0);
+        uniform[3..7].copy_from_slice(&turn);
+        let pure = e
+            .add_node("pure", None, None, None, &uniform, true)
+            .unwrap();
+        e.set_node_parent(node, Some(pure), false).unwrap();
+        assert_eq!(e.step_physics(0.1).unwrap(), 1);
+        let current = e.physics.body(native).unwrap();
+        let world = Transform::from_matrix(Mat4::from_cols(
+            e.node_world(node).unwrap().try_into().unwrap(),
+        ))
+        .unwrap();
+        assert!((world.translation() - current.position).length() < 1e-5);
+        assert!((world.rotation().dot(current.rotation).abs() - 1.).abs() < 1e-5);
+        let previous_y = current.position.y;
+
+        // Once inverse mapping is impossible, preserve the existing local pose.
+        e.set_node_scale(pure, 0., 2., 2.).unwrap();
+        let singular = e.node_values(node).unwrap();
+        assert_eq!(e.step_physics(0.1).unwrap(), 1);
+        assert!(e.physics.body(native).unwrap().position.y < previous_y);
+        assert_eq!(e.node_values(node).unwrap(), singular);
+    }
+}
+
+#[test]
+fn departing_support_wakes_and_syncs_load_through_sheared_ancestor_in_both_orders() {
+    const DT: f32 = 1. / 60.;
+    for load_first in [false, true] {
+        let mut e = engine();
+        let support_position = Vec3::new(0., -0.5, 0.);
+        let support = e
+            .add_node(
+                "support",
+                None,
+                None,
+                None,
+                &at(support_position.to_array()),
+                true,
+            )
+            .unwrap();
+        let mut non_uniform = STILL;
+        non_uniform[7] = 2.;
+        let scaled = e
+            .add_node("scaled", Some(support), None, None, &non_uniform, true)
+            .unwrap();
+        let rotated = e
+            .add_node("rotated", Some(scaled), None, None, &STILL, true)
+            .unwrap();
+        let turn = e.euler_rotation(0., 0., FRAC_PI_2 * 0.5, "XYZ").unwrap();
+        e.set_node_rotation(rotated, turn[0], turn[1], turn[2], turn[3])
+            .unwrap();
+        let parent = Mat4::from_cols(e.node_world(rotated).unwrap().try_into().unwrap());
+        assert!(
+            Transform::from_matrix(parent).is_none(),
+            "genuine affine shear"
+        );
+        let local_center = parent
+            .inverse()
+            .unwrap()
+            .transform_point(Vec3::Y * 0.5)
+            .unwrap();
+        let mut local = at(local_center.to_array());
+        let local_turn = e.euler_rotation(0.2, 0.1, 0.3, "XYZ").unwrap();
+        local[3..7].copy_from_slice(&local_turn);
+        local[7..].fill(0.5);
+        let mesh = e.primitive_geometry("sphere").unwrap();
+        let material = unlit(&mut e, [1., 1., 1.]);
+        let load = e
+            .add_node(
+                "load",
+                Some(rotated),
+                Some(mesh),
+                Some(material),
+                &local,
+                true,
+            )
+            .unwrap();
+        let local_rotation_scale = e.node_values(load).unwrap()[3..].to_vec();
+
+        let (support_id, load_id) = if load_first {
+            let load_id = e.add_physics_sphere(load, 0.5, 1.).unwrap();
+            (
+                e.add_physics_box(support, 2., 0.5, 2., 0.).unwrap(),
+                load_id,
+            )
+        } else {
+            let support_id = e.add_physics_box(support, 2., 0.5, 2., 0.).unwrap();
+            (support_id, e.add_physics_sphere(load, 0.5, 1.).unwrap())
+        };
+        let support_body = *e.body_ids.get(support_id).unwrap();
+        let load_body = *e.body_ids.get(load_id).unwrap();
+
+        // Private native test setup only: the Web API exposes static/dynamic
+        // bodies, not a kinematic velocity setter. Keep both public IDs and
+        // scene links while making the support a native scripted collider.
+        let deck = e.physics.body_mut(support_body).unwrap();
+        *deck = tria::physics::RigidBody::kinematic_box(support_position, Vec3::new(2., 0.5, 2.));
+        deck.material.restitution = 0.;
+        deck.material.friction = 0.;
+        let ball = e.physics.body_mut(load_body).unwrap();
+        ball.material.restitution = 0.;
+        ball.material.friction = 0.;
+        assert!((ball.position - Vec3::Y * 0.5).length() < 1e-5);
+
+        let assert_synced = |e: &TriaEngine| {
+            let support_world = e.node_world(support).unwrap();
+            let load_world = e.node_world(load).unwrap();
+            let deck_position = e.physics.body(support_body).unwrap().position;
+            let ball_position = e.physics.body(load_body).unwrap().position;
+            let node_position = Vec3::new(load_world[12], load_world[13], load_world[14]);
+            assert!(
+                (Vec3::new(support_world[12], support_world[13], support_world[14])
+                    - deck_position)
+                    .length()
+                    < 1e-5
+            );
+            assert!(
+                (node_position - ball_position).length() < 1e-5,
+                "support ancestor must sync before sheared load"
+            );
+            assert_eq!(
+                &e.node_values(load).unwrap()[3..],
+                local_rotation_scale.as_slice()
+            );
+            let ray = e
+                .raycast_physics(
+                    &[ball_position.x, ball_position.y + 2., ball_position.z],
+                    &[0., -1., 0.],
+                    5.,
+                )
+                .unwrap();
+            assert_eq!(ray[0], f64::from(load_id), "stable public load ID");
+            assert!((f64::from(node_position.y) - (ray[3] - 0.5)).abs() < 1e-5);
+        };
+        for _ in 0..360 {
+            assert_eq!(e.step_physics(DT).unwrap(), 2);
+        }
+        let resting = *e.physics.body(load_body).unwrap();
+        assert!(resting.is_sleeping);
+        assert_synced(&e);
+        // The departing support's first step opens a gap; the old-pose
+        // prewake must activate the load before integration.
+        let penetration = 0.5 - resting.position.y;
+        assert!(penetration > 0. && penetration < 2. * DT);
+        e.physics.body_mut(support_body).unwrap().velocity = -Vec3::Y * 2.;
+        let mut explicitly_woken = e.physics.clone();
+        explicitly_woken.body_mut(load_body).unwrap().wake();
+        for step in 0..60 {
+            assert_eq!(e.step_physics(DT).unwrap(), 2);
+            explicitly_woken.step(DT);
+            if step == 0 {
+                let current = e.physics.body(load_body).unwrap();
+                assert!(!current.is_sleeping);
+                assert!(current.position.y < resting.position.y);
+            }
+            assert_eq!(e.physics.bodies(), explicitly_woken.bodies());
+            assert_eq!(e.physics.last_contacts(), explicitly_woken.last_contacts());
+            assert_synced(&e);
+        }
+        assert!(e.physics.body(load_body).unwrap().position.y < resting.position.y - 1.9);
+    }
+}
+
 #[cfg(feature = "assets")]
 #[test]
 fn detached_skin_does_not_reuse_palette_of_removed_model() {

@@ -355,6 +355,8 @@ export class TriaEngine {
   camera_up(): Float32Array;
   /**
    * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
+   * A nonsingular sheared parent still permits position synchronization, retaining the node's
+   * local rotation when a parent TRS cannot be recovered. Singular parents keep their pose.
    */
   step_physics(dt: number): number;
   /**
@@ -820,10 +822,10 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_1658: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1566: (a: number, b: number) => void;
   readonly __wasm_bindgen_func_elem_1998: (a: number, b: number, c: number) => void;
   readonly __wasm_bindgen_func_elem_1910: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1658: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1566: (a: number, b: number) => void;
   readonly __wasm_bindgen_func_elem_2875: (a: number, b: number, c: number) => void;
   readonly __wasm_bindgen_func_elem_2866: (a: number, b: number) => void;
   readonly __wasm_bindgen_func_elem_8432: (a: number, b: number, c: number, d: number) => void;

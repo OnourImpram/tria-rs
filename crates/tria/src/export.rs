@@ -1079,7 +1079,8 @@ impl Writer {
                 m.emissive.map(|c| c / peak)
             ));
         }
-        if m.transparent() {
+        // glTF alphaMode describes coverage, not optical transmission.
+        if m.alpha_blended() {
             all.push("\"alphaMode\":\"BLEND\"".into());
         } else if let Some(cutoff) = m.alpha_cutoff {
             all.push(format!("\"alphaMode\":\"MASK\",\"alphaCutoff\":{cutoff:?}"));

@@ -1,0 +1,9 @@
+   Compiling tria-wgpu v1.0.0 (<WORKSPACE>/tria-r25-webgpu/crates/tria-wgpu)
+    Finished `test` profile [unoptimized] target(s) in 3.65s
+     Running tests/readback.rs (<WORKSPACE>/tria-target-gpuint/debug/build/tria-wgpu/07afaec23a9f0e50/out/readback-07afaec23a9f0e50)
+
+running 1 test
+test fully_masked_draws_leave_gpu_color_and_shadow_passes_unchanged ... GPU test adapter AdapterInfo { name: "llvmpipe (LLVM 19.1.7, 256 bits)", vendor: 65541, device: 0, device_type: Cpu, driver: "llvmpipe", driver_info: "Mesa 25.0.7-2+deb13u1 (LLVM 19.1.7)", backend: Vulkan }
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 1.33s

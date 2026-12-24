@@ -2385,6 +2385,394 @@ mod constrained_limit_tests {
             .count()
     }
 
+    // A green peer provides an ordinary, actually visible positive control.
+    // The frame also has selection and a real caster-fit shadow pass, so the
+    // fully-masked cases below cannot silently change either pass's content.
+    fn masked_upload_base() -> Frame {
+        let mut scene = Scene::new();
+        let node = scene.add_root(Node::new("visible green peer")).unwrap();
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.0);
+        frame.clear = [0.0, 0.0, 0.0, 1.0];
+        frame.layer_mask = 1;
+        frame.csm = Some(tria_render::CsmSettings {
+            cascade_count: 1,
+            resolution: 64,
+            ..Default::default()
+        });
+        frame.post_process.outline_width = 2.0;
+        frame.draws.push(
+            Draw::new(
+                node,
+                Arc::new(MeshData::plane(1.2, 1.2).unwrap()),
+                Arc::new(Material {
+                    unlit: true,
+                    texture: Some(Arc::new(
+                        tria_render::Texture::new(1, 1, vec![0, 255, 0, 255]).unwrap(),
+                    )),
+                    ..Default::default()
+                }),
+                Mat4::from_translation(Vec3::Z * 0.7),
+            )
+            .unwrap(),
+        );
+        frame
+    }
+
+    fn masked_upload_draw(mesh: Arc<MeshData>) -> Draw {
+        let node = Scene::new()
+            .add_root(Node::new("hidden red resource"))
+            .unwrap();
+        Draw::new(
+            node,
+            mesh,
+            Arc::new(Material {
+                unlit: true,
+                alpha_cutoff: Some(2.0),
+                texture: Some(Arc::new(
+                    tria_render::Texture::new(1, 1, vec![255, 0, 0, 255]).unwrap(),
+                )),
+                ..Default::default()
+            }),
+            Mat4::from_translation(Vec3::Z * 0.2),
+        )
+        .unwrap()
+        .with_selected(true)
+        .with_layer_mask(1)
+    }
+
+    #[test]
+    #[ignore = "actual constrained GPU device"]
+    fn fully_masked_resources_are_not_uploaded_until_revealed() {
+        let mut observations = Vec::new();
+        for force_tier1 in [false, true] {
+            let mut gpu = renderer(force_tier1);
+            let base = masked_upload_base();
+            let first = gpu.render_to_rgba(&base, 64, 64).unwrap();
+            assert!(first.rgba.as_chunks::<4>().0.contains(&[0, 255, 0, 255]));
+            assert!(first.stats.shadow_draws > 0);
+            assert_eq!(
+                (first.stats.mesh_uploads, first.stats.texture_uploads),
+                (1, 1)
+            );
+
+            let hidden = masked_upload_draw(Arc::new(MeshData::plane(0.8, 0.8).unwrap()));
+            let mut shared_hidden = base.draws[0].clone().with_selected(true);
+            shared_hidden.material = Arc::new(Material {
+                alpha_cutoff: Some(2.0),
+                ..shared_hidden.material.as_ref().clone()
+            });
+            // Masked draw appears before a visible draw using exactly the
+            // same mesh and texture. A resource-wide visibility skip would
+            // incorrectly remove the visible green peer.
+            let mut masked = base.clone();
+            masked.draws.insert(0, shared_hidden.clone());
+            masked.draws.push(hidden.clone());
+            masked.shadow_casters.push(shared_hidden);
+            masked.shadow_casters.push(hidden.clone());
+            masked.validate().unwrap();
+            let hidden_image = gpu.render_to_rgba(&masked, 64, 64).unwrap();
+            assert_eq!(hidden_image.rgba, first.rgba);
+            assert_eq!(hidden_image.stats.instances, first.stats.instances);
+            assert_eq!(hidden_image.stats.triangles, first.stats.triangles);
+            assert_eq!(hidden_image.stats.color_draws, first.stats.color_draws);
+            assert_eq!(hidden_image.stats.shadow_draws, first.stats.shadow_draws);
+            let masked_stats = (
+                hidden_image.stats.mesh_uploads,
+                hidden_image.stats.texture_uploads,
+                hidden_image.stats.resident_meshes,
+                hidden_image.stats.resident_textures,
+            );
+
+            // Revealing an independent asset must upload it at that moment,
+            // preserve the original peer, and actually render red. Equality
+            // at cutoff 1.0 is intentional (the alpha is exactly one).
+            let mut revealed = base.clone();
+            let mut red = hidden;
+            red.material = Arc::new(Material {
+                alpha_cutoff: Some(1.0),
+                ..red.material.as_ref().clone()
+            });
+            revealed.draws.push(red);
+            let visible = gpu.render_to_rgba(&revealed, 64, 64).unwrap();
+            assert!(visible.rgba.as_chunks::<4>().0.contains(&[255, 0, 0, 255]));
+            assert!(visible.rgba.as_chunks::<4>().0.contains(&[0, 255, 0, 255]));
+            assert_ne!(visible.rgba, first.rgba);
+            let reveal_uploads = (visible.stats.mesh_uploads, visible.stats.texture_uploads);
+            let repeat = gpu.render_to_rgba(&revealed, 64, 64).unwrap();
+            assert_eq!(repeat.rgba, visible.rgba);
+            assert_eq!(
+                (repeat.stats.mesh_uploads, repeat.stats.texture_uploads),
+                (0, 0)
+            );
+            gpu.clear_cache();
+            assert_eq!(
+                gpu.render_to_rgba(&revealed, 64, 64).unwrap().rgba,
+                visible.rgba
+            );
+
+            // Re-masking a resident resource does not require premature
+            // eviction of its still-live source. Cold cache must instead
+            // upload only the green peer, including when it is also masked
+            // on another draw sharing both exact resources.
+            let rehiding = gpu.render_to_rgba(&masked, 64, 64).unwrap();
+            assert_eq!(rehiding.rgba, first.rgba);
+            assert_eq!(
+                (rehiding.stats.mesh_uploads, rehiding.stats.texture_uploads),
+                (0, 0)
+            );
+            gpu.clear_cache();
+            let cold = gpu.render_to_rgba(&masked, 64, 64).unwrap();
+            assert_eq!(cold.rgba, first.rgba);
+            let cold_stats = (
+                cold.stats.mesh_uploads,
+                cold.stats.texture_uploads,
+                cold.stats.resident_meshes,
+                cold.stats.resident_textures,
+            );
+            // Reveal once more, then release every owner of the independent
+            // resources. Retiring dead Weak keys must still work without a
+            // cache clear; hiding alone must not retire a still-live resource.
+            let revived = gpu.render_to_rgba(&revealed, 64, 64).unwrap();
+            assert_eq!(revived.rgba, visible.rgba);
+            assert_eq!(
+                (
+                    revived.stats.resident_meshes,
+                    revived.stats.resident_textures
+                ),
+                (2, 2)
+            );
+            drop(masked);
+            let still_owned = gpu.render_to_rgba(&base, 64, 64).unwrap();
+            assert_eq!(
+                (
+                    still_owned.stats.resident_meshes,
+                    still_owned.stats.resident_textures
+                ),
+                (2, 2)
+            );
+            assert_eq!(still_owned.rgba, first.rgba);
+            drop(revealed);
+            let retired = gpu.render_to_rgba(&base, 64, 64).unwrap();
+            assert_eq!(
+                (
+                    retired.stats.resident_meshes,
+                    retired.stats.resident_textures
+                ),
+                (1, 1)
+            );
+            assert_eq!(
+                (retired.stats.mesh_uploads, retired.stats.texture_uploads),
+                (0, 0)
+            );
+            assert_eq!(retired.rgba, first.rgba);
+            gpu.check_errors().unwrap();
+            println!(
+                "tier {:?}: masked uploads/resident {masked_stats:?}, reveal uploads {reveal_uploads:?}, cleared masked uploads/resident {cold_stats:?}; exact peer/reveal and live-owner/Weak retirement controls",
+                gpu.tier()
+            );
+            observations.push((masked_stats, reveal_uploads, cold_stats));
+        }
+        // Check after both tiers so the original broken implementation yields
+        // complete evidence rather than stopping after the first failure.
+        assert_eq!(observations, vec![((0, 0, 1, 1), (1, 1), (1, 1, 1, 1)); 2]);
+    }
+
+    #[test]
+    #[ignore = "actual constrained GPU device"]
+    fn fully_masked_custom_shader_resources_remain_uncompiled_until_revealed() {
+        use tria_render::{CustomShaderSource, ShadingModel, Stage};
+        let mut observations = Vec::new();
+        for force_tier1 in [false, true] {
+            let mut gpu = renderer(force_tier1);
+            let base = masked_upload_base();
+            let baseline = gpu.render_to_rgba(&base, 64, 64).unwrap();
+            assert!(baseline.rgba.as_chunks::<4>().0.contains(&[0, 255, 0, 255]));
+            let mut stage = Stage::default();
+            let valid_shader = CustomShaderSource::new(
+                "red custom texture",
+                r#"
+@group(1) @binding(1) var image: texture_2d<f32>;
+@group(1) @binding(2) var samp: sampler;
+@fragment fn fs_main() -> @location(0) vec4<f32> {
+    return textureSampleLevel(image, samp, vec2<f32>(0.5), 0.0);
+}
+"#,
+            );
+            let shader = stage.register_shader(valid_shader.clone());
+            let mut hidden = masked_upload_draw(Arc::new(MeshData::plane(0.8, 0.8).unwrap()));
+            hidden.material = Arc::new(Material {
+                unlit: false,
+                shading_model: ShadingModel::CustomShader(shader),
+                ..hidden.material.as_ref().clone()
+            });
+            let mut masked = base.clone();
+            // Existing portable validation checks nonempty source, not WGSL
+            // compilation. A never-submitted custom draw must not ask the
+            // GPU to compile a deliberately malformed nonempty shader.
+            masked.custom_shaders.insert(
+                shader,
+                Arc::new(CustomShaderSource::new("never compiled", "not valid WGSL")),
+            );
+            masked.draws.push(hidden.clone());
+            masked.shadow_casters.push(hidden.clone());
+            masked.validate().unwrap();
+            let invisible = gpu.render_to_rgba(&masked, 64, 64).unwrap();
+            assert_eq!(invisible.rgba, baseline.rgba);
+            assert_eq!(invisible.stats.color_draws, baseline.stats.color_draws);
+            assert_eq!(invisible.stats.shadow_draws, baseline.stats.shadow_draws);
+            assert_eq!(gpu.custom_pipeline_count(), 0);
+            let hidden_uploads = (
+                invisible.stats.mesh_uploads,
+                invisible.stats.texture_uploads,
+            );
+            // Masking is not a waiver of portable frame validation. Missing
+            // shader identity or an empty source is still a typed frame error.
+            let mut missing = masked.clone();
+            missing.custom_shaders.clear();
+            assert!(matches!(
+                gpu.render_to_rgba(&missing, 64, 64),
+                Err(GpuError::Frame(FrameError::StaleResource(_)))
+            ));
+            missing
+                .custom_shaders
+                .insert(shader, Arc::new(CustomShaderSource::new("empty", "")));
+            assert!(matches!(
+                gpu.render_to_rgba(&missing, 64, 64),
+                Err(GpuError::Frame(FrameError::InvalidMaterial(_)))
+            ));
+            drop(missing);
+            // Replace malformed source with a valid shader before revealing.
+            // The real custom pipeline must bind and sample the exact red
+            // texture, including when its resources were previously hidden.
+            let mut revealed = base.clone();
+            revealed
+                .custom_shaders
+                .insert(shader, Arc::new(valid_shader));
+            let mut red = hidden.with_selected(false);
+            red.material = Arc::new(Material {
+                alpha_cutoff: Some(1.0),
+                ..red.material.as_ref().clone()
+            });
+            revealed.draws.push(red);
+            let visible = gpu.render_to_rgba(&revealed, 64, 64).unwrap();
+            assert!(visible.rgba.as_chunks::<4>().0.contains(&[255, 0, 0, 255]));
+            assert!(visible.rgba.as_chunks::<4>().0.contains(&[0, 255, 0, 255]));
+            assert_eq!(gpu.custom_pipeline_count(), 1);
+            let reveal_uploads = (visible.stats.mesh_uploads, visible.stats.texture_uploads);
+            gpu.clear_cache();
+            assert_eq!(
+                gpu.render_to_rgba(&revealed, 64, 64).unwrap().rgba,
+                visible.rgba
+            );
+            assert_eq!(
+                gpu.render_to_rgba(&masked, 64, 64).unwrap().rgba,
+                baseline.rgba
+            );
+            assert_eq!(gpu.custom_pipeline_count(), 1); // still-live valid compiled program
+            gpu.clear_cache();
+            let cold = gpu.render_to_rgba(&masked, 64, 64).unwrap();
+            assert_eq!(cold.rgba, baseline.rgba);
+            assert_eq!(gpu.custom_pipeline_count(), 0);
+            let cold_uploads = (cold.stats.mesh_uploads, cold.stats.texture_uploads);
+            gpu.check_errors().unwrap();
+            println!(
+                "tier {:?}: masked custom uploads {hidden_uploads:?}, reveal {reveal_uploads:?}, cold masked {cold_uploads:?}; no hidden shader compilation, typed invalid frame controls and exact real sampled color",
+                gpu.tier()
+            );
+            observations.push((hidden_uploads, reveal_uploads, cold_uploads));
+        }
+        assert_eq!(observations, vec![((0, 0), (1, 1), (1, 1)); 2]);
+    }
+
+    #[test]
+    #[ignore = "actual constrained GPU device"]
+    fn fully_masked_oversized_mesh_does_not_reject_visible_frame() {
+        let mut failures = Vec::new();
+        for force_tier1 in [false, true] {
+            let mut gpu = renderer(force_tier1);
+            let base = masked_upload_base();
+            let baseline = gpu.render_to_rgba(&base, 64, 64).unwrap();
+            assert!(baseline.rgba.as_chunks::<4>().0.contains(&[0, 255, 0, 255]));
+            assert!(baseline.stats.shadow_draws > 0);
+            let mesh = Arc::new(MeshData::uv_sphere(0.25, 64, 32).unwrap());
+            let bytes = mesh.vertices().len() as u64 * size_of::<crate::cache::GpuVertex>() as u64;
+            assert!(bytes > BUFFER_LIMIT);
+            // More than the deliberately constrained max-buffer limit, but
+            // only a small normal portable mesh, not a giant allocation.
+            assert_eq!(bytes, 205_920);
+            let hidden = masked_upload_draw(mesh);
+            for (visible, caster) in [(true, false), (false, true), (true, true)] {
+                let make = |draw: Draw| {
+                    let mut frame = base.clone();
+                    if visible {
+                        frame.draws.push(draw.clone());
+                    }
+                    if caster {
+                        frame.shadow_casters.push(draw);
+                    }
+                    frame.validate().unwrap();
+                    frame
+                };
+                let outside_layer = make(hidden.clone().with_layer_mask(2));
+                assert_eq!(
+                    gpu.render_to_rgba(&outside_layer, 64, 64).unwrap().rgba,
+                    baseline.rgba
+                );
+                let included_masked = make(hidden.clone());
+                match gpu.render_to_rgba(&included_masked, 64, 64) {
+                    Ok(image) => {
+                        assert_eq!(image.rgba, baseline.rgba);
+                        assert_eq!(image.stats.instances, baseline.stats.instances);
+                        assert_eq!(image.stats.shadow_draws, baseline.stats.shadow_draws);
+                        assert_eq!(
+                            (image.stats.mesh_uploads, image.stats.texture_uploads),
+                            (0, 0)
+                        );
+                        println!(
+                            "tier {:?}: oversized masked visible={visible} caster={caster}, exact green peer without upload",
+                            gpu.tier()
+                        );
+                    }
+                    Err(error) => {
+                        println!(
+                            "tier {:?}: oversized masked visible={visible} caster={caster}, rejected: {error:?}",
+                            gpu.tier()
+                        );
+                        failures.push(format!(
+                            "{:?} visible={visible} caster={caster}: {error}",
+                            gpu.tier()
+                        ));
+                    }
+                }
+            }
+            // The exact same now-visible source is deliberately too large for
+            // this device. Mask-aware skipping must not weaken the typed limit.
+            let mut revealed = base.clone();
+            let mut draw = hidden;
+            draw.material = Arc::new(Material {
+                alpha_cutoff: Some(1.0),
+                ..draw.material.as_ref().clone()
+            });
+            revealed.draws.push(draw);
+            revealed.validate().unwrap();
+            let error = gpu.render_to_rgba(&revealed, 64, 64).unwrap_err();
+            assert!(
+                matches!(error, GpuError::BufferTooLarge {size, max: BUFFER_LIMIT} if size == bytes)
+            );
+            println!(
+                "tier {:?}: revealed {bytes}B correctly rejected; limit {BUFFER_LIMIT}",
+                gpu.tier()
+            );
+            let recovery = gpu.render_to_rgba(&base, 64, 64).unwrap();
+            assert_eq!(recovery.rgba, baseline.rgba);
+            gpu.check_errors().unwrap();
+        }
+        assert!(
+            failures.is_empty(),
+            "fully masked resources must not abort valid frames: {failures:?}"
+        );
+    }
+
     #[test]
     #[ignore = "actual constrained GPU device"]
     fn whole_storage_growth_respects_actual_limit_and_recovers() {

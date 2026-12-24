@@ -319,6 +319,8 @@ export class TriaEngine {
   camera_up(): Float32Array;
   /**
    * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
+   * A nonsingular sheared parent still permits position synchronization, retaining the node's
+   * local rotation when a parent TRS cannot be recovered. Singular parents keep their pose.
    */
   step_physics(dt: number): number;
   /**

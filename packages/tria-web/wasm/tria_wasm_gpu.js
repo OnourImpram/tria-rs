@@ -600,6 +600,10 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
+function __wasm_bindgen_func_elem_1998(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_1998(arg0, arg1, addHeapObject(arg2));
+}
+
 function __wasm_bindgen_func_elem_1658(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
@@ -614,10 +618,6 @@ function __wasm_bindgen_func_elem_1658(arg0, arg1, arg2) {
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
     }
-}
-
-function __wasm_bindgen_func_elem_1998(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_1998(arg0, arg1, addHeapObject(arg2));
 }
 
 function __wasm_bindgen_func_elem_2875(arg0, arg1, arg2) {
@@ -1977,6 +1977,8 @@ export class TriaEngine {
     }
     /**
      * Advances physics simulation by `dt` seconds and syncs body transforms to linked scene nodes.
+     * A nonsingular sheared parent still permits position synchronization, retaining the node's
+     * local rotation when a parent TRS cannot be recovered. Singular parents keep their pose.
      * @param {number} dt
      * @returns {number}
      */

@@ -829,6 +829,12 @@ fn solid_active(body: &RigidBody) -> bool {
     (body.inv_mass != 0.0 || body.is_kinematic) && !body.is_sleeping
 }
 
+fn kinematic_driving(body: &RigidBody) -> bool {
+    body.is_kinematic
+        && ((body.velocity.is_finite() && body.velocity != Vec3::ZERO)
+            || (body.angular_velocity.is_finite() && body.angular_velocity != Vec3::ZERO))
+}
+
 /// These are *candidate-only* bounds for the existing CCD path, not extra
 /// collision shapes. Expand for roundoff in the f32 relative origin,
 /// normalized quaternion/vector transforms and the reconstructed swept path.
@@ -943,7 +949,10 @@ pub struct PhysicsWorld {
     /// this if a setting can be supplied by an untrusted caller.
     pub solver_iterations: usize,
     /// Enable velocity/angular sleeping for resting bodies. Dynamic bodies
-    /// touching moving solid kinematics stay awake while driven.
+    /// touching moving solid kinematics stay awake while driven. An existing
+    /// contact with a moving bounded solid kinematic also wakes a sleeping
+    /// dynamic body before the support advances, even if their end poses no
+    /// longer touch.
     pub sleep_enabled: bool,
     /// Linear speed threshold below which a body accumulates sleep time.
     pub sleep_linear_threshold: f32,
@@ -1209,6 +1218,139 @@ impl PhysicsWorld {
             }
         }
         (0..group.len()).map(|i| root(&mut group, i)).collect()
+    }
+
+    /// World bounds used by both the end-pose broadphase and the restricted
+    /// old-pose support query.
+    fn collider_bounds(&self, body: &RigidBody) -> Option<Aabb> {
+        let mesh = match body.shape {
+            ColliderShape::Mesh(id) => self.meshes.get(id.0),
+            _ => None,
+        };
+        mesh.map_or_else(
+            || body.world_aabb(),
+            |mesh| collision::mesh_aabb(body, mesh),
+        )
+    }
+
+    /// Wake dormant loads before a commanded solid support moves away.
+    /// Examining only the end-pose contacts would miss a former overlap
+    /// that the kinematic motion opened, leaving the load suspended.
+    ///
+    /// This is strictly an old-pose contact check, not swept collision
+    /// detection. No old contact is added to the step's contact snapshot.
+    fn wake_prior_kinematic_contacts(
+        &mut self,
+        held: &[(BodyId, BodyId)],
+        groups: &mut Vec<usize>,
+    ) {
+        const SLEEPER: u64 = 1;
+        const DRIVER: u64 = 2;
+        const BOTH: u64 = SLEEPER | DRIVER;
+        let role = |body: &RigidBody| {
+            if body.is_sensor {
+                0
+            } else if body.inv_mass > 0.0 && body.is_sleeping {
+                SLEEPER
+            } else if kinematic_driving(body) && !matches!(body.shape, ColliderShape::Plane { .. })
+            {
+                // A plane's world equation does not follow its body pose.
+                DRIVER
+            } else {
+                0
+            }
+        };
+        // No allocations for a world lacking either role. Body fields are
+        // public and can be edited between steps, so inspect current roles.
+        let mut present = 0;
+        for body in &self.bodies {
+            present |= role(body);
+            if present == BOTH {
+                break;
+            }
+        }
+        if present != BOTH {
+            return;
+        }
+        let entries: Vec<_> = self
+            .bodies
+            .iter()
+            .enumerate()
+            .filter_map(|(i, body)| {
+                let mask = role(body);
+                if mask == 0 {
+                    return None;
+                }
+                Some((BodyId(i), self.collider_bounds(body)?, mask))
+            })
+            .collect();
+        if entries.iter().fold(0, |roles, entry| roles | entry.2) != BOTH {
+            return;
+        }
+
+        // Only driver/sleeper pairs, not a Cartesian scan or materialized
+        // all-pairs vector. The exact old-pose narrowphase excludes touching
+        // bounds whose shapes miss. Joined pairs retain their collision filter.
+        let tree = BoundsBvh::new(entries.iter().enumerate().map(|(i, entry)| (i, entry.1)));
+        let mut waking = Vec::<bool>::new();
+        let mut probe = Vec::new();
+        tree.pairs_with_groups(
+            |i| {
+                let mask = entries[i].2;
+                (mask, if mask == DRIVER { SLEEPER } else { 0 })
+            },
+            |i, j| {
+                let ((a, aabb, mask), (b, bb, _)) = (entries[i], entries[j]);
+                let target = if mask == SLEEPER { a } else { b };
+                if waking.get(target.0).copied().unwrap_or(false) || !aabb.touches(bb) {
+                    return;
+                }
+                let (a, b) = (a.min(b), a.max(b));
+                if held.binary_search(&(a, b)).is_ok() {
+                    return;
+                }
+                probe.clear();
+                collision::collide_pair(
+                    a,
+                    &self.bodies[a.0],
+                    b,
+                    &self.bodies[b.0],
+                    &self.meshes,
+                    &mut probe,
+                );
+                if !probe.is_empty() {
+                    if waking.is_empty() {
+                        waking.resize(self.bodies.len(), false);
+                    }
+                    waking[target.0] = true;
+                }
+            },
+        );
+        if waking.is_empty() {
+            return;
+        }
+
+        // Joint-connected dynamic bodies answer together in the first
+        // integrated substep. Reuse this map in the later joint solver.
+        if !held.is_empty() {
+            *groups = self.joined_groups();
+            let mut waking_groups = vec![false; self.bodies.len()];
+            for (i, &wake) in waking.iter().enumerate() {
+                waking_groups[groups[i]] |= wake;
+            }
+            for (i, &group) in groups.iter().enumerate() {
+                if waking_groups[group] && self.bodies[i].inv_mass > 0.0 {
+                    waking[i] = true;
+                }
+            }
+        }
+        // Marking and committing in BodyId order keeps traversal order out of
+        // the simulation state.
+        for (body, wake) in self.bodies.iter_mut().zip(waking) {
+            if wake {
+                body.wake();
+            }
+        }
     }
 
     /// Lets joined bodies fall asleep together only, since a sleeping one would hold the rest.
@@ -1527,6 +1669,18 @@ impl PhysicsWorld {
         // Joined bodies take smaller steps together with their joints.
         let joined = self.joined_bodies();
         let is_joined = |i: usize| joined.get(i).copied().unwrap_or(false);
+        let mut held: Vec<(BodyId, BodyId)> = if joined.is_empty() {
+            Vec::new()
+        } else {
+            self.joints
+                .iter()
+                .flatten()
+                .map(|(j, _)| (j.body_a.min(j.body_b), j.body_a.max(j.body_b)))
+                .collect()
+        };
+        held.sort_unstable();
+        let mut groups = Vec::new();
+        self.wake_prior_kinematic_contacts(&held, &mut groups);
         let mut moving = Vec::new();
         for (i, b) in self.bodies.iter_mut().enumerate() {
             if !is_joined(i) {
@@ -1549,9 +1703,10 @@ impl PhysicsWorld {
         let swept_contacts = self.stop_mesh_crossings(&moving);
         let joints: Vec<&Joint> = self.joints.iter().flatten().map(|(j, _)| j).collect();
         let ease = joint::ease(&self.bodies, &joints);
-        let mut groups = Vec::new();
         if !joined.is_empty() {
-            groups = self.joined_groups();
+            if groups.is_empty() {
+                groups = self.joined_groups();
+            }
             let mut brake = joint::Brake::new(&self.bodies, &joints, &groups, &ease);
             let part = dt / joint::SUBSTEPS as f32;
             for _ in 0..joint::SUBSTEPS {
@@ -1585,12 +1740,7 @@ impl PhysicsWorld {
         let mut planes = Vec::new();
         for (i, b) in self.bodies.iter().enumerate() {
             let id = BodyId(i);
-            let mesh = match b.shape {
-                ColliderShape::Mesh(id) => self.meshes.get(id.0),
-                _ => None,
-            };
-            let bounds = mesh.map_or_else(|| b.world_aabb(), |mesh| collision::mesh_aabb(b, mesh));
-            if let Some(aabb) = bounds {
+            if let Some(aabb) = self.collider_bounds(b) {
                 self.broadphase.insert(id, aabb);
                 all_active_solids &= !b.is_sensor && solid_active(b);
             } else if matches!(b.shape, ColliderShape::Plane { .. }) {
@@ -1620,14 +1770,7 @@ impl PhysicsWorld {
             }
         }
 
-        if !joined.is_empty() {
-            let mut held: Vec<(BodyId, BodyId)> = self
-                .joints
-                .iter()
-                .flatten()
-                .map(|(j, _)| (j.body_a.min(j.body_b), j.body_a.max(j.body_b)))
-                .collect();
-            held.sort_unstable();
+        if !held.is_empty() {
             pairs.retain(|&(a, b)| held.binary_search(&(a.min(b), a.max(b))).is_err());
         }
 
@@ -1705,18 +1848,16 @@ impl PhysicsWorld {
                 && (body.velocity.length_squared() > wake_lin_sq
                     || body.angular_velocity.length_squared() > wake_ang_sq)
         };
-        let driven = |body: &RigidBody| {
-            body.is_kinematic
-                && ((body.velocity.is_finite() && body.velocity != Vec3::ZERO)
-                    || (body.angular_velocity.is_finite() && body.angular_velocity != Vec3::ZERO))
-        };
         // Allocate drive flags only if there actually is moving kinematic
         // contact with a dynamic body in this step.
         let mut kinematic_driven = Vec::new();
         for c in &self.last_contacts {
             let (a, b) = (c.body_a.0, c.body_b.0);
             let active = [energetic(&self.bodies[a]), energetic(&self.bodies[b])];
-            let driving = [driven(&self.bodies[a]), driven(&self.bodies[b])];
+            let driving = [
+                kinematic_driving(&self.bodies[a]),
+                kinematic_driving(&self.bodies[b]),
+            ];
             for (i, target) in [b, a].into_iter().enumerate() {
                 let dynamic = self.bodies[target].inv_mass > 0.0;
                 if !dynamic {

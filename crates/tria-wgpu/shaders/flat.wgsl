@@ -7,7 +7,7 @@
 struct FlatIn {
     @location(0) clip_pos: vec4<f32>,
     @location(1) color: vec4<f32>,
-    @location(2) emissive_cutoff: vec4<f32>, // rgb, w = alpha cutoff, negative for none
+    @location(2) emissive_cutoff: vec4<f32>, // rgb, w = cutoff (>= 0), alpha blend (-1), optical-only (-2)
     @location(3) uv: vec2<f32>,
 };
 
@@ -42,5 +42,6 @@ fn fs_flat(p: FlatOut) -> @location(0) vec4<f32> {
     if (cutoff >= 0.0 && color.a < cutoff) {
         discard;
     }
-    return vec4<f32>(color.rgb + p.emissive_cutoff.rgb, select(color.a, 1.0, cutoff >= 0.0));
+    // Styled lines and points do not model optical transmission.
+    return vec4<f32>(color.rgb + p.emissive_cutoff.rgb, select(color.a, 1.0, cutoff != -1.0));
 }

@@ -166,6 +166,14 @@ scale is a finite signed scalar: a negative value reverses both tangent-space XY
 components, zero disables perturbation, and positive values retain the usual
 strength. Occlusion strength remains in [0, 1]. In an OPAQUE material,
 the renderer sets base-color alpha to one and may discard original texture alpha.
+Vertex alpha remains authored geometry but does not enable coverage transparency,
+even when `KHR_materials_transmission` is present. Optical transmission still uses
+the existing sorted approximation; it does not change alphaMode to BLEND.
+GLB export chooses alphaMode from coverage (explicit mask or blend / factor alpha),
+not from optical transmission. Explicit BLEND and MASK continue to use coverage
+alpha alongside their existing optical approximation; explicit zero BLEND coverage
+remains absent rather than acquiring a minimum optical opacity. Tria does not
+promise full physical refraction, and flat line/point primitives do not model optical transmission.
 For MASK materials, a finite nonnegative cutoff greater than one is valid glTF and
 makes the entire draw invisible. Tria retains the exact cutoff and authored geometry,
 but skips the draw in color, shadow and outline rendering. Geometric picking remains

@@ -858,10 +858,15 @@ impl Default for Material {
     }
 }
 impl Material {
-    /// True when draw order can change the final color.
+    /// True when a non-masked material blends by alpha coverage.
+    /// Optical transmission alone is not alpha coverage.
+    #[must_use]
+    pub fn alpha_blended(&self) -> bool {
+        self.alpha_cutoff.is_none() && (self.blend || self.base_color[3] < 1.)
+    }
+    /// True when draw order can change the final color, including optical transmission.
     pub fn transparent(&self) -> bool {
-        self.alpha_cutoff.is_none()
-            && (self.blend || self.base_color[3] < 1. || self.transmission > 0.0)
+        self.alpha_blended() || (self.alpha_cutoff.is_none() && self.transmission > 0.0)
     }
     /// Effective shading model honoring the legacy [`Self::unlit`] flag.
     #[must_use]
@@ -2755,6 +2760,10 @@ impl Stage {
     /// still cast a shadow into view move to [`Frame::shadow_casters`], so culling
     /// does not change the picture. Skinned and morphed meshes are tested in their
     /// current pose. Disable culling for full-scene queries such as picking.
+    /// World-sized styled lines and sprites assume that the viewport aspect
+    /// matches its camera. Their one-pixel minimum footprint is conservatively
+    /// bounded without knowing the viewport size; skew/asymmetric perspective
+    /// cameras with an unknown footprint retain them.
     ///
     /// The first frame after an edit walks the whole hierarchy. While nodes, bindings and
     /// resources then stay the same, frames from any camera reuse the world matrices.
@@ -2985,11 +2994,31 @@ impl Stage {
             } else {
                 None
             };
-            // How many world units a pixel covers is not known here.
+            // Pixel styles have unknown physical reach. World styles
+            // also clamp their projected size to at least one pixel. With
+            // no viewport here, bound the floor for even a one-row image.
+            // Nonstandard cameras or unrepresentable reach retain the draw.
             let bounds = match flat::spread(mesh, material, *item.world()) {
                 None => bounds,
                 Some((_, SizeUnit::Pixels)) => None,
-                Some((reach, SizeUnit::World)) => bounds.map(|b| b.grown(reach)),
+                Some((physical_reach, SizeUnit::World)) => {
+                    // Styled lines and points never enter shadow maps.
+                    // Do the style-aware view test here, then bypass the
+                    // ordinary physical-bounds test below.
+                    if let (Some(view), Some(bounds)) = (&view, bounds)
+                        // This correction is monotone: every world style
+                        // admitted by the old physical test stays admitted,
+                        // including at translated/zoomed f32 cancellations.
+                        && !view.may_contain(&bounds.grown(physical_reach))
+                        && let Some((minimum, scales)) = bounds.world_style_floor(vp)
+                        && let Some((reach, _)) =
+                            flat::spread_at_least(mesh, material, *item.world(), minimum)
+                        && !bounds.may_contain_world_style(vp, reach, scales)
+                    {
+                        return Ok(());
+                    }
+                    None
+                }
             };
             if casts && let Some(bounds) = &bounds {
                 let [low, high] = bounds.corners();
