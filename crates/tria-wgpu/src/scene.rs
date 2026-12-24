@@ -463,8 +463,14 @@ impl Prepared {
                 continue;
             }
 
+            // An independently cleared JOINTS_0 or WEIGHTS_0 stream leaves
+            // this mesh in its rest skin pose on CPU (including bounds and
+            // picking). Do not let GPU vertex defaults turn absent joint
+            // indices into implicit references to palette joint zero. Keep
+            // the shared palette available for other paired draws.
             let (skin_offset, skin_count) = draw
                 .skin_index
+                .filter(|_| draw.mesh.joints().is_some() && draw.mesh.weights().is_some())
                 .and_then(|idx| skin_offsets.get(idx as usize).copied())
                 .unwrap_or((0, 0));
             let morph_avail = draw.mesh.morph_targets().len();
@@ -481,7 +487,10 @@ impl Prepared {
                 morph_meta: [
                     active_morphs as u32,
                     draw.mesh.vertices().len() as u32,
-                    0,
+                    u32::from(
+                        draw.material.alpha_cutoff.is_some()
+                            && draw.mesh.has_constant_vertex_alpha(),
+                    ),
                     0,
                 ],
             };
@@ -1884,6 +1893,62 @@ mod tests {
             assert_eq!(prepared.csm.light_vp, baseline.csm.light_vp);
             assert!(prepared.caster_batches.is_empty());
             assert!(prepared.selected_batches.is_empty());
+        }
+    }
+
+    #[test]
+    fn constant_mask_flag_belongs_to_draw_not_shared_material() {
+        use tria_geometry::MeshData;
+        use tria_scene::{Node, Scene};
+        let mut scene = Scene::new();
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        let mask = Arc::new(Material {
+            alpha_cutoff: Some(0.5),
+            ..Default::default()
+        });
+        let ordinary = Arc::new(Material::default());
+        let plain = MeshData::plane(1., 1.).unwrap();
+        let count = plain.vertices().len();
+        let mut uniform = plain.clone();
+        uniform
+            .set_colors(Some(vec![[1., 0., 0., 0.5]; count]))
+            .unwrap();
+        let mut varying = uniform.clone();
+        let mut colors = varying.colors().unwrap().to_vec();
+        colors[0][3] = 0.5_f32.next_up();
+        varying.set_colors(Some(colors)).unwrap();
+        for (i, (mesh, material)) in [
+            (plain, mask.clone()),
+            (uniform.clone(), mask.clone()),
+            (varying, mask),
+            (uniform, ordinary),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            frame.draws.push(
+                Draw::new(
+                    scene.add_root(Node::new("mask flag")).unwrap(),
+                    Arc::new(mesh),
+                    material,
+                    Mat4::from_translation(Vec3::new(i as f32, 0., 0.5)),
+                )
+                .unwrap(),
+            );
+        }
+        let data = Prepared::new(&frame, 64, 32, 32, true, true, false).unwrap();
+        assert_eq!(data.draw_records.len(), 4);
+        let mut mask_index = None;
+        for row in &data.draw_records {
+            let i = row.model[3][0] as usize;
+            assert_eq!(row.morph_meta, [0, count as u32, u32::from(i < 2), 0]);
+            if i < 3 {
+                assert_eq!(
+                    row.meta[0],
+                    *mask_index.get_or_insert(row.meta[0]),
+                    "shared material rows must not encode per-mesh alpha proof"
+                );
+            }
         }
     }
 

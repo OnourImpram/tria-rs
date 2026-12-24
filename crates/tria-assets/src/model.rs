@@ -57,7 +57,9 @@ pub struct Primitive {
     /// First four bone influences for each vertex, if present.
     pub influences: Option<Vec<SkinWeights>>,
     /// Position/normal displacements in the same order as the mesh's default weights.
-    /// Target names and tangent deltas are retained in [`MeshData::morph_targets`].
+    /// Empty for a targetless (static) primitive, even when a sibling primitive
+    /// has morph targets. Target names and tangent deltas are retained in
+    /// [`MeshData::morph_targets`].
     pub morph_targets: Vec<MorphTarget>,
     /// Whether to regenerate triangle normals after applying morph offsets.
     pub flat_normals: bool,

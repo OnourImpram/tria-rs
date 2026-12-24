@@ -28,7 +28,7 @@ pub struct Options {
     /// Color and depth sample count. Supported values are 1 and 4.
     pub sample_count: u32,
     /// Side in texels of a shadow map that covers the whole scene, for frames without
-    /// [`Frame::csm`] (default 0, no such map).
+    /// [`Frame::csm`] (default 0, no such map). Positive sizes below 16 use 16 texels.
     ///
     /// Shadows of the sun belong to the scene: set `csm` on the stage or the frame, which the
     /// CPU renderer reads too. This option adds a shadow that only the GPU draws, so a frame
@@ -37,6 +37,18 @@ pub struct Options {
     /// Force the WebGL2 / GLES 3.00 downlevel shader and data-texture tier even on full
     /// WebGPU/Vulkan/DX12/Metal adapters. Enables deterministic Tier0-vs-Tier1 parity testing.
     pub force_tier1: bool,
+}
+
+impl Options {
+    // The physical shadow array already has a 16-texel minimum. Normalize
+    // once when a renderer consumes options, so all legacy caster-fit and
+    // local-shadow math uses the same actual resolution. Zero remains off.
+    fn with_effective_shadow_size(mut self) -> Self {
+        if self.shadow_size != 0 {
+            self.shadow_size = self.shadow_size.max(16);
+        }
+        self
+    }
 }
 
 impl Default for Options {
@@ -249,6 +261,7 @@ impl Renderer {
         format: TextureFormat,
         options: Options,
     ) -> Result<Self, GpuError> {
+        let options = options.with_effective_shadow_size();
         let adapter_info = adapter.get_info();
         let adapter_limits = adapter.limits();
         let downlevel = adapter.get_downlevel_capabilities();
@@ -429,34 +442,40 @@ impl Renderer {
     }
 
     #[cfg(target_arch = "wasm32")]
-    pub(crate) fn watch_canvas(&self, context: web_sys::js_sys::Object) {
+    pub(crate) fn watch_canvas(&self, context: &web_sys::js_sys::Object) -> Result<(), GpuError> {
         use wasm_bindgen::{JsCast, JsValue};
-        use wasm_bindgen_futures::{JsFuture, spawn_local};
-        use web_sys::js_sys::{Function, Promise, Reflect};
-        fn get(object: &JsValue, key: &str) -> Option<JsValue> {
-            Reflect::get(object, &JsValue::from_str(key)).ok()
-        }
-        let lost = get(&context, "getConfiguration")
+        use web_sys::js_sys::{Function, Reflect};
+        let lost = Reflect::get(context, &JsValue::from_str("getConfiguration"))
+            .ok()
             .and_then(|method| method.dyn_into::<Function>().ok())
-            .and_then(|method| method.call0(&context).ok())
-            .and_then(|config| get(&config, "device"))
-            .and_then(|device| get(&device, "lost"))
-            .and_then(|promise| promise.dyn_into::<Promise>().ok());
-        if let Some(promise) = lost {
-            let state = Arc::downgrade(&self.faults);
-            spawn_local(async move {
-                if let Ok(info) = JsFuture::from(promise).await
-                    && let Some(state) = state.upgrade()
-                    && let Ok(mut state) = state.lock()
-                {
-                    let message = get(&info, "message")
-                        .and_then(|message| message.as_string())
-                        .filter(|message| !message.is_empty())
-                        .unwrap_or_else(|| "browser WebGPU device unavailable".to_owned());
-                    state.lost = Some(message);
-                }
-            });
-        }
+            .and_then(|method| method.call0(context).ok())
+            .and_then(|config| webgpu_loss_promise(&config))
+            .ok_or_else(|| {
+                GpuError::Backend("could not observe configured WebGPU device loss".to_owned())
+            })?;
+        self.watch_webgpu_loss(lost);
+        Ok(())
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn watch_webgpu_loss(&self, lost: web_sys::js_sys::Promise) {
+        use wasm_bindgen::JsValue;
+        use wasm_bindgen_futures::{JsFuture, spawn_local};
+        use web_sys::js_sys::Reflect;
+        let state = Arc::downgrade(&self.faults);
+        spawn_local(async move {
+            if let Ok(info) = JsFuture::from(lost).await
+                && let Some(state) = state.upgrade()
+                && let Ok(mut state) = state.lock()
+            {
+                let message = Reflect::get(&info, &JsValue::from_str("message"))
+                    .ok()
+                    .and_then(|message| message.as_string())
+                    .filter(|message| !message.is_empty())
+                    .unwrap_or_else(|| "browser WebGPU device unavailable".to_owned());
+                state.lost = Some(message);
+            }
+        });
     }
 
     /// Device for creating textures or combining this renderer with other GPU code.
@@ -1952,6 +1971,19 @@ impl Renderer {
     }
 }
 
+/// The actual native device's loss promise from its canvas configuration.
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn webgpu_loss_promise(
+    config: &wasm_bindgen::JsValue,
+) -> Option<web_sys::js_sys::Promise> {
+    use wasm_bindgen::{JsCast, JsValue};
+    use web_sys::js_sys::{Promise, Reflect};
+    Reflect::get(config, &JsValue::from_str("device"))
+        .ok()
+        .and_then(|device| Reflect::get(&device, &JsValue::from_str("lost")).ok())
+        .and_then(|promise| promise.dyn_into::<Promise>().ok())
+}
+
 pub(crate) fn extent(width: u32, height: u32) -> wgpu::Extent3d {
     wgpu::Extent3d {
         width,
@@ -1980,6 +2012,110 @@ fn clear_color([r, g, b, a]: [f32; 4]) -> wgpu::Color {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn legacy_shadow_size_uses_physical_minimum_for_prepared_texel_math() {
+        use tria_geometry::MeshData;
+        use tria_math::{Mat4, Vec3};
+        use tria_render::{CsmSettings, Draw, LightShadow, Material, SpotLight};
+        use tria_scene::{Node, Scene};
+
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.0);
+        let mut scene = Scene::new();
+        frame.draws.push(
+            Draw::new(
+                scene.add_root(Node::new("legacy shadow fixture")).unwrap(),
+                Arc::new(MeshData::plane(1.0, 1.0).unwrap()),
+                Arc::new(Material::default()),
+                Mat4::from_translation(Vec3::Z * 0.4),
+            )
+            .unwrap(),
+        );
+        let prepare = |frame: &Frame, requested| {
+            let options = Options {
+                shadow_size: requested,
+                ..Default::default()
+            }
+            .with_effective_shadow_size();
+            let prepared =
+                Prepared::new(frame, options.shadow_size, 64, 64, true, true, false).unwrap();
+            (options, prepared)
+        };
+        for (requested, expected) in [
+            (0, 0),
+            (1, 16),
+            (8, 16),
+            (15, 16),
+            (16, 16),
+            (32, 32),
+            (u32::MAX, u32::MAX),
+        ] {
+            assert_eq!(
+                Options {
+                    shadow_size: requested,
+                    ..Default::default()
+                }
+                .with_effective_shadow_size()
+                .shadow_size,
+                expected
+            );
+        }
+        let (off, no_shadow) = prepare(&frame, 0);
+        assert_eq!(off.shadow_size, 0);
+        assert_eq!(no_shadow.shadow_layers(), 0);
+        let (_, small) = prepare(&frame, 8);
+        let (_, minimum) = prepare(&frame, 16);
+        let (_, larger) = prepare(&frame, 32);
+        assert_eq!(small.shadow_layers(), 1);
+        assert_eq!(small.shadow_res, 16);
+        assert_eq!(minimum.shadow_res, 16);
+        assert_eq!(larger.shadow_res, 32);
+        assert_eq!(small.csm.bias_params[2], 1.0 / 16.0);
+        assert_eq!(larger.csm.bias_params[2], 1.0 / 32.0);
+        assert_eq!(
+            bytemuck::bytes_of(&small.csm),
+            bytemuck::bytes_of(&minimum.csm)
+        );
+        assert_eq!(small.csm.texel_sizes[0], larger.csm.texel_sizes[0] * 2.0);
+
+        // Explicit CSM remains the scene's own setting, independent of legacy
+        // options (including the zero/off legacy switch).
+        frame.csm = Some(CsmSettings {
+            resolution: 64,
+            ..Default::default()
+        });
+        let (_, a) = prepare(&frame, 8);
+        let (_, b) = prepare(&frame, 0);
+        assert_eq!(a.shadow_res, 64);
+        assert_eq!(a.csm.bias_params[2], 1.0 / 64.0);
+        assert_eq!(bytemuck::bytes_of(&a.csm), bytemuck::bytes_of(&b.csm));
+
+        // Spot and point light views share the same physical array resolution.
+        // Zero legacy size retains the existing local-only 1024 default.
+        frame.csm = None;
+        frame.lights.spots.push(SpotLight {
+            position: Vec3::new(0.0, 5.0, 0.0),
+            direction: -Vec3::Y,
+            color: [1.0; 3],
+            intensity: 1.0,
+            range: 10.0,
+            inner_angle: 0.3,
+            outer_angle: 0.5,
+        });
+        frame.lights.spot_shadows.push(LightShadow::default());
+        let (_, a) = prepare(&frame, 8);
+        let (_, b) = prepare(&frame, 16);
+        let (_, c) = prepare(&frame, 32);
+        let (_, local_only) = prepare(&frame, 0);
+        assert_eq!(a.local_shadow_count, 1);
+        assert_eq!(a.shadow_layers(), 2);
+        assert_eq!(a.csm.local_params[0], 1.0 / 16.0);
+        assert_eq!(c.csm.local_params[0], 1.0 / 32.0);
+        assert_eq!(bytemuck::bytes_of(&a.csm), bytemuck::bytes_of(&b.csm));
+        assert_eq!(local_only.cascade_count, 0);
+        assert_eq!(local_only.shadow_res, 1024);
+        assert_eq!(local_only.csm.local_params[0], 1.0 / 1024.0);
+    }
 
     #[test]
     fn schedule_reflects_enabled_passes_and_aliases_transients() {

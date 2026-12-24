@@ -1,0 +1,120 @@
+✖ CPU: rejected orbit reconfiguration preserves old DOM and pending native/input state (23.274455ms)
+✖ CPU: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (0.81256ms)
+✔ CPU: successful same-element orbit replacement transfers one listener/style owner (1.172393ms)
+✖ CPU: direct orbit constructors respect ownership on independent raw engines (4.686742ms)
+✖ GPU module: rejected orbit reconfiguration preserves old DOM and pending native/input state (8.820926ms)
+✖ GPU module: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (0.399755ms)
+✔ GPU module: successful same-element orbit replacement transfers one listener/style owner (6.369517ms)
+✖ GPU module: direct orbit constructors respect ownership on independent raw engines (0.591495ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 2
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 524.529439
+
+✖ failing tests:
+
+test at packages/tria-web/test/r18-orbit-replacement.test.mjs:33:3
+✖ CPU: rejected orbit reconfiguration preserves old DOM and pending native/input state (23.274455ms)
+  AssertionError [ERR_ASSERTION]: partial listener installation rolled back
+
+  5 !== 0
+
+      at TestContext.<anonymous> (file:///build/tria-r18-probe/packages/tria-web/test/r18-orbit-replacement.test.mjs:53:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 5,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r18-orbit-replacement.test.mjs:75:3
+✖ CPU: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (0.81256ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///build/tria-r18-probe/packages/tria-web/test/r18-orbit-replacement.test.mjs:79:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /maxDistance|distance limits/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r18-orbit-replacement.test.mjs:122:3
+✖ CPU: direct orbit constructors respect ownership on independent raw engines (4.686742ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  7 !== 0
+
+      at TestContext.<anonymous> (file:///build/tria-r18-probe/packages/tria-web/test/r18-orbit-replacement.test.mjs:131:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 7,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r18-orbit-replacement.test.mjs:33:3
+✖ GPU module: rejected orbit reconfiguration preserves old DOM and pending native/input state (8.820926ms)
+  AssertionError [ERR_ASSERTION]: partial listener installation rolled back
+
+  5 !== 0
+
+      at TestContext.<anonymous> (file:///build/tria-r18-probe/packages/tria-web/test/r18-orbit-replacement.test.mjs:53:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 5,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r18-orbit-replacement.test.mjs:75:3
+✖ GPU module: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (0.399755ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///build/tria-r18-probe/packages/tria-web/test/r18-orbit-replacement.test.mjs:79:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /maxDistance|distance limits/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r18-orbit-replacement.test.mjs:122:3
+✖ GPU module: direct orbit constructors respect ownership on independent raw engines (0.591495ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  7 !== 0
+
+      at TestContext.<anonymous> (file:///build/tria-r18-probe/packages/tria-web/test/r18-orbit-replacement.test.mjs:131:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 7,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

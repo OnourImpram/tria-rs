@@ -127,6 +127,11 @@ impl TriaEngine {
     ) -> Result<()> {
         crate::nonnegative("smoothing", &[smoothing])?;
         finite("autoRotate", &[auto_rotate])?;
+        // Positive infinity is the documented unbounded default. NaN must
+        // not turn into that same bound through f32::min.
+        if max_distance.is_nan() {
+            return Err("`maxDistance` is NaN, expected a positive distance or infinity".into());
+        }
         let settings = Settings {
             smoothing,
             auto_rotate,

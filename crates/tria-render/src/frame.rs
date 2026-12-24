@@ -454,15 +454,22 @@ impl Texture {
         let fx = x - x.floor();
         let fy = y - y.floor();
         let lut = linear_lut();
+        let mut min_alpha = u8::MAX;
+        let mut max_alpha = u8::MIN;
         for (dx, wx) in [(0, 1. - fx), (1, fx)] {
             for (dy, wy) in [(0, 1. - fy), (1, fy)] {
                 let u = self.modes[0].index(x.floor() as i32 + dx, self.width);
                 let v = self.modes[1].index(y.floor() as i32 + dy, self.height);
                 let offset = 4 * (v * self.width as usize + u);
+                let weight = wx * wy;
+                if weight > 0.0 {
+                    let alpha = self.rgba[offset + 3];
+                    min_alpha = min_alpha.min(alpha);
+                    max_alpha = max_alpha.max(alpha);
+                }
                 for (k, c) in out.iter_mut().enumerate() {
                     let value = self.rgba[offset + k];
-                    *c += wx
-                        * wy
+                    *c += weight
                         * if k == 3 || self.color_space == ColorSpace::Linear {
                             value as f32 / 255.
                         } else {
@@ -470,6 +477,12 @@ impl Texture {
                         }
                 }
             }
+        }
+        // Four rounded products may not add up to precisely their common
+        // alpha. A zero-weight texel cannot affect that common value.
+        // Varying alpha and all RGB channels retain the original calculation.
+        if min_alpha == max_alpha {
+            out[3] = f32::from(min_alpha) / 255.;
         }
         out
     }

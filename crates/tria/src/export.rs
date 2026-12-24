@@ -584,6 +584,7 @@ struct Writer {
     extensions: Vec<&'static str>,
     seen_meshes: HashMap<(usize, usize, bool), String>,
     seen_groups: HashMap<String, usize>,
+    zero_morph_accessors: HashMap<usize, usize>,
     seen_materials: HashMap<(usize, bool), usize>,
     seen_textures: HashMap<(usize, ColorSpace), usize>,
     seen_samplers: HashMap<([u32; 2], TextureFilter), usize>,
@@ -649,6 +650,20 @@ impl Writer {
         self.accessor(view, 5126, items.len(), kind, &more)
     }
 
+    /// An accessor without a bufferView or sparse data is implicitly zero
+    /// initialized. Share the virtual POSITION stream by vertex count.
+    fn zero_morph_position(&mut self, count: usize) -> usize {
+        if let Some(&at) = self.zero_morph_accessors.get(&count) {
+            return at;
+        }
+        let at = self.accessors.len();
+        self.accessors.push(format!(
+            r#"{{"componentType":5126,"count":{count},"type":"VEC3","min":[0,0,0],"max":[0,0,0]}}"#
+        ));
+        self.zero_morph_accessors.insert(count, at);
+        at
+    }
+
     /// Index of the mesh and its number of morph targets, or nothing when the node shows none.
     fn mesh(
         &mut self,
@@ -658,23 +673,30 @@ impl Writer {
         skinned: bool,
     ) -> Result<Option<(usize, usize)>, ExportError> {
         let mut parts = Vec::new();
+        let mut static_parts = Vec::new();
         let mut targets = None;
         let mut names = Vec::new();
         for (mesh, material) in shapes(stage, id) {
             let count = mesh.morph_targets().len();
-            if *targets.get_or_insert(count) != count {
-                let reason = "differ in number between the meshes of this node";
-                return Err(invalid(name, "morph_targets", reason));
-            }
-            names.resize(count, None);
-            for (slot, target) in names.iter_mut().zip(mesh.morph_targets()) {
-                if let Some(target_name) = target.name.as_deref().filter(|n| !n.is_empty()) {
-                    if slot.is_some_and(|n| n != target_name) {
-                        let reason = "have conflicting names at the same target index";
-                        return Err(invalid(name, "morph_targets", reason));
-                    }
-                    *slot = Some(target_name);
+            // Targetless primitives stay static. The glTF target count and
+            // names belong to the nonempty groups, independent of draw order.
+            if count != 0 {
+                if *targets.get_or_insert(count) != count {
+                    let reason = "differ in number between the morphed meshes of this node";
+                    return Err(invalid(name, "morph_targets", reason));
                 }
+                names.resize(count, None);
+                for (slot, target) in names.iter_mut().zip(mesh.morph_targets()) {
+                    if let Some(target_name) = target.name.as_deref().filter(|n| !n.is_empty()) {
+                        if slot.is_some_and(|n| n != target_name) {
+                            let reason = "have conflicting names at the same target index";
+                            return Err(invalid(name, "morph_targets", reason));
+                        }
+                        *slot = Some(target_name);
+                    }
+                }
+            } else {
+                static_parts.push((parts.len(), mesh.vertices().len()));
             }
             let key = (
                 Arc::as_ptr(mesh) as usize,
@@ -707,6 +729,25 @@ impl Writer {
         let targets = targets.unwrap_or(0);
         if parts.is_empty() {
             return Ok(None);
+        }
+        // Published glTF 2.0.1 requires every primitive to define the same
+        // number of morph targets. Pad *only the emitted JSON* of a mixed
+        // group, not its native mesh data or the reusable primitive cache.
+        // A virtual zero POSITION accessor adds no binary payload.
+        if targets != 0 {
+            for (part, count) in static_parts {
+                let zero = self.zero_morph_position(count);
+                let json = &mut parts[part];
+                json.pop(); // The closing brace of this writer-generated object.
+                json.push_str(",\"targets\":[");
+                for i in 0..targets {
+                    if i != 0 {
+                        json.push(',');
+                    }
+                    let _ = write!(json, "{{\"POSITION\":{zero}}}");
+                }
+                json.push_str("]}");
+            }
         }
         let mut group = format!("{{\"primitives\":[{}]", parts.join(","));
         // Blender/three.js use this mesh-level convention to address shape keys.
@@ -1502,6 +1543,81 @@ mod tests {
             Some(JsonValue::Number(n)) => *n as usize,
             other => panic!("{key}: {other:?}"),
         }
+    }
+
+    #[test]
+    fn published_morph_padding_is_virtual_shared_and_never_leaks_into_static_groups() {
+        let mut stage = Stage::default();
+        let material = stage.materials.insert(Material::default());
+        let plane = MeshData::plane(1., 1.).unwrap();
+        let vertex_count = plane.vertices().len();
+        let stationary = stage.meshes.insert(plane.clone());
+        let other_static = stage.meshes.insert(plane.clone());
+        let mut moving = plane.clone();
+        moving
+            .set_morph_targets(vec![
+                tria_geometry::MorphTarget {
+                    position_deltas: vec![[0., 1., 0.]; vertex_count],
+                    ..Default::default()
+                },
+                tria_geometry::MorphTarget {
+                    position_deltas: vec![[1., 0., 0.]; vertex_count],
+                    ..Default::default()
+                },
+            ])
+            .unwrap();
+        let moving_handle = stage.meshes.insert(moving);
+        let first = stage.scene.add_root(Node::new("static first")).unwrap();
+        let mixed = stage.scene.add_root(Node::new("mixed")).unwrap();
+        let last = stage.scene.add_root(Node::new("static last")).unwrap();
+        stage.attach(first, stationary, material).unwrap();
+        for handle in [stationary, moving_handle, other_static] {
+            stage.attach(mixed, handle, material).unwrap();
+        }
+        stage.attach(last, stationary, material).unwrap();
+        stage.set_node_morph_weights(mixed, vec![0.25, 0.75]);
+        let bytes = GlbExport::new(&stage).to_bytes().unwrap();
+        assert_eq!(bytes, GlbExport::new(&stage).to_bytes().unwrap());
+        let read =
+            |b: &[u8], at: usize| u32::from_le_bytes(b[at..at + 4].try_into().unwrap()) as usize;
+        let split = 20 + read(&bytes, 12);
+        let value = crate::json::parse(std::str::from_utf8(&bytes[20..split]).unwrap()).unwrap();
+        let virtual_accessors: Vec<_> = list(&value, "accessors")
+            .into_iter()
+            .enumerate()
+            .filter(|(_, a)| !a.as_object("accessor").unwrap().contains_key("bufferView"))
+            .collect();
+        assert_eq!(virtual_accessors.len(), 1);
+        let (zero, accession) = &virtual_accessors[0];
+        assert_eq!(number(accession, "componentType"), 5126);
+        assert_eq!(number(accession, "count"), vertex_count);
+        assert_eq!(
+            accession.as_object("accessor").unwrap().get("min"),
+            accession.as_object("accessor").unwrap().get("max")
+        );
+        for mesh in list(&value, "meshes") {
+            let primitives = list(&mesh, "primitives");
+            if primitives.len() == 1 {
+                assert!(list(&primitives[0], "targets").is_empty());
+            } else {
+                assert_eq!(primitives.len(), 3);
+                for i in [0, 2] {
+                    let targets = list(&primitives[i], "targets");
+                    assert_eq!(targets.len(), 2);
+                    assert!(targets.iter().all(|t| number(t, "POSITION") == *zero));
+                }
+                assert_eq!(list(&primitives[1], "targets").len(), 2);
+            }
+        }
+        // Removing the actual two POSITION targets removes exactly their
+        // payload, not an additional stream for either static primitive.
+        stage.meshes.replace(moving_handle, plane);
+        let reference = GlbExport::new(&stage).to_bytes().unwrap();
+        let reference_split = 20 + read(&reference, 12);
+        assert_eq!(
+            read(&bytes, split) - read(&reference, reference_split),
+            2 * vertex_count * 12
+        );
     }
 
     #[test]

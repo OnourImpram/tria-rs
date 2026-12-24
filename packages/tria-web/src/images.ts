@@ -80,14 +80,30 @@ export function readPixels(source: ImageSource): RgbaBytes {
   checkImageDimensions(width, height);
   const context = scratchContext();
   const { canvas } = context;
-  // Setting the size also clears the canvas.
-  canvas.width = width;
-  canvas.height = height;
-  context.drawImage(source, 0, 0);
-  const { data } = context.getImageData(0, 0, width, height);
-  // A picture of 4096 pixels is 64 MB, which nobody needs to keep.
-  canvas.width = canvas.height = 1;
-  return { width, height, data: new Uint8Array(data.buffer) };
+  let readFailed = false;
+  try {
+    // Setting the size also clears the canvas.
+    canvas.width = width;
+    canvas.height = height;
+    context.drawImage(source, 0, 0);
+    const { data } = context.getImageData(0, 0, width, height);
+    return { width, height, data: new Uint8Array(data.buffer) };
+  } catch (error) {
+    readFailed = true;
+    throw error;
+  } finally {
+    // Release the scratch backing even when drawing or reading throws
+    // (for example, getImageData on a cross-origin, tainted canvas).
+    try {
+      canvas.width = canvas.height = 1;
+    } catch (error) {
+      // A failed reset must not hide the original image error. Discard
+      // this scratch context so that a later read starts with a fresh one.
+      // If reading succeeded, keep the reset failure visible as before.
+      if (scratch === context) scratch = null;
+      if (!readFailed) throw error;
+    }
+  }
 }
 
 /** Downloads a file. */

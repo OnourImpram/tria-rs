@@ -1535,6 +1535,20 @@ mod buffer_growth_tests {
     use super::*;
 
     #[test]
+    fn constant_mask_flag_preserves_draw_record_storage_and_data_texture_layout() {
+        let record = DrawRecordV5 {
+            meta: [3, 5, 7, 9],
+            morph_meta: [2, 4, 1, 0],
+            ..DrawRecordV5::zeroed()
+        };
+        assert_eq!(size_of::<DrawRecordV5>(), 160);
+        let texels = pack_draw_records_texels(&[record]);
+        assert_eq!(texels.len(), 10);
+        assert_eq!(texels[8], [3., 5., 7., 9.]);
+        assert_eq!(texels[9], [2., 4., 1., 0.]);
+    }
+
+    #[test]
     fn capacity_never_crosses_binding_limit_or_wraps() {
         assert_eq!(growth_capacity(40_000, 49_152, true).unwrap(), 49_152);
         assert_eq!(growth_capacity(49_152, 49_153, true).unwrap(), 49_152);

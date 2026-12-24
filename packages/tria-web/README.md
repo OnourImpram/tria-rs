@@ -197,10 +197,12 @@ engine.physics.removeJoint(rod);
 
 For terrain, `addStaticMesh(geometryId, position?, rotation?)` copies a snapshot at the given
 world-space position and quaternion (xyzw). Counter-clockwise triangles are solid only from the
-front. Against fixed mesh fronts, free dynamic bodies translating at least their smallest
-half-extent have a limited swept test: spheres sweep their full radius, including exposed edges
-and corners; boxes and capsules test the center path only. This is not general continuous
-collision detection (jointed bodies and rotation-only hits still use discrete contacts).
+front. Against fixed mesh fronts, awake, free dynamic bodies translating at least their radius
+(sphere/capsule) or smallest half-extent (box) have a limited swept test: spheres and exact
+zero-half-height capsules sweep their full radius, including exposed edges and corners;
+boxes and positive-half-height capsules test the center path only. This is not general
+continuous collision detection (jointed bodies and rotation-only hits still use discrete
+contacts).
 Use short fixed steps for accurate simulation. The terrain does not draw, inherit a node's
 scale or track geometry edits; it lives until scene replacement or disposal. Removing a bound
 node removes its body and connected joints. Never keep their IDs across scene imports.

@@ -12,9 +12,10 @@
 //! across platforms or builds is not guaranteed.
 //!
 //! Most contacts and sensors are discrete. The additional translation sweep is
-//! limited to free dynamic spheres against fixed, solid mesh fronts (including
-//! exposed edges and corners), and center paths for boxes and capsules. It does
-//! not provide general swept-volume CCD, rotation-only CCD, or moving-mesh CCD.
+//! limited to free dynamic spheres and exact zero-height capsules against
+//! fixed, solid mesh fronts (including exposed edges and corners), and center
+//! paths for boxes and positive-height capsules. It does not provide general
+//! swept-volume CCD, rotation-only CCD, or moving-mesh CCD.
 //! See [`PhysicsWorld::add_static_mesh`] for the threshold and impact behavior.
 //!
 //! This is a low-level simulation API, not a validator of untrusted scenes.
@@ -243,14 +244,21 @@ fn sphere_moments(radius: f32, mass: f32) -> Vec3 {
 fn capsule_moments(radius: f32, half_height: f32, mass: f32) -> Vec3 {
     let h = half_height.max(0.0);
     let r = radius.max(1e-3);
+    // The degenerate capsule is a solid sphere, including its inertia.
+    if h == 0.0 {
+        return sphere_moments(r, mass);
+    }
     let vol_cyl = core::f32::consts::PI * r * r * (2.0 * h);
     let vol_sph = (4.0 / 3.0) * core::f32::consts::PI * r * r * r;
     let total = (vol_cyl + vol_sph).max(1e-8);
     let m_cyl = mass * (vol_cyl / total);
     let m_sph = mass - m_cyl;
     let i_y = 0.5 * m_cyl * r * r + 0.4 * m_sph * r * r;
-    let offset = h + 0.375 * r;
-    let i_xz = m_cyl * (h * h / 3.0 + 0.25 * r * r) + m_sph * (0.4 * r * r + offset * offset);
+    // Each solid hemisphere has transverse moment 2/5 m r² about
+    // its sphere center, not its centroid. Translating that center by
+    // h adds m(h² + 2h*3r/8). Adding (h+3r/8)² to the sphere-center
+    // moment instead counts the hemisphere's centroid shift twice.
+    let i_xz = m_cyl * (h * h / 3.0 + 0.25 * r * r) + m_sph * (0.4 * r * r + h * h + 0.75 * h * r);
     Vec3::new(i_xz, i_y, i_xz)
 }
 
@@ -857,9 +865,10 @@ fn ccd_path_bounds(body: &RigidBody, start: Vec3) -> Option<Aabb> {
     count_ccd_work(|work| work.path_bounds += 1);
     let start = Wide::from(start);
     let end = Wide::from(body.position);
-    // Sphere CCD already sweeps its radius; boxes/capsules only test their
-    // center path. This query box deliberately does not expand that support.
-    let reach = match body.shape {
+    // An exact zero-height capsule is spherical and uses the existing
+    // sphere sweep. Boxes and positive-height capsules still test only
+    // their center path. Use the same geometry for the candidate bounds.
+    let reach = match collision::spherical_geometry(body.shape) {
         ColliderShape::Sphere { radius } if radius.is_finite() && radius > 0.0 => f64::from(radius),
         ColliderShape::Sphere { .. } => return None,
         _ => 0.0,
@@ -991,10 +1000,11 @@ impl PhysicsWorld {
     /// slide over edges between faces that share their corner positions. If an awake, free,
     /// non-sensor dynamic body's center travels at least its radius (sphere/capsule)
     /// or smallest half-extent (box), the step also tests
-    /// fast translation against fixed, solid mesh fronts: spheres sweep their full
-    /// radius (including exposed edges and corners); boxes and capsules test their
-    /// center path. It stops at the first crossing and hands contact response to
-    /// the usual solver. Sphere impacts retain the analytic finite-feature contact
+    /// fast translation against fixed, solid mesh fronts: spheres and exact
+    /// zero-height capsules sweep their full radius (including exposed edges
+    /// and corners); boxes and positive-height capsules test their center path.
+    /// It stops at the first crossing and hands contact response to the usual
+    /// solver. Spherical impacts retain the analytic finite-feature contact
     /// even if the rounded end pose misses it; approaching front-side initial
     /// overlaps can be resolved at time zero. Rotation-only hits, jointed bodies,
     /// moving meshes, other collider pairings and sensors still use discrete
@@ -1430,7 +1440,7 @@ impl PhysicsWorld {
                 continue;
             };
             let mut limit = length;
-            let radius = match body.shape {
+            let radius = match collision::spherical_geometry(body.shape) {
                 ColliderShape::Sphere { radius } => Some(radius),
                 _ => None,
             };
@@ -1455,8 +1465,9 @@ impl PhysicsWorld {
                 let Some(along) = inverse.rotate_vec3(direction) else {
                     continue;
                 };
-                // For boxes/capsules, or as overlap recovery when a sphere
-                // has no volume hit, retain the documented center-ray fallback.
+                // For boxes/positive-height capsules, or as overlap
+                // recovery when spherical geometry has no volume hit,
+                // retain the documented center-ray fallback.
                 if let Some(sweep) = radius.and_then(|r| mesh.sphere_hit(from, along, limit, r)) {
                     if (hit.is_none() || sweep.distance < limit)
                         && let Some(normal) = rotation.rotate_vec3(sweep.touch.normal)

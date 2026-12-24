@@ -376,8 +376,15 @@ keys. An existing transform clip's name is unchanged; the combined API takes the
 glTF animation name explicitly.
 
 Morph target names are exported as the conventional mesh-level `extras.targetNames` array.
-Unnamed slots are empty strings, which are read back as unnamed. All primitives of a node
-must agree on names for the same target index when both provide a name. This preserves editable
+Unnamed slots are empty strings, which are read back as unnamed. Morphed primitives of a node
+must agree on the nonzero target count and on names for the same target index when both provide
+a name. The importer also accepts meshes mixing a targetless primitive with morphed siblings,
+as described by Khronos' current specification source; the targetless primitive remains
+static and consumes no dummy morph streams or sample budget. For the published 2021 glTF
+2.0.1 specification, export conservatively writes the common target count using a shared
+implicitly zero POSITION accessor for any targetless siblings. This adds no BIN bytes and
+does not change the native mesh. Reimport of that legacy-compatible representation can
+expose explicit zero targets; its shape, animation and effective weights are unchanged. This preserves editable
 shape-key identity in Blender and other importers that recognize this convention; Blender's
 shape-key interface still only represents targets with POSITION changes.
 

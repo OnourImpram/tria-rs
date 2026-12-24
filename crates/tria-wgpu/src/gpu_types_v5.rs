@@ -93,7 +93,9 @@ pub struct DrawRecordV5 {
     pub normal: [[f32; 4]; 4],
     /// `[material_index, skin_offset, skin_count, morph_weight_offset]`.
     pub meta: [u32; 4],
-    /// `[morph_target_count, vertex_count, 0, 0]`.
+    /// `[morph_target_count, vertex_count, constant_mask_vertex_alpha, 0]`.
+    /// The mask flag is 0 or 1 (exact in both integer storage and Tier1
+    /// numeric f32 data textures); the original color is a vertex attribute.
     pub morph_meta: [u32; 4],
 }
 

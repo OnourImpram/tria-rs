@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Rounds 18–21: boundary-equivalent rendering and reliable interactive state
+- Preserve mathematically constant alpha through CPU clipping, triangle interpolation and texture sampling, plus the primary GPU mask threshold. A proven per-mesh flag and exact flat vertex alpha retain the 160-byte draw record across both tiers. No epsilon; genuine varying alpha and already-correct shadow/selection paths unchanged.
+- Treat absent joint or weight stream as rest geometry on GPU, matching the CPU renderer without retiring shared palettes; warm stream edits and reattachment retain correct color and culling.
+- Replace orbit controls transactionally, preserving pending motion, listeners and previous touch settings when configuration or listener installation fails. Reject NaN distance and styled material sentinel values before they can silently disable valid controls/styles; real null removal remains supported.
+- Observe the actual native WebGPU device-loss promise on canvas contexts without an optional configuration getter, using one temporary instance-scoped property and restoring its descriptor. No global hook; explicit error if native observation is impossible. Browser compatibility simulation is required before claiming runtime verification.
+- Normalize positive legacy GPU shadow requests below 16 to the existing physical minimum, keeping zero/off and explicit CSM intact.
+- Accept targetless sibling primitives when importing newer glTF specification-source semantics; preserve true static runtime geometry. Export published glTF 2.0.1-compatible shared implicit-zero accessors without BIN padding; reimport may expose explicit zero targets.
+- Release the SDK scratch image canvas after an image draw/read exception, preserving original errors and unmodified resource state; no claimed physical memory measurement.
+- Correct uniform capsule transverse inertia and the exact spherical limit. Zero-half-height capsules use existing precise sphere discrete geometry and full-radius fixed-mesh sweep, with bitwise paired contact controls; positive-height capsule/box center sweeps and discrete sensors are unchanged.
+
 ### Rounds 12–17 and R18 planar sensor control: cross-feature hardening and recovery
 - Keep precise ray parameters through nearest-hit selection and max-distance checks, and bound existing static-mesh CCD candidates by conservative swept bounds. A 131,072-candidate synthetic mesh audit reaches the same result after 128 narrow-phase probes; this is not a universal speedup or expanded CCD support.
 - Bound KTX2 mip allocation before inflating data, retain exact mixed Basis/PNG glTF interchange controls, and test truncation and mutation failure isolation. Document separate compressed manual GPU upload versus decoded texture paths.

@@ -728,6 +728,7 @@ export interface GpuRendererOptions {
   /**
    * Side of a shadow map over the whole scene that only the GPU draws, for scenes without
    * `enableCsm()`. Default 0, no such map: `enableCsm()` gives the same shadows as `render()`.
+   * Positive sizes below 16 use 16 texels, matching the physical GPU map.
    */
   shadowMapSize?: number;
   /** Bring a lost device back without being asked. Default true. */

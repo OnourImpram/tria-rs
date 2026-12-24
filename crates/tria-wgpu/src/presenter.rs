@@ -150,14 +150,29 @@ impl<'window> Presenter<'window> {
             return Ok(());
         }
         check_extent(self.renderer.device(), width, height)?;
+        // Only the first actual WebGPU configuration needs a device-loss
+        // observer. A staged zero-size replacement returns above, before any
+        // configuration or context-method changes can affect the current owner.
+        #[cfg(target_arch = "wasm32")]
+        let observation = self
+            .pending_context
+            .as_ref()
+            .filter(|context| !canvas_loss::has_configuration_getter(context))
+            .map(canvas_loss::ConfigureObservation::install)
+            .transpose()?;
         self.config.width = width;
         self.config.height = height;
         self.surface.configure(self.renderer.device(), &self.config);
-        self.renderer.check_errors()?;
         #[cfg(target_arch = "wasm32")]
-        if let Some(context) = self.pending_context.take() {
-            self.renderer.watch_canvas(context);
+        if let Some(context) = self.pending_context.as_ref() {
+            if let Some(observation) = observation {
+                self.renderer.watch_webgpu_loss(observation.finish()?);
+            } else {
+                self.renderer.watch_canvas(context)?;
+            }
+            self.pending_context = None;
         }
+        self.renderer.check_errors()?;
         self.suspended = false;
         Ok(())
     }
@@ -216,5 +231,152 @@ fn preferred_canvas_format() -> Option<TextureFormat> {
         "rgba8unorm" => Some(TextureFormat::Rgba8Unorm),
         "bgra8unorm" => Some(TextureFormat::Bgra8Unorm),
         _ => None,
+    }
+}
+
+/// Some WebGPU canvases do not expose `getConfiguration()`. wgpu 24 does not
+/// expose its native WebGPU device handle and its browser loss callback does
+/// not retain the JS closure. Observe the configuration we actually pass to
+/// the native context instead, without touching a prototype or another canvas.
+#[cfg(target_arch = "wasm32")]
+mod canvas_loss {
+    use std::{
+        cell::{Cell, RefCell},
+        rc::Rc,
+    };
+    use wasm_bindgen::{JsCast, JsValue, closure::Closure};
+    use web_sys::js_sys::{Function, Object, Promise, Reflect};
+
+    use crate::{GpuError, gpu::webgpu_loss_promise};
+
+    fn error(reason: &str) -> GpuError {
+        GpuError::Backend(format!("could not observe WebGPU device loss: {reason}"))
+    }
+
+    pub fn has_configuration_getter(context: &Object) -> bool {
+        Reflect::get(context, &JsValue::from_str("getConfiguration"))
+            .is_ok_and(|method| method.is_function())
+    }
+
+    fn restore_method(context: &Object, previous: &JsValue) -> bool {
+        let key = JsValue::from_str("configure");
+        if previous.is_undefined() {
+            Reflect::delete_property(context, &key).unwrap_or(false)
+        } else if let Some(descriptor) = previous.dyn_ref::<Object>() {
+            Reflect::define_property(context, &key, descriptor).unwrap_or(false)
+        } else {
+            false
+        }
+    }
+
+    type ConfigureCallback = Closure<dyn FnMut(JsValue) -> Result<JsValue, JsValue>>;
+
+    /// A one-call observer installed on the actual context instance. Its
+    /// callback removes itself BEFORE delegating to the original native
+    /// method, including when that method throws. The guard also restores the
+    /// descriptor if configure never enters the wrapper.
+    pub(super) struct ConfigureObservation {
+        context: Object,
+        previous: JsValue,
+        restored: Rc<Cell<bool>>,
+        active: Rc<Cell<bool>>,
+        loss: Rc<RefCell<Option<Promise>>>,
+        callback: Option<ConfigureCallback>,
+    }
+
+    impl ConfigureObservation {
+        pub fn install(context: &Object) -> Result<Self, GpuError> {
+            let key = JsValue::from_str("configure");
+            let original = Reflect::get(context, &key)
+                .ok()
+                .and_then(|method| method.dyn_into::<Function>().ok())
+                .ok_or_else(|| error("canvas configure method is unavailable"))?;
+            let previous = Reflect::get_own_property_descriptor(context, &key)
+                .map_err(|_| error("cannot read canvas configure descriptor"))?;
+            let restored = Rc::new(Cell::new(false));
+            let active = Rc::new(Cell::new(true));
+            let loss = Rc::new(RefCell::new(None));
+            let callback: ConfigureCallback = {
+                let context = context.clone();
+                let previous = previous.clone();
+                let restored = restored.clone();
+                let active = active.clone();
+                let loss = loss.clone();
+                Closure::wrap(Box::new(
+                    move |config: JsValue| -> Result<JsValue, JsValue> {
+                        let observing = active.replace(false);
+                        // A synchronous native configure call can throw; restore
+                        // the original method before entering it, not afterward.
+                        if observing && !restored.get() {
+                            restored.set(restore_method(&context, &previous));
+                        }
+                        let result = original.call1(&context, &config)?;
+                        if observing {
+                            *loss.borrow_mut() = webgpu_loss_promise(&config);
+                        }
+                        Ok(result)
+                    },
+                ))
+            };
+            let replacement = Object::new();
+            let set = |name: &str, value: &JsValue| {
+                Reflect::set(&replacement, &JsValue::from_str(name), value).unwrap_or(false)
+            };
+            if !set("value", callback.as_ref()) {
+                return Err(error("cannot build canvas configure observer"));
+            }
+            if previous.is_undefined()
+                && (!set("configurable", &JsValue::TRUE) || !set("writable", &JsValue::TRUE))
+            {
+                return Err(error("cannot build temporary configure descriptor"));
+            }
+            // For a pre-existing own method, unspecified descriptor flags are
+            // preserved. A non-writable, non-configurable method or a context
+            // that cannot accept the property fails explicitly before configure.
+            if !Reflect::define_property(context, &key, &replacement).unwrap_or(false) {
+                return Err(error("canvas configure method cannot be observed"));
+            }
+            Ok(Self {
+                context: context.clone(),
+                previous,
+                restored,
+                active,
+                loss,
+                callback: Some(callback),
+            })
+        }
+
+        fn restore(&self) -> bool {
+            if !self.restored.get() {
+                self.restored
+                    .set(restore_method(&self.context, &self.previous));
+            }
+            self.restored.get()
+        }
+
+        pub fn finish(self) -> Result<Promise, GpuError> {
+            self.active.set(false);
+            if !self.restore() {
+                return Err(error("cannot restore canvas configure descriptor"));
+            }
+            let loss = self.loss.borrow_mut().take();
+            loss.ok_or_else(|| error("native configure did not expose a device loss promise"))
+        }
+    }
+
+    impl Drop for ConfigureObservation {
+        fn drop(&mut self) {
+            self.active.set(false);
+            if !self.restore()
+                && let Some(callback) = self.callback.take()
+            {
+                // An unusual application-owned context descriptor could be
+                // changed synchronously while configuring. If JS refuses to
+                // restore it, the renderer fails explicitly; do not leave it
+                // referring to a dropped Wasm closure. The disarmed callback
+                // only delegates to the original method in that failure case.
+                callback.forget();
+            }
+        }
     }
 }

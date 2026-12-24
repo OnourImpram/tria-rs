@@ -2115,3 +2115,20 @@ fn checked_sdk_primitive_bodies_keep_static_and_representable_mass_behavior() {
         }
     }
 }
+
+#[test]
+fn orbit_nan_maximum_rejects_without_replacing_pending_native_motion() {
+    let mut e = engine();
+    e.start_controls(0., 0., false, 0.001, f32::INFINITY, -FRAC_PI_2, FRAC_PI_2)
+        .unwrap();
+    let before = e.camera_values();
+    e.rotate_controls(20., 5., 100.).unwrap();
+    let error = e
+        .start_controls(0., 0., false, 0.001, f32::NAN, -FRAC_PI_2, FRAC_PI_2)
+        .unwrap_err();
+    assert!(error.0.contains("maxDistance"));
+    assert!(e.camera_controls_active());
+    assert_eq!(e.camera_values(), before);
+    assert!(e.update(1. / 60.).unwrap());
+    assert_ne!(e.camera_values(), before);
+}

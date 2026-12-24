@@ -1,0 +1,70 @@
+✖ CPU: exact zero-height capsule matches spherical fixed-front mesh sweep (13.193742ms)
+✖ GPU module: exact zero-height capsule matches spherical fixed-front mesh sweep (10.882795ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 405.865203
+
+✖ failing tests:
+
+test at packages/tria-web/test/r20-spherical-capsule-sdk.test.mjs:31:3
+✖ CPU: exact zero-height capsule matches spherical fixed-front mesh sweep (13.193742ms)
+  AssertionError [ERR_ASSERTION]: zero-height capsule matches sphere at exposed edge
+  + actual - expected
+
+    {
+      position: [
+  +     -0.05999999865889549,
+  +     -0.4279751777648926,
+  -     -0.058799996972084045,
+  -     0.07840000092983246,
+        0
+      ],
+      rotation: [
+        0,
+        0,
+
+      at TestContext.<anonymous> (file:///build/tria-r18-finalprobe/packages/tria-web/test/r20-spherical-capsule-sdk.test.mjs:40:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { position: [ -0.05999999865889549, -0.4279751777648926, 0 ], rotation: [ 0, 0, 0, 1 ], scale: [ 1, 1, 1 ] },
+    expected: { position: [ -0.058799996972084045, 0.07840000092983246, 0 ], rotation: [ 0, 0, 0, 1 ], scale: [ 1, 1, 1 ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r20-spherical-capsule-sdk.test.mjs:31:3
+✖ GPU module: exact zero-height capsule matches spherical fixed-front mesh sweep (10.882795ms)
+  AssertionError [ERR_ASSERTION]: zero-height capsule matches sphere at exposed edge
+  + actual - expected
+
+    {
+      position: [
+  +     -0.05999999865889549,
+  +     -0.4279751777648926,
+  -     -0.058799996972084045,
+  -     0.07840000092983246,
+        0
+      ],
+      rotation: [
+        0,
+        0,
+
+      at TestContext.<anonymous> (file:///build/tria-r18-finalprobe/packages/tria-web/test/r20-spherical-capsule-sdk.test.mjs:40:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { position: [ -0.05999999865889549, -0.4279751777648926, 0 ], rotation: [ 0, 0, 0, 1 ], scale: [ 1, 1, 1 ] },
+    expected: { position: [ -0.058799996972084045, 0.07840000092983246, 0 ], rotation: [ 0, 0, 0, 1 ], scale: [ 1, 1, 1 ] },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

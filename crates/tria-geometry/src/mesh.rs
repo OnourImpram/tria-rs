@@ -77,6 +77,9 @@ pub struct MeshData {
     // Authored UV0 retained when the primary sampling coordinates are UV1.
     source_uv0: Option<Vec<[f32; 2]>>,
     colors: Option<Vec<[f32; 4]>>,
+    // Absent COLOR_0 defaults to white; otherwise all alpha bits must agree.
+    // Cache this at ingestion so GPU mask preparation need not scan vertices.
+    constant_vertex_alpha: bool,
     joints: Option<Vec<[u16; 4]>>,
     weights: Option<Vec<[f32; 4]>>,
     // Sorted unique raw indices of actual nonzero normalized influences;
@@ -259,6 +262,7 @@ impl MeshData {
             uv1: None,
             source_uv0: None,
             colors: None,
+            constant_vertex_alpha: true,
             joints: None,
             weights: None,
             active_skin_joints: Vec::new(),
@@ -375,7 +379,14 @@ impl MeshData {
         if let Some(ref stream) = colors {
             validate_f32_stream(self.vertices.len(), stream)?;
         }
+        let constant_vertex_alpha = colors.as_deref().is_none_or(|stream| {
+            stream.first().is_none_or(|first| {
+                let alpha = first[3].to_bits();
+                stream.iter().all(|c| c[3].to_bits() == alpha)
+            })
+        });
         self.colors = colors;
+        self.constant_vertex_alpha = constant_vertex_alpha;
         Ok(())
     }
 
@@ -534,6 +545,15 @@ impl MeshData {
     #[must_use]
     pub fn colors(&self) -> Option<&[[f32; 4]]> {
         self.colors.as_deref()
+    }
+
+    /// True for the absent color stream (opaque white default), or when all
+    /// authored vertex alpha components are bit-identical. RGB may vary.
+    /// Cached with the validated color stream; suitable for an exact constant
+    /// mask threshold without per-frame vertex scans or interpolation drift.
+    #[must_use]
+    pub const fn has_constant_vertex_alpha(&self) -> bool {
+        self.constant_vertex_alpha
     }
 
     /// Optional per-vertex skinning joint indices (`JOINTS_0`).

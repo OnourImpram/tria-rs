@@ -95,6 +95,7 @@ export class GpuRenderer {
    *
    * If WebGPU is not usable the canvas is untouched, so the same one can be opened
    * with WebGL2. `shadow_size` 0 draws no shadow for scenes without cascades.
+   * Positive `shadow_size` values below 16 use 16 texels.
    */
   static create(canvas: HTMLCanvasElement | OffscreenCanvas, backend: string, width: number, height: number, sample_count: number, shadow_size: number): Promise<GpuRenderer>;
   /**
@@ -810,11 +811,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2828: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2819: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1952: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1864: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8385: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1645: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1553: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2853: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2844: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1976: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_1888: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8410: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

@@ -161,7 +161,24 @@ jobs:
           echo "Software Vulkan ICD: $icd"
           export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
           node scripts/verify-web-sdk-contracts.cjs 2>&1 | tee dist/web-sdk-contracts.log
-          node scripts/verify-web-sdk-features.cjs 2>&1 | tee dist/web-sdk-features.log
+          # The existing lifecycle/contract probes passed headless. The WebGPU
+          # feature probe tests exact composited pixels and must use the same
+          # full headed profile as the now-proven Studio presentation gate.
+          gpu=0
+          (
+            export TRIA_SDK_FEATURE_BACKEND=webgpu TRIA_SDK_FEATURE_WEBGPU_PROFILE=software-vulkan-headful
+            export TRIA_EXPECT_BACKEND=WebGPU TRIA_VULKAN_ICD="$icd"
+            export TRIA_SDK_FEATURE_EVIDENCE_DIR=dist/web-sdk-feature-pixels
+            unset CHROME_BIN
+            xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/verify-web-sdk-features.cjs
+          ) 2>&1 | tee dist/web-sdk-features-webgpu.log || gpu=$?
+          # Preserve the previously successful WebGL2 path (outer shell's
+          # existing Chromium binary/flags). Both feature invocations are required.
+          gl=0
+          TRIA_SDK_FEATURE_BACKEND=webgl2 TRIA_SDK_FEATURE_EVIDENCE_DIR=dist/web-sdk-feature-pixels node scripts/verify-web-sdk-features.cjs 2>&1 | tee dist/web-sdk-features-webgl2.log || gl=$?
+          cat dist/web-sdk-features-webgpu.log dist/web-sdk-features-webgl2.log > dist/web-sdk-features.log
+          printf '{"webgpu_exit":%d,"webgl2_exit":%d}\n' "$gpu" "$gl" > dist/web-sdk-feature-status.json
+          if ((gpu != 0 || gl != 0)); then exit 1; fi
       - name: Web package draws on a canvas with WebGPU (headful Xvfb software Vulkan)
         env:
           TRIA_WEB_BACKEND: webgpu

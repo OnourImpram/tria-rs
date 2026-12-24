@@ -2,6 +2,8 @@
 const { chromium } = require("playwright");
 const { createServer } = require("node:http");
 const { readFile } = require("node:fs/promises");
+const { mkdirSync } = require("node:fs");
+const {sdkFeatureBackends,sdkFeatureLaunchOptions}=require("./browser-launch.cjs");
 const { resolve, extname, sep } = require("node:path");
 // Build dist first. The optional override serves another locally built SDK read-only.
 const root = resolve(process.env.TRIA_PACKAGE_DIR || resolve(__dirname, "../packages/tria-web"));
@@ -82,8 +84,8 @@ async function setup({ backend, controlOnly }) {
   return samples;
 }
 
-async function readPixels(page, coords) {
-  const png = await page.locator("canvas").screenshot();
+async function readPixels(page, coords, outputPath) {
+  const png = await page.locator("canvas").screenshot(outputPath ? {path:outputPath} : {});
   return page.evaluate(async ({ png, coords }) => {
     const bytes = Uint8Array.from(atob(png), c => c.charCodeAt(0));
     const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
@@ -97,6 +99,10 @@ async function readPixels(page, coords) {
 const near = (got, exp, tolerance = 5) => got.every((v, i) => Math.abs(v - exp[i]) <= tolerance);
 function check(ok, msg) { if (!ok) throw Error(msg); }
 async function main() {
+  const launches=sdkFeatureBackends(process.env.TRIA_SDK_FEATURE_BACKEND)
+    .map(backend=>({backend,...sdkFeatureLaunchOptions(backend,process.platform,process.env)}));
+  const evidence=process.env.TRIA_SDK_FEATURE_EVIDENCE_DIR;
+  if(evidence)mkdirSync(evidence,{recursive:true});
   const server = createServer(async (req, res) => {
     const pathname = new URL(req.url, "http://localhost").pathname;
     if (pathname === "/") return res.writeHead(200, { "Content-Type": "text/html" })
@@ -109,17 +115,11 @@ async function main() {
     } catch { res.destroy(); }
   });
   await new Promise((r, fail) => { server.once("error", fail); server.listen(0, "127.0.0.1", r); });
-  const profiles = {
-    webgpu: ["--use-angle=vulkan", "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--disable-vulkan-surface"],
-    webgl2: ["--ignore-gpu-blocklist", "--use-gl=angle", "--use-angle=swiftshader"],
-  };
   try {
-    for (const [backend, flags] of Object.entries(profiles)) {
-      const browser = await chromium.launch({
-        executablePath: process.env.CHROME_BIN || undefined,
-        args: ["--enable-unsafe-webgpu", "--enable-unsafe-swiftshader", ...flags],
-      });
-      const findings = { backend, browser: browser.version(), stages: [] };
+    for(const {backend,profile,mode,options} of launches){
+      const browser=await chromium.launch(options);
+      const findings={backend,browser:browser.version(),profile,mode,headless:options.headless,
+        flags:options.args,stages:[]};
       try {
         const page = await browser.newPage({ viewport: { width: 100, height: 100 }, deviceScaleFactor: 1 });
         const errors = [];
@@ -131,7 +131,7 @@ async function main() {
           const pick = await page.evaluate(stage => fixture.apply(stage), stage);
           const stats = await page.evaluate(() => fixture.draw());
           const coords = stage === "line" || stage === "sprite" ? [[32,32],[32,15]] : controlOnly ? samples.slice(0,1) : samples;
-          const rgba = await readPixels(page, coords);
+          const rgba = await readPixels(page, coords, evidence ? resolve(evidence,backend+"-"+stage+".png") : undefined);
           findings.stages.push({ stage, stats, coords, rgba, pick });
           if (stage === "line" || stage === "sprite") {
             check(near(rgba[0],stage==="line"?[255,0,0,255]:[0,255,0,255]), "flat primitive color mismatch " + rgba);

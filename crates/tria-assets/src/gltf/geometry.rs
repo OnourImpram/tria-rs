@@ -15,12 +15,17 @@ pub(super) fn load(
     let mut more_joints = false;
     for mesh in &doc.meshes {
         let mut primitives = Vec::new();
+        if mesh.primitives.is_empty() {
+            return Err(AssetError::Invalid("mesh missing primitives"));
+        }
+        // A mesh may contain both static and morphed material primitives.
+        // Only primitives which actually declare morph targets contribute
+        // to the mesh-wide count; do not allocate empty streams for others.
         let targets = mesh
             .primitives
-            .first()
-            .ok_or(AssetError::Invalid("mesh missing primitives"))?
-            .targets
-            .len();
+            .iter()
+            .find(|primitive| !primitive.targets.is_empty())
+            .map_or(0, |primitive| primitive.targets.len());
         let weights = if mesh.weights.is_empty() {
             vec![0.; targets]
         } else if mesh.weights.len() == targets && mesh.weights.iter().all(|w| w.is_finite()) {
@@ -32,7 +37,7 @@ pub(super) fn load(
             if p.material.is_some_and(|m| m >= asset.materials.len()) {
                 return Err(AssetError::Invalid("primitive material index"));
             }
-            if p.targets.len() != targets {
+            if !p.targets.is_empty() && p.targets.len() != targets {
                 return Err(AssetError::Invalid("inconsistent morph target count"));
             }
             more_joints |= p.attributes.contains_key("JOINTS_1");
@@ -395,8 +400,10 @@ pub(super) fn flat(vertices: &mut [Vertex]) {
 }
 
 impl Primitive {
-    /// Apply finite, unrestricted local-space morph weights. This preserves
-    /// the original mesh and recomputes bounds and unit normals. Tangent XYZ
+    /// Apply finite, unrestricted local-space morph weights, one per target
+    /// of this primitive. A targetless primitive has no offsets; use its
+    /// mesh directly even when the enclosing mesh defines default weights.
+    /// This preserves the original mesh and recomputes bounds and unit normals. Tangent XYZ
     /// receives the weighted local deltas, preserving its handedness. Topology,
     /// colors and the second UV set stay as they are. The output is a baked pose:
     /// it carries no morph targets, so rendering will not apply them again.

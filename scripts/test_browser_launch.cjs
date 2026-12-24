@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {browserLaunchOptions,VULKAN_HEADLESS,VULKAN_HEADFUL}=require('./browser-launch.cjs');
+const {browserLaunchOptions,VULKAN_HEADLESS,VULKAN_HEADFUL,sdkFeatureBackends,sdkFeatureLaunchOptions}=require('./browser-launch.cjs');
 const base={TRIA_CHROMIUM_PROFILE:'software-vulkan-headful',TRIA_VULKAN_ICD:'/fixture/lavapipe.json',
   TRIA_EXPECT_BACKEND:'WebGPU',DISPLAY:':99'};
 const choose=(name='chromium',platform='linux',env=base,isFile=()=>true)=>browserLaunchOptions(name,platform,env,isFile);
@@ -57,4 +57,45 @@ test('both hosted headed steps clear any inherited CHROME_BIN before launching',
     const invoke=step.search(/^\s+xvfb-run\s/m);
     assert(clear>=0&&invoke>clear,'Headed CI must clear the ambient browser binary before Xvfb launches');
   }
+});
+
+test('SDK feature selection defaults to both exact legacy backend launches',()=>{
+  assert.deepEqual(sdkFeatureBackends(undefined),['webgpu','webgl2']);
+  assert.deepEqual(sdkFeatureBackends('webgpu'),['webgpu']);
+  assert.deepEqual(sdkFeatureBackends('webgl2'),['webgl2']);
+  for(const invalid of ['', 'auto', 'WebGPU', 'none'])assert.throws(()=>sdkFeatureBackends(invalid),/Invalid TRIA_SDK_FEATURE_BACKEND/);
+  const env={CHROME_BIN:'/ambient-chrome',TRIA_CHROMIUM_PROFILE:'software-vulkan'};
+  const gpu=sdkFeatureLaunchOptions('webgpu','linux',env);
+  const gl=sdkFeatureLaunchOptions('webgl2','linux',env);
+  assert.deepEqual(gpu.options.args,VULKAN_HEADLESS);
+  assert.deepEqual(gl.options.args,['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--use-gl=angle','--use-angle=swiftshader']);
+  for(const launch of [gpu,gl]){
+    assert.equal(launch.options.executablePath,env.CHROME_BIN);
+    assert.equal(launch.options.headless,true);
+  }
+});
+test('SDK explicit headed WebGPU reuses exact proven presentation profile',()=>{
+  const env={...base,TRIA_SDK_FEATURE_BACKEND:'webgpu',TRIA_SDK_FEATURE_WEBGPU_PROFILE:'software-vulkan-headful'};
+  const launch=sdkFeatureLaunchOptions('webgpu','linux',env,()=>true);
+  assert.equal(launch.mode,'headful-x11');
+  assert.equal(launch.options.headless,false);
+  assert.deepEqual(launch.options.args,VULKAN_HEADFUL);
+  assert.equal(launch.options.env.VK_ICD_FILENAMES,base.TRIA_VULKAN_ICD);
+  assert.throws(()=>sdkFeatureLaunchOptions('webgpu','linux',{...env,CHROME_BIN:'/ambient'},()=>true),/unset CHROME_BIN/);
+  assert.throws(()=>sdkFeatureLaunchOptions('webgl2','linux',{...env,TRIA_SDK_FEATURE_BACKEND:'webgl2'},()=>true),/explicit TRIA_SDK_FEATURE_BACKEND=webgpu/);
+  assert.throws(()=>sdkFeatureLaunchOptions('webgpu','linux',{...env,TRIA_SDK_FEATURE_BACKEND:undefined},()=>true),/explicit TRIA_SDK_FEATURE_BACKEND=webgpu/);
+});
+test('hosted SDK feature step executes both required explicit backend paths',()=>{
+  const workflow=require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../.github/workflows/ci.yml'),'utf8');
+  const step=workflow.split(/\r?\n      - (?=name:|run:|uses:|id:|shell:)/)
+    .find(s=>s.includes('Browser SDK runtime contracts and picking'));
+  assert(step);
+  const contract=step.indexOf('node scripts/verify-web-sdk-contracts.cjs');
+  const gpu=step.indexOf('TRIA_SDK_FEATURE_BACKEND=webgpu TRIA_SDK_FEATURE_WEBGPU_PROFILE=software-vulkan-headful');
+  const clear=step.indexOf('unset CHROME_BIN');
+  const headed=step.search(/xvfb-run[^\n]+node scripts\/verify-web-sdk-features\.cjs/);
+  const gl=step.search(/TRIA_SDK_FEATURE_BACKEND=webgl2[^\n]+node scripts\/verify-web-sdk-features\.cjs/);
+  assert(contract>=0&&gpu>contract&&clear>gpu&&headed>clear&&gl>headed);
+  assert(step.includes('TRIA_EXPECT_BACKEND=WebGPU TRIA_VULKAN_ICD="$icd"'));
+  assert(step.includes('|| gpu=$?')&&step.includes('|| gl=$?')&&step.includes('if ((gpu != 0 || gl != 0)); then exit 1; fi'));
 });

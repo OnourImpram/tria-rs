@@ -1,0 +1,2 @@
+{"kind":"CPU","error":"distance limits are 5 and 1, expected 0 < minDistance <= maxDistance","active":true,"updated":true,"before":[0,0,4],"after":[-0.4010983109474182,0.10046462714672089,3.9785709381103516]}
+{"kind":"GPU","error":"distance limits are 5 and 1, expected 0 < minDistance <= maxDistance","active":true,"updated":true,"before":[0,0,4],"after":[-0.4010983109474182,0.10046462714672089,3.9785709381103516]}

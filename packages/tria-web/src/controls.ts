@@ -20,6 +20,10 @@ const LINE = 16;
 /** Zoom of one wheel step of 100 pixels is about 5 %. */
 const WHEEL_SPEED = 0.0005;
 
+// The native engine has one pointer controller. Keep its DOM owner private so
+// replacing a controller cannot let a stale wrapper stop the new native one.
+const orbitOwners = new WeakMap<RawEngine, OrbitControls>();
+
 /** Mouse, pen and touch control of a camera. Made by `engine.camera.orbit(element)`. */
 export class OrbitControls implements Disposable {
   /** Element that takes the events. */
@@ -34,12 +38,13 @@ export class OrbitControls implements Disposable {
 
   constructor(raw: RawEngine, element: HTMLElement, options: OrbitOptions) {
     checkOptions("orbit", options, ORBIT_KEYS);
-    if (typeof element?.addEventListener !== "function") {
+    if (typeof element?.addEventListener !== "function" || typeof element.removeEventListener !== "function" ||
+        !element.style) {
       throw new TypeError("`element` is not an element of the page");
     }
     const number = (name: keyof OrbitOptions, fallback: number): number =>
       checkNumber(name, (options[name] as number | undefined) ?? fallback);
-    raw.start_controls(
+    const settings = [
       number("smoothing", 0.08),
       number("autoRotate", 0),
       options.pan === "ground",
@@ -47,13 +52,33 @@ export class OrbitControls implements Disposable {
       number("maxDistance", Infinity),
       number("minElevation", -Math.PI / 2),
       number("maxElevation", Math.PI / 2),
-    );
+    ] as const;
     this.#raw = raw;
     this.#options = options;
     this.element = element;
-    // Otherwise a finger scrolls the page and the browser takes the pointer away.
-    this.#touchAction = element.style.touchAction;
-    element.style.touchAction = "none";
+    const previous = orbitOwners.get(raw);
+    const shownTouchAction = element.style.touchAction;
+    // When reusing the same element, inherit its pre-orbit style rather than
+    // remembering the old controller's temporary "none".
+    this.#touchAction = previous && previous.element === element ? previous.#touchAction : shownTouchAction;
+    try {
+      // Otherwise a finger scrolls the page and the browser takes the pointer away.
+      element.style.touchAction = "none";
+      this.#listen();
+      // Native start validates before replacing its current pointer state.
+      // Leave the earlier DOM owner in place until this has succeeded, too.
+      raw.start_controls(...settings);
+    } catch (error) {
+      this.#unlisten();
+      element.style.touchAction = shownTouchAction;
+      throw error;
+    }
+    if (previous) previous.#detach(previous.element !== element);
+    orbitOwners.set(raw, this);
+  }
+
+  #listen(): void {
+    const { element } = this;
     element.addEventListener("pointerdown", this.#down);
     element.addEventListener("pointermove", this.#move);
     element.addEventListener("pointerup", this.#up);
@@ -63,12 +88,8 @@ export class OrbitControls implements Disposable {
     element.addEventListener("contextmenu", this.#menu);
   }
 
-  /** Lets go of the element. The camera stays where it is. */
-  dispose(): void {
-    if (this.#disposed) return;
-    this.#disposed = true;
+  #unlisten(): void {
     const { element } = this;
-    element.style.touchAction = this.#touchAction;
     element.removeEventListener("pointerdown", this.#down);
     element.removeEventListener("pointermove", this.#move);
     element.removeEventListener("pointerup", this.#up);
@@ -76,8 +97,24 @@ export class OrbitControls implements Disposable {
     element.removeEventListener("lostpointercapture", this.#up);
     element.removeEventListener("wheel", this.#wheel);
     element.removeEventListener("contextmenu", this.#menu);
+  }
+
+  #detach(restoreStyle: boolean): void {
+    if (this.#disposed) return;
+    this.#disposed = true;
+    this.#unlisten();
     this.#pointers.clear();
-    this.#raw.stop_controls();
+    if (restoreStyle) this.element.style.touchAction = this.#touchAction;
+  }
+
+  /** Lets go of the element. The camera stays where it is. */
+  dispose(): void {
+    if (this.#disposed) return;
+    this.#detach(true);
+    if (orbitOwners.get(this.#raw) === this) {
+      orbitOwners.delete(this.#raw);
+      this.#raw.stop_controls();
+    }
   }
 
   /** Same as {@link dispose}, for `using`. */

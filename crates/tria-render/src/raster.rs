@@ -33,13 +33,19 @@ struct Corner {
 
 impl Corner {
     fn mix(self, b: Self, t: f32) -> Self {
+        // A constant alpha must remain exact through clipping, including
+        // fractional values later tested at an equal mask cutoff.
+        let mut color = std::array::from_fn(|i| self.color[i] * (1. - t) + b.color[i] * t);
+        if self.color[3] == b.color[3] {
+            color[3] = self.color[3];
+        }
         Self {
             clip: std::array::from_fn(|i| self.clip[i] * (1. - t) + b.clip[i] * t),
             world: self.world.lerp(b.world, t),
             normal: self.normal.lerp(b.normal, t),
             tangent: std::array::from_fn(|i| self.tangent[i] * (1. - t) + b.tangent[i] * t),
             uv: std::array::from_fn(|i| self.uv[i] * (1. - t) + b.uv[i] * t),
-            color: std::array::from_fn(|i| self.color[i] * (1. - t) + b.color[i] * t),
+            color,
         }
     }
     fn distances(self) -> [f32; 6] {
@@ -2374,6 +2380,11 @@ impl Band<'_> {
         let step = pairs.map(|(a, b)| (a[1] - b[1]) * SUBPIXEL);
         let iw = tri.map(|v| 1.0 / v.clip[3]);
         let depth_plane = RasterDepth::new(tri.map(|v| v.clip), area);
+        // Normalizing the three perspective weights independently need not
+        // produce an f32 sum of exactly one. Preserve a constant alpha
+        // without changing RGB, UVs or the interpolation of varying alpha.
+        let [alpha0, alpha1, alpha2] = tri.map(|v| v.color[3]);
+        let constant_alpha = (alpha0 == alpha1 && alpha1 == alpha2).then_some(alpha0);
         let center = |pixel: usize| pixel as i64 * SUBPIXEL + SUBPIXEL / 2;
         for y in rows {
             let first = [center(columns.start), center(y)];
@@ -2412,9 +2423,12 @@ impl Band<'_> {
                 });
                 let uv =
                     std::array::from_fn(|k| tri[0].uv[k] * a + tri[1].uv[k] * b + tri[2].uv[k] * c);
-                let vcol = std::array::from_fn(|k| {
+                let mut vcol = std::array::from_fn(|k| {
                     tri[0].color[k] * a + tri[1].color[k] * b + tri[2].color[k] * c
                 });
+                if let Some(alpha) = constant_alpha {
+                    vcol[3] = alpha;
+                }
                 let color = if flat {
                     flat_color(&draw.material, uv, vcol)
                 } else {

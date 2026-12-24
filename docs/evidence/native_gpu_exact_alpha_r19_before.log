@@ -1,0 +1,125 @@
+a8dac9f2b2728b7ad31c083a045b58366fdc3753
+ .../tests/r18_unpaired_skin_streams_gpu.rs         | 231 +++++++++++++
+ crates/tria-wgpu/tests/r19_exact_alpha_gpu.rs      | 371 +++++++++++++++++++++
+ 2 files changed, 602 insertions(+)
+   Compiling tria-wgpu v1.0.0 (/build/tria-r19-alpha-fixture/crates/tria-wgpu)
+    Finished `test` profile [unoptimized] target(s) in 1.42s
+     Running tests/r19_exact_alpha_gpu.rs (/build/tria-target-gpuint/debug/build/tria-wgpu/e67b02b192706b44/out/r19_exact_alpha_gpu-e67b02b192706b44)
+
+running 2 tests
+test exact_constant_alpha_in_gpu_color_shadow_and_selection_passes ... Vulkan · 1× shadow+selection vertex_alpha=false: lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · 1× shadow+selection vertex_alpha=true: lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · Tier1 shadow+selection vertex_alpha=false: lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+Vulkan · Tier1 shadow+selection vertex_alpha=true: lit/shade=194/67; outlines=352; equal differs=0, next_up leaks=0
+ok
+test exact_constant_alpha_mask_threshold_with_varying_controls ... Vulkan · 1× default vertex and texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0
+Vulkan · 1× factor alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0
+Vulkan · 1× explicit vertex alpha one, tilted=false alpha=1.0: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0
+Vulkan · 1× constant vertex alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0
+Vulkan · 1× opaque texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0
+Vulkan · 1× opaque texture with half factor, tilted=false alpha=0.5: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0
+Vulkan · 1× constant RGBA8 alpha 128, tilted=false alpha=0.5019608: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0
+Vulkan · 1× default vertex and texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0
+Vulkan · 1× factor alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0
+Vulkan · 1× explicit vertex alpha one, tilted=true alpha=1.0: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0
+Vulkan · 1× constant vertex alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0
+Vulkan · 1× opaque texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0
+Vulkan · 1× opaque texture with half factor, tilted=true alpha=0.5: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0
+Vulkan · 1× constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0
+Vulkan · 1× styled line alpha corners not exact: 0/6
+Vulkan · 1× clipped styled line vertex half alpha=0.5: covered lower/equal/above=2349/2349/0; equal differs=0, next_up leaks=0
+Vulkan · 1× varying texture=false: low/mid/high coverage 13824/6912/0
+Vulkan · 1× varying texture=true: low/mid/high coverage 13824/6912/0
+Vulkan · 4× MSAA default vertex and texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2660/2508/0; equal differs=152, next_up leaks=0
+Vulkan · 4× MSAA factor alpha half, tilted=false alpha=0.5: covered lower/equal/above=2660/2508/0; equal differs=152, next_up leaks=0
+Vulkan · 4× MSAA explicit vertex alpha one, tilted=false alpha=1.0: covered lower/equal/above=2660/2508/0; equal differs=152, next_up leaks=0
+Vulkan · 4× MSAA constant vertex alpha half, tilted=false alpha=0.5: covered lower/equal/above=2660/2508/0; equal differs=152, next_up leaks=0
+Vulkan · 4× MSAA opaque texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2660/2508/0; equal differs=152, next_up leaks=0
+Vulkan · 4× MSAA opaque texture with half factor, tilted=false alpha=0.5: covered lower/equal/above=2660/2508/0; equal differs=152, next_up leaks=0
+Vulkan · 4× MSAA constant RGBA8 alpha 128, tilted=false alpha=0.5019608: covered lower/equal/above=2660/2508/0; equal differs=152, next_up leaks=0
+Vulkan · 4× MSAA default vertex and texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1291/1073/0; equal differs=218, next_up leaks=0
+Vulkan · 4× MSAA factor alpha half, tilted=true alpha=0.5: covered lower/equal/above=1291/1073/0; equal differs=218, next_up leaks=0
+Vulkan · 4× MSAA explicit vertex alpha one, tilted=true alpha=1.0: covered lower/equal/above=1291/1073/0; equal differs=218, next_up leaks=0
+Vulkan · 4× MSAA constant vertex alpha half, tilted=true alpha=0.5: covered lower/equal/above=1291/1073/0; equal differs=218, next_up leaks=0
+Vulkan · 4× MSAA opaque texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1291/1073/0; equal differs=218, next_up leaks=0
+Vulkan · 4× MSAA opaque texture with half factor, tilted=true alpha=0.5: covered lower/equal/above=1291/1073/0; equal differs=218, next_up leaks=0
+Vulkan · 4× MSAA constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1291/1073/0; equal differs=218, next_up leaks=0
+Vulkan · 4× MSAA styled line alpha corners not exact: 0/6
+Vulkan · 4× MSAA clipped styled line vertex half alpha=0.5: covered lower/equal/above=2488/2488/0; equal differs=0, next_up leaks=0
+Vulkan · 4× MSAA varying texture=false: low/mid/high coverage 13920/6960/0
+Vulkan · 4× MSAA varying texture=true: low/mid/high coverage 13920/6960/0
+Vulkan · Tier1 default vertex and texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0
+Vulkan · Tier1 factor alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0
+Vulkan · Tier1 explicit vertex alpha one, tilted=false alpha=1.0: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0
+Vulkan · Tier1 constant vertex alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0
+Vulkan · Tier1 opaque texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0
+Vulkan · Tier1 opaque texture with half factor, tilted=false alpha=0.5: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0
+Vulkan · Tier1 constant RGBA8 alpha 128, tilted=false alpha=0.5019608: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0
+Vulkan · Tier1 default vertex and texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0
+Vulkan · Tier1 factor alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0
+Vulkan · Tier1 explicit vertex alpha one, tilted=true alpha=1.0: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0
+Vulkan · Tier1 constant vertex alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0
+Vulkan · Tier1 opaque texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0
+Vulkan · Tier1 opaque texture with half factor, tilted=true alpha=0.5: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0
+Vulkan · Tier1 constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0
+Vulkan · Tier1 styled line alpha corners not exact: 0/6
+Vulkan · Tier1 clipped styled line vertex half alpha=0.5: covered lower/equal/above=2349/2349/0; equal differs=0, next_up leaks=0
+Vulkan · Tier1 varying texture=false: low/mid/high coverage 13824/6912/0
+Vulkan · Tier1 varying texture=true: low/mid/high coverage 13824/6912/0
+
+thread 'exact_constant_alpha_mask_threshold_with_varying_controls' (145) panicked at tests/r19_exact_alpha_gpu.rs:282:5:
+constant threshold mismatches: [
+    "Vulkan · 1× default vertex and texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0",
+    "Vulkan · 1× factor alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0",
+    "Vulkan · 1× explicit vertex alpha one, tilted=false alpha=1.0: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0",
+    "Vulkan · 1× constant vertex alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0",
+    "Vulkan · 1× opaque texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0",
+    "Vulkan · 1× opaque texture with half factor, tilted=false alpha=0.5: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0",
+    "Vulkan · 1× constant RGBA8 alpha 128, tilted=false alpha=0.5019608: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0",
+    "Vulkan · 1× default vertex and texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0",
+    "Vulkan · 1× factor alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0",
+    "Vulkan · 1× explicit vertex alpha one, tilted=true alpha=1.0: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0",
+    "Vulkan · 1× constant vertex alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0",
+    "Vulkan · 1× opaque texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0",
+    "Vulkan · 1× opaque texture with half factor, tilted=true alpha=0.5: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0",
+    "Vulkan · 1× constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0",
+    "Vulkan · 4× MSAA default vertex and texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2660/2508/0; equal differs=152, next_up leaks=0",
+    "Vulkan · 4× MSAA factor alpha half, tilted=false alpha=0.5: covered lower/equal/above=2660/2508/0; equal differs=152, next_up leaks=0",
+    "Vulkan · 4× MSAA explicit vertex alpha one, tilted=false alpha=1.0: covered lower/equal/above=2660/2508/0; equal differs=152, next_up leaks=0",
+    "Vulkan · 4× MSAA constant vertex alpha half, tilted=false alpha=0.5: covered lower/equal/above=2660/2508/0; equal differs=152, next_up leaks=0",
+    "Vulkan · 4× MSAA opaque texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2660/2508/0; equal differs=152, next_up leaks=0",
+    "Vulkan · 4× MSAA opaque texture with half factor, tilted=false alpha=0.5: covered lower/equal/above=2660/2508/0; equal differs=152, next_up leaks=0",
+    "Vulkan · 4× MSAA constant RGBA8 alpha 128, tilted=false alpha=0.5019608: covered lower/equal/above=2660/2508/0; equal differs=152, next_up leaks=0",
+    "Vulkan · 4× MSAA default vertex and texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1291/1073/0; equal differs=218, next_up leaks=0",
+    "Vulkan · 4× MSAA factor alpha half, tilted=true alpha=0.5: covered lower/equal/above=1291/1073/0; equal differs=218, next_up leaks=0",
+    "Vulkan · 4× MSAA explicit vertex alpha one, tilted=true alpha=1.0: covered lower/equal/above=1291/1073/0; equal differs=218, next_up leaks=0",
+    "Vulkan · 4× MSAA constant vertex alpha half, tilted=true alpha=0.5: covered lower/equal/above=1291/1073/0; equal differs=218, next_up leaks=0",
+    "Vulkan · 4× MSAA opaque texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1291/1073/0; equal differs=218, next_up leaks=0",
+    "Vulkan · 4× MSAA opaque texture with half factor, tilted=true alpha=0.5: covered lower/equal/above=1291/1073/0; equal differs=218, next_up leaks=0",
+    "Vulkan · 4× MSAA constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1291/1073/0; equal differs=218, next_up leaks=0",
+    "Vulkan · Tier1 default vertex and texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0",
+    "Vulkan · Tier1 factor alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0",
+    "Vulkan · Tier1 explicit vertex alpha one, tilted=false alpha=1.0: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0",
+    "Vulkan · Tier1 constant vertex alpha half, tilted=false alpha=0.5: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0",
+    "Vulkan · Tier1 opaque texture alpha, tilted=false alpha=1.0: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0",
+    "Vulkan · Tier1 opaque texture with half factor, tilted=false alpha=0.5: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0",
+    "Vulkan · Tier1 constant RGBA8 alpha 128, tilted=false alpha=0.5019608: covered lower/equal/above=2580/2423/0; equal differs=157, next_up leaks=0",
+    "Vulkan · Tier1 default vertex and texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0",
+    "Vulkan · Tier1 factor alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0",
+    "Vulkan · Tier1 explicit vertex alpha one, tilted=true alpha=1.0: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0",
+    "Vulkan · Tier1 constant vertex alpha half, tilted=true alpha=0.5: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0",
+    "Vulkan · Tier1 opaque texture alpha, tilted=true alpha=1.0: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0",
+    "Vulkan · Tier1 opaque texture with half factor, tilted=true alpha=0.5: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0",
+    "Vulkan · Tier1 constant RGBA8 alpha 128, tilted=true alpha=0.5019608: covered lower/equal/above=1223/999/0; equal differs=224, next_up leaks=0",
+]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    exact_constant_alpha_mask_threshold_with_varying_controls
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.01s
+
+error: test failed, to rerun pass `--test r19_exact_alpha_gpu`

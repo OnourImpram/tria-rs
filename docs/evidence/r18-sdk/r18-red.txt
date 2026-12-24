@@ -1,0 +1,82 @@
+✖ CPU: rejected orbit reconfiguration preserves old DOM and pending native/input state (13.22538ms)
+✖ CPU: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (15.387309ms)
+✔ CPU: successful same-element orbit replacement transfers one listener/style owner (39.089911ms)
+✖ GPU module: rejected orbit reconfiguration preserves old DOM and pending native/input state (107.963994ms)
+✖ GPU module: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (2.298818ms)
+✔ GPU module: successful same-element orbit replacement transfers one listener/style owner (2.476107ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 2
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 516.628842
+
+✖ failing tests:
+
+test at packages/tria-web/test/r18-orbit-replacement.test.mjs:31:3
+✖ CPU: rejected orbit reconfiguration preserves old DOM and pending native/input state (13.22538ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  'pan-y' !== 'none'
+
+      at TestContext.<anonymous> (file:///build/tria-r18-probe/packages/tria-web/test/r18-orbit-replacement.test.mjs:44:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'pan-y',
+    expected: 'none',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r18-orbit-replacement.test.mjs:63:3
+✖ CPU: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (15.387309ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///build/tria-r18-probe/packages/tria-web/test/r18-orbit-replacement.test.mjs:67:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /maxDistance|distance limits/,
+    operator: 'throws',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r18-orbit-replacement.test.mjs:31:3
+✖ GPU module: rejected orbit reconfiguration preserves old DOM and pending native/input state (107.963994ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  'pan-y' !== 'none'
+
+      at TestContext.<anonymous> (file:///build/tria-r18-probe/packages/tria-web/test/r18-orbit-replacement.test.mjs:44:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'pan-y',
+    expected: 'none',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at packages/tria-web/test/r18-orbit-replacement.test.mjs:63:3
+✖ GPU module: NaN distance bound is rejected without dropping the old orbit; Infinity remains unbounded (2.298818ms)
+  AssertionError [ERR_ASSERTION]: Missing expected exception.
+      at TestContext.<anonymous> (file:///build/tria-r18-probe/packages/tria-web/test/r18-orbit-replacement.test.mjs:67:14)
+      at Test.runInAsyncScope (node:internal/test_runner/test:882:14)
+      at Test.run (node:internal/test_runner/test:1432:25)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:1004:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: /maxDistance|distance limits/,
+    operator: 'throws',
+    diff: 'simple'
+  }

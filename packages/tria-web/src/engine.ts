@@ -155,10 +155,10 @@ export class Camera {
    *
    * Drag turns, right button, Shift drag or two fingers slide, wheel or pinch zoom. The camera
    * moves in {@link EngineBase.update}, which {@link EngineBase.animate} calls. An engine has
-   * one set of controls, so a second call replaces the first.
+   * one set of controls, so a second successful call replaces the first.
+   * Rejected options or a failed start leave the previous controls active.
    */
   orbit(element: HTMLElement, options: OrbitOptions = {}): OrbitControls {
-    this.endOrbit();
     this.orbiting = new OrbitControls(this.raw, element, options);
     return this.orbiting;
   }
@@ -468,8 +468,11 @@ function fieldNumbers(name: string, kind: FieldKind, value: unknown): ArrayLike<
       if (value === null) return new Array<number>(5).fill(NaN);
       const line = value as LineStyle;
       checkOptions(name, line, LINE_STYLE_KEYS);
+      const width = checkNumber(`${name}.width`, line.width ?? 1);
+      // NaN in the first raw style field is reserved for explicit null removal.
+      if (Number.isNaN(width)) throw new TypeError(`\`${name}.width\` is NaN, expected a number; set \`${name}\` to null to remove the style`);
       return [
-        checkNumber(`${name}.width`, line.width ?? 1),
+        width,
         unitNumber(`${name}.units`, line.units ?? "pixels"),
         checkNumber(`${name}.dash`, line.dash ?? 0),
         checkNumber(`${name}.gap`, line.gap ?? 0),
@@ -483,9 +486,11 @@ function fieldNumbers(name: string, kind: FieldKind, value: unknown): ArrayLike<
       const given = point.size ?? 1;
       const both = typeof given === "number" ? [given, given] : given;
       const size = checkTuple(`${name}.size`, both, 2);
+      const width = size[0];
+      if (Number.isNaN(width)) throw new TypeError(`\`${name}.size[0]\` is NaN, expected a number; set \`${name}\` to null to remove the style`);
       const anchor = checkTuple(`${name}.anchor`, point.anchor ?? [0.5, 0.5], 2);
       return [
-        size[0],
+        width,
         size[1],
         unitNumber(`${name}.units`, point.units ?? "world"),
         checkNumber(`${name}.rotation`, point.rotation ?? 0),

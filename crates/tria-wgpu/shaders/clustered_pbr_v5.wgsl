@@ -47,7 +47,7 @@ struct DrawRecord {
     model: mat4x4<f32>,
     normal: mat4x4<f32>,
     draw_info: vec4<u32>,  // material_index, skin_offset, skin_count, morph_weight_offset
-    morph_meta: vec4<u32>, // morph_target_count, vertex_count, 0, 0
+    morph_meta: vec4<u32>, // morph_target_count, vertex_count, constant_mask_vertex_alpha, 0
 };
 
 struct PhysicalMaterial {
@@ -133,6 +133,9 @@ struct VertexOut {
     @location(4) vertex_color: vec4<f32>,
     @location(5) view_depth: f32,
     @location(6) @interpolate(flat) mat_index: u32,
+    // Authored vertex alpha and an exact-per-draw proof that every vertex
+    // has the same alpha. No RGB or varying-alpha interpolation change.
+    @location(7) @interpolate(flat) mask_vertex_alpha: vec2<f32>,
 };
 
 fn safe_unit(v: vec3<f32>) -> vec3<f32> {
@@ -216,6 +219,7 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     out.vertex_color = v.color;
     out.view_depth = max(-view_pos.z, 0.0);
     out.mat_index = rec.draw_info.x;
+    out.mask_vertex_alpha = vec2<f32>(v.color.a, f32(rec.morph_meta.z));
     return out;
 }
 
@@ -603,8 +607,17 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
 
     let base = tex_base * mat.base_color * p.vertex_color;
     let cutoff = mat.emissive_cutoff.w;
-    if (cutoff >= 0.0 && base.a < cutoff) {
-        discard;
+    if (cutoff >= 0.0) {
+        var mask_alpha = base.a;
+        // Perspective interpolation may round even a constant slightly
+        // below the authored alpha. For a proven constant mesh use the
+        // original (flat) alpha instead, keeping the strict comparison.
+        if (p.mask_vertex_alpha.y != 0.0) {
+            mask_alpha = tex_base.a * mat.base_color.a * p.mask_vertex_alpha.x;
+        }
+        if (mask_alpha < cutoff) {
+            discard;
+        }
     }
     let final_alpha = select(base.a, 1.0, cutoff >= 0.0);
 

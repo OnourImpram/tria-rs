@@ -44,4 +44,26 @@ function browserLaunchOptions(browserName,platform,env,isFile=path=>statSync(pat
   }
   return {profile,mode,options};
 }
-module.exports={browserLaunchOptions,VULKAN_HEADLESS,VULKAN_HEADFUL};
+// SDK feature probes default to both existing backend-specific headless paths.
+// Headed WebGPU is an explicit single-backend hosted contract, never a fallback.
+function sdkFeatureBackends(value){
+  if(value===undefined)return ['webgpu','webgl2'];
+  assert(['webgpu','webgl2'].includes(value),'Invalid TRIA_SDK_FEATURE_BACKEND: '+value);
+  return [value];
+}
+function sdkFeatureLaunchOptions(backend,platform,env,isFile){
+  assert(['webgpu','webgl2'].includes(backend),'Unsupported SDK feature backend: '+backend);
+  const requested=env.TRIA_SDK_FEATURE_WEBGPU_PROFILE;
+  if(requested!==undefined){
+    assert(requested==='software-vulkan-headful','Unknown SDK feature WebGPU profile: '+requested);
+    assert(backend==='webgpu'&&env.TRIA_SDK_FEATURE_BACKEND==='webgpu',
+      'Headed SDK feature profile requires explicit TRIA_SDK_FEATURE_BACKEND=webgpu');
+    return browserLaunchOptions('chromium',platform,{...env,TRIA_CHROMIUM_PROFILE:requested},isFile);
+  }
+  const flags=backend==='webgpu'?[...VULKAN_HEADLESS]:[
+    '--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--ignore-gpu-blocklist',
+    '--use-gl=angle','--use-angle=swiftshader'];
+  return {profile:'default',mode:'headless',options:{
+    headless:true,executablePath:env.CHROME_BIN||undefined,args:flags}};
+}
+module.exports={browserLaunchOptions,VULKAN_HEADLESS,VULKAN_HEADFUL,sdkFeatureBackends,sdkFeatureLaunchOptions};

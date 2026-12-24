@@ -25,6 +25,18 @@ pub(crate) fn capsule_segment(body: &RigidBody, half_height: f32) -> (Vec3, Vec3
     (body.position - offset, body.position + offset)
 }
 
+/// The spherical limit of a capsule has exactly the same collision geometry
+/// as a sphere. Keep the public body shape and its pose unchanged.
+pub(crate) fn spherical_geometry(shape: ColliderShape) -> ColliderShape {
+    match shape {
+        ColliderShape::Capsule {
+            radius,
+            half_height: 0.0,
+        } => ColliderShape::Sphere { radius },
+        _ => shape,
+    }
+}
+
 /// Collects all narrowphase contact points between `(a, ba)` and `(b, bb)`.
 ///
 /// Every emitted manifold has `body_a = a`, `body_b = b`, and `normal` pointing
@@ -38,7 +50,7 @@ pub(crate) fn collide_pair(
     out: &mut Vec<ContactManifold>,
 ) {
     let start = out.len();
-    match (ba.shape, bb.shape) {
+    match (spherical_geometry(ba.shape), spherical_geometry(bb.shape)) {
         (ColliderShape::Sphere { radius: ra }, ColliderShape::Sphere { radius: rb }) => {
             if let Some(m) = sphere_sphere(a, ba.position, ra, b, bb.position, rb) {
                 out.push(m);
@@ -176,7 +188,7 @@ fn mesh_contacts(
     let turn = |v: Vec3| back.rotate_vec3(v).unwrap_or(v);
     let local = |p: Vec3| turn(p - ba.position);
     let mut touches = Vec::new();
-    match bb.shape {
+    match spherical_geometry(bb.shape) {
         ColliderShape::Sphere { radius } => mesh.ball(local(bb.position), radius, &mut touches),
         ColliderShape::Capsule {
             radius,
@@ -214,7 +226,7 @@ pub(crate) fn contact_arms(c: &ContactManifold, bodies: &[RigidBody]) -> (Vec3, 
     let (a, b) = (&bodies[c.body_a.0], &bodies[c.body_b.0]);
     let mut ra = c.point - a.position;
     let mut rb = c.point - b.position;
-    match (a.shape, b.shape) {
+    match (spherical_geometry(a.shape), spherical_geometry(b.shape)) {
         (
             ColliderShape::Sphere { radius: radius_a },
             ColliderShape::Sphere { radius: radius_b },

@@ -1,0 +1,129 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+   Compiling tria-math v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-math)
+   Compiling tria-geometry v1.0.0 (/build/tria-r18-r19-combined-gate/crates/tria-geometry)
+    Finished `test` profile [unoptimized] target(s) in 3.29s
+     Running unittests src/lib.rs (/build/tria-target-gpuint/debug/build/tria-geometry/f41ea33a07c30285/out/tria_geometry-f41ea33a07c30285)
+
+running 49 tests
+test aabb::tests::intersection_and_union ... ok
+test advanced::tests::huge_segment_counts_are_errors_and_not_crashes ... ok
+test aabb::tests::rejects_inverted_bounds ... ok
+test formats::tests::a_binary_stl_that_starts_with_solid_is_still_binary ... ok
+test formats::tests::big_endian_ply_and_point_clouds_are_read ... ok
+test extrude::tests::steps_add_rows_and_side_uvs_measure_lengths ... ok
+test formats::tests::obj_text_holds_every_corner ... ok
+test formats::tests::stl_files_of_careless_writers_are_read ... ok
+test advanced::tests::generates_all_advanced_primitives ... ok
+test formats::tests::text_ply_cuts_concave_polygons_and_reads_bytes_as_colors ... ok
+test formats::tests::text_stl_is_read_and_errors_give_the_line ... ok
+test formats::tests::triangle_strips_in_ply_keep_their_area_and_side ... ok
+test mesh::tests::line_and_point_topologies_validate_correctly ... ok
+test mesh::tests::rejects_invalid_indices ... ok
+test mesh::tests::revalidation_checks_skinning_weight_domain ... ok
+test mesh::tests::triangle_generates_normal_and_bounds ... ok
+test polygon::tests::concave_contours_extrude_to_their_true_volume_in_both_directions ... ok
+test mesh::tests::optional_vertex_streams_and_morph_targets_validate ... ok
+test polygon::tests::invalid_contours_are_rejected ... ok
+test extrude::tests::sharp_corners_are_cut_short ... ok
+test extrude::tests::bevels_that_close_gaps_and_wrong_settings_are_errors ... ok
+test extrude::tests::shapes_follow_curves_without_turning_around_them ... ok
+test primitives::tests::wrong_angles_and_sizes_are_errors ... ok
+test extrude::tests::bevels_are_closed_with_the_exact_volume_and_size ... ok
+test ray::tests::handles_parallel_slabs_and_misses_behind_the_ray ... ok
+test ray::tests::ray_hits_bounds ... ok
+test ray::tests::ray_intersects_triangle_and_returns_barycentric_coordinates ... ok
+test ray::tests::rejects_triangle_behind_ray_and_degenerate_triangle ... ok
+test procedural_v5::tests::terrain_extrusion_and_sdf_isosurface_generate_valid_meshes ... ok
+test shapes::tests::rings_cover_their_area_and_face_forward ... ok
+test primitives::tests::parts_of_spheres_cover_their_area_and_look_outward ... ok
+test tangent::tests::tangents_are_unit_and_orthogonal_to_normals ... ok
+test tools::tests::a_tiny_weld_tolerance_merges_nothing_distinct ... ok
+test tools::tests::edge_lines_follow_the_faces ... ok
+test primitives::tests::slices_of_cones_are_closed_with_the_exact_volume ... ok
+test polygon::tests::many_holes_keep_the_exact_area ... ok
+test formats::tests::hostile_files_fail_without_a_panic ... ok
+test tools::tests::hulls_hold_every_point_and_are_closed ... ok
+test tools::tests::transforms_keep_surfaces_facing_outward ... ok
+test tools::tests::welding_keeps_streams_seams_and_shape ... ok
+test tools::tests::welding_rounds_to_multiples_of_the_tolerance ... ok
+test shapes::tests::rounded_boxes_are_closed_with_exact_size_and_outward_normals ... ok
+test polygon::tests::random_star_contours_with_a_hole_triangulate ... ok
+test tools::tests::hulls_far_from_the_origin_face_outward ... ok
+test tools::tests::hulls_are_closed_and_hold_every_point ... ok
+test shapes::tests::solids_are_closed_and_have_the_textbook_volume ... ok
+test polygon::tests::long_outlines_take_little_more_than_linear_work ... ok
+test tools::tests::large_hulls_take_little_more_than_linear_work ... ok
+test formats::tests::polygons_of_a_file_share_one_budget ... ok
+
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.08s
+
+     Running tests/constant_vertex_alpha.rs (/build/tria-target-gpuint/debug/build/tria-geometry/b06018f6bc74fe10/out/constant_vertex_alpha-b06018f6bc74fe10)
+
+running 1 test
+test constant_vertex_alpha_cache_tracks_validated_color_stream_atomically ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/facing.rs (/build/tria-target-gpuint/debug/build/tria-geometry/c072db80ebb16953/out/facing-c072db80ebb16953)
+
+running 1 test
+test every_primitive_faces_outward ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/skin_weight_validation.rs (/build/tria-target-gpuint/debug/build/tria-geometry/585297b730e56d01/out/skin_weight_validation-585297b730e56d01)
+
+running 3 tests
+test valid_positive_unnormalized_zero_and_tiny_streams_keep_existing_semantics ... ok
+test invalid_skin_weight_updates_are_rejected_atomically ... ok
+test cached_active_joints_track_both_streams_and_renderer_rest_threshold ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/spatial.rs (/build/tria-target-gpuint/debug/build/tria-geometry/4f95168a68bba34e/out/spatial-4f95168a68bba34e)
+
+running 11 tests
+test dimensions_and_tessellation_are_checked_before_allocation ... ok
+test all_shapes_have_outward_winding_visible_seams_and_nondegenerate_faces ... ok
+test tiny_triangles_and_near_parallel_slabs_are_not_discarded ... ok
+test ties_empty_mesh_and_transformed_hit_coordinates_are_stable ... ok
+test precise_bvh_entry_orders_true_parameters_and_prunes_far_branches ... ok
+test transformed_bounds_cover_all_corners_and_reject_projection ... ok
+test vertex_attributes_are_preserved_and_all_finite_even_outside_the_index_buffer ... ok
+test webgpu_frustum_uses_zero_near_depth_and_conservative_boxes ... ok
+test bounds_hierarchy_prunes_far_groups_and_ignores_invalid_callback_distances ... ok
+test bvh_group_pairs_match_filtered_unrestricted_traversal ... ok
+test bvh_matches_brute_force_for_seeded_oblique_rays_hit_and_miss ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+   Doc-tests tria_geometry
+
+running 15 tests
+test crates/tria-geometry/src/bvh.rs - bvh::BoundsBvh::search (line 275) ... ok
+test crates/tria-geometry/src/formats.rs - formats::parse_stl (line 85) ... ok
+test crates/tria-geometry/src/extrude.rs - extrude::extrude_along_curve (line 340) ... ok
+test crates/tria-geometry/src/extrude.rs - extrude::extrude_with (line 244) ... ok
+test crates/tria-geometry/src/polygon.rs - polygon::triangulate (line 36) ... ok
+test crates/tria-geometry/src/polygon.rs - polygon::extrude_shape (line 357) ... ok
+test crates/tria-geometry/src/primitives.rs - primitives::cylinder (line 147) ... ok
+test crates/tria-geometry/src/primitives.rs - primitives::sphere (line 250) ... ok
+test crates/tria-geometry/src/formats.rs - formats::parse_ply (line 325) ... ok
+test crates/tria-geometry/src/shapes.rs - shapes::rounded_box (line 220) ... ok
+test crates/tria-geometry/src/tools.rs - tools::MeshData::edges (line 160) ... ok
+test crates/tria-geometry/src/tools.rs - tools::MeshData::transformed (line 101) ... ok
+test crates/tria-geometry/src/tools.rs - tools::convex_hull (line 224) ... ok
+test crates/tria-geometry/src/tools.rs - tools::MeshData::welded (line 23) ... ok
+test crates/tria-geometry/src/shapes.rs - shapes::polyhedron (line 92) ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+all doctests ran in 0.56s; merged doctests compilation took 0.55s
