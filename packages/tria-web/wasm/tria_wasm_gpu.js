@@ -600,16 +600,16 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_1935(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_1935(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_1957(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_1957(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_2811(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2811(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_2833(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2833(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_8368(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8368(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_8390(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_8390(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -3070,7 +3070,8 @@ export class TriaEngine {
     }
     /**
      * Replaces the current stage and camera from a canonical `tria::serialize` JSON document.
-     * The camera keeps the aspect ratio of this viewport.
+     * The camera keeps the aspect ratio of this viewport. Runtime-only
+     * particle emitters and splat clouds from the previous scene are discarded.
      * @param {string} json
      * @returns {number}
      */
@@ -4477,7 +4478,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8368(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_8390(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -5458,7 +5459,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_c95de4a92f9f7844 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 112, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 208, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1847, __wasm_bindgen_func_elem_1935);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1869, __wasm_bindgen_func_elem_1957);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_cb9088102bce6b30 = function(arg0, arg1) {
@@ -5478,7 +5479,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_dd15c1f644fd9810 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 484, function: Function { arguments: [Externref], shim_idx: 485, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2802, __wasm_bindgen_func_elem_2811);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2824, __wasm_bindgen_func_elem_2833);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_e47ceb6027f5c92c = function(arg0, arg1) {

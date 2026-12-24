@@ -576,7 +576,8 @@ export class TriaEngine {
   export_scene_json(): string;
   /**
    * Replaces the current stage and camera from a canonical `tria::serialize` JSON document.
-   * The camera keeps the aspect ratio of this viewport.
+   * The camera keeps the aspect ratio of this viewport. Runtime-only
+   * particle emitters and splat clouds from the previous scene are discarded.
    */
   import_scene_json(json: string): number;
   /**
@@ -809,11 +810,11 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_1935: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1847: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2811: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2802: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8368: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1957: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_1869: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2833: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2824: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8390: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

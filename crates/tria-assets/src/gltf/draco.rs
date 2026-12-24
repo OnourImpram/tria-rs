@@ -1,6 +1,10 @@
 //! Pure-Rust, zero-`unsafe` `KHR_draco_mesh_compression` primitive decoder backed by `draco-core`.
 
-use super::{Reader, raw, vec3};
+use super::{
+    Reader,
+    access::{U8, U16, U32, Usage},
+    raw, vec3,
+};
 use crate::{AssetError, Limits, Primitive, Result, SkinWeights, charge};
 use draco_core::{DataType, DecodeLimits, DecoderBuffer, Mesh, MeshDecoder, PointAttribute};
 use std::collections::BTreeMap;
@@ -106,6 +110,74 @@ fn read_joints(attr: &PointAttribute, num_points: usize) -> Result<Vec<[u16; 4]>
     Ok(out)
 }
 
+/// Each decoded Draco point has the same index in the additional core
+/// accessors. Read only the source named by the extension map; a compressed
+/// attribute's optional fallback bufferView must not override decoded data.
+struct Attributes<'a, 'b> {
+    primitive: &'a raw::Primitive,
+    extension: &'a raw::DracoExt,
+    reader: &'a Reader<'b>,
+    mesh: &'a Mesh,
+    count: usize,
+}
+
+impl Attributes<'_, '_> {
+    fn compressed(&self, key: &str) -> Result<Option<&PointAttribute>> {
+        let Some(&uid) = self.extension.attributes.get(key) else {
+            return Ok(None);
+        };
+        self.mesh
+            .attribute_by_unique_id(uid)
+            .map(Some)
+            .ok_or(AssetError::Invalid("missing Draco attribute unique id"))
+    }
+
+    fn values<const N: usize>(&self, key: &str, usage: Usage) -> Result<Option<Vec<[f32; N]>>>
+    where
+        [f32; N]: Default,
+    {
+        let Some(&index) = self.primitive.attributes.get(key) else {
+            return Ok(None);
+        };
+        let declaration = self.reader.checked_values::<N>(index, usage, self.count)?;
+        if let Some(attr) = self.compressed(key)? {
+            if attr.num_components() as usize != N {
+                return Err(AssetError::Invalid("Draco attribute shape"));
+            }
+            // The decoder may expose reconstructed floats, in which case
+            // read_attr_f32 leaves them as-is rather than renormalizing.
+            let normalized = declaration.normalized
+                || (matches!(usage, Usage::Color | Usage::Weights)
+                    && matches!(attr.data_type(), DataType::Uint8 | DataType::Uint16));
+            read_attr_f32::<N>(attr, self.count, normalized).map(Some)
+        } else {
+            self.reader.values::<N>(index, usage, self.count).map(Some)
+        }
+    }
+
+    fn joints(&self) -> Result<Option<Vec<[u16; 4]>>> {
+        let Some(&index) = self.primitive.attributes.get("JOINTS_0") else {
+            return Ok(None);
+        };
+        self.reader
+            .checked_values::<4>(index, Usage::Joints, self.count)?;
+        if let Some(attr) = self.compressed("JOINTS_0")? {
+            if attr.num_components() != 4 {
+                return Err(AssetError::Invalid("Draco joint attribute shape"));
+            }
+            read_joints(attr, self.count).map(Some)
+        } else {
+            Ok(Some(
+                self.reader
+                    .values::<4>(index, Usage::Joints, self.count)?
+                    .into_iter()
+                    .map(|ids| ids.map(|i| i as u16))
+                    .collect(),
+            ))
+        }
+    }
+}
+
 pub(super) fn decode_primitive(
     p: &raw::Primitive,
     ext: &raw::DracoExt,
@@ -149,36 +221,52 @@ pub(super) fn decode_primitive(
     let idx_count = num_faces
         .checked_mul(3)
         .ok_or(AssetError::Limit("Draco index count overflow"))?;
+    for key in ext.attributes.keys() {
+        if !p.attributes.contains_key(key) {
+            return Err(AssetError::Invalid(
+                "Draco attribute missing primitive declaration",
+            ));
+        }
+    }
+    for &index in p.attributes.values() {
+        if reader.at(index)?.count != num_points {
+            return Err(AssetError::Invalid("Draco attribute count"));
+        }
+    }
+    let restart = if let Some(index) = p.indices {
+        let a = reader.at(index)?;
+        if a.shape != "SCALAR" || a.normalized || a.count != idx_count {
+            return Err(AssetError::Invalid("Draco index accessor"));
+        }
+        match a.component_type {
+            U8 => u32::from(u8::MAX),
+            U16 => u32::from(u16::MAX),
+            U32 => u32::MAX,
+            _ => return Err(AssetError::Invalid("Draco index component type")),
+        }
+    } else {
+        u32::MAX
+    };
     charge(&mut limits.max_indices, idx_count, "indices")?;
 
     let mut indices = Vec::with_capacity(idx_count);
     for face in mesh.faces() {
         for p in face {
-            if p.0 as usize >= num_points {
+            if p.0 as usize >= num_points || p.0 >= restart {
                 return Err(AssetError::Invalid("Draco face index out of bounds"));
             }
             indices.push(p.0);
         }
     }
 
-    let is_normalized = |key: &str| -> bool {
-        p.attributes
-            .get(key)
-            .and_then(|&id| reader.at(id).ok())
-            .is_some_and(|a| a.normalized)
+    let attributes = Attributes {
+        primitive: p,
+        extension: ext,
+        reader,
+        mesh: &mesh,
+        count: num_points,
     };
-    let get_attr = |key: &str| -> Result<Option<&PointAttribute>> {
-        let Some(&uid) = ext.attributes.get(key) else {
-            return Ok(None);
-        };
-        mesh.attribute_by_unique_id(uid)
-            .map(Some)
-            .ok_or(AssetError::Invalid("missing Draco attribute unique id"))
-    };
-
-    let pos_attr = get_attr("POSITION")?.ok_or(AssetError::Invalid("Draco missing POSITION"))?;
-    let nrm_attr = get_attr("NORMAL")?;
-    let flat_normals = nrm_attr.is_none();
+    let flat_normals = !p.attributes.contains_key("NORMAL");
     let order = flat_normals.then_some(indices.as_slice());
     let out_count = if flat_normals { idx_count } else { num_points };
     if out_count > u32::MAX as usize {
@@ -190,13 +278,13 @@ pub(super) fn decode_primitive(
         "vertices",
     )?;
 
-    let positions = read_attr_f32::<3>(pos_attr, num_points, is_normalized("POSITION"))?;
-    let normals = nrm_attr
-        .map(|a| read_attr_f32::<3>(a, num_points, is_normalized("NORMAL")))
-        .transpose()?;
+    let positions = attributes
+        .values::<3>("POSITION", Usage::Position)?
+        .ok_or(AssetError::Invalid("Draco missing POSITION"))?;
+    let normals = attributes.values::<3>("NORMAL", Usage::Normal)?;
 
     let mut uv_sets = BTreeMap::new();
-    for key in ext.attributes.keys() {
+    for key in p.attributes.keys() {
         if let Some(suffix) = key.strip_prefix("TEXCOORD_") {
             let set: usize = suffix
                 .parse()
@@ -208,8 +296,12 @@ pub(super) fn decode_primitive(
                     "additional UV sets",
                 )?;
             }
-            let attr = get_attr(key)?.expect("key present");
-            let vals = read_attr_f32::<2>(attr, num_points, is_normalized(key))?;
+            if uv_sets.contains_key(&set) {
+                return Err(AssetError::Invalid("duplicate UV set"));
+            }
+            let vals = attributes
+                .values::<2>(key, Usage::Uv)?
+                .expect("key present");
             uv_sets.insert(set, remap(vals, order));
         }
     }
@@ -236,27 +328,32 @@ pub(super) fn decode_primitive(
         super::geometry::flat(&mut vertices);
     }
 
-    let tangents = get_attr("TANGENT")?
-        .map(|a| read_attr_f32::<4>(a, num_points, is_normalized("TANGENT")))
-        .transpose()?
+    let tangents = attributes
+        .values::<4>("TANGENT", Usage::Tangent)?
         .map(|v| remap(v, order));
 
-    let colors = if let Some(attr) = get_attr("COLOR_0")? {
-        let norm = is_normalized("COLOR_0")
-            || matches!(attr.data_type(), DataType::Uint8 | DataType::Uint16);
-        let mut vals = if attr.num_components() == 3 {
-            read_attr_f32::<3>(attr, num_points, norm)?
+    let colors = if let Some(&index) = p.attributes.get("COLOR_0") {
+        let mut vals = if reader.at(index)?.shape == "VEC3" {
+            attributes
+                .values::<3>("COLOR_0", Usage::Color)?
+                .expect("key present")
                 .into_iter()
                 .map(|[r, g, b]| [r, g, b, 1.0])
                 .collect()
         } else {
-            read_attr_f32::<4>(attr, num_points, norm)?
+            attributes
+                .values::<4>("COLOR_0", Usage::Color)?
+                .expect("key present")
         };
         // Draco float dequantization can overshoot [0, 1] by a few ULPs (e.g. 1.0000001).
         // Clamp tiny rounding drift while still rejecting genuinely out-of-range colors.
-        const DRACO_COLOR_EPS: f32 = 1e-5;
+        let epsilon = if ext.attributes.contains_key("COLOR_0") {
+            1e-5
+        } else {
+            0.0
+        };
         for c in vals.iter_mut().flatten() {
-            if !(-DRACO_COLOR_EPS..=1.0 + DRACO_COLOR_EPS).contains(c) {
+            if !(-epsilon..=1.0 + epsilon).contains(c) {
                 return Err(AssetError::Invalid("Draco vertex color out of range"));
             }
             *c = c.clamp(0.0, 1.0);
@@ -266,13 +363,12 @@ pub(super) fn decode_primitive(
         None
     };
 
-    let influences = match (get_attr("JOINTS_0")?, get_attr("WEIGHTS_0")?) {
+    let influences = match (
+        attributes.joints()?,
+        attributes.values::<4>("WEIGHTS_0", Usage::Weights)?,
+    ) {
         (None, None) => None,
-        (Some(j_attr), Some(w_attr)) => {
-            let joints = read_joints(j_attr, num_points)?;
-            let norm = is_normalized("WEIGHTS_0")
-                || matches!(w_attr.data_type(), DataType::Uint8 | DataType::Uint16);
-            let weights = read_attr_f32::<4>(w_attr, num_points, norm)?;
+        (Some(joints), Some(weights)) => {
             let mut data = Vec::with_capacity(num_points);
             for (ids, w) in joints.into_iter().zip(weights) {
                 let sum: f32 = w.iter().sum();

@@ -16,6 +16,7 @@ use crate::{
     gpu::{check_extent, extent},
     gpu_types_v4::GpuLightV4,
     gpu_types_v5::{CustomParamsUniformV5, DrawRecordV5, PhysicalMaterialUniformV5},
+    material_groups::MaterialGroups,
     pipeline::Pipelines,
     scene::{MaterialTexKey, Prepared, texture_wgpu_format},
     shader_compose::{DATA_TEX_WIDTH, RenderTier},
@@ -310,7 +311,7 @@ pub(crate) struct Cache {
     anisotropy_clamp: u16,
     meshes: HashMap<usize, GpuMesh>,
     textures: HashMap<usize, GpuTexture>,
-    material_groups: HashMap<MaterialTexKey, wgpu::BindGroup>,
+    material_groups: MaterialGroups<wgpu::BindGroup>,
     single_tex_groups: HashMap<usize, wgpu::BindGroup>,
     custom_tex_groups: HashMap<usize, wgpu::BindGroup>,
     custom_pipelines: HashMap<CustomPipelineKey, wgpu::RenderPipeline>,
@@ -480,7 +481,7 @@ impl Cache {
             anisotropy_clamp,
             meshes: HashMap::new(),
             textures: HashMap::new(),
-            material_groups: HashMap::new(),
+            material_groups: MaterialGroups::default(),
             single_tex_groups: HashMap::new(),
             custom_tex_groups: HashMap::new(),
             custom_pipelines: HashMap::new(),
@@ -563,8 +564,7 @@ impl Cache {
         // Zero denotes a permanent fallback and is never in the texture map.
         let textures = &self.textures;
         let resident = |key: usize| key == 0 || textures.contains_key(&key);
-        self.material_groups
-            .retain(|keys, _| keys.iter().copied().all(resident));
+        self.material_groups.retain_resident(resident);
         self.single_tex_groups.retain(|key, _| resident(*key));
         self.custom_tex_groups.retain(|key, _| resident(*key));
     }
@@ -619,6 +619,7 @@ impl Cache {
         }
 
         // Build material & single-texture bind groups for active batches
+        self.material_groups.begin_frame();
         for batch in prepared
             .batches
             .iter()
@@ -634,6 +635,7 @@ impl Cache {
                 self.ensure_single_tex_group(device, &pipe.single_tex_layout, base_key);
             }
         }
+        self.material_groups.finish_frame();
         for pb in &prepared.particle_batches {
             if pb.texture_key != 0 {
                 self.ensure_single_tex_group(device, &pipe.single_tex_layout, pb.texture_key);
@@ -915,7 +917,7 @@ impl Cache {
         layout: &wgpu::BindGroupLayout,
         key: MaterialTexKey,
     ) {
-        if self.material_groups.contains_key(&key) {
+        if self.material_groups.touch(key) {
             return;
         }
         let (v0, s0) = self.tex_view_and_sampler(key[0], false);
@@ -1548,6 +1550,171 @@ mod residency_tests {
             assert_eq!(retired.stats.texture_uploads, 0);
             assert_eq!(retired.stats.resident_textures, 1);
             assert_eq!(sample(&retired.rgba, 80, 48, 20), [255, 0, 0, 255]);
+        }
+    }
+
+    #[test]
+    #[ignore = "requires WebGPU adapter"]
+    fn historical_material_group_retention_is_bounded_on_both_tiers() {
+        use tria_math::{Mat4, Vec3};
+        use tria_render::{Draw, Material, ShadingModel};
+        use tria_scene::{Node, Scene};
+        let texture = |rgba: [u8; 4]| Arc::new(Texture::new(1, 1, rgba.to_vec()).unwrap());
+        for force_tier1 in [false, true] {
+            let mut renderer = pollster::block_on(Renderer::headless(Options {
+                force_tier1,
+                ..Default::default()
+            }))
+            .unwrap();
+            let mut base: Vec<_> = (0..17)
+                .map(|i| texture([32 + i * 8, 255, 128, 255]))
+                .collect();
+            let mut cap: Vec<_> = (0..17)
+                .map(|i| texture([255, 32 + i * 8, 255, 255]))
+                .collect();
+            let ptr = |t: &Arc<Texture>| Arc::as_ptr(t) as usize;
+            {
+                let device = renderer.device();
+                let queue = renderer.queue();
+                let pipelines = Pipelines::new(
+                    device,
+                    queue,
+                    renderer.format(),
+                    renderer.hdr_format(),
+                    renderer.sample_count(),
+                    renderer.tier(),
+                );
+                let mut cache = Cache::new(device, queue, &pipelines, 1).unwrap();
+                let mut stats = Stats::default();
+                for image in base.iter().chain(&cap) {
+                    cache
+                        .ensure_texture(device, queue, image, &mut stats)
+                        .unwrap();
+                }
+                let all: Vec<_> = base
+                    .iter()
+                    .flat_map(|a| cap.iter().map(move |b| [ptr(a), 0, 0, 0, ptr(b)]))
+                    .collect();
+                cache.material_groups.begin_frame();
+                for &key in &all {
+                    cache.ensure_material_group(device, &pipelines.material_layout, key);
+                }
+                cache.material_groups.finish_frame();
+                assert_eq!(
+                    cache.material_groups.len(),
+                    289,
+                    "active groups are never capped"
+                );
+                let active = all[0];
+                let keep = cache.material_group(active).clone();
+                cache.material_groups.begin_frame();
+                // The color/caster/outline passes may all request the same group.
+                for _ in 0..3 {
+                    cache.ensure_material_group(device, &pipelines.material_layout, active);
+                }
+                cache.material_groups.finish_frame();
+                assert_eq!(cache.material_groups.len(), 257);
+                assert_eq!(cache.material_group(active), &keep);
+                let evicted = all
+                    .iter()
+                    .copied()
+                    .find(|key| !cache.material_groups.contains_key(key))
+                    .unwrap();
+                cache.material_groups.begin_frame();
+                cache.ensure_material_group(device, &pipelines.material_layout, evicted);
+                cache.material_groups.finish_frame();
+                assert_eq!(cache.material_groups.len(), 257);
+                assert!(cache.material_groups.contains_key(&evicted));
+
+                // Immediate retirement is still precise even if the map is at its cap.
+                let retire_index = (1..base.len())
+                    .find(|&i| {
+                        all.iter().any(|key| {
+                            key[0] == ptr(&base[i]) && cache.material_groups.contains_key(key)
+                        })
+                    })
+                    .unwrap();
+                let old = base.remove(retire_index);
+                let old_ptr = ptr(&old);
+                let dependent = all
+                    .iter()
+                    .filter(|key| key[0] == old_ptr && cache.material_groups.contains_key(key))
+                    .count();
+                assert!(dependent > 0);
+                drop(old);
+                cache.retire_textures();
+                assert_eq!(cache.material_groups.len(), 257 - dependent);
+                assert_eq!(cache.textures.len(), 33);
+                assert_eq!(cache.material_group(active), &keep);
+                assert_eq!(stats.texture_uploads, 34);
+                cache.clear();
+                assert_eq!(cache.material_groups.len(), 0);
+                let _ = device.poll(wgpu::Maintain::Wait);
+                renderer.check_errors().unwrap();
+            }
+            // Render enough distinct visible base+matcap combinations to exceed
+            // the budget, then revisit. Exact RGBA against a cache-cleared
+            // renderer establishes that evictions never change the picture.
+            cap.push(texture([255, 200, 255, 255]));
+            let mut reference = pollster::block_on(Renderer::headless(Options {
+                force_tier1,
+                ..Default::default()
+            }))
+            .unwrap();
+            let mesh = Arc::new(MeshData::plane(0.4, 0.4).unwrap());
+            let mut scene = Scene::new();
+            let nodes: Vec<_> = (0..16)
+                .map(|_| scene.add_root(Node::new("material cache fixture")).unwrap())
+                .collect();
+            let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.0);
+            let mut original = None;
+            for shift in (0..18).chain([0, 17, 17]) {
+                frame.draws = (0..16)
+                    .map(|i| {
+                        Draw::new(
+                            nodes[i],
+                            mesh.clone(),
+                            Arc::new(Material {
+                                texture: Some(base[i].clone()),
+                                matcap_texture: Some(cap[(i + shift) % cap.len()].clone()),
+                                shading_model: ShadingModel::Matcap,
+                                ..Default::default()
+                            }),
+                            Mat4::from_translation(Vec3::new(
+                                (i % 4) as f32 * 0.5 - 0.75,
+                                (i / 4) as f32 * 0.5 - 0.75,
+                                0.4,
+                            )),
+                        )
+                        .unwrap()
+                    })
+                    .collect();
+                let a = renderer.render_to_rgba(&frame, 64, 64).unwrap();
+                reference.clear_cache();
+                let b = reference.render_to_rgba(&frame, 64, 64).unwrap();
+                assert_eq!(a.stats.instances, 16);
+                assert_eq!(a.stats.color_draws, b.stats.color_draws);
+                assert_eq!(
+                    a.rgba, b.rgba,
+                    "group churn/revisit must preserve exact pixels"
+                );
+                if shift == 0 {
+                    if let Some(original) = &original {
+                        assert_eq!(&a.rgba, original);
+                    } else {
+                        assert!(
+                            a.rgba
+                                .as_chunks::<4>()
+                                .0
+                                .iter()
+                                .any(|p| p[0] > 0 && p[1] > 0)
+                        );
+                        original = Some(a.rgba);
+                    }
+                } else {
+                    assert_ne!(Some(&a.rgba), original.as_ref());
+                }
+            }
         }
     }
 

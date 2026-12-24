@@ -714,7 +714,8 @@ impl TriaEngine {
     }
 
     /// Replaces the current stage and camera from a canonical `tria::serialize` JSON document.
-    /// The camera keeps the aspect ratio of this viewport.
+    /// The camera keeps the aspect ratio of this viewport. Runtime-only
+    /// particle emitters and splat clouds from the previous scene are discarded.
     pub fn import_scene_json(&mut self, json: &str) -> Result<u32> {
         let doc = SceneDocument::from_json(json)?;
         let (stage, mut camera) = doc.into_stage()?;
@@ -729,6 +730,11 @@ impl TriaEngine {
         if self.restart_controls().is_err() {
             self.controls = None;
         }
+        // The serialized stage omits these runtime resources. Drop the
+        // authoritative emitter/cloud state as well as the old draw batches,
+        // or the next step/project call would resurrect the preceding scene.
+        self.particles = Vec::new();
+        self.splat_cloud = None;
         self.physics = PhysicsWorld::default();
         self.physics_links.clear();
         self.body_ids.clear();

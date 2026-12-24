@@ -649,7 +649,7 @@ pub struct PhysicsWorld {
     pub sleep_angular_threshold: f32,
     /// Seconds spent below thresholds before entering sleep.
     pub sleep_time_threshold: f32,
-    accumulator: f32,
+    accumulator: f64,
     bodies: Vec<RigidBody>,
     joints: Vec<Option<(Joint, joint::Impulse)>>,
     meshes: Vec<Arc<mesh::TriangleMesh>>,
@@ -943,10 +943,14 @@ impl PhysicsWorld {
     /// Remaining sub-frame time held by the fixed-timestep accumulator.
     #[must_use]
     pub const fn accumulator(&self) -> f32 {
-        self.accumulator
+        self.accumulator as f32
     }
 
     /// Advances the simulation using a deterministic fixed-timestep accumulator.
+    ///
+    /// The supplied f32 time intervals are interpreted as their represented
+    /// values and accumulated in f64. A substep is taken only when a full
+    /// interval is available. Excess time beyond the substep cap is discarded.
     ///
     /// Returns the number of fixed substeps executed (bounded by `max_substeps`).
     pub fn step_fixed(&mut self, frame_dt: f32, fixed_dt: f32, max_substeps: usize) -> usize {
@@ -958,12 +962,13 @@ impl PhysicsWorld {
         {
             return 0;
         }
-        let max_accum = fixed_dt * max_substeps as f32;
-        self.accumulator = (self.accumulator + frame_dt).min(max_accum);
+        let interval = f64::from(fixed_dt);
+        let max_accum = interval * max_substeps as f64;
+        self.accumulator = (self.accumulator + f64::from(frame_dt)).min(max_accum);
         let mut steps = 0;
-        while self.accumulator + 1e-7 >= fixed_dt && steps < max_substeps {
+        while self.accumulator >= interval && steps < max_substeps {
             self.step(fixed_dt);
-            self.accumulator = (self.accumulator - fixed_dt).max(0.0);
+            self.accumulator -= interval;
             steps += 1;
         }
         steps

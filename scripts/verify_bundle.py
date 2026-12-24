@@ -13,6 +13,7 @@ import re
 import stat
 import subprocess
 import sys
+import unicodedata
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,12 +22,48 @@ META = 'BUNDLE.json'
 CONFIG = '.cargo/config.toml'
 
 
+WINDOWS_DEVICES = {'con', 'prn', 'aux', 'nul', 'conin$', 'conout$'} | {
+    prefix + digit for prefix in ('com', 'lpt') for digit in '123456789¹²³'
+}
+
+
 def safe(name):
+    """Portable relative filename, with no silent Windows extraction renaming."""
     p = PurePosixPath(name)
-    if (not p.parts or p.is_absolute() or any(s in ('.', '..', '') for s in name.split('/'))
-            or '\\' in name or ':' in name or any(ord(c) < 32 for c in name)):
+    components = name.split('/')
+    if (not p.parts or p.is_absolute() or any(s in ('.', '..', '') for s in components)
+            or any(c in name for c in '\\:<>|"?*')
+            or any(ord(c) < 32 for c in name)):
         raise ValueError('Unsafe path: ' + repr(name))
+    for part in components:
+        device = part.split('.', 1)[0].rstrip(' ').casefold()
+        if part.endswith(('.', ' ')) or device in WINDOWS_DEVICES:
+            raise ValueError('Non-portable Windows path: ' + repr(name))
     return name
+
+
+def validate_inventory(names):
+    """No file/parent conflicts or aliased path components, even on casefolding filesystems."""
+    prefixes = {}
+    for name in sorted(names):
+        components = safe(name).split('/')
+        key = tuple(unicodedata.normalize('NFC', unicodedata.normalize('NFC', part).casefold())
+                    for part in components)
+        for depth in range(1, len(components) + 1):
+            normalized = key[:depth]
+            original = '/'.join(components[:depth])
+            is_file = depth == len(components)
+            if normalized not in prefixes:
+                prefixes[normalized] = original, is_file
+                continue
+            previous, previous_file = prefixes[normalized]
+            if previous != original:
+                raise ValueError('Non-portable case/Unicode path collision: ' + repr(previous)
+                                 + ' and ' + repr(original))
+            if previous_file != is_file:
+                raise ValueError('File/directory path conflict: ' + repr(original))
+            if is_file:
+                raise ValueError('Duplicate file inventory entry: ' + repr(original))
 
 
 def data_stats():
@@ -50,6 +87,7 @@ def count(totals, name, data):
 
 
 def manifests(names, read):
+    validate_inventory(set(names) | {META, MANIFEST})
     totals = data_stats()
     sums = {}
     for name in sorted(names - {META, MANIFEST}):
@@ -64,18 +102,23 @@ def manifests(names, read):
 
 def parse_manifest(data):
     listed = {}
-    for line in data.decode('utf-8').splitlines():
-        match = re.fullmatch(r'([a-f0-9]{64})  (.+)', line)
+    lines = data.decode('utf-8').split('\n')
+    if lines[-1] == '':
+        lines.pop()
+    for line in lines:
+        match = re.fullmatch(r'([a-f0-9]{64})  (.+)', line.removesuffix('\r'))
         if not match:
             raise ValueError('Malformed SHA256SUMS line')
         name = safe(match[2])
         if name == MANIFEST or name in listed:
             raise ValueError('Duplicate or self-referential checksum: ' + name)
         listed[name] = match[1]
+    validate_inventory([MANIFEST, *listed])
     return listed
 
 
 def verify(names, read):
+    validate_inventory(names)
     if not {META, MANIFEST} <= names:
         raise ValueError('Missing SHA256SUMS or BUNDLE.json')
     listed = parse_manifest(read(MANIFEST))

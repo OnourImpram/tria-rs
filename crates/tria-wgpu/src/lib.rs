@@ -5,6 +5,7 @@ mod draw_upload;
 mod effects;
 mod gpu;
 mod ibl;
+mod material_groups;
 mod pipeline;
 mod post_groups;
 mod presenter;

@@ -1,0 +1,430 @@
+{
+  "r9_hosted": {
+    "run_id": 51557190640,
+    "revision": "0c9f2965cc426b4d4493c8b57fcceb95e78093c8",
+    "jobs": [
+      {
+        "id": 159343192350,
+        "name": "msrv-linux-wasm",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": [],
+        "skipped_steps": []
+      },
+      {
+        "id": 159343192768,
+        "name": "graphics-linux",
+        "status": "completed",
+        "conclusion": "failure",
+        "failed_steps": [
+          "Chromium WebGPU 4x MSAA smoke (10 scenes, explicit Linux software Vulkan)"
+        ],
+        "skipped_steps": [
+          "Chromium Tier1 WebGL2 smoke (10 scenes)",
+          "Firefox Tier1 WebGL2 auto-cascade smoke (10 scenes)",
+          "Web package is current, typechecks and passes its tests",
+          "Browser SDK runtime contracts and picking on software WebGPU and WebGL2",
+          "Web package draws on a canvas with WebGPU (explicit Linux software Vulkan)",
+          "Web package draws on a canvas with WebGL2",
+          "Confirm the WebGL2 pixel gate rejects an invisible canvas even with the true HUD",
+          "Run python3 scripts/crate_bundle.py",
+          "Run python3 scripts/package.py dist/tria-rs-source.zip",
+          "Run python3 scripts/verify_bundle.py dist/tria-rs-source.zip",
+          "Post Run actions/setup-node@v4",
+          "Post Run actions/setup-python@v5"
+        ]
+      },
+      {
+        "id": 159343192810,
+        "name": "graphics-macos-ios",
+        "status": "completed",
+        "conclusion": "failure",
+        "failed_steps": [
+          "Cross-compile libraries for iOS device and simulator"
+        ],
+        "skipped_steps": [
+          "macOS Metal unit/spike and adapter probe",
+          "Run python3 scripts/studio.py",
+          "Desktop Apple WebKit smoke",
+          "Desktop Apple WebKit Tier1 WebGL2 smoke",
+          "Desktop WebKit mobile-viewport CPU emulation (not physical iOS)",
+          "Post Run actions/setup-node@v4",
+          "Post Run actions/setup-python@v5"
+        ]
+      },
+      {
+        "id": 159343192847,
+        "name": "native (macos-latest)",
+        "status": "in_progress",
+        "conclusion": null,
+        "failed_steps": [],
+        "skipped_steps": [
+          "Run python scripts/test_offline_gate.py"
+        ]
+      },
+      {
+        "id": 159343192926,
+        "name": "native (ubuntu-24.04)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": [],
+        "skipped_steps": []
+      },
+      {
+        "id": 159343193010,
+        "name": "graphics-windows",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": [],
+        "skipped_steps": []
+      },
+      {
+        "id": 159343193037,
+        "name": "native (windows-latest)",
+        "status": "completed",
+        "conclusion": "success",
+        "failed_steps": [],
+        "skipped_steps": [
+          "Run python scripts/test_offline_gate.py"
+        ]
+      },
+      {
+        "id": 159343195559,
+        "name": "offline-vendor",
+        "status": "completed",
+        "conclusion": "skipped",
+        "failed_steps": [],
+        "skipped_steps": []
+      }
+    ],
+    "linux_gallery_failures": [
+      {
+        "colors": 1,
+        "coverage": 0,
+        "rgb": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "5c43e86885fc887eab8d0a0184e244979f6b39314352ef4bcd42b65f68c1cf50",
+        "width": 993,
+        "height": 784,
+        "serial": 2,
+        "fence": {
+          "kind": "webgpu",
+          "serial": 2,
+          "ms": 2180.6999999999534
+        },
+        "canvas": {
+          "id": "gpu",
+          "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+          "scene": "0",
+          "serial": 2,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            784
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        }
+      },
+      {
+        "colors": 1,
+        "coverage": 0,
+        "rgb": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "5c43e86885fc887eab8d0a0184e244979f6b39314352ef4bcd42b65f68c1cf50",
+        "width": 993,
+        "height": 784,
+        "serial": 3,
+        "fence": {
+          "kind": "webgpu",
+          "serial": 3,
+          "ms": 2237.600000000093
+        },
+        "canvas": {
+          "id": "gpu",
+          "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+          "scene": "0",
+          "serial": 3,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            784
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        }
+      },
+      {
+        "colors": 1,
+        "coverage": 0,
+        "rgb": [
+          0,
+          0,
+          0
+        ],
+        "sha256": "5c43e86885fc887eab8d0a0184e244979f6b39314352ef4bcd42b65f68c1cf50",
+        "width": 993,
+        "height": 784,
+        "serial": 4,
+        "fence": {
+          "kind": "webgpu",
+          "serial": 4,
+          "ms": 2204.0999999999767
+        },
+        "canvas": {
+          "id": "gpu",
+          "backend": "WebGPU \u00b7 4\u00d7 MSAA",
+          "scene": "0",
+          "serial": 4,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            784
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        }
+      }
+    ],
+    "ios_failure": [
+      "2026-12-24T09:40:47.5808050Z error[E0277]: the trait bound `[u32; 60]: AnyBitPattern` is not satisfied",
+      "2026-12-24T09:40:47.8706060Z error: could not compile `tria-wgpu` (lib) due to 1 previous error"
+    ],
+    "windows_readback": {
+      "job_id": 159343193010,
+      "observed_adapter": "Microsoft Basic Render Driver, device_type Cpu, Dx12",
+      "actual_hosted_log_new_checker": {
+        "status": "passed",
+        "backend": "Dx12",
+        "observed_backends": [
+          "Dx12"
+        ],
+        "selected": 11,
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 0
+      },
+      "same_success_summary_with_synthetic_tier_skip": {
+        "status": "failed",
+        "backend": "Dx12",
+        "observed_backends": [
+          "Dx12"
+        ],
+        "selected": 11,
+        "reason": "a required readback capability was not run"
+      },
+      "same_success_summary_with_wrong_backend": {
+        "status": "failed",
+        "backend": "Dx12",
+        "observed_backends": [
+          "Vulkan"
+        ],
+        "selected": 11,
+        "passed": 11,
+        "failed": 0,
+        "ignored": 0,
+        "filtered": 0,
+        "reason": "missing or wrong actual readback adapter backend"
+      },
+      "scope": "R9 Windows really passed 11 readback tests without skips. The synthetic skip is a previously possible false-green branch, not a historical failure claim."
+    },
+    "failed_linux_artifact_observed": {
+      "name": "tria-distribution-linux",
+      "id": 17756907053,
+      "size_bytes": 4577654,
+      "verified_package_steps_skipped": true
+    }
+  },
+  "r10_integrated_local_evidence": {
+    "production_source_revision": "861f094",
+    "fresh_binary_revision": "b2c810e",
+    "core": {
+      "debug_passed": 662,
+      "release_passed": 662,
+      "no_default_passed": 83,
+      "clippy": "passed"
+    },
+    "gpu": {
+      "regular_passed": 28,
+      "actual_software_vulkan_passed": 48,
+      "strict_parity_scenes": 31,
+      "clippy": "passed"
+    },
+    "web_node_tests": 118,
+    "validation": {
+      "release_quality_tests": 9,
+      "package_inventory_tests": 11,
+      "web_binding_tests": 9,
+      "dependency_tests": 6,
+      "all_five_fmt": "passed",
+      "structure_and_wiring": "passed",
+      "strict_all_three_fresh_bindings": "passed",
+      "npm_package_integrity_mode": "11 generated checksums; repository verifies original Rust source binding"
+    },
+    "ios_portability_control": {
+      "hosted_job_id": 159343192810,
+      "hosted_workflow_run": 51557190640,
+      "remote_revision": "0c9f2965cc426b4d4493c8b57fcceb95e78093c8",
+      "hosted_failure": "Cross-compile libraries for iOS device and simulator: E0277 [u32; 60]: AnyBitPattern is not satisfied",
+      "local_reproduction": {
+        "bytemuck_version": "1.25.2",
+        "default_features": false,
+        "enabled_features": [
+          "derive"
+        ],
+        "fixture": "Exact PhysicalMaterialUniformV5 struct copied to temporary isolated minimal crate; no iOS SDK required for feature-bound reproduction.",
+        "old_cast_exit": "nonzero E0277",
+        "new_primitive_slice_exit": 0,
+        "exact_bit_words": 60,
+        "signed_zero_preserved": true
+      },
+      "scope": "The change avoids a feature-dependent const-generic array trait impl; actual iOS cross-compile remains a hosted verification gate. No iOS device rendering claim."
+    },
+    "scope": "Read existing actual local integration evidence; hosted R10 rerun not verified in this audit."
+  },
+  "local_raw_headless_controls": {
+    "positive": {
+      "profile": "software-vulkan",
+      "mode": "headless",
+      "headless": true,
+      "args": [
+        "--enable-unsafe-webgpu",
+        "--enable-unsafe-swiftshader",
+        "--use-angle=vulkan",
+        "--enable-features=Vulkan",
+        "--use-vulkan=swiftshader",
+        "--disable-vulkan-surface"
+      ],
+      "status": "passed",
+      "browserVersion": "156.0.8078.79",
+      "native": {
+        "format": "rgba8unorm",
+        "rgba": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "queueMs": 26.90000000037253,
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "description": ""
+        }
+      },
+      "composited": {
+        "width": 160,
+        "height": 120,
+        "redFraction": 1,
+        "pixel": [
+          255,
+          0,
+          0,
+          255
+        ]
+      },
+      "png_sha256": "e53d8b2757dd4fe1b221c67a9fd577e1c41c54a9d1343ca8b826c4ec0a6a5c4a",
+      "exit": 0
+    },
+    "hidden_canvas_negative": {
+      "profile": "software-vulkan",
+      "mode": "headless",
+      "headless": true,
+      "args": [
+        "--enable-unsafe-webgpu",
+        "--enable-unsafe-swiftshader",
+        "--use-angle=vulkan",
+        "--enable-features=Vulkan",
+        "--use-vulkan=swiftshader",
+        "--disable-vulkan-surface"
+      ],
+      "status": "failed",
+      "browserVersion": "156.0.8078.79",
+      "native": {
+        "format": "rgba8unorm",
+        "rgba": [
+          255,
+          0,
+          0,
+          255
+        ],
+        "queueMs": 62.5,
+        "adapter": {
+          "vendor": "google",
+          "architecture": "swiftshader",
+          "description": ""
+        }
+      },
+      "composited": {
+        "width": 160,
+        "height": 120,
+        "redFraction": 0,
+        "pixel": [
+          255,
+          255,
+          255,
+          255
+        ]
+      },
+      "error": "AssertionError [ERR_ASSERTION]: Raw visible WebGPU canvas is not red: {\"width\":160,\"height\":120,\"redFraction\":0,\"pixel\":[255,255,255,255]}",
+      "png_sha256": "b522ff5bd6bb80f2e1465bdb2aa58877c8745f74fef8217ce80c593aaad341a7",
+      "exit": 1
+    }
+  },
+  "new_hosted_contract": {
+    "profile": "software-vulkan-headful",
+    "headless": false,
+    "platform": "Linux full Playwright Chromium under Xvfb X11",
+    "screen": "1600x1000x24",
+    "flags": [
+      "--enable-unsafe-webgpu",
+      "--enable-unsafe-swiftshader",
+      "--use-angle=vulkan",
+      "--enable-features=Vulkan",
+      "--use-vulkan=swiftshader",
+      "--ozone-platform=x11"
+    ],
+    "not_present": "--disable-vulkan-surface",
+    "backend_required": "WebGPU",
+    "raw_and_studio_both_required": true,
+    "strict_visible_studio_all_10_unchanged": true,
+    "native_red_is_not_visible_scene_proof": true,
+    "windows": "actual Dx12 and complete selected readback tests, no NOT RUN",
+    "verified_source_zip_only_on_success": true,
+    "diagnostics_always_without_zip": true,
+    "hosted_headful_result": "pending; no Xvfb/full Chromium available locally"
+  },
+  "regression": {
+    "browser_launch_controls": 3,
+    "existing_browser_evidence_controls": 4,
+    "native_readback_log_controls": 4,
+    "workflow_yaml_and_linux_bash_syntax": "passed",
+    "raw_webgpu_positive_and_hidden_negative_actual_local": "passed"
+  },
+  "scope": "Hosted R9 job/log/artifact observations via GitHub read-only connector; actual frozen R10 local summary and tiny independent local Chromium156 headless raw controls. New headed profile configured and syntax/mode checked only. No additional provider access, build, hosted result or physical-device claim."
+}

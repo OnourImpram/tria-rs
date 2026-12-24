@@ -10,10 +10,11 @@ const { readFileSync, writeFileSync, mkdirSync } = require('node:fs');
 const os = require('node:os');
 const {inspectCanvas, inspectStudioCanvas, assertBackend, assertWidth} = require('./browser-evidence.cjs');
 const {installStudioGpuFence} = require('./studio-gpu-fence.cjs');
-const chromeProfile = process.env.TRIA_CHROMIUM_PROFILE || 'default';
-if (!['default','software-vulkan'].includes(chromeProfile)) throw new Error('Unknown Chromium profile: '+chromeProfile);
+const {browserLaunchOptions}=require('./browser-launch.cjs');
 
 const browserName = (process.env.TRIA_BROWSER || 'chromium').toLowerCase();
+const launch=browserLaunchOptions(browserName,process.platform,process.env);
+const chromeProfile=launch.profile;
 const mobileMode = process.env.TRIA_MOBILE === '1';
 const urlHash = process.env.TRIA_HASH || (mobileMode ? '#cpu' : '');
 const expectBackend = process.env.TRIA_EXPECT_BACKEND ? new RegExp(process.env.TRIA_EXPECT_BACKEND) : /WebGPU|WebGL2|CPU/;
@@ -23,9 +24,6 @@ const htmlPath = resolve('dist/Tria-Studio.html');
 const output = resolve(process.argv[2] || 'dist/test');
 mkdirSync(output, { recursive: true });
 
-if (!['chromium', 'firefox', 'webkit'].includes(browserName)) {
-  throw new Error(`Unsupported TRIA_BROWSER=${browserName}`);
-}
 
 const expectedNames = [
   'glTF PBR Gallery',
@@ -99,46 +97,11 @@ async function smokeWebPackage(page, url) {
   const local = webPackage ? await startPackageServer() : useHttp ? await startLocalServer(htmlBytes) : null;
   const target = local ? local.url : pathToFileURL(htmlPath).href;
 
-  const launchOpts = {
-    executablePath: browserName === 'chromium' ? (process.env.CHROME_BIN || undefined) : undefined,
-  };
-  if (browserName === 'chromium') {
-    if (process.platform === 'win32') {
-      launchOpts.channel = 'chromium';
-      launchOpts.args = [
-        '--enable-unsafe-webgpu',
-        '--enable-unsafe-swiftshader',
-        '--ignore-gpu-blocklist',
-        '--use-gl=angle',
-        '--use-angle=swiftshader',
-      ];
-    } else {
-      launchOpts.args = [
-        '--enable-unsafe-webgpu',
-        '--enable-unsafe-swiftshader',
-        '--use-angle=vulkan',
-        '--enable-features=Vulkan',
-        '--use-vulkan=swiftshader',
-        '--disable-vulkan-surface',
-      ];
-    }
-  } else if (browserName === 'firefox') {
-    launchOpts.firefoxUserPrefs = {
-      'webgl.force-enabled': true,
-    };
-  }
-
-  if (chromeProfile === 'software-vulkan') {
-    assert(browserName === 'chromium' && process.platform === 'linux', 'software-vulkan needs Linux Chromium');
-    const icd=process.env.TRIA_VULKAN_ICD || process.env.VK_ICD_FILENAMES;
-    assert(icd, 'Set TRIA_VULKAN_ICD to the software Vulkan ICD JSON file');
-    assert(require('node:fs').statSync(icd).isFile(), 'Vulkan ICD file does not exist');
-    launchOpts.env={...process.env,VK_ICD_FILENAMES:icd,VK_DRIVER_FILES:icd};
-    launchOpts.args=['--enable-unsafe-webgpu','--enable-unsafe-swiftshader','--use-angle=vulkan',
-      '--enable-features=Vulkan','--use-vulkan=swiftshader','--disable-vulkan-surface'];
-  }
-  const browser = await playwright[browserName].launch(launchOpts);
+  console.log('Browser launch profile:', JSON.stringify({profile:chromeProfile,mode:launch.mode,
+    headless:launch.options.headless,args:launch.options.args||[]}));
+  let browser;
   try {
+    browser=await playwright[browserName].launch(launch.options);
     const contextOpts = {
       viewport: mobileMode ? { width: 390, height: 844 } : { width: 1360, height: 840 },
       reducedMotion: 'reduce',
@@ -172,7 +135,8 @@ async function smokeWebPackage(page, url) {
       assert.deepEqual(errors, []);
       assert.deepEqual(external, []);
       writeFileSync(resolve(output,'smoke-report.json'),JSON.stringify({...result,browser:browserName,
-        browserVersion:browser.version(),profile:chromeProfile,platform:os.platform(),errors,external},null,2)+'\n');
+        browserVersion:browser.version(),profile:chromeProfile,browserMode:launch.mode,headless:launch.options.headless,
+        browserArgs:launch.options.args||[],platform:os.platform(),errors,external},null,2)+'\n');
       return;
     }
 
@@ -383,7 +347,8 @@ async function smokeWebPackage(page, url) {
       browserVersion: browser.version(),
       mobile: mobileMode,
       deviceEvidence: mobileMode ? 'desktop-browser mobile viewport emulation; not physical iOS/Android' : 'desktop browser',
-      browserProfile: chromeProfile, sceneEvidence:scenes,
+      browserProfile: chromeProfile, browserMode:launch.mode, headless:launch.options.headless,
+      browserArgs:launch.options.args||[], sceneEvidence:scenes,
       platform: `${os.platform()}-${os.arch()}`,
       backend: gallery[0],
       sha256,
@@ -402,10 +367,8 @@ async function smokeWebPackage(page, url) {
     }
     console.log(report);
   } finally {
-    await browser.close();
-    if (local) {
-      local.server.close();
-    }
+    try { if (browser) await browser.close(); }
+    finally { if (local) local.server.close(); }
   }
 })().catch(e => {
   console.error(e);

@@ -1931,3 +1931,52 @@ fn retired_model_material_is_removed_from_both_name_and_id_lists() {
     e.remove_node(e.model_root(model).unwrap()).unwrap();
     assert!(e.materials.get(replacement).is_ok());
 }
+
+#[test]
+fn scene_replacement_discards_transient_particle_and_splat_resources() {
+    let mut e = engine();
+    let mut empty = engine();
+    let json = empty.export_scene_json().unwrap();
+    let blank = empty.render_cpu().unwrap();
+    let cloud = [0., 0., 0., 0.3, 0.3, 0.3, 0., 0., 0., 1., 0., 1., 0., 1.];
+    let add_effects = |e: &mut TriaEngine| {
+        assert_eq!(
+            e.add_particle_preset("fountain", 0., 0., 0., 123).unwrap(),
+            0
+        );
+        let count = e.step_particles_batch(0.1).unwrap();
+        assert!(count > 0);
+        assert_eq!(e.load_splats_packed(&cloud).unwrap(), 1);
+        assert_eq!(e.project_splats_batch().unwrap(), 1);
+        count
+    };
+    let active = add_effects(&mut e);
+    let effected = e.render_cpu().unwrap();
+    assert_ne!(effected, blank);
+
+    // Bad input must not drop either the runtime source state or its batches.
+    assert!(e.import_scene_json("{ invalid JSON").is_err());
+    assert_eq!(e.particles.len(), 1);
+    assert_eq!(e.splat_cloud.as_ref().unwrap().len(), 1);
+    assert_eq!(e.step_particles_batch(0.).unwrap(), active);
+    assert_eq!(e.project_splats_batch().unwrap(), 1);
+    assert_eq!(e.render_cpu().unwrap(), effected);
+
+    assert_eq!(e.import_scene_json(&json).unwrap(), 0);
+    for _ in 0..6 {
+        assert!(e.particles.is_empty());
+        assert!(e.splat_cloud.is_none());
+        assert!(e.stage.particle_batches.is_empty());
+        assert!(e.stage.splat_batches.is_empty());
+        assert_eq!(e.step_particles_batch(0.25).unwrap(), 0);
+        assert_eq!(e.project_splats_batch().unwrap(), 0);
+        assert_eq!(e.render_cpu().unwrap(), blank);
+        assert_eq!(add_effects(&mut e), active);
+        assert_eq!(e.render_cpu().unwrap(), effected);
+        e.import_scene_json(&json).unwrap();
+    }
+    assert!(e.particles.is_empty() && e.splat_cloud.is_none());
+    let stats = e.telemetry_json();
+    assert!(stats.contains("\"active_particles\":0"));
+    assert!(stats.contains("\"splats\":0"));
+}

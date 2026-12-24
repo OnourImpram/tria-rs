@@ -4,12 +4,13 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 from parity_evidence import SCENE_LIMITS, parity_evidence
-from package import project
+from package import project, tracked
 from crate_bundle import prepare_shared_includes, verify_include_inventory
-from verify_bundle import verify_archive
+from verify_bundle import verify_archive, data_stats, count, manifests, parse_manifest, safe
 
 
 class TierEvidenceTests(unittest.TestCase):
@@ -127,8 +128,79 @@ class ArchiveTests(unittest.TestCase):
                 out.writestr("tria-rs/" + k, v)
         return path
 
+    def raw_archive(self, entries):
+        # Intentionally bypass the production name generator so invalid
+        # inventories are nevertheless correctly checksummed negative controls.
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / 'out.zip'
+        data = dict(entries)
+        meta = data_stats()
+        for name, blob in data.items():
+            count(meta, name, blob)
+        data['BUNDLE.json'] = json.dumps(meta).encode()
+        data['SHA256SUMS'] = ''.join(f'{hashlib.sha256(v).hexdigest()}  {k}\n'
+                                     for k,v in sorted(data.items())).encode()
+        with zipfile.ZipFile(path, 'w') as out:
+            for name, blob in data.items():
+                out.writestr('tria-rs/'+name, blob)
+        return path
+
     def test_valid(self):
         self.assertEqual(verify_archive(self.archive()), 2)
+
+    def test_file_and_parent_conflict_rejected_even_with_valid_hashes(self):
+        path=self.raw_archive({'docs/example':b'file','docs/example/child.txt':b'child'})
+        with self.assertRaisesRegex(ValueError,'File/directory path conflict'):
+            verify_archive(path)
+        # The manifest parser is also used by extracted-source repacking.
+        with zipfile.ZipFile(path) as archive:
+            with self.assertRaisesRegex(ValueError,'File/directory path conflict'):
+                parse_manifest(archive.read('tria-rs/SHA256SUMS'))
+        with self.assertRaisesRegex(ValueError,'File/directory path conflict'):
+            manifests({'docs/example','docs/example/child.txt'},lambda _:b'data')
+
+    def test_case_and_unicode_collisions_at_every_path_component(self):
+        for names in (('docs/Guide.txt','docs/guide.txt'),
+                      ('Docs/a.txt','docs/b.txt'),
+                      ('docs/café.txt','docs/cafe\u0301.txt'),
+                      ('docs/CAFÉ/a.txt','docs/cafe\u0301/b.txt'),
+                      ('sha256sums','docs/a.txt')):
+            with self.subTest(names=names), self.assertRaisesRegex(ValueError,'path collision'):
+                verify_archive(self.raw_archive(dict.fromkeys(names,b'x')))
+
+    def test_nonportable_windows_paths_are_not_silently_renamed(self):
+        for name in ('docs/a?.txt','docs/a*.txt','docs/a<.txt','docs/a>.txt',
+                     'docs/a|.txt','docs/a".txt','docs/a.txt. ','docs/dir./x.txt',
+                     'docs/dir /x.txt','docs/CON.txt','docs/aux/x.txt','NUL',
+                     'docs/COM¹.txt','docs/lpt9.txt','docs/CONOUT$'):
+            with self.subTest(name=name):
+                with self.assertRaises(ValueError):
+                    safe(name)
+                with self.assertRaises(ValueError):
+                    verify_archive(self.raw_archive({name:b'x'}))
+
+    def test_ordinary_unicode_is_not_rejected_or_renamed(self):
+        entries={'docs/Çalışma.md':b'Turkish','docs/Ελληνικά.txt':b'Greek',
+                 'docs/子目录/é.txt':b'Unicode','docs/two words.txt':b'spaces'}
+        archive=self.raw_archive(entries)
+        self.assertEqual(verify_archive(archive),len(entries)+1)
+        with tempfile.TemporaryDirectory() as directory, zipfile.ZipFile(archive) as zip:
+            zip.extractall(directory)
+            for name,blob in entries.items():
+                self.assertEqual((Path(directory)/'tria-rs'/name).read_bytes(),blob)
+        # A Unicode line separator is a legal filename character; manifest
+        # records split on actual LF/CRLF, not Python's broader splitlines().
+        name='docs/paragraph\u2028break.txt'
+        self.assertEqual(parse_manifest(f'{"0"*64}  {name}\n'.encode()),{name:'0'*64})
+
+    def test_tracked_inventory_rejects_aliases_before_packaging(self):
+        # Use real Git --stage record syntax without depending on whether
+        # the test filesystem can store case-distinct directory names.
+        rows=b'100644 '+b'0'*40+b' 0\tDocs/a.txt\0'+b'100644 '+b'1'*40+b' 0\tdocs/b.txt\0'
+        with mock.patch('package.subprocess.check_output',return_value=rows):
+            with self.assertRaisesRegex(ValueError,'path collision'):
+                tracked(Path.cwd())
 
     def test_no_partial_or_ambiguous_verification(self):
         for opts in [{"bad": True}, {"extra": "new.txt"}, {"extra": "../outside"},

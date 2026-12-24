@@ -398,6 +398,33 @@ impl<'a> Reader<'a> {
     where
         [f32; N]: Default,
     {
+        if retain > count {
+            return Err(AssetError::Invalid("accessor retained count"));
+        }
+        let a = self.checked_values::<N>(index, usage, count)?;
+        let layout = if matches!(usage, Usage::Floats | Usage::AnimationNormalized) {
+            Layout::Animation
+        } else {
+            Layout::Vertex
+        };
+        let size = width(a.component_type)?;
+        self.read(a, N, retain, layout, |bytes| {
+            let mut out = [0.; N];
+            for (value, chunk) in out.iter_mut().zip(bytes.chunks_exact(size)) {
+                *value = scalar(chunk, a.component_type, a.normalized)?;
+            }
+            Ok(out)
+        })
+    }
+
+    /// Check the declared shape/count/component policy independently of how
+    /// an attribute's bytes are supplied (core accessors or Draco).
+    pub fn checked_values<const N: usize>(
+        &self,
+        index: usize,
+        usage: Usage,
+        count: usize,
+    ) -> Result<&raw::Accessor> {
         let a = self.at(index)?;
         let shape = match N {
             1 => "SCALAR",
@@ -407,7 +434,7 @@ impl<'a> Reader<'a> {
             16 => "MAT4",
             _ => return Err(AssetError::Invalid("accessor width")),
         };
-        if a.count == 0 || a.count != count || retain > count || a.shape != shape {
+        if a.count == 0 || a.count != count || a.shape != shape {
             return Err(AssetError::Invalid("accessor shape or count"));
         }
         let float = a.component_type == FLOAT && !a.normalized;
@@ -435,18 +462,6 @@ impl<'a> Reader<'a> {
                 "invalid attribute component or normalization",
             ));
         }
-        let layout = if matches!(usage, Usage::Floats | Usage::AnimationNormalized) {
-            Layout::Animation
-        } else {
-            Layout::Vertex
-        };
-        let size = width(a.component_type)?;
-        self.read(a, N, retain, layout, |bytes| {
-            let mut out = [0.; N];
-            for (value, chunk) in out.iter_mut().zip(bytes.chunks_exact(size)) {
-                *value = scalar(chunk, a.component_type, a.normalized)?;
-            }
-            Ok(out)
-        })
+        Ok(a)
     }
 }

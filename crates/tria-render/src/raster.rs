@@ -254,6 +254,8 @@ struct CpuCascade {
 
 struct CpuCsm {
     cascades: Vec<CpuCascade>,
+    // Single fallback map covers caster bounds, not a bounded camera slice.
+    caster_fit: bool,
     depth_bias: f32,
     normal_bias: f32,
 }
@@ -274,7 +276,9 @@ impl CpuCsm {
         let mut cascades = Vec::with_capacity(n);
         let projection = frame.unjittered_projection_matrix();
         let asymmetric = projection.elements[8] != 0.0 || projection.elements[9] != 0.0;
-        if let Some((fov_y, aspect, near, far)) = extract_perspective(projection) {
+        let perspective = extract_perspective(projection);
+        let caster_fit = perspective.is_none();
+        if let Some((fov_y, aspect, near, far)) = perspective {
             let clamped_far = far.min(cfg.max_distance.max(near + 1.0));
             let inv_view = frame.view.inverse().unwrap_or(Mat4::IDENTITY);
             let lambda = cfg.lambda.clamp(0.0, 1.0);
@@ -476,6 +480,7 @@ impl CpuCsm {
 
         Self {
             cascades,
+            caster_fit,
             depth_bias: cfg.depth_bias,
             normal_bias: cfg.normal_bias,
         }
@@ -493,19 +498,29 @@ impl CpuCsm {
         let Some(ndc) = c.light_vp.transform_point(biased) else {
             return 1.0;
         };
-        if ndc.x < -1.0 || ndc.x > 1.0 || ndc.y < -1.0 || ndc.y > 1.0 || ndc.z < 0.0 || ndc.z > 1.0
+        if ndc.x < -1.0
+            || ndc.x > 1.0
+            || ndc.y < -1.0
+            || ndc.y > 1.0
+            || ndc.z < 0.0
+            || (ndc.z > 1.0 && !self.caster_fit)
         {
             return 1.0;
         }
         let cx = ((ndc.x * 0.5 + 0.5) * c.resolution as f32) as i32;
         let cy = ((0.5 - ndc.y * 0.5) * c.resolution as f32) as i32;
         let bias = self.depth_bias + (1.0 - n_dot_l) * (c.texel_size * 0.05).min(0.004);
+        // For a caster-fit directional map, a receiver beyond its far plane
+        // is behind every stored caster. Test at depth 1: actual caster
+        // depths occlude it while clear depth 1 remains unoccluded. Keep
+        // camera-slice cascades strictly bounded and do not stretch the map.
+        let cmp_depth = if ndc.z > 1.0 { 1.0 } else { ndc.z - bias };
         let mut lit = 0.0_f32;
         for oy in -1..=1 {
             for ox in -1..=1 {
                 let sx = (cx + ox).clamp(0, c.resolution as i32 - 1) as usize;
                 let sy = (cy + oy).clamp(0, c.resolution as i32 - 1) as usize;
-                if ndc.z - bias <= c.depth[sy * c.resolution as usize + sx] {
+                if cmp_depth <= c.depth[sy * c.resolution as usize + sx] {
                     lit += 1.0;
                 }
             }
@@ -2736,6 +2751,31 @@ mod tests {
     use std::sync::Arc;
     use tria_geometry::{MeshData, Vertex};
     use tria_scene::{Node, Scene};
+
+    #[test]
+    fn only_caster_fit_shadow_maps_test_receivers_beyond_far_plane() {
+        let mut csm = CpuCsm {
+            cascades: vec![CpuCascade {
+                split_far: 10.0,
+                light_vp: Mat4::IDENTITY,
+                texel_size: 0.01,
+                resolution: 4,
+                depth: vec![0.5; 16],
+            }],
+            caster_fit: false,
+            depth_bias: 0.001,
+            normal_bias: 0.0,
+        };
+        let sample = |csm: &CpuCsm, z: f32| csm.sample_cascade(0, Vec3::Z * z, Vec3::Z, 1.0);
+        // True perspective/camera-slice bounds remain strict.
+        assert_eq!(sample(&csm, 1.25), 1.0);
+        assert_eq!(sample(&csm, 0.75), 0.0);
+        csm.caster_fit = true;
+        assert_eq!(sample(&csm, 1.25), 0.0);
+        assert_eq!(sample(&csm, -0.25), 1.0);
+        csm.cascades[0].depth.fill(1.0);
+        assert_eq!(sample(&csm, 1.25), 1.0);
+    }
 
     #[test]
     fn small_nonzero_morph_weights_deform_position_normal_and_tangent() {

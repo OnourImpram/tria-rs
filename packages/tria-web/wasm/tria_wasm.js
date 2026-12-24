@@ -1697,7 +1697,8 @@ export class TriaEngine {
     }
     /**
      * Replaces the current stage and camera from a canonical `tria::serialize` JSON document.
-     * The camera keeps the aspect ratio of this viewport.
+     * The camera keeps the aspect ratio of this viewport. Runtime-only
+     * particle emitters and splat clouds from the previous scene are discarded.
      * @param {string} json
      * @returns {number}
      */

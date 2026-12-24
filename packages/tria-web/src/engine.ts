@@ -1675,7 +1675,9 @@ export abstract class EngineBase {
   /**
    * Replaces the scene and camera with a canonical `tria::serialize` JSON document.
    * Ids of earlier nodes, geometries, textures, materials, lights and shaders are no longer
-   * valid. `scene.ids()` and `scene.find()` give the new ones. Returns the number of nodes.
+   * valid. Runtime-only particle emitters and splat clouds are discarded too. An unsuccessful
+   * import keeps the previous scene and effects. `scene.ids()` and `scene.find()` give the new
+   * ids. Returns the number of nodes.
    */
   importSceneJson(json: string): number {
     const count = this.raw.import_scene_json(json);

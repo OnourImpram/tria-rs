@@ -22,6 +22,7 @@ jobs:
       - run: python scripts/test_package_inventory.py
       - run: python scripts/test_web_sources.py
       - run: python scripts/test_dependency_inventory.py
+      - run: python scripts/test_native_readback_evidence.py
       - if: runner.os == 'Linux'
         run: python scripts/test_offline_gate.py
       - run: python scripts/verify_bundle.py --checkout
@@ -100,20 +101,32 @@ jobs:
       - run: python3 scripts/check.py --group studio --report dist/studio.json
       - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
       - run: python3 scripts/studio.py
-      - name: Studio fresh-frame synchronization controls
-        run: node scripts/test_studio_capture.cjs
-      - name: Chromium WebGPU 4x MSAA smoke (10 scenes, explicit Linux software Vulkan)
+      - name: Studio fresh-frame synchronization and launch profile controls
+        run: |
+          node --test scripts/test_browser_launch.cjs
+          node scripts/test_studio_capture.cjs
+      - name: Chromium WebGPU 4x MSAA smoke (10 scenes, headful Xvfb software Vulkan)
         env:
           TRIA_EXPECT_BACKEND: WebGPU
-          TRIA_CHROMIUM_PROFILE: software-vulkan
+          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
         run: |
-          # CI has no physical GPU; use the same explicit adapter selection as
-          # the browser lifecycle lane rather than relying on ambient ICDs.
-          # Actual composited-pixel, scene distinctness and backend gates remain strict.
+          # The hosted headless shell produced persistent black screenshots
+          # despite completed GPU fences. Use Playwright's full Chromium, X11
+          # under Xvfb and normal Vulkan surface presentation explicitly.
+          # All 10 composited scene and backend gates remain unchanged.
           icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
           test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
+          echo "Headful software Vulkan ICD: $icd"
           export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          node scripts/browser-smoke.cjs dist/test-linux-chromium
+          # Run the independent raw canvas diagnostic and the real Studio gate
+          # under the same headed profile, even if the first one fails.
+          xvfb-run -a -s "-screen 0 1600x1000x24" bash -c '
+            raw=0; node scripts/verify-webgpu-compositor.cjs dist/raw-webgpu-compositor || raw=$?
+            smoke=0; node scripts/browser-smoke.cjs dist/test-linux-chromium || smoke=$?
+            printf "{\"raw_exit\":%d,\"studio_exit\":%d}\n" "$raw" "$smoke" > dist/headful-webgpu-status.json
+            echo "Raw WebGPU diagnostic exit=$raw; strict Studio gate exit=$smoke"
+            if ((raw != 0 || smoke != 0)); then exit 1; fi
+          '
       - name: Chromium Tier1 WebGL2 smoke (10 scenes)
         env:
           TRIA_HASH: '#webgl2'
@@ -145,17 +158,18 @@ jobs:
           export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
           node scripts/verify-web-sdk-contracts.cjs 2>&1 | tee dist/web-sdk-contracts.log
           node scripts/verify-web-sdk-features.cjs 2>&1 | tee dist/web-sdk-features.log
-      - name: Web package draws on a canvas with WebGPU (explicit Linux software Vulkan)
+      - name: Web package draws on a canvas with WebGPU (headful Xvfb software Vulkan)
         env:
           TRIA_WEB_BACKEND: webgpu
           TRIA_PAGE: web
           TRIA_EXPECT_BACKEND: WebGPU
-          TRIA_CHROMIUM_PROFILE: software-vulkan
+          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
         run: |
           icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
           test -f "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
+          echo "Headful software Vulkan ICD: $icd"
           export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-          node scripts/browser-smoke.cjs dist/test-web-package-webgpu
+          xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/browser-smoke.cjs dist/test-web-package-webgpu
       - name: Web package draws on a canvas with WebGL2
         env:
           TRIA_PAGE: web
@@ -175,12 +189,21 @@ jobs:
           grep -F 'Empty or localized canvas:' dist/flat-control.log
       - run: python3 scripts/crate_bundle.py
       - run: python3 scripts/package.py dist/tria-rs-source.zip
-      - run: python3 scripts/verify_bundle.py dist/tria-rs-source.zip
+      - id: verify_source_zip
+        run: python3 scripts/verify_bundle.py dist/tria-rs-source.zip
+      - uses: actions/upload-artifact@v4
+        if: ${{ success() && steps.verify_source_zip.outcome == 'success' }}
+        with:
+          name: tria-distribution-linux
+          path: dist/tria-rs-source.zip
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tria-distribution-linux
-          path: dist/
+          name: tria-linux-diagnostics
+          path: |
+            dist/
+            !dist/tria-rs-source.zip
 
   graphics-windows:
     runs-on: windows-latest
@@ -206,6 +229,8 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           cargo test --manifest-path crates/tria-wgpu/Cargo.toml --locked --all-features --test readback -- --ignored --test-threads=1 --nocapture 2>&1 | Tee-Object -FilePath dist/win-dx12-readback.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/native_readback_evidence.py --backend Dx12 --report dist/win-dx12-status.json dist/win-dx12-readback.log
           exit $LASTEXITCODE
       - run: python scripts/studio.py
       - name: Windows Chromium auto-cascade smoke (10 scenes)

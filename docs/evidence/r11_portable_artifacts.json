@@ -1,0 +1,150 @@
+{
+  "scope": "Real R9 archive and frozen genuine R10 binding plus small synthetic ZIPs. Windows sanitizer uses the installed Python 3.12 implementation; case/Unicode collision checks are portability policy, not evidence of a Windows/macOS hardware extraction run. No Rust/wasm rebuild performed.",
+  "fresh_r10_checkout": {
+    "pin": "c4442b98b7c98356ac102f79e4a2047e4a17be15",
+    "checkout_core_autocrlf": "true",
+    "baseline_strict": {
+      "exit": 0,
+      "output": "Fresh Web binding matches current sources and both module output inventories.\nBound 203 source files and 11 generated files"
+    },
+    "baseline_npm": {
+      "exit": 0,
+      "output": "Fresh Web binding matches current sources and both module output inventories.\nBound 203 source files and 11 generated files"
+    },
+    "actual_input_digest": "0e8bc41482a170ddfd7b77aa93f4065d8b108a207ebcef01551839ff02f8c2be",
+    "source_count": 203,
+    "output_count": 11,
+    "deleted_known_outputs_count": 13,
+    "deleted_build_preflight": {
+      "exit": 0,
+      "output": "203 0e8bc41482a170ddfd7b77aa93f4065d8b108a207ebcef01551839ff02f8c2be"
+    },
+    "deleted_strict": {
+      "exit": 1,
+      "output": "Missing or non-regular project file: packages/tria-web/LICENSE-APACHE"
+    },
+    "mutated_shared_fixture": {
+      "exit": 1,
+      "output": "web build inputs changed; regenerate artifacts: crates/tria-assets/fixtures/gallery.glb"
+    },
+    "same_content_symlink": {
+      "exit": 1,
+      "output": "Missing or non-regular project file: crates/tria-wgpu/README.md"
+    },
+    "duplicate_checksum_line": {
+      "exit": 1,
+      "output": "Duplicate or self-referential checksum: .gitattributes"
+    },
+    "after_restore_strict": {
+      "exit": 0,
+      "output": "Fresh Web binding matches current sources and both module output inventories.\nBound 203 source files and 11 generated files"
+    }
+  },
+  "portable_zip_corpus": {
+    "file_parent_conflict": {
+      "pre_fix_verified_digests": 3,
+      "new_rejected": "File/directory path conflict: 'docs/example'",
+      "actual_python_windows_sanitizer_test": {
+        "docs/example": "docs/example",
+        "docs/example/child.txt": "docs/example/child.txt"
+      },
+      "linux_extract": "NotADirectoryError: [Errno 20] Not a directory: '<temp>/tria-rs/docs/example/child.txt'"
+    },
+    "windows_sanitized_alias": {
+      "pre_fix_verified_digests": 3,
+      "new_rejected": "Unsafe path: 'docs/a?.txt'",
+      "actual_python_windows_sanitizer_test": {
+        "docs/a?.txt": "docs/a_.txt",
+        "docs/a_.txt": "docs/a_.txt"
+      }
+    },
+    "windows_trailing_dot_space_alias": {
+      "pre_fix_verified_digests": 3,
+      "new_rejected": "Non-portable Windows path: 'docs/a.txt. '",
+      "actual_python_windows_sanitizer_test": {
+        "docs/a.txt": "docs/a.txt",
+        "docs/a.txt. ": "docs/a.txt"
+      }
+    },
+    "case_alias": {
+      "pre_fix_verified_digests": 3,
+      "new_rejected": "Non-portable case/Unicode path collision: 'docs/Guide.txt' and 'docs/guide.txt'",
+      "actual_python_windows_sanitizer_test": {
+        "docs/Guide.txt": "docs/Guide.txt",
+        "docs/guide.txt": "docs/guide.txt"
+      }
+    },
+    "case_directory_alias": {
+      "pre_fix_verified_digests": 3,
+      "new_rejected": "Non-portable case/Unicode path collision: 'Docs' and 'docs'",
+      "actual_python_windows_sanitizer_test": {
+        "Docs/one.txt": "Docs/one.txt",
+        "docs/two.txt": "docs/two.txt"
+      }
+    },
+    "canonical_unicode_alias": {
+      "pre_fix_verified_digests": 3,
+      "new_rejected": "Non-portable case/Unicode path collision: 'docs/café.txt' and 'docs/café.txt'",
+      "actual_python_windows_sanitizer_test": {
+        "docs/café.txt": "docs/café.txt",
+        "docs/café.txt": "docs/café.txt"
+      }
+    },
+    "windows_device_name": {
+      "pre_fix_verified_digests": 2,
+      "new_rejected": "Non-portable Windows path: 'docs/CON.txt'",
+      "actual_python_windows_sanitizer_test": {
+        "docs/CON.txt": "docs/CON.txt"
+      }
+    },
+    "ordinary_unicode_positive": {
+      "pre_fix_verified_digests": 4,
+      "new_verified_digests": 4,
+      "actual_python_windows_sanitizer_test": {
+        "docs/Çalışma.md": "docs/Çalışma.md",
+        "docs/Ελληνικά.txt": "docs/Ελληνικά.txt",
+        "docs/子目录/é.txt": "docs/子目录/é.txt"
+      },
+      "linux_extract": "passed"
+    }
+  },
+  "genuine_r9_zip_new_checker": {
+    "sha256": "75472bcffadcf39f4f7bc829bbc2262eccb1ca0f93df9695cdc8736ab8bc39c5",
+    "verified_digests": 556,
+    "portable_crate_archives": 19,
+    "portable_crate_members": 364
+  },
+  "genuine_r9_extracted_controls": {
+    "baseline": {
+      "exit": 0,
+      "output": "{\n  \"project_files\": 555,\n  \"project_bytes\": 26586581,\n  \"rust_files\": 242,\n  \"rust_lines\": 105959,\n  \"rust_bytes\": 3882920,\n  \"vendor_files\": 0,\n  \"vendor_bytes\": 0,\n  \"archive_entries\": 557,\n  \"zip_bytes\": 12446394,\n  \"sha256\": \"75472bcffadcf39f4f7bc829bbc2262eccb1ca0f93df9695cdc8736ab8bc39c5\"\n}"
+    },
+    "baseline_hash_equal": true,
+    "shared_fixture_without_rehash": {
+      "exit": 1,
+      "output": "Archived source changed: crates/tria-assets/fixtures/gallery.glb"
+    },
+    "shared_fixture_with_rehashed_manifest": {
+      "exit": 1,
+      "output": "studio build inputs changed; regenerate artifacts: crates/tria-assets/fixtures/gallery.glb"
+    },
+    "output_unchanged_after_rejection": true,
+    "altered_studio_actual_bytes": {
+      "exit": 1,
+      "output": "studio artifact checksum or inventory changed; regenerate artifacts"
+    },
+    "output_unchanged_after_artifact_rejection": true,
+    "restored_repack": {
+      "exit": 0,
+      "output": "{\n  \"project_files\": 555,\n  \"project_bytes\": 26586581,\n  \"rust_files\": 242,\n  \"rust_lines\": 105959,\n  \"rust_bytes\": 3882920,\n  \"vendor_files\": 0,\n  \"vendor_bytes\": 0,\n  \"archive_entries\": 557,\n  \"zip_bytes\": 12446394,\n  \"sha256\": \"75472bcffadcf39f4f7bc829bbc2262eccb1ca0f93df9695cdc8736ab8bc39c5\"\n}"
+    },
+    "restored_repack_hash_equal": true
+  },
+  "regression_tests": {
+    "test_release_quality.py": 14,
+    "test_package_inventory.py": 11,
+    "test_web_sources.py": 9,
+    "test_dependency_inventory.py": 6,
+    "test_offline_gate.py": 1
+  }
+}

@@ -30,7 +30,8 @@ pub const FLAT_WGSL: &str = include_str!("../shaders/flat.wgsl");
 pub struct CsmUniformV5 {
     /// Four light view-projection matrices (WebGPU `[0, 1]` Z).
     pub light_vp: [[[f32; 4]; 4]; 4],
-    /// View-space far split depths for cascades 0..3.
+    /// View-space far split depths for cascades 0..3. For a single caster-fit
+    /// map with no camera slice, the first entry is negative.
     pub split_depths: [f32; 4],
     /// `[depth_bias, normal_bias, rcp_resolution, cascade_count as f32]`.
     pub bias_params: [f32; 4],

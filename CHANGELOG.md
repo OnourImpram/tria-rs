@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Round 11: fixed-step precision, mixed asset streams and bounded binding retention
+- Preserve exact fixed-step accumulator boundaries and stabilize near-parallel capsule contact calculations with translated analytic controls.
+- Decode mixed Draco and core glTF vertex streams together, retaining core UV and color attributes; include the exact shared fixture in archived crate validation.
+- Retire particle and splat resources during successful scene replacement while preserving live state when replacement fails.
+- Fit directional shadow casters to receivers beyond the caster-only bound, restoring actual shadow coverage with regression controls on both native Vulkan tiers.
+- Bound dormant material bind-group wrappers without altering active draw statistics or texture residency. On the controlled 68-frame software WebGPU churn sequence, maximum reachable material groups fell from 4,096 to 320 while all full image hashes, 4,352 pixel samples and 129 texture uploads matched. This measures reachable wrapper objects, not GPU VRAM.
+- Harden portable archive paths and add explicit hosted Linux headful Chromium WebGPU diagnostics with raw native and composited readback evidence; a software headless timeout remains visible in the evidence even when an unchanged strict retry passes. Actual hosted Xvfb, Apple and Windows checks remain separately required.
+
 ### Round 10: precise contacts, robust resource edits and bounded GPU uploads
 - Compute sphere–box closest features and friction arms in precise local coordinates. The 480 translated analytic controls fix 53 missed contacts, 16 false hits and 161 incorrect manifolds without broadening CCD.
 - Honor valid glTF skin inverse-bind accessors with additional matrices: retain the required joint prefix, validate and budget the entire declared accessor. Real Blender-imported original and extended fixtures deform identically.

@@ -278,6 +278,15 @@ with `materials.remove(id)`, `model.material(name)` returns `undefined`
 (or the next still-live material with that name). Replacing a node's material
 does not rename or rebind the imported material lookup.
 
+### Scene replacement and transient effects
+
+A successful `engine.importSceneJson(json)` replaces the current scene. The
+canonical JSON does not serialize runtime-only particle emitters or splat
+clouds, so any such resources in the previous scene are discarded on import.
+The next `particles.stepBatch(dt)` or `splats.project()` cannot revive those
+old effects; add or load them again if the new scene needs them. A failed
+import leaves the current scene and runtime effects intact.
+
 ## Coming from three.js
 
 Both sides assume a `scene`, a `camera` and a `renderer`, or an `engine` and a `renderer`.

@@ -14,7 +14,7 @@ import tarfile
 import tempfile
 import zipfile
 import tomllib
-from verify_bundle import CONFIG as CONFIG_NAME, MANIFEST, META, parse_manifest, safe, verify_archive
+from verify_bundle import CONFIG as CONFIG_NAME, MANIFEST, META, parse_manifest, safe, validate_inventory, verify_archive
 from artifact_inputs import STUDIO_REPORT, CRATE_REPORT, verify_binding, CRATE_CONTRACT, WEB_REBUILD_FILES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +26,8 @@ CRATES = 'dist/crates/'
 SHARED = {"AGENTS.md": "AGENTS.md",
           "crates/tria-assets/fixtures/ribbon.glb": "fixtures/ribbon.glb",
           "crates/tria-assets/fixtures/gallery.glb": "fixtures/gallery.glb",
-          "crates/tria-assets/fixtures/blender_shape_keys.glb": "fixtures/blender_shape_keys.glb"}
+          "crates/tria-assets/fixtures/blender_shape_keys.glb": "fixtures/blender_shape_keys.glb",
+          "crates/tria-assets/fixtures/draco_mixed_uv_color.glb": "fixtures/draco_mixed_uv_color.glb"}
 LOCKS = ('Cargo.lock', 'apps/studio/Cargo.lock', 'apps/showcase-game/Cargo.lock',
          'crates/tria-wgpu/Cargo.lock', 'crates/tria-wasm/Cargo.lock')
 
@@ -50,6 +51,7 @@ def tracked(root):
         if mode not in ('100644', '100755') or stage != '0' or name in names:
             raise ValueError('Unsupported tracked index entry: ' + name)
         names.add(name)
+    validate_inventory(names)
     return names
 
 
@@ -170,6 +172,7 @@ def validate_crate(path, expected):
                 if not p.startswith(stem + '/') or not entry.isfile() or p in names:
                     raise ValueError('Invalid crate member: ' + p)
                 names.add(p)
+            validate_inventory(names)
             manifest = stem + '/Cargo.toml'
             if manifest not in names:
                 raise ValueError('Missing Cargo.toml in ' + path.name)
@@ -257,6 +260,7 @@ def main():
         from web_sources import verify_current
         verify_current(ROOT, names, require_tracked=True)
     files = sources + list(artifacts(ROOT, names))
+    validate_inventory([META, MANIFEST, *(name for name, _ in files)])
     output = opts.out.resolve()
     if opts.out.is_symlink() or output in {p for _, p in files} or output in (ROOT / META, ROOT / MANIFEST):
         raise ValueError('Archive output overlaps a release input')

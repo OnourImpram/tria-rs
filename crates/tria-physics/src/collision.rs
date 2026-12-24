@@ -206,7 +206,7 @@ fn mesh_contacts(
     }));
 }
 
-/// Mesh and box contacts on a sphere have an analytic radial lever arm.
+/// Mesh, box and rounded capsule contacts on a sphere have an analytic radial lever arm.
 /// Reconstruct it without subtracting large world coordinates (which could
 /// otherwise add spurious torque or weaken the response of a tiny sphere).
 /// The arm changes sign for an interior or sunken sphere.
@@ -220,6 +220,12 @@ pub(crate) fn contact_arms(c: &ContactManifold, bodies: &[RigidBody]) -> (Vec3, 
         }
         (ColliderShape::Mesh(_) | ColliderShape::Box { .. }, ColliderShape::Sphere { radius }) => {
             rb = -c.normal * (radius - c.penetration);
+        }
+        (ColliderShape::Sphere { radius }, ColliderShape::Capsule { .. }) => {
+            ra = c.normal * (radius - 0.5 * c.penetration);
+        }
+        (ColliderShape::Capsule { .. }, ColliderShape::Sphere { radius }) => {
+            rb = -c.normal * (radius - 0.5 * c.penetration);
         }
         _ => {}
     }
@@ -423,6 +429,62 @@ fn sphere_obb(
     })
 }
 
+fn capsule_axis(body: &RigidBody) -> Option<Wide> {
+    Wide::from(body.rotation.rotate_vec3(Vec3::Y)?).unit()
+}
+
+/// Select a direction perpendicular to a nondegenerate centerline when the
+/// closest points coincide. Sliding along a long, overlapping capsule axis
+/// cannot resolve its radial penetration.
+fn radial_axis(axis: Wide) -> Wide {
+    let reference = if axis.0[0].abs() < 0.7 {
+        Vec3::X
+    } else {
+        Vec3::Y
+    };
+    axis.cross(Wide::from(reference))
+        .unit()
+        .unwrap_or(Wide::from(Vec3::Z))
+}
+
+/// Rounded-segment witness contact in a shared relative frame. Only narrow the
+/// final world point; rounding each endpoint first loses local geometry at
+/// large translations.
+fn rounded_axes_contact(
+    ids: [BodyId; 2],
+    base: Wide,
+    points: [Wide; 2],
+    radii: [f32; 2],
+    coincident_normal: Wide,
+) -> Option<ContactManifold> {
+    if !base.finite()
+        || !points.iter().all(|p| p.finite())
+        || !radii.iter().all(|r| r.is_finite() && *r > 0.0)
+    {
+        return None;
+    }
+    let [ra, rb] = radii.map(f64::from);
+    let delta = points[1] - points[0];
+    let distance = delta.length();
+    let penetration = ra + rb - distance;
+    if penetration <= 0.0 {
+        return None;
+    }
+    let normal = delta.unit().unwrap_or(coincident_normal);
+    let point = (base + points[0] + normal * (ra - 0.5 * penetration)).narrow();
+    let penetration = penetration as f32;
+    if !(point.is_finite() && penetration.is_finite()) {
+        return None;
+    }
+    Some(ContactManifold {
+        body_a: ids[0],
+        body_b: ids[1],
+        normal: normal.narrow(),
+        penetration,
+        point,
+    })
+}
+
 fn capsule_sphere(
     a: BodyId,
     cap_body: &RigidBody,
@@ -432,19 +494,89 @@ fn capsule_sphere(
     sphere_pos: Vec3,
     sphere_radius: f32,
 ) -> Option<ContactManifold> {
-    let (p0, p1) = capsule_segment(cap_body, half_height);
-    let closest = closest_point_on_segment(sphere_pos, p0, p1);
-    sphere_sphere(a, closest, radius, b, sphere_pos, sphere_radius)
+    if !half_height.is_finite() || half_height < 0.0 {
+        return None;
+    }
+    let axis = capsule_axis(cap_body)?;
+    let base = Wide::from(cap_body.position);
+    let relative = Wide::from(sphere_pos) - base;
+    let h = f64::from(half_height);
+    let closest = axis * relative.dot(axis).clamp(-h, h);
+    let fallback = if h == 0.0 {
+        Wide::from(Vec3::Y)
+    } else {
+        radial_axis(axis)
+    };
+    rounded_axes_contact(
+        [a, b],
+        base,
+        [closest, relative],
+        [radius, sphere_radius],
+        fallback,
+    )
 }
 
-fn closest_point_on_segment(p: Vec3, a: Vec3, b: Vec3) -> Vec3 {
-    let ab = b - a;
-    let len_sq = ab.length_squared();
-    if len_sq <= 1e-12 {
-        return a;
+/// Exact finite-segment closest candidates in relative coordinates: include
+/// each endpoint's projection onto the other segment and the unconstrained
+/// interior line-pair minimum when both parameters are in range. The
+/// cross-product denominator avoids catastrophic cancellation of
+/// |a|²|b|²-(a·b)² for nearly parallel segments.
+fn closest_wide_segments(
+    a0: Wide,
+    a1: Wide,
+    b0: Wide,
+    b1: Wide,
+    exactly_parallel: bool,
+) -> (Wide, Wide) {
+    let (d, e) = (a1 - a0, b1 - b0);
+    let (dd, ee) = (d.dot(d), e.dot(e));
+    let cross = d.cross(e);
+    let denominator = cross.dot(cross);
+    let project = |p: Wide, start: Wide, along: Wide, length_sq: f64| {
+        if length_sq > 0.0 {
+            start + along * ((p - start).dot(along) / length_sq).clamp(0.0, 1.0)
+        } else {
+            start
+        }
+    };
+    // Parallel segments can share a whole interval of equally close points.
+    // Use its midpoint rather than an arbitrary extremity that would apply
+    // a normal impulse at a long lever arm for symmetric side-by-side contact.
+    if (exactly_parallel || denominator == 0.0) && dd > 0.0 && ee > 0.0 {
+        let (s0, s1) = ((b0 - a0).dot(d) / dd, (b1 - a0).dot(d) / dd);
+        let lo = s0.min(s1).max(0.0);
+        let hi = s0.max(s1).min(1.0);
+        if lo <= hi {
+            let pa = a0 + d * ((lo + hi) * 0.5);
+            return (pa, project(pa, b0, e, ee));
+        }
     }
-    let t = ((p - a).dot(ab) / len_sq).clamp(0.0, 1.0);
-    a + ab * t
+    let mut best = (a0, project(a0, b0, e, ee));
+    let mut best_sq = (best.1 - best.0).dot(best.1 - best.0);
+    let mut consider = |p: Wide, q: Wide| {
+        let diff = q - p;
+        let distance_sq = diff.dot(diff);
+        if distance_sq < best_sq {
+            best = (p, q);
+            best_sq = distance_sq;
+        }
+    };
+    // Include the exact interior minimum, including finite-segment
+    // boundaries. Endpoint cases below are also needed when this pair lies
+    // outside either segment or the lines are parallel.
+    if denominator > 0.0 {
+        let r = a0 - b0;
+        let s = e.cross(r).dot(cross) / denominator;
+        let t = d.cross(r).dot(cross) / denominator;
+        if (0.0..=1.0).contains(&s) && (0.0..=1.0).contains(&t) {
+            consider(a0 + d * s, b0 + e * t);
+        }
+    }
+    consider(a1, project(a1, b0, e, ee));
+    for p in [b0, b1] {
+        consider(project(p, a0, d, dd), p);
+    }
+    best
 }
 
 /// Exact closest points between segments `(p1, q1)` and `(p2, q2)` (Ericson §5.1.9).
@@ -498,10 +630,29 @@ fn capsule_capsule(
     rb: f32,
     hb: f32,
 ) -> Option<ContactManifold> {
-    let (p1, q1) = capsule_segment(ba, ha);
-    let (p2, q2) = capsule_segment(bb, hb);
-    let (c1, c2) = closest_points_segments(p1, q1, p2, q2);
-    sphere_sphere(a, c1, ra, b, c2, rb)
+    if !ha.is_finite() || !hb.is_finite() || ha < 0.0 || hb < 0.0 {
+        return None;
+    }
+    let base = Wide::from(ba.position);
+    let relative = Wide::from(bb.position) - base;
+    let u = capsule_axis(ba)?;
+    let v = capsule_axis(bb)?;
+    let (pa, pb) = (u * f64::from(ha), v * f64::from(hb));
+    let axis_cross = u.cross(v);
+    // Evaluate exact parallelism on the axes, before endpoint construction
+    // can add roundoff from relative positions and unequal lengths.
+    let exactly_parallel = axis_cross.dot(axis_cross) == 0.0;
+    let (c1, c2) = closest_wide_segments(-pa, pa, relative - pb, relative + pb, exactly_parallel);
+    let fallback = if ha > 0.0 && hb > 0.0 {
+        axis_cross.unit().unwrap_or_else(|| radial_axis(u))
+    } else if ha > 0.0 {
+        radial_axis(u)
+    } else if hb > 0.0 {
+        radial_axis(v)
+    } else {
+        Wide::from(Vec3::Y)
+    };
+    rounded_axes_contact([a, b], base, [c1, c2], [ra, rb], fallback)
 }
 
 /// Closest points between a finite segment and a local axis-aligned box.

@@ -235,10 +235,16 @@ fn sample_csm_cascade(cascade_idx: i32, world_pos: vec3<f32>, n: vec3<f32>, n_do
     let clip = u_csm.light_vp[cascade_idx] * vec4<f32>(world_sample, 1.0);
     let p = clip.xyz / max(abs(clip.w), 1e-6);
     let uv = vec2<f32>(0.5 + p.x * 0.5, 0.5 - p.y * 0.5);
-    if (p.z < 0.0 || p.z > 1.0 || any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0))) {
+    // Negative first split explicitly marks a single caster-fit fallback,
+    // rather than a bounded perspective camera cascade.
+    let caster_fit = cascade_count == 1.0 && u_csm.split_depths.x < 0.0;
+    if (p.z < 0.0 || (p.z > 1.0 && !caster_fit) || any(uv < vec2<f32>(0.0)) || any(uv > vec2<f32>(1.0))) {
         return 1.0;
     }
-    let cmp_depth = clamp(p.z - bias, 0.0, 1.0);
+    // A downstream receiver is behind all stored casters. Comparing at
+    // depth 1 with LessEqual leaves clear depth 1 lit, without inflating
+    // the fitted map or admitting receivers beyond a real camera cascade.
+    let cmp_depth = select(clamp(p.z - bias, 0.0, 1.0), 1.0, p.z > 1.0);
     var total = 0.0;
     for (var y: i32 = -1; y <= 1; y = y + 1) {
         for (var x: i32 = -1; x <= 1; x = x + 1) {

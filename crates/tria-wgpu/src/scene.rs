@@ -1223,6 +1223,9 @@ fn build_csm(
                 res,
             ));
         } else if let Some(b) = frame.shadow_bounds() {
+            // No camera split: this map fits casters, whose shadows continue
+            // beyond its finite depth range along the directional light.
+            split_depths[0] = -1.0;
             let m = shadow_projection(b, sun_to_light)?;
             light_vp[0] = mat4_cols(m);
             let radius = (b.half_extents().length() * 1.04).max(0.001);
@@ -1246,6 +1249,7 @@ fn build_csm(
     if default_shadow_size > 0
         && let Some(b) = frame.shadow_bounds()
     {
+        split_depths[0] = -1.0; // Legacy caster-fit map, no camera split.
         let m = shadow_projection(b, sun_to_light)?;
         light_vp[0] = mat4_cols(m);
         let radius = (b.half_extents().length() * 1.04).max(0.001);
@@ -1632,6 +1636,60 @@ mod tests {
         .unwrap();
         assert_eq!(empty.materials.len(), 1);
         assert_eq!(empty.draw_records.len(), 1);
+    }
+
+    #[test]
+    fn caster_fit_shadow_marker_preserves_the_map_and_not_camera_splits() {
+        use std::sync::Arc;
+        use tria_geometry::MeshData;
+        use tria_render::CsmSettings;
+        use tria_scene::{Node, Scene};
+
+        let sun = Vec3::new(0.4, 0., -1.).try_normalize().unwrap();
+        let mut f = Frame::new(Mat4::IDENTITY, -Vec3::Z * 2.);
+        f.shadow_casters.push(
+            Draw::new(
+                Scene::new().add_root(Node::new("caster only")).unwrap(),
+                Arc::new(MeshData::plane(0.34, 0.34).unwrap()),
+                Arc::new(Material::default()),
+                Mat4::from_translation(Vec3::Z * 0.1),
+            )
+            .unwrap(),
+        );
+        let expected = mat4_cols(shadow_projection(f.shadow_bounds().unwrap(), sun).unwrap());
+        for csm in [
+            None,
+            Some(CsmSettings {
+                resolution: 512,
+                ..Default::default()
+            }),
+        ] {
+            f.csm = csm;
+            let (uniform, count, _) = build_csm(&f, sun, 512).unwrap();
+            assert_eq!(count, 1);
+            assert_eq!(uniform.split_depths[0], -1.0);
+            assert_eq!(
+                uniform.light_vp[0], expected,
+                "preserve original depth/XY fit"
+            );
+        }
+        let eye = -Vec3::Z * 2.;
+        let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+        let projection = Mat4::perspective_rh_zo(1., 1., 0.1, 5.).unwrap();
+        let mut camera = Frame::new_with_camera(view, projection, eye);
+        camera.shadow_casters = f.shadow_casters;
+        camera.csm = Some(CsmSettings {
+            resolution: 512,
+            cascade_count: 1,
+            max_distance: 4.,
+            ..Default::default()
+        });
+        let (uniform, count, _) = build_csm(&camera, sun, 512).unwrap();
+        assert_eq!(count, 1);
+        assert!(
+            uniform.split_depths[0] > 0.0,
+            "even one ordinary perspective cascade is bounded"
+        );
     }
 
     #[test]
