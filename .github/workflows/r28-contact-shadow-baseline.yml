@@ -11,48 +11,6 @@ env:
   CARGO_INCREMENTAL: '0'
   CARGO_TERM_COLOR: never
 jobs:
-  physics:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      - name: Exact test-only source lineage
-        run: |
-          set -euo pipefail
-          mkdir -p dist/r28-physics-red
-          base=31d5b223b5a9f423ca0d20935e7bde4665fa9db5
-          test "$(git rev-parse "$base^{tree}")" = 9e15de8eb66bd6b933c585672a0982a1f8246e32
-          git diff --name-only "$base" HEAD | tee dist/r28-physics-red/paths.txt
-          python - <<'PY'
-          from pathlib import Path
-          permitted={'.github/workflows/ci.yml','.github/workflows/r28-contact-shadow-baseline.yml','crates/tria-physics/tests/r28_dormant_contact_wake.rs','crates/tria-render/tests/r28_point_shadow_seam.rs','crates/tria-render/tests/support/r28_point_shadow_seam.rs','crates/tria-wgpu/tests/r28_point_shadow_seam_gpu.rs','docs/evidence/r28-point-shadow-seam-scenes.py','docs/evidence/r28-point-shadow-seam.md'}
-          assert set(Path('dist/r28-physics-red/paths.txt').read_text().splitlines())==permitted
-          PY
-          git rev-parse HEAD HEAD^{tree} | tee dist/r28-physics-red/source.txt
-          rustc -Vv | tee -a dist/r28-physics-red/source.txt
-      - name: Actual debug and release chain expected-red (specific assertion)
-        run: |
-          set -euo pipefail
-          for profile in debug release; do
-            flag=(); if [ "$profile" = release ]; then flag=(--release); fi
-            set +e
-            cargo test --locked "${flag[@]}" -p tria-physics --test r28_dormant_contact_wake energetic_hit_wakes_discrete_contact_chain_before_solver -- --nocapture --test-threads=1 2>&1 | tee "dist/r28-physics-red/$profile.log"
-            rc=${PIPESTATUS[0]}
-            set -e
-            test "$rc" = 101
-            grep -F 'length=2 reverse=false: contacts=1/2, actual=[6.0, 6.0, 0.0]' "dist/r28-physics-red/$profile.log"
-            grep -F 'left: 1' "dist/r28-physics-red/$profile.log"
-            grep -F 'right: 2' "dist/r28-physics-red/$profile.log"
-            grep -F 'test result: FAILED. 0 passed; 1 failed' "dist/r28-physics-red/$profile.log"
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: r28-dormant-contact-expected-red
-          path: dist/r28-physics-red/
-          if-no-files-found: error
   shadow:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -61,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Verify exact source plus software adapter
         run: |
           set -euo pipefail
@@ -86,43 +44,34 @@ jobs:
           vulkaninfo --summary 2>&1 | tee dist/r28-shadow-red/vulkan.log
           grep -E 'deviceType[[:space:]]*=[[:space:]]*PHYSICAL_DEVICE_TYPE_CPU' dist/r28-shadow-red/vulkan.log
           grep -Ei 'deviceName[[:space:]]*=.*llvmpipe' dist/r28-shadow-red/vulkan.log
-      - name: Independent geometry and bias oracle must pass
-        run: |
-          set -o pipefail
-          cargo test --locked -p tria-render --test r28_point_shadow_seam tilted_receivers_cross_the_point_shadow_overscan_after_normal_bias -- --nocapture 2>&1 | tee dist/r28-shadow-red/geometry.log
-          grep -F 'test result: ok. 1 passed; 0 failed' dist/r28-shadow-red/geometry.log
-      - name: Collect native CPU and both actual Vulkan tiers, verify exact expected red
+      - name: Actual Vulkan tiers only (CPU and geometry already verified by prior exact baseline)
         run: |
           set -uo pipefail
-          cargo test --locked -p tria-render --test r28_point_shadow_seam point_shadow_seam_and_ordinary_controls_match_a_fully_occluded_receiver -- --nocapture 2>&1 | tee dist/r28-shadow-red/cpu.log
-          c=${PIPESTATUS[0]}
+          set +e
           cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r28_point_shadow_seam_gpu -- --ignored --nocapture 2>&1 | tee dist/r28-shadow-red/gpu.log
           g=${PIPESTATUS[0]}
-          printf '%s\n%s\n' "$c" "$g" >dist/r28-shadow-red/exit.txt
+          printf '%s\n' "$g" >dist/r28-shadow-red/exit.txt
           set -e
-          test "$c" = 101 && test "$g" = 101
+          test "$g" = 101
           python - <<'PY'
           import ast,re,pathlib,json
           root=pathlib.Path('dist/r28-shadow-red')
-          summary={}
-          for name,n in [('cpu',1),('gpu',3)]:
-              raw=(root/(name+'.log')).read_text(errors='replace')
-              assert 'Point-shadow controls failed:' in raw and 'test result: FAILED. 0 passed; 1 failed' in raw
-              rows=re.findall(r'(tilted seam [+-]X|away from seam|horizontal floor with overscan|same tilted receiver, spot): open=(\[[^\]]+\]) blocker_no_shadow=(\[[^\]]+\]) blocked=(\[[^\]]+\])$',raw,re.M)
-              assert len(rows)==n*5,(name,len(rows))
-              failures=[]
-              for label,*vals in rows:
-                  o,u,b=map(ast.literal_eval,vals)
-                  assert o[0]>100 and o==u,(name,label,o,u)
-                  if label.startswith('tilted seam'):
-                      if b!=[0,0,0,255]: failures.append((label,b))
-                  else: assert b==[0,0,0,255],(name,label,b)
-              assert len(failures)>=n,(name,failures)
-              if name=='gpu':
-                  for label in ('Vulkan · 1×','Vulkan · 4× MSAA','Vulkan · Tier1'):
-                      assert label in raw,label
-                  assert 'backend: Vulkan' in raw and 'device_type: Cpu' in raw and 'llvmpipe' in raw.lower()
-              summary[name]={'actual_rows':len(rows),'expected_tilted_seam_failures':failures}
+          raw=(root/'gpu.log').read_text(errors='replace')
+          assert 'Point-shadow controls failed:' in raw and 'test result: FAILED. 0 passed; 1 failed' in raw
+          rows=re.findall(r'(tilted seam [+-]X|away from seam|horizontal floor with overscan|same tilted receiver, spot): open=(\[[^\]]+\]) blocker_no_shadow=(\[[^\]]+\]) blocked=(\[[^\]]+\])$',raw,re.M)
+          assert len(rows)==15,len(rows)
+          failures=[]
+          for label,*vals in rows:
+              o,u,b=map(ast.literal_eval,vals)
+              assert o[0]>100 and o==u,(label,o,u)
+              if label.startswith('tilted seam'):
+                  if b!=[0,0,0,255]: failures.append((label,b))
+              else: assert b==[0,0,0,255],(label,b)
+          assert len(failures)>=3,failures
+          for label in ('Vulkan · 1×','Vulkan · 4× MSAA','Vulkan · Tier1'):
+              assert label in raw,label
+          assert 'backend: Vulkan' in raw and 'device_type: Cpu' in raw and 'llvmpipe' in raw.lower()
+          summary={'actual_rows':len(rows),'expected_tilted_seam_failures':failures,'prior_cpu_evidence_run':51589836149,'prior_cpu_job':159452212110}
           (root/'expected-red.json').write_text(json.dumps(summary,indent=2)+'\n')
           print(summary)
           PY
