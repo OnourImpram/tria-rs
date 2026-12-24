@@ -1,0 +1,103 @@
+name: R30 isolated corrected projected-splat native validation
+on:
+  push:
+    branches: ["hezarfen/r30-ewa-native-fixed"]
+permissions:
+  contents: read
+jobs:
+  exact-correction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      WGPU_BACKEND: vulkan
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      TRIA_EWA_REQUIRE_SOFTWARE_VULKAN: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact baseline parent and actual software Vulkan
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "0f327035dc769d2362990e89dd0012d0e48ef3e7"
+          test "$(git rev-parse HEAD^^{tree})" = "75b78b7a5b80790d5e6a0be2bdb763b012060a21"
+          test "$(git hash-object crates/tria-wgpu/tests/r30_projected_splat_y_up.rs)" = "e9a4cae2c8d04013a95ba9f884e508b12e36bd41"
+          test "$(git hash-object crates/tria-render/src/raster.rs)" = "7c0a63f7f09555e46c84a86fc3498b15d56e3b97"
+          git diff --name-status HEAD^ HEAD
+          git rev-parse HEAD HEAD^{tree}
+          mkdir -p -m 700 "$RUNNER_TEMP/tria-xdg"
+          mkdir -p "$GITHUB_WORKSPACE/dist/ewa-corrected"
+          echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-xdg" >> "$GITHUB_ENV"
+          echo "TRIA_EWA_EVIDENCE_DIR=$GITHUB_WORKSPACE/dist/ewa-corrected" >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers vulkan-tools
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\n' "$icd" "$icd" >> "$GITHUB_ENV"
+          XDG_RUNTIME_DIR="$RUNNER_TEMP/tria-xdg" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" vulkaninfo --summary 2>&1 | tee dist/ewa-corrected/vulkan.log
+          rustc -Vv | tee dist/ewa-corrected/rustc.log
+          sha256sum crates/tria-render/src/raster.rs crates/tria-wgpu/tests/r30_projected_splat_y_up.rs packages/tria-web/wasm/tria_wasm_bg.wasm | tee dist/ewa-corrected/inputs.sha256
+      - name: Exact fixed CPU and unchanged actual Vulkan Full and Tier1
+        run: |
+          set -euo pipefail
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r30_projected_splat_y_up cpu_projected_anisotropic_conic_uses_y_up -- --exact --nocapture 2>&1 | tee dist/ewa-corrected/cpu-native.log
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r30_projected_splat_y_up gpu_projected_anisotropic_conic_uses_y_up -- --ignored --exact --nocapture 2>&1 | tee dist/ewa-corrected/gpu.log
+          # These exact whole-image oracles preserve prior CPU isotropic, swap only the mirrored
+          # anisotropic CPU projections, and retain the exact actual Full + Tier1 baseline from
+          # job 159489645582 on this explicit Linux software-driver profile.
+          python3 - <<'PY'
+          import json, hashlib
+          from pathlib import Path
+          root = Path("dist/ewa-corrected")
+          size=65
+          coords=[(32,32),(37,27),(37,37)]
+          cpu_expected={
+              "isotropic":"21943d54b87eb10d75b456b248b629ec40c04fdae904d42a634ce38dbfa29efc",
+              "plus":"07d4bd93768bb5b5f87bad7f8eb424bddeb5f0880de5f8ebb72d1aace644fc87",
+              "minus":"38c0b71cc55387f2a796a28fcc000db598ee27f2928b164d6e22d2e98b1f00dc",
+          }
+          gpu_baseline={
+              "isotropic":"44eb09725abc9d55700957b6332bfb2825694b7148113ba0bcf7386c066fa594",
+              "plus":"ae9d94b66e7f95adca318e14b2849ff1e5e7db0dec3d9272c9c4f71d5363f7e8",
+              "minus":"51274377cb3b2738dfdaa5422407377667ecb012d7f1cb6399ae4777b1eb41a9",
+          }
+          out={}
+          for backend in ("cpu-native","gpu-full","gpu-tier1"):
+              images={}
+              for case in ("isotropic","plus","minus"):
+                  raw=(root/f"{backend}-{case}.rgba").read_bytes()
+                  assert len(raw)==size*size*4
+                  sha=hashlib.sha256(raw).hexdigest()
+                  pixels=[list(raw[i:i+4]) for x,y in coords for i in [4*(y*size+x)]]
+                  assert pixels[0][0]>150 and all(p[1]<=2 and p[2]<=2 and p[3]==255 for p in pixels),(backend,case,pixels)
+                  expected=(cpu_expected if backend=="cpu-native" else gpu_baseline)[case]
+                  assert sha==expected,(backend,case,sha,expected)
+                  images[case]={"sha256":sha,"pixels":pixels,"matches_expected_whole_image":True}
+              iso,plus,minus=(images[c]["pixels"] for c in ("isotropic","plus","minus"))
+              assert iso[1][0]>80 and abs(iso[1][0]-iso[2][0])<=2
+              assert plus[1][0]>100 and plus[2][0]<=5 and minus[2][0]>100 and minus[1][0]<=5
+              out[backend]={"orientation":"y-up","images":images}
+          report={"coords":coords,"backends":out,"baseline_job":159489645582,"prebuilt_cpu_wasm":"not rebuilt or evaluated in this correction lane"}
+          (root/"independent-pixel-report.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report))
+          PY
+      - name: Prior R14 raw/projected painter order and opaque depth controls
+        run: |
+          set -euo pipefail
+          cargo test --locked -p tria-render --test r14_mixed_splats -- --nocapture 2>&1 | tee dist/ewa-corrected/r14-cpu.log
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r14_mixed_splats_gpu -- --ignored --exact mixed_raw_projected_splats_use_the_same_depth_order_on_gpu --nocapture 2>&1 | tee dist/ewa-corrected/r14-gpu.log
+          cargo clippy --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r30_projected_splat_y_up -- -D warnings 2>&1 | tee dist/ewa-corrected/clippy.log
+          # Capture the toolchain's formatted test source separately; do not mutate the
+          # exact fixture bytes tested here.
+          cp crates/tria-wgpu/tests/r30_projected_splat_y_up.rs "$RUNNER_TEMP/r30_projected_splat_y_up.rs"
+          rustfmt --edition 2024 "$RUNNER_TEMP/r30_projected_splat_y_up.rs"
+          cp "$RUNNER_TEMP/r30_projected_splat_y_up.rs" dist/ewa-corrected/r30_projected_splat_y_up.formatted.rs
+      - name: Preserve actual adapter, raw pixels and test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r30-projected-splat-y-up-corrected-native
+          path: dist/ewa-corrected
+          if-no-files-found: error
