@@ -1,0 +1,689 @@
+name: R34 guarded native test-only baselines (temporary)
+on:
+  push:
+    branches:
+      - hezarfen/r34-guarded-baselines
+permissions:
+  contents: read
+jobs:
+  physics:
+    name: Physics guarded position correction (${{ matrix.profile }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [debug, release]
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r34-native-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r34-native-baseline"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "ec125383756ed016a8f0a56ee7a9929d727ecdcf"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r34-guarded-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "ec125383756ed016a8f0a56ee7a9929d727ecdcf"
+          test "$(git rev-parse HEAD)" = "ec125383756ed016a8f0a56ee7a9929d727ecdcf"
+          test "$(git rev-parse HEAD^{tree})" = "6a3885c93ec6793d99d33aad631f42f353ebbe57"
+          test "$(git rev-parse HEAD^)" = "24bcced9a118e8e28f3cd8eefd10a0324347a1a2"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-physics/tests/r34_position_correction_finite_range.rs
+          crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs
+          crates/tria/tests/r34_instanced_shared_morph.rs
+          docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          edf509522c1413364a6b35edac6930b4062c050aa122379ef04b28107bee43a0  crates/tria-physics/tests/r34_position_correction_finite_range.rs
+          1ea8a0bcf1867c8012048d7d083d932f2ae921fb989cb58948f6803f70bcbdc0  crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs
+          a95de8b229d78776843748b26f69f02f9a49800b8b706d7177c0909839ae8435  crates/tria/tests/r34_instanced_shared_morph.rs
+          94cd518adf87b133bd3c4aa06475a06bd7894c7d47f38e7162450b02c4e20e2b  docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r34_position_correction_finite_range.rs crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs crates/tria/tests/r34_instanced_shared_morph.rs docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md > "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 250b8e5cadb2788a4a084ef84ba431e8048e3fff	crates/tria-physics/tests/r34_position_correction_finite_range.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob def883012d1b9bed8c243cbffa6a395f4db01854	crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 0b496f267cc8dd6cf7f12b8f0b9a7ac3a272be7f	crates/tria/tests/r34_instanced_shared_morph.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 4fdfafd95458ea77756c885444a723fc1c72feb8	docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md' "$e/source-fixtures.git-tree.txt"
+          git diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm
+          for file in crates/tria-physics/tests/r34_position_correction_finite_range.rs crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs crates/tria/tests/r34_instanced_shared_morph.rs docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md; do
+            if git cat-file -e "HEAD^:$file"; then echo "Unexpected existing path $file"; exit 1; fi
+          done
+          printf '%s\n' 'Test-only source checkpoint: four added fixtures/design paths. Prior R33 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh Web build. No production code modified.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r34-native-baseline/toolchain.txt"
+      - name: Run exact physics profile and preserve actual exit
+        env:
+          PROFILE: ${{ matrix.profile }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r34-native-baseline"
+          args=()
+          if [[ "$PROFILE" == release ]]; then args+=(--release); else test "$PROFILE" = debug; fi
+          printf '%s\n' "$PROFILE" > "$e/profile.txt"
+          set +e
+          cargo test --locked "${args[@]}" -p tria-physics --test r34_position_correction_finite_range checked_finite_mass_position_correction_matches_ratio_oracle -- --exact --nocapture > "$e/physics.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/physics.exit"
+          cat "$e/physics.log"
+      - name: Require exact 16 rows with all finite controls and guard-valid red or observed no-gap
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/r34-native-baseline" <<'PY'
+          # R34 physics scoped baseline classifier. Pure stdlib; no native runtime.
+          import json
+          import math
+          import re
+          import struct
+          
+          R34_TEST = "checked_finite_mass_position_correction_matches_ratio_oracle"
+          R34_CASES = {
+              "ordinary_equal": (1.0, 1.0, None, "LegacyFinite", "control"),
+              "ordinary_unequal": (1.0, 2.0, None, "LegacyFinite", "control"),
+              "finite_sum_tiny": (8e-39, 8e-39, None, "LegacyFinite", "control"),
+              "overflow_equal": (4e-39, 4e-39, None, "SumOverflow", "suppressed"),
+              "overflow_unequal": (4e-39, 8e-39, None, "SumOverflow", "suppressed"),
+              "ordinary_deep": (1.0, None, -10.0, "LegacyFinite", "control"),
+              "massive_shallow": (3e38, None, -0.1, "LegacyFinite", "control"),
+              "massive_deep": (3e38, None, -10.0, "QuotientOverflow", "nonfinite"),
+          }
+          R34_ORDER = [(name, rev) for name in R34_CASES for rev in ("false", "true")]
+          R34_FAULTS = [
+              f"{name}/{rev}" for name, rev in R34_ORDER
+              if R34_CASES[name][4] != "control"
+          ]
+          _R34_NUM = r"[^\s]+"
+          _R34_ARR = r"\[[^\]\r\n]*\]"
+          R34_ROW = re.compile(
+              r"R34_POSITION case=([a-z_]+) reverse=(false|true) "
+              r"kind=(LegacyFinite|SumOverflow|QuotientOverflow) "
+              r"observed=(control|corrected|suppressed|nonfinite) contacts=1 "
+              rf"penetration=({_R34_NUM}) inv=({_R34_ARR}) sum=({_R34_NUM}) "
+              rf"quotient=({_R34_NUM}) actual0=({_R34_ARR}) actual1=({_R34_ARR}) "
+              rf"target0=({_R34_ARR}) target1=({_R34_ARR})$"
+          )
+          R34_COMPLETE = re.compile(
+              r"R34_POSITION_COMPLETE rows=16 controls=10 candidates=6 faults=(\[[^\]\r\n]*\])$"
+          )
+          
+          def _r34_f32(x):
+              try:
+                  return struct.unpack("<f", struct.pack("<f", x))[0]
+              except OverflowError:
+                  return math.copysign(math.inf, x)
+          
+          def _r34_bits(x):
+              return struct.pack("<f", _r34_f32(x))
+          
+          def _r34_equal(a, b):
+              return len(a) == len(b) and all(
+                  (math.isnan(x) and math.isnan(y)) or _r34_bits(x) == _r34_bits(y)
+                  for x, y in zip(a, b)
+              )
+          
+          def _r34_near(a, b):
+              return len(a) == len(b) and all(
+                  math.isfinite(x) and math.isfinite(y) and abs(x - y) <= 2e-6
+                  for x, y in zip(a, b)
+              )
+          
+          def _r34_vector(raw, length):
+              assert raw.startswith("[") and raw.endswith("]")
+              parts = raw[1:-1].split(", ")
+              assert len(parts) == length
+              values = [_r34_f32(float(p)) for p in parts]
+              return values
+          
+          def _r34_oracle(name):
+              f = _r34_f32
+              mass0, mass1, plane_y, kind, red = R34_CASES[name]
+              inv = [f(1.0 / f(mass0)), f(1.0 / f(mass1)) if mass1 is not None else 0.0]
+              assert all(math.isfinite(v) and v >= 0.0 for v in inv)
+              if plane_y is None:
+                  before = [0.0, 0.0, 0.0, 0.25, 0.0, 0.0]
+                  normal = [1.0, 0.0, 0.0]
+                  penetration = 0.25
+              else:
+                  before = [0.0, f(plane_y), 0.0, 0.0, 0.0, 0.0]
+                  normal = [-0.0, -1.0, -0.0]
+                  penetration = f(0.25 - f(plane_y))
+              depth = f(f(penetration - f(0.005)) * f(0.2))
+              total = f(inv[0] + inv[1])
+              quotient = f(depth / total)
+              correction = [f(n * quotient) for n in normal]
+              legacy, target = before.copy(), before.copy()
+              wide_sum = inv[0] + inv[1]
+              for i in range(2):
+                  sign = -1.0 if i == 0 else 1.0
+                  weight = sign * depth * (inv[i] / wide_sum)
+                  for axis in range(3):
+                      j = i * 3 + axis
+                      if inv[i] > 0:
+                          legacy[j] = f(before[j] + sign * f(correction[axis] * inv[i]))
+                      target[j] = f(before[j] + normal[axis] * weight)
+              assert all(math.isfinite(v) for v in target)
+              if kind == "LegacyFinite":
+                  assert math.isfinite(total) and math.isfinite(quotient)
+                  assert _r34_near(legacy, target)
+              elif kind == "SumOverflow":
+                  assert total == math.inf and quotient == 0.0
+                  assert _r34_equal(legacy, before)
+              else:
+                  assert math.isfinite(total) and total > 0.0 and quotient == math.inf
+                  assert math.isnan(legacy[0]) and legacy[1] == math.inf and math.isnan(legacy[2])
+                  assert _r34_equal(legacy[3:], before[3:])
+              return inv, penetration, total, quotient, before, target, legacy, kind, red
+          
+          def classify_r34_physics(log, rc):
+              """Classify one profile. Use both independently; only matching complete red/no-gap is actionable."""
+              rows = []
+              try:
+                  for line in log.splitlines():
+                      if "R34_POSITION case=" not in line:
+                          continue
+                      m = R34_ROW.fullmatch(line[line.index("R34_POSITION case="):].strip())
+                      assert m, "malformed R34 row"
+                      (name, rev, kind, observed, pen, inv, total, quotient,
+                       actual0, actual1, target0, target1) = m.groups()
+                      assert (name, rev) == R34_ORDER[len(rows)], "wrong case/order/duplicate"
+                      (expected_inv, expected_pen, expected_total, expected_quotient, before,
+                       target, legacy, expected_kind, red) = _r34_oracle(name)
+                      assert kind == expected_kind, "wrong candidate kind"
+                      assert _r34_equal(_r34_vector(inv, 2), expected_inv), "inverse mass oracle"
+                      assert _r34_equal([float(pen)], [expected_pen]), "penetration oracle"
+                      assert _r34_equal([float(total)], [expected_total]), "sum oracle"
+                      assert _r34_equal([float(quotient)], [expected_quotient]), "quotient oracle"
+                      actual = _r34_vector(actual0, 3) + _r34_vector(actual1, 3)
+                      printed_target = _r34_vector(target0, 3) + _r34_vector(target1, 3)
+                      assert _r34_equal(printed_target, target), "independent f64 target mismatch"
+                      if red == "control":
+                          assert observed == "control", "ordinary control marker"
+                          assert _r34_equal(actual, legacy) and _r34_near(actual, target), "legacy compatibility"
+                      elif observed == "corrected":
+                          assert _r34_near(actual, target), "corrected samples not within ratio oracle"
+                      else:
+                          assert observed == red, "candidate fault mode mismatch"
+                          assert _r34_equal(actual, legacy), "candidate positions do not match exact expected fault"
+                      rows.append({
+                          "case": name, "reverse": rev, "kind": kind, "observed": observed,
+                          "penetration": pen, "inv": inv, "sum": total, "quotient": quotient,
+                          "actual0": actual0, "actual1": actual1, "target0": target0, "target1": target1,
+                      })
+                  assert len(rows) == 16, f"only {len(rows)} complete case rows"
+                  complete = []
+                  for line in log.splitlines():
+                      if "R34_POSITION_COMPLETE" in line:
+                          m = R34_COMPLETE.fullmatch(line[line.index("R34_POSITION_COMPLETE"):].strip())
+                          assert m, "malformed completion marker"
+                          complete.append(json.loads(m.group(1)))
+                  assert len(complete) == 1, "missing/duplicate completion"
+                  faults = [f"{r['case']}/{r['reverse']}" for r in rows
+                            if r["observed"] in ("suppressed", "nonfinite")]
+                  assert complete[0] == faults, "completion list disagreement"
+                  panic_line = "R34 guarded position correction mismatch: " + json.dumps(R34_FAULTS)
+                  red_result = "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out;"
+                  green_result = "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;"
+                  assert log.count("test result: ") == 1, "missing/duplicate harness result"
+                  if faults == R34_FAULTS:
+                      assert rc == 101 and log.count(panic_line) == 1, "wrong expected red terminal"
+                      assert log.count("panicked at ") == 1 and log.count(red_result) == 1, "unrelated panic/harness"
+                      assert re.search(r"thread '" + R34_TEST + r"'[^\r\n]* panicked at ", log), "wrong failing test"
+                      verdict = "confirmed_guarded_red"
+                  elif not faults:
+                      assert rc == 0 and log.count(green_result) == 1, "wrong all-correct terminal"
+                      assert "panicked at " not in log and "R34 guarded position correction mismatch:" not in log
+                      verdict = "no_gap"
+                  else:
+                      raise AssertionError("partial/mixed candidate failures")
+                  return {"verdict": verdict, "rc": rc, "rows": rows, "faults": faults,
+                          "controls": 10, "candidates": 6}
+              except (AssertionError, ValueError, OverflowError, IndexError, KeyError) as exc:
+                  return {"verdict": "inconclusive_guard_or_compile", "rc": rc, "rows": rows,
+                          "reason": str(exc) or type(exc).__name__}
+          
+          
+          from pathlib import Path
+          import sys
+          root=Path(sys.argv[1]); log=(root/"physics.log").read_text(errors="replace"); rc=int((root/"physics.exit").read_text().strip())
+          assert __debug__, "classifier must run without Python optimization"
+          report=classify_r34_physics(log,rc)
+          (root/"physics-classification.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2))
+          sys.exit(0 if report["verdict"] in ("confirmed_guarded_red","no_gap") else 1)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r34-native-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r34-physics-${{ matrix.profile }}
+          path: ${{ runner.temp }}/r34-native-baseline
+          if-no-files-found: error
+  assets:
+    name: Native shared instanced morph guarded baseline
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r34-native-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r34-native-baseline"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "ec125383756ed016a8f0a56ee7a9929d727ecdcf"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r34-guarded-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "ec125383756ed016a8f0a56ee7a9929d727ecdcf"
+          test "$(git rev-parse HEAD)" = "ec125383756ed016a8f0a56ee7a9929d727ecdcf"
+          test "$(git rev-parse HEAD^{tree})" = "6a3885c93ec6793d99d33aad631f42f353ebbe57"
+          test "$(git rev-parse HEAD^)" = "24bcced9a118e8e28f3cd8eefd10a0324347a1a2"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-physics/tests/r34_position_correction_finite_range.rs
+          crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs
+          crates/tria/tests/r34_instanced_shared_morph.rs
+          docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          edf509522c1413364a6b35edac6930b4062c050aa122379ef04b28107bee43a0  crates/tria-physics/tests/r34_position_correction_finite_range.rs
+          1ea8a0bcf1867c8012048d7d083d932f2ae921fb989cb58948f6803f70bcbdc0  crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs
+          a95de8b229d78776843748b26f69f02f9a49800b8b706d7177c0909839ae8435  crates/tria/tests/r34_instanced_shared_morph.rs
+          94cd518adf87b133bd3c4aa06475a06bd7894c7d47f38e7162450b02c4e20e2b  docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r34_position_correction_finite_range.rs crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs crates/tria/tests/r34_instanced_shared_morph.rs docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md > "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 250b8e5cadb2788a4a084ef84ba431e8048e3fff	crates/tria-physics/tests/r34_position_correction_finite_range.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob def883012d1b9bed8c243cbffa6a395f4db01854	crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 0b496f267cc8dd6cf7f12b8f0b9a7ac3a272be7f	crates/tria/tests/r34_instanced_shared_morph.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 4fdfafd95458ea77756c885444a723fc1c72feb8	docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md' "$e/source-fixtures.git-tree.txt"
+          git diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm
+          for file in crates/tria-physics/tests/r34_position_correction_finite_range.rs crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs crates/tria/tests/r34_instanced_shared_morph.rs docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md; do
+            if git cat-file -e "HEAD^:$file"; then echo "Unexpected existing path $file"; exit 1; fi
+          done
+          printf '%s\n' 'Test-only source checkpoint: four added fixtures/design paths. Prior R33 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh Web build. No production code modified.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r34-native-baseline/toolchain.txt"
+      - name: Run exact six asset fixture tests and preserve actual exit
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r34-native-baseline"
+          set +e
+          cargo test --locked -p tria --no-default-features --features assets --test r34_instanced_shared_morph -- --test-threads=1 --color never > "$e/assets.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/assets.exit"
+          cat "$e/assets.log"
+      - name: Require exact three positive controls and exact shared morph assertion witnesses or no-gap
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/r34-native-baseline" <<'PY'
+          import json, re, sys
+          from pathlib import Path
+          root=Path(sys.argv[1]); log=(root/"assets.log").read_text(errors="replace"); rc=int((root/"assets.exit").read_text().strip())
+          POS=["r33_control_instanced_morph_fixture_graph_original_channel_and_rest","r33_control_ordinary_node_weights_animation_does_not_animate_instances","r33_control_shared_instance_morph_declared_budget_and_known_override_boundary"]
+          NEG=[["r34_desired_instanced_shared_morph_children_resolve_source_animation","R34_SHARED_ALIAS_CHILDREN","left: [None, None]","right: [Some([1.0]), Some([1.0])]"],["r34_desired_instanced_shared_morph_cpu_deforms_both_children_not_peer","R34_SHARED_CPU_CHILDREN","left: [1.25, 1.25]","right: [2.0, 2.0]"],["r34_desired_instanced_shared_morph_gpu_mode_emits_both_child_weights","R34_SHARED_GPU_CHILDREN","left: [0.25, 0.25]","right: [1.0, 1.0]"]]
+          def require(c,m):
+              if not c: raise ValueError(m)
+          def classify():
+              require(rc in (0,101),"unexpected cargo exit")
+              rows=re.findall(r"(?m)^test (\w+) \.\.\. (ok|FAILED)\s*$",log)
+              names=POS+[e[0] for e in NEG]
+              require(len(rows)==len(names) and set(n for n,_ in rows)==set(names) and len(set(n for n,_ in rows))==len(names),"exact six named test rows")
+              states=dict(rows)
+              require(all(states[n]=="ok" for n in POS),"all three validated positive controls")
+              red="test result: FAILED. 3 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out;"
+              green="test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;"
+              require(log.count("test result: ")==1,"unique harness summary")
+              if rc==0:
+                  require(all(states[n]=="ok" for n in names) and log.count(green)==1 and "panicked at " not in log,"observed no-gap terminal")
+                  return {"status":"observed_no_gap","exit":rc,"rows":rows}
+              require(all(states[n]=="FAILED" for n,_,_,_ in NEG) and log.count(red)==1,"expected exact three failures")
+              require(log.count("panicked at ")==len(NEG),"extra or missing panic")
+              blocks=re.findall(r"(?ms)^---- (\w+) stdout ----\s*\n(.*?)(?=^---- \w+ stdout ----|^failures:\s*$|\Z)",log)
+              require(len(blocks)==len(NEG) and set(n for n,_ in blocks)=={e[0] for e in NEG},"exact named panic blocks")
+              blocks=dict(blocks)
+              for name,marker,left,right in NEG:
+                  b=blocks[name]
+                  require(re.search(r"thread '"+re.escape(name)+r"'[^\r\n]* panicked at ",b),name+" named panic")
+                  require(b.count(marker)==1 and log.count(marker)==1,name+" exact sentinel")
+                  require(re.search(r"(?m)^\s*"+re.escape(left)+r"\s*$",b) and re.search(r"(?m)^\s*"+re.escape(right)+r"\s*$",b),name+" exact left/right")
+                  require(all(other not in b for _,other,_,_ in NEG if other!=marker),name+" no unrelated sentinel")
+              failure_names=re.findall(r"(?m)^\s{4}(r34_desired_\w+)\s*$",log)
+              require(len(failure_names)==len(NEG) and set(failure_names)=={e[0] for e in NEG},"exact harness failure list")
+              return {"status":"confirmed_guarded_red","exit":rc,"rows":rows,"namedPanics":[{"test":n,"sentinel":m,"left":l,"right":r} for n,m,l,r in NEG]}
+          try: report=classify()
+          except Exception as err: report={"status":"inconclusive","exit":rc,"reason":str(err)}
+          (root/"assets-classification.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2))
+          sys.exit(1 if report["status"]=="inconclusive" else 0)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r34-native-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r34-assets
+          path: ${{ runner.temp }}/r34-native-baseline
+          if-no-files-found: error
+  renderer:
+    name: Native orthographic raw splat guarded baseline (${{ matrix.backend }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [cpu, gpu]
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r34-native-baseline"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r34-native-baseline"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "ec125383756ed016a8f0a56ee7a9929d727ecdcf"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r34-guarded-baselines.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "ec125383756ed016a8f0a56ee7a9929d727ecdcf"
+          test "$(git rev-parse HEAD)" = "ec125383756ed016a8f0a56ee7a9929d727ecdcf"
+          test "$(git rev-parse HEAD^{tree})" = "6a3885c93ec6793d99d33aad631f42f353ebbe57"
+          test "$(git rev-parse HEAD^)" = "24bcced9a118e8e28f3cd8eefd10a0324347a1a2"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          crates/tria-physics/tests/r34_position_correction_finite_range.rs
+          crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs
+          crates/tria/tests/r34_instanced_shared_morph.rs
+          docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md
+          PATHS
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          edf509522c1413364a6b35edac6930b4062c050aa122379ef04b28107bee43a0  crates/tria-physics/tests/r34_position_correction_finite_range.rs
+          1ea8a0bcf1867c8012048d7d083d932f2ae921fb989cb58948f6803f70bcbdc0  crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs
+          a95de8b229d78776843748b26f69f02f9a49800b8b706d7177c0909839ae8435  crates/tria/tests/r34_instanced_shared_morph.rs
+          94cd518adf87b133bd3c4aa06475a06bd7894c7d47f38e7162450b02c4e20e2b  docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r34_position_correction_finite_range.rs crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs crates/tria/tests/r34_instanced_shared_morph.rs docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md > "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 250b8e5cadb2788a4a084ef84ba431e8048e3fff	crates/tria-physics/tests/r34_position_correction_finite_range.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob def883012d1b9bed8c243cbffa6a395f4db01854	crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 0b496f267cc8dd6cf7f12b8f0b9a7ac3a272be7f	crates/tria/tests/r34_instanced_shared_morph.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 4fdfafd95458ea77756c885444a723fc1c72feb8	docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md' "$e/source-fixtures.git-tree.txt"
+          git diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm
+          for file in crates/tria-physics/tests/r34_position_correction_finite_range.rs crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs crates/tria/tests/r34_instanced_shared_morph.rs docs/evidence/r34-raw-splat-orthographic-zoom-test-design.md; do
+            if git cat-file -e "HEAD^:$file"; then echo "Unexpected existing path $file"; exit 1; fi
+          done
+          printf '%s\n' 'Test-only source checkpoint: four added fixtures/design paths. Prior R33 BUNDLE and crate input manifest intentionally stale; no packaging/release claim or fresh Web build. No production code modified.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r34-native-baseline/toolchain.txt"
+      - name: Install standard Linux renderer dependencies and pin software Vulkan for GPU lane
+        env:
+          BACKEND: ${{ matrix.backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r34-native-baseline"
+          sudo apt-get update 2>&1 | tee "$e/apt-update.log"
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev 2>&1 | tee "$e/apt-install.log"
+          if [[ "$BACKEND" == gpu ]]; then
+            shopt -s nullglob
+            icds=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+            test "${#icds[@]}" = 1
+            mkdir -p "$RUNNER_TEMP/r34-xdg"
+            chmod 700 "$RUNNER_TEMP/r34-xdg"
+            printf 'VK_DRIVER_FILES=%s\nVK_ICD_FILENAMES=%s\nWGPU_BACKEND=vulkan\nTRIA_R34_REQUIRE_SOFTWARE_VULKAN=1\nXDG_RUNTIME_DIR=%s\n' "${icds[0]}" "${icds[0]}" "$RUNNER_TEMP/r34-xdg" | tee -a "$GITHUB_ENV" > "$e/vulkan-env.txt"
+            { cat "${icds[0]}"; dpkg-query -W mesa-vulkan-drivers; } | tee "$e/vulkan-toolchain.txt"
+          else
+            test "$BACKEND" = cpu
+          fi
+      - name: Run exact selected renderer test and preserve actual exit
+        env:
+          BACKEND: ${{ matrix.backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r34-native-baseline"
+          printf '%s\n' "$BACKEND" > "$e/renderer-mode.txt"
+          set +e
+          if [[ "$BACKEND" == cpu ]]; then
+            cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_zoom cpu_raw_isotropic_splat_obeys_orthographic_zoom -- --exact --nocapture --test-threads=1 > "$e/cpu.log" 2>&1
+            rc=$?
+          elif [[ "$BACKEND" == gpu ]]; then
+            cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_zoom gpu_raw_isotropic_splat_obeys_orthographic_zoom -- --ignored --exact --nocapture --test-threads=1 > "$e/gpu.log" 2>&1
+            rc=$?
+          else
+            exit 1
+          fi
+          set -e
+          printf '%s\n' "$rc" > "$e/$BACKEND.exit"
+          cat "$e/$BACKEND.log"
+      - name: Require exact reference controls and witnesses per mode with actual software adapter
+        shell: bash
+        run: |
+          python3 - "$RUNNER_TEMP/r34-native-baseline" <<'PY'
+          import re
+          
+          MODES = {("WebGpuFull", "1"), ("WebGpuFull", "4"), ("WebGl2Downlevel", "1")}
+          WITNESSES = {"uniform_zoom", "translated_zoom", "asymmetric_x_zoom"}
+          CONTROLS = {
+              "unit_projected", "scaled_projected", "legacy_identity", "translated_unit",
+              "projected_uniform", "projected_asymmetric", "clear_camera", "zero_opacity",
+              "opaque_blocker",
+          }
+          BLACK = (0, 0, 0, 255)
+          MODE = r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+          RGBA = r"\[([0-9, ]+)\]"
+          
+          def require(condition, label):
+              if not condition:
+                  raise ValueError(label)
+          
+          def rgba(s):
+              values = tuple(int(v.strip()) for v in s.split(","))
+              require(len(values) == 4 and all(0 <= v <= 255 for v in values), "malformed RGBA")
+              return values
+          
+          def inventory(keys, expected, label):
+              require(len(keys) == len(set(keys)) == len(expected)
+                      and set(keys) == expected, label + " inventory")
+          
+          def classify_orthographic_splat(log, rc, gpu):
+              """Strict actual named baseline classifier; caller preserves original logs."""
+              try:
+                  return _classify_orthographic_splat(log, rc, gpu)
+              except Exception as err:
+                  return {"status": "inconclusive", "exit": rc, "reason": str(err)}
+          
+          def _classify_orthographic_splat(log, rc, gpu):
+              modes = {"GPU %s samples=%s" % (t, s) for t, s in MODES} if gpu else {"CPU"}
+              test = ("gpu" if gpu else "cpu") + "_raw_isotropic_splat_obeys_orthographic_zoom"
+              require(rc in (0, 101), "unexpected Rust command status")
+              require("NOT RUN:" not in log, "explicit NOT RUN")
+              require(re.findall(r"(?m)^test (\w+) \.\.\.", log) == [test], "exact named test inventory")
+              expected_n = len(modes)
+              controls = re.findall(
+                  r"R34_ORTHO_SPLAT_CONTROL " + MODE
+                  + r" case=(\w+) color_diff=(\d+) depth_diff=(\d+|na)"
+                  + r" coverage=(\d+) reference_coverage=(\d+)", log)
+              refs = re.findall(
+                  r"R34_ORTHO_SPLAT_REFERENCE " + MODE
+                  + r" wide_coverage=(\d+) uniform_coverage=(\d+) x_coverage=(\d+)"
+                  + r" wide_x=" + RGBA + r" wide_y=" + RGBA
+                  + r" uniform_x=" + RGBA + r" uniform_y=" + RGBA
+                  + r" x_x=" + RGBA + r" x_y=" + RGBA, log)
+              witnesses = re.findall(
+                  r"R34_ORTHO_SPLAT_WITNESS " + MODE
+                  + r" case=(\w+) reference_diff=(\d+) old_wide_diff=(\d+)"
+                  + r" depth_diff=(\d+|na) coverage=(\d+) reference_coverage=(\d+) wide_coverage=(\d+)"
+                  + r" actual_x=" + RGBA + r" reference_x=" + RGBA
+                  + r" actual_y=" + RGBA + r" reference_y=" + RGBA, log)
+              adapters = re.findall(
+                  r"R34_ORTHO_SPLAT_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14])"
+                  + r" hdr=(\S+) (AdapterInfo \{[^\n]+\})", log)
+              inventory([x[:2] for x in controls], {(m, c) for m in modes for c in CONTROLS}, "control")
+              inventory([x[0] for x in refs], modes, "positive reference")
+              inventory([x[:2] for x in witnesses], {(m, c) for m in modes for c in WITNESSES}, "witness")
+              inventory([x[:2] for x in adapters], MODES if gpu else set(), "actual adapter")
+              for marker, count in (
+                  ("R34_ORTHO_SPLAT_CONTROL", 9 * expected_n),
+                  ("R34_ORTHO_SPLAT_REFERENCE", expected_n),
+                  ("R34_ORTHO_SPLAT_WITNESS", 3 * expected_n),
+                  ("R34_ORTHO_SPLAT_ADAPTER", len(MODES) if gpu else 0),
+              ):
+                  require(log.count(marker + " ") == count, "malformed or extra " + marker)
+              for tier, samples, hdr, info in adapters:
+                  require(hdr == "Rgba16Float" and "device_type: Cpu" in info
+                          and "backend: Vulkan" in info and 'driver: "llvmpipe"' in info,
+                          "actual required software Vulkan adapter/HDR")
+          
+              reference = {}
+              for mode, w, u, x, wx, wy, ux, uy, xx, xy in refs:
+                  w, u, x = map(int, (w, u, x))
+                  wx, wy, ux, uy, xx, xy = map(rgba, (wx, wy, ux, uy, xx, xy))
+                  require(0 < w < x < u <= 4096, "nonempty and distinct reference footprints")
+                  require(wx == wy == xy == BLACK, "wide and X-only orthogonal black probes")
+                  require(all(p[0] > 0 and p[3] == 255 for p in (ux, uy, xx)),
+                          "expanded positive red probes")
+                  reference[mode] = (w, u, x, wx, wy, ux, uy, xx, xy)
+          
+              expected_depth = "na" if gpu else "0"
+              for mode, case, color, depth, cov, ref_cov in controls:
+                  w, u, x, *_ = reference[mode]
+                  cov, ref_cov = map(int, (cov, ref_cov))
+                  require(color == "0" and depth == expected_depth and cov == ref_cov,
+                          "control exact color/depth/coverage")
+                  expected = {
+                      "unit_projected": w, "legacy_identity": w, "translated_unit": w,
+                      "scaled_projected": u, "projected_uniform": u, "projected_asymmetric": x,
+                      "clear_camera": 0, "zero_opacity": 0,
+                  }
+                  if case == "opaque_blocker":
+                      require(0 < cov <= 4096, "nonempty opaque blocker")
+                  else:
+                      require(cov == expected[case], "control reference coverage " + case)
+          
+              observed_fails = {}
+              for mode, case, ref_diff, old_diff, depth, cov, ref_cov, wide_cov, ax, rx, ay, ry in witnesses:
+                  w, u, x, wx, wy, ux, uy, xx, xy = reference[mode]
+                  ref_diff, old_diff, cov, ref_cov, wide_cov = map(int, (ref_diff, old_diff, cov, ref_cov, wide_cov))
+                  ax, rx, ay, ry = map(rgba, (ax, rx, ay, ry))
+                  expected = (x, xx, xy) if case == "asymmetric_x_zoom" else (u, ux, uy)
+                  require(depth == expected_depth and wide_cov == w and (ref_cov, rx, ry) == expected,
+                          "same-backend exact witness reference/depth")
+                  require(0 <= ref_diff <= 4096 and 0 <= old_diff <= 4096 and 0 < cov <= 4096,
+                          "finite nonempty witness markers")
+                  if rc == 0:
+                      require(ref_diff == 0 and old_diff > 0 and cov == ref_cov
+                              and ax == rx and ay == ry, "observed no-gap mismatch")
+                  else:
+                      require(ref_diff > 0 and old_diff == 0 and cov == w
+                              and ax == wx and ay == wy, "not exact predicted orthographic gap")
+                      observed_fails[(mode, case)] = ref_diff
+          
+              expected_diff = 0 if rc == 0 else 3 * expected_n
+              header = "GPU" if gpu else "CPU"
+              summary = (f"R34_ORTHO_SPLAT_SUMMARY {header} witnesses={3 * expected_n}"
+                         f" controls={9 * expected_n} references={expected_n} differing={expected_diff}")
+              require(log.count("R34_ORTHO_SPLAT_SUMMARY ") == 1 and summary in log, "aggregate diagnostic")
+              marker = "R34_ORTHO_RAW_SPLAT_ZOOM_RED"
+              if rc == 0:
+                  require(re.search(r"test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out", log)
+                          and marker not in log and "panicked at" not in log, "named no-gap completion")
+                  status = "observed_no_gap"
+              else:
+                  require(log.count(marker) == 1 and len(re.findall(r"\bpanicked at\b", log)) == 1
+                          and re.search(r"(?m)^\s*left:\s*" + str(expected_diff) + r"\s*$", log)
+                          and re.search(r"(?m)^\s*right:\s*0\s*$", log), "exact terminal expected assertion")
+                  require(re.search(r"test result: FAILED\. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out", log)
+                          and re.search(r"(?m)^\s+" + test + r"\s*$", log), "exact named failure")
+                  failure_rows = re.findall(
+                      r'(?m)^\s+"'+ MODE + r' (\w+) reference_diff=(\d+)",?\s*$', log)
+                  require(len(failure_rows) == expected_diff
+                          and {(m,c): int(d) for m,c,d in failure_rows} == observed_fails,
+                          "terminal failure vector exact rows")
+                  status = "confirmed_guarded_red"
+              return {"status": status, "exit": rc, "reference": refs, "controls": controls,
+                      "witnesses": witnesses, "adapters": adapters, "summary": summary}
+          
+          import json, sys
+          from pathlib import Path
+          root=Path(sys.argv[1]); kind=(root/"renderer-mode.txt").read_text().strip(); assert kind in ("cpu","gpu")
+          log=(root/(kind+".log")).read_text(errors="replace"); rc=int((root/(kind+".exit")).read_text().strip())
+          report=classify_orthographic_splat(log,rc,kind=="gpu")
+          (root/"renderer-classification.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2))
+          sys.exit(0 if report["status"] in ("confirmed_guarded_red","observed_no_gap") else 1)
+          PY
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r34-native-baseline"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r34-render-${{ matrix.backend }}
+          path: ${{ runner.temp }}/r34-native-baseline
+          if-no-files-found: error
