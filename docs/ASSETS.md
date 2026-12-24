@@ -199,6 +199,14 @@ The KTX2 preflight bounds known image/mip sizes, including sub-block tail levels
 every third-party codec's temporary workspace or total process memory. Original mip
 levels and legacy zeroed DFD metadata are accepted within the supported format boundary.
 
+OBJ optional vertex colors convert RGB from sRGB to linear; alpha remains a
+linear component. A colored primitive fills uncolored corners with opaque white,
+including corners preceding the first authored color. The seam-aligned stream is
+retained in both `primitive.colors` (the legacy asset sidecar) and
+`primitive.mesh.colors()` (the native rendering and export stream). Entirely
+uncolored material batches retain no color stream. GLB export preserves the
+retained linear RGBA as `COLOR_0`; the existing native OBJ writer remains RGB-only.
+
 Tria uses a right-handed, Y-up scene, column vectors and local translation × rotation × scale.
 The importer converts glTF XYZW rotations to scalar-first quaternions. UVs start at the top
 left. OBJ texture V is converted to `1 - v`. glTF texture V is unchanged. For glTF,

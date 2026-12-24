@@ -313,3 +313,34 @@ fn r37_obj_color_native_obj_writer_reimport_preserves_render_rgb() {
         "native OBJ writer reimport lost colors from render mesh"
     );
 }
+
+#[test]
+fn r37_obj_color_late_first_color_and_next_material_batch_reset() {
+    // The first and third corners have no authored color. The following
+    // material batch of the same mesh must not inherit a color stream.
+    const SOURCE: &str = r#"o MaterialBatches
+v -0.5 -0.5 0
+v 0.5 -0.5 0 0.5 0.25 1 0.4
+v 0 0.5 0
+v 2 0 0
+v 3 0 0
+v 2 1 0
+vn 0 0 1
+usemtl Painted
+f 1//1 2//1 3//1
+usemtl Bare
+f 4//1 5//1 6//1
+"#;
+    let asset = load_obj(SOURCE).unwrap();
+    assert_eq!(asset.meshes.len(), 1);
+    let primitives = &asset.meshes[0].primitives;
+    assert_eq!(primitives.len(), 2);
+    assert!(primitives.iter().all(|p| p.material.is_some()));
+    assert_ne!(primitives[0].material, primitives[1].material);
+    assert!(primitives.iter().all(|p| p.mesh.vertices().len() == 3));
+    let expected = [[1.; 4], MIXED_COLORS[1], [1.; 4]];
+    assert_eq!(primitives[0].colors.as_deref(), Some(&expected[..]));
+    assert_eq!(primitives[0].mesh.colors(), Some(&expected[..]));
+    assert!(primitives[1].colors.is_none());
+    assert!(primitives[1].mesh.colors().is_none());
+}
