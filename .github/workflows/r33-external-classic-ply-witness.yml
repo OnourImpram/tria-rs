@@ -1,0 +1,160 @@
+name: R33 independent Classic PLY serializer and installed CPU witness (temporary)
+on:
+  push:
+    branches:
+      - hezarfen/r33-external-classic-ply-witness
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  classic-ply:
+    if: github.ref == 'refs/heads/hezarfen/r33-external-classic-ply-witness'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      EXPECTED_SOURCE: 192e8e306df2a4d963b7bf609ad126c648b54b9c
+      EXPECTED_TREE: 16434b943721271697573126157a31fe11f302b4
+      NPM_CONFIG_IGNORE_SCRIPTS: 'true'
+      NPM_CONFIG_AUDIT: 'false'
+      NPM_CONFIG_FUND: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify test-only helper and detach exact final R32
+        shell: bash
+        run: |
+          set -euo pipefail
+          scripts="$RUNNER_TEMP/r33-external-classic-scripts"
+          evidence="$RUNNER_TEMP/r33-external-classic-evidence"
+          mkdir -p "$scripts" "$evidence"
+          {
+            helper="$(git rev-parse HEAD)"
+            parent="$(git rev-parse HEAD^)"
+            tree="$(git rev-parse "$parent^{tree}")"
+            test "$helper" = "$GITHUB_SHA"
+            test "$parent" = "$EXPECTED_SOURCE"
+            test "$tree" = "$EXPECTED_TREE"
+            printf 'Helper: %s\nParent: %s\nTree: %s\n' "$helper" "$parent" "$tree"
+            git diff --name-status "$parent" "$helper"
+            test "$(git diff --name-only "$parent" "$helper")" = "$(printf '%s\n' .github/workflows/ci.yml .github/workflows/r33-external-classic-ply-witness.yml scripts/r33-external-classic-ply-consumer.py scripts/r33-external-classic-ply-witness.mjs)"
+            cat <<'SHAS' | sha256sum -c -
+          1f7f723e9aad4038bfb339c68c26d745a633e5de0b3f135c31400dbd36805eab  scripts/r33-external-classic-ply-consumer.py
+          343a2524d98d3a21c91b295a9904f123cd8618462ed3529ae826cda3ae0c4bd4  scripts/r33-external-classic-ply-witness.mjs
+          SHAS
+            cp scripts/r33-external-classic-ply-witness.mjs scripts/r33-external-classic-ply-consumer.py "$scripts/"
+            sha256sum scripts/r33-external-classic-ply-witness.mjs scripts/r33-external-classic-ply-consumer.py > "$evidence/test-source.sha256"
+            git checkout --detach "$parent"
+            test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+            test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+            test -z "$(git status --porcelain --untracked-files=all)"
+            printf '{"source":"%s","tree":"%s","helper":"%s","run":"%s","attempt":"%s"}\n' "$parent" "$tree" "$helper" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$evidence/source-receipt.json"
+            uname -a
+            node -v
+            npm -v
+            python -V
+          } 2>&1 | tee "$evidence/source-setup.log"
+      - name: Download one immutable verified R32 fresh Web artifact
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r33-external-classic-evidence"
+          gh api --method GET "/repos/$GITHUB_REPOSITORY/actions/artifacts/17789087431/zip" > "$RUNNER_TEMP/r33-r32-fresh.zip"
+          test "$(wc -c < "$RUNNER_TEMP/r33-r32-fresh.zip")" = 4763487
+          printf 'eaea04c309751865dde34d044874bd7bb40c3cfcdb8da7352b347def78ce831c  %s\n' "$RUNNER_TEMP/r33-r32-fresh.zip" | sha256sum -c - | tee "$evidence/r32-archive.log"
+      - name: Verify prior tar and fetch only pinned official npm archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r33-external-classic-evidence"
+          python "$RUNNER_TEMP/r33-external-classic-scripts/r33-external-classic-ply-consumer.py" \
+            "$RUNNER_TEMP/r33-r32-fresh.zip" "$RUNNER_TEMP/r33-external-consumer" "$evidence" \
+            2>&1 | tee "$evidence/archive-preparation.log"
+          grep -Fxq 'R33_LOCKED_ARCHIVES_OK 8' "$evidence/archive-preparation.log"
+      - name: Install exact local npm archives offline without scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r33-external-classic-evidence"
+          cd "$RUNNER_TEMP/r33-external-consumer"
+          # Fresh, isolated cache. The lock's tarball locations are file: paths.
+          # No package lifecycle script (including webgpu's install) is allowed.
+          export npm_config_offline=true
+          npm ci --offline --ignore-scripts --no-audit --no-fund \
+            --cache "$RUNNER_TEMP/r33-external-npm-cache" 2>&1 | tee "$evidence/offline-install.log"
+          npm ls --all --json > "$evidence/installed-dependencies.json"
+          cp "$RUNNER_TEMP/r33-external-classic-scripts/r33-external-classic-ply-witness.mjs" ./
+          printf '343a2524d98d3a21c91b295a9904f123cd8618462ed3529ae826cda3ae0c4bd4  r33-external-classic-ply-witness.mjs\n' | sha256sum -c -
+      - name: Actual independent Classic serialization and installed Tria CPU three views
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r33-external-classic-evidence"
+          cd "$RUNNER_TEMP/r33-external-consumer"
+          # No native addons or GPU device, and the test rejects any Fetch API request.
+          node --no-addons r33-external-classic-ply-witness.mjs "$evidence" \
+            2>&1 | tee "$evidence/actual-external-classic.log"
+          test "$(grep -c '^R33_EXTERNAL_SERIALIZER ' "$evidence/actual-external-classic.log")" = 1
+          test "$(grep -c '^R33_EXTERNAL_TRIA_VIEW ' "$evidence/actual-external-classic.log")" = 3
+          test "$(grep -c '^R33_EXTERNAL_TRIA_CPU_OK ' "$evidence/actual-external-classic.log")" = 1
+          # Recheck all emitted images and byte lengths from the actual receipts.
+          python - "$evidence" <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          p = Path(sys.argv[1])
+          serializer = json.loads((p / "serializer-receipt.json").read_text())
+          cpu = json.loads((p / "tria-cpu-receipt.json").read_text())
+          digest = lambda b: hashlib.sha256(b).hexdigest()
+          assert serializer["count"] == 1 and serializer["shDegree"] == 3
+          assert serializer["sha256"] == digest((p / "external-classic.ply").read_bytes())
+          assert cpu["artifactSha256"] == serializer["sha256"]
+          assert cpu["allSemanticAssertionsPassed"] and cpu["noGpuRendererCreated"]
+          assert [r["name"] for r in cpu["results"]] == ["front", "back", "side"]
+          for r in cpu["results"]:
+              raw = (p / (r["name"] + ".rgba")).read_bytes()
+              png = (p / (r["name"] + ".png")).read_bytes()
+              assert len(raw) == 65*65*4 and png[:8] == b"\x89PNG\r\n\x1a\n"
+              assert r["rgbaSha256"] == digest(raw) and r["pngSha256"] == digest(png)
+              assert r["projected"] == 1 and r["degree"] == 3
+          print("R33_EXTERNAL_OUTPUT_RECEIPT_OK", serializer["sha256"])
+          PY
+      - name: Verify source is unchanged
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r33-external-classic-evidence"
+          mkdir -p "$evidence"
+          {
+            git rev-parse HEAD
+            git rev-parse 'HEAD^{tree}'
+            git status --porcelain --untracked-files=all
+            test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+            test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+            test -z "$(git status --porcelain --untracked-files=all)"
+          } 2>&1 | tee "$evidence/source-clean.log"
+      - name: Hash all emitted evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/r33-external-classic-evidence"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r33-external-classic-ply-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r33-external-classic-evidence/
+          if-no-files-found: error
+          retention-days: 14
