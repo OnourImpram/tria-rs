@@ -86,7 +86,7 @@ in both modules, only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setFogExp2` |
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, then `model.play`, `model.find`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
-| `engine.camera` | `lookAt`, `orbit`, `fit`, `toScreen`, `get` |
+| `engine.camera` | `lookAt`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
@@ -141,6 +141,37 @@ Removed bodies are never hit, and IDs refer to live physics bodies, not scene no
 Start the ray outside colliders for a surface intersection; an origin inside a collider may
 report a zero-distance overlap, rather than its exit surface.
 Use `engine.pick()` for visual selection instead.
+
+### Overhead views and pointer rays
+
+The web camera is perspective. Set an explicit, nonparallel world-up vector
+to orient a top-down view without replacing the scene or invalidating its IDs:
+
+```ts
+engine.camera.endOrbit();
+engine.camera.lookAt({ eye: [0, 8, 0], target: [0, 0, 0], up: [0, 0, -1] });
+console.log(engine.camera.getUp());
+const ray = engine.camera.rayAt(32, 32);
+if (ray) {
+  console.log(engine.physics.raycast(ray.origin, ray.direction, 100));
+}
+```
+
+Omitted up and projection options keep their current values (+Y initially).
+`camera.get()` retains its previous shape; `getUp()` returns the authored
+world-up vector. The camera ray starts on the near clipping plane, not at the
+eye, has a unit direction, and is unbounded. `ray(x,y)` uses NDC (+Y up);
+`rayAt(x,y,element?)` takes continuous top-left-origin physical pixels or CSS
+offsets. Outside coordinates are valid for dragging; a zero-sized element
+returns null. This ray can query physics independently of visible geometry.
+
+Orbit controls are deliberately +Y-up and cannot start from a rolled or
+exactly vertical view. End them before changing to an incompatible pose.
+Invalid camera changes do not alter the previous pose or controls. An
+incompatible scene import stops orbit and releases its DOM listeners and
+touch-action override. A compatible +Y-up scene import retains the orbit.
+These are orientation and ray-query APIs for perspective cameras, not
+orthographic projection.
 
 ### Picking styled geometry as well as triangles
 

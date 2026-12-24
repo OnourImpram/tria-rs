@@ -2,20 +2,26 @@
 """Build local .crate archives, then compile a fresh app from extracted packages only."""
 from pathlib import Path
 import argparse,hashlib,json,os,re,shutil,subprocess,tarfile,tempfile,tomllib
-from package import project,ROOT
+from package import project,ROOT,SHARED
 VERSION=tomllib.loads((ROOT/'Cargo.toml').read_text())['workspace']['package']['version']
 
 INCLUDE = re.compile(r'(include_(?:bytes|str)!\(\s*")([^"\n]+)(")')
 # Copy only explicitly approved shared project assets into archive staging. Do not
 # maintain duplicate fixtures or rewrite live source files.
-SHARED = {"AGENTS.md": "AGENTS.md",
-          "crates/tria-assets/fixtures/ribbon.glb": "fixtures/ribbon.glb",
-          "crates/tria-assets/fixtures/gallery.glb": "fixtures/gallery.glb"}
+
 
 
 def prepare_shared_includes(stage, crate):
+    # macOS temp folders can be /var aliases, and Windows temp directories can
+    # use short names. Resolve all roots before testing containment.
+    stage = stage.resolve()
+    crate = crate.resolve()
+    if not crate.is_relative_to(stage):
+        raise ValueError("crate outside staged tree")
     changed = []
     for source in sorted(crate.rglob("*.rs")):
+        if source.is_symlink() or not source.resolve().is_relative_to(crate):
+            raise ValueError("nonlocal crate source: " + str(source))
         text = source.read_text(encoding="utf8")
 
         def replace(match):
@@ -44,6 +50,7 @@ def prepare_shared_includes(stage, crate):
 
 
 def verify_include_inventory(crate):
+    crate = crate.resolve()
     # Catch omitted compile-time assets in the actual normalized archive, even
     # when present behind cfg(test), cfg(doctest), or a disabled example feature.
     for source in sorted(crate.rglob("*.rs")):
@@ -63,7 +70,7 @@ def main():
     opts=arg.parse_args()
     opts.output.mkdir(exist_ok=True,parents=True)
     with tempfile.TemporaryDirectory() as work:
-        top=Path(work)
+        top=Path(work).resolve()
         stage=top/'sources'
         final=top/'unpacked'
         final.mkdir()

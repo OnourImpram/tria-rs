@@ -1,0 +1,35 @@
+{
+  "scope": "Focused actual native Vulkan GPU bind-group identity and readback checks; software ICD, both full and forced downlevel tier.",
+  "test_command": "cargo test --offline --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib residency_tests -- --ignored --nocapture",
+  "source_commit": "35de231d14f2066ed9c3e891de2996f9f9c00b7d",
+  "tests": [
+    {
+      "name": "retiring_a_texture_invalidates_only_its_bind_groups",
+      "pass": true,
+      "tiers": [
+        "full",
+        "forced-downlevel"
+      ]
+    },
+    {
+      "name": "texture_replacement_and_resize_preserve_other_pixels_and_residency",
+      "pass": true,
+      "tiers": [
+        "full",
+        "forced-downlevel"
+      ]
+    }
+  ],
+  "result": {
+    "passed": 2,
+    "failed": 0,
+    "filtered_out": 16,
+    "seconds": 16.88
+  },
+  "adapter_constraints": {
+    "WGPU_BACKEND": "vulkan",
+    "Vulkan_ICD": "Mesa lavapipe"
+  },
+  "baseline_browser_record_sha256": "7786765ede8ccc34828ffc7f290646de30dba24a64121bb0893d1836d92674a8",
+  "baseline_stronger_draw_and_upload_assertions_verified_against_all_22_raw_samples": true
+}

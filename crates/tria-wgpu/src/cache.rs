@@ -542,6 +542,26 @@ impl Cache {
         self.custom_pipelines.clear();
     }
 
+    /// Discard only groups that reference a retired texture. A video/canvas update
+    /// replaces one Arc, not the rest of the resident scene.
+    fn retire_textures(&mut self) {
+        let previous = self.textures.len();
+        self.textures.retain(|_, t| t.source.strong_count() != 0);
+        if self.textures.len() == previous {
+            return;
+        }
+        // Run before inserting textures for the new frame. A dead Arc's allocation
+        // survives while its cache Weak exists; after dropping that Weak the pointer
+        // may be recycled. Remove stale groups now, even for a later reused key.
+        // Zero denotes a permanent fallback and is never in the texture map.
+        let textures = &self.textures;
+        let resident = |key: usize| key == 0 || textures.contains_key(&key);
+        self.material_groups
+            .retain(|keys, _| keys.iter().copied().all(resident));
+        self.single_tex_groups.retain(|key, _| resident(*key));
+        self.custom_tex_groups.retain(|key, _| resident(*key));
+    }
+
     pub fn update(
         &mut self,
         device: &wgpu::Device,
@@ -550,14 +570,8 @@ impl Cache {
         frame: &Frame,
         prepared: &mut Prepared,
     ) -> Result<bool, GpuError> {
-        let prev_tex_len = self.textures.len();
         self.meshes.retain(|_, m| m.source.strong_count() != 0);
-        self.textures.retain(|_, t| t.source.strong_count() != 0);
-        if self.textures.len() != prev_tex_len {
-            self.material_groups.clear();
-            self.single_tex_groups.clear();
-            self.custom_tex_groups.clear();
-        }
+        self.retire_textures();
 
         for draw in frame.draws.iter().chain(&frame.shadow_casters) {
             if (draw.layer_mask & frame.layer_mask) == 0 || draw.mesh.indices().is_empty() {
@@ -1406,4 +1420,199 @@ fn make_sampler(
         anisotropy_clamp: if nearest { 1 } else { anisotropy_clamp.max(1) },
         ..Default::default()
     })
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod residency_tests {
+    use super::*;
+    use crate::{Options, Renderer};
+
+    #[test]
+    #[ignore = "requires WebGPU adapter"]
+    fn texture_replacement_and_resize_preserve_other_pixels_and_residency() {
+        use tria_math::{Mat4, Vec3};
+        use tria_render::{Draw, Material};
+        use tria_scene::{Node, Scene};
+        let texture = |rgba: [u8; 4]| Arc::new(Texture::new(1, 1, rgba.to_vec()).unwrap());
+        for force_tier1 in [false, true] {
+            let mut renderer = pollster::block_on(Renderer::headless(Options {
+                force_tier1,
+                ..Default::default()
+            }))
+            .unwrap();
+            let mesh = Arc::new(MeshData::plane(0.8, 1.2).unwrap());
+            let fixed = texture([255, 0, 0, 255]);
+            let old = texture([0, 0, 255, 255]);
+            let mut scene = Scene::new();
+            let left = scene.add_root(Node::new("left")).unwrap();
+            let right = scene.add_root(Node::new("right")).unwrap();
+            let panel = |id, x, image: &Arc<Texture>| {
+                Draw::new(
+                    id,
+                    mesh.clone(),
+                    Arc::new(Material {
+                        texture: Some(image.clone()),
+                        unlit: true,
+                        ..Default::default()
+                    }),
+                    Mat4::from_translation(Vec3::new(x, 0.0, 0.4)),
+                )
+                .unwrap()
+            };
+            let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.0);
+            frame.draws.push(panel(left, -0.5, &fixed));
+            frame.draws.push(panel(right, 0.5, &old));
+            let sample = |rgba: &[u8], w: usize, h: usize, x: usize| {
+                let i = ((h / 2) * w + x) * 4;
+                <[u8; 4]>::try_from(&rgba[i..i + 4]).unwrap()
+            };
+            let first = renderer.render_to_rgba(&frame, 64, 64).unwrap();
+            assert_eq!(first.stats.texture_uploads, 2);
+            assert_eq!(first.stats.resident_textures, 2);
+            assert_eq!(sample(&first.rgba, 64, 64, 16), [255, 0, 0, 255]);
+            assert_eq!(sample(&first.rgba, 64, 64, 48), [0, 0, 255, 255]);
+            let warm = renderer.render_to_rgba(&frame, 64, 64).unwrap();
+            assert_eq!(warm.stats.texture_uploads, 0);
+
+            let next = texture([0, 255, 0, 255]);
+            frame.draws[1] = panel(right, 0.5, &next);
+            drop(old);
+            let changed = renderer.render_to_rgba(&frame, 64, 64).unwrap();
+            assert_eq!(changed.stats.texture_uploads, 1);
+            assert_eq!(changed.stats.resident_textures, 2);
+            assert_eq!(sample(&changed.rgba, 64, 64, 16), [255, 0, 0, 255]);
+            assert_eq!(sample(&changed.rgba, 64, 64, 48), [0, 255, 0, 255]);
+            let resized = renderer.render_to_rgba(&frame, 80, 48).unwrap();
+            assert_eq!(resized.stats.texture_uploads, 0);
+            assert_eq!(resized.stats.resident_textures, 2);
+            assert_eq!(sample(&resized.rgba, 80, 48, 20), [255, 0, 0, 255]);
+            assert_eq!(sample(&resized.rgba, 80, 48, 60), [0, 255, 0, 255]);
+            frame.draws.pop();
+            drop(next);
+            let retired = renderer.render_to_rgba(&frame, 80, 48).unwrap();
+            assert_eq!(retired.stats.texture_uploads, 0);
+            assert_eq!(retired.stats.resident_textures, 1);
+            assert_eq!(sample(&retired.rgba, 80, 48, 20), [255, 0, 0, 255]);
+        }
+    }
+
+    #[test]
+    #[ignore = "requires WebGPU adapter"]
+    fn retiring_a_texture_invalidates_only_its_bind_groups() {
+        for force_tier1 in [false, true] {
+            let renderer = pollster::block_on(Renderer::headless(Options {
+                force_tier1,
+                ..Default::default()
+            }))
+            .unwrap();
+            let device = renderer.device();
+            let queue = renderer.queue();
+            let pipelines = Pipelines::new(
+                device,
+                queue,
+                renderer.format(),
+                renderer.hdr_format(),
+                renderer.sample_count(),
+                renderer.tier(),
+            );
+            let mut cache = Cache::new(device, queue, &pipelines, 1).unwrap();
+            let texture = |rgba: [u8; 4]| Arc::new(Texture::new(1, 1, rgba.to_vec()).unwrap());
+            let stable = texture([255, 0, 0, 255]);
+            let retiring = texture([0, 0, 255, 255]);
+            let a = Arc::as_ptr(&stable) as usize;
+            let b = Arc::as_ptr(&retiring) as usize;
+            let mut stats = Stats::default();
+            for image in [&stable, &retiring] {
+                cache
+                    .ensure_texture(device, queue, image, &mut stats)
+                    .unwrap();
+            }
+            let fallback = [0; 5];
+            let live = [a, a, 0, a, 0];
+            // Exercise each base/normal/metalness-roughness/AO/emissive slot.
+            let dependent: Vec<_> = (0..5)
+                .map(|slot| {
+                    let mut key = live;
+                    key[slot] = b;
+                    key
+                })
+                .collect();
+            for key in [fallback, live]
+                .into_iter()
+                .chain(dependent.iter().copied())
+            {
+                cache.ensure_material_group(device, &pipelines.material_layout, key);
+            }
+            for key in [a, b] {
+                cache.ensure_single_tex_group(device, &pipelines.single_tex_layout, key);
+            }
+            for key in [0, a, b] {
+                cache.ensure_custom_tex_group(device, &pipelines.custom_params_layout, key);
+            }
+            let keep_fallback = cache.material_groups[&fallback].clone();
+            let keep_live = cache.material_groups[&live].clone();
+            let keep_single = cache.single_tex_groups[&a].clone();
+            let keep_custom = cache.custom_tex_groups[&a].clone();
+            let keep_custom_fallback = cache.custom_tex_groups[&0].clone();
+            let old_material = cache.material_groups[&dependent[0]].clone();
+            let old_single = cache.single_tex_groups[&b].clone();
+            let old_custom = cache.custom_tex_groups[&b].clone();
+
+            cache.retire_textures();
+            assert_eq!(cache.material_groups.len(), 7);
+            assert_eq!(cache.material_groups[&live], keep_live);
+            assert_eq!(cache.single_tex_groups[&b], old_single);
+
+            drop(retiring);
+            cache.retire_textures();
+            assert_eq!(cache.textures.len(), 1);
+            assert!(!cache.textures.contains_key(&b));
+            assert_eq!(cache.material_groups.len(), 2);
+            assert!(
+                dependent
+                    .iter()
+                    .all(|key| !cache.material_groups.contains_key(key))
+            );
+            assert_eq!(cache.material_groups[&fallback], keep_fallback);
+            assert_eq!(cache.material_groups[&live], keep_live);
+            assert_eq!(cache.single_tex_groups.len(), 1);
+            assert_eq!(cache.single_tex_groups[&a], keep_single);
+            assert_eq!(cache.custom_tex_groups.len(), 2);
+            assert_eq!(cache.custom_tex_groups[&a], keep_custom);
+            assert_eq!(cache.custom_tex_groups[&0], keep_custom_fallback);
+
+            // The replacement may recycle the old Arc allocation. For a deterministic
+            // ABA test, alias the freshly uploaded GPU texture under the retired key.
+            // This models a new Arc with the same address without relying on malloc.
+            let replacement = texture([0, 255, 0, 255]);
+            cache
+                .ensure_texture(device, queue, &replacement, &mut stats)
+                .unwrap();
+            let c = Arc::as_ptr(&replacement) as usize;
+            if c != b {
+                let entry = cache.textures.remove(&c).unwrap();
+                assert!(cache.textures.insert(b, entry).is_none());
+            }
+            cache.ensure_material_group(device, &pipelines.material_layout, dependent[0]);
+            cache.ensure_single_tex_group(device, &pipelines.single_tex_layout, b);
+            cache.ensure_custom_tex_group(device, &pipelines.custom_params_layout, b);
+            assert_ne!(cache.material_groups[&dependent[0]], old_material);
+            assert_ne!(cache.single_tex_groups[&b], old_single);
+            assert_ne!(cache.custom_tex_groups[&b], old_custom);
+            assert_eq!(cache.material_groups[&live], keep_live);
+            assert_eq!(stats.texture_uploads, 3);
+
+            drop(stable);
+            drop(replacement);
+            cache.retire_textures();
+            assert!(cache.textures.is_empty());
+            assert!(cache.single_tex_groups.is_empty());
+            assert_eq!(cache.material_groups.len(), 1);
+            assert_eq!(cache.material_groups[&fallback], keep_fallback);
+            assert_eq!(cache.custom_tex_groups.len(), 1);
+            assert_eq!(cache.custom_tex_groups[&0], keep_custom_fallback);
+            let _ = device.poll(wgpu::Maintain::Wait);
+            renderer.check_errors().unwrap();
+        }
+    }
 }

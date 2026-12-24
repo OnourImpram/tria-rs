@@ -9,7 +9,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 | Feature | three.js | Tria.rs | Tria API and limits |
 |---|---|---|---|
 | Node tree, visibility, layers | yes | yes | `Scene`, `Node`, `Stage::layer_mask` |
-| Perspective and orthographic camera | yes | yes | `PerspectiveCamera`, `OrthographicCamera` |
+| Perspective and orthographic camera | yes | yes | Native `PerspectiveCamera`, `OrthographicCamera`; web uses perspective with explicit world-up and screen rays (`camera.ray/rayAt`) |
 | Stereo and cube cameras | yes | yes | Native CubeCamera and StereoCamera; no automatic reflection capture or WebXR |
 | WebXR | yes | no | |
 | Orbit, trackball, arcball, fly controls | addon | yes | `PointerControls`, `TrackballControls`, `ArcballControls`, `FlyControls`. The web package has orbit only |

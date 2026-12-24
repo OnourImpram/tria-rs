@@ -306,6 +306,11 @@ export class TriaEngine {
    */
   primitive_geometry(kind: string): number;
   /**
+   * Returns `[origin x, y, z, unit direction x, y, z]` of the unbounded
+   * camera ray through NDC (positive Y is up), starting on the near plane.
+   */
+  camera_ray(ndc_x: number, ndc_y: number): Float32Array;
+  /**
    * Moves the camera along its view direction until a node, or the scene, fits into the
    * picture, `margin` times as far as needed. Returns false if there is no mesh.
    */
@@ -335,9 +340,17 @@ export class TriaEngine {
    */
   rotate_controls(dx: number, dy: number, height: number): void;
   /**
+   * Whether the native pointer controls are still active after a scene import.
+   */
+  camera_controls_active(): boolean;
+  /**
    * Advances animations and camera controls. Returns whether anything still moves.
    */
   update(dt: number): boolean;
+  /**
+   * The authored world-up vector of the current perspective camera.
+   */
+  camera_up(): Float32Array;
   /**
    * Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
    */
@@ -565,6 +578,12 @@ export class TriaEngine {
    */
   load_splats_packed(data: Float32Array): number;
   /**
+   * Updates the perspective camera with an explicit world-up vector.
+   * Invalid poses or an incompatible active orbit leave the previous
+   * camera and controls intact.
+   */
+  set_camera_with_up(eye: Float32Array, target: Float32Array, up: Float32Array, fov_y: number, near: number, far: number): void;
+  /**
    * Sets the local TRS transform of a node by compact node index.
    */
   set_node_transform(node_idx: number, tx: number, ty: number, tz: number, rx: number, ry: number, rz: number, rw: number, sx: number, sy: number, sz: number): void;
@@ -660,6 +679,9 @@ export interface InitOutput {
   readonly triaengine_add_physics_mesh: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_add_physics_sphere: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_attach_light: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_camera_controls_active: (a: number) => number;
+  readonly triaengine_camera_ray: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_camera_up: (a: number, b: number) => void;
   readonly triaengine_camera_values: (a: number, b: number) => void;
   readonly triaengine_clear_csm: (a: number) => void;
   readonly triaengine_clear_fog: (a: number) => void;
@@ -729,6 +751,7 @@ export interface InitOutput {
   readonly triaengine_rotate_controls: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_ambient: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_camera: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => void;
+  readonly triaengine_set_camera_with_up: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => void;
   readonly triaengine_set_clear_color: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_set_clip_state: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
@@ -770,11 +793,11 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2726: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2717: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1852: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1764: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8282: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1866: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_1778: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2740: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2731: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8296: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

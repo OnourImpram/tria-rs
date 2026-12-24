@@ -21,7 +21,9 @@ mod obj;
 
 use std::fmt;
 
-pub use gltf::{Animation, AssetSkin, load_glb, load_gltf, load_gltf_from, load_gltf_with};
+pub use gltf::{
+    Animation, AssetSkin, MorphWeightChannel, load_glb, load_gltf, load_gltf_from, load_gltf_with,
+};
 pub use gltf_extensions::{
     GltfExtensionReport, GltfPunctualLight, MaterialPbrExtensions, PunctualLightKind,
 };

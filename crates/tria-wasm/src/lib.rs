@@ -272,13 +272,40 @@ impl TriaEngine {
         near: f32,
         far: f32,
     ) -> Result<()> {
-        let aspect = self.width as f32 / self.height as f32;
-        let camera = PerspectiveCamera::new(
-            Vec3::new(eye_x, eye_y, eye_z),
-            Vec3::new(target_x, target_y, target_z),
-            Vec3::Y,
+        self.set_camera_with_up(
+            &[eye_x, eye_y, eye_z],
+            &[target_x, target_y, target_z],
+            &[0.0, 1.0, 0.0],
             fov_y,
-            aspect,
+            near,
+            far,
+        )
+    }
+
+    /// Updates the perspective camera with an explicit world-up vector.
+    /// Invalid poses or an incompatible active orbit leave the previous
+    /// camera and controls intact.
+    pub fn set_camera_with_up(
+        &mut self,
+        eye: &[f32],
+        target: &[f32],
+        up: &[f32],
+        fov_y: f32,
+        near: f32,
+        far: f32,
+    ) -> Result<()> {
+        let vector = |name: &str, v: &[f32]| -> Result<Vec3> {
+            let &[x, y, z] = v else {
+                return Err(Failure(format!("expected three `{name}` values")));
+            };
+            Ok(Vec3::new(x, y, z))
+        };
+        let camera = PerspectiveCamera::new(
+            vector("eye", eye)?,
+            vector("target", target)?,
+            vector("up", up)?,
+            fov_y,
+            self.width as f32 / self.height as f32,
             near,
             far,
         )?;
@@ -660,7 +687,8 @@ impl TriaEngine {
         self.ambient = Some(doc.ambient);
         self.stage = stage;
         self.camera = camera;
-        // Controls go on from the new view, unless they cannot, straight from above.
+        // Y-up orbit controls go on from the new view unless the imported
+        // orientation is incompatible. The SDK also releases DOM listeners.
         if self.restart_controls().is_err() {
             self.controls = None;
         }

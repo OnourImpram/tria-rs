@@ -5,7 +5,7 @@ mod geometry;
 mod material;
 mod meshopt;
 mod motion;
-pub use motion::{Animation, AssetSkin};
+pub use motion::{Animation, AssetSkin, MorphWeightChannel};
 mod raw;
 
 use crate::{Asset, AssetError, AssetNode, AssetScene, Limits, Result, charge};

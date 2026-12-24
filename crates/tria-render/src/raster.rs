@@ -6,7 +6,7 @@ use std::f32::consts::PI;
 use tria_geometry::Topology;
 use tria_math::{Mat4, Quat, Vec3};
 
-use crate::bands::{Band, auto_workers, for_each, for_rows, split};
+use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     CsmSettings, DirectionalLight, Draw, EnvironmentLighting, FlatVertex, Frame, FrameError,
     HemisphereLight, LightingRig, Material, PickPrimitive, PixelPick, PostProcessConfig,
@@ -1213,10 +1213,14 @@ impl SoftwareFramebuffer {
                     *mesh = ScreenMesh::new(frame, draw, cpu_vp, [width, height]);
                 }
             });
-            let batch = batch
+            let mut batch = batch
                 .into_iter()
                 .map(|(draw, mesh)| mesh.map(|mesh| (draw, mesh)))
                 .collect::<Result<Vec<_>, _>>()?;
+            let mut index_budget = BandIndexBudget::new();
+            for (draw, mesh) in &mut batch {
+                mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
+            }
             let bands = split(width, height, workers, &mut self.depth, &mut hdr);
             for_each(bands, workers, |mut band| {
                 for (draw, mesh) in &batch {
@@ -1316,6 +1320,10 @@ fn selection_mask(
         let mesh = ScreenMesh::new(frame, &draw, vp, [width, height])?;
         meshes.push((draw, mesh));
     }
+    let mut index_budget = BandIndexBudget::new();
+    for (draw, mesh) in &mut meshes {
+        mesh.prepare_band_triangles(draw, [width, height], workers, &mut index_budget);
+    }
     let mut nearest = vec![1.0; depth.len()];
     let mut hdr = vec![[0.0; 4]; depth.len()];
     let bands = split(width, height, workers, &mut nearest, &mut hdr);
@@ -1373,6 +1381,8 @@ struct ScreenMesh {
     rows: std::ops::Range<usize>,
     // Three corners for each triangle of wide lines or sized points, in place of the indices.
     flat: bool,
+    // Optional screen-row index. Picking does not build this index.
+    band_triangles: Option<BandTriangleIndex>,
 }
 
 impl ScreenMesh {
@@ -1400,6 +1410,7 @@ impl ScreenMesh {
                 corners,
                 rows: rows_between(low, high, height),
                 flat: true,
+                band_triangles: None,
             });
         }
         let vertices = draw.mesh.vertices();
@@ -1449,7 +1460,192 @@ impl ScreenMesh {
             corners,
             rows,
             flat: false,
+            band_triangles: None,
         })
+    }
+
+    fn triangle_count(&self, draw: &Draw) -> usize {
+        if self.flat {
+            self.corners.len() / 3
+        } else if draw.mesh.topology() == Topology::TriangleList {
+            draw.mesh.triangle_count()
+        } else {
+            0
+        }
+    }
+
+    fn triangle(&self, draw: &Draw, i: usize) -> [Corner; 3] {
+        if self.flat {
+            self.corners.as_chunks::<3>().0[i]
+        } else {
+            draw.mesh.indices().as_chunks::<3>().0[i].map(|id| self.corners[id as usize])
+        }
+    }
+
+    fn prepare_band_triangles(
+        &mut self,
+        draw: &Draw,
+        size: [usize; 2],
+        workers: usize,
+        budget: &mut BandIndexBudget,
+    ) {
+        if workers <= 1 {
+            return;
+        }
+        if let Some(index) = BandTriangleIndex::new(self, draw, size, workers, budget) {
+            budget.references -= index.reference_count;
+            budget.cells -= index.cells.len();
+            self.band_triangles = Some(index);
+        }
+    }
+}
+
+// Band indices are an optional acceleration structure, never required to
+// render a draw. Limit their logical memory use across a vertex batch (or a
+// selection-mask pass), and fall back to original traversal if allocation or
+// the work-reduction criterion fails. Ordinary small and single-strip draws
+// do not spend time preparing indices.
+const BAND_INDEX_MIN_TRIANGLES: usize = 1024;
+const BAND_INDEX_MIN_BANDS: usize = 4;
+const BAND_INDEX_MAX_REFS_PER_TRIANGLE: usize = 8;
+const BAND_INDEX_REF_BUDGET: usize = 1 << 20;
+const BAND_INDEX_CELL_BUDGET: usize = 1 << 14;
+
+struct BandIndexBudget {
+    references: usize,
+    cells: usize,
+}
+
+impl BandIndexBudget {
+    const fn new() -> Self {
+        Self {
+            references: BAND_INDEX_REF_BUDGET,
+            cells: BAND_INDEX_CELL_BUDGET,
+        }
+    }
+}
+
+struct BandTriangleIndex {
+    band_height: usize,
+    first_band: usize,
+    cells: Vec<Vec<u32>>,
+    // Large, screen-spanning primitives are represented once and visited
+    // in each overlapping draw band instead of being replicated there.
+    fallback: Vec<u32>,
+    reference_count: usize,
+}
+
+impl BandTriangleIndex {
+    fn new(
+        mesh: &ScreenMesh,
+        draw: &Draw,
+        [width, height]: [usize; 2],
+        workers: usize,
+        budget: &BandIndexBudget,
+    ) -> Option<Self> {
+        let count = mesh.triangle_count(draw);
+        if count < BAND_INDEX_MIN_TRIANGLES || u32::try_from(count).is_err() {
+            return None;
+        }
+        let band_height = band_rows(height, workers);
+        let start = mesh.rows.start.min(height);
+        let end = mesh.rows.end.min(height);
+        if start >= end {
+            return None;
+        }
+        let first_band = start / band_height;
+        let last_band = (end - 1) / band_height;
+        let band_count = last_band - first_band + 1;
+        if band_count < BAND_INDEX_MIN_BANDS || band_count > budget.cells {
+            return None;
+        }
+        let mut cells = Vec::new();
+        cells.try_reserve_exact(band_count).ok()?;
+        cells.resize_with(band_count, Vec::new);
+        let mut index = Self {
+            band_height,
+            first_band,
+            cells,
+            fallback: Vec::new(),
+            reference_count: 0,
+        };
+        let allow_both = mesh.flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
+        let mut visits: u64 = 0;
+        for id in 0..count {
+            // Derive the row span from the *actual* clipped and snapped
+            // raster triangles (not approximate projected source bounds).
+            // This also catches backfaces and triangles clipped beyond the
+            // image. It is conservative even through the eye plane and
+            // for a primitive clipped to several triangles. Store only the
+            // input primitive ID; band rasterization itself still runs the
+            // original clipping, coverage, depth, material and paint code.
+            let mut low = end;
+            let mut high = start;
+            visit_clipped_triangle(mesh.triangle(draw, id), |clipped| {
+                if let Some(t) = PixelTriangle::new(clipped, [width, height], allow_both) {
+                    let [columns, rows] = raster_bounds(t.points, [width, height]);
+                    if !columns.is_empty() && !rows.is_empty() {
+                        low = low.min(rows.start.max(start));
+                        high = high.max(rows.end.min(end));
+                    }
+                }
+            });
+            if low >= high {
+                continue;
+            }
+            let first = low / band_height - first_band;
+            let last = (high - 1) / band_height - first_band;
+            let refs = last - first + 1;
+            let id = id as u32;
+            if refs > BAND_INDEX_MAX_REFS_PER_TRIANGLE || refs == band_count {
+                if index.reference_count == budget.references {
+                    return None;
+                }
+                index.fallback.try_reserve(1).ok()?;
+                index.fallback.push(id);
+                index.reference_count += 1;
+                visits += band_count as u64;
+            } else {
+                if refs > budget.references - index.reference_count {
+                    return None;
+                }
+                for bin in &mut index.cells[first..=last] {
+                    bin.try_reserve(1).ok()?;
+                    bin.push(id);
+                }
+                index.reference_count += refs;
+                visits += refs as u64;
+            }
+        }
+        // Include the single index-construction traversal. If the input
+        // mostly spans entire bands, a direct scan is preferable.
+        let original = count as u64 * band_count as u64;
+        let with_index = count as u64 + visits;
+        (with_index * 4 <= original * 3).then_some(index)
+    }
+
+    fn visit(&self, top: usize, mut emit: impl FnMut(usize)) {
+        let band = top / self.band_height - self.first_band;
+        let cell = &self.cells[band];
+        // Merge two disjoint sorted lists in the original primitive order.
+        // In particular, a translucent full-screen triangle must remain
+        // between its small neighbours, never appended at the end.
+        let (mut a, mut b) = (0, 0);
+        while a < cell.len() && b < self.fallback.len() {
+            if cell[a] < self.fallback[b] {
+                emit(cell[a] as usize);
+                a += 1;
+            } else {
+                emit(self.fallback[b] as usize);
+                b += 1;
+            }
+        }
+        for &id in &cell[a..] {
+            emit(id as usize);
+        }
+        for &id in &self.fallback[b..] {
+            emit(id as usize);
+        }
     }
 }
 
@@ -2038,11 +2234,24 @@ fn visit_clipped_triangle(tri: [Corner; 3], mut emit: impl FnMut([Corner; 3])) {
     }
 }
 
+// The rasterizer and its optional band index use the same integer bounds.
+// The upper bound rounds up, retaining exactly the original raster rows.
+fn raster_bounds(p: [Point; 3], [width, height]: [usize; 2]) -> [std::ops::Range<usize>; 2] {
+    let low = |k: usize| (p[0][k].min(p[1][k]).min(p[2][k]) / SUBPIXEL) as usize;
+    let high = |k: usize| ((p[0][k].max(p[1][k]).max(p[2][k]) + SUBPIXEL - 1) / SUBPIXEL) as usize;
+    [low(0)..high(0).min(width), low(1)..high(1).min(height)]
+}
+
 impl Band<'_> {
     fn draw_mesh(&mut self, light: &Lighting<'_>, draw: &Draw, mesh: &ScreenMesh) {
         let corners = &mesh.corners;
+        let top = self.top;
         let mut triangle =
             |tri| visit_clipped_triangle(tri, |t| self.raster_triangle(light, draw, t));
+        if let Some(index) = &mesh.band_triangles {
+            index.visit(top, |id| triangle(mesh.triangle(draw, id)));
+            return;
+        }
         if mesh.flat {
             for tri in corners.as_chunks::<3>().0 {
                 triangle(*tri);
@@ -2124,11 +2333,8 @@ impl Band<'_> {
         else {
             return;
         };
-        let low = |k: usize| (p[0][k].min(p[1][k]).min(p[2][k]) / SUBPIXEL) as usize;
-        let high =
-            |k: usize| ((p[0][k].max(p[1][k]).max(p[2][k]) + SUBPIXEL - 1) / SUBPIXEL) as usize;
-        let columns = low(0)..high(0).min(width);
-        let rows = low(1).max(self.top)..high(1).min(height).min(self.bottom());
+        let [columns, rows] = raster_bounds(p, [width, height]);
+        let rows = rows.start.max(self.top)..rows.end.min(self.bottom());
         if rows.is_empty() || columns.is_empty() {
             return;
         }
@@ -2528,6 +2734,322 @@ mod tests {
     use std::sync::Arc;
     use tria_geometry::{MeshData, Vertex};
     use tria_scene::{Node, Scene};
+
+    fn band_grid(n: u32, extent: f32, z: impl Fn(f32, f32) -> f32) -> (Vec<Vertex>, Vec<u32>) {
+        let mut vertices = Vec::new();
+        let mut indices = Vec::new();
+        for j in 0..=n {
+            for i in 0..=n {
+                let x = (i as f32 / n as f32 * 2. - 1.) * extent;
+                let y = (j as f32 / n as f32 * 2. - 1.) * extent;
+                vertices.push(Vertex {
+                    position: Vec3::new(x, y, z(x, y)),
+                    normal: Vec3::Z,
+                    uv: [i as f32 / n as f32, j as f32 / n as f32],
+                });
+            }
+        }
+        for j in 0..n {
+            for i in 0..n {
+                let a = j * (n + 1) + i;
+                indices.extend([a, a + 1, a + n + 2, a, a + n + 2, a + n + 1]);
+            }
+        }
+        (vertices, indices)
+    }
+
+    fn band_draw(frame: &mut Frame, mesh: MeshData, material: Material, selected: bool) {
+        let node = Scene::new()
+            .add_root(Node::new("band-index fixture"))
+            .unwrap();
+        frame.draws.push(
+            Draw::new(node, Arc::new(mesh), Arc::new(material), Mat4::IDENTITY)
+                .unwrap()
+                .with_selected(selected),
+        );
+    }
+
+    fn make_band_index(
+        frame: &Frame,
+        draw: usize,
+        size: [usize; 2],
+        workers: usize,
+        budget: &BandIndexBudget,
+    ) -> Option<BandTriangleIndex> {
+        let vp = frame.unjittered_view_projection();
+        let draw = &frame.draws[draw];
+        let mesh = ScreenMesh::new(frame, draw, vp, size).unwrap();
+        BandTriangleIndex::new(&mesh, draw, size, workers, budget)
+    }
+
+    fn check_worker_parity(frame: &Frame, size: [u32; 2]) {
+        let mut oracle = SoftwareFramebuffer::new(size[0], size[1]).unwrap();
+        oracle.render_with_workers(frame, 1).unwrap();
+        for workers in [0, 2, 4, 8, 17] {
+            let mut actual = SoftwareFramebuffer::new(size[0], size[1]).unwrap();
+            actual.render_with_workers(frame, workers).unwrap();
+            assert_eq!(
+                actual.rgba8(),
+                oracle.rgba8(),
+                "color: size {size:?}, workers {workers}"
+            );
+            assert!(
+                actual
+                    .depth()
+                    .iter()
+                    .zip(oracle.depth())
+                    .all(|(a, b)| a.to_bits() == b.to_bits()),
+                "depth: size {size:?}, workers {workers}"
+            );
+        }
+    }
+
+    #[test]
+    fn row_index_merges_large_fallback_with_small_triangles_in_paint_order() {
+        let (mut vertices, mut indices) = band_grid(28, 1., |_, _| 0.5);
+        let mut colors = vec![[0.05, 0.8, 0.15, 1.]; vertices.len()];
+        // Three large overlapping translucent triangles, interleaved with the
+        // grid rather than placed at its beginning/end. Full-screen fallback
+        // candidates must be merged by the original primitive ordinal.
+        for (i, color) in [[1., 0., 0., 1.], [0., 0., 1., 1.], [1., 1., 0., 1.]]
+            .into_iter()
+            .enumerate()
+        {
+            let a = vertices.len() as u32;
+            for (x, y) in [(-5., -4.), (5., -4.), (0., 5.)] {
+                vertices.push(Vertex {
+                    position: Vec3::new(x, y, 0.5),
+                    normal: Vec3::Z,
+                    uv: [x, y],
+                });
+                colors.push(color);
+            }
+            let at = (indices.len() / 3) * (i + 1) / 4 * 3;
+            indices.splice(at..at, [a, a + 1, a + 2]);
+        }
+        let mesh = MeshData::from_vertices(vertices, indices)
+            .unwrap()
+            .with_colors(colors)
+            .unwrap();
+        let mut f = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        f.clear = [0., 0., 0., 1.];
+        band_draw(
+            &mut f,
+            mesh,
+            Material {
+                unlit: true,
+                blend: true,
+                base_color: [1., 1., 1., 0.35],
+                ..Default::default()
+            },
+            false,
+        );
+        let size = [79, 129];
+        let budget = BandIndexBudget::new();
+        let index = make_band_index(&f, 0, size, 8, &budget).expect("dense mixed index");
+        assert_eq!(index.fallback.len(), 3);
+        let triangles = f.draws[0].mesh.triangle_count();
+        assert!(index.reference_count <= BAND_INDEX_MAX_REFS_PER_TRIANGLE * triangles);
+        assert!(index.reference_count <= budget.references && index.cells.len() <= budget.cells);
+        for i in 0..index.cells.len() {
+            let mut visits = Vec::new();
+            index.visit((index.first_band + i) * index.band_height, |id| {
+                visits.push(id)
+            });
+            assert!(visits.windows(2).all(|ids| ids[0] < ids[1]));
+            for &id in &index.fallback {
+                assert!(visits.contains(&(id as usize)));
+            }
+        }
+        let no_refs = BandIndexBudget {
+            references: 0,
+            cells: budget.cells,
+        };
+        assert!(make_band_index(&f, 0, size, 8, &no_refs).is_none());
+        let no_cells = BandIndexBudget {
+            references: budget.references,
+            cells: 0,
+        };
+        assert!(make_band_index(&f, 0, size, 8, &no_cells).is_none());
+        assert!(make_band_index(&f, 0, size, 1, &budget).is_none());
+        check_worker_parity(&f, size.map(|v| v as u32));
+        check_worker_parity(&f, [1, 129]); // odd very thin target
+        check_worker_parity(&f, [129, 1]); // one-band bypass
+    }
+
+    #[test]
+    fn row_index_uses_exact_perspective_clipping_and_selection_geometry() {
+        let size = [113, 97];
+        let eye = Vec3::Z * 2.;
+        let camera =
+            tria_camera::PerspectiveCamera::new(eye, Vec3::ZERO, Vec3::Y, 1., 113. / 97., 0.1, 8.)
+                .unwrap();
+        let mut f = Frame::new_with_camera(
+            camera.view_matrix().unwrap(),
+            camera.projection_matrix().unwrap(),
+            eye,
+        );
+        // Cross the eye and near planes and extend off both image sides.
+        let (vertices, indices) = band_grid(40, 1.2, |x, _| 1.9 + x * 0.5);
+        let mesh = MeshData::from_vertices(vertices, indices).unwrap();
+        f.post_process.outline_width = 3.;
+        let texture = crate::Texture::new(
+            2,
+            2,
+            vec![
+                255, 0, 0, 255, 0, 255, 0, 0, 0, 0, 255, 255, 255, 255, 255, 255,
+            ],
+        )
+        .unwrap();
+        band_draw(
+            &mut f,
+            mesh,
+            Material {
+                unlit: true,
+                double_sided: true,
+                texture: Some(Arc::new(texture)),
+                alpha_cutoff: Some(0.5),
+                ..Default::default()
+            },
+            true,
+        );
+        assert!(make_band_index(&f, 0, size, 8, &BandIndexBudget::new()).is_some());
+        check_worker_parity(&f, size.map(|v| v as u32));
+    }
+
+    #[test]
+    fn row_index_covers_large_styled_sprite_and_dash_batches() {
+        let size = [97, 129];
+        let mut f = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        let mut dots = Vec::new();
+        let mut colors = Vec::new();
+        for y in 0..32 {
+            for x in 0..32 {
+                dots.push(Vertex {
+                    position: Vec3::new(x as f32 / 15.5 - 1., y as f32 / 15.5 - 1., 0.5),
+                    normal: Vec3::Z,
+                    uv: [0., 0.],
+                });
+                colors.push([x as f32 / 31., 1. - y as f32 / 31., 0.65, 0.6]);
+            }
+        }
+        let ids = (0..dots.len() as u32).collect();
+        let mesh = MeshData::from_points(dots, ids)
+            .unwrap()
+            .with_colors(colors)
+            .unwrap();
+        band_draw(
+            &mut f,
+            mesh,
+            Material {
+                blend: true,
+                point: Some(crate::PointStyle {
+                    size: [9., 6.],
+                    rotation: 0.3,
+                    anchor: [0.1, 0.7],
+                    units: crate::SizeUnit::Pixels,
+                }),
+                ..Default::default()
+            },
+            false,
+        );
+        let mut verts = Vec::new();
+        let mut ids = Vec::new();
+        for i in 0..48 {
+            let y = i as f32 / 23.5 - 1.;
+            let a = verts.len() as u32;
+            verts.push(Vertex {
+                position: Vec3::new(-1., y, 0.35),
+                normal: Vec3::Z,
+                uv: [0., 0.],
+            });
+            verts.push(Vertex {
+                position: Vec3::new(1., y + 0.03, 0.35),
+                normal: Vec3::Z,
+                uv: [1., 0.],
+            });
+            ids.extend([a, a + 1]);
+        }
+        band_draw(
+            &mut f,
+            MeshData::from_lines(verts, ids).unwrap(),
+            Material {
+                base_color: [0.9, 0.1, 0.8, 0.5],
+                blend: true,
+                line: Some(crate::LineStyle {
+                    width: 4.0,
+                    dash: 0.09,
+                    gap: 0.04,
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+            false,
+        );
+        for i in 0..2 {
+            assert!(
+                make_band_index(&f, i, size, 8, &BandIndexBudget::new()).is_some(),
+                "style {i}"
+            );
+        }
+        check_worker_parity(&f, size.map(|v| v as u32));
+    }
+
+    #[test]
+    fn row_index_declines_low_poly_and_all_fullscreen_geometry() {
+        let size = [256, 256];
+        let (vertices, _) = band_grid(1, 1., |_, _| 0.5);
+        let mut f = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        let mesh = MeshData::from_vertices(vertices.clone(), vec![0, 1, 3, 0, 3, 2]).unwrap();
+        band_draw(&mut f, mesh, Material::default(), false);
+        let ids = (0..1280).flat_map(|_| [0, 1, 3]).collect();
+        band_draw(
+            &mut f,
+            MeshData::from_vertices(vertices, ids).unwrap(),
+            Material::default(),
+            false,
+        );
+        for i in 0..2 {
+            assert!(make_band_index(&f, i, size, 8, &BandIndexBudget::new()).is_none());
+        }
+    }
+
+    #[test]
+    fn row_index_counts_for_release_workloads() {
+        // Deterministic work counts of the actual index used by the timing
+        // harness; not instrumentation in the hot raster path.
+        let size = [512, 512];
+        for (name, extent, slope) in [("dense", 1., 0.), ("clipped", 1.4, 0.75)] {
+            let (vertices, indices) = band_grid(256, extent, |x, _| 0.5 + slope * x);
+            let mesh = MeshData::from_vertices(vertices, indices).unwrap();
+            let n = mesh.triangle_count();
+            let mut f = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.);
+            band_draw(
+                &mut f,
+                mesh,
+                Material {
+                    unlit: true,
+                    ..Default::default()
+                },
+                false,
+            );
+            for workers in [2, 4, 8] {
+                let ix = make_band_index(&f, 0, size, workers, &BandIndexBudget::new()).unwrap();
+                let raster_visits = ix.cells.iter().map(Vec::len).sum::<usize>()
+                    + ix.fallback.len() * ix.cells.len();
+                let old = n * ix.cells.len();
+                let new = n + raster_visits;
+                assert!(new * 4 < old || workers == 2);
+                assert!(new * 2 < old);
+                println!(
+                    "{name} workers={workers} bands={} old_scans={old} build_scans={n} indexed_scans={raster_visits} total_scans={new} refs={} fallback={}",
+                    ix.cells.len(),
+                    ix.reference_count,
+                    ix.fallback.len()
+                );
+            }
+        }
+    }
 
     #[test]
     fn stereo_cpu_cascades_contain_actual_frustum_edges() {

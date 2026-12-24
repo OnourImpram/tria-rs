@@ -600,16 +600,16 @@ function _assertClass(instance, klass) {
         throw new Error(`expected instance of ${klass.name}`);
     }
 }
-function __wasm_bindgen_func_elem_2726(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2726(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_1866(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_1866(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_1852(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_1852(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_2740(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2740(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_8282(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_8282(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_8296(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_8296(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
 const __wbindgen_enum_GpuAddressMode = ["clamp-to-edge", "repeat", "mirror-repeat"];
@@ -1763,6 +1763,31 @@ export class TriaEngine {
         }
     }
     /**
+     * Returns `[origin x, y, z, unit direction x, y, z]` of the unbounded
+     * camera ray through NDC (positive Y is up), starting on the near plane.
+     * @param {number} ndc_x
+     * @param {number} ndc_y
+     * @returns {Float32Array}
+     */
+    camera_ray(ndc_x, ndc_y) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_camera_ray(retptr, this.__wbg_ptr, ndc_x, ndc_y);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v1 = getArrayF32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Moves the camera along its view direction until a node, or the scene, fits into the
      * picture, `margin` times as far as needed. Returns false if there is no mesh.
      * @param {number | null | undefined} id
@@ -1888,6 +1913,14 @@ export class TriaEngine {
         }
     }
     /**
+     * Whether the native pointer controls are still active after a scene import.
+     * @returns {boolean}
+     */
+    camera_controls_active() {
+        const ret = wasm.triaengine_camera_controls_active(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
      * Advances animations and camera controls. Returns whether anything still moves.
      * @param {number} dt
      * @returns {boolean}
@@ -1903,6 +1936,23 @@ export class TriaEngine {
                 throw takeObject(r1);
             }
             return r0 !== 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The authored world-up vector of the current perspective camera.
+     * @returns {Float32Array}
+     */
+    camera_up() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.triaengine_camera_up(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayF32FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export4(r0, r1 * 4, 4);
+            return v1;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -3033,6 +3083,36 @@ export class TriaEngine {
                 throw takeObject(r1);
             }
             return r0 >>> 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Updates the perspective camera with an explicit world-up vector.
+     * Invalid poses or an incompatible active orbit leave the previous
+     * camera and controls intact.
+     * @param {Float32Array} eye
+     * @param {Float32Array} target
+     * @param {Float32Array} up
+     * @param {number} fov_y
+     * @param {number} near
+     * @param {number} far
+     */
+    set_camera_with_up(eye, target, up, fov_y, near, far) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF32ToWasm0(eye, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF32ToWasm0(target, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            const ptr2 = passArrayF32ToWasm0(up, wasm.__wbindgen_export);
+            const len2 = WASM_VECTOR_LEN;
+            wasm.triaengine_set_camera_with_up(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, fov_y, near, far);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -4342,7 +4422,7 @@ function __wbg_get_imports() {
                 const a = state0.a;
                 state0.a = 0;
                 try {
-                    return __wasm_bindgen_func_elem_8282(a, state0.b, arg0, arg1);
+                    return __wasm_bindgen_func_elem_8296(a, state0.b, arg0, arg1);
                 } finally {
                     state0.a = a;
                 }
@@ -5308,7 +5388,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_2eab6f6adaa15bfa = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 477, function: Function { arguments: [Externref], shim_idx: 478, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2717, __wasm_bindgen_func_elem_2726);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_2731, __wasm_bindgen_func_elem_2740);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_7c316abdc43840a3 = function(arg0, arg1) {
@@ -5323,7 +5403,7 @@ function __wbg_get_imports() {
     };
     imports.wbg.__wbindgen_cast_ab08c10f767f53c6 = function(arg0, arg1) {
         // Cast intrinsic for `Closure(Closure { dtor_idx: 105, function: Function { arguments: [NamedExternref("GPUUncapturedErrorEvent")], shim_idx: 201, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1764, __wasm_bindgen_func_elem_1852);
+        const ret = makeMutClosure(arg0, arg1, wasm.__wasm_bindgen_func_elem_1778, __wasm_bindgen_func_elem_1866);
         return addHeapObject(ret);
     };
     imports.wbg.__wbindgen_cast_bbb4883c6389f1de = function(arg0, arg1) {

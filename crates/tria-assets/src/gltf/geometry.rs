@@ -322,7 +322,10 @@ fn primitive(
             return Err(AssetError::Invalid("morph tangent without base tangent"));
         }
         geo_morphs.push(GeoMorphTarget {
-            name: target_names.get(ti).cloned(),
+            name: target_names
+                .get(ti)
+                .filter(|name| !name.is_empty())
+                .cloned(),
             position_deltas: positions
                 .as_ref()
                 .map(|v| v.iter().map(|p| p.to_array()).collect())

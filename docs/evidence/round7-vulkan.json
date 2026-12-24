@@ -1,0 +1,166 @@
+{
+  "status": "passed",
+  "exit": 0,
+  "scenes": {
+    "clay": {
+      "mean": 0.04,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "metal": {
+      "mean": 0.038,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "layers": {
+      "mean": 0.049,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "glass": {
+      "mean": 0.042,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "blended": {
+      "mean": 0.041,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "texture": {
+      "mean": 0.062,
+      "limit": 0.3,
+      "percent_over_16": 0.02
+    },
+    "normal map": {
+      "mean": 0.042,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "lamps": {
+      "mean": 0.027,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "window": {
+      "mean": 0.02,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "toon window": {
+      "mean": 0.02,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "hemisphere": {
+      "mean": 0.156,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "fog": {
+      "mean": 0.066,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "cascades": {
+      "mean": 0.09,
+      "limit": 0.3,
+      "percent_over_16": 0.07
+    },
+    "studio clay": {
+      "mean": 0.061,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "studio mirror": {
+      "mean": 0.058,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "studio metal": {
+      "mean": 0.059,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "room metal": {
+      "mean": 0.101,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "room rough": {
+      "mean": 0.103,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "room glass": {
+      "mean": 0.107,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "aces": {
+      "mean": 0.005,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "agx": {
+      "mean": 0.176,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "bloom": {
+      "mean": 0.087,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "occlusion": {
+      "mean": 0.049,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "fxaa": {
+      "mean": 0.042,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "fxaa grain": {
+      "mean": 0.111,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "low sun": {
+      "mean": 0.195,
+      "limit": 0.3,
+      "percent_over_16": 0.01
+    },
+    "holey opaque image": {
+      "mean": 0.054,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "scales": {
+      "mean": 0.04,
+      "limit": 0.3,
+      "percent_over_16": 0.0
+    },
+    "instances": {
+      "mean": 0.027,
+      "limit": 0.3,
+      "percent_over_16": 0.02
+    },
+    "lines and points": {
+      "mean": 1.108,
+      "limit": 1.6,
+      "percent_over_16": 0.75
+    },
+    "glowing lines": {
+      "mean": 1.374,
+      "limit": 1.6,
+      "percent_over_16": 2.23
+    }
+  },
+  "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "backend": "Vulkan",
+  "tier": 0,
+  "source_revision": "5c970135",
+  "scope": "software Vulkan llvmpipe, native Rust, exact parity inventory; not physical GPU"
+}

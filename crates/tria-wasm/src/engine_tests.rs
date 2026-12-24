@@ -1331,3 +1331,104 @@ fn viewport_query_deforms_current_model_pose_without_baking_it_twice() {
     e.stop_clips(model, 0.).unwrap();
     assert!(e.pick_pixel(x as u32, y as u32).unwrap().is_empty());
 }
+
+#[test]
+fn explicit_camera_up_and_screen_ray_preserve_scene_and_physics_handles() {
+    let mut e = engine();
+    let floor = e.add_physics_ground(0.0).unwrap();
+    let geometry = e.primitive_geometry("box").unwrap();
+    let material = unlit(&mut e, [0., 1., 0.]);
+    let node = e
+        .add_node(
+            "map object",
+            None,
+            Some(geometry),
+            Some(material),
+            &STILL,
+            true,
+        )
+        .unwrap();
+    e.set_camera_with_up(&[0., 4., 0.], &[0.; 3], &[0., 0., -1.], 0.9, 0.1, 50.)
+        .unwrap();
+    assert_eq!(e.camera_values().len(), 9, "legacy packed camera state");
+    assert_eq!(e.camera_up(), [0., 0., -1.]);
+    let ray = e.camera_ray(0., 0.).unwrap();
+    assert!((ray[1] - 3.9).abs() < 1e-5);
+    assert!((Vec3::new(ray[3], ray[4], ray[5]) + Vec3::Y).length() < 1e-6);
+    let world = [0.75, 0., -0.75];
+    let screen = e.project_point(world[0], world[1], world[2]).unwrap();
+    let ray = e
+        .camera_ray(screen[0] / 32. - 1., 1. - screen[1] / 32.)
+        .unwrap();
+    let hit = e.raycast_physics(&ray[..3], &ray[3..], 10.).unwrap();
+    assert_eq!(hit[0], f64::from(floor));
+    for (actual, expected) in hit[2..5].iter().zip(world) {
+        assert!((*actual - f64::from(expected)).abs() < 1e-4);
+    }
+    assert_eq!(e.pick_ndc(0., 0.).unwrap()[0], f64::from(node));
+    let camera = e.camera;
+    for up in [
+        &[0., 0., 0.][..],
+        &[0., 1., 0.],
+        &[f32::NAN, 0., 1.],
+        &[0., 1.],
+    ] {
+        assert!(
+            e.set_camera_with_up(&[0., 4., 0.], &[0.; 3], up, 0.9, 0.1, 50.)
+                .is_err()
+        );
+        assert_eq!(e.camera, camera);
+    }
+    assert!(e.camera_ray(f32::NAN, 0.).is_err());
+    assert!(e.camera_ray(2., 0.).is_ok(), "off-screen dragging ray");
+    e.resize(128, 96).unwrap();
+    assert_eq!(e.camera_up(), [0., 0., -1.]);
+    assert!(e.fit_camera(Some(node), 1.1).unwrap());
+    assert_eq!(e.camera_up(), [0., 0., -1.]);
+    // Legacy raw setter still has its original Y-up semantics.
+    e.set_camera(0., 0., 4., 0., 0., 0., 0.9, 0.1, 50.).unwrap();
+    assert_eq!(e.camera_up(), [0., 1., 0.]);
+    assert_eq!(e.find_nodes(None, None).unwrap(), [node]);
+    assert_eq!(
+        e.raycast_physics(&[0., 4., 0.], &[0., -1., 0.], 10.)
+            .unwrap()[0],
+        f64::from(floor)
+    );
+}
+
+#[test]
+fn incompatible_camera_orbit_changes_are_atomic_and_import_disables_native_controls() {
+    let mut e = engine();
+    let start = |e: &mut TriaEngine| e.start_controls(0., 0., false, 0.1, 100., -PI, PI);
+    start(&mut e).unwrap();
+    let old = e.camera;
+    assert!(
+        e.set_camera_with_up(&[0., 0., 4.], &[0.; 3], &[1., 0., 0.], 0.9, 0.1, 50.)
+            .is_err()
+    );
+    assert_eq!(e.camera, old);
+    assert!(e.camera_controls_active());
+    e.rotate_controls(16., 0., 64.).unwrap();
+    e.update(0.016).unwrap();
+    assert!(
+        (e.camera.eye() + Vec3::X * 4.).length() < 1e-4,
+        "old orbit still works"
+    );
+    let normal = e.export_scene_json().unwrap();
+    e.import_scene_json(&normal).unwrap();
+    assert!(e.camera_controls_active(), "compatible import keeps orbit");
+    let rolled = r#"{"nodes":[],"camera":{"eye":[0,0,4],"target":[0,0,0],"up":[1,0,0]}}"#;
+    e.import_scene_json(rolled).unwrap();
+    assert!(!e.camera_controls_active());
+    assert_eq!(e.camera_up(), [1., 0., 0.]);
+    let old = e.camera;
+    assert!(start(&mut e).is_err());
+    assert!(!e.camera_controls_active());
+    assert!(!e.update(0.).unwrap());
+    assert_eq!(e.camera, old);
+    e.set_camera_with_up(&[0., 4., 0.], &[0.; 3], &[0., 0., -1.], 0.9, 0.1, 50.)
+        .unwrap();
+    assert!(start(&mut e).is_err());
+    assert!(!e.camera_controls_active());
+    assert_eq!(e.camera_up(), [0., 0., -1.]);
+}

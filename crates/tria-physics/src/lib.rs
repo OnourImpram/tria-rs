@@ -6,6 +6,7 @@
 
 mod bridge;
 mod collision;
+mod friction;
 mod joint;
 mod mesh;
 mod precision;
@@ -78,7 +79,9 @@ pub enum ColliderShape {
 pub struct PhysicsMaterial {
     /// Coefficient of restitution (`0.0` = inelastic, `1.0` = bouncy).
     pub restitution: f32,
-    /// Coulomb kinetic friction coefficient.
+    /// Nonnegative Coulomb friction coefficient. The solver combines two
+    /// surfaces geometrically and limits the accumulated tangential impulse to
+    /// the resulting coefficient times the accumulated normal impulse.
     pub friction: f32,
 }
 
@@ -1287,6 +1290,49 @@ impl PhysicsWorld {
             .iter()
             .map(|c| orthonormal_basis(c.normal))
             .collect();
+        let friction_data: Vec<_> = self
+            .last_contacts
+            .iter()
+            .zip(&tangents)
+            .map(|(c, &(t1, t2))| {
+                let (ia, ib) = (c.body_a.0, c.body_b.0);
+                let fa = self.bodies[ia].material.friction;
+                let fb = self.bodies[ib].material.friction;
+                let mu = if fa.is_finite() && fb.is_finite() && fa >= 0.0 && fb >= 0.0 {
+                    (f64::from(fa) * f64::from(fb)).sqrt()
+                } else {
+                    0.0
+                };
+                if mu == 0.0 {
+                    return (None, mu);
+                }
+                let (ra, rb) = collision::contact_arms(c, &self.bodies);
+                let inv_mass = |i: usize| {
+                    if self.bodies[i].is_sleeping {
+                        0.0
+                    } else {
+                        self.bodies[i].inv_mass * ease[i].mass
+                    }
+                };
+                let inv_i = |i: usize| {
+                    if self.bodies[i].is_sleeping {
+                        Mat3::ZERO
+                    } else {
+                        inv_inertias[i]
+                    }
+                };
+                let (ma, mb) = (inv_mass(ia), inv_mass(ib));
+                let (inertia_a, inertia_b) = (inv_i(ia), inv_i(ib));
+                let response = |t: Vec3| {
+                    t * (ma + mb)
+                        + inertia_a.mul_vec3(ra.cross(t)).cross(ra)
+                        + inertia_b.mul_vec3(rb.cross(t)).cross(rb)
+                };
+                let (r1, r2) = (response(t1), response(t2));
+                let mass = [r1.dot(t1), (r1.dot(t2) + r2.dot(t1)) * 0.5, r2.dot(t2)];
+                (friction::TangentialMass::new(mass), mu)
+            })
+            .collect();
         let rest_bias: Vec<f32> = self
             .last_contacts
             .iter()
@@ -1363,37 +1409,29 @@ impl PhysicsWorld {
                     self.bodies[ib].angular_velocity += inv_ib.mul_vec3(rb.cross(impulse));
                 }
 
-                // Isotropic 2-axis Coulomb friction impulse.
-                let mu =
-                    (self.bodies[ia].material.friction * self.bodies[ib].material.friction).sqrt();
-                let max_f = accum_normal[ci] * mu;
-                let (t1, t2) = tangents[ci];
-                for (tangent, acc) in [(t1, &mut accum_t1[ci]), (t2, &mut accum_t2[ci])] {
-                    let va_f =
-                        self.bodies[ia].velocity + self.bodies[ia].angular_velocity.cross(ra);
-                    let vb_f =
-                        self.bodies[ib].velocity + self.bodies[ib].angular_velocity.cross(rb);
-                    let rv_f = vb_f - va_f;
-                    let rt_a = ra.cross(tangent);
-                    let rt_b = rb.cross(tangent);
-                    let k_t = inv_ma
-                        + inv_mb
-                        + inv_ia.mul_vec3(rt_a).cross(ra).dot(tangent)
-                        + inv_ib.mul_vec3(rt_b).cross(rb).dot(tangent);
-                    if k_t <= 1e-8 {
-                        continue;
-                    }
-                    let delta_jt = -rv_f.dot(tangent) / k_t;
-                    let new_jt = (*acc + delta_jt).clamp(-max_f, max_f);
-                    let applied_jt = new_jt - *acc;
-                    *acc = new_jt;
-                    let f_imp = tangent * applied_jt;
-
-                    self.bodies[ia].velocity -= f_imp * inv_ma;
-                    self.bodies[ia].angular_velocity -= inv_ia.mul_vec3(ra.cross(f_imp));
-                    self.bodies[ib].velocity += f_imp * inv_mb;
-                    self.bodies[ib].angular_velocity += inv_ib.mul_vec3(rb.cross(f_imp));
+                // Coupled tangential impulse with a circular Coulomb bound.
+                // A square made from two independent clamps permits up to
+                // sqrt(2) times too much friction in a diagonal direction.
+                let (mass, mu) = friction_data[ci];
+                let max_f = f64::from(accum_normal[ci]) * mu;
+                let old = [accum_t1[ci], accum_t2[ci]];
+                if max_f == 0.0 && old == [0.0; 2] {
+                    continue;
                 }
+                let (t1, t2) = tangents[ci];
+                let va_f = self.bodies[ia].velocity + self.bodies[ia].angular_velocity.cross(ra);
+                let vb_f = self.bodies[ib].velocity + self.bodies[ib].angular_velocity.cross(rb);
+                let rv_f = vb_f - va_f;
+                let next =
+                    friction::update_prepared(mass, [rv_f.dot(t1), rv_f.dot(t2)], old, max_f);
+                accum_t1[ci] = next[0];
+                accum_t2[ci] = next[1];
+                let f_imp = t1 * (next[0] - old[0]) + t2 * (next[1] - old[1]);
+
+                self.bodies[ia].velocity -= f_imp * inv_ma;
+                self.bodies[ia].angular_velocity -= inv_ia.mul_vec3(ra.cross(f_imp));
+                self.bodies[ib].velocity += f_imp * inv_mb;
+                self.bodies[ib].angular_velocity += inv_ib.mul_vec3(rb.cross(f_imp));
             }
             // Contacts push joined bodies apart, so the joints answer in the same round.
             for (joint, _) in self.joints.iter().flatten() {

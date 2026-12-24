@@ -21,6 +21,7 @@ import type {
   PhysicsRaycastHit,
   JointId,
   CameraOptions,
+  CameraRay,
   CameraState,
   DirectionalLightOptions,
   EngineTelemetry,
@@ -74,7 +75,7 @@ function toBounds(v: ArrayLike<number>, at = 0): Bounds {
   };
 }
 
-const CAMERA_KEYS: Keys<CameraOptions> = { eye: true, target: true, fovY: true, near: true, far: true };
+const CAMERA_KEYS: Keys<CameraOptions> = { eye: true, target: true, up: true, fovY: true, near: true, far: true };
 
 /** The camera of an engine, `engine.camera`. */
 export class Camera {
@@ -85,21 +86,58 @@ export class Camera {
     this.raw = raw;
   }
 
-  /** Places the camera at `eye` and turns it to `target`. */
+  /**
+   * Places the camera at `eye` and turns it to `target`. Omitted up and
+   * projection settings stay as before. For a non-Y-up view, end orbit first.
+   * An invalid view leaves the previous camera and controls unchanged.
+   */
   lookAt(options: CameraOptions): this {
     checkOptions("camera", options, CAMERA_KEYS);
     const now = this.get();
-    const { fovY = now.fovY, near = now.near, far = now.far } = options;
-    const eye = checkTuple("eye", options.eye, 3);
-    const target = checkTuple("target", options.target, 3);
-    this.raw.set_camera(eye[0], eye[1], eye[2], target[0], target[1], target[2], fovY, near, far);
+    const { up = this.getUp(), fovY = now.fovY, near = now.near, far = now.far } = options;
+    const vector = (name: string, value: Vec3Tuple) => Float32Array.from(checkTuple(name, value, 3));
+    this.raw.set_camera_with_up(vector("eye", options.eye), vector("target", options.target), vector("up", up),
+      checkNumber("fovY", fovY), checkNumber("near", near), checkNumber("far", far));
     return this;
   }
 
-  /** Where the camera is now, also while controls move it. */
+  /** Where the camera is now, also while controls move it. Use getUp() for its up vector. */
   get(): CameraState {
     const v = this.raw.camera_values();
     return { eye: vec3(v), target: vec3(v, 3), fovY: v[6], near: v[7], far: v[8] };
+  }
+
+  /** Authored world-up direction of the active camera. */
+  getUp(): Vec3Tuple {
+    return vec3(this.raw.camera_up());
+  }
+
+  /**
+   * Unbounded world-space ray from the near plane, through normalized device
+   * coordinates with positive Y up. Direction is unit length; coordinates
+   * outside [-1, 1] are allowed.
+   */
+  ray(ndcX: number, ndcY: number): CameraRay {
+    if (!Number.isFinite(ndcX) || !Number.isFinite(ndcY)) {
+      throw new TypeError("camera ray coordinates must be finite numbers");
+    }
+    const values = this.raw.camera_ray(ndcX, ndcY);
+    return { origin: vec3(values), direction: vec3(values, 3) };
+  }
+
+  /**
+   * Like ray(), with continuous top-left-origin physical pixels or CSS content-box
+   * offsets of an element. Coordinates outside are allowed for dragging.
+   * Returns null if the element has no size. Nonfinite coordinates throw.
+   */
+  rayAt(x: number, y: number, element?: HTMLElement): CameraRay | null {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      throw new TypeError("camera ray coordinates must be finite numbers");
+    }
+    const [width, height] = element
+      ? [element.clientWidth, element.clientHeight] : [this.raw.width(), this.raw.height()];
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
+    return this.ray(x / width * 2 - 1, 1 - y / height * 2);
   }
 
   /**
@@ -111,7 +149,8 @@ export class Camera {
   }
 
   /**
-   * Lets mouse, pen and touch on `element` move the camera, until `dispose()`.
+   * Lets mouse, pen and touch on `element` move a nonvertical +Y-up camera,
+   * until `dispose()`. A rolled or overhead view is not an orbit camera.
    *
    * Drag turns, right button, Shift drag or two fingers slide, wheel or pinch zoom. The camera
    * moves in {@link EngineBase.update}, which {@link EngineBase.animate} calls. An engine has
@@ -1557,7 +1596,11 @@ export abstract class EngineBase {
    * valid. `scene.ids()` and `scene.find()` give the new ones. Returns the number of nodes.
    */
   importSceneJson(json: string): number {
-    return this.raw.import_scene_json(json);
+    const count = this.raw.import_scene_json(json);
+    // A custom-up or vertical imported camera cannot continue a Y-up orbit.
+    // The native import stops it; release the accompanying DOM listeners too.
+    if (!this.raw.camera_controls_active()) this.camera.endOrbit();
+    return count;
   }
 
   /** Encodes the latest CPU render at the current size into a PNG byte buffer. */

@@ -62,17 +62,36 @@ class CrateIncludeTests(unittest.TestCase):
             shared = stage / "crates/tria-assets/fixtures/ribbon.glb"
             shared.parent.mkdir(parents=True)
             shared.write_bytes(b"original fixture")
+            shape_keys = shared.parent / "blender_shape_keys.glb"
+            shape_keys.write_bytes(b"synthetic named shape keys")
             source = crate / "src/lib.rs"
             source.write_text('include_str!("../../../AGENTS.md");\n'
-                              'include_bytes!("../../tria-assets/fixtures/ribbon.glb");\n')
-            self.assertEqual(len(prepare_shared_includes(stage, crate)), 2)
+                              'include_bytes!("../../tria-assets/fixtures/ribbon.glb");\n'
+                              'include_bytes!("../../tria-assets/fixtures/blender_shape_keys.glb");\n')
+            self.assertEqual(len(prepare_shared_includes(stage, crate)), 3)
             self.assertIn('include_str!("../AGENTS.md")', source.read_text())
             self.assertIn('include_bytes!("../fixtures/ribbon.glb")', source.read_text())
             self.assertEqual((crate/"fixtures/ribbon.glb").read_bytes(), shared.read_bytes())
+            self.assertEqual((crate/"fixtures/blender_shape_keys.glb").read_bytes(), shape_keys.read_bytes())
             verify_include_inventory(crate)
             (crate/"fixtures/ribbon.glb").unlink()
             with self.assertRaisesRegex(ValueError, "missing or nonlocal"):
                 verify_include_inventory(crate)
+
+    def test_noncanonical_staging_paths(self):
+        # A portable lexical alias reproduces macOS /var -> /private/var and
+        # Windows short-name temp roots without needing symlink privileges.
+        with tempfile.TemporaryDirectory() as directory:
+            real = Path(directory).resolve()
+            stage = real / ".." / real.name
+            crate = stage / "crates/tria"
+            (crate / "src").mkdir(parents=True)
+            (stage / "AGENTS.md").write_text("canonical guide")
+            source = crate / "src/lib.rs"
+            source.write_text('include_str!("../../../AGENTS.md");')
+            self.assertEqual(len(prepare_shared_includes(stage, crate)), 1)
+            self.assertIn('include_str!("../AGENTS.md")', source.read_text())
+            verify_include_inventory(crate)
 
     def test_unknown_external_include_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

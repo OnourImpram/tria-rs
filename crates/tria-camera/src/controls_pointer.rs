@@ -42,8 +42,10 @@ pub struct PointerControls {
 }
 
 impl PointerControls {
-    /// Starts from the view of `camera`, which must not look straight up or down.
+    /// Starts from a +Y-up view, which must not look straight up or down.
+    /// A rolled or differently oriented camera needs another control type.
     pub fn new(camera: &PerspectiveCamera) -> Result<Self, CameraError> {
+        require_y_up(camera)?;
         let start = OrbitControls::new(camera.eye(), camera.target())?;
         Ok(Self {
             goal: start,
@@ -134,6 +136,7 @@ impl PointerControls {
         to: [f32; 2],
         camera: &PerspectiveCamera,
     ) -> Result<(), CameraError> {
+        require_y_up(camera)?;
         let [from, to] = [from, to].map(|cursor| slopes(cursor, camera));
         let mode = self.pan_mode;
         self.change(|goal| match mode {
@@ -158,6 +161,7 @@ impl PointerControls {
         cursor: [f32; 2],
         camera: &PerspectiveCamera,
     ) -> Result<(), CameraError> {
+        require_y_up(camera)?;
         let ray = slopes(cursor, camera);
         let mode = self.pan_mode;
         self.change(|goal| {
@@ -180,6 +184,7 @@ impl PointerControls {
     /// Advances by `dt` seconds and moves `camera`. Returns whether it still moves, so an
     /// application can stop drawing when the answer is `false`.
     pub fn update(&mut self, dt: f32, camera: &mut PerspectiveCamera) -> Result<bool, CameraError> {
+        require_y_up(camera)?;
         if !dt.is_finite() || dt < 0.0 {
             return Err(CameraError::InvalidView);
         }
@@ -195,6 +200,16 @@ impl PointerControls {
         };
         self.goal.lagging(&self.lag).apply_to(camera)?;
         Ok(moving || self.auto_rotate != 0.0)
+    }
+}
+
+// The orbit's angular and pan coordinates use the world Y axis. Never
+// silently replace a rolled camera's authored up direction when applying it.
+fn require_y_up(camera: &PerspectiveCamera) -> Result<(), CameraError> {
+    if camera.up().try_normalize() == Some(Vec3::Y) {
+        Ok(())
+    } else {
+        Err(CameraError::InvalidView)
     }
 }
 
@@ -448,4 +463,23 @@ mod tests {
         ball.rotate(-70.0, -30.0, 500.0, &mut view).unwrap();
         assert!((view.eye() - start.eye()).length() < 1e-4);
     }
+}
+
+#[cfg(test)]
+#[test]
+fn y_up_pointer_controls_do_not_erase_a_rolled_camera() {
+    let normal =
+        PerspectiveCamera::new(Vec3::Z * 4.0, Vec3::ZERO, Vec3::Y, 0.9, 1.0, 0.1, 100.0).unwrap();
+    let mut rolled =
+        PerspectiveCamera::new(Vec3::Z * 4.0, Vec3::ZERO, Vec3::X, 0.9, 1.0, 0.1, 100.0).unwrap();
+    assert!(PointerControls::new(&rolled).is_err());
+    let mut controls = PointerControls::new(&normal).unwrap();
+    controls.rotate(10.0, 0.0, 100.0).unwrap();
+    let old = controls.clone();
+    let camera = rolled;
+    assert!(controls.update(0., &mut rolled).is_err());
+    assert!(controls.pan_to([0., 0.], [0.1, 0.2], &rolled).is_err());
+    assert!(controls.zoom(0.9, [0., 0.], &rolled).is_err());
+    assert_eq!(rolled, camera);
+    assert_eq!(controls, old);
 }

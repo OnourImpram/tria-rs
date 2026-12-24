@@ -1018,6 +1018,22 @@ export class TriaEngine {
         return ret[0] >>> 0;
     }
     /**
+     * Returns `[origin x, y, z, unit direction x, y, z]` of the unbounded
+     * camera ray through NDC (positive Y is up), starting on the near plane.
+     * @param {number} ndc_x
+     * @param {number} ndc_y
+     * @returns {Float32Array}
+     */
+    camera_ray(ndc_x, ndc_y) {
+        const ret = wasm.triaengine_camera_ray(this.__wbg_ptr, ndc_x, ndc_y);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
      * Moves the camera along its view direction until a node, or the scene, fits into the
      * picture, `margin` times as far as needed. Returns false if there is no mesh.
      * @param {number | null | undefined} id
@@ -1100,6 +1116,14 @@ export class TriaEngine {
         }
     }
     /**
+     * Whether the native pointer controls are still active after a scene import.
+     * @returns {boolean}
+     */
+    camera_controls_active() {
+        const ret = wasm.triaengine_camera_controls_active(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
      * Advances animations and camera controls. Returns whether anything still moves.
      * @param {number} dt
      * @returns {boolean}
@@ -1110,6 +1134,16 @@ export class TriaEngine {
             throw takeFromExternrefTable0(ret[1]);
         }
         return ret[0] !== 0;
+    }
+    /**
+     * The authored world-up vector of the current perspective camera.
+     * @returns {Float32Array}
+     */
+    camera_up() {
+        const ret = wasm.triaengine_camera_up(this.__wbg_ptr);
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
     }
     /**
      * Kind of a light: `"directional"`, `"point"`, `"spot"` or `"rect"`.
@@ -1688,6 +1722,29 @@ export class TriaEngine {
             throw takeFromExternrefTable0(ret[1]);
         }
         return ret[0] >>> 0;
+    }
+    /**
+     * Updates the perspective camera with an explicit world-up vector.
+     * Invalid poses or an incompatible active orbit leave the previous
+     * camera and controls intact.
+     * @param {Float32Array} eye
+     * @param {Float32Array} target
+     * @param {Float32Array} up
+     * @param {number} fov_y
+     * @param {number} near
+     * @param {number} far
+     */
+    set_camera_with_up(eye, target, up, fov_y, near, far) {
+        const ptr0 = passArrayF32ToWasm0(eye, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArrayF32ToWasm0(target, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passArrayF32ToWasm0(up, wasm.__wbindgen_malloc);
+        const len2 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_camera_with_up(this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2, fov_y, near, far);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * Sets the local TRS transform of a node by compact node index.

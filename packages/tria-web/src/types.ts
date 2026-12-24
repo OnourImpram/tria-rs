@@ -48,6 +48,8 @@ export interface CameraOptions {
   eye: Vec3Tuple;
   /** Point that it looks at. */
   target: Vec3Tuple;
+  /** World-up direction; nonzero and not parallel to the view. Default: as before, +Y initially. */
+  up?: Vec3Tuple;
   /** Vertical field of view in radians. Default: as before, 0.9 at first. */
   fovY?: number;
   /** Nothing nearer is drawn. Default: as before, 0.1 at first. */
@@ -576,8 +578,16 @@ export interface PlayOptions {
   fade?: number;
 }
 
-/** The camera as it is now. */
-export type CameraState = Readonly<Required<CameraOptions>>;
+/** The camera as it is now; use `camera.getUp()` for its world-up vector. */
+export type CameraState = Readonly<Required<Omit<CameraOptions, "up">>>;
+
+/** World-space ray through a perspective camera, independent of scene geometry. */
+export interface CameraRay {
+  /** Origin on the camera's near clipping plane (not its eye). */
+  origin: Vec3Tuple;
+  /** Unit world-space direction through the view. */
+  direction: Vec3Tuple;
+}
 
 /** A world point in the picture. */
 export interface ScreenPoint {

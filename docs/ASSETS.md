@@ -218,3 +218,50 @@ does not crop to the dimensions of an earlier non-color part. Earlier depth-only
 later unused color parts are not decoded. The aggregate offset-table size of all parts must
 fit the encoded input. Unsupported EXR encodings remain errors; these bounds do not promise a
 total memory/CPU limit for arbitrary decoder internals.
+
+
+## Round 7: export shape-key identity and animated weights
+
+`GlbExport::clip` remains the transform-only API. Use `GlbExport::animation` with
+`MorphWeightTrack` values to write a morph-only animation or combine weight and transform
+channels in one glTF animation. Each track has a node, explicit increasing key times, a target
+count, an interpolation mode and flattened scalar weights. CUBICSPLINE stores incoming tangent,
+value and outgoing tangent blocks per key, all the same size as the target count.
+Invalid/nonfinite keys, duplicate weight channels, nonexistent nodes and arity mismatches
+return named export errors. Earlier-ending tracks hold their final value through the clip
+duration; the exporter may add a terminal hold key but does not resample the curve.
+
+For a parsed source animation, `Animation::morph_channels` exposes the original decoded
+key streams as borrowed views, and `GlbExport::asset_animation(&animation, &nodes)`
+binds selected transform and morph-weight channels to an authoring stage. This preserves
+the decoded key values and interpolation, including morph-only animations.
+The caller must attach unbaked meshes with their original targets, use authored mesh/node
+weights, and explicitly bind skins when needed; a CPU-deformed `Imported` stage is not a
+full-fidelity authoring snapshot. Missing mappings omit their channels rather than inventing
+keys. An existing transform clip's name is unchanged; the combined API takes the desired
+glTF animation name explicitly.
+
+Morph target names are exported as the conventional mesh-level `extras.targetNames` array.
+Unnamed slots are empty strings, which are read back as unnamed. All primitives of a node
+must agree on names for the same target index when both provide a name. This preserves editable
+shape-key identity in Blender and other importers that recognize this convention; Blender's
+shape-key interface still only represents targets with POSITION changes.
+
+The original synthetic Blender fixture `crates/tria-assets/fixtures/blender_shape_keys.glb`
+contains two named position targets (including Unicode and quotes) and a morph-only animation.
+A headless Blender 4.5.18 LTS import of the R7 round-trip retained both original target names,
+the action name, and the exact sampled weights at frames 1, 13 and 25. The Rust regression
+additionally checks raw key arrays and a mixed morph/skin transform clip from the ribbon fixture.
+
+Reproduce using the checked fixture and a local executable (replace the output paths as needed):
+
+```sh
+blender --background --factory-startup --python crates/tria-assets/fixtures/build_blender_shape_keys.py -- /tmp/shape_source.glb
+cargo run --locked -p tria --example shape_key_reexport -- /tmp/shape_source.glb /tmp/shape_roundtrip.glb
+blender --background --factory-startup --python crates/tria-assets/fixtures/inspect_blender_shape_keys.py -- /tmp/shape_source.glb
+blender --background --factory-startup --python crates/tria-assets/fixtures/inspect_blender_shape_keys.py -- /tmp/shape_roundtrip.glb
+cargo test --locked -p tria --test red_shape_authoring_r7
+```
+
+The re-export example demonstrates the geometry and animation of this known unskinned,
+untextured fixture, not a general-purpose material, extension or scene conversion pipeline.

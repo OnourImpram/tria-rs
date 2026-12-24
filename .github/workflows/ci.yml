@@ -19,6 +19,7 @@ jobs:
           python-version: '3.12'
       - run: rustup target add wasm32-unknown-unknown
       - run: python scripts/test_release_quality.py
+      - run: python scripts/test_package_inventory.py
       - run: python scripts/verify_bundle.py --checkout
       - run: python scripts/check.py --group core
       - run: python scripts/check.py --group wasm

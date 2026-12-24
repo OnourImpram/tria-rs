@@ -62,18 +62,23 @@ def manifests(names, read):
     return {META: meta, MANIFEST: digests}
 
 
-def verify(names, read):
-    if not {META, MANIFEST} <= names:
-        raise ValueError('Missing SHA256SUMS or BUNDLE.json')
+def parse_manifest(data):
     listed = {}
-    for line in read(MANIFEST).decode('utf-8').splitlines():
+    for line in data.decode('utf-8').splitlines():
         match = re.fullmatch(r'([a-f0-9]{64})  (.+)', line)
         if not match:
             raise ValueError('Malformed SHA256SUMS line')
         name = safe(match[2])
-        if name in listed:
-            raise ValueError('Duplicate checksum: ' + name)
+        if name == MANIFEST or name in listed:
+            raise ValueError('Duplicate or self-referential checksum: ' + name)
         listed[name] = match[1]
+    return listed
+
+
+def verify(names, read):
+    if not {META, MANIFEST} <= names:
+        raise ValueError('Missing SHA256SUMS or BUNDLE.json')
+    listed = parse_manifest(read(MANIFEST))
     difference = set(listed) ^ (names - {MANIFEST})
     if difference:
         raise ValueError('File inventory mismatch: ' + ', '.join(sorted(difference)[:8]))

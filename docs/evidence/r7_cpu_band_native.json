@@ -1,0 +1,2480 @@
+{
+  "baseline_source": "67ed0383b32814d292a14ab56deac7a0f94eae00",
+  "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25), x86_64-unknown-linux-gnu",
+  "host": "Shared virtualized AMD EPYC 9V74, 9 visible logical CPUs, concurrent work; not dedicated",
+  "viewport": [
+    512,
+    512
+  ],
+  "baseline_binary_sha256": "7de81cc66a396d8253f3faab18005b0244af1b64e4421fb2411e065e9a4c31a4",
+  "optimized_binary_sha256": "c8e93e0a76a10382da70503ddec1c31240877386da75399ec1fea96814c38f89",
+  "exact_index_work_counts": [
+    {
+      "workload": "dense",
+      "workers": 2,
+      "bands": 8,
+      "old_scans": 1048576,
+      "build_scans": 131072,
+      "indexed_scans": 131072,
+      "total_scans": 262144,
+      "refs": 131072,
+      "fallback": 0
+    },
+    {
+      "workload": "dense",
+      "workers": 4,
+      "bands": 16,
+      "old_scans": 2097152,
+      "build_scans": 131072,
+      "indexed_scans": 131072,
+      "total_scans": 262144,
+      "refs": 131072,
+      "fallback": 0
+    },
+    {
+      "workload": "dense",
+      "workers": 8,
+      "bands": 32,
+      "old_scans": 4194304,
+      "build_scans": 131072,
+      "indexed_scans": 131072,
+      "total_scans": 262144,
+      "refs": 131072,
+      "fallback": 0
+    },
+    {
+      "workload": "clipped",
+      "workers": 2,
+      "bands": 8,
+      "old_scans": 1048576,
+      "build_scans": 131072,
+      "indexed_scans": 46360,
+      "total_scans": 177432,
+      "refs": 46360,
+      "fallback": 0
+    },
+    {
+      "workload": "clipped",
+      "workers": 4,
+      "bands": 16,
+      "old_scans": 2097152,
+      "build_scans": 131072,
+      "indexed_scans": 47824,
+      "total_scans": 178896,
+      "refs": 47824,
+      "fallback": 0
+    },
+    {
+      "workload": "clipped",
+      "workers": 8,
+      "bands": 32,
+      "old_scans": 4194304,
+      "build_scans": 131072,
+      "indexed_scans": 51240,
+      "total_scans": 182312,
+      "refs": 51240,
+      "fallback": 0
+    }
+  ],
+  "paired_runs": [
+    {
+      "name": "r7-band-paired.log",
+      "affinity": null,
+      "blocks": 1,
+      "raw": [
+        {
+          "workload": "dense",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            46.682385,
+            47.322274,
+            46.731155,
+            35.726202,
+            37.598341
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            32.288354999999996,
+            34.559542,
+            32.203365999999995,
+            34.514954,
+            41.30084299999999
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            31.380381999999997,
+            30.740163000000003,
+            30.313878,
+            31.381372999999996,
+            31.856703
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            133.162349,
+            449.80099,
+            42.685432000000006,
+            30.569124,
+            27.925114
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 2,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            69.470856,
+            60.15086,
+            81.394118,
+            71.423351,
+            126.512225
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 2,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            70.25737699999999,
+            75.72430800000001,
+            60.59002,
+            69.28512500000001,
+            67.294644
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 2,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            24.242020999999998,
+            37.567153999999995,
+            25.840459,
+            25.535037,
+            37.226717
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 2,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            82.969891,
+            90.017276,
+            81.761163,
+            84.312223,
+            121.672554
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 4,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            136.34462,
+            228.873979,
+            153.87720399999998,
+            85.469447,
+            183.289482
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 4,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            22.064907,
+            25.633035,
+            19.471572,
+            24.093574999999998,
+            49.569832
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 4,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            21.170713,
+            22.891527,
+            23.467048000000002,
+            22.308965,
+            21.791773
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 4,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            97.250593,
+            78.555611,
+            76.886095,
+            66.920757,
+            89.407366
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 8,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            122.87942699999999,
+            161.80972599999998,
+            202.659546,
+            194.733768,
+            275.738715
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 8,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            33.261217,
+            29.817707,
+            28.224916999999998,
+            25.138106,
+            27.28807
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 8,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            47.747066,
+            69.156399,
+            55.234064,
+            40.778591000000006,
+            31.755709
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 8,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            176.100645,
+            194.08109000000002,
+            198.61626900000002,
+            98.08385899999999,
+            103.559213
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            50.361501000000004,
+            60.784772000000004,
+            37.768377,
+            41.951045,
+            51.412982
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            199.789869,
+            148.266079,
+            203.236053,
+            96.464388,
+            62.348057999999995
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            62.9711,
+            88.266925,
+            36.955306,
+            44.057052,
+            53.114025000000005
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            54.673626000000006,
+            61.853189,
+            39.773379999999996,
+            47.170522999999996,
+            47.735727999999995
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 2,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            244.424284,
+            226.347933,
+            130.29231299999998,
+            141.598014,
+            142.34485999999998
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 2,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            48.063334,
+            65.74658,
+            43.775506,
+            59.901496,
+            49.687141
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 2,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            48.21247,
+            46.732414999999996,
+            40.843109000000005,
+            56.104732,
+            41.303264999999996
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 2,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            125.885666,
+            172.531836,
+            104.30603400000001,
+            109.269935,
+            181.990427
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 4,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            203.572954,
+            132.87241699999998,
+            206.34252899999998,
+            168.597743,
+            130.48990799999999
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 4,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            32.169315,
+            35.697023,
+            46.828376,
+            37.629146000000006,
+            41.264477
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 4,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            41.089832,
+            47.500051,
+            42.327426,
+            47.697636,
+            37.255621000000005
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 4,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            108.75160100000001,
+            150.5203,
+            145.82932200000002,
+            157.188054,
+            162.896567
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 8,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            324.098931,
+            237.774293,
+            253.182627,
+            250.335058,
+            203.02147000000002
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 8,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            45.53633,
+            36.104545,
+            32.008522,
+            34.454283000000004,
+            40.952494
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 8,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            48.340023,
+            54.415,
+            44.737511,
+            91.68416599999999,
+            90.240312
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 8,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            281.788375,
+            266.450585,
+            226.437042,
+            240.764846,
+            151.100886
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            12.710172,
+            11.344285000000001,
+            11.330133,
+            11.923381000000001,
+            13.668091
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            11.340698999999999,
+            10.339935,
+            8.321411000000001,
+            8.037371,
+            8.960708
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            14.044011000000001,
+            13.593288,
+            14.004100000000001,
+            13.816195,
+            14.14948
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            16.367215,
+            12.549218,
+            13.802445,
+            9.687849,
+            13.330409999999999
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            7.013272,
+            11.200417,
+            38.195274,
+            25.002561,
+            6.901301999999999
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            6.767149,
+            7.502001,
+            5.289223,
+            10.597154,
+            6.196977
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            9.175834,
+            7.58061,
+            8.073356,
+            8.663059,
+            4.999094
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            5.617309,
+            5.411087,
+            5.1484499999999995,
+            7.13741,
+            16.457462
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            16.488218,
+            13.524434,
+            21.991145,
+            8.170863,
+            12.662259
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            22.938048,
+            18.190093,
+            11.227378,
+            13.268136,
+            10.499386
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            15.271427000000001,
+            17.483164,
+            14.597838,
+            24.53248,
+            10.202978
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            10.236528999999999,
+            16.664656,
+            14.163821,
+            16.150748,
+            10.444383
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            15.305368999999999,
+            11.016339,
+            26.655732,
+            19.996827,
+            20.918792
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            18.455375999999998,
+            18.642958,
+            40.947818,
+            15.418660000000001,
+            17.210742
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            28.151474999999998,
+            20.813914,
+            42.550844,
+            17.855698,
+            27.779011999999998
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            24.058943,
+            19.073585,
+            10.253003999999999,
+            11.008517000000001,
+            7.116948
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            16.64187,
+            18.367773,
+            17.720583,
+            12.784665,
+            9.476889
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            19.303848,
+            15.036921999999999,
+            15.125506,
+            15.1274,
+            15.612503
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            9.511242,
+            10.062104,
+            9.650492,
+            9.932259,
+            9.691885000000001
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            9.78773,
+            95.94019800000001,
+            26.503403,
+            9.555679,
+            10.499166
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 2,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            7.918781999999999,
+            12.340112,
+            8.605952,
+            8.083241,
+            8.4993
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 2,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            7.624386,
+            7.259714,
+            6.746137,
+            8.580973,
+            6.868603
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 2,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            10.717967,
+            7.178663,
+            9.510776,
+            8.521399,
+            8.594654
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 2,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            7.879883,
+            7.901305000000001,
+            6.518413,
+            8.328011,
+            23.552652000000002
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 4,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            4.202288,
+            25.143945000000002,
+            3.954104,
+            3.930658,
+            7.617025
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 4,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            4.352585,
+            4.045821,
+            3.580718,
+            3.58875,
+            6.313763
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 4,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            3.7797490000000002,
+            4.452687,
+            4.240026,
+            4.2547369999999995,
+            4.412116
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 4,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            4.558667,
+            3.9071720000000005,
+            4.93659,
+            4.586004,
+            4.17709
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 8,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            3.147713,
+            3.122054,
+            3.01395,
+            3.197939,
+            3.509681
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 8,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            3.092349,
+            3.1600119999999996,
+            3.0876520000000003,
+            2.865396,
+            2.933368
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 8,
+          "implementation": "new",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            3.221174,
+            3.2307479999999997,
+            5.246899,
+            4.365225000000001,
+            3.118348
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 8,
+          "implementation": "old",
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ],
+          "samples_ms": [
+            11.052724,
+            6.542529,
+            13.083846999999999,
+            7.73931,
+            18.421113
+          ]
+        }
+      ],
+      "summary": [
+        {
+          "workload": "dense",
+          "workers": 1,
+          "baseline_ms": 44.6839085,
+          "optimized_ms": 32.0300345,
+          "speedup": 1.3950627652305527,
+          "baseline_range": [
+            27.925114,
+            449.80099
+          ],
+          "optimized_range": [
+            30.313878,
+            41.30084299999999
+          ],
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 2,
+          "baseline_ms": 82.365527,
+          "optimized_ms": 49.078587,
+          "speedup": 1.678237537686242,
+          "baseline_range": [
+            60.15086,
+            126.512225
+          ],
+          "optimized_range": [
+            24.242020999999998,
+            75.72430800000001
+          ],
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 4,
+          "baseline_ms": 93.3289795,
+          "optimized_ms": 22.600246,
+          "speedup": 4.129555912798471,
+          "baseline_range": [
+            66.920757,
+            228.873979
+          ],
+          "optimized_range": [
+            19.471572,
+            49.569832
+          ],
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ]
+        },
+        {
+          "workload": "dense",
+          "workers": 8,
+          "baseline_ms": 185.0908675,
+          "optimized_ms": 32.508463,
+          "speedup": 5.693620996477133,
+          "baseline_range": [
+            98.08385899999999,
+            275.738715
+          ],
+          "optimized_range": [
+            25.138106,
+            69.156399
+          ],
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "baseline_ms": 49.0486145,
+          "optimized_ms": 75.6190125,
+          "speedup": 0.6486280748508849,
+          "baseline_range": [
+            37.768377,
+            61.853189
+          ],
+          "optimized_range": [
+            36.955306,
+            203.236053
+          ],
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 2,
+          "baseline_ms": 141.97143699999998,
+          "optimized_ms": 48.137902,
+          "speedup": 2.9492651549292694,
+          "baseline_range": [
+            104.30603400000001,
+            244.424284
+          ],
+          "optimized_range": [
+            40.843109000000005,
+            65.74658
+          ],
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 4,
+          "baseline_ms": 153.854177,
+          "optimized_ms": 41.1771545,
+          "speedup": 3.736396525408282,
+          "baseline_range": [
+            108.75160100000001,
+            206.34252899999998
+          ],
+          "optimized_range": [
+            32.169315,
+            47.697636
+          ],
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 8,
+          "baseline_ms": 245.54995200000002,
+          "optimized_ms": 45.1369205,
+          "speedup": 5.440113088796122,
+          "baseline_range": [
+            151.100886,
+            324.098931
+          ],
+          "optimized_range": [
+            32.008522,
+            91.68416599999999
+          ],
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 1,
+          "baseline_ms": 12.629695,
+          "optimized_ms": 12.4669935,
+          "speedup": 1.0130505803183423,
+          "baseline_range": [
+            9.687849,
+            16.367215
+          ],
+          "optimized_range": [
+            8.037371,
+            14.14948
+          ],
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "baseline_ms": 7.075341,
+          "optimized_ms": 7.5413055,
+          "speedup": 0.9382116929223991,
+          "baseline_range": [
+            5.1484499999999995,
+            38.195274
+          ],
+          "optimized_range": [
+            4.999094,
+            10.597154
+          ],
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "baseline_ms": 13.844127499999999,
+          "optimized_ms": 14.9346325,
+          "speedup": 0.9269814640567821,
+          "baseline_range": [
+            8.170863,
+            21.991145
+          ],
+          "optimized_range": [
+            10.202978,
+            24.53248
+          ],
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "baseline_ms": 17.189477,
+          "optimized_ms": 19.728436000000002,
+          "speedup": 0.8713045980938376,
+          "baseline_range": [
+            7.116948,
+            26.655732
+          ],
+          "optimized_range": [
+            15.418660000000001,
+            42.550844
+          ],
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 1,
+          "baseline_ms": 14.7132675,
+          "optimized_ms": 12.549513,
+          "speedup": 1.1724174077512013,
+          "baseline_range": [
+            9.476889,
+            95.94019800000001
+          ],
+          "optimized_range": [
+            9.511242,
+            19.303848
+          ],
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 2,
+          "baseline_ms": 8.205625999999999,
+          "optimized_ms": 8.0728925,
+          "speedup": 1.0164418763163263,
+          "baseline_range": [
+            6.518413,
+            23.552652000000002
+          ],
+          "optimized_range": [
+            6.746137,
+            10.717967
+          ],
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 4,
+          "baseline_ms": 4.3804775,
+          "optimized_ms": 4.2473814999999995,
+          "speedup": 1.0313360125526752,
+          "baseline_range": [
+            3.9071720000000005,
+            25.143945000000002
+          ],
+          "optimized_range": [
+            3.580718,
+            6.313763
+          ],
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ]
+        },
+        {
+          "workload": "light_quad",
+          "workers": 8,
+          "baseline_ms": 5.026105,
+          "optimized_ms": 3.1391799999999996,
+          "speedup": 1.6010885008186855,
+          "baseline_range": [
+            3.01395,
+            18.421113
+          ],
+          "optimized_range": [
+            2.865396,
+            5.246899
+          ],
+          "digest": [
+            "262144",
+            "9caa468206a22325",
+            "48630e1e18722325"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "r7-band-control-clipped1.log",
+      "affinity": "8",
+      "blocks": 4,
+      "raw": [
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            37.545704,
+            46.049027,
+            45.934141,
+            45.60238,
+            45.034842
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            45.8498,
+            45.983412,
+            44.348329,
+            42.357905,
+            38.259916
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            49.957586,
+            46.282700000000006,
+            54.143789,
+            61.901101,
+            50.505508999999996
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            45.549079,
+            46.067675,
+            40.828587,
+            55.72701,
+            59.118922
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            69.863465,
+            80.490744,
+            140.414059,
+            68.939691,
+            45.386224000000006
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            42.44903,
+            46.53413,
+            38.694027,
+            45.201474,
+            40.00785
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            32.652916999999995,
+            37.624413000000004,
+            43.051902000000005,
+            46.13136,
+            45.306633
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            51.060789,
+            52.255477,
+            50.837792,
+            50.688025999999994,
+            51.157696
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            45.57593,
+            46.122768,
+            44.417643,
+            37.573202,
+            31.670478000000003
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            37.56097,
+            38.971013,
+            38.466260000000005,
+            37.695794,
+            36.082423000000006
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            43.606947,
+            38.674495,
+            361.374602,
+            260.615252,
+            37.07856
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            37.450062,
+            43.518815000000004,
+            34.017699,
+            34.790969,
+            35.484779
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            38.231474,
+            37.109938,
+            37.555993,
+            43.467079999999996,
+            34.952193
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            35.72397,
+            40.371272,
+            37.912222,
+            33.807961,
+            31.165604
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "old",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            33.825818,
+            34.545187999999996,
+            32.208802,
+            33.702763,
+            35.186908
+          ]
+        },
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "implementation": "new",
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ],
+          "samples_ms": [
+            36.973972,
+            36.059287000000005,
+            42.586894,
+            40.261446,
+            38.763149
+          ]
+        }
+      ],
+      "summary": [
+        {
+          "workload": "clipped",
+          "workers": 1,
+          "baseline_ms": 40.189561,
+          "optimized_ms": 43.977638,
+          "speedup": 0.9138635640231519,
+          "baseline_range": [
+            31.165604,
+            59.118922
+          ],
+          "optimized_range": [
+            34.952193,
+            361.374602
+          ],
+          "digest": [
+            "175104",
+            "e5124d8820e57b25",
+            "24374b1590812a21"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "r7-band-control-sparse.log",
+      "affinity": "0-7",
+      "blocks": 3,
+      "raw": [
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            5.264756,
+            5.2461269999999995,
+            5.5268820000000005,
+            5.428924,
+            5.146197
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            6.4455420000000005,
+            7.2431589999999995,
+            5.938945,
+            5.737731,
+            6.281905
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            6.857034,
+            6.025316,
+            14.723597,
+            24.874455,
+            16.818526
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            13.045031999999999,
+            5.7747470000000005,
+            32.156708,
+            104.700192,
+            8.892238
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            5.176932000000001,
+            4.864745999999999,
+            7.1495880000000005,
+            8.213667,
+            7.154259
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            7.046011,
+            6.413814,
+            6.472213,
+            5.30064,
+            5.376024
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            6.641829,
+            9.469507,
+            5.218915999999999,
+            6.026328,
+            7.151420000000001
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            5.6512400000000005,
+            6.039618,
+            4.966704,
+            5.561295,
+            6.901301999999999
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            5.436586,
+            7.022354,
+            5.037352,
+            4.998994,
+            5.5479639999999995
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            6.229064999999999,
+            6.317788,
+            5.761617,
+            5.510578000000001,
+            5.840267
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            6.987813,
+            7.4348790000000005,
+            5.977944,
+            6.175654,
+            5.805783999999999
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            5.307231,
+            4.935087,
+            5.484198,
+            5.48576,
+            5.401147
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            3.656392,
+            4.244121,
+            3.976286,
+            3.737355,
+            3.74098
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            4.051315,
+            4.413336999999999,
+            4.321048,
+            3.989236,
+            4.697828
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            4.678128,
+            3.925149,
+            3.985891,
+            4.22328,
+            4.160365
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            5.7649930000000005,
+            5.851494,
+            4.866759,
+            4.83114,
+            4.483434
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            7.65021,
+            6.4406,
+            4.915306999999999,
+            4.099653,
+            5.052836
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            4.622554,
+            4.3705940000000005,
+            4.118943,
+            3.9185490000000005,
+            4.100484
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            4.238779,
+            3.830055,
+            3.214093,
+            3.917358,
+            4.175157
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            4.146314,
+            3.168074,
+            5.260169,
+            3.682642,
+            7.223319
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            3.656817,
+            4.009136,
+            6.700654,
+            4.863489,
+            5.655827
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            4.612539,
+            3.9992509999999997,
+            4.395796000000001,
+            4.878337,
+            3.6489909999999997
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            4.550715,
+            3.826801,
+            5.8918349999999995,
+            6.01127,
+            3.723389
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            6.391201,
+            6.360239,
+            4.711348,
+            4.9780429999999996,
+            4.026523
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            4.035276,
+            3.5968929999999997,
+            4.141457,
+            4.894316,
+            3.73375
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            3.620809,
+            4.204673,
+            4.0199620000000005,
+            4.1636,
+            10.188305999999999
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            4.337352,
+            3.70105,
+            4.1348720000000005,
+            3.670644,
+            4.922268
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            3.9854749999999997,
+            3.648471,
+            3.66189,
+            4.081666,
+            4.734564
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            5.714026,
+            3.920697,
+            3.621775,
+            3.9590750000000003,
+            5.255062
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            8.538379,
+            4.9872060000000005,
+            3.788543,
+            3.544733,
+            3.5314539999999996
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            3.62144,
+            4.686891999999999,
+            8.995415,
+            4.895778,
+            13.461139000000001
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            9.446774,
+            11.172521,
+            10.381738,
+            10.007352000000001,
+            14.452282
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            11.219036,
+            5.317516,
+            3.1238059999999996,
+            3.732968,
+            3.886937
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            6.253062,
+            3.9114680000000006,
+            3.869976,
+            3.168074,
+            6.691465
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "new",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            3.636062,
+            3.702186,
+            4.167095,
+            5.38626,
+            6.644158
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "implementation": "old",
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ],
+          "samples_ms": [
+            4.761083999999999,
+            3.411491,
+            4.571793,
+            3.239241,
+            3.406485
+          ]
+        }
+      ],
+      "summary": [
+        {
+          "workload": "sparse",
+          "workers": 2,
+          "baseline_ms": 5.506321,
+          "optimized_ms": 6.2023595,
+          "speedup": 0.8877784333526619,
+          "baseline_range": [
+            4.935087,
+            104.700192
+          ],
+          "optimized_range": [
+            4.864745999999999,
+            24.874455
+          ],
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 4,
+          "baseline_ms": 4.24145,
+          "optimized_ms": 4.358422000000001,
+          "speedup": 0.9731618461911213,
+          "baseline_range": [
+            3.214093,
+            6.700654
+          ],
+          "optimized_range": [
+            3.168074,
+            7.65021
+          ],
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ]
+        },
+        {
+          "workload": "sparse",
+          "workers": 8,
+          "baseline_ms": 4.010375499999999,
+          "optimized_ms": 4.185884,
+          "speedup": 0.9580713416807536,
+          "baseline_range": [
+            3.1238059999999996,
+            13.461139000000001
+          ],
+          "optimized_range": [
+            3.168074,
+            14.452282
+          ],
+          "digest": [
+            "147456",
+            "333bf2dd72a5a325",
+            "d59715966b722325"
+          ]
+        }
+      ]
+    }
+  ]
+}

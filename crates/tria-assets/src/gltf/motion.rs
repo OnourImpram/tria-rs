@@ -66,7 +66,40 @@ enum Values {
     Morph { count: usize, weights: Vec<f32> },
 }
 
+/// Borrowed source morph-weight channel, retaining exactly the key layout used
+/// by glTF. Targets are source node indices, not live scene node IDs.
+#[derive(Clone, Copy, Debug)]
+pub struct MorphWeightChannel<'a> {
+    /// Source index of the node whose weights are animated.
+    pub node: usize,
+    /// Increasing key times in seconds.
+    pub times: &'a [f32],
+    /// Number of morph targets (weights per key value).
+    pub target_count: usize,
+    /// Interpolation between keys.
+    pub interpolation: Interpolation,
+    /// Flattened key values. Cubic keys contain incoming tangent, value and
+    /// outgoing tangent blocks, each of length `target_count`.
+    pub values: &'a [f32],
+}
+
 impl Animation {
+    /// Source morph channels without sampling or baking their key values.
+    pub fn morph_channels(&self) -> impl Iterator<Item = MorphWeightChannel<'_>> {
+        self.channels.iter().filter_map(|channel| {
+            let Values::Morph { count, weights } = &channel.values else {
+                return None;
+            };
+            Some(MorphWeightChannel {
+                node: channel.node,
+                times: &channel.times,
+                target_count: *count,
+                interpolation: channel.mode,
+                values: weights,
+            })
+        })
+    }
+
     /// Bind translation, scale and rotation tracks to one scene. Returns
     /// `None` when no transform tracks target that scene. Morph weights are
     /// evaluated separately by [`Self::weights`].
