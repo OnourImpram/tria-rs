@@ -10,7 +10,9 @@ use std::{
 
 use tria::Imported;
 use tria::animation::{Clip, Layer, Mixer, Playback, Sample, Skin};
-use tria::assets::{Animation, Asset, Limits, inspect_gltf_dependencies, load_glb, load_gltf_from};
+use tria::assets::{
+    Animation, Asset, AssetError, Limits, inspect_gltf_dependencies, load_glb, load_gltf_from,
+};
 use tria::math::Mat4;
 use tria::render::{Handle, Material, NodeBinding, SkinPalette, Texture};
 use tria::scene::{Node, NodeId, NodeMap, Scene, Transform};
@@ -716,6 +718,29 @@ impl TriaEngine {
         self.add_asset(&asset, name, lights)
     }
 
+    /// Validates binary glTF metadata and returns unique literal external resource names.
+    /// The container and embedded BIN are checked without resolving or importing sidecars.
+    pub fn glb_dependency_names(&self, bytes: &[u8]) -> Result<Vec<String>> {
+        if !bytes.starts_with(b"glTF") {
+            return Err(AssetError::Invalid("GLB magic").into());
+        }
+        Ok(inspect_gltf_dependencies(bytes, Limits::default())?)
+    }
+
+    /// Loads a binary glTF file whose external resources are in `files`.
+    pub fn load_glb_with(
+        &mut self,
+        bytes: &[u8],
+        files: &Files,
+        name: &str,
+        lights: bool,
+    ) -> Result<u32> {
+        if !bytes.starts_with(b"glTF") {
+            return Err(AssetError::Invalid("GLB magic").into());
+        }
+        self.gltf_bytes_from(bytes, name, lights, |uri| files.get(uri))
+    }
+
     /// Validates glTF metadata using the native import limits and returns unique
     /// literal external resource names, before any Web transport or scene change.
     pub fn gltf_dependency_names(&self, json: &str) -> Result<Vec<String>> {
@@ -741,10 +766,20 @@ impl TriaEngine {
         json: &str,
         name: &str,
         lights: bool,
+        resolve: impl FnMut(&str) -> Option<Vec<u8>>,
+    ) -> Result<u32> {
+        self.gltf_bytes_from(json.as_bytes(), name, lights, resolve)
+    }
+
+    fn gltf_bytes_from(
+        &mut self,
+        bytes: &[u8],
+        name: &str,
+        lights: bool,
         mut resolve: impl FnMut(&str) -> Option<Vec<u8>>,
     ) -> Result<u32> {
         let find = |uri: &str| resolve(uri).map(Into::into);
-        let asset = load_gltf_from(json.as_bytes(), Limits::default(), find)?;
+        let asset = load_gltf_from(bytes, Limits::default(), find)?;
         self.add_asset(&asset, name, lights)
     }
 

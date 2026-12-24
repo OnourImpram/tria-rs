@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "boundCommit": "48734171d9287bd3a319a27a0b11ced4e0eda9f5",
+  "boundTree": "dd6c26a5e605e3906733bafdc46f22157b8743f3",
+  "freshArtifactSha256": "0e045b0a25efdee009e5fa590afc02ab30fee5c5a22fd1a3cdc7d922f030d131",
+  "bindingSha256": "1b7f88750dc5a1bf88a2c1e3163c801a7bce0ea046d4a52d7d34b519be0aa066",
+  "npmArchiveSha256": "4bcca002808e308ab298e2d1d63e8c93c69ba1b219b97fe336de03e86a92d9df",
+  "outcomes": {
+    "visual": "success",
+    "recovery": "success"
+  },
+  "receipts": {
+    "visual": {
+      "sha256": "1f2f54bbb3b2dc48ba924d1e89b60fc00f2a087ece6b080c78abf44efebda2e0",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "webgpu": 22,
+        "webgl2": 22
+      },
+      "pass": true
+    },
+    "recovery": {
+      "sha256": "f79c6744d8a2a0d6e657183d48b0104501307d58464dc47c9f221e1ec50be4d4",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "webgpu": 5,
+        "webgl2": 4
+      },
+      "pass": true
+    }
+  },
+  "qualification": "Actual hosted software-browser replay only. BFCache manual NOT RUN; no hardware/performance claim.",
+  "inputReceiptSha256": "bf856d17e8aa641a05e67cbfa95f942666e6510e49588a67d57bc634be881714",
+  "pass": true
+}

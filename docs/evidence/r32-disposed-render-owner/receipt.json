@@ -1,0 +1,100 @@
+{
+  "scope": "Actual R32 explicit disposed-engine SDK renderer owner guard; simulated raw renderer, real existing R31 WASM engine controls, no actual GPU renderer/device/browser or fresh native build.",
+  "baseline": {
+    "run": 51632110293,
+    "job": 159593706823,
+    "artifact": 17786893300,
+    "bytes": 6347,
+    "sha256": "85c342b940105657987d74cc4ed3042a794da875406c49c3efee5051865127da",
+    "canonicalIntegratedPath": "docs/evidence/r32-guarded-baselines/tria-r32-web-baseline.zip",
+    "disposedLogSha256": "fdb653e3cf0a1aac4c5cb98429e782649a5d7829396c553ae027e8cb1c08cebf",
+    "status": "confirmed_guarded_red",
+    "exit": 1,
+    "tests": 2,
+    "pass": 0,
+    "fail": 2,
+    "skip": 0,
+    "observed": "Both expected raw spy terminal assertions actual 1 versus expected 0, all preceding live controls reached; fake raw factory never delegates stale render to native."
+  },
+  "corrected": {
+    "source": "0845ae25277f6b0d8f75dde366bbb71562d2585a",
+    "tree": "9164591cc97dbd487514124b7faa95dccf806184",
+    "sourceParent": "2867ff336bd6aaedf596dbfecb8ef35f1580dd90",
+    "changedSource": {
+      "path": "packages/tria-web/src/gpu.ts",
+      "mode": "100644",
+      "oldBlob": "37bac89a875c438ac1985f01a3e42e66685b8660",
+      "newBlob": "804ec8fa972879b277485946755816b75340a6f0"
+    },
+    "helper": "18973ac5c6a26efc0e7222acd55075ffaff73eb1",
+    "helperTree": "7d2071a53a5dc54a5819907260a0c2bd48367b1d",
+    "run": 51632837233,
+    "job": 159596131089,
+    "conclusion": "success",
+    "artifact": 17787821016,
+    "archive": "tria-r32-disposed-render-corrected.zip",
+    "bytes": 9453,
+    "sha256": "a36cfbf0af9ad510d2ab513fcf174c9ebbf50a92c125e34c8422b9605858dd2d",
+    "zipEntries": 26,
+    "verifiedManifestDigests": 25,
+    "manifestSha256": "e4c8948c35efeab19eaad36134d847efce20d4a4139e9e653779733fd7500bcf",
+    "node": "v24.22.3",
+    "typescript": "6.0.2",
+    "strictTypecheck": "passed",
+    "binding": "208 source files and 11 generated files verified before and after",
+    "noTrackedSourceOrRuntimeMutation": true,
+    "tests": [
+      {
+        "name": "disposed-render",
+        "tests": 2,
+        "pass": 2,
+        "exit": 0,
+        "sha256": "0e42d509f72f6e52fc9060a53581b2e330bb42fe2d02e4279ea04686e311ea78"
+      },
+      {
+        "name": "renderer-loops",
+        "tests": 5,
+        "pass": 5,
+        "exit": 0,
+        "sha256": "dfcde17d7c890040ab2338ef3e2b8a36024c02bd49002302cb5f5e224bea615f"
+      },
+      {
+        "name": "disposed-splats",
+        "tests": 2,
+        "pass": 2,
+        "exit": 0,
+        "sha256": "80e3d05cd5c33481bacd0ddb47ec8ece2d233e3102512424339e3987a0fba918"
+      },
+      {
+        "name": "asset-transport",
+        "tests": 14,
+        "pass": 14,
+        "exit": 0,
+        "sha256": "4c97e4ad04dc8a6a0914ace84884dc7591a71e7c03f3e8d4733bfd69a4c2a34a"
+      },
+      {
+        "name": "gpu-sdk",
+        "tests": 37,
+        "pass": 37,
+        "exit": 0,
+        "sha256": "a79625e7f0db2c7b094a3181a6714eaa9663a5328e560e824ee3d63329415ff2"
+      }
+    ],
+    "total": {
+      "tests": 60,
+      "pass": 60,
+      "fail": 0,
+      "skip": 0,
+      "cancelled": 0,
+      "todo": 0
+    }
+  },
+  "existingRuntime": {
+    "source": "48734171d9287bd3a319a27a0b11ced4e0eda9f5",
+    "cpuWasmSha256": "bb7a2be4e5ec15ef9cfb81ef29e4e22befce562f58894ef2e7565bcf65fc2574",
+    "assetWasmSha256": "479c21af079a9e2faf35bab383ff0a7406f8725ae6adc317e214ff2d85667464",
+    "bindingSha256": "1b7f88750dc5a1bf88a2c1e3163c801a7bce0ea046d4a52d7d34b519be0aa066",
+    "sourceCatalogSha256": "9099e3a1da81bd392c8e4bd9e89b25bab035411634102eb52908bef957aefcf5"
+  },
+  "qualification": "Actual scoped runtime/typecheck, not final integrated R32 full release, real browser/GPU, leak or crash evidence. Canonical baseline ZIP preserved separately once; not duplicated here. Exact original corrected ZIP byte-for-byte audited against provider digest and all internal manifest entries."
+}

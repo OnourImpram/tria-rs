@@ -127,11 +127,12 @@ pub fn load_gltf_from<'a>(
 /// Inspect JSON glTF or a GLB for its external resource URI strings before resolving them.
 ///
 /// The source and metadata limits, version check and feature-gated required-extension check
-/// are shared with the full importer. External buffer declarations count toward the
-/// logical buffer budget even when several refer to the same URI. This is only a lower
-/// bound: actual resource lengths and other import limits are checked on import, and image
-/// decoding has separate limits. URI strings are returned once, in first-occurrence order
-/// (buffers then images), without path or URL normalization. Embedded resources are omitted.
+/// are shared with the full importer. External buffer declarations and a GLB's declared BIN
+/// buffer count toward the logical buffer budget even when several external buffers refer
+/// to the same URI. This is only a lower bound: actual resource lengths and other import
+/// limits are checked on import, and image decoding has separate limits. URI strings are
+/// returned once, in first-occurrence order (buffers then images), without path or URL
+/// normalization. Embedded resources are omitted; GLB BIN length and padding are checked.
 ///
 /// This function does not resolve resources, decode embedded data or images, or validate
 /// accessor contents. A successful manifest is not a guarantee that the full asset loads.
@@ -143,25 +144,31 @@ pub fn load_gltf_from<'a>(
 /// # Ok::<(), tria_assets::AssetError>(())
 /// ```
 pub fn inspect_gltf_dependencies(bytes: &[u8], mut limits: Limits) -> Result<Vec<String>> {
-    let (doc, _) = parse_document(bytes, &mut limits)?;
+    let is_glb = bytes.starts_with(b"glTF");
+    let (doc, bin) = parse_document(bytes, &mut limits)?;
     let mut names = Vec::new();
     let mut seen = HashSet::new();
-    for buffer in &doc.buffers {
+    for (index, buffer) in doc.buffers.iter().enumerate() {
         let length = buffer_length(buffer)?;
-        if let Some(uri) = buffer
-            .uri
-            .as_deref()
-            .filter(|uri| !uri.starts_with("data:"))
-        {
-            // Count every logical external buffer before deduplicating the download names.
-            charge(
-                &mut limits.max_buffer_bytes,
-                length,
-                "external buffer bytes",
-            )?;
-            if seen.insert(uri) {
-                names.push(uri.to_owned());
+        if meshopt_placeholder(buffer) {
+            continue;
+        }
+        match buffer.uri.as_deref() {
+            Some(uri) if !uri.starts_with("data:") => {
+                // Count every logical external buffer before deduplicating the download names.
+                charge(
+                    &mut limits.max_buffer_bytes,
+                    length,
+                    "external buffer bytes",
+                )?;
+                if seen.insert(uri) {
+                    names.push(uri.to_owned());
+                }
             }
+            None if is_glb => {
+                glb_buffer(bin, index, length, &mut limits.max_buffer_bytes)?;
+            }
+            _ => (),
         }
     }
     for image in &doc.images {
@@ -300,6 +307,31 @@ fn buffer_length(buffer: &raw::Buffer) -> Result<usize> {
     Ok(buffer.byte_length)
 }
 
+fn meshopt_placeholder(buffer: &raw::Buffer) -> bool {
+    buffer.uri.is_none()
+        && buffer
+            .extensions
+            .meshopt
+            .as_ref()
+            .is_some_and(|m| m.fallback)
+}
+
+// A GLB may contain one embedded buffer, with up to three zero padding bytes.
+// Count its logical size, not its container alignment bytes.
+fn glb_buffer<'a>(
+    bin: Option<&'a [u8]>,
+    index: usize,
+    n: usize,
+    remaining: &mut usize,
+) -> Result<&'a [u8]> {
+    let bytes = bin.ok_or(AssetError::Invalid("missing GLB BIN chunk"))?;
+    if index != 0 || bytes.len() < n || bytes.len() - n > 3 || bytes[n..].iter().any(|&x| x != 0) {
+        return Err(AssetError::Invalid("GLB buffer index, length or padding"));
+    }
+    charge(remaining, n, "GLB buffer bytes")?;
+    Ok(&bytes[..n])
+}
+
 fn buffers<'a>(
     descriptions: &[raw::Buffer],
     bin: Option<&'a [u8]>,
@@ -309,13 +341,7 @@ fn buffers<'a>(
     let mut resources = Vec::with_capacity(descriptions.len());
     for (index, buffer) in descriptions.iter().enumerate() {
         let n = buffer_length(buffer)?;
-        if buffer
-            .extensions
-            .meshopt
-            .as_ref()
-            .is_some_and(|m| m.fallback)
-            && buffer.uri.is_none()
-        {
+        if meshopt_placeholder(buffer) {
             resources.push(Cow::Borrowed(&[][..]));
             continue;
         }
@@ -344,18 +370,7 @@ fn buffers<'a>(
                     }
                 }
             }
-            None => {
-                let bytes = bin.ok_or(AssetError::Invalid("missing GLB BIN chunk"))?;
-                if index != 0
-                    || bytes.len() < n
-                    || bytes.len() - n > 3
-                    || bytes[n..].iter().any(|&x| x != 0)
-                {
-                    return Err(AssetError::Invalid("GLB buffer index, length or padding"));
-                }
-                charge(&mut limits.max_buffer_bytes, n, "GLB buffer bytes")?;
-                Cow::Borrowed(&bytes[..n])
-            }
+            None => Cow::Borrowed(glb_buffer(bin, index, n, &mut limits.max_buffer_bytes)?),
         };
         resources.push(bytes);
     }

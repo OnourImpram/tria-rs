@@ -1,0 +1,984 @@
+{
+  "baseline_scope": "Common immutable R32 expected-red baseline is release-owned in docs/evidence/r32-guarded-baselines; original renderer baseline run 51632110293, archive 17785654100. Do not duplicate.",
+  "source_lineage": {
+    "bound_r31": {
+      "commit": "48734171d9287bd3a319a27a0b11ced4e0eda9f5",
+      "tree": "dd6c26a5e605e3906733bafdc46f22157b8743f3"
+    },
+    "test_only": "56c0bfd62f9790528c033848eeb898cf9121c458",
+    "runtime_source": {
+      "commit": "d163b4f52dc08a97b1f1994a37c7c4d10d164e4c",
+      "tree": "c538ec79e9717548c85d0e267a20f5f712bf6435"
+    },
+    "fixture_format_source": {
+      "commit": "4743960fada29e8bcc932903507870f4d7ba1c3b",
+      "tree": "9beea282bb8c208e88efbe6f6e5447ffccb032bd"
+    },
+    "format_or_fixture_only": true
+  },
+  "first": {
+    "workflow_helper": "1fbfb7840c6ff1e4df2ebfc66e7461a53209e14f",
+    "run": 51634009452,
+    "job": 159600068165,
+    "artifact": 17788445512,
+    "original_conclusion": "failure",
+    "actual_production_runtime_passed": true,
+    "archive": {
+      "path": "docs/evidence/r32-raw-blend-corrected/17788445512-runtime.zip",
+      "bytes": 19807,
+      "sha256": "8ed3fa6cbdb479d40ec46e42700ceb353397bc1cf763fb5a9dcac8d9496fb970",
+      "unique_safe_names": true,
+      "crc_verified": true,
+      "members": [
+        {
+          "path": "clippy-render.log",
+          "bytes": 825,
+          "sha256": "a657b37b75fff554d2861610db35083238de734cb5506450741a5827f0cb002b"
+        },
+        {
+          "path": "clippy-gpu.log",
+          "bytes": 6061,
+          "sha256": "72eababe90409d18ba63e1f5d22ddcc6b96ef9f19bd2b90c28f67bc6ee1a4200"
+        },
+        {
+          "path": "environment.txt",
+          "bytes": 170,
+          "sha256": "ceaa75eddfed9cfc639ccbc814beba19bda89e8ecafe9b325b09d5ad1235f538"
+        },
+        {
+          "path": "cpu-old.log",
+          "bytes": 15171,
+          "sha256": "c099f81ff6f15d0a1aa91abcb3714b0718dddc5f16f1991e9ece76c4412c9f2c"
+        },
+        {
+          "path": "fmt-core.log",
+          "bytes": 485,
+          "sha256": "a21d23119302f554d7b1125a168ad43b62e7cfa1d847e5804a32830a7fb58e4f"
+        },
+        {
+          "path": "fmt-gpu.log",
+          "bytes": 4666,
+          "sha256": "d3c8285c00db12470359d1c2ccbe1ed0071af450d87932eb0bfb650253ae9211"
+        },
+        {
+          "path": "gpu-old.log",
+          "bytes": 20583,
+          "sha256": "00285f959a0aca600cf5801b69060a3f7749781498547e16e198ca990eaaa73a"
+        },
+        {
+          "path": "gpu-unit.log",
+          "bytes": 6551,
+          "sha256": "14f556e9be4295a93716dbd59722b13bd5cb940e513f743962fc0bb5ad71ffbf"
+        },
+        {
+          "path": "guard.log",
+          "bytes": 108,
+          "sha256": "33629afb1e618b0d6e5a297670c95d6886daffb1260be6c22018b681282a4445"
+        },
+        {
+          "path": "new-cache.log",
+          "bytes": 1527,
+          "sha256": "73a8f01f40d8a53d8ca755defb457940ca46ed9840f5fc379c424136e7511593"
+        },
+        {
+          "path": "new-cpu.log",
+          "bytes": 13687,
+          "sha256": "06ae31814a74632ad4293ea897eb93300fc6fadd9c35ba449a3d70d5a8ef87a6"
+        },
+        {
+          "path": "new-gpu.log",
+          "bytes": 7687,
+          "sha256": "f24cc3f2e4f81a63f4b81bfee11c28c9b0385fb9aefbcf961d49d47f25350c7f"
+        },
+        {
+          "path": "old-cache-gpu.log",
+          "bytes": 7728,
+          "sha256": "a3895cec64eaee3ac87907d9c24ad40cf19537d4237d05629ae4cd006fa0df37"
+        },
+        {
+          "path": "old-cross-cpu.log",
+          "bytes": 566,
+          "sha256": "3c3b02f0127ecb48ba947846c305ba7b31694d55c756a2223b9c38ef389864ef"
+        },
+        {
+          "path": "rc.txt",
+          "bytes": 147,
+          "sha256": "ec0190749f2d3e447ab7d6f644b158825543215e70bd104e1e345d30997453eb"
+        },
+        {
+          "path": "source.txt",
+          "bytes": 812,
+          "sha256": "0872173eeba33d4678cf6e81881fcd3978b43beeb6870a6421bd9f4a9289dcf7"
+        },
+        {
+          "path": "status.json",
+          "bytes": 316,
+          "sha256": "190132ddf37cea50a4f3ee656a49e86acb5ecee84106dc4036881a381259308f"
+        }
+      ]
+    },
+    "source": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\n1fbfb7840c6ff1e4df2ebfc66e7461a53209e14f\nd163b4f52dc08a97b1f1994a37c7c4d10d164e4c\n893d8e281decbd3e09727c699433dceffc409289\nc538ec79e9717548c85d0e267a20f5f712bf6435\n.github/workflows/ci.yml\n.github/workflows/r32-raw-blend-corrected.yml\nDETACHED EXACT TEST SOURCE\nd163b4f52dc08a97b1f1994a37c7c4d10d164e4c\nc538ec79e9717548c85d0e267a20f5f712bf6435\ntracked_worktree_clean=true\n795158bf14b828cc1a1f4a03763deb9084bd749f\n3033d468be1998905951351462addf30d60a389e\n74995be26662f616f976fe748233d1a81728b587\n1c4e7b5581c22f5fd6244266b7d245bb07ae3d78\naa2be894af593186fe9081313071375e55fca20e\n",
+    "rc": {
+      "new-cpu": 0,
+      "new-gpu": 0,
+      "new-cache": 0,
+      "cpu-old": 0,
+      "gpu-unit": 101,
+      "gpu-old": 0,
+      "old-cross-cpu": 0,
+      "old-cache-gpu": 0,
+      "clippy-render": 0,
+      "clippy-gpu": 0,
+      "fmt-core": 1,
+      "fmt-gpu": 1
+    },
+    "original_guard": "Traceback (most recent call last):\n  File \"<stdin>\", line 18, in <module>\nAssertionError: ('gpu-unit', 101)\n",
+    "independent_hosted_marker_sequence_comparison": {
+      "new-cpu": {
+        "count": 14,
+        "hostedTotal": 31,
+        "hostedOffset": 17,
+        "allArchiveRowsInOrder": true
+      },
+      "new-gpu": {
+        "count": 45,
+        "hostedTotal": 45,
+        "hostedOffset": 0,
+        "allArchiveRowsInOrder": true
+      },
+      "new-cache": {
+        "count": 6,
+        "hostedTotal": 6,
+        "hostedOffset": 0,
+        "allArchiveRowsInOrder": true
+      },
+      "cpu-old": {
+        "count": 28,
+        "hostedTotal": 28,
+        "hostedOffset": 0,
+        "allArchiveRowsInOrder": true
+      },
+      "gpu-old": {
+        "count": 141,
+        "hostedTotal": 141,
+        "hostedOffset": 0,
+        "allArchiveRowsInOrder": true
+      },
+      "old-cross-cpu": {
+        "count": 2,
+        "hostedTotal": 2,
+        "hostedOffset": 0,
+        "allArchiveRowsInOrder": true
+      },
+      "old-cache-gpu": {
+        "count": 51,
+        "hostedTotal": 51,
+        "hostedOffset": 0,
+        "allArchiveRowsInOrder": true
+      }
+    },
+    "independent_numeric_audit": {
+      "rc": {
+        "new-cpu": 0,
+        "new-gpu": 0,
+        "new-cache": 0,
+        "cpu-old": 0,
+        "gpu-unit": 101,
+        "gpu-old": 0,
+        "old-cross-cpu": 0,
+        "old-cache-gpu": 0,
+        "clippy-render": 0,
+        "clippy-gpu": 0,
+        "fmt-core": 1,
+        "fmt-gpu": 1
+      },
+      "newRows": {
+        "new-cpu": {
+          "good": true,
+          "control": [
+            [
+              "CPU",
+              "Line",
+              "49",
+              "49"
+            ],
+            [
+              "CPU",
+              "Point",
+              "1",
+              "1"
+            ]
+          ],
+          "depth": [
+            [
+              "CPU",
+              "Line",
+              "00000000",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "CPU",
+              "Line",
+              "3f000000",
+              "49",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "CPU",
+              "Line",
+              "3f7fbe77",
+              "49",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "CPU",
+              "Line",
+              "3f800000",
+              "49",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "CPU",
+              "Point",
+              "00000000",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "CPU",
+              "Point",
+              "3f000000",
+              "1",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "CPU",
+              "Point",
+              "3f7fbe77",
+              "1",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            [
+              "CPU",
+              "Point",
+              "3f800000",
+              "1",
+              "0",
+              "0",
+              "0",
+              "0"
+            ]
+          ],
+          "order": [
+            [
+              "CPU",
+              "Line",
+              "true",
+              "0",
+              "0",
+              "0",
+              "0",
+              "188, 0, 137, 255",
+              "188, 0, 137, 255"
+            ],
+            [
+              "CPU",
+              "Line",
+              "false",
+              "0",
+              "0",
+              "0",
+              "0",
+              "188, 0, 137, 255",
+              "188, 0, 137, 255"
+            ],
+            [
+              "CPU",
+              "Point",
+              "true",
+              "0",
+              "0",
+              "0",
+              "0",
+              "188, 0, 137, 255",
+              "188, 0, 137, 255"
+            ],
+            [
+              "CPU",
+              "Point",
+              "false",
+              "0",
+              "0",
+              "0",
+              "0",
+              "188, 0, 137, 255",
+              "188, 0, 137, 255"
+            ]
+          ],
+          "adapters": []
+        },
+        "new-gpu": {
+          "good": true,
+          "control": [
+            [
+              "GPU WebGpuFull samples=1",
+              "Line",
+              "48",
+              "48"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Point",
+              "1",
+              "1"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Line",
+              "49",
+              "49"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Point",
+              "1",
+              "1"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Line",
+              "48",
+              "48"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Point",
+              "1",
+              "1"
+            ]
+          ],
+          "depth": [
+            [
+              "GPU WebGpuFull samples=1",
+              "Line",
+              "00000000",
+              "0",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Line",
+              "3f000000",
+              "48",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Line",
+              "3f7fbe77",
+              "48",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Line",
+              "3f800000",
+              "48",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Point",
+              "00000000",
+              "0",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Point",
+              "3f000000",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Point",
+              "3f7fbe77",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Point",
+              "3f800000",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Line",
+              "00000000",
+              "0",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Line",
+              "3f000000",
+              "49",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Line",
+              "3f7fbe77",
+              "49",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Line",
+              "3f800000",
+              "49",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Point",
+              "00000000",
+              "0",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Point",
+              "3f000000",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Point",
+              "3f7fbe77",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Point",
+              "3f800000",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Line",
+              "00000000",
+              "0",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Line",
+              "3f000000",
+              "48",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Line",
+              "3f7fbe77",
+              "48",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Line",
+              "3f800000",
+              "48",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Point",
+              "00000000",
+              "0",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Point",
+              "3f000000",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Point",
+              "3f7fbe77",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Point",
+              "3f800000",
+              "1",
+              "0",
+              "na",
+              "na",
+              "na"
+            ]
+          ],
+          "order": [
+            [
+              "GPU WebGpuFull samples=1",
+              "Line",
+              "true",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Line",
+              "false",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Point",
+              "true",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGpuFull samples=1",
+              "Point",
+              "false",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Line",
+              "true",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Line",
+              "false",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Point",
+              "true",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGpuFull samples=4",
+              "Point",
+              "false",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Line",
+              "true",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Line",
+              "false",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Point",
+              "true",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ],
+            [
+              "GPU WebGl2Downlevel samples=1",
+              "Point",
+              "false",
+              "0",
+              "0",
+              "na",
+              "na",
+              "187, 0, 137, 255",
+              "187, 0, 137, 255"
+            ]
+          ],
+          "adapters": [
+            [
+              "WebGpuFull",
+              "1",
+              "Rgba16Float",
+              "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+            ],
+            [
+              "WebGpuFull",
+              "4",
+              "Rgba16Float",
+              "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+            ],
+            [
+              "WebGl2Downlevel",
+              "1",
+              "Rgba16Float",
+              "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+            ]
+          ]
+        }
+      },
+      "cache": [
+        [
+          "WebGpuFull",
+          "1"
+        ],
+        [
+          "WebGpuFull",
+          "4"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1"
+        ]
+      ],
+      "cacheAdapters": [
+        [
+          "WebGpuFull",
+          "1",
+          "Rgba16Float",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "Rgba16Float",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "Rgba16Float",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ]
+      ],
+      "cacheGood": true,
+      "oldChecks": {
+        "cpu": true,
+        "gpu": true,
+        "grad": true,
+        "max": true,
+        "min": true,
+        "point": true,
+        "pose": true,
+        "crossCpu": true,
+        "crossGpu": true,
+        "churn": true,
+        "bytes": true,
+        "limits": true
+      },
+      "oldCounts": {
+        "cpu": 28,
+        "gpu": 84,
+        "gradients": 9,
+        "max": 12,
+        "min": 6,
+        "point": 9,
+        "pose": 3,
+        "crossCpu": 2,
+        "crossGpu": 6,
+        "churn": 36,
+        "bytes": 3,
+        "limits": 3
+      }
+    },
+    "actual_unit_failure": "scene::tests::raw_blend_joins_stable_transparent_order_without_mask_markers expected 1 selection record but raw line is excluded by documented TriangleList outline policy; 41 passed, 1 failed, 15 ignored. The test-only fixture was corrected to select the ordinary transparent triangle, without changing the raw selected line or production selection policy.",
+    "format_failure": "Nine actual rustfmt hunks applied; one raster signature wrap and eight test fixture format hunks. Only formatting and the selected ordinary triangle fixture differ."
+  },
+  "second": {
+    "workflow_helper": "dda5c84a8e6c6f391c13b1011b4760affcf2782c",
+    "run": 51635703274,
+    "job": 159605727424,
+    "artifact": 17788536346,
+    "original_conclusion": "failure",
+    "archive": {
+      "path": "docs/evidence/r32-raw-blend-corrected/17788536346-unit-format.zip",
+      "bytes": 10108,
+      "sha256": "42ae5dec0bc7c366876439f9b342f392d20ef20a7bbe2b9d767fe8c3a33ce34c",
+      "unique_safe_names": true,
+      "crc_verified": true,
+      "members": [
+        {
+          "path": "clippy-render.log",
+          "bytes": 854,
+          "sha256": "5eaa067acd0cc3822ec1c8e4358c0dcbc725ec5867bd57d3ea20e1da5657b127"
+        },
+        {
+          "path": "clippy-gpu.log",
+          "bytes": 6061,
+          "sha256": "f58a75ae7ae267f828d8eb9c14445189eaa595aae0ff5589fa25e19d77dbbd95"
+        },
+        {
+          "path": "fmt-core.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "fmt-gpu.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "guard.log",
+          "bytes": 456,
+          "sha256": "02fa0e9a030fe2ef876928432a877bb74d1725f50a9066fb45822f28f78bd5b6"
+        },
+        {
+          "path": "rc.txt",
+          "bytes": 57,
+          "sha256": "b593797c788381512031e0215b7a9ea4a0639f9dae89ed232f9724e9175e394c"
+        },
+        {
+          "path": "receipt.json",
+          "bytes": 983,
+          "sha256": "1cf9822baded6ed1d4e613dce91e4ae546e6ddbd3e79204ea53c7daffb1b1f68"
+        },
+        {
+          "path": "source.txt",
+          "bytes": 609,
+          "sha256": "fbd9d3c433d1caf3b4f9c6be7c7e21fccd603e706c3d4f915b4cd6a650d3c951"
+        },
+        {
+          "path": "unit.log",
+          "bytes": 22955,
+          "sha256": "7bcdffd9026b5393f9f3000126afe3cb4be23d95b87ca3516ad526f14a6afca9"
+        }
+      ]
+    },
+    "source": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\ndda5c84a8e6c6f391c13b1011b4760affcf2782c\n4743960fada29e8bcc932903507870f4d7ba1c3b\n9a92c539c204cb5f0bc31c1fb2269b16761b7042\n9beea282bb8c208e88efbe6f6e5447ffccb032bd\n.github/workflows/ci.yml\n.github/workflows/r32-raw-blend-unit-format.yml\nDETACHED EXACT TEST SOURCE\n4743960fada29e8bcc932903507870f4d7ba1c3b\n9beea282bb8c208e88efbe6f6e5447ffccb032bd\ntracked_worktree_clean=true\n",
+    "rc": {
+      "unit": 0,
+      "clippy-render": 0,
+      "clippy-gpu": 0,
+      "fmt-core": 0,
+      "fmt-gpu": 0
+    },
+    "original_guard": "Traceback (most recent call last):\n  File \"<stdin>\", line 29, in <module>\nAssertionError: {'raw_blend_joins_stable_transparent_order_without_mask_markers': True, 'raw_mask_line_buffer_runs_preserve_original_group_order': True, 'shared_material_rows_are_exact_and_first_seen_for_every_draw_pass': True, 'styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback': True, 'wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets': False}\n",
+    "actual_positive_controls": {
+      "raw_blend_joins_stable_transparent_order_without_mask_markers": true,
+      "raw_mask_line_buffer_runs_preserve_original_group_order": true,
+      "shared_material_rows_are_exact_and_first_seen_for_every_draw_pass": true,
+      "styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback": true,
+      "wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets": true
+    },
+    "regular_lib_42_passed_0_failed_15_ignored": true,
+    "shader_6_passed_0_failed": true,
+    "tier1_source_ordered_cases": [
+      "pbr_tier1::vs_main",
+      "pbr_tier1::fs_main",
+      "pbr_tier1::fs_selection",
+      "pbr_tier1::fs_primitive",
+      "csm_tier1::vs_csm_depth",
+      "csm_tier1::fs_csm_depth",
+      "post_tier1::vs_fullscreen",
+      "post_tier1::fs_bloom_downsample",
+      "post_tier1::fs_bloom_upsample",
+      "post_tier1::fs_ssao_blur",
+      "post_tier1::fs_main",
+      "post_tier1::fs_fxaa",
+      "particles_v4::vs_main",
+      "particles_v4::fs_main",
+      "gaussian_splat_v5::vs_splat",
+      "gaussian_splat_v5::fs_splat",
+      "primitives::vs_debug_line",
+      "primitives::fs_debug_line",
+      "primitives::vs_custom"
+    ],
+    "tier1_actual_lines": [
+      "test wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets ... [TIER1 ES300 OK] pbr_tier1::vs_main (ubos=1, tex=4, storage=0, glsl=25332 B)",
+      "[TIER1 ES300 OK] pbr_tier1::fs_main (ubos=3, tex=12, storage=0, glsl=51873 B)",
+      "[TIER1 ES300 OK] pbr_tier1::fs_selection (ubos=0, tex=2, storage=0, glsl=19247 B)",
+      "[TIER1 ES300 OK] pbr_tier1::fs_primitive (ubos=0, tex=1, storage=0, glsl=19169 B)",
+      "[TIER1 ES300 OK] csm_tier1::vs_csm_depth (ubos=2, tex=5, storage=0, glsl=10194 B)",
+      "[TIER1 ES300 OK] csm_tier1::fs_csm_depth (ubos=0, tex=1, storage=0, glsl=2580 B)",
+      "[TIER1 ES300 OK] post_tier1::vs_fullscreen (ubos=0, tex=0, storage=0, glsl=5084 B)",
+      "[TIER1 ES300 OK] post_tier1::fs_bloom_downsample (ubos=1, tex=1, storage=0, glsl=6851 B)",
+      "[TIER1 ES300 OK] post_tier1::fs_bloom_upsample (ubos=1, tex=1, storage=0, glsl=6469 B)",
+      "[TIER1 ES300 OK] post_tier1::fs_ssao_blur (ubos=1, tex=1, storage=0, glsl=6550 B)",
+      "[TIER1 ES300 OK] post_tier1::fs_main (ubos=1, tex=4, storage=0, glsl=9312 B)",
+      "[TIER1 ES300 OK] post_tier1::fs_fxaa (ubos=1, tex=1, storage=0, glsl=7911 B)",
+      "[TIER1 ES300 OK] particles_v4::vs_main (ubos=1, tex=0, storage=0, glsl=1498 B)",
+      "[TIER1 ES300 OK] particles_v4::fs_main (ubos=1, tex=1, storage=0, glsl=1367 B)",
+      "[TIER1 ES300 OK] gaussian_splat_v5::vs_splat (ubos=1, tex=0, storage=0, glsl=1558 B)",
+      "[TIER1 ES300 OK] gaussian_splat_v5::fs_splat (ubos=0, tex=0, storage=0, glsl=973 B)",
+      "[TIER1 ES300 OK] primitives::vs_debug_line (ubos=1, tex=0, storage=0, glsl=1332 B)",
+      "[TIER1 ES300 OK] primitives::fs_debug_line (ubos=0, tex=0, storage=0, glsl=867 B)",
+      "[TIER1 ES300 OK] primitives::vs_custom (ubos=1, tex=0, storage=0, glsl=2278 B)"
+    ],
+    "offline_parser": {
+      "original_rc": 1,
+      "exact_original_receipt": true,
+      "corrected_rc": 0,
+      "negative_probes": {
+        "missing_terminal_ok": 1,
+        "missing_shader_row": 1,
+        "duplicate_shader_row": 1,
+        "storage_budget_violation": 1,
+        "ubo_budget_violation": 1,
+        "texture_budget_violation": 1,
+        "not_run": 1
+      },
+      "actual_runtime_rerun": false
+    }
+  },
+  "qualification": "Native adapter evidence is actual software Vulkan llvmpipe Mesa 25.2.8 with Rgba16Float at full 1x/4x and downlevel 1x; not hardware GPU, not browser. Original runtime image assertions use complete in-process RGBA comparisons with exact output counts. No PNG or raw image files in these archives. Both original workflow wrappers failed; the first for a test-only incorrect selected-record expectation and rustfmt, the second for a single stdout multiline classifier mistake. Both failures retained. This evidence is scoped, not the final integrated R32 full release/native/browser/platform/packaging gate."
+}

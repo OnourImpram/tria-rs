@@ -1,0 +1,195 @@
+{
+  "name": "loss-first-resize",
+  "before": {
+    "sdkState": "ready",
+    "error": null,
+    "backend": "webgl2",
+    "label": "WebGL2 · GLES HDR",
+    "desired": [
+      65,
+      65
+    ],
+    "canvas": [
+      65,
+      65
+    ],
+    "engine": [
+      65,
+      65
+    ],
+    "frameCount": 6,
+    "resident": 1,
+    "degree": 3,
+    "nativeLost": false,
+    "nativeEventCount": 0,
+    "callbackCount": 0,
+    "callbacks": [],
+    "documentHidden": false
+  },
+  "barrier": {
+    "sdkState": "ready",
+    "error": null,
+    "backend": "webgl2",
+    "label": "WebGL2 · GLES HDR",
+    "desired": [
+      65,
+      65
+    ],
+    "canvas": [
+      65,
+      65
+    ],
+    "engine": [
+      65,
+      65
+    ],
+    "frameCount": 6,
+    "resident": 1,
+    "degree": 3,
+    "nativeLost": true,
+    "nativeEventCount": 0,
+    "callbackCount": 0,
+    "callbacks": [],
+    "documentHidden": false,
+    "observed": true
+  },
+  "attempted": true,
+  "returnedSame": true,
+  "rejection": null,
+  "after": {
+    "sdkState": "ready",
+    "error": null,
+    "backend": "webgl2",
+    "label": "WebGL2 · GLES HDR",
+    "desired": [
+      97,
+      65
+    ],
+    "canvas": [
+      97,
+      65
+    ],
+    "engine": [
+      65,
+      65
+    ],
+    "frameCount": 6,
+    "resident": 1,
+    "degree": 3,
+    "nativeLost": true,
+    "nativeEventCount": 0,
+    "callbackCount": 0,
+    "callbacks": [],
+    "documentHidden": false
+  },
+  "trace": {
+    "hooks": {
+      "canvas.width": "installed",
+      "canvas.height": "installed",
+      "gl.viewport": "installed",
+      "gl.bindFramebuffer": "installed",
+      "gl.createFramebuffer": "installed",
+      "gl.deleteFramebuffer": "installed",
+      "gl.getError": "installed",
+      "gl.getParameter": "installed",
+      "gl.bindTexture": "installed",
+      "gl.texImage2D": "installed",
+      "gl.renderbufferStorage": "installed",
+      "gl.drawBuffers": "installed",
+      "gl.clear": "installed",
+      "gl.flush": "installed",
+      "gl.finish": "installed",
+      "gl.createRenderbuffer": "installed",
+      "gl.deleteRenderbuffer": "installed",
+      "gl.framebufferTexture2D": "installed",
+      "gl.framebufferRenderbuffer": "installed"
+    },
+    "counts": {
+      "first-resize:canvas.width:call": 1,
+      "first-resize:canvas.width:returned": 1,
+      "first-resize:canvas.height:call": 1,
+      "first-resize:canvas.height:returned": 1,
+      "first-resize:gl.deleteFramebuffer:call": 1,
+      "first-resize:gl.deleteFramebuffer:returned": 1,
+      "first-resize:gl.bindTexture:call": 2,
+      "first-resize:gl.bindTexture:returned": 2,
+      "first-resize:gl.createFramebuffer:call": 1,
+      "first-resize:gl.createFramebuffer:returned": 1,
+      "first-resize:gl.bindFramebuffer:call": 1,
+      "first-resize:gl.bindFramebuffer:returned": 1,
+      "first-resize:gl.framebufferTexture2D:call": 1,
+      "first-resize:gl.framebufferTexture2D:returned": 1
+    },
+    "records": [
+      {
+        "phase": "first-resize",
+        "event": "canvas.width:call",
+        "value": 97
+      },
+      {
+        "phase": "first-resize",
+        "event": "canvas.width:returned"
+      },
+      {
+        "phase": "first-resize",
+        "event": "canvas.height:call",
+        "value": 65
+      },
+      {
+        "phase": "first-resize",
+        "event": "canvas.height:returned"
+      },
+      {
+        "phase": "first-resize",
+        "event": "gl.deleteFramebuffer:call"
+      },
+      {
+        "phase": "first-resize",
+        "event": "gl.deleteFramebuffer:returned"
+      },
+      {
+        "phase": "first-resize",
+        "event": "gl.bindTexture:call"
+      },
+      {
+        "phase": "first-resize",
+        "event": "gl.bindTexture:returned"
+      },
+      {
+        "phase": "first-resize",
+        "event": "gl.createFramebuffer:call"
+      },
+      {
+        "phase": "first-resize",
+        "event": "gl.createFramebuffer:returned"
+      },
+      {
+        "phase": "first-resize",
+        "event": "gl.bindFramebuffer:call"
+      },
+      {
+        "phase": "first-resize",
+        "event": "gl.bindFramebuffer:returned"
+      },
+      {
+        "phase": "first-resize",
+        "event": "gl.framebufferTexture2D:call"
+      },
+      {
+        "phase": "first-resize",
+        "event": "gl.framebufferTexture2D:returned"
+      },
+      {
+        "phase": "first-resize",
+        "event": "gl.bindTexture:call"
+      },
+      {
+        "phase": "first-resize",
+        "event": "gl.bindTexture:returned"
+      }
+    ],
+    "dropped": 0,
+    "restorationErrors": [],
+    "qualification": "Selected instance JS entry points only; no driver-level call claim."
+  }
+}

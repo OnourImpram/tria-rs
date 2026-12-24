@@ -2293,11 +2293,12 @@ fn raster_bounds(p: [Point; 3], [width, height]: [usize; 2]) -> [std::ops::Range
     [low(0)..high(0).min(width), low(1)..high(1).min(height)]
 }
 
-/// A mesh line is geometry, but a diagnostic line only tests scene
-/// depth, just like the two GPU debug pipelines.
+/// Ordinary geometry tests strict scene depth. Opaque and accepted MASK
+/// coverage write depth, but BLEND and diagnostic overlays never do.
 #[derive(Clone, Copy)]
 enum LineDepth {
-    Mesh,
+    MeshOpaque,
+    MeshBlend,
     DebugScene,
     DebugOverlay,
 }
@@ -2305,16 +2306,14 @@ enum LineDepth {
 impl LineDepth {
     fn passes(self, candidate: f32, stored: f32) -> bool {
         match self {
-            Self::Mesh => candidate < stored,
+            Self::MeshOpaque | Self::MeshBlend => candidate < stored,
             Self::DebugScene => candidate <= stored,
             Self::DebugOverlay => true,
         }
     }
 
-    fn writes(self, alpha: f32) -> bool {
-        // Retain the raw mesh-line coverage depth policy; neither kind
-        // of diagnostic overlay ever changes the scene depth buffer.
-        matches!(self, Self::Mesh) && alpha >= 0.999
+    fn writes(self) -> bool {
+        matches!(self, Self::MeshOpaque)
     }
 }
 
@@ -2381,6 +2380,11 @@ impl Band<'_> {
             factor: m.base_color[3],
             cutoff,
         });
+        let primitive_depth = if m.alpha_blended() {
+            LineDepth::MeshBlend
+        } else {
+            LineDepth::MeshOpaque
+        };
         // What `fs_primitive` in `clustered_pbr_v5.wgsl` writes. A MASK
         // keeps authored vertex alpha until the per-sample cutoff decision.
         let paint = |color: [f32; 4]| {
@@ -2407,7 +2411,7 @@ impl Band<'_> {
                     if let Some((mut ca, mut cb)) = clip_segment(a, b) {
                         ca.color = paint(ca.color);
                         cb.color = paint(cb.color);
-                        self.raster_line(ca, cb, LineDepth::Mesh, mask);
+                        self.raster_line(ca, cb, primitive_depth, mask);
                     }
                 }
             }
@@ -2427,7 +2431,7 @@ impl Band<'_> {
                             c.clip[1] / c.clip[3],
                             c.clip[2] / c.clip[3],
                             color,
-                            true,
+                            primitive_depth,
                         );
                     }
                 }
@@ -2579,7 +2583,7 @@ impl Band<'_> {
         }
     }
 
-    fn plot_ndc(&mut self, ndc_x: f32, ndc_y: f32, ndc_z: f32, color: [f32; 4], depth_test: bool) {
+    fn plot_ndc(&mut self, ndc_x: f32, ndc_y: f32, ndc_z: f32, color: [f32; 4], depth: LineDepth) {
         if !ndc_x.is_finite() || !ndc_y.is_finite() || !(0.0..=1.0).contains(&ndc_z) {
             return;
         }
@@ -2590,7 +2594,7 @@ impl Band<'_> {
             return;
         }
         let idx = self.index(sx as usize, sy as usize);
-        if depth_test && ndc_z >= self.depth[idx] {
+        if !depth.passes(ndc_z, self.depth[idx]) {
             return;
         }
         let a = color[3].clamp(0.0, 1.0);
@@ -2601,7 +2605,7 @@ impl Band<'_> {
             color[2] * a + dst[2] * (1.0 - a),
             a + dst[3] * (1.0 - a),
         ];
-        if depth_test && a >= 0.999 {
+        if depth.writes() {
             self.depth[idx] = ndc_z;
         }
     }
@@ -2655,7 +2659,7 @@ impl Band<'_> {
                 col[2] * alpha + dst[2] * (1.0 - alpha),
                 alpha + dst[3] * (1.0 - alpha),
             ];
-            if depth.writes(alpha) {
+            if depth.writes() {
                 self.depth[idx] = pz;
             }
         }

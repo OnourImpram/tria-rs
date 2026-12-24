@@ -623,6 +623,18 @@ impl Prepared {
                         opaque_groups[*g].1.push((rec, mat_gpu));
                     }
                 }
+                Topology::LineList | Topology::PointList if draw.material.alpha_blended() => {
+                    // Standard raw BLEND uses the same stable center order as
+                    // transparent triangles and styled primitives. It never
+                    // needs the MASK alternate vertex stream.
+                    blended.push(Blended {
+                        distance,
+                        key,
+                        record: rec,
+                        material: mat_gpu,
+                        flat: None,
+                    });
+                }
                 Topology::LineList => {
                     let mut rec = rec;
                     if draw.material.alpha_cutoff.is_some()
@@ -2027,6 +2039,140 @@ mod tests {
                 assert_ne!(raw[0].1, raw[1].1);
                 assert_eq!(raw[0].1, tri[0].1);
             }
+        }
+    }
+
+    #[test]
+    fn raw_blend_joins_stable_transparent_order_without_mask_markers() {
+        use tria_geometry::{MeshData, Vertex};
+        use tria_render::LineStyle;
+        use tria_scene::{Node, Scene};
+
+        let vertex = |x| Vertex {
+            position: Vec3::new(x, 0., 0.),
+            normal: Vec3::Z,
+            uv: [0.; 2],
+        };
+        let line = Arc::new(
+            MeshData::from_lines(vec![vertex(-0.125), vertex(0.125)], vec![0, 1])
+                .unwrap()
+                .with_colors(vec![[1., 1., 1., 0.2], [1., 1., 1., 0.8]])
+                .unwrap(),
+        );
+        let point = Arc::new(MeshData::from_points(vec![vertex(0.)], vec![0]).unwrap());
+        let tri = Arc::new(MeshData::plane(0.25, 0.25).unwrap());
+        let opaque = Arc::new(Material::default());
+        let blend = Arc::new(Material {
+            blend: true,
+            base_color: [1., 1., 1., 0.5],
+            ..Default::default()
+        });
+        let styled = Arc::new(Material {
+            line: Some(LineStyle {
+                width: 8.,
+                ..Default::default()
+            }),
+            ..(*blend).clone()
+        });
+        let mask = Arc::new(Material {
+            alpha_cutoff: Some(0.),
+            ..Default::default()
+        });
+        let optical = Arc::new(Material {
+            transmission: 0.5,
+            ..Default::default()
+        });
+
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z * 3.);
+        let mut scene = Scene::new();
+        let mut draw = |mesh: &Arc<MeshData>, mat: &Arc<Material>, z| {
+            Draw::new(
+                scene.add_root(Node::new("raw blend order")).unwrap(),
+                mesh.clone(),
+                mat.clone(),
+                Mat4::from_translation(Vec3::Z * z),
+            )
+            .unwrap()
+        };
+        // Deliberately interleave different topologies. At z=.4 the three
+        // equal distances keep their original input order.
+        frame.draws.push(draw(&point, &blend, 0.8));
+        frame
+            .draws
+            .push(draw(&line, &blend, 0.2).with_selected(true));
+        frame
+            .draws
+            .push(draw(&tri, &blend, 0.4).with_selected(true));
+        frame.draws.push(draw(&point, &blend, 0.4));
+        frame.draws.push(draw(&line, &blend, 0.4));
+        frame.draws.push(draw(&line, &styled, 0.5));
+        frame.draws.push(draw(&line, &opaque, 0.1));
+        frame.draws.push(draw(&line, &mask, 0.3));
+        // Optical transmission alone is intentionally not raw alpha BLEND.
+        frame.draws.push(draw(&line, &optical, 0.6));
+        frame.draws.push(draw(&point, &opaque, 0.1));
+        frame.draws.push(draw(&point, &mask, 0.3));
+
+        for full_tier in [true, false] {
+            let prepared = Prepared::new(&frame, 0, 64, 64, true, full_tier, false).unwrap();
+            let mut sorted = Vec::new();
+            for batch in prepared.batches.iter().filter(|b| b.transparent) {
+                if batch.flat {
+                    sorted.push((batch.key.topology, true, None));
+                    continue;
+                }
+                assert_eq!(batch.range.end - batch.range.start, 1);
+                let record = &prepared.draw_records[batch.range.start as usize];
+                let material = &prepared.materials[record.meta[0] as usize];
+                assert_eq!(record.morph_meta[3], 0);
+                assert_eq!(material.flags[3], 0);
+                assert_eq!(material.emissive_cutoff[3], -1.);
+                sorted.push((batch.key.topology, false, Some(record.model[3][2])));
+            }
+            assert_eq!(
+                sorted,
+                [
+                    (Topology::LineList, false, Some(0.2)),
+                    (Topology::TriangleList, false, Some(0.4)),
+                    (Topology::PointList, false, Some(0.4)),
+                    (Topology::LineList, false, Some(0.4)),
+                    (Topology::LineList, true, None),
+                    (Topology::PointList, false, Some(0.8)),
+                ]
+            );
+            let rows = |batches: &[Batch]| {
+                batches
+                    .iter()
+                    .flat_map(|batch| {
+                        assert!(!batch.transparent);
+                        batch.range.clone()
+                    })
+                    .map(|index| {
+                        let record = &prepared.draw_records[index as usize];
+                        let material = &prepared.materials[record.meta[0] as usize];
+                        (
+                            record.model[3][2],
+                            material.flags[3],
+                            record.morph_meta[3],
+                            material.emissive_cutoff[3],
+                        )
+                    })
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(
+                rows(&prepared.line_batches),
+                [(0.1, 0, 0, 0.), (0.3, 2, 1, 0.), (0.6, 0, 0, -2.)]
+            );
+            assert_eq!(
+                rows(&prepared.point_batches),
+                [(0.1, 0, 0, 0.), (0.3, 3, 0, 0.)]
+            );
+            // Raw selected lines are not outlined; the ordinary selected
+            // triangle retains its original record and blend material.
+            assert_eq!(prepared.selected_batches.len(), 1);
+            assert_eq!(rows(&prepared.selected_batches), [(0.4, 0, 0, -1.)]);
+            assert!(prepared.caster_batches.is_empty());
+            assert_eq!(prepared.stats.instances, 11);
         }
     }
 

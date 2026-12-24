@@ -1,0 +1,763 @@
+{
+  "scope": "Offline reclassification only of exact original archived logs, not new runtime or original CI success. Original job failed at classifier inventory due wrong enum labels. Four label-only classifier lines corrected to exact Rust Debug variants; all numerical/control/adapter/exit assertions unchanged. Original CPU result identical; GPU now independently guard-valid. Three altered-log negative controls remain inconclusive.",
+  "run": 51632110293,
+  "job": 159593707315,
+  "artifact": 17785654100,
+  "helper": "81cbc1f226e1f9620c17a1ba4c3b3e6bda5bd38d",
+  "source": "f242ff0a7a1c487530d9094f9f314eb1a79109ea",
+  "sourceTree": "158e69c5e73ee90f8d48a919afed8b545c47b503",
+  "archiveSha256": "7b74ba89fcfe4498c03d1f5763ec7492f49d5bcffaa78daee2cc5a15024d9bd1",
+  "archiveBytes": 10979,
+  "members": 16,
+  "manifestRows": 15,
+  "manifestSha256": "d24f6ee687f4fcc33c89c1fe42c64ae75035ad63b9993693f623b66c5a9920b7",
+  "fixtureSha256": "e8600bbaf7c94e8e55b779c4507c3e5d8fe93a63169c772c690a27197a72c6f8",
+  "originalClassifierSha256": "9f7867a1d44e17f4be6a3f3155c7255b7cd6c21ed784033ea2bc91e1f9d9e2d4",
+  "correctedClassifierSha256": "f6f49eacb13cd723c40de82fb3381d41a3e86dd650bfc24d4db75cf7eba12642",
+  "originalClassifyExit": 1,
+  "correctedClassifyExit": 0,
+  "originalClassificationSha256": "02ce2ae68590e1ec5ca5c99cd3110654f87e9b4f137b0830d63f560831076d2a",
+  "rawCpuLogSha256": "5252651934f50fef01f5e1e931bada062f9bb81e1b6250ed4c1357afb1f08055",
+  "rawGpuLogSha256": "f9177934218706b359812a27f60962b4316034d0b37d0d2d8668a5a5231a049b",
+  "original": {
+    "cpu": {
+      "status": "confirmed_guarded_red",
+      "exit": 101,
+      "controls": [
+        [
+          "CPU",
+          "Line",
+          "49",
+          "49"
+        ],
+        [
+          "CPU",
+          "Point",
+          "1",
+          "1"
+        ]
+      ],
+      "depth": [
+        [
+          "CPU",
+          "Line",
+          "00000000",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "CPU",
+          "Line",
+          "3f000000",
+          "49",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "CPU",
+          "Line",
+          "3f7fbe77",
+          "49",
+          "38",
+          "38",
+          "38",
+          "38"
+        ],
+        [
+          "CPU",
+          "Line",
+          "3f800000",
+          "49",
+          "49",
+          "49",
+          "49",
+          "49"
+        ],
+        [
+          "CPU",
+          "Point",
+          "00000000",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "CPU",
+          "Point",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "CPU",
+          "Point",
+          "3f7fbe77",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        [
+          "CPU",
+          "Point",
+          "3f800000",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ]
+      ],
+      "order": [
+        [
+          "CPU",
+          "Line",
+          "true",
+          "0",
+          "0",
+          "0",
+          "0",
+          "188, 0, 137, 255",
+          "188, 0, 137, 255"
+        ],
+        [
+          "CPU",
+          "Line",
+          "false",
+          "0",
+          "0",
+          "0",
+          "0",
+          "188, 0, 137, 255",
+          "188, 0, 137, 255"
+        ],
+        [
+          "CPU",
+          "Point",
+          "true",
+          "0",
+          "0",
+          "0",
+          "0",
+          "188, 0, 137, 255",
+          "188, 0, 137, 255"
+        ],
+        [
+          "CPU",
+          "Point",
+          "false",
+          "0",
+          "0",
+          "0",
+          "0",
+          "188, 0, 137, 255",
+          "188, 0, 137, 255"
+        ]
+      ],
+      "adapters": []
+    },
+    "gpu": {
+      "status": "inconclusive",
+      "reason": "control inventory"
+    }
+  },
+  "corrected": {
+    "cpu": {
+      "status": "confirmed_guarded_red",
+      "exit": 101,
+      "controls": [
+        [
+          "CPU",
+          "Line",
+          "49",
+          "49"
+        ],
+        [
+          "CPU",
+          "Point",
+          "1",
+          "1"
+        ]
+      ],
+      "depth": [
+        [
+          "CPU",
+          "Line",
+          "00000000",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "CPU",
+          "Line",
+          "3f000000",
+          "49",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "CPU",
+          "Line",
+          "3f7fbe77",
+          "49",
+          "38",
+          "38",
+          "38",
+          "38"
+        ],
+        [
+          "CPU",
+          "Line",
+          "3f800000",
+          "49",
+          "49",
+          "49",
+          "49",
+          "49"
+        ],
+        [
+          "CPU",
+          "Point",
+          "00000000",
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "CPU",
+          "Point",
+          "3f000000",
+          "1",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        [
+          "CPU",
+          "Point",
+          "3f7fbe77",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ],
+        [
+          "CPU",
+          "Point",
+          "3f800000",
+          "1",
+          "1",
+          "1",
+          "1",
+          "1"
+        ]
+      ],
+      "order": [
+        [
+          "CPU",
+          "Line",
+          "true",
+          "0",
+          "0",
+          "0",
+          "0",
+          "188, 0, 137, 255",
+          "188, 0, 137, 255"
+        ],
+        [
+          "CPU",
+          "Line",
+          "false",
+          "0",
+          "0",
+          "0",
+          "0",
+          "188, 0, 137, 255",
+          "188, 0, 137, 255"
+        ],
+        [
+          "CPU",
+          "Point",
+          "true",
+          "0",
+          "0",
+          "0",
+          "0",
+          "188, 0, 137, 255",
+          "188, 0, 137, 255"
+        ],
+        [
+          "CPU",
+          "Point",
+          "false",
+          "0",
+          "0",
+          "0",
+          "0",
+          "188, 0, 137, 255",
+          "188, 0, 137, 255"
+        ]
+      ],
+      "adapters": []
+    },
+    "gpu": {
+      "status": "confirmed_guarded_red",
+      "exit": 101,
+      "controls": [
+        [
+          "GPU WebGpuFull samples=1",
+          "Line",
+          "48",
+          "48"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "Point",
+          "1",
+          "1"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "Line",
+          "49",
+          "49"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "Point",
+          "1",
+          "1"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "Line",
+          "48",
+          "48"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "Point",
+          "1",
+          "1"
+        ]
+      ],
+      "depth": [
+        [
+          "GPU WebGpuFull samples=1",
+          "Line",
+          "00000000",
+          "0",
+          "48",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "Line",
+          "3f000000",
+          "48",
+          "48",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "Line",
+          "3f7fbe77",
+          "48",
+          "48",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "Line",
+          "3f800000",
+          "48",
+          "48",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "Point",
+          "00000000",
+          "0",
+          "1",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "Point",
+          "3f000000",
+          "1",
+          "1",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "Point",
+          "3f7fbe77",
+          "1",
+          "1",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "Point",
+          "3f800000",
+          "1",
+          "1",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "Line",
+          "00000000",
+          "0",
+          "49",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "Line",
+          "3f000000",
+          "49",
+          "49",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "Line",
+          "3f7fbe77",
+          "49",
+          "49",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "Line",
+          "3f800000",
+          "49",
+          "49",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "Point",
+          "00000000",
+          "0",
+          "1",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "Point",
+          "3f000000",
+          "1",
+          "1",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "Point",
+          "3f7fbe77",
+          "1",
+          "1",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "Point",
+          "3f800000",
+          "1",
+          "1",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "Line",
+          "00000000",
+          "0",
+          "48",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "Line",
+          "3f000000",
+          "48",
+          "48",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "Line",
+          "3f7fbe77",
+          "48",
+          "48",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "Line",
+          "3f800000",
+          "48",
+          "48",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "Point",
+          "00000000",
+          "0",
+          "1",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "Point",
+          "3f000000",
+          "1",
+          "1",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "Point",
+          "3f7fbe77",
+          "1",
+          "1",
+          "na",
+          "na",
+          "na"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "Point",
+          "3f800000",
+          "1",
+          "1",
+          "na",
+          "na",
+          "na"
+        ]
+      ],
+      "order": [
+        [
+          "GPU WebGpuFull samples=1",
+          "Line",
+          "true",
+          "48",
+          "48",
+          "na",
+          "na",
+          "187, 0, 0, 255",
+          "187, 0, 137, 255"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "Line",
+          "false",
+          "0",
+          "0",
+          "na",
+          "na",
+          "187, 0, 137, 255",
+          "187, 0, 137, 255"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "Point",
+          "true",
+          "1",
+          "1",
+          "na",
+          "na",
+          "187, 0, 0, 255",
+          "187, 0, 137, 255"
+        ],
+        [
+          "GPU WebGpuFull samples=1",
+          "Point",
+          "false",
+          "0",
+          "0",
+          "na",
+          "na",
+          "187, 0, 137, 255",
+          "187, 0, 137, 255"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "Line",
+          "true",
+          "49",
+          "49",
+          "na",
+          "na",
+          "187, 0, 0, 255",
+          "187, 0, 137, 255"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "Line",
+          "false",
+          "0",
+          "0",
+          "na",
+          "na",
+          "187, 0, 137, 255",
+          "187, 0, 137, 255"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "Point",
+          "true",
+          "1",
+          "1",
+          "na",
+          "na",
+          "187, 0, 0, 255",
+          "187, 0, 137, 255"
+        ],
+        [
+          "GPU WebGpuFull samples=4",
+          "Point",
+          "false",
+          "0",
+          "0",
+          "na",
+          "na",
+          "187, 0, 137, 255",
+          "187, 0, 137, 255"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "Line",
+          "true",
+          "48",
+          "48",
+          "na",
+          "na",
+          "187, 0, 0, 255",
+          "187, 0, 137, 255"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "Line",
+          "false",
+          "0",
+          "0",
+          "na",
+          "na",
+          "187, 0, 137, 255",
+          "187, 0, 137, 255"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "Point",
+          "true",
+          "1",
+          "1",
+          "na",
+          "na",
+          "187, 0, 0, 255",
+          "187, 0, 137, 255"
+        ],
+        [
+          "GPU WebGl2Downlevel samples=1",
+          "Point",
+          "false",
+          "0",
+          "0",
+          "na",
+          "na",
+          "187, 0, 137, 255",
+          "187, 0, 137, 255"
+        ]
+      ],
+      "adapters": [
+        [
+          "WebGpuFull",
+          "1",
+          "Rgba16Float",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGpuFull",
+          "4",
+          "Rgba16Float",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ],
+        [
+          "WebGl2Downlevel",
+          "1",
+          "Rgba16Float",
+          "AdapterInfo { name: \"llvmpipe (LLVM 20.1.2, 256 bits)\", vendor: 65541, device: 0, device_type: Cpu, driver: \"llvmpipe\", driver_info: \"Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)\", backend: Vulkan }"
+        ]
+      ]
+    }
+  },
+  "negativeControls": 3
+}

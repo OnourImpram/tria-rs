@@ -1,0 +1,95 @@
+{
+  "archive_sha256": "42ae5dec0bc7c366876439f9b342f392d20ef20a7bbe2b9d767fe8c3a33ce34c",
+  "original_receipt_sha256": "1cf9822baded6ed1d4e613dce91e4ae546e6ddbd3e79204ea53c7daffb1b1f68",
+  "unit_log_sha256": "7bcdffd9026b5393f9f3000126afe3cb4be23d95b87ca3516ad526f14a6afca9",
+  "exact_original_replay": {
+    "rc": 1,
+    "stdout": "",
+    "stderr": "Traceback (most recent call last):\n  File \"<stdin>\", line 29, in <module>\nAssertionError: {'raw_blend_joins_stable_transparent_order_without_mask_markers': True, 'raw_mask_line_buffer_runs_preserve_original_group_order': True, 'shared_material_rows_are_exact_and_first_seen_for_every_draw_pass': True, 'styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback': True, 'wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets': False}\n",
+    "receipt": {
+      "tested_source": "4743960fada29e8bcc932903507870f4d7ba1c3b",
+      "source_tree": "9beea282bb8c208e88efbe6f6e5447ffccb032bd",
+      "rc": {
+        "unit": 0,
+        "clippy-render": 0,
+        "clippy-gpu": 0,
+        "fmt-core": 0,
+        "fmt-gpu": 0
+      },
+      "regular_lib_and_shader_test_counts": [
+        [
+          "42",
+          "0",
+          "15"
+        ],
+        [
+          "6",
+          "0",
+          "0"
+        ]
+      ],
+      "named_passes": {
+        "raw_blend_joins_stable_transparent_order_without_mask_markers": true,
+        "raw_mask_line_buffer_runs_preserve_original_group_order": true,
+        "shared_material_rows_are_exact_and_first_seen_for_every_draw_pass": true,
+        "styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback": true,
+        "wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets": false
+      },
+      "scope": "follow-up regular GPU library unit/Naga GLSL source tests and strict lint/format only; original actual renderer controls belong to d163b4f; no actual adapter runtime in this follow-up"
+    },
+    "receipt_sha256": "1cf9822baded6ed1d4e613dce91e4ae546e6ddbd3e79204ea53c7daffb1b1f68",
+    "exact_original_receipt": true
+  },
+  "corrected_offline_replay": {
+    "rc": 0,
+    "stdout": "R32_UNIT_FORMAT_CLIPPY_GREEN regular_lib=42 ignored_adapter=15 shader=6\n",
+    "stderr": "",
+    "receipt": {
+      "tested_source": "4743960fada29e8bcc932903507870f4d7ba1c3b",
+      "source_tree": "9beea282bb8c208e88efbe6f6e5447ffccb032bd",
+      "rc": {
+        "unit": 0,
+        "clippy-render": 0,
+        "clippy-gpu": 0,
+        "fmt-core": 0,
+        "fmt-gpu": 0
+      },
+      "regular_lib_and_shader_test_counts": [
+        [
+          "42",
+          "0",
+          "15"
+        ],
+        [
+          "6",
+          "0",
+          "0"
+        ]
+      ],
+      "named_passes": {
+        "raw_blend_joins_stable_transparent_order_without_mask_markers": true,
+        "raw_mask_line_buffer_runs_preserve_original_group_order": true,
+        "shared_material_rows_are_exact_and_first_seen_for_every_draw_pass": true,
+        "styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback": true,
+        "wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets": true
+      },
+      "scope": "follow-up regular GPU library unit/Naga GLSL source tests and strict lint/format only; original actual renderer controls belong to d163b4f; no actual adapter runtime in this follow-up"
+    },
+    "receipt_sha256": "b91568d66cd3eb740e562a5d07ee7054451d44e7c5ca15d06eb4ecc4d6b65160",
+    "exact_original_receipt": false
+  },
+  "parser_only_negative_controls": {
+    "missing_terminal_ok": 1,
+    "missing_shader_row": 1,
+    "duplicate_shader_row": 1,
+    "storage_budget_violation": 1,
+    "ubo_budget_violation": 1,
+    "texture_budget_violation": 1,
+    "not_run": 1
+  },
+  "diff": "--- unit-format-original-classifier.py\n+++ unit-format-multiline-classifier.py\n@@ -16,11 +16,36 @@\n     \"styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback\",\n     \"wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets\",\n )\n+# Special handling only for the one named test whose nocapture stdout spans lines.\n+# Expected names and budgets are from the exact tested wave0_webgl2_spike.rs cases.\n+def named_pass(n, text):\n+    if n+\" ... ok\" in text:\n+        return True\n+    if n!=\"wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets\":\n+        return False\n+    prefix=\"test \"+n+\" ... \"\n+    if text.count(prefix)!=1:\n+        return False\n+    rest=text.split(prefix,1)[1].splitlines()\n+    expected=[\"pbr_tier1::vs_main\",\"pbr_tier1::fs_main\",\"pbr_tier1::fs_selection\",\"pbr_tier1::fs_primitive\",\"csm_tier1::vs_csm_depth\",\"csm_tier1::fs_csm_depth\",\"post_tier1::vs_fullscreen\",\"post_tier1::fs_bloom_downsample\",\"post_tier1::fs_bloom_upsample\",\"post_tier1::fs_ssao_blur\",\"post_tier1::fs_main\",\"post_tier1::fs_fxaa\",\"particles_v4::vs_main\",\"particles_v4::fs_main\",\"gaussian_splat_v5::vs_splat\",\"gaussian_splat_v5::fs_splat\",\"primitives::vs_debug_line\",\"primitives::fs_debug_line\",\"primitives::vs_custom\"]\n+    if len(rest)<len(expected)+1 or rest[len(expected)]!=\"ok\":\n+        return False\n+    rows=[]\n+    for line in rest[:len(expected)]:\n+        m=re.fullmatch(r\"\\[TIER1 ES300 OK\\] ([A-Za-z0-9_]+::[A-Za-z0-9_]+) \\(ubos=(\\d+), tex=(\\d+), storage=(\\d+), glsl=(\\d+) B\\)\",line)\n+        if m is None:\n+            return False\n+        label,u,t,s,g=m.groups()\n+        if int(u)>11 or int(t)>16 or int(s)!=0 or int(g)<=0:\n+            return False\n+        rows.append(label)\n+    return rows==expected and text.count(\"[TIER1 ES300 OK]\")==len(expected)\n+\n receipt={\n     \"tested_source\":\"4743960fada29e8bcc932903507870f4d7ba1c3b\",\n     \"source_tree\":\"9beea282bb8c208e88efbe6f6e5447ffccb032bd\",\n     \"rc\":rc,\"regular_lib_and_shader_test_counts\":result,\n-    \"named_passes\":{n:(n+\" ... ok\" in log) for n in required},\n+    \"named_passes\":{n:named_pass(n,log) for n in required},\n     \"scope\":\"follow-up regular GPU library unit/Naga GLSL source tests and strict lint/format only; original actual renderer controls belong to d163b4f; no actual adapter runtime in this follow-up\"\n }\n (root/\"receipt.json\").write_text(json.dumps(receipt,indent=2)+\"\\n\")\n",
+  "actual_runtime_rerun": false,
+  "source_change": false,
+  "workflow_original_conclusion": "failure",
+  "scope": "offline parser-only reclassification from exact immutable original archive; no GPU adapter execution"
+}

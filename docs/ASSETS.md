@@ -54,9 +54,14 @@ For applications that acquire dependencies asynchronously, first call
 It shares the importer's source/metadata budgets and required-extension check, and returns
 unique external URI strings in first-occurrence order (buffers, then images), with no
 URI normalization or network access. Every declared external buffer contributes to the
-logical byte lower bound even if its URI is repeated. Embedded resources are not listed or
-decoded. This metadata preflight is not full validation; actual resource lengths, accessors
-and other import limits are still checked on load, and image decoding has separate limits.
+logical byte lower bound even if its URI is repeated. A GLB's embedded BIN buffer also
+contributes its declared length; its index, length and zero padding are checked. Embedded
+resources are not listed or decoded, and URI-less meshopt fallback placeholders are skipped
+as in the importer. This metadata preflight is not full validation; actual resource lengths,
+accessors and other import limits are still checked on load, and image decoding has separate
+limits. The asset-enabled Web SDK's asynchronous `models.load(url)` uses this preflight for
+both JSON glTF and GLB, including files with a mixture of embedded and external resources.
+Direct synchronous `models.loadGlb(bytes)` remains a standalone import without a resolver.
 
 `asset.instantiate()` chooses the default glTF scene, then the first scene. When the source
 declares no scenes, it uses the roots of the node forest. A file with geometry but no nodes

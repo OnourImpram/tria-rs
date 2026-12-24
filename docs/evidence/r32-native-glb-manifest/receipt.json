@@ -1,0 +1,112 @@
+{
+  "status": "Original scoped native workflow failed formatting only; behavior and strict Clippy passed. Exact whitespace-only correction is not yet independently rerun. No Web execution or renderer claim.",
+  "source": {
+    "helper": "7538ff1964196c76d7fa86a3a6f387287053ad3c",
+    "source": "bff17ce4465ec1219f63e9d04dab44cdb6603e70",
+    "tree": "8e818a742762c7227bb7185a3faac7e35dc25b47",
+    "run_id": "51633302336",
+    "run_attempt": "1"
+  },
+  "run": {
+    "id": 51633302336,
+    "job": 159597697172,
+    "conclusion": "failure",
+    "artifactId": 17786923426,
+    "toolchain": "rustc 1.101.0 / Cargo 1.101.0 / Clippy 0.1.101 / rustfmt 1.12.0-stable, Ubuntu 24.04 x86_64"
+  },
+  "artifact": {
+    "bytes": 21203,
+    "sha256": "7a34fd8e3e1e9b8e60b1bc7c538496d257d7d748a47547b1cc2648f8db9719a9",
+    "gitBlob": "b76186429b42f9b99b52fe434f070c2690fc3e67",
+    "zipCrcPassed": true,
+    "uniqueMembers": 20,
+    "memberHashes": {
+      "clippy-all-features.log": "d3d14a2dec6a2a7671daa60af3f207a787ad5b159bcde239d59267e6aeaa8506",
+      "clippy-default.log": "8d4ec9fd8fc51a5043fba53c2295091f6edab7ac854f950130c24c0896666874",
+      "clippy-no-default.log": "9c7203c5775d35e8aa0b35b78238a52cb86c830ae8904583b7ebd3751215b601",
+      "commands.tsv": "bf4e1406b4b5bf9fccad3d76be044e66d93e00a793fd24ec129a484b837f45a4",
+      "fmt-assets.log": "b7fed0fd013b509df6b7c20e581549208e873c7bd99fc32c230d54c75a3b35bc",
+      "fmt-wasm-source.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "manifest-all-features.log": "cf49a181d3c41cf39d2d1f1ef39c438df7862ac18991d86fa2d67209b5f01810",
+      "manifest-default.log": "a731cd1fd91f23dd70341f85af2e82ebfe1f15ee9107ea698119cb29dd5a41bf",
+      "manifest-no-default.log": "6235b2d6a3ba9886a41828d7a8eea115c7f9e6174791fcba4a842db7a4f81c5e",
+      "manifest-witness.tsv": "987c9d63f16066f58afcbd7ab1a7defeede19701b0d3ce777b773b288f7c5716",
+      "source-clean.log": "0e203b3f0c8bb7337becd77db26edfb4d89a27d6fed0afc1d590a018efcc3f16",
+      "source-files.sha256": "03d00794e5d7fbc8f9e37df313e512666721b10a96523c1d53f3f5c40acb0c2e",
+      "source-receipt.json": "31aaee4160c7610709adf445a3600fe8e88a5f1094b26bb2d6765a06f5700659",
+      "source-setup.log": "392b5ce5314564247e905fc9b3630d7d363962899dba0b38330a4f9ba9411706",
+      "status.tsv": "6603465f79b60d84019e9f202b7f108c68ac4f5b48304b72124b7864e5d0e231",
+      "suite-all-features.log": "64ad4ac59810c303e0c438f7371a261a21ef0418b9081333d98a837592186de3",
+      "suite-default.log": "0f4023ba5fd56a4fe6c05ec97811c085cbf82d3f85da09c5ffea2f601987a32b",
+      "suite-no-default.log": "b48807f01ea416aa62bdd3e80946081ff495fa3998a8e5ad9be02c298df9bee3",
+      "suite-witness.tsv": "89a7d0f61a01585e3504f37b36f017c0a0f06531dab3c9a10ecb12dcef6eb22b"
+    }
+  },
+  "actual": {
+    "status": "gate\tcommand_exit\tlog_exit\nfmt-assets\t1\t0\nfmt-wasm-source\t0\t0\nmanifest-default\t0\t0\nnamed-witness-default\t0\t0\nsuite-default\t0\t0\nsuite-witness-default\t0\t0\nclippy-default\t0\t0\nmanifest-no-default\t0\t0\nnamed-witness-no-default\t0\t0\nsuite-no-default\t0\t0\nsuite-witness-no-default\t0\t0\nclippy-no-default\t0\t0\nmanifest-all-features\t0\t0\nnamed-witness-all-features\t0\t0\nsuite-all-features\t0\t0\nsuite-witness-all-features\t0\t0\nclippy-all-features\t0\t0\nsource-clean\t0\t0\n",
+    "manifestWitness": "feature\ttest\tobserved_ok\ndefault\tglb_logical_lower_bound_includes_bin_and_repeated_declarations\t1\ndefault\tglb_bin_validation_checks_short_long_nonzero_and_missing_padding\t1\ndefault\tglb_without_bin_external_buffers_work_and_nonfirst_embedded_buffer_rejects\t1\ndefault\tglb_meshopt_fallback_placeholder_is_not_charged_as_bin\t1\ndefault\trequired_extension_rejection_precedes_bin_checks_and_json_metadata_stays_deferred\t1\nno-default\tglb_logical_lower_bound_includes_bin_and_repeated_declarations\t1\nno-default\tglb_bin_validation_checks_short_long_nonzero_and_missing_padding\t1\nno-default\tglb_without_bin_external_buffers_work_and_nonfirst_embedded_buffer_rejects\t1\nno-default\tglb_meshopt_fallback_placeholder_is_not_charged_as_bin\t1\nno-default\trequired_extension_rejection_precedes_bin_checks_and_json_metadata_stays_deferred\t1\nall-features\tglb_logical_lower_bound_includes_bin_and_repeated_declarations\t1\nall-features\tglb_bin_validation_checks_short_long_nonzero_and_missing_padding\t1\nall-features\tglb_without_bin_external_buffers_work_and_nonfirst_embedded_buffer_rejects\t1\nall-features\tglb_meshopt_fallback_placeholder_is_not_charged_as_bin\t1\nall-features\trequired_extension_rejection_precedes_bin_checks_and_json_metadata_stays_deferred\t1\n",
+    "suiteWitness": "feature\tprevious_r31_passed\texpected_r32_passed\tobserved_passed\ndefault\t79\t84\t84\nno-default\t73\t78\t78\nall-features\t88\t93\t93\n",
+    "fmtDiff": "Diff in /home/runner/work/tria-rs/tria-rs/crates/tria-assets/src/gltf/mod.rs:325:\n     remaining: &mut usize,\n ) -> Result<&'a [u8]> {\n     let bytes = bin.ok_or(AssetError::Invalid(\"missing GLB BIN chunk\"))?;\n-    if index != 0\n-        || bytes.len() < n\n-        || bytes.len() - n > 3\n-        || bytes[n..].iter().any(|&x| x != 0)\n-    {\n+    if index != 0 || bytes.len() < n || bytes.len() - n > 3 || bytes[n..].iter().any(|&x| x != 0) {\n         return Err(AssetError::Invalid(\"GLB buffer index, length or padding\"));\n     }\n     charge(remaining, n, \"GLB buffer bytes\")?;\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-assets/tests/r32_glb_dependency_manifest.rs:92:\n         ]\n     });\n     assert_eq!(\n-        inspect_gltf_dependencies(&glb(&overflow, Some(&[0; 4])), limits(usize::MAX))\n-            .unwrap_err(),\n+        inspect_gltf_dependencies(&glb(&overflow, Some(&[0; 4])), limits(usize::MAX)).unwrap_err(),\n         AssetError::Limit(\"external buffer bytes\")\n     );\n }\nDiff in /home/runner/work/tria-rs/tria-rs/crates/tria-assets/tests/r32_glb_dependency_manifest.rs:181:\n         expected\n     );\n     assert_eq!(\n-        load_gltf_with(&misordered, Limits::default(), |_| Some(&[0_u8; 4][..]))\n-            .unwrap_err(),\n+        load_gltf_with(&misordered, Limits::default(), |_| Some(&[0_u8; 4][..])).unwrap_err(),\n         expected\n     );\n }\n",
+    "sourceFilesSha256": "40d23f0908e022d88821d94be07b4c805246f71b4358eb57933e17b0f456fe98  Cargo.toml\nb20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90  Cargo.lock\n84ff5e330690bfdb937c84a9fca5010abaf489ff381ff8adb3ce1d957fa672de  rust-toolchain.toml\n4352bb515c8107e0583ea0bf32d3afa5207187ef306bc1e887938271579144ff  crates/tria-assets/src/gltf/mod.rs\n1e1ef42964e7253c5b180d63c1d9622db6af9e55bb6ace773f32f6cf6e9df188  crates/tria-assets/src/gltf/raw.rs\n613acde62d2bb69726952e9d7914f76aaeb00839434b31bfe161e1584922a8af  crates/tria-assets/src/gltf/material.rs\n1c4f0d024d1f24990f7b692572debd48a8de107f53df4051ea2639172a4a7d86  crates/tria-assets/src/lib.rs\n733d987fee3f0eb55e944afeb8dbb85f791458efded469025343574686057ada  crates/tria-assets/tests/r31_gltf_dependency_manifest.rs\n23a0b94a393c58dd805548983b67de0dca81332360a0ec49c54006825af42829  crates/tria-assets/tests/r32_glb_dependency_manifest.rs\n3bfed8a70dce19c0edc69c9acf572a4619a9d2476d617e3a2983dc4f914a0361  crates/tria-wasm/src/models.rs\nb4c63c83683244edad96f299f5715a5ac22162592abe8cdc06513d2b60e0fb5c  packages/tria-web/src/models.ts\n641f013575611da778cd0e90ab0849cef3184baf3da73e880e9fbb002cf2e395  packages/tria-web/test/r32-glb-external-sidecars.test.mjs\n89d9fd8c72c113e4937247cb77478f1bc02c372b670e56d85fbd8cab36c750fe  packages/tria-web/test/r32-glb-manifest-abi.test.mjs\ndd0b732949d54b242e95d8b9ea2508224713ca8cb165d09f589313e406361f79  docs/ASSETS.md\nd8b39944d33771956ac97283a89034a139591f0e27278cfd85436e66d7b60ffd  packages/tria-web/README.md\n",
+    "sourcePathDigestsAllEightVerified": true
+  },
+  "correction": {
+    "commit": "cea42595e0f1367ea542dadc91500f905b91f27a",
+    "tree": "f07e84056095b370de71db81e02cdf17cdaae18b",
+    "parent": "bff17ce4465ec1219f63e9d04dab44cdb6603e70",
+    "files": [
+      {
+        "path": "crates/tria-assets/src/gltf/mod.rs",
+        "mode": "100644",
+        "prior": {
+          "bytes": 20349,
+          "gitBlob": "a3c64d787cf55e2b7da7d09939ac6deb7823c7de",
+          "sha256": "4352bb515c8107e0583ea0bf32d3afa5207187ef306bc1e887938271579144ff"
+        },
+        "bytes": 20321,
+        "gitBlob": "34750306e954d47f940f754f939cc622c495f63c",
+        "sha256": "d5489ba638ef1de2d9f4dc697f7c97a4f89c1af22f831ee498ebf9fab77d8df8"
+      },
+      {
+        "path": "crates/tria-assets/tests/r32_glb_dependency_manifest.rs",
+        "mode": "100644",
+        "prior": {
+          "bytes": 8903,
+          "gitBlob": "c824827906fb544b870f24788d49cb6b7d9d7af9",
+          "sha256": "23a0b94a393c58dd805548983b67de0dca81332360a0ec49c54006825af42829"
+        },
+        "bytes": 8877,
+        "gitBlob": "be90f136578d23c4d8219c4b9685b14eb2bccb09",
+        "sha256": "a3292a8f0dbeff1735a22417c4b3a4ca8ddd167cf5ec0f38b3f1f7f69a988faa"
+      }
+    ],
+    "compare": [
+      {
+        "filename": "crates/tria-assets/src/gltf/mod.rs",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 5,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "crates/tria-assets/tests/r32_glb_dependency_manifest.rs",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 4,
+        "changes": 6,
+        "previous_filename": null
+      }
+    ],
+    "sourceExactRefetch": true,
+    "onlyWhitespaceChanged": true
+  },
+  "priorWebBaseline": {
+    "run": 51632110293,
+    "job": 159593706823,
+    "artifactId": 17786893300,
+    "archiveSha256": "85c342b940105657987d74cc4ed3042a794da875406c49c3efee5051865127da",
+    "scope": "2 controls passed, 5 desired GLB external cases failed from specific underlying MissingResource; guarded baseline, not implementation failure",
+    "archiveNotDuplicated": true
+  }
+}

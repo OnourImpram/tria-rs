@@ -139,9 +139,10 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `exportSceneJson`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
-- `engine.models.load(url)` resolves relative glTF buffers and images next to the final
-  document URL after any HTTP redirects; the default model name still comes from the
-  original request. Normal browser fetch/CORS rules apply. In contrast, `loadGltf` passes
+- `engine.models.load(url)` resolves relative buffers and images for JSON glTF and GLB next
+  to the final document URL after any HTTP redirects, including a GLB with both embedded and
+  external resources. The default model name still comes from the original request. Normal
+  browser fetch/CORS rules apply. In contrast, `loadGltf` passes
   exact source URI strings to your supplied resolver.
   Both model methods accept separate trailing transport options, without changing placement:
 
@@ -165,8 +166,10 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   to WASM. These are transport/input budgets, not total process memory or
   native retained/decoded resource budgets. The native
   importer applies its own independent limits even to repeated logical
-  references, decoded buffers and textures. Direct synchronous `loadGlb` also
-  checks the native 64 MiB source cap before copying bytes to WASM.
+  references, the declared GLB BIN length, decoded buffers and textures. Direct synchronous
+  `loadGlb` remains for standalone GLB (no external resolver) and checks the native 64 MiB
+  source cap before copying bytes to WASM. URL GLB preflight and import each read the bounded
+  source; this is not a zero-copy or single-parse promise.
 
   Optional synchronous `onProgress` receives the phase (source, dependencies,
   import), cumulative actual byte counts and completed/total unique resources
