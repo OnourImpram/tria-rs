@@ -1,0 +1,158 @@
+# Temporary exact test-only R28 expected-red witness. Remove after baseline.
+# This is NOT a release gate, a repair, or a blanket expected failure.
+name: R28 custom WGSL expected-red native baseline
+on:
+  workflow_dispatch:
+  push:
+    branches: [hezarfen/r28-custom-stage-baseline]
+permissions:
+  contents: read
+jobs:
+  actual-vulkan-red:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      WGPU_BACKEND: vulkan
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_TERM_COLOR: never
+      RUST_BACKTRACE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 8
+      - name: Verify exact test-only lineage and fixture bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r28-stage-baseline
+          base=31d5b223b5a9f423ca0d20935e7bde4665fa9db5
+          git cat-file -e "$base^{commit}"
+          test "$(git rev-parse "$base^{tree}")" = 9e15de8eb66bd6b933c585672a0982a1f8246e32
+          git diff --name-only "$base" HEAD | tee dist/r28-stage-baseline/changed-paths.txt
+          python - <<'PY'
+          import pathlib
+          paths=set(pathlib.Path('dist/r28-stage-baseline/changed-paths.txt').read_text().splitlines())
+          required={'crates/tria-wgpu/tests/r28_custom_shader_stage.rs','docs/R28_CUSTOM_SHADER_STAGE_PROPOSAL.md','.github/workflows/r28-custom-stage-baseline.yml'}
+          # CI orchestration may be disabled on the isolated temporary lane;
+          # all renderer, shader, package and generated sources must be unchanged.
+          assert required <= paths <= required|{'.github/workflows/ci.yml'}, paths
+          PY
+          sha256sum -c <<'SHA'
+          51ebb4044cb613726a93f8e44bca356de85dbfbf41c3850066a94c0c148eb69e  crates/tria-wgpu/tests/r28_custom_shader_stage.rs
+          5ae9203063387dac44eb9349db930b5248abb076078355d264928b2efab27e06  crates/tria-wgpu/src/pipeline.rs
+          29d4e15656a17500f46ab128143ee09322c689378b7df6da1e198136079eaf29  crates/tria-wgpu/Cargo.lock
+          SHA
+          grep -F 'let has_vertex_entry = source.wgsl.contains("@vertex");' crates/tria-wgpu/src/pipeline.rs
+          {
+            git rev-parse HEAD HEAD^{tree}
+            git status --short
+            sha256sum crates/tria-wgpu/tests/r28_custom_shader_stage.rs crates/tria-wgpu/src/pipeline.rs crates/tria-wgpu/Cargo.lock
+            rustc -Vv
+            cargo -V
+          } | tee dist/r28-stage-baseline/source-and-toolchain.txt
+      - name: Discover and prove actual software Vulkan adapter
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri vulkan-tools
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/tria-r28-xdg"
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          {
+            echo "VK_ICD_FILENAMES=$icd"
+            echo "VK_DRIVER_FILES=$icd"
+            echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR"
+          } >> "$GITHUB_ENV"
+          {
+            echo "Mesa lavapipe ICD: $icd"
+            sha256sum "$icd"
+            dpkg-query -W mesa-vulkan-drivers vulkan-tools
+            vulkaninfo --summary
+          } 2>&1 | tee dist/r28-stage-baseline/vulkan.txt
+          grep -E 'deviceType[[:space:]]*=[[:space:]]*PHYSICAL_DEVICE_TYPE_CPU' dist/r28-stage-baseline/vulkan.txt
+          grep -Ei 'deviceName[[:space:]]*=.*llvmpipe' dist/r28-stage-baseline/vulkan.txt
+      - name: Independent grammar controls must pass
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r28_custom_shader_stage \
+            naga_grammar_distinguishes_comments_and_spaced_vertex_attributes -- --nocapture \
+            2>&1 | tee dist/r28-stage-baseline/grammar.log
+          grep -F 'test naga_grammar_distinguishes_comments_and_spaced_vertex_attributes ... ok' dist/r28-stage-baseline/grammar.log
+          grep -F 'test result: ok. 1 passed; 0 failed' dist/r28-stage-baseline/grammar.log
+      - name: Actual baseline must reach both native pixel controls and exact expected-red assertion
+        shell: bash
+        run: |
+          set -uo pipefail
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r28_custom_shader_stage \
+            custom_shader_comments_and_spaced_vertex_stage_preserve_exact_images -- --ignored --nocapture --test-threads=1 \
+            2>&1 | tee dist/r28-stage-baseline/native-baseline.log
+          rc=${PIPESTATUS[0]}
+          printf '%s\n' "$rc" > dist/r28-stage-baseline/cargo-exit.txt
+          # Do not turn arbitrary compile, adapter, panic or timeout failures into a passing red gate.
+          set -e
+          test "$rc" = 101
+          python - <<'PY'
+          import ast, json, pathlib, re
+          out=pathlib.Path('dist/r28-stage-baseline')
+          raw=(out/'native-baseline.log').read_text(errors='replace')
+          assert 'custom stage mismatches: [' in raw, 'failed at something other than the expected final mismatch assertion'
+          assert re.search(r'test result: FAILED\. 0 passed; 1 failed\b',raw), 'unexpected test summary'
+          chunks=re.split(r'^(?:test [^\r\n]*? \.\.\. )?actual adapter (.+), tier (WebGpuFull|WebGl2Downlevel)$',raw,flags=re.M)
+          assert len(chunks)==7, 'both actual native adapter/tier sections required'
+          seen=[]
+          comments=['line comment','CRLF line comment','nested block comments','Unicode line separator','Unicode nonterminating comment whitespace']
+          spaced=['space between attribute and name','nested comment between attribute and name','line comment between attribute and name','Unicode Pattern_White_Space','Unicode line terminator between @ and vertex']
+          right=['comment after exact stage token','Unicode space after exact stage token']
+          def rgba(value):
+              x=ast.literal_eval(value)
+              assert isinstance(x,list) and len(x)==4 and all(isinstance(v,int) and 0<=v<=255 for v in x)
+              return x
+          def red(p):
+              return p[0]>120 and p[1]<10 and p[2]<10 and p[3]>245
+          def black(p):
+              return all(v<10 for v in p[:3]) and p[3]>245
+          for offset in (1,4):
+              adapter,tier,body=chunks[offset:offset+3]
+              assert 'backend: Vulkan' in adapter and 'device_type: Cpu' in adapter and 'llvmpipe' in adapter.lower(), adapter
+              control=re.search(r'builtin vs custom positive control differs (\d+) pixels; center/right (\[[^\]]+\])/(\[[^\]]+\]) vs (\[[^\]]+\])/(\[[^\]]+\])',body)
+              assert control, f'{tier}: missing genuine positive pixel control'
+              diff=int(control[1]); pc,pr,sc,sr=map(rgba,control.groups()[1:])
+              assert diff>0 and red(pc) and black(pr) and black(sc) and red(sr), (tier,control.groups())
+              rows=[]
+              for label in comments:
+                  match=re.search(r'^tier '+tier+r', '+re.escape(label)+r': unexpected backend error (Backend\(.*)$',body,re.M)
+                  assert match and 'vs_main' in match.group(1), f'{tier} {label}: no typed missing-vs_main backend witness'
+                  rows.append({'label':label,'kind':'unexpected Backend missing vs_main'})
+              for label in spaced+right:
+                  match=re.search(r'^tier '+tier+r', '+re.escape(label)+r': differing pixels (\d+), center (\[[^\]]+\]), right (\[[^\]]+\])$',body,re.M)
+                  assert match, f'{tier} {label}: missing actual pixel comparison'
+                  got=int(match[1]); c,r=rgba(match[2]),rgba(match[3])
+                  if label in spaced:
+                      assert got==diff and c==pc and r==pr, (tier,label,got,diff,c,r)
+                      rows.append({'label':label,'kind':'wrong stage pixels','differingPixels':got})
+                  else:
+                      assert got==0 and c==sc and r==sr, (tier,label,got,c,r)
+                      rows.append({'label':label,'kind':'valid exact token right boundary','differingPixels':got})
+              assert f'{tier} silently ignored actual vertex stage missing vs_main' in raw, f'{tier}: missing wrong-entry ABI acceptance evidence'
+              seen.append({'tier':tier,'adapter':adapter,'positiveControlDifferingPixels':diff,'rows':rows,'wrongEntrySilentlyAccepted':True})
+          assert {x['tier'] for x in seen}=={'WebGpuFull','WebGl2Downlevel'}
+          # Reaching final assertion proves fixture's intervening complete-image
+          # recovery assertions did not fail. This explicitly records expected
+          # test red, not a product fix and not a WebGL2 browser/hardware claim.
+          result={'scope':'test-only expected-red baseline; no renderer change','grammarPassed':True,'cargoExit':101,'fixtureSha256':'51ebb4044cb613726a93f8e44bca356de85dbfbf41c3850066a94c0c148eb69e','tiers':seen,'expectedBaselineReproduced':True}
+          (out/'expected-red.json').write_text(json.dumps(result,indent=2)+'\n')
+          print(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r28-custom-stage-baseline-evidence
+          path: dist/r28-stage-baseline/
+          if-no-files-found: error
