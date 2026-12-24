@@ -1,0 +1,36 @@
+name: R29 segment bounds exact formatting patch only
+on:
+  push:
+    branches: [hezarfen/r29-segment-extrema-format-only]
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Apply rustfmt to disposable checkout and retain exact diff
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r29-segment-fmt
+          test "$(git rev-parse HEAD^)" = 12462bbf49330e435bbe62ac2b5b8ad5c7c0bc84
+          test "$(git rev-parse HEAD^^{tree})" = a3e3f2fedecdf4c4e4334700c656739abb92f233
+          git rev-parse HEAD HEAD^ HEAD^^{tree} | tee dist/r29-segment-fmt/source.txt
+          rustfmt --version | tee -a dist/r29-segment-fmt/source.txt
+          cargo fmt --all
+          cargo fmt --manifest-path crates/tria-wgpu/Cargo.toml
+          cargo fmt --all --check
+          cargo fmt --manifest-path crates/tria-wgpu/Cargo.toml --check
+          git diff --check
+          git diff --stat
+          git diff --binary | tee dist/r29-segment-fmt/format.patch
+          git diff --name-only | tee dist/r29-segment-fmt/paths.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r29-segment-format-patch
+          path: dist/r29-segment-fmt/
+          if-no-files-found: error
