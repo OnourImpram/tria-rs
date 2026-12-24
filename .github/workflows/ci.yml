@@ -1,6 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore: [hezarfen/r32-gl2-first-resize-witness]
   pull_request:
   workflow_dispatch:
 permissions:
