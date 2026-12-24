@@ -984,8 +984,7 @@ mod exposed_edge_tests {
         let expected = y.hypot(z);
         for (a, b) in [(a, b), (b, a)] {
             for (p, q) in [(p, q), (q, p)] {
-                let (point, away, distance) =
-                    precise_interior_edge(a, b, p, q, radius).unwrap();
+                let (point, away, distance) = precise_interior_edge(a, b, p, q, radius).unwrap();
                 assert!(point.length() < 1e-8);
                 assert!(away.0[0].abs() < 1e-8);
                 assert!((away.0[1] - y).abs() < 1e-10);
@@ -1005,8 +1004,7 @@ mod exposed_edge_tests {
             let b = Vec3::new(scale, scale, 0.0);
             let p = -Vec3::Z * scale;
             let q = Vec3::Z * scale;
-            let (point, away, distance) =
-                precise_interior_edge(a, b, p, q, 2.0 * scale).unwrap();
+            let (point, away, distance) = precise_interior_edge(a, b, p, q, 2.0 * scale).unwrap();
             assert_eq!(point.0, [0.0; 3]);
             assert_eq!(away.0, [0.0, f64::from(scale), 0.0]);
             assert!((distance / f64::from(scale) - 1.0).abs() < 1e-15);
@@ -1040,11 +1038,7 @@ mod exposed_edge_tests {
         let a = Vec3::new(-5.0, 0.0175, -0.0225);
         let b = Vec3::new(5.0, 0.0225, -0.0175);
         let radius = 0.02839;
-        let edge = [
-            Vec3::X * 10.0,
-            -Vec3::X * 10.0,
-            Vec3::Z * 10.0,
-        ];
+        let edge = [Vec3::X * 10.0, -Vec3::X * 10.0, Vec3::Z * 10.0];
         let support = [
             Vec3::new(-4.0, 0.0, -0.5),
             Vec3::new(-6.0, 0.0, -0.5),
