@@ -1,0 +1,350 @@
+{
+  "schema": "tria-wasm-current-kernels-v1",
+  "started": "2026-12-24T08:43:13.709Z",
+  "sourceRevision": "087f646ae35ee2d55f9479322e6063f8e0eb6e61",
+  "trackedStatus": "",
+  "sha256": {
+    "scripts/benchmark-web.mjs": "9f13d0042c7946c0e84b8fa54143474cacd21b008475cd8024f4df27f00c83a0",
+    "packages/tria-web/bench_runner.mjs": "01462f5ccd4df6348c40588e220b1316a3a44dd6b6d893bb8e092fdbd44e9584",
+    "packages/tria-web/wasm/tria_wasm.js": "591b91b600f43fbb46193ec895a495eefced51b3712a42b578245dee31da9641",
+    "packages/tria-web/wasm/tria_wasm_bg.wasm": "a11743eed06f51b64625f51e2532857e7e70005282e12f5c78a6d077c5a2264c"
+  },
+  "wasmBytes": 1368969,
+  "toolchain": {
+    "node": "v24.24.0",
+    "v8": "13.6.233.17-node.66"
+  },
+  "host": {
+    "platform": "linux",
+    "release": "6.18.64",
+    "arch": "x64",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "logicalCpus": 9,
+    "availableParallelism": 9
+  },
+  "comparison": null,
+  "qualification": "Single engine only. No speedup claims. The shared host is uncontrolled; timings are not regression thresholds.",
+  "method": {
+    "passesPerTrial": 100,
+    "warmupPassesPerWorkload": 20,
+    "trials": 5,
+    "notes": "One Node process; fixed passes; inputs preallocated; return checksums consumed; particle state advances continuously. Timing excludes initial WASM setup and preflight. No rendering or GPU work."
+  },
+  "preflight": {
+    "curveSum": 299.99999999999056,
+    "cubicSum": 1348.7726029038135,
+    "flat": -5000,
+    "hierarchical": -1264.0436653979123,
+    "instances": -158.74652495980263,
+    "instanceNext": -158.74652495980263,
+    "particleAfterOneStep": 2504375.033002368
+  },
+  "workloads": [
+    {
+      "id": "curve_1d_600",
+      "itemsPerPass": 600,
+      "scope": "CSS curve inversion; packed Float64 input and borrowed output",
+      "trials": [
+        {
+          "trial": 0,
+          "passes": 100,
+          "durationNs": 21976141,
+          "nsPerPass": 219761.41,
+          "checksum": 99.83305509181938,
+          "lastChecksum": 0.9983305509181923
+        },
+        {
+          "trial": 1,
+          "passes": 100,
+          "durationNs": 8634214,
+          "nsPerPass": 86342.14,
+          "checksum": 99.83305509181938,
+          "lastChecksum": 0.9983305509181923
+        },
+        {
+          "trial": 2,
+          "passes": 100,
+          "durationNs": 3356219,
+          "nsPerPass": 33562.19,
+          "checksum": 99.83305509181938,
+          "lastChecksum": 0.9983305509181923
+        },
+        {
+          "trial": 3,
+          "passes": 100,
+          "durationNs": 3674069,
+          "nsPerPass": 36740.69,
+          "checksum": 99.83305509181938,
+          "lastChecksum": 0.9983305509181923
+        },
+        {
+          "trial": 4,
+          "passes": 100,
+          "durationNs": 30822591,
+          "nsPerPass": 308225.91,
+          "checksum": 99.83305509181938,
+          "lastChecksum": 0.9983305509181923
+        }
+      ],
+      "medianNsPerPass": 86342.14,
+      "medianNsPerItem": 143.90356666666668,
+      "minNsPerPass": 33562.19,
+      "maxNsPerPass": 308225.91
+    },
+    {
+      "id": "cubic_bezier3d_600",
+      "itemsPerPass": 600,
+      "scope": "3D cubic math; packed Float64 input and borrowed output",
+      "trials": [
+        {
+          "trial": 0,
+          "passes": 100,
+          "durationNs": 1329702,
+          "nsPerPass": 13297.02,
+          "checksum": 297.5058486272952,
+          "lastChecksum": 2.9750584862729537
+        },
+        {
+          "trial": 1,
+          "passes": 100,
+          "durationNs": 7003085,
+          "nsPerPass": 70030.85,
+          "checksum": 297.5058486272952,
+          "lastChecksum": 2.9750584862729537
+        },
+        {
+          "trial": 2,
+          "passes": 100,
+          "durationNs": 522991,
+          "nsPerPass": 5229.91,
+          "checksum": 297.5058486272952,
+          "lastChecksum": 2.9750584862729537
+        },
+        {
+          "trial": 3,
+          "passes": 100,
+          "durationNs": 613138,
+          "nsPerPass": 6131.38,
+          "checksum": 297.5058486272952,
+          "lastChecksum": 2.9750584862729537
+        },
+        {
+          "trial": 4,
+          "passes": 100,
+          "durationNs": 603514,
+          "nsPerPass": 6035.14,
+          "checksum": 297.5058486272952,
+          "lastChecksum": 2.9750584862729537
+        }
+      ],
+      "medianNsPerPass": 6131.38,
+      "medianNsPerItem": 10.218966666666667,
+      "minNsPerPass": 5229.91,
+      "maxNsPerPass": 70030.85
+    },
+    {
+      "id": "scene_traversal_10k_flat",
+      "itemsPerPass": 10000,
+      "scope": "persistent flat Scene::visit_world; checksum, not drawing",
+      "trials": [
+        {
+          "trial": 0,
+          "passes": 100,
+          "durationNs": 126531477,
+          "nsPerPass": 1265314.77,
+          "checksum": -500000,
+          "lastChecksum": -5000
+        },
+        {
+          "trial": 1,
+          "passes": 100,
+          "durationNs": 155020026,
+          "nsPerPass": 1550200.26,
+          "checksum": -500000,
+          "lastChecksum": -5000
+        },
+        {
+          "trial": 2,
+          "passes": 100,
+          "durationNs": 65045597,
+          "nsPerPass": 650455.97,
+          "checksum": -500000,
+          "lastChecksum": -5000
+        },
+        {
+          "trial": 3,
+          "passes": 100,
+          "durationNs": 98081496,
+          "nsPerPass": 980814.96,
+          "checksum": -500000,
+          "lastChecksum": -5000
+        },
+        {
+          "trial": 4,
+          "passes": 100,
+          "durationNs": 106689180,
+          "nsPerPass": 1066891.8,
+          "checksum": -500000,
+          "lastChecksum": -5000
+        }
+      ],
+      "medianNsPerPass": 1066891.8,
+      "medianNsPerItem": 106.68918000000001,
+      "minNsPerPass": 650455.97,
+      "maxNsPerPass": 1550200.26
+    },
+    {
+      "id": "scene_traversal_10k_hier",
+      "itemsPerPass": 10000,
+      "scope": "persistent seeded hierarchy Scene::visit_world; checksum, not drawing",
+      "trials": [
+        {
+          "trial": 0,
+          "passes": 100,
+          "durationNs": 140696879,
+          "nsPerPass": 1406968.79,
+          "checksum": -126404.36653979123,
+          "lastChecksum": -1264.0436653979123
+        },
+        {
+          "trial": 1,
+          "passes": 100,
+          "durationNs": 89995567,
+          "nsPerPass": 899955.67,
+          "checksum": -126404.36653979123,
+          "lastChecksum": -1264.0436653979123
+        },
+        {
+          "trial": 2,
+          "passes": 100,
+          "durationNs": 110930221,
+          "nsPerPass": 1109302.21,
+          "checksum": -126404.36653979123,
+          "lastChecksum": -1264.0436653979123
+        },
+        {
+          "trial": 3,
+          "passes": 100,
+          "durationNs": 99106883,
+          "nsPerPass": 991068.83,
+          "checksum": -126404.36653979123,
+          "lastChecksum": -1264.0436653979123
+        },
+        {
+          "trial": 4,
+          "passes": 100,
+          "durationNs": 117939606,
+          "nsPerPass": 1179396.06,
+          "checksum": -126404.36653979123,
+          "lastChecksum": -1264.0436653979123
+        }
+      ],
+      "medianNsPerPass": 1109302.21,
+      "medianNsPerItem": 110.930221,
+      "minNsPerPass": 899955.67,
+      "maxNsPerPass": 1406968.79
+    },
+    {
+      "id": "instance_updates_10k",
+      "itemsPerPass": 10000,
+      "scope": "matrix generation and 160,000-float WASM→JS copy, not scene/GPU upload",
+      "trials": [
+        {
+          "trial": 0,
+          "passes": 100,
+          "durationNs": 61459860,
+          "nsPerPass": 614598.6,
+          "checksum": -15801.337554305792,
+          "lastChecksum": -158.38231858611107
+        },
+        {
+          "trial": 1,
+          "passes": 100,
+          "durationNs": 52438442,
+          "nsPerPass": 524384.42,
+          "checksum": -15887.609344397613,
+          "lastChecksum": -159.3388611972332
+        },
+        {
+          "trial": 2,
+          "passes": 100,
+          "durationNs": 47288729,
+          "nsPerPass": 472887.29,
+          "checksum": -15961.821469068527,
+          "lastChecksum": -159.74408331513405
+        },
+        {
+          "trial": 3,
+          "passes": 100,
+          "durationNs": 48316234,
+          "nsPerPass": 483162.34,
+          "checksum": -15954.900545597076,
+          "lastChecksum": -159.22082203626633
+        },
+        {
+          "trial": 4,
+          "passes": 100,
+          "durationNs": 60600090,
+          "nsPerPass": 606000.9,
+          "checksum": -15873.288263646013,
+          "lastChecksum": -158.25610601902008
+        }
+      ],
+      "medianNsPerPass": 524384.42,
+      "medianNsPerItem": 52.438442,
+      "minNsPerPass": 472887.29,
+      "maxNsPerPass": 614598.6
+    },
+    {
+      "id": "particle_step_100k",
+      "itemsPerPass": 100000,
+      "scope": "resident SoA gravity/drag/ground-bounce kernel, not full ParticleSystem or GPU",
+      "trials": [
+        {
+          "trial": 0,
+          "passes": 100,
+          "durationNs": 54067727,
+          "nsPerPass": 540677.27,
+          "checksum": 210242404.68635264,
+          "lastChecksum": 1458483.0240007052
+        },
+        {
+          "trial": 1,
+          "passes": 100,
+          "durationNs": 61283845,
+          "nsPerPass": 612838.45,
+          "checksum": 79292658.97582771,
+          "lastChecksum": 343371.91396037303
+        },
+        {
+          "trial": 2,
+          "passes": 100,
+          "durationNs": 59027941,
+          "nsPerPass": 590279.41,
+          "checksum": 25614877.61821191,
+          "lastChecksum": 180602.4707708898
+        },
+        {
+          "trial": 3,
+          "passes": 100,
+          "durationNs": 91674387,
+          "nsPerPass": 916743.87,
+          "checksum": 8683010.861718047,
+          "lastChecksum": 30389.003408998433
+        },
+        {
+          "trial": 4,
+          "passes": 100,
+          "durationNs": 161159546,
+          "nsPerPass": 1611595.46,
+          "checksum": 1257084.533910606,
+          "lastChecksum": 2135.9375985546503
+        }
+      ],
+      "medianNsPerPass": 612838.45,
+      "medianNsPerItem": 6.128384499999999,
+      "minNsPerPass": 540677.27,
+      "maxNsPerPass": 1611595.46
+    }
+  ]
+}

@@ -134,7 +134,7 @@ export interface Bounds {
   size: Vec3Tuple;
 }
 
-/** How a texture is read. Filtering is always bilinear, with mipmaps on the GPU. */
+/** How a texture is sampled. */
 export interface TextureOptions {
   /**
    * `"srgb"` for colors, `"linear"` for numbers: normal, metallic-roughness and occlusion
@@ -145,6 +145,11 @@ export interface TextureOptions {
   wrapU?: "repeat" | "mirror" | "clamp";
   /** What is above and below the image. Default `"repeat"`. */
   wrapV?: "repeat" | "mirror" | "clamp";
+  /**
+   * Default `"linear"`: bilinear on the CPU, mipmapped on the GPU.
+   * `"nearest"` samples the closest texel at mip level zero on both.
+   */
+  filter?: "linear" | "nearest";
 }
 
 /** Pixels in memory. `ImageData` fits. */
@@ -637,6 +642,39 @@ export interface PickResult {
   uv: readonly [number, number];
   /** Number of the triangle in its mesh. */
   triangle: number;
+}
+
+/** A triangle of the source mesh. */
+export interface TrianglePixelPrimitive {
+  /** Source mesh triangle. */
+  kind: "triangle";
+  /** Original local triangle ordinal. */
+  index: number;
+}
+
+/** A triangle expanded for a styled line or sprite in this viewport. */
+export interface FlatPixelPrimitive {
+  /** Viewport-expanded geometry. */
+  kind: "flatTriangle";
+  /** Snapshot-local ordinal, not an index into the source line or point mesh. */
+  index: number;
+}
+
+/** Geometry selected by `TriaEngine.pickPixel()`. */
+export type PixelPickPrimitive = TrianglePixelPrimitive | FlatPixelPrimitive;
+
+/** Nearest geometrically covered pixel. Alpha and shading are not tested. */
+export interface PixelPickResult {
+  /** Live scene node that covers the pixel. */
+  nodeId: NodeId;
+  /** Selected source or viewport-expanded triangle. */
+  primitive: PixelPickPrimitive;
+  /** World position on the raster geometry, possibly off the source line or point. */
+  position: Vec3Tuple;
+  /** Unjittered WebGPU depth in [0, 1), smaller is nearer. Not a world distance. */
+  depth: number;
+  /** Perspective-correct UV; transformed texture coordinates for flat geometry. */
+  uv: readonly [number, number];
 }
 
 /** Structured telemetry snapshot returned by `TriaEngine.telemetry()`. */

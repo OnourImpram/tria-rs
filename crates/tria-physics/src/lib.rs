@@ -588,6 +588,46 @@ impl Broadphase {
         pairs.sort_unstable();
         pairs
     }
+
+    /// Same ordered pairs as the public query, but only those eligible for the
+    /// world's solid-contact / sensor narrowphase. Group masks prune dormant
+    /// and static-static subtrees before pair enumeration.
+    fn world_pairs(&self, bodies: &[RigidBody]) -> Vec<(BodyId, BodyId)> {
+        const SOLID: u64 = 1;
+        const MOVABLE: u64 = 2;
+        const SENSOR: u64 = 4;
+        let tree = BoundsBvh::new(self.boxes.iter().map(|b| b.1).enumerate());
+        let mut pairs = Vec::new();
+        tree.pairs_with_groups(
+            |index| {
+                let body = &bodies[self.boxes[index].0.0];
+                if body.is_sensor {
+                    // A sensor may trigger only a movable *solid*, even a sleeping one.
+                    return (SENSOR, MOVABLE);
+                }
+                let movable = if body.inv_mass > 0.0 || body.is_kinematic {
+                    MOVABLE
+                } else {
+                    0
+                };
+                // An active solid accepts all solids; inactive ones accept
+                // none here, but can be accepted by an active partner.
+                (SOLID | movable, if solid_active(body) { SOLID } else { 0 })
+            },
+            |i, j| {
+                let ((a, one), (b, two)) = (self.boxes[i], self.boxes[j]);
+                if one.touches(two) {
+                    pairs.push((a.min(b), a.max(b)));
+                }
+            },
+        );
+        pairs.sort_unstable();
+        pairs
+    }
+}
+
+fn solid_active(body: &RigidBody) -> bool {
+    (body.inv_mass != 0.0 || body.is_kinematic) && !body.is_sleeping
 }
 
 /// Deterministic 6-DOF 3D rigid-body physics world.
@@ -1097,6 +1137,7 @@ impl PhysicsWorld {
 
         // 2. Broadphase.
         self.broadphase.clear();
+        let mut all_active_solids = true;
         let mut planes = Vec::new();
         for (i, b) in self.bodies.iter().enumerate() {
             let id = BodyId(i);
@@ -1107,12 +1148,19 @@ impl PhysicsWorld {
             let bounds = mesh.map_or_else(|| b.world_aabb(), |mesh| collision::mesh_aabb(b, mesh));
             if let Some(aabb) = bounds {
                 self.broadphase.insert(id, aabb);
+                all_active_solids &= !b.is_sensor && solid_active(b);
             } else if matches!(b.shape, ColliderShape::Plane { .. }) {
                 planes.push(id);
             }
         }
 
-        let mut pairs = self.broadphase.candidate_pairs();
+        // No role-mask overhead in an entirely active solid scene, and no
+        // extra body-array scan to decide this.
+        let mut pairs = if all_active_solids {
+            self.broadphase.candidate_pairs()
+        } else {
+            self.broadphase.world_pairs(&self.bodies)
+        };
         for &plane_id in &planes {
             for (i, body) in self.bodies.iter().enumerate() {
                 let id = BodyId(i);
@@ -1159,9 +1207,7 @@ impl PhysicsWorld {
                 }
                 continue;
             }
-            let a_inactive = (ba.inv_mass == 0.0 && !ba.is_kinematic) || ba.is_sleeping;
-            let b_inactive = (bb.inv_mass == 0.0 && !bb.is_kinematic) || bb.is_sleeping;
-            if a_inactive && b_inactive {
+            if !solid_active(ba) && !solid_active(bb) {
                 continue;
             }
             collision::collide_pair(a, ba, b, bb, &self.meshes, &mut self.last_contacts);

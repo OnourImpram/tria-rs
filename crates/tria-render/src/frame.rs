@@ -250,9 +250,9 @@ impl Texture {
     ///
     /// Texture sharing is unchanged: all slots sharing this texture see the same filter.
     /// For distinct filters, clone the texture and use a separate shared resource.
-    /// This is a Rust API; the TypeScript texture API, scene-file schema and glTF decoding
-    /// still use the default filter. GLB export
-    /// writes the chosen sampler. GPU-only compressed textures remain undecoded on CPU.
+    /// The Rust and TypeScript APIs expose this option; scene-file schema and glTF
+    /// decoding still use the default filter. GLB export writes the chosen sampler.
+    /// GPU-only compressed textures remain undecoded on CPU.
     #[must_use]
     pub fn with_filter(mut self, filter: TextureFilter) -> Self {
         self.filter = filter;

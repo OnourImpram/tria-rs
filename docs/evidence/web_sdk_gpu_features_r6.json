@@ -1,0 +1,473 @@
+{
+  "scope": "Actual-screen Chromium software-backend acceptance for R6 nearest texture sampling, texture replacement and geometric pixel picks; not hardware, performance or cross-browser certification.",
+  "source_and_wasm_revision": "087f646ae35ee2d55f9479322e6063f8e0eb6e61",
+  "wasm": {
+    "tria_wasm_bg.wasm": "a11743eed06f51b64625f51e2532857e7e70005282e12f5c78a6d077c5a2264c",
+    "tria_wasm_gpu_bg.wasm": "07df536632c261d587b44b7efb34f87e2e18b934bf7fc791ba372840a037cef2"
+  },
+  "verifier_sha256": "c3f3fa29591cee7661877d79f7d7964932d7a01b618deab6237c4c82654457dc",
+  "profiles": {
+    "webgpu": "Vulkan plus installed lavapipe software ICD; queue.onSubmittedWorkDone",
+    "webgl2": "ANGLE/SwiftShader; gl.finish plus NO_ERROR"
+  },
+  "results": [
+    {
+      "backend": "webgpu",
+      "browser": "156.0.8078.79",
+      "stages": [
+        {
+          "stage": "red",
+          "stats": {
+            "instances": 2,
+            "triangles": 2,
+            "drawCalls": 2,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              17,
+              32
+            ],
+            [
+              46,
+              32
+            ]
+          ],
+          "rgba": [
+            [
+              218,
+              0,
+              149,
+              255
+            ],
+            [
+              255,
+              0,
+              0,
+              255
+            ]
+          ]
+        },
+        {
+          "stage": "blue",
+          "stats": {
+            "instances": 2,
+            "triangles": 2,
+            "drawCalls": 2,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              17,
+              32
+            ],
+            [
+              46,
+              32
+            ]
+          ],
+          "rgba": [
+            [
+              149,
+              0,
+              218,
+              255
+            ],
+            [
+              0,
+              0,
+              255,
+              255
+            ]
+          ]
+        },
+        {
+          "stage": "green",
+          "stats": {
+            "instances": 2,
+            "triangles": 2,
+            "drawCalls": 2,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              17,
+              32
+            ],
+            [
+              46,
+              32
+            ]
+          ],
+          "rgba": [
+            [
+              218,
+              0,
+              149,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ]
+          ]
+        },
+        {
+          "stage": "midpoint",
+          "stats": {
+            "instances": 2,
+            "triangles": 2,
+            "drawCalls": 2,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              17,
+              32
+            ],
+            [
+              46,
+              32
+            ]
+          ],
+          "rgba": [
+            [
+              188,
+              0,
+              188,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ]
+          ]
+        },
+        {
+          "stage": "line",
+          "stats": {
+            "instances": 1,
+            "triangles": 2,
+            "drawCalls": 1,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              32,
+              32
+            ],
+            [
+              32,
+              15
+            ]
+          ],
+          "rgba": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              0,
+              255
+            ]
+          ],
+          "pick": {
+            "nodeId": 2,
+            "kind": "flatTriangle",
+            "depth": 0.9753901958465576,
+            "frameCount": 4
+          }
+        },
+        {
+          "stage": "sprite",
+          "stats": {
+            "instances": 1,
+            "triangles": 2,
+            "drawCalls": 1,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              32,
+              32
+            ],
+            [
+              32,
+              15
+            ]
+          ],
+          "rgba": [
+            [
+              0,
+              255,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              0,
+              255
+            ]
+          ],
+          "pick": {
+            "nodeId": 3,
+            "kind": "flatTriangle",
+            "depth": 0.9753901958465576,
+            "frameCount": 5
+          }
+        }
+      ],
+      "pass": true
+    },
+    {
+      "backend": "webgl2",
+      "browser": "156.0.8078.79",
+      "stages": [
+        {
+          "stage": "red",
+          "stats": {
+            "instances": 2,
+            "triangles": 2,
+            "drawCalls": 2,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              17,
+              32
+            ],
+            [
+              46,
+              32
+            ]
+          ],
+          "rgba": [
+            [
+              218,
+              0,
+              149,
+              255
+            ],
+            [
+              255,
+              0,
+              0,
+              255
+            ]
+          ]
+        },
+        {
+          "stage": "blue",
+          "stats": {
+            "instances": 2,
+            "triangles": 2,
+            "drawCalls": 2,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              17,
+              32
+            ],
+            [
+              46,
+              32
+            ]
+          ],
+          "rgba": [
+            [
+              149,
+              0,
+              218,
+              255
+            ],
+            [
+              0,
+              0,
+              255,
+              255
+            ]
+          ]
+        },
+        {
+          "stage": "green",
+          "stats": {
+            "instances": 2,
+            "triangles": 2,
+            "drawCalls": 2,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              17,
+              32
+            ],
+            [
+              46,
+              32
+            ]
+          ],
+          "rgba": [
+            [
+              218,
+              0,
+              149,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ]
+          ]
+        },
+        {
+          "stage": "midpoint",
+          "stats": {
+            "instances": 2,
+            "triangles": 2,
+            "drawCalls": 2,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              17,
+              32
+            ],
+            [
+              46,
+              32
+            ]
+          ],
+          "rgba": [
+            [
+              188,
+              0,
+              188,
+              255
+            ],
+            [
+              0,
+              255,
+              0,
+              255
+            ]
+          ]
+        },
+        {
+          "stage": "line",
+          "stats": {
+            "instances": 1,
+            "triangles": 2,
+            "drawCalls": 1,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              32,
+              32
+            ],
+            [
+              32,
+              15
+            ]
+          ],
+          "rgba": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              0,
+              255
+            ]
+          ],
+          "pick": {
+            "nodeId": 2,
+            "kind": "flatTriangle",
+            "depth": 0.9753901958465576,
+            "frameCount": 4
+          }
+        },
+        {
+          "stage": "sprite",
+          "stats": {
+            "instances": 1,
+            "triangles": 2,
+            "drawCalls": 1,
+            "shadowDrawCalls": 0,
+            "residentMeshes": 1,
+            "residentTextures": 2
+          },
+          "coords": [
+            [
+              32,
+              32
+            ],
+            [
+              32,
+              15
+            ]
+          ],
+          "rgba": [
+            [
+              0,
+              255,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              0,
+              255
+            ]
+          ],
+          "pick": {
+            "nodeId": 3,
+            "kind": "flatTriangle",
+            "depth": 0.9753901958465576,
+            "frameCount": 5
+          }
+        }
+      ],
+      "pass": true
+    }
+  ]
+}

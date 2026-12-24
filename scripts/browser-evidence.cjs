@@ -1,6 +1,8 @@
 // Rendered scene evidence only. Keep this scorer independent of the browser for regression tests.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
+const {writeFileSync} = require('node:fs');
+const ISOLATE_STYLE = 'body *:not(canvas):not(:has(canvas)) {visibility:hidden !important;}';
 
 function score(samples, width, height) {
   assert.equal(samples.length, width * height * 4);
@@ -37,11 +39,7 @@ function assertWidth(dimensions, expected, scene) {
   assert(dimensions.document<=expected+1 && dimensions.viewport<=expected+1,
     'Page exceeds configured viewport at '+scene+': '+JSON.stringify({expected,...dimensions}));
 }
-async function inspectCanvas(page, locator, outPath, kind) {
-  // Cropping the canvas element alone is insufficient: fixed/absolute labels can overlap it.
-  // Hide all non-canvas content except its ancestors, preserving geometry and canvas visibility.
-  const png = await locator.screenshot({path:outPath,
-    style:'body *:not(canvas):not(:has(canvas)) {visibility:hidden !important;}'});
+async function sampleCanvas(page, png) {
   const sample=await page.evaluate(async bytes=>{
     const image=new Image(); image.src='data:image/png;base64,'+bytes; await image.decode();
     const w=Math.min(128,image.width),h=Math.min(96,image.height);
@@ -53,7 +51,62 @@ async function inspectCanvas(page, locator, outPath, kind) {
   },png.toString('base64'));
   const stats={...score(sample.rgba,sample.w,sample.h),width:sample.sourceWidth,height:sample.sourceHeight,
     sha256:crypto.createHash('sha256').update(png).digest('hex')};
+  return stats;
+}
+async function inspectCanvas(page, locator, outPath, kind) {
+  // Fixed/absolute HTML can overlap the canvas, so exclude it in the capture.
+  const png = await locator.screenshot({path:outPath, style:ISOLATE_STYLE});
+  const stats = await sampleCanvas(page,png);
   assertPicture(stats,kind);
   return stats;
 }
-module.exports={score,assertPicture,assertBackend,assertWidth,inspectCanvas};
+async function inspectStudioCanvas(page, locator, outPath, scene, backend) {
+  // Install isolation before drawing, not during the screenshot. A paused
+  // WebGPU/WebGL swapchain may be blank/stale after an unrelated repaint.
+  const style = await page.addStyleTag({content:ISOLATE_STYLE});
+  const id = await locator.evaluate(canvas=>canvas.id);
+  const rejected = [];
+  let lastError;
+  try {
+    for(let attempt=1;attempt<=3;attempt++){
+      const before=await page.evaluate(async canvasId=>{
+        // First settle the style change. Then schedule an actual fresh Studio
+        // render, even in prefers-reduced-motion mode.
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+        const serial=Number(document.getElementById(canvasId)?.dataset.renderSerial || 0);
+        dirty=true;
+        return serial;
+      },id);
+      const handle=await page.waitForFunction(([canvasId,index,serial,label])=>{
+        const current=document.getElementById('backend')?.textContent;
+        if(current!==label)return {backend:current,changed:true};
+        const c=document.getElementById(canvasId);
+        const after=Number(c?.dataset.renderSerial || 0);
+        return c && !c.hidden && c.dataset.renderedScene===String(index) && after>serial
+          ? {serial:after,backend:current} : false;
+      },[id,scene,before,backend]);
+      const completion=await handle.jsonValue();
+      await handle.dispose();
+      assert(!completion.changed, 'Backend changed while capturing scene '+scene+': '+completion.backend);
+      // Let the browser present/composite the successful render. No arbitrary
+      // sleep and no acceptance of the earlier frame marker.
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      const png=await locator.screenshot();
+      const stats=await sampleCanvas(page,png);
+      try {
+        assertPicture(stats,'studio');
+        writeFileSync(outPath,png);
+        return {...stats,renderSerial:completion.serial,captureAttempts:attempt,rejectedCaptures:rejected};
+      } catch(error) {
+        rejected.push({...stats,renderSerial:completion.serial});
+        writeFileSync(outPath.replace(/\.png$/,'-attempt'+attempt+'.png'),png);
+        console.error('Rejected composited scene '+scene+' capture '+attempt+': '+JSON.stringify(rejected.at(-1)));
+        lastError=error;
+      }
+    }
+    throw lastError;
+  } finally {
+    await style.evaluate(node=>node.remove());
+  }
+}
+module.exports={score,assertPicture,assertBackend,assertWidth,inspectCanvas,inspectStudioCanvas};

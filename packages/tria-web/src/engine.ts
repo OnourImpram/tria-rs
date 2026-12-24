@@ -44,6 +44,7 @@ import type {
   OrbitOptions,
   ParticlePreset,
   PickResult,
+  PixelPickResult,
   PointLightOptions,
   PointStyle,
   PrimitiveKind,
@@ -217,7 +218,16 @@ export class Geometries {
   }
 }
 
-const TEXTURE_KEYS: Keys<TextureOptions> = { colorSpace: true, wrapU: true, wrapV: true };
+const TEXTURE_KEYS: Keys<TextureOptions> = { colorSpace: true, wrapU: true, wrapV: true, filter: true };
+
+function textureFilter(options: TextureOptions): "linear" | "nearest" {
+  checkOptions("texture", options, TEXTURE_KEYS);
+  const { filter = "linear" } = options;
+  if (filter !== "linear" && filter !== "nearest") {
+    throw new TypeError(`\`filter\` is ${String(filter)}, use linear or nearest`);
+  }
+  return filter;
+}
 
 /** Images for materials, `engine.textures`. */
 export class Textures {
@@ -231,15 +241,15 @@ export class Textures {
    * `ImageBitmap`, a loaded `<img>`, a canvas or a video frame.
    */
   create(source: ImageSource, options: TextureOptions = {}): TextureId {
-    checkOptions("texture", options, TEXTURE_KEYS);
+    const filter = textureFilter(options);
     const { colorSpace = "srgb", wrapU = "repeat", wrapV = "repeat" } = options;
     const { width, height, data } = readPixels(source);
-    return this.raw.create_texture(width, height, data, colorSpace, wrapU, wrapV);
+    return this.raw.create_texture_with_filter(width, height, data, colorSpace, wrapU, wrapV, filter);
   }
 
   /** Downloads and decodes an image, and adds it. Needs a browser. */
   async load(url: string | URL, options: TextureOptions = {}): Promise<TextureId> {
-    checkOptions("texture", options, TEXTURE_KEYS);
+    textureFilter(options);
     const blob = new Blob([await fetchBytes(url)]);
     const image = await createImageBitmap(blob, {
       premultiplyAlpha: "none",
@@ -1499,6 +1509,41 @@ export abstract class EngineBase {
     const height = element ? element.clientHeight : this.height;
     if (width === 0 || height === 0) return null;
     return this.pick((x / width) * 2 - 1, 1 - (y / height) * 2);
+  }
+
+  /**
+   * Geometric selection of the pixel containing (x, y), from the top left of the
+   * picture. With an element, positions are its CSS content-box pixel offsets.
+   * Coordinates are floored after scaling to physical pixels. Outside returns
+   * null; nonfinite coordinates throw. Queries are limited to 16 Mi pixels.
+   *
+   * Selects triangles (including skins and morphs), styled wide/dashed lines
+   * and sprites, at pixel centers. Tests geometric coverage, not alpha,
+   * transparency compositing or custom shader displacement. Unstyled
+   * lines/points, particles, splats and debug lines are not selected.
+   * Unlike `pickAt()`, returns a primitive and normalized depth, not a ray hit.
+   */
+  pickPixel(x: number, y: number, element?: HTMLElement): PixelPickResult | null {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) {
+      throw new TypeError("pickPixel coordinates must be finite numbers");
+    }
+    const [width, height] = [this.width, this.height];
+    const [sourceWidth, sourceHeight] = element
+      ? [element.clientWidth, element.clientHeight] : [width, height];
+    if (!Number.isFinite(sourceWidth) || !Number.isFinite(sourceHeight) ||
+        sourceWidth <= 0 || sourceHeight <= 0 || width === 0 || height === 0 ||
+        x < 0 || y < 0 || x >= sourceWidth || y >= sourceHeight) return null;
+    // Clamp only the rounding error at the final in-bounds fraction; input
+    // exactly at the right or bottom edge was rejected above.
+    const px = Math.min(width - 1, Math.floor(element ? x / sourceWidth * width : x));
+    const py = Math.min(height - 1, Math.floor(element ? y / sourceHeight * height : y));
+    const hit = this.raw.pick_pixel(px, py);
+    if (hit.length === 0) return null;
+    const primitive = hit[1] === 0
+      ? { kind: "triangle" as const, index: hit[2] }
+      : { kind: "flatTriangle" as const, index: hit[2] };
+    return { nodeId: hit[0], primitive, depth: hit[3],
+      position: vec3(hit, 4), uv: [hit[7], hit[8]] };
   }
 
   /** Exports the current scene state as deterministic canonical JSON (`tria::serialize`). */

@@ -160,6 +160,7 @@ struct TextureDecoder<'a, 'b> {
     stage: &'b mut Stage,
     bytes: usize,
     max_bytes: usize,
+    limits: crate::assets::Limits,
 }
 
 impl TextureDecoder<'_, '_> {
@@ -186,7 +187,9 @@ impl TextureDecoder<'_, '_> {
             force_opaque,
         );
         if let std::collections::hash_map::Entry::Vacant(e) = self.textures.entry(key) {
-            let mut image = self.asset.decode_texture(t)?;
+            // The explicit import limits also govern each decoded texture. The
+            // parser's encoded-byte accounting alone cannot bound decoded pixels.
+            let mut image = self.asset.decode_texture_with_limits(t, self.limits)?;
             self.bytes = self
                 .bytes
                 .checked_add(image.pixels.len())
@@ -215,6 +218,8 @@ impl Imported {
         Self::from_asset(&crate::assets::load_glb(bytes)?)
     }
     /// Load a standalone binary glTF document with explicit import limits and decoded texture budget.
+    /// Image dimension and pixel limits apply to each decoded stage texture; the separate byte
+    /// budget applies to their retained RGBA8 allocations in aggregate.
     pub fn glb_with_limits(
         bytes: &[u8],
         limits: crate::assets::Limits,
@@ -224,7 +229,7 @@ impl Imported {
             return Err(AssetError::Invalid("GLB magic").into());
         }
         let asset = crate::assets::load_gltf_with(bytes, limits, |_| None)?;
-        Self::from_asset_with_texture_budget(&asset, max_stage_texture_bytes)
+        Self::from_asset_with_limits(&asset, limits, max_stage_texture_bytes)
     }
     /// Load a JSON glTF document (`.gltf`).
     ///
@@ -249,6 +254,8 @@ impl Imported {
         Self::gltf_with_limits(json, limits, DEFAULT_MAX_STAGE_TEXTURE_BYTES, resolve)
     }
     /// Load a JSON glTF document with explicit import limits and decoded texture budget.
+    /// Image dimension and pixel limits apply to each decoded stage texture; the separate byte
+    /// budget applies to their retained RGBA8 allocations in aggregate.
     pub fn gltf_with_limits(
         json: &str,
         limits: crate::assets::Limits,
@@ -257,7 +264,7 @@ impl Imported {
     ) -> Result<Self, ImportError> {
         let find = |uri: &str| resolve(uri).map(Into::into);
         let asset = crate::assets::load_gltf_from(json.as_bytes(), limits, find)?;
-        Self::from_asset_with_texture_budget(&asset, max_stage_texture_bytes)
+        Self::from_asset_with_limits(&asset, limits, max_stage_texture_bytes)
     }
     /// Load Wavefront geometry from memory.
     pub fn obj(source: &str) -> Result<Self, ImportError> {
@@ -273,6 +280,18 @@ impl Imported {
         asset: &Asset,
         max_stage_texture_bytes: usize,
     ) -> Result<Self, ImportError> {
+        Self::from_asset_with_limits(
+            asset,
+            crate::assets::Limits::default(),
+            max_stage_texture_bytes,
+        )
+    }
+
+    fn from_asset_with_limits(
+        asset: &Asset,
+        limits: crate::assets::Limits,
+        max_stage_texture_bytes: usize,
+    ) -> Result<Self, ImportError> {
         let instance = asset.instantiate()?;
         let mut stage = Stage::new(instance.scene);
         let mut warnings = asset.warnings.clone();
@@ -285,6 +304,7 @@ impl Imported {
             stage: &mut stage,
             bytes: 0,
             max_bytes: max_stage_texture_bytes,
+            limits,
         };
         let mut geometry = HashMap::new();
         let lookup: HashMap<_, _> = instance

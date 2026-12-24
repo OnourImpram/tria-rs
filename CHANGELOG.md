@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Round 6: throughput, developer APIs and resource boundaries
+- Prepare immutable viewport geometry once with a bounded tile index for allocation-free repeated pixel picks; one-off and prepared results agree in the measured regression corpus.
+- Prune ineligible BVH subtree pairs in the physics world rather than materializing static-static and dormant pairs; retain unrestricted public broadphase pair enumeration. Use exact external capsule/box segment clearance with tested contact semantics.
+- Honor caller image limits through native glTF/GLB import; choose and bound the actual RGB layer when decoding multipart OpenEXR.
+- Expose native geometric viewport pixel picking and nearest texture filtering in the web SDK as additive APIs.
+- Coalesce public WASM initialization, prevent concurrent live canvas owners and reject unsigned-size overflow before mutation.
+- Check local archive includes and build/test archive-native docs, assets and viewer; provide a reproducible, provenance-aware six-workload WASM benchmark without synthetic competitor results.
+
 ### Round 5: independently tested hardening
 - Preserve geometric world-space picking under translated cameras, constant depth across triangle interiors, nearest repeated texels across negative UV seams and asymmetric stereo shadow coverage.
 - Validate CCD candidates against their actual mesh feature, carry the swept sphere manifold through world-coordinate rounding, handle approaching initial overlap, and make primitive ray intersections robust at distant and small scales.

@@ -252,10 +252,57 @@ impl BoundsBvh {
     ///
     /// The work grows with the objects and the overlaps between them, wherever they are
     /// and however much their sizes differ.
-    pub fn pairs(&self, mut visit: impl FnMut(usize, usize)) {
+    pub fn pairs(&self, visit: impl FnMut(usize, usize)) {
+        self.pairs_impl(|_, _| true, |_, _| true, visit);
+    }
+
+    /// Visits only pairs with compatible groups, pruning incompatible subtrees
+    /// before traversing their Cartesian products.
+    ///
+    /// The callback supplies each object's (membership mask, accepted partner
+    /// mask), with up to 64 independent group bits. An unordered pair is
+    /// compatible when either membership mask intersects the other's accepted
+    /// partner mask. A zero mask contributes no bits. Like [`Self::pairs`], this
+    /// checks leaf bounds, so callers still check individual object bounds.
+    /// No ordering is imposed; each compatible pair is visited at most once.
+    pub fn pairs_with_groups(
+        &self,
+        groups: impl Fn(usize) -> (u64, u64),
+        visit: impl FnMut(usize, usize),
+    ) {
+        let entries: Vec<_> = self.ids.iter().map(|&id| groups(id)).collect();
+        let union = |a: (u64, u64), b: (u64, u64)| (a.0 | b.0, a.1 | b.1);
+        let mut nodes = Vec::with_capacity(self.nodes.len());
+        // Nodes are stored in postorder, so each child mask is ready first.
+        for node in &self.nodes {
+            nodes.push(match node.contents {
+                Contents::Branch { left, right } => union(nodes[left], nodes[right]),
+                Contents::Leaf { start, count } => entries[start..start + count]
+                    .iter()
+                    .copied()
+                    .fold((0, 0), union),
+            });
+        }
+        let compatible = |a: (u64, u64), b: (u64, u64)| (a.0 & b.1) != 0 || (b.0 & a.1) != 0;
+        self.pairs_impl(
+            |a, b| compatible(nodes[a], nodes[b]),
+            |a, b| compatible(entries[a], entries[b]),
+            visit,
+        );
+    }
+
+    fn pairs_impl(
+        &self,
+        accept_nodes: impl Fn(usize, usize) -> bool,
+        accept_entries: impl Fn(usize, usize) -> bool,
+        mut visit: impl FnMut(usize, usize),
+    ) {
         let mut open: Vec<[usize; 2]> = Vec::new();
         open.extend(self.nodes.len().checked_sub(1).map(|root| [root; 2]));
         while let Some([a, b]) = open.pop() {
+            if !accept_nodes(a, b) {
+                continue;
+            }
             let (one, two) = (self.nodes[a], self.nodes[b]);
             if a == b {
                 match one.contents {
@@ -264,8 +311,12 @@ impl BoundsBvh {
                     }
                     Contents::Leaf { start, count } => {
                         let ids = &self.ids[start..start + count];
-                        for (i, id) in ids.iter().enumerate() {
-                            ids[..i].iter().for_each(|other| visit(*other, *id));
+                        for (i, &id) in ids.iter().enumerate() {
+                            ids[..i].iter().enumerate().for_each(|(j, &other)| {
+                                if accept_entries(start + j, start + i) {
+                                    visit(other, id);
+                                }
+                            });
                         }
                     }
                 }
@@ -282,9 +333,11 @@ impl BoundsBvh {
                         count: length,
                     },
                 ) => {
-                    for id in &self.ids[start..start + count] {
-                        for other in &self.ids[from..from + length] {
-                            visit(*id, *other);
+                    for (i, &id) in self.ids[start..start + count].iter().enumerate() {
+                        for (j, &other) in self.ids[from..from + length].iter().enumerate() {
+                            if accept_entries(start + i, from + j) {
+                                visit(id, other);
+                            }
                         }
                     }
                 }

@@ -87,7 +87,7 @@ in both modules, only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, then `model.play`, `model.find`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `orbit`, `fit`, `toScreen`, `get` |
-| `engine` | `animate`, `update`, `pick`, `pickAt`, `dispose` |
+| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
 - An option with a wrong name is an error that names the right one, also for names of three.js:
@@ -95,7 +95,11 @@ in both modules, only `engine.models` needs `@tria-rs/web/gpu`.
 - `remove` frees memory at once. A geometry, texture or material that is still in use is an
   error. Removing a node removes all nodes below it with their lights and physics bodies.
 - Normal, metallic-roughness and occlusion maps hold numbers, so create them with
-  `colorSpace: "linear"`. Textures are always filtered, there is no nearest-pixel mode.
+  `colorSpace: "linear"`. Texture creation and loading accept `filter: "nearest"` for
+  exact pixel-art sampling (mip 0 on CPU and GPU); the default `"linear"` is
+  unchanged. Updating pixels keeps the filter, wrapping and encoding. This is
+  a texture API option, not independent minification/magnification controls;
+  scene-file and glTF decoding still use the default filter.
 - Up to 4 spot and 2 point lights can have `castShadow`. A light with `node` follows that node.
 - While `enableStudioIbl()` is on, ambient and hemisphere light have no effect.
 - `engine.animate()` advances model clips and camera controls. With a loop of your own, call
@@ -137,6 +141,41 @@ Removed bodies are never hit, and IDs refer to live physics bodies, not scene no
 Start the ray outside colliders for a surface intersection; an origin inside a collider may
 report a zero-distance overlap, rather than its exit surface.
 Use `engine.pick()` for visual selection instead.
+
+### Picking styled geometry as well as triangles
+
+`engine.pick()` and `pickAt()` remain continuous world-space triangle ray queries.
+Use `engine.pickPixel(x, y, element?)` to sample the center of the physical
+pixel containing the coordinates. Coordinates are top-left-origin physical
+pixels by default, or content-box CSS offsets if an element is given.
+Fractional coordinates round down **after** CSS-to-physical scaling; outside
+the picture returns null. Queries work without drawing first, at up to 16 Mi
+pixels.
+
+```ts
+const hit = engine.pickPixel(32, 32);
+if (hit) {
+  console.log(engine.scene.getName(hit.nodeId), hit.primitive.kind, hit.depth);
+}
+```
+
+The result has `nodeId`, world `position`, normalized unjittered `depth` in
+[0, 1), `uv` and `primitive`. A `triangle` index is local to the source
+mesh; a `flatTriangle` index is local to the viewport-expanded geometry of a
+styled line or sprite, not the original segment or point. This is geometric
+coverage, including dash gaps, occlusion by closer triangles and the current
+skin/morph pose. It does not test alpha masks, transparency compositing or
+custom shader displacement. Unstyled single-pixel lines/points, particles,
+splats and debug lines are not selected.
+
+For nearest-neighbor artwork without changing every other texture:
+
+```ts
+const pixelArt = engine.textures.create(
+  { width: 2, height: 1, data: new Uint8Array([255, 0, 0, 255, 0, 0, 255, 255]) },
+  { wrapU: "clamp", filter: "nearest" }
+);
+```
 
 ## Coming from three.js
 
@@ -473,7 +512,8 @@ A call between JavaScript and WebAssembly has a fixed cost, so large data crosse
 `Float32Array`, `Float64Array` or `Uint32Array`: `scene.updateInstancesBatch`,
 `splats.loadPacked`, `particles.stepBatch`. `bench_runner.mjs` exports the benchmark functions
 (`sampleCurvesBatch`, `bezier3dBatch`, `traverseFlat10k`, `traverseHier10k`,
-`updateInstances10k`, `stepParticles100k`) for `batch_sweep_bench.mjs`.
+`updateInstances10k`, `stepParticles100k`). From a source checkout,
+`node scripts/benchmark-web.mjs` verifies and measures these six kernels; it does not compare rendering performance.
 
 ## Building
 

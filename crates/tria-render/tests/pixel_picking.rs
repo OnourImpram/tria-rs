@@ -60,10 +60,16 @@ fn dashed_stroke_picks_exactly_its_covered_pixels_and_leaves_gaps() {
     image.render(&frame).unwrap();
     assert!(image.depth()[8 * 32 + 5] < 1.);
     assert_eq!(image.depth()[8 * 32 + 10], 1.);
+    let prepared = frame.pixel_picker(size).unwrap();
     for y in 0..size[1] {
         for x in 0..size[0] {
             let depth = image.depth()[(y * size[0] + x) as usize];
             let hit = frame.pick_pixel([x, y], size).unwrap();
+            assert_eq!(
+                prepared.pick_pixel([x, y]).unwrap(),
+                hit,
+                "prepared mismatch {x},{y}"
+            );
             assert_eq!(hit.is_some(), depth < 1., "{x},{y}");
             if let Some(hit) = hit {
                 assert_eq!(hit.depth, depth);
@@ -124,12 +130,18 @@ fn pixel_size_sprite_uses_viewport_and_competes_with_triangles_in_depth() {
     for size in [[32, 24], [64, 48]] {
         let mut image = SoftwareFramebuffer::new(size[0], size[1]).unwrap();
         image.render(&frame).unwrap();
+        let prepared = frame.pixel_picker(size).unwrap();
         let mut sprite_hits = 0;
         for y in size[1] / 2 - 9..size[1] / 2 + 1 {
             for x in size[0] / 2 - 5..size[0] / 2 + 1 {
                 let depth = image.depth()[(y * size[0] + x) as usize];
                 let expected = if depth < 0.4 { 0 } else { 3 };
                 let hit = frame.pick_pixel([x, y], size).unwrap().unwrap();
+                assert_eq!(
+                    prepared.pick_pixel([x, y]).unwrap(),
+                    Some(hit),
+                    "{size:?} {x},{y}"
+                );
                 assert_eq!(hit.draw, expected, "{size:?} {x},{y}");
                 assert_eq!(hit.depth, depth);
                 sprite_hits += usize::from(expected == 0);
@@ -164,12 +176,28 @@ fn alpha_is_intentionally_not_a_geometric_pick_filter_and_invalid_sizes_are_reje
     assert!(image.depth().iter().all(|&d| d == 1.0));
     assert!(frame.pick_pixel([8, 8], [16, 16]).unwrap().is_some());
     assert_eq!(frame.pick_pixel([16, 8], [16, 16]).unwrap(), None);
+    let prepared = frame.pixel_picker([16, 16]).unwrap();
+    assert_eq!(
+        prepared.pick_pixel([8, 8]),
+        frame.pick_pixel([8, 8], [16, 16])
+    );
+    assert_eq!(prepared.pick_pixel([16, 8]).unwrap(), None);
+    assert_eq!(frame.pixel_picker([0, 16]).unwrap_err(), FrameError::Size);
+    assert_eq!(
+        frame.pixel_picker([u32::MAX, u32::MAX]).unwrap_err(),
+        FrameError::Size
+    );
+    drop(prepared);
     assert_eq!(frame.pick_pixel([0, 0], [0, 16]), Err(FrameError::Size));
     assert_eq!(
         frame.pick_pixel([0, 0], [u32::MAX, u32::MAX]),
         Err(FrameError::Size)
     );
     frame.draws[0].model = Mat4::from_scale(Vec3::X);
+    assert_eq!(
+        frame.pixel_picker([16, 16]).unwrap_err(),
+        FrameError::Transform(frame.draws[0].node)
+    );
     assert_eq!(
         frame.pick_pixel([8, 8], [16, 16]),
         Err(FrameError::Transform(frame.draws[0].node))
@@ -243,11 +271,17 @@ fn perspective_clipping_and_world_sized_geometry_match_raster_depth() {
     let mut image = SoftwareFramebuffer::new(size[0], size[1]).unwrap();
     image.render(&frame).unwrap();
     let vp = frame.unjittered_view_projection();
+    let prepared = frame.pixel_picker(size).unwrap();
     let mut covered = [0; 4];
     for y in 0..size[1] {
         for x in 0..size[0] {
             let depth = image.depth()[(y * size[0] + x) as usize];
             let hit = frame.pick_pixel([x, y], size).unwrap();
+            assert_eq!(
+                prepared.pick_pixel([x, y]).unwrap(),
+                hit,
+                "prepared mismatch {x},{y}"
+            );
             assert_eq!(hit.is_some(), depth < 1., "{x},{y}");
             if let Some(hit) = hit {
                 assert_eq!(hit.depth, depth);

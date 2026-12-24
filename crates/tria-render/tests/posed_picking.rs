@@ -57,6 +57,14 @@ fn morph_then_skin_changes_the_picked_triangle_and_raster_coverage_together() {
     let picker = frame.picker().unwrap();
     let mut raster = SoftwareFramebuffer::new(32, 32).unwrap();
     raster.render(&frame).unwrap();
+    let prepared = frame.pixel_picker([32, 32]).unwrap();
+    for y in 0..32 {
+        for x in 0..32 {
+            let hit = frame.pick_pixel([x, y], [32, 32]).unwrap();
+            assert_eq!(prepared.pick_pixel([x, y]).unwrap(), hit, "posed {x},{y}");
+            assert_eq!(hit.is_some(), raster.depth()[(y * 32 + x) as usize] < 1.);
+        }
+    }
     // Interior pixel centers away from triangle edges, one on either side of the pose change.
     for (x, y, covered) in [(24, 15, true), (17, 15, false)] {
         let ray = at(
@@ -149,4 +157,8 @@ fn overflow_in_a_pose_is_reported_by_the_index_not_used_as_a_rest_pose_hit() {
     frame.validate().expect("the inputs themselves are finite");
     assert_eq!(frame.picker().unwrap_err(), FrameError::InvalidBatch);
     assert_eq!(frame.pick(at(0., 0.)), None);
+    assert_eq!(
+        frame.pixel_picker([32, 32]).unwrap_err(),
+        frame.pick_pixel([16, 16], [32, 32]).unwrap_err()
+    );
 }

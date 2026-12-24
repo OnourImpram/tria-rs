@@ -202,3 +202,19 @@ CPU tangent morphs preserve the tangent handedness, and GLB export scales the ta
 
 The R4 red-team cases and added controls are reproduced by
 `cargo test --locked -p tria --test red_assets_r4`.
+
+
+## Native stage image limits and multipart OpenEXR
+
+The explicit `Imported::glb_with_limits` and `Imported::gltf_with_limits` paths apply the
+caller-provided image dimension and pixel limits to each decoded stage texture, not just to the parsed asset.
+The separate decoded stage texture byte budget accounts for retained RGBA8 allocations in aggregate,
+deduplicated by image, sampler wrapping, color space and opacity policy. Constructing a stage from an
+already parsed asset with `Imported::from_asset_with_texture_budget` uses default per-image limits.
+
+`decode_exr` selects the first flat RGB part using the decoder's own channel-selection
+predicate, checks that part's dimensions and pixel count before allocating the output, and
+does not crop to the dimensions of an earlier non-color part. Earlier depth-only parts and
+later unused color parts are not decoded. The aggregate offset-table size of all parts must
+fit the encoded input. Unsupported EXR encodings remain errors; these bounds do not promise a
+total memory/CPU limit for arbitrary decoder internals.

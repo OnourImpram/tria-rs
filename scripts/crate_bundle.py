@@ -5,8 +5,56 @@ import argparse,hashlib,json,os,re,shutil,subprocess,tarfile,tempfile,tomllib
 from package import project,ROOT
 VERSION=tomllib.loads((ROOT/'Cargo.toml').read_text())['workspace']['package']['version']
 
-def run(command,env):
-    subprocess.run(command,env=env,cwd=ROOT,check=True)
+INCLUDE = re.compile(r'(include_(?:bytes|str)!\(\s*")([^"\n]+)(")')
+# Copy only explicitly approved shared project assets into archive staging. Do not
+# maintain duplicate fixtures or rewrite live source files.
+SHARED = {"AGENTS.md": "AGENTS.md",
+          "crates/tria-assets/fixtures/ribbon.glb": "fixtures/ribbon.glb",
+          "crates/tria-assets/fixtures/gallery.glb": "fixtures/gallery.glb"}
+
+
+def prepare_shared_includes(stage, crate):
+    changed = []
+    for source in sorted(crate.rglob("*.rs")):
+        text = source.read_text(encoding="utf8")
+
+        def replace(match):
+            target = (source.parent / match[2]).resolve()
+            if target.is_relative_to(crate):
+                return match[0]
+            if not target.is_relative_to(stage):
+                raise ValueError(f"include outside staged tree: {source}: {match[2]}")
+            name = target.relative_to(stage).as_posix()
+            if name not in SHARED:
+                raise ValueError(f"undeclared shared include: {name}")
+            dest = crate / SHARED[name]
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if dest.exists() and dest.read_bytes() != target.read_bytes():
+                raise ValueError(f"conflicting shared include destination: {dest}")
+            shutil.copyfile(target, dest)
+            local = os.path.relpath(dest, source.parent).replace(os.sep, "/")
+            changed.append({"file": source.relative_to(crate).as_posix(), "source": name,
+                            "local": dest.relative_to(crate).as_posix()})
+            return match[1] + local + match[3]
+
+        rewritten = INCLUDE.sub(replace, text)
+        if rewritten != text:
+            source.write_text(rewritten, encoding="utf8", newline="\n")
+    return changed
+
+
+def verify_include_inventory(crate):
+    # Catch omitted compile-time assets in the actual normalized archive, even
+    # when present behind cfg(test), cfg(doctest), or a disabled example feature.
+    for source in sorted(crate.rglob("*.rs")):
+        for match in INCLUDE.finditer(source.read_text(encoding="utf8")):
+            target = (source.parent / match[2]).resolve()
+            if not target.is_relative_to(crate.resolve()) or not target.is_file():
+                raise ValueError(f"{crate.name}: missing or nonlocal {source.relative_to(crate)} include {match[2]}")
+
+
+def run(command,env,cwd=ROOT):
+    subprocess.run(command,env=env,cwd=cwd,check=True)
 
 def main():
     arg=argparse.ArgumentParser(description=__doc__)
@@ -21,24 +69,18 @@ def main():
         final.mkdir()
         # Generate standalone manifest versions and copy both license files into each tarball.
         for name,p in project():
-            if name.startswith('crates/') or name in ('Cargo.toml','Cargo.lock','rust-toolchain.toml'):
+            if name.startswith('crates/') or name in ('Cargo.toml','Cargo.lock','rust-toolchain.toml','AGENTS.md'):
                 d=stage/name
                 d.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copyfile(p,d)
-        # These tests and the example use fixtures normally shared by sibling crates.
-        for name in ('ribbon.glb','gallery.glb'):
-            src=stage/'crates/tria-assets/fixtures'/name
-            d=stage/'crates/tria/fixtures'/name
-            d.parent.mkdir(exist_ok=True)
-            shutil.copyfile(src,d)
-        for p in (stage/'crates/tria').glob('*/*.rs'):
-            s=p.read_text(encoding='utf8')
-            if '../../tria-assets/fixtures/' in s:
-                p.write_text(s.replace('../../tria-assets/fixtures/','../fixtures/'),encoding='utf8')
         targets=sorted((stage/'crates').glob('*/Cargo.toml'))
         packages={}
+        shared={}
         for manifest in targets:
             name=manifest.parent.name
+            includes=prepare_shared_includes(stage,manifest.parent)
+            if includes:
+                shared[name]=includes
             s=manifest.read_text()
             s=re.sub(r'(?m)^(tria(?:-[a-z]+)?\s*=\s*\{\s*)path\s*=',rf'\1version = "={VERSION}", path =',s)
             manifest.write_text(s)
@@ -55,10 +97,14 @@ def main():
             file=top/'packed/package'/f'{name}-{VERSION}.crate'
             with tarfile.open(file) as archive:
                 archive.extractall(final,filter='data')
+            verify_include_inventory(final/f'{name}-{VERSION}')
             shutil.copyfile(file,opts.output/file.name)
             packages[name]=hashlib.sha256(file.read_bytes()).hexdigest()
         # The source distribution also carries the original lockfiles.
         patch='\n'.join(f'{n} = {{path={json.dumps(str(final/(n+"-"+VERSION)))}}}' for n in packages)
+        config=final/'.cargo/config.toml'
+        config.parent.mkdir()
+        config.write_text('[patch.crates-io]\n'+patch+'\n', encoding='utf8')
         app=top/'consumer'
         (app/'src').mkdir(parents=True)
         (app/'Cargo.toml').write_text(f'''[package]
@@ -87,12 +133,27 @@ fn main(){
     assert_eq!(frame.draws.len(),1);
     assert!(target.depth().iter().any(|z|*z<1.));
     let _=gpu_interface;
-    println!("Nine unpacked libraries resolved together. Ribbon pose rendered.");
+    println!("Unpacked library consumer rendered the ribbon pose.");
 }
 ''')
+        # Keep all archive-consumer builds independent of the checkout target dir,
+        # while sharing one isolated cache across the exact artifact gates.
+        env={**os.environ,'CARGO_TARGET_DIR':str(top/'artifact-target'),'CARGO_PROFILE_DEV_DEBUG':'0',
+             'CARGO_PROFILE_TEST_DEBUG':'0'}
         run(['cargo','run','--offline','--manifest-path',str(app/'Cargo.toml'),'--',
-             str(final/f'tria-{VERSION}/fixtures/ribbon.glb')],os.environ.copy())
+             str(final/f'tria-{VERSION}/fixtures/ribbon.glb')],env,cwd=top)
+        gates={
+            'tria-doctests': ['cargo','test','--offline','--doc','--manifest-path',str(final/f'tria-{VERSION}/Cargo.toml')],
+            'wasm-assets-tests': ['cargo','test','--offline','--lib','--features','assets','--manifest-path',
+                                   str(final/f'tria-wasm-{VERSION}/Cargo.toml')],
+            'wgpu-viewer-compile': ['cargo','check','--offline','--features','window','--example','viewer','--manifest-path',
+                                    str(final/f'tria-wgpu-{VERSION}/Cargo.toml')],
+        }
+        for gate in gates.values():
+            run(gate,env,cwd=final)
         opts.report.parent.mkdir(parents=True,exist_ok=True)
-        opts.report.write_text(json.dumps({'version':VERSION,'sha256':packages,'extracted_consumer':'passed'},indent=2)+'\n')
+        opts.report.write_text(json.dumps({'version':VERSION,'sha256':packages,'archive_includes':'passed',
+                                          'shared_includes':shared,'extracted_consumer':'passed',
+                                          'archive_gates':dict.fromkeys(gates,'passed')},indent=2)+'\n')
 if __name__=='__main__':
     main()

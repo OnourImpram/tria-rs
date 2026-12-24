@@ -1,4 +1,4 @@
-> Record of version 1.0.0, 21 December 2026, against three.js 0.187.0. Later changes were not measured here. Some statements about three.js do not hold for r188, which has Gaussian splats and clustered lighting as addons. The current state is in the [README](../README.md) and in the [comparison with three.js](THREEJS_REFERENCE.md).
+> Record of version 1.0.0, 21 December 2026, against three.js 0.187.0. Later changes were not measured here. The historical `batch_sweep_bench.mjs` pairing driver is not included in this checkout; use [the current WASM kernel benchmark](WEB_BENCHMARK.md) for repeatable single-engine measurements. Some statements about three.js do not hold for r188, which has Gaussian splats and clustered lighting as addons. The current state is in the [README](../README.md) and in the [comparison with three.js](THREEJS_REFERENCE.md).
 
 # Tria.rs v1.0.0 vs Three.js 0.187.0 (`REVISION=188dev`) · Benchmark & Parity Report
 

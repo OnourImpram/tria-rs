@@ -8,6 +8,7 @@ import zipfile
 
 from parity_evidence import SCENE_LIMITS, parity_evidence
 from package import project
+from crate_bundle import prepare_shared_includes, verify_include_inventory
 from verify_bundle import verify_archive
 
 
@@ -49,6 +50,38 @@ class TierEvidenceTests(unittest.TestCase):
 class ProjectInventoryTests(unittest.TestCase):
     def test_source_package_retains_checkout_line_endings(self):
         self.assertIn(".gitattributes", {name for name, _ in project()})
+
+
+class CrateIncludeTests(unittest.TestCase):
+    def test_doctest_and_shared_fixture_rewrites(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stage = Path(directory)
+            crate = stage / "crates/tria"
+            (crate / "src").mkdir(parents=True)
+            (stage / "AGENTS.md").write_bytes(b"# guide")
+            shared = stage / "crates/tria-assets/fixtures/ribbon.glb"
+            shared.parent.mkdir(parents=True)
+            shared.write_bytes(b"original fixture")
+            source = crate / "src/lib.rs"
+            source.write_text('include_str!("../../../AGENTS.md");\n'
+                              'include_bytes!("../../tria-assets/fixtures/ribbon.glb");\n')
+            self.assertEqual(len(prepare_shared_includes(stage, crate)), 2)
+            self.assertIn('include_str!("../AGENTS.md")', source.read_text())
+            self.assertIn('include_bytes!("../fixtures/ribbon.glb")', source.read_text())
+            self.assertEqual((crate/"fixtures/ribbon.glb").read_bytes(), shared.read_bytes())
+            verify_include_inventory(crate)
+            (crate/"fixtures/ribbon.glb").unlink()
+            with self.assertRaisesRegex(ValueError, "missing or nonlocal"):
+                verify_include_inventory(crate)
+
+    def test_unknown_external_include_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            stage = Path(directory)
+            crate = stage / "crates/tria"
+            (crate / "src").mkdir(parents=True)
+            (crate / "src/lib.rs").write_text('include_bytes!("../../../unapproved");')
+            with self.assertRaisesRegex(ValueError, "undeclared shared include"):
+                prepare_shared_includes(stage, crate)
 
 
 class ArchiveTests(unittest.TestCase):

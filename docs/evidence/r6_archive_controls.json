@@ -1,0 +1,121 @@
+{
+  "pinned_source_revision": "901d12ac7a9452dac32eb1c88421f6aff762dd49",
+  "implementation_revision": "ef0193f34c615555a7125dac547deb302424eb6b",
+  "scope": "Linux, isolated local archive builds from pinned source, using cached registry packages and no network. GPU example compile only.",
+  "before": {
+    "actual_extracted_doctest_exit": 101,
+    "compiler_error": "couldn't read src/../../../AGENTS.md (os error 2)",
+    "also_missing_from_archive_inventory": [
+      "tria-wasm: ribbon.glb, gallery.glb",
+      "tria-wgpu viewer: ribbon.glb, gallery.glb"
+    ]
+  },
+  "after": {
+    "version": "1.0.0",
+    "sha256": {
+      "tria": "3b81fc9309553843e3e8d46ef0efe28703fca26206626892955e5f0af4a13b5e",
+      "tria-animation": "ee6262fc7363e1a5778df895ad99286883de88a316fe2a6fce6324f7d989b19c",
+      "tria-assets": "6158859351e3f31620f85fef22e7bf20dc9b9aab92b700f5131fd627a9e626ff",
+      "tria-audio": "7ec5e46346db53a0b25b0c167f77cf2b0dd96f4b15ceb26b58a4de46d8289bc1",
+      "tria-camera": "3b770fe74f8ef8d628269d1e8db6fad069250ab94b96cc76bd37ae8b1dff97a9",
+      "tria-extras": "b6e61632092339a0800a2039606b789964a3742ee51c1488619db95d1128bfe5",
+      "tria-geometry": "454d98db53e817671f823aaa10a90114f7d6b07b5a0896595d208c7061ba873c",
+      "tria-lod": "b638b66e12a8bd89805e03d3f2f199361451d428e900a8e1618811fa528bbad8",
+      "tria-math": "4610823cd67e64fe9408d33ef49af37ce3132c554861ebdb0e045c5d70b5c9b9",
+      "tria-particles": "40b7c525abc85225eb5e170ac5a9e07c760fa51c7f209471ea28c2ff6ac73c9a",
+      "tria-physics": "dcc94b37c317676fc67302beb895a79ca7485947257487eed3ee1594f7687037",
+      "tria-render": "7c4c5e1c1ea1728a9a68ce7c03a87a2e63396a64e07fec2565543f2708869aac",
+      "tria-scene": "18ea4290e22240bf269ed374821d452a3c07bb9a881e3fc3990904d590ca9a4e",
+      "tria-shader": "da6813941c53c21b13dc26399737409c10ea0b70692dbac6dce557250baec54f",
+      "tria-shadows": "c44664cfa393131964b4745b896a576c3890048c439bc46330cdb2ecd22edb45",
+      "tria-splats": "f38f31549b9ab3f79d8b66c4d0e9e773a79e87f64c3d38a2089bcf949973d684",
+      "tria-text": "e74139f72bb22e3173fb9dec29cfa35a64c3a0cda24e2a8c6df8d470c8598832",
+      "tria-wasm": "1e5977066261fc29f18446ea6a6324e29fc2b6e4518a274cac75b274955a9176",
+      "tria-wgpu": "79d58a01391b0e1d2ccd2e67d6c286b2c454c3494bb9fd52cc3d49f7e01b26e9"
+    },
+    "archive_includes": "passed",
+    "shared_includes": {
+      "tria": [
+        {
+          "file": "examples/atlas.rs",
+          "source": "crates/tria-assets/fixtures/gallery.glb",
+          "local": "fixtures/gallery.glb"
+        },
+        {
+          "file": "src/lib.rs",
+          "source": "AGENTS.md",
+          "local": "AGENTS.md"
+        },
+        {
+          "file": "tests/motion.rs",
+          "source": "crates/tria-assets/fixtures/ribbon.glb",
+          "local": "fixtures/ribbon.glb"
+        },
+        {
+          "file": "tests/red_assets_r4.rs",
+          "source": "crates/tria-assets/fixtures/ribbon.glb",
+          "local": "fixtures/ribbon.glb"
+        },
+        {
+          "file": "tests/scene_to_pixels.rs",
+          "source": "crates/tria-assets/fixtures/gallery.glb",
+          "local": "fixtures/gallery.glb"
+        },
+        {
+          "file": "tests/v1_assets_motion.rs",
+          "source": "crates/tria-assets/fixtures/ribbon.glb",
+          "local": "fixtures/ribbon.glb"
+        }
+      ],
+      "tria-wasm": [
+        {
+          "file": "src/engine_tests.rs",
+          "source": "crates/tria-assets/fixtures/ribbon.glb",
+          "local": "fixtures/ribbon.glb"
+        },
+        {
+          "file": "src/engine_tests.rs",
+          "source": "crates/tria-assets/fixtures/gallery.glb",
+          "local": "fixtures/gallery.glb"
+        },
+        {
+          "file": "src/engine_tests.rs",
+          "source": "crates/tria-assets/fixtures/ribbon.glb",
+          "local": "fixtures/ribbon.glb"
+        }
+      ],
+      "tria-wgpu": [
+        {
+          "file": "examples/viewer.rs",
+          "source": "crates/tria-assets/fixtures/gallery.glb",
+          "local": "fixtures/gallery.glb"
+        },
+        {
+          "file": "examples/viewer.rs",
+          "source": "crates/tria-assets/fixtures/ribbon.glb",
+          "local": "fixtures/ribbon.glb"
+        }
+      ]
+    },
+    "extracted_consumer": "passed",
+    "archive_gates": {
+      "tria-doctests": "passed",
+      "wasm-assets-tests": "passed",
+      "wgpu-viewer-compile": "passed"
+    }
+  },
+  "passed_tests": {
+    "tria-doctests": 10,
+    "tria-wasm-assets": 39,
+    "python_release_quality": 8
+  },
+  "fixture_provenance": {
+    "tria/fixtures/gallery.glb": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365",
+    "tria/AGENTS.md": "80f180ed5819bf3381266069a235de75da287f1b11c939e8c7dc65a004aae1af",
+    "tria/fixtures/ribbon.glb": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+    "tria-wasm/fixtures/ribbon.glb": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0",
+    "tria-wasm/fixtures/gallery.glb": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365",
+    "tria-wgpu/fixtures/gallery.glb": "ea172e10c0c583057fa70b1bf220821c75cb2b899286fe1aa173a5760ffdd365",
+    "tria-wgpu/fixtures/ribbon.glb": "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0"
+  }
+}

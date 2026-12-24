@@ -490,6 +490,76 @@ fn capsule_capsule(
     sphere_sphere(a, c1, ra, b, c2, rb)
 }
 
+/// Closest points between a finite segment and a local axis-aligned box.
+/// Squared clearance on each interval between the six slab crossings is a
+/// convex quadratic. Evaluate its clamped stationary point and all breakpoints
+/// instead of using a finite number of alternating projections.
+fn closest_segment_box(p0: Wide, p1: Wide, half: Wide) -> (Wide, Wide) {
+    let delta = p1 - p0;
+    let mut breaks = [0.0; 8];
+    breaks[1] = 1.0;
+    let mut count = 2;
+    for i in 0..3 {
+        if delta.0[i] != 0.0 {
+            for side in [-half.0[i], half.0[i]] {
+                let t = (side - p0.0[i]) / delta.0[i];
+                if t > 0.0 && t < 1.0 {
+                    breaks[count] = t;
+                    count += 1;
+                }
+            }
+        }
+    }
+    let breaks = &mut breaks[..count];
+    breaks.sort_unstable_by(f64::total_cmp);
+    let mut best = (f64::INFINITY, 0.0, p0, p0);
+    let mut consider = |t: f64| {
+        let segment = p0 + delta * t;
+        let on_box = Wide(core::array::from_fn(|i| {
+            segment.0[i].clamp(-half.0[i], half.0[i])
+        }));
+        let diff = on_box - segment;
+        let distance_sq = diff.dot(diff);
+        // For a segment that intersects the box, prefer an interior witness
+        // rather than an entry point on a slab. The subsequent response is a
+        // representative nearest-face contact, not a deep-overlap MTV.
+        let interior = half
+            .0
+            .into_iter()
+            .zip(segment.0)
+            .map(|(h, x)| h - x.abs())
+            .fold(f64::INFINITY, f64::min);
+        if distance_sq < best.0 || (distance_sq == 0.0 && best.0 == 0.0 && interior > best.1) {
+            best = (distance_sq, interior, segment, on_box);
+        }
+    };
+    for &t in breaks.iter() {
+        consider(t);
+    }
+    for interval in breaks.windows(2) {
+        let (lo, hi) = (interval[0], interval[1]);
+        if lo == hi {
+            continue;
+        }
+        let mid = (lo + hi) * 0.5;
+        let at = p0 + delta * mid;
+        let (mut a, mut b) = (0.0, 0.0);
+        for i in 0..3 {
+            let edge = if at.0[i] < -half.0[i] {
+                -half.0[i]
+            } else if at.0[i] > half.0[i] {
+                half.0[i]
+            } else {
+                continue;
+            };
+            a += delta.0[i] * delta.0[i];
+            b += delta.0[i] * (p0.0[i] - edge);
+        }
+        consider(if a > 0.0 { (-b / a).clamp(lo, hi) } else { mid });
+    }
+    (best.2, best.3)
+}
+
 fn capsule_obb(
     a: BodyId,
     cap_body: &RigidBody,
@@ -499,25 +569,58 @@ fn capsule_obb(
     box_body: &RigidBody,
     half: Vec3,
 ) -> Option<ContactManifold> {
-    let (p0, p1) = capsule_segment(cap_body, half_height);
-    let axes = body_axes(box_body);
-    let mut best_seg = p0;
-    let mut best_dist_sq = f32::INFINITY;
-
-    for seed in [p0, (p0 + p1) * 0.5, p1] {
-        let mut s = seed;
-        for _ in 0..4 {
-            let (bp, _) = closest_point_on_obb(s, box_body.position, &axes, half);
-            s = closest_point_on_segment(bp, p0, p1);
-        }
-        let (bp, _) = closest_point_on_obb(s, box_body.position, &axes, half);
-        let d2 = (bp - s).length_squared();
-        if d2 < best_dist_sq {
-            best_dist_sq = d2;
-            best_seg = s;
-        }
+    if !(cap_body.position.is_finite()
+        && box_body.position.is_finite()
+        && half.is_finite()
+        && half.x > 0.0
+        && half.y > 0.0
+        && half.z > 0.0
+        && radius.is_finite()
+        && radius > 0.0
+        && half_height.is_finite()
+        && half_height >= 0.0)
+    {
+        return None;
     }
-    sphere_obb(a, best_seg, radius, b, box_body, half)
+    let basis = Mat3::from_quat(box_body.rotation).ok()?;
+    let axes = [basis.col(0), basis.col(1), basis.col(2)].map(Wide::from);
+    let local = |v: Wide| Wide(axes.map(|axis| axis.dot(v)));
+    let world = |v: Wide| axes[0] * v.0[0] + axes[1] * v.0[1] + axes[2] * v.0[2];
+    // Widen before subtraction and construct the segment in box-local
+    // coordinates; subtracting rounded world-space endpoints can lose a
+    // small contact in a translated scene.
+    let center = local(Wide::from(cap_body.position) - Wide::from(box_body.position));
+    let up = Wide::from(cap_body.rotation.rotate_vec3(Vec3::Y)?).unit()?;
+    let reach = local(up) * f64::from(half_height);
+    let h = Wide::from(half);
+    let (segment, on_box) = closest_segment_box(center - reach, center + reach, h);
+    let diff = on_box - segment;
+    let distance = diff.length();
+    let radius = f64::from(radius);
+    if distance > radius {
+        return None;
+    }
+    let (normal, penetration, point) = if distance > 0.0 {
+        (diff / distance, radius - distance, on_box)
+    } else {
+        // The axis intersects the box. This is intentionally a single
+        // nearest-face contact at a deterministic interior witness, rather
+        // than an exact minimum translation vector for the entire capsule.
+        let depth = h - Wide(segment.0.map(f64::abs));
+        let axis = (0..3).min_by(|&i, &j| depth.0[i].total_cmp(&depth.0[j]))?;
+        let mut outward = [0.0; 3];
+        outward[axis] = if segment.0[axis] >= 0.0 { 1.0 } else { -1.0 };
+        let outward = Wide(outward);
+        let face_dist = depth.0[axis].max(0.0);
+        (-outward, radius + face_dist, segment + outward * face_dist)
+    };
+    Some(ContactManifold {
+        body_a: a,
+        body_b: b,
+        normal: world(normal).unit()?.narrow(),
+        penetration: penetration as f32,
+        point: (Wide::from(box_body.position) + world(point)).narrow(),
+    })
 }
 
 fn support_obb(center: Vec3, axes: &[Vec3; 3], half: Vec3, dir: Vec3) -> Vec3 {

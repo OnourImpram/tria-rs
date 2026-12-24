@@ -37,6 +37,7 @@ pub use store::{Handle, Store};
 mod effects;
 mod post;
 mod raster;
+pub use raster::FramePixelPicker;
 mod surface;
 pub use effects::{Effect, EffectChain};
 

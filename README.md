@@ -143,7 +143,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | Physics and sound | Rigid bodies, joints, static triangle meshes, sensors, rays, and a 3D sound mixer that gives you samples to play |
 | Tools | Orbit, trackball, arcball, fly and drag controls, a transform gizmo, undo, picking, `inspect` for a report of a scene in text |
 
-The web package has scenes, models, materials, lights, picking, orbit controls and image effects. Its physics includes ground, spheres, boxes, capsules, fixed triangle terrain, ray queries and ball, hinge and distance joints. Sound, text, simplification, drag controls, the gizmo, HDR environments and file export other than PNG and JSON are in Rust only.
+The web package has scenes, models, materials, lights, mesh ray picking, geometric viewport pixel picking, nearest/linear texture filters, orbit controls and image effects. Native [prepared viewport picking](docs/PREPARED_PIXEL_PICKING.md) indexes a snapshot for repeated queries. Its physics includes ground, spheres, boxes, capsules, fixed triangle terrain, ray queries and ball, hinge and distance joints. Sound, text, simplification, drag controls, the gizmo, HDR environments and file export other than PNG and JSON are in Rust only.
 
 ## What three.js has and Tria.rs does not
 
@@ -159,9 +159,9 @@ three.js is older, larger and better tested on real devices, and it has far more
 - Mirrors, automatic cube render targets, a drawn sky, textures drawn by the engine itself, decals and lens flares.
 - Blend modes, stencil, clipping planes, custom depth settings and arbitrary texture filter combinations. Native textures now support linear and nearest level-zero sampling.
 
-[docs/THREEJS_REFERENCE.md](docs/THREEJS_REFERENCE.md) compares both, feature by feature. What Tria.rs adds is the CPU renderer, the text report of a scene, the command and MCP server, physics without another library, and native programs without a JavaScript engine.
+[docs/THREEJS_REFERENCE.md](docs/THREEJS_REFERENCE.md) compares both, feature by feature. The [current WASM benchmark](docs/WEB_BENCHMARK.md) is reproducible and does not infer competitor scores. What Tria.rs adds is the CPU renderer, the text report of a scene, the command and MCP server, physics without another library, and native programs without a JavaScript engine.
 
-Speed was last compared for version 1.0.0, in [this report](docs/THREEJS_V1_BENCHMARK_REPORT.md). It covers scene updates and math in WebAssembly, not drawing. Tria.rs won some workloads and lost others.
+Speed was compared in [the historical paired report](docs/THREEJS_V1_BENCHMARK_REPORT.md). It covers scene updates and math in WebAssembly, not drawing. Tria.rs won some workloads and lost others. To measure the current checked-in WASM instead, run `node scripts/benchmark-web.mjs`; [the benchmark protocol](docs/WEB_BENCHMARK.md) explains the workload boundaries and repeatable checks.
 
 ## What is tested where
 

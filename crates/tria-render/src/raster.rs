@@ -9,8 +9,8 @@ use tria_math::{Mat4, Quat, Vec3};
 use crate::bands::{Band, auto_workers, for_each, for_rows, split};
 use crate::{
     CsmSettings, DirectionalLight, Draw, EnvironmentLighting, FlatVertex, Frame, FrameError,
-    HemisphereLight, LightingRig, Material, PostProcessConfig, ShadingModel, SoftwareFramebuffer,
-    ToneMapMode,
+    HemisphereLight, LightingRig, Material, PickPrimitive, PixelPick, PostProcessConfig,
+    ShadingModel, SoftwareFramebuffer, ToneMapMode,
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
     frame::casts_shadow,
@@ -1479,8 +1479,8 @@ enum RasterDepth {
 }
 
 impl RasterDepth {
-    fn new(tri: [Corner; 3], area: i64) -> Self {
-        let z = tri.map(|v| v.clip[2] / v.clip[3]);
+    fn new(clip: [[f32; 4]; 3], area: i64) -> Self {
+        let z = clip.map(|v| v[2] / v[3]);
         if z[0] == z[1] && z[1] == z[2] {
             Self::Constant(z[0])
         } else {
@@ -1574,6 +1574,36 @@ impl PixelTriangle {
         })
     }
 
+    fn for_pick(&self) -> PickTriangle {
+        PickTriangle {
+            points: self.points,
+            area: self.area,
+            corners: self.corners.map(|v| PickCorner {
+                clip: v.clip,
+                world: v.world,
+                uv: v.uv,
+            }),
+        }
+    }
+}
+
+// Picking does not need the color renderer's normals, tangents and colors.
+// Keep the identical clipped positions and UVs without retaining that payload
+// in each prepared triangle.
+#[derive(Clone, Copy)]
+struct PickCorner {
+    clip: [f32; 4],
+    world: Vec3,
+    uv: [f32; 2],
+}
+
+struct PickTriangle {
+    points: [Point; 3],
+    corners: [PickCorner; 3],
+    area: i64,
+}
+
+impl PickTriangle {
     fn sample(&self, point: Point, flat: bool) -> Option<PixelSample> {
         let p = self.points;
         let tri = self.corners;
@@ -1587,7 +1617,7 @@ impl PixelTriangle {
             return None;
         }
         let e = edges.map(|v| v as f32);
-        let depth = RasterDepth::new(tri, self.area).at(e);
+        let depth = RasterDepth::new(tri.map(|v| v.clip), self.area).at(e);
         if !(0.0..1.0).contains(&depth) {
             return None;
         }
@@ -1623,6 +1653,80 @@ impl PixelTriangle {
     }
 }
 
+fn validate_pixel_query(frame: &Frame, [width, height]: [u32; 2]) -> Result<Mat4, FrameError> {
+    if width == 0 || height == 0 || u64::from(width) * u64::from(height) > 16_777_216 {
+        return Err(FrameError::Size);
+    }
+    frame.validate()?;
+    let vp = frame.unjittered_view_projection();
+    vp.inverse().ok_or(FrameError::InvalidCamera)?;
+    Ok(vp)
+}
+
+fn pickable_draw(frame: &Frame, draw: &Draw) -> bool {
+    draw.layer_mask & frame.layer_mask != 0
+        && !draw.mesh.indices().is_empty()
+        && (draw.mesh.topology() == Topology::TriangleList || draw.spread().is_some())
+}
+
+// Both viewport query paths must see exactly the same clipped polygons,
+// face-culling decisions and primitive traversal order.
+fn visit_pixel_triangles(
+    draw: &Draw,
+    mesh: &ScreenMesh,
+    size: [usize; 2],
+    mut emit: impl FnMut(PickPrimitive, PickTriangle) -> Result<(), FrameError>,
+) -> Result<(), FrameError> {
+    let allow_both = mesh.flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
+    let mut visit = |primitive, tri| {
+        let mut result = Ok(());
+        visit_clipped_triangle(tri, |clipped| {
+            if result.is_ok()
+                && let Some(t) = PixelTriangle::new(clipped, size, allow_both)
+            {
+                result = emit(primitive, t.for_pick());
+            }
+        });
+        result
+    };
+    if mesh.flat {
+        for (i, tri) in mesh.corners.as_chunks::<3>().0.iter().enumerate() {
+            visit(PickPrimitive::FlatTriangle(i), *tri)?;
+        }
+    } else {
+        for (i, ids) in draw.mesh.indices().as_chunks::<3>().0.iter().enumerate() {
+            visit(
+                PickPrimitive::Triangle(i),
+                ids.map(|id| mesh.corners[id as usize]),
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn finish_pixel_pick(
+    frame: &Frame,
+    vp: Mat4,
+    draw: usize,
+    primitive: PickPrimitive,
+    hit: PixelSample,
+) -> Result<PixelPick, FrameError> {
+    let position = match hit.position {
+        PickPosition::World(world) => world,
+        PickPosition::Clip(clip) => {
+            flat_world_position(vp, clip).ok_or(FrameError::InvalidCamera)?
+        }
+    };
+    Ok(PixelPick {
+        node: frame.draws[draw].node,
+        draw,
+        primitive,
+        position,
+        depth: hit.depth,
+        uv: hit.uv,
+    })
+}
+
 impl Frame {
     /// One-off viewport geometric query, with pixel indices from the top left.
     /// Samples the center of `pixel` using the same unjittered camera, clipped
@@ -1634,7 +1738,8 @@ impl Frame {
     /// equal depths prefer the earlier draw, then primitive. Material/texture
     /// alpha, transparency compositing, custom shader displacement, unstyled
     /// native lines/points, particles, splats and debug lines are not tested.
-    /// Use [`Self::picker`] for repeated world-space triangle ray queries.
+    /// Use [`Self::pixel_picker`] for repeated queries at one viewport size,
+    /// or [`Self::picker`] for repeated world-space triangle ray queries.
     ///
     /// Zero dimensions or more than 16 Mi pixels return [`FrameError::Size`].
     /// A pixel outside the viewport returns `Ok(None)`. Invalid frame inputs
@@ -1643,79 +1748,285 @@ impl Frame {
         &self,
         pixel: [u32; 2],
         size: [u32; 2],
-    ) -> Result<Option<crate::PixelPick>, FrameError> {
-        use crate::{PickPrimitive, PixelPick};
-        let [width, height] = size;
-        if width == 0 || height == 0 || u64::from(width) * u64::from(height) > 16_777_216 {
-            return Err(FrameError::Size);
-        }
-        self.validate()?;
-        let vp = self.unjittered_view_projection();
-        vp.inverse().ok_or(FrameError::InvalidCamera)?;
-        if pixel[0] >= width || pixel[1] >= height {
+    ) -> Result<Option<PixelPick>, FrameError> {
+        let vp = validate_pixel_query(self, size)?;
+        if pixel[0] >= size[0] || pixel[1] >= size[1] {
             return Ok(None);
         }
         let size = size.map(|v| v as usize);
         let center = pixel.map(|v| i64::from(v) * SUBPIXEL + SUBPIXEL / 2);
         let mut best: Option<(usize, PickPrimitive, PixelSample)> = None;
         for (index, draw) in self.draws.iter().enumerate() {
-            if draw.layer_mask & self.layer_mask == 0 || draw.mesh.indices().is_empty() {
-                continue;
-            }
-            if draw.mesh.topology() != Topology::TriangleList && draw.spread().is_none() {
+            if !pickable_draw(self, draw) {
                 continue;
             }
             let mesh = ScreenMesh::new(self, draw, vp, size)?;
             if !mesh.rows.contains(&(pixel[1] as usize)) {
                 continue;
             }
-            let allow_both =
-                mesh.flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
-            let mut sample = |primitive, tri: [Corner; 3]| {
-                visit_clipped_triangle(tri, |clipped| {
-                    let Some(hit) = PixelTriangle::new(clipped, size, allow_both)
-                        .and_then(|tri| tri.sample(center, mesh.flat))
-                    else {
-                        return;
-                    };
-                    if best
+            visit_pixel_triangles(draw, &mesh, size, |primitive, tri| {
+                if let Some(hit) = tri.sample(center, mesh.flat)
+                    && best
                         .as_ref()
                         .is_none_or(|(_, _, current)| hit.depth < current.depth)
-                    {
-                        best = Some((index, primitive, hit));
-                    }
-                });
-            };
-            if mesh.flat {
-                for (i, tri) in mesh.corners.as_chunks::<3>().0.iter().enumerate() {
-                    sample(PickPrimitive::FlatTriangle(i), *tri);
+                {
+                    best = Some((index, primitive, hit));
                 }
-            } else {
-                for (i, ids) in draw.mesh.indices().as_chunks::<3>().0.iter().enumerate() {
-                    sample(
-                        PickPrimitive::Triangle(i),
-                        ids.map(|id| mesh.corners[id as usize]),
-                    );
+                Ok(())
+            })?;
+        }
+        best.map(|(draw, primitive, hit)| finish_pixel_pick(self, vp, draw, primitive, hit))
+            .transpose()
+    }
+
+    /// Builds a reusable viewport pixel picker for this immutable frame and
+    /// size. See [`FramePixelPicker`] for the supported geometry and limits.
+    pub fn pixel_picker(&self, size: [u32; 2]) -> Result<FramePixelPicker<'_>, FrameError> {
+        FramePixelPicker::new(self, size)
+    }
+}
+
+// Conservative pixel-center bounds after clipping and subpixel snapping.
+struct PixelBounds {
+    min: [u32; 2],
+    // Exclusive, including the original one-off draw row range.
+    end: [u32; 2],
+}
+
+impl PixelBounds {
+    fn new(points: [Point; 3], size: [u32; 2], rows: &std::ops::Range<usize>) -> Option<Self> {
+        let mut min: [u32; 2] = std::array::from_fn(|k| {
+            let v = points.iter().map(|p| p[k]).min().unwrap();
+            // Round down (one extra pixel is conservative).
+            (v.saturating_sub(SUBPIXEL / 2).div_euclid(SUBPIXEL)).clamp(0, i64::from(size[k]))
+                as u32
+        });
+        let mut end = std::array::from_fn(|k| {
+            let v = points.iter().map(|p| p[k]).max().unwrap();
+            (v.saturating_sub(SUBPIXEL / 2).div_euclid(SUBPIXEL) + 1).clamp(0, i64::from(size[k]))
+                as u32
+        });
+        min[1] = min[1].max(rows.start.min(size[1] as usize) as u32);
+        end[1] = end[1].min(rows.end.min(size[1] as usize) as u32);
+        (min[0] < end[0] && min[1] < end[1]).then_some(Self { min, end })
+    }
+
+    fn contains(&self, p: [u32; 2]) -> bool {
+        (self.min[0]..self.end[0]).contains(&p[0]) && (self.min[1]..self.end[1]).contains(&p[1])
+    }
+}
+
+struct PreparedPixelTriangle {
+    draw: usize,
+    primitive: PickPrimitive,
+    bounds: PixelBounds,
+    tri: PickTriangle,
+}
+
+const PIXEL_TILE_BASE: u32 = 32;
+const PIXEL_TILE_LIMIT: u32 = 16_384;
+const PIXEL_REFS_PER_TRIANGLE: u32 = 16;
+
+/// Allocation-free repeated geometric queries at one viewport size.
+///
+/// The index prepares posed triangles and viewport-expanded strokes/sprites
+/// using the same unjittered projection, clipping, face culling, layer filtering,
+/// depth interpolation and half-open raster rules as [`Frame::pick_pixel`].
+/// Alpha and transparency compositing, custom shader displacement, native
+/// one-pixel lines/points, particles, splats and debug lines remain excluded.
+///
+/// The index borrows the frame, so edits or viewport changes require a new
+/// picker. Clipping and projection happen once and the query visits a screen
+/// tile plus a fallback list of large primitives. No per-query allocation is
+/// needed. The auxiliary index has at most 16,384 cells and 16 references per
+/// indexed clipped triangle; very large primitives use one fallback reference
+/// instead of being replicated across the entire viewport.
+///
+/// ```
+/// use tria_render::Frame;
+/// use tria_math::{Mat4, Vec3};
+/// # fn main() -> Result<(), tria_render::FrameError> {
+/// let frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+/// let picker = frame.pixel_picker([640, 480])?;
+/// let first = picker.pick_pixel([320, 240])?;
+/// assert_eq!(first, frame.pick_pixel([320, 240], [640, 480])?);
+/// # Ok(())
+/// # }
+/// ```
+///
+/// ```compile_fail
+/// use tria_render::Frame;
+/// use tria_math::{Mat4, Vec3};
+/// let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+/// let picker = frame.pixel_picker([640, 480]).unwrap();
+/// frame.layer_mask = 0; // Cannot mutate a borrowed snapshot.
+/// let _ = picker.pick_pixel([320, 240]);
+/// ```
+pub struct FramePixelPicker<'a> {
+    frame: &'a Frame,
+    vp: Mat4,
+    size: [u32; 2],
+    tile_side: u32,
+    columns: u32,
+    cells: Vec<Vec<u32>>,
+    fallback: Vec<u32>,
+    triangles: Vec<PreparedPixelTriangle>,
+    references: usize,
+}
+
+impl std::fmt::Debug for FramePixelPicker<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FramePixelPicker")
+            .field("size", &self.size)
+            .field("tile_side", &self.tile_side)
+            .field("triangles", &self.triangles.len())
+            .field("references", &self.references)
+            .field("fallback", &self.fallback.len())
+            .finish()
+    }
+}
+
+fn pixel_push<T>(list: &mut Vec<T>, value: T) -> Result<(), FrameError> {
+    list.try_reserve(1).map_err(|_| FrameError::Size)?;
+    list.push(value);
+    Ok(())
+}
+
+impl<'a> FramePixelPicker<'a> {
+    /// Validates the snapshot and prepares a bounded index of clipped
+    /// triangles at the given viewport size. Returns the same size/validation
+    /// errors as [`Frame::pick_pixel`]; invalid projected geometry is detected
+    /// eagerly at construction rather than during a query.
+    pub fn new(frame: &'a Frame, size: [u32; 2]) -> Result<Self, FrameError> {
+        let vp = validate_pixel_query(frame, size)?;
+        let mut tile_side = PIXEL_TILE_BASE;
+        let (columns, rows) = loop {
+            let [columns, rows] = size.map(|d| d.div_ceil(tile_side));
+            if columns * rows <= PIXEL_TILE_LIMIT {
+                break (columns, rows);
+            }
+            tile_side *= 2;
+        };
+        let count = (columns * rows) as usize;
+        let mut cells = Vec::new();
+        cells
+            .try_reserve_exact(count)
+            .map_err(|_| FrameError::Size)?;
+        cells.resize_with(count, Vec::new);
+        let mut picker = Self {
+            frame,
+            vp,
+            size,
+            tile_side,
+            columns,
+            cells,
+            fallback: Vec::new(),
+            triangles: Vec::new(),
+            references: 0,
+        };
+        let raster_size = size.map(|v| v as usize);
+        for (index, draw) in frame.draws.iter().enumerate() {
+            if !pickable_draw(frame, draw) {
+                continue;
+            }
+            let mesh = ScreenMesh::new(frame, draw, vp, raster_size)?;
+            if mesh.rows.is_empty() {
+                continue;
+            }
+            visit_pixel_triangles(draw, &mesh, raster_size, |primitive, tri| {
+                if let Some(bounds) = PixelBounds::new(tri.points, size, &mesh.rows) {
+                    picker.insert(PreparedPixelTriangle {
+                        draw: index,
+                        primitive,
+                        bounds,
+                        tri,
+                    })?;
                 }
+                Ok(())
+            })?;
+        }
+        Ok(picker)
+    }
+
+    fn insert(&mut self, tri: PreparedPixelTriangle) -> Result<(), FrameError> {
+        // IDs preserve the original draw/primitive/clipped-fan emission order.
+        let id = u32::try_from(self.triangles.len()).map_err(|_| FrameError::Size)?;
+        let first = tri.bounds.min.map(|p| p / self.tile_side);
+        let last = tri.bounds.end.map(|p| (p - 1) / self.tile_side);
+        let count = (last[0] - first[0] + 1) * (last[1] - first[1] + 1);
+        pixel_push(&mut self.triangles, tri)?;
+        if count > PIXEL_REFS_PER_TRIANGLE {
+            pixel_push(&mut self.fallback, id)?;
+            self.references = self.references.checked_add(1).ok_or(FrameError::Size)?;
+        } else {
+            for y in first[1]..=last[1] {
+                for x in first[0]..=last[0] {
+                    pixel_push(&mut self.cells[(y * self.columns + x) as usize], id)?;
+                }
+            }
+            self.references = self
+                .references
+                .checked_add(count as usize)
+                .ok_or(FrameError::Size)?;
+        }
+        Ok(())
+    }
+
+    /// Viewport size in pixels.
+    #[must_use]
+    pub const fn size(&self) -> [u32; 2] {
+        self.size
+    }
+
+    /// Number of clipped, nondegenerate triangles with possible pixel coverage.
+    #[must_use]
+    pub fn triangle_count(&self) -> usize {
+        self.triangles.len()
+    }
+
+    /// Number of auxiliary tile and fallback references, bounded by 16 per triangle.
+    #[must_use]
+    pub const fn index_reference_count(&self) -> usize {
+        self.references
+    }
+
+    /// Triangles represented once in the large-primitive fallback list.
+    #[must_use]
+    pub fn fallback_triangle_count(&self) -> usize {
+        self.fallback.len()
+    }
+
+    /// Nearest covered primitive at a top-left-origin pixel. Out-of-viewport
+    /// coordinates return `Ok(None)`. Results and equal-depth tie ordering
+    /// match [`Frame::pick_pixel`] for this frame and size.
+    pub fn pick_pixel(&self, pixel: [u32; 2]) -> Result<Option<PixelPick>, FrameError> {
+        if pixel[0] >= self.size[0] || pixel[1] >= self.size[1] {
+            return Ok(None);
+        }
+        let [x, y] = pixel.map(|p| p / self.tile_side);
+        let cell = &self.cells[(y * self.columns + x) as usize];
+        let point = pixel.map(|v| i64::from(v) * SUBPIXEL + SUBPIXEL / 2);
+        let mut best: Option<(u32, PixelSample)> = None;
+        for &id in cell.iter().chain(&self.fallback) {
+            let t = &self.triangles[id as usize];
+            if !t.bounds.contains(pixel) {
+                continue;
+            }
+            if let Some(hit) = t
+                .tri
+                .sample(point, matches!(t.primitive, PickPrimitive::FlatTriangle(_)))
+                && best.as_ref().is_none_or(|(earlier, current)| {
+                    hit.depth < current.depth || (hit.depth == current.depth && id < *earlier)
+                })
+            {
+                best = Some((id, hit));
             }
         }
-        let Some((draw, primitive, hit)) = best else {
-            return Ok(None);
-        };
-        let position = match hit.position {
-            PickPosition::World(world) => world,
-            PickPosition::Clip(clip) => {
-                flat_world_position(vp, clip).ok_or(FrameError::InvalidCamera)?
-            }
-        };
-        Ok(Some(PixelPick {
-            node: self.draws[draw].node,
-            draw,
-            primitive,
-            position,
-            depth: hit.depth,
-            uv: hit.uv,
-        }))
+        best.map(|(id, hit)| {
+            let t = &self.triangles[id as usize];
+            finish_pixel_pick(self.frame, self.vp, t.draw, t.primitive, hit)
+        })
+        .transpose()
     }
 }
 
@@ -1836,7 +2147,7 @@ impl Band<'_> {
         let excluded = pairs.map(|(a, b)| i64::from(!inclusive(a, b)));
         let step = pairs.map(|(a, b)| (a[1] - b[1]) * SUBPIXEL);
         let iw = tri.map(|v| 1.0 / v.clip[3]);
-        let depth_plane = RasterDepth::new(tri, area);
+        let depth_plane = RasterDepth::new(tri.map(|v| v.clip), area);
         let center = |pixel: usize| pixel as i64 * SUBPIXEL + SUBPIXEL / 2;
         for y in rows {
             let first = [center(columns.start), center(y)];

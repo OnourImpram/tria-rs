@@ -431,7 +431,7 @@ const SCENES = [
 
 let t = 0, yaw = 0.65, pitch = 0.28, zoom = 1.0, mode = 0;
 let studio = null, gpu = null, gpuLabel = 'GPU', gpuState = 'Init', gpuGen = 0;
-let busy = false, dirty = true, shot = false;
+let busy = false, dirty = true, shot = false, renderSerial = 0;
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastNow = 0, fpsStart = 0, fpsFrames = 0, noticeTimer = null;
 const forcedCpu = location.hash === '#cpu';
@@ -818,7 +818,12 @@ function renderFrame() {
   studio.update(w, h, t, orbitYaw, pitch, zoom, Number($('light').value) * Math.PI / 180);
   if (hw) {
     try {
-      gpu.draw(studio, w, h);
+      if (!gpu.draw(studio, w, h)) {
+        // An acquired surface may skip a frame; do not stamp success or lose
+        // a pending snapshot. The next visible animation tick retries.
+        dirty = true;
+        return;
+      }
     } catch (e) {
       if (gpu) { try { gpu.free(); } catch {} gpu = null; }
       gpuState = 'Lost';
@@ -840,6 +845,7 @@ function renderFrame() {
   updateTelemetryUI();
   // Publish only after the selected scene has rendered successfully, not when its button is clicked.
   canvas.dataset.renderedScene = String(mode);
+  canvas.dataset.renderSerial = String(++renderSerial);
   dirty = false;
 
   if (shot) {

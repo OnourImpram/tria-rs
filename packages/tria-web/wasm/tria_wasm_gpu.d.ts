@@ -145,6 +145,15 @@ export class TriaEngine {
    */
   node_world(id: number): Float32Array;
   /**
+   * Geometric selection at the center of a viewport pixel (top-left origin).
+   *
+   * Returns `[node id, primitive tag, ordinal, depth, x, y, z, u, v]` or
+   * an empty list. Tag 0 is a mesh triangle, tag 1 a viewport-expanded
+   * triangle of a styled line or sprite. Ignores alpha and custom shader
+   * displacement; does not cover unstyled lines/points, splats or particles.
+   */
+  pick_pixel(x: number, y: number): Float64Array;
+  /**
    * Node above `id`, if any.
    */
   node_parent(id: number): number | undefined;
@@ -269,6 +278,11 @@ export class TriaEngine {
    * texture.
    */
   update_texture(id: number, width: number, height: number, rgba: Uint8Array): void;
+  /**
+   * Adds an RGBA image with the given sampling filter. `nearest` uses
+   * mip level zero on both renderers; `linear` keeps the default behavior.
+   */
+  create_texture_with_filter(width: number, height: number, rgba: Uint8Array, space: string, wrap_u: string, wrap_v: string, sampling: string): number;
   /**
    * `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
    * has no vertices.
@@ -656,6 +670,7 @@ export interface InitOutput {
   readonly triaengine_compile_shader_preset: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
   readonly triaengine_create_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => void;
   readonly triaengine_create_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => void;
+  readonly triaengine_create_texture_with_filter: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => void;
   readonly triaengine_enable_studio_ibl: (a: number, b: number, c: number) => void;
   readonly triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_export_png: (a: number, b: number) => void;
@@ -695,6 +710,7 @@ export interface InitOutput {
   readonly triaengine_node_world: (a: number, b: number, c: number) => void;
   readonly triaengine_pan_controls: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_pick_ndc: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_pick_pixel: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_play_clip: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_post_process_values: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_primitive_geometry: (a: number, b: number, c: number, d: number) => void;
@@ -754,11 +770,11 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_1845: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1757: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2719: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2710: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8275: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2726: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2717: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1852: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_1764: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8282: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

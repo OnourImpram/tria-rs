@@ -191,10 +191,12 @@ pub fn decode_hdr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
     })
 }
 
-/// Decodes an OpenEXR (`.exr`) floating-point image into linear RGB `f32` pixels under `limits`.
+/// Decodes the first flat OpenEXR (`.exr`) part containing RGB channels
+/// into linear RGB `f32` pixels under `limits`. Alpha is ignored.
 ///
-/// Reads EXR header metadata first and validates `width`, `height`, and pixel budget BEFORE
-/// allocating any pixel buffer so crafted oversized headers cannot trigger OOM.
+/// Reads metadata and selects the same part as the pixel reader before
+/// validating its dimensions and allocating pixel storage. Other parts may
+/// use different dimensions; they are not decoded or included in the output.
 pub fn decode_exr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
     if bytes.len() > limits.max_buffer_bytes {
         return Err(AssetError::Limit("encoded EXR bytes"));
@@ -204,10 +206,30 @@ pub fn decode_exr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
     }
     let meta = exr::meta::MetaData::read_from_buffered(std::io::Cursor::new(bytes), false)
         .map_err(|e| AssetError::Decode(format!("EXR header parse failed: {e}")))?;
+
+    // The library reads chunk offset tables for all parts, including those it
+    // skips during pixel decoding. Their eight-byte entries must fit the input
+    // even when non-color parts have large declared dimensions.
+    let offset_bytes = meta.headers.iter().try_fold(0_usize, |sum, header| {
+        sum.checked_add(header.chunk_count.checked_mul(8)?)
+    });
+    if offset_bytes.is_none_or(|n| n > bytes.len()) {
+        return Err(AssetError::Invalid("EXR chunk offset table exceeds input"));
+    }
+
+    use exr::prelude::{ReadChannels, ReadLayers};
+    // Reuse the library's own part-selection predicate with zero-sized pixel
+    // storage. This avoids checking metadata for a different part than the
+    // one first_valid_layer() actually decodes (e.g. Z before beauty RGB).
+    let selector = exr::prelude::read()
+        .no_deep_data()
+        .largest_resolution_level()
+        .rgba_channels(|_, _| (), |_, _, _: (f32, f32, f32, f32)| {});
     let header = meta
         .headers
-        .first()
-        .ok_or_else(|| AssetError::Decode("EXR contains no image headers".into()))?;
+        .iter()
+        .find(|header| selector.create_channels_reader(header).is_ok())
+        .ok_or_else(|| AssetError::Decode("EXR contains no flat RGB layer".into()))?;
     let layer_size = header.layer_size;
     let width =
         u32::try_from(layer_size.width()).map_err(|_| AssetError::Limit("EXR image dimensions"))?;
@@ -229,32 +251,32 @@ pub fn decode_exr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
 
     let w = width as usize;
     let h = height as usize;
-    use exr::prelude::ReadChannels;
-    use exr::prelude::ReadLayers;
     let image = exr::prelude::read()
         .no_deep_data()
         .largest_resolution_level()
         .rgba_channels(
             move |resolution, _| {
-                let rw = resolution.width().min(w);
-                let rh = resolution.height().min(h);
-                let mut buf = Vec::new();
-                let target = rw.saturating_mul(rh).saturating_mul(3).min(out_len);
-                if buf.try_reserve_exact(target).is_ok() {
-                    buf.resize(target, 0.0_f32);
+                // Defensive check against inconsistent metadata before any pixel
+                // storage is allocated; never clamp or crop a mismatched part.
+                if resolution != layer_size {
+                    return None;
                 }
-                buf
+                let mut buf = Vec::new();
+                buf.try_reserve_exact(out_len).ok()?;
+                buf.resize(out_len, 0.0_f32);
+                Some(buf)
             },
             move |buf, pos, (r, g, b, _a): (f32, f32, f32, f32)| {
                 let x = pos.x();
                 let y = pos.y();
-                if x < w && y < h {
+                if let Some(buf) = buf
+                    && x < w
+                    && y < h
+                {
                     let off = (y * w + x) * 3;
-                    if off + 2 < buf.len() {
-                        buf[off] = if r.is_finite() { r.max(0.0) } else { 0.0 };
-                        buf[off + 1] = if g.is_finite() { g.max(0.0) } else { 0.0 };
-                        buf[off + 2] = if b.is_finite() { b.max(0.0) } else { 0.0 };
-                    }
+                    buf[off] = if r.is_finite() { r.max(0.0) } else { 0.0 };
+                    buf[off + 1] = if g.is_finite() { g.max(0.0) } else { 0.0 };
+                    buf[off + 2] = if b.is_finite() { b.max(0.0) } else { 0.0 };
                 }
             },
         )
@@ -263,7 +285,16 @@ pub fn decode_exr(bytes: &[u8], limits: Limits) -> Result<HdrImage> {
         .from_buffered(std::io::Cursor::new(bytes))
         .map_err(|e| AssetError::Decode(format!("EXR decode failed: {e}")))?;
 
-    let data = image.layer_data.channel_data.pixels;
+    if image.layer_data.size != layer_size {
+        return Err(AssetError::Invalid(
+            "EXR selected layer resolution mismatch",
+        ));
+    }
+    let data = image
+        .layer_data
+        .channel_data
+        .pixels
+        .ok_or(AssetError::Limit("EXR output allocation"))?;
     if data.len() != out_len {
         return Err(AssetError::Decode(
             "EXR decoded pixel count mismatch".into(),

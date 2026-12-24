@@ -448,6 +448,26 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Geometric selection at the center of a viewport pixel (top-left origin).
+     *
+     * Returns `[node id, primitive tag, ordinal, depth, x, y, z, u, v]` or
+     * an empty list. Tag 0 is a mesh triangle, tag 1 a viewport-expanded
+     * triangle of a styled line or sprite. Ignores alpha and custom shader
+     * displacement; does not cover unstyled lines/points, splats or particles.
+     * @param {number} x
+     * @param {number} y
+     * @returns {Float64Array}
+     */
+    pick_pixel(x, y) {
+        const ret = wasm.triaengine_pick_pixel(this.__wbg_ptr, x, y);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 8, 8);
+        return v1;
+    }
+    /**
      * Node above `id`, if any.
      * @param {number} id
      * @returns {number | undefined}
@@ -858,6 +878,35 @@ export class TriaEngine {
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
+    }
+    /**
+     * Adds an RGBA image with the given sampling filter. `nearest` uses
+     * mip level zero on both renderers; `linear` keeps the default behavior.
+     * @param {number} width
+     * @param {number} height
+     * @param {Uint8Array} rgba
+     * @param {string} space
+     * @param {string} wrap_u
+     * @param {string} wrap_v
+     * @param {string} sampling
+     * @returns {number}
+     */
+    create_texture_with_filter(width, height, rgba, space, wrap_u, wrap_v, sampling) {
+        const ptr0 = passArray8ToWasm0(rgba, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(space, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(wrap_u, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len2 = WASM_VECTOR_LEN;
+        const ptr3 = passStringToWasm0(wrap_v, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len3 = WASM_VECTOR_LEN;
+        const ptr4 = passStringToWasm0(sampling, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len4 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_create_texture_with_filter(this.__wbg_ptr, width, height, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
     }
     /**
      * `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it

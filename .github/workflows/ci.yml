@@ -54,6 +54,8 @@ jobs:
       - run: python3 scripts/check.py --group studio --report dist/studio.json
       - run: cargo run --locked --release --manifest-path apps/studio/Cargo.toml --example capture -- dist/frames > dist/frame-samples.csv
       - run: python3 scripts/studio.py
+      - name: Studio fresh-frame synchronization controls
+        run: node scripts/test_studio_capture.cjs
       - name: Chromium WebGPU 4x MSAA smoke (10 scenes)
         env:
           TRIA_EXPECT_BACKEND: WebGPU
@@ -77,6 +79,18 @@ jobs:
           npx tsc -p packages/tria-web
           node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs
           python3 scripts/npm_consumer.py
+          node scripts/benchmark-web.mjs --passes 10 --warmup 5 --trials 2 --out dist/benchmark-web-smoke.json
+      - name: Browser SDK runtime contracts and picking on software WebGPU and WebGL2
+        run: |
+          set -o pipefail
+          # Discover the actual Mesa software Vulkan driver installed on this runner.
+          # Scope driver overrides to this step; the ordinary browser jobs stay unchanged.
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -n "$icd" || { echo "Mesa lavapipe ICD not found"; exit 1; }
+          echo "Software Vulkan ICD: $icd"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
+          node scripts/verify-web-sdk-contracts.cjs 2>&1 | tee dist/web-sdk-contracts.log
+          node scripts/verify-web-sdk-features.cjs 2>&1 | tee dist/web-sdk-features.log
       - name: Web package draws on a canvas with WebGPU
         env:
           TRIA_WEB_BACKEND: webgpu

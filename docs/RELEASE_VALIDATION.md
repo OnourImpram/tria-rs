@@ -1,6 +1,6 @@
 # Reproduce the release controls
 
-The browser gate checks a composited screenshot of the **visible canvas**, with overlapping page elements hidden for the capture. It counts sampled colors and coverage across a 4×4 grid. It is a nonblank/spatial-coverage test, not a perceptual golden-image comparison. Forced backend lanes must retain the same reported backend at every Studio scene; selecting a button does not count until that scene has drawn. The 390×844 WebKit lane is a **desktop WebKit mobile-viewport emulation on the CPU**. Every scene’s document and viewport are checked against the requested width, not the page’s potentially expanded `innerWidth`. It does not test iOS Safari or physical mobile graphics.
+The browser gate checks a composited screenshot of the **visible canvas**, with overlapping page elements hidden for the capture. It counts sampled colors and coverage across a 4×4 grid. It is a nonblank/spatial-coverage test, not a perceptual golden-image comparison. Forced backend lanes must retain the same reported backend at every Studio scene; selecting a button does not count until that scene has actually presented a frame. Studio’s canvas capture hides overlays first and then requests a fresh successful render serial. A timed-out surface remains dirty; a rejected flat composited capture is retained and may be retried at most twice with another successful render. Persistent flat captures or a backend change always fail. The 390×844 WebKit lane is a **desktop WebKit mobile-viewport emulation on the CPU**. Every scene’s document and viewport are checked against the requested width, not the page’s potentially expanded `innerWidth`. It does not test iOS Safari or physical mobile graphics.
 
 After building the SDK and installing Playwright:
 
@@ -21,3 +21,11 @@ TRIA_CHROMIUM_PROFILE=software-vulkan TRIA_VULKAN_ICD=/path/to/lavapipe.json \
 - macOS Metal CI runs an isolated typed adapter preflight. Only a real `GpuError::AdapterUnavailable` skips the suite. After a successful preflight a failing or partially skipped readback suite cannot be relabeled as an unavailable adapter.
 
 See [the observed R5 release controls](evidence/r5_release_controls.json) for test environment and numerical evidence.
+
+## Local Rust archives
+
+Run `python3 scripts/crate_bundle.py` from the source root with Cargo’s locked external dependencies cached. It produces the local `.crate` archives and an independent package-consumer report. Shared guide text and fixture bytes are copied from their single source into temporary staging folders, with compile-time include paths rewritten to remain inside each archive. Source checkout files are unchanged.
+
+Every extracted crate is scanned for missing or cross-package literal Rust includes. The script then compiles and runs a fresh Ribbon rendering consumer, runs `tria` doctests and `tria-wasm` asset-feature unit tests, and compiles the `tria-wgpu` window viewer example from the extracted archives with local Cargo patches only. A library-only build is no longer enough. Registry publication and a physical window rendering are not part of these gates.
+
+[Observed R6 archive checks](evidence/r6_archive_controls.json) retain the actual original doctest error, package hashes, shared-include paths and copied-file digests, and results of the independent archive gates.

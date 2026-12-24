@@ -42,6 +42,7 @@ export { rgb } from "./options.ts";
 export type * from "./types.ts";
 
 let initialized = false;
+let initializing: Promise<void> | null = null;
 const MAX_SCRATCH_CURVES = 4096;
 let cachedBuf: ArrayBufferLike | null = null;
 let curveInView: Float64Array | null = null;
@@ -64,20 +65,26 @@ function refreshViewsIfGrown(): void {
 
 /**
  * Initializes the Tria.rs WebAssembly module asynchronously (browser or bundler).
- * Safe to call multiple times; subsequent calls are no-ops.
+ * Concurrent calls share the first initialization; later calls are no-ops.
  */
-export async function initTria(moduleOrPath?: InitInput): Promise<void> {
-  if (initialized) return;
-  await init(moduleOrPath === undefined ? undefined : { module_or_path: moduleOrPath });
-  initialized = true;
+export function initTria(moduleOrPath?: InitInput): Promise<void> {
+  if (initialized) return Promise.resolve();
+  // wasm-bindgen's generated initializer is not single-flight. A second completion
+  // would replace its heap and invalidate every engine created in the meantime.
+  initializing ??= init(moduleOrPath === undefined ? undefined : { module_or_path: moduleOrPath })
+    .then(() => { initialized = true; })
+    .finally(() => { initializing = null; });
+  return initializing;
 }
 
 /**
  * Initializes the Tria.rs WebAssembly module synchronously from compiled bytes or a `WebAssembly.Module`
  * (ideal for Node ESM and zero-overhead test/benchmark runners).
+ * Throws if asynchronous initialization is already pending; await `initTria()` instead.
  */
 export function initTriaSync(moduleBytes: BufferSource | WebAssembly.Module): void {
   if (initialized) return;
+  if (initializing) throw new Error("Asynchronous Tria initialization is in progress; await initTria()");
   initSync({ module: moduleBytes });
   initialized = true;
 }

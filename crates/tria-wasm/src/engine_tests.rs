@@ -1147,3 +1147,187 @@ fn imported_suns_restore_only_live_owners_and_never_override_explicit_sun() {
     e.remove_node(e.model_root(third).unwrap()).unwrap();
     assert_eq!(e.stage.lights.sun.unwrap().direction, Vec3::X);
 }
+
+#[test]
+fn web_pixel_pick_maps_styled_geometry_to_live_nodes_without_rendering() {
+    let mut e = engine();
+    let geom = e
+        .create_geometry(
+            vec![-1., 0., 0., 1., 0., 0.],
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("lines".into()),
+        )
+        .unwrap();
+    let material = e
+        .set_material(None, "unlit,line", &[1., 8., 0., 0., 0., 0.])
+        .unwrap();
+    let node = e
+        .add_node("line", None, Some(geom), Some(material), &STILL, true)
+        .unwrap();
+    let hit = e.pick_pixel(32, 32).unwrap();
+    assert_eq!(hit.len(), 9);
+    assert_eq!(hit[0], f64::from(node));
+    assert_eq!(hit[1], 1., "flat triangle");
+    assert!((0.0..1.0).contains(&hit[3]));
+    let projection = e
+        .project_point(hit[4] as f32, hit[5] as f32, hit[6] as f32)
+        .unwrap();
+    assert!((projection[0] - 32.5).abs() < 1e-3);
+    assert!((projection[1] - 32.5).abs() < 1e-3);
+    assert!(
+        e.pick_ndc(0., 0.).unwrap().is_empty(),
+        "legacy ray query unchanged"
+    );
+    assert!(e.pick_pixel(32, 15).unwrap().is_empty());
+    assert!(e.pick_pixel(64, 32).unwrap().is_empty());
+    assert_eq!(e.frame_count, 0);
+    assert!(e.export_png().is_err(), "query is not a CPU render");
+
+    let quad = quad(&mut e);
+    let material = unlit(&mut e, [0., 1., 0.]);
+    let front = e
+        .add_node(
+            "triangle",
+            None,
+            Some(quad),
+            Some(material),
+            &at([0., 0., 1.]),
+            true,
+        )
+        .unwrap();
+    let front_hit = e.pick_pixel(32, 32).unwrap();
+    assert_eq!(front_hit[0], f64::from(front));
+    assert_eq!(front_hit[1], 0.);
+    assert!(front_hit[3] < hit[3]);
+    e.set_node_visible(front, false).unwrap();
+    assert_eq!(e.pick_pixel(32, 32).unwrap()[0], f64::from(node));
+    e.remove_node(node).unwrap();
+    assert!(e.pick_pixel(32, 32).unwrap().is_empty());
+}
+
+#[test]
+fn nearest_texture_filter_keeps_default_abi_and_persists_through_shared_updates() {
+    use tria::render::{AddressMode, ColorSpace, TextureFilter};
+    let mut e = engine();
+    let pixels = vec![255, 0, 0, 255, 0, 0, 255, 255];
+    let linear = e
+        .create_texture(2, 1, pixels.clone(), "srgb", "clamp", "mirror")
+        .unwrap();
+    let nearest = e
+        .create_texture_with_filter(2, 1, pixels.clone(), "srgb", "clamp", "mirror", "nearest")
+        .unwrap();
+    assert_eq!(
+        e.textures.get(linear).unwrap().filter(),
+        TextureFilter::Linear
+    );
+    assert_eq!(
+        e.textures.get(nearest).unwrap().filter(),
+        TextureFilter::Nearest
+    );
+    let count = e.textures.len();
+    assert!(
+        e.create_texture_with_filter(2, 1, pixels, "srgb", "clamp", "mirror", "wrong")
+            .is_err()
+    );
+    assert_eq!(e.textures.len(), count);
+    let a = e
+        .set_material(None, "unlit,texture", &[1., f64::from(nearest)])
+        .unwrap();
+    let b = e
+        .set_material(None, "unlit,texture", &[1., f64::from(nearest)])
+        .unwrap();
+    let geom = e
+        .create_geometry(
+            vec![-1., -1., 0., 1., -1., 0., 0., 1., 0.],
+            None,
+            None,
+            Some(vec![0.5, 0.5, 0.5, 0.5, 0.5, 0.5]),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+    e.add_node("probe", None, Some(geom), Some(a), &STILL, true)
+        .unwrap();
+    assert_eq!(center(&mut e), [0, 0, 255]);
+    e.set_material(Some(a), "texture", &[f64::from(linear)])
+        .unwrap();
+    assert_eq!(center(&mut e), [188, 0, 188]);
+    e.set_material(Some(a), "texture", &[f64::from(nearest)])
+        .unwrap();
+    e.update_texture(
+        nearest,
+        3,
+        1,
+        vec![255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255],
+    )
+    .unwrap();
+    let tex = e.textures.get(nearest).unwrap();
+    assert_eq!(tex.filter(), TextureFilter::Nearest);
+    assert_eq!(tex.color_space(), ColorSpace::Srgb);
+    assert_eq!(
+        tex.address_modes(),
+        [AddressMode::ClampToEdge, AddressMode::MirrorRepeat]
+    );
+    for id in [a, b] {
+        let material = e
+            .stage
+            .materials
+            .get(*e.materials.get(id).unwrap())
+            .unwrap();
+        assert!(Arc::ptr_eq(material.texture.as_ref().unwrap(), tex));
+    }
+    assert_eq!(center(&mut e), [0, 255, 0]);
+    assert_eq!(e.texture_users(nearest).unwrap(), 2);
+    assert!(e.remove_texture(nearest).is_err());
+}
+
+#[cfg(feature = "assets")]
+#[test]
+fn viewport_query_deforms_current_model_pose_without_baking_it_twice() {
+    let mut e = engine();
+    let ribbon = include_bytes!("../../tria-assets/fixtures/ribbon.glb");
+    let model = e.load_glb(ribbon, "ribbon", true).unwrap();
+    let root = e.model_root(model).unwrap();
+    let cloth = e.find_nodes(Some("Ribbon".into()), Some(root)).unwrap()[0];
+    let material = e.node_materials(cloth).unwrap()[0];
+    e.set_clear_color(0., 0., 0., 1.).unwrap();
+    e.set_material(
+        Some(material),
+        "unlit,baseColor,texture",
+        &[1., 0., 0., 1., 1., -1.],
+    )
+    .unwrap();
+    let before = e.render_cpu().unwrap();
+    e.play_clip(model, 0, "once", 0., 1., 0.).unwrap();
+    let after = e.render_cpu().unwrap();
+    let blue = |pixels: &[u8], x: usize, y: usize| {
+        pixels[(y * 64 + x) * 4..(y * 64 + x) * 4 + 3] == [0, 0, 255]
+    };
+    let (x, y) = (1..63)
+        .flat_map(|y| (1..63).map(move |x| (x, y)))
+        .find(|&(x, y)| {
+            !blue(&before, x, y)
+                && (-1..=1).all(|dy| {
+                    (-1..=1).all(|dx| {
+                        blue(
+                            &after,
+                            (x as isize + dx) as usize,
+                            (y as isize + dy) as usize,
+                        )
+                    })
+                })
+        })
+        .expect("ribbon animation reveals a new interior pixel");
+    let hit = e.pick_pixel(x as u32, y as u32).unwrap();
+    assert_eq!(hit[0], f64::from(cloth));
+    assert_eq!(hit[1], 0.);
+    e.stop_clips(model, 0.).unwrap();
+    assert!(e.pick_pixel(x as u32, y as u32).unwrap().is_empty());
+}

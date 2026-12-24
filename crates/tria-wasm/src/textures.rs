@@ -1,7 +1,7 @@
 //! Images for materials.
 use std::sync::Arc;
 
-use tria::render::{AddressMode, ColorSpace, Material, Texture};
+use tria::render::{AddressMode, ColorSpace, Material, Texture, TextureFilter};
 use wasm_bindgen::prelude::*;
 
 use crate::{Failure, Result, TriaEngine, geometry::in_use, materials::images};
@@ -26,6 +26,16 @@ fn wrap(field: &str, name: &str) -> Result<AddressMode> {
         "clamp" => Ok(AddressMode::ClampToEdge),
         _ => Err(Failure(format!(
             "`{field}` is \"{name}\", use repeat, mirror or clamp"
+        ))),
+    }
+}
+
+fn filter(name: &str) -> Result<TextureFilter> {
+    match name {
+        "linear" => Ok(TextureFilter::Linear),
+        "nearest" => Ok(TextureFilter::Nearest),
+        _ => Err(Failure(format!(
+            "`filter` is \"{name}\", use linear or nearest"
         ))),
     }
 }
@@ -57,9 +67,27 @@ impl TriaEngine {
         wrap_u: &str,
         wrap_v: &str,
     ) -> Result<u32> {
+        self.create_texture_with_filter(width, height, rgba, space, wrap_u, wrap_v, "linear")
+    }
+
+    /// Adds an RGBA image with the given sampling filter. `nearest` uses
+    /// mip level zero on both renderers; `linear` keeps the default behavior.
+    #[allow(clippy::too_many_arguments)]
+    pub fn create_texture_with_filter(
+        &mut self,
+        width: u32,
+        height: u32,
+        rgba: Vec<u8>,
+        space: &str,
+        wrap_u: &str,
+        wrap_v: &str,
+        sampling: &str,
+    ) -> Result<u32> {
+        let filter = filter(sampling)?;
         let texture = image(width, height, rgba)?
             .with_color_space(color_space(space)?)
-            .with_address_modes(wrap("wrapU", wrap_u)?, wrap("wrapV", wrap_v)?);
+            .with_address_modes(wrap("wrapU", wrap_u)?, wrap("wrapV", wrap_v)?)
+            .with_filter(filter);
         Ok(self.textures.insert(Arc::new(texture)))
     }
 
