@@ -1,0 +1,202 @@
+name: R31 targeted native physics diagnostic
+on:
+  push:
+    branches: [hezarfen/r31-physics-targeted-native]
+permissions:
+  contents: read
+jobs:
+  targeted-physics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      RUST_BACKTRACE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify helper-only lineage and exact test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          source=e39314524fbcfd345fd916fcbea04eeaee970a16
+          parent=8a15dc8e8f639b41ebd7b7a6259104af2d0b24c9
+          test "$(git rev-parse HEAD^)" = "$source"
+          test "$(git rev-parse "$source^{tree}")" = 10096e54a4e47e0070faee8ef35b4ade39fd1551
+          test "$(git rev-parse "$source^")" = "$parent"
+          test "$(git rev-parse "$parent^{tree}")" = c7677939335651373fbabb54dfa66cfa505ea697
+          mkdir -p dist/r31-physics-targeted
+          git diff --name-only "$source" HEAD | tee dist/r31-physics-targeted/helper-paths.txt
+          git diff --name-only "$parent" "$source" | tee dist/r31-physics-targeted/test-paths.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('dist/r31-physics-targeted')
+          assert set((root/'helper-paths.txt').read_text().splitlines())=={'.github/workflows/ci.yml','.github/workflows/r31-physics-targeted.yml'}
+          assert set((root/'test-paths.txt').read_text().splitlines())=={'crates/tria-physics/src/lib.rs','crates/tria-physics/tests/r31_disconnected_wake_graph.rs','crates/tria-physics/tests/r31_indirect_transport_sleep.rs'}
+          PY
+          rustup update stable --no-self-update 2>&1 | tee dist/r31-physics-targeted/rustup.log
+          {
+            git rev-parse HEAD HEAD^{tree}
+            git rev-parse "$source" "$source^{tree}"
+            git rev-parse "$parent" "$parent^{tree}"
+            rustc -Vv
+            cargo -V
+            python3 --version
+          } | tee dist/r31-physics-targeted/source.txt
+          git switch --detach "$source"
+          test "$(git rev-parse HEAD)" = "$source"
+          test "$(git rev-parse HEAD:crates/tria-physics/src/lib.rs)" = 61778d09b4183e3512c59db8b71c98e6dc3f2b87
+          test "$(git rev-parse HEAD:crates/tria-physics/tests/r31_disconnected_wake_graph.rs)" = dff2ddf3c9117d04fcf54c6690f9e0510bf10d40
+          test "$(git rev-parse HEAD:crates/tria-physics/tests/r31_indirect_transport_sleep.rs)" = 5ee9bc424a2e9d5de560e136000c75d860d71a95
+          test -z "$(git status --porcelain --untracked-files=no)"
+          sha256sum crates/tria-physics/src/lib.rs crates/tria-physics/tests/r31_disconnected_wake_graph.rs crates/tria-physics/tests/r31_indirect_transport_sleep.rs | tee dist/r31-physics-targeted/source-before.sha256
+          printf '%s\n' 'Source-only diagnostic; inherited generated files are not rebound in this helper.' >> dist/r31-physics-targeted/source.txt
+      - name: Actual named debug and release tests with independent raw exits
+        shell: bash
+        run: |
+          set -euo pipefail
+          out=dist/r31-physics-targeted
+          : > "$out/exit-codes.tsv"
+          run_one() {
+            local profile="$1" label="$2" name="$3"
+            shift 3
+            local log="$out/$profile-$label.log"
+            local -a args=()
+            if [[ "$profile" == release ]]; then args+=(--release); fi
+            printf 'Running %s/%s: %s\n' "$profile" "$label" "$name"
+            set +e
+            cargo test --locked -p tria-physics "${args[@]}" "$@" "$name" -- --exact --nocapture --test-threads=1 2>&1 | tee "$log"
+            local code=("${PIPESTATUS[@]}")
+            set -e
+            if [[ "${code[1]}" != 0 ]]; then
+              echo "tee failed for $log" >&2
+              return 1
+            fi
+            printf '%s\t%s\t%s\n' "$profile" "$label" "${code[0]}" | tee -a "$out/exit-codes.tsv"
+          }
+          for profile in debug release; do
+            run_one "$profile" private-graph tests::one_driven_wake_component_ignores_disconnected_mixed_contact_groups --lib
+            run_one "$profile" public-graph one_actual_driver_has_identical_response_with_disconnected_contact_background --test r31_disconnected_wake_graph
+            run_one "$profile" transport low_speed_indirect_transport_does_not_accumulate_sleep_induced_tangential_slip --test r31_indirect_transport_sleep
+          done
+          # Format is a separate diagnostic; never block actual tests on the
+          # intentionally unformatted draft or misclassify rustfmt as drift.
+          set +e
+          cargo fmt -p tria-physics -- --check 2>&1 | tee "$out/format.log"
+          code=("${PIPESTATUS[@]}")
+          set -e
+          test "${code[1]}" = 0
+          printf '%s\n' "${code[0]}" > "$out/format-exit.txt"
+          sha256sum -c "$out/source-before.sha256" | tee "$out/source-after.log"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Classify actual test outcomes without presumption of red
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY' | tee dist/r31-physics-targeted/classification.log
+          import json,math,re
+          from pathlib import Path
+          root=Path('dist/r31-physics-targeted')
+          exits={}
+          for line in (root/'exit-codes.tsv').read_text().splitlines():
+              profile,label,rc=line.split('\t')
+              assert (profile,label) not in exits
+              exits[profile,label]=int(rc)
+          profiles=('debug','release')
+          labels=('private-graph','public-graph','transport')
+          assert set(exits)=={(p,l) for p in profiles for l in labels}
+          private_pattern=re.compile(r'R31 synthetic background=(\d+) reverse=(true|false): bodies=(\d+) present=(\d+) reached=5 woken=3 restored=1 reference_index=\((\d+), (\d+), (\d+)\)')
+          public_pattern=re.compile(r'R31 actual-drive background=(\d+) reverse=(true|false) kinematic=(true|false): contacts=(\d+) untouched=(\d+) momentum=(\S+)')
+          milestone_pattern=re.compile(r'R31 transport reverse=(true|false) step=(\d+) skipped_advances=(\d+) actual_rel_x=(\S+) manual_rel_x=(\S+) actual_vx=(\S+) manual_vx=(\S+)')
+          transport_pattern=re.compile(r'R31 transport summary reverse=(true|false): skipped_advances=(\d+) actual_slip=(\S+) manual_slip=(\S+) difference=(\S+)')
+          result_ok='test result: ok. 1 passed; 0 failed; 0 ignored;'
+          result_failed='test result: FAILED. 0 passed; 1 failed;'
+          terminal='R31 persistent tangential drift above 20% of load radius:'
+          results={}
+          for profile in profiles:
+              p={}
+              for label in labels:
+                  log=(root/f'{profile}-{label}.log').read_text()
+                  rc=exits[profile,label]
+                  ran='running 1 test' in log
+                  p[label]={'exit':rc,'one_named_test':ran,'classification':'inconclusive'}
+                  if label=='private-graph':
+                      rows=private_pattern.findall(log)
+                      expected={(n,r) for n in (0,16,128,512) for r in ('true','false')}
+                      valid=len(rows)==8 and {(int(n),r) for n,r,*_ in rows}==expected
+                      if valid:
+                          nodes={0:1,16:23,128:135,512:519}
+                          valid=all(int(bodies)==5*(int(n)+1) and int(present)==3*(int(n)+1) and int(node)==nodes[int(n)] for n,r,bodies,present,node,_,_ in rows)
+                      p[label]['actual_rows']=rows
+                      if rc==0 and ran and result_ok in log and 'tests::one_driven_wake_component_ignores_disconnected_mixed_contact_groups' in log and valid:
+                          p[label]['classification']='pass'
+                  elif label=='public-graph':
+                      rows=public_pattern.findall(log)
+                      expected={(n,r,k) for n in (0,16,64) for r in ('true','false') for k in ('true','false')}
+                      valid=len(rows)==12 and {(int(n),r,k) for n,r,k,*_ in rows}==expected
+                      if valid:
+                          valid=all(int(contacts)==4*(int(n)+1)+1 and int(untouched)==5*int(n) and math.isfinite(float(momentum)) and (k=='true' or abs(float(momentum)-12.)<2.1e-5) for n,r,k,contacts,untouched,momentum in rows)
+                      p[label]['actual_rows']=rows
+                      if rc==0 and ran and result_ok in log and 'one_actual_driver_has_identical_response_with_disconnected_contact_background' in log and valid:
+                          p[label]['classification']='pass'
+                  else:
+                      milestones=milestone_pattern.findall(log)
+                      summaries=transport_pattern.findall(log)
+                      expected_steps={(r,n) for r in ('true','false') for n in (600,1200,1800,2400,3000,3600)}
+                      valid_milestones=len(milestones)==12 and {(r,int(n)) for r,n,*_ in milestones}==expected_steps
+                      if valid_milestones:
+                          valid_milestones=all(math.isfinite(float(x)) for r,n,skip,*values in milestones for x in values)
+                      valid_summaries=len(summaries)==2 and {r for r,*_ in summaries}=={'true','false'}
+                      if valid_summaries:
+                          valid_summaries=all(math.isfinite(float(x)) for r,skip,*values in summaries for x in values) and all(abs(float(manual))<0.002 for r,skip,actual,manual,difference in summaries)
+                      if valid_summaries:
+                          valid_summaries=all(abs(abs(float(actual)-float(manual))-float(difference))<1e-6 for r,skip,actual,manual,difference in summaries)
+                      threshold_orders=sorted(r for r,skip,actual,manual,difference in summaries if float(difference)>0.02)
+                      bad_orders=sorted(r for r,skip,actual,manual,difference in summaries if float(difference)>0.02 and int(skip)>0)
+                      no_gap=valid_summaries and all(float(difference)<=0.02 for r,skip,actual,manual,difference in summaries)
+                      p[label].update({'actual_milestones':milestones,'actual_summaries':summaries,'transport_red_orders':bad_orders,'terminal_assertion_present':terminal in log})
+                      if ran and 'low_speed_indirect_transport_does_not_accumulate_sleep_induced_tangential_slip' in log and valid_milestones and valid_summaries:
+                          if rc==0 and result_ok in log and no_gap:
+                              p[label]['classification']='no_gap_for_fixture'
+                          elif rc!=0 and result_failed in log and terminal in log and bad_orders and bad_orders==threshold_orders:
+                              # This unique final assertion follows BOTH orders
+                              # and ALL continuity/control assertions; a failed
+                              # fixture guard cannot be counted as this outcome.
+                              p[label]['classification']='guard_valid_drift'
+              results[profile]=p
+          graph_ok=all(results[p][l]['classification']=='pass' for p in profiles for l in labels[:2])
+          verdict='inconclusive'
+          outcomes=[results[p]['transport']['classification'] for p in profiles]
+          if graph_ok and outcomes==['no_gap_for_fixture']*2:
+              verdict='no_gap_for_fixture'
+          elif graph_ok and outcomes==['guard_valid_drift']*2 and results['debug']['transport']['transport_red_orders']==results['release']['transport']['transport_red_orders']:
+              verdict='guard_valid_drift_both_profiles'
+          report={'source':'e39314524fbcfd345fd916fcbea04eeaee970a16','tree':'10096e54a4e47e0070faee8ef35b4ade39fd1551','hypothesis_not_presumed_red':True,'graph_controls_passed':graph_ok,'transport_verdict':verdict,'format_exit':int((root/'format-exit.txt').read_text()),'results':results,'scope':'Exact test-only drafts; no production or release/throughput claim. Guard failure, compiler failure, zero-test filter or profile disagreement is inconclusive.'}
+          (root/'classification.json').write_text(json.dumps(report,indent=2)+'\n')
+          print(json.dumps(report,indent=2))
+          PY
+          (cd dist/r31-physics-targeted; find . -type f -not -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r31-physics-targeted-native
+          path: dist/r31-physics-targeted/
+          if-no-files-found: ignore
+      - name: Keep real test failures and format status visible
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('dist/r31-physics-targeted/classification.json').read_text())
+          print('Transport verdict:',r['transport_verdict'],'format exit:',r['format_exit'])
+          # A validated target red is real failure, not a green expected-red
+          # wrapper. The diagnostic artifact separately records classification.
+          raise SystemExit(0 if r['transport_verdict']=='no_gap_for_fixture' and r['format_exit']==0 else 1)
+          PY
