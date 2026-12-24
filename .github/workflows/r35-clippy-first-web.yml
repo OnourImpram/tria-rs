@@ -1,0 +1,1083 @@
+name: R35 stable full core Clippy then exact fresh Web validation (temporary)
+on:
+  push:
+    branches: [hezarfen/r35-clippy-first-fresh-web]
+permissions:
+  contents: read
+jobs:
+  fresh-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify helper-only lineage and exact source checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=a33a6c9db66edbfacb0b170a12b2d2a06b3ab32a
+          test "$(git rev-parse "$base^{tree}")" = 551e286c78712466cd5bc885eec445d7d05cc2ed
+          test "$(git rev-parse HEAD^)" = "$base"
+          test "$(git rev-parse "$base^")" = "a1d4f39848511f132490359a2126d284608c3c60"
+          test "$(git rev-parse "$base^^")" = "ec776386c8eb1feddf6d395c3bf2e114313c3489"
+          mkdir -p dist/r35-clippy-first-web
+          git diff --name-only "$base" HEAD | tee dist/r35-clippy-first-web/helper-paths.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          paths=set(Path('dist/r35-clippy-first-web/helper-paths.txt').read_text().splitlines())
+          assert paths=={'.github/workflows/ci.yml','.github/workflows/r35-clippy-first-web.yml'}, paths
+          PY
+          rustup update stable --no-self-update 2>&1 | tee dist/r35-clippy-first-web/rustup-update.log
+          {
+            git rev-parse HEAD HEAD^{tree}
+            git rev-parse "$base" "$base^{tree}"
+            rustc -Vv
+            cargo -V
+            cargo clippy --version
+            node -v
+            npm --version
+            python3 --version
+          } | tee dist/r35-clippy-first-web/source.txt
+          git switch --detach "$base"
+          test "$(git rev-parse HEAD)" = "$base"
+          test "$(git rev-parse HEAD^{tree})" = 551e286c78712466cd5bc885eec445d7d05cc2ed
+          test -z "$(git status --porcelain --untracked-files=no)"
+          # Verify exact changed path pins from independently reviewed integrated map.
+          cat <<'PINS' > dist/r35-clippy-first-web/joined-source-pins.sha256
+          bd32ebb8bc04d1e0c274da80494921a3bbc04b312bc40406cf338f1c185f5ac5  CHANGELOG.md
+          136c890ed6fd74bb364f24c6d6a54b325fab1fba9ea738212b22eec39a963aa5  crates/tria-assets/src/gltf/material.rs
+          5f1c3260e6f3c022dd85834c59fca95bf92cee0fa70ca9f27542a57c8fafeba1  crates/tria-assets/src/gltf/mod.rs
+          d59266192f18fc446f43d12d5f0065fef549d5d63650384b4287b8c6f49c55ef  crates/tria-assets/src/lib.rs
+          841e4d5912743f6864d3f7b5128c603683c09c50b69f241e9d6b6e74cfe94248  crates/tria-physics/src/joint.rs
+          d7cdde2e6793299fbcdb57bc5b7537ce515d9074dcd7aa5471353e0bea1600c3  crates/tria-physics/src/lib.rs
+          e2a35442dc486f2dab7f9b1808479c44b6f4eacd8e0204c7b7cec88c4c89a380  crates/tria-physics/tests/r35_frozen_kinematic_motion.rs
+          a896d49da10537b102d1d2abee41864f93c63db0cd2746a6b5e5b5efa3baf56c  crates/tria-render/src/frame.rs
+          6554a01f77f7ee659792e718dd8a61a9d5e3d2f20b4b59715bda954ac5c815ef  crates/tria-render/src/raster.rs
+          f31574812a9acd7a601132cce4c7d1ff5f3df587f31c2963450488db24c43d4f  crates/tria-render/tests/r35_particle_pixel_center_coverage.rs
+          f9498343ec2842d83f8a1ae9d8553ab5ceb7fbdb9b80f8fe07bbe88944dccfed  crates/tria-wasm/src/engine_tests.rs
+          603f0ecbdfbccecd5b0e03dd7fddb67622c667a76fa99ee3afbe39a6dbbf721a  crates/tria-wasm/src/models.rs
+          4be005edc484e9111ff8e6d55c31621c2f60039af84b87dc7980bb81956396a5  crates/tria/src/import.rs
+          b61aaa8e6f6567dbc388f582bf4b8dde267d79523387589f0d582022cfce0158  crates/tria/tests/r35_exact_nearest_sampler.rs
+          c9edc6ca11d3bb13b6718857f664e30c943f8a0e67bdac5211dbbdcb15b109a6  docs/ASSETS.md
+          67d81287beae041b97f8c7b1f521046fcc3c63f44b75c6a71f0bda8d882e4f81  docs/PARTICLE_PIXEL_CENTER_COVERAGE.md
+          d8ab30c70d2a21bd453da363da9fc9b3f7db88103819275b2cabbec5ccfc15fa  docs/R35_CPU_OFFSCREEN_WORKER.md
+          30d12b474f5558289c87b94b0a6667763601672746fc4d4897e13fd56228d5e9  docs/R35_WEBGL2_LATE_RESTORE_RESIZE.md
+          2bc2350f545c26857dee8e03bda6f00e981826822e01cf37e67cc810f923fe39  docs/evidence/r34-final-browser-replay/FILES.sha256
+          b0ca43c38a9f1b3a7824273e4b0280ea918654d028de521d4e5d3ae3b5c6dd05  docs/evidence/r34-final-browser-replay/README.md
+          fc80ecaad4299d4cd274c6d37a465a5ab522a6e07274c62861cfde026fa15fdb  docs/evidence/r34-final-browser-replay/hosted-SHA256SUMS
+          498eee94e372434cdf24c57301bfe3825d2dcea3e86eb098ed87c2d64d1eba9b  docs/evidence/r34-final-browser-replay/hosted-artifact.zip
+          0305ef834a66d18f890492b3c09f13132dafdbde81e260d9ad33e08e87e23b3f  docs/evidence/r34-final-browser-replay/hosted-boundary-receipt.json
+          758af140144c8ae839791c9069beedde2722f0aadec19a76ea690cf990a18774  docs/evidence/r34-final-browser-replay/hosted-canvas-receipt.json
+          afd440f4ca393dcca276e017bfa139f05aa4141df2b8c5d592f924e1399b9327  docs/evidence/r34-final-browser-replay/hosted-first-resize-receipt.json
+          5a6cf4462ee60f6832e83fe1805f823a4e01b3c70bf79333c0c13d9fbf5f8d07  docs/evidence/r34-final-browser-replay/hosted-input-receipt.json
+          593c6a0c9054b6402c507a5768055504377a1a00b18874f6474022879a259740  docs/evidence/r34-final-browser-replay/hosted-orbit-adapter-receipt.json
+          e9e9e435d1b1bc8a54d552e4c9af0d6b8254660888944091def52fbb80a7a2a4  docs/evidence/r34-final-browser-replay/hosted-orbit-receipt.json
+          49a43057194a251978b62c91831b43e3a3019291f622091f5194162c3ab61f16  docs/evidence/r34-final-browser-replay/hosted-recovery-receipt.json
+          1b5fbfcb283ee8311564121acf08fd80db127eb16c7bf9e06ffeaeb0b7738b2a  docs/evidence/r34-final-browser-replay/hosted-replay-receipt.json
+          bb16ef75e86b74f45b877b9e5a8eb9c307ed809c0770f2be18885f1e0adc5121  docs/evidence/r34-final-browser-replay/hosted-visual-receipt.json
+          e9c0ba2457cb347d3ab93af94b2a964b0a7567fc3f36b30210c9030c6c8ddbd9  docs/evidence/r34-final-browser-replay/hosted-worker-receipt.json
+          a5a5d0639e19fae9ef7b6a395d4ec856f5f88da5af2534095ff99572070e0b9c  docs/evidence/r34-final-browser-replay/independent-audit.json
+          d320a96c659aa089795c7d1a40dd49aa52ebf106b497d4de8cefc084b34ccff6  docs/evidence/r34-final-browser-replay/independent-audit.py
+          a35f5b795836627ee07298c265b154d1e7d88a0f8b57c94d2930085e55289d00  docs/evidence/r34-final-browser-replay/orbit-independent-audit.json
+          7a3946bcf9e9d0b28efcdf38775a0f4230ba9681675ae3fe6810c286b0314500  docs/evidence/r34-final-browser-replay/orbit-independent-audit.py
+          5720481829d1259a396c28ae4268966fd2e71dc8f3219f4fcffa7faad75217a3  docs/evidence/r34-final-native-orthographic-splat/README.md
+          40132a01603577fb21d26254e13543f034efae10521ebb889be4b3fb0079d4f8  docs/evidence/r34-final-native-orthographic-splat/independent-manifest.json
+          859dfc28d9385cf17bf882abd0844fbf6cf93084ca6a64a38043273fbb27b5a8  docs/evidence/r34-final-native-orthographic-splat/tria-r34-native-named-final.zip
+          99ef25f513e75f5b36b8da622b0c81c21e62ebe3cf6ce1312768f3a8a9598954  docs/evidence/r35-frozen-kinematic-motion/manifest.json
+          32260819f00970e8faca003d69c8865b675bf204f91c8764a23723944865b896  docs/evidence/r35-frozen-kinematic-motion/r35-physics-corrected-runtime-fmt-failure.zip
+          f2ceb07e38c657664e1abaefb95ac8dd8f4a4d6bf712a3e24fff4673c25c30f9  docs/evidence/r35-frozen-kinematic-motion/r35-physics-corrected-v2.zip
+          f805fad52eb034fb8b0c50ed67a075890c652fd24bab90209cb015bdd7df3b66  docs/evidence/r35-guarded-native-baselines/README.md
+          d05b9fd80c09636591e22a5240628e89d18123839002b489d191837f838221c2  docs/evidence/r35-guarded-native-baselines/SHA256SUMS
+          bd1e5f36bdd666296633f7a4d39d7e69abfe7ee2cdbba078b60da8bef5916eee  docs/evidence/r35-guarded-native-baselines/receipts.json
+          23752135f4113e2b8b9fabebacbd4eec0c237a912080c1fb10cf356176569714  docs/evidence/r35-guarded-native-baselines/tria-r35-assets-baseline-v1-setup-failure.zip
+          49844be3d222a1432c0c93b4d9abff7dd09e39081f03c44262987e1c52862314  docs/evidence/r35-guarded-native-baselines/tria-r35-assets-baseline-v2.zip
+          a64cccdf3a35ea5b1a408767635341c52c60c0dcc6656dbb00d1590b6df3e56c  docs/evidence/r35-guarded-native-baselines/tria-r35-physics-debug-baseline-v1-setup-failure.zip
+          59f63d6dd33e200767e29123dc9c2b3820ccb6b103bb8a6600dc611f44e81b37  docs/evidence/r35-guarded-native-baselines/tria-r35-physics-debug-baseline-v2.zip
+          2aab66294bdf08858714d311e3c7aee6a3ee28b553e5fdfe38d8f5c97a53cd5a  docs/evidence/r35-guarded-native-baselines/tria-r35-physics-release-baseline-v1-setup-failure.zip
+          3b93e2168ecf9db3c3504a5f16ec6e90de2af222adcf263df7e8f898eff77078  docs/evidence/r35-guarded-native-baselines/tria-r35-physics-release-baseline-v2.zip
+          a7925e66bf73ac64457deb48082765d5d252be45e014552e3cc9debe554850e5  docs/evidence/r35-guarded-native-baselines/tria-r35-render-cpu-baseline-v1-setup-failure.zip
+          8ecd6638577c0b4c3fb00632c4410da86cac21ec47ad6d425a0ede40eb485cc7  docs/evidence/r35-guarded-native-baselines/tria-r35-render-cpu-baseline-v2.zip
+          c7e8cf7c1a1ee2e631cee21261ff26df2c2877dc169201a9c96179f746471bf6  docs/evidence/r35-joint-browser-baseline/README.md
+          e31a294982f075b2e4a09a5e77da23e943dd160aeef98966f52c91e4473a4ca6  docs/evidence/r35-joint-browser-baseline/SHA256SUMS
+          e6228ed9494d300c1c5e11e48bc4da83b07613f4509841f02b7e94035a6f9a5f  docs/evidence/r35-joint-browser-baseline/gl2-independent-audit.json
+          1688047007856572f07a9c3aec649cb565ad63fee22833af392cb8198c207b4f  docs/evidence/r35-joint-browser-baseline/gl2-independent-audit.py
+          0d1df6616183ced78830ec268ac0c227e4cc669d47144ad9ed2a531dce899607  docs/evidence/r35-joint-browser-baseline/offscreen-independent-audit.json
+          5c749f2f49a6bfef771c694d7cd4ba40d39c927c7fdf3d7efd74af6a814ce9f8  docs/evidence/r35-joint-browser-baseline/offscreen-independent-audit.py
+          87e344c9c97ce77e2f5beebef6b1f6ba29368dcc76d80e8dce9d3a07ff0dd110  docs/evidence/r35-joint-browser-baseline/original.zip
+          73bab4cdd90356a41a16ba41bce53fca71522a01db7c45fcc330bf39a242c03d  docs/evidence/r35-joint-browser-baseline/receipts.json
+          632da1a5ebd484c5117924b5a9960a428d92cc13156b640319c74cf23c0ba01d  docs/evidence/r35-joint-browser-corrected/README.md
+          7625315d4a25cce6cbd295320d8b7a64c175021e2314e1e794f317358803c3fe  docs/evidence/r35-joint-browser-corrected/SHA256SUMS
+          69ce616fd8593ab82cf699ddce4bbc895dfb287d516972f25b4ea6218ed4ced3  docs/evidence/r35-joint-browser-corrected/gl2-independent-audit.json
+          da5a3f2c51fec49a01dd94f504875a6216c4e53af7f9d8a231ce09e4b70df552  docs/evidence/r35-joint-browser-corrected/gl2-independent-audit.py
+          1d26c818eb49399c91750c9880f04baa29f8d3a49f560a7c1e841acffa49ad47  docs/evidence/r35-joint-browser-corrected/offscreen-independent-audit.json
+          028678145b9a9c453356aa77c26ca8c3b425fc6860c1686272781de3e74d42c0  docs/evidence/r35-joint-browser-corrected/offscreen-independent-audit.py
+          4db5ca0d440e781942a729d3eb65a02dff49ed5b120bc0243d993413396f944e  docs/evidence/r35-joint-browser-corrected/original-v1-typescript-failure.zip
+          29ac812b948141363a63f90b26cf00f03798bf288ccbe73117204f4377530f7c  docs/evidence/r35-joint-browser-corrected/original-v2-corrected.zip
+          aba6f770cb76437621a4228162de94d1aea093e1e8172a9acbaa43e244ed4cc3  docs/evidence/r35-joint-browser-corrected/receipt.json
+          bd0c1e0c50feedcbe67e078abac725adfae3ea1f3ecf7dba8cb1d11513d98c59  docs/evidence/r35-native-exact-nearest-correction/README.md
+          dfd3c8f308c163181aeab075a61e1d416740b294a4dd1c0bc0930db3ca382e90  docs/evidence/r35-native-exact-nearest-correction/original-run.zip
+          a40b4c059c2705c081a4747a62c68ef3062c2db6cd2b6c32aeb178d98e22ea25  docs/evidence/r35-native-exact-nearest-correction/receipt.json
+          c2c09a1f58c93c90355c0dcf51104066159e02a0a7a4674528a0951ed100f486  docs/evidence/r35-particle-center-coverage-corrected/README.md
+          d01d7b12f64618719802edc5c306b25e87f6958bff5ad97095d40ff57645020f  docs/evidence/r35-particle-center-coverage-corrected/independent-manifest.json
+          d5bd83c8231a8087d905c44386d7a6a5e40f4f194004ba7929877c4c08a78f4c  docs/evidence/r35-particle-center-coverage-corrected/tria-r35-particle-center-coverage-corrected.zip
+          8ee2afb255c060ffcba26ffe21eee5e528fb76d41fb172ffe1e2772770ce4163  docs/evidence/r35-particle-pixel-center-coverage-test-design.md
+          8afa432f97c45d935d4cb82ca86a363e4132e6d99bdb252155850c30a2363cb8  packages/tria-web/README.md
+          8d294be51c283e74e4ee82d644341bd12c4125260ddfddbdf56d35c4e2371592  packages/tria-web/src/engine.ts
+          bcc35bbf0acfd219c9e51e78dface3b4c091f9996cededcd4f1fa92487b60e65  packages/tria-web/src/gpu.ts
+          d111326013829cb6b47d4012b7de671dc47ed7deabc4a54655be4ed077643fcf  packages/tria-web/test/r35-exact-nearest-sampler.test.mjs
+          1193d2d117644255fa5035391c10d5c1f89f9a955e388c810d922d17cf31ae26  packages/tria-web/test/r35-gl2-late-restore-resize.test.mjs
+          651f212b0738a560ae4f17eda7a8ff04fd324ed6adb413d84697c4034e8ce6d6  scripts/r35-cpu-offscreen-package.cjs
+          0609ece243b8c26cc3f4d27e0f494fcc3db289353c4900ba60d0c198f165557c  scripts/verify-cpu-offscreen-types.cjs
+          d15d482a38915fcd11ac3957c55904d0263194a7151acd56dcef95a9dd3e5ecb  scripts/verify-webgl2-late-restore-resize.cjs
+          eba6310271ba4c35d500db23c7feb6c8e977e39e36144535f3754d685e9e1225  scripts/verify-worker-cpu-offscreen.cjs
+          e5feec5929d6e164d61cbe8229013939da4242620950e78f01bb74480531daf5  scripts/worker-cpu-offscreen-fixture.mjs
+          PINS
+          sha256sum -c dist/r35-clippy-first-web/joined-source-pins.sha256
+          git diff --name-only ec776386c8eb1feddf6d395c3bf2e114313c3489 HEAD | LC_ALL=C sort > dist/r35-clippy-first-web/joined-source-paths.txt
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - dist/r35-clippy-first-web/joined-source-paths.txt
+          CHANGELOG.md
+          crates/tria-assets/src/gltf/material.rs
+          crates/tria-assets/src/gltf/mod.rs
+          crates/tria-assets/src/lib.rs
+          crates/tria-physics/src/joint.rs
+          crates/tria-physics/src/lib.rs
+          crates/tria-physics/tests/r35_frozen_kinematic_motion.rs
+          crates/tria-render/src/frame.rs
+          crates/tria-render/src/raster.rs
+          crates/tria-render/tests/r35_particle_pixel_center_coverage.rs
+          crates/tria-wasm/src/engine_tests.rs
+          crates/tria-wasm/src/models.rs
+          crates/tria/src/import.rs
+          crates/tria/tests/r35_exact_nearest_sampler.rs
+          docs/ASSETS.md
+          docs/PARTICLE_PIXEL_CENTER_COVERAGE.md
+          docs/R35_CPU_OFFSCREEN_WORKER.md
+          docs/R35_WEBGL2_LATE_RESTORE_RESIZE.md
+          docs/evidence/r34-final-browser-replay/FILES.sha256
+          docs/evidence/r34-final-browser-replay/README.md
+          docs/evidence/r34-final-browser-replay/hosted-SHA256SUMS
+          docs/evidence/r34-final-browser-replay/hosted-artifact.zip
+          docs/evidence/r34-final-browser-replay/hosted-boundary-receipt.json
+          docs/evidence/r34-final-browser-replay/hosted-canvas-receipt.json
+          docs/evidence/r34-final-browser-replay/hosted-first-resize-receipt.json
+          docs/evidence/r34-final-browser-replay/hosted-input-receipt.json
+          docs/evidence/r34-final-browser-replay/hosted-orbit-adapter-receipt.json
+          docs/evidence/r34-final-browser-replay/hosted-orbit-receipt.json
+          docs/evidence/r34-final-browser-replay/hosted-recovery-receipt.json
+          docs/evidence/r34-final-browser-replay/hosted-replay-receipt.json
+          docs/evidence/r34-final-browser-replay/hosted-visual-receipt.json
+          docs/evidence/r34-final-browser-replay/hosted-worker-receipt.json
+          docs/evidence/r34-final-browser-replay/independent-audit.json
+          docs/evidence/r34-final-browser-replay/independent-audit.py
+          docs/evidence/r34-final-browser-replay/orbit-independent-audit.json
+          docs/evidence/r34-final-browser-replay/orbit-independent-audit.py
+          docs/evidence/r34-final-native-orthographic-splat/README.md
+          docs/evidence/r34-final-native-orthographic-splat/independent-manifest.json
+          docs/evidence/r34-final-native-orthographic-splat/tria-r34-native-named-final.zip
+          docs/evidence/r35-frozen-kinematic-motion/manifest.json
+          docs/evidence/r35-frozen-kinematic-motion/r35-physics-corrected-runtime-fmt-failure.zip
+          docs/evidence/r35-frozen-kinematic-motion/r35-physics-corrected-v2.zip
+          docs/evidence/r35-guarded-native-baselines/README.md
+          docs/evidence/r35-guarded-native-baselines/SHA256SUMS
+          docs/evidence/r35-guarded-native-baselines/receipts.json
+          docs/evidence/r35-guarded-native-baselines/tria-r35-assets-baseline-v1-setup-failure.zip
+          docs/evidence/r35-guarded-native-baselines/tria-r35-assets-baseline-v2.zip
+          docs/evidence/r35-guarded-native-baselines/tria-r35-physics-debug-baseline-v1-setup-failure.zip
+          docs/evidence/r35-guarded-native-baselines/tria-r35-physics-debug-baseline-v2.zip
+          docs/evidence/r35-guarded-native-baselines/tria-r35-physics-release-baseline-v1-setup-failure.zip
+          docs/evidence/r35-guarded-native-baselines/tria-r35-physics-release-baseline-v2.zip
+          docs/evidence/r35-guarded-native-baselines/tria-r35-render-cpu-baseline-v1-setup-failure.zip
+          docs/evidence/r35-guarded-native-baselines/tria-r35-render-cpu-baseline-v2.zip
+          docs/evidence/r35-joint-browser-baseline/README.md
+          docs/evidence/r35-joint-browser-baseline/SHA256SUMS
+          docs/evidence/r35-joint-browser-baseline/gl2-independent-audit.json
+          docs/evidence/r35-joint-browser-baseline/gl2-independent-audit.py
+          docs/evidence/r35-joint-browser-baseline/offscreen-independent-audit.json
+          docs/evidence/r35-joint-browser-baseline/offscreen-independent-audit.py
+          docs/evidence/r35-joint-browser-baseline/original.zip
+          docs/evidence/r35-joint-browser-baseline/receipts.json
+          docs/evidence/r35-joint-browser-corrected/README.md
+          docs/evidence/r35-joint-browser-corrected/SHA256SUMS
+          docs/evidence/r35-joint-browser-corrected/gl2-independent-audit.json
+          docs/evidence/r35-joint-browser-corrected/gl2-independent-audit.py
+          docs/evidence/r35-joint-browser-corrected/offscreen-independent-audit.json
+          docs/evidence/r35-joint-browser-corrected/offscreen-independent-audit.py
+          docs/evidence/r35-joint-browser-corrected/original-v1-typescript-failure.zip
+          docs/evidence/r35-joint-browser-corrected/original-v2-corrected.zip
+          docs/evidence/r35-joint-browser-corrected/receipt.json
+          docs/evidence/r35-native-exact-nearest-correction/README.md
+          docs/evidence/r35-native-exact-nearest-correction/original-run.zip
+          docs/evidence/r35-native-exact-nearest-correction/receipt.json
+          docs/evidence/r35-particle-center-coverage-corrected/README.md
+          docs/evidence/r35-particle-center-coverage-corrected/independent-manifest.json
+          docs/evidence/r35-particle-center-coverage-corrected/tria-r35-particle-center-coverage-corrected.zip
+          docs/evidence/r35-particle-pixel-center-coverage-test-design.md
+          packages/tria-web/README.md
+          packages/tria-web/src/engine.ts
+          packages/tria-web/src/gpu.ts
+          packages/tria-web/test/r35-exact-nearest-sampler.test.mjs
+          packages/tria-web/test/r35-gl2-late-restore-resize.test.mjs
+          scripts/r35-cpu-offscreen-package.cjs
+          scripts/verify-cpu-offscreen-types.cjs
+          scripts/verify-webgl2-late-restore-resize.cjs
+          scripts/verify-worker-cpu-offscreen.cjs
+          scripts/worker-cpu-offscreen-fixture.mjs
+          PATHS
+          # Record all exact integrated changes and retained R31 selected source controls.
+          cat dist/r35-clippy-first-web/joined-source-pins.sha256 > dist/r35-clippy-first-web/source-sha256.txt
+          sha256sum scripts/package.py scripts/artifact_inputs.py scripts/crate_bundle.py scripts/test_release_quality.py crates/tria-assets/src/gltf/{mod,material,raw}.rs crates/tria-assets/src/lib.rs crates/tria-assets/tests/r31_gltf_dependency_manifest.rs crates/tria-physics/src/lib.rs crates/tria-physics/src/mesh.rs crates/tria-physics/tests/{r31_disconnected_wake_graph,r31_indirect_transport_sleep}.rs crates/tria-wasm/src/{models,engine_tests,lib}.rs crates/tria-splats/src/ply/strict.rs crates/tria-render/src/{raster,local_shadows}.rs crates/tria-render/tests/support/r29_raw_mask.rs crates/tria-wgpu/src/{cache,scene,gpu}.rs crates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl scripts/verify-web-splat-{ply,recovery}.cjs packages/tria-web/src/{engine,asset-transport,models,images,types}.ts packages/tria-web/test/r31-{splat-disposal,asset-transport,transport-helper}.test.mjs packages/tria-web/examples/same-scene-page.mjs scripts/{three_release_renderer_input.py,benchmark-ribbon.mjs,same-scene-gate.mjs} scripts/fidelity/alpha-blend-mode-cpu.mjs packages/tria-web/test/{r34-cpu-canvas-admission.test.mjs,r34-orbit-capture-cleanup.test.mjs,shared.mjs} >> dist/r35-clippy-first-web/source-sha256.txt
+          LC_ALL=C sort -u -o dist/r35-clippy-first-web/source-sha256.txt dist/r35-clippy-first-web/source-sha256.txt
+          sha256sum -c dist/r35-clippy-first-web/source-sha256.txt
+          rustup target add wasm32-unknown-unknown 2>&1 | tee dist/r35-clippy-first-web/rustup-wasm-target.log
+      - name: Current-stable full required core workspace strict Clippy (stop before WASM on failure)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = a33a6c9db66edbfacb0b170a12b2d2a06b3ab32a
+          rustc -Vv | tee dist/r35-clippy-first-web/clippy-toolchain.log
+          cargo clippy --version | tee -a dist/r35-clippy-first-web/clippy-toolchain.log
+          cargo clippy --locked --workspace --all-features --all-targets -- -D warnings 2>&1 | tee dist/r35-clippy-first-web/core-clippy.log
+      - name: Five format manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo fmt --all --check 2>&1 | tee dist/r35-clippy-first-web/format-core.log
+          for manifest in crates/tria-wgpu/Cargo.toml crates/tria-wasm/Cargo.toml apps/studio/Cargo.toml apps/showcase-game/Cargo.toml; do
+            label="$(basename "$(dirname "$manifest")")"
+            cargo fmt --manifest-path "$manifest" --all --check 2>&1 | tee "dist/r35-clippy-first-web/format-$label.log"
+          done
+      - name: Exact integrated native meshopt feature suites and strict Clippy (no duplicate named executions)
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$PWD/dist/r35-clippy-first-web"
+          export CARGO_TERM_COLOR=never
+          for feature in default no-default all-features; do
+            flags=()
+            case "$feature" in
+              no-default) flags+=(--no-default-features) ;;
+              all-features) flags+=(--all-features) ;;
+            esac
+            cargo test --locked -p tria-assets "${flags[@]}" -- --color never 2>&1 | tee "$e/r33-assets-suite-$feature.log"
+            cargo clippy --locked -p tria-assets "${flags[@]}" --all-targets -- -D warnings 2>&1 | tee "$e/r33-assets-clippy-$feature.log"
+          done
+          python3 -B - <<'PY' | tee "$e/r33-assets-feature-inventory.json"
+          import json,re
+          from pathlib import Path
+          evidence=Path('dist/r35-clippy-first-web')
+          names=[
+              'r32_controls_plain_tagged_meshopt_triangle_and_exact_budget',
+              'r33_desired_untagged_required_meshopt_json_matches_tagged',
+              'r33_desired_untagged_required_meshopt_glb_manifest_and_import_match_tagged',
+              'r33_desired_meshopt_parent_stride_mismatch_rejects_not_wrong_geometry',
+              'r33_desired_meshopt_declared_parent_span_is_checked',
+              'r33_desired_meshopt_parent_buffer_index_is_checked',
+              'r32_controls_unusable_uri_less_buffers_must_not_be_inferred_as_fallback',
+          ]
+          expected={
+              'default':[6,4,6,2,13,5,0,2,10,5,7,7,3,11,6,4],
+              'no-default':[6,4,1,2,13,5,0,2,10,5,7,7,3,10,6,4],
+              'all-features':[6,4,6,2,13,5,7,3,10,5,7,7,3,12,6,4],
+          }
+          report={}
+          for feature,want in expected.items():
+              raw=(evidence/f'r33-assets-suite-{feature}.log').read_text()
+              cases=[(name,len(re.findall(r'^test '+re.escape(name)+r' \.\.\. ok\s*$',raw,re.M)))for name in names]
+              assert all(c==1 for name,c in cases),(feature,cases)
+              groups=re.findall(r'^test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out;',raw,re.M)
+              assert len(groups)==16 and all(int(g[1])==int(g[2])==int(g[3])==int(g[4])==0 for g in groups),(feature,groups)
+              counts=[int(g[0])for g in groups]
+              assert sorted(counts)==sorted(want) and sum(counts)==sum(want),(feature,counts,want)
+              assert not re.search(r'^test result: FAILED\.',raw,re.M)
+              assert (evidence/f'r33-assets-clippy-{feature}.log').is_file()
+              report[feature]={'passed':sum(counts),'suitePassCounts':counts,'suiteIgnoredCounts':[int(g[2])for g in groups],'namedCases':[n for n,c in cases],'namedPasses':7,'strictClippyExit':0}
+          print(json.dumps({'scope':'actual integrated source, one full library/integration/doctest suite per feature set; seven named controls observed within each; three strict Clippy commands passed','profiles':report},indent=2))
+          PY
+      - name: Exact integrated native shared morph and nearest sampler facade suites, host raw ABI and feature boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$PWD/dist/r35-clippy-first-web"
+          export CARGO_TERM_COLOR=never
+          for profile in minimal default; do
+            flags=()
+            if [[ "$profile" == minimal ]]; then flags+=(--no-default-features --features assets); fi
+            cargo test --locked -p tria "${flags[@]}" -- --color never 2>&1 | tee "$e/r34-facade-suite-$profile.log"
+            cargo clippy --locked -p tria "${flags[@]}" --all-targets -- -D warnings 2>&1 | tee "$e/r34-facade-clippy-$profile.log"
+          done
+          cargo test --locked -p tria --no-default-features --test r34_instanced_shared_morph -- --color never 2>&1 | tee "$e/r34-facade-no-assets.log"
+          cargo test --locked -p tria --no-default-features --test r35_exact_nearest_sampler -- --color never 2>&1 | tee "$e/r35-facade-no-assets.log"
+          cargo clippy --locked -p tria --no-default-features --all-targets -- -D warnings 2>&1 | tee "$e/r35-facade-no-assets-clippy.log"
+          cargo test --locked --manifest-path crates/tria-wasm/Cargo.toml --features assets --lib r35_exact_nearest_raw_model_adoption -- --color never 2>&1 | tee "$e/r35-host-raw-nearest.log"
+          cargo clippy --locked --manifest-path crates/tria-wasm/Cargo.toml --features assets --lib --tests -- -D warnings 2>&1 | tee "$e/r35-host-raw-nearest-clippy.log"
+          python3 -B - <<'PY' | tee "$e/r35-facade-inventory.json"
+          import json,re
+          from pathlib import Path
+          evidence=Path('dist/r35-clippy-first-web')
+          names=["r33_control_instanced_morph_fixture_graph_original_channel_and_rest","r33_control_ordinary_node_weights_animation_does_not_animate_instances","r33_control_shared_instance_morph_declared_budget_and_known_override_boundary","r34_desired_instanced_shared_morph_children_resolve_source_animation","r34_desired_instanced_shared_morph_cpu_deforms_both_children_not_peer","r34_desired_instanced_shared_morph_gpu_mode_emits_both_child_weights","r34_control_shared_morph_ranges_gaps_and_clip_switches","r34_control_shared_morph_implicit_zero_mesh_defaults","r35_exact_nearest_fixture_decodes_with_legacy_literal_api","r35_exact_nearest_fixture_preserves_linear_peer","r35_exact_nearest_native_export_already_encodes_both_pairs","r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear","r35_exact_nearest_equal_sampling_views_share_one_budget","r35_exact_nearest_import_preserves_authored_filter_and_sample","r35_exact_nearest_views_are_independent_but_share_texels","r35_exact_nearest_budget_counts_both_logical_views","r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs","r35_exact_nearest_glb_consumes_native_authored_sampler"]
+          expected={
+              'default':[36,0,11,1,9,6,2,4,2,2,1,3,4,1,4,3,5,3,8,10,13,5,1,3,8,4,13,9,7,4,5,10],
+              'minimal':[35,0,11,1,9,6,2,4,2,2,1,3,4,1,4,3,5,3,8,10,12,5,0,3,8,4,13,9,5,0,5,10],
+          }
+          pattern=r'^test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out;'
+          report={}
+          for profile,want in expected.items():
+              raw=(evidence/f'r34-facade-suite-{profile}.log').read_text()
+              cases=[(n,len(re.findall(r'^test '+re.escape(n)+r' \.\.\. ok\s*$',raw,re.M)))for n in names]
+              assert all(c==1 for n,c in cases),(profile,cases)
+              groups=[tuple(map(int,g))for g in re.findall(pattern,raw,re.M)]
+              assert len(groups)==32 and all(g[1]==g[3]==g[4]==0 for g in groups),(profile,groups)
+              assert sum(g[2]for g in groups)==1 and not re.search(r'^test result: FAILED\.',raw,re.M),(profile,groups)
+              counts=[g[0]for g in groups]
+              assert sorted(counts)==sorted(want) and sum(counts)==sum(want),(profile,counts,want)
+              assert (evidence/f'r34-facade-clippy-{profile}.log').is_file()
+              report[profile]={'passed':sum(counts),'suitePassCounts':counts,'suiteIgnoredCounts':[g[2]for g in groups],'namedCases':names,'namedPasses':18,'strictClippyExit':0}
+          disabledFixtures={}
+          for label in ('r34-facade-no-assets','r35-facade-no-assets'):
+              disabled=(evidence/f'{label}.log').read_text()
+              assert re.findall(pattern,disabled,re.M)==[('0','0','0','0','0')] and not re.search(r'^test \w+ \.\.\.',disabled,re.M),disabled
+              disabledFixtures[label]={'passed':0,'failed':0,'ignored':0,'measured':0,'filtered':0}
+          host=(evidence/'r35-host-raw-nearest.log').read_text()
+          assert re.findall(pattern,host,re.M)==[('1','0','0','0','66')]
+          assert len(re.findall(r'^test engine_tests::r35_exact_nearest_raw_model_adoption \.\.\. ok\s*$',host,re.M))==1
+          assert not re.search(r'^test result: FAILED\.',host,re.M)
+          for label in ('r35-facade-no-assets-clippy','r35-host-raw-nearest-clippy'):
+              assert (evidence/f'{label}.log').is_file()
+          print(json.dumps({'scope':'actual integrated source, one full facade suite per minimal/default profile, eight prior morph plus ten new nearest sampler named passes in each, one known pre-existing ignored per profile; strict facade minimal/default/no-assets and host assets Clippy, no-assets fixture zero test feature boundaries; host raw nearest actual one native CPU-side test','profiles':report,'noAssetsFixtures':disabledFixtures,'hostRawNearest':{'passed':1,'filtered':66,'strictClippyExit':0},'noAssetsStrictClippyExit':0},indent=2))
+          PY
+      - name: Full Python release and inventory controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          for suite in release_quality package_inventory web_sources dependency_inventory native_readback_evidence offline_gate npm_package_inventory; do
+            python3 -B "scripts/test_${suite}.py" 2>&1 | tee "dist/r35-clippy-first-web/test-${suite}.log"
+          done
+          python3 -B - <<'PY' | tee dist/r35-clippy-first-web/python-counts.json
+          import json,re
+          from pathlib import Path
+          expected={'release_quality':24,'package_inventory':12,'web_sources':9,'dependency_inventory':6,'native_readback_evidence':4,'offline_gate':1,'npm_package_inventory':4}
+          found={}
+          for name,count in expected.items():
+              log=Path(f'dist/r35-clippy-first-web/test-{name}.log').read_text()
+              match=re.search(r'^Ran (\d+) tests? in ',log,re.M)
+              assert match and int(match[1])==count,(name,match,count)
+              assert re.search(r'^OK\s*$',log,re.M),name
+              found[name]=int(match[1])
+          print(json.dumps({'suites':found,'total':sum(found.values())},indent=2))
+          PY
+      - name: Pure R31 input provenance, synthetic gates and transport helper (no renderer or timing)
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/test_three_release_renderer_input.py 2>&1 | tee dist/r35-clippy-first-web/test-three_release_renderer_input.log
+          grep -Eq '^Ran 6 tests in ' dist/r35-clippy-first-web/test-three_release_renderer_input.log
+          grep -Fxq 'OK' dist/r35-clippy-first-web/test-three_release_renderer_input.log
+          node scripts/fidelity/alpha-blend-mode-cpu.mjs --self-test 2>&1 | tee dist/r35-clippy-first-web/pure-alpha.log
+          python3 -B - <<'PY'
+          import json
+          from pathlib import Path
+          rows=Path('dist/r35-clippy-first-web/pure-alpha.log').read_text().splitlines()
+          got=json.loads(rows[-1])
+          assert got['selfTests']==15 and got['actualTriaRender'] is False and got['officialComparison'] is False
+          assert sum(x.startswith('PASS ') for x in rows)==15
+          PY
+          for spec in '5 scripts/test_same_scene_gate.mjs same-scene' '19 scripts/test_benchmark_ribbon.mjs ribbon' '11 packages/tria-web/test/r31-transport-helper.test.mjs transport-helper'; do
+            read -r count path label <<< "$spec"
+            log="dist/r35-clippy-first-web/pure-$label.log"
+            node --test --test-reporter=tap "$path" 2>&1 | tee "$log"
+            grep -Fxq "# tests $count" "$log"
+            grep -Fxq "# pass $count" "$log"
+            grep -Fxq '# fail 0' "$log"
+            grep -Fxq '# skipped 0' "$log"
+          done
+          # These pure runs never import a third-party renderer or report actual measured timings.
+      - name: Actual exact checkout preflight and 19 staged archive path inventories
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/crate_bundle.py --preflight 2>&1 | tee dist/r35-clippy-first-web/preflight.json
+          python3 -B - <<'PY' | tee dist/r35-clippy-first-web/staging.json
+          import hashlib,json,sys,tempfile
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from package import ROOT,project
+          from crate_bundle import stage_project_sources,prepare_shared_includes,verify_include_inventory,preflight_shared_includes
+          sources=list(project())
+          plan=preflight_shared_includes(ROOT,{n for n,_ in sources})
+          assert plan['local_literal_includes']==30 and plan['external_literal_includes']==26
+          assert len(plan['shared_destinations'])==13
+          preflight=json.loads(Path('dist/r35-clippy-first-web/preflight.json').read_text())
+          assert preflight['bound_source_files']==399
+          witnesses={
+              'r28_point_shadow_seam':('9eeeee8d6e51530c46b57e978a3510cd631287ea2723f144273ed39ba1459824','r28_point_shadow_seam_gpu.rs'),
+              'r29_raw_mask':('6df2317549fd7b4aebc2f558d39dcf78b9cca71c870ec116daee0e98bf27216c','r29_raw_mask_gpu.rs'),
+          }
+          original={}
+          for stem,(digest,consumer) in witnesses.items():
+              canonical=f'crates/tria-render/tests/support/{stem}.rs'
+              target=f'tests/support/{stem}.rs'
+              expected=f'crates/tria-wgpu/{target}'
+              assert plan['shared_destinations'][expected]==canonical
+              assert not (ROOT/expected).exists()
+              original[consumer]=(ROOT/'crates/tria-wgpu/tests'/consumer).read_bytes()
+              assert f'#[path = "../../tria-render/tests/support/{stem}.rs"]'.encode() in original[consumer]
+              assert hashlib.sha256((ROOT/canonical).read_bytes()).hexdigest()==digest
+          segment='crates/tria-wgpu/tests/r29_raw_mask_segments_gpu.rs'
+          assert (ROOT/segment).is_file()
+          # Segment fixture does not import the shared helper; extraction compiles both separately.
+          assert b'#[path =' not in (ROOT/segment).read_bytes()
+          with tempfile.TemporaryDirectory() as work:
+              stage=Path(work).resolve()/'staged'
+              stage_project_sources(sources,stage)
+              report={}
+              for crate in sorted(p.parent for p in (stage/'crates').glob('*/Cargo.toml')):
+                  report[crate.name]=prepare_shared_includes(stage,crate)
+                  verify_include_inventory(crate)
+              assert len(report)==19
+              canonical_bytes={}
+              for dest,source in plan['shared_destinations'].items():
+                  copied=(stage/dest).read_bytes()
+                  assert copied==(ROOT/source).read_bytes(),(dest,source)
+                  canonical_bytes[dest]={'source':source,'bytes':len(copied),'sha256':hashlib.sha256(copied).hexdigest()}
+              gpu=stage/'crates/tria-wgpu'
+              for stem,(digest,consumer) in witnesses.items():
+                  canonical=f'crates/tria-render/tests/support/{stem}.rs'
+                  target=f'tests/support/{stem}.rs'
+                  test=f'tests/{consumer}'
+                  assert any(r=={'file':test,'source':canonical,'local':target} for r in report['tria-wgpu'])
+                  assert f'#[path = "support/{stem}.rs"]'.encode() in (gpu/test).read_bytes()
+                  assert (ROOT/'crates/tria-wgpu'/test).read_bytes()==original[consumer]
+                  assert not (ROOT/'crates/tria-wgpu'/target).exists()
+              assert (stage/segment).read_bytes()==(ROOT/segment).read_bytes()
+              print(json.dumps({'staged_crate_inventories_passed':len(report),'shared_destinations':len(plan['shared_destinations']),'canonical_bytes':canonical_bytes,'checkout_unchanged':True,'shared_rewrites':report},indent=2))
+          PY
+      - name: Verify inherited binding is stale and exact joined input inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain --untracked-files=no)"
+          python3 -B - <<'PY' | tee dist/r35-clippy-first-web/web-inputs-before.json
+          import json,sys
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from artifact_inputs import input_snapshot
+          from package import ROOT,project
+          fresh=input_snapshot(ROOT,{n for n,_ in project()},'web')
+          inherited=json.loads(Path('packages/tria-web/wasm/BUILD_BINDING.json').read_text())
+          assert len(fresh['files'])==208
+          assert fresh['sha256']=='7e0fa5a5094841c0eef5a87693b0516e927624ebdd26e1509030347c682c1790'
+          assert inherited['inputs']['sha256']=='893de6b9cb8209093bdd2190688164c87e22f2cebd47f4ad93d652e4e2c13d7a'
+          assert inherited['inputs']['sha256']!=fresh['sha256'],'expected inherited R34 binding to be stale'
+          names={n for n,_ in project()}
+          studio=input_snapshot(ROOT,names,'studio')
+          crates=input_snapshot(ROOT,names,'crates')
+          assert len(studio['files'])==188 and studio['sha256']=='b3ea96b7313dd427948f3f22f27349a934709be8f91bfae262a1f7668a3f4e7d'
+          assert len(crates['files'])==399 and crates['sha256']=='0f1c6c11aa8f327695c60cc90f0557eeca45edf56f9e4d685c1052ce41bc6245'
+          print(json.dumps({'expected_input_count':208,'inherited_binding_sha256':inherited['inputs']['sha256'],'source_snapshot':fresh,'studio_inputs':{'files':len(studio['files']),'sha256':studio['sha256']},'crate_inputs':{'files':len(crates['files']),'sha256':crates['sha256']}},indent=2))
+          PY
+      - name: Strict inherited binding rejection (known pre-build source mismatch)
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          python3 scripts/web_sources.py > dist/r35-clippy-first-web/inherited-binding-rejection.log 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > dist/r35-clippy-first-web/inherited-binding-rejection.exit
+          cat dist/r35-clippy-first-web/inherited-binding-rejection.log
+          test "$rc" = 1
+          grep -Eq '^web build inputs changed; regenerate artifacts: ' dist/r35-clippy-first-web/inherited-binding-rejection.log
+      - name: Fresh rebuild both actual Web modules and verify binding and notices
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = a33a6c9db66edbfacb0b170a12b2d2a06b3ab32a
+          cargo install wasm-bindgen-cli --version 0.2.105 --locked 2>&1 | tee dist/r35-clippy-first-web/bindgen-install.log
+          npm ci --prefix packages/tria-web --no-audit --no-fund 2>&1 | tee dist/r35-clippy-first-web/npm-ci.log
+          python3 scripts/web_sources.py --build 2>&1 | tee dist/r35-clippy-first-web/web-rebuild.log
+          python3 scripts/web_sources.py 2>&1 | tee dist/r35-clippy-first-web/binding.log
+          python3 scripts/notices.py --web --check 2>&1 | tee dist/r35-clippy-first-web/notices.log
+          python3 -B - <<'PY' | tee dist/r35-clippy-first-web/web-binding-inventory.json
+          import hashlib,json,sys,subprocess
+          from pathlib import Path
+          sys.path.insert(0,'scripts')
+          from artifact_inputs import WEB_REBUILD_FILES,WEB_OUTPUT_NAMES,input_snapshot
+          from package import ROOT,project
+          from verify_bundle import parse_manifest
+          b=json.loads(Path('packages/tria-web/wasm/BUILD_BINDING.json').read_text())
+          assert b['mode']=='fresh_build'
+          current=input_snapshot(ROOT,{n for n,_ in project()},'web')
+          before=json.loads(Path('dist/r35-clippy-first-web/web-inputs-before.json').read_text())['source_snapshot']
+          assert b['inputs']==current==before and len(b['inputs']['files'])==208
+          assert set(b['outputs'])==WEB_OUTPUT_NAMES and len(b['outputs'])==11
+          for name,digest in {**b['inputs']['files'],**b['outputs']}.items():
+              assert hashlib.sha256(Path(name).read_bytes()).hexdigest()==digest,name
+          assert parse_manifest(Path('packages/tria-web/wasm/SOURCES.sha256').read_bytes())=={**b['inputs']['files'],**b['outputs']}
+          changed=set(subprocess.check_output(['git','diff','--name-only'],text=True).splitlines())
+          assert changed<=WEB_REBUILD_FILES, sorted(changed-WEB_REBUILD_FILES)
+          required={'crates/tria-physics/src/lib.rs','crates/tria-physics/src/contact_impulse.rs','crates/tria-physics/src/mesh.rs','crates/tria-wasm/src/models.rs','crates/tria-wasm/src/engine_tests.rs','crates/tria-wasm/src/lib.rs','crates/tria-render/src/local_shadows.rs','crates/tria-render/src/frame.rs','crates/tria-render/src/raster.rs','crates/tria-splats/src/ply/strict.rs','crates/tria-wgpu/src/cache.rs','crates/tria-wgpu/src/gpu.rs','crates/tria-wgpu/src/scene.rs','crates/tria-wgpu/src/pipeline.rs','crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl','crates/tria-assets/src/gltf/mod.rs','crates/tria-assets/src/gltf/motion.rs','crates/tria-assets/src/gltf/raw.rs','crates/tria-assets/src/gltf/material.rs','crates/tria-assets/src/lib.rs','scripts/package.py','scripts/artifact_inputs.py'}
+          assert required<=set(b['inputs']['files']),sorted(required-set(b['inputs']['files']))
+          print(json.dumps({'inputs':len(b['inputs']['files']),'outputs':len(b['outputs']),'mode':b['mode'],'changed_generated_paths':sorted(changed),'bound_input_sha256':b['inputs']['sha256'],'verified_all_input_output_sha256':True,'verified_exact_source':'a33a6c9db66edbfacb0b170a12b2d2a06b3ab32a'},indent=2))
+          PY
+      - name: Actual fresh raw manifest seam (base absent, assets-enabled CPU-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            if grep -q 'gltf_dependency_names' packages/tria-web/wasm/tria_wasm.d.ts; then echo 'Unexpected base CPU raw manifest declaration'; exit 1; fi
+            grep -F 'gltf_dependency_names(json: string): string[];' packages/tria-web/wasm/tria_wasm_gpu.d.ts
+          } | tee dist/r35-clippy-first-web/manifest-raw-declarations.log
+          (
+            cd packages/tria-web
+            node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import * as cpu from './wasm/tria_wasm.js';
+          import * as gpu from './wasm/tria_wasm_gpu.js';
+          const cm=new WebAssembly.Module(readFileSync('./wasm/tria_wasm_bg.wasm'));
+          const gm=new WebAssembly.Module(readFileSync('./wasm/tria_wasm_gpu_bg.wasm'));
+          const has=m=>WebAssembly.Module.exports(m).some(x=>x.name==='triaengine_gltf_dependency_names');
+          assert.equal(has(cm),false);
+          assert.equal(has(gm),true);
+          cpu.initSync({module:cm});
+          gpu.initSync({module:gm});
+          assert.equal(typeof cpu.TriaEngine.prototype.gltf_dependency_names,'undefined');
+          assert.equal(typeof gpu.TriaEngine.prototype.gltf_dependency_names,'function');
+          const e=new gpu.TriaEngine(16,16);
+          try {
+            const geo=e.primitive_geometry('sphere');
+            const mat=e.set_material(undefined,'baseColor,unlit',Float64Array.of(1,0,0,1,1));
+            e.add_node('prior',undefined,geo,mat,Float32Array.of(0,0,0,0,0,0,1,1,1,1),true);
+            e.set_camera(0,0,4,0,0,0,Math.PI/3,.1,100);
+            const pixels=Uint8Array.from(e.render_cpu()),scene=e.export_scene_json(),tele=JSON.parse(e.telemetry_json());
+            assert.equal(tele.nodes,1);
+            assert.ok(tele.draws>0 && pixels.length===16*16*4);
+            assert.ok(pixels.some((v,i)=>i%4===0 && v>pixels[i+1]+20 && v>pixels[i+2]+20),'prior scene red witness must be visible');
+            const a={version:'2.0'},literal='../mesh%20a.bin?x=1',other='./other.bin',image='textures/p.png';
+            const inspect=o=>e.gltf_dependency_names(JSON.stringify(o));
+            const ordered=inspect({asset:a,buffers:[{uri:literal,byteLength:4},{uri:literal,byteLength:4},{uri:other,byteLength:4},{uri:'data:application/octet-stream;base64,AAAAAA==',byteLength:4}],images:[{uri:other},{uri:image},{uri:'data:image/png;base64,AA=='},{bufferView:0,mimeType:'image/png'}],bufferViews:[{buffer:3,byteLength:4}]});
+            assert.deepEqual(ordered,[literal,other,image]);
+            assert.deepEqual(inspect({asset:a}),[]);
+            assert.throws(()=>inspect({asset:a,extensionsRequired:['VENDOR_missing']}),/unsupported asset feature: required extension VENDOR_missing/);
+            assert.throws(()=>inspect({asset:a,buffers:[{uri:literal,byteLength:0}]}),/invalid asset: empty buffer/);
+            assert.throws(()=>inspect({asset:a,buffers:[{uri:literal,byteLength:67108865},{uri:literal,byteLength:67108865}]}),/asset limit exceeded: external buffer bytes/);
+            assert.throws(()=>e.gltf_dependency_names('{"asset":{"version":"2.0"},"extras":'+'['.repeat(65)+'0'+']'.repeat(65)+'}'),/asset limit exceeded: JSON depth/);
+            assert.throws(()=>e.gltf_dependency_names('{'),/decoding failed:/);
+            assert.equal(e.export_scene_json(),scene);
+            assert.deepEqual(JSON.parse(e.telemetry_json()),tele);
+            assert.deepEqual(e.render_cpu(),pixels);
+            assert.equal(JSON.parse(e.telemetry_json()).frame_count,tele.frame_count+1);
+            const sha=b=>createHash('sha256').update(b).digest('hex');
+            console.log(JSON.stringify({status:'PASS',baseExport:false,assetEnabledExport:true,orderedLiteralNames:ordered,emptyNames:[],rejectedControls:['unsupported-required','invalid-empty-buffer','external-aggregate-bytes','JSON-depth','malformed-JSON'],priorSceneUnchanged:true,priorTelemetryUnchanged:true,priorPixelsUnchanged:true,priorSceneSha256:sha(scene),priorPixelsSha256:sha(pixels),priorNodes:tele.nodes,scope:'actual fresh asset-enabled raw WASM CPU-side manifest; no browser or GPU device'},null,2));
+          } finally {e.free();}
+          JS
+          ) 2>&1 | tee dist/r35-clippy-first-web/raw-manifest-seam.log
+      - name: Exact fresh R32 GLB raw declaration and module export split
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            if grep -Eq 'glb_dependency_names|load_glb_with' packages/tria-web/wasm/tria_wasm.d.ts; then echo 'Unexpected base CPU GLB asset declaration'; exit 1; fi
+            grep -F 'glb_dependency_names(bytes: Uint8Array): string[];' packages/tria-web/wasm/tria_wasm_gpu.d.ts
+            grep -F 'load_glb_with(bytes: Uint8Array, files: Map<string, Uint8Array>, name: string, lights: boolean): number;' packages/tria-web/wasm/tria_wasm_gpu.d.ts
+          } | tee dist/r35-clippy-first-web/r32-glb-raw-declarations.log
+          (
+            cd packages/tria-web
+            node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const paths=['./wasm/tria_wasm_bg.wasm','./wasm/tria_wasm_gpu_bg.wasm'];
+          const names=['triaengine_glb_dependency_names','triaengine_load_glb_with'];
+          const rows=paths.map((path,i)=>{
+            const b=readFileSync(path), module=new WebAssembly.Module(b);
+            const exports=WebAssembly.Module.exports(module);
+            const found=names.map(name=>exports.some(x=>x.name===name && x.kind==='function'));
+            assert.deepEqual(found,[Boolean(i),Boolean(i)]);
+            return {path,sha256:createHash('sha256').update(b).digest('hex'),bytes:b.length,exports:names.map((name,j)=>({name,present:found[j]}))};
+          });
+          console.log(JSON.stringify({scope:'fresh raw ABI export split; no renderer or GPU execution',rows},null,2));
+          JS
+          ) | tee dist/r35-clippy-first-web/r32-glb-raw-exports.json
+      - name: Actual SDK, pure lifecycle controls, and installed npm package
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build --prefix packages/tria-web 2>&1 | tee dist/r35-clippy-first-web/typescript.log
+          {
+            grep -F 'export interface TextureTransportOptions {' packages/tria-web/dist/types.d.ts
+            grep -F 'signal?: AbortSignal;' packages/tria-web/dist/types.d.ts
+            grep -F 'maxSourceBytes?: number;' packages/tria-web/dist/types.d.ts
+            grep -F 'load(url: string | URL, options?: TextureOptions, transport?: TextureTransportOptions): Promise<TextureId>;' packages/tria-web/dist/engine.d.ts
+          } | tee dist/r35-clippy-first-web/r33-texture-declarations.log
+          grep -F 'renderToCanvas(canvas: HTMLCanvasElement | OffscreenCanvas): void;' packages/tria-web/dist/engine.d.ts | tee dist/r35-clippy-first-web/r35-offscreen-declaration.log
+          {
+            for file in packages/tria-web/wasm/tria_wasm.d.ts packages/tria-web/wasm/tria_wasm_gpu.d.ts; do
+              printf '%s\n' "$file"
+              grep -F 'load_splats_ply(' "$file"
+              grep -F 'splat_sh_degree(' "$file"
+            done
+            grep -F 'loadPly(data: FileData, maxSplats?: number): number' packages/tria-web/dist/engine.d.ts
+            grep -F 'shDegree(): number' packages/tria-web/dist/engine.d.ts
+          } | tee dist/r35-clippy-first-web/ply-declarations.log
+          {
+            node --check scripts/verify-web-splat-ply.cjs
+            node --check scripts/verify-web-splat-recovery.cjs
+            node --check scripts/verify-webgl2-loss-first-resize.cjs
+            node --check scripts/verify-worker-relative-model-url.cjs
+            node --check scripts/worker-relative-model-fixture.mjs
+            node --check scripts/verify-cpu-canvas-incompatible-target.cjs
+            node --check scripts/verify-orbit-pointer-capture.cjs
+            node --check scripts/r35-cpu-offscreen-package.cjs
+            node --check scripts/verify-cpu-offscreen-types.cjs
+            node --check scripts/verify-worker-cpu-offscreen.cjs
+            node --check scripts/worker-cpu-offscreen-fixture.mjs
+            node --check scripts/verify-webgl2-late-restore-resize.cjs
+          } 2>&1 | tee dist/r35-clippy-first-web/browser-verifier-syntax.log
+          node --test --test-reporter=tap packages/tria-web/test/r30-splats-ply.test.mjs 2>&1 | tee dist/r35-clippy-first-web/ply-sdk.log
+          grep -Fxq '# tests 6' dist/r35-clippy-first-web/ply-sdk.log
+          grep -Fxq '# pass 6' dist/r35-clippy-first-web/ply-sdk.log
+          grep -Fxq '# fail 0' dist/r35-clippy-first-web/ply-sdk.log
+          grep -Fxq '# skipped 0' dist/r35-clippy-first-web/ply-sdk.log
+          # These focused witnesses use exact fresh modules, not the earlier source-only tests.
+          for spec in '2 packages/tria-web/test/r31-splat-disposal.test.mjs disposal' '14 packages/tria-web/test/r31-asset-transport.test.mjs transport' '11 packages/tria-web/test/r31-transport-helper.test.mjs transport-helper' '2 packages/tria-web/test/r32-render-disposed-engine.test.mjs r32-disposed' '7 packages/tria-web/test/r32-glb-external-sidecars.test.mjs r32-glb' '2 packages/tria-web/test/r32-glb-manifest-abi.test.mjs r32-glb-abi' '14 packages/tria-web/test/r33-texture-transport.test.mjs r33-texture' '2 packages/tria-web/test/r34-cpu-canvas-admission.test.mjs r34-canvas' '2 packages/tria-web/test/r34-orbit-capture-cleanup.test.mjs r34-orbit' '3 packages/tria-web/test/r35-gl2-late-restore-resize.test.mjs r35-gl2-late' '3 packages/tria-web/test/r35-exact-nearest-sampler.test.mjs r35-nearest'; do
+            read -r count path label <<< "$spec"
+            log="dist/r35-clippy-first-web/focused-$label.log"
+            node --test --test-reporter=tap "$path" 2>&1 | tee "$log"
+            grep -Fxq "# tests $count" "$log"
+            grep -Fxq "# pass $count" "$log"
+            grep -Fxq '# fail 0' "$log"
+            grep -Fxq '# skipped 0' "$log"
+          done
+          node --test --test-reporter=tap packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs 2>&1 | tee dist/r35-clippy-first-web/sdk.log
+          grep -Fxq '# tests 315' dist/r35-clippy-first-web/sdk.log
+          grep -Fxq '# pass 315' dist/r35-clippy-first-web/sdk.log
+          grep -Fxq '# fail 0' dist/r35-clippy-first-web/sdk.log
+          grep -Fxq '# skipped 0' dist/r35-clippy-first-web/sdk.log
+          grep -Fxq '# cancelled 0' dist/r35-clippy-first-web/sdk.log
+          grep -Fxq '# todo 0' dist/r35-clippy-first-web/sdk.log
+          node --test --test-reporter=tap scripts/test_browser_launch.cjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs 2>&1 | tee dist/r35-clippy-first-web/pure-lifecycle.log
+          grep -Fxq '# tests 15' dist/r35-clippy-first-web/pure-lifecycle.log
+          grep -Fxq '# pass 15' dist/r35-clippy-first-web/pure-lifecycle.log
+          grep -Fxq '# fail 0' dist/r35-clippy-first-web/pure-lifecycle.log
+          grep -Fxq '# skipped 0' dist/r35-clippy-first-web/pure-lifecycle.log
+          python3 scripts/npm_consumer.py --out dist/npm 2>&1 | tee dist/r35-clippy-first-web/npm.log
+          python3 -B - <<'PY' | tee dist/r35-clippy-first-web/npm-inventory.json
+          import json
+          from pathlib import Path
+          p=json.loads(Path('dist/npm/web-package-report.json').read_text())
+          assert p['name']=='@tria-rs/web' and p['version']=='1.0.0'
+          assert len(p['files'])==65
+          members={f['path'] for f in p['files']}
+          assert {'src/asset-transport.ts','dist/asset-transport.js','dist/asset-transport.js.map','dist/asset-transport.d.ts'}<=members
+          print(json.dumps({'name':p['name'],'version':p['version'],'members':len(p['files']),'archiveBytes':p['archiveBytes'],'unpackedBytes':p['unpackedBytes']},indent=2))
+          PY
+      - name: Actual installed npm transport and pointer replay (one offline install, exact source adaptations)
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$PWD/dist/r35-clippy-first-web"
+          consumer="$(mktemp -d)"
+          trap 'rm -rf "$consumer"' EXIT
+          archive="$PWD/dist/npm/tria-rs-web-1.0.0.tgz"
+          printf '%s\n' '{"name":"r31-transport-consumer","version":"0.0.0","private":true,"type":"module"}' > "$consumer/package.json"
+          python3 -B - "$consumer" "$archive" <<'PY' | tee "$evidence/installed-transport-adaptation.json"
+          import hashlib,json,sys
+          from pathlib import Path
+          consumer=Path(sys.argv[1]); archive=Path(sys.argv[2])
+          def sha(b): return hashlib.sha256(b).hexdigest()
+          report=json.loads(Path('dist/npm/web-package-report.json').read_text())
+          assert sha(archive.read_bytes())==report['archiveSha256'] and archive.stat().st_size==report['archiveBytes']
+          source=Path('packages/tria-web/test/r31-asset-transport.test.mjs').read_bytes()
+          assert sha(source)=='e1025fa7fd50630cf301c4e07056a9aeb281a717d60a80b7ebeecf9a4ec4734f'
+          pairs=[
+              (b'import { initTriaSync, TriaEngine } from "../src/gpu.ts";', b'import { initTriaSync, TriaEngine } from "@tria-rs/web/gpu";'),
+              (b'new URL("../wasm/tria_wasm_gpu_bg.wasm",import.meta.url)', b'new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"))')
+          ]
+          adapted=source
+          for old,new in pairs:
+              assert adapted.count(old)==1
+              adapted=adapted.replace(old,new)
+          original_lines=source.splitlines(); adapted_lines=adapted.splitlines()
+          assert len(original_lines)==len(adapted_lines) and sum(a!=b for a,b in zip(original_lines,adapted_lines))==2
+          output=consumer/'installed-asset-transport.test.mjs';output.write_bytes(adapted)
+          # Keep byte-exact adapted test as a separately named evidence member.
+          Path('dist/r35-clippy-first-web/installed-asset-transport.test.mjs').write_bytes(adapted)
+          print(json.dumps({'sourceSha256':sha(source),'adaptedSha256':sha(adapted),'archiveSha256':report['archiveSha256'],'archiveBytes':report['archiveBytes'],'onlyTwoImportLinesChanged':True,'declaredTests':14,'scope':'same synthetic in-memory URL/custom-resolver tests via installed published subpath, not external network/browser'},indent=2))
+          PY
+          npm install --offline --ignore-scripts --no-audit --no-fund --package-lock=false --prefix "$consumer" "$archive" 2>&1 | tee "$evidence/installed-transport-offline.log"
+          python3 -B - "$consumer" <<'PY' | tee "$evidence/installed-transport-inventory.json"
+          import hashlib,json,sys
+          from pathlib import Path
+          package=Path(sys.argv[1]).resolve()/'node_modules/@tria-rs/web'
+          assert package.resolve()==package
+          report=json.loads(Path('dist/npm/web-package-report.json').read_text())
+          expected={f['path']:f for f in report['files']}
+          seen={}
+          for path in package.rglob('*'):
+              assert not path.is_symlink(),path
+              if path.is_dir(): continue
+              assert path.is_file() and path.resolve()==path,path
+              name=path.relative_to(package).as_posix()
+              data=path.read_bytes()
+              digest=hashlib.sha256(data).hexdigest()
+              assert name in expected and len(data)==expected[name]['bytes'] and digest==expected[name]['sha256'],name
+              seen[name]=digest
+          assert len(seen)==65 and set(seen)==set(expected)
+          print(json.dumps({'regularMembersVerified':len(seen),'allBytesMatchAuditedPackage':True,'sourceMapContainsNewTransport':'dist/asset-transport.js.map' in seen,'runtimeJsSha256':seen['dist/gpu.js'],'wasmSha256':seen['wasm/tria_wasm_gpu_bg.wasm'],'archiveSha256':report['archiveSha256']},indent=2))
+          PY
+          node --test --test-reporter=tap "$consumer/installed-asset-transport.test.mjs" 2>&1 | tee "$evidence/installed-transport.log"
+          grep -Fxq '# tests 14' "$evidence/installed-transport.log"
+          grep -Fxq '# pass 14' "$evidence/installed-transport.log"
+          grep -Fxq '# fail 0' "$evidence/installed-transport.log"
+          grep -Fxq '# skipped 0' "$evidence/installed-transport.log"
+          # Reuse the same exact isolated package install; adapt only explicit module import/URL references.
+          python3 -B - "$consumer" "$archive" <<'PY' | tee "$evidence/installed-r32-adaptation.json"
+          import hashlib,json,sys
+          from pathlib import Path
+          consumer=Path(sys.argv[1]); archive=Path(sys.argv[2])
+          evidence=Path('dist/r35-clippy-first-web')
+          package=consumer.resolve()/'node_modules/@tria-rs/web'
+          report=json.loads(Path('dist/npm/web-package-report.json').read_text())
+          def sha(data): return hashlib.sha256(data).hexdigest()
+          assert sha(archive.read_bytes())==report['archiveSha256'] and archive.stat().st_size==report['archiveBytes']
+          pkg=json.loads((package/'package.json').read_text())
+          assert pkg['exports']['.']['import']=='./dist/index.js'
+          assert pkg['exports']['./gpu']['import']=='./dist/gpu.js'
+          assert pkg['exports']['./wasm/*']=='./wasm/*'
+          assert pkg['exports']['./wasm']['import']=='./wasm/tria_wasm.js'
+          replacements={
+              b'from "../src/index.ts"': b'from "@tria-rs/web"',
+              b'from "../src/gpu.ts"': b'from "@tria-rs/web/gpu"',
+              b'from "../wasm/tria_wasm.js"': b'from "@tria-rs/web/wasm/tria_wasm.js"',
+              b'from "../wasm/tria_wasm_gpu.js"': b'from "@tria-rs/web/wasm/tria_wasm_gpu.js"',
+              b'new URL("../wasm/tria_wasm_bg.wasm", import.meta.url)': b'new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_bg.wasm"))',
+              b'new URL("../wasm/tria_wasm_gpu_bg.wasm", import.meta.url)': b'new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"))',
+          }
+          keys=list(replacements)
+          specs=[
+              ('r32-render-disposed-engine.test.mjs','72158e713fc50eb9426de67218879121b18a38d7213c235ab8e374828f10aea5','0b2f8f6a7e3a27a550584097c469a909d183352d4ff96cfb5b125792de9a8e64',2,[0,1,3,4,5]),
+              ('r32-glb-external-sidecars.test.mjs','641f013575611da778cd0e90ab0849cef3184baf3da73e880e9fbb002cf2e395','6095d6088247fd1f8929ad56a5e6aded9e6205b3cf4cae164a3edb43823988fc',7,[1,5]),
+              ('r32-glb-manifest-abi.test.mjs','89d9fd8c72c113e4937247cb77478f1bc02c372b670e56d85fbd8cab36c750fe','7a366c61783b4ca908e7a94b9858484014b83a07e10055b6a078f22375efeb6b',2,[0,1,2,3,4,5]),
+          ]
+          rows=[]
+          for name,pin,adapted_pin,count,selected in specs:
+              source=Path('packages/tria-web/test',name).read_bytes()
+              assert sha(source)==pin,name
+              adapted=source
+              changes=[]
+              for idx,key in enumerate(keys):
+                  assert adapted.count(key)==(1 if idx in selected else 0),(name,key)
+                  if idx in selected:
+                      value=replacements[key]
+                      adapted=adapted.replace(key,value)
+                      changes.append({'from':key.decode(),'to':value.decode()})
+              assert sha(adapted)==adapted_pin,name
+              orig_lines=source.splitlines(); new_lines=adapted.splitlines()
+              assert len(orig_lines)==len(new_lines),name
+              changed=[i+1 for i,(a,b) in enumerate(zip(orig_lines,new_lines)) if a!=b]
+              assert len(changed)==len(selected),name
+              for line in changed:
+                  old=orig_lines[line-1]; new=new_lines[line-1]
+                  assert old.startswith(b'import ') or b'readFileSync(new URL(' in old,(name,line)
+                  assert sum(old.count(keys[idx]) for idx in selected)==1,(name,line)
+                  assert any(old.replace(keys[idx],replacements[keys[idx]])==new for idx in selected),(name,line)
+              filename='installed-'+name
+              (consumer/filename).write_bytes(adapted)
+              (evidence/filename).write_bytes(adapted)
+              rows.append({'source':name,'sourceSha256':sha(source),'adapted':filename,'adaptedSha256':sha(adapted),'changedLines':changed,'replacements':changes,'declaredTests':count})
+          assert sum(x['declaredTests'] for x in rows)==11
+          print(json.dumps({'archiveSha256':report['archiveSha256'],'archiveBytes':report['archiveBytes'],'installedMembers':len(report['files']),'literalImportAndWasmUrlChangesOnly':True,'scope':'same tests using exact offline installed published CPU/GPU and raw WASM wildcard subpaths; CPU render/spy/transport only, no browser/device/external network','tests':rows},indent=2))
+          PY
+          (
+            cd "$consumer"
+            node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {pathToFileURL} from 'node:url';
+          import {createHash} from 'node:crypto';
+          import {resolve} from 'node:path';
+          const root=resolve('node_modules/@tria-rs/web');
+          const mapping={
+            '@tria-rs/web':'dist/index.js',
+            '@tria-rs/web/gpu':'dist/gpu.js',
+            '@tria-rs/web/wasm/tria_wasm.js':'wasm/tria_wasm.js',
+            '@tria-rs/web/wasm/tria_wasm_gpu.js':'wasm/tria_wasm_gpu.js',
+            '@tria-rs/web/wasm/tria_wasm_bg.wasm':'wasm/tria_wasm_bg.wasm',
+            '@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm':'wasm/tria_wasm_gpu_bg.wasm',
+          };
+          const rows=Object.entries(mapping).map(([specifier,member])=>{
+            const expected=pathToFileURL(resolve(root,member)).href;
+            const found=import.meta.resolve(specifier);
+            assert.equal(found,expected);
+            const data=readFileSync(new URL(found));
+            return {specifier,member,bytes:data.length,sha256:createHash('sha256').update(data).digest('hex')};
+          });
+          console.log(JSON.stringify({scope:'actual installed module resolution in clean offline consumer, no source aliases; relative portable member receipts',rows},null,2));
+          JS
+          ) | tee "$evidence/installed-r32-resolution.json"
+          for spec in '2 disposed r32-render-disposed-engine.test.mjs' '7 glb r32-glb-external-sidecars.test.mjs' '2 glb-abi r32-glb-manifest-abi.test.mjs'; do
+            read -r count label file <<< "$spec"
+            log="$evidence/installed-r32-$label.log"
+            node --test --test-reporter=tap "$consumer/installed-$file" 2>&1 | tee "$log"
+            grep -Fxq "# tests $count" "$log"
+            grep -Fxq "# pass $count" "$log"
+            grep -Fxq '# fail 0' "$log"
+            grep -Fxq '# skipped 0' "$log"
+            grep -Fxq '# cancelled 0' "$log"
+            grep -Fxq '# todo 0' "$log"
+          done
+          # The final R33 texture test uses the same six literal imports/URLs in the same existing offline package consumer.
+          python3 -B - "$consumer" "$archive" <<'PY' | tee "$evidence/installed-r33-texture-adaptation.json"
+          import hashlib,json,sys
+          from pathlib import Path
+          consumer=Path(sys.argv[1]);archive=Path(sys.argv[2]);evidence=Path('dist/r35-clippy-first-web')
+          report=json.loads(Path('dist/npm/web-package-report.json').read_text())
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          assert sha(archive.read_bytes())==report['archiveSha256'] and archive.stat().st_size==report['archiveBytes']
+          source=Path('packages/tria-web/test/r33-texture-transport.test.mjs').read_bytes()
+          assert sha(source)=='e13971b06ea78834b8302823028aff1fe2c21d862b30808db939a6593486a2e1'
+          pairs=[
+              (b'from "../src/index.ts"',b'from "@tria-rs/web"'),
+              (b'from "../src/gpu.ts"',b'from "@tria-rs/web/gpu"'),
+              (b'from "../wasm/tria_wasm.js"',b'from "@tria-rs/web/wasm/tria_wasm.js"'),
+              (b'from "../wasm/tria_wasm_gpu.js"',b'from "@tria-rs/web/wasm/tria_wasm_gpu.js"'),
+              (b'new URL("../wasm/tria_wasm_bg.wasm", import.meta.url)',b'new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_bg.wasm"))'),
+              (b'new URL("../wasm/tria_wasm_gpu_bg.wasm", import.meta.url)',b'new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"))'),
+          ]
+          adapted=source
+          for old,new in pairs:
+              assert adapted.count(old)==1
+              adapted=adapted.replace(old,new)
+          assert sha(adapted)=='d11d17f2b4f13969430a35451fbd15333d25152c3456aa4106195564a74ed74d'
+          oldlines=source.splitlines();newlines=adapted.splitlines()
+          assert len(oldlines)==len(newlines)
+          changed=[i+1 for i,(x,y)in enumerate(zip(oldlines,newlines))if x!=y]
+          assert changed==[9,10,11,12,15,16]
+          for line in changed:
+              old=oldlines[line-1];new=newlines[line-1]
+              assert old.startswith(b'import ') or b'readFileSync(new URL(' in old
+              assert sum(old.count(x)for x,y in pairs)==1 and any(old.replace(x,y)==new for x,y in pairs)
+          filename='installed-r33-texture-transport.test.mjs'
+          (consumer/filename).write_bytes(adapted);(evidence/filename).write_bytes(adapted)
+          print(json.dumps({'archiveSha256':report['archiveSha256'],'sourceSha256':sha(source),'adaptedSha256':sha(adapted),'changedLines':changed,'declaredTests':14,'literalImportAndWasmUrlChangesOnly':True,'scope':'same synthetic standalone texture tests from clean installed published CPU/GPU and raw WASM; no decoder/device/browser/network'},indent=2))
+          PY
+          cat <<'TS' > "$consumer/r33-texture-public-options.ts"
+          import type { TriaEngine as CpuEngine, TextureTransportOptions as CpuOptions } from '@tria-rs/web';
+          import type { TriaEngine as GpuEngine, TextureTransportOptions as GpuOptions } from '@tria-rs/web/gpu';
+          declare const cpu: CpuEngine, gpu: GpuEngine;
+          const cpuOptions: CpuOptions={signal:new AbortController().signal,maxSourceBytes:1024};
+          const gpuOptions: GpuOptions={signal:cpuOptions.signal,maxSourceBytes:0};
+          void cpu.textures.load(new URL('https://texture-transport.invalid/pixel.png'),{filter:'nearest'},cpuOptions);
+          void gpu.textures.load('https://texture-transport.invalid/pixel.png',{},gpuOptions);
+          void gpu.textures.load('https://texture-transport.invalid/legacy.png');
+          // @ts-expect-error the opt-in bounds type does not accept a guessed extra property
+          const invalid: CpuOptions={maxResourceCount:2};
+          void invalid;
+          TS
+          cp "$consumer/r33-texture-public-options.ts" "$evidence/installed-r33-texture-public-options.ts"
+          tsc="$PWD/packages/tria-web/node_modules/typescript/bin/tsc"
+          printf '%s\n' '{"compilerOptions":{"target":"ES2022","lib":["ES2022","DOM","ESNext.Disposable"],"module":"ESNext","moduleResolution":"Bundler","strict":true,"skipLibCheck":false,"noEmit":true,"types":[]},"include":["r33-texture-public-options.ts"]}' > "$consumer/r33-texture-bundler.tsconfig.json"
+          printf '%s\n' '{"compilerOptions":{"target":"ES2022","lib":["ES2022","DOM","ESNext.Disposable"],"module":"NodeNext","moduleResolution":"NodeNext","strict":true,"skipLibCheck":false,"noEmit":true,"types":[]},"include":["r33-texture-public-options.ts"]}' > "$consumer/r33-texture-nodenext.tsconfig.json"
+          cp "$consumer/r33-texture-bundler.tsconfig.json" "$evidence/installed-r33-texture-bundler.tsconfig.json"
+          cp "$consumer/r33-texture-nodenext.tsconfig.json" "$evidence/installed-r33-texture-nodenext.tsconfig.json"
+          node "$tsc" -p "$consumer/r33-texture-bundler.tsconfig.json" 2>&1 | tee "$evidence/installed-r33-texture-types-bundler.log"
+          node "$tsc" -p "$consumer/r33-texture-nodenext.tsconfig.json" 2>&1 | tee "$evidence/installed-r33-texture-types-nodenext.log"
+          node --test --test-reporter=tap "$consumer/installed-r33-texture-transport.test.mjs" 2>&1 | tee "$evidence/installed-r33-texture.log"
+          grep -Fxq '# tests 14' "$evidence/installed-r33-texture.log"
+          grep -Fxq '# pass 14' "$evidence/installed-r33-texture.log"
+          grep -Fxq '# fail 0' "$evidence/installed-r33-texture.log"
+          grep -Fxq '# skipped 0' "$evidence/installed-r33-texture.log"
+          grep -Fxq '# cancelled 0' "$evidence/installed-r33-texture.log"
+          grep -Fxq '# todo 0' "$evidence/installed-r33-texture.log"
+          python3 -B - "$consumer" "$evidence" <<'PY' | tee "$evidence/installed-r34-adaptation.json"
+          import hashlib,json,sys
+          from pathlib import Path
+          consumer,evidence=map(Path,sys.argv[1:])
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          report=json.loads(Path('dist/npm/web-package-report.json').read_text())
+          pins=json.loads("[{\"name\":\"canvas\",\"file\":\"r34-cpu-canvas-admission.test.mjs\",\"sha256\":\"0557122877114651bd9ee904a2aa54509538ed2a8731e9e66487578f4d44f539\",\"pairs\":[[\"import * as cpu from \\\"../src/index.ts\\\";\",\"import * as cpu from \\\"@tria-rs/web\\\";\"],[\"import * as gpu from \\\"../src/gpu.ts\\\";\",\"import * as gpu from \\\"@tria-rs/web/gpu\\\";\"],[\"import { TriaEngine as RawCpu } from \\\"../wasm/tria_wasm.js\\\";\",\"import { TriaEngine as RawCpu } from \\\"@tria-rs/web/wasm\\\";\"],[\"import { TriaEngine as RawGpu } from \\\"../wasm/tria_wasm_gpu.js\\\";\",\"import { TriaEngine as RawGpu } from \\\"@tria-rs/web/wasm/tria_wasm_gpu.js\\\";\"],[\"new URL(\\\"../wasm/\\\" + file, import.meta.url)\",\"new URL(import.meta.resolve(\\\"@tria-rs/web/wasm/\\\" + file))\"]],\"adaptedSha256\":\"420ce3129f1494104260f8512e714ca896c2478394e909c503a867e1f7718d04\",\"changedLines\":[6,7,8,9,16],\"bytes\":3028,\"tests\":2},{\"name\":\"orbit\",\"file\":\"r34-orbit-capture-cleanup.test.mjs\",\"sha256\":\"595c17fde86ae187820d671f1b6d5fede9339fe8ca2c4b4b0162a561809c772e\",\"pairs\":[[\"import * as cpu from \\\"../src/index.ts\\\";\",\"import * as cpu from \\\"@tria-rs/web\\\";\"],[\"import * as gpu from \\\"../src/gpu.ts\\\";\",\"import * as gpu from \\\"@tria-rs/web/gpu\\\";\"],[\"new URL(`../wasm/tria_wasm${suffix}_bg.wasm`, import.meta.url)\",\"new URL(import.meta.resolve(`@tria-rs/web/wasm/tria_wasm${suffix}_bg.wasm`))\"]],\"adaptedSha256\":\"4cec7fc69a5f1977e1724bffcf4d235b0ab637c923bf5fabdc688c05a08e9c4b\",\"changedLines\":[4,5,8],\"bytes\":4659,\"tests\":2}]")
+          shared=Path('packages/tria-web/test/shared.mjs').read_bytes()
+          assert len(shared)==44376 and sha(shared)=='2a47f948998c2c0eab993068c21dd2b86dac47cfdb089edc58e1f7711049e8df'
+          (consumer/'shared.mjs').write_bytes(shared)
+          (evidence/'installed-r34-shared.mjs').write_bytes(shared)
+          rows=[]
+          for pin in pins:
+              source=(Path('packages/tria-web/test')/pin['file']).read_bytes()
+              assert sha(source)==pin['sha256']
+              adapted=source
+              pairs=[(old.encode(),new.encode()) for old,new in pin['pairs']]
+              for old,new in pairs:
+                  assert adapted.count(old)==1
+                  adapted=adapted.replace(old,new)
+              before=source.splitlines();after=adapted.splitlines()
+              assert len(before)==len(after)
+              changed=[i+1 for i,(a,b) in enumerate(zip(before,after))if a!=b]
+              assert changed==pin['changedLines'] and len(changed)==len(pairs) and sha(adapted)==pin['adaptedSha256'] and len(adapted)==pin['bytes']
+              for i in changed:
+                  old,new=before[i-1],after[i-1]
+                  assert sum(old.count(x)for x,y in pairs)==1 and any(old.replace(x,y)==new for x,y in pairs)
+              filename='installed-'+pin['file']
+              (consumer/filename).write_bytes(adapted);(evidence/filename).write_bytes(adapted)
+              rows.append({'source':pin['file'],'sourceSha256':sha(source),'adaptedSha256':sha(adapted),'changedLines':changed,'bytes':len(adapted),'declaredTests':2,'literalImportAndWasmUrlChangesOnly':True})
+          print(json.dumps({'archiveSha256':report['archiveSha256'],'installedMembers':len(report['files']),'tests':rows,'sharedTestHelper':{'bytes':len(shared),'sha256':sha(shared),'copiedUnchanged':True},'scope':'same synthetic Node owner/capture boundary tests via installed CPU/GPU and actual raw modules; no real DOM/canvas or hardware renderer claim'},indent=2))
+          PY
+          for spec in 'r34-cpu-canvas-admission.test.mjs canvas' 'r34-orbit-capture-cleanup.test.mjs orbit'; do
+            read -r file label <<< "$spec"
+            log="$evidence/installed-r34-$label.log"
+            node --test --test-reporter=tap "$consumer/installed-$file" 2>&1 | tee "$log"
+            grep -Fxq '# tests 2' "$log"
+            grep -Fxq '# pass 2' "$log"
+            grep -Fxq '# fail 0' "$log"
+            grep -Fxq '# skipped 0' "$log"
+            grep -Fxq '# cancelled 0' "$log"
+            grep -Fxq '# todo 0' "$log"
+          done
+          # R35 keeps the same isolated exact audited npm install; only literal module imports and WASM URLs are adapted.
+          python3 -B - "$consumer" "$evidence" <<'PY' | tee "$evidence/installed-r35-adaptation.json"
+          import hashlib,json,sys
+          from pathlib import Path
+          consumer,evidence=map(Path,sys.argv[1:])
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          report=json.loads(Path('dist/npm/web-package-report.json').read_text())
+          pins=json.loads("[{\"name\":\"gl2-late\",\"file\":\"r35-gl2-late-restore-resize.test.mjs\",\"sourceSha256\":\"1193d2d117644255fa5035391c10d5c1f89f9a955e388c810d922d17cf31ae26\",\"pairs\":[[\"\\\"../src/gpu.ts\\\"\",\"\\\"@tria-rs/web/gpu\\\"\"],[\"\\\"../wasm/tria_wasm_gpu.js\\\"\",\"\\\"@tria-rs/web/wasm/tria_wasm_gpu.js\\\"\"],[\"new URL(\\\"../wasm/tria_wasm_gpu_bg.wasm\\\", import.meta.url)\",\"new URL(import.meta.resolve(\\\"@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm\\\"))\"]],\"adaptedSha256\":\"73fe2d197731e7ff7bdc8f0e82b3dd808e45ef8a932396ee8d4c629c1d27b214\",\"bytes\":6357,\"changedLines\":[6,7,9],\"tests\":3},{\"name\":\"nearest\",\"file\":\"r35-exact-nearest-sampler.test.mjs\",\"sourceSha256\":\"d111326013829cb6b47d4012b7de671dc47ed7deabc4a54655be4ed077643fcf\",\"pairs\":[[\"\\\"../src/index.ts\\\"\",\"\\\"@tria-rs/web\\\"\"],[\"\\\"../src/gpu.ts\\\"\",\"\\\"@tria-rs/web/gpu\\\"\"],[\"new URL(\\\"../wasm/tria_wasm_bg.wasm\\\", import.meta.url)\",\"new URL(import.meta.resolve(\\\"@tria-rs/web/wasm/tria_wasm_bg.wasm\\\"))\"],[\"new URL(\\\"../wasm/tria_wasm_gpu_bg.wasm\\\", import.meta.url)\",\"new URL(import.meta.resolve(\\\"@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm\\\"))\"]],\"adaptedSha256\":\"34eb3e3c9e090bfb9d2784ffd88147e6ad4c4b19e3bd008732f3251c21193492\",\"bytes\":4632,\"changedLines\":[6,7,12,13],\"tests\":3}]")
+          rows=[]
+          for pin in pins:
+              source=(Path('packages/tria-web/test')/pin['file']).read_bytes()
+              assert sha(source)==pin['sourceSha256']
+              adapted=source
+              pairs=[(old.encode(),new.encode()) for old,new in pin['pairs']]
+              for old,new in pairs:
+                  assert adapted.count(old)==1
+                  adapted=adapted.replace(old,new)
+              before=source.splitlines();after=adapted.splitlines()
+              assert len(before)==len(after)
+              changed=[i+1 for i,(a,b) in enumerate(zip(before,after))if a!=b]
+              assert changed==pin['changedLines'] and len(changed)==len(pairs) and sha(adapted)==pin['adaptedSha256'] and len(adapted)==pin['bytes']
+              for i in changed:
+                  old,new=before[i-1],after[i-1]
+                  assert old.startswith(b'import ') or b'new URL(' in old
+                  assert sum(old.count(x)for x,y in pairs)==1 and any(old.replace(x,y)==new for x,y in pairs)
+              filename='installed-'+pin['file']
+              (consumer/filename).write_bytes(adapted);(evidence/filename).write_bytes(adapted)
+              rows.append({'source':pin['file'],'sourceSha256':sha(source),'adaptedSha256':sha(adapted),'changedLines':changed,'bytes':len(adapted),'declaredTests':3,'literalImportAndWasmUrlChangesOnly':True})
+          assert sum(r['declaredTests']for r in rows)==6
+          print(json.dumps({'archiveSha256':report['archiveSha256'],'installedMembers':len(report['files']),'tests':rows,'scope':'same synthetic Node late GL2 ownership controls and real CPU model adoption via installed SDK modules; no actual browser/GPU/device claim'},indent=2))
+          PY
+          for spec in 'r35-gl2-late-restore-resize.test.mjs gl2-late' 'r35-exact-nearest-sampler.test.mjs nearest'; do
+            read -r file label <<< "$spec"
+            log="$evidence/installed-r35-$label.log"
+            node --test --test-reporter=tap "$consumer/installed-$file" 2>&1 | tee "$log"
+            grep -Fxq '# tests 3' "$log"
+            grep -Fxq '# pass 3' "$log"
+            for result in fail skipped cancelled todo; do grep -Fxq "# $result 0" "$log"; done
+          done
+          # Repeat the exact six public-consumer type shapes with the NEW fresh installed npm tar, not old R34 fixture-pinned modules.
+          python3 -B - "$consumer" "$evidence" "$tsc" <<'PY' | tee "$evidence/installed-r35-offscreen-types-receipt.json"
+          import hashlib,json,re,subprocess,sys
+          from pathlib import Path
+          consumer,evidence,compiler=map(Path,sys.argv[1:])
+          package=(consumer/'node_modules/@tria-rs/web').resolve()
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          assert subprocess.check_output(['node',str(compiler),'--version'],text=True).strip()=='Version 6.0.2'
+          fixture={
+              'html':'document.createElement("canvas")',
+              'offscreen':'new OffscreenCanvas(1, 1)',
+              'invalid':'{ width: 1, height: 1 }',
+          }
+          sources={}
+          for kind,target in fixture.items():
+              name=f'r35-offscreen-type-{kind}.ts'
+              source='\n'.join(['import { TriaEngine as CpuEngine } from "@tria-rs/web";','import { TriaEngine as AssetEngine } from "@tria-rs/web/gpu";','const target = '+target+';','new CpuEngine(64, 48).renderToCanvas(target);','new AssetEngine(64, 48).renderToCanvas(target);','']).encode()
+              (consumer/name).write_bytes(source);(evidence/f'installed-{name}').write_bytes(source);sources[kind]=(name,source)
+          rows=[]
+          for mode,module in [('bundler','ESNext'),('nodenext','NodeNext')]:
+              for kind,(name,source) in sources.items():
+                  configName=f'r35-offscreen-{mode}-{kind}.tsconfig.json'
+                  config={'compilerOptions':{'target':'ES2022','lib':['ES2022','DOM','ESNext.Disposable'],'module':module,'moduleResolution':'Bundler' if mode=='bundler' else 'NodeNext','strict':True,'skipLibCheck':False,'noEmit':True,'types':[]},'include':[name]}
+                  configBytes=(json.dumps(config,indent=2)+'\n').encode()
+                  (consumer/configName).write_bytes(configBytes);(evidence/f'installed-{configName}').write_bytes(configBytes)
+                  result=subprocess.run(['node',str(compiler),'--project',str(consumer/configName),'--traceResolution','--pretty','false'],cwd=consumer,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=45)
+                  for stream,data in [('stdout',result.stdout),('stderr',result.stderr)]:
+                      (evidence/f'installed-r35-offscreen-{mode}-{kind}.{stream}.log').write_bytes(data)
+                  log=(result.stdout+result.stderr).decode()
+                  error_lines=[l for l in log.splitlines() if re.search(r'\berror TS\d+:',l)]
+                  diagnostics=[]
+                  for line in error_lines:
+                      m=re.fullmatch(r'(.+)\((\d+),(\d+)\): error TS(\d+): (.*)',line)
+                      assert m,line
+                      diagnostics.append({'file':Path(m[1]).name,'line':int(m[2]),'column':int(m[3]),'code':int(m[4]),'message':m[5]})
+                  if kind!='invalid':
+                      assert result.returncode==0 and not diagnostics,(mode,kind,diagnostics)
+                  else:
+                      assert result.returncode==2 and len(diagnostics)==2,(mode,kind,result.returncode,diagnostics)
+                      for expectedLine,d in zip((4,5),diagnostics):
+                          assert d['file']==name and d['line']==expectedLine and d['column']==source.decode().splitlines()[expectedLine-1].rfind('target')+1 and d['code']==2345
+                          assert re.fullmatch(r"Argument of type '\{ width: number; height: number; \}' is not assignable to parameter of type 'HTMLCanvasElement \| OffscreenCanvas'\.",d['message']),d
+                  resolutions=re.findall(r"Module name '(@tria-rs/web(?:/gpu)?)' was successfully resolved to '([^']+)'",log)
+                  expected={'@tria-rs/web':'dist/index.d.ts','@tria-rs/web/gpu':'dist/gpu.d.ts'}
+                  assert len(resolutions)==2 and {specifier for specifier,_ in resolutions}==set(expected),resolutions
+                  for specifier,path in resolutions:
+                      assert Path(path).resolve()==package/expected[specifier],path
+                  rows.append({'mode':mode,'kind':kind,'exit':result.returncode,'sourceSha256':sha(source),'configSha256':sha(configBytes),'stdoutSha256':sha(result.stdout),'stderrSha256':sha(result.stderr),'diagnostics':diagnostics,'resolutions':[{'specifier':s,'member':expected[s]}for s,_ in resolutions]})
+          assert len(rows)==6 and sum(len(r['resolutions'])for r in rows)==12
+          print(json.dumps({'scope':'actual fresh offline-installed public declaration compilation only; no browser/worker runtime claim','compiler':'6.0.2','cases':rows,'positiveCases':4,'negativeCases':2,'publicResolutionRows':12},indent=2))
+          PY
+          python3 -B - "$consumer" <<'PY' | tee "$evidence/installed-r35-post-inventory.json"
+          import hashlib,json,sys
+          from pathlib import Path
+          root=(Path(sys.argv[1])/'node_modules/@tria-rs/web').resolve()
+          report=json.loads(Path('dist/npm/web-package-report.json').read_text())
+          expected={f['path']:(f['bytes'],f['sha256'])for f in report['files']}
+          found={}
+          for p in root.rglob('*'):
+              assert not p.is_symlink(),p
+              if p.is_file():
+                  b=p.read_bytes();found[p.relative_to(root).as_posix()]=(len(b),hashlib.sha256(b).hexdigest())
+              else:assert p.is_dir(),p
+          assert len(found)==65 and found==expected
+          print(json.dumps({'installedMembers':len(found),'sameAllBytesAfterAll49NodeCasesAndSixTypeCompilerCases':True,'archiveSha256':report['archiveSha256']},indent=2))
+          PY
+      - name: Record exact fresh output inventory and digests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = a33a6c9db66edbfacb0b170a12b2d2a06b3ab32a
+          sha256sum -c dist/r35-clippy-first-web/source-sha256.txt | tee dist/r35-clippy-first-web/source-after.log
+          python3 -B - <<'PY'
+          import subprocess,sys
+          sys.path.insert(0,'scripts')
+          from artifact_inputs import WEB_REBUILD_FILES
+          changed=set(subprocess.check_output(['git','diff','--name-only'],text=True).splitlines())
+          assert changed<=WEB_REBUILD_FILES,sorted(changed-WEB_REBUILD_FILES)
+          PY
+          mkdir -p /tmp/r35-clippy-first-web
+          cp -r packages/tria-web/wasm /tmp/r35-clippy-first-web/
+          cp packages/tria-web/{THIRD_PARTY.txt,LICENSE-MIT,LICENSE-APACHE} /tmp/r35-clippy-first-web/
+          cp -r dist/r35-clippy-first-web /tmp/r35-clippy-first-web/evidence
+          cp -r dist/npm /tmp/r35-clippy-first-web/npm
+          git rev-parse HEAD > /tmp/r35-clippy-first-web/source-commit.txt
+          (cd /tmp/r35-clippy-first-web; find . -type f -not -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tria-r35-clippy-first-fresh-web
+          path: /tmp/r35-clippy-first-web/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: tria-r35-clippy-first-fresh-web-failure-logs
+          path: dist/r35-clippy-first-web/
+          if-no-files-found: ignore
