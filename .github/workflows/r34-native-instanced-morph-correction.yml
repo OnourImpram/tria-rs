@@ -1,0 +1,199 @@
+name: R34 native shared instanced morph scoped correction validation
+on:
+  push:
+    branches:
+      - hezarfen/r34-native-instanced-morph-correction
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-instanced-morph:
+    if: github.ref == 'refs/heads/hezarfen/r34-native-instanced-morph-correction'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      EXPECTED_SOURCE: 088387c9d42d8dbb258567fe5df60120622dafae
+      EXPECTED_TREE: 9ebc7729803944b524abffacbff4c45648add015
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact helper and detach scoped native correction
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r34-native-instanced-morph-evidence"
+          mkdir -p "$evidence"
+          {
+            helper="$(git rev-parse HEAD)"
+            source="$(git rev-parse HEAD^)"
+            tree="$(git rev-parse "$source^{tree}")"
+            printf 'Helper: %s\nSource parent: %s\nSource tree: %s\n' "$helper" "$source" "$tree"
+            test "$helper" = "$GITHUB_SHA"
+            test "$source" = "$EXPECTED_SOURCE"
+            test "$tree" = "$EXPECTED_TREE"
+            git diff --name-status "$source" "$helper"
+            test "$(git diff --name-only "$source" "$helper")" = "$(printf '%s\n' .github/workflows/ci.yml .github/workflows/r34-native-instanced-morph-correction.yml)"
+            git checkout --detach "$source"
+            test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+            test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+            test -z "$(git status --porcelain --untracked-files=all)"
+            printf '{"helper":"%s","source":"%s","tree":"%s","run_id":"%s","run_attempt":"%s"}\n' "$helper" "$source" "$tree" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$evidence/source-receipt.json"
+            sha256sum Cargo.toml Cargo.lock rust-toolchain.toml \
+              crates/tria-assets/src/gltf/mod.rs crates/tria-assets/src/gltf/motion.rs \
+              crates/tria-assets/src/gltf/geometry.rs crates/tria-assets/src/model.rs \
+              crates/tria/src/import.rs crates/tria/src/motion.rs crates/tria-wasm/src/models.rs \
+              crates/tria/tests/r34_instanced_shared_morph.rs docs/ASSETS.md > "$evidence/source-files.sha256"
+            cat "$evidence/source-files.sha256"
+            uname -a
+            rustup show active-toolchain
+            rustc -Vv
+            cargo -V
+            cargo fmt --version
+            cargo clippy --version
+          } 2>&1 | tee "$evidence/source-setup.log"
+      - name: Actual scoped native tests, feature suites, fmt and strict Clippy
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r34-native-instanced-morph-evidence"
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/r34-native-instanced-morph-target"
+          test -f "$evidence/source-receipt.json"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          test "$(git rev-parse 'HEAD^{tree}')" = "$EXPECTED_TREE"
+
+          printf 'gate\tcommand_exit\tlog_exit\n' > "$evidence/status.tsv"
+          printf 'gate\tcommand\n' > "$evidence/commands.tsv"
+          printf 'feature\ttest\tobserved_ok\n' > "$evidence/named-witness.tsv"
+          printf 'feature\texpected\tobserved\n' > "$evidence/suite-witness.tsv"
+          failed=0
+          run_gate() {
+            local name="$1"
+            shift
+            {
+              printf '%s\t' "$name"
+              printf '%q ' "$@"
+              printf '\n'
+            } >> "$evidence/commands.tsv"
+            printf '\n=== %s ===\n' "$name"
+            set +e
+            "$@" 2>&1 | tee "$evidence/$name.log"
+            local stages=("${PIPESTATUS[@]}")
+            set -e
+            printf '%s\t%s\t%s\n' "$name" "${stages[0]}" "${stages[1]}" >> "$evidence/status.tsv"
+            if (( stages[0] != 0 || stages[1] != 0 )); then failed=1; fi
+            return 0
+          }
+
+          expected_tests=(
+            r33_control_instanced_morph_fixture_graph_original_channel_and_rest
+            r33_control_ordinary_node_weights_animation_does_not_animate_instances
+            r33_control_shared_instance_morph_declared_budget_and_known_override_boundary
+            r34_desired_instanced_shared_morph_children_resolve_source_animation
+            r34_desired_instanced_shared_morph_cpu_deforms_both_children_not_peer
+            r34_desired_instanced_shared_morph_gpu_mode_emits_both_child_weights
+            r34_control_shared_morph_ranges_gaps_and_clip_switches
+            r34_control_shared_morph_implicit_zero_mesh_defaults
+          )
+          verify_named() {
+            local feature="$1" log="$evidence/named-$1.log" missing=0 name count
+            for name in "${expected_tests[@]}"; do
+              count="$(grep -Fxc "test $name ... ok" "$log" || true)"
+              if [[ "$count" == 1 ]]; then
+                printf '%s\t%s\t1\n' "$feature" "$name" >> "$evidence/named-witness.tsv"
+              else
+                missing=1
+                printf '%s\t%s\t0\n' "$feature" "$name" >> "$evidence/named-witness.tsv"
+              fi
+            done
+            if ! grep -Eq '^test result: ok\. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;' "$log"; then missing=1; fi
+            printf '%s\t%s\t0\n' "named-witness-$feature" "$missing" >> "$evidence/status.tsv"
+            if (( missing != 0 )); then failed=1; fi
+          }
+
+          verify_facade_suite() {
+            local feature="$1" log="$evidence/suite-$1.log" missing=0 name observed
+            observed="$(awk '/^test result: ok\./ {passed += $4; groups++} END {if (groups) print passed; else print 0}' "$log")"
+            for name in "${expected_tests[@]}"; do
+              if [[ "$(grep -Fxc "test $name ... ok" "$log" || true)" != 1 ]]; then missing=1; fi
+            done
+            if (( observed < 8 )); then missing=1; fi
+            printf '%s\t%s\t%s\n' "$feature" 'all8-new-named-in-full-suite' "$observed" >> "$evidence/suite-witness.tsv"
+            printf '%s\t%s\t0\n' "suite-witness-$feature" "$missing" >> "$evidence/status.tsv"
+            if (( missing != 0 )); then failed=1; fi
+          }
+
+          verify_asset_suite() {
+            local feature="$1" expected="$2" log="$evidence/suite-$1.log" observed missing=0
+            observed="$(awk '/^test result: ok\./ {passed += $4; groups++} END {if (groups) print passed; else print 0}' "$log")"
+            if [[ "$observed" != "$expected" ]]; then missing=1; fi
+            printf '%s\t%s\t%s\n' "$feature" "$expected" "$observed" >> "$evidence/suite-witness.tsv"
+            printf '%s\t%s\t0\n' "suite-witness-$feature" "$missing" >> "$evidence/status.tsv"
+            if (( missing != 0 )); then failed=1; fi
+          }
+
+          # Continue after a failure to preserve separate formatting, compile,
+          # runtime and strict lint logs. No WASM build or actual GPU runtime.
+          run_gate fmt cargo fmt -p tria-assets -p tria -- --check
+
+          run_gate named-minimal cargo test --locked -p tria --no-default-features --features assets --test r34_instanced_shared_morph -- --test-threads=1 --color never
+          verify_named minimal
+          run_gate suite-minimal cargo test --locked -p tria --no-default-features --features assets
+          verify_facade_suite minimal
+          run_gate clippy-minimal cargo clippy --locked -p tria --no-default-features --features assets --all-targets -- -D warnings
+
+          run_gate named-default cargo test --locked -p tria --test r34_instanced_shared_morph -- --test-threads=1 --color never
+          verify_named default
+          run_gate suite-default cargo test --locked -p tria
+          verify_facade_suite default
+          run_gate clippy-default cargo clippy --locked -p tria --all-targets -- -D warnings
+
+          run_gate feature-no-assets cargo test --locked -p tria --no-default-features --test r34_instanced_shared_morph -- --color never
+          if ! grep -Eq '^test result: ok\. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;' "$evidence/feature-no-assets.log"; then failed=1; printf 'feature-no-assets-witness\t1\t0\n' >> "$evidence/status.tsv"; else printf 'feature-no-assets-witness\t0\t0\n' >> "$evidence/status.tsv"; fi
+
+          run_gate suite-assets-default cargo test --locked -p tria-assets
+          verify_asset_suite assets-default 91
+          run_gate clippy-assets-default cargo clippy --locked -p tria-assets --all-targets -- -D warnings
+          run_gate suite-assets-no-default cargo test --locked -p tria-assets --no-default-features
+          verify_asset_suite assets-no-default 85
+          run_gate clippy-assets-no-default cargo clippy --locked -p tria-assets --no-default-features --all-targets -- -D warnings
+          run_gate suite-assets-all-features cargo test --locked -p tria-assets --all-features
+          verify_asset_suite assets-all-features 100
+          run_gate clippy-assets-all-features cargo clippy --locked -p tria-assets --all-features --all-targets -- -D warnings
+
+          run_gate source-clean bash -euo pipefail -c '
+            git rev-parse HEAD
+            git rev-parse "HEAD^{tree}"
+            git status --porcelain --untracked-files=all
+            test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+            test "$(git rev-parse "HEAD^{tree}")" = "$EXPECTED_TREE"
+            test -z "$(git status --porcelain --untracked-files=all)"
+          '
+          cat "$evidence/status.tsv"
+          cat "$evidence/named-witness.tsv"
+          cat "$evidence/suite-witness.tsv"
+          exit "$failed"
+      - name: Hash all raw native correction evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/r34-native-instanced-morph-evidence"
+          mkdir -p "$evidence"
+          cd "$evidence"
+          find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS
+          cat SHA256SUMS
+      - name: Upload exact native correction logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tria-r34-native-instanced-morph-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/r34-native-instanced-morph-evidence/
+          if-no-files-found: error
+          retention-days: 14
