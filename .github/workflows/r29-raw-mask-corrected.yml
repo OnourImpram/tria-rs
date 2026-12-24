@@ -1,0 +1,109 @@
+name: R29 raw primitive MASK corrected native controls
+on:
+  push:
+    branches: [hezarfen/r29-raw-mask-corrected-v2]
+permissions:
+  contents: read
+env:
+  CARGO_BUILD_JOBS: '2'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  CARGO_INCREMENTAL: '0'
+  CARGO_TERM_COLOR: never
+  WGPU_BACKEND: vulkan
+jobs:
+  raw-mask-native-corrected:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Exact source and real software Vulkan
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r29-raw-mask-green
+          test "$(git rev-parse HEAD^)" = a30abaf3b643da8043482d3a56676def453f07f7
+          test "$(git rev-parse HEAD^^{tree})" = b3bf3e51a9402d0ba571838560094236d2066f41
+          git rev-parse HEAD HEAD^ HEAD^^{tree} | tee dist/r29-raw-mask-green/source.txt
+          rustc -Vv | tee -a dist/r29-raw-mask-green/source.txt
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers vulkan-tools libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+          test -f "$icd"
+          export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd" XDG_RUNTIME_DIR="$RUNNER_TEMP/r29-xdg"
+          mkdir -m700 "$XDG_RUNTIME_DIR"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nXDG_RUNTIME_DIR=%s\n' "$icd" "$icd" "$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          vulkaninfo --summary 2>&1 | tee dist/r29-raw-mask-green/vulkan.log
+          grep -E 'deviceType[[:space:]]*=[[:space:]]*PHYSICAL_DEVICE_TYPE_CPU' dist/r29-raw-mask-green/vulkan.log
+          grep -Ei 'deviceName[[:space:]]*=.*llvmpipe' dist/r29-raw-mask-green/vulkan.log
+      - name: Actual corrected native CPU and three Vulkan modes
+        run: |
+          set -euo pipefail
+          cargo test --locked -p tria-render --test r29_raw_mask -- --nocapture --test-threads=1 2>&1 | tee dist/r29-raw-mask-green/cpu.log
+          grep -F 'test result: ok. 2 passed; 0 failed' dist/r29-raw-mask-green/cpu.log
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r29_raw_mask_gpu -- --ignored --nocapture --test-threads=1 2>&1 | tee dist/r29-raw-mask-green/gpu.log
+          grep -F 'test result: ok. 1 passed; 0 failed' dist/r29-raw-mask-green/gpu.log
+          python - <<'PY'
+          import pathlib,re
+          root=pathlib.Path('dist/r29-raw-mask-green')
+          cpu=(root/'cpu.log').read_text(errors='replace')
+          gpu=(root/'gpu.log').read_text(errors='replace')
+          cases={'factor','vertex','product','fractional product','zero factor','zero vertex','one'}
+          shapes={'Line','Point','NearClipped','NearClippedReversed'}
+          rows=re.findall(r'R29 CPU (\w+) (.+?) effective=\S+ visible=\((\d+), (\d+)\) lower_equal=\((\d+), (\d+)\) zero_equal=\((\d+), (\d+)\) above=\((\d+), (\d+)\) witness=\((\d+), (\d+)\)',cpu)
+          assert len(rows)==28,len(rows)
+          assert {(s,l) for s,l,*_ in rows}=={(s,l) for s in shapes for l in cases}
+          for shape,label,*nums in rows:
+              v,d,lo,ld,ze,zd,a,ad,w,wd=map(int,nums)
+              assert v>0 and d>0 and lo==ld==ze==zd==a==ad==w==wd==0,(shape,label,nums)
+          configs={('WebGpuFull','1'),('WebGpuFull','4'),('WebGl2Downlevel','1')}
+          rows=re.findall(r'R29 GPU (WebGpuFull|WebGl2Downlevel) samples=(\d+) (\w+) (.+?) effective=\S+ visible=(\d+) lower_equal=(\d+) zero_equal=(\d+) above=(\d+) witness=(\d+)',gpu)
+          assert len(rows)==84,len(rows)
+          assert {(t,n,s,l) for t,n,s,l,*_ in rows}=={(t,n,s,l) for t,n in configs for s in shapes for l in cases}
+          for t,n,s,l,*nums in rows:
+              v,lo,ze,a,w=map(int,nums)
+              assert v>0 and lo==ze==a==w==0,(t,n,s,l,nums)
+          for t,n in configs:
+              assert re.search(r'R29 '+t+r' samples='+n+r' .*device_type: Cpu.*backend: Vulkan',gpu),(t,n)
+          assert 'llvmpipe' in gpu.lower() and 'NOT RUN' not in gpu
+          print('R29_CPU_EXACT_GREEN cases=28')
+          print('R29_GPU_EXACT_GREEN cases=84 modes=3')
+          PY
+      - name: Existing exact alpha, optical coverage and raw depth/perspective controls
+        run: |
+          set -euo pipefail
+          cargo test --locked -p tria-render --test r18_exact_alpha -- --nocapture 2>&1 | tee dist/r29-raw-mask-green/cpu-alpha.log
+          cargo test --locked -p tria-render --test r26_line_depth_policy -- --nocapture 2>&1 | tee dist/r29-raw-mask-green/cpu-depth.log
+          cargo test --locked -p tria-render --lib line_color_preserves_equal_w_bits_and_constant_channels -- --nocapture 2>&1 | tee dist/r29-raw-mask-green/cpu-line-color.log
+          cargo test --locked -p tria-render --lib raw_mesh_and_debug_line_perspective_rgba_matches_constant_sample -- --nocapture 2>&1 | tee -a dist/r29-raw-mask-green/cpu-line-color.log
+          for test in r19_exact_alpha_gpu r25_transmission_coverage r26_line_depth_policy; do
+            cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test "$test" -- --ignored --nocapture --test-threads=1 2>&1 | tee "dist/r29-raw-mask-green/$test.log"
+            if grep -F 'NOT RUN' "dist/r29-raw-mask-green/$test.log"; then exit 1; fi
+          done
+      - name: ABI material proof, regular suites and strict Clippy
+        run: |
+          set -euo pipefail
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib explicit_raw_mask_flag_preserves_material_storage_and_data_texture_layout -- --nocapture 2>&1 | tee dist/r29-raw-mask-green/abi.log
+          grep -F 'test result: ok. 1 passed; 0 failed' dist/r29-raw-mask-green/abi.log
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib explicit_zero_raw_mask_has_a_distinct_color_row_without_changing_triangle_rows -- --nocapture 2>&1 | tee -a dist/r29-raw-mask-green/abi.log
+          grep -F 'test result: ok. 1 passed; 0 failed' dist/r29-raw-mask-green/abi.log
+          cargo test --locked -p tria-render 2>&1 | tee dist/r29-raw-mask-green/full-render.log
+          cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features 2>&1 | tee dist/r29-raw-mask-green/regular-wgpu.log
+          cargo clippy --locked -p tria-render --all-targets -- -D warnings 2>&1 | tee dist/r29-raw-mask-green/render-clippy.log
+          cargo clippy --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --all-targets -- -D warnings 2>&1 | tee dist/r29-raw-mask-green/wgpu-clippy.log
+      - name: Existing strict formatting (no auto-repair)
+        if: always()
+        run: |
+          set -uo pipefail
+          cargo fmt --all --check 2>&1 | tee dist/r29-raw-mask-green/workspace-fmt.log
+          core=${PIPESTATUS[0]}
+          cargo fmt --manifest-path crates/tria-wgpu/Cargo.toml --check 2>&1 | tee dist/r29-raw-mask-green/wgpu-fmt.log
+          gpu=${PIPESTATUS[0]}
+          test "$core" -eq 0 && test "$gpu" -eq 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r29-raw-mask-native-corrected
+          path: dist/r29-raw-mask-green/
+          if-no-files-found: error
