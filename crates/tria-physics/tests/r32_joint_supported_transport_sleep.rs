@@ -3,6 +3,7 @@
 //! a dynamic platform via a ball joint. Compare its unjoined contacting load
 //! with exactly the same insertion order and an explicitly awake load.
 //! A fixture/control failure is inconclusive, not the expected drift red.
+//! The corrected source also requires exact same-order awake response.
 use tria_math::Vec3;
 use tria_physics::{BodyId, ColliderShape, PhysicsWorld, RigidBody};
 
@@ -186,6 +187,7 @@ fn stop_guard(mut w: PhysicsWorld, f: &Fixture) {
 #[test]
 fn remote_joint_supported_transport_matches_same_order_awake_control() {
     let mut failures = Vec::new();
+    let mut non_exact = Vec::new();
     for reverse in [false, true] {
         for direction in [-1., 1.] {
             let f = fixture(reverse, SPEED * direction);
@@ -196,6 +198,7 @@ fn remote_joint_supported_transport_matches_same_order_awake_control() {
             let initial_relative_x = relative_x(&actual, middle, load);
             let mut dormant_steps = 0;
             let mut first_dormant = None;
+            let mut exact_response = true;
             let mut actual_max_joint_error = 0.0_f32;
             let mut manual_max_joint_error = 0.0_f32;
             for step in 0..STEPS {
@@ -216,6 +219,16 @@ fn remote_joint_supported_transport_matches_same_order_awake_control() {
                     !manual.body(load).unwrap().is_sleeping,
                     "R32 GUARD: explicitly awake load slept at {step}"
                 );
+                exact_response &= actual.last_contacts() == manual.last_contacts()
+                    && f.ids.iter().all(|&id| {
+                        let a = actual.body(id).unwrap();
+                        let b = manual.body(id).unwrap();
+                        a.position == b.position
+                            && a.velocity == b.velocity
+                            && a.rotation == b.rotation
+                            && a.angular_velocity == b.angular_velocity
+                            && a.is_sleeping == b.is_sleeping
+                    });
                 if step < 20 {
                     assert_eq!(
                         actual.last_contacts(),
@@ -277,6 +290,9 @@ fn remote_joint_supported_transport_matches_same_order_awake_control() {
             println!(
                 "R32 joint transport summary reverse={reverse} direction={direction} dormant_steps={dormant_steps} actual_slip={actual_slip} manual_slip={manual_slip} difference={difference} actual_max_joint_error={actual_max_joint_error} manual_max_joint_error={manual_max_joint_error}"
             );
+            println!(
+                "R32 joint exact response reverse={reverse} direction={direction}: equal={exact_response} dormant_steps={dormant_steps}"
+            );
             stop_guard(actual, &f);
             println!("R32 joint stopped reverse={reverse} direction={direction}: slept=true unrelated_unchanged=true");
             // All comparisons and stopped controls finish before the only
@@ -284,11 +300,18 @@ fn remote_joint_supported_transport_matches_same_order_awake_control() {
             if difference > MAX_DRIFT {
                 failures.push((reverse, direction, dormant_steps, actual_slip, manual_slip));
             }
+            if !exact_response || dormant_steps != 0 || difference != 0. {
+                non_exact.push((reverse, direction, exact_response, dormant_steps, difference));
+            }
         }
     }
     assert!(
         failures.is_empty(),
         "R32 guard-valid joint-only transport drift above 20% of load radius: {failures:?}"
+    );
+    assert!(
+        non_exact.is_empty(),
+        "R32 corrected joint-only transport differs from the awake oracle: {non_exact:?}"
     );
 }
 
