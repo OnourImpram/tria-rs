@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three.js r188 → GLB fixture</title>
+<main>
+  <h1>Export a blue triangle</h1>
+  <p>Procedural geometry, named nodes and an unlit material. No renderer or external art.</p>
+  <button id="make" type="button" disabled>Prepare bridge.glb</button>
+  <a id="save" download="bridge.glb" hidden>Save bridge.glb</a>
+  <pre id="status" aria-live="polite">Loading the local pinned package…</pre>
+</main>
+<script type="importmap">
+{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}
+</script>
+<script type="module">
+import { exportBridge } from "./export-bridge.mjs";
+const button = document.querySelector("#make"), save = document.querySelector("#save"), status = document.querySelector("#status");
+let url;
+button.disabled = false;
+button.addEventListener("click", async () => {
+  button.disabled = true;
+  save.hidden = true;
+  if (url) URL.revokeObjectURL(url);
+  try {
+    const {glb, receipt}=await exportBridge();
+    url = URL.createObjectURL(new Blob([glb], {type:"model/gltf-binary"}));
+    save.href=url;
+    save.hidden=false;
+    status.textContent=JSON.stringify(receipt,null,2);
+  } catch (error) {
+    status.textContent=String(error);
+  } finally {
+    button.disabled=false;
+  }
+});
+addEventListener("pagehide", event=> { if (!event.persisted && url) URL.revokeObjectURL(url); });
+</script>
+</html>
