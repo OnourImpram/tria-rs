@@ -1,0 +1,325 @@
+name: R38 targeted headed WebGPU test-only fixture rerun (temporary)
+on:
+  push:
+    branches: [hezarfen/r38-webgpu-baseline-v2]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  joint-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      BOUND_COMMIT: 'ad9391c249681ae1e474d73f525ccce0743fa429'
+      BOUND_TREE: '4f368c6d51dc3984a185db03366bf5dfb9e7c2e6'
+      BOUND_PROMOTION: 'e1bb3d3789b1aea94db8ae1732de36f6987f4d91'
+      BUILD_SOURCE_COMMIT: '3866ea578f4c166d902fecfe8b968daa84f5b159'
+      BUILD_SOURCE_TREE: '6fc8b6d04b781771c5269cdb4d7a71ef0aa1a0bc'
+      BUILD_RUN_HEAD: '7ae746a367127d71fccc25dc877a98ed3ccf87aa'
+      BUILD_HELPER_TREE: '6f23459ca152f18c565e82a1ffa7c8ee389bd1c8'
+      BUILD_RUN_ID: '51684138710'
+      BUILD_JOB_ID: '159766459222'
+      BUILD_RUN_ATTEMPT: '1'
+      BUILD_RUN_CONCLUSION: 'success'
+      BUILD_ARTIFACT_ID: '17809170179'
+      BUILD_ARTIFACT_NAME: 'tria-r37-clippy-first-fresh-web'
+      BUILD_ARTIFACT_BYTES: '4916364'
+      BUILD_ARTIFACT_SHA256: '61b700f92a1ae23603ed693e09e5bcc7349f36059adbf0b010e187eea5f266a5'
+      BUILD_ARCHIVE_MANIFEST_SHA256: '6eef04e83c0302e9e0b2d7a3405b8285780b736b07dba62875004e45413fe648'
+      ARCHIVE_FILE_COUNT: '178'
+      ARCHIVE_MANIFEST_COUNT: '177'
+      ARCHIVE_PATHS_SHA256: '73dc57885b2601176bc0789d6a86feeee0efe684ce2c1f754cfbefb84818c437'
+      NPM_ARCHIVE_SHA256: 'f9d87a9b4f9ad3603427730bc4a7f260a1a1690e01fb970a8ac0363fd67dceae'
+      NPM_ARCHIVE_BYTES: '2424756'
+      NPM_FILE_COUNT: '65'
+      NPM_PATHS_SHA256: '5419a75fa8b79c8128ddb4a2b24861e96e252daaa9553458c73ef41497a2cfe0'
+      NPM_REPORT_SHA256: '71d6725b1d4bfbc44fd4edbab71a9113bbf33a7275c1f5e492714de8fffadc5d'
+      BINDING_SHA256: 'ed71c6dd20b1fb5a2e983e9853bdb2e2e08978de0d37d445b762e0449fab58b4'
+      STAMP_SHA256: '98b73a0963508303149fe9e9b8e90206e5a4624fed9830eea05dad56a31092d7'
+      BINDING_INPUT_SHA256: 'b6e4fcd16123fee4e7b167b13b4fd8394f09a17f8c87544efb7fe50272f191e3'
+      CPU_WASM_SHA256: 'a9c20d7aff576db1136fd2c4c7e50a8d820d2989a72a702121887d522f992b6b'
+      GPU_WASM_SHA256: 'ca595b7f53195c27a80097debdaeeb29e4d7c56e3bb5f51030516119f216a568'
+      PLAYWRIGHT_VERSION: '1.62.1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Initialize evidence before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r38-webgpu-baseline-v2-evidence"
+          consumer="$RUNNER_TEMP/r38-audited-consumer"
+          mkdir -p "$e" "$consumer"
+          printf 'EVIDENCE=%s\nTRIA_INSTALL_PROJECT=%s\nTRIA_PACKAGE_DIR=%s\n' "$e" "$consumer" "$consumer/node_modules/@tria-rs/web" >> "$GITHUB_ENV"
+          printf '%s\n' "$GITHUB_SHA" > "$e/launch-head.txt"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Verify exact helper-only lineage and detach full test-only source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "401c57cdf49b7e8b324fd72ed9f781c5d4236671"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$EVIDENCE/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$EVIDENCE/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r38-webgpu-baseline-v2.yml' | LC_ALL=C sort | diff -u - "$EVIDENCE/helper-paths.txt"
+          git checkout --detach "401c57cdf49b7e8b324fd72ed9f781c5d4236671"
+          test "$(git rev-parse HEAD)" = "401c57cdf49b7e8b324fd72ed9f781c5d4236671"
+          test "$(git rev-parse HEAD^{tree})" = "b69bb433c8660a3c858b14e5a3bfb2f1fec26e50"
+          test "$(git rev-parse HEAD^)" = "58eaa7fb9463174b0f5016a80c0ca83383078588"
+          test "$(git rev-parse HEAD^^)" = "$BOUND_COMMIT"
+          printf '%s\n' docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md scripts/verify-webgpu-reentrant-loss-resize.cjs | LC_ALL=C sort | diff -u - <(git diff --name-only HEAD^ HEAD | LC_ALL=C sort)
+          test "$(git rev-parse "$BOUND_COMMIT^{tree}")" = "$BOUND_TREE"
+          test "$(git rev-parse "$BOUND_COMMIT^")" = "$BOUND_PROMOTION"
+          test "$(git rev-parse "$BOUND_PROMOTION^")" = "$BUILD_SOURCE_COMMIT"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$EVIDENCE/source.txt"
+          git diff --name-only HEAD^^ HEAD | LC_ALL=C sort > "$EVIDENCE/source-paths.txt"
+          cat <<'PATHS' | LC_ALL=C sort | diff -u - "$EVIDENCE/source-paths.txt"
+          crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          crates/tria/tests/r38_gltf_default_material.rs
+          docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          packages/tria-web/test/r38-default-material-raw.test.mjs
+          packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          scripts/verify-r38-legacy-texture-owner.py
+          scripts/verify-r38-shared-relocation-receipt.py
+          scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          scripts/verify-webgpu-reentrant-loss-resize.cjs
+          PATHS
+          cat <<'HASHES' > "$EVIDENCE/source-fixtures.sha256"
+          8bc5d981b8c9eca443f450109d143d249cdf88d953aec0fdbdb2505e876ff7b3  crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          e38db834366e6994fac7bec56854c2d3ef5ca0b41d1260ff8dfb2ecb9817eade  crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          508fc152e6ecbd838888846e6862d87b0391df6eaf3b673bad2767ae042f9c22  crates/tria/tests/r38_gltf_default_material.rs
+          a3e69574f3b0cc782e29d7690dc34e237b52bd1469b5c4caa19d38e08c22d63b  docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          144080a0dd006be0a700474c4bfd0e9f126e31e01eb5f2463c3062789c2ebf0d  packages/tria-web/test/r38-default-material-raw.test.mjs
+          b30a1fc881d42d24dde0314e9e68aaebbb3c3d04e28a7cc2d273f6098f77bb2d  packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          e143ca79980576ab0ba915ac108fad5f5d22aee359737fa6128677bcc96665ca  scripts/verify-r38-legacy-texture-owner.py
+          52c6884120305140086f84991dc09ca00f8faf69e989ea11c25da0a948a98402  scripts/verify-r38-shared-relocation-receipt.py
+          09881ad474b525eecb1c541452a7b5ce1c48ec50a830f0977d0c1c69a25e7a3a  scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          a8b46fb4c15200a27510db48da9e266b487533d0cf368c63f51675cb73c72f9a  scripts/verify-webgpu-reentrant-loss-resize.cjs
+          HASHES
+          sha256sum -c "$EVIDENCE/source-fixtures.sha256"
+          git ls-tree HEAD -- crates/tria-physics/tests/r38_distance_joint_zero_gap.rs crates/tria-wgpu/tests/r38_static_small_tangent.rs crates/tria/tests/r38_gltf_default_material.rs docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md packages/tria-web/test/r38-default-material-raw.test.mjs packages/tria-web/test/r38-legacy-texture-owner.test.mjs scripts/verify-r38-legacy-texture-owner.py scripts/verify-r38-shared-relocation-receipt.py scripts/verify-webgpu-reentrant-loss-resize-receipt.py scripts/verify-webgpu-reentrant-loss-resize.cjs > "$EVIDENCE/source-fixtures.git-tree.txt"
+          cat <<'GIT_TREE' | LC_ALL=C sort | diff -u - <(LC_ALL=C sort "$EVIDENCE/source-fixtures.git-tree.txt")
+          100644 blob 41b0dd23e5417dc3bc7a86ea6f3814de3ba2e25c	crates/tria-physics/tests/r38_distance_joint_zero_gap.rs
+          100644 blob c668b053556bffda7c98d8e4752972379648a363	crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          100644 blob 04c04d3496c33f463c4d29a724af684160cb2867	crates/tria/tests/r38_gltf_default_material.rs
+          100644 blob a0dca00e99bc3dbead9d0e7f2d2c27a0765645cd	docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md
+          100644 blob 50824e504116176e40671d3db644707b0a57d472	packages/tria-web/test/r38-default-material-raw.test.mjs
+          100644 blob 9710d68872b43877c567a8880acd5509593116f3	packages/tria-web/test/r38-legacy-texture-owner.test.mjs
+          100644 blob 2118742ede3787869a58e8dadc4f1a8a889a756b	scripts/verify-r38-legacy-texture-owner.py
+          100644 blob 6d8d96b6a5030435a1b86868d6467e762daa2856	scripts/verify-r38-shared-relocation-receipt.py
+          100644 blob bbbd4d040b126d5f4243ca0c17ce62938fa81618	scripts/verify-webgpu-reentrant-loss-resize-receipt.py
+          100644 blob 2a5dc84f570b2d006e6f7aa8960fc1364850fcf1	scripts/verify-webgpu-reentrant-loss-resize.cjs
+          GIT_TREE
+          git diff --exit-code HEAD^^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/src packages/tria-web/wasm
+          test -z "$(git status --porcelain --untracked-files=no)"
+          printf '%s\n' 'Test-only fixture and guard additions; unchanged exact R37 source/package and generated modules. Prior BUNDLE/crate manifest expected stale. Only the targeted fixture-corrected three-case headed software Vulkan WebGPU real browser loss/resize; prior actual Node diagnostics are not repeated. No fresh build or physical GPU claim.' > "$EVIDENCE/scope.txt"
+          python3 -B scripts/web_sources.py 2>&1 | tee "$EVIDENCE/fresh-binding-before.log"
+          node --check scripts/verify-webgpu-reentrant-loss-resize.cjs
+      - name: Fetch immutable successful fresh-build artifact (read-only)
+        id: download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          {
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" > "$EVIDENCE/build-run.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$BUILD_JOB_ID" > "$EVIDENCE/build-job.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BUILD_ARTIFACT_ID" > "$EVIDENCE/build-artifact.json"
+            gh api "repos/$GITHUB_REPOSITORY/git/commits/$BUILD_SOURCE_COMMIT" > "$EVIDENCE/build-source-object.json"
+            gh api "repos/$GITHUB_REPOSITORY/git/commits/$BUILD_RUN_HEAD" > "$EVIDENCE/build-helper-object.json"
+            python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          e=Path(os.environ['EVIDENCE'])
+          get=lambda k:os.environ[k]
+          run=json.loads((e/'build-run.json').read_text())
+          job=json.loads((e/'build-job.json').read_text())
+          artifact=json.loads((e/'build-artifact.json').read_text())
+          source=json.loads((e/'build-source-object.json').read_text())
+          helper=json.loads((e/'build-helper-object.json').read_text())
+          assert source['sha']==get('BUILD_SOURCE_COMMIT') and helper['sha']==get('BUILD_RUN_HEAD')
+          assert source['tree']['sha']==get('BUILD_SOURCE_TREE') and helper['tree']['sha']==get('BUILD_HELPER_TREE')
+          assert [p['sha'] for p in helper['parents']]==[source['sha']]
+          assert str(run['id'])==get('BUILD_RUN_ID')
+          assert run['head_sha']==get('BUILD_RUN_HEAD') and run['status']=='completed'
+          assert run['conclusion']==get('BUILD_RUN_CONCLUSION')
+          assert str(run['run_attempt'])==get('BUILD_RUN_ATTEMPT')
+          assert str(job['id'])==get('BUILD_JOB_ID') and str(job['run_id'])==get('BUILD_RUN_ID')
+          assert job['head_sha']==get('BUILD_RUN_HEAD') and job['status']=='completed' and job['conclusion']=='success'
+          if 'run_attempt' in job: assert str(job['run_attempt'])==get('BUILD_RUN_ATTEMPT')
+          assert str(artifact['id'])==get('BUILD_ARTIFACT_ID') and artifact['name']==get('BUILD_ARTIFACT_NAME')
+          assert not artifact['expired'] and str(artifact['workflow_run']['id'])==get('BUILD_RUN_ID')
+          assert artifact['workflow_run']['head_sha']==get('BUILD_RUN_HEAD')
+          assert artifact['size_in_bytes']==int(get('BUILD_ARTIFACT_BYTES'))
+          assert artifact['digest']=='sha256:'+get('BUILD_ARTIFACT_SHA256')
+          print('Verified exact prior build run, successful producing job, and artifact metadata.')
+          PY
+            # The authenticated REST endpoint redirects to the stored ZIP. Do not print the signed URL.
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BUILD_ARTIFACT_ID/zip" > "$RUNNER_TEMP/r37-fresh-web.zip"
+            test "$(wc -c < "$RUNNER_TEMP/r37-fresh-web.zip")" = "$BUILD_ARTIFACT_BYTES"
+            printf '%s  %s\n' "$BUILD_ARTIFACT_SHA256" "$RUNNER_TEMP/r37-fresh-web.zip" | sha256sum --check --strict
+          } 2>&1 | tee "$EVIDENCE/download.log"
+      - name: Verify original fresh ZIP and exact npm membership before single offline install
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee "$EVIDENCE/original-package-verification.json"
+          import hashlib,io,json,os,re,stat,subprocess,tarfile,zipfile
+          from pathlib import Path,PurePosixPath
+          get=lambda k:os.environ[k]
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          def safe(n):return n==PurePosixPath(n).as_posix() and not PurePosixPath(n).is_absolute() and ".." not in PurePosixPath(n).parts and "\\" not in n
+          def names_digest(names):return sha("".join(n+"\n" for n in sorted(names)).encode())
+          e=Path(get("EVIDENCE"));p=Path(get("RUNNER_TEMP"))/"r37-fresh-web.zip"
+          assert p.stat().st_size==int(get("BUILD_ARTIFACT_BYTES")) and sha(p.read_bytes())==get("BUILD_ARTIFACT_SHA256")
+          with zipfile.ZipFile(p)as z:
+           names=z.namelist();assert len(names)==len(set(names))==len(set(n.casefold() for n in names))==int(get("ARCHIVE_FILE_COUNT")) and names_digest(names)==get("ARCHIVE_PATHS_SHA256") and z.testzip() is None
+           assert all(safe(n) and not z.getinfo(n).is_dir() and stat.S_IFMT(z.getinfo(n).external_attr>>16)in(0,stat.S_IFREG)for n in names)
+           manifest=z.read("SHA256SUMS");assert sha(manifest)==get("BUILD_ARCHIVE_MANIFEST_SHA256")
+           rows=[(n.removeprefix("./"),h)for h,n in (l.split("  ",1)for l in manifest.decode().splitlines())];m=dict(rows)
+           assert len(rows)==len(m)==int(get("ARCHIVE_MANIFEST_COUNT")) and set(m)==set(names)-{"SHA256SUMS"} and all(sha(z.read(n))==h for n,h in m.items())
+           assert z.read("source-commit.txt").decode().strip()==get("BUILD_SOURCE_COMMIT")
+           assert z.read("evidence/source.txt").decode().splitlines()[:4]==[get(k) for k in ("BUILD_RUN_HEAD","BUILD_HELPER_TREE","BUILD_SOURCE_COMMIT","BUILD_SOURCE_TREE")]
+           b=json.loads(z.read("wasm/BUILD_BINDING.json"));assert sha(z.read("wasm/BUILD_BINDING.json"))==get("BINDING_SHA256") and sha(z.read("wasm/SOURCES.sha256"))==get("STAMP_SHA256")
+           assert b["mode"]=="fresh_build" and len(b["inputs"]["files"])==208 and len(b["outputs"])==11 and b["inputs"]["sha256"]==get("BINDING_INPUT_SHA256")==sha(json.dumps(b["inputs"]["files"],sort_keys=True,separators=(",",":")).encode())
+           for n,h in b["outputs"].items():assert sha(Path(n).read_bytes())==h==sha(z.read(n.removeprefix("packages/tria-web/")))
+           assert sha(z.read("wasm/tria_wasm_bg.wasm"))==get("CPU_WASM_SHA256") and sha(z.read("wasm/tria_wasm_gpu_bg.wasm"))==get("GPU_WASM_SHA256")
+           report=z.read("npm/web-package-report.json");assert sha(report)==get("NPM_REPORT_SHA256")
+           r=json.loads(report);tgz=z.read("npm/tria-rs-web-1.0.0.tgz")
+           assert len(tgz)==int(get("NPM_ARCHIVE_BYTES")) and sha(tgz)==get("NPM_ARCHIVE_SHA256")==r["archiveSha256"] and r["version"]=="1.0.0" and r["name"]=="@tria-rs/web"
+           expected={x["path"]:(x["bytes"],x["sha256"])for x in r["files"]};assert len(expected)==len(r["files"])==int(get("NPM_FILE_COUNT")) and names_digest(expected)==get("NPM_PATHS_SHA256")
+           with tarfile.open(fileobj=io.BytesIO(tgz),mode="r:gz")as t:
+            files=t.getmembers();assert len(files)==len(expected) and all(x.isfile() and x.name.startswith("package/") and safe(x.name)for x in files)
+            seen={}
+            for x in files:
+             name=x.name.removeprefix("package/");data=t.extractfile(x).read();assert name not in seen;seen[name]=(len(data),sha(data))
+             if name.startswith("src/") or name.startswith("wasm/") or name in ("package.json","README.md","LICENSE-APACHE","LICENSE-MIT","THIRD_PARTY.txt"):assert Path("packages/tria-web",name).read_bytes()==data,name
+             if name.startswith("wasm/") or name in ("LICENSE-APACHE","LICENSE-MIT","THIRD_PARTY.txt"):assert z.read(name)==data,name
+            assert seen==expected and sum(v[0]for v in seen.values())==r["unpackedBytes"]
+           (e/"build-original-SHA256SUMS").write_bytes(manifest)
+           (e/"npm-web-package-report.json").write_bytes(report)
+           (Path(get("RUNNER_TEMP"))/"r38-original-web.tgz").write_bytes(tgz)
+           print(json.dumps({"artifact":get("BUILD_ARTIFACT_SHA256"),"zipMembers":len(names),"manifestRows":len(m),"manifestSha256":sha(manifest),"npmSha256":sha(tgz),"npmMembers":len(seen),"exactPackageSourceAndRawOutputs":True,"sourceCommit":get("BUILD_SOURCE_COMMIT")},indent=2))
+          PY
+          printf '%s\n' '{"name":"tria-r38-guarded-consumer","version":"0.0.0","private":true,"type":"module"}' > "$TRIA_INSTALL_PROJECT/package.json"
+          npm install --offline --ignore-scripts --no-audit --no-fund --package-lock=false --prefix "$TRIA_INSTALL_PROJECT" "$RUNNER_TEMP/r38-original-web.tgz" 2>&1 | tee "$EVIDENCE/offline-install.log"
+          python3 - <<'PY' | tee "$EVIDENCE/installed-member-receipt.json"
+          import hashlib,json,os
+          from pathlib import Path
+          e=Path(os.environ["EVIDENCE"]);p=Path(os.environ["TRIA_PACKAGE_DIR"]);r=json.loads((e/"npm-web-package-report.json").read_text())
+          expected={x["path"]:(x["bytes"],x["sha256"]) for x in r["files"]}
+          actual={}
+          for f in sorted(p.rglob("*")):
+           assert not f.is_symlink()
+           if f.is_file():
+            b=f.read_bytes();actual[f.relative_to(p).as_posix()]=(len(b),hashlib.sha256(b).hexdigest())
+          assert actual==expected and len(actual)==65
+          print(json.dumps({"members":len(actual),"exactAllBytes":True,"archiveSha256":r["archiveSha256"],"packageMembers":actual},indent=2))
+          PY
+      - name: Install pinned test-only Chromium dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/r38-xdg"
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          sudo apt-get update 2>&1 | tee "$EVIDENCE/apt-update.log"
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev 2>&1 | tee "$EVIDENCE/apt-install.log"
+          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION" 2>&1 | tee "$EVIDENCE/test-dependency-install.log"
+          test "$(node -p "require('playwright/package.json').version")" = "$PLAYWRIGHT_VERSION"
+          node node_modules/playwright/cli.js install --with-deps chromium 2>&1 | tee "$EVIDENCE/chromium-install.log"
+          cp node_modules/playwright-core/browsers.json "$EVIDENCE/playwright-browsers.json"
+          chromium="$(node -e 'console.log(require("playwright").chromium.executablePath())')"
+          test -x "$chromium"
+          { node --version; npm --version; "$chromium" --version; sha256sum "$chromium"; dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri; } | tee "$EVIDENCE/test-toolchain.log"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Actual separate three-case headed software Vulkan WebGPU loss/resize diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset CHROME_BIN VK_DRIVER_FILES VK_ICD_FILENAMES WGPU_BACKEND TRIA_CHROMIUM_PROFILE TRIA_VULKAN_ICD TRIA_SDK_FEATURE_WEBGPU_PROFILE TRIA_NATIVE_FENCE_WEBGPU_PROFILE TRIA_EXPECT_BACKEND
+          mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' | LC_ALL=C sort)
+          test "${#icds[@]}" = 1
+          test -f "${icds[0]}"
+          export TRIA_VULKAN_ICD="${icds[0]}" VK_DRIVER_FILES="${icds[0]}" VK_ICD_FILENAMES="${icds[0]}"
+          export TRIA_SDK_FEATURE_BACKEND=webgpu TRIA_SDK_FEATURE_WEBGPU_PROFILE=software-vulkan-headful TRIA_EXPECT_BACKEND=WebGPU
+          export TRIA_R38_PACKAGE_REPORT="$EVIDENCE/npm-web-package-report.json" TRIA_R38_LOSS_RESIZE_EVIDENCE_DIR="$EVIDENCE/loss-resize"
+          printf '%s\n' "$TRIA_VULKAN_ICD" "$TRIA_SDK_FEATURE_BACKEND" "$TRIA_SDK_FEATURE_WEBGPU_PROFILE" "$TRIA_EXPECT_BACKEND" > "$EVIDENCE/browser-launch-pins.txt"
+          set +e
+          timeout --signal=TERM 480s xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/verify-webgpu-reentrant-loss-resize.cjs > "$EVIDENCE/loss-resize.log" 2>&1
+          gl_rc=$?
+          set -e
+          printf '%s\n' "$gl_rc" > "$EVIDENCE/loss-resize-exit.txt"
+          cat "$EVIDENCE/loss-resize.log"
+      - name: Require exact corrected-fixture actual browser classification
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          python3 -B scripts/verify-webgpu-reentrant-loss-resize-receipt.py --self-test > "$EVIDENCE/loss-resize-pure-selftest.log" 2>&1
+          pure_guard=$?
+          python3 -B scripts/verify-webgpu-reentrant-loss-resize-receipt.py "$EVIDENCE/loss-resize" "$EVIDENCE/loss-resize-exit.txt" "$EVIDENCE/loss-resize.log" "$EVIDENCE/loss-resize-receipt.json"
+          browser_guard=$?
+          set -e
+          printf '%s\n' "$pure_guard" > "$EVIDENCE/loss-resize-pure-selftest-exit.txt"
+          printf '%s\n' "$browser_guard" > "$EVIDENCE/loss-resize-guard-exit.txt"
+          cat "$EVIDENCE/loss-resize-pure-selftest.log"
+          test "$pure_guard" = 0
+          test "$browser_guard" = 0
+          python3 -B - <<'PY' | tee "$EVIDENCE/target-classification.json"
+          import json,os
+          from pathlib import Path
+          e=Path(os.environ["EVIDENCE"]);r=json.loads((e/"loss-resize-receipt.json").read_text())
+          assert r["classificationVerified"] is True
+          assert (r["classification"],r["targetPass"],r["originalExit"]) in (("confirmed_guarded_red",False,1),("no_gap_observed",True,0))
+          assert r["originalExit"]==int((e/"loss-resize-exit.txt").read_text())
+          assert r["actualCases"]==3 and r["healthyControls"]==2 and r["actualIntentionalNativeLosses"]==3
+          assert r["actualPngFiles"]==18 and r["actualRgbaFiles"]==36 and r["actualSceneFiles"]==18
+          print(json.dumps({"scope":"Exact prior R37 installed package and fixture-only CSS correction. Actual headed software Vulkan WebGPU three cases, prior two Node diagnostics not repeated. Not a product correction.","classification":r["classification"],"targetPass":r["targetPass"],"originalExit":r["originalExit"],"cases":3,"png":18,"rgba":36,"scenes":18},indent=2))
+          PY
+      - name: Verify installed original package and exact test-only source unchanged after all witnesses
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' | tee "$EVIDENCE/post-installed-member-receipt.json"
+          import hashlib,json,os
+          from pathlib import Path
+          e=Path(os.environ["EVIDENCE"]);p=Path(os.environ["TRIA_PACKAGE_DIR"]);r=json.loads((e/"npm-web-package-report.json").read_text())
+          expected={x["path"]:(x["bytes"],x["sha256"]) for x in r["files"]}
+          actual={}
+          for f in sorted(p.rglob("*")):
+           assert not f.is_symlink()
+           if f.is_file():
+            b=f.read_bytes();actual[f.relative_to(p).as_posix()]=(len(b),hashlib.sha256(b).hexdigest())
+          assert actual==expected and len(actual)==65
+          print(json.dumps({"members":len(actual),"exactAllBytes":True,"archiveSha256":r["archiveSha256"]},indent=2))
+          PY
+          sha256sum -c "$EVIDENCE/source-fixtures.sha256"
+          test "$(git rev-parse HEAD)" = "401c57cdf49b7e8b324fd72ed9f781c5d4236671"
+          test "$(git rev-parse HEAD^{tree})" = "b69bb433c8660a3c858b14e5a3bfb2f1fec26e50"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          python3 -B scripts/web_sources.py 2>&1 | tee "$EVIDENCE/fresh-binding-after.log"
+      - name: Hash original diagnostic evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$EVIDENCE"
+          cd "$EVIDENCE"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r38-webgpu-baseline-v2
+          path: ${{ runner.temp }}/r38-webgpu-baseline-v2-evidence
+          if-no-files-found: error
