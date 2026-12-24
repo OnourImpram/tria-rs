@@ -224,8 +224,12 @@ impl Batch {
             }
         }
         let data = std::mem::take(self);
-        let geometry = MeshData::from_vertices(data.vertices, data.indices)
+        let mut geometry = MeshData::from_vertices(data.vertices, data.indices)
             .map_err(|_| AssetError::Invalid("OBJ mesh"))?;
+        // Keep the legacy asset sidecar and the native render mesh aligned.
+        geometry
+            .set_colors(data.colors.clone())
+            .map_err(|_| AssetError::Invalid("OBJ vertex colors"))?;
         mesh.primitives.push(Primitive {
             mesh: geometry,
             uv_sets: Default::default(),

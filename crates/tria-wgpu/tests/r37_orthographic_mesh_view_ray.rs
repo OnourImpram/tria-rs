@@ -8,8 +8,8 @@ use std::sync::Arc;
 use tria_geometry::MeshData;
 use tria_math::{Mat4, Vec3};
 use tria_render::{
-    ColorSpace, Draw, Fog, Frame, Material, NodeShadows, ShadingModel, SoftwareFramebuffer, Texture,
-    TextureFilter, ToneMapMode,
+    ColorSpace, Draw, Fog, Frame, Material, NodeShadows, ShadingModel, SoftwareFramebuffer,
+    Texture, TextureFilter, ToneMapMode,
 };
 use tria_scene::{Node, NodeId, Scene};
 use tria_wgpu::{Options, RenderTier, Renderer, wgpu};
@@ -61,10 +61,7 @@ fn model(case: Case) -> Mat4 {
     if case.back == Vec3::X {
         // Exact proper cardinal rotation: local X→-Z, Y→Y, Z→X.
         Mat4::from_cols([
-            0.0, 0.0, -1.0, 0.0,
-            0.0, 1.0, 0.0, 0.0,
-            1.0, 0.0, 0.0, 0.0,
-            0.0, 0.0, 0.0, 1.0,
+            0.0, 0.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
         ])
     } else {
         Mat4::IDENTITY
@@ -93,8 +90,7 @@ impl Camera {
         // Translate the projection center opposite the eye translation.
         // Exact power-of-two bounds preserve the represented combined VP
         // coefficients; cancellation may change only the sign bit of zero.
-        let projection =
-            Mat4::orthographic_rh_zo(-b, b, -b - s, b - s, 0.0, 8.0).unwrap();
+        let projection = Mat4::orthographic_rh_zo(-b, b, -b - s, b - s, 0.0, 8.0).unwrap();
         Self {
             eye,
             back: case.back,
@@ -111,10 +107,8 @@ impl Camera {
             back: Vec3::Z,
             model: Mat4::IDENTITY,
             view: Mat4::look_at_rh(eye, eye - Vec3::Z, Vec3::Y).unwrap(),
-            projection: Mat4::perspective_rh_zo(
-                std::f32::consts::FRAC_PI_2, 1.0, 0.1, 8.0,
-            )
-            .unwrap(),
+            projection: Mat4::perspective_rh_zo(std::f32::consts::FRAC_PI_2, 1.0, 0.1, 8.0)
+                .unwrap(),
         }
     }
 }
@@ -321,9 +315,13 @@ fn capture_cpu(frame: &Frame, workers: usize) -> Capture {
 fn same_vp(actual: Mat4, reference: Mat4) {
     // Exact nonzero coefficients, with the two IEEE zero signs treated
     // as the same finite projection coefficient.
-    assert!(actual.elements.iter().zip(reference.elements).all(|(&a, b)| {
-        a.to_bits() == b.to_bits() || (a == 0.0 && b == 0.0)
-    }));
+    assert!(
+        actual
+            .elements
+            .iter()
+            .zip(reference.elements)
+            .all(|(&a, b)| { a.to_bits() == b.to_bits() || (a == 0.0 && b == 0.0) })
+    );
 }
 
 fn geometry_controls(actual: &Frame, reference: &Frame, capture: &Capture) {
@@ -390,7 +388,10 @@ fn witness(
     let reference_diff = actual.color_diff(desired);
     let legacy_diff = actual.color_diff(legacy);
     let separation = desired.color_diff(legacy);
-    assert!(separation > 0, "independent desired/legacy image separation");
+    assert!(
+        separation > 0,
+        "independent desired/legacy image separation"
+    );
     if kind == "matcap" {
         assert_eq!(separation, count);
         assert_eq!(desired.pixel(CENTER), GREEN);
@@ -458,14 +459,20 @@ fn run_orthographic(
             let old_ref_frame = setup.frame(camera, unlit(pure_rgb(expected_old)), true);
             let old_ref = render(&old_ref_frame);
             old_ref.ortho_solid(case, expected_old);
-            assert_eq!(legacy.color_diff(&old_ref), 0, "legacy combined-only Matcap");
+            assert_eq!(
+                legacy.color_diff(&old_ref),
+                0,
+                "legacy combined-only Matcap"
+            );
             legacy.depth_exact(&old_ref);
             control(mode, case, shift, "legacy_matcap", &legacy);
             if shift == 0 {
                 assert_eq!(known.color_diff(&green), 0, "centered orthographic Matcap");
                 control(mode, case, shift, "matcap_center", &known);
             } else {
-                witness(mode, case, shift, "matcap", &known, &green, &legacy, failures);
+                witness(
+                    mode, case, shift, "matcap", &known, &green, &legacy, failures,
+                );
             }
 
             let actual_frame = setup.frame(camera, pbr(), false);
@@ -474,7 +481,11 @@ fn run_orthographic(
             let legacy = render(&setup.frame(camera, pbr(), true));
             legacy.ortho_coverage(case);
             legacy.depth_exact(&gray);
-            assert_ne!(legacy.color_diff(&gray), 0, "old eye-relative GGX image must differ");
+            assert_ne!(
+                legacy.color_diff(&gray),
+                0,
+                "old eye-relative GGX image must differ"
+            );
             let old_center = gray_code(legacy.pixel(CENTER));
             // Analytic old center: near aligned when s=0 (~153);
             // s=±4 gives ≈56. Small display rounding variation is
@@ -520,11 +531,7 @@ fn run_orthographic(
     }
 }
 
-fn run_perspective(
-    setup: &Setup,
-    mode: &str,
-    render: &mut impl FnMut(&Frame) -> Capture,
-) {
+fn run_perspective(setup: &Setup, mode: &str, render: &mut impl FnMut(&Frame) -> Capture) {
     for shift in [3, -3] {
         let camera = Camera::perspective(shift);
         // FOV 90°, world-square mean is at screen y~56 or 8.
@@ -533,11 +540,7 @@ fn run_perspective(
         let expected_color = legacy_color(shift);
         let actual = render(&setup.frame(camera, setup.matcap(), false));
         let combined = render(&setup.frame(camera, setup.matcap(), true));
-        let reference = render(&setup.frame(
-            camera,
-            unlit(pure_rgb(expected_color)),
-            true,
-        ));
+        let reference = render(&setup.frame(camera, unlit(pure_rgb(expected_color)), true));
         let coverage = actual.nonempty();
         assert_eq!(coverage, reference.nonempty());
         assert_eq!(actual.color_diff(&combined), 0);
@@ -553,7 +556,11 @@ fn run_perspective(
         let actual = render(&setup.frame(camera, pbr(), false));
         let combined = render(&setup.frame(camera, pbr(), true));
         assert_eq!(actual.nonempty(), coverage);
-        assert_eq!(actual.color_diff(&combined), 0, "perspective legacy view ray");
+        assert_eq!(
+            actual.color_diff(&combined),
+            0,
+            "perspective legacy view ray"
+        );
         actual.depth_exact(&combined);
         let center = gray_code(actual.pixel(pixel));
         // Analytic view-to-eye inclination 3:4 ⇒ near sRGB 69,

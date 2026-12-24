@@ -1,0 +1,304 @@
+{
+  "schema": 1,
+  "workflowRun": "51678061568",
+  "workflowHead": "cdb883a96eaafb50e9724ee62b46ce5d5b764822",
+  "boundCommit": "adba2a2cb25644afb3b2635ae07ba8c3d5adbd02",
+  "boundTree": "c5ffdebe58a80923230c90c0117dac00ee333e3a",
+  "workerVerifierBlob": "b17041fb51dc786cccb43de3551c221c3aeb47e6",
+  "workerFixtureBlob": "a860678b160bd1ff0b0628dc7158d32d92758263",
+  "workerDocBlob": "25641cdd5a197fcaa6c4da775a3ef2297cc7c960",
+  "boundaryCodeSha256": "004b90c8a15bb23886f6df59f4e5d46c32d94a9e5db0bda1a8c243849290c0b6",
+  "boundParentCommit": "fc614e267edbee761769f3b073981d2ea13def53",
+  "boundParentTree": "996b9d412160ee38c0aa1ed92528132e6b6237bf",
+  "buildToParentDiffSha256": "66ca539a94cdb08c3bd1047ae4f2cc5b8b94ce63423aff0f8ab4a90ec17b5dd0",
+  "originalArchiveManifestSha256": "3242bd515ed0d16ed33d24b70223a589eb7faa3a4ef3faafa7bfcce7fe16263a",
+  "buildSourceCommit": "dfecd756ff1201f1751f8a677bf851b2bf31ec6a",
+  "buildSourceTree": "da56c6b5bbdbbcb785cd96798e05c62d73c93af0",
+  "buildRunHead": "97b99efc811ba21b1c9227ffe0887880d10e06b7",
+  "buildHelperTree": "155a700d72416eb47cc8e1acbd41577512e44cb8",
+  "buildRunId": 51675238130,
+  "buildJobId": 159737061951,
+  "artifactId": 17803969158,
+  "artifactSha256": "c26383e055851427ad6c04386182870ea53ece055fab133b3213924d7da5c55d",
+  "bindingSha256": "4f92f62642db28168a9d7ead7640e14d6aa05bc029ad3f10bed1eaf40fcb06e0",
+  "bindingInputSha256": "346d0ae8ffbc572ab543cb9cf4c40af9944f8fb5d94fcc9327445c8dd7b1452c",
+  "bindingInputs": 208,
+  "bindingOutputs": 11,
+  "archiveFiles": 163,
+  "archiveManifestFiles": 162,
+  "npmFiles": 65,
+  "npmArchiveSha256": "075339f5278e96e95086ccba356adc4d8c68c3cf12f49d6d598a89eaa05c859a",
+  "freshBuildReceipt": true,
+  "recompiledInThisJob": false,
+  "outcomes": {
+    "checkout": "success",
+    "source": "success",
+    "download": "success",
+    "artifact": "success",
+    "install": "success",
+    "boundaries": "success",
+    "probe": "success"
+  },
+  "classification": "OBSERVED_RELATIVE_WORKER_FIXED_ON_FINAL_PACKAGE",
+  "classificationVerified": true,
+  "targetPass": true,
+  "qualification": "Actual nested HTTP module Worker, asset-enabled SDK CPU pixels only. No worker GPU renderer, BFCache, external asset, performance or physical GPU claim.",
+  "inputReceiptSha256": "4ed69b78e29e450070fd7f1b75772f58cdbf9234ac334201b41c824d533c7460",
+  "boundaryReceiptSha256": "1b5445524a5c0965868b2ad35c468a5a3d29a2f4dd830ad1b2fb972f6a9f772a",
+  "verifiedBoundaryCases": 12,
+  "actualBoundaryRequestCount": 5,
+  "installedPackageOnly": true,
+  "probeExit": 0,
+  "rawReportSha256": "7e401605c79a4180cef36d2bad6f23c2dd14333f833ca00cc31f425da174a232",
+  "rawStatus": "RELATIVE_WORKER_GREEN",
+  "rawTargetPass": true,
+  "browser": "151.0.7922.34",
+  "verifiedNativeControls": 3,
+  "verifiedSDKAbsoluteWindowControls": 3,
+  "verifiedRelativeTargets": 2,
+  "verifiedPreAbortControl": 1,
+  "actualRequestCount": 26,
+  "verifiedRgbaFiles": 12,
+  "verifiedSceneFiles": 12,
+  "verifiedNativeSourceFiles": 3,
+  "priorImageSha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+  "positiveImageSha256": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+  "worker": {
+    "href": "http://127.0.0.1:44051/worker/nested/engine-worker.mjs",
+    "windowType": "undefined",
+    "documentType": "undefined",
+    "workerScope": true,
+    "moduleVersion": "1.0.0",
+    "baseURI": null,
+    "hasOffscreenCanvas": true,
+    "hasNavigatorGpu": true,
+    "secureContext": true
+  },
+  "window": {
+    "href": "http://127.0.0.1:44051/main/index.html",
+    "windowType": "object",
+    "documentType": "object",
+    "workerScope": false,
+    "moduleVersion": "1.0.0",
+    "baseURI": "http://127.0.0.1:44051/page-base/",
+    "hasOffscreenCanvas": true,
+    "hasNavigatorGpu": true,
+    "secureContext": true
+  },
+  "verifiedCases": [
+    {
+      "case": "native-dot",
+      "kind": "native-positive"
+    },
+    {
+      "case": "native-root",
+      "kind": "native-positive"
+    },
+    {
+      "case": "native-absolute",
+      "kind": "native-positive"
+    },
+    {
+      "case": "absolute-object",
+      "kind": "sdk-positive-control",
+      "before": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "after": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+      "center": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/worker/nested/assets/entry.gltf?case=absolute-object"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/absolute-object/model.gltf"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/absolute-object/mesh%20data.bin?rev=1"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/absolute-object/pixel.png?rev=1"
+        }
+      ],
+      "rejection": null
+    },
+    {
+      "case": "absolute-string",
+      "kind": "sdk-positive-control",
+      "before": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "after": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+      "center": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/worker/nested/assets/entry.gltf?case=absolute-string"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/absolute-string/model.gltf"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/absolute-string/mesh%20data.bin?rev=1"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/absolute-string/pixel.png?rev=1"
+        }
+      ],
+      "rejection": null
+    },
+    {
+      "case": "window-base",
+      "kind": "sdk-positive-control",
+      "before": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "after": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+      "center": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/page-base/assets/entry.gltf?case=window-base"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/window-base/model.gltf"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/window-base/mesh%20data.bin?rev=1"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/window-base/pixel.png?rev=1"
+        }
+      ],
+      "rejection": null
+    },
+    {
+      "case": "worker-dot",
+      "kind": "sdk-relative-positive",
+      "before": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "after": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+      "center": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/worker/nested/assets/entry.gltf?case=worker-dot"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/worker-dot/model.gltf"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/worker-dot/mesh%20data.bin?rev=1"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/worker-dot/pixel.png?rev=1"
+        }
+      ],
+      "rejection": null
+    },
+    {
+      "case": "worker-root",
+      "kind": "sdk-relative-positive",
+      "before": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "after": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+      "center": [
+        0,
+        0,
+        255,
+        255
+      ],
+      "requests": [
+        {
+          "method": "GET",
+          "url": "/worker/nested/assets/entry.gltf?case=worker-root"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/worker-root/model.gltf"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/worker-root/mesh%20data.bin?rev=1"
+        },
+        {
+          "method": "GET",
+          "url": "/resolved/worker-root/pixel.png?rev=1"
+        }
+      ],
+      "rejection": null
+    },
+    {
+      "case": "pre-abort",
+      "kind": "pre-abort-control",
+      "before": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "after": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+      "center": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "requests": [],
+      "rejection": {
+        "name": "AbortError",
+        "code": 20,
+        "message": "asset transport aborted"
+      }
+    }
+  ],
+  "verifiedRawFiles": {
+    "native-dot-source.json": "80067e33a7eed08902dd26c2474a029957aa57429a6a7262df1c1fc0ec455188",
+    "native-root-source.json": "80067e33a7eed08902dd26c2474a029957aa57429a6a7262df1c1fc0ec455188",
+    "native-absolute-source.json": "80067e33a7eed08902dd26c2474a029957aa57429a6a7262df1c1fc0ec455188",
+    "absolute-object-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "absolute-object-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "absolute-object-after.rgba": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+    "absolute-object-after.scene.json": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+    "absolute-string-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "absolute-string-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "absolute-string-after.rgba": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+    "absolute-string-after.scene.json": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+    "window-base-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "window-base-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "window-base-after.rgba": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+    "window-base-after.scene.json": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+    "worker-dot-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "worker-dot-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "worker-dot-after.rgba": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+    "worker-dot-after.scene.json": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+    "worker-root-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "worker-root-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "worker-root-after.rgba": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+    "worker-root-after.scene.json": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+    "pre-abort-before.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "pre-abort-before.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+    "pre-abort-after.rgba": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+    "pre-abort-after.scene.json": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959"
+  }
+}

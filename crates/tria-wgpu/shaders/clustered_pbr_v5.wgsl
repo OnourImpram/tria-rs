@@ -15,7 +15,7 @@ struct Globals {
     fog_params: vec4<f32>,    // near, far, density, max_env_mip
     cluster_params: vec4<u32>,// tiles_x, tiles_y, slices_z, cluster_mode (0=all, 1=clustered)
     cluster_depth: vec4<f32>, // near, far, viewport_w, viewport_h
-    light_counts: vec4<u32>,  // total_dynamic_lights, rect_lights, directional_lights, 0
+    light_counts: vec4<u32>,  // total_dynamic_lights, rect_lights, directional_lights, orthographic_mesh_view
 };
 
 struct CsmUniform {
@@ -141,6 +141,20 @@ struct VertexOut {
 
 fn safe_unit(v: vec3<f32>) -> vec3<f32> {
     return v * inverseSqrt(max(dot(v, v), 1e-20));
+}
+
+// A separately represented standard orthographic camera has parallel
+// world rays. The host validates its finite right-handed camera basis
+// before setting the private flag. Cross the view X/Y rows (not projection
+// scale or eye-relative position), matching the CPU's world direction.
+fn mesh_view_direction(to_cam: vec3<f32>) -> vec3<f32> {
+    if (u_globals.light_counts.w != 0u) {
+        let m = u_globals.view;
+        let right = vec3<f32>(m[0].x, m[1].x, m[2].x);
+        let up = vec3<f32>(m[0].y, m[1].y, m[2].y);
+        return safe_unit(cross(right, up));
+    }
+    return safe_unit(to_cam);
 }
 
 fn apply_uv_xform(uv: vec2<f32>, off_scale: vec4<f32>, rot: f32) -> vec2<f32> {
@@ -654,7 +668,7 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
 
     let to_cam = u_globals.eye_time.xyz - p.world_pos;
     let cam_dist = length(to_cam);
-    let v = safe_unit(to_cam);
+    let v = mesh_view_direction(to_cam);
     var n = safe_unit(select(fallback_n, p.world_normal, dot(p.world_normal, p.world_normal) > 1e-12));
     // Seen from behind when the normal and the side of the triangle that shows disagree. The
     // normal alone cannot tell: at the rim of a round shape it points away from the eye.

@@ -691,14 +691,17 @@ fn closest_segment_box(p0: Wide, p1: Wide, half: Wide) -> (Wide, Wide) {
     }
     let breaks = &mut breaks[..count];
     breaks.sort_unstable_by(f64::total_cmp);
-    let mut best = (f64::INFINITY, 0.0, p0, p0);
-    let mut consider = |t: f64| {
+    let witness = |t: f64| {
         let segment = p0 + delta * t;
         let on_box = Wide(core::array::from_fn(|i| {
             segment.0[i].clamp(-half.0[i], half.0[i])
         }));
         let diff = on_box - segment;
-        let distance_sq = diff.dot(diff);
+        (segment, on_box, diff.dot(diff))
+    };
+    let mut best = (f64::INFINITY, 0.0, p0, p0);
+    let mut consider = |t: f64| {
+        let (segment, on_box, distance_sq) = witness(t);
         // For a segment that intersects the box, prefer an interior witness
         // rather than an entry point on a slab. The subsequent response is a
         // representative nearest-face contact, not a deep-overlap MTV.
@@ -711,10 +714,12 @@ fn closest_segment_box(p0: Wide, p1: Wide, half: Wide) -> (Wide, Wide) {
         if distance_sq < best.0 || (distance_sq == 0.0 && best.0 == 0.0 && interior > best.1) {
             best = (distance_sq, interior, segment, on_box);
         }
+        distance_sq
     };
     for &t in breaks.iter() {
         consider(t);
     }
+    let mut flat = (f64::INFINITY, 0.0_f64, 0.0_f64);
     for interval in breaks.windows(2) {
         let (lo, hi) = (interval[0], interval[1]);
         if lo == hi {
@@ -734,7 +739,35 @@ fn closest_segment_box(p0: Wide, p1: Wide, half: Wide) -> (Wide, Wide) {
             a += delta.0[i] * delta.0[i];
             b += delta.0[i] * (p0.0[i] - edge);
         }
-        consider(if a > 0.0 { (-b / a).clamp(lo, hi) } else { mid });
+        if a > 0.0 {
+            consider((-b / a).clamp(lo, hi));
+        } else {
+            let distance_sq = consider(mid);
+            // A zero quadratic coefficient means that the exterior
+            // coordinates are constant on this interval. Retain its exact
+            // positive-clearance minimum, not an angle/distance tolerance.
+            if a == 0.0 && distance_sq > 0.0 && distance_sq.is_finite() {
+                if distance_sq < flat.0 {
+                    flat = (distance_sq, lo, hi);
+                } else if distance_sq == flat.0 {
+                    // Equal minimizing intervals of this convex distance
+                    // form a connected interval, including slab breakpoints.
+                    flat.1 = flat.1.min(lo);
+                    flat.2 = flat.2.max(hi);
+                }
+            }
+        }
+    }
+    // Only a flat interval at the actual nonzero global minimum replaces
+    // the legacy witness. Its midpoint is a representative contact that
+    // does not pick an arbitrary end of the same capsule on axial reversal.
+    // Unique minima and the zero-clearance/deep-overlap heuristic are
+    // unchanged. Recheck the represented distance before using the point.
+    if flat.0 == best.0 && best.0 > 0.0 && flat.1 < flat.2 {
+        let (segment, on_box, distance_sq) = witness((flat.1 + flat.2) * 0.5);
+        if distance_sq == best.0 {
+            return (segment, on_box);
+        }
     }
     (best.2, best.3)
 }
@@ -1309,6 +1342,107 @@ fn ray_capsule(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn external_flat_box_witness_centers_full_clipped_and_two_slab_intervals() {
+        // Exact binary geometry. Only the exterior coordinates are constant;
+        // the minimizing interval can be clipped by one or two other slabs.
+        let cases = [
+            (
+                [1.25, -1.0, 0.0],
+                [1.25, 1.0, 0.0],
+                [1.0, 2.0, 1.0],
+                [1.25, 0.0, 0.0],
+                [1.0, 0.0, 0.0],
+            ),
+            (
+                [1.25, -0.75, 0.0],
+                [1.25, 1.25, 0.0],
+                [1.0, 0.5, 1.0],
+                [1.25, 0.0, 0.0],
+                [1.0, 0.0, 0.0],
+            ),
+            (
+                [1.25, -2.0, -0.5],
+                [1.25, 2.0, 1.5],
+                [1.0, 0.75, 0.75],
+                [1.25, -0.125, 0.4375],
+                [1.0, -0.125, 0.4375],
+            ),
+            (
+                [1.25, -0.75, 1.125],
+                [1.25, 1.25, 1.125],
+                [1.0, 0.5, 1.0],
+                [1.25, 0.0, 1.125],
+                [1.0, 0.0, 1.0],
+            ),
+        ];
+        for scale in [2.0_f64.powi(-24), 1.0, 2.0_f64.powi(24)] {
+            let scaled = |v| Wide(v) * scale;
+            for (p, q, half, expected_segment, expected_box) in cases {
+                let (p, q, half) = (scaled(p), scaled(q), scaled(half));
+                for (a, b) in [(p, q), (q, p)] {
+                    let (segment, on_box) = closest_segment_box(a, b, half);
+                    assert_eq!(segment.0, scaled(expected_segment).0);
+                    assert_eq!(on_box.0, scaled(expected_box).0);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn external_box_witness_preserves_nonflat_unique_minima() {
+        let half = Wide([1.0; 3]);
+        // A very small but nonzero exterior slope must not be treated
+        // as parallel by an epsilon. The nearer endpoint is unique.
+        let p = Wide([1.25, -0.5, 0.0]);
+        let q = Wide([1.25 + 2.0_f64.powi(-30), 0.5, 0.0]);
+        for (a, b) in [(p, q), (q, p)] {
+            let (segment, on_box) = closest_segment_box(a, b, half);
+            assert_eq!(segment.0, p.0);
+            assert_eq!(on_box.0, [1.0, -0.5, 0.0]);
+        }
+        // Strictly convex distance to an exterior box edge has a
+        // unique interior stationary point, not a flat interval.
+        let p = Wide([1.125, 0.0, 1.375]);
+        let q = Wide([1.375, 0.0, 1.125]);
+        for (a, b) in [(p, q), (q, p)] {
+            let (segment, on_box) = closest_segment_box(a, b, half);
+            assert_eq!(segment.0, [1.25, 0.0, 1.25]);
+            assert_eq!(on_box.0, [1.0, 0.0, 1.0]);
+        }
+    }
+
+    #[test]
+    fn box_witness_preserves_zero_clearance_and_degenerate_segment() {
+        let half = Wide([0.5, 2.0, 0.5]);
+        let p = Wide([0.125, -1.0, 0.0]);
+        let q = Wide([0.125, 1.0, 0.0]);
+        // Equal interior scores retain the original first endpoint.
+        for (a, b) in [(p, q), (q, p)] {
+            let (segment, on_box) = closest_segment_box(a, b, half);
+            assert_eq!(segment.0, a.0);
+            assert_eq!(on_box.0, a.0);
+        }
+        // Entry/exit points yield to the old more-interior witness.
+        let half = Wide([1.0; 3]);
+        for (a, b) in [
+            (Wide([-2.0, 0.0, 0.0]), Wide([2.0, 0.0, 0.0])),
+            (Wide([2.0, 0.0, 0.0]), Wide([-2.0, 0.0, 0.0])),
+        ] {
+            let (segment, on_box) = closest_segment_box(a, b, half);
+            assert_eq!(segment.0, [0.0; 3]);
+            assert_eq!(on_box.0, [0.0; 3]);
+        }
+        for (p, expected) in [
+            (Wide([1.25, 0.5, 0.25]), [1.0, 0.5, 0.25]),
+            (Wide([0.125, 0.25, 0.5]), [0.125, 0.25, 0.5]),
+        ] {
+            let (segment, on_box) = closest_segment_box(p, p, half);
+            assert_eq!(segment.0, p.0);
+            assert_eq!(on_box.0, expected);
+        }
+    }
 
     // The extra SAT path is separation-only even when its edge directions
     // are very close. Cover represented scales and translations without

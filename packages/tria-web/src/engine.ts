@@ -810,9 +810,17 @@ export class Lights {
     }
     const chosen = options === true ? {} : options;
     checkOptions("sun shadow", chosen, SUN_SHADOW_KEYS);
+    // Reject values that would be truncated or wrapped by wasm-bindgen's u32
+    // conversion. Native validation still owns the admitted integer ranges.
+    const count = (name: string, value: number): number => {
+      if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+        throw new TypeError(`\`${name}\` must be an integer between 0 and 4294967295`);
+      }
+      return value;
+    };
     this.raw.set_csm(
-      chosen.cascades ?? 4,
-      chosen.resolution ?? 1024,
+      count("csm.cascade_count", chosen.cascades ?? 4),
+      count("csm.resolution", chosen.resolution ?? 1024),
       chosen.maxDistance ?? 120,
       chosen.lambda ?? 0.65,
       chosen.depthBias ?? 0.0015,
@@ -1699,6 +1707,7 @@ export abstract class EngineBase {
    * `"freed"` state ends the loop before the next frame.
    */
   animate(frame: (dt: number, time: number) => void, options: AnimateOptions<this> = {}): FrameLoop {
+    assertEngineLive(this.raw);
     checkOptions("animate", options, { renderer: true });
     const { renderer } = options;
     const loop = new FrameLoop(

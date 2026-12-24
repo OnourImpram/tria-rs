@@ -128,8 +128,15 @@ fn controlled_red(explicit_color: bool) -> Imported {
     if explicit_color {
         // Positive reference: explicitly author the same color in the native
         // render mesh, independent of whether the OBJ loader retained it.
-        let mut mesh = model.stage.meshes.get(binding.mesh).unwrap().as_ref().clone();
-        mesh.set_colors(Some(vec![RED_COLOR; mesh.vertices().len()])).unwrap();
+        let mut mesh = model
+            .stage
+            .meshes
+            .get(binding.mesh)
+            .unwrap()
+            .as_ref()
+            .clone();
+        mesh.set_colors(Some(vec![RED_COLOR; mesh.vertices().len()]))
+            .unwrap();
         model.stage.meshes.replace(binding.mesh, mesh).unwrap();
     }
     model
@@ -149,16 +156,8 @@ fn controlled_red(explicit_color: bool) -> Imported {
 }
 
 fn picture(stage: &Stage) -> Vec<[u8; 4]> {
-    let camera = PerspectiveCamera::new(
-        Vec3::Z * 2.5,
-        Vec3::ZERO,
-        Vec3::Y,
-        0.8,
-        1.,
-        0.1,
-        50.,
-    )
-    .unwrap();
+    let camera =
+        PerspectiveCamera::new(Vec3::Z * 2.5, Vec3::ZERO, Vec3::Y, 0.8, 1., 0.1, 50.).unwrap();
     let frame = stage
         .frame(camera.view_projection_matrix().unwrap(), camera.eye())
         .unwrap();
@@ -166,7 +165,10 @@ fn picture(stage: &Stage) -> Vec<[u8; 4]> {
     assert_eq!(frame.draws[0].mesh.triangle_count(), 1);
     let mut image = SoftwareFramebuffer::new(64, 64).unwrap();
     image.render(&frame).unwrap();
-    assert!(image.depth()[32 * 64 + 32] < 1., "center must cover the triangle");
+    assert!(
+        image.depth()[32 * 64 + 32] < 1.,
+        "center must cover the triangle"
+    );
     image.pixels().to_vec()
 }
 
@@ -184,13 +186,40 @@ fn r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved() {
     let model = load_obj_with(MIXED, exact, |uri| panic!("no sidecar {uri}")).unwrap();
     assert_mixed_geometry(&source_primitive(&model, "Chromatic").mesh);
     assert_mixed_colors(
-        source_primitive(&model, "Chromatic").colors.as_deref().unwrap()
+        source_primitive(&model, "Chromatic")
+            .colors
+            .as_deref()
+            .unwrap(),
     );
     for (limits, error) in [
-        (Limits { max_vertices: 7, ..exact }, AssetError::Limit("vertices")),
-        (Limits { max_indices: 8, ..exact }, AssetError::Limit("triangle indices")),
-        (Limits { max_entries: 1, ..exact }, AssetError::Limit("OBJ batches")),
-        (Limits { max_file_bytes: MIXED.len() - 1, ..exact }, AssetError::Limit("OBJ bytes")),
+        (
+            Limits {
+                max_vertices: 7,
+                ..exact
+            },
+            AssetError::Limit("vertices"),
+        ),
+        (
+            Limits {
+                max_indices: 8,
+                ..exact
+            },
+            AssetError::Limit("triangle indices"),
+        ),
+        (
+            Limits {
+                max_entries: 1,
+                ..exact
+            },
+            AssetError::Limit("OBJ batches"),
+        ),
+        (
+            Limits {
+                max_file_bytes: MIXED.len() - 1,
+                ..exact
+            },
+            AssetError::Limit("OBJ bytes"),
+        ),
     ] {
         assert_eq!(
             load_obj_with(MIXED, limits, |uri| panic!("rejected OBJ resolved {uri}")).unwrap_err(),
@@ -203,7 +232,10 @@ fn r37_obj_color_legacy_sidecar_geometry_and_budgets_are_preserved() {
 fn r37_obj_color_explicit_native_mesh_renders_and_exports_control() {
     assert_eq!(RED.len(), 87);
     let model = controlled_red(true);
-    assert_eq!(stage_mesh(&model, "Red").colors(), Some(&[RED_COLOR; 3][..]));
+    assert_eq!(
+        stage_mesh(&model, "Red").colors(),
+        Some(&[RED_COLOR; 3][..])
+    );
     let pixels = picture(&model.stage);
     assert_eq!(pixels[32 * 64 + 32], RED_PIXEL);
     let bytes = GlbExport::new(&model.stage).to_bytes().unwrap();
@@ -226,7 +258,12 @@ fn r37_obj_color_fully_uncolored_absence_survives_import_and_export() {
     assert!(stage_mesh(&model, "Plain").colors().is_none());
     let bytes = GlbExport::new(&model.stage).to_bytes().unwrap();
     assert!(!glb_json(&bytes).contains(r#""COLOR_0""#));
-    assert!(source_primitive(&load_glb(&bytes).unwrap(), "Plain").mesh.colors().is_none());
+    assert!(
+        source_primitive(&load_glb(&bytes).unwrap(), "Plain")
+            .mesh
+            .colors()
+            .is_none()
+    );
 }
 
 #[test]
@@ -243,7 +280,10 @@ fn r37_obj_color_mesh_stream_matches_legacy_sidecar_at_seams() {
 #[test]
 fn r37_obj_color_facade_stage_preserves_linear_rgba_and_white_fill() {
     let asset = legacy_mixed();
-    let expected = source_primitive(&asset, "Chromatic").colors.as_deref().unwrap();
+    let expected = source_primitive(&asset, "Chromatic")
+        .colors
+        .as_deref()
+        .unwrap();
     for model in [
         Imported::obj(MIXED).unwrap(),
         Imported::from_asset(&asset).unwrap(),
@@ -269,13 +309,19 @@ fn r37_obj_color_unlit_cpu_frame_matches_explicit_native_reference() {
         RED_PIXEL,
         "OBJ vertex colors lost at actual CPU center"
     );
-    assert_eq!(imported, manual, "same imported geometry and explicit color reference");
+    assert_eq!(
+        imported, manual,
+        "same imported geometry and explicit color reference"
+    );
 }
 
 #[test]
 fn r37_obj_color_glb_roundtrip_preserves_linear_rgba() {
     let asset = legacy_mixed();
-    let expected = source_primitive(&asset, "Chromatic").colors.as_deref().unwrap();
+    let expected = source_primitive(&asset, "Chromatic")
+        .colors
+        .as_deref()
+        .unwrap();
     let model = Imported::obj(MIXED).expect("colored OBJ import");
     let bytes = GlbExport::new(&model.stage).to_bytes().unwrap();
     assert!(
@@ -297,7 +343,8 @@ fn r37_obj_color_native_obj_writer_reimport_preserves_render_rgb() {
     // The existing OBJ writer emits RGB only. Do not invent an alpha
     // export contract for it; GLB RGBA is tested independently.
     let color = [0.2, 0.5, 0.05, 1.];
-    mesh.set_colors(Some(vec![color; mesh.vertices().len()])).unwrap();
+    mesh.set_colors(Some(vec![color; mesh.vertices().len()]))
+        .unwrap();
     let source = tria::geometry::to_obj(&mesh).unwrap();
     let back = load_obj(&source).unwrap();
     let primitive = &back.meshes[0].primitives[0];
@@ -312,4 +359,35 @@ fn r37_obj_color_native_obj_writer_reimport_preserves_render_rgb() {
         Some(sidecar),
         "native OBJ writer reimport lost colors from render mesh"
     );
+}
+
+#[test]
+fn r37_obj_color_late_first_color_and_next_material_batch_reset() {
+    // The first and third corners have no authored color. The following
+    // material batch of the same mesh must not inherit a color stream.
+    const SOURCE: &str = r#"o MaterialBatches
+v -0.5 -0.5 0
+v 0.5 -0.5 0 0.5 0.25 1 0.4
+v 0 0.5 0
+v 2 0 0
+v 3 0 0
+v 2 1 0
+vn 0 0 1
+usemtl Painted
+f 1//1 2//1 3//1
+usemtl Bare
+f 4//1 5//1 6//1
+"#;
+    let asset = load_obj(SOURCE).unwrap();
+    assert_eq!(asset.meshes.len(), 1);
+    let primitives = &asset.meshes[0].primitives;
+    assert_eq!(primitives.len(), 2);
+    assert!(primitives.iter().all(|p| p.material.is_some()));
+    assert_ne!(primitives[0].material, primitives[1].material);
+    assert!(primitives.iter().all(|p| p.mesh.vertices().len() == 3));
+    let expected = [[1.; 4], MIXED_COLORS[1], [1.; 4]];
+    assert_eq!(primitives[0].colors.as_deref(), Some(&expected[..]));
+    assert_eq!(primitives[0].mesh.colors(), Some(&expected[..]));
+    assert!(primitives[1].colors.is_none());
+    assert!(primitives[1].mesh.colors().is_none());
 }

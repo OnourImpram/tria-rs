@@ -1,0 +1,323 @@
+{
+  "scope": "Exact scoped native discrete positive-height capsule versus box representative. The external nonzero-distance minimizing interval can have multiple equal witnesses; selecting its midpoint removes arbitrary endpoint-lever dependence on axial reversal. Only a finite exact flat interval at the already computed global minimum qualifies, and recomputation must preserve the exact distance. Unique minima and the existing zero-clearance interior representative are unchanged. This is not a distributed contact manifold, general capsule/box physics, CCD or arbitrary-f32 guarantee. No performance claim.",
+  "lineage": {
+    "acceptedR36": {
+      "commit": "adba2a2cb25644afb3b2635ae07ba8c3d5adbd02",
+      "tree": "c5ffdebe58a80923230c90c0117dac00ee333e3a"
+    },
+    "testOnlyCommon": {
+      "commit": "0452a76e5a617618cebd054131260fe559488fc9",
+      "tree": "2dce55f41dd7decbf8aa7cd63d679f1ef79fc663",
+      "fixture": {
+        "path": "crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs",
+        "mode": "100644",
+        "bytes": 19027,
+        "sha256": "244665574366edb55c3814fdbcb964be5b3f20c31310d2ff1af3fcf9be9ca62b",
+        "blob": "7524d173e1618e74d3bc43bdd584efa389592a4e"
+      }
+    },
+    "behavior": {
+      "commit": "e65aa51fe623325c85c1e6a7432a223a10b7547c",
+      "tree": "317614f9bc6dba22a2fef13ea6d700c5d7792670",
+      "path": "crates/tria-physics/src/collision.rs",
+      "mode": "100644",
+      "before": {
+        "bytes": 48284,
+        "sha256": "304bafb1de179a700087aea51c91cc3a676cb8206fc5357447b27be338900ec3",
+        "blob": "4e364444e46f8e9f187f8a68391db58f05946bf7"
+      },
+      "after": {
+        "bytes": 53745,
+        "sha256": "d10ffd3ddcd0c7cb4cb349cb6cc4b0977c496c56917663c904dcb09fdbd1db57",
+        "blob": "ef0889c755b1710a841d89fd6cc95eba7bf3cf6a"
+      },
+      "privateTests": [
+        "external_flat_box_witness_centers_full_clipped_and_two_slab_intervals",
+        "external_box_witness_preserves_nonflat_unique_minima",
+        "box_witness_preserves_zero_clearance_and_degenerate_segment"
+      ]
+    },
+    "formatterOnly": {
+      "commit": "75657f068b56715eb70be9cce394aae0dd669604",
+      "tree": "612f2be79bf4ecd44021825a2eb6ff09146b010c",
+      "path": "crates/tria-physics/tests/r37_capsule_box_flat_contact_tie.rs",
+      "before": {
+        "bytes": 19027,
+        "sha256": "244665574366edb55c3814fdbcb964be5b3f20c31310d2ff1af3fcf9be9ca62b",
+        "blob": "7524d173e1618e74d3bc43bdd584efa389592a4e"
+      },
+      "after": {
+        "bytes": 19415,
+        "sha256": "2ef587b2116cad78a4d1faedfecfd94ccda50d5bd564aa515fcd0c0b5813dda5",
+        "blob": "734b1673266921aeda1f887306fed2cc518ebc02"
+      },
+      "exactOriginalFormatLogSha256": "481b47679715a464670a3807d779c98db8e6ece59325e01ef90ebeaa6c511f71",
+      "emittedHunks": [
+        52,
+        64,
+        109,
+        135,
+        226,
+        298,
+        308,
+        318,
+        325,
+        344,
+        420,
+        427,
+        432
+      ],
+      "changes": "Thirteen exact public fixture rustfmt hunks; whitespace and two optional trailing commas, no production/private test change.",
+      "unchangedProduction": {
+        "bytes": 53745,
+        "sha256": "d10ffd3ddcd0c7cb4cb349cb6cc4b0977c496c56917663c904dcb09fdbd1db57",
+        "blob": "ef0889c755b1710a841d89fd6cc95eba7bf3cf6a"
+      }
+    }
+  },
+  "actualBaseline": {
+    "helper": "42d2e66644ecf2752fd2ed2f619642e5534628ba",
+    "helperTree": "698b77db13df77abd13af5e9547eb2e3e7784d1a",
+    "run": 51681405217,
+    "commonEvidence": {
+      "commit": "f2209bc3e29d4053556c307514b57193002fa7f7",
+      "tree": "686a97d901d6d0b37c68d04bd861c30eb076f1af",
+      "scope": "Both exact original baseline ZIPs retained once in common evidence; not duplicated here.",
+      "profiles": [
+        {
+          "profile": "debug",
+          "path": "docs/evidence/r37-guarded-native-baselines/tria-r37-physics-debug-baseline.zip",
+          "blob": "91bc5c198a2616101e50bb5007c90e40986e394c",
+          "artifact": 17807301201,
+          "job": 159757477764,
+          "archive_size": 13207,
+          "archive_sha256": "1d8fc221f2d72c9b7c26889cbdf634b77b52a55a9daac95755a104287417edf8",
+          "members": 13,
+          "manifest_members": 12,
+          "manifest_sha256": "d852f4c6c838930519daf6446cc406079740851066c947e5a5193510cd8e9b6d",
+          "classification_sha256": "3b7a50b2690fecbc60d97db782b485ca93532e0d8576c360822fec2566fdda1b",
+          "log_sha256": "080f1ddbfcdb6c204399d4e6a0f8bfd24734977c22240551300f2d914e7ff707",
+          "guard_sha256": "0632f445f513ecb87918fc50551bc5b6101cfa626ea4128aec21f88a71b50a17",
+          "row_sha256": "59cbdb04fd1f57d6f1caf3a09b4fbf634ef510d8e42cec0a95a63b17d87d525b",
+          "source_pins": 8,
+          "rc": 101,
+          "rows": 88,
+          "controls": 56,
+          "faults": 32
+        },
+        {
+          "profile": "release",
+          "path": "docs/evidence/r37-guarded-native-baselines/tria-r37-physics-release-baseline.zip",
+          "blob": "6391978272859a31a06c103985e99fa8a2975ef3",
+          "artifact": 17807292208,
+          "job": 159757477751,
+          "archive_size": 13199,
+          "archive_sha256": "407e49a04c6315aaee24935302c21ab77c2bd59da3e376caa6e36fb2f5b58ea6",
+          "members": 13,
+          "manifest_members": 12,
+          "manifest_sha256": "fa28f88f2d50d246341eab38028607afc8ab54cb3650dc89b9714ad695d0a594",
+          "classification_sha256": "3b7a50b2690fecbc60d97db782b485ca93532e0d8576c360822fec2566fdda1b",
+          "log_sha256": "4ecffadd222e204a9dadddcc93b32145cde264a60aaa633c376f24be6e3fd458",
+          "guard_sha256": "0632f445f513ecb87918fc50551bc5b6101cfa626ea4128aec21f88a71b50a17",
+          "row_sha256": "59cbdb04fd1f57d6f1caf3a09b4fbf634ef510d8e42cec0a95a63b17d87d525b",
+          "source_pins": 8,
+          "rc": 101,
+          "rows": 88,
+          "controls": 56,
+          "faults": 32
+        }
+      ],
+      "verdict": "confirmed_guarded_red in both independently replayed profiles"
+    },
+    "rowsIdenticalAcrossProfiles": true,
+    "classificationIdenticalAcrossProfiles": true,
+    "verifiedSourceFixturePins": 8,
+    "verifiedPriorPhysicsAnchors": 15,
+    "measurements": [
+      {
+        "case": "full_plateau",
+        "side": "1",
+        "axial_reverse": "false",
+        "actual_point": "[0.5, -1.0, 0.0]",
+        "position": "[0.649, 0.0, 0.0]",
+        "velocity": "[-0.67919946, 0.0, 0.0]",
+        "omega": "[0.0, 0.0, 0.67919946]",
+        "residual": "0.0",
+        "opposite_residual": "-1.3583989"
+      },
+      {
+        "case": "full_plateau",
+        "side": "1",
+        "axial_reverse": "true",
+        "actual_point": "[0.5, 1.0, 0.0]",
+        "position": "[0.649, 0.0, 0.0]",
+        "velocity": "[-0.67919946, 0.0, 0.0]",
+        "omega": "[0.0, 0.0, -0.67919946]",
+        "residual": "0.0",
+        "opposite_residual": "-1.3583989"
+      },
+      {
+        "case": "clipped_plateau",
+        "side": "1",
+        "axial_reverse": "false",
+        "actual_point": "[0.5, -0.5, 0.0]",
+        "position": "[0.649, 0.25, 0.0]",
+        "velocity": "[-0.543572, 0.0, 0.0]",
+        "omega": "[0.0, 0.0, 0.7247627]",
+        "residual": "0.0",
+        "opposite_residual": "0.0"
+      },
+      {
+        "case": "clipped_plateau",
+        "side": "1",
+        "axial_reverse": "true",
+        "actual_point": "[0.5, 0.5, 0.0]",
+        "position": "[0.649, 0.25, 0.0]",
+        "velocity": "[-0.1168614, 0.0, 0.0]",
+        "omega": "[0.0, 0.0, -0.4674457]",
+        "residual": "2.2351742e-8",
+        "opposite_residual": "0.0"
+      }
+    ]
+  },
+  "originalCorrectedV1": {
+    "helper": "312aedfc85fe96a2f0ef44237e85cf9f8afc0a5f",
+    "helperTree": "2fe5d1067123478533cb6e2381c828651a63e10f",
+    "source": "e65aa51fe623325c85c1e6a7432a223a10b7547c",
+    "sourceTree": "317614f9bc6dba22a2fef13ea6d700c5d7792670",
+    "run": 51682439993,
+    "job": 159760924805,
+    "artifact": 17807870535,
+    "path": "docs/evidence/r37-capsule-box-flat-contact-tie/r37-physics-corrected-v1-fmt-failure.zip",
+    "blob": "dd3b233ba11451055ed277f8d6dc82f521a9c896",
+    "conclusion": "Runtime and strict Clippy successful, wrapper failed only formatting of public fixture. Original raw archive preserved once.",
+    "archive_size": 117097,
+    "archive_sha256": "727e1864a3407729127b236076312db7ad605489f58ac33dabbf6e186c800737",
+    "members": 22,
+    "manifest_members": 21,
+    "manifest_sha256": "e865582c70f34ac251917ffd2c13212b3cb60e19ef9f9eb370e8cf6c794e7424",
+    "classifier_sha256": "0683fb0124ee6f0fdf09244fe56a385e3bdb7a45503f8d02a508e251d04c7fe4",
+    "classification_sha256": "e66dfe1eb186eed28c5676980dc3bbd5e28e37170e8f62392b62c3e636475211",
+    "source_pins": 26,
+    "all_runtime_green": true,
+    "both_full_counts": [
+      231,
+      0,
+      5
+    ],
+    "both_r37": {
+      "rows": 88,
+      "controls": 56,
+      "corrected": 32,
+      "faults": 0
+    },
+    "both_old_controls_sha256": "ea31ace0bdc94a1f1a3c9c0a4e098ef3c5bbf95393241169dfeb293bf9fe0e70",
+    "both_stable_contact_geometry_sha256": "a5650d311efffc3a14f4613832acce6a75265381f8345469f4b549597cfd93d0",
+    "format_exit": 1,
+    "format_sha256": "481b47679715a464670a3807d779c98db8e6ece59325e01ef90ebeaa6c511f71",
+    "strict_clippy_exit": 0,
+    "measurements": "Exact same full profile result payload as formatted v2; see v2 measured rows and replay digest."
+  },
+  "formattedCorrectedV2": {
+    "helper": "073349f9bbfd66fef9f21d8c821e98849dfcce19",
+    "helperTree": "074fa29301ff3ec58654c0b940c4b0b29aece491",
+    "source": "75657f068b56715eb70be9cce394aae0dd669604",
+    "sourceTree": "612f2be79bf4ecd44021825a2eb6ff09146b010c",
+    "run": 51683142448,
+    "job": 159763188133,
+    "artifact": 17807003276,
+    "path": "docs/evidence/r37-capsule-box-flat-contact-tie/r37-physics-corrected-v2.zip",
+    "blob": "10788ac860409afcd52e67482e32e744d397248d",
+    "conclusion": "Actual full native debug/release physics and all scoped guards, strict all-target Clippy and fmt successful.",
+    "archive_size": 115959,
+    "archive_sha256": "f51f946aed03ac7ba3af80bce335b3bf6cd698589c3a01ae038ceefdd8d8e376",
+    "members": 23,
+    "manifest_members": 22,
+    "manifest_sha256": "c83b2a7e26be3278f893744a9a21e51e6b154926e86fd11f668a8834f162cddf",
+    "classifier_sha256": "c4ad849f6a611afe808dc008818639b8def8f1eb3b31e109f022b58691a33cec",
+    "classification_sha256": "21e907cf3fb46dc3d722ceb78d0a0cc7d35de939e633767a8b76dfee8f3cb9cf",
+    "source_pins": 26,
+    "all_runtime_green": true,
+    "both_full_counts": [
+      231,
+      0,
+      5
+    ],
+    "both_r37": {
+      "rows": 88,
+      "controls": 56,
+      "corrected": 32,
+      "faults": 0
+    },
+    "both_old_controls_sha256": "ea31ace0bdc94a1f1a3c9c0a4e098ef3c5bbf95393241169dfeb293bf9fe0e70",
+    "both_stable_contact_geometry_sha256": "a5650d311efffc3a14f4613832acce6a75265381f8345469f4b549597cfd93d0",
+    "format_exit": 0,
+    "format_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "strict_clippy_exit": 0,
+    "measurements": [
+      {
+        "case": "full_plateau",
+        "side": "1",
+        "axial_reverse": "false",
+        "actual_point": "[0.5, 0.0, 0.0]",
+        "position": "[0.649, 0.0, 0.0]",
+        "velocity": "[0.0, 0.0, 0.0]",
+        "omega": "[0.0, 0.0, 0.0]",
+        "residual": "0.0",
+        "opposite_residual": "0.0"
+      },
+      {
+        "case": "full_plateau",
+        "side": "1",
+        "axial_reverse": "true",
+        "actual_point": "[0.5, 0.0, 0.0]",
+        "position": "[0.649, 0.0, 0.0]",
+        "velocity": "[0.0, 0.0, 0.0]",
+        "omega": "[0.0, 0.0, 0.0]",
+        "residual": "0.0",
+        "opposite_residual": "0.0"
+      },
+      {
+        "case": "clipped_plateau",
+        "side": "1",
+        "axial_reverse": "false",
+        "actual_point": "[0.5, 0.0, 0.0]",
+        "position": "[0.649, 0.25, 0.0]",
+        "velocity": "[-0.1168614, 0.0, 0.0]",
+        "omega": "[0.0, 0.0, 0.4674457]",
+        "residual": "2.2351742e-8",
+        "opposite_residual": "0.0"
+      },
+      {
+        "case": "clipped_plateau",
+        "side": "1",
+        "axial_reverse": "true",
+        "actual_point": "[0.5, 0.0, 0.0]",
+        "position": "[0.649, 0.25, 0.0]",
+        "velocity": "[-0.1168614, 0.0, 0.0]",
+        "omega": "[0.0, 0.0, 0.4674457]",
+        "residual": "2.2351742e-8",
+        "opposite_residual": "0.0"
+      }
+    ]
+  },
+  "replay": {
+    "method": "Independent outer archive SHA and size, exact regular entry inventory and CRC, every member manifest, remote source pin digests, original classifier executed in-memory on archived raw logs and byte-identical canonical JSON/log, independent predeclared R37 guard replay, exact old control and geometry digests. No repeated native run for audit.",
+    "fullProfilePayloadV1V2IdenticalSha256": "4b12c1e72d60ad0b52119a889bbf45d6901d2e11bde73760f1499ae5122b53aa",
+    "standaloneGuardRowsAndCompletionIdenticalBothProfilesAcrossV1V2": {
+      "r35": {
+        "lines": 35,
+        "sha256": "4957d57bed0c2acc7b49c42ed48a6c3b0ac8628b874a4dc4f75531baf0458cdd"
+      },
+      "r36": {
+        "lines": 73,
+        "sha256": "35f0a7fd7658ab2f43e3fc0f6c5de87c21b7e7e1991305e481eea1596683adee"
+      },
+      "r37": {
+        "lines": 89,
+        "sha256": "179784d0553624ce604b4018b67e423d2e053c24ff3c16099b871554ee4a9f4a"
+      }
+    }
+  },
+  "result": "Both actual baseline profiles yielded exactly 88 rows, 56 controls and all 32 legacy endpoint failures. Corrected formatted profiles each passed 231 tests, 0 failed, 5 ignored; 88 guarded rows, 56 exact controls, all 32 midpoint candidates, no faults. Full symmetric example normal velocity and angular velocity exactly zero for either axial orientation; clipped example preserves finite physically expected nonzero normal/rotational response independent of axial endpoint reversal. Unique tilted endpoint, deep zero-clearance representative, sensor and AABB-overlapping radial miss controls unchanged. Strict Clippy and fmt exit zero for formatted v2. Integrated fresh Web, cross-platform and distribution gates remain separate."
+}

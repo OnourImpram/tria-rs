@@ -206,9 +206,9 @@ export class OrbitControls implements Disposable {
 }
 
 // Only SDK-owned renderers register here. Structural custom renderers keep
-// their existing state polling; they cannot notify us when freed. The weak
-// key owns only its live loops, which unregister on every stop path.
-const rendererLoops = new WeakMap<object, Set<FrameLoop>>();
+// their existing state polling; they cannot notify us when freed. A null
+// weak-key tombstone remembers a freed owner without retaining it or its loops.
+const rendererLoops = new WeakMap<object, Set<FrameLoop> | null>();
 
 /** @internal Registers a live SDK renderer for immediate loop cleanup. */
 export function registerRendererOwner(renderer: object): void {
@@ -217,7 +217,12 @@ export function registerRendererOwner(renderer: object): void {
 
 /** @internal Associates a loop with a registered renderer, if any. */
 export function trackRendererLoop(renderer: object | undefined, loop: FrameLoop): void {
-  if (renderer) rendererLoops.get(renderer)?.add(loop);
+  if (!renderer) return;
+  const loops = rendererLoops.get(renderer);
+  // A caller may animate with an SDK renderer that was freed earlier. Return
+  // its loop already stopped, with no retained listener or pending frame.
+  if (loops === null) loop.stop();
+  else loops?.add(loop);
 }
 
 /** @internal Removes a stopped loop from its registered renderer. */
@@ -229,9 +234,9 @@ export function untrackRendererLoop(renderer: object | undefined, loop: FrameLoo
 export function stopRendererLoops(renderer: object): void {
   const loops = rendererLoops.get(renderer);
   if (!loops) return;
-  // Remove the owner first: stop() unregisters the loop and can run from
+  // Mark the owner freed first: stop() unregisters the loop and can run from
   // inside a callback. No stale renderer can affect a replacement owner.
-  rendererLoops.delete(renderer);
+  rendererLoops.set(renderer, null);
   for (const loop of loops) loop.stop();
   loops.clear();
 }

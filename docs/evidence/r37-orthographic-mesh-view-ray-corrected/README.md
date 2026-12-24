@@ -1,0 +1,28 @@
+# R37 orthographic mesh view-ray correction — immutable scoped native evidence
+
+The exact amended R37 test-only baseline `0452a76e5a617618cebd054131260fe559488fc9`, tree `2dce55f41dd7decbf8aa7cd63d679f1ef79fc663`, independently established 15 CPU / 45 software Vulkan expected-red witnesses with 43 / 129 positive controls and 3 / 9 reference rows. Its original raw [CPU ZIP](../r37-guarded-native-baselines/tria-r37-render-cpu-baseline.zip) and [GPU ZIP](../r37-guarded-native-baselines/tria-r37-render-gpu-baseline.zip) are preserved once in the common R37 native baseline evidence; this directory does not duplicate either original.
+
+The scoped correction was actually tested on `96d930637fc36c3deb787f6c45303cfd65631466`, tree `bd862f7cdfa7a493d51fc114678bc2701ec15baa`, helper `c38d40a19ae44810e012c9d7d4e7039e851c52a9`, tree `a42bfc51ab3ac08fe23bc5617aa43853a5e67146`. The runner detached the exact clean correction and verified 29 source pins and six correction paths. Hosted [run 51682737139 / job 159761865543](https://github.com/OnourImpram/tria-rs/actions/runs/51682737139/job/159761865543).
+
+**The original scoped job failed only on its two rustfmt commands (13 emitted hunks).** All 15 runtime/test commands and both all-feature/all-target strict Clippy commands returned 0, and all seven scoped numeric/adapter/oracle markers passed. The original failure is not relabelled green. Original [r37-orthographic-mesh-view-ray-corrected.zip](r37-orthographic-mesh-view-ray-corrected.zip), artifact `17807023744`, 59,665 bytes, SHA-256 `6d19d6ad8f23c3a2beafffb7c8632c8d795d170f235bcc0cdc033c90262278de`. Independent audit verified CRC, 60 unique portable members, all 59 hash entries, exact 29 source pins, original guard hashes and exits. All 456 runtime marker lines match the original hosted logs. Re-executing all four original classifier invocations reproduced their archived receipt bytes; the exact complete wrapper also reproduced its original zoom and correction receipts, seven markers and terminal RC1 on only formatting. Correction receipt SHA-256 `039464cffa7523482a9c111213de54ab71d3d928a206cbb2603b93af25657382`.
+
+| Actual runtime/test scope | Result |
+| --- | --- |
+| R37 standard known orthographic mesh view direction | CPU 15/15 and actual software Vulkan 45/45 desired exact full-image witnesses, all 43/129 positive controls and 3/9 references, no difference from desired |
+| Prior raw isotropic splat zoom and finite boundaries | CPU 3 witnesses / 9 controls, Vulkan 9 / 27; one math, 2 CPU and 6 GPU boundary rows |
+| Prior mirrored authored tangent handedness | CPU 8/8 with 18 controls, Vulkan 24/24 with 54 controls, unchanged exact baked-reference requirements |
+| Prior zero/absent hand compatibility | CPU 6/6; Vulkan 18/18 |
+| Native CPU lib | 96 passed, 0 failed; new explicit camera-detection test and five named prior controls |
+| Native GPU lib | 43 passed, 0 failed, 15 ignored in unit command; new private flag/actual-eye/custom-frame unit and existing uniform layout/Naga controls |
+| Older perspective stylized materials | 10 cases each Full 1× and Tier1 1×; original unrounded mean error threshold <1.5, maximum printed mean 0.212 |
+| Naga / ES300 | 6/6 tests, all six live WGSL modules, all 19 Tier1 ES300 entries within original budgets |
+| Clippy | both strict scoped commands RC0 |
+| Rustfmt | renderer RC1 (one hunk), WGPU RC1 (12 fixture hunks) |
+
+Actual adapter software Vulkan llvmpipe, device type CPU, Mesa 25.2.8-0ubuntu0.24.04.5 with LLVM 20.1.2, Rgba16Float HDR; Full 1×/4× and WebGl2Downlevel 1×. This is native same-backend independent image evidence, not physical GPU or browser/general parity, skin/culling/ABI or performance proof.
+
+The independent audit compared every actual witness, old/reference/control row and adapter against the original guarded red R37 receipts. Each of the 60 witnesses changed exactly from the previously verified legacy image to the independently desired image (reference difference separation → 0; legacy difference 0 → separation; actual center → expected). All positive legacy combined-only and perspective controls, reference rows, coverage, depth/pick/requested worker comparisons and adapters remained exact. Shifted Matcap red/blue changed to green; shifted directional PBR center 56 changed to the independent desired 153. Centered PBR whole-image differences also resolved, even where the old center itself was already 153.
+
+The prior R36 recorded numeric tangent witness and positive-control rows, including the PBR centers, actually match the previous final native receipt exactly; no observed numeric row changed. This is not a direct cross-run full-image-byte comparison: the unchanged same-backend independent baked-image assertions passed in this run, and raw full image files were not produced. Prior R36 zero/absent and R34 zoom/boundary receipts compare exactly to previous final receipt. The intended correction applies only known orthographic built-in mesh view direction. Actual eye-position fog distance and perspective/combined-only legacy behavior remain untouched.
+
+Exact formatter-only child `3c579509537df259a442b53b76f35752aeee5330`, tree `3bf3f3c1676035ee21d3f32ec6c95e2a143c6327`, applies the 13 original emitted hunks in raster.rs and the test fixture. Only whitespace and optional trailing argument-list commas change; no expression/assertion or shader behavior changes. No corrected runtime or formatting re-execution occurred on this child at the time of this receipt; integrated strict fmt/Clippy and final named actual replay remain required. See the [independent manifest](independent-manifest.json) for original ZIP hashes, replay and numeric details.

@@ -19,3 +19,15 @@ const hit: PixelPickResult | null = gpu.pickPixel(0, 0);
 gpu.materials.create({ metalness: 1 });
 const version: string = tria_wasm_version();
 void hit; void model; void version; void initTriaSync; void GpuRenderer;
+
+// R37 compile-only canvas admission and structural rejection controls.
+const html = document.createElement("canvas");
+const offscreen = new OffscreenCanvas(32, 32);
+engine.renderToCanvas(html);
+gpu.renderToCanvas(html);
+engine.renderToCanvas(offscreen);
+gpu.renderToCanvas(offscreen);
+// @ts-expect-error The CPU entry rejects objects without a real canvas context.
+engine.renderToCanvas({ width: 32, height: 32 });
+// @ts-expect-error The asset-enabled entry rejects the same non-canvas objects.
+gpu.renderToCanvas({ width: 32, height: 32 });
