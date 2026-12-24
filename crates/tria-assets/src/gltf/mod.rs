@@ -541,6 +541,8 @@ fn hierarchy(doc: &raw::Document, asset: &mut Asset) -> Result<()> {
 
 // Store one copy of the geometry. An authored transform remains the parent
 // of the instance-local transforms, so animated parents continue to work.
+// Shared morph channels also keep their authored source node; generated
+// children resolve only their weights through disjoint alias ranges.
 fn expand_instances(
     doc: &raw::Document,
     reader: &Reader<'_>,
@@ -548,6 +550,7 @@ fn expand_instances(
     limits: &mut Limits,
 ) -> Result<()> {
     use access::Usage;
+    let mut morph_aliases = Vec::new();
     for (parent, raw) in doc.nodes.iter().enumerate() {
         let Some(group) = &raw.extensions.instances else {
             continue;
@@ -591,6 +594,7 @@ fn expand_instances(
                 .warnings
                 .push("custom instance attributes ignored".into());
         }
+        let first_child = asset.nodes.len();
         for i in 0..count {
             let translation = positions.as_ref().map_or(Vec3::ZERO, |v| vec3(v[i]));
             let scale = scales.as_ref().map_or(Vec3::ONE, |v| vec3(v[i]));
@@ -610,6 +614,13 @@ fn expand_instances(
                 children: Vec::new(),
             });
         }
+        if !asset.animations.is_empty() && !asset.meshes[mesh].weights.is_empty() {
+            morph_aliases.push(motion::InstanceMorphAlias {
+                source_node: parent,
+                children: first_child..asset.nodes.len(),
+            });
+        }
     }
+    motion::bind_instance_morph_aliases(&mut asset.animations, morph_aliases);
     Ok(())
 }
