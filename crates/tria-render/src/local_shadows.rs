@@ -334,8 +334,10 @@ impl Map {
                     let tex_alpha = m.texture.as_ref().map_or(1.0, |t| t.sample(uv)[3]);
                     // Same perspective-correct weights as UV, but avoid
                     // interpolation drift for a mathematically constant alpha.
-                    let vertex_alpha =
-                        constant_alpha.unwrap_or_else(|| (vertex_alpha / sum) as f32);
+                    let vertex_alpha = match constant_alpha {
+                        Some(alpha) => alpha,
+                        None => (vertex_alpha / sum) as f32,
+                    };
                     if (m.base_color[3] * vertex_alpha) * tex_alpha < cutoff {
                         continue;
                     }
