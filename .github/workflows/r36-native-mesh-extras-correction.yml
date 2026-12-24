@@ -1,0 +1,148 @@
+name: R36 mesh extras native correction
+on:
+  push:
+    branches:
+      - hezarfen/r36-native-mesh-extras-correction
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scoped-native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_TEST_DEBUG: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - name: Initialize independent evidence
+        run: mkdir -p "$RUNNER_TEMP/r36-mesh-extras"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach correction source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r36-mesh-extras"
+          mkdir -p "$e"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "1bb3ba83f14a7e3af44287ff35bb273065c369c3"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r36-native-mesh-extras-correction.yml' | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "1bb3ba83f14a7e3af44287ff35bb273065c369c3"
+          test "$(git rev-parse HEAD)" = "1bb3ba83f14a7e3af44287ff35bb273065c369c3"
+          test "$(git rev-parse HEAD^{tree})" = "ee5a5a039ecca226b08781f4492b57715f44bd58"
+          test "$(git rev-parse HEAD^)" = "b147f80f88aa0726df056dbc18d115a2f7241a69"
+          test "$(git rev-parse b147f80f88aa0726df056dbc18d115a2f7241a69^{tree})" = "16848431472b0d39741b9a8340ca558eb350b5b4"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" "$(git rev-parse b147f80f88aa0726df056dbc18d115a2f7241a69^{tree})" >> "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/source-paths.txt"
+          printf '%s\n' 'crates/tria-assets/src/gltf/raw.rs' 'crates/tria-assets/tests/r36_mesh_extras_any_json.rs' 'docs/ASSETS.md' | diff -u - "$e/source-paths.txt"
+          git ls-tree HEAD -- crates/tria-assets/src/gltf/raw.rs crates/tria-assets/tests/r36_mesh_extras_any_json.rs docs/ASSETS.md | LC_ALL=C sort > "$e/source.git-tree.txt"
+          printf '%s\n' '100644 blob 6f6c8bd1bab0283d78cfee667eef3860dc1b006c	docs/ASSETS.md' '100644 blob e27d24e20f8a33c6b14e6fcc0421bd62db503852	crates/tria-assets/tests/r36_mesh_extras_any_json.rs' '100644 blob e7b705d5e783904b1f1a88c9f44519388714ac20	crates/tria-assets/src/gltf/raw.rs' | LC_ALL=C sort | diff -u - "$e/source.git-tree.txt"
+          sha256sum crates/tria-assets/src/gltf/raw.rs crates/tria-assets/tests/r36_mesh_extras_any_json.rs docs/ASSETS.md > "$e/source.sha256"
+          printf '%s\n' 'e6dc0634a7281f7996d986deec7119577a0de2a53528d4028b8e4f8bbc89130e  crates/tria-assets/src/gltf/raw.rs' 'aa991aceed37da8886eae7331c8c8733f8f67e0843c1a0ff21f4db004246902a  crates/tria-assets/tests/r36_mesh_extras_any_json.rs' '9be7f7ed616bf8280e4d1f873ce2a0a74b69768c3a254a31adf4f105333b9db2  docs/ASSETS.md' | sha256sum -c -
+          test "$(git rev-parse HEAD^:crates/tria-assets/tests/r36_mesh_extras_any_json.rs)" = "18ca9cadb6cd04fac72edddf56ceb4d316d48d28"
+          head -c 10614 "crates/tria-assets/tests/r36_mesh_extras_any_json.rs" | sha256sum > "$e/original-eleven-prefix.sha256"
+          grep -Fx '85bb83f1937ea73d1b389541acd538566706e74cd1df3a3f03b566a17b9d2a46  -' "$e/original-eleven-prefix.sha256"
+          git diff --exit-code HEAD^ HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/wasm
+          git diff --check HEAD^ HEAD
+          test -z "$(git status --porcelain)"
+          printf '%s\n' 'Native-only scoped correction; original eleven fixture prefix unchanged. No fresh WASM or package build; existing binding intentionally stale.' > "$e/scope.txt"
+          cat "$e/source.txt" "$e/scope.txt"
+      - name: Record toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; rustfmt -V; cargo clippy -V; } | tee "$RUNNER_TEMP/r36-mesh-extras/toolchain.txt"
+      - name: Run scoped feature suites and strict lints and format
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r36-mesh-extras"
+          run() {
+            local name="$1"; shift
+            printf '%q ' "$@" > "$e/$name.command"
+            printf '\n' >> "$e/$name.command"
+            local rc=0
+            "$@" > "$e/$name.log" 2>&1 || rc=$?
+            printf '%s\n' "$rc" > "$e/$name.exit"
+            echo "$name exit=$rc"
+            tail -n 35 "$e/$name.log"
+          }
+          run assets-default-named cargo test --locked -p tria-assets --test r36_mesh_extras_any_json -- --test-threads=1
+          run assets-minimal-named cargo test --locked -p tria-assets --no-default-features --test r36_mesh_extras_any_json -- --test-threads=1
+          run assets-all-named cargo test --locked -p tria-assets --all-features --test r36_mesh_extras_any_json -- --test-threads=1
+          run assets-default-full cargo test --locked -p tria-assets
+          run assets-minimal-full cargo test --locked -p tria-assets --no-default-features
+          run assets-all-full cargo test --locked -p tria-assets --all-features
+          run facade-r35-minimal cargo test --locked -p tria --no-default-features --features assets --test r35_exact_nearest_sampler -- --test-threads=1
+          run facade-r35-default cargo test --locked -p tria --test r35_exact_nearest_sampler -- --test-threads=1
+          run clippy-assets-default cargo clippy --locked -p tria-assets --all-targets -- -D warnings
+          run clippy-assets-minimal cargo clippy --locked -p tria-assets --no-default-features --all-targets -- -D warnings
+          run clippy-assets-all cargo clippy --locked -p tria-assets --all-features --all-targets -- -D warnings
+          run fmt-assets cargo fmt -p tria-assets -- --check
+          run tree-clean git status --porcelain
+      - name: Require exact original and supplemental regression rows and strict gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r36-mesh-extras"
+          cat > "$e/classify.py" <<'PY'
+          import json,re,sys
+          from pathlib import Path
+          root=Path(sys.argv[1])
+          names36=["r36_mesh_extras_additional_scalar_and_array_shapes_are_ignored","r36_mesh_extras_array_does_not_invent_target_names","r36_mesh_extras_boolean_is_legal","r36_mesh_extras_existing_malformed_object_target_names_policy_unchanged","r36_mesh_extras_heterogeneous_array_is_legal","r36_mesh_extras_named_morph_object_preserves_unicode_name","r36_mesh_extras_nonobject_still_obeys_source_and_metadata_limits","r36_mesh_extras_null_is_legal","r36_mesh_extras_number_is_legal","r36_mesh_extras_omitted_and_unknown_object_preserve_geometry","r36_mesh_extras_string_is_legal","r36_mesh_extras_unrelated_geometry_and_buffer_errors_stay_strict"]
+          names35=["r35_exact_nearest_budget_counts_both_logical_views","r35_exact_nearest_equal_sampling_views_share_one_budget","r35_exact_nearest_fixture_decodes_with_legacy_literal_api","r35_exact_nearest_fixture_preserves_linear_peer","r35_exact_nearest_glb_consumes_native_authored_sampler","r35_exact_nearest_gltf_reexport_preserves_both_sampler_pairs","r35_exact_nearest_import_preserves_authored_filter_and_sample","r35_exact_nearest_native_export_already_encodes_both_pairs","r35_exact_nearest_unsupported_mixed_mip_pairs_warn_and_stay_linear","r35_exact_nearest_views_are_independent_but_share_texels"]
+          expected={"assets-default-named":12,"assets-minimal-named":12,"assets-all-named":12,"assets-default-full":103,"assets-minimal-full":97,"assets-all-full":112,"facade-r35-minimal":10,"facade-r35-default":10}
+          commands=["assets-default-named","assets-minimal-named","assets-all-named","assets-default-full","assets-minimal-full","assets-all-full","facade-r35-minimal","facade-r35-default","clippy-assets-default","clippy-assets-minimal","clippy-assets-all","fmt-assets","tree-clean"]
+          results={}
+          issues=[]
+          for name in commands:
+              log=(root/(name+".log")).read_text(errors="replace")
+              rc=int((root/(name+".exit")).read_text())
+              result={"exit":rc}
+              if rc!=0: issues.append(f"{name}: exit {rc}")
+              if name in expected:
+                  counts=[tuple(map(int,m)) for m in re.findall(r"(?m)^test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;",log)]
+                  passed=sum(a for a,b,c in counts)
+                  failed=sum(b for a,b,c in counts)
+                  ignored=sum(c for a,b,c in counts)
+                  result.update(passed=passed,failed=failed,ignored=ignored,harnesses=len(counts),harnessCounts=counts)
+                  if not counts or failed!=0 or passed!=expected[name]:
+                      issues.append(f"{name}: expected {expected[name]} passed, actual {passed}, failures {failed}")
+                  names=names36 if name.startswith("assets-") else names35
+                  prefix="r36_mesh_extras_" if name.startswith("assets-") else "r35_exact_nearest_"
+                  rows=re.findall("(?m)^test ("+prefix+r"\w+) \.\.\. (ok|FAILED)\s*$",log)
+                  result["namedRows"]=rows
+                  if len(rows)!=len(names) or dict(rows)!={n:"ok" for n in names}:
+                      issues.append(f"{name}: exact named regression rows missing or failing")
+              if name=="tree-clean" and log.strip():
+                  issues.append("source tree changed during validation")
+              results[name]=result
+          report={"status":"passed" if not issues else "failed","tests":results,"issues":issues}
+          (root/"classification.json").write_text(json.dumps(report,indent=2)+"\n")
+          print(json.dumps(report,indent=2))
+          sys.exit(bool(issues))
+          PY
+          python3 "$e/classify.py" "$e"
+      - name: Hash original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r36-mesh-extras"
+          mkdir -p "$e"
+          cd "$e"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r36-native-mesh-extras-correction
+          path: ${{ runner.temp }}/r36-mesh-extras
+          if-no-files-found: error
