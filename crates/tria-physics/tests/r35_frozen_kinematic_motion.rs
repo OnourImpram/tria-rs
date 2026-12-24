@@ -358,10 +358,19 @@ fn contact_case(script: Script, mode: Mode, reverse: bool) -> Option<String> {
     );
     println!(
         "R35_CONTACT case={} mode={} reverse={reverse} observed={observed} contacts=1 triggers=0 penetration={:?} normal={:?} point={:?} platform_position={:?} platform_velocity={:?} platform_omega={:?} load_position={:?} load_velocity={:?} load_omega={:?} script_velocity={:?} script_omega={:?}",
-        script.label(), mode.label(), c.penetration, normal.to_array(), c.point.to_array(),
-        deck.position.to_array(), deck.velocity.to_array(), deck.angular_velocity.to_array(),
-        load.position.to_array(), load.velocity.to_array(), load.angular_velocity.to_array(),
-        expected.script_velocity.to_array(), expected.script_spin.to_array(),
+        script.label(),
+        mode.label(),
+        c.penetration,
+        normal.to_array(),
+        c.point.to_array(),
+        deck.position.to_array(),
+        deck.velocity.to_array(),
+        deck.angular_velocity.to_array(),
+        load.position.to_array(),
+        load.velocity.to_array(),
+        load.angular_velocity.to_array(),
+        expected.script_velocity.to_array(),
+        expected.script_spin.to_array(),
     );
     (observed == "phantom").then_some(label)
 }
@@ -455,9 +464,14 @@ fn joint_case(mode: Mode, reverse: bool, swapped: bool) -> Option<String> {
     );
     println!(
         "R35_JOINT mode={} reverse={reverse} swapped={swapped} observed={observed} contacts=0 triggers=0 platform_position={:?} platform_velocity={:?} platform_omega={:?} load_position={:?} load_velocity={:?} load_omega={:?} gap={:?}",
-        mode.label(), deck.position.to_array(), deck.velocity.to_array(),
-        deck.angular_velocity.to_array(), load.position.to_array(),
-        load.velocity.to_array(), load.angular_velocity.to_array(), gap.to_array(),
+        mode.label(),
+        deck.position.to_array(),
+        deck.velocity.to_array(),
+        deck.angular_velocity.to_array(),
+        load.position.to_array(),
+        load.velocity.to_array(),
+        load.angular_velocity.to_array(),
+        gap.to_array(),
     );
     (observed == "phantom").then_some(label)
 }
@@ -484,9 +498,178 @@ fn frozen_kinematic_scripts_do_not_drive_fixed_contacts_or_ball_joints() {
             }
         }
     }
-    println!("R35_FROZEN_COMPLETE contact_rows=18 joint_rows=12 negatives=4 controls=24 candidates=10 faults={faults:?}");
+    println!(
+        "R35_FROZEN_COMPLETE contact_rows=18 joint_rows=12 negatives=4 controls=24 candidates=10 faults={faults:?}"
+    );
     assert!(
         faults.is_empty(),
         "R35 guarded frozen kinematic phantom motion: {faults:?}"
     );
+}
+
+#[test]
+fn frozen_kinematic_restitution_uses_stationary_relative_motion() {
+    for reverse in [false, true] {
+        for mode in MODES {
+            let mut world = PhysicsWorld::new(Vec3::ZERO);
+            world.sleep_enabled = false;
+            let mut deck = platform(Script::Linear, mode);
+            let mut load = sphere(Script::Linear.center(), 0.0);
+            deck.material.restitution = 0.5;
+            load.material.restitution = 0.5;
+            let ids = add_pair(&mut world, deck, load, reverse);
+            let expected = contact_oracle(Script::Linear, mode);
+            world.step(DT);
+            let actual_deck = world.body(ids[0]).unwrap();
+            let actual_load = world.body(ids[1]).unwrap();
+            guard_platform(
+                actual_deck,
+                deck,
+                expected.platform_position,
+                expected.platform_rotation,
+                "restitution",
+            );
+            guard_load(actual_load, load, "restitution");
+            assert_eq!(world.last_contacts().len(), 1);
+            assert!(world.trigger_overlaps().is_empty());
+            assert_eq!(world.last_contacts()[0].penetration, expected.penetration);
+            assert_eq!(actual_load.position, expected.load_position);
+            // Infinite-mass prescribed approach at 2, e=.5 gives 3.
+            // A fixed body instead starts at zero relative normal motion.
+            let speed = if mode == Mode::Drive { 3.0 } else { 0.0 };
+            assert_eq!(actual_load.velocity, Vec3::X * speed);
+            assert_eq!(actual_load.angular_velocity, Vec3::ZERO);
+        }
+    }
+    println!("R35_RESTITUTION_COMPLETE controls=6");
+}
+
+#[test]
+fn frozen_distance_joint_resumes_stored_script_after_repeated_steps() {
+    for reverse in [false, true] {
+        for swapped in [false, true] {
+            let scene = || {
+                let mut world = PhysicsWorld::new(Vec3::ZERO);
+                world.sleep_enabled = false;
+                let deck = platform(Script::Linear, Mode::Drive);
+                let ids = add_pair(&mut world, deck, sphere(Vec3::X, 0.0), reverse);
+                let (a, b, pa, pb) = if swapped {
+                    (ids[1], ids[0], Vec3::X, Vec3::ZERO)
+                } else {
+                    (ids[0], ids[1], Vec3::ZERO, Vec3::X)
+                };
+                world.join_distance(a, b, pa, pb).unwrap();
+                world.step(DT);
+                assert_eq!(world.body(ids[0]).unwrap().position, Vec3::X * (2.0 * DT));
+                assert_eq!(world.body(ids[1]).unwrap().velocity, Vec3::X * 2.0);
+                (world, ids)
+            };
+            let (mut frozen, ids) = scene();
+            let (mut cleared, control_ids) = scene();
+            assert_eq!(ids, control_ids);
+            for world in [&mut frozen, &mut cleared] {
+                let deck = world.body_mut(ids[0]).unwrap();
+                *deck = deck.with_kinematic(false);
+            }
+            cleared.body_mut(ids[0]).unwrap().velocity = Vec3::ZERO;
+            let initial_deck = *frozen.body(ids[0]).unwrap();
+            for _ in 0..8 {
+                frozen.step(DT);
+                cleared.step(DT);
+                let deck = frozen.body(ids[0]).unwrap();
+                guard_platform(
+                    deck,
+                    initial_deck,
+                    initial_deck.position,
+                    initial_deck.rotation,
+                    "distance frozen",
+                );
+                assert_eq!(frozen.body(ids[1]), cleared.body(ids[1]));
+                assert!(frozen.last_contacts().is_empty());
+                assert!(frozen.trigger_overlaps().is_empty());
+            }
+            cleared.body_mut(ids[0]).unwrap().velocity = initial_deck.velocity;
+            for world in [&mut frozen, &mut cleared] {
+                let deck = world.body_mut(ids[0]).unwrap();
+                *deck = deck.with_kinematic(true);
+                world.step(DT);
+            }
+            assert_eq!(frozen.bodies(), cleared.bodies());
+            assert_eq!(
+                frozen.body(ids[0]).unwrap().position,
+                initial_deck.position + Vec3::X * (2.0 * DT)
+            );
+            let load = frozen.body(ids[1]).unwrap();
+            assert!(near(load.velocity, Vec3::X * 2.0));
+            assert!(near(
+                load.position - frozen.body(ids[0]).unwrap().position,
+                Vec3::X
+            ));
+        }
+    }
+    println!("R35_DISTANCE_RESUME_COMPLETE controls=4 frozen_steps=8");
+}
+
+#[test]
+fn rotated_frozen_hinge_keeps_angular_script_until_reenabled() {
+    for reverse in [false, true] {
+        for swapped in [false, true] {
+            let rotation = Quat::new(0.8, 0.6, 0.0, 0.0).try_normalize().unwrap();
+            let script = Vec3::new(0.3, -1.4, 2.3);
+            let scene = |clear: bool| {
+                let mut world = PhysicsWorld::new(Vec3::ZERO);
+                world.sleep_enabled = false;
+                let mut deck = platform(Script::Angular, Mode::Frozen);
+                deck.rotation = rotation;
+                deck.angular_velocity = if clear { Vec3::ZERO } else { script };
+                let mut load = sphere(Vec3::ZERO, 0.0);
+                load.rotation = rotation;
+                let ids = add_pair(&mut world, deck, load, reverse);
+                let (a, b) = if swapped {
+                    (ids[1], ids[0])
+                } else {
+                    (ids[0], ids[1])
+                };
+                world.join_hinge(a, b, Vec3::ZERO, Vec3::X).unwrap();
+                (world, ids)
+            };
+            let (mut frozen, ids) = scene(false);
+            let (mut cleared, control_ids) = scene(true);
+            assert_eq!(ids, control_ids);
+            let initial = *frozen.body(ids[0]).unwrap();
+            for _ in 0..8 {
+                frozen.step(DT);
+                cleared.step(DT);
+                let deck = frozen.body(ids[0]).unwrap();
+                guard_platform(deck, initial, Vec3::ZERO, rotation, "frozen hinge");
+                assert_eq!(
+                    deck.angular_velocity.to_array().map(f32::to_bits),
+                    script.to_array().map(f32::to_bits)
+                );
+                let load = frozen.body(ids[1]).unwrap();
+                assert_eq!(Some(load), cleared.body(ids[1]));
+                assert_eq!(load.position, Vec3::ZERO);
+                assert_eq!(load.velocity, Vec3::ZERO);
+                assert_eq!(load.angular_velocity, Vec3::ZERO);
+                assert_eq!(load.rotation, rotation);
+                assert!(frozen.last_contacts().is_empty());
+                assert!(frozen.trigger_overlaps().is_empty());
+            }
+            cleared.body_mut(ids[0]).unwrap().angular_velocity = script;
+            for world in [&mut frozen, &mut cleared] {
+                let deck = world.body_mut(ids[0]).unwrap();
+                *deck = deck.with_kinematic(true);
+                world.step(DT);
+            }
+            assert_eq!(frozen.bodies(), cleared.bodies());
+            assert_ne!(frozen.body(ids[0]).unwrap().rotation, rotation);
+            let load = frozen.body(ids[1]).unwrap();
+            assert!(load.angular_velocity.is_finite());
+            assert!(load.angular_velocity.length() > 1.0);
+            assert_eq!(load.position, Vec3::ZERO);
+            assert_eq!(load.velocity, Vec3::ZERO);
+            assert!(frozen.last_contacts().is_empty());
+        }
+    }
+    println!("R35_HINGE_RESUME_COMPLETE controls=4 frozen_steps=8");
 }

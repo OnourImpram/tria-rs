@@ -294,9 +294,7 @@ impl<'a> Brake<'a> {
         ease: &'a [Ease],
     ) -> Self {
         let mut frames = vec![Frame::Free; bodies.len()];
-        let rests = |id: BodyId| {
-            bodies[id.0].velocity == Vec3::ZERO && bodies[id.0].angular_velocity == Vec3::ZERO
-        };
+        let rests = |id: BodyId| bodies[id.0].solver_motion() == (Vec3::ZERO, Vec3::ZERO);
         for joint in joints {
             for (free, fixed) in [(joint.body_a, joint.body_b), (joint.body_b, joint.body_a)] {
                 if bodies[free.0].inv_mass > 0.0 && bodies[fixed.0].inv_mass <= 0.0 {
@@ -336,7 +334,8 @@ impl<'a> Brake<'a> {
         let frame = |(frame, (push, mass)): (&Frame, (Vec3, f32))| match *frame {
             Frame::Held(BodyId(id)) => {
                 let body = &bodies[id];
-                [body.velocity, body.angular_velocity, body.position]
+                let (velocity, turning) = body.solver_motion();
+                [velocity, turning, body.position]
             }
             _ => [push / mass, Vec3::ZERO, Vec3::ZERO],
         };
@@ -411,6 +410,11 @@ fn turned(body: &RigidBody, v: Vec3) -> Vec3 {
 /// Turns a body to where a joint holds. It keeps the axis in itself around which it spins, so
 /// that the correction does not change its energy.
 fn correct(body: &mut RigidBody, turn: Vec3) {
+    // A fixed pose has no position-solver turn. Do not round-trip its
+    // retained script through local/world rotation while it is disabled.
+    if body.fixed_pose() {
+        return;
+    }
     let angle = turn.length();
     let turn = if angle > MAX_TURN {
         turn * (MAX_TURN / angle)
@@ -550,8 +554,7 @@ impl<'a> Pair<'a> {
 
     /// Velocity of the second anchor seen from the first.
     fn drift(&self) -> Vec3 {
-        (self.b.velocity + self.b.angular_velocity.cross(self.arms[1]))
-            - (self.a.velocity + self.a.angular_velocity.cross(self.arms[0]))
+        self.b.solver_velocity_at(self.arms[1]) - self.a.solver_velocity_at(self.arms[0])
     }
 
     /// Change of the gap for a unit push along `v`.
@@ -655,7 +658,7 @@ pub(crate) fn solve_velocity(
     };
     if let JointKind::Hinge { axis_a, .. } = joint.kind {
         let axis = turned(pair.a, axis_a).try_normalize().unwrap_or(Vec3::Y);
-        let turning = pair.b.angular_velocity - pair.a.angular_velocity;
+        let turning = pair.b.solver_motion().1 - pair.a.solver_motion().1;
         if let Some(twist) = pair.twist_for(axis, -turning) {
             pair.push(Vec3::ZERO, twist);
             total.twist += twist;
@@ -705,6 +708,56 @@ pub(crate) fn solve_position(bodies: &mut [RigidBody], joint: &Joint, ease: &[Ea
 #[cfg(test)]
 mod numerical_tests {
     use super::*;
+
+    #[test]
+    fn fixed_joint_brake_frame_ignores_stored_motion() {
+        let mut fixed = RigidBody::kinematic_box(Vec3::ZERO, Vec3::splat(0.5));
+        fixed.velocity = Vec3::X * 2.0;
+        fixed.angular_velocity = Vec3::Z * 3.0;
+        let script = (fixed.velocity, fixed.angular_velocity);
+        assert_eq!(fixed.solver_motion(), script);
+        let fixed = fixed.with_kinematic(false);
+        assert_eq!(fixed.solver_motion(), (Vec3::ZERO, Vec3::ZERO));
+
+        let mut dynamic = RigidBody::dynamic_sphere(Vec3::X, 0.25, 1.0);
+        dynamic.velocity = script.0;
+        dynamic.angular_velocity = script.1;
+        dynamic.is_sleeping = true;
+        assert_eq!(dynamic.solver_motion(), script);
+        dynamic.is_sleeping = false;
+        let mut bodies = [
+            fixed,
+            RigidBody::static_box(Vec3::Y, Vec3::splat(0.5)),
+            dynamic,
+        ];
+        let joints = [0, 1].map(|i| Joint {
+            body_a: BodyId(2),
+            body_b: BodyId(i),
+            kind: JointKind::Ball {
+                anchor_a: Vec3::ZERO,
+                anchor_b: Vec3::ZERO,
+            },
+        });
+        let refs = [&joints[0], &joints[1]];
+        let groups = [0, 1, 2];
+        let ease = [Ease {
+            mass: 1.0,
+            inertia: 1.0,
+        }; 3];
+        let mut brake = Brake::new(&bodies, &refs, &groups, &ease);
+        assert!(matches!(brake.frames[2], Frame::Held(BodyId(0))));
+        brake.start(&bodies);
+        assert_eq!(brake.before[2].0, [Vec3::ZERO; 3]);
+        assert_eq!(bodies[0], fixed);
+
+        bodies[0] = fixed.with_kinematic(true);
+        let brake = Brake::new(&bodies, &refs, &groups, &ease);
+        assert!(matches!(brake.frames[2], Frame::Driven));
+        let mut brake = Brake::new(&bodies, &refs[..1], &groups, &ease);
+        assert!(matches!(brake.frames[2], Frame::Held(BodyId(0))));
+        brake.start(&bodies);
+        assert_eq!(brake.before[2].0, [script.0, script.1, Vec3::ZERO]);
+    }
 
     #[test]
     fn normalized_anchor_ldlt_solves_coupled_matrices_across_scales() {

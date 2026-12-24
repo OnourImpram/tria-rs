@@ -195,9 +195,11 @@ pub struct RigidBody {
     pub position: Vec3,
     /// Orientation quaternion (scalar-first unit quaternion).
     pub rotation: Quat,
-    /// Linear velocity in world units per second.
+    /// Linear velocity in world units per second. Fixed non-kinematic bodies
+    /// retain this field but do not use it as motion in the solver.
     pub velocity: Vec3,
-    /// Angular velocity in world radians per second.
+    /// Angular velocity in world radians per second. Fixed non-kinematic bodies
+    /// retain this field but do not use it as motion in the solver.
     pub angular_velocity: Vec3,
     /// Accumulated external force cleared after each integration step.
     pub force: Vec3,
@@ -549,8 +551,10 @@ impl RigidBody {
     /// Passing `true` sets inverse mass and inverse inertia to zero; the
     /// body advances from its scripted velocities. Passing `false` clears
     /// only the flag. A formerly kinematic body stays zero-inverse-mass
-    /// rather than regaining its previous dynamic mass or inertia. Construct
-    /// a new dynamic body to recover those parameters.
+    /// rather than regaining its previous dynamic mass or inertia. It stops
+    /// advancing and transferring scripted motion through contacts or joints.
+    /// Its velocity fields are retained for re-enabling kinematic motion.
+    /// Construct a new dynamic body to recover its mass and inertia.
     ///
     /// ```
     /// use tria_math::Vec3;
@@ -628,6 +632,26 @@ impl RigidBody {
             self.angular_velocity += inv_i.mul_vec3(r.cross(impulse));
             self.wake();
         }
+    }
+
+    /// Whether the immovable body has no prescribed motion. Sleeping
+    /// dynamics remain dynamic roles, and kinematics retain their script.
+    fn fixed_pose(&self) -> bool {
+        self.inv_mass == 0.0 && !self.is_kinematic
+    }
+
+    /// Actual solver motion without overwriting the public velocity fields.
+    fn solver_motion(&self) -> (Vec3, Vec3) {
+        if self.fixed_pose() {
+            (Vec3::ZERO, Vec3::ZERO)
+        } else {
+            (self.velocity, self.angular_velocity)
+        }
+    }
+
+    fn solver_velocity_at(&self, arm: Vec3) -> Vec3 {
+        let (velocity, turning) = self.solver_motion();
+        velocity + turning.cross(arm)
     }
 
     /// Adds gravity, forces and damping of `dt` seconds to the velocity.
@@ -2664,8 +2688,8 @@ impl PhysicsWorld {
                 let ia = c.body_a.0;
                 let ib = c.body_b.0;
                 let (ra, rb) = collision::contact_arms(c, &self.bodies);
-                let va = self.bodies[ia].velocity + self.bodies[ia].angular_velocity.cross(ra);
-                let vb = self.bodies[ib].velocity + self.bodies[ib].angular_velocity.cross(rb);
+                let va = self.bodies[ia].solver_velocity_at(ra);
+                let vb = self.bodies[ib].solver_velocity_at(rb);
                 let vn = (vb - va).dot(c.normal);
                 if -vn > 1.0 {
                     let e = self.bodies[ia]
@@ -2711,8 +2735,8 @@ impl PhysicsWorld {
                 };
 
                 let (ra, rb) = collision::contact_arms(c, &self.bodies);
-                let va = self.bodies[ia].velocity + self.bodies[ia].angular_velocity.cross(ra);
-                let vb = self.bodies[ib].velocity + self.bodies[ib].angular_velocity.cross(rb);
+                let va = self.bodies[ia].solver_velocity_at(ra);
+                let vb = self.bodies[ib].solver_velocity_at(rb);
                 let rv = vb - va;
 
                 let vel_n = rv.dot(c.normal);
@@ -2760,8 +2784,8 @@ impl PhysicsWorld {
                     continue;
                 }
                 let (t1, t2) = tangents[ci];
-                let va_f = self.bodies[ia].velocity + self.bodies[ia].angular_velocity.cross(ra);
-                let vb_f = self.bodies[ib].velocity + self.bodies[ib].angular_velocity.cross(rb);
+                let va_f = self.bodies[ia].solver_velocity_at(ra);
+                let vb_f = self.bodies[ib].solver_velocity_at(rb);
                 let rv_f = vb_f - va_f;
                 let next =
                     friction::update_prepared(mass, [rv_f.dot(t1), rv_f.dot(t2)], old, max_f);
