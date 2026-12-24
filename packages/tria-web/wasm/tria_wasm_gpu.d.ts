@@ -574,9 +574,19 @@ export class TriaEngine {
    */
   get_shader_wgsl(shader_id: number): string | undefined;
   /**
+   * Loads one strict standard float32 3DGS PLY cloud, retaining spherical harmonics.
+   * Failed input preserves the prior cloud and projected batches. Successful input
+   * clears old batches; explicitly project with the desired camera before drawing.
+   */
+  load_splats_ply(bytes: Uint8Array, max_splats: number): number;
+  /**
    * Sets the linear RGBA background clear color. Finite values are clamped to `[0, 1]`.
    */
   set_clear_color(r: number, g: number, b: number, a: number): void;
+  /**
+   * Loaded spherical-harmonic degree, even for an empty schema. Zero if no cloud.
+   */
+  splat_sh_degree(): number;
   /**
    * Enables procedural studio Image-Based Lighting.
    */
@@ -739,6 +749,7 @@ export interface InitOutput {
   readonly triaengine_load_glb: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_load_gltf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly triaengine_load_splats_packed: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_load_splats_ply: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_material_values: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_model_clips: (a: number, b: number, c: number) => void;
   readonly triaengine_model_durations: (a: number, b: number, c: number) => void;
@@ -803,6 +814,7 @@ export interface InitOutput {
   readonly triaengine_set_post_process_cinematic: (a: number, b: number) => void;
   readonly triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly triaengine_set_time: (a: number, b: number, c: number) => void;
+  readonly triaengine_splat_sh_degree: (a: number) => number;
   readonly triaengine_start_controls: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_step_particles_batch: (a: number, b: number, c: number) => void;
   readonly triaengine_step_physics: (a: number, b: number, c: number) => void;
@@ -822,13 +834,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_1959: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1873: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2833: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2824: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1629: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1537: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8322: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2845: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2836: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1970: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_1884: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1638: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1545: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8334: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

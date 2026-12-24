@@ -484,9 +484,19 @@ export class TriaEngine {
    */
   get_shader_wgsl(shader_id: number): string | undefined;
   /**
+   * Loads one strict standard float32 3DGS PLY cloud, retaining spherical harmonics.
+   * Failed input preserves the prior cloud and projected batches. Successful input
+   * clears old batches; explicitly project with the desired camera before drawing.
+   */
+  load_splats_ply(bytes: Uint8Array, max_splats: number): number;
+  /**
    * Sets the linear RGBA background clear color. Finite values are clamped to `[0, 1]`.
    */
   set_clear_color(r: number, g: number, b: number, a: number): void;
+  /**
+   * Loaded spherical-harmonic degree, even for an empty schema. Zero if no cloud.
+   */
+  splat_sh_degree(): number;
   /**
    * Enables procedural studio Image-Based Lighting.
    */
@@ -636,6 +646,7 @@ export interface InitOutput {
   readonly triaengine_light_resolved_values: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_light_values: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_load_splats_packed: (a: number, b: number, c: number) => [number, number, number];
+  readonly triaengine_load_splats_ply: (a: number, b: number, c: number, d: number) => [number, number, number];
   readonly triaengine_material_values: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_new: (a: number, b: number) => [number, number, number];
   readonly triaengine_node_casts_shadow: (a: number, b: number) => [number, number, number];
@@ -691,6 +702,7 @@ export interface InitOutput {
   readonly triaengine_set_post_process_cinematic: (a: number, b: number) => void;
   readonly triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
   readonly triaengine_set_time: (a: number, b: number) => [number, number];
+  readonly triaengine_splat_sh_degree: (a: number) => number;
   readonly triaengine_start_controls: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
   readonly triaengine_step_particles_batch: (a: number, b: number) => [number, number, number];
   readonly triaengine_step_physics: (a: number, b: number) => [number, number, number];

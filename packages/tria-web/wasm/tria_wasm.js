@@ -1671,6 +1671,23 @@ export class TriaEngine {
         return v1;
     }
     /**
+     * Loads one strict standard float32 3DGS PLY cloud, retaining spherical harmonics.
+     * Failed input preserves the prior cloud and projected batches. Successful input
+     * clears old batches; explicitly project with the desired camera before drawing.
+     * @param {Uint8Array} bytes
+     * @param {number} max_splats
+     * @returns {number}
+     */
+    load_splats_ply(bytes, max_splats) {
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_load_splats_ply(this.__wbg_ptr, ptr0, len0, max_splats);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return ret[0] >>> 0;
+    }
+    /**
      * Sets the linear RGBA background clear color. Finite values are clamped to `[0, 1]`.
      * @param {number} r
      * @param {number} g
@@ -1682,6 +1699,14 @@ export class TriaEngine {
         if (ret[1]) {
             throw takeFromExternrefTable0(ret[0]);
         }
+    }
+    /**
+     * Loaded spherical-harmonic degree, even for an empty schema. Zero if no cloud.
+     * @returns {number}
+     */
+    splat_sh_degree() {
+        const ret = wasm.triaengine_splat_sh_degree(this.__wbg_ptr);
+        return ret;
     }
     /**
      * Enables procedural studio Image-Based Lighting.

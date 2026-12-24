@@ -1,0 +1,50 @@
+{
+  "clippy-toolchain.log": {
+    "raw_sha256": "361633a56b89c7b4791bbdebf251ae2be1d8e03de45a865b89fb772b1bba484b",
+    "raw_bytes": 237,
+    "stored_sha256": "361633a56b89c7b4791bbdebf251ae2be1d8e03de45a865b89fb772b1bba484b",
+    "stored_bytes": 237
+  },
+  "format-core.log": {
+    "raw_sha256": "c7711ab380608aae8b5b2b258300e3235d7e98114ac963c2231f39d60b76a84b",
+    "raw_bytes": 752,
+    "stored_sha256": "c7711ab380608aae8b5b2b258300e3235d7e98114ac963c2231f39d60b76a84b",
+    "stored_bytes": 752
+  },
+  "core-clippy.log": {
+    "raw_sha256": "b5178b15641c8f71d47f63cb00b3d3393508281d888eaad83622f2061002ed7c",
+    "raw_bytes": 5778,
+    "stored_sha256": "b5178b15641c8f71d47f63cb00b3d3393508281d888eaad83622f2061002ed7c",
+    "stored_bytes": 5778
+  },
+  "helper-paths.txt": {
+    "raw_sha256": "c2bd45a4419b41fa4fc0fa7d13bae5542a3a04b9c0162edbfc5ccf7c61dc50fa",
+    "raw_bytes": 68,
+    "stored_sha256": "c2bd45a4419b41fa4fc0fa7d13bae5542a3a04b9c0162edbfc5ccf7c61dc50fa",
+    "stored_bytes": 68
+  },
+  "rustup-update.log": {
+    "raw_sha256": "ef1d2f4de289acc9dcbece5bf48edca480060c273f02a8d6febf74a104ea25fa",
+    "raw_bytes": 562,
+    "stored_sha256": "00d5315fdfe53ddef8e565ae9ea5004aa7fa4879d50e0d4b9101074f6c0fde1b",
+    "stored_bytes": 561
+  },
+  "rustup-wasm-target.log": {
+    "raw_sha256": "2c90ce2f37a4e805799561f45e5eab35adbca700c521ce98f460e97aa5aa7d24",
+    "raw_bytes": 73,
+    "stored_sha256": "2c90ce2f37a4e805799561f45e5eab35adbca700c521ce98f460e97aa5aa7d24",
+    "stored_bytes": 73
+  },
+  "source-sha256.txt": {
+    "raw_sha256": "d1138a98be3c8f0df0af417e1fc84f378d659d06f2a5c4c7c46bc769442da506",
+    "raw_bytes": 1780,
+    "stored_sha256": "d1138a98be3c8f0df0af417e1fc84f378d659d06f2a5c4c7c46bc769442da506",
+    "stored_bytes": 1780
+  },
+  "source.txt": {
+    "raw_sha256": "ed640aa5aadf6dc34fea220196c34c139faa0c63258a50fa6f9d1fbd1a5b7f7f",
+    "raw_bytes": 470,
+    "stored_sha256": "ed640aa5aadf6dc34fea220196c34c139faa0c63258a50fa6f9d1fbd1a5b7f7f",
+    "stored_bytes": 470
+  }
+}

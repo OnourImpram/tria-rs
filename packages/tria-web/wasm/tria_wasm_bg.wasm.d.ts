@@ -51,6 +51,7 @@ export const triaengine_light_kind: (a: number, b: number) => [number, number, n
 export const triaengine_light_resolved_values: (a: number, b: number) => [number, number, number, number];
 export const triaengine_light_values: (a: number, b: number) => [number, number, number, number];
 export const triaengine_load_splats_packed: (a: number, b: number, c: number) => [number, number, number];
+export const triaengine_load_splats_ply: (a: number, b: number, c: number, d: number) => [number, number, number];
 export const triaengine_material_values: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const triaengine_new: (a: number, b: number) => [number, number, number];
 export const triaengine_node_casts_shadow: (a: number, b: number) => [number, number, number];
@@ -106,6 +107,7 @@ export const triaengine_set_post_process: (a: number, b: number, c: number, d: n
 export const triaengine_set_post_process_cinematic: (a: number, b: number) => void;
 export const triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
 export const triaengine_set_time: (a: number, b: number) => [number, number];
+export const triaengine_splat_sh_degree: (a: number) => number;
 export const triaengine_start_controls: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
 export const triaengine_step_particles_batch: (a: number, b: number) => [number, number, number];
 export const triaengine_step_physics: (a: number, b: number) => [number, number, number];

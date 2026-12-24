@@ -1,0 +1,8 @@
+packages/tria-web/wasm/tria_wasm.d.ts
+  load_splats_ply(bytes: Uint8Array, max_splats: number): number;
+  splat_sh_degree(): number;
+packages/tria-web/wasm/tria_wasm_gpu.d.ts
+  load_splats_ply(bytes: Uint8Array, max_splats: number): number;
+  splat_sh_degree(): number;
+    loadPly(data: FileData, maxSplats?: number): number;
+    shDegree(): number;
