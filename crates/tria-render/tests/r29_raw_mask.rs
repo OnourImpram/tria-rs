@@ -33,10 +33,7 @@ fn constant_raw_mask_is_exact_and_discards_before_color_and_depth() {
         for alpha in ALPHAS {
             let effective = alpha.effective();
             let raw = Raw::masked(shape, alpha, effective);
-            let lower = image(&frame(
-                Some(raw.with_cutoff(Some(effective * 0.5))),
-                false,
-            ));
+            let lower = image(&frame(Some(raw.with_cutoff(Some(effective * 0.5))), false));
             let equal_frame = frame(Some(raw), false);
             let equal = image(&equal_frame);
             let zero = image(&frame(Some(raw.with_cutoff(Some(0.))), false));
