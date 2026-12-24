@@ -592,6 +592,12 @@ impl Prepared {
                 continue;
             }
 
+            // Only the standard raw line/point path needs to distinguish
+            // explicit MASK(0) from Opaque(0). Flat, custom, selected and
+            // caster records keep their prior packed material bits.
+            if draw.mesh.topology() != Topology::TriangleList {
+                mat_gpu.flags[3] = u32::from(draw.material.alpha_cutoff.is_some());
+            }
             match draw.mesh.topology() {
                 Topology::TriangleList => {
                     if draw.material.transparent() {
@@ -1916,6 +1922,72 @@ mod tests {
             assert_eq!(material.transparent(), sorted);
             assert_eq!(pack_material(&material).emissive_cutoff[3], packed);
             assert_eq!(material.fully_masked(), cutoff == Some(2.0));
+        }
+    }
+
+    #[test]
+    fn explicit_zero_raw_mask_has_a_distinct_color_row_without_changing_triangle_rows() {
+        use tria_geometry::{MeshData, Vertex};
+        use tria_scene::{Node, Scene};
+        let vertex = |x| Vertex {
+            position: Vec3::new(x, 0., 0.5),
+            normal: Vec3::Z,
+            uv: [0.; 2],
+        };
+        let meshes = [
+            Arc::new(MeshData::plane(1., 1.).unwrap()),
+            Arc::new(
+                MeshData::from_lines(vec![vertex(-0.5), vertex(0.5)], vec![0, 1]).unwrap(),
+            ),
+            Arc::new(MeshData::from_points(vec![vertex(0.)], vec![0]).unwrap()),
+        ];
+        let mut scene = Scene::new();
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        for mesh in meshes {
+            for alpha_cutoff in [None, Some(0.)] {
+                let node = scene.add_root(Node::new("coverage")).unwrap();
+                frame.draws.push(
+                    Draw::new(
+                        node,
+                        mesh.clone(),
+                        Arc::new(Material {
+                            alpha_cutoff,
+                            ..Default::default()
+                        }),
+                        Mat4::IDENTITY,
+                    )
+                    .unwrap(),
+                );
+            }
+        }
+        for full_tier in [true, false] {
+            let prepared = Prepared::new(&frame, 64, 64, 64, true, full_tier, false).unwrap();
+            let rows = |batches: &[Batch]| {
+                let mut rows = batches
+                    .iter()
+                    .flat_map(|batch| batch.range.clone())
+                    .map(|index| {
+                        let record = &prepared.draw_records[index as usize];
+                        let mat = &prepared.materials[record.meta[0] as usize];
+                        assert_eq!(mat.emissive_cutoff[3], 0.);
+                        (mat.flags[3], record.meta[0])
+                    })
+                    .collect::<Vec<_>>();
+                rows.sort_unstable();
+                rows
+            };
+            let tri = rows(&prepared.batches);
+            let lines = rows(&prepared.line_batches);
+            let points = rows(&prepared.point_batches);
+            assert_eq!(tri.len(), 2);
+            assert_eq!(tri[0].0, 0);
+            assert_eq!(tri[0], tri[1]);
+            for raw in [lines, points] {
+                assert_eq!(raw.len(), 2);
+                assert_eq!([raw[0].0, raw[1].0], [0, 1]);
+                assert_ne!(raw[0].1, raw[1].1);
+                assert_eq!(raw[0].1, tri[0].1);
+            }
         }
     }
 

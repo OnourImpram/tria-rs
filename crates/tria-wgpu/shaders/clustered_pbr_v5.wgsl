@@ -824,6 +824,15 @@ fn fs_selection(p: VertexOut) -> @location(0) vec4<f32> {
 fn fs_primitive(p: VertexOut) -> @location(0) vec4<f32> {
     let mat = fetch_material(p.mat_index);
     let col = mat.base_color * p.vertex_color;
+    // Raw primitives do not sample a texture. Test the authored tint and
+    // vertex alpha, substituting the existing exact constant proof only.
+    // The explicit MASK marker also distinguishes cutoff zero from Opaque.
+    if (mat.flags.w != 0u) {
+        let vertex_alpha = select(p.vertex_color.a, p.mask_vertex_alpha.x, p.mask_vertex_alpha.y != 0.0);
+        if (mat.base_color.a * vertex_alpha < mat.emissive_cutoff.w) {
+            discard;
+        }
+    }
     // Lines and points do not model optical transmission.
     return vec4<f32>(col.rgb + mat.emissive_cutoff.xyz, select(col.a, 1.0, mat.emissive_cutoff.w != -1.0));
 }

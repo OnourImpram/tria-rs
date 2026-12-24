@@ -2318,6 +2318,20 @@ impl LineDepth {
     }
 }
 
+/// Explicit MASK coverage for an unstyled line or point. The raw primitive
+/// path has no texture sample; its authored coverage is tint times vertex alpha.
+#[derive(Clone, Copy)]
+struct RawMask {
+    factor: f32,
+    cutoff: f32,
+}
+
+impl RawMask {
+    fn rejects(self, vertex_alpha: f32) -> bool {
+        self.factor * vertex_alpha < self.cutoff
+    }
+}
+
 /// Perspective-correct RGBA at the existing screen-space DDA sample. The
 /// homogeneous cross-products stay finite in f64 for positive finite f32 W,
 /// even where a reciprocal would overflow or underflow in f32.
@@ -2363,10 +2377,21 @@ impl Band<'_> {
         }
         let m = &draw.material;
         let glow = m.emissive.map(|e| e * m.emissive_strength);
-        // What `fs_primitive` in `clustered_pbr_v5.wgsl` writes.
+        let mask = m.alpha_cutoff.map(|cutoff| RawMask {
+            factor: m.base_color[3],
+            cutoff,
+        });
+        // What `fs_primitive` in `clustered_pbr_v5.wgsl` writes. A MASK
+        // keeps authored vertex alpha until the per-sample cutoff decision.
         let paint = |color: [f32; 4]| {
             let [r, g, b, a] = std::array::from_fn(|k| color[k] * m.base_color[k]);
-            let alpha = if m.alpha_blended() { a } else { 1.0 };
+            let alpha = if mask.is_some() {
+                color[3]
+            } else if m.alpha_blended() {
+                a
+            } else {
+                1.0
+            };
             [r + glow[0], g + glow[1], b + glow[2], alpha]
         };
         match draw.mesh.topology() {
@@ -2382,7 +2407,7 @@ impl Band<'_> {
                     if let Some((mut ca, mut cb)) = clip_segment(a, b) {
                         ca.color = paint(ca.color);
                         cb.color = paint(cb.color);
-                        self.raster_line(ca, cb, LineDepth::Mesh);
+                        self.raster_line(ca, cb, LineDepth::Mesh, mask);
                     }
                 }
             }
@@ -2390,11 +2415,18 @@ impl Band<'_> {
                 for &idx in draw.mesh.indices() {
                     let c = corners[idx as usize];
                     if c.clip[3] > 0.0 && c.distances().iter().all(|&d| d >= 0.0) {
+                        let mut color = paint(c.color);
+                        if let Some(mask) = mask {
+                            if mask.rejects(color[3]) {
+                                continue;
+                            }
+                            color[3] = 1.0;
+                        }
                         self.plot_ndc(
                             c.clip[0] / c.clip[3],
                             c.clip[1] / c.clip[3],
                             c.clip[2] / c.clip[3],
-                            paint(c.color),
+                            color,
                             true,
                         );
                     }
@@ -2423,7 +2455,7 @@ impl Band<'_> {
                     } else {
                         LineDepth::DebugOverlay
                     };
-                    self.raster_line(ca, cb, depth);
+                    self.raster_line(ca, cb, depth, None);
                 }
             }
         }
@@ -2574,7 +2606,7 @@ impl Band<'_> {
         }
     }
 
-    fn raster_line(&mut self, a: Corner, b: Corner, depth: LineDepth) {
+    fn raster_line(&mut self, a: Corner, b: Corner, depth: LineDepth, mask: Option<RawMask>) {
         let (width, height) = (self.width as f32, self.height as f32);
         let ax = (a.clip[0] / a.clip[3] * 0.5 + 0.5) * width;
         let ay = (0.5 - a.clip[1] / a.clip[3] * 0.5) * height;
@@ -2599,9 +2631,22 @@ impl Band<'_> {
             if !depth.passes(pz, self.depth[idx]) {
                 continue;
             }
-            let Some(col) = line_color(a, b, t) else {
+            let Some(mut col) = line_color(a, b, t) else {
                 continue;
             };
+            if let Some(mask) = mask {
+                // Keep constant alpha exact even in the equal-W affine
+                // path, without changing R27 RGB or varying-alpha arithmetic.
+                let vertex_alpha = if a.color[3] == b.color[3] {
+                    a.color[3]
+                } else {
+                    col[3]
+                };
+                if mask.rejects(vertex_alpha) {
+                    continue;
+                }
+                col[3] = 1.0;
+            }
             let alpha = col[3].clamp(0.0, 1.0);
             let dst = self.hdr[idx];
             self.hdr[idx] = [

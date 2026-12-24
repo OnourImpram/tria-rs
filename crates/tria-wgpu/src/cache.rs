@@ -1580,6 +1580,16 @@ mod buffer_growth_tests {
     }
 
     #[test]
+    fn explicit_raw_mask_flag_preserves_material_storage_and_data_texture_layout() {
+        let mut record = PhysicalMaterialUniformV5::zeroed();
+        record.flags[3] = 1;
+        assert_eq!(size_of::<PhysicalMaterialUniformV5>(), 240);
+        let texels = pack_materials_texels(&[record]);
+        assert_eq!(texels.len(), 15);
+        assert_eq!(texels[6], [0., 0., 0., 1.]);
+    }
+
+    #[test]
     fn capacity_never_crosses_binding_limit_or_wraps() {
         assert_eq!(growth_capacity(40_000, 49_152, true).unwrap(), 49_152);
         assert_eq!(growth_capacity(49_152, 49_153, true).unwrap(), 49_152);

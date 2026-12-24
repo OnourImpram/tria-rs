@@ -66,3 +66,31 @@ cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --test r29_raw_m
 These native fixtures are prepared source only until the actual hosted
 baseline/fixed gates are executed. Existing R19/R25/R27 regressions and
 strict Clippy/fmt remain required.
+
+## Proposed source correction (not yet executed natively)
+
+The CPU's raw color path formerly forced alpha to one before the MASK decision.
+For explicit masks it now carries authored vertex alpha through the existing
+clipping and DDA color interpolation, evaluates tint × vertex alpha with the
+strict cutoff, and writes full opacity only for surviving samples. The exact
+constant endpoint proof also applies at equal clip W, without changing the
+existing raw line color interpolation, depth comparison, or diagnostic path.
+Points apply the same test before plotting.
+
+The GPU raw fragment shader uses the existing R19 constant vertex-alpha
+proof and the same factor × vertex comparison. Material flags.w was reserved
+and zero before this patch. The marker is set only on standard raw color
+records after the custom, styled, caster, and selection branches, so ordinary
+triangle/other material rows and their interning remain unchanged. Full GPU
+storage stays 240 bytes; downlevel packing stays 15 RGBA32F texels, with this
+boolean in texel 6 lane w. Existing shader composition retrieves the entire
+flags vector exactly in both full and forced downlevel modes. The explicit
+marker distinguishes MASK(0) from Opaque(0), including signed finite vertex
+colors accepted by the existing geometry API. The existing coverage and
+optical transmission sentinels (-1 and -2), texture sampling, and all other
+fragment entry points remain unchanged.
+
+No local compiler was used to validate this proposal. A fresh native CPU red
+and corrected gate, actual full and downlevel Vulkan gates, earlier alpha,
+transmission and perspective-line controls, strict Clippy, and formatting
+checks are still required before reporting the fix as verified.
