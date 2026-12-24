@@ -1,4 +1,4 @@
-//! Staged contact velocity response with a finite wide fallback.
+//! Staged contact velocity and position response with finite wide fallbacks.
 
 use tria_math::{Mat3, Vec3};
 
@@ -54,9 +54,165 @@ pub(crate) fn apply(
     true
 }
 
+/// Apply the existing positional correction to both contact bodies atomically.
+/// Effective inverse masses already include joint easing and sleeping/static
+/// zero weights. Keep the ordinary finite f32 operation order, including
+/// subnormal quotient rounding. If an intermediate or staged position is
+/// unrepresentable, form the represented inverse-mass ratios in f64 instead
+/// of the possibly overflowing depth / inverse-mass sum. Commit only when
+/// both resulting positions narrow to finite f32 coordinates.
+pub(crate) fn correct_positions(
+    bodies: &mut [RigidBody],
+    [a, b]: [usize; 2],
+    [ma, mb]: [f32; 2],
+    normal: Vec3,
+    depth: f32,
+) -> bool {
+    if !(ma.is_finite()
+        && ma >= 0.0
+        && mb.is_finite()
+        && mb >= 0.0
+        && normal.is_finite()
+        && depth.is_finite()
+        && depth >= 0.0)
+        || (ma == 0.0 && mb == 0.0)
+    {
+        return false;
+    }
+    let before = [bodies[a].position, bodies[b].position];
+    let finite = |v: &[Vec3; 2]| v.iter().all(|p| p.is_finite());
+    if !finite(&before) {
+        return false;
+    }
+
+    let sum = ma + mb;
+    let quotient = depth / sum;
+    let corr = normal * quotient;
+    let mut next = before;
+    if ma > 0.0 {
+        next[0] -= corr * ma;
+    }
+    if mb > 0.0 {
+        next[1] += corr * mb;
+    }
+    if !sum.is_finite() || !quotient.is_finite() || !corr.is_finite() || !finite(&next) {
+        let sum = f64::from(ma) + f64::from(mb);
+        let normal = Wide::from(normal);
+        let depth = f64::from(depth);
+        next = before;
+        if ma > 0.0 {
+            next[0] = (Wide::from(before[0]) - normal * (depth * (f64::from(ma) / sum))).narrow();
+        }
+        if mb > 0.0 {
+            next[1] = (Wide::from(before[1]) + normal * (depth * (f64::from(mb) / sum))).narrow();
+        }
+        if !finite(&next) {
+            return false;
+        }
+    }
+    let [pa, pb] = next;
+    bodies[a].position = pa;
+    bodies[b].position = pb;
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finite_position_correction_keeps_legacy_rounding_and_effective_zero_weights() {
+        let normal = Vec3::new(0.6, 0.8, 0.0);
+        let depth = 0.049_f32;
+        for masses in [
+            [1.0, 0.5],
+            [1.2499999e38, 1.2499999e38],
+            [0.0, 0.5],
+            [1.0, 0.0],
+        ] {
+            let mut bodies = [
+                RigidBody::dynamic_sphere(Vec3::new(0.03, -0.2, -0.0), 0.25, 1.0),
+                RigidBody::dynamic_sphere(Vec3::new(-0.07, 0.1, -0.0), 0.25, 2.0),
+            ];
+            bodies[0].is_sleeping = masses[0] == 0.0;
+            bodies[1].is_sleeping = masses[1] == 0.0;
+            let mut expected = bodies;
+            let corr = normal * (depth / (masses[0] + masses[1]));
+            if masses[0] > 0.0 {
+                expected[0].position -= corr * masses[0];
+            }
+            if masses[1] > 0.0 {
+                expected[1].position += corr * masses[1];
+            }
+            assert!(correct_positions(&mut bodies, [0, 1], masses, normal, depth));
+            assert_eq!(bodies, expected);
+            assert_eq!(
+                bodies.map(|b| b.position.to_array().map(f32::to_bits)),
+                expected.map(|b| b.position.to_array().map(f32::to_bits))
+            );
+        }
+    }
+
+    #[test]
+    fn wide_position_ratio_commits_both_finite_endpoints() {
+        // Synthetic effective weights test the stage arithmetic directly.
+        let mut bodies = [
+            RigidBody::dynamic_sphere(Vec3::ZERO, 0.25, 1.0),
+            RigidBody::dynamic_sphere(Vec3::X, 0.25, 1.0),
+        ];
+        assert!(correct_positions(
+            &mut bodies,
+            [0, 1],
+            [f32::MAX; 2],
+            Vec3::X,
+            0.5
+        ));
+        assert_eq!(bodies[0].position, -Vec3::X * 0.25);
+        assert_eq!(bodies[1].position, Vec3::X * 1.25);
+    }
+
+    #[test]
+    fn unrepresentable_position_update_leaves_both_endpoints_unchanged() {
+        // A synthetic pair, not a claim of admitted overlapping geometry:
+        // one proposed endpoint is finite, the other cannot narrow finitely.
+        // Neither endpoint may commit, in either solver pair order.
+        let initial = [
+            RigidBody::dynamic_sphere(Vec3::ZERO, 0.25, 1.0),
+            RigidBody::dynamic_sphere(Vec3::X * f32::MAX, 0.25, 1.0),
+        ];
+        for (ids, normal) in [([0, 1], Vec3::X), ([1, 0], -Vec3::X)] {
+            let mut bodies = initial;
+            assert!(!correct_positions(
+                &mut bodies,
+                ids,
+                [1.0; 2],
+                normal,
+                f32::MAX
+            ));
+            assert_eq!(bodies, initial);
+        }
+    }
+
+    #[test]
+    fn invalid_or_zero_effective_position_rows_do_not_commit() {
+        let initial = [
+            RigidBody::dynamic_sphere(Vec3::ZERO, 0.25, 1.0),
+            RigidBody::dynamic_sphere(Vec3::X, 0.25, 1.0),
+        ];
+        for (masses, normal, depth) in [
+            ([0.0, 0.0], Vec3::X, 0.5),
+            ([-1.0, 2.0], Vec3::X, 0.5),
+            ([f32::NAN, 1.0], Vec3::X, 0.5),
+            ([1.0, f32::INFINITY], Vec3::X, 0.5),
+            ([1.0, 1.0], Vec3::new(f32::NAN, 0.0, 0.0), 0.5),
+            ([1.0, 1.0], Vec3::X, f32::INFINITY),
+            ([1.0, 1.0], Vec3::X, -1.0),
+        ] {
+            let mut bodies = initial;
+            assert!(!correct_positions(&mut bodies, [0, 1], masses, normal, depth));
+            assert_eq!(bodies, initial);
+        }
+    }
 
     #[test]
     fn ordinary_response_never_uses_wide_fallback() {
