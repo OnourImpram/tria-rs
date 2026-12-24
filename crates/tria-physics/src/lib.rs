@@ -2996,6 +2996,154 @@ mod tests {
         }
     }
 
+    /// Synthetic post-narrowphase snapshot: exactly one driven component,
+    /// many disconnected mixed awake/dormant components, and an omitted
+    /// dormant edge in every component. This checks output cardinality and
+    /// exact graph membership; it does not instrument traversal work.
+    fn r31_disconnected_wake_fixture(
+        background: usize,
+        reverse: bool,
+    ) -> (PhysicsWorld, Vec<[BodyId; 5]>, Vec<ContactManifold>) {
+        let count = background + 1;
+        let mut w = PhysicsWorld::new(Vec3::ZERO);
+        let mut ids = vec![[BodyId(0); 5]; count];
+        for n in 0..count {
+            let group = if reverse { count - 1 - n } else { n };
+            let center = Vec3::new(0., (group % 32) as f32 * 4., (group / 32) as f32 * 4.);
+            for i in 0..5 {
+                let role = if reverse { 4 - i } else { i };
+                let mut body = RigidBody::dynamic_sphere(center + Vec3::X * (role as f32 * 0.395), 0.2, 1.);
+                body.is_sleeping = matches!(role, 1 | 2) || (group == 0 && role == 4);
+                body.sleep_timer = if body.is_sleeping { 0.5 } else { 0.125 };
+                ids[group][role] = w.add_body(body);
+            }
+        }
+        let mut present = Vec::new();
+        for group in &ids {
+            for i in [0, 2, 3] {
+                let (a, b) = (group[i].min(group[i + 1]), group[i].max(group[i + 1]));
+                let before = present.len();
+                collision::collide_pair(a, &w.bodies[a.0], b, &w.bodies[b.0], &w.meshes, &mut present);
+                assert_eq!(present.len(), before + 1);
+            }
+        }
+        present.sort_by_key(|c| (c.body_a, c.body_b));
+        assert_eq!(present.len(), count * 3);
+        let mut expected = present.clone();
+        // The only omitted pair reachable from the actual driven seed is B-C.
+        let (a, b) = (ids[0][1].min(ids[0][2]), ids[0][1].max(ids[0][2]));
+        collision::collide_pair(a, &w.bodies[a.0], b, &w.bodies[b.0], &w.meshes, &mut expected);
+        expected.sort_by_key(|c| (c.body_a, c.body_b));
+        assert_eq!(expected.len(), count * 3 + 1);
+        w.last_contacts = present;
+        for (i, body) in w.bodies.iter().enumerate() {
+            if let Some(bounds) = body.world_aabb() {
+                w.broadphase.insert(BodyId(i), bounds);
+            }
+        }
+        (w, ids, expected)
+    }
+
+    // Separate reference-index measurement through the public BoundsBvh
+    // callbacks. It measures these four explicit queries, not hidden work
+    // inside restore_woken_dynamic_contacts.
+    fn r31_reference_wake_index(
+        w: &PhysicsWorld,
+        ids: &[[BodyId; 5]],
+    ) -> (usize, usize, usize) {
+        let mut indexed = vec![ids[0][0], ids[0][1], ids[0][2], ids[0][4]];
+        for group in &ids[1..] {
+            indexed.extend([group[1], group[2]]);
+        }
+        indexed.sort_unstable();
+        let tree = BoundsBvh::new(indexed.iter().map(|id| {
+            (id.0, w.bodies[id.0].world_aabb().unwrap())
+        }));
+        let box_tests = std::cell::Cell::new(0);
+        let mut leaf_visits = 0;
+        for (role, mut expected) in [
+            (0, vec![ids[0][0], ids[0][1]]),
+            (1, vec![ids[0][0], ids[0][1], ids[0][2]]),
+            (2, vec![ids[0][1], ids[0][2]]),
+            (4, vec![ids[0][4]]),
+        ] {
+            let id = ids[0][role];
+            let bounds = w.bodies[id.0].world_aabb().unwrap();
+            let mut exact = Vec::new();
+            tree.search(
+                |node| {
+                    box_tests.set(box_tests.get() + 1);
+                    node.touches(bounds)
+                },
+                |other| {
+                    leaf_visits += 1;
+                    if w.bodies[other].world_aabb().unwrap().touches(bounds) {
+                        exact.push(BodyId(other));
+                    }
+                    true
+                },
+            );
+            expected.sort_unstable();
+            exact.sort_unstable();
+            assert_eq!(exact, expected);
+        }
+        (tree.node_count(), box_tests.get(), leaf_visits)
+    }
+
+    #[test]
+    fn one_driven_wake_component_ignores_disconnected_mixed_contact_groups() {
+        for (background, node_count) in [(0, 1), (16, 23), (128, 135), (512, 519)] {
+            for reverse in [false, true] {
+                let (mut w, ids, expected) = r31_disconnected_wake_fixture(background, reverse);
+                let index_work = r31_reference_wake_index(&w, &ids);
+                assert_eq!(index_work.0, node_count);
+                let mut driven = vec![false; w.bodies.len()];
+                driven[ids[0][0].0] = true;
+                let mut expected_bodies = w.bodies.clone();
+                let mut expected_wake = vec![ids[0][1], ids[0][2], ids[0][4]];
+                for &id in &expected_wake {
+                    expected_bodies[id.0].wake();
+                }
+                expected_wake.sort_unstable();
+
+                // Independent repeated calls on the exact in-memory snapshot.
+                let mut repeat = w.clone();
+                let mut awakened = Vec::new();
+                let mut awakened_repeat = Vec::new();
+                let (supported, labels) =
+                    w.restore_woken_dynamic_contacts(&mut awakened, &[], &driven, &[], &[]);
+                let (supported_repeat, labels_repeat) = repeat
+                    .restore_woken_dynamic_contacts(&mut awakened_repeat, &[], &driven, &[], &[]);
+                assert_eq!(awakened, awakened_repeat);
+                assert_eq!(labels, labels_repeat);
+                assert_eq!(supported, supported_repeat);
+                assert!(supported.is_empty());
+                awakened.sort_unstable();
+                assert_eq!(awakened, expected_wake);
+                assert_eq!(w.bodies, expected_bodies);
+                assert_eq!(repeat.bodies, expected_bodies);
+                assert_eq!(w.last_contacts, expected);
+                assert_eq!(repeat.last_contacts, expected);
+                let label = labels[ids[0][0].0];
+                assert_ne!(label, usize::MAX);
+                for id in ids[0] {
+                    assert_eq!(labels[id.0], label);
+                }
+                for group in &ids[1..] {
+                    for id in group {
+                        assert_eq!(labels[id.0], usize::MAX);
+                    }
+                }
+                assert_eq!(labels.iter().filter(|&&x| x != usize::MAX).count(), 5);
+                println!(
+                    "R31 synthetic background={background} reverse={reverse}: bodies={} present={} reached=5 woken=3 restored=1 reference_index={index_work:?}",
+                    w.bodies.len(),
+                    expected.len() - 1,
+                );
+            }
+        }
+    }
+
     #[test]
     fn dormant_contact_closure_matches_exhaustive_contact_component() {
         for reverse in [false, true] {
