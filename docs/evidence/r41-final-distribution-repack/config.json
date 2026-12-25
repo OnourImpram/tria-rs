@@ -1,0 +1,53 @@
+{
+  "schema": "tria-r41-final-distribution-audit-v1",
+  "ready": true,
+  "freshSource": "695afb75262afed5602b714bb01743a6a91108cf",
+  "freshTree": "5ba9ce3fabbf25716f429e272d101bc98dfa3422",
+  "final": "af0a66214dbf975bb8ef6104b16689741ac92ee1",
+  "tree": "d5354284229f1abd31f354b1ce154867319aee81",
+  "parent": "a05b431d3ae4bc9a5c58ea3c72a5acd7dc24bb2b",
+  "sourceRows": 4170,
+  "sourceDigest": "7100fd4a24298eba7aafe18957379273515d21d27b6475139ec6630bc78d9c47",
+  "checkoutManifestSha256": "9e0fdbc4cac127141b23061b27375c28d362f435156483033349b3161f24196d",
+  "checkoutBundleSha256": "8ac93d6157bbb54ae065ad8e106beca3bdeb5f6dd203f5434a50b10f12691083",
+  "checkoutProjectBytes": 64029333,
+  "rustCounters": [
+    371,
+    155823,
+    5770251
+  ],
+  "closures": {
+    "web": {
+      "count": 209,
+      "sha256": "fd757f9829a6578de341ef776e404570d5c8d54247a4f1d9b525b1858edc9d23"
+    },
+    "studio": {
+      "count": 189,
+      "sha256": "e6454188a665a46153a675f4247f76976c8af28bd0f8b6afe66c503099e37f64"
+    },
+    "crates": {
+      "count": 426,
+      "sha256": "1cf53c29d6e2d5b43e8f5ff6f1725a9aab178f403854c118ee5f4000844fcf35"
+    }
+  },
+  "stagePlan": {
+    "local": 33,
+    "external": 26,
+    "copies": 13,
+    "rewrites": 14,
+    "ordinary": 393,
+    "crateCount": 19,
+    "generated": 75
+  },
+  "generatedRowsSha256": "6cd1ae8813d9268f83e729dc06f7b923b2909f16d729887fd6b50ed0496cfdc7",
+  "bindingSha256": "7ff99990cafa9fd103bc46f4913acdeea53ab5b1ca57a5a6450cf8986d2c03ea",
+  "stampSha256": "1bb660226a46506c75877a8ee7be6bfe9c5f3022eb3ea5371971818cf7d87fb9",
+  "outerBytes": 29781444,
+  "outerSha256": "f903414ce37ae7c681d3e230beb2feb4d89740096c281605c57e4b4ddfc57630",
+  "artifact": 17826829033,
+  "run": 51730023082,
+  "job": 159916633220,
+  "scope": "Actual successful Linux graphics distribution producer for exact bound source; overall mandatory seven evaluated separately.",
+  "stagedManifestRowsSha256": "506735a2e01c1894df0f8637df4b4cde3adfa15691336b25fce25307fec64423",
+  "expectedNestedRowsSha256": "dbf30743d0fbf184897481145f9d32d87f14fe9d7abd54cd2bb79981aaf4ca39"
+}

@@ -1,0 +1,49 @@
+{
+  "scope": "Only two exact provenance reference blocks replaced; original fixtures/runners and all guard tests unchanged. Actual fresh archive lineage must be independently verified before these inputs.",
+  "reference": {
+    "commit": "af0a66214dbf975bb8ef6104b16689741ac92ee1",
+    "tree": "d5354284229f1abd31f354b1ce154867319aee81",
+    "source": "695afb75262afed5602b714bb01743a6a91108cf",
+    "sourceTree": "5ba9ce3fabbf25716f429e272d101bc98dfa3422",
+    "helper": "7a2d91c00746c7471f858328d9e3854d829cbd0f",
+    "run": 51727724871,
+    "job": 159909222473,
+    "artifact": 17825753237,
+    "archiveBytes": 5069148,
+    "archiveSha256": "6e1efb0207f045ab00dc81b7cf960f6eb3b86e449cab4440865c484fd578ae2d",
+    "archiveFiles": 286,
+    "npmBytes": 2439274,
+    "npmSha256": "28ff3e95dae176a87b40e0ea379578c0f7819e124e349387d5f5add4202688df",
+    "reportSha256": "c73738c23a81acae8880173042124b7ed87efc46c322561878939dfc312789f2",
+    "npmMembers": 65,
+    "unpackedBytes": 7562309,
+    "bindingSha256": "7ff99990cafa9fd103bc46f4913acdeea53ab5b1ca57a5a6450cf8986d2c03ea",
+    "bindingInputSha256": "fd757f9829a6578de341ef776e404570d5c8d54247a4f1d9b525b1858edc9d23",
+    "bindingInputs": 209,
+    "bindingOutputs": 11,
+    "cpuWasm": "000f197d02ae7aa6dcbbcdff5e72bb6efb65a7e86a60bdb76d4e2e4e130f8593",
+    "gpuWasm": "663c6f357941e0c1926aa22aaacc565d5979e1b37f829cd1e3b31532a1c86bc4",
+    "imagesBlob": "803f531ea56437e6e6b604cb38a171a016a78331",
+    "typesBlob": "41c3d523449b4045269c20967deb8effb67d952d"
+  },
+  "originalSha256": {
+    "package": "db89a0e379955e95ff041336df153ca0c398c6f2b857fa535ff3ada60f65c870",
+    "guard": "b3b1a8e1356462e4b001a2b381dffca34cf1ecc91ad76f750c3f2049f8a38880",
+    "fixture": "ed966e2ec0be9da476902fea34749c9c12aaa9c9ff67deba1d1f47c3cf1bd6a6",
+    "browser": "c9e617bb2667b3e36b49a17a6b38c63c662524d4af7aa72290eebcbfeebc8d47",
+    "types": "33a35e025be9125e6749627040083ddde34521644eae4123b1bc7424893bc1bf"
+  },
+  "adaptedSha256": {
+    "package": "ae650565d84b443682d91e2e3431169b6bd3880097b324b6d8a31222f4104ea3",
+    "guard": "ee1173e630f485bac28c6310ec32fbbb93cfb02c6ef076cb5bae787b05db1ee5"
+  },
+  "unchangedSha256": {
+    "fixture": "ed966e2ec0be9da476902fea34749c9c12aaa9c9ff67deba1d1f47c3cf1bd6a6",
+    "browser": "c9e617bb2667b3e36b49a17a6b38c63c662524d4af7aa72290eebcbfeebc8d47",
+    "types": "33a35e025be9125e6749627040083ddde34521644eae4123b1bc7424893bc1bf"
+  },
+  "exactInverse": {
+    "package": true,
+    "guard": true
+  }
+}
