@@ -33,6 +33,8 @@ function modelUrlBase(): string | undefined {
 /**
  * A loaded model. Its nodes are part of `engine.scene`, so move it with
  * `engine.scene.setPosition(model.root, ...)`.
+ * Once the engine is disposed, methods and playback accessors throw before
+ * accessing WASM. The cached root, clips and warnings remain readable.
  */
 export class Model {
   /** Node that everything of the file is below. */
@@ -55,12 +57,17 @@ export class Model {
 
   /** First node of the model with this name. */
   find(name: string): NodeId | undefined {
-    return this.#raw.find_nodes(name, this.root)[0];
+    assertEngineLive(this.#raw);
+    const root = this.root;
+    assertEngineLive(this.#raw);
+    return this.#raw.find_nodes(name, root)[0];
   }
 
   /** First still-live material with this name in the file; undefined if none remains. */
   material(name: string): MaterialId | undefined {
+    assertEngineLive(this.#raw);
     const index = this.#raw.model_material_names(this.#id).indexOf(name);
+    assertEngineLive(this.#raw);
     return index < 0 ? undefined : this.#raw.model_materials(this.#id)[index];
   }
 
@@ -71,6 +78,7 @@ export class Model {
    * invalid sample leaves the preceding animation and pose unchanged.
    */
   play(clip: string | number = 0, options: PlayOptions = {}): this {
+    assertEngineLive(this.#raw);
     checkOptions("play", options, PLAY_KEYS);
     const { loop = "repeat", speed = 1, time = 0, fade = 0 } = options;
     const index = typeof clip === "number" ? clip : this.clips.findIndex(({ name }) => name === clip);
@@ -81,25 +89,31 @@ export class Model {
     if (typeof loop !== "string") {
       throw new TypeError("`loop` must be repeat, once or pingpong");
     }
-    this.#raw.play_clip_at(this.#id, index, loop,
-      checkNumber("speed", speed), checkNumber("time", time), checkNumber("fade", fade));
+    const rate = checkNumber("speed", speed), at = checkNumber("time", time), transition = checkNumber("fade", fade);
+    assertEngineLive(this.#raw);
+    this.#raw.play_clip_at(this.#id, index, loop, rate, at, transition);
     return this;
   }
 
   /** Stops, and returns to the pose of the file over `fade` seconds. */
   stop(fade = 0): this {
-    this.#raw.stop_clips(this.#id, checkNumber("fade", fade));
+    assertEngineLive(this.#raw);
+    const duration = checkNumber("fade", fade);
+    assertEngineLive(this.#raw);
+    this.#raw.stop_clips(this.#id, duration);
     return this;
   }
 
   /** Clip that plays, or `null`. One that has reached its end still counts. */
   get playing(): ClipInfo | null {
+    assertEngineLive(this.#raw);
     const [index] = this.#raw.clip_state(this.#id);
     return index === undefined ? null : this.clips[index];
   }
 
   /** Playback clock in seconds (pingpong spans two clip durations), 0 without a playing clip. */
   get time(): number {
+    assertEngineLive(this.#raw);
     return this.#raw.clip_state(this.#id)[1] ?? 0;
   }
 
@@ -108,17 +122,24 @@ export class Model {
    * Throws when no clip plays or the sample is invalid; a rejection changes nothing.
    */
   set time(seconds: number) {
-    this.#raw.set_clip_state(this.#id, checkNumber("time", seconds), this.speed);
+    assertEngineLive(this.#raw);
+    const time = checkNumber("time", seconds), speed = this.speed;
+    assertEngineLive(this.#raw);
+    this.#raw.set_clip_state(this.#id, time, speed);
   }
 
   /** Speed of the clip that plays. 0 pauses it. */
   get speed(): number {
+    assertEngineLive(this.#raw);
     return this.#raw.clip_state(this.#id)[2] ?? 0;
   }
 
   /** Changes the speed. Throws when no clip plays. */
   set speed(factor: number) {
-    this.#raw.set_clip_state(this.#id, this.time, checkNumber("speed", factor));
+    assertEngineLive(this.#raw);
+    const time = this.time, speed = checkNumber("speed", factor);
+    assertEngineLive(this.#raw);
+    this.#raw.set_clip_state(this.#id, time, speed);
   }
 
   /**
@@ -127,7 +148,10 @@ export class Model {
    * deforms with skin joints owned by this model.
    */
   remove(): void {
-    this.#raw.remove_node(this.root);
+    assertEngineLive(this.#raw);
+    const root = this.root;
+    assertEngineLive(this.#raw);
+    this.#raw.remove_node(root);
   }
 }
 

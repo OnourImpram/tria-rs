@@ -82,6 +82,18 @@ aside{border:1px solid var(--line);border-radius:var(--radius);background:var(--
 #choices button .lbl{font-size:13px;line-height:1.3;font-weight:600;color:var(--text);white-space:normal;overflow-wrap:anywhere;width:100%}
 #choices button[aria-pressed=true]{border-color:var(--amber);background:#dca17b14;box-shadow:inset 3px 0 0 var(--amber)}
 #choices button[aria-pressed=true] .idx{color:var(--amber-hi)}
+/* Share only a built-in preset and an explicitly selected link startup mode. */
+#preset-share{margin-top:12px;padding-top:12px;border-top:1px solid var(--line-hi)}
+.preset-share-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.preset-share-controls label{display:grid;gap:4px;min-width:0;color:var(--muted);font-size:12px}
+#preset-share-startup,#preset-share-copy{min-height:44px;min-width:0;border-color:var(--dim);background:var(--panel);color:var(--text)}
+#preset-share-startup{width:100%;font-size:12px}
+#preset-share-copy{font-size:12px;font-weight:650;white-space:normal}
+#preset-share-copy:hover:not(:disabled),#preset-share-startup:hover:not(:disabled){background:var(--panel-hi)}
+#preset-share .preset-share-help,#preset-share-status{font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.45}
+#preset-share-status:empty{display:none}
+#preset-share-manual{width:100%;margin-top:8px;padding:9px;color:var(--text);background:var(--panel);border:1px solid var(--dim);border-radius:6px;font:12px/1.5 var(--mono);resize:vertical;overflow-wrap:anywhere}
+
 .card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:13px 12px;display:flex;flex-direction:column;gap:11px;min-width:0}
 .card-title{font:650 10.5px/1.4 var(--mono);letter-spacing:.065em;text-transform:uppercase;color:var(--amber-hi);display:flex;justify-content:space-between;align-items:center;gap:7px;flex-wrap:wrap;overflow-wrap:anywhere}
 .card-title>span+span{color:var(--muted);font-size:10px;font-weight:500;letter-spacing:0;text-transform:none}
@@ -245,6 +257,21 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
       <div class="kicker" id="no">SCENE 01 / 10</div>
       <h1 id="name">glTF PBR Gallery</h1>
       <p id="summary">Embedded gallery.glb with 5-map PBR textures, procedural IBL sky, 4-cascade CSM shadows, and HDR bloom.</p>
+      <section id="preset-share" aria-label="Share built-in preset" hidden>
+        <div class="preset-share-controls">
+          <label for="preset-share-startup">Link startup mode
+            <select id="preset-share-startup" aria-describedby="preset-share-help" disabled>
+              <option value="auto">Auto (GPU / CPU)</option>
+              <option value="cpu">CPU · Rust/WASM</option>
+              <option value="webgl2">WebGL2 first</option>
+            </select>
+          </label>
+          <button id="preset-share-copy" type="button" aria-describedby="preset-share-help" disabled>Copy preset link</button>
+        </div>
+        <p id="preset-share-help" class="preset-share-help">Opens the built-in preset defaults. Does not include camera, timeline, edits or local assets. Link startup mode does not change this renderer or guarantee a GPU.</p>
+        <p id="preset-share-status" role="status"></p>
+        <textarea id="preset-share-manual" aria-label="Exact preset link for manual copy" rows="2" readonly hidden></textarea>
+      </section>
     </div>
 
     <div class="tabs" role="tablist" aria-label="Studio panels">
@@ -472,6 +499,67 @@ let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lastNow = 0, fpsStart = 0, fpsFrames = 0, noticeTimer = null;
 const forcedCpu = location.hash === '#cpu';
 const forcedWebGl2 = location.hash === '#webgl2';
+// This independent selector is a link preference, not the active adapter.
+const shareStartup = $('preset-share-startup');
+const shareCopy = $('preset-share-copy');
+const shareStatus = $('preset-share-status');
+const shareManual = $('preset-share-manual');
+let shareEpoch = 0;
+shareStartup.value = forcedCpu ? 'cpu' : forcedWebGl2 ? 'webgl2' : 'auto';
+
+function presetShareUrl() {
+  if (!studio || !Number.isInteger(mode) || mode < 0 || mode >= 10) return null;
+  const url = new URL(location.href);
+  if (!['http:', 'https:'].includes(url.protocol) || !/\/studio(?:\/index\.html)?\/?$/.test(url.pathname)) return null;
+  if (!['auto', 'cpu', 'webgl2'].includes(shareStartup.value)) return null;
+  // Only the exact hosted Studio path and a known authored scene are shared.
+  // Never forward query fields, credentials, local assets or modified state.
+  url.username = '';
+  url.password = '';
+  url.pathname = url.pathname.replace(/\/index\.html$/, '/').replace(/\/studio$/, '/studio/');
+  url.search = '';
+  url.searchParams.set('scene', SCENES[mode][5]);
+  url.hash = shareStartup.value === 'auto' ? '' : shareStartup.value;
+  return url.href;
+}
+
+function clearPresetManual() {
+  shareManual.hidden = true;
+  shareManual.value = '';
+}
+
+function updatePresetShare() {
+  ++shareEpoch;
+  $('preset-share').hidden = false;
+  clearPresetManual();
+  const available = presetShareUrl() !== null;
+  shareStartup.disabled = shareCopy.disabled = !available;
+  shareStatus.textContent = available ? '' : mode === 10 ?
+    'Local assets are not shared. Choose a built-in preset.' :
+    'Preset links are available in the hosted Studio.';
+}
+
+shareStartup.onchange = updatePresetShare;
+shareCopy.onclick = async () => {
+  const url = presetShareUrl();
+  if (!url) return;
+  const epoch = ++shareEpoch;
+  clearPresetManual();
+  shareStatus.textContent = '';
+  try {
+    if (!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
+    await navigator.clipboard.writeText(url);
+    if (epoch === shareEpoch) shareStatus.textContent = 'Copied preset link.';
+  } catch {
+    if (epoch !== shareEpoch) return;
+    shareManual.value = url;
+    shareManual.hidden = false;
+    shareManual.focus();
+    shareManual.select();
+    shareStatus.textContent = 'Clipboard unavailable; exact preset link selected. Copy it manually.';
+  }
+};
+
 
 // Scene links select only the ten authored local showcase scenes. The two
 // original backend-only hash flags keep their exact startup semantics.
@@ -709,6 +797,7 @@ function syncSceneHeader(i) {
   $('name').textContent = SCENES[i][0];
   $('summary').textContent = SCENES[i][1];
   choiceButtons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+  updatePresetShare();
   // Apply scene-tailored defaults to inspector toggles
   const isSplat = i === 6;
   $('pp-bloom').checked = !isSplat;
