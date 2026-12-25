@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "classification": "inconclusive",
+  "classificationVerified": false,
+  "targetPass": false,
+  "error": "unsupported or unsafe screenshot encoding"
+}

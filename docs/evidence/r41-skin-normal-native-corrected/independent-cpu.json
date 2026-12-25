@@ -1,0 +1,581 @@
+{
+  "schema": "tria-r41-corrected-native-renderer-independent-v1",
+  "run": 51725360620,
+  "helper": "4f3f124821c8998c816ed80ce088a196384a6ec3",
+  "helper_tree": "f125cd803a38923fa284ae892f335b9209899803",
+  "source": "2dc9797f6ab28bcfef9e469e6612320314151ccf",
+  "source_tree": "b0c36a6fa728b1f1b294dea8580751c0fc8de442",
+  "actual_new_renders": 0,
+  "audit": {
+    "job": 159901596312,
+    "artifact": 17825166458,
+    "bytes": 29660,
+    "sha256": "338a8841082ebe6e5d5dba79cd403e8602232271e0112a7191799e9a66ef6544",
+    "members": 37,
+    "archive": "tria-r41-render-cpu-corrected.zip",
+    "manifest_entries": 36,
+    "all_member_hashes": {
+      "all-lib.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "all-lib.log": "eeabb511ccbaac5a74300d00af9e33556d645621b312d4220fd7fa1de2b72b67",
+      "backend.txt": "ec4da0371f9d54eb519310a617bb6c6e2d6438e9585182441749d7f42335214a",
+      "classification.json": "b8a3f241342ba094b0b7db1450f0e5277547295e4139c11c188ed947dd35338c",
+      "corrected-regression-guard.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "corrected-regression-guard.log": "cf44a1ed4c3b5349e65613468cbcd28c1d1c9d77b34c875c942e008f68d422a2",
+      "full-render-regression.json": "f1543a94057f79646fea983b0ab404c94486c0649e08934f381a424e490d71fc",
+      "helper-paths.txt": "f12a840aa5fee6e38c915e4c962cb02718645b8168fb365922ffbb9121d2652f",
+      "launch-head.txt": "6aff320ad461fa9839e1d1333ad9182a629aadddc3f1eb6f1d599f31d81189df",
+      "posed-picking-cpu.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "posed-picking-cpu.log": "1062eb1bf6d27d0856be087cd6176a670ce2c8bd6da2e9a32978a1727a08dd68",
+      "r15-skin-cpu.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "r15-skin-cpu.log": "2b1aa42b7a53e4fb0e6df885e40071e3543c1d2152dfce41965d5c9d903c4276",
+      "r23-mixed-pose-cpu.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "r23-mixed-pose-cpu.log": "b77bc4a8c7171b36985f957731c2055194095089f47a311e4003868c749a1d5e",
+      "r38-compat.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "r38-compat.log": "63d20cca807d4fcf751d6a4a6cbffb2b453521e401f6dab26e3e2920ef15da02",
+      "r40-classification.json": "65d11dd9799f94b6d0b3ac761b3a6249231b89104db6aadd399f7c4f302065fa",
+      "r40-order-guard.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "r40-order-guard.log": "c8e3c02627922c9619bdae87f73c747b0406ffbd4decd01f41bcf79a1fc137cb",
+      "r40-order.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "r40-order.log": "4c018a752b666d0aad7fd6654c01cb4c3a64d352d5c270a4c9748a89184894ab",
+      "r9-morph-cpu.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "r9-morph-cpu.log": "884cbdf2ca4f1b20be8693802c02ee6bab4f391519c7a0332b9f68b4ee241c53",
+      "renderer-guard.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "renderer-guard.log": "d0c4e5cc2a760a920069d08abcd50737f1e136967cf1538abf90d1545f67c9d3",
+      "renderer.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "renderer.log": "bd9d5a2dc70e9fb98549948ccec7ba1e7dea9a45d81851d2539c08c14166944d",
+      "source-paths.txt": "7fb52b0c3aeaf95ce73620621fa852af531955adcb861e522e273561c20085ba",
+      "source-pins.tsv": "58fa2d3243c5d1bbd4282079e696d4bb9c126744438f65edbe7a7abf89cfed13",
+      "source.txt": "de4cd6650d9120a5f0c503f38ac4477847b0a672c2664d644a84c33dc06abd75",
+      "strict-clippy.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "strict-clippy.log": "55866eaf0477fe627b8d979d9bdb6f8a04129ca67e48a90ba39679bee715fc49",
+      "strict-fmt.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "strict-fmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+    },
+    "source_pins": 109,
+    "actual_exits": 13,
+    "all_exits_zero": true,
+    "original_guard_replay_exact": true,
+    "retained_orthographic_guard_replay_exact": true,
+    "full_regression_guard_replay_exact": true,
+    "prior_R41_positive_rows_exact": 18,
+    "before_after_witness_rows_exact": 4,
+    "classification": {
+      "status": "confirmed_no_gap",
+      "cargo_exit": 0,
+      "mode": "CPU",
+      "test": "cpu_skinned_nonuniform_normals_match_baked_inverse_transpose",
+      "witnesses": 4,
+      "controls": 18,
+      "differing": 0,
+      "summary": [
+        "ok",
+        "1",
+        "0",
+        "0",
+        "0",
+        "1"
+      ],
+      "witness_rows": [
+        {
+          "key": [
+            "CPU",
+            "nonuniform_single",
+            "Normal"
+          ],
+          "coverage": 256,
+          "desired_diff": 0,
+          "legacy_diff": 256,
+          "separation": 256,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "actual": [
+            158,
+            128,
+            251,
+            255
+          ],
+          "desired": [
+            158,
+            128,
+            251,
+            255
+          ],
+          "legacy": [
+            251,
+            128,
+            158,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "nonuniform_single",
+            "Pbr"
+          ],
+          "coverage": 256,
+          "desired_diff": 0,
+          "legacy_diff": 256,
+          "separation": 256,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "actual": [
+            166,
+            166,
+            166,
+            255
+          ],
+          "desired": [
+            166,
+            166,
+            166,
+            255
+          ],
+          "legacy": [
+            91,
+            91,
+            91,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "nonuniform_blend",
+            "Normal"
+          ],
+          "coverage": 256,
+          "desired_diff": 0,
+          "legacy_diff": 256,
+          "separation": 256,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "actual": [
+            158,
+            128,
+            251,
+            255
+          ],
+          "desired": [
+            158,
+            128,
+            251,
+            255
+          ],
+          "legacy": [
+            251,
+            128,
+            158,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "nonuniform_blend",
+            "Pbr"
+          ],
+          "coverage": 256,
+          "desired_diff": 0,
+          "legacy_diff": 256,
+          "separation": 256,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "actual": [
+            166,
+            166,
+            166,
+            255
+          ],
+          "desired": [
+            166,
+            166,
+            166,
+            255
+          ],
+          "legacy": [
+            91,
+            91,
+            91,
+            255
+          ]
+        }
+      ],
+      "control_rows": [
+        {
+          "key": [
+            "CPU",
+            "identity",
+            "Normal"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            218,
+            128,
+            218,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "identity",
+            "Pbr"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            145,
+            145,
+            145,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "translation",
+            "Normal"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            218,
+            128,
+            218,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "translation",
+            "Pbr"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            145,
+            145,
+            145,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "uniform_scale",
+            "Normal"
+          ],
+          "coverage": 512,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            218,
+            128,
+            218,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "uniform_scale",
+            "Pbr"
+          ],
+          "coverage": 512,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            145,
+            145,
+            145,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "quarter_turn",
+            "Normal"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            128,
+            218,
+            218,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "quarter_turn",
+            "Pbr"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            145,
+            145,
+            145,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "translation_blend",
+            "Normal"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            218,
+            128,
+            218,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "translation_blend",
+            "Pbr"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            145,
+            145,
+            145,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "zero_weights",
+            "Normal"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            218,
+            128,
+            218,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "zero_weights",
+            "Pbr"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            145,
+            145,
+            145,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "tiny_weights",
+            "Normal"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            218,
+            128,
+            218,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "tiny_weights",
+            "Pbr"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            145,
+            145,
+            145,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "unpaired",
+            "Normal"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            218,
+            128,
+            218,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "unpaired",
+            "Pbr"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            145,
+            145,
+            145,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "unbound",
+            "Normal"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            218,
+            128,
+            218,
+            255
+          ]
+        },
+        {
+          "key": [
+            "CPU",
+            "unbound",
+            "Pbr"
+          ],
+          "coverage": 128,
+          "desired_diff": 0,
+          "depth": "exact",
+          "pick": "exact",
+          "worker": "exact",
+          "center": [
+            145,
+            145,
+            145,
+            255
+          ]
+        }
+      ],
+      "adapters": [],
+      "scope": "ordinary finite constant invertible positive-determinant blended joint normal transform; independent baked geometry and Normal/PBR images on each native backend; exact CPU depth, pixel pick and worker controls; actual software Vulkan GPU color only; no tangent, reflection, singular/projective/extreme, arbitrary varying-pose, physical GPU or performance claim"
+    },
+    "full_scope": {
+      "backend": "cpu",
+      "primary": {
+        "witnesses": 4,
+        "controls": 18,
+        "adapters": 0,
+        "status": "confirmed_no_gap"
+      },
+      "fullLib": [
+        [
+          "101",
+          "0",
+          "0",
+          "0",
+          "0"
+        ]
+      ],
+      "formerNames": 99,
+      "newNames": 101,
+      "newPrivateTests": [
+        "raster::tests::skinned_inverse_transpose_bounds_and_similarity_fallback",
+        "raster::tests::skinned_inverse_transpose_uses_active_source_affine_rows"
+      ],
+      "r38Compat": {
+        "controls": 9,
+        "adapters": 0,
+        "priorSemanticRowsByteEqual": true
+      },
+      "r40Orthographic": {
+        "witnesses": 6,
+        "controls": 16,
+        "adapters": 0,
+        "status": "confirmed_no_gap",
+        "priorOwnerRowsEqual": true
+      },
+      "oldSkinWeightControls": 10,
+      "posedPickingTests": 3,
+      "oldMixedPoseComparisons": 48,
+      "oldSmallMorphControls": 12,
+      "classification": "confirmed_all_exact_native_scope_pass",
+      "scope": "Actual native CPU and strict software Vulkan; original R41 and R40 owner guards, prior retained same-backend controls, no physical GPU, cross-run image byte or benchmark claim"
+    }
+  }
+}

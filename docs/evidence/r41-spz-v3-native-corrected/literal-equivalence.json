@@ -1,0 +1,67 @@
+{
+  "base": "2dc9797f6ab28bcfef9e469e6612320314151ccf",
+  "baseTree": "b0c36a6fa728b1f1b294dea8580751c0fc8de442",
+  "corrected": "87f1dda81389d229e918d66cf5da1478eabcdc6a",
+  "correctedTree": "bad418c76fca45cdcd6e3258a5f8fd7ab288298c",
+  "scope": "exact two emitted Clippy suggestions, f32 bits identical; no product code or test semantic change",
+  "rows": [
+    {
+      "path": "crates/tria-splats/tests/support/r41_spz_v3_decode_contract.rs",
+      "mode": "100644",
+      "old": {
+        "blob": "60f3d103dbccf20ec66a3dc0e65211e752920cc9",
+        "sha256": "da961cab3571b7fe03f869e19da1dfa485fa747e9712b593d8721ae0583ec33e",
+        "bytes": 10496
+      },
+      "new": {
+        "blob": "77c532486d8199009e2ac462868fa2dc7d81df16",
+        "sha256": "9d4605d9e1607e70625cb87b06ab99551f8dde812fac2d9f8e4e32df2da4a8cc",
+        "bytes": 10497
+      },
+      "literal": {
+        "old": "2047.999_8",
+        "new": "2_047.999_8",
+        "f32Bits": "0x44fffffe",
+        "exactF32": 2047.999755859375
+      },
+      "diff": [
+        "--- a/crates/tria-splats/tests/support/r41_spz_v3_decode_contract.rs",
+        "+++ b/crates/tria-splats/tests/support/r41_spz_v3_decode_contract.rs",
+        "@@ -93,3 +93,3 @@",
+        "         extrema.cloud().splats()[0].position,",
+        "-        Vec3::new(-2048., 2047.999_8, -1. / 4096.)",
+        "+        Vec3::new(-2048., 2_047.999_8, -1. / 4096.)",
+        "     );"
+      ]
+    },
+    {
+      "path": "crates/tria-splats/tests/support/r41_spz_v3.rs",
+      "mode": "100644",
+      "old": {
+        "blob": "2e05ecc67f03ef63ff2181c0a561e76a8123d391",
+        "sha256": "bca61eb9014e05c2c55ae7438e4e3e6a25197e5729f0914cf3815e018f134755",
+        "bytes": 9138
+      },
+      "new": {
+        "blob": "f64813598329546d905028893275cfacd14772f3",
+        "sha256": "97c0667ddcad53878a54d45da1bed09b08687b84819f1b57419981ae42fe6f98",
+        "bytes": 9137
+      },
+      "literal": {
+        "old": "0.122_150_625",
+        "new": "0.122_150_62",
+        "f32Bits": "0x3dfa2a1b",
+        "exactF32": 0.12215062230825424
+      },
+      "diff": [
+        "--- a/crates/tria-splats/tests/support/r41_spz_v3.rs",
+        "+++ b/crates/tria-splats/tests/support/r41_spz_v3.rs",
+        "@@ -219,3 +219,3 @@",
+        "     assert_eq!(cloud.sh_rest().unwrap(), &expected_rest(degree));",
+        "-    let red = 0.122_150_625;",
+        "+    let red = 0.122_150_62;",
+        "     let green = if degree == 3 { 0.093_294_084 } else { 0. };"
+      ]
+    }
+  ]
+}

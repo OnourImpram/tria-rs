@@ -1,0 +1,1177 @@
+{
+  "schema": 1,
+  "classification": "confirmed_guarded_red",
+  "classificationVerified": true,
+  "targetPass": false,
+  "contractQualification": "Advertised but previously absent additive geometry method; not a regression of a working SDK method. CPU only in both module entries.",
+  "originalExit": 1,
+  "tapSummary": {
+    "tests": 4,
+    "suites": 0,
+    "pass": 2,
+    "fail": 2,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "actualPositiveTests": 2,
+  "actualTargetTests": 2,
+  "fullRgbaBuffers": 10,
+  "witnesses": [
+    {
+      "entry": "base",
+      "case": "manual",
+      "manual": {
+        "node": 0,
+        "before": {
+          "scene": "14f63862859d327b3996cc43016a86884f15fdfbd3f6ae53c64afe505a6af6e5",
+          "telemetry": "b7cb4102a67eced2beafa1d49cfc6dbfa4ed4231af2aca19065bddf486df4ec1",
+          "frame": 0,
+          "nodes": [
+            0
+          ]
+        },
+        "after": {
+          "scene": "14f63862859d327b3996cc43016a86884f15fdfbd3f6ae53c64afe505a6af6e5",
+          "telemetry": "ab2b69201a3f024fa28ffbafc0de386026d1490e09e4bc3d7384030e9d42edbb",
+          "frame": 1,
+          "nodes": [
+            0
+          ]
+        },
+        "picks": [
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          null,
+          null
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "red": 448,
+        "black": 3648,
+        "bytes": 16384,
+        "sha256": "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd"
+      },
+      "diagonal": {
+        "node": 0,
+        "before": {
+          "scene": "03e65c8739fb01383374ec7b20c7991e90b513cf78ebcb9c53d8281efb45f022",
+          "telemetry": "b7cb4102a67eced2beafa1d49cfc6dbfa4ed4231af2aca19065bddf486df4ec1",
+          "frame": 0,
+          "nodes": [
+            0
+          ]
+        },
+        "after": {
+          "scene": "03e65c8739fb01383374ec7b20c7991e90b513cf78ebcb9c53d8281efb45f022",
+          "telemetry": "ab2b69201a3f024fa28ffbafc0de386026d1490e09e4bc3d7384030e9d42edbb",
+          "frame": 1,
+          "nodes": [
+            0
+          ]
+        },
+        "picks": [
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          null
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "red": 561,
+        "black": 3535,
+        "bytes": 16384,
+        "sha256": "2163c7f195ad5354f966b275d426eb6c28e6f45f76e763f774662068cc19da72"
+      },
+      "filled": {
+        "node": 0,
+        "before": {
+          "scene": "21a5ffe8fb2a9dd8194b2fc7ac756fa614ac9d2aaf5932d868aa880f18007a45",
+          "telemetry": "b7cb4102a67eced2beafa1d49cfc6dbfa4ed4231af2aca19065bddf486df4ec1",
+          "frame": 0,
+          "nodes": [
+            0
+          ]
+        },
+        "after": {
+          "scene": "21a5ffe8fb2a9dd8194b2fc7ac756fa614ac9d2aaf5932d868aa880f18007a45",
+          "telemetry": "00d9f5a8718ca5a504ba874161a6174bdb1a1d0aa5b13fed34a57702b9b20882",
+          "frame": 1,
+          "nodes": [
+            0
+          ]
+        },
+        "picks": [
+          {
+            "nodeId": 0,
+            "kind": "triangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "triangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "triangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "triangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "triangle"
+          },
+          null
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "red": 784,
+        "black": 3312,
+        "bytes": 16384,
+        "sha256": "2bd565009aecaf1427cf44cceb9fc5ee23450ccf248cc708182657302043e60e"
+      },
+      "screen": {
+        "x": 32,
+        "y": 45.856407165527344,
+        "depth": 0.9759759902954102,
+        "visible": true
+      },
+      "infos": [
+        {
+          "vertices": 8,
+          "indices": 8,
+          "bounds": {
+            "min": [
+              -1,
+              -1,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              2,
+              2,
+              0
+            ]
+          }
+        },
+        {
+          "vertices": 10,
+          "indices": 10,
+          "bounds": {
+            "min": [
+              -1,
+              -1,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              2,
+              2,
+              0
+            ]
+          }
+        },
+        {
+          "vertices": 4,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -1,
+              -1,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              2,
+              2,
+              0
+            ]
+          }
+        }
+      ],
+      "occupied": {
+        "name": "Error",
+        "message": "geometry 0 is still used by 1 node, so remove or change those first"
+      },
+      "retired": {
+        "name": "Error",
+        "message": "`geometryId` is 0, but this engine has no such object. It was removed, or the id belongs to another engine or an earlier scene"
+      },
+      "ids": [
+        0,
+        1
+      ]
+    },
+    {
+      "entry": "base",
+      "case": "target",
+      "method": "undefined",
+      "source": 1,
+      "sourceNode": 1,
+      "sourceInfo": {
+        "vertices": 4,
+        "indices": 6,
+        "bounds": {
+          "min": [
+            -1,
+            -1,
+            0
+          ],
+          "max": [
+            1,
+            1,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            2,
+            2,
+            0
+          ]
+        }
+      },
+      "sourceWorld": {
+        "min": [
+          19,
+          -1,
+          0
+        ],
+        "max": [
+          21,
+          1,
+          0
+        ],
+        "center": [
+          20,
+          0,
+          0
+        ],
+        "size": [
+          2,
+          2,
+          0
+        ]
+      },
+      "before": {
+        "node": 0,
+        "before": {
+          "scene": "5897ba7e9fb2297c07e20927bcb9852ee2ec02b00a39e51a7ab6cf267193b7db",
+          "telemetry": "a5aeb9650d4d1a0b7101047028c92bd8664bb78d8ddcca9d3168b6a458b157a7",
+          "frame": 0,
+          "nodes": [
+            0,
+            1
+          ]
+        },
+        "after": {
+          "scene": "5897ba7e9fb2297c07e20927bcb9852ee2ec02b00a39e51a7ab6cf267193b7db",
+          "telemetry": "1f554400af60b8b053adcaa77338d77771756835098922c018f7913959fc4c21",
+          "frame": 1,
+          "nodes": [
+            0,
+            1
+          ]
+        },
+        "picks": [
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          null,
+          null
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "red": 448,
+        "black": 3648,
+        "bytes": 16384,
+        "sha256": "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd"
+      },
+      "after": {
+        "node": 0,
+        "before": {
+          "scene": "5897ba7e9fb2297c07e20927bcb9852ee2ec02b00a39e51a7ab6cf267193b7db",
+          "telemetry": "1f554400af60b8b053adcaa77338d77771756835098922c018f7913959fc4c21",
+          "frame": 1,
+          "nodes": [
+            0,
+            1
+          ]
+        },
+        "after": {
+          "scene": "5897ba7e9fb2297c07e20927bcb9852ee2ec02b00a39e51a7ab6cf267193b7db",
+          "telemetry": "c391606ae6829f42c90176eff2e75d0427f1b9f1cc1197dd2726205b4d55cbf4",
+          "frame": 2,
+          "nodes": [
+            0,
+            1
+          ]
+        },
+        "picks": [
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          null,
+          null
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "red": 448,
+        "black": 3648,
+        "bytes": 16384,
+        "sha256": "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd"
+      },
+      "error": {
+        "name": "TypeError",
+        "message": "g.edges is not a function"
+      },
+      "next": 2
+    },
+    {
+      "entry": "asset-module",
+      "case": "manual",
+      "manual": {
+        "node": 0,
+        "before": {
+          "scene": "14f63862859d327b3996cc43016a86884f15fdfbd3f6ae53c64afe505a6af6e5",
+          "telemetry": "b7cb4102a67eced2beafa1d49cfc6dbfa4ed4231af2aca19065bddf486df4ec1",
+          "frame": 0,
+          "nodes": [
+            0
+          ]
+        },
+        "after": {
+          "scene": "14f63862859d327b3996cc43016a86884f15fdfbd3f6ae53c64afe505a6af6e5",
+          "telemetry": "ab2b69201a3f024fa28ffbafc0de386026d1490e09e4bc3d7384030e9d42edbb",
+          "frame": 1,
+          "nodes": [
+            0
+          ]
+        },
+        "picks": [
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          null,
+          null
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "red": 448,
+        "black": 3648,
+        "bytes": 16384,
+        "sha256": "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd"
+      },
+      "diagonal": {
+        "node": 0,
+        "before": {
+          "scene": "03e65c8739fb01383374ec7b20c7991e90b513cf78ebcb9c53d8281efb45f022",
+          "telemetry": "b7cb4102a67eced2beafa1d49cfc6dbfa4ed4231af2aca19065bddf486df4ec1",
+          "frame": 0,
+          "nodes": [
+            0
+          ]
+        },
+        "after": {
+          "scene": "03e65c8739fb01383374ec7b20c7991e90b513cf78ebcb9c53d8281efb45f022",
+          "telemetry": "ab2b69201a3f024fa28ffbafc0de386026d1490e09e4bc3d7384030e9d42edbb",
+          "frame": 1,
+          "nodes": [
+            0
+          ]
+        },
+        "picks": [
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          null
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "red": 561,
+        "black": 3535,
+        "bytes": 16384,
+        "sha256": "2163c7f195ad5354f966b275d426eb6c28e6f45f76e763f774662068cc19da72"
+      },
+      "filled": {
+        "node": 0,
+        "before": {
+          "scene": "21a5ffe8fb2a9dd8194b2fc7ac756fa614ac9d2aaf5932d868aa880f18007a45",
+          "telemetry": "b7cb4102a67eced2beafa1d49cfc6dbfa4ed4231af2aca19065bddf486df4ec1",
+          "frame": 0,
+          "nodes": [
+            0
+          ]
+        },
+        "after": {
+          "scene": "21a5ffe8fb2a9dd8194b2fc7ac756fa614ac9d2aaf5932d868aa880f18007a45",
+          "telemetry": "00d9f5a8718ca5a504ba874161a6174bdb1a1d0aa5b13fed34a57702b9b20882",
+          "frame": 1,
+          "nodes": [
+            0
+          ]
+        },
+        "picks": [
+          {
+            "nodeId": 0,
+            "kind": "triangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "triangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "triangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "triangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "triangle"
+          },
+          null
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "red": 784,
+        "black": 3312,
+        "bytes": 16384,
+        "sha256": "2bd565009aecaf1427cf44cceb9fc5ee23450ccf248cc708182657302043e60e"
+      },
+      "screen": {
+        "x": 32,
+        "y": 45.856407165527344,
+        "depth": 0.9759759902954102,
+        "visible": true
+      },
+      "infos": [
+        {
+          "vertices": 8,
+          "indices": 8,
+          "bounds": {
+            "min": [
+              -1,
+              -1,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              2,
+              2,
+              0
+            ]
+          }
+        },
+        {
+          "vertices": 10,
+          "indices": 10,
+          "bounds": {
+            "min": [
+              -1,
+              -1,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              2,
+              2,
+              0
+            ]
+          }
+        },
+        {
+          "vertices": 4,
+          "indices": 6,
+          "bounds": {
+            "min": [
+              -1,
+              -1,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ],
+            "center": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              2,
+              2,
+              0
+            ]
+          }
+        }
+      ],
+      "occupied": {
+        "name": "Error",
+        "message": "geometry 0 is still used by 1 node, so remove or change those first"
+      },
+      "retired": {
+        "name": "Error",
+        "message": "`geometryId` is 0, but this engine has no such object. It was removed, or the id belongs to another engine or an earlier scene"
+      },
+      "ids": [
+        0,
+        1
+      ]
+    },
+    {
+      "entry": "asset-module",
+      "case": "target",
+      "method": "undefined",
+      "source": 1,
+      "sourceNode": 1,
+      "sourceInfo": {
+        "vertices": 4,
+        "indices": 6,
+        "bounds": {
+          "min": [
+            -1,
+            -1,
+            0
+          ],
+          "max": [
+            1,
+            1,
+            0
+          ],
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            2,
+            2,
+            0
+          ]
+        }
+      },
+      "sourceWorld": {
+        "min": [
+          19,
+          -1,
+          0
+        ],
+        "max": [
+          21,
+          1,
+          0
+        ],
+        "center": [
+          20,
+          0,
+          0
+        ],
+        "size": [
+          2,
+          2,
+          0
+        ]
+      },
+      "before": {
+        "node": 0,
+        "before": {
+          "scene": "5897ba7e9fb2297c07e20927bcb9852ee2ec02b00a39e51a7ab6cf267193b7db",
+          "telemetry": "a5aeb9650d4d1a0b7101047028c92bd8664bb78d8ddcca9d3168b6a458b157a7",
+          "frame": 0,
+          "nodes": [
+            0,
+            1
+          ]
+        },
+        "after": {
+          "scene": "5897ba7e9fb2297c07e20927bcb9852ee2ec02b00a39e51a7ab6cf267193b7db",
+          "telemetry": "1f554400af60b8b053adcaa77338d77771756835098922c018f7913959fc4c21",
+          "frame": 1,
+          "nodes": [
+            0,
+            1
+          ]
+        },
+        "picks": [
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          null,
+          null
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "red": 448,
+        "black": 3648,
+        "bytes": 16384,
+        "sha256": "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd"
+      },
+      "after": {
+        "node": 0,
+        "before": {
+          "scene": "5897ba7e9fb2297c07e20927bcb9852ee2ec02b00a39e51a7ab6cf267193b7db",
+          "telemetry": "1f554400af60b8b053adcaa77338d77771756835098922c018f7913959fc4c21",
+          "frame": 1,
+          "nodes": [
+            0,
+            1
+          ]
+        },
+        "after": {
+          "scene": "5897ba7e9fb2297c07e20927bcb9852ee2ec02b00a39e51a7ab6cf267193b7db",
+          "telemetry": "c391606ae6829f42c90176eff2e75d0427f1b9f1cc1197dd2726205b4d55cbf4",
+          "frame": 2,
+          "nodes": [
+            0,
+            1
+          ]
+        },
+        "picks": [
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          {
+            "nodeId": 0,
+            "kind": "flatTriangle"
+          },
+          null,
+          null
+        ],
+        "samples": [
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            255,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "red": 448,
+        "black": 3648,
+        "bytes": 16384,
+        "sha256": "18e07fb0e3449214a8aeeeb38ad762a128e21ca66fb358484517d9fc171af6cd"
+      },
+      "error": {
+        "name": "TypeError",
+        "message": "g.edges is not a function"
+      },
+      "next": 2
+    }
+  ],
+  "logSha256": "65e852f0a9cff39f3ba9680bf825123543c6ac3cd6eb11946aedeac2f1dfcb82"
+}

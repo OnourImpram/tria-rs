@@ -1,0 +1,11 @@
+{
+  "run": 51723206495,
+  "job": 159894575491,
+  "head": "178e529d4c2c0c54bf96f45570141888c5baa51e",
+  "attempt": 1,
+  "conclusion": "failure",
+  "artifact": 17824425773,
+  "artifactName": "tria-r41-joint-browser-baselines",
+  "bytes": 193647,
+  "sha256": "720237056c11c6f95ba1909a61e2ce983e70cb25cd8b1f468879c0e2e690e5e6"
+}

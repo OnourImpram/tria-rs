@@ -1,0 +1,248 @@
+{
+  "schema": 1,
+  "classification": "confirmed_guarded_red",
+  "classificationVerified": true,
+  "targetPass": false,
+  "scope": "Installed public TypeScript declarations only, no application execution.",
+  "node": "v24.22.3",
+  "compiler": "Version 6.0.2",
+  "cases": [
+    {
+      "mode": "bundler",
+      "kind": "existing",
+      "exit": 0,
+      "diagnostics": [],
+      "resolutions": [
+        [
+          "@tria-rs/web",
+          "dist/index.d.ts"
+        ],
+        [
+          "@tria-rs/web/gpu",
+          "dist/gpu.d.ts"
+        ]
+      ],
+      "sourceSha256": "6f8ab349bb5daff3100fc81461399362c0e2c2541851b1ed8af63a2249ffbb3f",
+      "configSha256": "34372f88efafea3e41b573c89f2e31ab1cd504d4c7bd2ce6fd36e0b7d84a13d5",
+      "stdoutSha256": "3b83fa91e89a06267a3bf889a17e39ae23045c97001465c9c2acf26b4d0b3218",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "bundler",
+      "kind": "target",
+      "exit": 2,
+      "diagnostics": [
+        [
+          "r41-edges-target.ts",
+          5,
+          38,
+          2339,
+          "Property 'edges' does not exist on type 'Geometries'."
+        ],
+        [
+          "r41-edges-target.ts",
+          6,
+          38,
+          2339,
+          "Property 'edges' does not exist on type 'Geometries'."
+        ],
+        [
+          "r41-edges-target.ts",
+          7,
+          40,
+          2339,
+          "Property 'edges' does not exist on type 'Geometries'."
+        ],
+        [
+          "r41-edges-target.ts",
+          8,
+          40,
+          2339,
+          "Property 'edges' does not exist on type 'Geometries'."
+        ]
+      ],
+      "resolutions": [
+        [
+          "@tria-rs/web",
+          "dist/index.d.ts"
+        ],
+        [
+          "@tria-rs/web/gpu",
+          "dist/gpu.d.ts"
+        ]
+      ],
+      "sourceSha256": "dd8d035133017770ed7b71a035131d7b13852f4f774ca1b478812a1d49c14c9d",
+      "configSha256": "338640531f75826291c0f3fc74b14c8adb6230a738bac3ff1a849b0160a69841",
+      "stdoutSha256": "9155c0a415d5cf4989fa7a9c80cdd6227bcd9b165b103ec18f80225b43eb168f",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "bundler",
+      "kind": "invalid",
+      "exit": 2,
+      "diagnostics": [
+        [
+          "r41-edges-invalid.ts",
+          5,
+          21,
+          2345,
+          "Argument of type 'string' is not assignable to parameter of type 'number'."
+        ],
+        [
+          "r41-edges-invalid.ts",
+          6,
+          16,
+          2339,
+          "Property 'edges' does not exist on type 'Geometries'."
+        ],
+        [
+          "r41-edges-invalid.ts",
+          7,
+          23,
+          2345,
+          "Argument of type 'string' is not assignable to parameter of type 'number'."
+        ],
+        [
+          "r41-edges-invalid.ts",
+          8,
+          18,
+          2339,
+          "Property 'edges' does not exist on type 'Geometries'."
+        ]
+      ],
+      "resolutions": [
+        [
+          "@tria-rs/web",
+          "dist/index.d.ts"
+        ],
+        [
+          "@tria-rs/web/gpu",
+          "dist/gpu.d.ts"
+        ]
+      ],
+      "sourceSha256": "5964350fdf62f885726fb09aa9883bebd1492f005018e38b947d10313459011a",
+      "configSha256": "462b59d1fc1041b32c98b0f424357c00a3df46f83e36709895cae32c479819f7",
+      "stdoutSha256": "40d6e45b721dee0a7435725b9d80082d313699d2635de3588de77d51e6786567",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "nodenext",
+      "kind": "existing",
+      "exit": 0,
+      "diagnostics": [],
+      "resolutions": [
+        [
+          "@tria-rs/web",
+          "dist/index.d.ts"
+        ],
+        [
+          "@tria-rs/web/gpu",
+          "dist/gpu.d.ts"
+        ]
+      ],
+      "sourceSha256": "6f8ab349bb5daff3100fc81461399362c0e2c2541851b1ed8af63a2249ffbb3f",
+      "configSha256": "14aa4cfed25a2d6b8b832bdfbc370c474f0cada506aa8a4cc5d1a40ac70d25fd",
+      "stdoutSha256": "ae1004dc7714841f14097b6981a1a35c96ecc145f3298dba7df7b1854f2dbf07",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "nodenext",
+      "kind": "target",
+      "exit": 2,
+      "diagnostics": [
+        [
+          "r41-edges-target.ts",
+          5,
+          38,
+          2339,
+          "Property 'edges' does not exist on type 'Geometries'."
+        ],
+        [
+          "r41-edges-target.ts",
+          6,
+          38,
+          2339,
+          "Property 'edges' does not exist on type 'Geometries'."
+        ],
+        [
+          "r41-edges-target.ts",
+          7,
+          40,
+          2339,
+          "Property 'edges' does not exist on type 'Geometries'."
+        ],
+        [
+          "r41-edges-target.ts",
+          8,
+          40,
+          2339,
+          "Property 'edges' does not exist on type 'Geometries'."
+        ]
+      ],
+      "resolutions": [
+        [
+          "@tria-rs/web",
+          "dist/index.d.ts"
+        ],
+        [
+          "@tria-rs/web/gpu",
+          "dist/gpu.d.ts"
+        ]
+      ],
+      "sourceSha256": "dd8d035133017770ed7b71a035131d7b13852f4f774ca1b478812a1d49c14c9d",
+      "configSha256": "0d7e27a599770bf56031248e83a239d46abf10a94976283fa2d0e80e65c96e92",
+      "stdoutSha256": "8c146d4677b92e427b4f2f7cb92418a4809923b6789a3a83c7493c731995235c",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "mode": "nodenext",
+      "kind": "invalid",
+      "exit": 2,
+      "diagnostics": [
+        [
+          "r41-edges-invalid.ts",
+          5,
+          21,
+          2345,
+          "Argument of type 'string' is not assignable to parameter of type 'number'."
+        ],
+        [
+          "r41-edges-invalid.ts",
+          6,
+          16,
+          2339,
+          "Property 'edges' does not exist on type 'Geometries'."
+        ],
+        [
+          "r41-edges-invalid.ts",
+          7,
+          23,
+          2345,
+          "Argument of type 'string' is not assignable to parameter of type 'number'."
+        ],
+        [
+          "r41-edges-invalid.ts",
+          8,
+          18,
+          2339,
+          "Property 'edges' does not exist on type 'Geometries'."
+        ]
+      ],
+      "resolutions": [
+        [
+          "@tria-rs/web",
+          "dist/index.d.ts"
+        ],
+        [
+          "@tria-rs/web/gpu",
+          "dist/gpu.d.ts"
+        ]
+      ],
+      "sourceSha256": "5964350fdf62f885726fb09aa9883bebd1492f005018e38b947d10313459011a",
+      "configSha256": "7c92851e2813bea01be0370af94513617c17b4b30309258374d15aabd05a7490",
+      "stdoutSha256": "404e16ae82e22f2dd1f188a60743f1a8279723c6d67f07e1323e6de1f3561e59",
+      "stderrSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "originalExit": 1
+}

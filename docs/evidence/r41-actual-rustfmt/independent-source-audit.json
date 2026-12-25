@@ -1,0 +1,235 @@
+{
+  "artifactId": 17824537766,
+  "runId": 51724440863,
+  "jobId": 159898605891,
+  "zipBytes": 142699,
+  "zipSha256": "b4581c668c44aa85bdc477a8c5c5d9c32d1c53f8028f849bcbd8d8791ca4c7a1",
+  "entries": 46,
+  "manifestRows": 45,
+  "manifestSha256": "12f5ea371c1fe5b549a435c13eaa7b8e2b7d45d75130e0b34790d2fbc66a0001",
+  "formatMapSha256": "e597e36004f7890a7b5aa8ad23b5460b5175146cb38735304871613ba5929693",
+  "patchSha256": "48bb363cff08af5e46d5cdcd3ec8dd5d6b67a5e6da4358b1d165d478f5c6e396",
+  "source": "8d1af5a79f22e92f10ebe6fecfdce8916e2e9a0a",
+  "tree": "847ab72cd12eedfc8caaffd7bc1030c7a1de2fb4",
+  "exits": {
+    "core": {
+      "before": 1,
+      "format": 0,
+      "after": 0
+    },
+    "tria-wgpu": {
+      "before": 1,
+      "format": 0,
+      "after": 0
+    },
+    "tria-wasm": {
+      "before": 1,
+      "format": 0,
+      "after": 0
+    },
+    "studio": {
+      "before": 1,
+      "format": 0,
+      "after": 0
+    },
+    "showcase-game": {
+      "before": 1,
+      "format": 0,
+      "after": 0
+    }
+  },
+  "rows": [
+    {
+      "path": "crates/tria-physics/src/contact_impulse.rs",
+      "mode": "100644",
+      "oldBlob": "bfa0f15ae463f2d24a295fe766a6f7b888e87056",
+      "oldSha256": "e2c6faf4ab5d478823efe9833e2f8140bffcb8ceeca6dfe45225cb26f95f4200",
+      "oldBytes": 18876,
+      "newBlob": "bc148727cde0f230964b667e1c9c2d21fc543e20",
+      "newSha256": "501a5f30544d179353a24d0c6a825cf8b59b27910b00053279b8e4ebe6e274d6",
+      "newBytes": 18875,
+      "exactPatchReverse": true,
+      "exactPatchReapply": true,
+      "onlyReviewedLayoutClosureAndOptionalTrailingComma": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 0
+    },
+    {
+      "path": "crates/tria-physics/src/lib.rs",
+      "mode": "100644",
+      "oldBlob": "a3daf33dc0edc6191e4cdd62ed033331035e6e4f",
+      "oldSha256": "c961ef397dfcad9d696528e981d391865935d187dff9e70049c0a93f669968a5",
+      "oldBytes": 169914,
+      "newBlob": "5dbe78b03b83a31e01149d9c0eec5f102574a5b9",
+      "newSha256": "7c0c3cabf5579d8edaba1ac19ee7d8c2b39da65481283a44610c2a788cb4376c",
+      "newBytes": 169924,
+      "exactPatchReverse": true,
+      "exactPatchReapply": true,
+      "onlyReviewedLayoutClosureAndOptionalTrailingComma": true,
+      "closureBracesRemoved": 1,
+      "optionalTrailingCommaNet": 0
+    },
+    {
+      "path": "crates/tria-physics/tests/r41_box_plane_position_overshoot.rs",
+      "mode": "100644",
+      "oldBlob": "87b52e569427ea413e1f1e174db57a630f67b05f",
+      "oldSha256": "55be63987a7b0deb7a78eaf4da218467933bf1e6071e76162802140ad7067933",
+      "oldBytes": 12049,
+      "newBlob": "ace05def4ee624348edeb63be1b5983187e32c76",
+      "newSha256": "522c5476f2c270038570b846f9c1ca0c0cc47c5b17c2cc18efe7b59b523a8a3e",
+      "newBytes": 12079,
+      "exactPatchReverse": true,
+      "exactPatchReapply": true,
+      "onlyReviewedLayoutClosureAndOptionalTrailingComma": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 0
+    },
+    {
+      "path": "crates/tria-render/src/raster.rs",
+      "mode": "100644",
+      "oldBlob": "ec90dd93c5f3cebbb89a0b631e333d1096629092",
+      "oldSha256": "5680fbe6ac429e45f168deffc35f9335ed285e2f6b2dde44540b2f202b0e39c9",
+      "oldBytes": 163990,
+      "newBlob": "645f3acca5da726353f30d601617cd283f349b61",
+      "newSha256": "4a2624c9d25dfbbbf14b4eedd0ef3797988d71522ad0afcf1785cd4c04d1d866",
+      "newBytes": 164080,
+      "exactPatchReverse": true,
+      "exactPatchReapply": true,
+      "onlyReviewedLayoutClosureAndOptionalTrailingComma": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 0
+    },
+    {
+      "path": "crates/tria-splats/tests/r41_spz_v3_baseline.rs",
+      "mode": "100644",
+      "oldBlob": "c11ab52130f921b84b72730641fd9279dd754efb",
+      "oldSha256": "57ad8b048e68d3309db25e766ea78d624c6dcf8de1b8a12658c747f45646f61c",
+      "oldBytes": 3783,
+      "newBlob": "a1eb201a7ec222566ad919f78d168b658d030de1",
+      "newSha256": "48633d510055baf633dcd35836c6fc5f0bd1b95f660597f5fc293313b99c6a3d",
+      "newBytes": 3783,
+      "exactPatchReverse": true,
+      "exactPatchReapply": true,
+      "onlyReviewedLayoutClosureAndOptionalTrailingComma": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 0
+    },
+    {
+      "path": "crates/tria-splats/tests/support/r41_spz_v3.rs",
+      "mode": "100644",
+      "oldBlob": "4466229c4b93c08b4e8b5a855328880cd2b73bef",
+      "oldSha256": "2c6b98667027417615cea69a41bebeade308f99f586fd4041f6404df121bdaec",
+      "oldBytes": 9214,
+      "newBlob": "2e05ecc67f03ef63ff2181c0a561e76a8123d391",
+      "newSha256": "bca61eb9014e05c2c55ae7438e4e3e6a25197e5729f0914cf3815e018f134755",
+      "newBytes": 9138,
+      "exactPatchReverse": true,
+      "exactPatchReapply": true,
+      "onlyReviewedLayoutClosureAndOptionalTrailingComma": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 0
+    },
+    {
+      "path": "crates/tria-splats/tests/support/r41_spz_v3_decode_contract.rs",
+      "mode": "100644",
+      "oldBlob": "c63fa7481569dcc77810655baeae931ff7d93907",
+      "oldSha256": "3870dca23f465bd4d9d24adcc43024766941531660f012f7f839bc15c3eb2724",
+      "oldBytes": 10561,
+      "newBlob": "96ae18e037ec98150f744e5508e8f5f5bf14a991",
+      "newSha256": "2db062a783049ae855da0d13674e204d5bc55e8ffd32b056617185f3e25e5a8c",
+      "newBytes": 10657,
+      "exactPatchReverse": true,
+      "exactPatchReapply": true,
+      "onlyReviewedLayoutClosureAndOptionalTrailingComma": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 2
+    },
+    {
+      "path": "crates/tria-wasm/src/geometry.rs",
+      "mode": "100644",
+      "oldBlob": "a90112106805e568f7d018ce253cec366f2db929",
+      "oldSha256": "1b9acfa1b95237e2b2b673f8ce705bc9d552ffa5fbd09802504376ce4e51e657",
+      "oldBytes": 22352,
+      "newBlob": "4bfeb2ed280dfe5b28d44daef2454fc81f9e5fdf",
+      "newSha256": "1608f776f90352f55318ca088226c3ec0cdc4232db9be284219e89bb82d465dd",
+      "newBytes": 22463,
+      "exactPatchReverse": true,
+      "exactPatchReapply": true,
+      "onlyReviewedLayoutClosureAndOptionalTrailingComma": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 1
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r41_skin_normal_transform.rs",
+      "mode": "100644",
+      "oldBlob": "5a49aae04b6f19815759cd7fd21d97f6168879e4",
+      "oldSha256": "17b354bbe106c394b0ecd3ae260a01e53adc53fc3a4a2bb12e621ecef172d2eb",
+      "oldBytes": 18148,
+      "newBlob": "d660cc9d451b033fff6b6b6979477736eed352a1",
+      "newSha256": "dfe15bda50d396ee6a5c0195acf7d7672797b88b37668ca79f5ba64beceab42a",
+      "newBytes": 18290,
+      "exactPatchReverse": true,
+      "exactPatchReapply": true,
+      "onlyReviewedLayoutClosureAndOptionalTrailingComma": true,
+      "closureBracesRemoved": 0,
+      "optionalTrailingCommaNet": 0
+    }
+  ],
+  "directRemoteOldSourceBytesExact": [
+    {
+      "path": "crates/tria-physics/src/contact_impulse.rs",
+      "blob": "bfa0f15ae463f2d24a295fe766a6f7b888e87056",
+      "bytes": 18876,
+      "byteExact": true
+    },
+    {
+      "path": "crates/tria-physics/src/lib.rs",
+      "blob": "a3daf33dc0edc6191e4cdd62ed033331035e6e4f",
+      "bytes": 169914,
+      "byteExact": true
+    },
+    {
+      "path": "crates/tria-physics/tests/r41_box_plane_position_overshoot.rs",
+      "blob": "87b52e569427ea413e1f1e174db57a630f67b05f",
+      "bytes": 12049,
+      "byteExact": true
+    },
+    {
+      "path": "crates/tria-render/src/raster.rs",
+      "blob": "ec90dd93c5f3cebbb89a0b631e333d1096629092",
+      "bytes": 163990,
+      "byteExact": true
+    },
+    {
+      "path": "crates/tria-splats/tests/r41_spz_v3_baseline.rs",
+      "blob": "c11ab52130f921b84b72730641fd9279dd754efb",
+      "bytes": 3783,
+      "byteExact": true
+    },
+    {
+      "path": "crates/tria-splats/tests/support/r41_spz_v3.rs",
+      "blob": "4466229c4b93c08b4e8b5a855328880cd2b73bef",
+      "bytes": 9214,
+      "byteExact": true
+    },
+    {
+      "path": "crates/tria-splats/tests/support/r41_spz_v3_decode_contract.rs",
+      "blob": "c63fa7481569dcc77810655baeae931ff7d93907",
+      "bytes": 10561,
+      "byteExact": true
+    },
+    {
+      "path": "crates/tria-wasm/src/geometry.rs",
+      "blob": "a90112106805e568f7d018ce253cec366f2db929",
+      "bytes": 22352,
+      "byteExact": true
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r41_skin_normal_transform.rs",
+      "blob": "5a49aae04b6f19815759cd7fd21d97f6168879e4",
+      "bytes": 18148,
+      "byteExact": true
+    }
+  ],
+  "allExact": true
+}
