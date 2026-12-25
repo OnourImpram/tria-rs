@@ -169,15 +169,16 @@ pub(crate) struct GpuVertex {
     pub uv1: [f32; 2],
 }
 
-// Capture the exact original attribute streams for both indexed uploads and
-// the optional raw MASK line buffer. Only raw-unused UVs are replaced below.
+// Capture the primary sampling coordinates and the private complementary stream
+// for built-in PBR. Custom vertices only consume the unchanged first 32 bytes;
+// the optional raw MASK line buffer replaces both raw-unused UVs below.
 fn source_vertex(source: &MeshData) -> impl Fn(usize) -> GpuVertex + '_ {
     let vertices = source.vertices();
     let tangents = source.tangents();
     let colors = source.colors();
     let joints = source.joints();
     let weights = source.weights();
-    let uv1s = source.uv1();
+    let secondary_uvs = source.secondary_sampling_uv();
     move |i| {
         let v = &vertices[i];
         GpuVertex {
@@ -188,7 +189,7 @@ fn source_vertex(source: &MeshData) -> impl Fn(usize) -> GpuVertex + '_ {
             color: colors.map_or([1.0, 1.0, 1.0, 1.0], |cs| cs[i]),
             joints: joints.map_or([0, 0, 0, 0], |js| js[i]),
             weights: weights.map_or([0.0, 0.0, 0.0, 0.0], |ws| ws[i]),
-            uv1: uv1s.map_or(v.uv, |u1| u1[i]),
+            uv1: secondary_uvs.map_or(v.uv, |uvs| uvs[i]),
         }
     }
 }

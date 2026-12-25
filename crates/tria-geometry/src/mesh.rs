@@ -358,8 +358,9 @@ impl MeshData {
     }
 
     /// Retains the source's UV0 when [`Vertex::uv`] contains UV1 for sampling.
-    /// Does not change rendering coordinates or the secondary UV stream. Exporters
-    /// can use this metadata to emit both original sets, with textures selecting UV1.
+    /// Does not change primary rendering coordinates or the stored UV1 stream.
+    /// Exporters recover both authored sets; supported secondary PBR slots can
+    /// use this complementary stream.
     pub fn set_source_uv0(&mut self, uv0: Option<Vec<[f32; 2]>>) -> Result<(), MeshError> {
         if let Some(ref stream) = uv0 {
             validate_f32_stream(self.vertices.len(), stream)?;
@@ -539,6 +540,15 @@ impl MeshData {
     #[must_use]
     pub fn source_uv0(&self) -> Option<&[[f32; 2]]> {
         self.source_uv0.as_deref()
+    }
+
+    /// The complementary stream to the primary coordinates in [`Vertex::uv`].
+    /// When the source retained UV0 alongside a primary UV1, return that UV0;
+    /// otherwise return the stored UV1. No missing coordinates are synthesized.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn secondary_sampling_uv(&self) -> Option<&[[f32; 2]]> {
+        self.source_uv0().or(self.uv1())
     }
 
     /// Optional per-vertex linear RGBA colors (`COLOR_0`).

@@ -28,6 +28,7 @@ struct Corner {
     normal: Vec3,
     tangent: [f32; 4],
     uv: [f32; 2],
+    secondary_uv: [f32; 2],
     color: [f32; 4],
 }
 
@@ -45,6 +46,9 @@ impl Corner {
             normal: self.normal.lerp(b.normal, t),
             tangent: std::array::from_fn(|i| self.tangent[i] * (1. - t) + b.tangent[i] * t),
             uv: std::array::from_fn(|i| self.uv[i] * (1. - t) + b.uv[i] * t),
+            secondary_uv: std::array::from_fn(|i| {
+                self.secondary_uv[i] * (1. - t) + b.secondary_uv[i] * t
+            }),
             color,
         }
     }
@@ -738,6 +742,7 @@ fn shade(
     tangent: [f32; 4],
     slope: &UvSlope<'_>,
     uv: [f32; 2],
+    secondary_uv: [f32; 2],
     vertex_color: [f32; 4],
 ) -> Option<[f32; 4]> {
     let Lighting {
@@ -830,7 +835,12 @@ fn shade(
     roughness = roughness.clamp(0.045, 1.0);
 
     let ao = if let Some(ao_tex) = &m.occlusion_texture {
-        let r = ao_tex.sample(m.occlusion_uv.apply(uv))[0];
+        let sample_uv = if ao_tex.uses_secondary_uv() {
+            secondary_uv
+        } else {
+            uv
+        };
+        let r = ao_tex.sample(m.occlusion_uv.apply(sample_uv))[0];
         1.0 + m.occlusion_strength * (r - 1.0)
     } else {
         1.0
@@ -842,7 +852,12 @@ fn shade(
         m.emissive[2] * m.emissive_strength,
     ];
     if let Some(em_tex) = &m.emissive_texture {
-        let e = em_tex.sample(m.emissive_uv.apply(uv));
+        let sample_uv = if em_tex.uses_secondary_uv() {
+            secondary_uv
+        } else {
+            uv
+        };
+        let e = em_tex.sample(m.emissive_uv.apply(sample_uv));
         for k in 0..3 {
             emissive[k] *= e[k];
         }
@@ -1516,6 +1531,11 @@ impl ScreenMesh {
         }
         let vertices = draw.mesh.vertices();
         let colors = draw.mesh.colors();
+        let secondary_uvs = if draw.material.uses_secondary_pbr_uv() {
+            draw.mesh.secondary_sampling_uv()
+        } else {
+            None
+        };
         // An orientation-reversing model changes the authored tangent
         // frame's hand. Leave deformation and missing/zero hands alone.
         let reflected_tangent = draw.mesh.tangents().is_some() && upper3_det(draw.model) < 0.0;
@@ -1556,6 +1576,7 @@ impl ScreenMesh {
                 tangent: [world_t.x, world_t.y, world_t.z, tangent_w],
                 clip,
                 uv: v.uv,
+                secondary_uv: secondary_uvs.map_or(v.uv, |uvs| uvs[vi]),
                 color: colors.map_or([1.0; 4], |cs| cs[vi]),
             });
         }
@@ -2573,6 +2594,7 @@ impl Band<'_> {
     fn raster_triangle(&mut self, light: &Lighting<'_>, draw: &Draw, tri: [Corner; 3]) {
         let (width, height) = (self.width, self.height);
         let flat = draw.mesh.topology() != Topology::TriangleList;
+        let secondary = draw.material.uses_secondary_pbr_uv();
         let allow_both = flat || draw.material.double_sided || upper3_det(draw.model) < 0.0;
         let Some(PixelTriangle {
             points: p,
@@ -2647,6 +2669,14 @@ impl Band<'_> {
                 });
                 let uv =
                     std::array::from_fn(|k| tri[0].uv[k] * a + tri[1].uv[k] * b + tri[2].uv[k] * c);
+                let secondary_uv = if secondary {
+                    std::array::from_fn(|k| {
+                        tri[0].secondary_uv[k] * a + tri[1].secondary_uv[k] * b
+                            + tri[2].secondary_uv[k] * c
+                    })
+                } else {
+                    uv
+                };
                 let mut vcol = std::array::from_fn(|k| {
                     tri[0].color[k] * a + tri[1].color[k] * b + tri[2].color[k] * c
                 });
@@ -2666,6 +2696,7 @@ impl Band<'_> {
                         tang,
                         &slope,
                         uv,
+                        secondary_uv,
                         vcol,
                     )
                 };

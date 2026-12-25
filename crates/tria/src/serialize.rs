@@ -976,7 +976,7 @@ impl SceneDocument {
                     (
                         mesh.source_uv0().is_some(),
                         "source_uv0",
-                        "the inactive authored UV0 is not stored; sampling UVs are kept",
+                        "the original UV0 is not stored; primary sampling UVs are kept",
                     ),
                     (
                         binding.layer_mask != u32::MAX,

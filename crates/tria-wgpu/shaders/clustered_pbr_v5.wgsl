@@ -129,7 +129,7 @@ struct VertexOut {
     @location(0) world_pos: vec3<f32>,
     @location(1) world_normal: vec3<f32>,
     @location(2) world_tangent: vec4<f32>,
-    @location(3) uv: vec2<f32>,
+    @location(3) uv: vec4<f32>, // primary XY, complementary ZW
     @location(4) vertex_color: vec4<f32>,
     @location(5) view_depth: f32,
     @location(6) @interpolate(flat) mat_index: u32,
@@ -249,7 +249,7 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     if (skin_count == 0u && morph_count == 0u) {
         out.static_source_tangent = v.tangent.xyz;
     }
-    out.uv = v.uv;
+    out.uv = vec4<f32>(v.uv, v.uv1);
     out.vertex_color = v.color;
     out.view_depth = max(-view_pos.z, 0.0);
     out.mat_index = rec.draw_info.x;
@@ -627,11 +627,13 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     let dp2 = dpdy(p.world_pos);
     let fallback_n = cross(dp2, dp1);
 
-    let uv_base = apply_uv_xform(p.uv, mat.uv_base, mat.uv_rot0.x);
-    let uv_norm = apply_uv_xform(p.uv, mat.uv_normal, mat.uv_rot0.y);
-    let uv_mr = apply_uv_xform(p.uv, mat.uv_mr, mat.uv_rot0.z);
-    let uv_ao = apply_uv_xform(p.uv, mat.uv_ao, mat.uv_rot0.w);
-    let uv_em = apply_uv_xform(p.uv, mat.uv_emissive, mat.uv_rot1.x);
+    let uv_base = apply_uv_xform(p.uv.xy, mat.uv_base, mat.uv_rot0.x);
+    let uv_norm = apply_uv_xform(p.uv.xy, mat.uv_normal, mat.uv_rot0.y);
+    let uv_mr = apply_uv_xform(p.uv.xy, mat.uv_mr, mat.uv_rot0.z);
+    let ao_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 1024u) != 0u);
+    let em_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 2048u) != 0u);
+    let uv_ao = apply_uv_xform(ao_coord, mat.uv_ao, mat.uv_rot0.w);
+    let uv_em = apply_uv_xform(em_coord, mat.uv_emissive, mat.uv_rot1.x);
 
     let duv1 = dpdx(uv_norm);
     let duv2 = dpdy(uv_norm);
@@ -857,7 +859,7 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
 @fragment
 fn fs_selection(p: VertexOut) -> @location(0) vec4<f32> {
     let mat = fetch_material(p.mat_index);
-    let uv = apply_uv_xform(p.uv, mat.uv_base, mat.uv_rot0.x);
+    let uv = apply_uv_xform(p.uv.xy, mat.uv_base, mat.uv_rot0.x);
     var tex_a = textureSample(t_base_color, s_base_color, uv).a;
     if (constant_uv(uv)) {
         tex_a = textureSampleLevel(t_base_color, s_base_color, uv, 0.0).a;

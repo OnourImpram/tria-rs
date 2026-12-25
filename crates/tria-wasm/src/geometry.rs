@@ -1,7 +1,7 @@
 //! Meshes from typed arrays.
 use tria::geometry::{MeshData, Topology, Vertex};
 use tria::math::Vec3;
-use tria::render::Handle;
+use tria::render::{FieldIssue, FrameError, Handle};
 use tria::serialize::{PRIMITIVES, primitive_mesh};
 use wasm_bindgen::prelude::*;
 
@@ -218,6 +218,9 @@ fn build(streams: Streams, old: Option<(&MeshData, bool)>) -> Result<(MeshData, 
     })?;
     // An imported mesh that only changes its shape stays bound to its skeleton.
     if let Some(old) = previous {
+        // The complementary authored UV0 is not a public GeometryOptions
+        // stream. Keep its alignment on the same vertices, as for skin data.
+        mesh.set_source_uv0(old.source_uv0().map(<[_]>::to_vec))?;
         mesh.set_joints(old.joints().map(<[_]>::to_vec))?;
         mesh.set_weights(old.weights().map(<[_]>::to_vec))?;
         mesh.set_morph_targets(old.morph_targets().to_vec())?;
@@ -284,6 +287,29 @@ impl TriaEngine {
         let handle = geometry.handle;
         let old = self.stage.meshes.get(handle).ok_or("missing mesh")?;
         let (mesh, smooth) = build(streams, Some((old, geometry.smooth)))?;
+        // Losing the authored UV0 would reinterpret primary UV1 as the
+        // complementary stream. An unbound mesh retains the previous
+        // cardinality policy. A live secondary sampling view cannot do so.
+        let lost_source_uv0 = old.source_uv0().is_some() && mesh.source_uv0().is_none();
+        let lost_secondary = old.secondary_sampling_uv().is_some()
+            && (mesh.topology() != Topology::TriangleList || mesh.secondary_sampling_uv().is_none());
+        if (lost_source_uv0 || lost_secondary)
+            && self.nodes_where(|binding| {
+                binding.mesh == handle
+                    && self
+                        .stage
+                        .materials
+                        .get(binding.material)
+                        .is_some_and(|m| m.uses_secondary_pbr_uv())
+            }) > 0
+        {
+            return Err(FrameError::InvalidMaterial(FieldIssue {
+                field: "secondary_uv",
+                value: 0.0,
+                expected: "a retained complementary UV stream; create a new geometry and rebind its material",
+            })
+            .into());
+        }
         self.stage.meshes.replace(handle, mesh);
         self.geometries.get_mut(id)?.smooth = smooth;
         // A changed ball is no longer what the next `add_primitive` asks for.

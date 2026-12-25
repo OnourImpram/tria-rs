@@ -256,6 +256,19 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
         ShadingModel::Depth => 128,
         _ => 0,
     };
+    // Private per-slot coordinate bits, independent of transforms and wrapping.
+    if m.occlusion_texture
+        .as_ref()
+        .is_some_and(|tex| tex.uses_secondary_uv())
+    {
+        flags |= 1024;
+    }
+    if m.emissive_texture
+        .as_ref()
+        .is_some_and(|tex| tex.uses_secondary_uv())
+    {
+        flags |= 2048;
+    }
     // For explicit MASK only, use exact normalized decoded alpha wherever the
     // entire source and generated mips prove it. Compute the f32 on CPU so
     // shader UNORM division/reciprocal and texture filtering cannot round it

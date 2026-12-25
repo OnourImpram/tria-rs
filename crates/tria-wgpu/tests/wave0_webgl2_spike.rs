@@ -471,6 +471,19 @@ fn static_source_tangent_private_interface_lowers_to_es300() {
             },
             _ => panic!("unexpected interstage type"),
         };
+        if *location == 3 {
+            assert_eq!(member.name.as_deref(), Some("uv"));
+            assert!(matches!(
+                module.types[member.ty].inner,
+                naga::TypeInner::Vector {
+                    size: naga::VectorSize::Quad,
+                    scalar: naga::Scalar {
+                        kind: naga::ScalarKind::Float,
+                        width: 4,
+                    },
+                }
+            ));
+        }
         if *location == 8 {
             assert_eq!(member.name.as_deref(), Some("static_source_tangent"));
             assert!(matches!(
@@ -494,7 +507,7 @@ fn static_source_tangent_private_interface_lowers_to_es300() {
         }
     }
     assert_eq!(locations, (0..9).collect::<Vec<_>>());
-    assert_eq!(components, 23);
+    assert_eq!(components, 25);
     let vertex = module
         .entry_points
         .iter()
@@ -518,5 +531,5 @@ fn static_source_tangent_private_interface_lowers_to_es300() {
     }
     let glsl = compile_wgsl_to_glsl_es300(&source, "vs_main", naga::ShaderStage::Vertex).unwrap();
     assert!(glsl.contains("#version 300 es"));
-    println!("R38_TANGENT_INTERFACE locations=9 components=23 perspective_center=true es300=4");
+    println!("R38_TANGENT_INTERFACE locations=9 components=25 perspective_center=true es300=4");
 }

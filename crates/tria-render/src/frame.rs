@@ -191,6 +191,9 @@ pub struct Texture {
     modes: [AddressMode; 2],
     color_space: ColorSpace,
     filter: TextureFilter,
+    // Sampling-view metadata, relative to the mesh's primary stream.
+    // Only the built-in occlusion and emissive PBR slots consult this bit.
+    secondary_uv: bool,
     mipmaps: Vec<(u32, u32, Vec<u8>)>,
     compressed: Option<(CompressedFormat, Vec<CompressedMip>)>,
 }
@@ -217,6 +220,7 @@ impl Texture {
             modes: [AddressMode::Repeat; 2],
             color_space: ColorSpace::Srgb,
             filter: TextureFilter::Linear,
+            secondary_uv: false,
             mipmaps: Vec::new(),
             compressed: None,
         })
@@ -275,6 +279,7 @@ impl Texture {
                 ColorSpace::Linear
             },
             filter: TextureFilter::Linear,
+            secondary_uv: false,
             mipmaps: Vec::new(),
             compressed: Some((format, mips)),
         })
@@ -313,6 +318,21 @@ impl Texture {
     /// Return the sampling filter.
     pub const fn filter(&self) -> TextureFilter {
         self.filter
+    }
+    /// Select the complementary mesh UV stream for occlusion/emissive PBR
+    /// sampling. Internal asset-view metadata; direct coordinate sampling,
+    /// other slots, color space, wrapping and texel storage are unchanged.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_secondary_uv(mut self, secondary: bool) -> Self {
+        self.secondary_uv = secondary;
+        self
+    }
+    /// Whether this view selects the complementary UV stream for those slots.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn uses_secondary_uv(&self) -> bool {
+        self.secondary_uv
     }
     /// Configure the RGB channel [`ColorSpace`] (`Srgb` vs `Linear`).
     ///
@@ -899,6 +919,32 @@ impl Material {
     pub const fn is_unlit(&self) -> bool {
         self.unlit || matches!(self.shading_model, ShadingModel::Unlit)
     }
+    /// Whether either supported PBR slot selects the complementary stream.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn uses_secondary_pbr_uv(&self) -> bool {
+        [&self.occlusion_texture, &self.emissive_texture]
+            .into_iter()
+            .any(|slot| slot.as_ref().is_some_and(|tex| tex.uses_secondary_uv()))
+    }
+
+    /// Reject a secondary sampling view on a mesh without a complementary
+    /// triangle stream (for example, after rebuilding its geometry).
+    #[doc(hidden)]
+    pub fn validate_secondary_uv(&self, mesh: &MeshData) -> Result<(), FrameError> {
+        if self.uses_secondary_pbr_uv()
+            && (mesh.topology() != Topology::TriangleList
+                || mesh.secondary_sampling_uv().is_none())
+        {
+            return Err(FrameError::InvalidMaterial(FieldIssue {
+                field: "secondary_uv",
+                value: 0.0,
+                expected: "a complementary per-vertex UV stream on triangle geometry",
+            }));
+        }
+        Ok(())
+    }
+
     /// Validate factors, extensions, and UV transforms before submitting a frame.
     pub fn validate(&self) -> Result<(), FrameError> {
         let [r, g, b, a] = self.base_color;
@@ -1641,6 +1687,7 @@ impl Draw {
         model: Mat4,
     ) -> Result<Self, FrameError> {
         material.validate()?;
+        material.validate_secondary_uv(&mesh)?;
         let normal = model
             .inverse_transpose_affine()
             .ok_or(FrameError::Transform(node))?;
@@ -2330,6 +2377,7 @@ impl Frame {
         Ok(())
     }
     fn validate_attachments(&self, d: &Draw) -> Result<(), FrameError> {
+        d.material.validate_secondary_uv(&d.mesh)?;
         if let Some(skin_idx) = d.skin_index
             && (skin_idx as usize) >= self.skin_palettes.len()
         {
@@ -3328,6 +3376,7 @@ impl Stage {
         draws: &mut Vec<Draw>,
     ) -> Result<(), FrameError> {
         let (mesh, material) = item.resources();
+        material.validate_secondary_uv(mesh)?;
         let stale = || FrameError::StaleResource(item.node());
         if let ShadingModel::CustomShader(handle) = material.effective_shading_model() {
             let shader = self.custom_shaders.get(handle).ok_or_else(stale)?;

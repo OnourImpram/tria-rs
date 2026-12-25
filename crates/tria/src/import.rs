@@ -73,14 +73,17 @@ fn uv_transform(uv: UvTransform) -> TextureTransform {
     }
 }
 
-// One material may occur on primitives with different texture coordinates. Dropping a map
-// is a property of the (primitive, material) pair, not of the source material.
+// One material may occur on primitives with different texture coordinates. Dropping
+// a map or selecting the complementary stream is a property of the (primitive,
+// material) pair, not of the source material.
 #[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
 struct DroppedMaps {
     normal: bool,
     occlusion: bool,
     metallic_roughness: bool,
     emissive: bool,
+    secondary_occlusion: bool,
+    secondary_emissive: bool,
 }
 
 impl DroppedMaps {
@@ -92,11 +95,32 @@ impl DroppedMaps {
                 && !matches!((p.uv_sets.get(&main), p.uv_sets.get(&uv.set)),
                     (Some(a), Some(b)) if a == b)
         };
+        let occlusion = incompatible(m.occlusion_texture, m.uv.occlusion);
+        let emissive = incompatible(m.emissive_texture, m.uv.emissive);
+        // A public Asset may be edited independently of its decoded metadata.
+        // Admit only an aligned, real complementary 0/1 stream; keep the old
+        // warning/omission policy for missing, higher, or mismatched streams.
+        let aligned = (occlusion || emissive)
+            && main <= 1
+            && p.mesh.topology() == Topology::TriangleList
+            && p.mesh.source_uv0().is_some() == (main == 1)
+            && p.uv_sets.get(&main).is_some_and(|uv| {
+                uv.len() == p.mesh.vertices().len()
+                    && uv.iter().zip(p.mesh.vertices()).all(|(u, v)| *u == v.uv)
+            })
+            && matches!(
+                (p.uv_sets.get(&(1 - main)), p.mesh.secondary_sampling_uv()),
+                (Some(authored), Some(stream)) if authored.as_slice() == stream
+            );
+        let secondary_occlusion = aligned && occlusion && m.uv.occlusion.set == 1 - main;
+        let secondary_emissive = aligned && emissive && m.uv.emissive.set == 1 - main;
         Self {
             normal: incompatible(m.normal_texture, m.uv.normal),
-            occlusion: incompatible(m.occlusion_texture, m.uv.occlusion),
+            occlusion: occlusion && !secondary_occlusion,
             metallic_roughness: incompatible(m.metallic_roughness_texture, m.uv.metallic_roughness),
-            emissive: incompatible(m.emissive_texture, m.uv.emissive),
+            emissive: emissive && !secondary_emissive,
+            secondary_occlusion,
+            secondary_emissive,
         }
     }
 
@@ -156,14 +180,14 @@ impl DroppedMaps {
 /// while still rejecting hostile oversized texture sets.
 pub const DEFAULT_MAX_STAGE_TEXTURE_BYTES: usize = 512 << 20;
 
-type TextureCacheKey = (usize, WrapMode, WrapMode, ColorSpace, bool, TextureFilter);
+type TextureCacheKey = (usize, WrapMode, WrapMode, ColorSpace, bool, TextureFilter, bool);
 
 struct TextureDecoder<'a, 'b> {
     asset: &'a Asset,
     texture_filters: Option<&'a [GltfTextureFilter]>,
     textures: HashMap<TextureCacheKey, Arc<Texture>>,
     // Base RGBA storage is separate from each texture view's wrapping,
-    // filter, color-space metadata and resource handle. Opacity may change bytes.
+    // filter, color-space/UV metadata and resource handle. Opacity may change bytes.
     decoded: HashMap<(usize, bool), Texture>,
     stage: &'b mut Stage,
     bytes: usize,
@@ -177,6 +201,7 @@ impl TextureDecoder<'_, '_> {
         slot: Option<usize>,
         color_space: ColorSpace,
         force_opaque: bool,
+        secondary_uv: bool,
     ) -> Result<Option<Arc<Texture>>, ImportError> {
         let Some(t) = slot else {
             return Ok(None);
@@ -198,6 +223,7 @@ impl TextureDecoder<'_, '_> {
             color_space,
             force_opaque,
             filter,
+            secondary_uv,
         );
         if let Some(texture) = self.textures.get(&key) {
             return Ok(Some(texture.clone()));
@@ -209,7 +235,8 @@ impl TextureDecoder<'_, '_> {
         let tex = Arc::new(
             base.with_address_modes(wrap_mode(sampler.wrap_s), wrap_mode(sampler.wrap_t))
                 .with_color_space(color_space)
-                .with_filter(filter),
+                .with_filter(filter)
+                .with_secondary_uv(secondary_uv),
         );
         self.stage.textures.share(tex.clone());
         self.textures.insert(key, tex.clone());
@@ -338,7 +365,7 @@ impl Imported {
         Self::from_asset(&crate::assets::load_obj(source)?)
     }
     /// Instantiate a parsed asset. Static primitives share geometry. Animated shapes have per-instance destinations.
-    /// Counts distinct image/wrap/color/alpha sampling views against `DEFAULT_MAX_STAGE_TEXTURE_BYTES`
+    /// Counts distinct image/wrap/color/alpha/UV sampling views against `DEFAULT_MAX_STAGE_TEXTURE_BYTES`
     /// (512 MiB); immutable decoded CPU pixels can be shared across these views.
     /// A wrapping-only asset uses the native default filter. Use [`Self::from_parsed_gltf`]
     /// to retain the supported glTF filter interpretation.
@@ -600,21 +627,32 @@ impl Imported {
                             m.base_color_texture,
                             ColorSpace::Srgb,
                             force_opaque,
+                            false,
                         )?;
-                        material.normal_texture =
-                            tex_decoder.decode_slot(m.normal_texture, ColorSpace::Linear, false)?;
+                        material.normal_texture = tex_decoder.decode_slot(
+                            m.normal_texture,
+                            ColorSpace::Linear,
+                            false,
+                            false,
+                        )?;
                         material.metallic_roughness_texture = tex_decoder.decode_slot(
                             m.metallic_roughness_texture,
                             ColorSpace::Linear,
+                            false,
                             false,
                         )?;
                         material.occlusion_texture = tex_decoder.decode_slot(
                             m.occlusion_texture,
                             ColorSpace::Linear,
                             false,
+                            dropped.secondary_occlusion,
                         )?;
-                        material.emissive_texture =
-                            tex_decoder.decode_slot(m.emissive_texture, ColorSpace::Srgb, false)?;
+                        material.emissive_texture = tex_decoder.decode_slot(
+                            m.emissive_texture,
+                            ColorSpace::Srgb,
+                            false,
+                            dropped.secondary_emissive,
+                        )?;
                     }
                     material.validate()?;
                     let key = tex_decoder.stage.materials.insert(material);

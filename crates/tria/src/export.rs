@@ -721,6 +721,9 @@ impl Writer {
                     return Err(invalid(name, "base_color_uv", reason));
                 }
             }
+            material
+                .validate_secondary_uv(mesh)
+                .map_err(|error| invalid(name, "secondary_uv", error.to_string()))?;
             let material = self.material(material, name, mesh.source_uv0().is_some())?;
             let part = self.primitive(mesh, material, name, skinned)?;
             self.seen_meshes.insert(key, part.clone());
@@ -797,8 +800,8 @@ impl Writer {
         }
         let uv = v.iter().map(|v| v.uv);
         if let Some(source_uv0) = mesh.source_uv0() {
-            // Sampling uses UV1. Recover the original inactive UV0 and let each
-            // retained texture slot name UV1 in its material.
+            // The primary sampling coordinates are UV1. Restore authored UV0;
+            // each retained texture slot names its own sampling stream.
             attributes.push((
                 "TEXCOORD_0",
                 self.floats(source_uv0.iter().copied(), "VEC2", VERTEX, false),
@@ -986,7 +989,9 @@ impl Writer {
             "\"{name}\":{{\"index\":{}{more}",
             self.texture(texture, space, node)?
         );
-        if sample_uv1 {
+        let alternate = matches!(name, "occlusionTexture" | "emissiveTexture")
+            && texture.uses_secondary_uv();
+        if sample_uv1 ^ alternate {
             json.push_str(",\"texCoord\":1");
         }
         if uv != TextureTransform::default() {

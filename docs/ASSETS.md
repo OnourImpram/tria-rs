@@ -83,7 +83,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm` and unadorned `map_Kd` | Whitespace separates library names. Texture option strings, spectral colors and alternate lighting models are ignored. Map names are resolved verbatim. |
 | glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
 | Nodes | TRS, decomposable column-major matrices, scene selection, shared mesh resources, instance TRS expansion | Sheared, projective or singular matrix decompositions fail. Instanced nodes generate child nodes sharing one mesh; a shared authored node-wide morph animation is sampled on those children without duplicating key data. Per-instance skin or explicit instanced-node morph-weight override is unsupported; independent per-instance animation is not added; custom instance attributes are ignored. This is import/playback support, not automatic EXT animation re-export. No draw-call batching guarantee. |
-| Materials | Metallic-roughness, emissive, alpha mode/cutoff, unlit, double-sided flag, five texture slots with wrapping and per-slot UV transforms, and the factors of the material extensions below | Extension textures are not rendered; specular and anisotropy extension textures warn. The stage uses the maximum iridescence thickness and approximates transmission, not full physical refraction. Filter-aware native and Web model imports preserve explicit NEAREST/NEAREST. Other unsupported non-default, mixed or mip filter pairs warn and fall back to the existing linear policy. The wrapping-only Asset route still uses linear. |
+| Materials | Metallic-roughness, emissive, alpha mode/cutoff, unlit, double-sided flag, five texture slots with wrapping and per-slot UV transforms, bounded complementary UV0/UV1 sampling for triangle AO/emissive slots, and the factors of the material extensions below | Extension textures are not rendered; specular and anisotropy extension textures warn. The stage uses the maximum iridescence thickness and approximates transmission, not full physical refraction. Filter-aware native and Web model imports preserve explicit NEAREST/NEAREST. Other unsupported non-default, mixed or mip filter pairs warn and fall back to the existing linear policy. The wrapping-only Asset route still uses linear. |
 | Textures | PNG, JPEG, WebP and supported TGA to RGBA8 on request. Opt-in `ktx2` supports RGBA8, LDR BasisLZ/ETC1S and UASTC. Low-level assets retain UV coordinates and encoded images | No AVIF decoder in the asset crate (optional supported core fallback works). No general color-profile or KTX orientation/alpha normalization guarantee. See the texture path table below. |
 | Lights | Directional, point and spot lights of `KHR_lights_punctual`. The first directional light becomes the sun | Lights take their nodes' world pose at import and do not follow animation. The native stage substitutes range 100 for an omitted point/spot range. |
 | Environment images | `decode_hdr` for Radiance `.hdr` and `decode_exr` for OpenEXR give linear RGB `f32` pixels for `IblData::from_equirectangular_hdr` | HDR flat/adaptive-RLE scanlines; EXR first compatible flat RGB part only, no deep data or alpha output. |
@@ -223,22 +223,42 @@ left. OBJ texture V is converted to `1 - v`. glTF texture V is unchanged. For gl
 vertices (remapped on flat-normal expansion). `primitive.mesh.vertices()[i].uv` holds
 the selected raw sampling set; each map applies its own `UvTransform` at sampling time.
 The primary set belongs to base color, otherwise the first used slot in the order normal,
-metallic-roughness, occlusion, emissive. All retained maps on one drawable sample that set.
-A non-primary map with a different, incompatible or missing set is omitted with a warning
-for that drawable; equal coordinate arrays can share the active set. A missing selected
+metallic-roughness, occlusion, emissive. Base color, normal and metallic-roughness
+still read the primary set. On triangle geometry, occlusion and emissive may instead
+read the other of authored UV0 and UV1, independently, when the decoded coordinate
+streams exactly match the actual primary and complementary mesh streams. Each slot
+applies its transform to its own sampling coordinates. No additional UV set is synthesized.
+A non-primary map outside that bounded support, or with a missing/incompatible set,
+is omitted with a warning for that drawable; equal coordinate arrays can share the
+active set as before. A missing selected
 set with a non-default transform or set number is an import error. The default-UV0 path
 can tolerate absent coordinates by supplying zero UVs; this is compatibility behavior,
 not proof of a valid textured glTF.
 When UV1 is selected and the asset also supplies UV0, `MeshData::source_uv0` retains the
-inactive authored UV0. Direct GLB export restores both streams and writes compatible texture
-slots with `texCoord: 1`. This metadata follows CPU morph/skin baking, weld and transform
-operations. The weld key includes authored UV0, so its seams are not erased. Merging meshes
-with different primary-UV conventions, rebuilding base geometry with smooth normals or
-wireframes, or creating simplified LOD geometry (grid/QEM) drops inactive authored UV
-metadata instead of inventing coordinates for the new geometry. Wireframes have no texture
-coordinates; their base vertices have zero UVs.
+original UV0 as the complementary stream. Direct GLB export restores both streams
+and writes the supported occlusion/emissive slot's own `texCoord` ID, while the other
+retained slots name the primary set. Equal-array aliases retain the primary-set spelling.
+This metadata follows CPU morph/skin baking, weld and transform operations. The weld key
+includes authored UV0, so its seams are not erased. The selector belongs to the immutable
+texture sampling view (per material slot), not the decoded pixels: distinct primary and
+secondary views can share pixels but are separately counted against the logical stage
+budget. Assigning an ordinary replacement texture uses the primary coordinates. Updating
+the pixels of a Web texture handle retains its view's selector; rebuilding the same
+number of vertices through Web geometry updates retains authored UV0. A cardinality
+change that would lose this hidden stream cannot be used by a still-bound secondary
+sampling view. Geometry-only picking reports the primary UV as before.
+
+Merging meshes with different primary-UV conventions, rebuilding base geometry with
+smooth normals or wireframes, or creating simplified LOD geometry (grid/QEM) can drop
+original UV metadata instead of inventing coordinates. Do not reuse an imported
+secondary sampling view across incompatible mesh/primary conventions; rendering
+and GLB export reject a missing complementary stream, but topology-changing rebuilds
+may retain UV1 without preserving the source convention. Wireframes have no texture
+coordinates; their base vertices have zero UVs. Secondary normal and metallic-roughness,
+UV2+, arbitrary per-slot coordinates, nontriangle secondary PBR maps and custom shader
+secondary UV access remain outside this stage-rendering support.
 QEM with an already-small mesh returns its unchanged clone.
-Scene JSON snapshots report the inactive authored UV0 as left out; arbitrary rebuilt meshes
+Scene JSON snapshots report original UV0 as left out and do not preserve texture view selectors; arbitrary rebuilt meshes
 and higher UV sets still require the source Asset for full authoring fidelity. Interpret base-color and emissive RGB as sRGB,
 and normal, occlusion and metallic-roughness samples as data. The glTF normal map
 scale is a finite signed scalar: a negative value reverses both tangent-space XY
@@ -331,7 +351,7 @@ elements are not invented; if it is absent, the format's identity default is use
 | 3,000,000 samples | Animation input/output accessor elements, declared inverse-bind matrix count, morph vertices and additional UV samples. Not a count of scalar bytes. |
 | 500,000 entries | JSON structural token budget, instance expansion budget and OBJ metadata budget. |
 | 8,192 per dimension and 16,777,216 pixels | Per-call image decoding limit. `decode_texture_with_limits` overrides it independently of parsing. |
-| 512 MiB default stage texture budget | Aggregate *logical* RGBA8 size of distinct image/wrapping/color-space/alpha-policy views, even when they share immutable CPU pixels. Repeated identical views do not count again. |
+| 512 MiB default stage texture budget | Aggregate *logical* RGBA8 size of distinct image/wrapping/color-space/alpha-policy/filter/UV-selection views, even when they share immutable CPU pixels. Repeated identical views do not count again. |
 | 2,000,000 deformed vertices / 500,000 primitive instances | Additional hard stage limits when instantiating imported assets. |
 | 64 Mi pixels per native RGBA texture | Hard texture-construction limit even if the caller raises the asset decoder's pixel cap. |
 
@@ -409,7 +429,7 @@ separate reference ZIP. No bytes from the third-party model collection are inclu
 
 ## Round 4 asset boundary
 
-CPU tangent morphs preserve the tangent handedness, and GLB export scales the tangent delta with the base tangent normalization. A tangent morph requires a declared base tangent. For glTF triangles without authored NORMAL, flat normals are generated and the authored TANGENT and its morph deltas are ignored after validation, as required by glTF 2.0.1. The tangent target slot and other offsets retain their indexing. This does not introduce new tangent synthesis or change nontriangle geometry. Native nearest sampling exports a nearest sampler. Filter-aware glTF import also accepts the exact explicit NEAREST/NEAREST pair; wrapping-only assets and other non-default pairs retain the previous linear fallback. A drawable still uses one UV set.
+CPU tangent morphs preserve the tangent handedness, and GLB export scales the tangent delta with the base tangent normalization. A tangent morph requires a declared base tangent. For glTF triangles without authored NORMAL, flat normals are generated and the authored TANGENT and its morph deltas are ignored after validation, as required by glTF 2.0.1. The tangent target slot and other offsets retain their indexing. This does not introduce new tangent synthesis or change nontriangle geometry. Native nearest sampling exports a nearest sampler. Filter-aware glTF import also accepts the exact explicit NEAREST/NEAREST pair; wrapping-only assets and other non-default pairs retain the previous linear fallback. The later bounded dual-UV support is described above: only occlusion/emissive on the complementary authored UV0/UV1 stream of triangles.
 
 
 ## Round 5 asset correctness
