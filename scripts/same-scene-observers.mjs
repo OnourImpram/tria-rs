@@ -50,6 +50,7 @@ export function installSameSceneObservers(scope=globalThis){
     count:descriptor?.multisample?.count??1,topology:descriptor?.primitive?.topology??'triangle-list',deviceId,
     vertexEntry:descriptor?.vertex?.entryPoint??null,fragmentEntry:descriptor?.fragment?.entryPoint??null,
     pipelineLabel:descriptor?.label||null,
+    colorTargets:Array.from(descriptor?.fragment?.targets??[],target=>target?.format??null),
   });
   function enablePipelines(){
     if(pipelineRestores.length)return;
@@ -113,7 +114,8 @@ export function installSameSceneObservers(scope=globalThis){
           const row={method,count:args[0],instances:args[1],first:args[2],
             ...(indexed?{baseVertex:args[3]}:{}),firstInstance:args[indexed?4:3],
             topology:info.topology,samples:info.count,deviceId:info.deviceId,
-            ...(observeEntries?{vertexEntry:info.vertexEntry,fragmentEntry:info.fragmentEntry,pipelineLabel:info.pipelineLabel}:{})};
+            ...(observeEntries?{vertexEntry:info.vertexEntry,fragmentEntry:info.fragmentEntry,pipelineLabel:info.pipelineLabel}:{}),
+            ...(observeEntries==='target-format'?{colorTargets:info.colorTargets}:{})};
           state.draws.push(row);return result;
         });
         if(!restore)state.unknown++;else state.drawRestores.push(restore);

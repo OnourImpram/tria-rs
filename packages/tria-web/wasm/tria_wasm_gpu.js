@@ -616,12 +616,12 @@ function __wasm_bindgen_func_elem_1667(arg0, arg1, arg2) {
     }
 }
 
-function __wasm_bindgen_func_elem_2878(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_2878(arg0, arg1, addHeapObject(arg2));
-}
-
 function __wasm_bindgen_func_elem_2003(arg0, arg1, arg2) {
     wasm.__wasm_bindgen_func_elem_2003(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_2878(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_2878(arg0, arg1, addHeapObject(arg2));
 }
 
 function __wasm_bindgen_func_elem_8367(arg0, arg1, arg2, arg3) {
