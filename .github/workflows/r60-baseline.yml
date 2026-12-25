@@ -1,0 +1,161 @@
+name: R60 exact test-first baseline
+on:
+  push:
+    branches: ['work/r60-test-first-evidence']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  native-geometry-render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact test-only source pin
+        run: |
+          mkdir -p dist/r60-native
+          bash scripts/verify-r60-test-tree.sh | tee dist/r60-native/source-pin.txt
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt
+          rustup default 1.101.0
+          rustc -Vv > dist/r60-native/rustc.txt
+      - name: Geometry and raw ray old real controls and isolated compile-red guards
+        run: bash scripts/run-r60-native-baseline.sh "$PWD/dist/r60-native"
+      - name: Entire original evidence manifest
+        if: always()
+        run: |
+          mkdir -p dist/r60-native
+          (cd dist/r60-native && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r60-native/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r60-native-baseline
+          path: dist/r60-native/
+          if-no-files-found: error
+  asset-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact test-only source pin
+        run: |
+          mkdir -p dist/r60-assets
+          bash scripts/verify-r60-test-tree.sh | tee dist/r60-assets/source-pin.txt
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup default 1.101.0
+          rustc -Vv > dist/r60-assets/rustc.txt
+      - name: Actual old KHR RC and retained EXT controls
+        run: bash scripts/run-r60-assets-baseline.sh "$PWD/dist/r60-assets"
+      - name: Entire original evidence manifest
+        if: always()
+        run: |
+          mkdir -p dist/r60-assets
+          (cd dist/r60-assets && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r60-assets/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r60-assets-baseline
+          path: dist/r60-assets/
+          if-no-files-found: error
+  gpu-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact test-only pin and real software Vulkan
+        run: |
+          mkdir -p dist/r60-gpu
+          bash scripts/verify-r60-test-tree.sh | tee dist/r60-gpu/source-pin.txt
+          rustup toolchain install 1.101.0 --profile minimal
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri
+          dpkg-query -W mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri > dist/r60-gpu/mesa-packages.txt
+      - name: Actual valid-preflight failed custom shaders and independent classifier
+        run: bash scripts/run-r60-custom-failed-baseline.sh "$PWD/dist/r60-gpu"
+      - name: Entire original evidence manifest
+        if: always()
+        run: |
+          mkdir -p dist/r60-gpu
+          (cd dist/r60-gpu && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r60-gpu/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r60-gpu-baseline
+          path: dist/r60-gpu/
+          if-no-files-found: error
+  sdk-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: r59-corrected-fresh-web
+          run-id: 51860298659
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/r59-official-fresh
+      - name: Exact test-only source pin
+        run: |
+          mkdir -p dist/r60-sdk
+          bash scripts/verify-r60-test-tree.sh | tee dist/r60-sdk/source-pin.txt
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup default 1.101.0
+          rustc -Vv > dist/r60-sdk/rustc.txt
+      - name: Native missing-method and strict installed TypeScript actual guards
+        run: bash scripts/run-r60-sdk-baseline.sh "$PWD/dist/r60-sdk" "$RUNNER_TEMP/r59-official-fresh"
+      - name: Entire original evidence manifest
+        if: always()
+        run: |
+          mkdir -p dist/r60-sdk
+          (cd dist/r60-sdk && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r60-sdk/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r60-sdk-baseline
+          path: dist/r60-sdk/
+          if-no-files-found: error
