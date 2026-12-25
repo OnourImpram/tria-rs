@@ -289,6 +289,22 @@ export class Geometries {
     return this.raw.primitive_geometry(kind);
   }
 
+  /**
+   * Derives a new line geometry from the stored local triangle mesh. Open borders and
+   * creases sharper than `angleRadians` (default 0.02 radians) are retained. The finite
+   * angle must be between 0 and Math.PI, inclusive. This is an independent snapshot,
+   * not the world-space or currently skinned/morphed shape of an instance.
+   */
+  edges(id: GeometryId, angleRadians = 0.02): GeometryId {
+    assertEngineLive(this.raw);
+    const geometryId = checkId("geometryId", id);
+    checkNumber("angleRadians", angleRadians);
+    if (!Number.isFinite(angleRadians) || angleRadians < 0 || angleRadians > Math.PI) {
+      throw new RangeError("`angleRadians` must be a finite number from 0 to Math.PI");
+    }
+    return this.raw.geometry_edges(geometryId, angleRadians);
+  }
+
   /** Counts and bounds of a mesh. */
   info(id: GeometryId): GeometryInfo {
     const v = this.raw.geometry_info(checkId("geometryId", id));

@@ -118,7 +118,7 @@ export interface GeometryOptions {
 export interface GeometryInfo {
   /** Number of vertices. */
   vertices: number;
-  /** Number of indices, 3 for each triangle. */
+  /** Number of indices, 3 for a triangle, 2 for a line, 1 for a point. */
   indices: number;
   /** Box around the mesh in its own space, `null` for one without vertices. */
   bounds: Bounds | null;

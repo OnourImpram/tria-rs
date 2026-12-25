@@ -335,6 +335,26 @@ impl TriaEngine {
         Ok(id)
     }
 
+    /// Derives independent local-space border and crease lines from a triangle mesh.
+    /// Uses its stored base positions, not a posed instance. The angle is in radians.
+    pub fn geometry_edges(&mut self, id: u32, angle_radians: f64) -> Result<u32> {
+        // Validate the original f64 before narrowing: an angle just above PI
+        // or a tiny negative one can round to an otherwise admissible f32.
+        if !(0.0..=std::f64::consts::PI).contains(&angle_radians) {
+            return Err(Failure(format!(
+                "`angleRadians` is {angle_radians}, expected a finite number from 0 to pi"
+            )));
+        }
+        let handle = self.geometries.get(id)?.handle;
+        let source = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        if source.topology() != Topology::TriangleList {
+            return Err(Failure("geometry edges require triangle topology".into()));
+        }
+        let outline = source.edges(angle_radians as f32)?;
+        let handle = self.stage.meshes.insert(outline);
+        Ok(self.geometries.insert(Geometry::imported(handle)))
+    }
+
     /// Frees a mesh. It must not be in use.
     pub fn remove_geometry(&mut self, id: u32) -> Result<()> {
         let handle = self.geometries.get(id)?.handle;
@@ -373,4 +393,181 @@ pub(crate) fn in_use(what: &str, id: u32, users: usize, user: &str) -> Failure {
     Failure(format!(
         "{what} {id} is still used by {users} {user}{plural}, so remove or change those first"
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const QUAD: [f32; 12] = [
+        -1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, 1.0, 0.0, -1.0, 1.0, 0.0,
+    ];
+
+    fn make_geometry(
+        engine: &mut TriaEngine,
+        positions: &[f32],
+        indices: Option<Vec<u32>>,
+        topology: Option<&str>,
+    ) -> u32 {
+        engine
+            .create_geometry(
+                positions.to_vec(),
+                indices,
+                None,
+                None,
+                None,
+                None,
+                None,
+                topology.map(str::to_owned),
+            )
+            .unwrap()
+    }
+
+    #[test]
+    fn r41_edges_are_independent_local_border_and_crease_geometry() {
+        let mut engine = TriaEngine::new(64, 64).unwrap();
+        let quad = make_geometry(&mut engine, &QUAD, Some(vec![0, 1, 2, 0, 2, 3]), None);
+        let material = engine.set_material(None, "unlit", &[1.0]).unwrap();
+        let transform = [20.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0];
+        let source_node = engine
+            .add_node("source", None, Some(quad), Some(material), &transform, true)
+            .unwrap();
+        let outline = engine.geometry_edges(quad, 0.02).unwrap();
+        assert_eq!(outline, quad + 1);
+        let expected = [8.0, 8.0, -1.0, -1.0, 0.0, 1.0, 1.0, 0.0];
+        assert_eq!(engine.geometry_info(outline).unwrap(), expected);
+        assert_eq!(
+            engine.world_bounds(Some(source_node)).unwrap(),
+            [19.0, -1.0, 0.0, 21.0, 1.0, 0.0]
+        );
+        let source = engine.geometries.get(quad).unwrap().handle;
+        let derived = engine.geometries.get(outline).unwrap().handle;
+        assert_ne!(source, derived);
+        let check_lines = |engine: &TriaEngine| {
+            let mesh = engine.stage.meshes.get(derived).unwrap();
+            assert_eq!(mesh.topology(), Topology::LineList);
+            assert_eq!(mesh.indices(), [0, 1, 2, 3, 4, 5, 6, 7]);
+            let positions: Vec<_> = mesh
+                .vertices()
+                .iter()
+                .map(|vertex| vertex.position.to_array())
+                .collect();
+            assert_eq!(
+                positions,
+                [
+                    [-1.0, -1.0, 0.0],
+                    [1.0, -1.0, 0.0],
+                    [1.0, -1.0, 0.0],
+                    [1.0, 1.0, 0.0],
+                    [1.0, 1.0, 0.0],
+                    [-1.0, 1.0, 0.0],
+                    [-1.0, 1.0, 0.0],
+                    [-1.0, -1.0, 0.0],
+                ]
+            );
+            assert!(mesh.joints().is_none() && mesh.morph_targets().is_empty());
+        };
+        check_lines(&engine);
+        engine.remove_node(source_node).unwrap();
+        let moved = QUAD
+            .iter()
+            .enumerate()
+            .map(|(i, v)| if i % 3 == 0 { v + 8.0 } else { *v })
+            .collect();
+        engine
+            .update_geometry(quad, Some(moved), None, None, None, None, None, None, None)
+            .unwrap();
+        assert_eq!(
+            engine.geometry_info(quad).unwrap(),
+            [4.0, 6.0, 7.0, -1.0, 0.0, 9.0, 1.0, 0.0]
+        );
+        engine.remove_geometry(quad).unwrap();
+        assert!(engine.geometry_info(quad).is_err());
+        check_lines(&engine);
+        assert_eq!(engine.geometry_info(outline).unwrap(), expected);
+
+        let node = engine
+            .add_node("outline", None, Some(outline), Some(material), &transform, true)
+            .unwrap();
+        assert!(engine.remove_geometry(outline).is_err());
+        engine.remove_node(node).unwrap();
+        engine.remove_geometry(outline).unwrap();
+        assert!(engine.geometry_info(outline).is_err());
+
+        let fold = make_geometry(
+            &mut engine,
+            &[0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+            Some(vec![0, 1, 2, 1, 0, 3]),
+            None,
+        );
+        let crease = engine.geometry_edges(fold, 0.5).unwrap();
+        let soft = engine.geometry_edges(fold, 2.0).unwrap();
+        assert_eq!(
+            engine.geometry_info(crease).unwrap(),
+            [10.0, 10.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+        );
+        assert_eq!(
+            engine.geometry_info(soft).unwrap(),
+            [8.0, 8.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0]
+        );
+        let cube = engine.primitive_geometry("box").unwrap();
+        let box_outline = engine.geometry_edges(cube, 0.02).unwrap();
+        let empty = engine.geometry_edges(cube, std::f64::consts::PI).unwrap();
+        assert_eq!(
+            engine.geometry_info(box_outline).unwrap(),
+            [24.0, 24.0, -0.5, -0.5, -0.5, 0.5, 0.5, 0.5]
+        );
+        assert_eq!(engine.geometry_info(empty).unwrap(), [0.0, 0.0]);
+    }
+
+    #[test]
+    fn r41_edges_reject_before_geometry_allocation_or_scene_mutation() {
+        let mut engine = TriaEngine::new(64, 64).unwrap();
+        let quad = make_geometry(&mut engine, &QUAD, Some(vec![0, 1, 2, 0, 2, 3]), None);
+        let line = make_geometry(&mut engine, &QUAD[..6], None, Some("lines"));
+        let point = make_geometry(&mut engine, &QUAD[..3], None, Some("points"));
+        let retired = make_geometry(&mut engine, &QUAD, Some(vec![0, 1, 2, 0, 2, 3]), None);
+        engine.remove_geometry(retired).unwrap();
+        let material = engine.set_material(None, "unlit", &[1.0]).unwrap();
+        engine
+            .add_node(
+                "quad",
+                None,
+                Some(quad),
+                Some(material),
+                &[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0],
+                true,
+            )
+            .unwrap();
+        let original = engine.geometry_info(quad).unwrap();
+        let scene = engine.export_scene_json().unwrap();
+        let telemetry = engine.telemetry_json();
+        let counts = (engine.geometries.len(), engine.stage.meshes.len());
+        for angle in [
+            -0.1,
+            -f64::MIN_POSITIVE,
+            f64::from_bits(std::f64::consts::PI.to_bits() + 1),
+            f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+        ] {
+            let error = engine.geometry_edges(quad, angle).unwrap_err();
+            assert!(error.0.contains("angleRadians"));
+        }
+        for id in [line, point] {
+            let error = engine.geometry_edges(id, 0.02).unwrap_err();
+            assert!(error.0.contains("triangle topology"));
+        }
+        for id in [retired, u32::MAX] {
+            let error = engine.geometry_edges(id, 0.02).unwrap_err();
+            assert!(error.0.contains("geometryId"));
+        }
+        assert_eq!(engine.geometry_info(quad).unwrap(), original);
+        assert_eq!(engine.export_scene_json().unwrap(), scene);
+        assert_eq!(engine.telemetry_json(), telemetry);
+        assert_eq!((engine.geometries.len(), engine.stage.meshes.len()), counts);
+        let valid = engine.geometry_edges(quad, 0.0).unwrap();
+        assert_eq!(valid, retired + 1, "rejections did not consume an id");
+        assert_eq!(engine.geometry_info(valid).unwrap()[..2], [8.0, 8.0]);
+    }
 }

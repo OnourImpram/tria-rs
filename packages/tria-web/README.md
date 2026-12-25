@@ -138,7 +138,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | | |
 |---|---|
 | `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `remove`, `find`, `setParent`, `setMesh`, `setMaterial`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `updateInstancesBatch`, `updateTransformsBatch` |
-| `engine.geometries` | `create` from flat lists, `update`, `info`, `primitive`, `remove` |
+| `engine.geometries` | `create` from flat lists, `update`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `update`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
 | `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setFogExp2` |
@@ -148,6 +148,13 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `exportSceneJson`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
+- `engine.geometries.edges(source, angleRadians = 0.02)` derives an independent local
+  line mesh containing open borders and creases from a triangle geometry. For example,
+  a unit box at the default angle has 12 edges, not its face diagonals. Use a material
+  with `line: { width: 2 }`. The finite angle is in [0, Math.PI]; a retired ID or
+  non-triangle geometry is rejected. An empty outline is a valid geometry with null
+  bounds. This uses the stored base positions, not a world-space or currently posed
+  skinned/morphed instance; later source edits or removal do not alter the result.
 - `engine.models.load(url)` resolves relative buffers and images for JSON glTF and GLB next
   to the final document URL after any HTTP redirects, including a GLB with both embedded and
   external resources. The default model name still comes from the original request. Normal

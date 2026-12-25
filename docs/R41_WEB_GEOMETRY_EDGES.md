@@ -8,10 +8,10 @@ earlier working method. At accepted R40 source
 `Geometries` class and raw WASM geometry facade do not expose it. The
 native `MeshData::edges(angle)` implementation already exists.
 
-## Proposed bounded contract
+## Added bounded contract (fresh corrected execution pending)
 
 `engine.geometries.edges(geometryId, angleRadians = 0.02): GeometryId`
-would derive a new, independent line geometry from a live, stored local
+derives a new, independent line geometry from a live, stored local
 triangle mesh. The angle is a finite number in [0, pi], in radians. Validate
 the input ID and angle before narrowing to native integer/float parameters;
 a retired ID or non-triangle geometry is rejected. Use the existing native
@@ -61,7 +61,7 @@ counts, and either both exact additive absence or both full target passes.
 Any setup, rendering/geometry mismatch, mixed case, skipped test,
 unexpected diagnostic or incomplete receipt is inconclusive.
 
-## Exact run protocol (root-owned later)
+## Exact run protocol (actual baseline and future fresh correction)
 
 Use the actual accepted R40 Web npm artifact
 `e743e641a575b38215aba157d3c839aae2cd02f7ff0be4ac03a9d827f9bc7727`,
@@ -110,8 +110,43 @@ Baseline expected type-runner exit1; corrected exit0. In each mode original
 compiler exit triplets expected [0,2,2] and [0,0,2], respectively.
 No declaration assertion is inferred from runtime JavaScript.
 
-**Status of this source-only test proposal:** locally checked JavaScript
-syntax, Python syntax, four purely synthetic classifier branches and 19
-negative guard controls. Actual SDK, WASM, npm installed execution and
-TypeScript diagnostics have not been run for this round. No runtime
-implementation, new raw ABI, package publication or workflow launch.
+## Actual baseline evidence and implementation status
+
+The original test-only joint run 51723206495 (job 159894575491,
+artifact 17824425773, SHA256
+`720237056c11c6f95ba1909a61e2ce983e70cb25cd8b1f468879c0e2e690e5e6`)
+used the exact accepted R40 package named above. The runtime process
+completed 4 tests: both independent manual positives passed and both
+target cases failed at the intended absence guard. The original independent
+runtime receipt was inconclusive because Node's TAP reporter split two
+large full-RGBA witness comments at exact 65536-byte stdout payload
+boundaries. No witness bytes were lost. Parser-only correction
+`1480e652024865a728854c78e5eccf6af93c4aaa` directly replays the original
+complete immutable raw log and confirms strict guarded absence; the old
+unchanged oracle on losslessly rejoined records returns the same result.
+All 10 real RGBA buffers were independently decoded and checked. Original
+runtime exit1. Both independent CPU entries had 448 red/3648 black pixels
+on the authored outline, 561/3535 with the diagonal, and 784/3312 on the
+filled quad. The original compiler runner independently completed all
+six strict installed TypeScript 6.0.2 cases, [0,2,2] per mode. The separate
+hosted type guard was skipped following the original runtime parser
+failure, but parser-only replay of all compiler records reproduced the
+runner summary and confirmed exact missing-method TS2339 on eight target
+sites with existing/invalid controls intact. The corrected parser has
+six pure synthetic classifier branches and 26 rejection controls; this
+does not erase the recorded failed original wrapper.
+
+The implementation adds a single raw `geometry_edges(id, angleRadians)`
+method, available to both CPU and asset-enabled WASM builds, reusing
+`MeshData::edges`. The wrapper validates engine ownership and exact ID
+before handing the finite bounded angle to native; native validates
+the original f64 angle before conversion and builds before allocating
+the returned geometry ID. Two native tests exercise exact independent
+line endpoints, local vs translated world bounds, crease and empty
+results, resource snapshot/removal, and failure atomicity including
+angles that round at f32 boundaries. The unchanged original Web runtime
+and type fixtures remain the acceptance gate.
+
+Fresh corrected Rust/WASM/TypeScript and installed runtime execution
+remain pending. No package publication or physical GPU result is claimed
+from this work.
