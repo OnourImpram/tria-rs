@@ -271,6 +271,44 @@ def expected_tracked_crate_members(root, source_names, expected, rewritten):
     return result
 
 
+def expected_generated_crate_members(root, source_names, expected):
+    """Exact generated source-derived bytes, apart from Cargo's normalized manifest."""
+    workspace = tomllib.loads(regular(root, 'Cargo.toml').read_text(encoding='utf8'))['workspace']['package']
+    workspace_version = workspace['version']
+    licenses = ('LICENSE-MIT', 'LICENSE-APACHE')
+    if not set(licenses) <= source_names:
+        raise ValueError('Missing tracked root crate license source')
+    canonical_licenses = {n: regular(root, n).read_bytes() for n in licenses}
+    result = {}
+    for name in sorted(source_names):
+        p = PurePosixPath(name)
+        if len(p.parts) != 3 or p.parts[0] != 'crates' or p.name != 'Cargo.toml':
+            continue
+        source = regular(root, name).read_text(encoding='utf8')
+        pkg = tomllib.loads(source)['package']
+        version = pkg['version']
+        if isinstance(version, dict) and version.get('workspace') is True:
+            version = workspace_version
+        archive = CRATES + safe(pkg['name'] + '-' + version) + '.crate'
+        if archive not in expected or archive in result:
+            raise ValueError('Unexpected generated crate source inventory: ' + archive)
+        # Match crate_bundle.py's sanctioned staging transformation, not Cargo's
+        # normalized Cargo.toml. All remaining original manifest bytes are exact.
+        staged = re.sub(r'(?m)^(tria(?:-[a-z]+)?\s*=\s*\{\s*)path\s*=',
+                        rf'\1version = "={workspace_version}", path =', source)
+        members = {**canonical_licenses, 'Cargo.toml.orig': staged.encode('utf8')}
+        readme = (p.parent / 'README.md').as_posix()
+        if readme not in source_names:
+            desc = pkg['description']
+            crate = p.parent.name
+            members['README.md'] = (f'# {crate}\n\n{desc}.\n\nPart of Tria.rs {workspace_version}. '
+                                    'See the distribution for the API guide, tests and implementation limits.\n').encode('utf8')
+        result[archive] = members
+    if set(result) != set(expected):
+        raise ValueError('Generated crate source inventory does not match generated archives')
+    return result
+
+
 def validate_shared_receipt(table, expected):
     """Require every actual literal relocation occurrence, including duplicates."""
     actual = Counter()
@@ -296,8 +334,8 @@ def validate_shared_receipt(table, expected):
                          '; unexpected ' + describe(extra))
 
 
-def validate_crate(path, expected, shared, ordinary):
-    """Check inventory/canonical copies and report ordinary member byte drift."""
+def validate_crate(path, expected, shared, ordinary, generated):
+    """Check inventory/canonical copies and report source-derived member byte drift."""
     stem, name, version, required = expected
     names = set()
     try:
@@ -329,8 +367,10 @@ def validate_crate(path, expected, shared, ordinary):
                     raise ValueError('Shared include canonical bytes differ in ' + path.name + ': ' + local)
             # Record drift here but report it after the existing binding and
             # relocation receipt gates; stale bindings keep their own errors.
-            return [local for local, data in sorted(ordinary.items())
-                    if archive.extractfile(stem + '/' + local).read() != data]
+            return ([local for local, data in sorted(ordinary.items())
+                     if archive.extractfile(stem + '/' + local).read() != data],
+                    [local for local, data in sorted(generated.items())
+                     if archive.extractfile(stem + '/' + local).read() != data])
     except (tarfile.TarError, OSError, KeyError, UnicodeError, tomllib.TOMLDecodeError) as exc:
         raise ValueError('Invalid .crate archive: ' + path.name) from exc
 
@@ -345,16 +385,20 @@ def artifacts(root, source_names):
         raise ValueError('Generated crate inventory mismatch: ' + ', '.join(difference[:8]))
     shared_occurrences, shared_copies, rewritten = expected_shared_relocations(root, source_names)
     ordinary = expected_tracked_crate_members(root, source_names, expected, rewritten)
+    generated = expected_generated_crate_members(root, source_names, expected)
     if set(shared_copies) - {identity[1] for identity in expected.values()}:
         raise ValueError('Shared include crate has no expected archive')
     studio = regular(root, STUDIO)
     embedded_wasm_sha = validate_studio(studio)
     crates = {}
     byte_drift = []
+    generated_drift = []
     for name, identity in sorted(expected.items()):
         path = regular(root, name)
-        mismatches = validate_crate(path, identity, shared_copies.get(identity[1], {}), ordinary[name])
+        mismatches, generated_mismatches = validate_crate(
+            path, identity, shared_copies.get(identity[1], {}), ordinary[name], generated[name])
         byte_drift.extend((path.name, member) for member in mismatches)
+        generated_drift.extend((path.name, member) for member in generated_mismatches)
         crates[name] = path
     studio_report = regular(root, STUDIO_REPORT)
     studio_binding = json.loads(studio_report.read_text(encoding='utf8'))
@@ -375,6 +419,9 @@ def artifacts(root, source_names):
     if byte_drift:
         archive, member = byte_drift[0]
         raise ValueError('Tracked crate member bytes differ in ' + archive + ': ' + member)
+    if generated_drift:
+        archive, member = generated_drift[0]
+        raise ValueError('Generated crate member bytes differ in ' + archive + ': ' + member)
     yield STUDIO, studio
     yield STUDIO_REPORT, studio_report
     yield CRATE_REPORT, crate_report

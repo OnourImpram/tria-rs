@@ -27,12 +27,13 @@ class DistributionInventoryTests(unittest.TestCase):
         self.put('docs/scene.schema.json', b'{"fixture":true}')
         self.put('Cargo.lock', b'version=4')
         self.put('Cargo.toml', b'[workspace.package]\nversion="1.0.0"')
-        self.put('crates/tria/Cargo.toml', b'[package]\nname="tria"\nversion.workspace=true')
+        self.put('crates/tria/Cargo.toml',
+                 b'[package]\nname="tria"\nversion.workspace=true\ndescription="fixture crate"')
         self.put('crates/tria/src/lib.rs', b'pub fn example() {}')
         self.put('additional-root-file.txt', b'tracked outside traditional source groups')
         self.put('.gitattributes', b'* text=auto eol=lf')
-        self.put('LICENSE-MIT', b'fixture license')
-        self.put('LICENSE-APACHE', b'fixture license')
+        self.put('LICENSE-MIT', b'fixture MIT license')
+        self.put('LICENSE-APACHE', b'fixture Apache license')
         self.put('rust-toolchain.toml', b'[toolchain]\nchannel="stable"')
         self.put('apps/studio/Cargo.toml', b'[package]\nname="studio"\nversion="1.0.0"\n[dependencies]\ntria={path="../../crates/tria"}')
         self.put('apps/studio/Cargo.lock', b'version=4')
@@ -101,8 +102,16 @@ class DistributionInventoryTests(unittest.TestCase):
         p.parent.mkdir(parents=True, exist_ok=True)
         manifest = f'[package]\nname="{package}"\nversion="{version}"'.encode()
         with tarfile.open(p, 'w:gz') as archive:
-            entries = {member: manifest, 'Cargo.toml.orig':manifest, 'LICENSE-MIT':b' ',
-                       'LICENSE-APACHE':b' ', 'README.md':b' ', 'src/lib.rs':lib, 'fixtures/model.bin':b'fixture model'}
+            # The synthetic normalized manifest differs from the staged
+            # original. Canonical generated positive bytes are independent
+            # fixture literals, not values derived from the product validator.
+            staged = (b'[package]\nname="tria"\nversion.workspace=true\n'
+                      b'description="fixture crate"')
+            generated_readme = (b'# tria\n\nfixture crate.\n\nPart of Tria.rs 1.0.0. '
+                                b'See the distribution for the API guide, tests and implementation limits.\n')
+            entries = {member: manifest, 'Cargo.toml.orig':staged, 'LICENSE-MIT':b'fixture MIT license',
+                       'LICENSE-APACHE':b'fixture Apache license', 'README.md':generated_readme,
+                       'src/lib.rs':lib, 'fixtures/model.bin':b'fixture model'}
             entries.update(dict(extras))
             for name, data in entries.items():
                 info = tarfile.TarInfo('tria-1.0.0/' + name)
@@ -376,6 +385,40 @@ class DistributionInventoryTests(unittest.TestCase):
         self.synthetic_bindings(names)
         with self.assertRaisesRegex(ValueError, 'Tracked crate member bytes differ.*README.md'):
             list(artifacts(self.root, names))
+
+    def check_generated_member_drift(self, member, changed):
+        names = self.ready()
+        self.assertEqual(len(list(artifacts(self.root, names))), 4)
+        crate = self.root/'dist/crates/tria-1.0.0.crate'
+        report = self.root/CRATE_REPORT
+        original_crate, original_report = crate.read_bytes(), report.read_bytes()
+        self.synthetic_crate(extras={member: changed})
+        # A stale output hash remains a distinct, earlier diagnostic.
+        with self.assertRaisesRegex(ValueError, 'crates artifact checksum'):
+            list(artifacts(self.root, names))
+        self.synthetic_bindings(names)
+        with self.assertRaises(ValueError) as caught:
+            list(artifacts(self.root, names))
+        self.assertEqual(str(caught.exception),
+                         'Generated crate member bytes differ in tria-1.0.0.crate: ' + member)
+        crate.write_bytes(original_crate)
+        report.write_bytes(original_report)
+        self.assertEqual(len(list(artifacts(self.root, names))), 4)
+
+    def test_report_rebound_generated_mit_license_must_match_root(self):
+        self.check_generated_member_drift('LICENSE-MIT', b'changed MIT license')
+
+    def test_report_rebound_generated_apache_license_must_match_root(self):
+        self.check_generated_member_drift('LICENSE-APACHE', b'changed Apache license')
+
+    def test_report_rebound_generated_readme_must_match_canonical_text(self):
+        self.check_generated_member_drift('README.md',
+            b'# tria\n\nfixture crate.\n\nPart of Tria.rs 1.0.0. '
+            b'See the distribution for the API Guide, tests and implementation limits.\n')
+
+    def test_report_rebound_staged_original_manifest_must_match_source(self):
+        self.check_generated_member_drift('Cargo.toml.orig',
+            b'[package]\nname="tria"\nversion.workspace=true\ndescription="fixture Crate"')
 
     def test_report_rebound_path_module_only_exact_rewrite_allowed(self):
         canonical_path = 'crates/tria-render/tests/support/r28_point_shadow_seam.rs'

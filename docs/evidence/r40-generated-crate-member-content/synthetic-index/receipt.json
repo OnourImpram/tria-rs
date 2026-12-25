@@ -1,0 +1,14 @@
+{
+  "scope": "local pure synthetic Python validation controls; no Cargo execution, no native or browser runtime",
+  "actualSuites": {
+    "release_quality": 24,
+    "package_inventory": 22,
+    "web_sources": 9,
+    "dependency_inventory": 6,
+    "native_readback_evidence": 4,
+    "npm_package_inventory": 4
+  },
+  "total": 69,
+  "offline_gate": "not run locally; real Cargo control retained for hosted validation",
+  "priorSetup": "First release_quality run on archive extraction had expected stale checkout manifest; isolated Git index created before complete synthetic replay; no source edits or test weakening."
+}

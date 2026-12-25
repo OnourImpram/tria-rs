@@ -1,0 +1,355 @@
+{
+  "classification": "no_gap_observed",
+  "classificationVerified": true,
+  "targetPass": true,
+  "final": "1f5a977e8ba2483683a30eb0477fcaf36140da16",
+  "tree": "66008101d278b87d60c81bd4cd431864d75f2cb4",
+  "innerBytes": 25611546,
+  "innerSha256": "4859a90cc1665e4d290f3cce4252e6fede515ec547e51b8b81730ab78ae6da0b",
+  "scope": "disposable local canonical generated member/source consistency; no authenticity claim",
+  "originalGate": {
+    "accepted": true,
+    "count": 22,
+    "members": [
+      "dist/Tria-Studio.html",
+      "dist/Tria-Studio.html.build.json",
+      "dist/crate-check.json",
+      "dist/crates/tria-1.0.0.crate",
+      "dist/crates/tria-animation-1.0.0.crate",
+      "dist/crates/tria-assets-1.0.0.crate",
+      "dist/crates/tria-audio-1.0.0.crate",
+      "dist/crates/tria-camera-1.0.0.crate",
+      "dist/crates/tria-extras-1.0.0.crate",
+      "dist/crates/tria-geometry-1.0.0.crate",
+      "dist/crates/tria-lod-1.0.0.crate",
+      "dist/crates/tria-math-1.0.0.crate",
+      "dist/crates/tria-particles-1.0.0.crate",
+      "dist/crates/tria-physics-1.0.0.crate",
+      "dist/crates/tria-render-1.0.0.crate",
+      "dist/crates/tria-scene-1.0.0.crate",
+      "dist/crates/tria-shader-1.0.0.crate",
+      "dist/crates/tria-shadows-1.0.0.crate",
+      "dist/crates/tria-splats-1.0.0.crate",
+      "dist/crates/tria-text-1.0.0.crate",
+      "dist/crates/tria-wasm-1.0.0.crate",
+      "dist/crates/tria-wgpu-1.0.0.crate"
+    ]
+  },
+  "cases": [
+    {
+      "member": "LICENSE-MIT",
+      "category": "canonical-license",
+      "originalAnchor": "MIT License\n",
+      "mutantAnchor": "MIT license\n",
+      "mutantGate": {
+        "accepted": false,
+        "type": "ValueError",
+        "message": "Generated crate member bytes differ in tria-physics-1.0.0.crate: LICENSE-MIT"
+      },
+      "restoredGate": {
+        "accepted": true,
+        "count": 22,
+        "members": [
+          "dist/Tria-Studio.html",
+          "dist/Tria-Studio.html.build.json",
+          "dist/crate-check.json",
+          "dist/crates/tria-1.0.0.crate",
+          "dist/crates/tria-animation-1.0.0.crate",
+          "dist/crates/tria-assets-1.0.0.crate",
+          "dist/crates/tria-audio-1.0.0.crate",
+          "dist/crates/tria-camera-1.0.0.crate",
+          "dist/crates/tria-extras-1.0.0.crate",
+          "dist/crates/tria-geometry-1.0.0.crate",
+          "dist/crates/tria-lod-1.0.0.crate",
+          "dist/crates/tria-math-1.0.0.crate",
+          "dist/crates/tria-particles-1.0.0.crate",
+          "dist/crates/tria-physics-1.0.0.crate",
+          "dist/crates/tria-render-1.0.0.crate",
+          "dist/crates/tria-scene-1.0.0.crate",
+          "dist/crates/tria-shader-1.0.0.crate",
+          "dist/crates/tria-shadows-1.0.0.crate",
+          "dist/crates/tria-splats-1.0.0.crate",
+          "dist/crates/tria-text-1.0.0.crate",
+          "dist/crates/tria-wasm-1.0.0.crate",
+          "dist/crates/tria-wgpu-1.0.0.crate"
+        ]
+      },
+      "mismatch": [
+        {
+          "archive": "dist/crates/tria-physics-1.0.0.crate",
+          "member": "LICENSE-MIT",
+          "source": "LICENSE-MIT",
+          "category": "canonical-license",
+          "expectedBytes": 1077,
+          "expectedSha256": "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227",
+          "actualBytes": 1077,
+          "actualSha256": "2b543e8f3a66eccb23ccb0897abd8cc7eb7899d3e72aaf37c920c8d9af634f72"
+        }
+      ],
+      "onlyChangedExtractedFiles": [
+        "dist/crates/tria-physics-1.0.0.crate",
+        "dist/crate-check.json"
+      ],
+      "onlyReportSemanticChanges": [
+        "sha256.tria-physics",
+        "binding.outputs.dist/crates/tria-physics-1.0.0.crate"
+      ],
+      "mutantNested": {
+        "bytes": 181684,
+        "sha256": "a0d60b4e5231d60e5b887bc1236c405f8127990c3d9869fd8ffb2c6cd39d73e7"
+      },
+      "mutantReport": {
+        "bytes": 58601,
+        "sha256": "e4062d7006ed475f98cf1912c5ddab6d17c8692ce915da7d87f66c68fce5474f"
+      },
+      "mutantByteRowsSha256": "ebc717e0b1398ec676fd0c6636ddb7afa1799696c2255a7e43b88b98c61ae1c2",
+      "expectedDenial": "Generated crate member bytes differ in tria-physics-1.0.0.crate: LICENSE-MIT",
+      "originalInventoryRestored": true,
+      "originalArchiveUnchanged": true
+    },
+    {
+      "member": "LICENSE-APACHE",
+      "category": "canonical-license",
+      "originalAnchor": "                                 Apache License\n",
+      "mutantAnchor": "                                 Apache license\n",
+      "mutantGate": {
+        "accepted": false,
+        "type": "ValueError",
+        "message": "Generated crate member bytes differ in tria-physics-1.0.0.crate: LICENSE-APACHE"
+      },
+      "restoredGate": {
+        "accepted": true,
+        "count": 22,
+        "members": [
+          "dist/Tria-Studio.html",
+          "dist/Tria-Studio.html.build.json",
+          "dist/crate-check.json",
+          "dist/crates/tria-1.0.0.crate",
+          "dist/crates/tria-animation-1.0.0.crate",
+          "dist/crates/tria-assets-1.0.0.crate",
+          "dist/crates/tria-audio-1.0.0.crate",
+          "dist/crates/tria-camera-1.0.0.crate",
+          "dist/crates/tria-extras-1.0.0.crate",
+          "dist/crates/tria-geometry-1.0.0.crate",
+          "dist/crates/tria-lod-1.0.0.crate",
+          "dist/crates/tria-math-1.0.0.crate",
+          "dist/crates/tria-particles-1.0.0.crate",
+          "dist/crates/tria-physics-1.0.0.crate",
+          "dist/crates/tria-render-1.0.0.crate",
+          "dist/crates/tria-scene-1.0.0.crate",
+          "dist/crates/tria-shader-1.0.0.crate",
+          "dist/crates/tria-shadows-1.0.0.crate",
+          "dist/crates/tria-splats-1.0.0.crate",
+          "dist/crates/tria-text-1.0.0.crate",
+          "dist/crates/tria-wasm-1.0.0.crate",
+          "dist/crates/tria-wgpu-1.0.0.crate"
+        ]
+      },
+      "mismatch": [
+        {
+          "archive": "dist/crates/tria-physics-1.0.0.crate",
+          "member": "LICENSE-APACHE",
+          "source": "LICENSE-APACHE",
+          "category": "canonical-license",
+          "expectedBytes": 11358,
+          "expectedSha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "actualBytes": 11358,
+          "actualSha256": "320bd2d05305cbf99696df204882eb619e130e76a1473b81049d5098725600cb"
+        }
+      ],
+      "onlyChangedExtractedFiles": [
+        "dist/crates/tria-physics-1.0.0.crate",
+        "dist/crate-check.json"
+      ],
+      "onlyReportSemanticChanges": [
+        "sha256.tria-physics",
+        "binding.outputs.dist/crates/tria-physics-1.0.0.crate"
+      ],
+      "mutantNested": {
+        "bytes": 181685,
+        "sha256": "19ccbfa4ceb93f6f3d53710748f52099cf5835d1c3f8c05e8215289c56f361e7"
+      },
+      "mutantReport": {
+        "bytes": 58601,
+        "sha256": "857c6049b708964ff96df4e5dcff4973fcf844b23c311c19cdc873fbec1efb96"
+      },
+      "mutantByteRowsSha256": "c340cc921cf2bde7ed2e7aac690dba3df7cbaba4b7e1370432e8a0994eab5a7e",
+      "expectedDenial": "Generated crate member bytes differ in tria-physics-1.0.0.crate: LICENSE-APACHE",
+      "originalInventoryRestored": true,
+      "originalArchiveUnchanged": true
+    },
+    {
+      "member": "README.md",
+      "category": "generated-readme",
+      "originalAnchor": "See the distribution for the API guide",
+      "mutantAnchor": "See the distribution for the API Guide",
+      "mutantGate": {
+        "accepted": false,
+        "type": "ValueError",
+        "message": "Generated crate member bytes differ in tria-physics-1.0.0.crate: README.md"
+      },
+      "restoredGate": {
+        "accepted": true,
+        "count": 22,
+        "members": [
+          "dist/Tria-Studio.html",
+          "dist/Tria-Studio.html.build.json",
+          "dist/crate-check.json",
+          "dist/crates/tria-1.0.0.crate",
+          "dist/crates/tria-animation-1.0.0.crate",
+          "dist/crates/tria-assets-1.0.0.crate",
+          "dist/crates/tria-audio-1.0.0.crate",
+          "dist/crates/tria-camera-1.0.0.crate",
+          "dist/crates/tria-extras-1.0.0.crate",
+          "dist/crates/tria-geometry-1.0.0.crate",
+          "dist/crates/tria-lod-1.0.0.crate",
+          "dist/crates/tria-math-1.0.0.crate",
+          "dist/crates/tria-particles-1.0.0.crate",
+          "dist/crates/tria-physics-1.0.0.crate",
+          "dist/crates/tria-render-1.0.0.crate",
+          "dist/crates/tria-scene-1.0.0.crate",
+          "dist/crates/tria-shader-1.0.0.crate",
+          "dist/crates/tria-shadows-1.0.0.crate",
+          "dist/crates/tria-splats-1.0.0.crate",
+          "dist/crates/tria-text-1.0.0.crate",
+          "dist/crates/tria-wasm-1.0.0.crate",
+          "dist/crates/tria-wgpu-1.0.0.crate"
+        ]
+      },
+      "mismatch": [
+        {
+          "archive": "dist/crates/tria-physics-1.0.0.crate",
+          "member": "README.md",
+          "source": "crates/tria-physics/Cargo.toml",
+          "category": "generated-readme",
+          "expectedBytes": 201,
+          "expectedSha256": "f378a305d0a3415bafc63d5974c3f18761ab3ffdb174e53c36cd6c91e01dda38",
+          "actualBytes": 201,
+          "actualSha256": "7a3da4ce08ef55994273c81405866406722597bd3949c264832a7163c94ad8bb"
+        }
+      ],
+      "onlyChangedExtractedFiles": [
+        "dist/crates/tria-physics-1.0.0.crate",
+        "dist/crate-check.json"
+      ],
+      "onlyReportSemanticChanges": [
+        "sha256.tria-physics",
+        "binding.outputs.dist/crates/tria-physics-1.0.0.crate"
+      ],
+      "mutantNested": {
+        "bytes": 181689,
+        "sha256": "e065dee8900a0eca9bd59d0fe519f5f7289748e44e84aa58962df1c4ec2149a7"
+      },
+      "mutantReport": {
+        "bytes": 58601,
+        "sha256": "84b141bebe4faa4d0d0ad64fe3034ccd53b9e7bf3e384b9663f45e8960e1170d"
+      },
+      "mutantByteRowsSha256": "7cfb533aeca8bccef7c6d19b6e5cba684a143c33b4855e7c1ee0f029ec29ecb1",
+      "expectedDenial": "Generated crate member bytes differ in tria-physics-1.0.0.crate: README.md",
+      "originalInventoryRestored": true,
+      "originalArchiveUnchanged": true
+    },
+    {
+      "member": "Cargo.toml.orig",
+      "category": "staged-original-manifest",
+      "originalAnchor": "3D rigid-body physics and collision",
+      "mutantAnchor": "3D rigid-body Physics and collision",
+      "mutantGate": {
+        "accepted": false,
+        "type": "ValueError",
+        "message": "Generated crate member bytes differ in tria-physics-1.0.0.crate: Cargo.toml.orig"
+      },
+      "restoredGate": {
+        "accepted": true,
+        "count": 22,
+        "members": [
+          "dist/Tria-Studio.html",
+          "dist/Tria-Studio.html.build.json",
+          "dist/crate-check.json",
+          "dist/crates/tria-1.0.0.crate",
+          "dist/crates/tria-animation-1.0.0.crate",
+          "dist/crates/tria-assets-1.0.0.crate",
+          "dist/crates/tria-audio-1.0.0.crate",
+          "dist/crates/tria-camera-1.0.0.crate",
+          "dist/crates/tria-extras-1.0.0.crate",
+          "dist/crates/tria-geometry-1.0.0.crate",
+          "dist/crates/tria-lod-1.0.0.crate",
+          "dist/crates/tria-math-1.0.0.crate",
+          "dist/crates/tria-particles-1.0.0.crate",
+          "dist/crates/tria-physics-1.0.0.crate",
+          "dist/crates/tria-render-1.0.0.crate",
+          "dist/crates/tria-scene-1.0.0.crate",
+          "dist/crates/tria-shader-1.0.0.crate",
+          "dist/crates/tria-shadows-1.0.0.crate",
+          "dist/crates/tria-splats-1.0.0.crate",
+          "dist/crates/tria-text-1.0.0.crate",
+          "dist/crates/tria-wasm-1.0.0.crate",
+          "dist/crates/tria-wgpu-1.0.0.crate"
+        ]
+      },
+      "mismatch": [
+        {
+          "archive": "dist/crates/tria-physics-1.0.0.crate",
+          "member": "Cargo.toml.orig",
+          "source": "crates/tria-physics/Cargo.toml",
+          "category": "staged-original-manifest",
+          "expectedBytes": 466,
+          "expectedSha256": "7161d2244abc2fbdc625f718198cd9ecd014f086457ab51d29480ac04e4641c5",
+          "actualBytes": 466,
+          "actualSha256": "a1f239b3f6aa12b91708ad9abed0432b67fb6f3ee09fbc19b6214e088d86add9"
+        }
+      ],
+      "onlyChangedExtractedFiles": [
+        "dist/crates/tria-physics-1.0.0.crate",
+        "dist/crate-check.json"
+      ],
+      "onlyReportSemanticChanges": [
+        "sha256.tria-physics",
+        "binding.outputs.dist/crates/tria-physics-1.0.0.crate"
+      ],
+      "mutantNested": {
+        "bytes": 181690,
+        "sha256": "2b303d0bfc20986d051ff4d364fddb57deae3cd1932ff06c7e791c7ec57b5593"
+      },
+      "mutantReport": {
+        "bytes": 58601,
+        "sha256": "fb77ba8359b12583e1d126a0ed90675e346045488969038b4dff481292682c59"
+      },
+      "mutantByteRowsSha256": "693ea1393358c961d21773e08ef16fee4827b7867982e03c9035f9764c6457a1",
+      "expectedDenial": "Generated crate member bytes differ in tria-physics-1.0.0.crate: Cargo.toml.orig",
+      "originalInventoryRestored": true,
+      "originalArchiveUnchanged": true
+    }
+  ],
+  "completeOriginalByteRowsSha256": "0302ebcd085ef9d41dff47207befc4d2d943e359e06afad050b8486d58db2630",
+  "originalR39ByteRowsSha256": "f6e55dc9159b3665c895881bce00fadeeb7c9fe21b30e304912cd4021fd22fee",
+  "exactSourceMemberCount": 469,
+  "categoryCounts": {
+    "canonical": 13,
+    "canonical-license": 38,
+    "generated-readme": 18,
+    "ordinary": 367,
+    "rewritten": 14,
+    "staged-original-manifest": 19
+  },
+  "stageManifestRowsSha256": "659650a395dca54a5d2a16bdf247c3fd9d89c6ab1ab31b541fd4cfd06c880bb7",
+  "stageManifestCount": 19,
+  "stageVersionInsertions": 66,
+  "exactSourceCount": 3190,
+  "sourceDigest": "800969d5282edcec296aa0b8e2cb40f7544f32c6a5ab453ac085d5c0e77e27c0",
+  "expectedCrateInventories": 19,
+  "sharedOccurrences": 26,
+  "rewrittenConsumers": 14,
+  "nestedMemberCount": 53,
+  "nestedMetadataSha256": "b1f176eeb0fb727a8752204067ff8bddb0ebc3cedf9ecc7d0f8e7319874ea5e8",
+  "originalNested": {
+    "bytes": 181910,
+    "sha256": "be4762e515e660fab67e0b930f4a426994561442bcbdd9a8bf8a0e52e224ca7d"
+  },
+  "originalReport": {
+    "bytes": 58601,
+    "sha256": "171f4fdba68ac8737628f42698021aa0ef50afac7743c9a894b6e2d2d2e4b61a"
+  },
+  "originalInnerUnchanged": true,
+  "allRestoredOriginalInventory": true
+}

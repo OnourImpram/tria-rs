@@ -181,8 +181,12 @@ class WebBindingTests(unittest.TestCase):
         stem='tria-wasm-1.0.0/'
         manifest=b'[package]\nname="tria-wasm"\nversion="1.0.0"'
         with tarfile.open(self.root/name,'w:gz') as archive:
-            entries={'Cargo.toml':manifest,'Cargo.toml.orig':manifest,'LICENSE-MIT':b'MIT',
-                     'LICENSE-APACHE':b'Apache',
+            # Keep the original source's literal spacing except the staged
+            # builder's approved local Tria version/path assignment rewrite.
+            staged=(b'[package]\nname="tria-wasm"\nversion="1.0.0"\n[dependencies]\n'
+                    b'tria={version = "=1.0.0", path ="../tria"}')
+            entries={'Cargo.toml':manifest,'Cargo.toml.orig':staged,'LICENSE-MIT':b'fixture MIT license',
+                     'LICENSE-APACHE':b'fixture Apache license',
                      'README.md':(self.root/'crates/tria-wasm/README.md').read_bytes(),
                      'src/lib.rs':(self.root/'crates/tria-wasm/src/lib.rs').read_bytes()}
             for key,data in entries.items():
