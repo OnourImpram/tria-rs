@@ -1,0 +1,228 @@
+{
+  "debug": {
+    "run": 51713616505,
+    "profile": "debug",
+    "artifact": 17820203188,
+    "job": 159863333994,
+    "bytes": 53262,
+    "sha256": "40996f0ac601f15ed00e7e766c8d8ef39c4fb790f71666a623aa6524cb4a9084",
+    "source": "3e4497620c6d8baa21d9a3b6942c5156c993fb45",
+    "tree": "eaac6c88f90c4159f94ac5be26b8586b26fe5dde",
+    "parent": "5060469085c23c2f6dc7837f748bd9cce11c2cad",
+    "helper": "165f32de07ae485e5b6243abe89110f9707e742a",
+    "helper_tree": "3faf51231c67e48aa1cb07dd7e3409fe89170d3e",
+    "members": 23,
+    "manifest_members": 22,
+    "crc": true,
+    "source_pins": 147,
+    "manifest_sha256": "b505b6fbf2d4f4bcd36385c52b9506fe56aebbc040e8978810a9006e925f5235",
+    "actual_exits": {
+      "all-physics": 0,
+      "api": 0,
+      "clippy-physics": 0,
+      "feature": 0,
+      "fmt-physics": 1,
+      "legacy": 0
+    },
+    "classification_sha256": "07a665e8c9e6e2256a3f0ed9cea268367f35646758df551ccbdee3a8cb6edd38",
+    "owner_guard_byte_exact_replay": true,
+    "legacy_tests": [
+      3,
+      0,
+      0
+    ],
+    "feature_tests": [
+      5,
+      0,
+      0
+    ],
+    "controller_rows": 24,
+    "seeded_rows": 240,
+    "seeded_counts": {
+      "hits": 125,
+      "misses": 115,
+      "excluded_nearest": 32
+    },
+    "full_counts": [
+      246,
+      0,
+      5
+    ],
+    "prior_markers_identical": 747,
+    "prior_marker_sha256": "cf023cd3223a17611f93580653dfb6c5a3962784d9849aa6c6c244931c66dcca",
+    "legacy_marker_sha256": "a212b28580dd0c6282c896187655115ed29fa005fd46e0b25688b43ae2d9cf7a",
+    "feature_marker_sha256": "398ecfd037cb1c92536bd29d6c216aa136c4dbd12df80c26733e779536c99e99",
+    "new_named_tests": [
+      "crates/tria-physics/src/lib.rs - PhysicsWorld::raycast_filtered (line 2135)",
+      "filtered_body_ties_sensor_and_predicate_roles",
+      "filtered_controller_self_exclusion_returns_support",
+      "filtered_invalid_queries_do_not_invoke_predicate",
+      "filtered_rotated_mesh_and_two_sided_plane_keep_exact_hit",
+      "filtered_seeded_mixed_precise_nearest_oracle",
+      "legacy_controller_self_hit_and_support_geometry",
+      "legacy_precise_ray_selection_and_cutoff",
+      "legacy_two_sided_surface_and_invalid_queries"
+    ],
+    "prior_names": 242,
+    "total_names": 251,
+    "actual_runtime_and_api_green": true,
+    "actual_clippy_green": true,
+    "actual_fmt_green": false,
+    "actual_wrapper_green": false,
+    "fmt_hunks": [
+      [
+        "crates/tria-physics/src/lib.rs",
+        "2163"
+      ],
+      [
+        "crates/tria-physics/tests/r40_filtered_raycast.rs",
+        "57"
+      ],
+      [
+        "crates/tria-physics/tests/r40_filtered_raycast.rs",
+        "68"
+      ],
+      [
+        "crates/tria-physics/tests/r40_filtered_raycast.rs",
+        "96"
+      ],
+      [
+        "crates/tria-physics/tests/r40_filtered_raycast.rs",
+        "155"
+      ],
+      [
+        "crates/tria-physics/tests/r40_filtered_raycast.rs",
+        "302"
+      ],
+      [
+        "crates/tria-physics/tests/r40_raycast_legacy_controls.rs",
+        "21"
+      ],
+      [
+        "crates/tria-physics/tests/r40_raycast_legacy_controls.rs",
+        "32"
+      ],
+      [
+        "crates/tria-physics/tests/r40_raycast_legacy_controls.rs",
+        "147"
+      ]
+    ],
+    "fmt_log_sha256": "b3600ac5394b2a1e2cb81f8a0ef88d0760ef2f53202a7596cb4c13f423790dfb",
+    "all_member_hashes": {
+      "all-physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "all-physics.log": "749927ae734e1147bef6d39b6e7d96801c608454c33a65658aa3715970cd10eb",
+      "api.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "api.jsonl": "accbf4b9f3c86c8844778f78df52b70235c1c6346945d027dd3b5f62558b310a",
+      "api.stderr": "d8a534607e03d0cb1304882116a8e79fdba3da407824cd8393d7527e4c1561ac",
+      "classification.json": "07a665e8c9e6e2256a3f0ed9cea268367f35646758df551ccbdee3a8cb6edd38",
+      "clippy-physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "clippy-physics.log": "bc73bba36331733cd2336602d4bf2b99e330a0b02fe8c1d289488e5a4651072f",
+      "feature.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "feature.log": "a92f7fc82d88f52c2af709a44afefee88648392c09f681dd5606f77e8969253f",
+      "fmt-physics.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "fmt-physics.log": "b3600ac5394b2a1e2cb81f8a0ef88d0760ef2f53202a7596cb4c13f423790dfb",
+      "guard-self-test.log": "25bd63f8d30cc6d6554fd9b390ec76c078cfb72fbc47745b474c00ea00d3096b",
+      "helper-paths.txt": "4ed10585c1e2ed413b44109afa09eee6a15c8ccf596152713a0a087a9185a543",
+      "launch-head.txt": "34fb84d0d8c0782ffbec57dca6b899152cd1116236778d396ee43630a401c2a0",
+      "legacy.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "legacy.log": "38a8a85631a8d135baacdfa957a23ed96db9fc58f32bb3f36dd81c69151d1baf",
+      "profile.txt": "99c39ef24f13344f477d1d797cb4e70c55b27770d5880f8c1f9d93684bcf2f80",
+      "source-paths.txt": "ab15cba74dcf75a87828b93aa7f0dae69548f1160daa4b407388c5698cd5ef9f",
+      "source-pins.tsv": "60c1194cbfc2ea0e84a97def3d3589c37cc2e3897ac170d9c306ad2475d067a5",
+      "source.txt": "741150b07cd31d0674e985dac5c79a059809fd1a06d01c94426b7402c8ff01d3",
+      "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+    }
+  },
+  "release": {
+    "run": 51713616505,
+    "profile": "release",
+    "artifact": 17819859078,
+    "job": 159863334384,
+    "bytes": 51313,
+    "sha256": "7fd009d6329a8b4952b652d24febfb8cf7dc7fc26e1f92be4b3117905804058e",
+    "source": "3e4497620c6d8baa21d9a3b6942c5156c993fb45",
+    "tree": "eaac6c88f90c4159f94ac5be26b8586b26fe5dde",
+    "parent": "5060469085c23c2f6dc7837f748bd9cce11c2cad",
+    "helper": "165f32de07ae485e5b6243abe89110f9707e742a",
+    "helper_tree": "3faf51231c67e48aa1cb07dd7e3409fe89170d3e",
+    "members": 20,
+    "manifest_members": 19,
+    "crc": true,
+    "source_pins": 147,
+    "manifest_sha256": "3d6abe5bbe2590f935607abbde1c5047766f7b0fe076beb510592d75445d1276",
+    "actual_exits": {
+      "all-physics": 0,
+      "api": 0,
+      "feature": 0,
+      "legacy": 0
+    },
+    "classification_sha256": "c9c59c5185e2f2ffd37429b39c6c03f3cd83b1193995dd0276a4289252a51b2c",
+    "owner_guard_byte_exact_replay": true,
+    "legacy_tests": [
+      3,
+      0,
+      0
+    ],
+    "feature_tests": [
+      5,
+      0,
+      0
+    ],
+    "controller_rows": 24,
+    "seeded_rows": 240,
+    "seeded_counts": {
+      "hits": 125,
+      "misses": 115,
+      "excluded_nearest": 32
+    },
+    "full_counts": [
+      246,
+      0,
+      5
+    ],
+    "prior_markers_identical": 747,
+    "prior_marker_sha256": "cf023cd3223a17611f93580653dfb6c5a3962784d9849aa6c6c244931c66dcca",
+    "legacy_marker_sha256": "a212b28580dd0c6282c896187655115ed29fa005fd46e0b25688b43ae2d9cf7a",
+    "feature_marker_sha256": "398ecfd037cb1c92536bd29d6c216aa136c4dbd12df80c26733e779536c99e99",
+    "new_named_tests": [
+      "crates/tria-physics/src/lib.rs - PhysicsWorld::raycast_filtered (line 2135)",
+      "filtered_body_ties_sensor_and_predicate_roles",
+      "filtered_controller_self_exclusion_returns_support",
+      "filtered_invalid_queries_do_not_invoke_predicate",
+      "filtered_rotated_mesh_and_two_sided_plane_keep_exact_hit",
+      "filtered_seeded_mixed_precise_nearest_oracle",
+      "legacy_controller_self_hit_and_support_geometry",
+      "legacy_precise_ray_selection_and_cutoff",
+      "legacy_two_sided_surface_and_invalid_queries"
+    ],
+    "prior_names": 242,
+    "total_names": 251,
+    "actual_runtime_and_api_green": true,
+    "actual_clippy_green": null,
+    "actual_fmt_green": null,
+    "actual_wrapper_green": true,
+    "fmt_hunks": [],
+    "fmt_log_sha256": null,
+    "all_member_hashes": {
+      "all-physics.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "all-physics.log": "37294c1d9c9eea751e30b997b6a27228e2928af1f601af5f2a05e9beed8baf4a",
+      "api.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "api.jsonl": "26e20e7dcc112e85bcd7163abad1e719c1fe5ee4e190f93e5f7abf4361c6da3b",
+      "api.stderr": "7bc186b366616712731f16faef82a7e5ef2c1bad3e066bee369054dd746b2372",
+      "classification.json": "c9c59c5185e2f2ffd37429b39c6c03f3cd83b1193995dd0276a4289252a51b2c",
+      "feature.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "feature.log": "a038e646eae8a1b9a290df059c1feb3557eb35480626384273b003800ceadcaf",
+      "full-physics-regression.json": "9e7a713139b7c47fd75a86546e4c3d03f9e9e99af3d0ea7036ec1eb783e477ed",
+      "guard-self-test.log": "25bd63f8d30cc6d6554fd9b390ec76c078cfb72fbc47745b474c00ea00d3096b",
+      "helper-paths.txt": "4ed10585c1e2ed413b44109afa09eee6a15c8ccf596152713a0a087a9185a543",
+      "launch-head.txt": "34fb84d0d8c0782ffbec57dca6b899152cd1116236778d396ee43630a401c2a0",
+      "legacy.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "legacy.log": "f27f43bb2085d8217359c8a4c0090cadcd9067a98b0296329dab6e1400274df7",
+      "profile.txt": "3933e3274b63dc01fd286d6d939a626867c83a4603fc4347e0f8b8856f1b98fd",
+      "source-paths.txt": "ab15cba74dcf75a87828b93aa7f0dae69548f1160daa4b407388c5698cd5ef9f",
+      "source-pins.tsv": "60c1194cbfc2ea0e84a97def3d3589c37cc2e3897ac170d9c306ad2475d067a5",
+      "source.txt": "741150b07cd31d0674e985dac5c79a059809fd1a06d01c94426b7402c8ff01d3",
+      "toolchain.txt": "6439caca8775ba9216693519012ac51021e63c8c82ce86e01970c6181c705372"
+    }
+  }
+}
