@@ -4,7 +4,7 @@
 ![Rust 2024](https://img.shields.io/badge/Rust-2024%20Edition-orange)
 ![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)
 
-Tria.rs is a 3D engine in safe Rust for native programs, the browser and servers without a GPU. [Live demo](https://onourimpram.github.io/tria-rs/) · [Changelog](CHANGELOG.md) · [Türkçe](BASLA.md)
+Tria.rs is a 3D engine in safe Rust for native programs, the browser and servers without a GPU. [Engine showcase](https://onourimpram.github.io/tria-rs/) · [Live Studio](https://onourimpram.github.io/tria-rs/studio/) · [Changelog](CHANGELOG.md) · [Türkçe](BASLA.md)
 
 You build a `Stage` with nodes, meshes, materials and lights, and take a `Frame` from it. A frame is a snapshot that does not change. The CPU renderer and the GPU renderer read the same frame, so you can test a scene without a GPU and then draw it with one. All crates of the project forbid `unsafe` code. Their dependencies may use it.
 

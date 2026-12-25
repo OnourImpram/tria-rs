@@ -1,0 +1,225 @@
+// Actual browser proof of the generated GitHub Pages site at a repository subpath.
+// Requires the existing pinned Playwright test tooling; no production dependency.
+const assert = require('node:assert/strict');
+const {createHash} = require('node:crypto');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const {chromium} = require('playwright');
+const {score, assertPicture} = require('./browser-evidence.cjs');
+
+const root = fs.realpathSync(path.resolve(process.argv[2] || 'pages'));
+const evidence = path.resolve(process.argv[3] || 'dist/pages-browser-evidence');
+fs.mkdirSync(evidence, {recursive:true});
+const prefix = '/tria-rs/';
+const MIME = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
+  '.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg',
+  '.jpeg':'image/jpeg','.webp':'image/webp','.avif':'image/avif','.svg':'image/svg+xml'};
+const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+const report = {scope:'Actual local HTTP built Pages preview and CPU/WASM canvas; not a live GPU or deployed-site claim',
+  status:'running',views:[],errors:[],externalRequests:[],httpFailures:[]};
+
+function serve() {
+  return new Promise((resolve,reject)=>{
+    const server=http.createServer((req,res)=>{
+      try {
+        const pathname=new URL(req.url,'http://127.0.0.1').pathname;
+        if (pathname===prefix+'favicon.ico' || pathname==='/favicon.ico') {res.writeHead(204).end();return;}
+        if (!pathname.startsWith(prefix)) {res.writeHead(404).end();return;}
+        let rel=decodeURIComponent(pathname.slice(prefix.length));
+        if(rel==='' || rel.endsWith('/')) rel+='index.html';
+        const file=path.resolve(root,rel);
+        assert(file.startsWith(root+path.sep));
+        assert(fs.realpathSync(file)===file && fs.statSync(file).isFile());
+        const ext=path.extname(file).toLowerCase();
+        assert(MIME[ext], 'Unexpected resource extension: '+ext);
+        res.writeHead(200,{'Content-Type':MIME[ext],'Cache-Control':'no-store'});
+        res.end(fs.readFileSync(file));
+      } catch {
+        res.writeHead(404).end();
+      }
+    });
+    server.once('error',reject);
+    server.listen(0,'127.0.0.1',()=>resolve(server));
+  });
+}
+
+function captureSignals(page, origin, label) {
+  page.on('pageerror',e=>report.errors.push({label,kind:'pageerror',message:e.message}));
+  page.on('console',m=>{if(m.type()==='error') report.errors.push({label,kind:'console',message:m.text()});});
+  page.on('request',r=>{
+    const url=r.url();
+    if(/^https?:/.test(url) && new URL(url).origin!==origin) report.externalRequests.push({label,url});
+  });
+  page.on('response',r=>{
+    if(r.status()>=400) report.httpFailures.push({label,url:r.url(),status:r.status()});
+  });
+  page.on('requestfailed',r=>{
+    if(r.failure()?.errorText==='net::ERR_ABORTED') return; // documented navigation cancellation, not an HTTP 4xx
+    report.httpFailures.push({label,url:r.url(),error:r.failure()?.errorText});
+  });
+}
+
+async function screenshot(page,label,options={}) {
+  const file=path.join(evidence,label+'.png');
+  const data=await page.screenshot({path:file,...options});
+  return {name:path.basename(file),sha256:sha(data),bytes:data.length};
+}
+
+async function widthCheck(frame, expected, tag) {
+  const d=await frame.evaluate(()=>({inner:innerWidth,client:document.documentElement.clientWidth,
+    scroll:document.documentElement.scrollWidth}));
+  assert(d.scroll<=expected+1 && d.inner<=expected+1,'Horizontal page overflow at '+tag+': '+JSON.stringify(d));
+  return {...d,expected};
+}
+
+async function cpuWitness(page, frame, scene, name, label) {
+  await frame.waitForFunction(({scene,name})=>{
+    const c=document.getElementById('cpu');
+    return c && !c.hidden && c.width>0 && c.height>0 &&
+      c.dataset.renderedScene===String(scene) && Number(c.dataset.renderSerial)>0 &&
+      document.getElementById('backend')?.textContent.includes('CPU') &&
+      document.getElementById('name')?.textContent===name;
+  },{scene,name},{timeout:60000});
+  const cpu=frame.locator('#cpu');
+  await cpu.scrollIntoViewIfNeeded();
+  const raw=await cpu.evaluate(c=>{
+    const w=Math.min(96,c.width),h=Math.min(64,c.height);
+    const probe=document.createElement('canvas');probe.width=w;probe.height=h;
+    const ctx=probe.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(c,0,0,w,h);
+    return {w,h,rgba:Array.from(ctx.getImageData(0,0,w,h).data),sourceWidth:c.width,sourceHeight:c.height,
+      scene:c.dataset.renderedScene,serial:Number(c.dataset.renderSerial)};
+  });
+  const rawScore=score(raw.rgba,raw.w,raw.h);
+  assertPicture(rawScore,'studio');
+  const file=path.join(evidence,label+'-cpu-canvas.png');
+  const png=await cpu.screenshot({path:file});
+  // Composited visible canvas as well as native CPU canvas bytes, independent
+  // of the HUD. This works for the actual same-origin iframe and full Studio.
+  const visible=await page.evaluate(async encoded=>{
+    const img=new Image();img.src='data:image/png;base64,'+encoded;await img.decode();
+    const w=Math.min(96,img.width),h=Math.min(64,img.height),probe=document.createElement('canvas');
+    probe.width=w;probe.height=h;const ctx=probe.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(img,0,0,w,h);
+    return {w,h,rgba:Array.from(ctx.getImageData(0,0,w,h).data),width:img.width,height:img.height};
+  },png.toString('base64'));
+  const visibleScore=score(visible.rgba,visible.w,visible.h);
+  assertPicture(visibleScore,'studio');
+  return {scene,name,backend:await frame.locator('#backend').innerText(),serial:raw.serial,
+    canvasWidth:raw.sourceWidth,canvasHeight:raw.sourceHeight,rawPixels:{...rawScore,sha256:sha(Buffer.from(raw.rgba))},
+    visiblePixels:{...visibleScore,width:visible.width,height:visible.height},
+    screenshot:{name:path.basename(file),sha256:sha(png),bytes:png.length}};
+}
+
+async function landing(page,base,width,label) {
+  const response=await page.goto(base+'?preview=cpu',{waitUntil:'load'});
+  assert.equal(response.status(),200);
+  await page.locator('main').waitFor({state:'visible'});
+  await page.locator('#load-studio').waitFor({state:'visible'});
+  assert.match(await page.title(),/Tria/i);
+  const dimensions=await widthCheck(page,width,label+' landing');
+  const images=page.locator('img');
+  assert(await images.count()>0,'No landing render images');
+  for(const image of await images.all()){
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate(async img=>{await img.decode();});
+    const result=await image.evaluate(img=>({ok:img.complete&&img.naturalWidth>0&&img.naturalHeight>0,
+      src:img.getAttribute('src')||img.currentSrc,alt:img.getAttribute('alt')}));
+    assert(result.ok,'Unloaded landing image: '+JSON.stringify(result));
+    assert(result.alt!==null,'Missing image alt attribute');
+  }
+  await page.evaluate(()=>scrollTo(0,0));
+  const imageCount=await images.count();
+  const desktopOrMobile=await screenshot(page,label+'-landing',{fullPage:true});
+  const tab=page.locator('#quickstart-tab-web');
+  await tab.click();
+  assert.equal(await tab.getAttribute('aria-selected'),'true');
+  assert(await page.locator('#quickstart-panel-web').isVisible(),'Web quickstart panel hidden');
+  assert(!await page.locator('#quickstart-panel-rust').isVisible(),'Rust quickstart still visible');
+  const cli=page.locator('#quickstart-tab-cli');
+  await cli.click();
+  assert.equal(await cli.getAttribute('aria-selected'),'true');
+  assert(await page.locator('#quickstart-panel-cli').isVisible(),'CLI quickstart panel hidden');
+  assert(!await page.locator('#quickstart-panel-web').isVisible(),'Web quickstart still visible');
+  const rust=page.locator('#quickstart-tab-rust');
+  await rust.click();
+  assert.equal(await rust.getAttribute('aria-selected'),'true');
+  assert(await page.locator('#quickstart-panel-rust').isVisible(),'Rust quickstart panel hidden');
+  const deep=page.locator('a[href*="studio/"][href*="scene=physics-sandbox"]').first();
+  assert(await deep.count(),'Missing physics showcase deep link');
+  const href=await deep.getAttribute('href');
+  const target=new URL(href,page.url());
+  assert.equal(target.pathname,prefix+'studio/');
+  assert.equal(target.searchParams.get('scene'),'physics-sandbox');
+  assert.equal(target.origin,new URL(base).origin);
+  const before=page.locator('#demo-stage iframe');
+  if(await before.count()) {
+    const src=await before.getAttribute('src');
+    assert(!src||src==='about:blank','Studio iframe loaded before explicit start click');
+  }
+  await page.locator('#load-studio').click();
+  await page.locator('#demo-stage iframe').waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelector('#demo-stage iframe')?.getAttribute('src')?.includes('#cpu'));
+  const element=await page.locator('#demo-stage iframe').elementHandle();
+  const frame=await element.contentFrame();
+  assert(frame,'No actual Studio iframe');
+  await frame.waitForURL(url=>url.pathname===prefix+'studio/'&&url.hash==='#cpu',{timeout:60000});
+  const iframe=await cpuWitness(page,frame,0,'glTF PBR Gallery',label+'-preview');
+  const status=await page.locator('#demo-status').innerText();
+  const preview=await screenshot(page,label+'-preview');
+  return {label,dimensions,imageCount,quickstartTabs:['web','cli','rust'],deepLink:href,
+    iframe:{...iframe,status,url:frame.url()},screenshots:[desktopOrMobile,preview]};
+}
+
+(async()=>{
+  let server,browser,page;
+  try {
+    server=await serve();
+    const origin='http://127.0.0.1:'+server.address().port;
+    const base=origin+prefix;
+    browser=await chromium.launch({headless:true,...(process.env.TRIA_PAGES_CHROMIUM ? {executablePath:process.env.TRIA_PAGES_CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']} : {})});
+    report.browser=browser.version();
+    for(const [label,width,height] of [['desktop',1440,900],['mobile',390,844]]){
+      const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce',
+        ...(label==='mobile'?{isMobile:true,hasTouch:true}:{})});
+      page=await context.newPage(); page.setDefaultTimeout(60000);
+      captureSignals(page,origin,label);
+      const view=await landing(page,base,width,label);
+      report.views.push(view);
+      if(label==='desktop'){
+        // Test the actual authored gallery link's scene slug, explicitly append
+        // the pre-existing #cpu selector for deterministic CPU-only execution.
+        const link=new URL(view.deepLink,base);link.hash='cpu';
+        await page.goto(link.href,{waitUntil:'load'});
+        view.deepLinkCPU=await cpuWitness(page,page.mainFrame(),5,'6-DOF Physics Sandbox','desktop-physics-deep-link');
+        view.studioScreenshot=await screenshot(page,'desktop-physics-studio',{fullPage:true});
+      } else {
+        // Old public root URL must forward the old backend hash to the new Studio.
+        await page.goto(base+'#cpu',{waitUntil:'load'});
+        await page.waitForURL(url=>url.pathname===prefix+'studio/'&&url.hash==='#cpu',{timeout:60000});
+        view.legacyCPU=await cpuWitness(page,page.mainFrame(),0,'glTF PBR Gallery','mobile-legacy-cpu');
+        view.legacyLayout=await widthCheck(page,width,'mobile legacy Studio');
+        view.studioScreenshot=await screenshot(page,'mobile-legacy-studio',{fullPage:true});
+      }
+      await context.close();
+      page=null;
+    }
+    assert.deepEqual(report.errors,[]);
+    assert.deepEqual(report.externalRequests,[]);
+    assert.deepEqual(report.httpFailures,[]);
+    assert.equal(report.views.length,2);
+    report.status='passed';
+  } catch(err) {
+    report.status='failed';report.failure=String(err?.stack||err);
+    if(page&&!page.isClosed()) {
+      try {report.failureScreenshot=await screenshot(page,'failure',{fullPage:true});} catch {}
+    }
+    process.exitCode=1;
+  } finally {
+    if(browser)await browser.close();
+    if(server)await new Promise(resolve=>server.close(resolve));
+    fs.writeFileSync(path.join(evidence,'report.json'),JSON.stringify(report,null,2)+'\n');
+    console.log(JSON.stringify(report,null,2));
+  }
+})();
