@@ -71,6 +71,11 @@ struct PhysicalMaterial {
     anisotropy: vec4<f32>, // strength, cos and sin of the rotation, exact mask texture alpha
 };
 
+struct StaticDrawRecord {
+    model: mat4x4<f32>,
+    mat_index: u32,
+};
+
 // === TRIA_BINDINGS_BEGIN ===
 @group(0) @binding(0) var<uniform> u_globals: Globals;
 @group(0) @binding(1) var<uniform> u_csm: CsmUniform;
@@ -103,6 +108,9 @@ struct PhysicalMaterial {
 @group(3) @binding(0) var<storage, read> morph_deltas: array<vec4<f32>>;
 
 fn fetch_draw_record(idx: u32) -> DrawRecord { return draw_records[idx]; }
+fn fetch_static_draw_record(idx: u32) -> StaticDrawRecord {
+    return StaticDrawRecord(draw_records[idx].model, draw_records[idx].draw_info.x);
+}
 fn fetch_material(idx: u32) -> PhysicalMaterial { return materials[idx]; }
 fn fetch_material_base_color(idx: u32) -> vec4<f32> { return materials[idx].base_color; }
 fn fetch_skin_matrix(idx: u32) -> mat4x4<f32> { return skin_matrices[idx]; }
@@ -957,6 +965,47 @@ fn fs_unlit_opaque_untextured(
     @location(6) @interpolate(flat) mat_index: u32,
 ) -> @location(0) vec4<f32> {
     let base = fetch_material_base_color(mat_index) * vertex_color;
+    if (base.a < 0.0) {
+        discard;
+    }
+    return vec4<f32>(base.rgb, 1.0);
+}
+
+// Static triangle batches have no active skin/morph/raw expansion; the
+// original vertex layout is unchanged, but this entry only consumes the
+// position, center color and exact per-instance record index.
+struct StaticUnlitVertexIn {
+    @location(0) position: vec3<f32>,
+    @location(4) color: vec4<f32>,
+    @location(8) draw_id: u32,
+};
+
+struct StaticUnlitVertexOut {
+    @builtin(position) clip_pos: vec4<f32>,
+    @location(4) @interpolate(perspective, center) vertex_color: vec4<f32>,
+    @location(6) @interpolate(flat) material_tint: vec4<f32>,
+};
+
+@vertex
+fn vs_unlit_opaque_untextured_static(v: StaticUnlitVertexIn) -> StaticUnlitVertexOut {
+    let rec = fetch_static_draw_record(v.draw_id);
+    // Keep separate model and VP products, in exactly the original order.
+    let world = rec.model * vec4<f32>(v.position, 1.0);
+    var out: StaticUnlitVertexOut;
+    out.clip_pos = u_globals.view_proj * world;
+    out.vertex_color = v.color;
+    out.material_tint = fetch_material_base_color(rec.mat_index);
+    return out;
+}
+
+// All vertices of an instance fetch the same tint. Flat interpolation
+// transports it without modifying the original center vertex-color varying.
+@fragment
+fn fs_unlit_opaque_untextured_static(
+    @location(4) @interpolate(perspective, center) vertex_color: vec4<f32>,
+    @location(6) @interpolate(flat) material_tint: vec4<f32>,
+) -> @location(0) vec4<f32> {
+    let base = material_tint * vertex_color;
     if (base.a < 0.0) {
         discard;
     }

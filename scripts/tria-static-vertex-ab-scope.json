@@ -1,0 +1,76 @@
+{
+  "ownerCommit": "e31c50643a8fc47aae5f5223e3fcc98d9617438b",
+  "ownerTree": "7460db2c490fcb1aef841423088e58e9b9e65cdc",
+  "product": [
+    {
+      "path": "crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl",
+      "old": "9d4e2d9791bf216e8cc95e91c1f3728e80ff70a2f7919a08dca00572eae3f3ca",
+      "new": "af411e5f0a1edc025c5489cc4781b8ebbda85c4687d187b2935e86f08b450030"
+    },
+    {
+      "path": "crates/tria-wgpu/src/gpu.rs",
+      "old": "df4f47d813e571c83d2e393833d97e2747407728bb149173ae80c5e41964abb2",
+      "new": "9293bd5fefc2bc02973bd9db2f545e66f6207a197819b642b3a04048ae9f3055"
+    },
+    {
+      "path": "crates/tria-wgpu/src/pipeline.rs",
+      "old": "9e79c747067c6e9008efe6ab998f91ab5d99e10766a1f928616a9de4b59c59ef",
+      "new": "bcd450695d43e5e17317c8e831f4fb90388bdcdcc3329ffd7b44ec686ef2e8d1"
+    },
+    {
+      "path": "crates/tria-wgpu/src/r46_static_unlit_tests.rs",
+      "old": null,
+      "new": "929f4f623d2da44e276330a22f5729763cef6a52a2d6c983869f45f00f4cf120"
+    },
+    {
+      "path": "crates/tria-wgpu/src/scene.rs",
+      "old": "b3ab725830b74e1b459b16c7a028ebfb335025ad0fcad15deb1c1ba775b78367",
+      "new": "29dd14402304666fea2e5343e7567cbf9c7fac9a822591be74e73f98ded87950"
+    },
+    {
+      "path": "crates/tria-wgpu/src/shader_compose.rs",
+      "old": "07f1d393aa20d5b67ece69715d454ce5c76f6947a086a78390f6469acfeef542",
+      "new": "985b318c9a9bfe691adec21f00cbd12cff46822a1945e5434502b3787cbc5d6d"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/wave0_webgl2_spike.rs",
+      "old": "7fb53e779e790f6f858cfc623173f19c47af7218656a376579c315ea4f758e63",
+      "new": "f61b8766f02b63053518a338359355011cdb0d62ea20d032baa496a8fde17d32"
+    },
+    {
+      "path": "docs/STATIC_UNLIT_GPU_VERTEX_PATH.md",
+      "old": null,
+      "new": "78721b776ef2d09d9a36a48df6facd6831ee12ec80c70be98d930206a0941226"
+    }
+  ],
+  "harness": [
+    ".github/workflows/tria-static-vertex-ab.yml",
+    "docs/TRIA_STATIC_VERTEX_AB_PLAN.md",
+    "scripts/benchmark-tria-static-vertex-ab.mjs",
+    "scripts/test_tria_static_vertex_ab_gate.mjs",
+    "scripts/tria-static-vertex-ab-gate.mjs",
+    "scripts/tria-static-vertex-ab-scope.json",
+    "scripts/verify-tria-static-vertex-ab.py"
+  ],
+  "requiredGenerated": [
+    "packages/tria-web/wasm/BUILD_BINDING.json",
+    "packages/tria-web/wasm/SOURCES.sha256",
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm"
+  ],
+  "optionalGenerated": [
+    "packages/tria-web/wasm/tria_wasm.d.ts",
+    "packages/tria-web/wasm/tria_wasm.js",
+    "packages/tria-web/wasm/tria_wasm_bg.wasm",
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts",
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts",
+    "packages/tria-web/wasm/tria_wasm_gpu.js",
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts"
+  ],
+  "metadata": [
+    "BUNDLE.json",
+    "SHA256SUMS"
+  ],
+  "optionalMetadata": [
+    "CHANGELOG.md"
+  ]
+}

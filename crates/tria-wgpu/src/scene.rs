@@ -70,6 +70,9 @@ pub(crate) struct Batch {
     /// Every row of this original opaque triangle group is untextured and
     /// unlit. This is not a grouping key and never splits/reorders a batch.
     pub untextured_unlit_opaque: bool,
+    /// The same R44-proven group, with every packed record also proving no
+    /// active skin, morph or expanded raw vertex stream. Never a grouping key.
+    pub static_unlit_opaque: bool,
     /// The range counts vertices of [`Prepared::flat_vertices`], not instances of a mesh.
     pub flat: bool,
 }
@@ -431,11 +434,13 @@ impl Prepared {
         let mut morph_weights = Vec::<f32>::new();
 
         // Opaque triangle batches keyed by BatchKey (supports instancing across distinct materials!)
-        let mut opaque_groups = Vec::<(
-            BatchKey,
-            Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>,
-            bool,
-        )>::new();
+        struct OpaqueGroup {
+            key: BatchKey,
+            items: Vec<(DrawRecordV5, PhysicalMaterialUniformV5)>,
+            untextured_unlit_opaque: bool,
+            static_pose: bool,
+        }
+        let mut opaque_groups = Vec::<OpaqueGroup>::new();
         let mut opaque_map = HashMap::<BatchKey, usize>::new();
         let mut blended = Vec::<Blended>::new();
         let mut flat_batches = Vec::<Batch>::new();
@@ -640,6 +645,7 @@ impl Prepared {
                         range,
                         transparent: false,
                         untextured_unlit_opaque: false,
+                        static_unlit_opaque: false,
                         flat: true,
                     }),
                 }
@@ -664,12 +670,22 @@ impl Prepared {
                         });
                     } else {
                         let g = opaque_map.entry(key).or_insert_with(|| {
-                            opaque_groups.push((key, Vec::new(), true));
+                            opaque_groups.push(OpaqueGroup {
+                                key,
+                                items: Vec::new(),
+                                untextured_unlit_opaque: true,
+                                static_pose: true,
+                            });
                             opaque_groups.len() - 1
                         });
                         let group = &mut opaque_groups[*g];
-                        group.2 = group.2 && untextured_opaque_unlit(draw, key, &mat_gpu);
-                        group.1.push((rec, mat_gpu));
+                        group.untextured_unlit_opaque = group.untextured_unlit_opaque
+                            && untextured_opaque_unlit(draw, key, &mat_gpu);
+                        group.static_pose = group.static_pose
+                            && rec.meta[2] == 0
+                            && rec.morph_meta[0] == 0
+                            && rec.morph_meta[3] == 0;
+                        group.items.push((rec, mat_gpu));
                     }
                 }
                 Topology::LineList | Topology::PointList if draw.material.alpha_blended() => {
@@ -753,7 +769,13 @@ impl Prepared {
             draw_records.push(rec);
         };
 
-        for (key, items, untextured_unlit_opaque) in opaque_groups {
+        for OpaqueGroup {
+            key,
+            items,
+            untextured_unlit_opaque,
+            static_pose,
+        } in opaque_groups
+        {
             let start = draw_records.len() as u32;
             for (rec, mat) in items {
                 push_item(&mut draw_records, rec, mat, key.textures);
@@ -763,6 +785,7 @@ impl Prepared {
                 range: start..draw_records.len() as u32,
                 transparent: false,
                 untextured_unlit_opaque,
+                static_unlit_opaque: untextured_unlit_opaque && static_pose,
                 flat: false,
             });
         }
@@ -787,6 +810,7 @@ impl Prepared {
                 range,
                 transparent: true,
                 untextured_unlit_opaque: false,
+                static_unlit_opaque: false,
                 flat,
             });
         }
@@ -807,6 +831,7 @@ impl Prepared {
                         range: start..end,
                         transparent: false,
                         untextured_unlit_opaque: false,
+                        static_unlit_opaque: false,
                         flat: false,
                     });
                     start = end;
@@ -821,6 +846,7 @@ impl Prepared {
                     range: start..end,
                     transparent: false,
                     untextured_unlit_opaque: false,
+                    static_unlit_opaque: false,
                     flat: false,
                 });
             }
@@ -837,6 +863,7 @@ impl Prepared {
                 range: start..draw_records.len() as u32,
                 transparent: false,
                 untextured_unlit_opaque: false,
+                static_unlit_opaque: false,
                 flat: false,
             });
         }
@@ -852,6 +879,7 @@ impl Prepared {
                 range: start..draw_records.len() as u32,
                 transparent: false,
                 untextured_unlit_opaque: false,
+                static_unlit_opaque: false,
                 flat: false,
             });
         }
@@ -866,6 +894,7 @@ impl Prepared {
                     range: start..start + 1,
                     transparent: false,
                     untextured_unlit_opaque: false,
+                    static_unlit_opaque: false,
                     flat: false,
                 }
             })
