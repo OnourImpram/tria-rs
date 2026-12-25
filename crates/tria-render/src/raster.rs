@@ -3316,14 +3316,9 @@ mod tests {
                     .with_skinning(vec![[0, 1, 2, 3]; count], vec![[2.0, 4.0, 1.0, 0.0]; count])
                     .unwrap(),
             );
-            let draw = Draw::new(
-                node,
-                mesh,
-                Arc::new(Material::default()),
-                Mat4::IDENTITY,
-            )
-            .unwrap()
-            .with_skin(0);
+            let draw = Draw::new(node, mesh, Arc::new(Material::default()), Mat4::IDENTITY)
+                .unwrap()
+                .with_skin(0);
             let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
             frame.skin_palettes = vec![crate::SkinPalette::new(vec![
                 matrix, matrix, matrix, projective,

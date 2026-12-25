@@ -1059,10 +1059,7 @@ fn flat_face_support_subset(
         return None;
     }
     let depth = clipped[0].0;
-    if !(depth.is_finite()
-        && depth > 0.0
-        && clipped.iter().all(|&(d, _)| d == depth))
-    {
+    if !(depth.is_finite() && depth > 0.0 && clipped.iter().all(|&(d, _)| d == depth)) {
         return None;
     }
 
@@ -1110,7 +1107,10 @@ fn flat_face_support_subset(
                 continue;
             }
             let side = edge.cross(point - start).dot(axis);
-            if !side.is_finite() || side == 0.0 || side.is_sign_positive() != winding.is_sign_positive() {
+            if !side.is_finite()
+                || side == 0.0
+                || side.is_sign_positive() != winding.is_sign_positive()
+            {
                 return None;
             }
         }
@@ -1507,7 +1507,10 @@ fn ray_capsule(
 mod tests {
     use super::*;
 
-    fn octagonal_face_contacts(normal: Vec3, point: impl Fn(f32, f32) -> Vec3) -> Vec<(f32, ContactManifold)> {
+    fn octagonal_face_contacts(
+        normal: Vec3,
+        point: impl Fn(f32, f32) -> Vec3,
+    ) -> Vec<(f32, ContactManifold)> {
         [
             (-0.5, -1.0),
             (-1.0, -0.5),
