@@ -189,6 +189,13 @@ impl Track {
         })
     }
 
+    // Retarget a validated, owned track without constructing or normalizing
+    // its values a second time. Clip-level uniqueness is checked by the caller.
+    pub(crate) fn with_target(mut self, target: NodeId) -> Self {
+        self.target = target;
+        self
+    }
+
     /// Target node in the scene that owns the clip.
     #[must_use]
     pub const fn target(&self) -> NodeId {

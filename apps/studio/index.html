@@ -82,6 +82,11 @@ aside{border:1px solid var(--line);border-radius:var(--radius);background:var(--
 #choices button .lbl{font-size:13px;line-height:1.3;font-weight:600;color:var(--text);white-space:normal;overflow-wrap:anywhere;width:100%}
 #choices button[aria-pressed=true]{border-color:var(--amber);background:#dca17b14;box-shadow:inset 3px 0 0 var(--amber)}
 #choices button[aria-pressed=true] .idx{color:var(--amber-hi)}
+/* A fixed authored source route is useful even when the current scene is edited. */
+#preset-source{margin-top:10px}
+#preset-source-link{display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:8px 11px;box-sizing:border-box;border:1px solid var(--dim);border-radius:6px;background:var(--panel);color:var(--text);font-size:12px;font-weight:650;text-decoration:none}
+#preset-source-link:hover{background:var(--panel-hi)}
+#preset-source-help{margin:6px 0 0;font-size:12px;line-height:1.45}
 /* Share only a built-in preset and an explicitly selected link startup mode. */
 #preset-share{margin-top:12px;padding-top:12px;border-top:1px solid var(--line-hi)}
 .preset-share-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
@@ -257,6 +262,10 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
       <div class="kicker" id="no">SCENE 01 / 10</div>
       <h1 id="name">glTF PBR Gallery</h1>
       <p id="summary">Embedded gallery.glb with 5-map PBR textures, procedural IBL sky, 4-cascade CSM shadows, and HDR bloom.</p>
+      <section id="preset-source" hidden aria-label="Learn how this preset is built">
+        <a id="preset-source-link" target="_blank" rel="noopener noreferrer" aria-describedby="preset-source-help">Read authored Rust preset</a>
+        <p id="preset-source-help">Source for the authored preset defaults; not your camera, edits or local assets. Opens GitHub in a new tab.</p>
+      </section>
       <section id="preset-share" aria-label="Share built-in preset" hidden>
         <div class="preset-share-controls">
           <label for="preset-share-startup">Link startup mode
@@ -492,6 +501,21 @@ const SCENES = [
   ['Local Asset', 'Loaded locally in-browser via Rust/WASM (.glb, .gltf, .obj, or 3DGS .ply).', 0.45, 0.24, 1.0, 'local-asset']
 ];
 
+// Exact scene-builder file pinned to the same ten immutable gallery source links.
+const PRESET_SOURCE_LINES = Object.freeze({
+  "gltf-pbr-gallery": "L367-L398",
+  "physical-pbr-matrix": "L400-L529",
+  "csm-shadows": "L531-L703",
+  "clustered-64-lights": "L705-L864",
+  "gpu-skin-morph-ik": "L866-L1017",
+  "physics-sandbox": "L1019-L1189",
+  "gaussian-splatting": "L1191-L1247",
+  "live-shader-graph": "L1390-L1476",
+  "deterministic-particles": "L1506-L1585",
+  "terrain-lod-octree": "L1587-L1790"
+});
+const PRESET_SOURCE_ROOT = 'https://github.com/OnourImpram/tria-rs/blob/5eb7081541b8d589fe745fd1b38f6885406d786a/apps/studio/src/scenes.rs';
+
 let t = 0, yaw = 0.65, pitch = 0.28, zoom = 1.0, mode = 0;
 let studio = null, gpu = null, gpuLabel = 'GPU', gpuState = 'Init', gpuGen = 0;
 let busy = false, dirty = true, shot = false, renderSerial = 0;
@@ -521,6 +545,19 @@ function presetShareUrl() {
   url.searchParams.set('scene', SCENES[mode][5]);
   url.hash = shareStartup.value === 'auto' ? '' : shareStartup.value;
   return url.href;
+}
+
+function updatePresetSource() {
+  const section = $('preset-source'), link = $('preset-source-link');
+  // Never derive a URL from query fields, a filename, or modified scene state.
+  const slug = studio && Number.isInteger(mode) && mode >= 0 && mode < 10 ? SCENES[mode][5] : null;
+  if (slug !== null && Object.prototype.hasOwnProperty.call(PRESET_SOURCE_LINES, slug)) {
+    link.setAttribute('href', PRESET_SOURCE_ROOT + '#' + PRESET_SOURCE_LINES[slug]);
+    section.hidden = false;
+  } else {
+    section.hidden = true;
+    link.removeAttribute('href');
+  }
 }
 
 function clearPresetManual() {
@@ -798,6 +835,7 @@ function syncSceneHeader(i) {
   $('summary').textContent = SCENES[i][1];
   choiceButtons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
   updatePresetShare();
+  updatePresetSource();
   // Apply scene-tailored defaults to inspector toggles
   const isSplat = i === 6;
   $('pp-bloom').checked = !isSplat;

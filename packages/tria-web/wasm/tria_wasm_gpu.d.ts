@@ -253,6 +253,15 @@ export class TriaEngine {
    */
   set_node_material_at(id: number, part_index: number, material: number): void;
   /**
+   * Duplicates the authored unskinned subtree under `parent`, or at the top.
+   * Returns flattened original/new JS node ID pairs in original preorder.
+   * Mesh/material/shader resources stay shared; local pose and current morph
+   * weights are copied independently. External model playback, physics,
+   * lights, selection and other node-keyed attachments are not duplicated.
+   * The full ID bridge is preflighted before the native scene transaction.
+   */
+  duplicate_unskinned_subtree(source: number, parent?: number | null): Uint32Array;
+  /**
    * Adds a node below `parent`, or at the top, and returns its id.
    *
    * Without a geometry it is a group. `trs` holds position, rotation as `[x, y, z, w]` and
@@ -790,6 +799,7 @@ export interface InitOutput {
   readonly triaengine_create_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number, r: number) => void;
   readonly triaengine_create_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number) => void;
   readonly triaengine_create_texture_with_filter: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number) => void;
+  readonly triaengine_duplicate_unskinned_subtree: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_enable_studio_ibl: (a: number, b: number, c: number) => void;
   readonly triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_export_png: (a: number, b: number) => void;
@@ -905,13 +915,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2999: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2990: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1743: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1642: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2094: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2007: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8526: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1756: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1656: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3022: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3013: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2111: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2023: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8566: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

@@ -766,6 +766,26 @@ export class TriaEngine {
         }
     }
     /**
+     * Duplicates the authored unskinned subtree under `parent`, or at the top.
+     * Returns flattened original/new JS node ID pairs in original preorder.
+     * Mesh/material/shader resources stay shared; local pose and current morph
+     * weights are copied independently. External model playback, physics,
+     * lights, selection and other node-keyed attachments are not duplicated.
+     * The full ID bridge is preflighted before the native scene transaction.
+     * @param {number} source
+     * @param {number | null} [parent]
+     * @returns {Uint32Array}
+     */
+    duplicate_unskinned_subtree(source, parent) {
+        const ret = wasm.triaengine_duplicate_unskinned_subtree(this.__wbg_ptr, source, isLikeNone(parent) ? 0x100000001 : (parent) >>> 0);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
      * Adds a node below `parent`, or at the top, and returns its id.
      *
      * Without a geometry it is a group. `trs` holds position, rotation as `[x, y, z, w]` and

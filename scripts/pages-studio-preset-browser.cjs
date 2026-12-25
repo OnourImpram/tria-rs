@@ -126,4 +126,143 @@ async function verifyStudioPreset({browser,base,origin,captureSignals,screenshot
   await offline.close();
   return out;
 }
-module.exports={verifyStudioPreset};
+
+// R55: the active authored preset must expose its real immutable Rust source.
+// Existing scene, share and local-file behavior remain independent of this link.
+const PRESET_SOURCE_RANGES = [
+  ['gltf-pbr-gallery','L367-L398'],
+  ['physical-pbr-matrix','L400-L529'],
+  ['csm-shadows','L531-L703'],
+  ['clustered-64-lights','L705-L864'],
+  ['gpu-skin-morph-ik','L866-L1017'],
+  ['physics-sandbox','L1019-L1189'],
+  ['gaussian-splatting','L1191-L1247'],
+  ['live-shader-graph','L1390-L1476'],
+  ['deterministic-particles','L1506-L1585'],
+  ['terrain-lod-octree','L1587-L1790']
+];
+const PRESET_SOURCE_ROOT='https://github.com/OnourImpram/tria-rs/blob/5eb7081541b8d589fe745fd1b38f6885406d786a/apps/studio/src/scenes.rs';
+const expectedPresetSource=i=>PRESET_SOURCE_ROOT+'#'+PRESET_SOURCE_RANGES[i][1];
+
+async function readPresetSource(page) {
+  const link=page.locator('#preset-source-link'),count=await link.count();
+  if(count!==1)return {count,visible:false,href:null};
+  const info=await link.evaluate(n=>{
+    const c=getComputedStyle(n),r=n.getBoundingClientRect();
+    const lum=x=>{const a=x.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*a[0]+.7152*a[1]+.0722*a[2]};
+    const ratio=(x,y)=>(Math.max(lum(x),lum(y))+.05)/(Math.min(lum(x),lum(y))+.05);
+    return {href:n.getAttribute('href'),tag:n.tagName,target:n.getAttribute('target'),rel:n.getAttribute('rel'),
+      text:n.textContent.trim(),help:document.getElementById('preset-source-help')?.textContent.trim()||'',
+      sectionHidden:document.getElementById('preset-source')?.hidden,tabIndex:n.tabIndex,
+      height:r.height,width:innerWidth,scroll:document.documentElement.scrollWidth,
+      textContrast:ratio(c.color,c.backgroundColor),borderContrast:ratio(c.borderTopColor,c.backgroundColor),
+      transition:c.transitionDuration};
+  });
+  return {count,visible:await link.isVisible(),...info};
+}
+function activePresetSource(x,i,width){
+  return x.count===1&&x.visible&&x.href===expectedPresetSource(i)&&x.tag==='A'&&
+    x.target==='_blank'&&new Set(x.rel?.split(/\s+/)).size===2&&x.rel.split(/\s+/).includes('noopener')&&x.rel.split(/\s+/).includes('noreferrer')&&
+    x.text==='Read authored Rust preset'&&/authored preset defaults/i.test(x.help)&&/not.*(?:edits|local assets)/i.test(x.help)&&
+    !x.sectionHidden&&x.tabIndex===0&&x.height>=44&&x.width===width&&x.scroll<=width+1&&
+    x.textContrast>=4.5&&x.borderContrast>=3&&x.transition==='0s';
+}
+const hiddenPresetSource=x=>x.count===1&&!x.visible&&x.sectionHidden===true&&x.href===null;
+
+async function verifyStudioSource({browser,base,origin,captureSignals,root,sourceScreenshot}) {
+  const fs=require('node:fs'),out={scope:'Actual native CPU/WASM active preset source discoverability, user-activated intercepted link only; authored defaults, not current edits or GPU claim',views:[]};
+  // Existing static gallery links are the independent positive-control oracle.
+  const landing=await browser.newContext({viewport:{width:1000,height:800},reducedMotion:'reduce'});
+  const lp=await landing.newPage();captureSignals(lp,origin,'preset-source-landing');
+  await lp.goto(base);
+  const gallery=await lp.locator('.scene-source').evaluateAll(links=>links.map(a=>({slug:a.closest('.scene-card').dataset.scene,href:a.getAttribute('href')})));
+  assert.deepEqual(gallery,PRESET_SOURCE_RANGES.map(([slug,range])=>({slug,href:PRESET_SOURCE_ROOT+'#'+range})));
+  out.landingExactSourceLinks=gallery.length;await landing.close();
+  const fixture=fs.readFileSync(path.join(root,'examples/material-study.glb'));
+  for(const [label,width,height] of [['desktop',1440,900],['mobile',390,844]]) {
+    const ctx=await browser.newContext({viewport:{width,height},reducedMotion:'reduce',...(label==='mobile'?{isMobile:true,hasTouch:true}:{})});
+    const intercepted=[];let explicit=false;
+    // No request may leave this local preview. Only the user's exact source
+    // destination is fulfilled by the harness; the GitHub page is not fetched.
+    await ctx.route('**/*',async route=>{
+      const request=route.request(),url=new URL(request.url());
+      if(!['http:','https:'].includes(url.protocol)||url.origin===origin)return route.continue();
+      const h=await request.allHeaders();
+      intercepted.push({url:request.url(),referer:h.referer||null,explicit,method:request.method()});
+      if(explicit&&request.url().split('#')[0]===PRESET_SOURCE_ROOT)return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Intercepted source navigation</title>'});
+      return route.abort();
+    });
+    const page=await ctx.newPage();captureSignals(page,origin,'preset-source-'+label);
+    const address=base+'studio/index.html?scene=physics-sandbox&private-note=local-only#cpu';
+    await page.goto(address);
+    const initial=await nativeScene(page,5,'6-DOF Physics Sandbox');
+    const initialSource=await readPresetSource(page);
+    assert(initial.uniqueColors>32);
+    await page.locator('#choices button').nth(1).click();
+    const switched=await nativeScene(page,1,'Physical PBR Matrix',initial.serial);
+    const switchedSource=await readPresetSource(page);
+    assert(switched.uniqueColors>32&&switched.rgbaSha256!==initial.rgbaSha256);
+    assert.equal(page.url(),address);assert.equal(intercepted.length,0,'No automatic source request');
+    let userNavigation=null;
+    if(activePresetSource(switchedSource,1,width)){
+      const link=page.locator('#preset-source-link');
+      await link.focus();assert(await link.evaluate(n=>document.activeElement===n));
+      explicit=true;
+      const [popup]=await Promise.all([ctx.waitForEvent('page'),page.keyboard.press('Enter')]);
+      await popup.waitForURL(expectedPresetSource(1));await popup.waitForLoadState('domcontentloaded');
+      assert.equal(await popup.title(),'Intercepted source navigation');
+      userNavigation={keyboard:true,url:popup.url(),requests:[...intercepted],openerUrlUnchanged:page.url()===address};
+      await popup.close();explicit=false;
+    }
+    if(sourceScreenshot)await sourceScreenshot(page,'source-'+label);
+    // A failed local chooser import may not replace the currently authored scene.
+    await page.locator('#file').setInputFiles({name:'invalid-private.glb',mimeType:'model/gltf-binary',buffer:Buffer.from('glTF')});
+    await page.waitForFunction(()=>document.getElementById('notice').textContent.includes('Could not load asset:'));
+    const failedScene=await nativeScene(page,1,'Physical PBR Matrix');
+    const failedSource=await readPresetSource(page);
+    assert.equal(failedScene.rgbaSha256,switched.rgbaSha256);
+    // Real successful file chooser import is a local scene, never an authored link.
+    const privateName='local-private-source-name.glb';
+    await page.locator('#file').setInputFiles({name:privateName,mimeType:'model/gltf-binary',buffer:fixture});
+    const local=await nativeScene(page,10,privateName,failedScene.serial);
+    const localSource=await readPresetSource(page);
+    assert(local.uniqueColors>4&&local.rgbaSha256!==switched.rgbaSha256);
+    assert(await page.locator('#preset-share-copy').isDisabled());
+    await page.locator('#choices button').nth(1).click();
+    const recovered=await nativeScene(page,1,'Physical PBR Matrix',local.serial);
+    const recoveredSource=await readPresetSource(page);
+    assert.equal(recovered.rgbaSha256,switched.rgbaSha256);
+    assert(await page.locator('#preset-share-copy').isEnabled());
+    assert.equal(page.url(),address);
+    out.views.push({label,width,positiveNative:{initial,switched,failedScene,local,recovered},initialSource,switchedSource,failedSource,localSource,recoveredSource,userNavigation,
+      sourceRequests:intercepted.length,sourceTargetPassed:activePresetSource(initialSource,5,width)&&activePresetSource(switchedSource,1,width)&&activePresetSource(failedSource,1,width)&&
+        hiddenPresetSource(localSource)&&activePresetSource(recoveredSource,1,width)&&!!userNavigation&&userNavigation.keyboard&&userNavigation.openerUrlUnchanged&&
+        userNavigation.url===expectedPresetSource(1)&&JSON.stringify(userNavigation.requests.map(x=>({...x,url:x.url.split('#')[0]})))===JSON.stringify([{url:PRESET_SOURCE_ROOT,referer:null,explicit:true,method:'GET'}])&&intercepted.length===1});
+    await ctx.close();
+  }
+  const offline=await browser.newContext({viewport:{width:1000,height:800},reducedMotion:'reduce'});
+  let offlineRequests=0;await offline.route('**/*',route=>{if(/^https?:/.test(route.request().url())){offlineRequests++;return route.abort()}return route.continue()});
+  const file=await offline.newPage();captureSignals(file,origin,'preset-source-offline');
+  await file.goto(pathToFileURL(path.join(root,'studio/index.html')).href+'#cpu');
+  const offlineScene=await nativeScene(file,0,'glTF PBR Gallery');
+  assert(offlineScene.uniqueColors>32);assert(await file.locator('#preset-share-copy').isDisabled());
+  const offlineSource=await readPresetSource(file);
+  out.offline={nativeCpu:true,source:offlineSource,requests:offlineRequests,targetPassed:activePresetSource(offlineSource,0,1000)&&offlineRequests===0};
+  await offline.close();
+  const noJS=await browser.newContext({viewport:{width:390,height:844},javaScriptEnabled:false,reducedMotion:'reduce'});
+  const doc=await noJS.newPage();captureSignals(doc,origin,'preset-source-no-js');
+  await doc.goto(base+'studio/?scene=physics-sandbox#cpu');
+  assert.match(await doc.locator('noscript').innerText(),/Enable JavaScript and WebAssembly/);
+  const noJsSource=await readPresetSource(doc);
+  out.noJavaScript={nativeFallback:true,source:noJsSource,targetPassed:hiddenPresetSource(noJsSource)};
+  await noJS.close();
+  out.positiveViews=out.views.length;out.targetViews=out.views.filter(v=>v.sourceTargetPassed).length;
+  out.status=out.targetViews===2&&out.offline.targetPassed&&out.noJavaScript.targetPassed?'passed':'missing-authored-source-link';
+  if(out.status!=='passed'){
+    const error=new Error('R55_PRESET_SOURCE_REQUIRED: native scene controls passed; exact current authored source link missing or invalid');
+    error.receipt=out;throw error;
+  }
+  return out;
+}
+
+module.exports={verifyStudioPreset,verifyStudioSource};

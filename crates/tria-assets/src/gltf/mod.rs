@@ -9,6 +9,7 @@ mod meshopt;
 mod motion;
 pub use motion::{Animation, AssetSkin, MorphWeightChannel};
 mod raw;
+mod variants;
 
 use crate::{Asset, AssetError, AssetNode, AssetScene, Limits, Result, charge};
 use access::Reader;
@@ -35,6 +36,7 @@ const SUPPORTED_EXTENSIONS: &[&str] = &[
     "EXT_mesh_gpu_instancing",
     "EXT_meshopt_compression",
     "KHR_texture_transform",
+    variants::NAME,
     #[cfg(feature = "draco")]
     "KHR_draco_mesh_compression",
     #[cfg(feature = "ktx2")]
@@ -65,6 +67,8 @@ pub struct ParsedGltf {
     instance_colors: Vec<(usize, [f32; 3])>,
     cameras: Vec<GltfCamera>,
     camera_bindings: Vec<GltfCameraBinding>,
+    material_variant_names: Vec<String>,
+    active_material_variant: Option<usize>,
 }
 
 impl ParsedGltf {
@@ -106,6 +110,18 @@ impl ParsedGltf {
     /// node has no live ID. Generated mesh-instance children do not inherit cameras.
     pub fn camera_bindings(&self) -> &[GltfCameraBinding] {
         &self.camera_bindings
+    }
+
+    /// Ordered authored material variant names. Names may be empty or repeated;
+    /// select by source ordinal, not by name.
+    pub fn material_variant_names(&self) -> &[String] {
+        &self.material_variant_names
+    }
+
+    /// Load-time choice, or `None` for the core/default material assignment.
+    /// A named variant need not have a mapping on every primitive.
+    pub fn active_material_variant(&self) -> Option<usize> {
+        self.active_material_variant
     }
 }
 
@@ -160,13 +176,14 @@ pub fn load_gltf_from<'a>(
     limits: Limits,
     resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<Asset> {
-    load_gltf_impl(bytes, limits, resolve, false).map(|parsed| parsed.asset)
+    load_gltf_impl(bytes, limits, resolve, false, None).map(|parsed| parsed.asset)
 }
 
 /// Parse JSON glTF or GLB with the same resource and metadata budgets as
 /// [`load_gltf_from`], retaining explicitly authored NEAREST/NEAREST and
 /// LINEAR/LINEAR level-zero sampling for a filter-aware renderer, and retaining
-/// authored camera definitions, source-node references and the bounded instance RGB
+/// authored material variant names (no active variant), camera definitions,
+/// source-node references and the bounded instance RGB
 /// convention. Other non-default or mixed filter pairs still
 /// warn and use the existing linear sampling policy. No resources are fetched
 /// except through the caller's resolver; the document is parsed only once.
@@ -175,7 +192,33 @@ pub fn load_gltf_with_sampler_filters<'a>(
     limits: Limits,
     resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
 ) -> Result<ParsedGltf> {
-    load_gltf_impl(bytes, limits, resolve, true)
+    load_gltf_impl(bytes, limits, resolve, true, None)
+}
+
+/// Inspect ordered material variant names without reading resources. Validates
+/// the source container, version, required extensions and variant metadata.
+/// This does not validate all buffer declarations, accessors or image data;
+/// use [`inspect_gltf_dependencies`] for the external dependency preflight.
+/// An ordinary document returns an empty list.
+pub fn inspect_gltf_material_variants(bytes: &[u8], mut limits: Limits) -> Result<Vec<String>> {
+    let (_, _, names) = parse_document(bytes, &mut limits, None)?;
+    Ok(names)
+}
+
+/// Parse one authored material variant by its source ordinal. Unmapped
+/// primitives keep their core material, including the glTF implicit default.
+/// The same budgets and resolver policy as [`load_gltf_with_sampler_filters`]
+/// apply. All variant metadata and the ordinal are checked before resolving
+/// resources. A variant is selected before decoding geometry (including its
+/// primary UV stream). The parsed asset owns its chosen ordinary materials;
+/// selecting another variant requires a new import, not an in-place switch.
+pub fn load_gltf_with_material_variant<'a>(
+    bytes: &'a [u8],
+    limits: Limits,
+    ordinal: usize,
+    resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
+) -> Result<ParsedGltf> {
+    load_gltf_impl(bytes, limits, resolve, true, Some(ordinal))
 }
 
 fn load_gltf_impl<'a>(
@@ -183,8 +226,10 @@ fn load_gltf_impl<'a>(
     mut limits: Limits,
     mut resolve: impl FnMut(&str) -> Option<Cow<'a, [u8]>>,
     retain_renderer_metadata: bool,
+    active_material_variant: Option<usize>,
 ) -> Result<ParsedGltf> {
-    let (doc, bin) = parse_document(bytes, &mut limits)?;
+    let (doc, bin, material_variant_names) =
+        parse_document(bytes, &mut limits, active_material_variant)?;
     let (cameras, camera_bindings) = camera::load(&doc, &mut limits)?;
     let mut texture_filters = Vec::new();
     let mut texture_linear_level_zero = Vec::new();
@@ -197,6 +242,12 @@ fn load_gltf_impl<'a>(
                 .warnings
                 .push(format!("optional extension ignored: {ext}"));
         }
+    }
+    if !retain_renderer_metadata && !material_variant_names.is_empty() {
+        asset.warnings.push(
+            "material variant choices are not retained by this asset loader; uses core materials"
+                .into(),
+        );
     }
     let buffers = buffers(&doc.buffers, bin, &inferred, &mut limits, &mut resolve)?;
     let reader = Reader::new(&doc, &buffers, &mut limits)?;
@@ -240,12 +291,14 @@ fn load_gltf_impl<'a>(
         instance_colors,
         cameras,
         camera_bindings,
+        material_variant_names,
+        active_material_variant,
     })
 }
 
 /// Inspect JSON glTF or a GLB for its external resource URI strings before resolving them.
 ///
-/// The source and metadata limits, version check and feature-gated required-extension check
+/// The source and metadata limits, version, material variant validation and feature-gated required-extension check
 /// are shared with the full importer. External buffer declarations and a GLB's declared BIN
 /// buffer count toward the logical buffer budget even when several external buffers refer
 /// to the same URI. This is only a lower bound: actual resource lengths and other import
@@ -265,7 +318,7 @@ fn load_gltf_impl<'a>(
 /// ```
 pub fn inspect_gltf_dependencies(bytes: &[u8], mut limits: Limits) -> Result<Vec<String>> {
     let is_glb = bytes.starts_with(b"glTF");
-    let (doc, bin) = parse_document(bytes, &mut limits)?;
+    let (doc, bin, _) = parse_document(bytes, &mut limits, None)?;
     let inferred = meshopt_inferred_placeholders(&doc, bin.is_some())?;
     let mut names = Vec::new();
     let mut seen = HashSet::new();
@@ -302,12 +355,15 @@ pub fn inspect_gltf_dependencies(bytes: &[u8], mut limits: Limits) -> Result<Vec
     Ok(names)
 }
 
+type AdmittedSource<'a> = (raw::Document, Option<&'a [u8]>, Vec<String>);
+
 // Parse and admit only the source document. Both dependency inspection and full
 // import must reject unsupported required extensions before resource resolution.
 fn parse_document<'a>(
     bytes: &'a [u8],
     limits: &mut Limits,
-) -> Result<(raw::Document, Option<&'a [u8]>)> {
+    selected: Option<usize>,
+) -> Result<AdmittedSource<'a>> {
     charge(&mut limits.max_file_bytes, bytes.len(), "source bytes")?;
     let (json, bin) = if bytes.starts_with(b"glTF") {
         container(bytes)?
@@ -315,7 +371,7 @@ fn parse_document<'a>(
         (bytes, None)
     };
     bound_json(json, limits.max_entries)?;
-    let doc: raw::Document =
+    let mut doc: raw::Document =
         serde_json::from_slice(json).map_err(|e| AssetError::Decode(e.to_string()))?;
     if doc.asset.version != "2.0" || doc.asset.min_version.as_deref().is_some_and(|v| v != "2.0") {
         return Err(AssetError::Unsupported(
@@ -327,7 +383,8 @@ fn parse_document<'a>(
             return Err(AssetError::Unsupported(format!("required extension {ext}")));
         }
     }
-    Ok((doc, bin))
+    let names = variants::validate(&mut doc, limits, selected)?;
+    Ok((doc, bin, names))
 }
 
 // Bound the size of the metadata tree before Serde creates its vectors. A large

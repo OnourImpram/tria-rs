@@ -189,6 +189,69 @@ fn snapshot_size(size: [usize; 2]) -> Option<(usize, usize)> {
     (bytes <= SCREEN_REFRACTION_MAX_SNAPSHOT_BYTES).then_some((count, bytes))
 }
 
+/// Validated, allocation-free admission for the shared smooth-dielectric profile.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ScreenRefractionAdmission {
+    /// Sole admitted optical draw in the caller's ordered frame.
+    pub draw_index: usize,
+    /// Number of pixels in the checked viewport.
+    pub pixel_count: usize,
+    /// Checked logical CPU snapshot allocation size.
+    pub snapshot_bytes: usize,
+}
+
+/// Shared CPU/GPU profile admission, after ordinary frame validation.
+/// Does not allocate snapshots or certify any GPU resources.
+#[doc(hidden)]
+pub fn screen_refraction_admission(
+    frame: &Frame,
+    size: [usize; 2],
+    settings: ScreenRefractionSettings,
+) -> Result<ScreenRefractionAdmission, Status> {
+    let fallback = |reason| Status::LegacyFallback(reason);
+    if !settings.ray_length.is_finite() || settings.ray_length < 0. {
+        return Err(fallback(Fallback::InvalidSettings));
+    }
+    let mut optical = frame
+        .draws
+        .iter()
+        .enumerate()
+        .filter(|(_, d)| visible(frame, d) && d.material.transmission > 0.);
+    let Some((draw_index, draw)) = optical.next() else {
+        return Err(Status::NoOpticalDraw);
+    };
+    if optical.next().is_some() {
+        return Err(fallback(Fallback::UnsupportedScene));
+    }
+    if !eligible(draw) {
+        return Err(fallback(Fallback::UnsupportedMaterial));
+    }
+    // Preserve the original complete image ordering. An admitted
+    // optical draw must be the sole transparent draw and last visible
+    // mesh in the caller's already ordered Frame.
+    if frame.draws.iter().enumerate().any(|(i, d)| {
+        visible(frame, d) && i != draw_index && (i > draw_index || d.material.transparent())
+    }) || !frame.splat_batches.is_empty()
+        || !frame.particle_batches.is_empty()
+        || !frame.debug_lines.is_empty()
+    {
+        return Err(fallback(Fallback::UnsupportedScene));
+    }
+    if !canonical_camera(frame) {
+        return Err(fallback(Fallback::UnsupportedCamera));
+    }
+    if !supported_post(frame) {
+        return Err(fallback(Fallback::UnsupportedPost));
+    }
+    let (count, bytes) = snapshot_size(size).ok_or_else(|| fallback(Fallback::SnapshotBudget))?;
+    Ok(ScreenRefractionAdmission {
+        draw_index,
+        pixel_count: count,
+        snapshot_bytes: bytes,
+    })
+}
+
 impl OpaqueSnapshot {
     /// Called only by the explicit API, after ordinary frame validation.
     pub(crate) fn prepare(
@@ -196,43 +259,11 @@ impl OpaqueSnapshot {
         size: [usize; 2],
         settings: ScreenRefractionSettings,
     ) -> Result<Self, Status> {
+        let admission = screen_refraction_admission(frame, size, settings)?;
         let fallback = |reason| Status::LegacyFallback(reason);
-        if !settings.ray_length.is_finite() || settings.ray_length < 0. {
-            return Err(fallback(Fallback::InvalidSettings));
-        }
-        let mut optical = frame
-            .draws
-            .iter()
-            .enumerate()
-            .filter(|(_, d)| visible(frame, d) && d.material.transmission > 0.);
-        let Some((draw_index, draw)) = optical.next() else {
-            return Err(Status::NoOpticalDraw);
-        };
-        if optical.next().is_some() {
-            return Err(fallback(Fallback::UnsupportedScene));
-        }
-        if !eligible(draw) {
-            return Err(fallback(Fallback::UnsupportedMaterial));
-        }
-        // Preserve the original complete image ordering. An admitted
-        // optical draw must be the sole transparent draw and last visible
-        // mesh in the caller's already ordered Frame.
-        if frame.draws.iter().enumerate().any(|(i, d)| {
-            visible(frame, d) && i != draw_index && (i > draw_index || d.material.transparent())
-        }) || !frame.splat_batches.is_empty()
-            || !frame.particle_batches.is_empty()
-            || !frame.debug_lines.is_empty()
-        {
-            return Err(fallback(Fallback::UnsupportedScene));
-        }
-        if !canonical_camera(frame) {
-            return Err(fallback(Fallback::UnsupportedCamera));
-        }
-        if !supported_post(frame) {
-            return Err(fallback(Fallback::UnsupportedPost));
-        }
-        let (count, bytes) =
-            snapshot_size(size).ok_or_else(|| fallback(Fallback::SnapshotBudget))?;
+        let count = admission.pixel_count;
+        let bytes = admission.snapshot_bytes;
+        let draw_index = admission.draw_index;
         let mut color = Vec::new();
         let mut depth = Vec::new();
         color

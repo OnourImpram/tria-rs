@@ -36,6 +36,52 @@ Create a `Track` with a target node, strictly increasing nonnegative key times, 
 - `Mixer::new` captures rest values for the supplied clips' channels. A sparse layer uses those values for its missing channels. Combined weights below one leave residual rest influence. Larger totals are normalized. Quaternion blending uses a normalized weighted sum with signs aligned to the largest contributor. Empty layers restore the captured rest channels.
 
 
+### Reuse an authored clip on a copied hierarchy
+
+Native `Scene::duplicate_subtree` returns the exact old-to-new `NodeId`
+mapping. `Stage::duplicate_unskinned_subtree` also returns such a mapping
+for its supported authoring copies. Pass it to `Clip::remap_targets` for
+an independently playable native local transform clip:
+
+```rust
+use tria_animation::{Clip, Playback};
+use tria_scene::{NodeId, Scene};
+
+fn animate_copy(
+    scene: &mut Scene,
+    source: NodeId,
+    destination_parent: NodeId,
+    motion: &Clip,
+) -> Result<Clip, Box<dyn std::error::Error>> {
+    let mapping = scene.duplicate_subtree(source, Some(destination_parent))?;
+    let motion_on_copy = motion.remap_targets(&mapping)?;
+    motion.apply(scene, 0.5, Playback::Once)?;
+    motion_on_copy.apply(scene, 1.5, Playback::Once)?;
+    Ok(motion_on_copy)
+}
+```
+
+Select a clip whose complete set of track targets belongs to the copied
+hierarchy, or supply an explicit one-to-one mapping for the additional
+targets. Missing or duplicate source IDs and duplicate destination IDs
+return `ClipRemapError`; unused unique entries are allowed. An intentional
+identity mapping must be explicit. Copying the clip preserves its name,
+track order, interpolation, extended duration and exact represented key
+payloads, including quaternion values and cubic tangents; it does not
+reconstruct keys through constructors. The original clip is unchanged.
+The retarget operation does not check whether a node is currently live;
+sampling and application retain their existing validation and
+transactional failure behavior. It is not a transaction encompassing
+the earlier scene duplication or subsequent application calls.
+
+This is ID rebinding, not skeletal motion retargeting, a conversion
+between different rest poses, automatic root-relative/world-space
+motion correction, or cloning morph, skin, physics or asset-owned
+animation channels. For truly independent override playback, capture
+each hierarchy's channels in its own mixer; a shared mixer retains
+its existing global override weighting and rest contribution policy.
+There is no inference from node names, reference transforms or hierarchy.
+
 ### Native additive local transform overlays
 
 Capture the channels of both override and additive clips in the same mixer.
