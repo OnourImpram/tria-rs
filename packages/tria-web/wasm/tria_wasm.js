@@ -338,16 +338,16 @@ function passArray32ToWasm0(arg, malloc) {
     return ptr;
 }
 
+function getArrayU8FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
+}
+
 function passArray8ToWasm0(arg, malloc) {
     const ptr = malloc(arg.length * 1, 1) >>> 0;
     getUint8ArrayMemory0().set(arg, ptr / 1);
     WASM_VECTOR_LEN = arg.length;
     return ptr;
-}
-
-function getArrayU8FromWasm0(ptr, len) {
-    ptr = ptr >>> 0;
-    return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
 }
 
 const TriaEngineFinalization = (typeof FinalizationRegistry === 'undefined')
@@ -972,6 +972,24 @@ export class TriaEngine {
             throw takeFromExternrefTable0(ret[1]);
         }
         return ret[0] >>> 0;
+    }
+    /**
+     * Copies a stored mesh's local position and index streams in one native read.
+     * The little-endian packet starts with topology, vertex count and index count (u32),
+     * followed by xyz f32 values and u32 indices. `max_bytes` bounds their combined payload
+     * (excluding the header) to at most 64 MiB before allocation.
+     * @param {number} id
+     * @param {number} max_bytes
+     * @returns {Uint8Array}
+     */
+    geometry_mesh_snapshot(id, max_bytes) {
+        const ret = wasm.triaengine_geometry_mesh_snapshot(this.__wbg_ptr, id, max_bytes);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
     }
     /**
      * Returns `[origin x, y, z, unit direction x, y, z]` of the unbounded

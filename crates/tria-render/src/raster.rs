@@ -8,9 +8,11 @@ use tria_math::{Mat4, Quat, Vec3};
 
 use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
-    CsmSettings, DirectionalLight, Draw, EnvironmentLighting, FlatVertex, Frame, FrameError,
-    HemisphereLight, LightingRig, Material, PickPrimitive, PixelPick, PostProcessConfig,
-    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+    CsmSettings, DirectionalLight, Draw, EnvironmentBackgroundStatus, EnvironmentLighting,
+    FlatVertex, Frame, FrameError, HemisphereLight, LightingRig, Material, NativeRenderProfile,
+    NativeRenderProfileStatus, PickPrimitive, PixelPick, PostProcessConfig, ShadingModel,
+    SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
+    background::{BackgroundAdmission, background_admission},
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
     frame::casts_shadow,
@@ -1612,22 +1614,66 @@ impl SoftwareFramebuffer {
         settings: ScreenRefractionSettings,
         workers: usize,
     ) -> Result<ScreenRefractionStatus, FrameError> {
-        frame.validate()?;
-        match OpaqueSnapshot::prepare(
+        self.render_with_profile(
             frame,
-            [self.width() as usize, self.height() as usize],
-            settings,
-        ) {
-            Ok(snapshot) => {
-                let snapshot_bytes = snapshot.bytes;
-                self.render_frame::<true, true, false>(frame, workers, Some(snapshot))?;
-                Ok(ScreenRefractionStatus::Applied { snapshot_bytes })
-            }
-            Err(status) => {
-                self.render_frame::<true, true, false>(frame, workers, None)?;
-                Ok(status)
-            }
-        }
+            NativeRenderProfile {
+                screen_refraction: Some(settings),
+                ..Default::default()
+            },
+            workers,
+        )
+        .map(|status| {
+            status
+                .screen_refraction
+                .expect("explicit screen refraction")
+        })
+    }
+
+    /// Render explicit native profile options independently. The visible HDR
+    /// panorama never replaces the lighting environment or writes geometry depth.
+    pub fn render_with_profile(
+        &mut self,
+        frame: &Frame,
+        profile: NativeRenderProfile<'_>,
+        workers: usize,
+    ) -> Result<NativeRenderProfileStatus, FrameError> {
+        frame.validate()?;
+        let (background, background_status) = match profile.environment_background {
+            Some(request) => match background_admission(frame, request, None) {
+                Ok(active) => (
+                    Some(active),
+                    Some(EnvironmentBackgroundStatus::Applied {
+                        source_texels: active.source_info().texture_bytes() / 8,
+                    }),
+                ),
+                Err(reason) => (
+                    None,
+                    Some(EnvironmentBackgroundStatus::LegacyFallback(reason)),
+                ),
+            },
+            None => (None, None),
+        };
+        let (screen, screen_status) = match profile.screen_refraction {
+            Some(settings) => match OpaqueSnapshot::prepare(
+                frame,
+                [self.width() as usize, self.height() as usize],
+                settings,
+            ) {
+                Ok(snapshot) => {
+                    let status = ScreenRefractionStatus::Applied {
+                        snapshot_bytes: snapshot.bytes,
+                    };
+                    (Some(snapshot), Some(status))
+                }
+                Err(status) => (None, Some(status)),
+            },
+            None => (None, None),
+        };
+        self.render_frame::<true, true, false>(frame, workers, screen, background)?;
+        Ok(NativeRenderProfileStatus {
+            environment_background: background_status,
+            screen_refraction: screen_status,
+        })
     }
 
     fn render_with_workers_impl<const SPECIALIZE_UNLIT: bool>(
@@ -1650,7 +1696,7 @@ impl SoftwareFramebuffer {
         workers: usize,
     ) -> Result<(), FrameError> {
         frame.validate()?;
-        self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(frame, workers, None)
+        self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(frame, workers, None, None)
     }
 
     fn render_frame<
@@ -1662,6 +1708,7 @@ impl SoftwareFramebuffer {
         frame: &Frame,
         workers: usize,
         mut screen: Option<OpaqueSnapshot>,
+        background: Option<BackgroundAdmission<'_>>,
     ) -> Result<(), FrameError> {
         let workers = workers.max(1);
         let (width, height) = (self.width() as usize, self.height() as usize);
@@ -1670,6 +1717,13 @@ impl SoftwareFramebuffer {
         hdr.try_reserve_exact(len).map_err(|_| FrameError::Size)?;
         hdr.resize(len, frame.clear);
         self.depth.fill(1.0);
+        if let Some(active) = background {
+            for_rows(&mut hdr, width, workers, |y, row| {
+                for (x, pixel) in row.iter_mut().enumerate() {
+                    *pixel = active.sample(x, y, width, height);
+                }
+            });
+        }
 
         let sun_dir = frame
             .sun

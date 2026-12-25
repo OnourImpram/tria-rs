@@ -1,4 +1,7 @@
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::{
+    collections::BTreeSet,
+    sync::atomic::{AtomicU64, Ordering},
+};
 
 use tria_math::Mat4;
 
@@ -32,6 +35,65 @@ impl std::fmt::Display for SceneError {
 }
 
 impl std::error::Error for SceneError {}
+
+/// Validation failures from [`Scene::reparent_many_preserving_world`].
+/// Every returned error leaves the entire authoring scene unchanged.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum BatchReparentError {
+    /// A selected ID appeared more than once.
+    DuplicateSelection(NodeId),
+    /// Both a root and one of its descendants are selected.
+    OverlappingSelection {
+        /// Selected ancestor.
+        ancestor: NodeId,
+        /// Selected descendant.
+        descendant: NodeId,
+    },
+    /// The new parent is missing, invalid or noninvertible.
+    Destination {
+        /// Requested destination parent.
+        parent: NodeId,
+        /// Underlying scene error.
+        error: SceneError,
+    },
+    /// A selected subtree cannot be moved without invalidating its world pose.
+    Move {
+        /// Selected subtree root, including when a descendant fails validation.
+        node: NodeId,
+        /// Underlying scene error.
+        error: SceneError,
+    },
+}
+
+impl std::fmt::Display for BatchReparentError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::DuplicateSelection(id) => write!(f, "duplicate selected node {}", id.get()),
+            Self::OverlappingSelection {
+                ancestor,
+                descendant,
+            } => write!(
+                f,
+                "selected node {} is a descendant of selected node {}",
+                descendant.get(),
+                ancestor.get()
+            ),
+            Self::Destination { parent, error } => {
+                write!(f, "batch reparent destination {}: {error}", parent.get())
+            }
+            Self::Move { node, error } => write!(f, "batch reparent node {}: {error}", node.get()),
+        }
+    }
+}
+
+impl std::error::Error for BatchReparentError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Destination { error, .. } | Self::Move { error, .. } => Some(error),
+            _ => None,
+        }
+    }
+}
 
 /// One evaluated node in a world-space snapshot.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -244,6 +306,178 @@ impl Scene {
         self.move_node(id, parent, true)
     }
 
+    /// Moves disjoint selected subtrees into an existing parent (or promotes
+    /// them for `None`) in one world-preserving authoring transaction.
+    ///
+    /// Duplicate and overlapping selection roots, stale or foreign IDs, cycles,
+    /// missing parents, singular destinations and unrepresentable local TRS
+    /// return an error before any edit. Changed roots append in caller order,
+    /// preserving the order of all other siblings. Same-parent selections
+    /// remain exactly where they are, without decomposing their transforms.
+    /// An empty selection is a no-op, even with an otherwise invalid parent.
+    ///
+    /// Each moved subtree's original and staged world matrices must be finite.
+    /// A conservative reconstruction check compares each translation component
+    /// within `2e-5 * max(1, |old|, |new|)` and each basis-column component
+    /// within `2e-5 * max(1, max absolute component of either column)`.
+    /// This validates represented matrices, not exact real-arithmetic world
+    /// preservation at arbitrary scales. The original single-node method
+    /// retains its existing semantics. Descendant local TRS, names, visibility
+    /// flags, IDs and internal child order are not rewritten. External physics,
+    /// animation and other attachment state is not automatically adapted.
+    ///
+    /// ```
+    /// use tria_scene::{BatchReparentError, Node, Scene};
+    ///
+    /// let mut scene = Scene::new();
+    /// let group = scene.add_root(Node::new("group"))?;
+    /// let a = scene.add_root(Node::new("part A"))?;
+    /// let b = scene.add_root(Node::new("part B"))?;
+    /// assert_eq!(
+    ///     scene.reparent_many_preserving_world(&[a, a], Some(group)),
+    ///     Err(BatchReparentError::DuplicateSelection(a))
+    /// );
+    /// scene.reparent_many_preserving_world(&[a, b], Some(group))?;
+    /// assert_eq!(scene.node(group).unwrap().children(), &[a, b]);
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    pub fn reparent_many_preserving_world(
+        &mut self,
+        roots: &[NodeId],
+        parent: Option<NodeId>,
+    ) -> Result<(), BatchReparentError> {
+        if roots.is_empty() {
+            return Ok(());
+        }
+
+        let mut selected = BTreeSet::new();
+        for &root in roots {
+            self.node(root).ok_or(BatchReparentError::Move {
+                node: root,
+                error: SceneError::MissingNode,
+            })?;
+            if !selected.insert(root) {
+                return Err(BatchReparentError::DuplicateSelection(root));
+            }
+        }
+        // No selected subtree may be independently detached from another.
+        for &root in roots {
+            let mut cursor = self.node(root).expect("validated root").parent();
+            while let Some(ancestor) = cursor {
+                if selected.contains(&ancestor) {
+                    return Err(BatchReparentError::OverlappingSelection {
+                        ancestor,
+                        descendant: root,
+                    });
+                }
+                cursor = self.node(ancestor).expect("linked ancestor").parent();
+            }
+        }
+        if let Some(destination) = parent {
+            let mut cursor = Some(destination);
+            while let Some(ancestor) = cursor {
+                let node = self.node(ancestor).ok_or(BatchReparentError::Destination {
+                    parent: destination,
+                    error: SceneError::MissingParent,
+                })?;
+                if selected.contains(&ancestor) {
+                    return Err(BatchReparentError::Move {
+                        node: ancestor,
+                        error: SceneError::Cycle,
+                    });
+                }
+                cursor = node.parent();
+            }
+        }
+
+        let changed: Vec<_> = roots
+            .iter()
+            .filter_map(|&root| {
+                let old = self.node(root).expect("validated root").parent();
+                (old != parent).then_some((root, old))
+            })
+            .collect();
+        if changed.is_empty() {
+            return Ok(());
+        }
+        let destination = parent
+            .map(|id| {
+                let fail = |error| BatchReparentError::Destination { parent: id, error };
+                let world = self.world_matrix(id).map_err(fail)?;
+                let inverse = world
+                    .inverse()
+                    .ok_or_else(|| fail(SceneError::InvalidTransform))?;
+                Ok((world, inverse))
+            })
+            .transpose()?;
+
+        // Stage every local transform and check all affected descendant
+        // worlds against the immutable original scene before changing links.
+        let mut staged = Vec::with_capacity(changed.len());
+        for (root, old_parent) in changed {
+            let fail = |error| BatchReparentError::Move { node: root, error };
+            let original = self.world_matrix(root).map_err(fail)?;
+            let local_matrix = match destination {
+                Some((_, inverse)) => inverse.mul_mat4(original),
+                None => original,
+            };
+            let local = Transform::from_matrix(local_matrix)
+                .ok_or_else(|| fail(SceneError::InvalidTransform))?;
+            let represented = local
+                .matrix()
+                .ok_or_else(|| fail(SceneError::InvalidTransform))?;
+            let candidate = match destination {
+                Some((world, _)) => world.mul_mat4(represented),
+                None => represented,
+            };
+            self.check_batch_subtree(root, original, candidate)
+                .map_err(fail)?;
+            staged.push((root, old_parent, local));
+        }
+
+        // The roots are disjoint and destination ancestry excludes all of
+        // them. No further fallible semantic operation is needed.
+        for (root, old_parent, local) in staged {
+            self.unlink(root, old_parent);
+            self.link(root, parent);
+            let node = self.nodes.get_mut(&root).expect("validated root");
+            node.assign_parent(parent);
+            *node.transform_mut() = local;
+        }
+        Ok(())
+    }
+
+    fn check_batch_subtree(
+        &self,
+        root: NodeId,
+        original: Mat4,
+        candidate: Mat4,
+    ) -> Result<(), SceneError> {
+        if !batch_world_preserved(original, candidate) {
+            return Err(SceneError::InvalidTransform);
+        }
+        // One iterator per active depth, as with visit_world. Do not scan
+        // unrelated roots or require any no-op selection to be decomposable.
+        let root = self.node(root).expect("validated root");
+        let mut stack = vec![(root.children().iter(), original, candidate)];
+        while let Some((children, old_parent, new_parent)) = stack.last_mut() {
+            let Some(&id) = children.next() else {
+                stack.pop();
+                continue;
+            };
+            let node = self.node(id).ok_or(SceneError::MissingNode)?;
+            let old = compose(*old_parent, node)?;
+            let new = compose(*new_parent, node)?;
+            if !batch_world_preserved(old, new) {
+                return Err(SceneError::InvalidTransform);
+            }
+            if !node.children().is_empty() {
+                stack.push((node.children().iter(), old, new));
+            }
+        }
+        Ok(())
+    }
+
     fn move_node(
         &mut self,
         id: NodeId,
@@ -388,6 +622,35 @@ impl Scene {
         self.visit_world(|item, _| result.push((item.id, item.world)))?;
         Ok(result)
     }
+}
+
+// Batch authoring checks use the represented f32 matrices, with widened
+// subtraction so a large opposite-signed difference cannot overflow.
+// Translation uses per-component scaling to avoid a huge orthogonal
+// coordinate hiding a materially lost small coordinate. A basis column
+// uses a shared scale to allow ordinary near-zero entries from rotation.
+fn batch_world_preserved(old: Mat4, new: Mat4) -> bool {
+    if !old.is_finite() || !new.is_finite() {
+        return false;
+    }
+    const TOLERANCE: f64 = 2e-5;
+    let a = old.elements.map(f64::from);
+    let b = new.elements.map(f64::from);
+    for col in [0, 4, 8] {
+        let magnitude = a[col..col + 3]
+            .iter()
+            .chain(&b[col..col + 3])
+            .fold(1.0_f64, |m, v| m.max(v.abs()));
+        for i in col..col + 3 {
+            if (a[i] - b[i]).abs() > TOLERANCE * magnitude {
+                return false;
+            }
+        }
+    }
+    (12..15).all(|i| {
+        let magnitude = 1.0_f64.max(a[i].abs()).max(b[i].abs());
+        (a[i] - b[i]).abs() <= TOLERANCE * magnitude
+    })
 }
 
 fn compose(parent_world: Mat4, node: &Node) -> Result<Mat4, SceneError> {

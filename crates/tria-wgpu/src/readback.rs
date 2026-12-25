@@ -1,7 +1,7 @@
 //! Synchronous native staging-buffer readback. A browser must yield to its
 //! event loop while mapping, so the synchronous API is not built for wasm.
 use crate::{
-    GpuError, GpuScreenRefractionStatus, Renderer, Stats,
+    GpuError, GpuNativeRenderProfileStatus, GpuScreenRefractionStatus, Renderer, Stats,
     cache::check_buffer,
     gpu::{check_extent, extent},
 };
@@ -28,8 +28,13 @@ impl Renderer {
         width: u32,
         height: u32,
     ) -> Result<RenderedImage, GpuError> {
-        self.render_to_rgba_inner(frame, width, height, None)
-            .map(|(image, _)| image)
+        self.render_to_rgba_inner(
+            frame,
+            width,
+            height,
+            tria_render::NativeRenderProfile::default(),
+        )
+        .map(|(image, _)| image)
     }
 
     /// Native offscreen readback of the explicit screen-space dielectric route
@@ -41,8 +46,35 @@ impl Renderer {
         height: u32,
         settings: tria_render::ScreenRefractionSettings,
     ) -> Result<(RenderedImage, GpuScreenRefractionStatus), GpuError> {
-        self.render_to_rgba_inner(frame, width, height, Some(settings))
-            .map(|(image, status)| (image, status.expect("explicit screen refraction request")))
+        self.render_to_rgba_inner(
+            frame,
+            width,
+            height,
+            tria_render::NativeRenderProfile {
+                screen_refraction: Some(settings),
+                ..Default::default()
+            },
+        )
+        .map(|(image, status)| {
+            (
+                image,
+                status
+                    .screen_refraction
+                    .expect("explicit screen refraction request"),
+            )
+        })
+    }
+
+    /// Native offscreen readback of the independently admitted rendering
+    /// profile options, waiting for actual GPU completion.
+    pub fn render_to_rgba_with_profile(
+        &mut self,
+        frame: &tria_render::Frame,
+        width: u32,
+        height: u32,
+        profile: tria_render::NativeRenderProfile<'_>,
+    ) -> Result<(RenderedImage, GpuNativeRenderProfileStatus), GpuError> {
+        self.render_to_rgba_inner(frame, width, height, profile)
     }
 
     fn render_to_rgba_inner(
@@ -50,8 +82,8 @@ impl Renderer {
         frame: &tria_render::Frame,
         width: u32,
         height: u32,
-        settings: Option<tria_render::ScreenRefractionSettings>,
-    ) -> Result<(RenderedImage, Option<GpuScreenRefractionStatus>), GpuError> {
+        profile: tria_render::NativeRenderProfile<'_>,
+    ) -> Result<(RenderedImage, GpuNativeRenderProfileStatus), GpuError> {
         self.check_errors()?;
         check_extent(self.device(), width, height)?;
         let size = extent(width, height);
@@ -69,12 +101,7 @@ impl Renderer {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
             view_formats: &[],
         });
-        let (stats, status) = if let Some(settings) = settings {
-            let (stats, status) = self.render_with_screen_refraction(frame, &target, settings)?;
-            (stats, Some(status))
-        } else {
-            (self.render(frame, &target)?, None)
-        };
+        let (stats, status) = self.render_with_profile(frame, &target, profile)?;
         let staging = self.device().create_buffer(&wgpu::BufferDescriptor {
             label: Some("Tria readback"),
             size: length,

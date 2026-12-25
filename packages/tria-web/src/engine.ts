@@ -32,6 +32,7 @@ import type {
   EulerOrder,
   GeometryId,
   GeometryInfo,
+  GeometryMeshSnapshot,
   GeometryOptions,
   GlbExportOptions,
   HdrEnvironmentOptions,
@@ -310,6 +311,45 @@ export class Geometries {
       throw new RangeError("`angleRadians` must be a finite number from 0 to Math.PI");
     }
     return this.raw.geometry_edges(geometryId, angleRadians);
+  }
+
+  /**
+   * Copies the stored local xyz positions and explicit indices of a mesh in one synchronous
+   * read, with independent caller-owned arrays. Not a world-space or skinned/morphed pose.
+   * `maxBytes` is an integer combined array-payload budget in [0, 64 MiB], default 64 MiB.
+   * The native read checks this before copying; temporary transport memory is additional.
+   * Editing the returned arrays does not edit the geometry: use update() for changes.
+   */
+  readMesh(id: GeometryId, maxBytes = 64 * 1024 * 1024): GeometryMeshSnapshot {
+    assertEngineLive(this.raw);
+    const geometryId = checkId("geometryId", id);
+    if (!Number.isInteger(maxBytes) || maxBytes < 0 || maxBytes > 64 * 1024 * 1024) {
+      throw new RangeError("`maxBytes` must be a whole number of bytes from 0 to 64 MiB");
+    }
+    const packet = this.raw.geometry_mesh_snapshot(geometryId, maxBytes);
+    const header = 12;
+    if (packet.byteLength < header) throw new Error("invalid geometry snapshot header");
+    const view = new DataView(packet.buffer, packet.byteOffset, packet.byteLength);
+    const code = view.getUint32(0, true);
+    const vertexCount = view.getUint32(4, true);
+    const indexCount = view.getUint32(8, true);
+    const topology = code === 0 ? "triangles" : code === 1 ? "lines" : code === 2 ? "points" : null;
+    const positionCount = vertexCount * 3;
+    const positionBytes = positionCount * 4;
+    const payload = positionBytes + indexCount * 4;
+    if (topology === null || payload > maxBytes || packet.byteLength !== header + payload) {
+      throw new Error("invalid geometry snapshot packet");
+    }
+    const positions = new Float32Array(positionCount);
+    const indices = new Uint32Array(indexCount);
+    for (let i = 0; i < positionCount; i++) {
+      positions[i] = view.getFloat32(header + i * 4, true);
+    }
+    const indexStart = header + positionBytes;
+    for (let i = 0; i < indexCount; i++) {
+      indices[i] = view.getUint32(indexStart + i * 4, true);
+    }
+    return { positions, indices, topology };
   }
 
   /** Counts and bounds of a mesh. */

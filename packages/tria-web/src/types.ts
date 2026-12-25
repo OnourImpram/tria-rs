@@ -121,6 +121,16 @@ export interface GeometryOptions {
   topology?: Topology;
 }
 
+/** Independent snapshot of a geometry's stored local position and index streams. */
+export interface GeometryMeshSnapshot {
+  /** Flat xyz values in vertex order; a mutable, caller-owned copy. */
+  readonly positions: Float32Array;
+  /** Explicit indices in their original stored order; a mutable, caller-owned copy. */
+  readonly indices: Uint32Array;
+  /** How the indices form shapes. */
+  readonly topology: Topology;
+}
+
 /** Size of a geometry. */
 export interface GeometryInfo {
   /** Number of vertices. */

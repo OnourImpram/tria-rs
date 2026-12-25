@@ -18,12 +18,58 @@ A `NodeId` is process-local, unique across scenes and never reused after removal
 |---|---|
 | `scene.reparent(id, Some(parent))` | Preserves local translation, rotation and scale. Appends to the new parent's child list. |
 | `scene.reparent_preserving_world(id, None)` | Promotes to a root and preserves the world pose when it can be represented by a nonsingular local TRS. |
+| `scene.reparent_many_preserving_world(&ids, Some(parent))` | Moves disjoint selected subtrees as one transaction, rejecting unrepresentable world poses before any edit. |
 | `scene.remove_subtree(id)` | Returns retired IDs in depth-first order. Use these to retire external bindings. A rendering stage also offers `prune()`. |
 | `scene.visit_world(callback)` | Visits parent before child in insertion order. Uses a stack proportional to active depth. An invalid transform can stop traversal after earlier callbacks ran. |
 | `scene.world_nodes()` | Returns an owned snapshot of all transforms and inherited visibility, or an error. |
 | `Transform::from_matrix(matrix)` | Rejects projective transforms, singular axes and shear beyond the orthogonality tolerance. Reflections use a negative X scale. |
 
 All move validation precedes mutation. Moving beneath a descendant fails. A changed parent may require a sheared local matrix to preserve world pose. In that case the preserving operation returns an error and leaves links and local transforms intact. The scene recomputes transforms when queried. A `Stage` keeps them while nothing on it changes, which `Scene::revision` and counters of its own tell.
+
+### Group an existing selection transactionally
+
+For native editor grouping into an already existing parent, call
+`Scene::reparent_many_preserving_world` once instead of looping over the
+single-node operation. A later failing selection in a loop cannot roll
+back earlier successful single moves; the batch validates all moved
+subtrees before editing any links or transforms.
+
+```rust
+use tria_scene::{BatchReparentError, NodeId, Scene};
+
+fn group_selection(
+    scene: &mut Scene,
+    selected: &[NodeId],
+    existing_group: NodeId,
+) -> Result<(), BatchReparentError> {
+    scene.reparent_many_preserving_world(selected, Some(existing_group))
+}
+```
+
+Selected subtrees must be disjoint; duplicate IDs, selected ancestors of
+other selected roots, missing or foreign IDs, cycles and invalid
+destination/move transforms are errors. Changed roots append in supplied
+order. Existing children already at that destination keep their original
+positions and local bits, including singular same-parent no-ops. Empty
+selections are no-ops. Pass `None` to promote a selection to roots.
+
+The batch reuses strict native TRS decomposition. It validates finite
+original and staged world matrices through every changed subtree, and
+rejects reconstruction differences outside a fixed represented-matrix
+tolerance. Each world translation component uses
+`2e-5 * max(1, abs(old), abs(new))`; each of the three basis columns uses
+`2e-5` times the largest absolute component across the old/new column,
+with a minimum scale of one. The validation is intentionally conservative
+for materially lost coordinates and does not establish exact
+real-arithmetic world preservation for arbitrary coordinates. The existing
+single-node API remains unchanged. On any returned batch error, all
+authoring transforms, links, IDs, order and the scene revision remain
+unchanged.
+
+This does not create the group, clone resources, provide an undo stack,
+or adapt external local animation keys, skins, physics or asset bindings.
+The existing authored node identities and internal descendant locals
+remain unchanged; external subsystems keep their own update contracts.
 
 ## Clips and animation layers
 

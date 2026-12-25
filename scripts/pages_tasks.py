@@ -13,6 +13,11 @@ RIBBON_FIXTURE_SOURCE = "crates/tria-assets/fixtures/ribbon.glb"
 RIBBON_FIXTURE_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "ribbon.glb"
 RIBBON_FIXTURE_BYTES = 2664
 RIBBON_FIXTURE_SHA256 = "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0"
+ANIMATION_EXPORT_SOURCE = "scripts/pages-tasks/advanced/export-model-clip.mjs"
+ANIMATION_EXPORT_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "export-model-clip.mjs"
+ANIMATION_EXPORT_BYTES = 6463
+ANIMATION_EXPORT_SHA256 = "e297c0aadf0f432dfda6f992e1959ef3c44bc3e3f5b2610acf5a1699acc0ad6b"
+
 RECIPE_IDS = (
     "render-and-pick", "derive-mesh-edges", "parent-and-place",
     "batch-node-transforms", "share-and-release", "sample-a-model-clip",
@@ -49,6 +54,15 @@ def render_section(root=ROOT):
             'aria-label="Download required original ribbon GLB fixture">Download ribbon.glb</a>'
             if has_fixture else ""
         )
+        follow_on = (f'''
+        <section id="animation-export-lesson" aria-labelledby="animation-export-title">
+          <h4 id="animation-export-title">Next: export the retained animation</h4>
+          <p>Use the same original ribbon.glb and installed asset-capable module. The default GLB export is static; deliberately request <code>exportGlb({{camera:false, animations:true}})</code> to retain this imported clip.</p>
+          <p>Download the verifier below into your local consumer and run it with a new output filename:</p>
+          <p class="sdk-task-command" id="animation-export-command"><code>node export-model-clip.mjs ./ribbon.glb ./ribbon-animated.glb</code></p>
+          <a id="animation-export-download" class="sdk-task-export-download" href="{ANIMATION_EXPORT_DOWNLOAD}" download="export-model-clip.mjs">Download export verifier .mjs</a>
+          <p>The verifier reopens the generated GLB in a second CPU engine, checks the two animation channels and three matching poses (0, 0.5, 1 seconds), and does not overwrite existing files. This is a local fixture exercise, not a lossless converter or a Studio GLB export.</p>
+        </section>''' if has_fixture else "")
         tags = "".join(f"<li><code>{e(method)}</code></li>" for method in card["methods"])
         fixture = (
             f'<a href="{SOURCE}{RIBBON_FIXTURE_SOURCE}">Repository fixture <span aria-hidden="true">→</span></a>'
@@ -65,7 +79,7 @@ def render_section(root=ROOT):
           <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy {e(card['title'], quote=True)} snippet">Copy snippet</button><a class="sdk-task-download" href="{RECIPE_DOWNLOAD_PREFIX}{slug}.mjs" download="{slug}.mjs" aria-label="Download {e(card['title'], quote=True)} as {slug}.mjs">Download .mjs</a>{fixture_download}<span class="sdk-task-copy-status" role="status"></span></div>
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> {e(card['expected'])}</p>
-        <div class="sdk-task-links"><a href="{SOURCE}{card['source']}">Pinned example/test source <span aria-hidden="true">→</span></a>{fixture}</div>
+        <div class="sdk-task-links"><a href="{SOURCE}{card['source']}">Pinned example/test source <span aria-hidden="true">→</span></a>{fixture}</div>{follow_on}
       </article>''')
     header = '''  <section class="section sdk-task-finder" id="sdk-task-finder" aria-labelledby="sdk-task-finder-title">
     <div class="section-heading"><p class="eyebrow">Web SDK task finder</p><h2 id="sdk-task-finder-title">Find the next API task.</h2><p>Six small, runnable Node recipes for actual public Tria methods. Search by intention or method, read the source, download or copy a complete snippet, and verify its expected output.</p></div>

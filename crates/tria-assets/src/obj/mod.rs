@@ -307,8 +307,10 @@ pub fn load_obj(text: &str) -> Result<Asset> {
 }
 
 /// Import OBJ with an application-supplied resolver for material libraries and
-/// unadorned `map_Kd` image names. Names are passed through verbatim without
-/// path interpretation. The resolver must not trust them as filesystem paths.
+/// `map_Kd` image names, including complete three-component `-s` / `-o` prefixes.
+/// Other map options and shorter triplets are omitted. The accepted image name
+/// remainder is passed through verbatim without path interpretation. The
+/// resolver must not trust names as filesystem paths.
 pub fn load_obj_with<'a>(
     text: &str,
     mut limits: Limits,

@@ -1,8 +1,81 @@
 use super::{malformed, number, statement};
 use crate::{
-    AlphaMode, Asset, AssetError, Image, Limits, Material, Result, Texture, WrapMode, charge,
+    AlphaMode, Asset, AssetError, Image, Limits, Material, Result, Texture, UvTransform, WrapMode,
+    charge,
 };
 use std::collections::HashMap;
+
+// A complete option prefix is intentionally bounded to the common -s/-o
+// triplets. Return the original filename remainder, not rebuilt tokens.
+fn word(args: &str) -> (&str, &str) {
+    args.split_once(char::is_whitespace)
+        .map_or((args, ""), |(token, rest)| (token, rest.trim_start()))
+}
+
+fn map_kd(mut args: &str, line: usize) -> Result<Option<(&str, UvTransform)>> {
+    if args.is_empty() {
+        return Ok(None);
+    }
+    let mut scale = None;
+    let mut offset = None;
+    while args.starts_with('-') {
+        let (flag, rest) = word(args);
+        let target = match flag {
+            "-s" => &mut scale,
+            "-o" => &mut offset,
+            // Unsupported options retain the previous whole-map omission,
+            // even after an otherwise recognized transform prefix.
+            _ => return Ok(None),
+        };
+        if target.is_some() {
+            return Err(malformed(line, "duplicate map_Kd option"));
+        }
+        args = rest;
+        let mut values = [0.; 3];
+        for (i, value) in values.iter_mut().enumerate() {
+            let (token, rest) = word(args);
+            if i == 0 {
+                *value = number(Some(token), line)?;
+            } else {
+                if token.is_empty() {
+                    return Err(malformed(line, "missing map_Kd image name"));
+                }
+                match token.parse::<f32>() {
+                    Ok(n) if n.is_finite() => *value = n,
+                    Ok(_) => return Err(malformed(line, "expected finite number")),
+                    // Historical shorter forms can have a path or another
+                    // flag here. They are not in this complete-triplet profile.
+                    Err(_) => return Ok(None),
+                }
+            }
+            args = rest;
+        }
+        // The finite third component belongs to volume textures; this is a
+        // two-dimensional diffuse-map option.
+        *target = Some([values[0], values[1]]);
+    }
+    if args.is_empty() {
+        return Err(malformed(line, "missing map_Kd image name"));
+    }
+    let scale = scale.unwrap_or([1.; 2]);
+    let offset = offset.unwrap_or([0.; 2]);
+    // OBJ vt was converted to top-left texture space. Conjugate the authored
+    // bottom-left transform by v -> 1-v: v' = sv*v + 1-(sv+ov). Widen and
+    // group the sum to avoid overflow and retain the unit term when huge
+    // opposite signed values cancel.
+    let y = (1.0_f64 - (f64::from(scale[1]) + f64::from(offset[1]))) as f32;
+    if !y.is_finite() {
+        return Err(malformed(line, "map_Kd UV offset out of range"));
+    }
+    Ok(Some((
+        args,
+        UvTransform {
+            scale,
+            offset: [offset[0], y],
+            ..UvTransform::default()
+        },
+    )))
+}
 
 #[derive(Default)]
 pub(super) struct Library {
@@ -85,9 +158,12 @@ impl Library {
                 }
                 "Pm" => material.metallic = number(Some(args), line)?.clamp(0., 1.),
                 "Pr" => material.roughness = number(Some(args), line)?.clamp(0., 1.),
-                "map_Kd" if !args.starts_with('-') && !args.is_empty() => {
+                "map_Kd" => {
+                    let Some((name, transform)) = map_kd(args, line)? else {
+                        continue;
+                    };
                     charge(&mut limits.max_entries, 1, "texture count")?;
-                    let source = if let Some(data) = resolve(args) {
+                    let source = if let Some(data) = resolve(name) {
                         charge(
                             &mut limits.max_buffer_bytes,
                             data.len(),
@@ -95,9 +171,10 @@ impl Library {
                         )?;
                         Image::Encoded(data.to_vec())
                     } else {
-                        Image::External(args.to_owned())
+                        Image::External(name.to_owned())
                     };
                     material.base_color_texture = Some(asset.textures.len());
+                    material.uv.base_color = transform;
                     asset.textures.push(Texture {
                         image: asset.images.len(),
                         wrap_s: WrapMode::Repeat,

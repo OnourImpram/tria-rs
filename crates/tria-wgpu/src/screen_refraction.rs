@@ -52,7 +52,8 @@ pub enum GpuScreenRefractionStatus {
     },
     /// No submitted optical draw required a snapshot.
     NoOpticalDraw,
-    /// The complete existing renderer was used instead.
+    /// The previous optical approximation was retained. An independent
+    /// explicitly requested background may still be applied.
     LegacyFallback(GpuScreenRefractionFallback),
 }
 use GpuScreenRefractionFallback as Fallback;

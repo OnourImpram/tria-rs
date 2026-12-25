@@ -271,6 +271,13 @@ export class TriaEngine {
    */
   primitive_geometry(kind: string): number;
   /**
+   * Copies a stored mesh's local position and index streams in one native read.
+   * The little-endian packet starts with topology, vertex count and index count (u32),
+   * followed by xyz f32 values and u32 indices. `max_bytes` bounds their combined payload
+   * (excluding the header) to at most 64 MiB before allocation.
+   */
+  geometry_mesh_snapshot(id: number, max_bytes: number): Uint8Array;
+  /**
    * Returns `[origin x, y, z, unit direction x, y, z]` of the unbounded
    * camera ray through NDC (positive Y is up), starting on the near plane.
    */
@@ -695,6 +702,7 @@ export interface InitOutput {
   readonly triaengine_fit_camera: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_geometry_edges: (a: number, b: number, c: number) => [number, number, number];
   readonly triaengine_geometry_info: (a: number, b: number) => [number, number, number, number];
+  readonly triaengine_geometry_mesh_snapshot: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_get_shader_wgsl: (a: number, b: number) => [number, number];
   readonly triaengine_height: (a: number) => number;
   readonly triaengine_import_scene_json: (a: number, b: number, c: number) => [number, number, number];

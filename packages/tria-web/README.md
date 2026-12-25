@@ -174,6 +174,24 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   non-triangle geometry is rejected. An empty outline is a valid geometry with null
   bounds. This uses the stored base positions, not a world-space or currently posed
   skinned/morphed instance; later source edits or removal do not alter the result.
+- `engine.geometries.readMesh(id, maxBytes = 64 * 1024 * 1024)` reads the stored
+  local xyz positions, explicit indices and topology together as independent, mutable
+  typed arrays (float32 and uint32). The combined payload must fit the integer budget
+  from zero to 64 MiB; temporary transport memory is additional. The arrays stay valid
+  after geometry edits or disposal. This is a copy, not a live view into WASM, not a
+  per-node world-space or skinned/morphed pose, and not an export of other attributes.
+  To edit the stored positions of every node sharing a geometry, explicitly update it:
+
+  ```ts
+  const geometry = engine.geometries.primitive("box");
+  const { positions, indices, topology } = engine.geometries.readMesh(geometry);
+  for (let i = 1; i < positions.length; i += 3) positions[i] *= 2;
+  engine.geometries.update(geometry, { positions });
+  // indices and topology remain the independent readback of the original mesh.
+  console.log(indices.length, topology);
+  ```
+  A modified cached primitive is no longer the built-in shape requested by later
+  `addPrimitive` calls, as with other geometry updates.
 - `engine.models.load(url)` resolves relative buffers and images for JSON glTF and GLB next
   to the final document URL after any HTTP redirects, including a GLB with both embedded and
   external resources. The default model name still comes from the original request. Normal

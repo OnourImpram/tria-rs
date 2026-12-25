@@ -80,7 +80,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 |---|---|---|
 | Wavefront OBJ | Objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit normals and smoothing groups | Polygon faces only. Each `o` or `g` starts a mesh and each `usemtl` starts a primitive. Generated smoothing spans UV seams and material batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. No continuation lines or free-form geometry. |
 | OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Author planar, non-self-intersecting faces with at most 256 corners. Degenerate triangles can have a zero normal. |
-| MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm` and unadorned `map_Kd` | Whitespace separates library names. Texture option strings, spectral colors and alternate lighting models are ignored. Map names are resolved verbatim. |
+| MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm`, and `map_Kd` with unadorned names or complete three-component `-s` / `-o` prefixes | Whitespace separates library names. Other map options, shorter option forms, spectral colors and alternate lighting models are ignored. Accepted map-name remainders are resolved verbatim. |
 | glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
 | Nodes | TRS, decomposable column-major matrices, scene selection, shared mesh resources, instance TRS expansion | Sheared and projective matrices, and singular matrices without a valid surviving orthonormal basis, fail. Affine matrices with exact zero-scale columns are accepted when the remaining columns form a representable TRS; the missing directions have a deterministic rotation completion, since their original rotation/signs cannot be recovered. This preserves the local matrix within float tolerance, not new rendering of singular draws or singular camera/skin activation. Instanced nodes generate child nodes sharing one mesh; a shared authored node-wide morph animation is sampled on those children without duplicating key data. Per-instance skin or explicit instanced-node morph-weight override is unsupported; independent per-instance animation is not added. Renderer-aware glTF import retains the bounded FLOAT VEC3 linear RGB `_COLOR_0` convention for triangle groups; other custom instance attributes are ignored. This is import/playback support, not automatic EXT animation re-export. No draw-call batching guarantee. |
 | Authored cameras | Native filter-aware glTF/GLB parse retains perspective and orthographic projection definitions, names and original node references (including shared/unbound resources) | Explicit finite native activation from a live selected scene node. No automatic camera selection, Web camera API, infinite native perspective, sheared/singular pose activation or general camera re-export. |
@@ -89,6 +89,53 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | Lights | Directional, point and spot lights of `KHR_lights_punctual`. The first directional light becomes the sun | Lights take their nodes' world pose at import and do not follow animation. The native stage substitutes range 100 for an omitted point/spot range. |
 | Environment images | `decode_hdr` for Radiance `.hdr` and `decode_exr` for OpenEXR give linear RGB `f32` pixels for `IblData::from_equirectangular_hdr` | HDR flat/adaptive-RLE scanlines; EXR first compatible flat RGB part only, no deep data or alpha output. |
 | Motion | TRS and morph weights with STEP, LINEAR or CUBICSPLINE. Position, normal and tangent morph offsets; conventional `extras.targetNames` names. Four joint indices and weights per vertex. Omitted inverse binds use identity; a longer accessor uses its joint prefix | Tangent morphs require base tangents and are held on `Primitive::mesh.morph_targets()` alongside target names. First influence set normalized; additional joint sets warn. CPU skinning needs an invertible palette. |
+
+### OBJ diffuse-map scale and offset
+
+The native MTL reader accepts unadorned `map_Kd` image names and the bounded
+complete-triplet option form used by Three.js r188's MTLLoader. For example:
+
+```mtl
+newmtl painted
+Kd 1 1 1
+map_Kd -s 2 0.5 1 -o 0.25 0.625 0 ../tile%20A  B.png
+```
+
+The `-s` and `-o` options may appear separately or in either order, once each,
+with three finite components. The third component is validated but not used
+for two-dimensional images. The existing OBJ parser reverses vertical UVs
+into the renderer's top-left convention; the map transform is converted to
+scale `[su, sv]` and offset `[ou, 1 - (sv + ov)]` rather than treating authored
+vertical offset as top-left. The translation is computed in a wider type and
+must remain finite when represented in the native transform. Original mesh
+UVs are not baked or modified by this option parsing. Repeat wrapping and the
+existing default linear filtering are unchanged.
+
+After the accepted prefix, the entire image-name remainder is sent to the
+caller's resolver with internal whitespace and relative/percent spelling
+unchanged; normal comment and line trimming rules still apply. There is no
+implicit filesystem or URL lookup. The existing material-library, texture
+entry and encoded-image byte budgets apply. An unresolved image keeps its
+literal URI. Duplicate recognized options, invalid required numeric operands,
+nonfinite values or a missing image name produce a line-numbered MTL error
+before that map's image is requested. Previous lines may already have been
+resolved as usual. Short one-/two-component option forms and unsupported
+option prefixes remain omitted, including a recognized prefix followed by an
+unsupported option. To avoid ambiguous option/filename boundaries, use
+complete triplets and an ordinary filename after them. No new `-clamp`,
+`-mm`, turbulence, bump-map or other MTL semantics are introduced. In
+particular, historical clamp behavior that removes texturing outside a tile
+is not equivalent to clamping to edge texels. The last accepted diffuse map
+for a material replaces both its image assignment and transform; an accepted
+unadorned map resets the transform to its default.
+
+Resolve and parse with `load_obj_with`, then use `Imported::from_asset` for the
+native stage. The existing ordinary GLB writer can retain the supported
+transformed diffuse map using `KHR_texture_transform`, and reimport it as
+ordinary glTF. This does not introduce an MTL writer, browser OBJ loader,
+general Wavefront option support or Three.js rendering parity.
+
+### glTF extensions
 
 The importer reads these extensions within the limits above:
 
