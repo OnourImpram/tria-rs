@@ -1,0 +1,383 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded adler2 v2.0.1
+  Downloaded as-raw-xcb-connection v1.0.1
+  Downloaded arrayvec v0.7.9
+  Downloaded ahash v0.8.17
+  Downloaded exr v1.74.3
+  Downloaded smol_str v0.2.2
+  Downloaded target-features v0.1.6
+  Downloaded strum_macros v0.26.4
+  Downloaded cursor-icon v1.2.0
+  Downloaded gpu-alloc v0.6.2
+  Downloaded rustix v0.38.44
+  Downloaded ash v0.38.0+1.3.281
+  Downloaded calloop v0.13.0
+  Downloaded flate2 v1.1.11
+  Downloaded dpi v0.1.2
+  Downloaded crc32fast v1.5.6
+  Downloaded gethostname v1.1.0
+  Downloaded codespan-reporting v0.11.1
+  Downloaded errno v0.3.15
+  Downloaded rustc-hash v1.1.0
+  Downloaded cc v1.14.0
+  Downloaded syn v3.0.10
+  Downloaded cfg-if v1.0.5
+  Downloaded multiversion v0.8.1
+  Downloaded calloop-wayland-source v0.3.0
+  Downloaded gpu-descriptor-types v0.2.0
+  Downloaded renderdoc-sys v1.1.0
+  Downloaded scopeguard v1.2.0
+  Downloaded log v0.4.35
+  Downloaded thiserror v1.0.69
+  Downloaded byteorder-lite v0.1.0
+  Downloaded equivalent v1.0.3
+  Downloaded gpu-alloc-types v0.3.1
+  Downloaded pkg-config v0.3.34
+  Downloaded spirv v0.3.0+sdk-1.3.268.0
+  Downloaded slab v0.4.12
+  Downloaded xcursor v0.3.12
+  Downloaded smallvec v1.16.6
+  Downloaded xkbcommon-dl v0.4.2
+  Downloaded find-msvc-tools v0.1.18
+  Downloaded skrifa v0.50.0
+  Downloaded dlib v0.5.3
+  Downloaded getrandom v0.4.4
+  Downloaded raw-window-handle v0.6.2
+  Downloaded autocfg v1.5.2
+  Downloaded static_assertions v1.1.0
+  Downloaded smithay-client-toolkit v0.19.2
+  Downloaded zerofrom v0.1.8
+  Downloaded thiserror-impl v2.0.21
+  Downloaded downcast-rs v1.2.1
+  Downloaded yoke v0.8.4
+  Downloaded wayland-protocols v0.32.12
+  Downloaded wayland-client v0.31.15
+  Downloaded scoped-tls v1.0.1
+  Downloaded wgpu-types v24.0.0
+  Downloaded bit-vec v0.8.0
+  Downloaded wayland-sys v0.31.11
+  Downloaded xkeysym v0.2.1
+  Downloaded zune-jpeg v0.5.17
+  Downloaded synstructure v0.14.0
+  Downloaded zerocopy v0.8.66
+  Downloaded bit-set v0.8.0
+  Downloaded x11rb-protocol v0.13.2
+  Downloaded zerocopy-derive v0.8.66
+  Downloaded wgpu v24.0.5
+  Downloaded x11-dl v2.21.0
+  Downloaded gpu-descriptor v0.3.2
+  Downloaded libloading v0.8.9
+  Downloaded tracing-core v0.1.37
+  Downloaded wayland-scanner v0.31.11
+  Downloaded version_check v0.9.5
+  Downloaded document-features v0.2.12
+  Downloaded lebe v0.5.3
+  Downloaded wayland-backend v0.3.17
+  Downloaded thiserror-impl v1.0.69
+  Downloaded cfg_aliases v0.2.2
+  Downloaded parking_lot v0.12.5
+  Downloaded jobserver v0.1.35
+  Downloaded x11rb v0.13.2
+  Downloaded memmap2 v0.9.12
+  Downloaded ordered-float v4.6.0
+  Downloaded tracing v0.1.45
+  Downloaded foldhash v0.1.5
+  Downloaded font-types v0.12.7
+  Downloaded profiling v1.0.18
+  Downloaded wayland-cursor v0.31.14
+  Downloaded bytemuck_derive v1.12.1
+  Downloaded itoa v1.0.19
+  Downloaded quick-error v2.0.1
+  Downloaded hexf-parse v0.2.1
+  Downloaded quote v1.0.47
+  Downloaded fdeflate v0.3.7
+  Downloaded bitflags v2.13.2
+  Downloaded lock_api v0.4.14
+  Downloaded pin-project-lite v0.2.19
+  Downloaded proc-macro2 v1.0.107
+  Downloaded once_cell v1.21.4
+  Downloaded quick-xml v0.41.0
+  Downloaded serde_core v1.0.230
+  Downloaded pollster v0.4.0
+  Downloaded parking_lot_core v0.9.12
+  Downloaded bit_field v0.10.4
+  Downloaded thiserror v2.0.21
+  Downloaded litrs v1.1.0
+  Downloaded png v0.18.1
+  Downloaded rustversion v1.0.23
+  Downloaded foldhash v0.2.0
+  Downloaded polling v3.12.0
+  Downloaded serde_derive v1.0.230
+  Downloaded zune-core v0.5.5
+  Downloaded num-traits v0.2.19
+  Downloaded heck v0.5.0
+  Downloaded miniz_oxide v0.8.9
+  Downloaded miniz_oxide v0.9.1
+  Downloaded khronos-egl v6.0.0
+  Downloaded wgpu-hal v24.0.4
+  Downloaded bytemuck v1.25.2
+  Downloaded percent-encoding v2.3.2
+  Downloaded memchr v2.8.4
+  Downloaded unicode-ident v1.0.27
+  Downloaded hashbrown v0.15.5
+  Downloaded multiversion-macros v0.8.1
+  Downloaded base64 v0.22.1
+  Downloaded serde_json v1.0.157
+  Downloaded image-webp v0.2.5
+  Downloaded serde v1.0.230
+  Downloaded hashbrown v0.17.2
+  Downloaded indexmap v2.15.0
+  Downloaded glow v0.16.0
+  Downloaded moxcms v0.8.2
+  Downloaded yoke-derive v0.8.4
+  Downloaded wgpu-core v24.0.5
+  Downloaded image v0.25.10
+  Downloaded half v2.7.1
+  Downloaded rustix v1.1.6
+  Downloaded zune-inflate v0.2.55
+  Downloaded draco-core v2.6.0
+  Downloaded naga v24.0.0
+  Downloaded read-fonts v0.47.0
+  Downloaded libc v0.2.191
+  Downloaded pxfm v0.2.2
+  Downloaded linux-raw-sys v0.4.15
+  Downloaded linux-raw-sys v0.12.1
+  Downloaded shlex v2.0.1
+  Downloaded stable_deref_trait v1.2.1
+  Downloaded syn v2.0.119
+  Downloaded zmij v1.0.23
+  Downloaded wayland-protocols-plasma v0.3.12
+  Downloaded unicode-xid v0.2.6
+  Downloaded simd-adler32 v0.3.10
+  Downloaded wayland-csd-frame v0.3.0
+  Downloaded strum v0.26.3
+  Downloaded termcolor v1.4.1
+  Downloaded zerofrom-derive v0.1.8
+  Downloaded wayland-protocols-wlr v0.3.12
+  Downloaded unicode-width v0.1.14
+  Downloaded zlib-rs v0.6.10
+  Downloaded winit v0.30.12
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling cfg-if v1.0.5
+   Compiling once_cell v1.21.4
+   Compiling smallvec v1.16.6
+   Compiling libloading v0.8.9
+   Compiling log v0.4.35
+   Compiling pkg-config v0.3.34
+   Compiling rustix v1.1.6
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling cfg_aliases v0.2.2
+   Compiling tria-math v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-math)
+   Compiling libc v0.2.191
+   Compiling linux-raw-sys v0.12.1
+   Compiling bitflags v2.13.2
+   Compiling shlex v2.0.1
+   Compiling bytemuck_derive v1.12.1
+   Compiling find-msvc-tools v0.1.18
+   Compiling cc v1.14.0
+   Compiling bytemuck v1.25.2
+   Compiling wayland-sys v0.31.11
+   Compiling dlib v0.5.3
+   Compiling tria-geometry v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-geometry)
+   Compiling autocfg v1.5.2
+   Compiling wayland-backend v0.3.17
+   Compiling num-traits v0.2.19
+   Compiling memchr v2.8.4
+   Compiling scoped-tls v1.0.1
+   Compiling downcast-rs v1.2.1
+   Compiling simd-adler32 v0.3.10
+   Compiling wayland-client v0.31.15
+   Compiling quick-xml v0.41.0
+   Compiling rustversion v1.0.23
+   Compiling zerocopy v0.8.66
+   Compiling wayland-scanner v0.31.11
+   Compiling zerocopy-derive v0.8.66
+   Compiling synstructure v0.14.0
+   Compiling tria-scene v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-scene)
+   Compiling adler2 v2.0.1
+   Compiling parking_lot_core v0.9.12
+   Compiling rustix v0.38.44
+   Compiling heck v0.5.0
+   Compiling crc32fast v1.5.6
+   Compiling thiserror v2.0.21
+   Compiling target-features v0.1.6
+   Compiling thiserror v1.0.69
+   Compiling strum_macros v0.26.4
+   Compiling zerofrom-derive v0.1.8
+   Compiling thiserror-impl v1.0.69
+   Compiling thiserror-impl v2.0.21
+   Compiling naga v24.0.0
+   Compiling scopeguard v1.2.0
+   Compiling khronos-egl v6.0.0
+   Compiling equivalent v1.0.3
+   Compiling unicode-width v0.1.14
+   Compiling hashbrown v0.17.2
+   Compiling bit-vec v0.8.0
+   Compiling foldhash v0.1.5
+   Compiling ash v0.38.0+1.3.281
+   Compiling linux-raw-sys v0.4.15
+   Compiling termcolor v1.4.1
+   Compiling codespan-reporting v0.11.1
+   Compiling indexmap v2.15.0
+   Compiling hashbrown v0.15.5
+   Compiling bit-set v0.8.0
+   Compiling lock_api v0.4.14
+   Compiling strum v0.26.3
+   Compiling wayland-protocols v0.32.12
+   Compiling zerofrom v0.1.8
+   Compiling miniz_oxide v0.8.9
+   Compiling miniz_oxide v0.9.1
+   Compiling yoke-derive v0.8.4
+   Compiling polling v3.12.0
+   Compiling spirv v0.3.0+sdk-1.3.268.0
+   Compiling gpu-alloc-types v0.3.1
+   Compiling gpu-descriptor-types v0.2.0
+   Compiling wgpu-hal v24.0.4
+   Compiling arrayvec v0.7.9
+   Compiling rustc-hash v1.1.0
+   Compiling zmij v1.0.23
+   Compiling getrandom v0.4.4
+   Compiling hexf-parse v0.2.1
+   Compiling version_check v0.9.5
+   Compiling slab v0.4.12
+   Compiling raw-window-handle v0.6.2
+   Compiling stable_deref_trait v1.2.1
+   Compiling unicode-xid v0.2.6
+   Compiling calloop v0.13.0
+   Compiling yoke v0.8.4
+   Compiling ahash v0.8.17
+   Compiling gpu-descriptor v0.3.2
+   Compiling gpu-alloc v0.6.2
+   Compiling flate2 v1.1.11
+   Compiling multiversion-macros v0.8.1
+   Compiling parking_lot v0.12.5
+   Compiling ordered-float v4.6.0
+   Compiling fdeflate v0.3.7
+   Compiling tria-camera v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-camera)
+   Compiling font-types v0.12.7
+   Compiling wgpu-types v24.0.0
+   Compiling wgpu-core v24.0.5
+   Compiling x11-dl v2.21.0
+   Compiling serde_json v1.0.157
+   Compiling cursor-icon v1.2.0
+   Compiling glow v0.16.0
+   Compiling serde v1.0.230
+   Compiling zune-core v0.5.5
+   Compiling smithay-client-toolkit v0.19.2
+   Compiling profiling v1.0.18
+   Compiling quick-error v2.0.1
+   Compiling renderdoc-sys v1.1.0
+   Compiling litrs v1.1.0
+   Compiling xcursor v0.3.12
+   Compiling pxfm v0.2.2
+   Compiling xkeysym v0.2.1
+   Compiling foldhash v0.2.0
+   Compiling byteorder-lite v0.1.0
+   Compiling image-webp v0.2.5
+   Compiling moxcms v0.8.2
+   Compiling read-fonts v0.47.0
+   Compiling wayland-cursor v0.31.14
+   Compiling document-features v0.2.12
+   Compiling zune-jpeg v0.5.17
+   Compiling wayland-csd-frame v0.3.0
+   Compiling tria-render v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-render)
+   Compiling png v0.18.1
+   Compiling multiversion v0.8.1
+   Compiling wayland-protocols-wlr v0.3.12
+   Compiling calloop-wayland-source v0.3.0
+   Compiling half v2.7.1
+   Compiling gethostname v1.1.0
+   Compiling zune-inflate v0.2.55
+   Compiling tria-splats v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-splats)
+   Compiling serde_derive v1.0.230
+   Compiling memmap2 v0.9.12
+   Compiling winit v0.30.12
+   Compiling wgpu v24.0.5
+   Compiling pin-project-lite v0.2.19
+   Compiling x11rb-protocol v0.13.2
+   Compiling tracing-core v0.1.37
+   Compiling as-raw-xcb-connection v1.0.1
+   Compiling lebe v0.5.3
+   Compiling itoa v1.0.19
+   Compiling bit_field v0.10.4
+   Compiling exr v1.74.3
+   Compiling skrifa v0.50.0
+   Compiling tracing v0.1.45
+   Compiling image v0.25.10
+   Compiling x11rb v0.13.2
+   Compiling xkbcommon-dl v0.4.2
+   Compiling wayland-protocols-plasma v0.3.12
+   Compiling tria-animation v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-animation)
+   Compiling tria-physics v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-physics)
+   Compiling tria-audio v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-audio)
+   Compiling tria-lod v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-lod)
+   Compiling tria-shadows v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-shadows)
+   Compiling draco-core v2.6.0
+   Compiling tria-particles v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-particles)
+   Compiling base64 v0.22.1
+   Compiling smol_str v0.2.2
+   Compiling dpi v0.1.2
+   Compiling static_assertions v1.1.0
+   Compiling percent-encoding v2.3.2
+   Compiling tria-extras v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-extras)
+   Compiling tria-text v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-text)
+   Compiling tria-shader v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-shader)
+   Compiling tria-assets v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-assets)
+   Compiling pollster v0.4.0
+   Compiling tria v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria)
+   Compiling tria-wgpu v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-wgpu)
+    Finished `test` profile [unoptimized] target(s) in 58.97s
+     Running tests/r40_orthographic_transparency_order.rs (crates/tria-wgpu/target/debug/build/tria-wgpu/ec3522f7f9612c03/out/r40_orthographic_transparency_order-ec3522f7f9612c03)
+
+running 1 test
+test cpu_canonical_orthographic_transparency_is_view_depth_ordered ... R40_ORTHO_TRANSPARENCY_WITNESS CPU path=direct camera=axis order=blue_red repeats=1 pair_diff=128 diff=128 legacy_diff=0 separation=128 coverage=512 actual=[137, 0, 188, 255] desired=[188, 0, 137, 255] legacy=[137, 0, 188, 255] sorting=red_blue depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=direct camera=axis_shift order=blue_red repeats=1 reference=desired diff=0 coverage=512 center=[188, 0, 137, 255] sorting=blue_red depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_WITNESS CPU path=direct camera=axis order=red_blue repeats=1 pair_diff=128 diff=128 legacy_diff=0 separation=128 coverage=512 actual=[137, 0, 188, 255] desired=[188, 0, 137, 255] legacy=[137, 0, 188, 255] sorting=red_blue depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=direct camera=axis_shift order=red_blue repeats=1 reference=desired diff=0 coverage=512 center=[188, 0, 137, 255] sorting=blue_red depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_WITNESS CPU path=direct camera=rotated order=blue_red repeats=1 pair_diff=128 diff=128 legacy_diff=0 separation=128 coverage=512 actual=[137, 0, 188, 255] desired=[188, 0, 137, 255] legacy=[137, 0, 188, 255] sorting=red_blue depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=direct camera=rotated_shift order=blue_red repeats=1 reference=desired diff=0 coverage=512 center=[188, 0, 137, 255] sorting=blue_red depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_WITNESS CPU path=direct camera=rotated order=red_blue repeats=1 pair_diff=128 diff=128 legacy_diff=0 separation=128 coverage=512 actual=[137, 0, 188, 255] desired=[188, 0, 137, 255] legacy=[137, 0, 188, 255] sorting=red_blue depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=direct camera=rotated_shift order=red_blue repeats=1 reference=desired diff=0 coverage=512 center=[188, 0, 137, 255] sorting=blue_red depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=direct camera=combined order=blue_red repeats=1 reference=legacy diff=0 coverage=512 center=[137, 0, 188, 255] sorting=red_blue depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=direct camera=combined order=red_blue repeats=1 reference=legacy diff=0 coverage=512 center=[137, 0, 188, 255] sorting=red_blue depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=direct camera=custom order=blue_red repeats=1 reference=legacy diff=0 coverage=512 center=[137, 0, 188, 255] sorting=red_blue depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=direct camera=custom order=red_blue repeats=1 reference=legacy diff=0 coverage=512 center=[137, 0, 188, 255] sorting=red_blue depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=direct camera=perspective order=blue_red repeats=1 reference=legacy diff=0 coverage=512 center=[137, 0, 188, 255] sorting=red_blue depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=direct camera=perspective order=red_blue repeats=1 reference=legacy diff=0 coverage=512 center=[137, 0, 188, 255] sorting=red_blue depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=direct camera=tie order=blue_red repeats=1 reference=tie diff=0 coverage=384 center=[188, 0, 137, 255] sorting=blue_red depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=direct camera=tie order=red_blue repeats=1 reference=tie diff=0 coverage=384 center=[137, 0, 188, 255] sorting=red_blue depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=direct camera=opaque_axis order=red_blue repeats=1 reference=opaque diff=0 coverage=512 center=[255, 0, 0, 255] sorting=na depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=direct camera=opaque_shift order=red_blue repeats=1 reference=opaque diff=0 coverage=512 center=[255, 0, 0, 255] sorting=na depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_WITNESS CPU path=stage camera=axis order=blue_red repeats=3 pair_diff=128 diff=128 legacy_diff=0 separation=128 coverage=512 actual=[137, 0, 188, 255] desired=[188, 0, 137, 255] legacy=[137, 0, 188, 255] sorting=red_blue depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=stage camera=axis_shift order=blue_red repeats=3 reference=desired diff=0 coverage=512 center=[188, 0, 137, 255] sorting=blue_red depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_WITNESS CPU path=stage camera=axis order=red_blue repeats=3 pair_diff=128 diff=128 legacy_diff=0 separation=128 coverage=512 actual=[137, 0, 188, 255] desired=[188, 0, 137, 255] legacy=[137, 0, 188, 255] sorting=red_blue depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_CONTROL CPU path=stage camera=axis_shift order=red_blue repeats=3 reference=desired diff=0 coverage=512 center=[188, 0, 137, 255] sorting=blue_red depth=exact worker=exact
+R40_ORTHO_TRANSPARENCY_SUMMARY CPU witnesses=6 controls=16 differing=6
+
+thread 'cpu_canonical_orthographic_transparency_is_view_depth_ordered' (5632) panicked at tests/r40_orthographic_transparency_order.rs:686:5:
+assertion `left == right` failed: R40 orthographic transparent camera pan changed depth order [
+    "CPU direct axis blue_red",
+    "CPU direct axis red_blue",
+    "CPU direct rotated blue_red",
+    "CPU direct rotated red_blue",
+    "CPU stage axis blue_red",
+    "CPU stage axis red_blue",
+]
+  left: 6
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    cpu_canonical_orthographic_transparency_is_view_depth_ordered
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.19s
+
+error: test failed, to rerun pass `--test r40_orthographic_transparency_order`

@@ -1,0 +1,402 @@
+{
+  "status": "confirmed_documented_compatibility_gap",
+  "exit": 101,
+  "rows": [
+    [
+      "r40_dual_uv_desired_alternate_view_shares_bytes_not_identity_or_budget",
+      "FAILED"
+    ],
+    [
+      "r40_dual_uv_desired_cpu_base0_matches_baked_slot_reference",
+      "FAILED"
+    ],
+    [
+      "r40_dual_uv_desired_cpu_base1_matches_baked_slot_reference",
+      "FAILED"
+    ],
+    [
+      "r40_dual_uv_desired_glb_base0_roundtrip_keeps_slot_coordinate_ids",
+      "FAILED"
+    ],
+    [
+      "r40_dual_uv_desired_glb_base1_roundtrip_keeps_slot_coordinate_ids",
+      "FAILED"
+    ],
+    [
+      "r40_dual_uv_desired_perspective_clipped_alternate_matches_single_uv_reference",
+      "FAILED"
+    ],
+    [
+      "r40_dual_uv_desired_retain_base0_opposite_slots",
+      "FAILED"
+    ],
+    [
+      "r40_dual_uv_desired_retain_base1_opposite_slots",
+      "FAILED"
+    ],
+    [
+      "r40_dual_uv_independent_baked_cpu_reference_has_visible_slot_effects",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_missing_third_set_and_public_asset_mismatch_keep_fallback",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_same_set_and_equal_array_controls_remain_correct",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_same_view_budget_and_shared_instance_control",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_secondary_normal_and_metallic_roughness_remain_unsupported",
+      "ok"
+    ],
+    [
+      "r40_dual_uv_source_json_and_glb_keep_both_uvs_and_maps",
+      "ok"
+    ]
+  ],
+  "observations": [
+    {
+      "test": "r40_dual_uv_desired_alternate_view_shares_bytes_not_identity_or_budget",
+      "route": "view-budget",
+      "observation": {
+        "ao_present": false,
+        "shared_bytes": false,
+        "distinct_views": false,
+        "tight_admitted": true,
+        "views": 2,
+        "old_warnings": true
+      }
+    },
+    {
+      "test": "r40_dual_uv_desired_cpu_base0_matches_baked_slot_reference",
+      "route": "cpu-base0",
+      "observation": {
+        "old_equal": [
+          true,
+          true,
+          true
+        ],
+        "baked_equal": [
+          false,
+          false,
+          false
+        ],
+        "differing": [
+          1170,
+          2340,
+          2340
+        ],
+        "center_diff": [
+          true,
+          true,
+          true
+        ],
+        "coverage": [
+          2340,
+          2340,
+          2340
+        ],
+        "actual_centers": [
+          [
+            [
+              137,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              137,
+              255
+            ]
+          ],
+          [
+            [
+              137,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              137,
+              255
+            ]
+          ],
+          [
+            [
+              137,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              137,
+              255
+            ]
+          ]
+        ],
+        "reference_centers": [
+          [
+            [
+              0,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              137,
+              255
+            ]
+          ],
+          [
+            [
+              188,
+              137,
+              0,
+              255
+            ],
+            [
+              0,
+              137,
+              137,
+              255
+            ]
+          ],
+          [
+            [
+              137,
+              137,
+              0,
+              255
+            ],
+            [
+              0,
+              137,
+              137,
+              255
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "test": "r40_dual_uv_desired_cpu_base1_matches_baked_slot_reference",
+      "route": "cpu-base1",
+      "observation": {
+        "old_equal": [
+          true,
+          true,
+          true
+        ],
+        "baked_equal": [
+          false,
+          false,
+          false
+        ],
+        "differing": [
+          1170,
+          2340,
+          2340
+        ],
+        "center_diff": [
+          true,
+          true,
+          true
+        ],
+        "coverage": [
+          2340,
+          2340,
+          2340
+        ],
+        "actual_centers": [
+          [
+            [
+              137,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              137,
+              255
+            ]
+          ],
+          [
+            [
+              137,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              137,
+              255
+            ]
+          ],
+          [
+            [
+              137,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              137,
+              255
+            ]
+          ]
+        ],
+        "reference_centers": [
+          [
+            [
+              0,
+              0,
+              0,
+              255
+            ],
+            [
+              0,
+              0,
+              137,
+              255
+            ]
+          ],
+          [
+            [
+              188,
+              137,
+              0,
+              255
+            ],
+            [
+              0,
+              137,
+              137,
+              255
+            ]
+          ],
+          [
+            [
+              137,
+              137,
+              0,
+              255
+            ],
+            [
+              0,
+              137,
+              137,
+              255
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "test": "r40_dual_uv_desired_glb_base0_roundtrip_keeps_slot_coordinate_ids",
+      "route": "glb-base0",
+      "observation": {
+        "maps": [
+          true,
+          false,
+          false
+        ],
+        "coords": [
+          0,
+          -1,
+          -1
+        ],
+        "emission": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "test": "r40_dual_uv_desired_glb_base1_roundtrip_keeps_slot_coordinate_ids",
+      "route": "glb-base1",
+      "observation": {
+        "maps": [
+          true,
+          false,
+          false
+        ],
+        "coords": [
+          1,
+          -1,
+          -1
+        ],
+        "emission": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "test": "r40_dual_uv_desired_perspective_clipped_alternate_matches_single_uv_reference",
+      "route": "perspective",
+      "observation": {
+        "old_equal": true,
+        "differing": 2419,
+        "reference_effect": 2419,
+        "coverage": 2419
+      }
+    },
+    {
+      "test": "r40_dual_uv_desired_retain_base0_opposite_slots",
+      "route": "retain-base0",
+      "observation": {
+        "maps": [
+          true,
+          false,
+          false
+        ],
+        "emission": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "old_warnings": true,
+        "views": 1
+      }
+    },
+    {
+      "test": "r40_dual_uv_desired_retain_base1_opposite_slots",
+      "route": "retain-base1",
+      "observation": {
+        "maps": [
+          true,
+          false,
+          false
+        ],
+        "emission": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "old_warnings": true,
+        "views": 1
+      }
+    }
+  ]
+}
