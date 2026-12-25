@@ -82,7 +82,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 | OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Author planar, non-self-intersecting faces with at most 256 corners. Degenerate triangles can have a zero normal. |
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm` and unadorned `map_Kd` | Whitespace separates library names. Texture option strings, spectral colors and alternate lighting models are ignored. Map names are resolved verbatim. |
 | glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
-| Nodes | TRS, decomposable column-major matrices, scene selection, shared mesh resources, instance TRS expansion | Sheared, projective or singular matrix decompositions fail. Instanced nodes generate child nodes sharing one mesh; a shared authored node-wide morph animation is sampled on those children without duplicating key data. Per-instance skin or explicit instanced-node morph-weight override is unsupported; independent per-instance animation is not added; custom instance attributes are ignored. This is import/playback support, not automatic EXT animation re-export. No draw-call batching guarantee. |
+| Nodes | TRS, decomposable column-major matrices, scene selection, shared mesh resources, instance TRS expansion | Sheared, projective or singular matrix decompositions fail. Instanced nodes generate child nodes sharing one mesh; a shared authored node-wide morph animation is sampled on those children without duplicating key data. Per-instance skin or explicit instanced-node morph-weight override is unsupported; independent per-instance animation is not added. Renderer-aware glTF import retains the bounded FLOAT VEC3 linear RGB `_COLOR_0` convention for triangle groups; other custom instance attributes are ignored. This is import/playback support, not automatic EXT animation re-export. No draw-call batching guarantee. |
 | Authored cameras | Native filter-aware glTF/GLB parse retains perspective and orthographic projection definitions, names and original node references (including shared/unbound resources) | Explicit finite native activation from a live selected scene node. No automatic camera selection, Web camera API, infinite native perspective, sheared/singular pose activation or general camera re-export. |
 | Materials | Metallic-roughness, emissive, alpha mode/cutoff, unlit, double-sided flag, five texture slots with wrapping and per-slot UV transforms, bounded complementary UV0/UV1 sampling for triangle normal, metallic-roughness, AO and emissive slots, and the factors of the material extensions below | Extension textures are not rendered; specular and anisotropy extension textures warn. The stage uses the maximum iridescence thickness and approximates transmission, not full physical refraction. Filter-aware native and Web model imports preserve explicit NEAREST/NEAREST and LINEAR/LINEAR level-zero sampling. Other unsupported non-default, mixed or mip filter pairs warn and fall back to the existing linear policy. The wrapping-only Asset route still uses linear. |
 | Textures | PNG, JPEG, WebP and supported TGA to RGBA8 on request. Opt-in `ktx2` supports RGBA8, LDR BasisLZ/ETC1S and UASTC. Low-level assets retain UV coordinates and encoded images | No AVIF decoder in the asset crate (optional supported core fallback works). No general color-profile or KTX orientation/alpha normalization guarantee. See the texture path table below. |
@@ -111,6 +111,25 @@ arrays as morph names. Only the conventional object key supplies names; malforme
 same source, JSON parser and token/depth/resource budgets.
 The importer checks consumed data and references, not every normative glTF rule. Use a full glTF
 validator for conformance auditing.
+
+### Instance RGB color convention
+
+The renderer-aware glTF path also accepts the conventional in-range linear
+RGB FLOAT VEC3 `_COLOR_0` custom attribute written by the Three.js r188
+instancing exporter, on triangle-only instance groups. Each decoded color
+element counts against the existing sample budget. Finite out-of-range values,
+other component/shape conventions and unrelated custom attributes are omitted
+with a warning; nonfinite data in the admitted format is rejected. The legacy
+wrapping-only Asset route still ignores custom attributes. This is not an
+additional standardized EXT attribute or arbitrary shader-attribute support.
+
+The color multiplies only the three base-color factors. Identity-white and
+equal tints reuse the ordinary or same material variant; distinct tints can
+share the original geometry and texture sampling views. Variant creation is
+bounded by the existing primitive-instance limit. Authored transforms, alpha
+policy and shared morph animation remain unchanged. Flattened GLB re-export
+can preserve the resulting material RGB factors; reconstructing the original
+EXT instancing authoring is outside scope.
 
 ## Authored glTF cameras (native)
 

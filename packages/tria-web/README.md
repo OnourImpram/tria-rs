@@ -307,6 +307,10 @@ another node still uses one, it stays live; after its last remaining user is
 removed, explicitly remove that shared resource if you no longer need it.
 A disposed engine releases its own scene, controls and animation loops;
 the GPU renderer is a separate owner, so free it separately.
+A retained `Model` still exposes its cached `root`, `clips` and `warnings`
+after engine disposal, but its scene and playback operations throw before
+accessing WASM. This also protects a model operation if an options getter
+disposes its owner during that operation.
 
 ### Atomic local transform batches
 

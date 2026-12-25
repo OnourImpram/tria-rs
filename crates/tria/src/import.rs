@@ -134,13 +134,18 @@ impl DroppedMaps {
         }
     }
 
-    /// Report once per distinct material variant, never once per instance.
+    fn any_omitted(self) -> bool {
+        self.normal || self.occlusion || self.metallic_roughness || self.emissive
+    }
+
+    /// Report once per source material/map variant, never once per instance tint.
     fn apply(
         self,
         m: &mut SourceMaterial,
         index: usize,
         mesh: usize,
         primitive: usize,
+        report: bool,
         warnings: &mut Vec<String>,
     ) {
         let main = m.uv_set();
@@ -167,11 +172,13 @@ impl DroppedMaps {
         ] {
             if drop {
                 *map = None;
-                warnings.push(format!(
-                    "material {index} ({:?}), variant first used on mesh {mesh} primitive {primitive}: \
-                     the {name} texture is ignored; its UV set {} cannot be read as set {main}",
-                    m.name, uv.set
-                ));
+                if report {
+                    warnings.push(format!(
+                        "material {index} ({:?}), variant first used on mesh {mesh} primitive {primitive}: \
+                         the {name} texture is ignored; its UV set {} cannot be read as set {main}",
+                        m.name, uv.set
+                    ));
+                }
             }
         }
         if self.metallic_roughness {
@@ -449,6 +456,8 @@ impl Imported {
         let mut stage = Stage::new(instance.scene);
         let mut warnings = asset.warnings.clone();
         let mut materials = HashMap::new();
+        // A new instance tint must not multiply the existing omitted-map warnings.
+        let mut reported_variants = std::collections::HashSet::new();
         // Compare UV streams only once for a source primitive, including instanced meshes.
         let mut masks_by_primitive = HashMap::new();
         let mut tex_decoder = TextureDecoder {
@@ -568,6 +577,10 @@ impl Imported {
                 .ok_or(AssetError::Invalid("missing mesh"))?;
             let source = lookup[&node];
             let src = &asset.nodes[source];
+            let tint = texture_sampling
+                .and_then(|parsed| parsed.instance_color(source))
+                .unwrap_or([1.; 3]);
+            let tint_key = tint.map(f32::to_bits);
             let skin = if let Some(index) = src.skin {
                 if let std::collections::hash_map::Entry::Vacant(e) = skins.entry(index) {
                     let s = asset
@@ -602,14 +615,21 @@ impl Imported {
                 } else {
                     DroppedMaps::default()
                 };
-                let variant = (p.material, dropped);
+                let source_variant = (p.material, dropped);
+                // Distinct tints can share geometry and all texture sampling
+                // views. Variant creation is bounded by the same primitive
+                // instance limit checked above; identity-white shares the
+                // ordinary material variant.
+                let variant = (source_variant, tint_key);
                 let material = if let Some(key) = materials.get(&variant) {
                     *key
                 } else {
                     let mut material = Material::default();
                     if let Some(i) = p.material {
                         let mut m = asset.materials[i].clone();
-                        dropped.apply(&mut m, i, idx, primitive, &mut warnings);
+                        let report =
+                            !dropped.any_omitted() || reported_variants.insert(source_variant);
+                        dropped.apply(&mut m, i, idx, primitive, report, &mut warnings);
                         let ext = &m.pbr_extensions;
                         material.base_color = m.base_color;
                         material.metallic = m.metallic;
@@ -682,6 +702,11 @@ impl Imported {
                             false,
                             dropped.secondary_emissive,
                         )?;
+                    }
+                    // The instance convention modifies only linear RGB, not
+                    // alpha, other PBR factors, geometry or texture metadata.
+                    for (channel, tint) in material.base_color[..3].iter_mut().zip(tint) {
+                        *channel *= tint;
                     }
                     material.validate()?;
                     let key = tex_decoder.stage.materials.insert(material);

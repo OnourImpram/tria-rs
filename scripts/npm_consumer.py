@@ -42,7 +42,7 @@ def check_packed_types(stage, consumer):
                   "resolutions":["Bundler","NodeNext"]} for name in fixtures}
 
 
-def check_packed_node_fixture(stage, consumer, name, count, extra_replacements=(), *, compact_wasm_urls=False):
+def check_packed_node_fixture(stage, consumer, name, count, extra_replacements=(), *, compact_wasm_urls=False, asset_only=False):
     # Reuse each actual source regression with only its exact relative
     # import/URL substitutions. A package test must not resolve checkout source.
     original=(stage / "test" / name).read_bytes()
@@ -57,6 +57,9 @@ def check_packed_node_fixture(stage, consumer, name, count, extra_replacements=(
         (b'new URL("../wasm/tria_wasm_gpu_bg.wasm"'+separator+b'import.meta.url)',
          b'new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"))'),
     )+extra_replacements
+    if asset_only:
+        # An imported-model fixture uses only the asset-capable entry and WASM.
+        replacements=(replacements[1],replacements[3],*extra_replacements)
     installed=original
     for before,after in replacements:
         assert installed.count(before)==1 and installed.count(after)==0
@@ -197,6 +200,38 @@ def check_packed_material_attachment(stage, consumer):
     return material_attachment_witness(witness,lines)
 
 
+def model_owner_witness(witness, lines):
+    controls=[re.fullmatch(r"# R48_LIVE_CONTROL ([0-9a-f]{64}) ([0-9a-f]{64}) ([0-9a-f]{64})",line)
+              for line in lines if line.startswith("# R48_LIVE_CONTROL ")]
+    assert len(controls)==1 and controls[0]
+    hashes=list(controls[0].groups())
+    assert len(set(hashes))==3
+    def marker(prefix):
+        values=[line.removeprefix(prefix) for line in lines if line.startswith(prefix)]
+        assert len(values)==1
+        return json.loads(values[0])
+    labels=["find","material","play","stop","playing","getTime","setTime",
+            "getSpeed","setSpeed","remove","playGetter"]
+    disposed="TriaEngine has been disposed"
+    assert marker("# R48_RETAINED ")=={
+        "rows":[{"label":label,"calls":[],"message":disposed} for label in labels],
+        "optionReads":0,"healthy":hashes[0],
+    }
+    assert marker("# R48_REENTRANT ")=={
+        "row":{"label":"reentrantPlay","calls":[],"message":disposed},
+        "reads":1,"healthy":hashes[0],
+    }
+    return {**witness,"entry":"GPU-capable CPU","liveRgbaSha256":hashes,
+            "retainedOperations":len(labels),"reentrantOperations":1,"staleNativeCalls":0,
+            "disposedOptionReads":0,"reentrantOptionReads":1,"healthyRgbaSha256":hashes[0]}
+
+
+def check_packed_model_owner(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,"r48-model-retained-owner.test.mjs",3,
+                                           (PACKED_RAW_IMPORTS[1],),asset_only=True)
+    return model_owner_witness(witness,lines)
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -249,6 +284,7 @@ def main():
         package_report["textureSamplingWitness"]["types"]=packed_types["r46-texture-sampling.types.ts"]
         package_report["materialAttachmentWitness"]=check_packed_material_attachment(stage,consumer)
         package_report["materialAttachmentWitness"]["types"]=packed_types["r47-material-attachment.types.ts"]
+        package_report["modelOwnerWitness"]=check_packed_model_owner(stage,consumer)
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
