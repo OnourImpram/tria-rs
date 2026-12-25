@@ -1,0 +1,51 @@
+{
+  "product": [
+    {
+      "path": "crates/tria-wgpu/src/gpu.rs",
+      "old": "9293bd5fefc2bc02973bd9db2f545e66f6207a197819b642b3a04048ae9f3055",
+      "new": "9b64a14a7e7c716a11a738675f9217855c801461f555bd810e1bd79537144a0f"
+    },
+    {
+      "path": "crates/tria-wgpu/src/r48_uniform_tests.rs",
+      "old": null,
+      "new": "d64fd6b53e989b7f4b31ba50c2ad610217fa3c650cd8c897fb142b41712027d5"
+    },
+    {
+      "path": "docs/GPU_OPTIONAL_UNIFORM_UPLOADS.md",
+      "old": null,
+      "new": "6689b70217347664d1fa5d34b13b8c8d18a5cf51272b5968e218b09d6c8a810f"
+    }
+  ],
+  "harness": [
+    ".github/workflows/tria-optional-uniform-ab.yml",
+    "docs/TRIA_OPTIONAL_UNIFORM_AB_PLAN.md",
+    "scripts/benchmark-tria-optional-uniform-ab.mjs",
+    "scripts/test_tria_optional_uniform_ab_gate.mjs",
+    "scripts/tria-optional-uniform-ab-gate.mjs",
+    "scripts/tria-optional-uniform-ab-scope.json",
+    "scripts/verify-tria-optional-uniform-ab.py"
+  ],
+  "requiredGenerated": [
+    "packages/tria-web/wasm/BUILD_BINDING.json",
+    "packages/tria-web/wasm/SOURCES.sha256",
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm"
+  ],
+  "optionalGenerated": [
+    "packages/tria-web/wasm/tria_wasm.d.ts",
+    "packages/tria-web/wasm/tria_wasm.js",
+    "packages/tria-web/wasm/tria_wasm_bg.wasm",
+    "packages/tria-web/wasm/tria_wasm_bg.wasm.d.ts",
+    "packages/tria-web/wasm/tria_wasm_gpu.d.ts",
+    "packages/tria-web/wasm/tria_wasm_gpu.js",
+    "packages/tria-web/wasm/tria_wasm_gpu_bg.wasm.d.ts"
+  ],
+  "metadata": [
+    "BUNDLE.json",
+    "SHA256SUMS"
+  ],
+  "optionalMetadata": [
+    "CHANGELOG.md"
+  ],
+  "ownerPatchSha256": "e701ac13e70bcc44a4900a8f67f0ebb0022ebce05e11abd7f1a6b7f1635be533",
+  "ownerSourceBase": "9f192996f0be6eb342a5d69b93b8b70eb24334bb"
+}

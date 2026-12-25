@@ -246,6 +246,11 @@ pub struct Renderer {
     r46_force_r44_vertex: bool,
     #[cfg(all(test, not(target_arch = "wasm32")))]
     r46_static_unlit_draws: u32,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r48_force_all_optional_uniforms: bool,
+    // Record bytes immediately after each actual queue write, only tests.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r48_optional_uniform_writes: Vec<(u8, Vec<u8>)>,
     // Retain the platform roots for the complete graphics-device lifetime.
     _adapter: wgpu::Adapter,
     _instance: wgpu::Instance,
@@ -487,6 +492,10 @@ impl Renderer {
             r46_force_r44_vertex: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r46_static_unlit_draws: 0,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r48_force_all_optional_uniforms: false,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r48_optional_uniform_writes: Vec::new(),
         };
         renderer.check_errors()?;
         Ok(renderer)
@@ -716,6 +725,7 @@ impl Renderer {
             self.r44_unlit_draws = 0;
             self.r45_plain_post_draws = 0;
             self.r46_static_unlit_draws = 0;
+            self.r48_optional_uniform_writes.clear();
         }
         check_extent(&self.device, width, height)?;
 
@@ -760,31 +770,83 @@ impl Renderer {
             .write_buffer(&self.pipelines.csm_buf, 0, bytemuck::bytes_of(&data.csm));
         self.queue
             .write_buffer(&self.pipelines.ibl_buf, 0, bytemuck::bytes_of(&data.ibl));
-        self.queue.write_buffer(
-            &self.pipelines.custom_frame_buf,
-            0,
-            bytemuck::bytes_of(&data.custom_frame),
-        );
-        self.queue.write_buffer(
-            &self.pipelines.splat_vp_buf,
-            0,
-            bytemuck::bytes_of(&data.splat_viewport),
-        );
-        self.queue.write_buffer(
-            &self.pipelines.particle_cam_plain_buf,
-            0,
-            bytemuck::bytes_of(&data.particle_camera_plain),
-        );
-        self.queue.write_buffer(
-            &self.pipelines.particle_cam_tex_buf,
-            0,
-            bytemuck::bytes_of(&data.particle_camera_textured),
-        );
-        self.queue.write_buffer(
-            &self.pipelines.ssao_buf,
-            0,
-            bytemuck::bytes_of(&data.ssao_uniform),
-        );
+        // Pass-private uniforms have no consumer until their prepared draw
+        // stream or graph pass is active. Always refresh current values on
+        // every active frame; no cross-frame value cache is needed.
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        let force_optional_uniforms = self.r48_force_all_optional_uniforms;
+        #[cfg(not(all(test, not(target_arch = "wasm32"))))]
+        let force_optional_uniforms = false;
+        let mut plain_particles = false;
+        let mut textured_particles = false;
+        for batch in &data.particle_batches {
+            if batch.texture_key == 0 {
+                plain_particles = true;
+            } else {
+                textured_particles = true;
+            }
+            if plain_particles && textured_particles {
+                break;
+            }
+        }
+        // Prepared::new already validated the authored post-process settings.
+        // Use the very same flag to construct the graph key below.
+        let ssao_enabled = frame.post_process.ssao_enabled;
+        if force_optional_uniforms
+            || !data.custom_draws.is_empty()
+            || !data.debug_line_batches.is_empty()
+        {
+            self.queue.write_buffer(
+                &self.pipelines.custom_frame_buf,
+                0,
+                bytemuck::bytes_of(&data.custom_frame),
+            );
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            self.r48_optional_uniform_writes
+                .push((0, bytemuck::bytes_of(&data.custom_frame).to_vec()));
+        }
+        if force_optional_uniforms || !data.splat_instances.is_empty() {
+            self.queue.write_buffer(
+                &self.pipelines.splat_vp_buf,
+                0,
+                bytemuck::bytes_of(&data.splat_viewport),
+            );
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            self.r48_optional_uniform_writes
+                .push((1, bytemuck::bytes_of(&data.splat_viewport).to_vec()));
+        }
+        if force_optional_uniforms || plain_particles {
+            self.queue.write_buffer(
+                &self.pipelines.particle_cam_plain_buf,
+                0,
+                bytemuck::bytes_of(&data.particle_camera_plain),
+            );
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            self.r48_optional_uniform_writes
+                .push((2, bytemuck::bytes_of(&data.particle_camera_plain).to_vec()));
+        }
+        if force_optional_uniforms || textured_particles {
+            self.queue.write_buffer(
+                &self.pipelines.particle_cam_tex_buf,
+                0,
+                bytemuck::bytes_of(&data.particle_camera_textured),
+            );
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            self.r48_optional_uniform_writes.push((
+                3,
+                bytemuck::bytes_of(&data.particle_camera_textured).to_vec(),
+            ));
+        }
+        if force_optional_uniforms || ssao_enabled {
+            self.queue.write_buffer(
+                &self.pipelines.ssao_buf,
+                0,
+                bytemuck::bytes_of(&data.ssao_uniform),
+            );
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            self.r48_optional_uniform_writes
+                .push((4, bytemuck::bytes_of(&data.ssao_uniform).to_vec()));
+        }
 
         // Rebuild physical RenderGraph transient pool if dimensions or enabled passes changed
         let allow_advanced = self.pipelines.advanced.is_some();
@@ -820,7 +882,7 @@ impl Renderer {
             shadow_res: data.shadow_res.max(16),
             shadows_enabled: data.shadow_layers() > 0,
             shadow_layers: data.shadow_layers(),
-            ssao_enabled: frame.post_process.ssao_enabled,
+            ssao_enabled,
             ssr_enabled,
             volumetric_fog_enabled,
             taa_enabled,
@@ -4318,3 +4380,7 @@ mod r45_post_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r46_static_unlit_tests.rs"]
 mod r46_static_unlit_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r48_uniform_tests.rs"]
+mod r48_uniform_tests;
