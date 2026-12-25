@@ -1,0 +1,238 @@
+{
+  "schema": 1,
+  "backend": "webgpu",
+  "classification": "confirmed_guarded_red",
+  "classificationVerified": true,
+  "targetPass": false,
+  "originalExit": 1,
+  "actualCases": 2,
+  "healthyControls": 1,
+  "actualIntentionalNativeLosses": 2,
+  "actualPngFiles": 6,
+  "actualRgbaFiles": 20,
+  "actualSceneFiles": 14,
+  "browser": "151.0.7922.34",
+  "node": "v24.24.0",
+  "cases": [
+    {
+      "case": "cross-size",
+      "classification": "confirmed_guarded_red",
+      "target": {
+        "backend": "webgpu",
+        "case": "cross-size",
+        "controlsPass": true,
+        "actualLossBarrier": true,
+        "error": {
+          "name": "TriaGpuError",
+          "code": "device_lost",
+          "message": "graphics device lost: Device was destroyed."
+        },
+        "before": {
+          "size": [
+            81,
+            49
+          ],
+          "ray": {
+            "origin": [
+              0.05644197016954422,
+              -0.01365756243467331,
+              3.9000000953674316
+            ],
+            "direction": [
+              0.48809048533439636,
+              -0.11810583621263504,
+              -0.8647651076316833
+            ]
+          },
+          "scene": "{\"version\":\"1.0.0\",\"camera\":{\"eye\":[0,0,4],\"target\":[0,0,0],\"up\":[0,1,0],\"fov_y\":1,\"aspect\":1.6530613,\"near\":0.1,\"far\":10},\"clear\":[0,0,0,1],\"time\":0,\"sun\":{\"direction\":[-0.47638494,0.7622159,0.43827415],\"color\":[4.5,4.25,3.9]},\"points\":[],\"spots\":[],\"fog\":{\"mode\":\"none\"},\"post_process\":{\"bloom_enabled\":false,\"bloom_threshold\":1,\"bloom_intensity\":0.25,\"ssao_enabled\":false,\"ssao_radius\":0.5,\"ssao_bias\":0.025,\"ssao_intensity\":1,\"exposure\":1,\"vignette\":0,\"chromatic_aberration\":0,\"tone_map\":\"linear\",\"fxaa_enabled\":false,\"taa_enabled\":false,\"taa_blend\":0.85,\"ssr_enabled\":false,\"ssr_intensity\":0.55,\"ssr_max_distance\":16,\"volumetric_fog_enabled\":false,\"volumetric_fog_density\":0.04,\"volumetric_fog_anisotropy\":0.55},\"csm\":null,\"materials\":[{\"base_color\":[0,1,0,1],\"metallic\":0,\"roughness\":0.55,\"emissive\":[0,0,0],\"unlit\":true,\"alpha_cutoff\":null,\"blend\":false,\"normal_scale\":1,\"occlusion_strength\":1,\"emissive_strength\":1,\"clearcoat\":0,\"clearcoat_roughness\":0,\"sheen_color\":[0,0,0],\"sheen_roughness\":0,\"iridescence\":0,\"iridescence_ior\":1.3,\"iridescence_thickness\":400,\"ior\":1.5,\"transmission\":0,\"double_sided\":false}],\"nodes\":[{\"name\":\"green independent target\",\"parent\":null,\"visible\":true,\"translation\":[0,0,0],\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"material\":0,\"primitive\":\"sphere\"}]}",
+          "nodes": 1,
+          "frame": 1
+        },
+        "after": {
+          "size": [
+            97,
+            65
+          ],
+          "ray": {
+            "origin": [
+              0.050953209400177,
+              -0.01365756243467331,
+              3.9000000953674316
+            ],
+            "direction": [
+              0.45067065954208374,
+              -0.12079832702875137,
+              -0.8844794034957886
+            ]
+          },
+          "scene": "{\"version\":\"1.0.0\",\"camera\":{\"eye\":[0,0,4],\"target\":[0,0,0],\"up\":[0,1,0],\"fov_y\":1,\"aspect\":1.4923077,\"near\":0.1,\"far\":10},\"clear\":[0,0,0,1],\"time\":0,\"sun\":{\"direction\":[-0.47638494,0.7622159,0.43827415],\"color\":[4.5,4.25,3.9]},\"points\":[],\"spots\":[],\"fog\":{\"mode\":\"none\"},\"post_process\":{\"bloom_enabled\":false,\"bloom_threshold\":1,\"bloom_intensity\":0.25,\"ssao_enabled\":false,\"ssao_radius\":0.5,\"ssao_bias\":0.025,\"ssao_intensity\":1,\"exposure\":1,\"vignette\":0,\"chromatic_aberration\":0,\"tone_map\":\"linear\",\"fxaa_enabled\":false,\"taa_enabled\":false,\"taa_blend\":0.85,\"ssr_enabled\":false,\"ssr_intensity\":0.55,\"ssr_max_distance\":16,\"volumetric_fog_enabled\":false,\"volumetric_fog_density\":0.04,\"volumetric_fog_anisotropy\":0.55},\"csm\":null,\"materials\":[{\"base_color\":[0,1,0,1],\"metallic\":0,\"roughness\":0.55,\"emissive\":[0,0,0],\"unlit\":true,\"alpha_cutoff\":null,\"blend\":false,\"normal_scale\":1,\"occlusion_strength\":1,\"emissive_strength\":1,\"clearcoat\":0,\"clearcoat_roughness\":0,\"sheen_color\":[0,0,0],\"sheen_roughness\":0,\"iridescence\":0,\"iridescence_ior\":1.3,\"iridescence_thickness\":400,\"ior\":1.5,\"transmission\":0,\"double_sided\":false}],\"nodes\":[{\"name\":\"green independent target\",\"parent\":null,\"visible\":true,\"translation\":[0,0,0],\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"material\":0,\"primitive\":\"sphere\"}]}",
+          "nodes": 1,
+          "frame": 1
+        },
+        "reference": {
+          "size": [
+            97,
+            65
+          ],
+          "ray": {
+            "origin": [
+              0.050953209400177,
+              -0.01365756243467331,
+              3.9000000953674316
+            ],
+            "direction": [
+              0.45067065954208374,
+              -0.12079832702875137,
+              -0.8844794034957886
+            ]
+          },
+          "scene": "{\"version\":\"1.0.0\",\"camera\":{\"eye\":[0,0,4],\"target\":[0,0,0],\"up\":[0,1,0],\"fov_y\":1,\"aspect\":1.4923077,\"near\":0.1,\"far\":10},\"clear\":[0,0,0,1],\"time\":0,\"sun\":{\"direction\":[-0.47638494,0.7622159,0.43827415],\"color\":[4.5,4.25,3.9]},\"points\":[],\"spots\":[],\"fog\":{\"mode\":\"none\"},\"post_process\":{\"bloom_enabled\":false,\"bloom_threshold\":1,\"bloom_intensity\":0.25,\"ssao_enabled\":false,\"ssao_radius\":0.5,\"ssao_bias\":0.025,\"ssao_intensity\":1,\"exposure\":1,\"vignette\":0,\"chromatic_aberration\":0,\"tone_map\":\"linear\",\"fxaa_enabled\":false,\"taa_enabled\":false,\"taa_blend\":0.85,\"ssr_enabled\":false,\"ssr_intensity\":0.55,\"ssr_max_distance\":16,\"volumetric_fog_enabled\":false,\"volumetric_fog_density\":0.04,\"volumetric_fog_anisotropy\":0.55},\"csm\":null,\"materials\":[{\"base_color\":[0,1,0,1],\"metallic\":0,\"roughness\":0.55,\"emissive\":[0,0,0],\"unlit\":true,\"alpha_cutoff\":null,\"blend\":false,\"normal_scale\":1,\"occlusion_strength\":1,\"emissive_strength\":1,\"clearcoat\":0,\"clearcoat_roughness\":0,\"sheen_color\":[0,0,0],\"sheen_roughness\":0,\"iridescence\":0,\"iridescence_ior\":1.3,\"iridescence_thickness\":400,\"ior\":1.5,\"transmission\":0,\"double_sided\":false}],\"nodes\":[{\"name\":\"green independent target\",\"parent\":null,\"visible\":true,\"translation\":[0,0,0],\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"material\":0,\"primitive\":\"sphere\"}]}",
+          "nodes": 1,
+          "frame": 2
+        },
+        "beforeCpu": "826944d865cc8d7f450969029f33438b158dac5d13fc1b0dfedf2d75d3dff44e",
+        "afterCpu": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+        "referenceCpu": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9"
+      },
+      "nativeDevices": [
+        1,
+        2
+      ],
+      "nativeEvents": [],
+      "rawSha256": {
+        "already-after-cpu.rgba": "826944d865cc8d7f450969029f33438b158dac5d13fc1b0dfedf2d75d3dff44e",
+        "already-after.scene.json": "4da733fde58ea9fa843e5c01dac2127189aadd2008ba6d9449589e4167ba43df",
+        "already-before-cpu.rgba": "826944d865cc8d7f450969029f33438b158dac5d13fc1b0dfedf2d75d3dff44e",
+        "already-before.scene.json": "4da733fde58ea9fa843e5c01dac2127189aadd2008ba6d9449589e4167ba43df",
+        "case-report.json": "cc59b2130a7424d3b3172c8179cee57807804d804d61ae7b98339b98319375fa",
+        "healthy-reference-cpu.rgba": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+        "healthy-reference-gpu.rgba": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+        "healthy-reference.png": "f03aa0934e7c7d382c8373180e0348d813eb649381f7286f3b64cd7873910865",
+        "healthy-reference.scene.json": "915b49761ad3fcd5747a262ecde447c006e6755a00fbc0ac2bad83f3fc4a68dc",
+        "original-cpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "original-gpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "original.png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+        "original.scene.json": "9cb3f323247ba96b6a49c70438d8a0d131695579ed90a6137636552974f1e31e",
+        "restored-reference-cpu.rgba": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+        "restored-reference-gpu.rgba": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+        "restored-reference.png": "f03aa0934e7c7d382c8373180e0348d813eb649381f7286f3b64cd7873910865",
+        "restored-reference.scene.json": "915b49761ad3fcd5747a262ecde447c006e6755a00fbc0ac2bad83f3fc4a68dc",
+        "target-after-cpu.rgba": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+        "target-after.scene.json": "915b49761ad3fcd5747a262ecde447c006e6755a00fbc0ac2bad83f3fc4a68dc",
+        "target-before-cpu.rgba": "826944d865cc8d7f450969029f33438b158dac5d13fc1b0dfedf2d75d3dff44e",
+        "target-before.scene.json": "4da733fde58ea9fa843e5c01dac2127189aadd2008ba6d9449589e4167ba43df"
+      }
+    },
+    {
+      "case": "same-size",
+      "classification": "healthy_control",
+      "target": {
+        "backend": "webgpu",
+        "case": "same-size",
+        "controlsPass": true,
+        "actualLossBarrier": true,
+        "error": {
+          "name": "TriaGpuError",
+          "code": "device_lost",
+          "message": "graphics device lost: Device was destroyed."
+        },
+        "before": {
+          "size": [
+            97,
+            65
+          ],
+          "ray": {
+            "origin": [
+              0.050953209400177,
+              -0.01365756243467331,
+              3.9000000953674316
+            ],
+            "direction": [
+              0.45067065954208374,
+              -0.12079832702875137,
+              -0.8844794034957886
+            ]
+          },
+          "scene": "{\"version\":\"1.0.0\",\"camera\":{\"eye\":[0,0,4],\"target\":[0,0,0],\"up\":[0,1,0],\"fov_y\":1,\"aspect\":1.4923077,\"near\":0.1,\"far\":10},\"clear\":[0,0,0,1],\"time\":0,\"sun\":{\"direction\":[-0.47638494,0.7622159,0.43827415],\"color\":[4.5,4.25,3.9]},\"points\":[],\"spots\":[],\"fog\":{\"mode\":\"none\"},\"post_process\":{\"bloom_enabled\":false,\"bloom_threshold\":1,\"bloom_intensity\":0.25,\"ssao_enabled\":false,\"ssao_radius\":0.5,\"ssao_bias\":0.025,\"ssao_intensity\":1,\"exposure\":1,\"vignette\":0,\"chromatic_aberration\":0,\"tone_map\":\"linear\",\"fxaa_enabled\":false,\"taa_enabled\":false,\"taa_blend\":0.85,\"ssr_enabled\":false,\"ssr_intensity\":0.55,\"ssr_max_distance\":16,\"volumetric_fog_enabled\":false,\"volumetric_fog_density\":0.04,\"volumetric_fog_anisotropy\":0.55},\"csm\":null,\"materials\":[{\"base_color\":[0,1,0,1],\"metallic\":0,\"roughness\":0.55,\"emissive\":[0,0,0],\"unlit\":true,\"alpha_cutoff\":null,\"blend\":false,\"normal_scale\":1,\"occlusion_strength\":1,\"emissive_strength\":1,\"clearcoat\":0,\"clearcoat_roughness\":0,\"sheen_color\":[0,0,0],\"sheen_roughness\":0,\"iridescence\":0,\"iridescence_ior\":1.3,\"iridescence_thickness\":400,\"ior\":1.5,\"transmission\":0,\"double_sided\":false}],\"nodes\":[{\"name\":\"green independent target\",\"parent\":null,\"visible\":true,\"translation\":[0,0,0],\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"material\":0,\"primitive\":\"sphere\"}]}",
+          "nodes": 1,
+          "frame": 1
+        },
+        "after": {
+          "size": [
+            97,
+            65
+          ],
+          "ray": {
+            "origin": [
+              0.050953209400177,
+              -0.01365756243467331,
+              3.9000000953674316
+            ],
+            "direction": [
+              0.45067065954208374,
+              -0.12079832702875137,
+              -0.8844794034957886
+            ]
+          },
+          "scene": "{\"version\":\"1.0.0\",\"camera\":{\"eye\":[0,0,4],\"target\":[0,0,0],\"up\":[0,1,0],\"fov_y\":1,\"aspect\":1.4923077,\"near\":0.1,\"far\":10},\"clear\":[0,0,0,1],\"time\":0,\"sun\":{\"direction\":[-0.47638494,0.7622159,0.43827415],\"color\":[4.5,4.25,3.9]},\"points\":[],\"spots\":[],\"fog\":{\"mode\":\"none\"},\"post_process\":{\"bloom_enabled\":false,\"bloom_threshold\":1,\"bloom_intensity\":0.25,\"ssao_enabled\":false,\"ssao_radius\":0.5,\"ssao_bias\":0.025,\"ssao_intensity\":1,\"exposure\":1,\"vignette\":0,\"chromatic_aberration\":0,\"tone_map\":\"linear\",\"fxaa_enabled\":false,\"taa_enabled\":false,\"taa_blend\":0.85,\"ssr_enabled\":false,\"ssr_intensity\":0.55,\"ssr_max_distance\":16,\"volumetric_fog_enabled\":false,\"volumetric_fog_density\":0.04,\"volumetric_fog_anisotropy\":0.55},\"csm\":null,\"materials\":[{\"base_color\":[0,1,0,1],\"metallic\":0,\"roughness\":0.55,\"emissive\":[0,0,0],\"unlit\":true,\"alpha_cutoff\":null,\"blend\":false,\"normal_scale\":1,\"occlusion_strength\":1,\"emissive_strength\":1,\"clearcoat\":0,\"clearcoat_roughness\":0,\"sheen_color\":[0,0,0],\"sheen_roughness\":0,\"iridescence\":0,\"iridescence_ior\":1.3,\"iridescence_thickness\":400,\"ior\":1.5,\"transmission\":0,\"double_sided\":false}],\"nodes\":[{\"name\":\"green independent target\",\"parent\":null,\"visible\":true,\"translation\":[0,0,0],\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"material\":0,\"primitive\":\"sphere\"}]}",
+          "nodes": 1,
+          "frame": 1
+        },
+        "reference": {
+          "size": [
+            97,
+            65
+          ],
+          "ray": {
+            "origin": [
+              0.050953209400177,
+              -0.01365756243467331,
+              3.9000000953674316
+            ],
+            "direction": [
+              0.45067065954208374,
+              -0.12079832702875137,
+              -0.8844794034957886
+            ]
+          },
+          "scene": "{\"version\":\"1.0.0\",\"camera\":{\"eye\":[0,0,4],\"target\":[0,0,0],\"up\":[0,1,0],\"fov_y\":1,\"aspect\":1.4923077,\"near\":0.1,\"far\":10},\"clear\":[0,0,0,1],\"time\":0,\"sun\":{\"direction\":[-0.47638494,0.7622159,0.43827415],\"color\":[4.5,4.25,3.9]},\"points\":[],\"spots\":[],\"fog\":{\"mode\":\"none\"},\"post_process\":{\"bloom_enabled\":false,\"bloom_threshold\":1,\"bloom_intensity\":0.25,\"ssao_enabled\":false,\"ssao_radius\":0.5,\"ssao_bias\":0.025,\"ssao_intensity\":1,\"exposure\":1,\"vignette\":0,\"chromatic_aberration\":0,\"tone_map\":\"linear\",\"fxaa_enabled\":false,\"taa_enabled\":false,\"taa_blend\":0.85,\"ssr_enabled\":false,\"ssr_intensity\":0.55,\"ssr_max_distance\":16,\"volumetric_fog_enabled\":false,\"volumetric_fog_density\":0.04,\"volumetric_fog_anisotropy\":0.55},\"csm\":null,\"materials\":[{\"base_color\":[0,1,0,1],\"metallic\":0,\"roughness\":0.55,\"emissive\":[0,0,0],\"unlit\":true,\"alpha_cutoff\":null,\"blend\":false,\"normal_scale\":1,\"occlusion_strength\":1,\"emissive_strength\":1,\"clearcoat\":0,\"clearcoat_roughness\":0,\"sheen_color\":[0,0,0],\"sheen_roughness\":0,\"iridescence\":0,\"iridescence_ior\":1.3,\"iridescence_thickness\":400,\"ior\":1.5,\"transmission\":0,\"double_sided\":false}],\"nodes\":[{\"name\":\"green independent target\",\"parent\":null,\"visible\":true,\"translation\":[0,0,0],\"rotation\":[0,0,0,1],\"scale\":[1,1,1],\"material\":0,\"primitive\":\"sphere\"}]}",
+          "nodes": 1,
+          "frame": 2
+        },
+        "beforeCpu": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+        "afterCpu": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+        "referenceCpu": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9"
+      },
+      "nativeDevices": [
+        1,
+        2
+      ],
+      "nativeEvents": [],
+      "rawSha256": {
+        "already-after-cpu.rgba": "826944d865cc8d7f450969029f33438b158dac5d13fc1b0dfedf2d75d3dff44e",
+        "already-after.scene.json": "4da733fde58ea9fa843e5c01dac2127189aadd2008ba6d9449589e4167ba43df",
+        "already-before-cpu.rgba": "826944d865cc8d7f450969029f33438b158dac5d13fc1b0dfedf2d75d3dff44e",
+        "already-before.scene.json": "4da733fde58ea9fa843e5c01dac2127189aadd2008ba6d9449589e4167ba43df",
+        "case-report.json": "76dac1e08c92c6d3896340299f9b81127d0eb7f8a81a81340537879f24200bce",
+        "healthy-reference-cpu.rgba": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+        "healthy-reference-gpu.rgba": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+        "healthy-reference.png": "f03aa0934e7c7d382c8373180e0348d813eb649381f7286f3b64cd7873910865",
+        "healthy-reference.scene.json": "915b49761ad3fcd5747a262ecde447c006e6755a00fbc0ac2bad83f3fc4a68dc",
+        "original-cpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "original-gpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "original.png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+        "original.scene.json": "9cb3f323247ba96b6a49c70438d8a0d131695579ed90a6137636552974f1e31e",
+        "restored-reference-cpu.rgba": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+        "restored-reference-gpu.rgba": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+        "restored-reference.png": "f03aa0934e7c7d382c8373180e0348d813eb649381f7286f3b64cd7873910865",
+        "restored-reference.scene.json": "915b49761ad3fcd5747a262ecde447c006e6755a00fbc0ac2bad83f3fc4a68dc",
+        "target-after-cpu.rgba": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+        "target-after.scene.json": "915b49761ad3fcd5747a262ecde447c006e6755a00fbc0ac2bad83f3fc4a68dc",
+        "target-before-cpu.rgba": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+        "target-before.scene.json": "915b49761ad3fcd5747a262ecde447c006e6755a00fbc0ac2bad83f3fc4a68dc"
+      }
+    }
+  ],
+  "reportSha256": "434648b6c6a1594f7e990c811a8fc4dc614215131ad122c77c1915b608ba0efd",
+  "logSha256": "31b4400b086773077ac6039797039d1f6273a345ddc75493e9dd8e6cda5c6ec3"
+}

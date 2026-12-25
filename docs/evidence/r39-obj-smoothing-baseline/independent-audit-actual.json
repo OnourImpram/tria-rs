@@ -1,0 +1,325 @@
+{
+  "outerBytes": 8978,
+  "outerSha256": "348c869b0050255249555b3ee13a2b04f2e93c5f5ecfdb781b0cbab0f509804b",
+  "members": 12,
+  "digests": 11,
+  "crc": true,
+  "identity": [
+    "c8bbf6932429ab70e357ea65708450fe66e427bb",
+    "fb27ab2de5a18386ba5774e58424277348e121c7",
+    "3bfd1795e5d2c843474b5c2f6d169a2cefe3a0e5",
+    "7c1d520f60fd7ade6941143da52e050afc9df4a6",
+    "69b8a755554b7fd90c144fede2c0e7d691866d0d"
+  ],
+  "sourcePins": 10,
+  "guardSha256": "063ba24557d53f0ab1abd55f16c23c2b87b500ffaec584aeaaa26027c83603bc",
+  "classifierReplaySha256": "242757584d511351e7403a102817b64c054d6a6071df75437607e11ace146a6a",
+  "byteIdenticalReplay": true,
+  "guardPure": {
+    "scope": "pure synthetic classifier controls only; no native test runtime",
+    "passed": 12,
+    "cases": [
+      "expected guarded red",
+      "expected no gap",
+      "wrong exit",
+      "positive failure",
+      "unknown error",
+      "wrong route",
+      "wrong actual",
+      "wrong analytic reference",
+      "wrong panic path",
+      "duplicate row",
+      "unexpected failed no-gap",
+      "compile output"
+    ]
+  },
+  "actual": {
+    "status": "confirmed_guarded_red",
+    "exit": 101,
+    "rows": [
+      [
+        "r39_control_obj_authored_normals_and_mesh_boundaries",
+        "ok"
+      ],
+      [
+        "r39_control_obj_authored_smooth_stage_and_glb_reference",
+        "ok"
+      ],
+      [
+        "r39_control_obj_off_and_distinct_smoothing_groups_stay_hard",
+        "ok"
+      ],
+      [
+        "r39_control_obj_same_batch_smoothing_and_material_source",
+        "ok"
+      ],
+      [
+        "r39_control_obj_uv_color_and_exact_budget",
+        "ok"
+      ],
+      [
+        "r39_desired_obj_smooth_across_material_switch",
+        "FAILED"
+      ],
+      [
+        "r39_desired_obj_smooth_across_repeated_material",
+        "FAILED"
+      ],
+      [
+        "r39_desired_obj_smooth_across_uv_color_material_seam",
+        "FAILED"
+      ],
+      [
+        "r39_desired_obj_smooth_exported_glb",
+        "FAILED"
+      ],
+      [
+        "r39_desired_obj_smooth_facade_stage",
+        "FAILED"
+      ]
+    ],
+    "observations": [
+      {
+        "test": "r39_desired_obj_smooth_across_material_switch",
+        "route": "material-switch",
+        "actual": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "reference": [
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ]
+        ]
+      },
+      {
+        "test": "r39_desired_obj_smooth_across_repeated_material",
+        "route": "repeated-material",
+        "actual": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "reference": [
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ]
+        ]
+      },
+      {
+        "test": "r39_desired_obj_smooth_across_uv_color_material_seam",
+        "route": "uv-color-seam",
+        "actual": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "reference": [
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ]
+        ]
+      },
+      {
+        "test": "r39_desired_obj_smooth_exported_glb",
+        "route": "export-glb",
+        "actual": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "reference": [
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ]
+        ]
+      },
+      {
+        "test": "r39_desired_obj_smooth_facade_stage",
+        "route": "facade-stage",
+        "actual": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        "reference": [
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ],
+          [
+            0,
+            0.70710677,
+            0.70710677
+          ]
+        ]
+      }
+    ]
+  },
+  "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\n"
+}
