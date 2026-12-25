@@ -1,0 +1,537 @@
+{
+  "source": "3f913fea9976670fd13b852a7878028479404692",
+  "source_tree": "433332de689798823826556179551df83763f279",
+  "source_parent": "aa0923a9d8f5d80d64f1cc40fea6e1f4f9683ec2",
+  "helper": "09945b38cd4ca1dcae987d48aa4de2ffaa9161ec",
+  "helper_tree": "ba31a186fbf686c3179a8cc918fc6f64348e0c0e",
+  "run": 51691670000,
+  "job": 159791336648,
+  "hosted_job_status": "failure (formatter-only)",
+  "artifact": {
+    "id": 17811621190,
+    "bytes": 79648,
+    "sha256": "8f12072fc580d481868056430acb89c41ea3e2bcc2f479720d2c827bbaf259e5",
+    "zip_members": 59,
+    "manifest_entries": 58,
+    "crc": true
+  },
+  "source_pins": 113,
+  "actual_rc": {
+    "primary-cpu": 0,
+    "primary-gpu": 0,
+    "compat-cpu": 0,
+    "compat-gpu": 0,
+    "view-cpu": 0,
+    "view-gpu": 0,
+    "tangent-cpu": 0,
+    "tangent-gpu": 0,
+    "zero-cpu": 0,
+    "zero-gpu": 0,
+    "cpu-lib": 0,
+    "gpu-lib": 0,
+    "stylized": 0,
+    "shader-es300": 0,
+    "clippy-render": 0,
+    "clippy-gpu": 0,
+    "fmt-render": 1,
+    "fmt-gpu": 1
+  },
+  "actual_results": {
+    "primary-cpu": {
+      "exit": 0,
+      "log_sha256": "c481747738f51178f071e68f5b736c52c19efd6b97e7613b4d9b242701d98f11",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.47s"
+      ]
+    },
+    "primary-gpu": {
+      "exit": 0,
+      "log_sha256": "161bcee843682bb8088ae35c3c31f94ef5d2fe6d62985c805695324a5814fb45",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 10.79s"
+      ]
+    },
+    "compat-cpu": {
+      "exit": 0,
+      "log_sha256": "b3231bdadd577dbe8ca91f24f1aea1f88da9d9a343df69de0a53dd6a4b1ff9ee",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.07s"
+      ]
+    },
+    "compat-gpu": {
+      "exit": 0,
+      "log_sha256": "29e37490d26b2585a6057ca9529f42f41df9f6724f1fdab90902d4fb553f6e06",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 3.28s"
+      ]
+    },
+    "view-cpu": {
+      "exit": 0,
+      "log_sha256": "4ec1e8ed05b90874a698c5ca51059757b6913bb5d79c53d3d6aed01d4e5c4c9c",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.35s"
+      ]
+    },
+    "view-gpu": {
+      "exit": 0,
+      "log_sha256": "94bd1b3b4b322852fb2109c388a3b6cf317262f6edb9d3298ae56369a11ea1f8",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 3.81s"
+      ]
+    },
+    "tangent-cpu": {
+      "exit": 0,
+      "log_sha256": "773b885fa8d4afecad840dbb9d50113871c05f99f88da4d501d1fa0e3e09a599",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.24s"
+      ]
+    },
+    "tangent-gpu": {
+      "exit": 0,
+      "log_sha256": "da04979524363029070e05479631219da7d11c46fdaecb5811a69307fea46024",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 3.51s"
+      ]
+    },
+    "zero-cpu": {
+      "exit": 0,
+      "log_sha256": "146afcd9c794e218e390f8db53b4167fd04fcb521ff10566f34074772a1be09f",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.04s"
+      ]
+    },
+    "zero-gpu": {
+      "exit": 0,
+      "log_sha256": "d19f3f2c68ce666eda38180dd9b998ac41665b8cf0ba788e600b5e5897fe1af9",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 3.25s"
+      ]
+    },
+    "cpu-lib": {
+      "exit": 0,
+      "log_sha256": "c37b4222f9623aa4c63c6f753f0f955f1779644d4663ee3d05fae526d83b238b",
+      "test_results": [
+        "test result: ok. 97 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.01s"
+      ]
+    },
+    "gpu-lib": {
+      "exit": 0,
+      "log_sha256": "3583174230e74c9679874f7da9505987fdf2de543ed13531b4c97b63f684dea2",
+      "test_results": [
+        "test result: ok. 43 passed; 0 failed; 15 ignored; 0 measured; 0 filtered out; finished in 0.15s"
+      ]
+    },
+    "stylized": {
+      "exit": 0,
+      "log_sha256": "a669d115471383bafcd3fdeb95a2ca963db4afae0d9f5586d3816680ac3f4dc9",
+      "test_results": [
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 3.29s"
+      ]
+    },
+    "shader-es300": {
+      "exit": 0,
+      "log_sha256": "71fbd05b851833a0b1e37535b18f747024303c87262eacd90c8451e670b94421",
+      "test_results": [
+        "test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s"
+      ]
+    },
+    "clippy-render": {
+      "exit": 0,
+      "log_sha256": "9f979dcf8f5f6a310d189d6709f4e7ca836f707140be0aa99b7c7ac1503b65fe",
+      "test_results": []
+    },
+    "clippy-gpu": {
+      "exit": 0,
+      "log_sha256": "12d11e3a283d8ad31718e240e5e71a1d2887af90b330ca4a295e11e0b9cc7494",
+      "test_results": []
+    },
+    "fmt-render": {
+      "exit": 1,
+      "log_sha256": "0f7609fe1962857e56bd8f9ea22788d2ed1842d379d491a3c7a239614bd55c85",
+      "test_results": []
+    },
+    "fmt-gpu": {
+      "exit": 1,
+      "log_sha256": "c1d045c9d7268e7c7288b8a3f6dfeab9485d975150690f3e6712a01cccee1177",
+      "test_results": []
+    }
+  },
+  "actual_primary_and_prior_classifier_replays": {
+    "primary-cpu": {
+      "status": "confirmed_no_gap",
+      "expected_archived_receipt": true,
+      "exact_receipt_if_present": true,
+      "receipt_sha256": "2eaa817f2398484f81122ea9f77e450b2ecabc1273043fe67efd7c1df66bcf00"
+    },
+    "primary-gpu": {
+      "status": "confirmed_no_gap",
+      "expected_archived_receipt": true,
+      "exact_receipt_if_present": true,
+      "receipt_sha256": "9ce644d8a06b04726a9d8b31c41b6dff91fe04a017dff9d8990d89085d20bb68"
+    },
+    "view-cpu": {
+      "status": "confirmed_no_gap",
+      "expected_archived_receipt": true,
+      "exact_receipt_if_present": true,
+      "receipt_sha256": "6134cf2352a7a01ec846e9e4a275381ec912fdba026899b14b0f506ada18ba55"
+    },
+    "view-gpu": {
+      "status": "confirmed_no_gap",
+      "expected_archived_receipt": true,
+      "exact_receipt_if_present": true,
+      "receipt_sha256": "2e9afb8674650a3155d2fdb45213af7d9ddae762297365316e6a5b28e15a1a03"
+    },
+    "tangent-cpu": {
+      "status": "confirmed_no_gap",
+      "expected_archived_receipt": true,
+      "exact_receipt_if_present": true,
+      "receipt_sha256": "378d2c405d8602f21052477ca20e741b3387b8cc194822cdb51d6aab64d65455"
+    },
+    "tangent-gpu": {
+      "status": "confirmed_no_gap",
+      "expected_archived_receipt": true,
+      "exact_receipt_if_present": true,
+      "receipt_sha256": "e01ff11c8f73a7beb3796cac4f697b872f9f601a6849d62528c0acd8b18552c7"
+    }
+  },
+  "wrapper_replay_error": {
+    "class": "AssertionError",
+    "message": "{'primary-cpu': 0, 'primary-gpu': 0, 'compat-cpu': 0, 'compat-gpu': 0, 'view-cpu': 0, 'view-gpu': 0, 'tangent-cpu': 0, 'tangent-gpu': 0, 'zero-cpu': 0, 'zero-gpu': 0, 'cpu-lib': 0, 'gpu-lib': 0, 'stylized': 0, 'shader-es300': 0, 'clippy-render': 0, 'clippy-gpu': 0, 'fmt-render': 1, 'fmt-gpu': 1}"
+  },
+  "wrapper_guard_markers": [
+    "R38_CORRECTED_PRIMARY_EXACT cpu_witnesses=15 cpu_controls=36 gpu_witnesses=45 gpu_controls=108 adapters=3",
+    "R38_CORRECTED_PRIOR_VIEW_EXACT cpu_witnesses=15 cpu_controls=43 cpu_refs=3 gpu_witnesses=45 gpu_controls=129 gpu_refs=9 adapters=3",
+    "R38_CORRECTED_PRIOR_TANGENT_EXACT cpu_witnesses=8 cpu_controls=18 gpu_witnesses=24 gpu_controls=54 adapters=3",
+    "R38_CORRECTED_COMPAT_EXACT cpu_controls=9 gpu_controls=27 adapters=3",
+    "R38_CORRECTED_PRIOR_ZERO_HAND_EXACT cpu_controls=6 gpu_controls=18 adapters=3",
+    "R38_CORRECTED_LIB_AND_ABI_EXACT cpu_lib=97 gpu_lib=43 ignored=15 cpu_named=7 gpu_named=3",
+    "R38_CORRECTED_PERSPECTIVE_MATERIAL_CONTROLS_EXACT modes=2 cases=10",
+    "R38_CORRECTED_SHADER_EXACT wgsl=6 es300_entries=19 tests=7 private_locations=9 private_components=23"
+  ],
+  "wrapper_receipt_sha256": "656401678a1c1b4c0658fd69bf456a7716aa890c598bf653d0b908b676f79bd5",
+  "wrapper_receipts_byte_exact": [
+    "correction-receipt.json",
+    "primary-cpu-classification.json",
+    "primary-gpu-classification.json",
+    "tangent-cpu-classification.json",
+    "tangent-gpu-classification.json",
+    "view-cpu-classification.json",
+    "view-gpu-classification.json"
+  ],
+  "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\nclippy 0.1.101 (4fe83d837d 2026-12-22)\nrustfmt 1.12.0-stable (4fe83d837d 2026-12-22)\nPython 3.12.16\n",
+  "environment": "VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json\nVK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json\nXDG_RUNTIME_DIR=/home/runner/work/_temp/r38-native-xdg\n",
+  "mesa": "libgl1-mesa-dri:amd64\t25.2.8-0ubuntu0.24.04.5\nmesa-vulkan-drivers:amd64\t25.2.8-0ubuntu0.24.04.5\n",
+  "independent_comparisons": {
+    "primary": {
+      "cpu": {
+        "witnesses": 15,
+        "exact_all_arc": true,
+        "controls_exact": true,
+        "adapters_exact": true
+      },
+      "gpu": {
+        "witnesses": 45,
+        "exact_all_arc": true,
+        "controls_exact": true,
+        "adapters_exact": true
+      }
+    },
+    "prior_view_exact": true,
+    "prior_tangent_exact": true,
+    "prior_zero_exact": true,
+    "prior_markers_exact": true,
+    "stylized_max_printed": 0.212,
+    "compat_total": 36,
+    "all_raw_host_exact": true
+  },
+  "raw_marker_count": 638,
+  "marker_counts_and_hashes": {
+    "primary-cpu": {
+      "count": 52,
+      "sha256": "e557094d3a2d9ce7379fd69614e4a5ab5fa692ba60917c88799407490ff23fb1"
+    },
+    "primary-gpu": {
+      "count": 157,
+      "sha256": "0d9ad99f812237943b5d4b0da162b37288b5e3cbd4d7cc4551d57c1e5f0024df"
+    },
+    "compat-cpu": {
+      "count": 10,
+      "sha256": "b2695468ac32314e5ffb02b0071a42b9132ed708922976e127b9fcfa46ff0b8c"
+    },
+    "compat-gpu": {
+      "count": 31,
+      "sha256": "735889af315675613b7c9c57c3d91e790362a05b2980dc59e18dccf7b0ce31e4"
+    },
+    "view-cpu": {
+      "count": 62,
+      "sha256": "adae8bcb185752cb9b08127d6baa2f15da533eb3967b80b4521b379bbc4fe2a2"
+    },
+    "view-gpu": {
+      "count": 187,
+      "sha256": "f0b18e7da8062e3b673b528ec739a8d49a73414e143aa56a0c3a486b6645e68c"
+    },
+    "tangent-cpu": {
+      "count": 27,
+      "sha256": "3aa8db93d3d7ee6a7e0e434446e2e448070b787b2c1832a3f5570ee14a0f5943"
+    },
+    "tangent-gpu": {
+      "count": 82,
+      "sha256": "7fd5974e2866da3c0f5406e8d449bf349905beb4cca01c5466b915838530e94f"
+    },
+    "zero-cpu": {
+      "count": 7,
+      "sha256": "332ae4a669331f4c1bc269631d45ed65b004ce4434cf2a3a8501075cf20d202f"
+    },
+    "zero-gpu": {
+      "count": 22,
+      "sha256": "39df606ee1177a7ad1f7e705c83829634f2c3ac00b71912a4800a469d88fd6cb"
+    },
+    "cpu-lib": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "gpu-lib": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stylized": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "shader-es300": {
+      "count": 1,
+      "sha256": "71e594449c1e1e9d652b5b64a5a21fbcd5ab605e1c598a1f8d307e5bfb0d0785"
+    },
+    "clippy-render": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "clippy-gpu": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fmt-render": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fmt-gpu": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "formatter": {
+    "original_exits": {
+      "render": 1,
+      "gpu": 1
+    },
+    "original_fmt_log_sha256": {
+      "fmt-render": "0f7609fe1962857e56bd8f9ea22788d2ed1842d379d491a3c7a239614bd55c85",
+      "fmt-gpu": "c1d045c9d7268e7c7288b8a3f6dfeab9485d975150690f3e6712a01cccee1177"
+    },
+    "exact_formatter_child": "bc167859c61e2e95162e537396f63d9acafd07c6",
+    "tree": "68e6604e40a120beeeb9e0ccfd4b92e620a1396b",
+    "hunks": [
+      {
+        "path": "crates/tria-render/src/raster.rs",
+        "line": 3958,
+        "target": "fmt-render",
+        "old_lines": 7,
+        "new_lines": 10,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+        "line": 158,
+        "target": "fmt-gpu",
+        "old_lines": 7,
+        "new_lines": 11,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+        "line": 169,
+        "target": "fmt-gpu",
+        "old_lines": 7,
+        "new_lines": 14,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+        "line": 182,
+        "target": "fmt-gpu",
+        "old_lines": 8,
+        "new_lines": 8,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+        "line": 408,
+        "target": "fmt-gpu",
+        "old_lines": 7,
+        "new_lines": 11,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+        "line": 451,
+        "target": "fmt-gpu",
+        "old_lines": 9,
+        "new_lines": 15,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+        "line": 478,
+        "target": "fmt-gpu",
+        "old_lines": 7,
+        "new_lines": 11,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+        "line": 501,
+        "target": "fmt-gpu",
+        "old_lines": 7,
+        "new_lines": 9,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+        "line": 531,
+        "target": "fmt-gpu",
+        "old_lines": 7,
+        "new_lines": 14,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+        "line": 541,
+        "target": "fmt-gpu",
+        "old_lines": 7,
+        "new_lines": 12,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+        "line": 570,
+        "target": "fmt-gpu",
+        "old_lines": 7,
+        "new_lines": 11,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+        "line": 610,
+        "target": "fmt-gpu",
+        "old_lines": 6,
+        "new_lines": 10,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent_compat.rs",
+        "line": 81,
+        "target": "fmt-gpu",
+        "old_lines": 7,
+        "new_lines": 10,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent_compat.rs",
+        "line": 93,
+        "target": "fmt-gpu",
+        "old_lines": 7,
+        "new_lines": 10,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent_compat.rs",
+        "line": 104,
+        "target": "fmt-gpu",
+        "old_lines": 7,
+        "new_lines": 9,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent_compat.rs",
+        "line": 177,
+        "target": "fmt-gpu",
+        "old_lines": 7,
+        "new_lines": 9,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent_compat.rs",
+        "line": 200,
+        "target": "fmt-gpu",
+        "old_lines": 8,
+        "new_lines": 18,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/wave0_webgl2_spike.rs",
+        "line": 508,
+        "target": "fmt-gpu",
+        "old_lines": 8,
+        "new_lines": 7,
+        "token_equal_ignoring_optional_trailing_commas": true
+      },
+      {
+        "path": "crates/tria-wgpu/tests/wave0_webgl2_spike.rs",
+        "line": 517,
+        "target": "fmt-gpu",
+        "old_lines": 8,
+        "new_lines": 7,
+        "token_equal_ignoring_optional_trailing_commas": true
+      }
+    ],
+    "paths": [
+      {
+        "path": "crates/tria-render/src/raster.rs",
+        "mode": "100644",
+        "old_blob": "d9cf52df92d3213055c6778d0772bfaeaa94eb97",
+        "old_sha256": "813c11f8f9c6180d3aff4a2a2ff9c7a1145603673d57fef32bf05186370bbfe5",
+        "old_bytes": 156291,
+        "blob": "fa326a49918b7742746ebb0138eee4a10601ead4",
+        "sha256": "764b908248f493eda2e77ed5b98981456bb77361f6668d28848c744c7b1953b7",
+        "bytes": 156337,
+        "hunks": 1
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+        "mode": "100644",
+        "old_blob": "c668b053556bffda7c98d8e4752972379648a363",
+        "old_sha256": "e38db834366e6994fac7bec56854c2d3ef5ca0b41d1260ff8dfb2ecb9817eade",
+        "old_bytes": 22000,
+        "blob": "9a19abc89207c8f30ce8681b2cc22b220dcf4580",
+        "sha256": "7ab22a5e6b115f1dd6334c38f079b7ce580bd645f036655f2750953cc1cd3db7",
+        "bytes": 22479,
+        "hunks": 11
+      },
+      {
+        "path": "crates/tria-wgpu/tests/r38_static_small_tangent_compat.rs",
+        "mode": "100644",
+        "old_blob": "2ddf9d3fd297e8e2245a530e8279a046a1631103",
+        "old_sha256": "193503d58c5026693722b297b96764ef5e996b9e32dea46f3fed6ab48380e739",
+        "old_bytes": 8867,
+        "blob": "c509f6bc4e470083df2b72e8df43af3008977182",
+        "sha256": "56a66cacfbd2dacff2d7b765ff41fcbdc3b067064bf76b4e0461772a40d6761c",
+        "bytes": 9165,
+        "hunks": 5
+      },
+      {
+        "path": "crates/tria-wgpu/tests/wave0_webgl2_spike.rs",
+        "mode": "100644",
+        "old_blob": "b81be14da47da685da1954de21e65b6f2c1f32e1",
+        "old_sha256": "5ae980abc8776818d6c2f8a07b0e1c70e4787e5f8606deaa561b602142a5186e",
+        "old_bytes": 18762,
+        "blob": "d7d0232484783e4093e553ad8b736b2218ecd82c",
+        "sha256": "a113fbe95e91a19cf838bdde0b0bd21593716a1f7a62e3686347d552cc1094ec",
+        "bytes": 18742,
+        "hunks": 2
+      }
+    ],
+    "format_child_actual_runtime": 0
+  },
+  "audit_script_sha256": "7a60355c1fdd7e03565a1ef2b373ca212b0f21aa954191ff8876daa58a7ea296",
+  "scope": "Actual corrected native14 and strict Clippy2 passed; original whole job failed only formatter. Same-backend exact ordinary static tangent/cancellation/bound pose and prior controls, software Vulkan only; no final integrated format/runtime, physical GPU/browser, universal parity or performance claim."
+}
