@@ -28,7 +28,7 @@ def check_packed_types(stage, consumer):
     fixtures=("r43-primitive-placement.types.ts","r44-light-inspection.types.ts",
               "r45-node-inspection.types.ts","r46-texture-sampling.types.ts",
               "r47-material-attachment.types.ts","r49-structural-material-options.types.ts",
-              "r52-post-process-structural.types.ts")
+              "r52-post-process-structural.types.ts","r53-export-glb.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -405,6 +405,38 @@ def check_packed_post_process_structural(stage, consumer):
     return post_process_structural_witness(witness,lines)
 
 
+def check_packed_glb_export(stage, consumer):
+    witness, lines = check_packed_node_fixture(stage, consumer, "r53-export-glb.test.mjs", 6,
+                                               PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R53_GLB_EXPORT ")) for line in lines
+            if line.startswith("# R53_GLB_EXPORT ")]
+    assert len(rows) == 10
+    digest = lambda value: isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value)
+    stable = None
+    for offset, entry in ((0, "CPU"), (5, "GPU-capable CPU")):
+        control, preflight, exported, failure_preflight, failure = rows[offset:offset + 5]
+        rgba, scene = control["rgba"], control["scene"]
+        assert digest(rgba) and digest(scene)
+        assert control == {"entry":entry,"kind":"control","rgba":rgba,"scene":scene,
+                           "light":[3,1,0],"nodes":6}
+        for row, kind in ((preflight, "snapshotPreflight"), (failure_preflight, "failurePreflight")):
+            assert row == {"entry":entry,"kind":kind,"rgba":rgba,"scene":scene}
+        assert digest(exported["glb"]) and digest(exported["withoutCamera"])
+        assert exported["glb"] != exported["withoutCamera"]
+        assert type(exported["bytes"]) is int and exported["bytes"] > 20
+        assert exported == {"entry":entry,"kind":"snapshot","glb":exported["glb"],
+                            "bytes":exported["bytes"],"withoutCamera":exported["withoutCamera"],
+                            "rgba":rgba,"scene":scene,"camera":True,"returnedCopy":True}
+        assert failure == {"entry":entry,"kind":"failure","rgba":rgba,"spotRejected":True,
+                           "invalidOptions":True,"staleRawCalls":0,"getterReads":1}
+        same_snapshot = (rgba, scene, exported["glb"], exported["withoutCamera"], exported["bytes"])
+        if stable is None:
+            stable = same_snapshot
+        else:
+            assert stable == same_snapshot
+    return {**witness,"cases":rows,"staleRawCalls":0,"embeddedRoundtrip":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -465,6 +497,8 @@ def main():
         package_report["sharedAbortWitness"]=check_packed_shared_abort(stage,consumer)
         package_report["postProcessStructuralWitness"]=check_packed_post_process_structural(stage,consumer)
         package_report["postProcessStructuralWitness"]["types"]=packed_types["r52-post-process-structural.types.ts"]
+        package_report["glbExportWitness"]=check_packed_glb_export(stage,consumer)
+        package_report["glbExportWitness"]["types"]=packed_types["r53-export-glb.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

@@ -657,6 +657,19 @@ impl TriaEngine {
         Ok(())
     }
 
+    /// Supplies the current live skin bindings, not the scene's last rendered palettes.
+    pub(crate) fn export_model_skins<'a>(
+        &'a self,
+        mut export: tria::export::GlbExport<'a>,
+    ) -> tria::export::GlbExport<'a> {
+        for (_, model) in self.models.iter() {
+            for bound in &model.skins {
+                export = export.skin(bound.node, &bound.skin);
+            }
+        }
+        export
+    }
+
     /// Computes the joint matrices of all skins from the nodes as they are now.
     pub(crate) fn pose_models(&mut self) -> Result<()> {
         if self.models.iter().all(|(_, model)| model.skins.is_empty()) {

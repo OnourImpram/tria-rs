@@ -91,7 +91,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 |---|---|---|---|
 | Clips and blending | yes | yes | `Clip`, `Mixer`. Native rest-relative sparse additive TRS layers; no arbitrary reference-clip conversion |
 | Skins and morph targets on the GPU | yes | yes | `Motion::sample_gpu`, four joints for each vertex |
-| Inverse kinematics | addon | yes | `solve_two_bone_ik`, `solve_fabrik` |
+| Inverse kinematics | addon | yes | `solve_two_bone_ik`, `solve_fabrik`; scene application preserves signed local scales and reflected similarity parents in the supported hierarchical scope, not arbitrary nonuniform or sheared parent IK. |
 | Retargeting of skeletons, BVH files | addon | no | |
 | Rigid bodies | addons for Rapier, Ammo and Jolt | yes | `PhysicsWorld`: spheres, boxes, capsules, planes, static meshes, three kinds of joints. No vehicles, cloth or motors |
 | Particles | `Points`, compute shaders | yes | `ParticleSystem` with emitters and forces, on the CPU |
@@ -107,7 +107,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 | FBX, USD, COLLADA, 3MF, SVG, LDraw, VRML and others | addon | no | |
 | PNG, JPEG, WebP, TGA, HDR, EXR | yes, some as addon | yes | `decode_image`, `decode_hdr`, `decode_exr` |
 | AVIF | yes, by the browser | no | The web package reads it through the browser with `engine.textures.load`, but not inside a glTF file |
-| Export of GLB, OBJ, STL, PLY | addon | yes | `GlbExport`, `to_obj`, `to_stl`, `to_ply`. GLB writes supported stage features, not a general lossless source-container conversion. |
+| Export of GLB, OBJ, STL, PLY | addon | yes | Native `GlbExport`, `to_obj`, `to_stl`, `to_ply`. Native GLB can explicitly export symmetric orthographic cameras, including signed magnifications, and rejects off-center bounds instead of silently shifting the eye. Web `engine.exportGlb({ camera })` exports the visible authoring snapshot with supported geometry, material, skin/morph pose, punctual lights and optional perspective camera. Not a lossless source-container or animation-clip conversion. |
 | Export of USDZ, EXR, KTX2, Draco | addon | no | |
 
 ## Backends

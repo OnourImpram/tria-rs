@@ -11,7 +11,7 @@ function contrast(a,b){
  return (Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
 }
 async function rawRows(page){
- return page.locator('.sdk-task').evaluateAll(nodes=>nodes.map(n=>({id:n.dataset.sdkTask,visible:!n.hidden&&getComputedStyle(n).display!=='none',code:n.querySelector('pre code').textContent,source:n.querySelector('.sdk-task-links a').getAttribute('href'),download:[...n.querySelectorAll('a.sdk-task-download[download]')].map(a=>({href:a.getAttribute('href'),filename:a.getAttribute('download')}))})));
+ return page.locator('.sdk-task').evaluateAll(nodes=>nodes.map(n=>({id:n.dataset.sdkTask,visible:!n.hidden&&getComputedStyle(n).display!=='none',code:n.querySelector('pre code').textContent,source:n.querySelector('.sdk-task-links a').getAttribute('href'),download:[...n.querySelectorAll('a.sdk-task-download[download]')].map(a=>({href:a.getAttribute('href'),filename:a.getAttribute('download')})),fixtureDownload:[...n.querySelectorAll('a.sdk-task-fixture-download')].map(a=>({href:a.getAttribute('href'),filename:a.getAttribute('download')})),command:n.querySelector('.sdk-task-command code').textContent})));
 }
 async function inventory(page){
  const rows=await rawRows(page);
@@ -21,6 +21,9 @@ async function inventory(page){
   assert.equal(r.code,bytes.toString("utf8"),'displayed bytes differ from actual executed snippet');
   assert.equal(r.source,src+c.source);
   assert.deepEqual(r.download,[{href:'recipes/'+r.id+'.mjs',filename:r.id+'.mjs'}]);
+  const asset=r.id==='sample-a-model-clip';
+  assert.deepEqual(r.fixtureDownload,asset?[{href:'recipes/ribbon.glb',filename:'ribbon.glb'}]:[]);
+  assert.equal(r.command,'node '+r.id+'.mjs'+(asset?' ./ribbon.glb':''));
  }
  return rows;
 }
@@ -71,10 +74,40 @@ async function downloadRecipe(page,card,id,base){
    access:{minHeight:a.height,textContrast,borderContrast}};
 }
 
+// A separate original binary download, not another .mjs or SDK test count.
+async function downloadRibbonFixture(page,card,base){
+ const link=card.locator('.sdk-task-fixture-download'),filename='ribbon.glb',relativePath='recipes/'+filename;
+ assert.equal(await link.count(),1);assert(await link.isVisible());
+ assert.equal(await link.getAttribute('href'),relativePath);
+ assert.equal(await link.getAttribute('download'),filename);
+ assert.equal(await card.locator('.sdk-task-links a').last().getAttribute('href'),src+'crates/tria-assets/fixtures/ribbon.glb');
+ const a=await link.evaluate(n=>({height:n.getBoundingClientRect().height,
+   bg:getComputedStyle(document.body).backgroundColor,color:getComputedStyle(n).color,
+   border:getComputedStyle(n).borderTopColor}));
+ const c=s=>[...s.matchAll(/\d+/g)].slice(0,3).map(x=>+x[0]);
+ const textContrast=contrast(c(a.color),c(a.bg)),borderContrast=contrast(c(a.border),c(a.bg));
+ assert(a.height>=44&&textContrast>=4.5&&borderContrast>=3);
+ await link.focus();assert(await link.evaluate(n=>document.activeElement===n));
+ const [download]=await Promise.all([page.waitForEvent('download'),page.keyboard.press('Enter')]);
+ assert.equal(download.suggestedFilename(),filename);
+ assert.equal(download.url(),new URL(relativePath,base).href);
+ assert.equal(await download.failure(),null);
+ const raw=fs.readFileSync(await download.path());
+ const canonical=fs.readFileSync(path.join(root,'../../crates/tria-assets/fixtures',filename));
+ assert.equal(canonical.length,2664);
+ assert.equal(H(canonical),'c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0');
+ assert.deepEqual(raw,canonical,'downloaded bytes differ from the original recipe fixture');
+ await download.delete();
+ return {filename,relativePath,bytes:raw.length,sha256:H(raw),keyboard:true,
+   access:{minHeight:a.height,textContrast,borderContrast},command:'node sample-a-model-clip.mjs ./ribbon.glb'};
+}
+
 async function verifySdkTaskFinder({browser,base,origin,captureSignals,screenshot}) {
   const taskReport={scope:"Six static learning recipes, actual source/clipboard/discovery controls; not SDK unit-test totals",views:[]};
   const downloads={scope:"Actual user-triggered native same-site file downloads, not script execution",views:[]};
   taskReport.recipeDownloads=downloads;
+  const fixtureDownloads={scope:'Actual user-triggered original self-contained GLB fixture downloads, not SDK execution',views:[]};
+  taskReport.fixtureDownloads=fixtureDownloads;
   for(const [label,width,height] of [["desktop",1440,900],["mobile",390,844]]){
    const ctx=await browser.newContext({acceptDownloads:true,viewport:{width,height},reducedMotion:"reduce",...(label==="mobile"?{isMobile:true,hasTouch:true}:{})});
    await ctx.grantPermissions(["clipboard-read","clipboard-write"],{origin});
@@ -114,6 +147,9 @@ async function verifySdkTaskFinder({browser,base,origin,captureSignals,screensho
     copied.push({id,sha256:H(Buffer.from(actual)),bytes:Buffer.byteLength(actual)});
     assert(await card.locator(".sdk-task-copy").evaluate(x=>x.getBoundingClientRect().height>=44));
     downloaded.push(await downloadRecipe(page,card,id,base));
+    if(id==='sample-a-model-clip'){
+     fixtureDownloads.views.push({label,download:await downloadRibbonFixture(page,card,base),initialRecipeRequests:0});
+    }
     await validateWidth(page,width);
     if(id==="render-and-pick") await screenshot(page,label+"-sdk-tasks-opened");
     await card.locator("summary").click();
@@ -133,7 +169,11 @@ async function verifySdkTaskFinder({browser,base,origin,captureSignals,screensho
    await ctx.close();
   }
   const nojs=await browser.newContext({acceptDownloads:true,viewport:{width:390,height:844},javaScriptEnabled:false});
-  const page=await nojs.newPage();captureSignals(page,origin,"no-js-sdk-tasks");await page.goto(base);
+  const page=await nojs.newPage();captureSignals(page,origin,"no-js-sdk-tasks");
+  const noJsRequests=[],recipePrefix=new URL('recipes/',base).pathname;
+  page.on('request',r=>{if(new URL(r.url()).pathname.startsWith(recipePrefix))noJsRequests.push(r.url());});
+  await page.goto(base);
+  assert.equal(noJsRequests.length,0,'no-JavaScript recipe files must not fetch automatically');
   const rows=await inventory(page);assert(rows.every(r=>r.visible));assert(!await page.locator("#sdk-task-tools").isVisible());
   const card=page.locator('[data-sdk-task="render-and-pick"]');await card.locator("summary").focus();await page.keyboard.press("Space");
   assert(await card.locator("details").evaluate(n=>n.open));assert(await card.locator("pre").isVisible());assert(!await card.locator(".sdk-task-copy").isVisible());
@@ -147,6 +187,9 @@ async function verifySdkTaskFinder({browser,base,origin,captureSignals,screensho
    }
    assert(await details.evaluate(n=>n.open));
    noJsFiles.push(await downloadRecipe(page,node,id,base));
+   if(id==='sample-a-model-clip'){
+    fixtureDownloads.noJavaScript={native:true,download:await downloadRibbonFixture(page,node,base),initialRecipeRequests:0};
+   }
    await summary.focus();assert(await summary.evaluate(n=>document.activeElement===n));
    await page.keyboard.press('Space');assert(!await details.evaluate(n=>n.open));
   }
@@ -162,6 +205,8 @@ async function verifySdkTaskFinder({browser,base,origin,captureSignals,screensho
   taskReport.syntheticClipboardDenial={honest:true,exactReadonlyFieldSelection:true,bytes:Buffer.byteLength(manual.value)};
   downloads.clipboardDenied=await downloadRecipe(blocker,one,'render-and-pick',base);
   await fallback.close();
+  assert.deepEqual(fixtureDownloads.views.map(x=>x.label),['desktop','mobile']);
+  assert(fixtureDownloads.noJavaScript.native);
   return taskReport;
 }
 module.exports={verifySdkTaskFinder};

@@ -161,7 +161,7 @@ class PagesRecipeDownloadTests(unittest.TestCase):
         files = collect_pages_static(ROOT, set(dict(project())))
         recipe_paths = {RECIPE_DOWNLOAD_PREFIX + slug + ".mjs" for slug in RECIPE_IDS}
         self.assertEqual({name for name in files if name.startswith(RECIPE_DOWNLOAD_PREFIX)},
-                         recipe_paths)
+                         recipe_paths | {"recipes/ribbon.glb"})
         for slug in RECIPE_IDS:
             self.assertEqual(files[RECIPE_DOWNLOAD_PREFIX + slug + ".mjs"],
                              (ROOT / (RECIPE_SOURCE_PREFIX + slug + ".mjs")).read_bytes())
@@ -177,6 +177,141 @@ class PagesRecipeDownloadTests(unittest.TestCase):
             recipe = RECIPE_DOWNLOAD_PREFIX + RECIPE_IDS[0] + ".mjs"
             (output / recipe).write_bytes(files[recipe] + b" ")
             with self.assertRaisesRegex(ValueError, "static bytes changed: " + recipe):
+                verify_output(files, output, expected)
+
+
+class PagesRibbonFixtureTests(unittest.TestCase):
+    """The one asset-backed task must be runnable from two local downloads."""
+
+    def test_native_ribbon_fixture_link_and_relative_command(self):
+        from html.parser import HTMLParser
+        from pages_tasks import ROOT
+
+        page = (ROOT / "apps/site/index.html").read_text(encoding="utf8")
+
+        class RibbonLinks(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.card = None
+                self.rows = []
+
+            def handle_starttag(self, tag, attrs):
+                a = dict(attrs)
+                if tag == "article":
+                    self.card = a.get("data-sdk-task")
+                if tag == "a" and "sdk-task-fixture-download" in a.get("class", "").split():
+                    self.rows.append((self.card, a.get("href"), a.get("download")))
+
+            def handle_endtag(self, tag):
+                if tag == "article":
+                    self.card = None
+
+        def verify(html):
+            parser = RibbonLinks()
+            parser.feed(html)
+            parser.close()
+            self.assertEqual(parser.rows, [
+                ("sample-a-model-clip", "recipes/ribbon.glb", "ribbon.glb")
+            ], "R53_NATIVE_RIBBON_FIXTURE_REQUIRED: exactly one same-site fixture download")
+            self.assertEqual(html.count("<code>node sample-a-model-clip.mjs ./ribbon.glb</code>"), 1)
+
+        verify(page)
+        good = 'href="recipes/ribbon.glb" download="ribbon.glb"'
+        self.assertEqual(page.count(good), 1)
+        for bad in (
+            'href="recipes/other.glb" download="ribbon.glb"',
+            'href="recipes/ribbon.glb" download="renamed.glb"',
+            'href="recipes/ribbon.glb"',
+        ):
+            with self.subTest(bad=bad), self.assertRaises(AssertionError):
+                verify(page.replace(good, bad, 1))
+        with self.assertRaises(AssertionError):
+            verify(page.replace("node sample-a-model-clip.mjs ./ribbon.glb",
+                                "node sample-a-model-clip.mjs /path/to/ribbon.glb", 1))
+
+    def test_ribbon_fixture_emission_and_exact_admission(self):
+        import hashlib
+        import json
+        import struct
+        from build_pages import collect_pages_static
+        from package import project
+        from pages_tasks import ROOT, RECIPE_SOURCE_PREFIX, RECIPE_IDS
+
+        fixture = "crates/tria-assets/fixtures/ribbon.glb"
+        public = "recipes/ribbon.glb"
+        original = (ROOT / fixture).read_bytes()
+        self.assertEqual(len(original), 2664)
+        self.assertEqual(hashlib.sha256(original).hexdigest(),
+                         "c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0")
+        self.assertEqual(struct.unpack_from("<4sII", original), (b"glTF", 2, len(original)))
+        json_length, kind = struct.unpack_from("<I4s", original, 12)
+        self.assertEqual(kind, b"JSON")
+        model = json.loads(original[20:20 + json_length])
+        self.assertEqual([a["name"] for a in model["animations"]], ["Lift and billow"])
+        self.assertTrue(model["buffers"] and all("uri" not in b for b in model["buffers"]))
+        self.assertTrue(all("uri" not in i for i in model.get("images", [])))
+        names = {n for n, _ in project() if n.startswith("apps/site/")}
+        names.update(RECIPE_SOURCE_PREFIX + slug + ".mjs" for slug in RECIPE_IDS)
+        names.update({"scripts/pages-tasks/catalog.json", fixture})
+        with tempfile.TemporaryDirectory(prefix="tria-ribbon-fixture-") as tmp:
+            root = Path(tmp)
+            for name in names:
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes((ROOT / name).read_bytes())
+            files = collect_pages_static(root, names)
+            self.assertEqual(files.get(public), original,
+                             "R53_NATIVE_RIBBON_FIXTURE_REQUIRED: exact output-only fixture")
+            self.assertEqual(len(files), 24)
+            expected = validate_landing(files)
+            self.assertEqual(len(expected), 26)
+            self.assertEqual({p for p in files if p.startswith("recipes/")},
+                             {"recipes/" + slug + ".mjs" for slug in RECIPE_IDS} | {public})
+            path = root / fixture
+            with self.assertRaisesRegex(ValueError, "Missing tracked ribbon fixture"):
+                collect_pages_static(root, names - {fixture})
+            path.unlink()
+            with self.assertRaisesRegex(ValueError, "Missing or nonregular"):
+                collect_pages_static(root, names)
+            changed = bytearray(original)
+            changed[-1] ^= 1
+            path.write_bytes(changed)
+            with self.assertRaisesRegex(ValueError, "exact ribbon fixture"):
+                collect_pages_static(root, names)
+            path.unlink()
+            sentinel = root / "sentinel.glb"
+            sentinel.write_bytes(original)
+            path.symlink_to(sentinel)
+            with self.assertRaisesRegex(ValueError, "Symlinked"):
+                collect_pages_static(root, names)
+            self.assertEqual(sentinel.read_bytes(), original)
+            path.unlink()
+            path.mkdir()
+            with self.assertRaisesRegex(ValueError, "Missing or nonregular"):
+                collect_pages_static(root, names)
+            path.rmdir()
+            path.write_bytes(original)
+            # No unrelated fixture is automatically exposed by the collector.
+            other = path.with_name("unrelated.glb")
+            other.write_bytes(original)
+            other_name = other.relative_to(root).as_posix()
+            (root / "scripts/pages-tasks/catalog.json").write_bytes(
+                (ROOT / "scripts/pages-tasks/catalog.json").read_bytes().replace(
+                    fixture.encode(), other_name.encode()))
+            with self.assertRaisesRegex(ValueError, "Only the canonical ribbon fixture"):
+                collect_pages_static(root, names | {other_name})
+            (root / "scripts/pages-tasks/catalog.json").write_bytes(
+                (ROOT / "scripts/pages-tasks/catalog.json").read_bytes())
+            self.assertEqual(collect_pages_static(root, names | {other_name}), files)
+            output = root / "output"
+            output.mkdir()
+            copy_static(files, output)
+            studio = output / STUDIO_PAGE
+            studio.parent.mkdir()
+            studio.write_bytes(b"synthetic layout test only")
+            verify_output(files, output, expected)
+            (output / public).write_bytes(changed)
+            with self.assertRaisesRegex(ValueError, "static bytes changed: " + public):
                 verify_output(files, output, expected)
 
 

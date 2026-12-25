@@ -145,7 +145,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
-| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `exportSceneJson`, `importSceneJson`, `dispose` |
+| `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `exportSceneJson`, `exportGlb`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
 - Built-in shapes accept the same `NodeOptions` as `addMesh`, in addition to the
@@ -575,6 +575,33 @@ particle emitters and splat clouds in the previous scene are discarded too;
 the next `particles.stepBatch(dt)` or `splats.project()` cannot revive them.
 Add or load them again if the new scene needs them. A failed import leaves
 the current scene and runtime effects intact.
+
+### Export a GLB for another 3D tool
+
+Both Web SDK entries expose `engine.exportGlb()`. It returns an owned binary
+glTF 2.0 snapshot using the native Tria GLB writer. This is a useful
+interchange path for a scene authored or edited in Tria, rather than a
+lossless copy of an imported file or a running-session save.
+
+```ts
+const glb = engine.exportGlb();
+const file = new Blob([new Uint8Array(glb)], { type: "model/gltf-binary" });
+// Save or upload the file, or pass the bytes to another glTF loader.
+```
+
+Set `engine.exportGlb({camera: false})` to omit the engine's perspective
+camera. The snapshot includes the currently visible hierarchy, supported
+mesh and material streams, embedded RGBA textures (PNG), current morph
+weights, live skin bindings and resolved punctual lights. Taking it does
+not require rendering a frame or change the scene. Node-following light
+positions/directions are resolved at the current world pose; their live
+attachments are not preserved. Imported animation clips/playback, hidden
+nodes, runtime physics, particles, splats, debug geometry, rectangular
+lights, environment, shadows and post effects are not exported.
+Renderer-specific materials may become standard glTF materials; line and
+point sizes are not carried over. GPU-only compressed textures and
+unrepresentable glTF values cause an error. Keep source assets for a
+lossless editing workflow.
 
 ### Physical pixel dimensions
 
