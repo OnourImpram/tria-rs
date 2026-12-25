@@ -1,0 +1,82 @@
+name: R60 corrected oracle-only test-first evidence
+on:
+  push:
+    branches: ['work/r60-test-first-v2']
+permissions:
+  contents: read
+jobs:
+  native-geometry-render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact test-only source pin
+        run: |
+          mkdir -p dist/r60-native
+          bash scripts/verify-r60-test-tree.sh | tee dist/r60-native/source-pin.txt
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt
+          rustup default 1.101.0
+          rustc -Vv > dist/r60-native/rustc.txt
+      - name: Corrected equal-identity normal reference and old compile-red
+        run: bash scripts/run-r60-native-v2.sh "$PWD/dist/r60-native"
+      - name: Entire original evidence manifest
+        if: always()
+        run: |
+          mkdir -p dist/r60-native
+          (cd dist/r60-native && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r60-native/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r60-native-v2-baseline
+          path: dist/r60-native/
+          if-no-files-found: error
+  asset-baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact test-only source pin
+        run: |
+          mkdir -p dist/r60-assets
+          bash scripts/verify-r60-test-tree.sh | tee dist/r60-assets/source-pin.txt
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup default 1.101.0
+          rustc -Vv > dist/r60-assets/rustc.txt
+      - name: Corrected official CC0 old KHR RC and fallback oracle
+        run: bash scripts/run-r60-assets-v2.sh "$PWD/dist/r60-assets"
+      - name: Entire original evidence manifest
+        if: always()
+        run: |
+          mkdir -p dist/r60-assets
+          (cd dist/r60-assets && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r60-assets/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r60-assets-v2-baseline
+          path: dist/r60-assets/
+          if-no-files-found: error
