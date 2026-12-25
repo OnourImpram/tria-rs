@@ -1,0 +1,244 @@
+name: R54 renderer bundle and HDR browser evidence
+on:
+  push:
+    branches: [work/r54-browser-evidence]
+permissions:
+  contents: read
+jobs:
+  actual-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      BASELINE: 83070d474520b4217a9b7fae91789e6e888e57a5
+      BASELINE_TREE: 8b1fccc57e448a3f887a1e645157eed3edc8b51d
+      CANDIDATE: 998d64a752268496c54fa1ba952fe0beb95a8aee
+      CANDIDATE_TREE: 27d8cb7b629af936abe294aea44dabda7ce76c3d
+      BASELINE_ARCHIVE_SHA: 13186aa525988d845a9ad448eb2e731891a227f18b9b16e9b8d6523fd3ff3975
+      BASELINE_REPORT_SHA: 1978bebe2a727bd1f06e62c8716f0892a41b79c32e2a9f72bf408a7bdbe516d3
+      BASELINE_BINDING_SHA: 419ae697bfd9511d0e63a65862f844eb8e1f35e08ec2c5f1132eec36ec802e57
+      CANDIDATE_ARCHIVE_SHA: 691e76f2a53cc13ff9f1c8e1bd985f23db0de4aed3a9fc81869a397c6f893fd4
+      CANDIDATE_REPORT_SHA: 8ee54d18d1663b829145ae52b37cab626268f7fbee6feefe1d2f03427f8be49b
+      CANDIDATE_BINDING_SHA: 2e73eabe821eb5550b9fda0e46817005e1d63e2166ea0ee047dd12f8d0740dcb
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact two-source ancestry and additive helper
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/work/r54-browser-evidence
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$CANDIDATE"
+          test "$(git rev-parse "$BASELINE^{tree}")" = "$BASELINE_TREE"
+          test "$(git rev-parse "$CANDIDATE^{tree}")" = "$CANDIDATE_TREE"
+          git merge-base --is-ancestor "$BASELINE" "$CANDIDATE"
+          mkdir -p dist/r54-browser/bundles dist/r54-browser/hdr
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r54-browser-evidence.yml' > "$RUNNER_TEMP/allowed-helper-paths"
+          git diff --name-only "$CANDIDATE" HEAD | sort | cmp - "$RUNNER_TEMP/allowed-helper-paths"
+          printf '%s\n' "$BASELINE" "$BASELINE_TREE" "$CANDIDATE" "$CANDIDATE_TREE" "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > dist/r54-browser/lineage.txt
+          git diff "$CANDIDATE" HEAD -- .github/workflows/ci.yml > dist/r54-browser/ci-helper.diff
+          git worktree add --detach "$RUNNER_TEMP/r54-baseline" "$BASELINE"
+          git worktree add --detach "$RUNNER_TEMP/r54-candidate" "$CANDIDATE"
+          test "$(git -C "$RUNNER_TEMP/r54-baseline" rev-parse HEAD)" = "$BASELINE"
+          test "$(git -C "$RUNNER_TEMP/r54-candidate" rev-parse HEAD)" = "$CANDIDATE"
+          for arm in baseline candidate; do
+            test -z "$(git -C "$RUNNER_TEMP/r54-$arm" status --porcelain --untracked-files=all)"
+          done
+          sha256sum scripts/bind-r54-browser-static-bundles.py scripts/verify-r54-browser-static-bundles.cjs scripts/verify-r54-browser-static-bundles.py scripts/verify-web-hdr-environment.cjs > dist/r54-browser/fixtures.sha256
+          printf '%s  %s\n' 91cc524a8a2ece6095087e6ab4ba678e8c1fc4bb07553893cd09f06322f63160 scripts/bind-r54-browser-static-bundles.py 6c32f2c2a6b0c97cb6fcc9d3b85827c646f5f975a8f92584256de7f82cf4c192 scripts/verify-r54-browser-static-bundles.cjs 954dadab2e84d449546a01784e1fd2c45653735eba61e18b9f0d7deb605cdcfe scripts/verify-r54-browser-static-bundles.py 7b4b10b1670b7a434c4b542ff2830845a54e24ed71ffb3cb935e9672006e655b scripts/verify-web-hdr-environment.cjs | sha256sum -c -
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - name: Reproduce exact accepted R53 canonical package with its original toolchain
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.24.0
+          test "$(npm --version)" = 11.21.3
+          test "$(node -p 'process.versions.zlib')" = 1.4-02826db
+          out="$GITHUB_WORKSPACE/dist/r54-browser"
+          src="$RUNNER_TEMP/r54-baseline"
+          pkg="$RUNNER_TEMP/r54-package-baseline"
+          consumer="$RUNNER_TEMP/r54-consumer-baseline"
+          (cd "$src" && python3 scripts/web_sources.py && node packages/tria-web/check-wasm-binding.mjs && python3 scripts/npm_consumer.py --out "$pkg") 2>&1 | tee "$out/baseline-package.log"
+          archive="$pkg/tria-rs-web-1.0.0.tgz"
+          report="$pkg/web-package-report.json"
+          printf '%s  %s\n' "$BASELINE_ARCHIVE_SHA" "$archive" "$BASELINE_REPORT_SHA" "$report" "$BASELINE_BINDING_SHA" "$src/packages/tria-web/wasm/BUILD_BINDING.json" | sha256sum -c -
+          mkdir -p "$consumer"
+          printf '%s\n' '{"name":"r54-browser-evidence","private":true}' > "$consumer/package.json"
+          (cd "$consumer" && npm install --offline --ignore-scripts --no-audit --no-fund "$archive") 2>&1 | tee "$out/baseline-install.log"
+          python3 -B scripts/bind-r54-browser-static-bundles.py "$src" "$BASELINE" "$BASELINE_TREE" "$archive" "$report" "$consumer/node_modules/@tria-rs/web" baseline 220 70 "$out/baseline-reference.json" | tee "$out/baseline-bind.log"
+          cp "$report" "$out/baseline-package-report.json"
+          test -z "$(git -C "$src" status --porcelain --untracked-files=all)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+      - name: Exact compiler, stock Chromium and native software adapter
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.22.3
+          test "$(npm --version)" = 11.19.1
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth
+          mkdir -p "$RUNNER_TEMP/r54-browser-tools"
+          npm install --prefix "$RUNNER_TEMP/r54-browser-tools" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund playwright@1.62.1 typescript@6.0.2
+          "$RUNNER_TEMP/r54-browser-tools/node_modules/.bin/playwright" install --with-deps chromium
+          test "$(node -p "require('$RUNNER_TEMP/r54-browser-tools/node_modules/playwright/package.json').version")" = 1.62.1
+          test "$(node "$RUNNER_TEMP/r54-browser-tools/node_modules/typescript/bin/tsc" --version)" = 'Version 6.0.2'
+          node --check scripts/verify-r54-browser-static-bundles.cjs
+          node --check scripts/verify-web-hdr-environment.cjs
+          python3 -B scripts/verify-r54-browser-static-bundles.py --self-test | tee dist/r54-browser/bundle-pure.log
+          mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print)
+          test "${#icds[@]}" -eq 1
+          printf '%s\n' "${icds[0]}" > dist/r54-browser/vulkan-icd-path.txt
+          sha256sum "${icds[0]}" > dist/r54-browser/vulkan-icd.sha256
+          dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth > dist/r54-browser/host-packages.txt
+      - name: Reproduce exact final R54 canonical package (no WASM build)
+        run: |
+          set -euo pipefail
+          test "$(node --version)" = v24.22.3
+          test "$(npm --version)" = 11.19.1
+          test "$(node -p 'process.versions.zlib')" = 1.3.2.1-motley-285e94b
+          out="$GITHUB_WORKSPACE/dist/r54-browser"
+          src="$RUNNER_TEMP/r54-candidate"
+          pkg="$RUNNER_TEMP/r54-package-candidate"
+          consumer="$RUNNER_TEMP/r54-consumer-candidate"
+          (cd "$src" && python3 scripts/web_sources.py && node packages/tria-web/check-wasm-binding.mjs && python3 scripts/npm_consumer.py --out "$pkg") 2>&1 | tee "$out/candidate-package.log"
+          archive="$pkg/tria-rs-web-1.0.0.tgz"
+          report="$pkg/web-package-report.json"
+          printf '%s  %s\n' "$CANDIDATE_ARCHIVE_SHA" "$archive" "$CANDIDATE_REPORT_SHA" "$report" "$CANDIDATE_BINDING_SHA" "$src/packages/tria-web/wasm/BUILD_BINDING.json" | sha256sum -c -
+          mkdir -p "$consumer"
+          printf '%s\n' '{"name":"r54-browser-evidence","private":true}' > "$consumer/package.json"
+          (cd "$consumer" && npm install --offline --ignore-scripts --no-audit --no-fund "$archive") 2>&1 | tee "$out/candidate-install.log"
+          python3 -B scripts/bind-r54-browser-static-bundles.py "$src" "$CANDIDATE" "$CANDIDATE_TREE" "$archive" "$report" "$consumer/node_modules/@tria-rs/web" corrected 225 70 "$out/corrected-reference.json" | tee "$out/candidate-bind.log"
+          cp "$report" "$out/corrected-package-report.json"
+          test -z "$(git -C "$src" status --porcelain --untracked-files=all)"
+      - name: Four causal native bundle lanes and two HDR lanes
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/dist/r54-browser"
+          export NODE_PATH="$RUNNER_TEMP/r54-browser-tools/node_modules"
+          mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print)
+          test "${#icds[@]}" -eq 1
+          export TRIA_VULKAN_ICD="${icds[0]}" VK_ICD_FILENAMES="${icds[0]}" VK_DRIVER_FILES="${icds[0]}"
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/r54-browser-xdg"
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          unset CHROME_BIN TRIA_SDK_FEATURE_WEBGPU_PROFILE TRIA_CHROMIUM_PROFILE TRIA_EXPECT_BACKEND
+          : > "$out/lane-exits.txt"
+          all=0
+          for arm in baseline corrected; do
+            srcarm="$arm"
+            if test "$arm" = corrected; then srcarm=candidate; fi
+            installed="$RUNNER_TEMP/r54-consumer-$srcarm/node_modules/@tria-rs/web"
+            report="$RUNNER_TEMP/r54-package-$srcarm/web-package-report.json"
+            for backend in webgpu webgl2; do
+              rc=0
+              if test "$backend" = webgpu; then
+                timeout 300s env -u CHROME_BIN TRIA_SDK_FEATURE_BACKEND=webgpu TRIA_SDK_FEATURE_WEBGPU_PROFILE=software-vulkan-headful TRIA_EXPECT_BACKEND=WebGPU xvfb-run -a -s '-screen 0 1600x1000x24' node scripts/verify-r54-browser-static-bundles.cjs "$installed" "$report" "$out/$arm-reference.json" "$out/bundles/$arm-$backend" "$backend" "$arm" 2>&1 | tee "$out/bundle-$arm-$backend.log" || rc=$?
+              else
+                timeout 300s env -u CHROME_BIN -u TRIA_SDK_FEATURE_WEBGPU_PROFILE TRIA_SDK_FEATURE_BACKEND=webgl2 TRIA_EXPECT_BACKEND=WebGL2 node scripts/verify-r54-browser-static-bundles.cjs "$installed" "$report" "$out/$arm-reference.json" "$out/bundles/$arm-$backend" "$backend" "$arm" 2>&1 | tee "$out/bundle-$arm-$backend.log" || rc=$?
+              fi
+              printf 'bundle-%s-%s %d\n' "$arm" "$backend" "$rc" >> "$out/lane-exits.txt"
+              if test "$rc" -ne 0; then all=1; fi
+            done
+          done
+          export TRIA_PACKAGE_DIR="$RUNNER_TEMP/r54-consumer-candidate/node_modules/@tria-rs/web"
+          export TRIA_R54_HDR_PACKAGE_REPORT="$RUNNER_TEMP/r54-package-candidate/web-package-report.json"
+          export TRIA_R54_HDR_TARBALL="$RUNNER_TEMP/r54-package-candidate/tria-rs-web-1.0.0.tgz"
+          export TRIA_R54_HDR_REPORT_SHA256="$CANDIDATE_REPORT_SHA"
+          export TRIA_R54_HDR_ARCHIVE_SHA256="$CANDIDATE_ARCHIVE_SHA"
+          export TRIA_R54_HDR_BINDING_SHA256="$CANDIDATE_BINDING_SHA"
+          for backend in webgpu webgl2; do
+            export TRIA_R54_HDR_EVIDENCE_DIR="$out/hdr/$backend"
+            rc=0
+            if test "$backend" = webgpu; then
+              timeout 300s env -u CHROME_BIN TRIA_SDK_FEATURE_BACKEND=webgpu TRIA_SDK_FEATURE_WEBGPU_PROFILE=software-vulkan-headful TRIA_EXPECT_BACKEND=WebGPU xvfb-run -a -s '-screen 0 1600x1000x24' node scripts/verify-web-hdr-environment.cjs 2>&1 | tee "$out/hdr-$backend.log" || rc=$?
+            else
+              timeout 300s env -u CHROME_BIN -u TRIA_SDK_FEATURE_WEBGPU_PROFILE TRIA_SDK_FEATURE_BACKEND=webgl2 TRIA_EXPECT_BACKEND=WebGL2 node scripts/verify-web-hdr-environment.cjs 2>&1 | tee "$out/hdr-$backend.log" || rc=$?
+            fi
+            printf 'hdr-%s %d\n' "$backend" "$rc" >> "$out/lane-exits.txt"
+            if test "$rc" -ne 0; then all=1; fi
+          done
+          test "$all" -eq 0
+      - name: Independent full raw bundle verification and HDR inventory
+        if: always()
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/dist/r54-browser"
+          test -s "$out/lane-exits.txt"
+          test "$(wc -l < "$out/lane-exits.txt")" -eq 6
+          test "$(awk '$2==0{n++}END{print n+0}' "$out/lane-exits.txt")" -eq 6
+          python3 -B scripts/verify-r54-browser-static-bundles.py "$out/bundles" "$out/baseline-reference.json" "$out/corrected-reference.json" "$out/bundle-independent-receipt.json"
+          python3 - "$out" <<'PY'
+          import hashlib, importlib.util, json, os, sys
+          from pathlib import Path
+          root=Path(sys.argv[1]); spec=importlib.util.spec_from_file_location('bundle_guard','scripts/verify-r54-browser-static-bundles.py')
+          guard=importlib.util.module_from_spec(spec);spec.loader.exec_module(guard)
+          stages=['dark','studio','a-encoded','a-pixels','invalid-preserve-a','b-encoded','a-again','zero','clear','studio-again']
+          sha=lambda b:hashlib.sha256(b).hexdigest()
+          summaries={}
+          for backend in ('webgpu','webgl2'):
+              directory=root/'hdr'/backend
+              report=json.loads((directory/(backend+'-report.json')).read_bytes())
+              assert report['pass'] and report['packagePostExact'] and report['cpuExact'] and report['gpuExact']
+              assert report['packageMembers']==70 and report['sourceInputs']==225 and report['boundOutputs']==11
+              assert report['pins']==dict(archive=os.environ['CANDIDATE_ARCHIVE_SHA'],report=os.environ['CANDIDATE_REPORT_SHA'],binding=os.environ['CANDIDATE_BINDING_SHA'])
+              assert report['backend']==backend and report['profile']==('software-vulkan-headful' if backend=='webgpu' else 'default')
+              assert not report['diagnostics']['firstError'] and not report['diagnostics']['firstLoss']
+              assert [r['stage']for r in report['stages']]==stages
+              names={backend+'-report.json'}|{backend+'-'+stage+suffix for stage in stages for suffix in ('.png','-cpu.rgba','-gpu.rgba')}
+              assert {p.name for p in directory.iterdir()}==names
+              raws={'cpu':{},'gpu':{}}
+              coords=[(22,32),(43,32),(32,18),(32,32)]
+              for stage,row in zip(stages,report['stages']):
+                  stem=directory/(backend+'-'+stage)
+                  png=Path(str(stem)+'.png').read_bytes()
+                  assert row['after']==row['before']+2 and row['before']==row['applied']['frame_count']
+                  assert row['stats']['instances']==3 and row['stats']['triangles']==6 and row['stats']['drawCalls']>=1
+                  assert row['fence']['kind']==backend and row['backend']==backend
+                  for kind in ('cpu','gpu'):
+                      raw=Path(str(stem)+'-'+kind+'.rgba').read_bytes()
+                      assert len(raw)==65*65*4 and all(x==255 for x in raw[3::4])
+                      assert sha(raw)==row[kind]['rgbaSha256']
+                      pixels=[list(raw[4*(y*65+x):4*(y*65+x)+4])for x,y in coords]
+                      assert pixels==row[kind]['pixels'] and pixels[2:]==[[0,255,0,255],[0,0,0,255]]
+                      if kind=='gpu':assert guard.decode_png(png,(65,65))==(65,65,raw) and sha(png)==row[kind]['pngSha256']
+                      raws[kind][stage]=raw
+              for kind,raw in raws.items():
+                  for group in [('dark','zero','clear'),('a-encoded','a-pixels','invalid-preserve-a','a-again'),('studio','studio-again')]:
+                      assert len({raw[x]for x in group})==1
+                  assert len({raw[x]for x in ('dark','studio','a-encoded','b-encoded')})==4
+                  for coord in coords[:2]:
+                      x,y=coord;at=lambda name:list(raw[name][4*(y*65+x):4*(y*65+x)+4])
+                      assert at('dark')==[0,0,0,255]
+                      r,g,b,_=at('a-encoded');assert r>g>b
+                      r,g,b,_=at('b-encoded');assert g>b>r
+              summaries[backend]=dict(browser=report['browser'],nativeFence=backend,stages=10,png=10,rgba=20,independentFullRelations=True)
+          for arm,srcarm in [('baseline','baseline'),('corrected','candidate')]:
+              ref=json.loads((root/(arm+'-reference.json')).read_bytes())
+              actual=Path(os.environ['RUNNER_TEMP'])/('r54-consumer-'+srcarm)/'node_modules'/'@tria-rs'/'web'
+              files={}
+              for path in actual.rglob('*'):
+                  assert not path.is_symlink()
+                  if path.is_file():
+                      raw=path.read_bytes();files[path.relative_to(actual).as_posix()]=dict(bytes=len(raw),sha256=sha(raw))
+              assert files==ref['memberHashes']
+          (root/'hdr-independent-receipt.json').write_text(json.dumps(dict(verified=True,scope='Actual two software browser HDR lanes; independent same-backend complete RGBA relations, no cross-backend parity or performance claim',lanes=summaries,png=20,rgba=40),indent=2)+'\n')
+          PY
+      - name: Exact evidence inventory
+        if: always()
+        run: |
+          set -euo pipefail
+          if test -d dist/r54-browser; then
+            (cd dist/r54-browser && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r54-bundle-hdr-browser-evidence
+          path: dist/r54-browser/
+          if-no-files-found: error

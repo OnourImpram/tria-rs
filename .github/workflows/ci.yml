@@ -1,6 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore: [work/r54-browser-evidence]
   pull_request:
   workflow_dispatch:
 permissions:
