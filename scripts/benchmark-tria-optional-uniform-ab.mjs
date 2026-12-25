@@ -67,11 +67,29 @@ function snapshot(root,revision,stage){
   const sourceFiles=Object.fromEntries(git(root,'ls-files',pkg+'/src',pkg+'/tsconfig.json',pkg+'/package.json',pkg+'/wasm',pkg+'/examples').split('\n').map(path=>[path,{bytes:lstatSync(join(root,path)).size,sha256:sha(regular(join(root,path)))}]));
   execFileSync(process.execPath,[join(root,pkg,'check-wasm-binding.mjs')],{cwd:root,stdio:'inherit'});
   mkdirSync(join(stage,pkg,'wasm'),{recursive:true});mkdirSync(join(stage,pkg,'examples'));
-  writeFileSync(join(stage,pkg,'package.json'),'{"type":"module"}\n');
   const tsc=require.resolve('typescript/bin/tsc');
   if(require('typescript/package.json').version!=='6.0.2'||require('playwright/package.json').version!=='1.62.1')throw Error('A/B requires pinned TypeScript6.0.2 and Playwright1.62.1');
-  // Separate private dist roots; never reuse either checkout's pre-existing emit.
-  execFileSync(process.execPath,[tsc,'-p',join(root,pkg,'tsconfig.json'),'--outDir',join(stage,pkg,'dist')],{cwd:root,stdio:'inherit'});
+  // Compile only immutable tracked inputs in identical relative private
+  // package layouts. An outDir outside the source checkout would otherwise
+  // embed different checkout names in every .js.map despite identical SDK.
+  const compileInputs=Object.fromEntries(Object.entries(sourceFiles).filter(([path])=>
+    path===pkg+'/package.json'||path===pkg+'/tsconfig.json'||path.startsWith(pkg+'/src/')||
+    (path.startsWith(pkg+'/wasm/')&&path.endsWith('.d.ts'))));
+  const verifyCompileInputs=()=>{
+    for(const [path,expected] of Object.entries(compileInputs)){
+      const body=regular(join(stage,path));
+      if(body.length!==expected.bytes||sha(body)!==expected.sha256)throw Error('staged compiler input mismatch '+path);
+    }
+  };
+  for(const [path,expected] of Object.entries(compileInputs)){
+    const body=regular(join(root,path)),dst=join(stage,path);
+    if(body.length!==expected.bytes||sha(body)!==expected.sha256)throw Error('tracked compiler input changed '+path);
+    mkdirSync(dirname(dst),{recursive:true});
+    writeFileSync(dst,body,{flag:'wx'});
+  }
+  verifyCompileInputs();
+  execFileSync(process.execPath,[tsc,'-p',join(stage,pkg,'tsconfig.json')],{cwd:join(stage,pkg),stdio:'inherit'});
+  verifyCompileInputs();
   const bodies=new Map();
   for(const [dir,filter] of [['wasm',name=>/\.(?:js|wasm)$/.test(name)],['examples',name=>fixtureFiles.includes(name)]]){
     for(const name of readdirSync(join(root,pkg,dir)).sort().filter(filter))
@@ -89,7 +107,7 @@ function snapshot(root,revision,stage){
   assertCheckout(root,revision);
   return {root,stage,revision,sourceFiles,bodies,receipt:{revision,tree:git(root,'rev-parse','HEAD^{tree}'),
     binding:{sha256:sourceFiles[pkg+'/wasm/BUILD_BINDING.json'].sha256,inputCount:Object.keys(binding.inputs.files).length,outputCount:Object.keys(binding.outputs).length,outputs:binding.outputs},
-    sourceFiles,emitted:inventory(join(stage,pkg,'dist'),'dist/'),
+    sourceFiles,compileInputs,emitted:inventory(join(stage,pkg,'dist'),'dist/'),
     served:Object.fromEntries([...bodies.entries()].map(([key,body])=>[key,{bytes:body.length,sha256:sha(body)}]))}};
 }
 async function host(snapshot){
@@ -275,6 +293,10 @@ async function main(){
     for(const variant of variants){
       const snap=snapshots[variant];assertCheckout(snap.root,snap.revision);
       for(const [path,expected] of Object.entries(snap.sourceFiles))if(sha(regular(join(snap.root,path)))!==expected.sha256)throw Error('source bytes changed after A/B');
+      for(const [path,expected] of Object.entries(snap.receipt.compileInputs)){
+        const body=regular(join(snap.stage,path));
+        if(body.length!==expected.bytes||sha(body)!==expected.sha256)throw Error('staged compiler input changed after A/B');
+      }
       for(const [path,expected] of Object.entries(snap.receipt.emitted))if(sha(regular(join(snap.stage,pkg,path)))!==expected.sha256)throw Error('emitted bytes changed after A/B');
     }
     // Publish no raw steady timing if either requested workload failed.

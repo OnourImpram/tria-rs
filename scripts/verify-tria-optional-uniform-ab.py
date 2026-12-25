@@ -120,6 +120,11 @@ def source_verify(variant,roots,receipt,candidate):
     for path,row in receipt["sourceFiles"].items():
         f=root/path;assert f.is_file() and not f.is_symlink()
         body=f.read_bytes();assert row=={"bytes":len(body),"sha256":v.digest(body)}
+    # Independently require the exact tracked compiler input subset copied into
+    # identical relative private layouts; retain all 30 exact emitted files.
+    compile_inputs={p:x for p,x in receipt["sourceFiles"].items() if p in (pkg+"/package.json",pkg+"/tsconfig.json") or p.startswith(pkg+"/src/") or (p.startswith(pkg+"/wasm/") and p.endswith(".d.ts"))}
+    assert receipt["compileInputs"]==compile_inputs
+    assert len(compile_inputs)==16 and len(receipt["emitted"])==30
     binding_raw=(root/pkg/"wasm/BUILD_BINDING.json").read_bytes();binding=json.loads(binding_raw)
     assert binding["mode"]=="fresh_build"
     assert len(binding["inputs"]["files"])==(215 if variant=="baseline" else 216) and len(binding["outputs"])==11
