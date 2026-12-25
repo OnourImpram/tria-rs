@@ -1,48 +1,94 @@
-name: Deploy Tria Studio to GitHub Pages
+name: Build and deploy Tria.rs site and Studio
 
 on:
   push:
     branches: [main]
+  pull_request:
+    paths:
+      - 'apps/site/**'
+      - 'apps/studio/**'
+      - 'scripts/build_pages.py'
+      - 'scripts/test_build_pages.py'
+      - 'scripts/test_pages_browser.cjs'
+      - 'scripts/studio.py'
+      - 'scripts/package.py'
+      - 'scripts/artifact_inputs.py'
+      - 'scripts/verify_bundle.py'
+      - 'scripts/browser-evidence.cjs'
+      - 'scripts/studio-gpu-fence.cjs'
+      - 'docs/STUDIO-LICENSES.txt'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify static Pages assembly
+        run: python3 -B scripts/test_build_pages.py
       - name: Install wasm32 target and wasm-bindgen-cli
         run: |
           rustup target add wasm32-unknown-unknown
           cargo install wasm-bindgen-cli --version 0.2.105 --locked
-      - name: Build single-file Tria Studio HTML (<= 8 MiB budget gate)
+      - name: Build Tria landing and standalone Studio (existing 8 MiB gate)
+        run: python3 -B scripts/build_pages.py --output pages --report "$RUNNER_TEMP/studio-pages.build.json"
+      - name: Install existing pinned Playwright preview tooling
         run: |
-          mkdir -p pages
-          python3 scripts/studio.py --output pages/index.html --report "$RUNNER_TEMP/studio-pages.build.json"
-          touch pages/.nojekyll
-      - uses: actions/configure-pages@v5
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Actual built Pages desktop and mobile CPU browser checks
+        run: node scripts/test_pages_browser.cjs pages "$RUNNER_TEMP/pages-browser-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-pages-browser-evidence
+          path: |
+            ${{ runner.temp }}/pages-browser-evidence/
+            ${{ runner.temp }}/studio-pages.build.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'pull_request'
+        with:
+          name: tria-pages-preview
+          path: pages/
+          include-hidden-files: true
+          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: pages
 
   deploy:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-24.04
     needs: build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     steps:
+      - uses: actions/configure-pages@v5
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f3ef">
+<meta name="description" content="Tria.rs is an original Rust 3D engine for native applications, the web and GPU-free servers. Explore an interactive Studio, engine architecture and tested capabilities.">
+<meta property="og:title" content="Tria.rs — 3D, from first principles">
+<meta property="og:description" content="One Rust-native scene model. Native GPU, browser and headless CPU rendering.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://onourimpram.github.io/tria-rs/assets/hero.webp">
+<title>Tria.rs — 3D, from first principles</title>
+<link rel="icon" href="assets/tria-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="landing.css">
+<script src="landing.js" defer></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <a class="brand" href="./" aria-label="Tria.rs home"><img src="assets/tria-mark.svg" alt="" width="32" height="32"><span>tria<span class="brand-accent">.rs</span></span></a>
+  <nav class="main-nav" aria-label="Main navigation">
+    <a href="#showcase">Showcase</a><a href="#capabilities">Engine</a><a href="#architecture">Architecture</a><a href="#validation">Evidence</a><a href="#quickstart">Developers</a>
+  </nav>
+  <a class="button button-secondary nav-github" href="https://github.com/OnourImpram/tria-rs">GitHub <span aria-hidden="true">→</span></a>
+</header>
+<main id="main">
+  <section class="hero section" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Rust-native graphics engine <span class="eyebrow-sep">/</span> v1.0.0 · R42 source</p>
+      <h1 id="hero-title">3D, from<br>first principles<span class="accent">.</span></h1>
+      <p class="hero-description">One scene. Native GPU, browser, and headless CPU rendering. An original modular engine in Rust, built for developers who need control over the frame and evidence behind the pixels.</p>
+      <div class="hero-actions"><a class="button button-primary" href="studio/">Launch Studio <span aria-hidden="true">→</span></a><a class="button button-secondary" href="#quickstart">Create your first frame <span aria-hidden="true">↓</span></a></div>
+      <div class="hero-meta"><span>MIT / Apache-2.0</span><span>Rust 1.88+</span><span>WebAssembly · TypeScript</span></div>
+    </div>
+    <figure class="hero-visual">
+      <img src="assets/hero.webp" width="1440" height="1080" alt="The Orrery, a brass and teal procedural glTF scene rendered in Tria.rs" fetchpriority="high">
+      <figcaption><span><span class="status-dot" aria-hidden="true"></span> Captured in Tria.rs R42</span><span>THE ORRERY / PROCEDURAL GLTF</span></figcaption>
+    </figure>
+  </section>
+  <div class="platform-strip" aria-label="Supported rendering targets"><span>ONE FRAME, MULTIPLE TARGETS</span><ul><li><b>CPU</b> Headless / Node.js</li><li><b>Native</b> Vulkan / Metal / DX12</li><li><b>Web</b> WebGPU / WebGL2</li></ul></div>
+  <section class="section" id="showcase" aria-labelledby="showcase-title">
+    <div class="section-intro"><p class="eyebrow">01 / INTERACTIVE SHOWCASE</p><h2 id="showcase-title">See the engine<br>at work.</h2><p>Real scenes, not animated mockups. Explore the material pipeline, shadow cascades, Gaussian splats, physics, animation and more in the actual Rust/Wasm Studio.</p></div>
+    <div class="demo-shell" id="live-demo"><div class="demo-top"><div><span class="status-dot" aria-hidden="true"></span> <strong>Tria Studio</strong><small> / In-browser renderer</small></div><a href="studio/">Full workspace →</a></div><div class="demo-stage" id="demo-stage"><img src="assets/studio.webp" alt="Screenshot of the working Tria Studio interface with rendered scene and engine controls" loading="lazy" width="1440" height="900"><div class="demo-action"><button class="button button-primary" id="load-studio" type="button">Start live Studio <span aria-hidden="true">›</span></button><p>Loads the actual WebAssembly engine. Your browser chooses the available backend.</p></div></div><div class="demo-bottom"><span>Orbit · Pick · Inspect · Import · Export</span><span id="demo-status" role="status">Updated Studio · actual CPU capture · click to initialize</span></div></div>
+    <div class="gallery-heading"><h3>Explore the scenes</h3><span>R42 actual Studio captures · software WebGPU 4× MSAA · <a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/PAGES_ASSET_PROVENANCE.json">Image provenance</a></span></div>
+    <div class="gallery-grid" id="gallery-grid">
+      <article class="scene-card scene-card--wide"><a class="scene-image" href="studio/?scene=gltf-pbr-gallery" aria-label="Open The Orrery in Studio"><img src="assets/gltf-pbr-gallery.webp" alt="The Orrery rendered in Tria.rs" width="993" height="784" loading="lazy"></a><div class="scene-meta"><span class="scene-index">01 / glTF / PBR</span><h3>The Orrery</h3><p>Original procedural model, environment lighting and shadowed metal details.</p><a class="scene-link" href="studio/?scene=gltf-pbr-gallery">Explore live <span aria-hidden="true">→</span></a></div></article>
+<article class="scene-card"><a class="scene-image" href="studio/?scene=physical-pbr-matrix" aria-label="Open Physical PBR matrix in Studio"><img src="assets/physical-pbr-matrix.webp" alt="Physical PBR matrix rendered in Tria.rs" width="993" height="784" loading="lazy"></a><div class="scene-meta"><span class="scene-index">02 / Materials</span><h3>Physical PBR matrix</h3><p>Compare roughness, metallic response and material factors across 35 physical spheres.</p><a class="scene-link" href="studio/?scene=physical-pbr-matrix">Explore live <span aria-hidden="true">→</span></a></div></article>
+<article class="scene-card"><a class="scene-image" href="studio/?scene=csm-shadows" aria-label="Open Cascaded shadows in Studio"><img src="assets/csm-shadows.webp" alt="Cascaded shadows rendered in Tria.rs" width="993" height="784" loading="lazy"></a><div class="scene-meta"><span class="scene-index">03 / Lighting</span><h3>Cascaded shadows</h3><p>Inspect four cascades and shadow receivers as the view changes.</p><a class="scene-link" href="studio/?scene=csm-shadows">Explore live <span aria-hidden="true">→</span></a></div></article>
+<article class="scene-card"><a class="scene-image" href="studio/?scene=clustered-64-lights" aria-label="Open 64-light cluster in Studio"><img src="assets/clustered-64-lights.webp" alt="64-light cluster rendered in Tria.rs" width="993" height="784" loading="lazy"></a><div class="scene-meta"><span class="scene-index">04 / Lighting</span><h3>64-light cluster</h3><p>Explore 56 colored point lights and eight spot lights in a clustered lighting scene.</p><a class="scene-link" href="studio/?scene=clustered-64-lights">Explore live <span aria-hidden="true">→</span></a></div></article>
+<article class="scene-card"><a class="scene-image" href="studio/?scene=gpu-skin-morph-ik" aria-label="Open Skin, morph &amp; IK in Studio"><img src="assets/gpu-skin-morph-ik.webp" alt="Skin, morph &amp; IK rendered in Tria.rs" width="993" height="784" loading="lazy"></a><div class="scene-meta"><span class="scene-index">05 / Animation</span><h3>Skin, morph &amp; IK</h3><p>Inspect animated geometry, deformation and inverse-kinematic poses.</p><a class="scene-link" href="studio/?scene=gpu-skin-morph-ik">Explore live <span aria-hidden="true">→</span></a></div></article>
+<article class="scene-card"><a class="scene-image" href="studio/?scene=physics-sandbox" aria-label="Open Rigid-body sandbox in Studio"><img src="assets/physics-sandbox.webp" alt="Rigid-body sandbox rendered in Tria.rs" width="993" height="784" loading="lazy"></a><div class="scene-meta"><span class="scene-index">06 / Physics</span><h3>Rigid-body sandbox</h3><p>Drop spheres, boxes and capsules into a live 6-DOF simulation.</p><a class="scene-link" href="studio/?scene=physics-sandbox">Explore live <span aria-hidden="true">→</span></a></div></article>
+<article class="scene-card"><a class="scene-image" href="studio/?scene=gaussian-splatting" aria-label="Open 3D Gaussian splats in Studio"><img src="assets/gaussian-splatting.webp" alt="3D Gaussian splats rendered in Tria.rs" width="993" height="784" loading="lazy"></a><div class="scene-meta"><span class="scene-index">07 / Geometry</span><h3>3D Gaussian splats</h3><p>Explore 2,048 anisotropic Gaussian splats with EWA projection and depth-sorted composition, or load a supported PLY file.</p><a class="scene-link" href="studio/?scene=gaussian-splatting">Explore live <span aria-hidden="true">→</span></a></div></article>
+<article class="scene-card"><a class="scene-image" href="studio/?scene=live-shader-graph" aria-label="Open Live shader graph in Studio"><img src="assets/live-shader-graph.webp" alt="Live shader graph rendered in Tria.rs" width="993" height="784" loading="lazy"></a><div class="scene-meta"><span class="scene-index">08 / Shaders</span><h3>Live shader graph</h3><p>Edit material graph presets, adjust parameters and inspect emitted WGSL.</p><a class="scene-link" href="studio/?scene=live-shader-graph">Explore live <span aria-hidden="true">→</span></a></div></article>
+<article class="scene-card"><a class="scene-image" href="studio/?scene=deterministic-particles" aria-label="Open Deterministic particles in Studio"><img src="assets/deterministic-particles.webp" alt="Deterministic particles rendered in Tria.rs" width="993" height="784" loading="lazy"></a><div class="scene-meta"><span class="scene-index">09 / Animation</span><h3>Deterministic particles</h3><p>Change the particle preset and seed to explore the simulation.</p><a class="scene-link" href="studio/?scene=deterministic-particles">Explore live <span aria-hidden="true">→</span></a></div></article>
+<article class="scene-card scene-card--wide"><a class="scene-image" href="studio/?scene=terrain-lod-octree" aria-label="Open Terrain + LOD in Studio"><img src="assets/terrain-lod-octree.webp" alt="Terrain + LOD rendered in Tria.rs" width="993" height="784" loading="lazy"></a><div class="scene-meta"><span class="scene-index">10 / Geometry</span><h3>Terrain + LOD</h3><p>Inspect terrain, QEM simplification, spatial helpers and octree visibility.</p><a class="scene-link" href="studio/?scene=terrain-lod-octree">Explore live <span aria-hidden="true">→</span></a></div></article>
+    </div>
+  </section>
+  <section class="section architecture" id="architecture" aria-labelledby="architecture-title">
+  <div class="section-heading">
+    <p class="eyebrow">Under the hood</p>
+    <h2 id="architecture-title">One scene. Different ways to draw it.</h2>
+    <p>Tria.rs keeps scene ownership, simulation and rendering separate. The same extracted frame can be inspected and rendered without a GPU, or sent to a graphics device.</p>
+  </div>
+  <div class="flow" aria-label="Tria.rs scene-to-render architecture">
+    <div class="flow-step flow-stage">
+      <span class="flow-index">01 / Author &amp; simulate</span>
+      <h3>Stage</h3>
+      <p>Scene hierarchy, meshes, materials, lights and typed resources. Animation and physics update the scene before extraction.</p>
+    </div>
+    <span class="flow-arrow" aria-hidden="true">→</span>
+    <div class="flow-step flow-frame">
+      <span class="flow-index">02 / Extract</span>
+      <h3>Frame</h3>
+      <p>A self-contained snapshot of the camera, visible draws, lighting and shadow casters. Geometric picking and inspection share this scene representation.</p>
+    </div>
+    <span class="flow-arrow" aria-hidden="true">→</span>
+    <div class="flow-step flow-backends">
+      <span class="flow-index">03 / Render</span>
+      <h3>Choose a backend</h3>
+      <ul>
+        <li><strong>CPU.</strong> Software framebuffer, native or WebAssembly, including headless and Node.js use.</li>
+        <li><strong>Native GPU.</strong> A wgpu renderer for Vulkan, Metal and DirectX 12.</li>
+        <li><strong>Browser GPU.</strong> WebGPU, with a WebGL2 downlevel path.</li>
+      </ul>
+    </div>
+  </div>
+  <p class="section-note">The scene model is shared, but backend capabilities and floating-point results are not identical. The full GPU tier adds 4× MSAA, temporal smoothing, screen-space reflections and volumetric fog; WebGL2 has a single-sample downlevel path. <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/docs/ARCHITECTURE.md">Architecture notes</a> · <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/crates/tria-wgpu/README.md">Renderer tiers and limits</a></p>
+</section>
+
+<section class="section" id="capabilities" aria-labelledby="capabilities-title">
+  <div class="section-heading">
+    <p class="eyebrow">Engine capabilities</p>
+    <h2 id="capabilities-title">A modular engine, not a single renderer.</h2>
+    <p>Use the Rust facade, choose individual crates, or build with the TypeScript SDK. The API surface is explicit about platform differences and supported asset formats.</p>
+  </div>
+  <div class="feature-grid">
+    <article class="feature-block">
+      <p class="eyebrow">01 / Scene &amp; geometry</p>
+      <h3>Build and explore</h3>
+      <p>Scene hierarchies, transform propagation, perspective and orthographic cameras, procedural meshes, extrusion, convex hulls, simplification, LOD, BVH-accelerated queries and posed-triangle picking.</p>
+      <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/docs/SCENE_AND_ANIMATION.md">Scene and interaction reference</a>
+    </article>
+    <article class="feature-block">
+      <p class="eyebrow">02 / Rendering</p>
+      <h3>Materials, light and atmosphere</h3>
+      <p>Metallic-roughness PBR, five texture slots, additional material factors, cascaded shadows, clustered lighting, HDR environments, fog, bloom and tone mapping. Native GPU materials also support a bounded WGSL shader graph.</p>
+      <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/crates/tria-wgpu/README.md">Render pipeline reference</a>
+    </article>
+    <article class="feature-block">
+      <p class="eyebrow">03 / Animation</p>
+      <h3>Motion and deformation</h3>
+      <p>Clip sampling and mixing, skinning, morph targets, inverse kinematics and springs. CPU and GPU paths can use the same scene pose; geometric picking accounts for supported morph and skin deformation.</p>
+      <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/docs/SCENE_AND_ANIMATION.md">Animation and skinning reference</a>
+    </article>
+    <article class="feature-block">
+      <p class="eyebrow">04 / Physics &amp; simulation</p>
+      <h3>Built-in rigid-body dynamics</h3>
+      <p>Six-degree-of-freedom rigid bodies, spheres, oriented boxes, capsules, planes, fixed triangle meshes, sensors, ray queries and ball, hinge and distance joints. Fixed-step integration, sleeping and scripted kinematics are native capabilities.</p>
+      <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/crates/tria-physics/src/lib.rs">Native simulation API and limits</a>
+    </article>
+    <article class="feature-block">
+      <p class="eyebrow">05 / Asset interchange</p>
+      <h3>Bring your own geometry</h3>
+      <p>Bounded glTF/GLB and OBJ import, STL and PLY, conventional image formats, Gaussian splat PLY and native data-only SPZ v3 decoding. Native GLB, OBJ, STL and PLY export for supported scene features.</p>
+      <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/docs/ASSETS.md">Formats, extensions and limits</a>
+    </article>
+    <article class="feature-block">
+      <p class="eyebrow">06 / Developer workflows</p>
+      <h3>Native, Web and headless</h3>
+      <p>Rust libraries, a TypeScript/WebAssembly package, a single-file Studio build, CLI scene inspection and PNG/GLB export, and MCP tools for scene-aware agents. Native particles, text geometry and spatial audio mixing extend the engine.</p>
+      <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/packages/tria-web/README.md">Web SDK</a> · <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/README.md">Rust and CLI</a>
+    </article>
+  </div>
+  <details class="section-note">
+    <summary>Know the boundaries</summary>
+    <p>Most physics contacts and sensors are discrete. The translation sweep covers free dynamic spheres and exact zero-height capsules against fixed solid mesh fronts, exposed edges and corners; boxes and positive-height capsules use center paths. It is not general swept-volume or rotation-only collision detection. Deterministic physics replay refers to the same build, platform and ordered operations.</p>
+    <p>Native-only features include filtered physics rays, text geometry, spatial audio mixing and some interaction tools. The Web SDK exposes its own narrower API. WebXR, general scene refraction, full global illumination, arbitrary compute shaders and the full Three.js importer ecosystem are outside the current scope. <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/README.md">Full capability and boundary list</a>.</p>
+  </details>
+</section>
+
+<section class="section" id="validation" aria-labelledby="validation-title">
+  <div class="section-heading">
+    <p class="eyebrow">Engineering evidence / R42</p>
+    <h2 id="validation-title">Measure. Reproduce. Correct. Verify.</h2>
+    <p>Regression tests are paired with independently checked originals, unchanged positive controls and exact source lineage. These are results for the R42 candidate and its merged main CI, not promises about every scene or device.</p>
+  </div>
+  <div class="proof-grid">
+    <article class="proof-item">
+      <strong class="proof-value">7 / 7</strong>
+      <h3>Mandatory CI checks</h3>
+      <p>Native Linux, Windows and macOS; three platform graphics checks; Rust 1.88 Linux/WASM compatibility.</p>
+      <a href="https://github.com/OnourImpram/tria-rs/actions/runs/51742388346">Merged main CI run</a>
+    </article>
+    <article class="proof-item">
+      <strong class="proof-value">253</strong>
+      <h3>Physics tests per profile</h3>
+      <p>Debug and release each passed all executed tests (five opt-in ignored). The flat-contact correction cleared 12 demonstrated faults, preserved 84 controls and retained 1,294 earlier markers exactly.</p>
+      <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/docs/evidence/r42-obb-flat-octagon/corrected-native/README.md">Originals and independent replay</a>
+    </article>
+    <article class="proof-item">
+      <strong class="proof-value">64</strong>
+      <h3>Reflected tangent image witnesses</h3>
+      <p>16 CPU and 48 software-Vulkan cases matched their independent per-backend references. This is not physical-GPU-wide or CPU/GPU bitwise parity.</p>
+      <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/docs/evidence/r42-skin-tangent-native-corrected/README.md">Native rendering proof</a>
+    </article>
+    <article class="proof-item">
+      <strong class="proof-value">56,043</strong>
+      <h3>Validated Hi-Z texels</h3>
+      <p>All 32 measured depth mip buffers matched a conservative reduction oracle, with zero violations after correction.</p>
+      <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/docs/evidence/r42-hiz-normalized-conservative/corrected/README.md">GPU readback evidence</a>
+    </article>
+    <article class="proof-item">
+      <strong class="proof-value">364 / 98</strong>
+      <h3>Source SDK / installed package tests</h3>
+      <p>All passed, with two fresh WASM modules, a 209-input/11-output source binding, 19 staged crate inventories and 12 strict public compiler cases.</p>
+      <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/docs/evidence/r42-hosted-integrated-web/README.md">Fresh build receipts</a>
+    </article>
+    <article class="proof-item">
+      <strong class="proof-value">9 / 9</strong>
+      <h3>Dedicated cold offline gates</h3>
+      <p>After a separate online acquisition, the locked vendor workflow verified 277 dependencies and 15,679 checksum-listed payload files. This is reproducibility evidence, not a dependency security audit or OS network-isolation proof.</p>
+      <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/docs/evidence/r42-cold-vendor/README.md">Offline verification</a>
+    </article>
+  </div>
+  <div class="release-summary"><div><p class="eyebrow">Release scope</p><strong>19 crates · 374 Rust files · 157,881 lines</strong><p>Tracked R42 source inventory. Size is descriptive, not a quality metric.</p><a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/BUNDLE.json">R42 source inventory →</a></div><div><p class="eyebrow">Runtime controls</p><strong>28 native / 22 browser</strong><p>149 PNGs and 397 raw RGBA buffers were independently checked in the final browser run.</p><a href="https://github.com/OnourImpram/tria-rs/actions/runs/51737643925">Native run →</a> · <a href="https://github.com/OnourImpram/tria-rs/actions/runs/51738308018">Browser run →</a></div></div>
+  <p class="section-note">R42 also verifies four files from a pinned Niantic SPZ writer against the standalone native decoder. <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/docs/evidence/r42-pinned-niantic-writer/actual/README.md">Interoperation proof</a>. Read the <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/CHANGELOG.md">complete changelog</a> for tested scope, limits and prior results.</p>
+</section>
+
+  <section class="section quickstart" id="quickstart" aria-labelledby="quickstart-title">
+  <div class="section-heading">
+    <p class="eyebrow">Developer quickstart</p>
+    <h2 id="quickstart-title">Your first frame.</h2>
+    <p>Choose the environment you already work in. The same scene and frame architecture runs on the CPU, native GPUs and in the browser.</p>
+  </div>
+  <div class="code-tabs" role="tablist" aria-label="Quickstart environment">
+    <button type="button" id="quickstart-tab-rust" role="tab" aria-controls="quickstart-panel-rust" aria-selected="true" data-code="rust">Rust</button>
+    <button type="button" id="quickstart-tab-cli" role="tab" aria-controls="quickstart-panel-cli" aria-selected="false" data-code="cli">Headless CLI</button>
+    <button type="button" id="quickstart-tab-web" role="tab" aria-controls="quickstart-panel-web" aria-selected="false" data-code="web">TypeScript / Web</button>
+  </div>
+  <div class="code-panel" id="quickstart-panel-rust" role="tabpanel" aria-labelledby="quickstart-tab-rust" data-code-panel="rust">
+    <div class="code-intro">
+      <p class="eyebrow">Native · CPU · No GPU required</p>
+      <h3>Render a Rust scene to an image.</h3>
+      <p>Use the local crate from a clone of Tria.rs. Rust 1.88 is the declared minimum. The sample builds a sphere, extracts an immutable frame, renders a PPM and checks a real geometric ray hit.</p>
+    </div>
+    <p class="code-label">Cargo.toml — in a sibling Rust project</p>
+    <div class="code-copy"><button type="button" data-copy="quickstart-code-rust-install">Copy code</button></div><pre><code class="language-toml" id="quickstart-code-rust-install">[dependencies]
+tria = { path = "../tria-rs/crates/tria" }</code></pre>
+    <p class="code-label">src/main.rs</p>
+    <div class="code-copy"><button type="button" data-copy="quickstart-code-rust">Copy code</button></div><pre><code class="language-rust" id="quickstart-code-rust">use tria::prelude::*;
+
+fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+    let mut stage = Stage::default();
+    let id = stage.scene.add_root(Node::new("Copper"))?;
+    let shape = stage.meshes.insert(MeshData::uv_sphere(1.0, 48, 24)?);
+    let paint = stage.materials.insert(Material {
+        base_color: [0.8, 0.28, 0.08, 1.0],
+        metallic: 0.7,
+        roughness: 0.32,
+        ..Default::default()
+    });
+    stage.attach(id, shape, paint)?;
+    let eye = Vec3::Z * 4.0;
+    let camera = PerspectiveCamera::new(
+        eye, Vec3::ZERO, Vec3::Y, 1.0, 1.0, 0.1, 100.0,
+    )?;
+    let (view, projection) = (camera.view_matrix()?, camera.projection_matrix()?);
+    let frame = stage.extract_with_camera(view, projection, eye, true)?;
+    let mut image = SoftwareFramebuffer::new(512, 512).ok_or("bad dimensions")?;
+    image.render(&amp;frame)?;
+    image.write_ppm("copper.ppm")?;
+    let hit = frame.picker()?.pick(camera.ray_from_ndc(0.0, 0.0)?);
+    assert_eq!(hit.map(|h| h.node), Some(id));
+    Ok(())
+}</code></pre>
+    <p class="code-note">Run <code>cargo run</code> from your project. Output: <code>copper.ppm</code>. The frame can also be passed to the native GPU renderer.</p>
+    <p class="quickstart-links"><a href="https://github.com/OnourImpram/tria-rs#use-it-from-rust">Rust guide →</a> · <a href="https://github.com/OnourImpram/tria-rs/blob/main/crates/tria-wgpu/README.md">Native GPU guide →</a></p>
+  </div>
+  <div class="code-panel" id="quickstart-panel-cli" role="tabpanel" aria-labelledby="quickstart-tab-cli" data-code-panel="cli">
+    <div class="code-intro">
+      <p class="eyebrow">Headless · Scene JSON · PNG</p>
+      <h3>Let a server render the scene.</h3>
+      <p>Create a native scene document, validate it and render a PNG from a terminal. No browser, window or physical GPU is needed.</p>
+    </div>
+    <p class="code-label">Shell — from a source checkout</p>
+    <div class="code-copy"><button type="button" data-copy="quickstart-code-cli">Copy code</button></div><pre><code class="language-bash" id="quickstart-code-cli">git clone https://github.com/OnourImpram/tria-rs.git
+cd tria-rs
+
+cargo run -p tria -- new &gt; scene.json
+cargo run -p tria -- check scene.json
+cargo run -p tria -- render scene.json scene.png --size 1280x720</code></pre>
+    <p class="code-note">Output: <code>scene.json</code> and <code>scene.png</code>. For agents, <code>cargo run -p tria -- mcp</code> exposes scene schema, validation, rendering and export tools through MCP.</p>
+    <p class="quickstart-links"><a href="https://github.com/OnourImpram/tria-rs#run-it">CLI guide →</a> · <a href="https://github.com/OnourImpram/tria-rs/blob/main/AGENTS.md">Agent integration →</a></p>
+  </div>
+  <div class="code-panel" id="quickstart-panel-web" role="tabpanel" aria-labelledby="quickstart-tab-web" data-code-panel="web">
+    <div class="code-intro">
+      <p class="eyebrow">TypeScript · WebAssembly · CPU / GPU</p>
+      <h3>Start with a verified local package.</h3>
+      <p>Install an available Tria Web tarball in a new Node project. The package is ESM; this example uses the CPU-only entry point and runs without a browser or GPU. Registry publication is not implied.</p>
+    </div>
+    <p class="code-label">Shell — install the local tarball and run the included example</p>
+    <div class="code-copy"><button type="button" data-copy="quickstart-code-web">Copy code</button></div><pre><code class="language-bash" id="quickstart-code-web">mkdir tria-first &amp;&amp; cd tria-first
+npm init -y
+npm install --offline --ignore-scripts /path/to/tria-rs-web-1.0.0.tgz
+node node_modules/@tria-rs/web/examples/first.mjs tria-first-output</code></pre>
+    <p class="code-note">Open <code>tria-first-output/first.png</code>. The companion <code>witness.json</code> records actual CPU pixels, the center ray hit and image hashes.</p>
+    <details>
+      <summary>Build a local tarball from source</summary>
+      <p>The checkout contains bound WASM modules. Verify them, install locked TypeScript build tooling and pack locally. The initial build-tool download may require network access.</p>
+      <div class="code-copy"><button type="button" data-copy="quickstart-code-web-build">Copy code</button></div><pre><code class="language-bash" id="quickstart-code-web-build">git clone https://github.com/OnourImpram/tria-rs.git
+cd tria-rs
+python3 scripts/web_sources.py
+cd packages/tria-web
+npm ci
+npm pack</code></pre>
+      <p>Use the generated <code>tria-rs-web-1.0.0.tgz</code> above. If the Rust build inputs have changed, rebuild the WASM binding with <code>python3 scripts/web_sources.py --build</code> from the repository root; see the build guide for toolchain requirements.</p>
+    </details>
+    <details>
+      <summary>Run on a browser canvas</summary>
+      <p>In a bundled browser app, use the GPU-capable module for the engine and renderer together. It selects WebGPU or WebGL2, and also supports CPU drawing and glTF models. The following uses a canvas that is not already owned by another renderer.</p>
+      <div class="code-copy"><button type="button" data-copy="quickstart-code-web-gpu">Copy code</button></div><pre><code class="language-ts" id="quickstart-code-web-gpu">import { GpuRenderer, initTria, TriaEngine } from "@tria-rs/web/gpu";
+
+await initTria();
+const canvas = document.querySelector("canvas")!;
+const engine = new TriaEngine(canvas.width, canvas.height);
+engine.camera.lookAt({ eye: [3, 2, 5], target: [0, 0, 0] });
+engine.lights.setSun([0.5, 0.8, 0.4], [3, 3, 3]);
+
+const paint = engine.materials.create({
+  baseColor: [0.9, 0.4, 0.2, 1],
+  metallic: 0.75,
+  roughness: 0.3,
+});
+engine.scene.addPrimitive("Copper", "sphere", paint);
+let renderer: GpuRenderer | undefined;
+try {
+  renderer = await GpuRenderer.create(canvas);
+  renderer.render(engine);
+  console.log(renderer.backend);
+} catch (error) {
+  renderer?.free();
+  engine.dispose();
+  throw error;
+}
+// Release both owners when this view is no longer needed.
+const dispose = () =&gt; {
+  renderer?.free();
+  engine.dispose();
+};
+window.addEventListener("pagehide", dispose, { once: true });</code></pre>
+      <p class="code-note">This is a single-draw excerpt; use the complete browser example for resize, animation, backend-loss handling and longer-lived renderer ownership. A submitted frame is not a GPU readback benchmark.</p>
+    </details>
+    <p class="quickstart-links"><a href="https://github.com/OnourImpram/tria-rs/tree/main/packages/tria-web">Web SDK documentation →</a> · <a href="https://github.com/OnourImpram/tria-rs/blob/main/packages/tria-web/examples/first.mjs">First render source →</a> · <a href="https://github.com/OnourImpram/tria-rs/blob/main/packages/tria-web/examples/gpu.html">Complete browser example →</a></p>
+    <p class="code-note">Verified integrated package: <strong>364 SDK tests, 98 installed tests, 12 strict TypeScript cases</strong>, and all 65 npm members checked. <a href="https://github.com/OnourImpram/tria-rs/tree/main/docs/evidence/r42-hosted-integrated-web">Reproducible evidence →</a></p>
+  </div>
+</section>
+
+  <section class="section closing" aria-labelledby="closing-title"><div><p class="eyebrow">OPEN SOURCE / INDEPENDENT ENGINE</p><h2 id="closing-title">Make the next frame.</h2><p>Read the source, reproduce a render, open an issue, or build something of your own. Tria.rs is developed in the open.</p></div><div class="hero-actions"><a class="button button-primary" href="studio/">Launch Studio →</a><a class="button button-secondary" href="https://github.com/OnourImpram/tria-rs">Explore the repository →</a></div></section>
+</main>
+<footer class="site-footer"><div><a class="brand" href="./"><img src="assets/tria-mark.svg" width="30" height="30" alt=""><span>tria<span class="brand-accent">.rs</span></span></a><p>Original 3D engine in Rust · Onour Impram</p></div><nav aria-label="Project resources"><a href="https://github.com/OnourImpram/tria-rs/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/OnourImpram/tria-rs/blob/main/CONTRIBUTING.md">Contributing</a><a href="https://github.com/OnourImpram/tria-rs/issues">Issues</a><a href="https://github.com/OnourImpram/tria-rs/blob/main/SECURITY.md">Security</a><a href="https://github.com/OnourImpram/tria-rs/blob/main/LICENSE-MIT">License</a></nav><p class="footer-note">© Tria.rs contributors · MIT OR Apache-2.0</p></footer>
+</body>
+</html>

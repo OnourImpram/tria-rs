@@ -1,0 +1,141 @@
+"""Pure local Pages assembly and destination controls (no compiler or network)."""
+from pathlib import Path
+import base64
+import tempfile
+import unittest
+
+from build_pages import (
+    LANDING, SITE_PREFIX, STUDIO_PAGE, check_destinations, collect_site,
+    copy_static, validate_landing, verify_output,
+)
+
+# One independently decodable public-format 1×1 test image, not a product render.
+PIXEL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jL8sAAAAASUVORK5CYII=")
+HTML = b"""<!doctype html><html lang="en"><head><link rel="stylesheet" href="./landing.css">
+<script src="landing.js" defer></script></head><body id="top"><a href="#top">Top</a>
+<a href="./studio/">Studio</a><a href="studio/#cpu">CPU</a>
+<a href="https://github.com/OnourImpram/tria-rs">GitHub</a>
+<img src="assets/one.png" alt="synthetic test pixel"></body></html>"""
+
+
+class PagesAssemblyTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="tria-pages-test-")
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve()
+        self.site = self.root / "apps/site"
+        (self.site / "assets").mkdir(parents=True)
+        self.inputs = {
+            "index.html": HTML,
+            "landing.css": b"body{background-image:url('./assets/one.png')}",
+            "landing.js": b"console.log('fixture');",
+            "assets/one.png": PIXEL,
+        }
+        for name, data in self.inputs.items():
+            (self.site / name).write_bytes(data)
+        self.names = {SITE_PREFIX + name for name in self.inputs}
+
+    def test_exact_static_and_studio_layout(self):
+        got = collect_site(self.root, self.names)
+        self.assertEqual(got, self.inputs)
+        expected = validate_landing(got)
+        self.assertEqual(expected, set(self.inputs) | {STUDIO_PAGE, ".nojekyll"})
+        output = self.root / "pages"
+        output.mkdir()
+        copy_static(got, output)
+        # Assembly-only fixture, explicitly not a real Studio or build binding.
+        studio = output / STUDIO_PAGE
+        studio.parent.mkdir()
+        studio.write_bytes(b"synthetic layout test only")
+        verify_output(got, output, expected)
+        self.assertEqual((output / ".nojekyll").read_bytes(), b"")
+        self.assertEqual((output / "assets/one.png").read_bytes(), PIXEL)
+
+    def test_missing_tracked_landing(self):
+        with self.assertRaisesRegex(ValueError, "Missing tracked landing"):
+            collect_site(self.root, self.names - {SITE_PREFIX + "landing.js"})
+
+    def test_untracked_image_is_not_silently_copied(self):
+        (self.site / "assets/extra.png").write_bytes(PIXEL)
+        with self.assertRaisesRegex(ValueError, "inventory differs"):
+            collect_site(self.root, self.names)
+
+    def test_symlink_file_is_denied(self):
+        path = self.site / "assets/one.png"
+        path.unlink()
+        outside = self.root / "outside.png"
+        outside.write_bytes(PIXEL)
+        path.symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, "Symlinked"):
+            collect_site(self.root, self.names)
+        self.assertEqual(outside.read_bytes(), PIXEL)
+
+    def test_nonimage_and_unknown_extension(self):
+        (self.site / "assets/one.png").write_bytes(b"not an image")
+        with self.assertRaisesRegex(ValueError, "invalid Pages image"):
+            collect_site(self.root, self.names)
+        (self.site / "assets/one.png").unlink()
+        (self.site / "assets/one.txt").write_bytes(b"foreign")
+        with self.assertRaisesRegex(ValueError, "only the three landing files"):
+            collect_site(self.root, (self.names - {SITE_PREFIX + "assets/one.png"})
+                         | {SITE_PREFIX + "assets/one.txt"})
+
+    def test_broken_links_and_nonlocal_resources(self):
+        for old, new, message in (
+            (b"assets/one.png", b"assets/missing.png", "Missing local Pages target"),
+            (b"./studio/", b"/studio/", "Root-relative Pages URL"),
+            (b"./studio/", b"../studio/", "Unsafe path"),
+            (b"#top", b"#missing", "Missing landing anchor"),
+            (b"landing.js", b"https://example.test/remote.js", "Nonlocal Pages resource"),
+        ):
+            with self.subTest(new=new):
+                changed = {**self.inputs, "index.html": HTML.replace(old, new, 1)}
+                with self.assertRaisesRegex(ValueError, message):
+                    validate_landing(changed)
+        changed = {**self.inputs, "landing.css": b"body{background:url(assets/missing.png)}"}
+        with self.assertRaisesRegex(ValueError, "Missing local Pages CSS resource"):
+            validate_landing(changed)
+
+    def test_output_inventory_and_bytes_checked(self):
+        output = self.root / "pages"
+        output.mkdir()
+        copy_static(self.inputs, output)
+        expected = validate_landing(self.inputs)
+        studio = output / STUDIO_PAGE
+        studio.parent.mkdir()
+        studio.write_bytes(b"synthetic layout only")
+        (output / "extra.txt").write_text("unexpected")
+        with self.assertRaisesRegex(ValueError, "inventory mismatch"):
+            verify_output(self.inputs, output, expected)
+        (output / "extra.txt").unlink()
+        (output / "landing.css").write_text("changed")
+        with self.assertRaisesRegex(ValueError, "static bytes changed"):
+            verify_output(self.inputs, output, expected)
+
+    def test_destinations_nonexistent_and_separate(self):
+        output = self.root / "pages"
+        report = self.root / "studio-report.json"
+        self.assertEqual(check_destinations(output, report, set()), (output, report))
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            check_destinations(output, output / "report.json", set())
+        report.write_bytes(b"sentinel")
+        with self.assertRaisesRegex(ValueError, "new file"):
+            check_destinations(output, report, set())
+        self.assertEqual(report.read_bytes(), b"sentinel")
+        report.unlink()
+        output.mkdir()
+        with self.assertRaisesRegex(ValueError, "new directory"):
+            check_destinations(output, report, set())
+
+    def test_destination_symlink_keeps_sentinel(self):
+        other = self.root / "sentinel"
+        other.write_bytes(b"unchanged")
+        report = self.root / "linked-report"
+        report.symlink_to(other)
+        with self.assertRaisesRegex(ValueError, "Symlinked"):
+            check_destinations(self.root / "pages", report, set())
+        self.assertEqual(other.read_bytes(), b"unchanged")
+
+
+if __name__ == "__main__":
+    unittest.main()

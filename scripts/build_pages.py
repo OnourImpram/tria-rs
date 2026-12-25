@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Assemble the tracked Tria landing page and freshly built standalone Studio.
+
+No frontend dependencies, remote assets, or changes to the Studio builder.
+The generated output is a new directory, not a source-controlled site tree.
+"""
+from html.parser import HTMLParser
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from urllib.parse import unquote, urlsplit
+
+from artifact_inputs import verify_binding
+from package import ROOT, STUDIO, project, validate_studio
+from verify_bundle import safe, validate_inventory
+
+SITE_PREFIX = "apps/site/"
+LANDING = {"index.html", "landing.css", "landing.js"}
+IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".avif", ".svg"}
+STUDIO_PAGE = "studio/index.html"
+
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def lexical(path):
+    """Do not silently resolve a symlink in any source or output ancestor."""
+    path = Path(os.path.abspath(path))
+    if path.resolve() != path:
+        raise ValueError("Symlinked Pages path: " + str(path))
+    return path
+
+
+def regular(path):
+    path = lexical(path)
+    if not path.is_file() or path.is_symlink():
+        raise ValueError("Missing or nonregular Pages file: " + str(path))
+    return path
+
+
+def check_image(name, data):
+    """Reject accidentally staged non-images; decoding/provenance is external QA."""
+    ext = Path(name).suffix.lower()
+    if ext == ".png":
+        valid = (len(data) >= 33 and data.startswith(b"\x89PNG\r\n\x1a\n")
+                 and data[12:16] == b"IHDR")
+    elif ext in {".jpg", ".jpeg"}:
+        valid = len(data) > 4 and data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9")
+    elif ext == ".webp":
+        valid = len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    elif ext == ".avif":
+        valid = len(data) >= 16 and data[4:8] == b"ftyp" and (
+            b"avif" in data[8:64] or b"avis" in data[8:64]
+        )
+    elif ext == ".svg":
+        # SVG is allowed for authored logos/icons, not arbitrary HTML files.
+        import xml.etree.ElementTree as ET
+        try:
+            node = ET.fromstring(data)
+            valid = node.tag in {"svg", "{http://www.w3.org/2000/svg}svg"}
+        except ET.ParseError:
+            valid = False
+    else:
+        valid = False
+    if not valid:
+        raise ValueError("Unsupported or invalid Pages image: " + name)
+
+
+def collect_site(root, source_names):
+    """Require exact tracked files, including all contents of assets/."""
+    root = lexical(root)
+    source = lexical(root / "apps/site")
+    if not source.is_dir() or source.is_symlink():
+        raise ValueError("Missing regular Pages source directory: apps/site")
+    names = {n.removeprefix(SITE_PREFIX) for n in source_names
+             if n.startswith(SITE_PREFIX)}
+    validate_inventory(names)
+    if not LANDING <= names:
+        raise ValueError("Missing tracked landing files: " + ", ".join(sorted(LANDING - names)))
+    assets = names - LANDING
+    if not assets or any(not n.startswith("assets/") or Path(n).suffix.lower() not in IMAGE_EXTENSIONS
+                         for n in assets):
+        raise ValueError("Pages source must include images and only the three landing files plus assets/")
+    actual = set()
+    for path in source.rglob("*"):
+        path = lexical(path)
+        if path.is_dir():
+            continue
+        regular(path)
+        actual.add(path.relative_to(source).as_posix())
+    if actual != names:
+        raise ValueError("Pages source inventory differs from tracked files: " +
+                         ", ".join(sorted(actual ^ names)))
+    result = {}
+    for name in sorted(names):
+        data = regular(source / safe(name)).read_bytes()
+        if not data:
+            raise ValueError("Empty Pages source file: " + name)
+        if name in LANDING:
+            data.decode("utf8")
+        else:
+            check_image(name, data)
+        result[name] = data
+    return result
+
+
+class LandingHTML(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.ids = set()
+        self.references = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "base":
+            raise ValueError("Pages landing must use project-relative paths, not a base tag")
+        if attrs.get("id"):
+            if attrs["id"] in self.ids:
+                raise ValueError("Duplicate landing id: " + attrs["id"])
+            self.ids.add(attrs["id"])
+        for attr in ("href", "src", "poster"):
+            if attrs.get(attr):
+                self.references.append((tag, attr, attrs[attr]))
+        if attrs.get("srcset"):
+            for item in attrs["srcset"].split(","):
+                candidate = item.strip().split()
+                if not candidate:
+                    raise ValueError("Empty Pages srcset candidate")
+                self.references.append((tag, "src", candidate[0]))
+
+
+def local_target(value, *, external_link=False, inline_data=False):
+    """Return the safe project-relative target, or None for allowed non-file URLs."""
+    value = value.strip()
+    if not value:
+        raise ValueError("Empty Pages URL")
+    parsed = urlsplit(value)
+    scheme = parsed.scheme.lower()
+    if scheme or parsed.netloc:
+        if external_link and scheme in {"https", "mailto", "tel"}:
+            return None, parsed.fragment
+        if inline_data and scheme == "data" and value.lower().startswith("data:image/"):
+            return None, parsed.fragment
+        raise ValueError("Nonlocal Pages resource URL: " + value)
+    path = unquote(parsed.path)
+    if path.startswith("/"):
+        raise ValueError("Root-relative Pages URL breaks repository subpath: " + value)
+    if path.startswith("./"):
+        path = path[2:]
+    if not path:
+        target = "index.html"
+    elif path.endswith("/"):
+        target = safe(path[:-1]) + "/index.html"
+    elif path == "studio":
+        target = STUDIO_PAGE  # GitHub Pages redirects the folder to studio/.
+    else:
+        target = safe(path)
+    return target, unquote(parsed.fragment)
+
+
+def validate_landing(files):
+    """Catch missing local links/resources before running the expensive Studio build."""
+    text = files["index.html"].decode("utf8")
+    parser = LandingHTML()
+    parser.feed(text)
+    parser.close()
+    expected = set(files) | {STUDIO_PAGE, ".nojekyll"}
+    linked = set()
+    for tag, attr, value in parser.references:
+        target, fragment = local_target(value,
+            external_link=tag in {"a", "area"} and attr == "href",
+            inline_data=tag in {"img", "source"} and attr == "src")
+        if target is None:
+            continue
+        if target not in expected:
+            raise ValueError("Missing local Pages target: " + value)
+        if target == "index.html" and fragment and fragment not in parser.ids:
+            raise ValueError("Missing landing anchor: " + value)
+        linked.add(target)
+    if not {"landing.css", "landing.js", STUDIO_PAGE} <= linked:
+        raise ValueError("Landing must link local CSS, JS and the standalone Studio")
+    css = files["landing.css"].decode("utf8")
+    # CSS references are relative to the landing stylesheet (at the site root).
+    for match in re.finditer(r"url\(\s*(?:\"([^\"]*)\"|'([^']*)'|([^)]*))\s*\)", css, re.I):
+        value = next(x for x in match.groups() if x is not None).strip()
+        target, _ = local_target(value, inline_data=True)
+        if target is not None and target not in expected:
+            raise ValueError("Missing local Pages CSS resource: " + value)
+    return expected
+
+
+def check_destinations(output, report, source_paths):
+    output, report = lexical(output), lexical(report)
+    if output.exists() or output.is_symlink():
+        raise ValueError("Pages output must be a new directory: " + str(output))
+    if report.exists() or report.is_symlink():
+        raise ValueError("Pages Studio report must be a new file: " + str(report))
+    if report == output or report.is_relative_to(output) or output.is_relative_to(report):
+        raise ValueError("Pages output and Studio report overlap")
+    for path in source_paths:
+        if (output == path or path.is_relative_to(output)
+                or report == path or path.is_relative_to(report)):
+            raise ValueError("Pages destination overlaps a source file: " + str(path))
+    return output, report
+
+
+def copy_static(files, destination):
+    for name, data in files.items():
+        path = destination / safe(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("xb") as stream:
+            stream.write(data)
+    with (destination / ".nojekyll").open("xb"):
+        pass
+
+
+def verify_output(files, output, expected):
+    current = {}
+    for path in output.rglob("*"):
+        path = lexical(path)
+        if path.is_dir():
+            continue
+        current[path.relative_to(output).as_posix()] = regular(path)
+    if set(current) != expected:
+        raise ValueError("Generated Pages inventory mismatch: " + ", ".join(sorted(set(current) ^ expected)))
+    for name, data in files.items():
+        if current[name].read_bytes() != data:
+            raise ValueError("Generated Pages static bytes changed: " + name)
+    if current[".nojekyll"].read_bytes() != b"":
+        raise ValueError("Invalid Pages .nojekyll marker")
+
+
+def build(output, report):
+    root = ROOT.resolve()
+    sources = dict(project())
+    names = set(sources)
+    output, report = check_destinations(output, report, set(sources.values()))
+    files = collect_site(root, names)
+    expected = validate_landing(files)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    report.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".tria-pages-", dir=output.parent) as scratch:
+        scratch = Path(scratch)
+        staged = scratch / "site"
+        staged.mkdir()
+        copy_static(files, staged)
+        studio = staged / STUDIO_PAGE
+        studio_report = scratch / "studio.build.json"
+        # Existing official builder, unchanged bound inputs, actual fresh WASM.
+        subprocess.run([sys.executable, str(root / "scripts/studio.py"),
+                        "--output", str(studio), "--report", str(studio_report)],
+                       cwd=root, check=True)
+        embedded = validate_studio(regular(studio))
+        binding_bytes = regular(studio_report).read_bytes()
+        binding = json.loads(binding_bytes)
+        after = dict(project())
+        if set(after) != names or collect_site(root, set(after)) != files:
+            raise ValueError("Pages source inventory or static bytes changed during the build")
+        verify_binding(root, set(after), "studio", binding, {STUDIO: studio})
+        if binding.get("embedded_wasm_sha256") != embedded:
+            raise ValueError("Studio embed differs from its fresh binding")
+        verify_output(files, staged, expected)
+        # The report stays outside the published site. Publish only after all checks.
+        check_destinations(output, report, set(after.values()))
+        with report.open("xb") as stream:
+            stream.write(binding_bytes)
+        staged.rename(output)
+    receipt = {"files":len(expected), "static_files":len(files),
+               "studio_bytes":(output / STUDIO_PAGE).stat().st_size,
+               "studio_sha256":digest((output / STUDIO_PAGE).read_bytes()),
+               "studio_embedded_wasm_sha256":embedded,
+               "studio_binding_sha256":digest(binding_bytes)}
+    print(json.dumps(receipt, indent=2))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=ROOT / "pages")
+    parser.add_argument("--report", type=Path, default=ROOT / "dist/studio-pages.build.json")
+    args = parser.parse_args()
+    build(args.output, args.report)
+
+
+if __name__ == "__main__":
+    main()

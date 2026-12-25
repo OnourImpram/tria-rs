@@ -16,3 +16,5 @@ web/pkg/
 /packages/tria-web/dist/
 
 /packages/tria-web/node_modules/
+
+/pages/
