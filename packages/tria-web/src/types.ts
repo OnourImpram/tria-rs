@@ -662,6 +662,12 @@ export interface ModelOptions extends NodeOptions {
   /** Name of the root node. Default `"model"`, or the file name after `load()`. */
   name?: string;
   /**
+   * Authored glTF material variant by zero-based source ordinal. Unmapped
+   * primitives retain their core material; undefined selects no variant.
+   * Choosing another variant requires a new import.
+   */
+  materialVariant?: number;
+  /**
    * Add the file's lights. Its first directional light becomes the sun; removing
    * it restores the previous live sun. An explicit setSun or clearSun overrides
    * imported suns. Default true.

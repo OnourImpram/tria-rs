@@ -316,9 +316,28 @@ fn load_gltf_impl<'a>(
 /// assert_eq!(names, vec!["a.bin".to_owned()]);
 /// # Ok::<(), tria_assets::AssetError>(())
 /// ```
-pub fn inspect_gltf_dependencies(bytes: &[u8], mut limits: Limits) -> Result<Vec<String>> {
+pub fn inspect_gltf_dependencies(bytes: &[u8], limits: Limits) -> Result<Vec<String>> {
+    inspect_gltf_dependencies_impl(bytes, limits, None)
+}
+
+/// Inspect literal dependencies for a selected material variant, with the
+/// same validation and limits as [`inspect_gltf_dependencies`]. The ordinal
+/// and all variant mappings are validated before any resource is resolved.
+pub fn inspect_gltf_dependencies_with_material_variant(
+    bytes: &[u8],
+    limits: Limits,
+    ordinal: usize,
+) -> Result<Vec<String>> {
+    inspect_gltf_dependencies_impl(bytes, limits, Some(ordinal))
+}
+
+fn inspect_gltf_dependencies_impl(
+    bytes: &[u8],
+    mut limits: Limits,
+    ordinal: Option<usize>,
+) -> Result<Vec<String>> {
     let is_glb = bytes.starts_with(b"glTF");
-    let (doc, bin, _) = parse_document(bytes, &mut limits, None)?;
+    let (doc, bin, _) = parse_document(bytes, &mut limits, ordinal)?;
     let inferred = meshopt_inferred_placeholders(&doc, bin.is_some())?;
     let mut names = Vec::new();
     let mut seen = HashSet::new();

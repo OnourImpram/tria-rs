@@ -2668,6 +2668,81 @@ impl Frame {
         best
     }
 
+    /// Tight axis-aligned world bounds of the active retained indexed
+    /// triangle geometry in this snapshot's current represented CPU pose.
+    ///
+    /// This is a geometry query, not a visibility, shadow, occlusion or
+    /// pixel-coverage test. Unreferenced vertices, other topologies,
+    /// shadow-only draws, separate caster bounds, and non-mesh batches
+    /// do not contribute. Custom shader displacement is not evaluated.
+    /// For selection, use [`Self::triangle_world_bounds_filtered`].
+    ///
+    /// Returns `Ok(None)` if no eligible indexed triangles remain.
+    pub fn triangle_world_bounds(&self) -> Result<Option<Aabb>, FrameError> {
+        self.triangle_world_bounds_filtered(|_, _| true)
+    }
+
+    /// As [`Self::triangle_world_bounds`], restricted by the original
+    /// snapshot draw index and a borrowed draw. The predicate ought to
+    /// be a pure rule (for example, `|_, draw| draw.selected`); its call
+    /// order and count are not part of the contract.
+    ///
+    /// The entire frame is validated before the query. Only retained
+    /// TriangleList draws on active frame layers accepted by the filter
+    /// are deformed or measured. Extrema are over referenced finite
+    /// vertices after the existing CPU morph-then-skin position policy
+    /// and represented affine model transform. Errors from referenced
+    /// nonrepresentable posed/model positions are returned rather than
+    /// dropping a draw and reporting partial bounds.
+    ///
+    /// Selection from an authoring Stage includes only the draws retained
+    /// during extraction; use `cull = false` when extracting if off-camera
+    /// active geometry is needed. Alpha and sidedness do not affect the
+    /// geometric envelope. No shader- or screen-space displacement, lines,
+    /// points, particles, splats, or debug geometry is measured.
+    pub fn triangle_world_bounds_filtered(
+        &self,
+        include: impl Fn(usize, &Draw) -> bool,
+    ) -> Result<Option<Aabb>, FrameError> {
+        self.validate()?;
+        let mut min = Vec3::ONE * f32::INFINITY;
+        let mut max = Vec3::ONE * f32::NEG_INFINITY;
+        let mut found = false;
+        for (index, draw) in self.draws.iter().enumerate() {
+            if draw.mesh.triangle_count() == 0
+                || draw.layer_mask & self.layer_mask == 0
+                || !include(index, draw)
+            {
+                continue;
+            }
+            let posed = pick_pose(self, draw).map(|_| crate::raster::deform_vertices(self, draw));
+            for &index in draw.mesh.indices() {
+                let i = index as usize;
+                let point = posed.as_ref().map_or_else(
+                    || draw.mesh.vertices()[i].position,
+                    |vertices| vertices[i].0,
+                );
+                if !point.is_finite() {
+                    return Err(FrameError::InvalidBatch);
+                }
+                let world = draw
+                    .model
+                    .transform_point(point)
+                    .ok_or(FrameError::Transform(draw.node))?;
+                min = min.min(world);
+                max = max.max(world);
+                found = true;
+            }
+        }
+        if found {
+            Aabb::new(min, max)
+                .map(Some)
+                .ok_or(FrameError::InvalidBatch)
+        } else {
+            Ok(None)
+        }
+    }
+
     /// Builds a reusable two-level spatial index for this snapshot.
     pub fn picker(&self) -> Result<FramePicker<'_>, FrameError> {
         FramePicker::new(self)

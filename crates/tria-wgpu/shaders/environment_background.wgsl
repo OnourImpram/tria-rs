@@ -32,6 +32,12 @@ fn fs_environment_background(@builtin(position) pos: vec4<f32>) -> @location(0) 
         longitude = fract(atan2(d.z, d.x) / (2.0 * pi));
     }
     let latitude = acos(clamp(d.y, -1.0, 1.0)) / pi;
-    let radiance = textureSampleLevel(panorama, linear_wrap, vec2<f32>(longitude, latitude), 0.0).rgb;
-    return vec4<f32>(radiance * u.back.w, 1.0);
+    var radiance = textureSampleLevel(panorama, linear_wrap, vec2<f32>(longitude, latitude), 0.0).rgb * u.back.w;
+    // Exact default-unit Reinhard is already applied per lit surface before
+    // blending. Its final ordinary post is Linear, so tone the sky once here.
+    // Other authored curves/exposures use the unchanged ordinary final post.
+    if u.extent.z > 0.5 {
+        radiance = radiance / (vec3<f32>(1.0) + max(radiance, vec3<f32>(0.0)));
+    }
+    return vec4<f32>(radiance, 1.0);
 }

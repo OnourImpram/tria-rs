@@ -69,7 +69,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 | Shadows switched for one object | yes | yes | `Stage::set_node_shadows` |
 | Soft shadow types | yes | partly | One filter of 3 x 3 samples |
 | Light from an HDR environment | yes | yes | `IblData::from_equirectangular_hdr`. The web package has only a built-in studio light |
-| Environment drawn as background | yes | bounded native opt-in | Independent raw equirectangular HDR display map/intensity, canonical perspective and neutral linear post in CPU and Full single-sample GPU; [profile, fallbacks and evidence](ENVIRONMENT_BACKGROUND.md). Default solid clear and browser SDK unchanged. |
+| Environment drawn as background | yes | bounded native opt-in | Independent raw equirectangular HDR display map/intensity, canonical perspective and bounded existing tone operators/exposure without image effects in CPU and Full single-sample GPU; [profile, fallbacks and evidence](ENVIRONMENT_BACKGROUND.md). Default solid clear and browser SDK unchanged. |
 | Light probe grids, light maps, IES profiles | yes, mostly as addon | no | |
 | Distance fog | yes | yes | `Fog` |
 
@@ -104,6 +104,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 | glTF and GLB | addon | partly | `Imported` supports a bounded subset including default Draco triangle-list base compression with aligned ordinary morph targets, optional core fallback, and opt-in native BasisU. Geometry export is ordinary decompressed GLB. See [ASSETS.md](ASSETS.md) for exact import surface and loss cases. |
 | glTF authored material variant selection | external GLTFLoader plugin / application | partly | Native `inspect_gltf_material_variants` and `load_gltf_with_material_variant` select one authored ordinal per load, with ordinary default and unmapped fallback. No runtime switching or Web selector; GLB re-export flattens the chosen ordinary materials. |
 | OBJ, STL, PLY | addon | yes | `Imported::obj`, `parse_stl`, `parse_ply` |
+| PLY face-corner UV texture charts | addon, PLYLoader | partly | Native mesh PLY retains complete per-face floating texcoord lists through triangulation and seam splits, preserving smooth/authored normals and colors. Native per-vertex PLY / ordinary GLB export retains the split representation. No automatic image/multi-texture binding, browser mesh PLY or general PLY property parity. |
 | OBJ/MTL diffuse map scale and offset | addon, MTLLoader | partly | Native `load_obj_with` supports complete three-component `map_Kd -s` / `-o` prefixes, correct flipped UV transform and literal caller-resolved image names; ordinary GLB export retains the supported transform. No full MTL option/OBJ material export coverage. |
 | Gaussian splats | addon, WebGPU | partly | Native `SplatCloud::parse_3dgs_ply` and Web `splats.loadPly` read bounded standard 3DGS PLY with degree 0–3 SH; explicit camera projection. Legacy native `parse_ply` also accepts simpler clouds. Native standalone data-only SPZ v3 decoder (degree 0–3 SH, bounded profile; not automatic format detection, browser SPZ, SPZ v4 or full visual parity). No `.splat`, `.ksplat` or Gaussian glTF extension importer. Projected PLY splats drawn on every backend |
 | FBX, USD, COLLADA, 3MF, SVG, LDraw, VRML and others | addon | no | |
