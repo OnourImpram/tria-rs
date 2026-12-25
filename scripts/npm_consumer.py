@@ -31,7 +31,7 @@ def check_packed_types(stage, consumer):
               "r47-material-attachment.types.ts","r49-structural-material-options.types.ts",
               "r52-post-process-structural.types.ts","r53-export-glb.types.ts",
               "r54-hdr-environment.types.ts","r55-subtree-copy.types.ts",
-              "r56-geometry-readback.types.ts")
+              "r56-geometry-readback.types.ts","r57-material-variants.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -592,6 +592,49 @@ def check_packed_geometry_readback(stage, consumer):
             "storedNotPosed":True,"invalidRawCalls":0}
 
 
+def check_packed_material_variants(stage, consumer):
+    witness, lines = check_packed_node_fixture(stage, consumer, "r57-material-variants.test.mjs", 8,
+                                               PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R57_MATERIAL_VARIANTS ")) for line in lines
+            if line.startswith("# R57_MATERIAL_VARIANTS ")]
+    core = "e4b12c64f99a43a8b135e6c75a833c7055fbddf106adb854b0a078d00977350a"
+    green = "3795e5e187dc0db172cf2f4dcaf7229aab72534489bcc554d8a3e30e3a389aa8"
+    blue = "edfb015404d87a77493499186d823d2c7fb53232d72208fc23b1c4552e8f9734"
+    raw_core = "6473523623ce259c53e0653d5f8a4254382da0c9f9077f9f90607f33eb243525"
+    sidecars = ["mesh%20data  A.bin", "../tile%20A  B.png"]
+    assert rows == [
+        {"case":"control","core":core,"green":green,"blue":blue,
+         "unmapped":[[255,255,0,255],[188,188,188,255]],
+         "primaryUvs":[[0.25,0.5],[0.75,0.5]],"sidecars":sidecars},
+        {"case":"metadata","prior":core,"names":["Colorway","Colorway",""],
+         "ownerRawCalls":0,"unchanged":True},
+        {"case":"standalone","prior":core,"variants":[green,blue,core],
+         "sharedResourceLifetime":True,"primaryUvChanged":True},
+        {"case":"json","prior":core,"chosen":green,"calls":sidecars,"getters":1},
+        {"case":"url","prior":core,"outcomes":[
+            {"storage":"external","ordinal":0,"rgba":green,"getter":1,
+             "requests":["https://initial.invalid/request.gltf",
+                         "https://cdn.invalid/path/mesh%20data%20%20A.bin",
+                         "https://cdn.invalid/tile%20A%20%20B.png"]},
+            {"storage":"glbExternal","ordinal":1,"rgba":blue,"getter":1,
+             "requests":["https://initial.invalid/request.glb",
+                         "https://cdn.invalid/tile%20A%20%20B.png"]},
+            {"storage":"glb","ordinal":2,"rgba":core,"getter":1,
+             "requests":["https://initial.invalid/request.glb"]}]},
+        {"case":"preflight","prior":core,"badNumeric":7,"invalidMetadata":3,
+         "reads":0,"rawCalls":0,"abortAtomic":True},
+        {"case":"raw","prior":raw_core,"receipts":[
+            {"ordinal":0,"format":"glb",
+             "sha256":"ece19acd9fac495654d27ea4f6b85f6109f8bc49dcfe4cacfa86295aa199bbe0"},
+            {"ordinal":1,"format":"json",
+             "sha256":"431229e6356200907153740606bef48e5443d0939a01986303e3e5bc50bdef73"},
+            {"ordinal":2,"format":"glb","sha256":raw_core}],"flatten":True,"unchanged":True},
+        {"case":"base-control","rgba":"306affd8775fa734c6333b71bd0a0bcc221dbc38af5b0d14f3acf4c9020f92a7",
+         "assetFree":True}]
+    return {**witness,"cases":rows,"loadTimeOnly":True,"metadataOnly":True,
+            "invalidResolverCalls":0,"invalidRawCalls":0,"baseAssetFree":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -663,6 +706,8 @@ def main():
         package_report["subtreeCopyWitness"]["types"]=packed_types["r55-subtree-copy.types.ts"]
         package_report["geometryReadbackWitness"]=check_packed_geometry_readback(stage,consumer)
         package_report["geometryReadbackWitness"]["types"]=packed_types["r56-geometry-readback.types.ts"]
+        package_report["materialVariantsWitness"]=check_packed_material_variants(stage,consumer)
+        package_report["materialVariantsWitness"]["types"]=packed_types["r57-material-variants.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
@@ -742,6 +787,10 @@ for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tri
         # The existing clip card's optional follow-on is one separate actual
         # local learning exercise, not a seventh task-card or SDK unit test.
         subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-animation-export.py"),
+                        str(consumer),str(task_report)],cwd=consumer,check=True)
+        # One separate stored-mesh lesson on the same immutable consumer,
+        # not another SDK test or canonical task card.
+        subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-mesh-snapshot.py"),
                         str(consumer),str(task_report)],cwd=consumer,check=True)
         report_path.write_text(report_text)
         print(f"Verified packed consumer: {archive.name} ({package_report['archiveBytes']} compressed bytes, "

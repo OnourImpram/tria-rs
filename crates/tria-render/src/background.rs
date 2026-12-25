@@ -2,7 +2,7 @@
 //! environment is never implicitly used as a visible background.
 use tria_math::Vec3;
 
-use crate::{EnvironmentMap, Frame, ScreenRefractionSettings, ScreenRefractionStatus};
+use crate::{EnvironmentMap, Frame, ScreenRefractionSettings, ScreenRefractionStatus, ToneMapMode};
 
 /// Maximum logical HDR16 RGBA source texture bytes for the bounded profile.
 /// The corresponding CPU source is borrowed, not copied.
@@ -44,7 +44,7 @@ pub enum EnvironmentBackgroundFallback {
     RadianceRange,
     /// Separate, rigid symmetric perspective camera is required.
     UnsupportedCamera,
-    /// Only linear neutral post, opaque clear and no outline/fog are admitted.
+    /// Unsupported exposure/post profile, image effects, nonopaque clear or fog.
     UnsupportedPost,
 }
 
@@ -105,6 +105,7 @@ pub struct BackgroundAdmission<'a> {
     up: Vec3,
     back: Vec3,
     inv_projection: [f32; 2],
+    inline_reinhard: bool,
 }
 
 impl BackgroundAdmission<'_> {
@@ -123,7 +124,8 @@ impl BackgroundAdmission<'_> {
         }
     }
 
-    /// Independent uniform rows for camera-relative primary rays and intensity.
+    /// Independent uniform rows for camera-relative rays, intensity and the
+    /// legacy inline Reinhard flag (extent.z); no shared shader ABI.
     #[must_use]
     pub fn uniform(self, width: usize, height: usize) -> [[f32; 4]; 4] {
         [
@@ -140,7 +142,12 @@ impl BackgroundAdmission<'_> {
                 self.back.z,
                 self.request.intensity,
             ],
-            [width as f32, height as f32, 0., 0.],
+            [
+                width as f32,
+                height as f32,
+                if self.inline_reinhard { 1. } else { 0. },
+                0.,
+            ],
         ]
     }
 
@@ -150,9 +157,26 @@ impl BackgroundAdmission<'_> {
         let direction = self.right * (nx * self.inv_projection[0])
             + self.up * (ny * self.inv_projection[1])
             - self.back;
+        // Longitude is arbitrary at an exact pole. Canonicalize both signed
+        // horizontal zeros to the same u=0 convention as the GPU backdrop.
+        // Do not change the shared EnvironmentMap/IBL sampling contract.
+        let direction = if direction.x == 0. && direction.z == 0. {
+            Vec3::new(0., direction.y, 0.)
+        } else {
+            direction
+        };
         let [r, g, b] = self.request.source.sample(direction);
         let intensity = self.request.intensity;
-        [r * intensity, g * intensity, b * intensity, 1.]
+        let rgb = [r * intensity, g * intensity, b * intensity];
+        // Default exact-unit Reinhard already tones lit surfaces before
+        // blending and its final post is passthrough. Do the same for sky
+        // without changing old unlit/clear or the ordinary post process.
+        let [r, g, b] = if self.inline_reinhard {
+            rgb.map(|c| c / (1. + c))
+        } else {
+            rgb
+        };
+        [r, g, b, 1.]
     }
 }
 
@@ -206,18 +230,45 @@ fn source_info(
     })
 }
 
-fn radiance_in_range(info: BackgroundSourceInfo, intensity: f32) -> bool {
-    // Account conservatively for the GPU's finite binary16 source rounding:
-    // one full relative significand step plus one smallest subnormal step.
-    // Clamp at the greatest accepted finite half; no authored value is
-    // silently saturated. Widen the bound product before comparing.
-    let max = f64::from(info.max);
-    let upper = if max == 0. {
+fn half_upper(max: f64) -> f64 {
+    // One full relative significand step plus one smallest subnormal step,
+    // clamped to the greatest finite binary16 value. Only use this bound
+    // after the underlying authored/scaled values have passed their range.
+    if max == 0. {
         0.
     } else {
         (max + max / 1024. + 2_f64.powi(-24)).min(f64::from(MAX_HALF))
-    };
-    upper * f64::from(intensity) <= f64::from(MAX_HALF)
+    }
+}
+
+fn radiance_in_range(info: BackgroundSourceInfo, intensity: f32, exposure: f32) -> bool {
+    // Preserve the original R56 pre-exposure range guard. A later exposure
+    // must never mask an unrepresentable scene-target write.
+    let upper = half_upper(f64::from(info.max)) * f64::from(intensity);
+    if upper > f64::from(MAX_HALF) {
+        return false;
+    }
+    // Nonunit exposure additionally accounts for the HDR scene target's
+    // binary16 storage of the sampled, intensity-scaled radiance. Use a
+    // widened conservative bound; don't silently saturate at either step.
+    exposure == 1. || half_upper(upper) * f64::from(exposure) <= f64::from(MAX_HALF)
+}
+
+fn background_post(frame: &Frame) -> Result<bool, Fallback> {
+    let p = &frame.post_process;
+    if !crate::refraction::no_image_effects(frame) || !p.exposure.is_finite() || p.exposure <= 0. {
+        return Err(Fallback::UnsupportedPost);
+    }
+    // Existing CPU/GPU legacy neutral paths detect near-unit Reinhard
+    // approximately. Only exact unit is unambiguous for this explicit sky
+    // profile; keep the intervening nonexact neighborhood on legacy.
+    if p.tone_map == ToneMapMode::Reinhard && (p.exposure - 1.).abs() <= 1e-6 {
+        if p.exposure != 1. {
+            return Err(Fallback::UnsupportedPost);
+        }
+        return Ok(true);
+    }
+    Ok(false)
 }
 
 /// Checked shared camera/post/source admission. The previous opaque metadata
@@ -247,11 +298,9 @@ pub fn background_admission<'a>(
     {
         return Err(Fallback::UnsupportedCamera);
     }
-    if !crate::refraction::supported_post(frame) {
-        return Err(Fallback::UnsupportedPost);
-    }
+    let inline_reinhard = background_post(frame)?;
     let info = source_info(request.source, previous)?;
-    if !radiance_in_range(info, request.intensity) {
+    if !radiance_in_range(info, request.intensity, frame.post_process.exposure) {
         return Err(Fallback::RadianceRange);
     }
     let e = frame.view.elements;
@@ -262,6 +311,7 @@ pub fn background_admission<'a>(
         up: Vec3::new(e[1], e[5], e[9]),
         back: Vec3::new(e[2], e[6], e[10]),
         inv_projection,
+        inline_reinhard,
     })
 }
 
@@ -278,8 +328,8 @@ mod tests {
         };
         let a = source_info(&source, None).unwrap();
         assert_eq!(a.texture_bytes(), 8);
-        assert!(radiance_in_range(a, 0.25));
-        assert!(!radiance_in_range(a, MAX_HALF));
+        assert!(radiance_in_range(a, 0.25, 1.));
+        assert!(!radiance_in_range(a, MAX_HALF, 1.));
         let cloned = source.clone();
         let EnvironmentMap::EquirectangularHdr { data, .. } = &mut source else {
             unreachable!()

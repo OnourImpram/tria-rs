@@ -17,6 +17,10 @@ ANIMATION_EXPORT_SOURCE = "scripts/pages-tasks/advanced/export-model-clip.mjs"
 ANIMATION_EXPORT_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "export-model-clip.mjs"
 ANIMATION_EXPORT_BYTES = 6463
 ANIMATION_EXPORT_SHA256 = "e297c0aadf0f432dfda6f992e1959ef3c44bc3e3f5b2610acf5a1699acc0ad6b"
+MESH_SNAPSHOT_SOURCE = "scripts/pages-tasks/geometry/inspect-and-edit-mesh.mjs"
+MESH_SNAPSHOT_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "inspect-and-edit-mesh.mjs"
+MESH_SNAPSHOT_BYTES = 7098
+MESH_SNAPSHOT_SHA256 = "a9538c152e43d39fd9388bd4d4b1924325911848bc5b909e7b06d7e4eb5408b1"
 
 RECIPE_IDS = (
     "render-and-pick", "derive-mesh-edges", "parent-and-place",
@@ -63,6 +67,16 @@ def render_section(root=ROOT):
           <a id="animation-export-download" class="sdk-task-export-download" href="{ANIMATION_EXPORT_DOWNLOAD}" download="export-model-clip.mjs">Download export verifier .mjs</a>
           <p>The verifier reopens the generated GLB in a second CPU engine, checks the two animation channels and three matching poses (0, 0.5, 1 seconds), and does not overwrite existing files. This is a local fixture exercise, not a lossless converter or a Studio GLB export.</p>
         </section>''' if has_fixture else "")
+        if slug == "derive-mesh-edges":
+            follow_on = f'''
+        <section id="mesh-snapshot-lesson" aria-labelledby="mesh-snapshot-title">
+          <h4 id="mesh-snapshot-title">Next: inspect, then edit a stored mesh</h4>
+          <p><code>geometries.readMesh</code> returns owned local xyz positions, indices and topology, not world-space or currently posed skin/morph data, other attributes, or a live GPU/WASM view.</p>
+          <p>Download the asset-free CPU lesson. It measures rectangle area 2 → 4, shows why an edited copy does not change the engine, then uses an explicit <code>geometries.update</code> to change the stored geometry and all nodes sharing it.</p>
+          <p class="sdk-task-command" id="mesh-snapshot-command"><code>node inspect-and-edit-mesh.mjs</code></p>
+          <a id="mesh-snapshot-download" class="sdk-task-export-download" href="{MESH_SNAPSHOT_DOWNLOAD}" download="inspect-and-edit-mesh.mjs">Download mesh inspector .mjs</a>
+          <p>The lesson checks a 72-byte combined array budget, unchanged pixels before the update, an independent CPU reference after it, and a retained original snapshot. No assets or output files.</p>
+        </section>'''
         tags = "".join(f"<li><code>{e(method)}</code></li>" for method in card["methods"])
         fixture = (
             f'<a href="{SOURCE}{RIBBON_FIXTURE_SOURCE}">Repository fixture <span aria-hidden="true">→</span></a>'

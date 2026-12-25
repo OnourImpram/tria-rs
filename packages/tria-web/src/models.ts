@@ -14,8 +14,17 @@ import type {
   PlayOptions,
 } from "./types.ts";
 
-const MODEL_KEYS: Keys<ModelOptions> = { ...NODE_KEYS, name: true, lights: true };
+const MODEL_KEYS: Keys<ModelOptions> = { ...NODE_KEYS, name: true, lights: true, materialVariant: true };
 const PLAY_KEYS: Keys<PlayOptions> = { loop: true, speed: true, time: true, fade: true };
+
+// WebAssembly would otherwise coerce invalid numbers to valid-looking ordinals.
+function variantOrdinal(value: number | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+    throw new TypeError("`materialVariant` must be an integer from 0 to 4294967295");
+  }
+  return value;
+}
 
 /** Ambient API base for a model URL, without inventing a base in Node. */
 function modelUrlBase(): string | undefined {
@@ -164,11 +173,17 @@ export class Models {
 
   private place(
     options: ModelOptions,
-    load: (name: string, lights: boolean) => number,
+    load: (name: string, lights: boolean, ordinal?: number) => number,
     check: () => void = () => assertEngineLive(this.raw),
+    readVariant = false,
   ): Model {
     check();
     checkOptions("model", options, MODEL_KEYS);
+    // The synchronous path captures its selector here, before placement and
+    // parent validation. Async paths have already captured it at preflight.
+    const selected = readVariant ? options.materialVariant : undefined;
+    check();
+    const ordinal = variantOrdinal(selected);
     const { parent, trs, visible } = placement(this.raw, options);
     const name = options.name ?? "model", lights = options.lights ?? true;
     check();
@@ -176,7 +191,7 @@ export class Models {
     if (parent !== undefined) this.raw.node_name(parent);
     // No await or progress callback between the final owner/abort check and adoption.
     check();
-    const model = new Model(this.raw, load(name, lights));
+    const model = new Model(this.raw, load(name, lights, ordinal));
     const { root } = model;
     try {
       this.raw.set_node_parent(root, parent, false);
@@ -190,9 +205,27 @@ export class Models {
     return model;
   }
 
+  /**
+   * Reads ordered authored material variant names from JSON glTF or GLB bytes.
+   * Duplicate and empty names are preserved; ordinary assets return an empty
+   * list. This validates metadata only, without resolving dependencies or
+   * creating a model (not a full resource/accessor validation).
+   */
+  inspectMaterialVariants(data: FileData): readonly string[] {
+    assertEngineLive(this.raw);
+    const bytes = sourceFileBytes(data);
+    assertEngineLive(this.raw);
+    return this.raw.gltf_material_variant_names(bytes);
+  }
+
   /** Adds a standalone binary glTF file to the scene. Images inside may be PNG, JPEG or WebP. */
   loadGlb(data: FileData, options: ModelOptions = {}): Model {
-    return this.place(options, (name, lights) => this.raw.load_glb(sourceFileBytes(data), name, lights));
+    return this.place(options, (name, lights, ordinal) => {
+      const bytes = sourceFileBytes(data);
+      assertEngineLive(this.raw);
+      return ordinal === undefined ? this.raw.load_glb(bytes, name, lights)
+        : this.raw.load_glb_variant(bytes, new Map(), name, lights, ordinal);
+    }, undefined, true);
   }
 
   private async loadJson(
@@ -200,13 +233,15 @@ export class Models {
     options: ModelOptions,
     transfer: AssetTransfer,
     read: (uri: string) => Promise<Uint8Array | null>,
+    ordinal: number | undefined,
   ): Promise<Model> {
     transfer.check();
     let names: string[];
     try {
       // Shared native manifest validation, not a separate JavaScript schema or
       // extension allowlist. Do not start sidecars for rejected documents.
-      names = this.raw.gltf_dependency_names(text);
+      names = ordinal === undefined ? this.raw.gltf_dependency_names(text)
+        : this.raw.gltf_variant_dependency_names(text, ordinal);
     } catch (error) {
       // The native AssetError::Decode display category is only reached after
       // its metadata budget check. Preserve the old SyntaxError for malformed
@@ -216,7 +251,9 @@ export class Models {
     }
     const files = await transfer.dependencies(names, read);
     transfer.beforeImport();
-    return this.place(options, (name, lights) => this.raw.load_gltf(text, files, name, lights), () => transfer.check());
+    return this.place(options, (name, lights) => ordinal === undefined
+      ? this.raw.load_gltf(text, files, name, lights)
+      : this.raw.load_gltf_variant(text, files, name, lights, ordinal), () => transfer.check());
   }
 
   /**
@@ -235,7 +272,11 @@ export class Models {
     return transfer.run(async () => {
       const text = typeof json === "string" ? json : JSON.stringify(json);
       transfer.sourceText(text);
-      return this.loadJson(text, options, transfer, uri => transfer.resolveDependency(uri, resolve));
+      transfer.check();
+      const selected = options.materialVariant;
+      transfer.check();
+      const ordinal = variantOrdinal(selected);
+      return this.loadJson(text, options, transfer, uri => transfer.resolveDependency(uri, resolve), ordinal);
     });
   }
 
@@ -254,7 +295,9 @@ export class Models {
       // Read the known options at the same point after fetching, including
       // structurally typed getters that a spread would silently omit.
       checkOptions("model", options, MODEL_KEYS);
-      const { name, parent, position, rotation, euler, scale, visible, lights } = options;
+      const { name, parent, position, rotation, euler, scale, visible, lights, materialVariant } = options;
+      transfer.check();
+      const ordinal = variantOrdinal(materialVariant);
       const named: ModelOptions = {
         name: name ?? (base.pathname.split("/").pop() || "model"),
         parent, position, rotation, euler, scale, visible, lights,
@@ -265,18 +308,23 @@ export class Models {
       const read = (uri: string) => transfer.fetchDependency(new URL(uri, sidecarBase), uri);
       if (String.fromCharCode(...bytes.subarray(0, 4)) === "glTF") {
         transfer.check();
-        const names = this.raw.glb_dependency_names(bytes);
+        const names = ordinal === undefined ? this.raw.glb_dependency_names(bytes)
+          : this.raw.glb_variant_dependency_names(bytes, ordinal);
         // Keep the standalone GLB progress sequence and synchronous import path.
         if (names.length === 0) {
           transfer.beforeImport();
-          return this.place(named, (name, lights) => this.raw.load_glb(bytes, name, lights), () => transfer.check());
+          return this.place(named, (name, lights) => ordinal === undefined
+            ? this.raw.load_glb(bytes, name, lights)
+            : this.raw.load_glb_variant(bytes, new Map(), name, lights, ordinal), () => transfer.check());
         }
         const files = await transfer.dependencies(names, read);
         transfer.beforeImport();
-        return this.place(named, (name, lights) => this.raw.load_glb_with(bytes, files, name, lights), () => transfer.check());
+        return this.place(named, (name, lights) => ordinal === undefined
+          ? this.raw.load_glb_with(bytes, files, name, lights)
+          : this.raw.load_glb_variant(bytes, files, name, lights, ordinal), () => transfer.check());
       }
       const text = transfer.decodeSourceJson(bytes);
-      return this.loadJson(text, named, transfer, read);
+      return this.loadJson(text, named, transfer, read, ordinal);
     });
   }
 }

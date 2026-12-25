@@ -1335,9 +1335,9 @@ details.section-note p { max-width: 72ch; margin-top: 11px; }
 .sdk-task-manual-copy { flex-basis:100%; width:100%; min-height:132px; background:#fff; border:1px solid var(--muted); color:var(--ink); font:.82rem/1.5 var(--mono); padding:10px; }
 .sdk-task-copy-status { color:var(--muted); min-height:1.4em; font-size:.82rem; }
 .sdk-task-expected { font-size:.91rem; }
-#animation-export-lesson { border-top:1px solid var(--rule); margin-top:14px; padding-top:12px; }
-#animation-export-lesson h4 { font-size:1rem; margin:0 0 8px; }
-#animation-export-lesson p { font-size:.9rem; overflow-wrap:anywhere; }
+#animation-export-lesson, #mesh-snapshot-lesson { border-top:1px solid var(--rule); margin-top:14px; padding-top:12px; }
+#animation-export-lesson h4, #mesh-snapshot-lesson h4 { font-size:1rem; margin:0 0 8px; }
+#animation-export-lesson p, #mesh-snapshot-lesson p { font-size:.9rem; overflow-wrap:anywhere; }
 
 .sdk-task-links { display:flex; flex-wrap:wrap; gap:3px 20px; }
 .sdk-task-links a, .sdk-task-finder > .section-note a { display:inline-flex; min-height:44px; align-items:center; gap:6px; font-size:.89rem; color:var(--copper-dark); text-decoration:underline; }

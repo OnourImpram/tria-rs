@@ -135,6 +135,53 @@ transformed diffuse map using `KHR_texture_transform`, and reimport it as
 ordinary glTF. This does not introduce an MTL writer, browser OBJ loader,
 general Wavefront option support or Three.js rendering parity.
 
+### Native mesh PLY face-corner UVs
+
+The native mesh reader `tria::geometry::parse_ply` accepts the commonly
+exchanged face-corner texture-coordinate convention used by PLY producers
+such as MeshLab and by [Three.js r188's PLYLoader](https://github.com/mrdoob/three.js/blob/ef8cc6431ec0caea30aa9326dcf5d55d83f77391/examples/jsm/loaders/PLYLoader.js#L626-L656).
+It is distinct from the Gaussian splat PLY route below. This is a mesh
+attribute convention, not a new mandatory PLY property.
+
+An ordinary face declares one integer `vertex_indices` (or `vertex_index`)
+list and one float/double `texcoord` list, with integer list counts. Each
+face has exactly two finite representable values per polygon corner, in
+corner order. Either property may occur first. ASCII, binary little-endian
+and binary big-endian use the same rules. As for vertex UVs, the native
+reader converts V from bottom-up to top-down texture space without
+clamping coordinates. Face UVs override per-vertex UVs for those corners;
+faces without the list retain their vertex UVs. Ordinary fan/concave
+triangulation keeps the original face corner ordinals.
+
+Shared indexed vertices retain pre-split authored or computed smooth
+normals, position and vertex colors/alpha. A different UV mapping duplicates
+the needed vertex, and a repeated mapping reuses it; an unreferenced source
+vertex remains unchanged. New selected-stream source/expanded vertex and
+emitted index counts are bounded by the existing 2^25 item limit, with
+checked arithmetic and typed failures; per-list and triangulation-work
+limits remain. This is not a total process memory bound. Invalid counts,
+indices, incomplete UV pairs, nonfinite values and duplicate selected
+properties are rejected. Ordinary vertex-only PLY, point clouds and triangle
+strips retain the original route; no strip face-corner texcoord interpretation.
+
+No automatic image-file lookup, face texture-number binding, face-color
+interpretation, or PLY mesh loading inside the browser splat/Studio interface
+is introduced. Assign a texture through the existing native stage/material
+API. `to_ply` writes the resulting split mesh using ordinary per-vertex UVs,
+and ordinary GLB export preserves that representation, not the original PLY
+container/property layout.
+
+The self-authored regression fixtures in
+`crates/tria-geometry/tests/r57_ply_face_uv.rs` and
+`crates/tria/tests/r57_ply_face_uv.rs` verify all six encoding/property-order
+combinations, folded shared smooth/authored normals, explicit malformed
+lists and a separate baked chart reference. On the measured native CPU
+fixture, old import selected two blue texels instead of red/yellow and
+differed at all 4,575 covered pixels. Corrected import and ordinary
+1,896-byte GLB reimport match the baked RGBA/depth exactly, including
+the independent chart-pick UV and nearest/clamp sampler controls.
+No cross-engine byte parity, physical GPU or external model claim.
+
 ### glTF extensions
 
 The importer reads these extensions within the limits above:
@@ -159,7 +206,7 @@ same source, JSON parser and token/depth/resource budgets.
 The importer checks consumed data and references, not every normative glTF rule. Use a full glTF
 validator for conformance auditing.
 
-### Authored material variants (native load-time selection)
+### Authored material variants (load-time selection)
 
 `KHR_materials_variants` defines one optional active material choice across an
 asset instance. The native default import, including the legacy `Asset` loader
@@ -188,8 +235,10 @@ fn choose(bytes: &[u8], ordinal: usize) -> Result<Imported, Box<dyn std::error::
 
 The names inspector parses metadata only; it does not fetch resources or validate
 all buffer declarations, accessors or images. Use `inspect_gltf_dependencies`
-for the existing external-resource preflight and supply borrowed or owned bytes
-through the selected loader's resolver for sidecars. Variant mapping metadata,
+for the existing external-resource preflight, or
+`inspect_gltf_dependencies_with_material_variant(bytes, limits, ordinal)` for
+preflight with an explicit selection. Supply borrowed or owned bytes through
+the selected loader's resolver for sidecars. Variant mapping metadata,
 including inactive primitive mappings, and the requested ordinal are validated
 before resolver callbacks. Each variant name, mapping and variant-index entry
 counts against the existing decoded metadata budget, alongside the separate
@@ -205,8 +254,14 @@ The selected native stage reuses the original mesh resources across nodes, but
 another colorway requires another parse/import. There is no in-place switch,
 per-node override, lazy texture/network fetching or new shader capability.
 The parser retains source material resources under existing limits; it does not
-prune all inactive image bytes. The asset-enabled raw/Web model loader currently
-uses the default core assignment only and exposes no variant selector or names.
+prune all inactive image bytes. The asset-enabled Web entry exposes
+`models.inspectMaterialVariants(bytes)` and a numeric `ModelOptions.materialVariant`
+on `loadGlb`, `loadGltf` and `load`. Names are metadata-only, in source order;
+choose by zero-based ordinal before dependency reads or omit the option for
+core materials. `loadGlb` remains standalone and `load` preserves redirect-based
+relative sidecars. The asset-free base entry still does not expose models.
+The raw asset-enabled module offers additive selected loaders and manifest
+methods, alongside its unchanged default loaders.
 
 `GlbExport` and the existing Web scene GLB exporter write ordinary current
 materials, without recreating the variant table or primitive mappings. Such

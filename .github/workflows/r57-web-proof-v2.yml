@@ -1,0 +1,46 @@
+name: R57 corrected fixture and source-bound Web package proof
+on:
+  push:
+    branches: ['work/r57-web-proof-v2']
+permissions:
+  contents: read
+jobs:
+  fresh-web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify previously built immutable source-bound WASM
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r57-web-proof-v2
+          git rev-parse HEAD > dist/r57-web-proof-v2/checkout.txt
+          printf '%s\n' 'Original source-bound build: c9b26befdbf93a3e99fee1a88cbcf1d65f83f7cc' 'Original run: 51846012600 artifact: 17872306465 SHA256: 49db8d4d93b60d3a88c0f69b31395486302bb0e665a44fa57aa07d8123fb3951' 'Only test expectation changed outside 234 bound source inputs. No rebuild or generated outputs altered.' > dist/r57-web-proof-v2/source-origin.txt
+          python3 scripts/web_sources.py | tee dist/r57-web-proof-v2/verify.log
+          node packages/tria-web/check-wasm-binding.mjs
+          git diff --name-only HEAD^ HEAD -- packages/tria-web/wasm > dist/r57-web-proof-v2/changed.txt
+          (cd packages/tria-web/wasm && sha256sum * > ../../../dist/r57-web-proof-v2/wasm.sha256)
+      - name: Strict SDK and installed package tests
+        run: |
+          set -euo pipefail
+          npm ci --prefix packages/tria-web --ignore-scripts
+          packages/tria-web/node_modules/.bin/tsc -p packages/tria-web
+          node --test packages/tria-web/test/*.test.mjs scripts/test_browser_evidence.cjs scripts/test_studio_gpu_diagnostics.cjs | tee dist/r57-web-proof-v2/sdk.log
+          python3 scripts/npm_consumer.py --out dist/r57-web-proof-v2/npm | tee dist/r57-web-proof-v2/npm-consumer.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r57-web-proof-v2
+          path: |
+            packages/tria-web/wasm/
+            dist/r57-web-proof-v2/
+          if-no-files-found: error

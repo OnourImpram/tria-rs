@@ -579,6 +579,14 @@ export class TriaEngine {
    */
   model_materials(id: number): Uint32Array;
   /**
+   * Imports binary glTF with one authored material variant selected at load time.
+   */
+  load_glb_variant(bytes: Uint8Array, files: Map<string, Uint8Array>, name: string, lights: boolean, ordinal: number): number;
+  /**
+   * Imports JSON glTF with one authored material variant selected at load time.
+   */
+  load_gltf_variant(json: string, files: Map<string, Uint8Array>, name: string, lights: boolean, ordinal: number): number;
+  /**
    * Validates binary glTF metadata and returns unique literal external resource names.
    * The container and embedded BIN are checked without resolving or importing sidecars.
    */
@@ -592,6 +600,19 @@ export class TriaEngine {
    * literal external resource names, before any Web transport or scene change.
    */
   gltf_dependency_names(json: string): string[];
+  /**
+   * Inspects ordered material variant names in JSON glTF or GLB bytes,
+   * without resolving resources or adopting an asset.
+   */
+  gltf_material_variant_names(bytes: Uint8Array): string[];
+  /**
+   * Validates a binary glTF variant ordinal and metadata before sidecar reads.
+   */
+  glb_variant_dependency_names(bytes: Uint8Array, ordinal: number): string[];
+  /**
+   * Validates a JSON glTF variant ordinal and metadata before sidecar reads.
+   */
+  gltf_variant_dependency_names(json: string, ordinal: number): string[];
   /**
    * Loads a binary glTF file and returns the id of the model.
    */
@@ -820,7 +841,10 @@ export interface InitOutput {
   readonly triaengine_geometry_mesh_snapshot: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_get_shader_wgsl: (a: number, b: number, c: number) => void;
   readonly triaengine_glb_dependency_names: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_glb_variant_dependency_names: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_gltf_dependency_names: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_gltf_material_variant_names: (a: number, b: number, c: number, d: number) => void;
+  readonly triaengine_gltf_variant_dependency_names: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_height: (a: number) => number;
   readonly triaengine_import_scene_json: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_join_physics_ball: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
@@ -831,8 +855,10 @@ export interface InitOutput {
   readonly triaengine_light_resolved_values: (a: number, b: number, c: number) => void;
   readonly triaengine_light_values: (a: number, b: number, c: number) => void;
   readonly triaengine_load_glb: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+  readonly triaengine_load_glb_variant: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_load_glb_with: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
   readonly triaengine_load_gltf: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
+  readonly triaengine_load_gltf_variant: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number) => void;
   readonly triaengine_load_splats_packed: (a: number, b: number, c: number, d: number) => void;
   readonly triaengine_load_splats_ply: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_material_values: (a: number, b: number, c: number, d: number, e: number) => void;
@@ -923,13 +949,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_1761: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1660: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_3030: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_3021: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2119: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2031: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8574: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2133: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2045: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1775: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1674: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_3044: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_3035: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8588: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

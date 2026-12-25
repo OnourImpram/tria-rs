@@ -24,8 +24,9 @@ use std::fmt;
 
 pub use gltf::{
     Animation, AssetSkin, GltfCamera, GltfCameraBinding, GltfCameraProjection, GltfTextureFilter,
-    MorphWeightChannel, ParsedGltf, inspect_gltf_dependencies, inspect_gltf_material_variants,
-    load_glb, load_gltf, load_gltf_from, load_gltf_with, load_gltf_with_material_variant,
+    MorphWeightChannel, ParsedGltf, inspect_gltf_dependencies,
+    inspect_gltf_dependencies_with_material_variant, inspect_gltf_material_variants, load_glb,
+    load_gltf, load_gltf_from, load_gltf_with, load_gltf_with_material_variant,
     load_gltf_with_sampler_filters,
 };
 pub use gltf_extensions::{
