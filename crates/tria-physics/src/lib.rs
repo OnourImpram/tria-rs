@@ -2155,7 +2155,8 @@ impl PhysicsWorld {
             return None;
         }
         let origin = Wide::from(origin);
-        let unit_dir = Wide::from(dir).unit()?;
+        let raw_dir = Wide::from(dir);
+        let unit_dir = raw_dir.unit()?;
         let mut best: Option<(f64, RaycastHit)> = None;
         for (i, body) in self.bodies.iter().enumerate() {
             let id = BodyId(i);
@@ -2164,7 +2165,7 @@ impl PhysicsWorld {
             }
             let limit = best.map_or(f64::from(max_dist), |h| h.0);
             if let Some(hit) =
-                collision::raycast_body(id, body, &self.meshes, origin, unit_dir, limit)
+                collision::raycast_body(id, body, &self.meshes, origin, unit_dir, raw_dir, limit)
                 && best.is_none_or(|b| hit.0 < b.0)
             {
                 best = Some(hit);
