@@ -1,0 +1,400 @@
+name: R42 exact local Niantic SPZ output native witness
+on:
+  push:
+    branches:
+      - hezarfen/r42-pinned-niantic-native-witness
+permissions:
+  contents: read
+jobs:
+  native-exact-writer-output:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      R42_SOURCE: 3a8b5d6b5b1d90404e927c8458432b07c508cd1a
+      R42_TREE: beb35e3a445bb71d76314e043018ab9ed35c9475
+      PYTHONOPTIMIZE: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact common source and source pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          export R42_RUN_ROOT="$RUNNER_TEMP/r42-niantic-native-inputs"
+          export R42_EVIDENCE="$RUNNER_TEMP/r42-niantic-native-evidence"
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/r42-niantic-native-target"
+          printf '%s\n' "R42_RUN_ROOT=$R42_RUN_ROOT" "R42_EVIDENCE=$R42_EVIDENCE" "CARGO_TARGET_DIR=$CARGO_TARGET_DIR" >> "$GITHUB_ENV"
+          mkdir -p "$R42_EVIDENCE"
+          printf '%s\n' "$(git rev-parse HEAD)" > "$R42_EVIDENCE/helper.sha"
+          test "$(git rev-parse HEAD^)" = "$R42_SOURCE"
+          git checkout --detach "$R42_SOURCE"
+          test "$(git rev-parse HEAD)" = "$R42_SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$R42_TREE"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          printf '%s\n' "$R42_SOURCE" > "$R42_EVIDENCE/source.sha"
+          printf '%s\n' "$R42_TREE" > "$R42_EVIDENCE/source.tree"
+          python3 - <<'PY'
+          import hashlib,json,pathlib,os
+          pins={
+            "Cargo.toml": "cc47c0b371b5af04b23445564ec1113103682f83",
+            "Cargo.lock": "ecb4a66cbb1ae4138acc9175e62bf8e5a34a8c71",
+            "rust-toolchain.toml": "739032b74bb408ea4e18bef969c3ed5b6c5024c6",
+            "crates/tria-splats/Cargo.toml": "808876ae5e2442bf4a9d90dd276b1d592060bcaa",
+            "crates/tria-splats/src/lib.rs": "cb427619e7bf0bc1e7a51bea7b7922c9f71c4d07",
+            "crates/tria-splats/src/ply.rs": "aea051ba944f77113956c46169407367e60bf02b",
+            "crates/tria-splats/src/ply/strict.rs": "6921fb3444e65a23b571bdd5d13669507262a878",
+            "crates/tria-splats/src/spz.rs": "4bf44a126e9a11d6d78520d7cc56387c5eeee795",
+            "crates/tria-math/Cargo.toml": "428525e8d3ad12e5cf4f5a7d913c604b92557daf",
+            "docs/evidence/r42-pinned-niantic-writer/README.md": "1de573642d89dd0085949d34bbc42b0657a4e52c",
+            "docs/evidence/r42-pinned-niantic-writer/r42_pinned_niantic_spz_interop.rs": "4b9c519461fb8092b1188b735eefa949a755ddaf",
+            "docs/evidence/r42-pinned-niantic-writer/run-authorized.sh": "d1dce0bc50a885f51113d233bdfcfd8077c76ca2",
+            "docs/evidence/r42-pinned-niantic-writer/witness.py": "6fb33994b762282dd14bbe0478d3856ffa3f8094",
+            "docs/evidence/r42-pinned-niantic-writer/writer.cc": "bc2415d61dddaa10f19775361b6c0581c6d1025e"
+          }
+          receipt={}
+          for path, expected in pins.items():
+              b=pathlib.Path(path).read_bytes()
+              observed=hashlib.sha1(f'blob {len(b)}\0'.encode()+b).hexdigest()
+              assert observed==expected,(path,observed,expected)
+              receipt[path]={'blob':observed,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          pathlib.Path(os.environ['R42_EVIDENCE'],'source-pins.json').write_text(json.dumps(receipt,indent=2,sort_keys=True)+'\n')
+          PY
+      - name: Materialize and verify original local writer output bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import base64,hashlib,io,json,os,pathlib,zipfile
+          raw=base64.b64decode(''.join('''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
+          AMcfAAAAAA=='''.split()),validate=True)
+          assert len(raw)==9727
+          assert hashlib.sha256(raw).hexdigest()=='8929c4a5cf532427fa34f310e09c806f41d6a3bb93750b8840a5ea7ef5224df6'
+          expected={
+            "NIANTIC-LICENSE": {
+              "bytes": 1069,
+              "sha256": "d2b852220d1043148f523c4154e8bf7d9c5e419aede33b4c94115cfc457e4714"
+            },
+            "SHA256SUMS": {
+              "bytes": 2066,
+              "sha256": "b480e5dc9a4a159198f81f724e0a077512fb3e726570dfe77105d87805f6f37b"
+            },
+            "common-source.txt": {
+              "bytes": 41,
+              "sha256": "0fc61d86f3e5d7dc92d6b67b8af43e0c98ca2e9b7a371dafa2bf2452b03bebad"
+            },
+            "common-tree.txt": {
+              "bytes": 41,
+              "sha256": "78e20a869e6156f08187e87054e65c412c6571b7a43aa25c8dec35ed71d8216b"
+            },
+            "compile.exit": {
+              "bytes": 2,
+              "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+            },
+            "compile.log": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "compiler.txt": {
+              "bytes": 232,
+              "sha256": "00f7e3c3e6a0308d7b60cc02429720ef6000d84c0add523f7dc030058d19961b"
+            },
+            "draft-inputs.sha256": {
+              "bytes": 788,
+              "sha256": "db16d471848f9f42d377e2e13d7dfe124982585ac45b76efeb979bbf07621acc"
+            },
+            "fixtures/input.ply": {
+              "bytes": 2022,
+              "sha256": "f1ef6088df2f70a168055b0e10991e777bed648fae8cd694dded2e9a6c23fd30"
+            },
+            "fixtures/reference-raw.ply": {
+              "bytes": 2022,
+              "sha256": "a44f218623f165a10cc2ff1f08ad66a6e0ae90280e4b721de950272ef7f4a8f8"
+            },
+            "fixtures/reference-rdf.ply": {
+              "bytes": 2022,
+              "sha256": "6fc665ff2e472f231d4396fc5a79e4952771c9bb7bdd78f76535f23437fb7d94"
+            },
+            "libraries.txt": {
+              "bytes": 12,
+              "sha256": "a8b3155276456c0c9482480130ec253622f093f4addeb172754fd16a23fb2594"
+            },
+            "outputs/v3-raw-aa.spz": {
+              "bytes": 118,
+              "sha256": "b3cb001c4f0c3c25655fdf4d5ef0286cbbf2cbc8f5a87cf604ef468f2282d429"
+            },
+            "outputs/v3-raw-noaa.spz": {
+              "bytes": 117,
+              "sha256": "7dcdf83d6429958f20ebf499bddc7af5e1f85ef803bb700e00f6006e55b5cd28"
+            },
+            "outputs/v3-rdf-aa.spz": {
+              "bytes": 115,
+              "sha256": "29861a00d83f933a9fac06bc1303a27773a46421fee8b40aae243aaef3ac11d1"
+            },
+            "outputs/v4-default.spz": {
+              "bytes": 261,
+              "sha256": "3b25b16cfcc39dc9c3cf62340128de174dfb80143abbda11f93ab658c5a2f2ab"
+            },
+            "prepare.json": {
+              "bytes": 462,
+              "sha256": "98ac8e530cdd59596325c4a4eb3035029587ae604c063e6968ea509365243c46"
+            },
+            "source-pins.after.json": {
+              "bytes": 1724,
+              "sha256": "f0867a8d64b2325df7a609c2c62b492986673bc56616000bde7f90559e034647"
+            },
+            "source-pins.json": {
+              "bytes": 1724,
+              "sha256": "f0867a8d64b2325df7a609c2c62b492986673bc56616000bde7f90559e034647"
+            },
+            "writer-guard.exit": {
+              "bytes": 2,
+              "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+            },
+            "writer-guard.stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "writer-receipt.json": {
+              "bytes": 1593,
+              "sha256": "30a521c77dafed5f40dd0f9de38ac0db5f2ca335a10b35fb7064c27340431945"
+            },
+            "writer.exit": {
+              "bytes": 2,
+              "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+            },
+            "writer.log": {
+              "bytes": 358,
+              "sha256": "1c8cc4250634b709f4e828db1d0a7fa2a652678570568bf4ca85fb040f16d03c"
+            },
+            "writer.sha256": {
+              "bytes": 148,
+              "sha256": "4cadf072e66a1c83d580bf162c666d918322b994ebedeaa53e1ea268b91a9a30"
+            }
+          }
+          root=pathlib.Path(os.environ['R42_RUN_ROOT'])
+          root.mkdir(exist_ok=False)
+          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+              assert len(z.infolist())==25 and sorted(z.namelist())==sorted(expected)
+              assert z.testzip() is None
+              for info in z.infolist():
+                  assert info.file_size==expected[info.filename]['bytes'] <= 4096
+                  assert info.external_attr>>16==0o100644
+                  assert info.filename in expected
+                  b=z.read(info)
+                  assert hashlib.sha256(b).hexdigest()==expected[info.filename]['sha256']
+                  path=root/info.filename
+                  path.parent.mkdir(parents=True,exist_ok=True)
+                  with path.open('xb') as f:
+                      f.write(b)
+          assert (root/'common-source.txt').read_text().strip()==os.environ['R42_SOURCE']
+          assert (root/'common-tree.txt').read_text().strip()==os.environ['R42_TREE']
+          receipt={'archive_bytes':len(raw),'archive_sha256':hashlib.sha256(raw).hexdigest(),
+                   'members':expected,'members_verified':25,'writer_rerun':False}
+          pathlib.Path(os.environ['R42_EVIDENCE'],'local-input-archive-receipt.json').write_text(json.dumps(receipt,indent=2,sort_keys=True)+'\n')
+          PY
+          (cd "$R42_RUN_ROOT"; sha256sum -c SHA256SUMS) > "$R42_EVIDENCE/local-input-manifest-replay.log"
+          python3 "docs/evidence/r42-pinned-niantic-writer/witness.py" verify-writer "$R42_RUN_ROOT" > "$R42_EVIDENCE/replayed-writer-receipt.json"
+          cmp "$R42_EVIDENCE/replayed-writer-receipt.json" "$R42_RUN_ROOT/writer-receipt.json"
+          printf '%s\n' 'exact local writer receipt replay passed; no producer execution' > "$R42_EVIDENCE/local-replay-status.txt"
+      - name: Fetch existing locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustc -Vv > "$R42_EVIDENCE/rustc.txt"
+          cargo -V > "$R42_EVIDENCE/cargo.txt"
+          rc=0
+          cargo fetch --locked > "$R42_EVIDENCE/cargo-fetch.log" 2>&1 || rc=$?
+          printf '%d\n' "$rc" > "$R42_EVIDENCE/cargo-fetch.exit"
+          test "$rc" = 0
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+      - name: Run one ephemeral native probe and strict original guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe=crates/tria-splats/tests/r42_pinned_niantic_spz_interop.rs
+          test ! -e "$probe"
+          test "$(git rev-parse HEAD)" = "$R42_SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$R42_TREE"
+          printf '%s\n' "$R42_SOURCE" > "$R42_RUN_ROOT/tria.expected"
+          git rev-parse HEAD > "$R42_RUN_ROOT/tria.before"
+          git status --porcelain=v1 --untracked-files=all > "$R42_RUN_ROOT/tria.status.before"
+          test ! -s "$R42_RUN_ROOT/tria.status.before"
+          cleanup() { rm -f -- "$probe"; }
+          trap cleanup EXIT
+          cp "docs/evidence/r42-pinned-niantic-writer/r42_pinned_niantic_spz_interop.rs" "$probe"
+          test "$(git hash-object "$probe")" = "4b9c519461fb8092b1188b735eefa949a755ddaf"
+          sha256sum "$probe" > "$R42_EVIDENCE/native-probe.sha256"
+          rc=0
+          TRIA_R42_SPZ_DIR="$R42_RUN_ROOT" CARGO_TERM_COLOR=never CARGO_INCREMENTAL=0 \
+            cargo test --locked --offline -p tria-splats --test r42_pinned_niantic_spz_interop -- --nocapture --test-threads=1 \
+            > "$R42_RUN_ROOT/native.log" 2>&1 || rc=$?
+          printf '%d\n' "$rc" > "$R42_RUN_ROOT/native.exit"
+          cleanup
+          trap - EXIT
+          git rev-parse HEAD > "$R42_RUN_ROOT/tria.after"
+          git status --porcelain=v1 --untracked-files=all > "$R42_RUN_ROOT/tria.status.after"
+          for file in tria.expected tria.before tria.status.before tria.after tria.status.after native.log native.exit; do
+            cp "$R42_RUN_ROOT/$file" "$R42_EVIDENCE/$file"
+          done
+          guard_rc=0
+          python3 "docs/evidence/r42-pinned-niantic-writer/witness.py" verify-native "$R42_RUN_ROOT" --expected-tria-source "$R42_SOURCE" \
+            > "$R42_EVIDENCE/native-receipt.json" 2> "$R42_EVIDENCE/native-guard.stderr" || guard_rc=$?
+          printf '%d\n' "$guard_rc" > "$R42_EVIDENCE/native-guard.exit"
+          cat "$R42_EVIDENCE/native.log" "$R42_EVIDENCE/native-receipt.json" "$R42_EVIDENCE/native-guard.stderr"
+          test "$rc" = 0
+          test "$guard_rc" = 0
+          test "$(git rev-parse HEAD)" = "$R42_SOURCE"
+          test "$(git rev-parse HEAD^{tree})" = "$R42_TREE"
+          test ! -s "$R42_RUN_ROOT/tria.status.after"
+      - name: Hash hosted receipts only
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          R42_EVIDENCE="${R42_EVIDENCE:-$RUNNER_TEMP/r42-niantic-native-evidence}"
+          mkdir -p "$R42_EVIDENCE"
+          (cd "$R42_EVIDENCE"; find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r42-niantic-native-witness
+          path: ${{ runner.temp }}/r42-niantic-native-evidence
+          if-no-files-found: error

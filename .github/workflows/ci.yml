@@ -1,6 +1,8 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore:
+      - 'hezarfen/r42-pinned-niantic-native-witness'
   pull_request:
   workflow_dispatch:
 permissions:
