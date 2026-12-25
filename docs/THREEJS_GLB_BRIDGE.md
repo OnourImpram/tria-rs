@@ -56,6 +56,33 @@ version and fresh WASM binding/output hashes. This receipt is not a signed
 attestation; use the verified release/hosted evidence supplied by the
 project. No public npm registry availability for `@tria-rs/web` is assumed.
 
+## Import the existing verified fixture offline
+
+The Tria landing's **Three.js GLB interchange lesson** offers three explicit
+same-site downloads: the original 1,228-byte `bridge.glb`, the exact
+`bridge-import.mjs` verifier and the repository MIT license. The GLB was
+exported in the historical hosted run described above; it is not a
+newly synthesized approximation or arbitrary uploaded model.
+
+With an available verified local Tria tarball already installed in a fresh
+Node consumer, keep all three files together and run:
+
+```sh
+node bridge-import.mjs ./bridge.glb bridge-output
+```
+
+Open `bridge-output/bridge.png` and read `bridge-output/witness.json`.
+The verifier checks the exact source fixture semantics and native CPU
+image/picking result. It uses no Three.js runtime, external asset or GPU
+device; this is the import leg only. The site does not load or execute the
+downloads. The full original exporter leg, including the official pinned
+Three.js dependency, remains the separate reproducible procedure below.
+
+The procedural fixture and verifier are distributed under the accompanying
+root MIT license (copyright 2026 Tria.rs Contributors). The exporter used
+the official separate MIT-licensed Three.js package; no third-party model
+art or vendored Three.js library is included in the downloads.
+
 ## Run the actual bridge
 
 Prerequisites: Node 24 (the project tests also use Node 22.18+), npm, and

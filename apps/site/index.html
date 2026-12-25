@@ -566,6 +566,17 @@ window.addEventListener("pagehide", dispose, { once: true });</code></pre>
         <li>Compare the lower row: nearest sampling chooses red; linear level-zero sampling blends red and blue at the same authored UV. Observe them on the actual CPU path and inspect the Hierarchy.</li>
       </ol><p class="material-lab-scope">This is a bounded FLOAT VEC3 <code>_COLOR_0</code> import and explicit level-zero sampler exercise. It does not demonstrate arbitrary instance attributes, GPU LOD behavior, general draw-call batching or original instancing re-export.</p></div>
     </section>
+    <section class="migration-lab" id="threejs-bridge" aria-labelledby="migration-title">
+      <div><p class="eyebrow">Asset interchange / Three.js r188</p><h3 id="migration-title">Inspect a Three.js GLB with Tria.</h3><p>Start with the original 1,228-byte binary exported by the official r188 GLTFExporter: one named blue triangle under a translated parent, with no external assets. The import exercise uses the local Tria package and runs on the Node CPU path.</p>
+        <div class="migration-actions"><a id="migration-download-glb" href="migration/bridge.glb" download="bridge.glb">Download GLB</a><a id="migration-download-script" href="migration/bridge-import.mjs" download="bridge-import.mjs">Download verifier .mjs</a><a id="migration-download-license" href="migration/LICENSE-MIT.txt" download="LICENSE-MIT.txt">Download MIT license</a></div>
+        <p class="migration-source">Original procedural model and verifier: MIT, copyright (c) 2026 Tria.rs Contributors. <a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/THREEJS_GLB_BRIDGE.md">Exporter procedure and limits →</a> · <a href="https://github.com/OnourImpram/tria-rs/blob/bbc82c51b709daba0d838a9a18b89c0c0dfb424e/docs/evidence/three-glb-bridge/README.md">Historical R28 actual evidence →</a></p>
+      </div>
+      <div><ol><li>Use a fresh local Node consumer with an available verified Tria tarball already installed. Keep all three downloaded files together.</li><li>Run the original verifier, then inspect <code>bridge-output/bridge.png</code> and <code>bridge-output/witness.json</code>.</li></ol>
+        <pre tabindex="0" aria-label="Local Three.js GLB interchange command"><code>node bridge-import.mjs ./bridge.glb bridge-output</code></pre>
+        <p><strong>Expected:</strong> 192 × 144 CPU image, blue center pixel, geometric pick of <code>BridgeTriangle</code> triangle 0, precise world position and bounds. The historical exporter and import receipt identify this one fixture.</p>
+        <p class="migration-scope">This is ordinary GLB interchange, not a live Three.js scene bridge, API replacement, full glTF conformance or renderer performance comparison. The page does not fetch or execute the files.</p>
+      </div>
+    </section>
     <p class="section-note"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/STUDIO_SCENE_RECIPES.md">Read the full recipe guide, exact scene source index and test commands →</a> · CPU-only tutorial images do not claim identical GPU output. <a href="#sdk-task-finder">Find a Web SDK task →</a></p>
   </section>
 
@@ -850,6 +861,7 @@ try {
         <li data-index-terms="CI tests crate offline package manifest checksum"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/RELEASE_VALIDATION.md">Release validation</a></li>
         <li data-index-terms="benchmark cube field reference pixel evidence"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/SAME_SCENE.md">Same-scene render recipe</a></li>
         <li data-index-terms="comparison API compatibility inventory"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/THREEJS_REFERENCE.md">Three.js feature reference</a></li>
+        <li data-index-terms="Three.js GLTFExporter glTF GLB migration asset interchange import CPU Node"><a href="#threejs-bridge">Three.js GLB interchange lesson</a></li>
         <li data-index-terms="priorities gaps roadmap capability evidence"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/R43_COMPETITIVE_SCORECARD.md">Comparison scorecard and next targets</a></li>
         <li data-index-terms="timing measurement performance fence latency scope"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/WEB_BENCHMARK.md">Benchmark methodology</a></li>
         <li data-index-terms="RTX 5080 NVIDIA optional hardware diagnostic unrun hardware not measured Windows"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/LOCAL_NVIDIA_WEBGPU_COMPARISON.md">RTX 5080 (unrun hardware diagnostic)</a></li>
