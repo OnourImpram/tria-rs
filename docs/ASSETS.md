@@ -754,5 +754,13 @@ per-image decoding must also use custom limits.
 Different sampling policies are separate views and count against the logical
 decoded-stage texture byte budget. If image and alpha policy otherwise match,
 the views can still share immutable decoded RGBA bytes. GLB export writes the
-three supported native policies; the writer does not promise lossless source
-metadata or shared encoded-image deduplication across different views.
+three supported native policies. Distinct sampler and complementary-UV views
+of the same immutable RGBA backing reuse one embedded PNG when their source
+and destination color-space pair matches exactly. The texture and sampler entries
+remain distinct where their policies differ; the per-view logical decoded
+budget is unchanged. On re-import, identical logical view policies sharing
+an image may coalesce into one native handle as usual; object-handle identity
+is not guaranteed by stage export. Independently allocated pixels, even if byte-identical,
+and different color-conversion policies are not merged by this cache. This is
+resource-preserving stage export, not lossless source metadata or general
+content-based image deduplication.

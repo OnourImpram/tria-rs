@@ -217,9 +217,112 @@ fn apply_solved_chain(
     Ok(())
 }
 
+// The ordinary FABRIK sweeps can have an exact fixed point when a straight
+// two-segment chain is dragged inward along its own axis. Recover only that
+// case, using the circle of feasible intermediate joints. All vector
+// collinearity tests use widened *represented solver deltas*, so their cross
+// products are exact for finite f32 components. Validate the staged result
+// against the widened original positions before exposing it to the caller.
+fn straight_two_segment_bend(initial: [Vec3; 3], target: Vec3, tolerance: f32) -> Option<Vec3> {
+    if !tolerance.is_finite()
+        || tolerance <= 0.0
+        || !initial.into_iter().chain([target]).all(Vec3::is_finite)
+    {
+        return None;
+    }
+    let wide = |v: Vec3| v.to_array().map(f64::from);
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let cross = |a: [f64; 3], b: [f64; 3]| {
+        [
+            a[1] * b[2] - a[2] * b[1],
+            a[2] * b[0] - a[0] * b[2],
+            a[0] * b[1] - a[1] * b[0],
+        ]
+    };
+    let norm = |v: [f64; 3]| dot(v, v).sqrt();
+    let relative = |to: Vec3, from: Vec3| -> [f64; 3] {
+        let to = wide(to);
+        let from = wide(from);
+        std::array::from_fn(|i| to[i] - from[i])
+    };
+    let upper = initial[1] - initial[0];
+    let lower = initial[2] - initial[1];
+    let target_delta = target - initial[0];
+    if ![upper, lower, target_delta]
+        .into_iter()
+        .all(Vec3::is_finite)
+    {
+        return None;
+    }
+    let axis = wide(upper);
+    if cross(axis, wide(lower)) != [0.0; 3]
+        || cross(axis, wide(target_delta)) != [0.0; 3]
+        || dot(axis, wide(lower)) <= 0.0
+        || dot(axis, wide(target_delta)) <= 0.0
+    {
+        return None;
+    }
+    let a = norm(relative(initial[1], initial[0]));
+    let b = norm(relative(initial[2], initial[1]));
+    let to_target = relative(target, initial[0]);
+    let d = norm(to_target);
+    // Retain the old tiny-link floor and exact folded/extended boundaries.
+    if !(a > f64::from(1.0e-5_f32)
+        && b > f64::from(1.0e-5_f32)
+        && a + b <= f64::from(f32::MAX)
+        && (a - b).abs() < d
+        && d < a + b)
+    {
+        return None;
+    }
+    let projection = 0.5 * (d + (a - b) * (a + b) / d);
+    let radial_squared = (a - projection) * (a + projection);
+    if !radial_squared.is_finite() || radial_squared <= 0.0 {
+        return None;
+    }
+    let direction = to_target.map(|x| x / d);
+    // Least-aligned cardinal axis, resolving ties in X/Y/Z order. An exact
+    // straight chain has no authored bend plane; choose one deterministically.
+    let mut basis = [0.0; 3];
+    let i = if direction[0].abs() <= direction[1].abs() && direction[0].abs() <= direction[2].abs()
+    {
+        0
+    } else if direction[1].abs() <= direction[2].abs() {
+        1
+    } else {
+        2
+    };
+    basis[i] = 1.0;
+    let bend = cross(direction, basis);
+    let bend_length = norm(bend);
+    let radius = radial_squared.sqrt();
+    let root = wide(initial[0]);
+    let middle = Vec3::from_array(std::array::from_fn(|i| {
+        (root[i] + direction[i] * projection + bend[i] * radius / bend_length) as f32
+    }));
+    if !middle.is_finite() {
+        return None;
+    }
+    let actual_upper = relative(middle, initial[0]);
+    let actual_lower = relative(target, middle);
+    // Do not manufacture an unrepresentable bend or accept arbitrarily
+    // distorted links when a caller supplies a large endpoint tolerance.
+    // Cap the allowed length error by a small fraction of the shorter link.
+    let allowed = f64::from(tolerance).min(1.0e-5 * a.min(b));
+    if cross(to_target, actual_upper) == [0.0; 3]
+        || (norm(actual_upper) - a).abs() > allowed
+        || (norm(actual_lower) - b).abs() > allowed
+    {
+        return None;
+    }
+    Some(middle)
+}
+
 /// Solves multi-joint inverse kinematics in place using FABRIK (Forward And Backward Reaching IK).
 ///
 /// `joints[0]` stays anchored at its initial root position; `joints.last()` reaches toward `target`.
+/// For an exactly stalled straight two-segment chain and an axial interior
+/// target, a representable analytical bend can resolve the otherwise fixed pose.
 pub fn solve_fabrik(joints: &mut [Vec3], target: Vec3, iterations: usize, tolerance: f32) {
     if joints.len() < 2 {
         return;
@@ -241,10 +344,19 @@ pub fn solve_fabrik(joints: &mut [Vec3], target: Vec3, iterations: usize, tolera
 
     let n = joints.len();
     let tol = tolerance.max(1e-5);
+    // Only a three-point chain can use the analytical stagnation recovery.
+    // Take the original geometry once and attempt recovery at most once,
+    // after a full pass that made exactly no represented progress.
+    let mut initial_three: Option<[Vec3; 3]> = if total_len.is_finite() && tol.is_finite() {
+        (&*joints).try_into().ok()
+    } else {
+        None
+    };
     for _ in 0..iterations.max(1) {
         if (joints[n - 1] - target).length() <= tol {
             break;
         }
+        let before = initial_three.map(|_| [joints[0], joints[1], joints[2]]);
         // Forward reaching (from effector back to root)
         joints[n - 1] = target;
         for i in (0..n - 1).rev() {
@@ -260,6 +372,15 @@ pub fn solve_fabrik(joints: &mut [Vec3], target: Vec3, iterations: usize, tolera
                 .try_normalize()
                 .unwrap_or(Vec3::Y);
             joints[i + 1] = joints[i] + dir * lengths[i];
+        }
+        if let Some(before) = before
+            && joints[..] == before[..]
+            && let Some(initial) = initial_three.take()
+            && let Some(middle) = straight_two_segment_bend(initial, target, tol)
+        {
+            joints[1] = middle;
+            joints[2] = target;
+            break;
         }
     }
 }
@@ -413,6 +534,59 @@ mod tests {
         assert!(((res.mid_pos - root).length() - 1.0).abs() < 1e-4);
         assert!(((res.end_pos - res.mid_pos).length() - 1.0).abs() < 1e-4);
         assert!((res.end_pos - target).length() < 1e-4);
+    }
+
+    #[test]
+    fn straight_chain_bend_rejects_unsupported_or_unrepresentable_geometry() {
+        let straight = [Vec3::ZERO, Vec3::X, Vec3::X * 2.0];
+        let inward = Vec3::X * 1.5;
+        let solved = straight_two_segment_bend(straight, inward, 1e-5).unwrap();
+        assert_eq!(
+            straight_two_segment_bend(straight, inward, 1e-5),
+            Some(solved)
+        );
+        assert!((solved.length() - 1.0).abs() <= 1e-5);
+        assert!(((inward - solved).length() - 1.0).abs() <= 1e-5);
+        for target in [Vec3::ZERO, -inward, straight[2], inward + Vec3::Y * 1e-7] {
+            assert_eq!(straight_two_segment_bend(straight, target, 1e-5), None);
+        }
+        assert_eq!(
+            straight_two_segment_bend(
+                [straight[0], straight[1] + Vec3::Y * 1e-7, straight[2]],
+                inward,
+                1e-5,
+            ),
+            None
+        );
+        assert_eq!(
+            straight_two_segment_bend(
+                [Vec3::ZERO, Vec3::X * 1e-6, Vec3::X * 2e-6],
+                Vec3::X * 1.5e-6,
+                1e-5,
+            ),
+            None
+        );
+        assert_eq!(
+            straight_two_segment_bend([Vec3::ZERO, Vec3::X * 2.0, Vec3::X * 3.0], Vec3::X, 1e-5,),
+            None
+        );
+        assert_eq!(
+            straight_two_segment_bend(straight, Vec3::splat(f32::NAN), 1e-5),
+            None
+        );
+        assert_eq!(
+            straight_two_segment_bend(straight, inward, f32::INFINITY),
+            None
+        );
+        // The analytically feasible elbow cannot be represented without
+        // distorting a link at this large translation. Even a large caller
+        // tolerance must not bypass the relative length guard.
+        let root = Vec3::splat(2.0_f32.powi(30));
+        let translated = [root, root + Vec3::X * 256.0, root + Vec3::X * 512.0];
+        assert_eq!(
+            straight_two_segment_bend(translated, root + Vec3::X * 384.0, 100.0),
+            None
+        );
     }
 
     #[test]

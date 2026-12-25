@@ -641,6 +641,20 @@ function fieldValue(kind: FieldKind, v: Float64Array): unknown {
   }
 }
 
+type MaterialEntry = [keyof MaterialOptions, unknown];
+
+/** Snapshot declared top-level material fields, including structural accessors. */
+function materialEntries(options: MaterialOptions): MaterialEntry[] {
+  checkOptions("material", options, MATERIAL_FIELDS);
+  // Retain the existing order of own enumerable fields, then admit only
+  // declared options present through a nonenumerable or prototype property.
+  const own = Object.keys(options).filter(name => Object.hasOwn(MATERIAL_FIELDS, name)) as (keyof MaterialOptions)[];
+  const seen = new Set(own);
+  const inherited = (Object.keys(MATERIAL_FIELDS) as (keyof MaterialOptions)[])
+    .filter(name => !seen.has(name) && name in options);
+  return [...own, ...inherited].map(name => [name, options[name]]);
+}
+
 /** Materials, `engine.materials`. */
 export class Materials {
   private readonly raw: RawEngine;
@@ -648,32 +662,46 @@ export class Materials {
     this.raw = raw;
   }
 
-  private write(id: MaterialId | undefined, options: MaterialOptions): MaterialId {
-    checkOptions("material", options, MATERIAL_FIELDS);
+  private write(id: MaterialId | undefined, entries: readonly MaterialEntry[]): MaterialId {
     const names: string[] = [];
     const values: number[] = [];
-    for (const [name, value] of Object.entries(options)) {
+    for (const [name, value] of entries) {
       if (value === undefined) continue;
       names.push(name);
-      const numbers = fieldNumbers(name, MATERIAL_FIELDS[name as keyof MaterialOptions], value);
+      const numbers = fieldNumbers(name, MATERIAL_FIELDS[name], value);
       for (let i = 0; i < numbers.length; i += 1) values.push(numbers[i]);
     }
-    return this.raw.set_material(id, names.join(","), Float64Array.from(values));
+    const fields = names.join(",");
+    const packed = Float64Array.from(values);
+    // A declared option or nested value getter can synchronously dispose the owner.
+    assertEngineLive(this.raw);
+    return this.raw.set_material(id, fields, packed);
   }
 
-  /** Adds a material. What is left out has the default of {@link MaterialOptions}. */
+  /**
+   * Adds a material. What is left out has the default of {@link MaterialOptions}.
+   * Declared top-level properties are read once, including class accessors.
+   */
   create(options: MaterialOptions = {}): MaterialId {
-    checkOptions("material", options, MATERIAL_FIELDS);
-    const layered = (options.clearcoat ?? 0) > 0 || (options.iridescence ?? 0) > 0;
-    if (layered && options.shadingModel === undefined) {
-      return this.write(undefined, { ...options, shadingModel: "physical" });
+    assertEngineLive(this.raw);
+    const entries = materialEntries(options);
+    const snapshot = Object.assign(Object.create(null), Object.fromEntries(entries)) as MaterialOptions;
+    const layered = (snapshot.clearcoat ?? 0) > 0 || (snapshot.iridescence ?? 0) > 0;
+    if (layered && snapshot.shadingModel === undefined) {
+      const index = entries.findIndex(([name]) => name === "shadingModel");
+      if (index === -1) entries.push(["shadingModel", "physical"]);
+      else entries[index] = ["shadingModel", "physical"];
     }
-    return this.write(undefined, options);
+    return this.write(undefined, entries);
   }
 
-  /** Changes the given options, in every node that shows the material. */
+  /**
+   * Changes the given options, in every node that shows the material.
+   * Declared top-level properties are read once; undefined leaves a setting unchanged.
+   */
   update(id: MaterialId, options: MaterialOptions): this {
-    this.write(checkId("materialId", id), options);
+    assertEngineLive(this.raw);
+    this.write(checkId("materialId", id), materialEntries(options));
     return this;
   }
 

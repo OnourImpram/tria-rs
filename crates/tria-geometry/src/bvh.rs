@@ -68,20 +68,102 @@ impl MeshData {
         if !world.is_affine() {
             return None;
         }
-        with_inverse(ray, world.inverse()?, |local| {
-            local.intersect_aabb(self.bounds()?)?;
-            self.intersect(local)
-        })
+        with_inverse(
+            ray,
+            world.inverse()?,
+            Some(model_translation(world)),
+            |local| {
+                local.intersect_aabb(self.bounds()?)?;
+                self.intersect(local)
+            },
+        )
     }
+}
+
+fn model_translation(world: Mat4) -> Vec3 {
+    Vec3::new(world.elements[12], world.elements[13], world.elements[14])
+}
+
+// Error-free addition of finite promoted f32 terms. The possible magnitudes
+// here are far inside f64's normal exponent range.
+fn two_sum(a: f64, b: f64) -> (f64, f64) {
+    let sum = a + b;
+    let b_virtual = sum - a;
+    let error = (a - (sum - b_virtual)) + (b - b_virtual);
+    (sum, error)
+}
+
+/// A fixed-size expansion of the six exact products in a represented f32
+/// inverse row dotted with (origin - translation). Grow an error-free
+/// expansion, then estimate it from low to high magnitude. Used only when
+/// ordinary relative arithmetic may lose a cancellation residual.
+fn relative_row_sum(a: [f64; 3], o: [f64; 3], t: [f64; 3]) -> f64 {
+    let terms = [
+        a[0] * o[0],
+        -(a[0] * t[0]),
+        a[1] * o[1],
+        -(a[1] * t[1]),
+        a[2] * o[2],
+        -(a[2] * t[2]),
+    ];
+    let mut expansion = [0.0; 6];
+    for (i, mut q) in terms.into_iter().enumerate() {
+        for e in &mut expansion[..i] {
+            let (sum, error) = two_sum(q, *e);
+            *e = error;
+            q = sum;
+        }
+        expansion[i] = q;
+    }
+    expansion.into_iter().sum()
+}
+
+/// Apply the inverse linear basis to a world-relative origin, rather than
+/// adding the rounded translation of a precomputed f32 inverse to a large
+/// product. The original model translation is known for world-space queries.
+fn relative_inverse_origin(origin: Vec3, translation: Vec3, inverse: Mat4) -> Option<Vec3> {
+    let o = origin.to_array().map(f64::from);
+    let t = translation.to_array().map(f64::from);
+    let delta: [(f64, f64); 3] = std::array::from_fn(|i| two_sum(o[i], -t[i]));
+    // Widen subtraction and the three products before narrowing the result;
+    // a relative component may exceed f32 even if its transformed value fits.
+    let local = std::array::from_fn::<_, 3, _>(|i| {
+        let a = [i, i + 4, i + 8].map(|j| f64::from(inverse.elements[j]));
+        let products: [f64; 3] = std::array::from_fn(|j| a[j] * delta[j].0);
+        let value = products.iter().sum::<f64>();
+        let magnitude = products.iter().map(|v| v.abs()).sum::<f64>();
+        let lost_delta = (0..3).any(|j| a[j] != 0.0 && delta[j].1 != 0.0);
+        // The six direct f32 × f32 products are exact in f64. Recover
+        // their residuals if a relative subtraction lost a term or a row
+        // nearly cancels. Do not replace a genuine small result with zero.
+        let relative = if lost_delta
+            || (magnitude > 0.0 && value.abs() <= 16.0 * f64::from(f32::EPSILON) * magnitude)
+        {
+            relative_row_sum(a, o, t)
+        } else {
+            value
+        };
+        relative as f32
+    });
+    let local = Vec3::new(local[0], local[1], local[2]);
+    local.is_finite().then_some(local)
 }
 
 fn with_inverse(
     ray: Ray,
     inverse: Mat4,
+    translation: Option<Vec3>,
     query: impl FnOnce(Ray) -> Option<MeshHit>,
 ) -> Option<MeshHit> {
     let direction = inverse.transform_vector(ray.direction());
-    let local = Ray::new(inverse.transform_point(ray.origin())?, direction)?;
+    let origin = if let Some(translation) = translation {
+        relative_inverse_origin(ray.origin(), translation, inverse)?
+    } else {
+        // The inverse-only API has no original translation. Preserve its
+        // existing interpretation of the supplied inverse.
+        inverse.transform_point(ray.origin())?
+    };
+    let local = Ray::new(origin, direction)?;
     let mut hit = query(local)?;
     let [x, y, z] = direction.to_array().map(f64::from);
     hit.distance = (f64::from(hit.distance) / (x * x + y * y + z * z).sqrt()) as f32;
@@ -579,16 +661,165 @@ impl<'a> MeshBvh<'a> {
         if !world.is_affine() {
             return None;
         }
-        self.intersect_with_inverse(ray, world.inverse()?)
+        self.intersect_with_world_inverse(ray, world, world.inverse()?)
+    }
+
+    /// Reuses an inverse of the supplied affine model. The caller must
+    /// supply the inverse of `world`, as for [`Self::intersect_with_inverse`].
+    /// Retaining the original model translation permits a relative-origin
+    /// calculation without cancellation from a rounded inverse translation.
+    #[must_use]
+    pub fn intersect_with_world_inverse(
+        &self,
+        ray: Ray,
+        world: Mat4,
+        inverse: Mat4,
+    ) -> Option<MeshHit> {
+        if !world.is_affine() || !inverse.is_affine() {
+            return None;
+        }
+        with_inverse(ray, inverse, Some(model_translation(world)), |local| {
+            self.intersect(local)
+        })
     }
 
     /// Reuses an already computed world-to-object matrix. The caller must
     /// supply the inverse of an invertible affine model transform.
+    /// When the original model is available, [`Self::intersect_with_world_inverse`]
+    /// avoids cancellation in the world-space origin at large translations.
     #[must_use]
     pub fn intersect_with_inverse(&self, ray: Ray, inverse: Mat4) -> Option<MeshHit> {
         if !inverse.is_affine() {
             return None;
         }
-        with_inverse(ray, inverse, |local| self.intersect(local))
+        with_inverse(ray, inverse, None, |local| self.intersect(local))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn relative_world_inverse_retains_inverse_only_contract_and_transformed_hit() {
+        let mesh = MeshData::plane(0.4, 2.0).unwrap();
+        let tree = MeshBvh::new(&mesh);
+        let world = Mat4::from_translation(Vec3::new(10_000_000.0, 0.0, 2.0))
+            .mul_mat4(Mat4::from_scale(Vec3::new(3.0, 1.0, 4.0)));
+        let inverse = world.inverse().unwrap();
+        let ray = Ray::new(Vec3::new(10_000_000.0, 0.0, 7.0), -Vec3::Z).unwrap();
+        // The existing inverse-only API operates on the rounded supplied
+        // matrix, without inventing the original world translation.
+        assert!(tree.intersect_with_inverse(ray, inverse).is_none());
+        let hit = tree
+            .intersect_with_world_inverse(ray, world, inverse)
+            .unwrap();
+        assert_eq!(hit.triangle, 0);
+        assert_eq!(hit.distance, 5.0);
+        assert_eq!(hit.position, Vec3::new(10_000_000.0, 0.0, 2.0));
+        assert_eq!(hit.uv, [0.5, 0.5]);
+        assert_eq!(hit.normal, Vec3::Z);
+        assert_eq!(tree.intersect_world(ray, world), Some(hit));
+        assert_eq!(mesh.intersect_world(ray, world), Some(hit));
+
+        let invalid = Mat4::from_translation(Vec3::new(f32::INFINITY, 0.0, 0.0));
+        assert!(
+            tree.intersect_with_world_inverse(ray, invalid, inverse)
+                .is_none()
+        );
+        assert!(
+            tree.intersect_with_world_inverse(ray, world, invalid)
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn relative_origin_preserves_extreme_cancellation_residuals() {
+        let h = (1_u64 << 56) as f32;
+        let world = Mat4::from_cols([
+            1.0, 0.0, 0.0, 0.0, -1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0,
+        ]);
+        let inverse = world.inverse().unwrap();
+        let origin = Vec3::new(h, -h, 5.0);
+        let expected = Vec3::new(-1.0, -h, 5.0);
+        assert_eq!(inverse.transform_point(origin), Some(expected));
+        let ray = Ray::new(origin, -Vec3::Z).unwrap();
+        let dy = (1_u64 << 34) as f32;
+        let mesh = MeshData::from_vertices(
+            [
+                (Vec3::new(-1.5, -h - dy, 0.0), [0.0, 0.0]),
+                (Vec3::new(-0.5, -h - dy, 0.0), [1.0, 0.0]),
+                (Vec3::new(-1.0, -h + dy, 0.0), [0.5, 1.0]),
+            ]
+            .map(|(position, uv)| Vertex {
+                position,
+                normal: Vec3::Z,
+                uv,
+            })
+            .to_vec(),
+            vec![0, 1, 2],
+        )
+        .unwrap();
+        let tree = MeshBvh::new(&mesh);
+        // This is an ideal affine geometry-query control, not an assertion
+        // that this extreme transformed triangle remains visible in f32.
+        let old = tree.intersect_with_inverse(ray, inverse).unwrap();
+        assert_eq!(old.barycentric, [0.25, 0.25, 0.5]);
+        assert_eq!(old.distance, 5.0);
+        let current = relative_inverse_origin(origin, model_translation(world), inverse);
+        println!("R49_EXTREME_RELATIVE subtraction old={expected:?} actual={current:?}");
+        assert_eq!(current, Some(expected));
+        assert_eq!(
+            tree.intersect_with_world_inverse(ray, world, inverse),
+            Some(old)
+        );
+        assert_eq!(tree.intersect_world(ray, world), Some(old));
+        assert_eq!(mesh.intersect_world(ray, world), Some(old));
+    }
+
+    #[test]
+    fn relative_origin_preserves_row_cancellation_residuals() {
+        // Every relative subtraction is exact, but a large row product
+        // cancels another across a small term. A subtraction-only check
+        // would not preserve the middle residual.
+        let h = (1_u64 << 56) as f32;
+        let reciprocal = 1.0 / h;
+        let world = Mat4::from_cols([
+            reciprocal,
+            0.0,
+            0.0,
+            0.0,
+            -reciprocal,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            1.0,
+        ]);
+        let inverse = world.inverse().unwrap();
+        let origin = Vec3::new(1.0, 0.0, 1.0);
+        let expected = Vec3::new(-1.0, -1.0, 1.0);
+        assert_eq!(inverse.transform_point(origin), Some(expected));
+        let current = relative_inverse_origin(origin, model_translation(world), inverse);
+        println!("R49_EXTREME_RELATIVE row old={expected:?} actual={current:?}");
+        assert_eq!(current, Some(expected));
+    }
+
+    #[test]
+    fn relative_origin_checks_final_finite_coordinate() {
+        let origin = Vec3::new(f32::MAX, 0.0, 0.0);
+        let translation = -origin;
+        let contracted = Mat4::from_scale(Vec3::new(0.5, 1.0, 1.0));
+        assert_eq!(
+            relative_inverse_origin(origin, translation, contracted),
+            Some(origin)
+        );
+        assert!(relative_inverse_origin(origin, translation, Mat4::IDENTITY).is_none());
     }
 }

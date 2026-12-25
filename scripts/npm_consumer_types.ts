@@ -6,6 +6,7 @@ import type {} from "./r44-light-inspection.types.js";
 import type {} from "./r45-node-inspection.types.js";
 import type {} from "./r46-texture-sampling.types.js";
 import type {} from "./r47-material-attachment.types.js";
+import type {} from "./r49-structural-material-options.types.js";
 import { TriaEngine, initTriaSync, type MaterialOptions } from "@tria-rs/web";
 import {
   GpuRenderer, TriaEngine as GpuEngine, type ModelOptions, type PixelPickResult,
