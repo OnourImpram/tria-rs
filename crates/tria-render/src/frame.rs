@@ -1704,15 +1704,15 @@ impl Draw {
         self.normal = normal;
         Ok(())
     }
-    fn sort_key(&self, eye: Vec3, index: usize, posed_center: Option<Vec3>) -> u64 {
-        sort_key(
-            &self.mesh,
-            &self.material,
-            self.model,
-            eye,
-            index,
-            posed_center,
-        )
+    fn sort_key(
+        &self,
+        eye: Vec3,
+        index: usize,
+        posed_center: Option<Vec3>,
+        parallel_view_z: Option<[f32; 4]>,
+    ) -> u64 {
+        let center = sort_center(&self.mesh, self.model, posed_center);
+        sort_key(center, self.material.transparent(), eye, index, parallel_view_z)
     }
 }
 /// Whether shadow maps draw this mesh. Blended/fully masked surfaces, lines and points let light through.
@@ -1722,29 +1722,73 @@ pub(crate) fn casts_shadow(mesh: &MeshData, material: &Material) -> bool {
         && mesh.topology() == Topology::TriangleList
         && !mesh.indices().is_empty()
 }
-// Opaque first, near to far, then transparent, far to near. Ties keep their index
-// order, so an unstable sort of these integers equals the stable sort of the draws.
-fn sort_key(
-    mesh: &MeshData,
-    material: &Material,
-    model: Mat4,
-    eye: Vec3,
-    index: usize,
-    posed_center: Option<Vec3>,
-) -> u64 {
-    let center = posed_center.unwrap_or_else(|| {
+// The same rest/posed center used by CPU sorting; the canonical
+// orthographic GPU path also uses it rather than a rounded world-AABB center.
+fn sort_center(mesh: &MeshData, model: Mat4, posed_center: Option<Vec3>) -> Vec3 {
+    posed_center.unwrap_or_else(|| {
         mesh.bounds().map_or(Vec3::ZERO, |b| {
             let [x, y, z, _] =
                 model.transform_vec4([b.center().x, b.center().y, b.center().z, 1.0]);
             Vec3::new(x, y, z)
         })
-    });
-    // Nonnegative floats order like their bits. The mask also sends any NaN last.
-    let distance = (center - eye).length_squared().to_bits() & 0x7FFF_FFFF;
-    let depth = if material.transparent() {
-        0xFFFF_FFFF - distance
+    })
+}
+
+fn custom_transparent(material: &Material) -> bool {
+    material.transparent()
+        && matches!(material.effective_shading_model(), ShadingModel::CustomShader(_))
+}
+
+// Parallel rays share the represented view Z depth coordinate; a
+// lateral eye position must not affect order. Widen the finite row dot
+// and camera offset before converting to f32, so ordinary translated
+// cameras retain relative depth without intermediate f32 overflow.
+// Do not mix the legacy distance units into a canonical depth group.
+fn parallel_transparency_depth(center: Vec3, view_z: [f32; 4]) -> f32 {
+    let [x, y, z] = center.to_array().map(f64::from);
+    let [zx, zy, zz, offset] = view_z.map(f64::from);
+    let depth = -(x * zx + y * zy + z * zz + offset);
+    if !depth.is_finite() {
+        return f32::NEG_INFINITY;
+    }
+    let max = f64::from(f32::MAX);
+    let depth = depth.clamp(-max, max) as f32;
+    // Equal signed zeros are a real depth tie, not distinct sort keys.
+    if depth == 0.0 { 0.0 } else { depth }
+}
+
+// Ascending integer order equivalent to descending finite signed f32 order
+// (and the explicit negative-infinity sentinel). Keep original index ties.
+fn descending_signed_depth_key(depth: f32) -> u32 {
+    let bits = depth.to_bits();
+    let ascending = if bits & 0x8000_0000 != 0 {
+        !bits
     } else {
-        distance
+        bits ^ 0x8000_0000
+    };
+    !ascending
+}
+
+// Opaque first, near to far by eye distance; transparent center order is
+// far to near. The canonical orthographic lane uses signed parallel depth.
+// Ties keep original index; legacy positive distance encoding is unchanged.
+fn sort_key(
+    center: Vec3,
+    transparent: bool,
+    eye: Vec3,
+    index: usize,
+    parallel_view_z: Option<[f32; 4]>,
+) -> u64 {
+    let depth = match (transparent, parallel_view_z) {
+        (true, Some(view_z)) => descending_signed_depth_key(parallel_transparency_depth(center, view_z)),
+        (transparent, _) => {
+            let distance = (center - eye).length_squared().to_bits() & 0x7FFF_FFFF;
+            if transparent {
+                0xFFFF_FFFF - distance
+            } else {
+                distance
+            }
+        }
     };
     (u64::from(depth) << 32) | (index as u64 & 0xFFFF_FFFF)
 }
@@ -2041,6 +2085,46 @@ impl Frame {
             return None;
         }
         ray.try_normalize()
+    }
+
+    // Use the same camera eligibility as the established parallel shading
+    // path, but measure the represented view Z row (including translation).
+    fn canonical_orthographic_view_z(&self) -> Option<[f32; 4]> {
+        self.orthographic_mesh_view_direction()?;
+        let e = self.view.elements;
+        Some([e[2], e[6], e[10], e[14]])
+    }
+
+    /// Internal standard orthographic transparent sorting view Z row. A
+    /// frame containing an active custom transparent draw keeps its entire
+    /// transparent lane in the legacy eye-distance convention. The custom
+    /// GPU pass remains separate; never mix the two scalar order metrics.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn orthographic_transparency_sort_view_z(&self) -> Option<[f32; 4]> {
+        let view_z = self.canonical_orthographic_view_z()?;
+        if self.draws.iter().any(|draw| {
+            (draw.layer_mask & self.layer_mask) != 0
+                && !draw.mesh.indices().is_empty()
+                && !draw.material.fully_masked()
+                && custom_transparent(&draw.material)
+        }) {
+            return None;
+        }
+        Some(view_z)
+    }
+
+    /// Internal standard GPU sort value using the CPU rest/posed center
+    /// and the same signed parallel-depth scalar. Compute the validated
+    /// view Z row once per snapshot, not once per draw.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn orthographic_transparent_depth(
+        draw: &Draw,
+        posed_center: Option<Vec3>,
+        view_z: [f32; 4],
+    ) -> f32 {
+        parallel_transparency_depth(sort_center(&draw.mesh, draw.model, posed_center), view_z)
     }
 
     /// Internal shared CPU/GPU footprint for the canonical orthographic
@@ -2358,16 +2442,23 @@ impl Frame {
         center.is_finite().then_some(center)
     }
 
-    /// Stable front-to-back opaque and back-to-front transparent order, measured from the eye.
-    /// Transparent positional poses use the conservative posed center; ties
-    /// preserve input order. This does not sort individual triangles.
+    /// Stable front-to-back opaque and back-to-front transparent draw order.
+    /// A separately represented canonical rigid orthographic camera uses
+    /// parallel view depth for transparent centers, except frames with an
+    /// active custom transparent draw retain the legacy eye-distance order.
+    /// Opaque, perspective, combined-only and nonstandard cases retain eye
+    /// distance. Transparent positional poses use the conservative posed
+    /// center; equal keys preserve input order. This is a draw-center
+    /// heuristic, not individual triangle sorting or order independence.
     pub fn sort(&mut self) {
         let mut keys: [Vec<u64>; 2] = [Vec::new(), Vec::new()];
+        let parallel_view_z = self.orthographic_transparency_sort_view_z();
         for (i, d) in self.draws.iter().enumerate() {
             keys[usize::from(d.material.transparent())].push(d.sort_key(
                 self.eye,
                 i,
                 self.posed_transparency_center(d),
+                parallel_view_z,
             ));
         }
         let mut slots: Vec<Option<Draw>> = std::mem::take(&mut self.draws)
@@ -2874,6 +2965,7 @@ impl Stage {
         self.extract(vp, eye, true)
     }
     /// Take a scene snapshot carrying separate camera `view` and `projection` matrices.
+    /// Uses the same draw-center sorting convention as [`Frame::sort`].
     pub fn extract_with_camera(
         &self,
         view: Mat4,
@@ -3028,6 +3120,7 @@ impl Stage {
         visit: impl FnOnce(&mut dyn FnMut(T) -> Result<(), FrameError>) -> Result<(), FrameError>,
     ) -> Result<Frame, FrameError> {
         let (vp, eye) = (frame.view_projection, frame.eye);
+        let parallel_view_z = frame.canonical_orthographic_view_z();
         frame.prev_view_projection = self.prev_view_projection.unwrap_or(vp);
         frame.time = self.time;
         frame.lights = self.lights.clone();
@@ -3066,6 +3159,11 @@ impl Stage {
         // Order small records first and build each large draw once, in its final place.
         let mut items: Vec<T> = Vec::with_capacity(self.bindings.len());
         let mut keys: [Vec<u64>; 2] = [Vec::with_capacity(self.bindings.len()), Vec::new()];
+        // In canonical orthographic extraction only, keep a legacy key for
+        // each visible transparent item until we know whether the group
+        // includes a custom draw. Do not recompute its pose or bounds.
+        let mut legacy_transparent_keys = Vec::new();
+        let mut legacy_for_custom = false;
         // Possible casters outside the camera, and by how much their shadows miss the view.
         let mut outside: Vec<(T, f32)> = Vec::new();
         let mut checked = CheckedMaterials::default();
@@ -3170,19 +3268,20 @@ impl Stage {
                 return Ok(());
             }
             checked.check(material)?;
-            let key = sort_key(
-                mesh,
-                material,
-                *item.world(),
-                eye,
-                items.len(),
-                posed_center,
-            );
+            let center = sort_center(mesh, *item.world(), posed_center);
+            let key = sort_key(center, transparent, eye, items.len(), parallel_view_z);
+            if transparent && parallel_view_z.is_some() {
+                legacy_transparent_keys.push(sort_key(center, true, eye, items.len(), None));
+                legacy_for_custom |= custom_transparent(material);
+            }
             keys[usize::from(transparent)].push(key);
             items.push(item);
             Ok(())
         })?;
         let caster_bounds = Aabb::new(casts_from[0], casts_from[1]);
+        if legacy_for_custom {
+            keys[1] = legacy_transparent_keys;
+        }
 
         let selected = self.selected_subtrees()?;
         let mut shaders = HashMap::new();
@@ -3451,6 +3550,99 @@ struct Placed {
 mod tests {
     use super::*;
     use tria_scene::Node;
+
+    #[test]
+    fn signed_parallel_depth_keys_are_stable_and_do_not_overflow() {
+        let ordered = [-3.0, -1.0, 0.0, 1.0, 3.0].map(descending_signed_depth_key);
+        assert!(ordered.windows(2).all(|pair| pair[0] > pair[1]));
+        let depth = |z| parallel_transparency_depth(Vec3::new(1e6, 0.0, z), [0.0, 0.0, 1.0, 0.0]);
+        assert_eq!(depth(-2.25), 2.25);
+        assert_eq!(depth(2.0), -2.0);
+        assert_eq!(depth(0.0).to_bits(), depth(-0.0).to_bits());
+        assert_eq!(
+            parallel_transparency_depth(
+                Vec3::new(1e6, 0.0, -1_000_002.0),
+                [0.0, 0.0, 1.0, 1_000_000.0],
+            ),
+            2.0
+        );
+        let diagonal = Vec3::ONE.try_normalize().unwrap();
+        assert_eq!(
+            parallel_transparency_depth(Vec3::ONE * f32::MAX, [diagonal.x, diagonal.y, diagonal.z, 0.0]),
+            -f32::MAX
+        );
+        assert_eq!(
+            parallel_transparency_depth(Vec3::new(f32::INFINITY, 0.0, 0.0), [0.0, 0.0, 1.0, 0.0]),
+            f32::NEG_INFINITY
+        );
+    }
+
+    #[test]
+    fn orthographic_transparency_keeps_custom_mixed_group_in_legacy_order() {
+        let mut stage = Stage::default();
+        let mesh = stage.meshes.insert(MeshData::plane(0.25, 0.25).unwrap());
+        let ordinary = stage.materials.insert(Material {
+            unlit: true,
+            blend: true,
+            ..Default::default()
+        });
+        let shader = stage.register_shader(CustomShaderSource::new(
+            "sort scope",
+            "@fragment fn fs_main() -> @location(0) vec4f { return vec4f(1.0); }",
+        ));
+        let custom = stage.materials.insert(Material {
+            blend: true,
+            shading_model: ShadingModel::CustomShader(shader),
+            ..Default::default()
+        });
+        let mut ids = Vec::new();
+        for (pos, mat) in [
+            (Vec3::new(0.0, 0.0, -2.25), ordinary),
+            (Vec3::new(1.5, 0.0, -2.0), ordinary),
+            (Vec3::new(0.0, 0.0, -1.0), custom),
+        ] {
+            let mut node = Node::new("ortho sort");
+            node.transform_mut().set_translation(pos);
+            let id = stage.scene.add_root(node).unwrap();
+            stage.attach(id, mesh, mat).unwrap();
+            ids.push(id);
+        }
+        let [far, near, custom] = [ids[0], ids[1], ids[2]];
+        let projection = Mat4::orthographic_rh_zo(-4.0, 4.0, -4.0, 4.0, 0.0, 4.0).unwrap();
+        let order = |frame: &Frame| frame.draws.iter().map(|draw| draw.node).collect::<Vec<_>>();
+        for cull in [false, true, true] {
+            let mut frame = stage
+                .extract_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO, cull)
+                .unwrap();
+            assert_eq!(frame.orthographic_mesh_view_direction(), Some(Vec3::Z));
+            assert_eq!(frame.orthographic_transparency_sort_view_z(), None);
+            assert_eq!(order(&frame), [near, far, custom]);
+            frame.draws.reverse();
+            frame.sort();
+            assert_eq!(order(&frame), [near, far, custom]);
+
+            // An inactive custom draw still in a directly constructed Frame
+            // does not turn off the conventional visible group depth order.
+            frame.layer_mask = 1;
+            frame.draws.iter_mut().find(|draw| draw.node == custom).unwrap().layer_mask = 2;
+            assert_eq!(frame.orthographic_transparency_sort_view_z(), Some([0.0, 0.0, 1.0, 0.0]));
+            frame.sort();
+            assert_eq!(
+                frame.draws.iter().filter(|draw| draw.layer_mask & frame.layer_mask != 0)
+                    .map(|draw| draw.node).collect::<Vec<_>>(),
+                [far, near]
+            );
+        }
+        stage.set_node_layer_mask(custom, 2);
+        stage.layer_mask = 1;
+        for cull in [false, true, true] {
+            let frame = stage
+                .extract_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO, cull)
+                .unwrap();
+            assert_eq!(frame.orthographic_transparency_sort_view_z(), Some([0.0, 0.0, 1.0, 0.0]));
+            assert_eq!(order(&frame), [far, near]);
+        }
+    }
 
     #[test]
     fn constant_decoded_alpha_is_exact_across_generated_mips_and_texture_views() {

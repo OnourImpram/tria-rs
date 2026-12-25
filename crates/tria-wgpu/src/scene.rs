@@ -90,7 +90,7 @@ pub(crate) struct FlatVertexGpu {
 
 /// A transparent draw that waits for its place in the order.
 struct Blended {
-    distance: f32,
+    sort_depth: f32,
     key: BatchKey,
     record: DrawRecordV5,
     material: PhysicalMaterialUniformV5,
@@ -417,6 +417,7 @@ impl Prepared {
         let mut custom_draws = Vec::<CustomDrawItem>::new();
 
         let mut stats = Stats::default();
+        let parallel_view_z = frame.orthographic_transparency_sort_view_z();
 
         let visible = frame.draws.iter().map(|draw| (draw, false));
         let casters = frame.shadow_casters.iter().map(|draw| (draw, true));
@@ -544,14 +545,18 @@ impl Prepared {
                 selected.push((key, rec, mat_gpu));
             }
 
-            let distance = if draw.material.transparent() {
-                // Match Stage/Frame pose-center sorting without reading
-                // animated vertices back from the GPU. Static draws keep
-                // their original world-AABB center and distance convention.
-                let center = frame
-                    .posed_transparency_center(draw)
-                    .unwrap_or_else(|| world.center());
-                (center - frame.eye).length()
+            let sort_depth = if draw.material.transparent() {
+                // Match the canonical Stage/Frame parallel-depth key with
+                // the same conservative posed or transformed rest center.
+                // Legacy cameras and custom-mixed groups preserve their
+                // original world-AABB center and eye-distance convention.
+                let posed_center = frame.posed_transparency_center(draw);
+                if let Some(view_z) = parallel_view_z {
+                    Frame::orthographic_transparent_depth(draw, posed_center, view_z)
+                } else {
+                    let center = posed_center.unwrap_or_else(|| world.center());
+                    (center - frame.eye).length()
+                }
             } else {
                 0.0
             };
@@ -574,7 +579,7 @@ impl Prepared {
                 }
                 if draw.material.transparent() {
                     blended.push(Blended {
-                        distance,
+                        sort_depth,
                         key,
                         record: rec,
                         material: mat_gpu,
@@ -609,7 +614,7 @@ impl Prepared {
                 Topology::TriangleList => {
                     if draw.material.transparent() {
                         blended.push(Blended {
-                            distance,
+                            sort_depth,
                             key,
                             record: rec,
                             material: mat_gpu,
@@ -628,7 +633,7 @@ impl Prepared {
                     // transparent triangles and styled primitives. It never
                     // needs the MASK alternate vertex stream.
                     blended.push(Blended {
-                        distance,
+                        sort_depth,
                         key,
                         record: rec,
                         material: mat_gpu,
@@ -718,8 +723,8 @@ impl Prepared {
         }
         let opaque_batch_count = batches.iter().filter(|b| b.key.casts).count() as u32;
 
-        // Sort transparent draws back-to-front (stable for equal distances)
-        blended.sort_by(|a, b| b.distance.total_cmp(&a.distance));
+        // Stable far-to-near using one metric for the entire blended lane.
+        blended.sort_by(|a, b| b.sort_depth.total_cmp(&a.sort_depth));
         for item in blended {
             let flat = item.flat.is_some();
             let range = item.flat.unwrap_or_else(|| {
@@ -1576,6 +1581,72 @@ pub(crate) fn texture_wgpu_format(cs: ColorSpace) -> wgpu::TextureFormat {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn orthographic_preparation_keeps_custom_mixed_transparent_order() {
+        use tria_geometry::MeshData;
+        use tria_render::Store;
+        use tria_scene::{Node, Scene};
+
+        let mesh = Arc::new(MeshData::plane(0.25, 0.25).unwrap());
+        let ordinary = Arc::new(Material {
+            unlit: true,
+            blend: true,
+            ..Default::default()
+        });
+        let shader = CustomShaderSource::new("sort scope", "nonempty");
+        let mut shaders = Store::default();
+        let handle = shaders.insert(shader.clone());
+        let custom = Arc::new(Material {
+            blend: true,
+            shading_model: ShadingModel::CustomShader(handle),
+            ..Default::default()
+        });
+        let projection = Mat4::orthographic_rh_zo(-4.0, 4.0, -4.0, 4.0, 0.0, 4.0).unwrap();
+        let mut frame = Frame::new_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO);
+        frame.custom_shaders.insert(handle, Arc::new(shader));
+        let mut scene = Scene::new();
+        for (pos, mat) in [
+            (Vec3::new(0.0, 0.0, -2.25), ordinary.clone()),
+            (Vec3::new(1.5, 0.0, -2.0), ordinary),
+            (Vec3::new(0.0, 0.0, -1.0), custom),
+        ] {
+            frame.draws.push(
+                Draw::new(
+                    scene.add_root(Node::new("sort scope")).unwrap(),
+                    mesh.clone(),
+                    mat,
+                    Mat4::from_translation(pos),
+                )
+                .unwrap(),
+            );
+        }
+        // Deliberately unsorted input; custom material is not submitted to
+        // the standard blended vector. Test native preparation, not custom
+        // shader rendering or any custom/standard interleaving assertion.
+        for full in [true, false] {
+            let order = |prepared: &Prepared| {
+                prepared.batches.iter().filter(|batch| batch.transparent).map(|batch| {
+                    assert!(!batch.flat);
+                    assert_eq!(batch.range.end - batch.range.start, 1);
+                    prepared.draw_records[batch.range.start as usize].model[3][2]
+                }).collect::<Vec<_>>()
+            };
+            assert_eq!(frame.orthographic_transparency_sort_view_z(), None);
+            let mixed = Prepared::new(&frame, 0, 64, 64, true, full, false).unwrap();
+            assert_eq!(mixed.custom_draws.len(), 1);
+            assert_eq!(order(&mixed), [-2.0, -2.25]);
+
+            frame.layer_mask = 1;
+            frame.draws[2].layer_mask = 2;
+            assert_eq!(frame.orthographic_transparency_sort_view_z(), Some([0.0, 0.0, 1.0, 0.0]));
+            let ordinary = Prepared::new(&frame, 0, 64, 64, true, full, false).unwrap();
+            assert!(ordinary.custom_draws.is_empty());
+            assert_eq!(order(&ordinary), [-2.25, -2.0]);
+            frame.layer_mask = u32::MAX;
+            frame.draws[2].layer_mask = u32::MAX;
+        }
+    }
 
     #[test]
     fn shared_material_rows_are_exact_and_first_seen_for_every_draw_pass() {
