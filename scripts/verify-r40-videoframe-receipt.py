@@ -7,7 +7,7 @@ No product runtime, compiler, browser or network here.
 import hashlib,json,re,sys
 from pathlib import Path
 REFERENCE=json.loads('''{"commit":"1f5a977e8ba2483683a30eb0477fcaf36140da16","tree":"66008101d278b87d60c81bd4cd431864d75f2cb4","source":"04ffe8631f285cbea4fd8d1aba6966dad6e6412f","sourceTree":"4acee80649a232c4eacc0783bcbe9b39323d15ea","helper":"d1b3d5ac2f95aa2b04ffbba5c185bc3d7886f723","run":51703811442,"job":159831301524,"artifact":17816762699,"archiveBytes":4969057,"archiveSha256":"59a7960afd5a57898a195c2312485d2008894ef3150b674ffab524e273b8ab9d","archiveFiles":227,"npmBytes":2426951,"npmSha256":"9ad289284523729e57b30fb07013977c1c0d55e1a532ce80170411d36e75b7e7","reportSha256":"b2eb234194b975df7cbbc8670175408045f4b5dd3dff0e6605d1692e0e755655","npmMembers":65,"unpackedBytes":7522214,"bindingSha256":"33b2e64ab255a4f1cfddc446cc244ddb567593a18fa52658729fbf1cda78c092","bindingInputSha256":"acab25971ba495884e6113e27c6d2a209d420861bf252f2f75e8dfa752c6d10c","bindingInputs":208,"bindingOutputs":11,"cpuWasm":"53558547f5fa7703bd9942abb3492cd430c6f990449b13bf9817e9187556185c","gpuWasm":"b8ddec1339a747f54088311d371a25c4be2164aa0336ed753f850efa398fa5ee","imagesBlob":"8bdfbd8c2221a47d8bac744d15f50b6eab0e02e1","typesBlob":"bccc6bd6b011e13f48655e0a6fc29bfa6512ea6c"}''')
-FIXTURE="992f286ac34fbfbdde143e543da872587c06fed8edda146ca727f0d8468cb625"
+FIXTURE="ed966e2ec0be9da476902fea34749c9c12aaa9c9ff67deba1d1f47c3cf1bd6a6"
 NAMES=["window-cpu","window-asset-module","worker-cpu","worker-asset-module"]
 CASES=[(m,k)for m in ("bundler","nodenext")for k in ("existing","target","invalid")]
 ERR={"name":"Error","message":"the image has no pixels yet, wait until it is loaded"}
@@ -73,6 +73,14 @@ def operation(o,ok,c,u,value=None,error=None):
     need(o["ok"]is ok and o["value"]==value and o["error"]==error and o["raw"]=={"create":c,"update":u},"exact live raw admission/no admission and typed error")
 def meta(m,display,coded,visible,timestamp):
     need(m=={"real":True,"display":display,"coded":coded,"visible":visible,"timestamp":timestamp,"widthType":"undefined","heightType":"undefined"},"genuine direct frame displayed/coded metadata")
+def cropped_meta(m):
+    # Actual Chromium may normalize the requested visible crop into its coded
+    # storage. Reject every representation except these two exact forms.
+    if m.get("coded")==[2,2]:
+        meta(m,[6,2],[2,2],{"x":0,"y":0,"width":2,"height":2},20)
+    elif m.get("coded")==[4,2]:
+        meta(m,[6,2],[4,2],{"x":1,"y":0,"width":2,"height":2},20)
+    else:raise ValueError("unexpected actual cropped non-coded display extent")
 def case(root,row,name):
     need(row==load(root/"case-report.json"),"exact duplicate lane report")
     scope,entry=name.split("-",1);a=row["actual"]
@@ -86,7 +94,7 @@ def case(root,row,name):
     need(a["moduleVersion"]=="1.0.0","actual exact SDK module version")
     m0,m1=a["metadata"]
     meta(m0,[2,2],[2,2],{"x":0,"y":0,"width":2,"height":2},10)
-    meta(m1,[6,2],[4,2],{"x":1,"y":0,"width":2,"height":2},20)
+    cropped_meta(m1)
     pa=source(root,a["sources"]["a"],2,2);pb=source(root,a["sources"]["b"],6,2)
     c=a["controls"]
     refA,refB,offA,offB=[c[k]for k in ("refA","refB","offA","offB")]
@@ -215,7 +223,17 @@ def self_test():
         try:pair(*x)
         except ValueError:continue
         raise AssertionError("accepted mixed/wrong count/exit")
-    print(json.dumps({"scope":"pure synthetic classifier only, no product runtime","positives":2,"rejected":len(bad)}))
+    # Two exact crop metadata forms, plus fail-closed wrong display/storage/
+    # visible combinations. This is synthetic validation only, not evidence.
+    c={"real":True,"display":[6,2],"coded":[4,2],"visible":{"x":1,"y":0,"width":2,"height":2},"timestamp":20,"widthType":"undefined","heightType":"undefined"}
+    norm={**c,"coded":[2,2],"visible":{"x":0,"y":0,"width":2,"height":2}}
+    cropped_meta(c);cropped_meta(norm)
+    wrong=[{**c,"display":[4,2]},{**norm,"display":[2,2]},{**c,"coded":[3,2]},{**c,"visible":norm["visible"]},{**norm,"visible":c["visible"]},{**norm,"real":False},{**norm,"timestamp":21}]
+    for v in wrong:
+        try:cropped_meta(v)
+        except ValueError:continue
+        raise AssertionError("accepted incorrect crop metadata")
+    print(json.dumps({"scope":"pure synthetic classifier only, no product runtime","positives":2,"rejected":len(bad),"cropMetadataPositives":2,"cropMetadataRejected":len(wrong)}))
 def main():
     if sys.argv[1:]==["--self-test"]:self_test();return 0
     lane=sys.argv[1];root,lp,ep,pkg,out=map(Path,sys.argv[2:])

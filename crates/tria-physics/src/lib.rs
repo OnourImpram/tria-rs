@@ -2116,6 +2116,41 @@ impl PhysicsWorld {
     /// ```
     #[must_use]
     pub fn raycast(&self, origin: Vec3, dir: Vec3, max_dist: f32) -> Option<RaycastHit> {
+        self.raycast_filtered(origin, dir, max_dist, |_, _| true)
+    }
+
+    /// Casts a ray against included non-sensor colliders, returning the closest hit.
+    ///
+    /// The predicate receives a world-local body ID and a shared reference to
+    /// the body. Returning `true` includes that collider in this query.
+    /// Sensors are excluded before the predicate is called. Invalid ray
+    /// inputs return `None` without invoking the predicate. A predicate should
+    /// not depend on how many times it is evaluated.
+    ///
+    /// Direction normalization, the inclusive maximum distance, precise
+    /// nearest-hit ordering (lower included ID on exact ties), inside-solid
+    /// hits and surface normals have the same contract as [`Self::raycast`].
+    /// Filtering affects only this query, not contacts, triggers or body state.
+    ///
+    /// ```
+    /// use tria_math::Vec3;
+    /// use tria_physics::{PhysicsWorld, RigidBody};
+    /// let mut world = PhysicsWorld::default();
+    /// let controller = world.add_body(RigidBody::dynamic_capsule(Vec3::Y, 0.25, 0.5, 1.0));
+    /// let ground = world.add_body(RigidBody::static_plane(Vec3::Y, 0.0));
+    /// let hit = world
+    ///     .raycast_filtered(Vec3::Y, -Vec3::Y * 7.0, 1.0, |id, _| id != controller)
+    ///     .unwrap();
+    /// assert_eq!((hit.body, hit.distance, hit.point), (ground, 1.0, Vec3::ZERO));
+    /// ```
+    #[must_use]
+    pub fn raycast_filtered(
+        &self,
+        origin: Vec3,
+        dir: Vec3,
+        max_dist: f32,
+        mut include: impl FnMut(BodyId, &RigidBody) -> bool,
+    ) -> Option<RaycastHit> {
         if !origin.is_finite() || !max_dist.is_finite() || max_dist < 0.0 {
             return None;
         }
@@ -2123,12 +2158,12 @@ impl PhysicsWorld {
         let unit_dir = Wide::from(dir).unit()?;
         let mut best: Option<(f64, RaycastHit)> = None;
         for (i, body) in self.bodies.iter().enumerate() {
-            if body.is_sensor {
+            let id = BodyId(i);
+            if body.is_sensor || !include(id, body) {
                 continue;
             }
             let limit = best.map_or(f64::from(max_dist), |h| h.0);
-            if let Some(hit) =
-                collision::raycast_body(BodyId(i), body, &self.meshes, origin, unit_dir, limit)
+            if let Some(hit) = collision::raycast_body(id, body, &self.meshes, origin, unit_dir, limit)
                 && best.is_none_or(|b| hit.0 < b.0)
             {
                 best = Some(hit);

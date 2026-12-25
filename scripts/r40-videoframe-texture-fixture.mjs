@@ -149,7 +149,13 @@ export async function runVideoFrame(entry,scope) {
     result.metadata=[meta(a),meta(b)];
     assert(result.metadata.every(f=>f.real&&f.widthType==="undefined"&&f.heightType==="undefined"),"actual direct VideoFrame not old width/height input");
     assert(same(result.metadata[0].display,[2,2])&&same(result.metadata[0].coded,[2,2]),"actual first frame dimensions");
-    assert(same(result.metadata[1].display,[6,2])&&same(result.metadata[1].coded,[4,2])&&same(result.metadata[1].visible,{x:1,y:0,width:2,height:2}),"actual cropped non-coded display extent");
+    // Chromium may physically normalize the supplied visible crop (actual R40
+    // first diagnostic: coded2x2/visible origin0), or retain the original coded
+    // 4x2/visible origin1. Both retain the distinct exact 6x2 displayed extent.
+    const crop=result.metadata[1];
+    const retained=same(crop.coded,[4,2])&&same(crop.visible,{x:1,y:0,width:2,height:2});
+    const normalized=same(crop.coded,[2,2])&&same(crop.visible,{x:0,y:0,width:2,height:2});
+    assert(same(crop.display,[6,2])&&(retained||normalized),"actual cropped non-coded display extent");
     const pa=read(a,2,2),pb=read(b,6,2);validatePixels(pa);validatePixels(pb);
     result.sources={a:pa,b:pb};
     result.phase="initialize-sdk";
