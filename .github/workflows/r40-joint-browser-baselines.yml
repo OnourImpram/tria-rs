@@ -1,0 +1,837 @@
+# Temporary workflow-only final R39 helper, exact immutable audited source/package pins.
+# Never launch with historical R30–R38 or isolated TS-only/diagnostic package, unbound source or unresolved pin.
+# Checkout the final bound candidate, NOT this temporary workflow commit.
+name: R40 guarded baseline direct VideoFrame and cross-engine temporal history
+on:
+  push:
+    branches: [hezarfen/r40-joint-browser-baselines]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  exact-browser-replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      BOUND_PARENT_COMMIT: 'e32c037798b0e2e6f2d3aa1afeba1c26ad7bd4fa'
+      BOUND_PARENT_TREE: 'c977c5472c0c071a608329964817a158eb6db283'
+      BUILD_TO_PARENT_DIFF_SHA256: '5fe4c367117cc8428cff6ef610c3a8bd658ae16bfcbfd8ee344c466b9f8452ff'
+      BUILD_ARCHIVE_MANIFEST_SHA256: 'a9d5037297bef06b69b28b9c834ca2b9c48931da275d38d10e4ea20543f3b2e3'
+      CPU_WASM_BYTES: '1538838'
+      GPU_WASM_BYTES: '4697673'
+      BOUND_COMMIT: '1f5a977e8ba2483683a30eb0477fcaf36140da16'
+      BOUND_TREE: '66008101d278b87d60c81bd4cd431864d75f2cb4'
+      BUILD_SOURCE_COMMIT: '04ffe8631f285cbea4fd8d1aba6966dad6e6412f'
+      BUILD_RUN_HEAD: 'd1b3d5ac2f95aa2b04ffbba5c185bc3d7886f723'
+      BUILD_RUN_ID: '51703811442'
+      BUILD_RUN_CONCLUSION: 'success'
+      BUILD_JOB_ID: '159831301524'
+      BUILD_ARTIFACT_ID: '17816762699'
+      BUILD_ARTIFACT_NAME: 'tria-r39-clippy-first-fresh-web'
+      BUILD_ARTIFACT_SHA256: '59a7960afd5a57898a195c2312485d2008894ef3150b674ffab524e273b8ab9d'
+      NPM_ARCHIVE_SHA256: '9ad289284523729e57b30fb07013977c1c0d55e1a532ce80170411d36e75b7e7'
+      BINDING_SHA256: '33b2e64ab255a4f1cfddc446cc244ddb567593a18fa52658729fbf1cda78c092'
+      BINDING_INPUT_SHA256: 'acab25971ba495884e6113e27c6d2a209d420861bf252f2f75e8dfa752c6d10c'
+      BINDING_INPUT_COUNT: '208'
+      CPU_WASM_SHA256: '53558547f5fa7703bd9942abb3492cd430c6f990449b13bf9817e9187556185c'
+      GPU_WASM_SHA256: 'b8ddec1339a747f54088311d371a25c4be2164aa0336ed753f850efa398fa5ee'
+      VERIFIER_BLOB: '1330bfbfd892afe07404536c1841d5201a816094'
+      LAUNCH_BLOB: '950dd5063f6c077b1ed0f212f87172bb787b96be'
+      FENCE_BLOB: 'a892ff92195d409f054048dc991d1744ae55b5f5'
+      BUILD_SOURCE_TREE: '4acee80649a232c4eacc0783bcbe9b39323d15ea'
+      BUILD_HELPER_TREE: '196aeb786fc6dcc491025e85399e47ec02269450'
+      BUILD_RUN_ATTEMPT: '1'
+      BUILD_ARTIFACT_BYTES: '4969057'
+      ARCHIVE_FILE_COUNT: '227'
+      ARCHIVE_MANIFEST_COUNT: '226'
+      ARCHIVE_PATHS_SHA256: 'c7fb3ad2abb9f1f378569d13e2229d884a3071aa60470aae826de4aa16f858e3'
+      NPM_ARCHIVE_BYTES: '2426951'
+      NPM_FILE_COUNT: '65'
+      NPM_PATHS_SHA256: '5419a75fa8b79c8128ddb4a2b24861e96e252daaa9553458c73ef41497a2cfe0'
+      BINDING_OUTPUT_COUNT: '11'
+      INHERITED_BINDING_INPUT_SHA256: '47ec9dcb6d391851d61045ad5f1c570b7940813def47ac6318d985382c7c4dbf'
+      BUILD_HELPER_PATHS_SHA256: 'b89d94e6164bc9a8ee25330b3930c0aba7fbdb2a46701c128ea8533bca046008'
+      RECOVERY_VERIFIER_BLOB: '84bde0d26a346cc32abdd9dfe85edadfa0b9dc44'
+      RECOVERY_DOC_BLOB: 'dcda5565248ba386f021aada01be5179b4d72d11'
+      TYPESCRIPT_VERSION: 'Version 6.0.2'
+      PACKAGE_VERSION: '1.0.0'
+      FIRST_RESIZE_VERIFIER_BLOB: '7752648b36b6f347d4ab74e36cba3124d82c5935'
+      FIRST_RESIZE_DOC_BLOB: 'e32a64502fb97098651942e8b79b054c5b31c0d0'
+      WORKER_VERIFIER_BLOB: 'b17041fb51dc786cccb43de3551c221c3aeb47e6'
+      WORKER_FIXTURE_BLOB: 'a860678b160bd1ff0b0628dc7158d32d92758263'
+      WORKER_DOC_BLOB: '25641cdd5a197fcaa6c4da775a3ef2297cc7c960'
+      BOUNDARY_CODE_SHA256: '004b90c8a15bb23886f6df59f4e5d46c32d94a9e5db0bda1a8c243849290c0b6'
+      WORKER_PRIOR_RGBA_SHA256: '7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738'
+      WORKER_SUCCESS_RGBA_SHA256: '5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f'
+      BUILD_TO_PARENT_DIFF_COUNT: '254'
+      BUILD_EVIDENCE_V2_COMMIT: '910e465cb315269c0bf6bd70ae0a727019e45aa4'
+      BUILD_EVIDENCE_V2_TREE: '3edfa3f24b78db69cdc6486719829217dc9715c5'
+      BUILD_EVIDENCE_V2_DIFF_SHA256: '04843bdd3ef9259aec096c90c1462f1ce1985f88787535299d000f56c9a6bae7'
+      BUILD_EVIDENCE_V2_DIFF_COUNT: '16'
+      BUILD_EVIDENCE_V3_COMMIT: '413bbdf9a741e5b8bf64ca1c014c100f933ca650'
+      BUILD_EVIDENCE_V3_TREE: '9e81df75210914a0ceea9e7391b7ec2282620560'
+      BUILD_EVIDENCE_V3_DIFF_SHA256: '43566a9055b6af1cca1072b62358297fe6ebd88f22c2cca98de97e7d96151ec0'
+      BUILD_EVIDENCE_V3_DIFF_COUNT: '6'
+      CANVAS_VERIFIER_BLOB: '295c7025962caa3c872d55a399e69c0189586e96'
+      CANVAS_DOC_BLOB: '4c5edb2a289092c00eefd790e45d480af8882e1f'
+      ORBIT_VERIFIER_BLOB: 'ffdc023b90f5cb33c8591241d4fcfdae894c042e'
+      ORBIT_DOC_BLOB: 'e0816efd0a131005221d30b61c85815f15b4c9f5'
+      ORBIT_CONTROLS_BLOB: '0b4cc19433382ba47baa682c47049a60c1f15dce'
+      ORBIT_PARSER_TEMPLATE_BLOB: '1d474302f71bcf845dcc14cbf56e69d4b495fba4'
+      ORBIT_PARSER_TEMPLATE_SHA256: '8d3b5b4b360fff7a1f91bf5230b186c542f2568117d3317c587e10d7d15c42d5'
+      ORBIT_RUNNER_TEMPLATE_SHA256: 'bf3b67a3086715ca9e0518107ee7b8d7285ed0d3c5402486afc6039e8d9a9320'
+      ORBIT_REFERENCE_JSON_SHA256: '6b766f2dc4860c0083631c28f5755145a6b3fb45460913ea18578aba12c8f877'
+      ORBIT_EXPECTED_FILES_JSON_SHA256: '2f027d0fab99f312ae647b607c5546da34f5e5325abf6081b0390dc7065d5aca'
+      CANVAS_PARSER_SHA256: '689afa550a526a0a5effa4286840acabdd047691042144d03764e1e370addf05'
+      GL2_LATE_VERIFIER_BLOB: '2dee068da24083736a2955975fc24aee8b6e1c03'
+      GL2_LATE_DOC_BLOB: '64cb38453f5dda2294451883b18d67ebfc02442f'
+      GL2_LATE_VERIFIER_SHA256: 'd15d482a38915fcd11ac3957c55904d0263194a7151acd56dcef95a9dd3e5ecb'
+      GL2_LATE_ORIGINAL_PARSER_SHA256: 'cd22ce58bb501d2ba6c83963ac9a6e4cdc52b7029cdb5803a4d22297064c2138'
+      GL2_LATE_FINAL_PARSER_SHA256: '41242ec838c5966aceaf9d3305d7302532ba6073b4e9f7f7cccc345e7c2f204a'
+      OFFSCREEN_HELPER_BLOB: 'b82596c3e06c47955b5325b92380fa4dfa22c770'
+      OFFSCREEN_VERIFIER_BLOB: '95cd92574cfa545e4c3b5392c73608cbf71e3817'
+      OFFSCREEN_FIXTURE_BLOB: '9130878e997acb93b0a8537f19a794521e4b2e82'
+      OFFSCREEN_HELPER_SHA256: '651f212b0738a560ae4f17eda7a8ff04fd324ed6adb413d84697c4034e8ce6d6'
+      OFFSCREEN_VERIFIER_SHA256: 'eba6310271ba4c35d500db23c7feb6c8e977e39e36144535f3754d685e9e1225'
+      OFFSCREEN_FIXTURE_SHA256: 'e5feec5929d6e164d61cbe8229013939da4242620950e78f01bb74480531daf5'
+      OFFSCREEN_ADAPTER_CODE_SHA256: '570cdf5104eb2c2a158d83dffeb4ca3a120c97adc22a3d968b15222e800d08c7'
+      OFFSCREEN_RUNTIME_WRAPPER_SHA256: 'e7272c6da5359c5fe53d84d8b4744f8b655cf600c75f9112ca41eeac4ca00abe'
+      OFFSCREEN_RUNTIME_PARSER_SHA256: '99e7f94b727eeb8757fdb6b46b396db4cd998908a52887fd411d7094879e9e3f'
+      OFFSCREEN_FINAL_ENGINE_BLOB: '968f7950e4753c96322593e6b04e1ae0a64d300b'
+      OFFSCREEN_FINAL_REFERENCE_SHA256: 'ce2302ced8d039407b17a8f512d59533bc5b704f51d8554ffe47be6e91ce6670'
+      OFFSCREEN_FINAL_FILES_SHA256: '0e98bf427dd5620c5e05bba70fdaaf8026ea706d88e9f1c5553df17d8236fe94'
+      SCOPED_R35_CORRECTED_ARTIFACT_ID: '17801586026'
+      FIXED_OPTIONS_VERIFIER_BLOB: '198f08ab2af86acd98962a5ac2ee014954ae170a'
+      FIXED_OPTIONS_VERIFIER_SHA256: '2431da9f81e05edc92c51b64715fa4b3135dee85f8e36f4ecf4e690762220675'
+      FIXED_OPTIONS_DOC_BLOB: '2b226a3f70cd663c22858a0be86d4f3fef2bd6b3'
+      FIXED_OPTIONS_GUARD_SHA256: '6f8f28bebafb5f8618be2a4fe2f739b0c45f10b167ea85771e0d011efa376786'
+      CSS_CONTENT_VERIFIER_BLOB: '1b545f5dbb305c3103653687d3dcf2bacd668bbe'
+      CSS_CONTENT_VERIFIER_SHA256: 'ddb6d169ed8c98f2a9d42af114fc385fc46f3b82974f7a36996c61a45bf07bcf'
+      CSS_CONTENT_FIXTURE_BLOB: '3f1a9289dd55cb27a645ece5b581516b7d7fb345'
+      CSS_CONTENT_FIXTURE_SHA256: 'c3a43788fb89ed99aecba1d6e9f29ccb1a72bb22fd97630045b4452ba66743ef'
+      CSS_CONTENT_DOC_BLOB: 'd079af393306eef2a9f7cc2a15e537c8b18d34d2'
+      CSS_CONTENT_GUARD_SHA256: 'd9c1baf6ec45492127a4ae9e2135a18eaf367e7c6551e044a66da1bb1e648c5c'
+      FINAL_DUAL_REFERENCE_ADAPTER_SHA256: '6d06c32f98d4c976fe644692ec766d4a7201b1a81ee36c7faf8b870986938ddd'
+      FINAL_DUAL_REFERENCE_PIN_SHA256: 'f10601aaa066845ece9e00be41cbbdb9348afaf896d444209949651308492b9b'
+      FINAL_DUAL_REFERENCE_JSON: '{"css":{"engineBlob":"968f7950e4753c96322593e6b04e1ae0a64d300b","engineSourceBytes":68479,"engineSourceSha256":"e6f63a63b12069b8f36db59d3830f82e0eb1d3545785b3ca3e3fcdd605ca9ea7","final":{"archiveBytes":4969057,"archiveSha256":"59a7960afd5a57898a195c2312485d2008894ef3150b674ffab524e273b8ab9d","artifact":17816762699,"assetWasmSha256":"b8ddec1339a747f54088311d371a25c4be2164aa0336ed753f850efa398fa5ee","bindingInputSha256":"acab25971ba495884e6113e27c6d2a209d420861bf252f2f75e8dfa752c6d10c","bindingInputs":208,"bindingOutputs":11,"bindingSha256":"33b2e64ab255a4f1cfddc446cc244ddb567593a18fa52658729fbf1cda78c092","commit":"1f5a977e8ba2483683a30eb0477fcaf36140da16","cpuWasmSha256":"53558547f5fa7703bd9942abb3492cd430c6f990449b13bf9817e9187556185c","engineJsSha256":"737384f728004f7773343328be99a8cbdd5a570b3e5c2e087a45b086559b9b7a","job":159831301524,"npmBytes":2426951,"npmMembers":65,"npmReportSha256":"b2eb234194b975df7cbbc8670175408045f4b5dd3dff0e6605d1692e0e755655","npmSha256":"9ad289284523729e57b30fb07013977c1c0d55e1a532ce80170411d36e75b7e7","run":51703811442,"tree":"66008101d278b87d60c81bd4cd431864d75f2cb4"},"sourceCommit":"04ffe8631f285cbea4fd8d1aba6966dad6e6412f","sourceTree":"4acee80649a232c4eacc0783bcbe9b39323d15ea"},"gl2":{"archiveSha256":"59a7960afd5a57898a195c2312485d2008894ef3150b674ffab524e273b8ab9d","artifactId":17816762699,"bindingInputSha256":"acab25971ba495884e6113e27c6d2a209d420861bf252f2f75e8dfa752c6d10c","bindingInputs":208,"bindingOutputs":11,"bindingSha256":"33b2e64ab255a4f1cfddc446cc244ddb567593a18fa52658729fbf1cda78c092","buildHelper":"d1b3d5ac2f95aa2b04ffbba5c185bc3d7886f723","buildSource":"04ffe8631f285cbea4fd8d1aba6966dad6e6412f","commit":"1f5a977e8ba2483683a30eb0477fcaf36140da16","cpuWasmSha256":"53558547f5fa7703bd9942abb3492cd430c6f990449b13bf9817e9187556185c","freshJob":159831301524,"freshRun":51703811442,"gpuBlob":"40ffb8dccc9ede33c123fb400dec0a1e4957dfe4","gpuJsSha256":"e73869b368a5e816083a4bd1094526bed07e0bfca8517dda765980b55777eb76","gpuSourceBytes":17426,"gpuSourceSha256":"8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c","gpuWasmSha256":"b8ddec1339a747f54088311d371a25c4be2164aa0336ed753f850efa398fa5ee","npmBytes":2426951,"npmMembers":65,"npmReportSha256":"b2eb234194b975df7cbbc8670175408045f4b5dd3dff0e6605d1692e0e755655","npmSha256":"9ad289284523729e57b30fb07013977c1c0d55e1a532ce80170411d36e75b7e7","stampSha256":"f6807eceb8d997250f321e62255912bf668a025d7ee7d009394688734a7bbf1f","tree":"66008101d278b87d60c81bd4cd431864d75f2cb4","typesBlob":"bccc6bd6b011e13f48655e0a6fc29bfa6512ea6c","typesSourceBytes":29543,"typesSourceSha256":"156194b27f7561f554c2adfe45afcf4d8ff39e1cde2b16c56ee7014d967e6e13","unpackedBytes":7522214},"schema":1}'
+      FINAL_GPU_SOURCE_BLOB: '40ffb8dccc9ede33c123fb400dec0a1e4957dfe4'
+      FINAL_TYPES_SOURCE_BLOB: 'bccc6bd6b011e13f48655e0a6fc29bfa6512ea6c'
+      R38_LOSS_RESIZE_VERIFIER_BLOB: '2a5dc84f570b2d006e6f7aa8960fc1364850fcf1'
+      R38_LOSS_RESIZE_VERIFIER_SHA256: 'a8b46fb4c15200a27510db48da9e266b487533d0cf368c63f51675cb73c72f9a'
+      R38_LOSS_RESIZE_GUARD_BLOB: 'bbbd4d040b126d5f4243ca0c17ce62938fa81618'
+      R38_LOSS_RESIZE_GUARD_SHA256: '09881ad474b525eecb1c541452a7b5ce1c48ec50a830f0977d0c1c69a25e7a3a'
+      R38_LOSS_RESIZE_DOC_BLOB: 'a0dca00e99bc3dbead9d0e7f2d2c27a0765645cd'
+      R38_LOSS_RESIZE_ADAPTER_SHA256: '1defd423c3e31c7e666dc4e29c6759644370c434e83bccf52cb15f4b9347a6d0'
+      R38_LOSS_RESIZE_REFERENCE_SHA256: 'e5193c41b3ea52cda9908d7f95adcf7983618738b3076256b3a53ce52f743e17'
+      R39_LOST_RENDER_VERIFIER_BLOB: 'fc346da0bd6f4760417a0da17982965b3ce68c95'
+      R39_LOST_RENDER_VERIFIER_SHA256: '5a3db8a990e7efe3f5c05462dbfdb9b27b04e2f694eb6ca61614741ae335ca0b'
+      R39_LOST_RENDER_GUARD_BLOB: '4eb52ec4aff569c3e91d44bdbb36115837220488'
+      R39_LOST_RENDER_GUARD_SHA256: '148390f6ea04db3123f2ac5d9370e361811f47162796514f7aa86cc6850badfa'
+      R39_LOST_RENDER_DOC_BLOB: 'e4f1ace9af59850a71a7e06d1696bf1a8536b33a'
+      R39_LOST_RENDER_ADAPTER_SHA256: 'fa4ccd952e5c67444efa57940f8742fd2238796553fd57f3713370175256fd9e'
+      R39_LOST_RENDER_REFERENCE_SHA256: '06bc8fc08de800892a87a9e8187718d14f8b9046937cf19d93ffa1455aa4d867'
+      R39_WASM_GPU_SOURCE_SHA256: 'a47c024f2ebe24e69d2d2b57a67e2377c136e43be4e6c1d1589278d7bed4aa2e'
+      R39_WGPU_GPU_SOURCE_SHA256: '0ddfa178b301a237cbce210af3b3c727cfcb21101820ac4e467571e06eb38977'
+      PLAYWRIGHT_VERSION: '1.62.1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Start evidence receipt before checkout
+        run: |
+          set -euo pipefail
+          export EVIDENCE="$RUNNER_TEMP/r40-joint-browser-baseline-evidence" TRIA_PACKAGE_DIR="$RUNNER_TEMP/r40-joint-browser-baseline-sdk/package"
+          export REPLAY_ROOT="$EVIDENCE"
+          printf 'EVIDENCE=%s\nTRIA_PACKAGE_DIR=%s\nREPLAY_ROOT=%s\n' "$EVIDENCE" "$TRIA_PACKAGE_DIR" "$REPLAY_ROOT" >> "$GITHUB_ENV"
+          mkdir -p "$EVIDENCE"/{visual,recovery}/{webgpu,webgl2} "$EVIDENCE/first-resize/frames" "$EVIDENCE/worker/probe" "$EVIDENCE/canvas" "$EVIDENCE/orbit"
+          printf 'workflow_head=%s\nworkflow_run=%s\nworkflow_attempt=%s\nworkflow_ref=%s\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_REF" > "$EVIDENCE/workflow.txt"
+          printf '%s\n' 'No actual browser evidence before all exact source and artifact gates pass.' >> "$EVIDENCE/workflow.txt"
+          # Template-only guard before checkout or any dependency/install operation.
+          for key in BOUND_PARENT_COMMIT BOUND_PARENT_TREE BUILD_TO_PARENT_DIFF_SHA256 BUILD_ARCHIVE_MANIFEST_SHA256 CPU_WASM_BYTES GPU_WASM_BYTES BOUND_COMMIT BOUND_TREE BUILD_SOURCE_COMMIT BUILD_RUN_HEAD BUILD_RUN_ID BUILD_JOB_ID BUILD_ARTIFACT_ID BUILD_ARTIFACT_NAME BUILD_ARTIFACT_SHA256 NPM_ARCHIVE_SHA256 BINDING_SHA256 BINDING_INPUT_SHA256 BINDING_INPUT_COUNT CPU_WASM_SHA256 GPU_WASM_SHA256 VERIFIER_BLOB LAUNCH_BLOB FENCE_BLOB BUILD_SOURCE_TREE BUILD_HELPER_TREE BUILD_RUN_ATTEMPT BUILD_ARTIFACT_BYTES ARCHIVE_FILE_COUNT ARCHIVE_MANIFEST_COUNT ARCHIVE_PATHS_SHA256 NPM_ARCHIVE_BYTES NPM_FILE_COUNT NPM_PATHS_SHA256 BINDING_OUTPUT_COUNT INHERITED_BINDING_INPUT_SHA256 BUILD_HELPER_PATHS_SHA256 RECOVERY_VERIFIER_BLOB RECOVERY_DOC_BLOB TYPESCRIPT_VERSION PACKAGE_VERSION FIRST_RESIZE_VERIFIER_BLOB FIRST_RESIZE_DOC_BLOB WORKER_VERIFIER_BLOB WORKER_FIXTURE_BLOB WORKER_DOC_BLOB BOUNDARY_CODE_SHA256 WORKER_PRIOR_RGBA_SHA256 WORKER_SUCCESS_RGBA_SHA256 BUILD_TO_PARENT_DIFF_COUNT BUILD_EVIDENCE_V2_COMMIT BUILD_EVIDENCE_V2_TREE BUILD_EVIDENCE_V2_DIFF_SHA256 BUILD_EVIDENCE_V2_DIFF_COUNT BUILD_EVIDENCE_V3_COMMIT BUILD_EVIDENCE_V3_TREE BUILD_EVIDENCE_V3_DIFF_SHA256 BUILD_EVIDENCE_V3_DIFF_COUNT CANVAS_VERIFIER_BLOB CANVAS_DOC_BLOB ORBIT_VERIFIER_BLOB ORBIT_DOC_BLOB ORBIT_CONTROLS_BLOB ORBIT_PARSER_TEMPLATE_BLOB ORBIT_PARSER_TEMPLATE_SHA256 ORBIT_RUNNER_TEMPLATE_SHA256 ORBIT_REFERENCE_JSON_SHA256 ORBIT_EXPECTED_FILES_JSON_SHA256 CANVAS_PARSER_SHA256 GL2_LATE_VERIFIER_BLOB GL2_LATE_DOC_BLOB GL2_LATE_VERIFIER_SHA256 GL2_LATE_ORIGINAL_PARSER_SHA256 GL2_LATE_FINAL_PARSER_SHA256 OFFSCREEN_HELPER_BLOB OFFSCREEN_VERIFIER_BLOB OFFSCREEN_FIXTURE_BLOB OFFSCREEN_HELPER_SHA256 OFFSCREEN_VERIFIER_SHA256 OFFSCREEN_FIXTURE_SHA256 OFFSCREEN_ADAPTER_CODE_SHA256 OFFSCREEN_RUNTIME_WRAPPER_SHA256 OFFSCREEN_RUNTIME_PARSER_SHA256 OFFSCREEN_FINAL_ENGINE_BLOB OFFSCREEN_FINAL_REFERENCE_SHA256 OFFSCREEN_FINAL_FILES_SHA256 SCOPED_R35_CORRECTED_ARTIFACT_ID FIXED_OPTIONS_VERIFIER_BLOB FIXED_OPTIONS_VERIFIER_SHA256 FIXED_OPTIONS_DOC_BLOB FIXED_OPTIONS_GUARD_SHA256 CSS_CONTENT_VERIFIER_BLOB CSS_CONTENT_VERIFIER_SHA256 CSS_CONTENT_FIXTURE_BLOB CSS_CONTENT_FIXTURE_SHA256 CSS_CONTENT_DOC_BLOB CSS_CONTENT_GUARD_SHA256 FINAL_DUAL_REFERENCE_ADAPTER_SHA256 FINAL_DUAL_REFERENCE_PIN_SHA256 FINAL_DUAL_REFERENCE_JSON FINAL_GPU_SOURCE_BLOB FINAL_TYPES_SOURCE_BLOB R38_LOSS_RESIZE_VERIFIER_BLOB R38_LOSS_RESIZE_VERIFIER_SHA256 R38_LOSS_RESIZE_GUARD_BLOB R38_LOSS_RESIZE_GUARD_SHA256 R38_LOSS_RESIZE_DOC_BLOB R38_LOSS_RESIZE_ADAPTER_SHA256 R38_LOSS_RESIZE_REFERENCE_SHA256 R39_LOST_RENDER_VERIFIER_BLOB R39_LOST_RENDER_VERIFIER_SHA256 R39_LOST_RENDER_GUARD_BLOB R39_LOST_RENDER_GUARD_SHA256 R39_LOST_RENDER_DOC_BLOB R39_LOST_RENDER_ADAPTER_SHA256 R39_LOST_RENDER_REFERENCE_SHA256 R39_WASM_GPU_SOURCE_SHA256 R39_WGPU_GPU_SOURCE_SHA256; do
+            value="${!key}"
+            [[ -n "$value" && "$value" != *@* ]] || { echo "Unresolved exact pin: $key" >&2; exit 1; }
+          done
+      - uses: actions/checkout@v4
+        id: checkout
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify exact test-only helper ancestry and pin every new fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "d0555936863adf454fa232f2e0ae8fb04f06af80"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$EVIDENCE/r40-helper-source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$EVIDENCE/r40-helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r40-joint-browser-baselines.yml' | LC_ALL=C sort | diff -u - "$EVIDENCE/r40-helper-paths.txt"
+          git checkout --detach "d0555936863adf454fa232f2e0ae8fb04f06af80"
+          test "$(git rev-parse HEAD^{tree})" = "acb109a1fde682b0c29e6d585cf1ccf61b9ec34d"
+          test "$(git rev-parse HEAD^)" = "$BOUND_COMMIT"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$EVIDENCE/r40-helper-source.txt"
+          cat <<'R40_TEST_PINS' > "$EVIDENCE/r40-test-pins.tsv"
+          100644	329651a0932b56b52be26c9a6a170cff9bdff1c1	059deb4ed85d9d4fcc11e9c2c10694d20858603ed751c55450aa1e6eddc5a051	15342	crates/tria-physics/tests/r40_filtered_raycast.rs
+          100644	1b32ca8de1d5413e9ebfd9b6fb0eb42d24c653c1	e19e001b8fa3c5aca10960f693ca69f19ccb52a53b389c370b513fa9689a9bb3	7154	crates/tria-physics/tests/r40_raycast_legacy_controls.rs
+          100644	b82df669df4c29b9898fea29a35392fbf35a01e9	d87b7d0d86bbb94fe2b363bc1d23063fc943eae982467fff56e9de43c6430092	24498	crates/tria-wgpu/tests/r40_orthographic_transparency_order.rs
+          100644	4258f7ac3979023b3b1515fcf93f7ff175eea69c	31607e91ce21a508a3cae3b8e778891e1b77f123dc0428150bd3df6eb0bfe89c	33292	crates/tria/tests/r40_gltf_dual_uv_slots.rs
+          100644	28cb8f80a6486f97e406864b34b2c6038625ff10	17b65019acc220abadcf4ed4edd425b358b85eefc813f1ffce17f22634e09009	4479	docs/R40_GENERATED_CRATE_MEMBER_CONTENT.md
+          100644	f7cbcd00801ee8b558bc7262f105f7941c79cf01	bb1e0830b68d5d9d974584654565239e67dd5e1d2bd4a2a3472c147e6d4a714f	6496	docs/R40_ORTHOGRAPHIC_TRANSPARENCY_ORDER_DESIGN.md
+          100644	d4325d47f235bca4aace21e3e81805aa27b2eda4	83a89e7ab69b05e90320122f2f9c5a9de8a68aa70cdeff0230987c8c6b7af6d5	10862	docs/R40_TEMPORAL_ENGINE_OWNER.md
+          100644	794f0348fddfe780f8bcb74fef2763c208492204	6d6732d9bb82a683a31b157fecbe91c8291d20065161624b3282c2708dbc81d4	8543	docs/R40_VIDEOFRAME_TEXTURE_INTEROP.md
+          100644	1d49051837f02115ebe837b23560ef5dbd8bca98	ffcc10bbae57a7ac50fde45650ea3b76f5396a3406161541dd26259437e2d987	6522	docs/evidence/r40-filtered-native-ray/README.md
+          100644	80f5ec26e5c521075d0052aa6401a6c3d802bb87	522e99ec10e772bb6c0bb1aee38fa4ec10625f8d3e19e0e51c344cad5ac9a61a	7875	docs/evidence/r40-filtered-native-ray/guard-self-test.py
+          100644	82f27598e5c486bf41a486ba1888853b8c15a748	3a07fe86cf3a8acf0ea28e5e9f6ae90824b70129d384b0a66125765a61d669df	15068	docs/evidence/r40-filtered-native-ray/guard.py
+          100644	e9078dbd48e875fe9fc73a2bb1616f09fa3d7965	25bd63f8d30cc6d6554fd9b390ec76c078cfb72fbc47745b474c00ea00d3096b	1155	docs/evidence/r40-filtered-native-ray/parser-only-preflight.json
+          100644	b6a11a44a5e38a254d183b41c6c4e62088c4daac	db89a0e379955e95ff041336df153ca0c398c6f2b857fa535ff3ada60f65c870	4796	scripts/r40-videoframe-package.cjs
+          100644	4c6d8f57e77012fb7128199ecb184e878025567c	992f286ac34fbfbdde143e543da872587c06fed8edda146ca727f0d8468cb625	15402	scripts/r40-videoframe-texture-fixture.mjs
+          100644	3cf83edf7940310880260c336027347446f2706c	47a56044e1b40dc9e928e34c07e4a1127561154cf869c95df54d4308b87bf8b4	22814	scripts/verify-r40-generated-crate-member-content.py
+          100644	0cb5c641f9fd2e44397fcef0d1c748979b6f86fd	bb8fa658675b318d6724e72a5f2e9a79d7666d67369ed8c416d706bc21247b1e	11507	scripts/verify-r40-orthographic-transparency.py
+          100644	0f3d1da5d301c4a237b340a5fc2feb5a6af61308	511e4606923dcf6baf6ec63657b23d4140cd455b1c4e7097eabb22e7e407cfb5	22626	scripts/verify-r40-videoframe-receipt.py
+          100644	bdd69f0c51f896c3e74a6bc09e911656ef83483e	c9e617bb2667b3e36b49a17a6b38c63c662524d4af7aa72290eebcbfeebc8d47	9146	scripts/verify-videoframe-textures.cjs
+          100644	d5818efbe1e0157236b75810770644369ca1bf3a	33a35e025be9125e6749627040083ddde34521644eae4123b1bc7424893bc1bf	7911	scripts/verify-videoframe-types.cjs
+          100644	78f515192ed33a521c6c608bca2419f199ba0875	8587f420d87484a3735f94d3b1dabbce7a15d329084c1323c870c9b20d1a2d24	25790	scripts/verify-webgpu-temporal-owner-receipt.py
+          100644	e2d9f0ecb7b9e0686ca2b914f460dd8acc51ffb9	ecb07a34818f13353c3fd31c94d670850d918ad84b9f09b7fb17458d9c29fff6	29844	scripts/verify-webgpu-temporal-owner.cjs
+          R40_TEST_PINS
+          python3 - "$EVIDENCE/r40-test-pins.tsv" <<'PY'
+          import hashlib,pathlib,subprocess,sys
+          for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
+              mode,blob,digest,size,p=line.split('\t');raw=pathlib.Path(p).read_bytes()
+              assert len(raw)==int(size) and hashlib.sha256(raw).hexdigest()==digest,p
+              assert hashlib.sha1(b'blob '+size.encode()+b'\x00'+raw).hexdigest()==blob,p
+              assert subprocess.check_output(['git','ls-tree','HEAD','--',p]).decode().strip()==f'{mode} blob {blob}\t{p}',p
+              assert not subprocess.check_output(['git','ls-tree','HEAD^','--',p]),p
+          PY
+          cut -f5 "$EVIDENCE/r40-test-pins.tsv" | LC_ALL=C sort > "$EVIDENCE/r40-test-paths.txt"
+          git diff --name-only "$BOUND_COMMIT" HEAD | LC_ALL=C sort | diff -u - "$EVIDENCE/r40-test-paths.txt"
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          git checkout --detach "$BOUND_COMMIT"
+      - name: Verify untouched exact final bound checkout
+        id: source
+        run: |
+          set -euo pipefail
+          {
+            test "$GITHUB_REPOSITORY" = OnourImpram/tria-rs
+            test "$GITHUB_REF" = refs/heads/hezarfen/r40-joint-browser-baselines
+            for value in "$BOUND_PARENT_COMMIT" "$BOUND_PARENT_TREE" "$BOUND_COMMIT" "$BOUND_TREE" "$BUILD_SOURCE_COMMIT" "$BUILD_SOURCE_TREE" "$BUILD_RUN_HEAD" "$BUILD_HELPER_TREE" "$VERIFIER_BLOB" "$RECOVERY_VERIFIER_BLOB" "$RECOVERY_DOC_BLOB" "$FIRST_RESIZE_VERIFIER_BLOB" "$FIRST_RESIZE_DOC_BLOB" "$LAUNCH_BLOB" "$FENCE_BLOB" "$WORKER_VERIFIER_BLOB" "$WORKER_FIXTURE_BLOB" "$WORKER_DOC_BLOB"; do
+              [[ "$value" =~ ^[0-9a-f]{40}$ ]]
+            done
+            for value in "$BUILD_TO_PARENT_DIFF_SHA256" "$BUILD_ARCHIVE_MANIFEST_SHA256" "$BUILD_ARTIFACT_SHA256" "$NPM_ARCHIVE_SHA256" "$BINDING_SHA256" "$BINDING_INPUT_SHA256" "$CPU_WASM_SHA256" "$GPU_WASM_SHA256" "$ARCHIVE_PATHS_SHA256" "$NPM_PATHS_SHA256" "$INHERITED_BINDING_INPUT_SHA256" "$BUILD_HELPER_PATHS_SHA256" "$BOUNDARY_CODE_SHA256" "$WORKER_PRIOR_RGBA_SHA256" "$WORKER_SUCCESS_RGBA_SHA256"; do
+              [[ "$value" =~ ^[0-9a-f]{64}$ ]]
+            done
+            for value in "$CPU_WASM_BYTES" "$GPU_WASM_BYTES" "$BUILD_RUN_ID" "$BUILD_JOB_ID" "$BUILD_ARTIFACT_ID" "$BINDING_INPUT_COUNT" "$BINDING_OUTPUT_COUNT" "$BUILD_RUN_ATTEMPT" "$BUILD_ARTIFACT_BYTES" "$ARCHIVE_FILE_COUNT" "$ARCHIVE_MANIFEST_COUNT" "$NPM_ARCHIVE_BYTES" "$NPM_FILE_COUNT"; do
+              [[ "$value" =~ ^[1-9][0-9]*$ ]]
+            done
+            # Exact normalized integrated producer source from root; no stale pre-format source.
+            test "$BUILD_SOURCE_COMMIT" = 04ffe8631f285cbea4fd8d1aba6966dad6e6412f
+            test "$BUILD_SOURCE_TREE" = 4acee80649a232c4eacc0783bcbe9b39323d15ea
+            # Do not permit a prior release or scoped diagnostic to masquerade as fresh final R39.
+            test "$BOUND_COMMIT" != 69b8a755554b7fd90c144fede2c0e7d691866d0d
+            test "$BUILD_SOURCE_COMMIT" != d55de736fbfe953dd08545937e8ac6243c4eaf86
+            test "$BUILD_RUN_HEAD" != 79d73e9170681838342026eaca3f111929c739b1
+            test "$BUILD_RUN_ID" != 51693804300
+            for stale in 17813265103 17812988779 17815390741; do test "$BUILD_ARTIFACT_ID" != "$stale"; done
+            test "$BUILD_ARTIFACT_SHA256" != 9e89646818cfc176154f9df75863dd8f21bd68958161175456143d3934f63717
+            test "$BUILD_ARTIFACT_SHA256" != fd12434c660ee871dba740045965775385dcf3ab425a43268978480aa300de5c
+            test "$BINDING_SHA256" != 085b32975d3772aed7dd4a85f03a1f1c788c226fc32ee7af1ffe9f58fa2257e0
+            test "$NPM_ARCHIVE_SHA256" != e1f6cc2ad9b1a134519dae8f8243911c184d24f5805e6e9165e471758b20521e
+            test "$BINDING_INPUT_SHA256" != 47ec9dcb6d391851d61045ad5f1c570b7940813def47ac6318d985382c7c4dbf
+            test "$GPU_WASM_SHA256" != 576380640aebba194e2e91d8526268d26ec850b5d947a7d40fccf9e93e421905
+            test "$BOUND_COMMIT" != ad9391c249681ae1e474d73f525ccce0743fa429
+            test "$BUILD_SOURCE_COMMIT" != 3866ea578f4c166d902fecfe8b968daa84f5b159
+            test "$BUILD_RUN_HEAD" != 7ae746a367127d71fccc25dc877a98ed3ccf87aa
+            test "$BUILD_RUN_ID" != 51684138710
+            for stale in 17809170179 17808204925 17809318397 17811016273; do test "$BUILD_ARTIFACT_ID" != "$stale"; done
+            test "$BUILD_ARTIFACT_SHA256" != 61b700f92a1ae23603ed693e09e5bcc7349f36059adbf0b010e187eea5f266a5
+            test "$BUILD_ARTIFACT_SHA256" != d48150c4b20994ee725b2dc4f2acd0d1769d85a5746bba637fb8cbae40e200fe
+            test "$BUILD_ARTIFACT_SHA256" != d736863e6281fc7f92923d6ae4d4a8ce37cbac0363c1ac4159eac345d5beaf5d
+            test "$BINDING_SHA256" != ed71c6dd20b1fb5a2e983e9853bdb2e2e08978de0d37d445b762e0449fab58b4
+            test "$NPM_ARCHIVE_SHA256" != f9d87a9b4f9ad3603427730bc4a7f260a1a1690e01fb970a8ac0363fd67dceae
+            test "$BINDING_INPUT_SHA256" != b6e4fcd16123fee4e7b167b13b4fd8394f09a17f8c87544efb7fe50272f191e3
+            test "$BOUND_COMMIT" != adba2a2cb25644afb3b2635ae07ba8c3d5adbd02
+            test "$BUILD_SOURCE_COMMIT" != dfecd756ff1201f1751f8a677bf851b2bf31ec6a
+            test "$BUILD_RUN_HEAD" != 97b99efc811ba21b1c9227ffe0887880d10e06b7
+            test "$BUILD_RUN_ID" != 51675238130
+            for stale in 17803969158 17804478970 17806794126 17807723431; do test "$BUILD_ARTIFACT_ID" != "$stale"; done
+            test "$BUILD_ARTIFACT_SHA256" != c26383e055851427ad6c04386182870ea53ece055fab133b3213924d7da5c55d
+            test "$BINDING_SHA256" != 4f92f62642db28168a9d7ead7640e14d6aa05bc029ad3f10bed1eaf40fcb06e0
+            test "$NPM_ARCHIVE_SHA256" != 075339f5278e96e95086ccba356adc4d8c68c3cf12f49d6d598a89eaa05c859a
+            test "$BOUND_COMMIT" != 8ddb7fa709a0bbf0122143e6a5ab8f1b3995a54b
+            test "$BUILD_SOURCE_COMMIT" != a33a6c9db66edbfacb0b170a12b2d2a06b3ab32a
+            test "$BUILD_RUN_HEAD" != c877f030cf6fc40096b254fb9a373d5063aab4df
+            test "$BUILD_RUN_ID" != 51667174298
+            for stale in 17801893627 17803242028 17804885078; do test "$BUILD_ARTIFACT_ID" != "$stale"; done
+            test "$BUILD_ARTIFACT_SHA256" != a0e8db3228bf7ef3ea221a9efa83b741f6a99234112d98d12534adfc336853db
+            test "$BINDING_SHA256" != 051b18981cf12f16c5e234c033fd164acf66c3c7b19ce274137f579be6886af9
+            test "$NPM_ARCHIVE_SHA256" != 3ea3fd123000b83b670d0c7d937e215ef593d95be9a2deb8e1a13b8d0543747a
+            test "$BOUND_COMMIT" != ec776386c8eb1feddf6d395c3bf2e114313c3489
+            test "$BUILD_SOURCE_COMMIT" != 9acd33ddf1dc70e30ec867e8e63b1ef7084c8d31
+            test "$BUILD_RUN_HEAD" != 66529bb8e253c9ba95014b5a9d9d3ced5c1abf61
+            test "$BUILD_RUN_ID" != 51657766098
+            test "$BUILD_ARTIFACT_ID" != 17798416651
+            test "$BUILD_ARTIFACT_ID" != 17798884256
+            test "$BUILD_ARTIFACT_ID" != 17799564061
+            test "$BUILD_ARTIFACT_ID" != "$SCOPED_R35_CORRECTED_ARTIFACT_ID"
+            test "$BUILD_ARTIFACT_SHA256" != 3d4c8cb8f4ac172a8a92ba3b99b57f5c64d833a31a808dd2d75d5b7b1da4441f
+            test "$BINDING_SHA256" != edbcad53f115331d41d42ce6cd57449dfe4311820106648a5097a4e523942760
+            test "$NPM_ARCHIVE_SHA256" != 18c0a92cb9769fcce483d6dd3d143d493a787ef2e9d5c9c96f6597c38bf8ae15
+            for value in "$BUILD_ARTIFACT_NAME" "$TYPESCRIPT_VERSION" "$PACKAGE_VERSION"; do
+              [[ -n "$value" && "$value" != *@* ]]
+            done
+            [[ "$PACKAGE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]
+            [[ "$TYPESCRIPT_VERSION" =~ ^Version\ [0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]
+            test "$BUILD_RUN_CONCLUSION" = success
+            test "$BOUND_COMMIT" != 8a15dc8e8f639b41ebd7b7a6259104af2d0b24c9
+            test "$BUILD_SOURCE_COMMIT" != 12480113842e2fc53a88d96aa76bfde30dd6ecb4
+            test "$BUILD_RUN_HEAD" != 60ddb7a24486cd562842476163e4e5892b640f51
+            test "$BUILD_ARTIFACT_ID" != 17777869713
+            test "$BUILD_ARTIFACT_SHA256" != efe9f523321a638ed23455b4bc4e77ca1236c0ca9b635ed960332eee1e8260bf
+            test "$BINDING_SHA256" != d34913982868b974fb051589db9eeb5f2cc074b82e7dbac1494c02b1c5fe36e0
+            test "$NPM_ARCHIVE_SHA256" != 2e32296bc792fcb596745695353a5c5053920a909a2fcf22c54ddfffa44674a1
+            test "$BOUND_COMMIT" != 48734171d9287bd3a319a27a0b11ced4e0eda9f5
+            test "$BUILD_SOURCE_COMMIT" != 30ee1b00da16d30e5b641be131cc517b10335eb4
+            test "$BUILD_RUN_HEAD" != 71e5a306c59e8456bb64901f2738a59d06a70d4b
+            test "$BUILD_RUN_ID" != 51626605558
+            test "$BUILD_ARTIFACT_ID" != 17785247319
+            test "$BUILD_ARTIFACT_SHA256" != 0e045b0a25efdee009e5fa590afc02ab30fee5c5a22fd1a3cdc7d922f030d131
+            test "$BINDING_SHA256" != 1b7f88750dc5a1bf88a2c1e3163c801a7bce0ea046d4a52d7d34b519be0aa066
+            test "$NPM_ARCHIVE_SHA256" != 4bcca002808e308ab298e2d1d63e8c93c69ba1b219b97fe336de03e86a92d9df
+            test "$BOUND_COMMIT" != 192e8e306df2a4d963b7bf609ad126c648b54b9c
+            test "$BUILD_SOURCE_COMMIT" != 1ca63fe12453eb465340b5c1dbaeb1032c779f13
+            test "$BUILD_RUN_HEAD" != 8e001396df050134930d1a46911cddd087f04fb5
+            test "$BUILD_RUN_ID" != 51637544491
+            test "$BUILD_ARTIFACT_ID" != 17789087431
+            test "$BUILD_ARTIFACT_ID" != 17792333939
+            test "$BUILD_ARTIFACT_SHA256" != eaea04c309751865dde34d044874bd7bb40c3cfcdb8da7352b347def78ce831c
+            test "$BUILD_ARTIFACT_SHA256" != 987df40331a91a77325e3d9dadc0c7dcc6aa2a9a9f08770d40b8722d128d9228
+            test "$BINDING_SHA256" != 676dace3db593929f51a324fe3cdf7e5b735f0f6e311f279670624cb3dbf0355
+            test "$NPM_ARCHIVE_SHA256" != 263a7b9fa7c055e5d81afb852fb499c2eb1d15d4bdd9f4f9e08e5e63fd196759
+            test "$BOUND_COMMIT" != 24bcced9a118e8e28f3cd8eefd10a0324347a1a2
+            test "$BUILD_SOURCE_COMMIT" != 82e7f0468bae70c8f3e8e8654cd549df044dfa68
+            test "$BUILD_RUN_HEAD" != eb91431899b43c2861e4f574183dddb8a12bd129
+            test "$BUILD_RUN_ID" != 51647747491
+            test "$BUILD_ARTIFACT_ID" != 17792872916
+            test "$BUILD_ARTIFACT_ID" != 17796630959
+            test "$BUILD_ARTIFACT_ID" != 17796288393
+            test "$BUILD_ARTIFACT_SHA256" != e636013a08206adc908f42e8d46971948d88214a2d3dfaf32c6d4a3ea0493e99
+            test "$BINDING_SHA256" != 2adf1bd4358a617d0fbc9b1489eb1b7e9b276a96b82f32765c1470e1deab16ab
+            test "$NPM_ARCHIVE_SHA256" != fd756c096b89a607ae0a689325fb3ad2f7065285c8616d94dcd60bd25fd1f52b
+            test "$BINDING_INPUT_SHA256" != dd03a5b72f237ad8c376a58390e271397328e5e03300a2e2916a34c0cbe413ad
+            test "$BINDING_INPUT_SHA256" != 1b17f0ed6db8f717a5c82ec480d7b05dd6a6eef1175dbebe61adc01f081449a3
+            test "$BINDING_INPUT_SHA256" != "$INHERITED_BINDING_INPUT_SHA256"
+            test "$BINDING_INPUT_SHA256" != 2c1af547edd1d4f8e8c12dae61ae87a03e9f9ec051c3ce8d510d2b0e76980635
+            test "$BINDING_INPUT_SHA256" != 857d359c4c78ff68c4d4c0c6c3caa69f085876c0d599980074be4e3cb7d1ed46
+            test "$(git rev-parse HEAD)" = "$BOUND_COMMIT"
+            test "$(git rev-parse HEAD^{tree})" = "$BOUND_TREE"
+            test "$(git rev-parse HEAD^)" = "$BOUND_PARENT_COMMIT"
+            test "$(git rev-parse "$BOUND_PARENT_COMMIT^{tree}")" = "$BOUND_PARENT_TREE"
+            test "$(git rev-parse "$BOUND_PARENT_COMMIT^")" = "$BUILD_EVIDENCE_V3_COMMIT"
+            test "$(git rev-parse "$BUILD_EVIDENCE_V3_COMMIT^{tree}")" = "$BUILD_EVIDENCE_V3_TREE"
+            test "$(git rev-parse "$BUILD_EVIDENCE_V3_COMMIT^")" = "$BUILD_EVIDENCE_V2_COMMIT"
+            test "$(git rev-parse "$BUILD_EVIDENCE_V2_COMMIT^{tree}")" = "$BUILD_EVIDENCE_V2_TREE"
+            test "$(git rev-parse "$BUILD_EVIDENCE_V2_COMMIT^")" = "$BUILD_SOURCE_COMMIT"
+            git diff --no-renames --name-status "$BUILD_SOURCE_COMMIT" "$BUILD_EVIDENCE_V2_COMMIT" > "$EVIDENCE/build-evidence-v2-paths.txt"
+            git diff --no-renames --name-status "$BUILD_EVIDENCE_V2_COMMIT" "$BUILD_EVIDENCE_V3_COMMIT" > "$EVIDENCE/build-evidence-v3-paths.txt"
+            test "$(wc -l < "$EVIDENCE/build-evidence-v2-paths.txt")" = "$BUILD_EVIDENCE_V2_DIFF_COUNT"
+            test "$(wc -l < "$EVIDENCE/build-evidence-v3-paths.txt")" = "$BUILD_EVIDENCE_V3_DIFF_COUNT"
+            printf '%s  %s\n' "$BUILD_EVIDENCE_V2_DIFF_SHA256" "$EVIDENCE/build-evidence-v2-paths.txt" "$BUILD_EVIDENCE_V3_DIFF_SHA256" "$EVIDENCE/build-evidence-v3-paths.txt" | sha256sum --check --strict
+            python3 -B - <<'EVIDENCE_CHAIN'
+          import os
+          from pathlib import Path
+          root=Path(os.environ['EVIDENCE'])
+          for name in ('build-evidence-v2-paths.txt','build-evidence-v3-paths.txt'):
+              rows=(root/name).read_text().splitlines()
+              assert rows and all(row.startswith('A\tdocs/evidence/') and row.count('\t')==1 for row in rows),name
+          EVIDENCE_CHAIN
+            test "$(git rev-parse "$BUILD_SOURCE_COMMIT^{tree}")" = "$BUILD_SOURCE_TREE"
+            git diff --no-renames --name-status "$BUILD_SOURCE_COMMIT" "$BOUND_PARENT_COMMIT" > "$EVIDENCE/build-to-bound-parent-paths.txt"
+            test "$(wc -l < "$EVIDENCE/build-to-bound-parent-paths.txt")" = "$BUILD_TO_PARENT_DIFF_COUNT"
+            printf '%s  %s\n' "$BUILD_TO_PARENT_DIFF_SHA256" "$EVIDENCE/build-to-bound-parent-paths.txt" | sha256sum --check --strict
+            git diff --no-renames --name-status "$BOUND_PARENT_COMMIT" "$BOUND_COMMIT" > "$EVIDENCE/bound-metadata-paths.txt"
+            printf '%s\n' $'M\tBUNDLE.json' $'M\tCHANGELOG.md' $'M\tSHA256SUMS' > "$EVIDENCE/expected-bound-metadata-paths.txt"
+            cmp "$EVIDENCE/bound-metadata-paths.txt" "$EVIDENCE/expected-bound-metadata-paths.txt"
+            test -z "$(git status --porcelain --untracked-files=normal)"
+            test "$(git rev-parse HEAD:scripts/verify-webgl2-fixed-renderer-options.cjs)" = "$FIXED_OPTIONS_VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:docs/R36_GPU_RENDERER_FIXED_OPTIONS.md)" = "$FIXED_OPTIONS_DOC_BLOB"
+            test "$(git rev-parse HEAD:scripts/verify-css-content-box-queries.cjs)" = "$CSS_CONTENT_VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:scripts/r36-css-content-box-fixture.mjs)" = "$CSS_CONTENT_FIXTURE_BLOB"
+            test "$(git rev-parse HEAD:docs/R36_CSS_CONTENT_BOX_QUERIES.md)" = "$CSS_CONTENT_DOC_BLOB"
+            test "$(git rev-parse HEAD:scripts/verify-webgpu-reentrant-loss-resize.cjs)" = "$R38_LOSS_RESIZE_VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:scripts/verify-webgpu-reentrant-loss-resize-receipt.py)" = "$R38_LOSS_RESIZE_GUARD_BLOB"
+            test "$(git rev-parse HEAD:docs/R38_WEBGPU_REENTRANT_LOSS_RESIZE.md)" = "$R38_LOSS_RESIZE_DOC_BLOB"
+            printf '%s  %s\n' "$R38_LOSS_RESIZE_VERIFIER_SHA256" scripts/verify-webgpu-reentrant-loss-resize.cjs "$R38_LOSS_RESIZE_GUARD_SHA256" scripts/verify-webgpu-reentrant-loss-resize-receipt.py | sha256sum --check --strict
+            node --check scripts/verify-webgpu-reentrant-loss-resize.cjs
+            python3 -B -c 'import ast;from pathlib import Path;ast.parse(Path("scripts/verify-webgpu-reentrant-loss-resize-receipt.py").read_text())'
+            test "$(git rev-parse HEAD:scripts/verify-webgpu-first-lost-render-viewport.cjs)" = "$R39_LOST_RENDER_VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:scripts/verify-webgpu-first-lost-render-viewport-receipt.py)" = "$R39_LOST_RENDER_GUARD_BLOB"
+            test "$(git rev-parse HEAD:docs/R39_FIRST_LOST_RENDER_VIEWPORT.md)" = "$R39_LOST_RENDER_DOC_BLOB"
+            printf '%s  %s\n' "$R39_LOST_RENDER_VERIFIER_SHA256" scripts/verify-webgpu-first-lost-render-viewport.cjs "$R39_LOST_RENDER_GUARD_SHA256" scripts/verify-webgpu-first-lost-render-viewport-receipt.py "$R39_WASM_GPU_SOURCE_SHA256" crates/tria-wasm/src/gpu.rs "$R39_WGPU_GPU_SOURCE_SHA256" crates/tria-wgpu/src/gpu.rs | sha256sum --check --strict
+            node --check scripts/verify-webgpu-first-lost-render-viewport.cjs
+            python3 -B -c 'import ast;from pathlib import Path;ast.parse(Path("scripts/verify-webgpu-first-lost-render-viewport-receipt.py").read_text())'
+            test "$(git rev-parse HEAD:packages/tria-web/src/gpu.ts)" = "$FINAL_GPU_SOURCE_BLOB"
+            test "$FINAL_GPU_SOURCE_BLOB" = 40ffb8dccc9ede33c123fb400dec0a1e4957dfe4
+            printf '%s  %s\n' '8a71a7664891511868629f46fac1ba2802d5ff8b155e5215a1e834eb48c0c86c' packages/tria-web/src/gpu.ts | sha256sum --check --strict
+            test "$(git rev-parse HEAD:packages/tria-web/src/types.ts)" = "$FINAL_TYPES_SOURCE_BLOB"
+            printf '%s  %s\n' "$FIXED_OPTIONS_VERIFIER_SHA256" scripts/verify-webgl2-fixed-renderer-options.cjs "$CSS_CONTENT_VERIFIER_SHA256" scripts/verify-css-content-box-queries.cjs "$CSS_CONTENT_FIXTURE_SHA256" scripts/r36-css-content-box-fixture.mjs | sha256sum --check --strict
+            for s in scripts/verify-webgl2-fixed-renderer-options.cjs scripts/verify-css-content-box-queries.cjs scripts/r36-css-content-box-fixture.mjs; do node --check "$s"; done
+            test "$(git rev-parse HEAD:scripts/verify-webgl2-late-restore-resize.cjs)" = "$GL2_LATE_VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:docs/R35_WEBGL2_LATE_RESTORE_RESIZE.md)" = "$GL2_LATE_DOC_BLOB"
+            test "$(git rev-parse HEAD:scripts/r35-cpu-offscreen-package.cjs)" = "$OFFSCREEN_HELPER_BLOB"
+            test "$(git rev-parse HEAD:scripts/verify-worker-cpu-offscreen.cjs)" = "$OFFSCREEN_VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:scripts/worker-cpu-offscreen-fixture.mjs)" = "$OFFSCREEN_FIXTURE_BLOB"
+            test "$(git rev-parse HEAD:packages/tria-web/src/engine.ts)" = "$OFFSCREEN_FINAL_ENGINE_BLOB"
+            printf '%s  %s\n' "$GL2_LATE_VERIFIER_SHA256" scripts/verify-webgl2-late-restore-resize.cjs "$OFFSCREEN_HELPER_SHA256" scripts/r35-cpu-offscreen-package.cjs "$OFFSCREEN_VERIFIER_SHA256" scripts/verify-worker-cpu-offscreen.cjs "$OFFSCREEN_FIXTURE_SHA256" scripts/worker-cpu-offscreen-fixture.mjs | sha256sum --check --strict
+            for s in scripts/verify-webgl2-late-restore-resize.cjs scripts/r35-cpu-offscreen-package.cjs scripts/verify-worker-cpu-offscreen.cjs scripts/worker-cpu-offscreen-fixture.mjs; do node --check "$s"; done
+            test "$(git rev-parse HEAD:scripts/verify-cpu-canvas-incompatible-target.cjs)" = "$CANVAS_VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:docs/R34_CPU_CANVAS_INCOMPATIBLE_TARGET.md)" = "$CANVAS_DOC_BLOB"
+            test "$(git rev-parse HEAD:scripts/verify-orbit-pointer-capture.cjs)" = "$ORBIT_VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:docs/R34_ORBIT_POINTER_CAPTURE.md)" = "$ORBIT_DOC_BLOB"
+            test "$(git rev-parse HEAD:packages/tria-web/src/controls.ts)" = "$ORBIT_CONTROLS_BLOB"
+            test "$(git rev-parse HEAD:docs/evidence/r34-joint-browser-baseline/orbit-receipt-parser.py)" = "$ORBIT_PARSER_TEMPLATE_BLOB"
+            printf '%s  %s\n' "$ORBIT_RUNNER_TEMPLATE_SHA256" scripts/verify-orbit-pointer-capture.cjs | sha256sum --check --strict
+            printf '%s  %s\n' "$ORBIT_PARSER_TEMPLATE_SHA256" docs/evidence/r34-joint-browser-baseline/orbit-receipt-parser.py | sha256sum --check --strict
+            node --check scripts/verify-cpu-canvas-incompatible-target.cjs
+            node --check scripts/verify-orbit-pointer-capture.cjs
+            test "$(git rev-parse HEAD:scripts/verify-web-splat-ply.cjs)" = "$VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:scripts/verify-web-splat-recovery.cjs)" = "$RECOVERY_VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:docs/R31_BROWSER_PLY_RECOVERY.md)" = "$RECOVERY_DOC_BLOB"
+            test "$(git rev-parse HEAD:scripts/verify-webgl2-loss-first-resize.cjs)" = "$FIRST_RESIZE_VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:docs/R32_WEBGL2_FIRST_LOST_RESIZE.md)" = "$FIRST_RESIZE_DOC_BLOB"
+            test "$(git rev-parse HEAD:scripts/browser-launch.cjs)" = "$LAUNCH_BLOB"
+            test "$(git rev-parse HEAD:scripts/studio-gpu-fence.cjs)" = "$FENCE_BLOB"
+            test "$(git rev-parse HEAD:scripts/verify-worker-relative-model-url.cjs)" = "$WORKER_VERIFIER_BLOB"
+            test "$(git rev-parse HEAD:scripts/worker-relative-model-fixture.mjs)" = "$WORKER_FIXTURE_BLOB"
+            test "$(git rev-parse HEAD:docs/R33_WORKER_RELATIVE_MODEL_URL.md)" = "$WORKER_DOC_BLOB"
+            git show -s --format='%H%n%T%n%P' HEAD
+            # Strict source and both-module binding; deliberately never --build/--update.
+            python3 scripts/web_sources.py
+            node packages/tria-web/check-wasm-binding.mjs
+            node --check scripts/verify-web-splat-ply.cjs
+            node --check scripts/verify-web-splat-recovery.cjs
+            node --check scripts/verify-webgl2-loss-first-resize.cjs
+            node --check scripts/verify-worker-relative-model-url.cjs
+            node --check scripts/worker-relative-model-fixture.mjs
+            test -z "$(git status --porcelain --untracked-files=normal)"
+          } 2>&1 | tee "$EVIDENCE/checkout-binding.log"
+      - name: Fetch immutable successful fresh-build artifact (read-only)
+        id: download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          {
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" > "$EVIDENCE/build-run.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/jobs/$BUILD_JOB_ID" > "$EVIDENCE/build-job.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BUILD_ARTIFACT_ID" > "$EVIDENCE/build-artifact.json"
+            gh api "repos/$GITHUB_REPOSITORY/git/commits/$BUILD_SOURCE_COMMIT" > "$EVIDENCE/build-source-object.json"
+            gh api "repos/$GITHUB_REPOSITORY/git/commits/$BUILD_RUN_HEAD" > "$EVIDENCE/build-helper-object.json"
+            python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          e=Path(os.environ['EVIDENCE'])
+          get=lambda k:os.environ[k]
+          run=json.loads((e/'build-run.json').read_text())
+          job=json.loads((e/'build-job.json').read_text())
+          artifact=json.loads((e/'build-artifact.json').read_text())
+          source=json.loads((e/'build-source-object.json').read_text())
+          helper=json.loads((e/'build-helper-object.json').read_text())
+          assert source['sha']==get('BUILD_SOURCE_COMMIT') and helper['sha']==get('BUILD_RUN_HEAD')
+          assert source['tree']['sha']==get('BUILD_SOURCE_TREE') and helper['tree']['sha']==get('BUILD_HELPER_TREE')
+          assert [p['sha'] for p in helper['parents']]==[source['sha']]
+          assert str(run['id'])==get('BUILD_RUN_ID')
+          assert run['head_sha']==get('BUILD_RUN_HEAD') and run['status']=='completed'
+          assert run['conclusion']==get('BUILD_RUN_CONCLUSION')
+          assert str(run['run_attempt'])==get('BUILD_RUN_ATTEMPT')
+          assert str(job['id'])==get('BUILD_JOB_ID') and str(job['run_id'])==get('BUILD_RUN_ID')
+          assert job['head_sha']==get('BUILD_RUN_HEAD') and job['status']=='completed' and job['conclusion']=='success'
+          if 'run_attempt' in job: assert str(job['run_attempt'])==get('BUILD_RUN_ATTEMPT')
+          assert str(artifact['id'])==get('BUILD_ARTIFACT_ID') and artifact['name']==get('BUILD_ARTIFACT_NAME')
+          assert not artifact['expired'] and str(artifact['workflow_run']['id'])==get('BUILD_RUN_ID')
+          assert artifact['workflow_run']['head_sha']==get('BUILD_RUN_HEAD')
+          assert artifact['size_in_bytes']==int(get('BUILD_ARTIFACT_BYTES'))
+          assert artifact['digest']=='sha256:'+get('BUILD_ARTIFACT_SHA256')
+          print('Verified exact prior build run, successful producing job, and artifact metadata.')
+          PY
+            # The authenticated REST endpoint redirects to the stored ZIP. Do not print the signed URL.
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$BUILD_ARTIFACT_ID/zip" > "$RUNNER_TEMP/r34-fresh-web.zip"
+            test "$(wc -c < "$RUNNER_TEMP/r34-fresh-web.zip")" = "$BUILD_ARTIFACT_BYTES"
+            printf '%s  %s\n' "$BUILD_ARTIFACT_SHA256" "$RUNNER_TEMP/r34-fresh-web.zip" | sha256sum --check --strict
+          } 2>&1 | tee "$EVIDENCE/download.log"
+      - name: Verify original fresh ZIP, npm bytes and exact final checkout, extract read-only SDK
+        id: artifact
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' 2>&1 | tee "$EVIDENCE/artifact-binding.log"
+          import hashlib, io, json, os, re, stat, subprocess, tarfile, zipfile
+          from pathlib import Path, PurePosixPath
+          get=lambda k:os.environ[k]
+          e=Path(get('EVIDENCE')); repo=Path.cwd(); package=repo/'packages/tria-web'
+          target=Path(get('TRIA_PACKAGE_DIR')); source=Path(get('RUNNER_TEMP'))/'r34-fresh-web.zip'
+          digest=lambda b:hashlib.sha256(b).hexdigest()
+          load=lambda b:json.loads(b.decode('utf-8'))
+          def path_ok(name):
+              p=PurePosixPath(name)
+              return (bool(p.parts) and str(p)==name and not p.is_absolute() and
+                      all(c not in ('','.','..') for c in p.parts) and '\\' not in name)
+          # The exact independently reviewed inventory is pinned by sorted UTF-8 path list.
+          # No count or digest is derived from the same runtime archive as an expectation.
+          count=lambda k:int(get(k))
+          paths_digest=lambda names:digest((''.join(n+'\n' for n in sorted(names))).encode('utf8'))
+          def exact_zip_inventory(z):
+              module_names={n+s for n in ('tria_wasm','tria_wasm_gpu') for s in ('.js','.d.ts','_bg.wasm','_bg.wasm.d.ts')}
+              required={'LICENSE-MIT','LICENSE-APACHE','THIRD_PARTY.txt','SHA256SUMS','source-commit.txt',
+                        'npm/tria-rs-web-'+get('PACKAGE_VERSION')+'.tgz','npm/web-package-report.json'}
+              required|={'evidence/'+n for n in ('source.txt','helper-paths.txt','web-binding-inventory.json','web-inputs-before.json','ply-declarations.log')}
+              required|={'wasm/'+n for n in module_names|{'BUILD_BINDING.json','SOURCES.sha256'}}
+              normalized=set(); folded=set(); files=set()
+              for entry in z.infolist():
+                  name=entry.filename.rstrip('/') if entry.is_dir() else entry.filename
+                  assert path_ok(name) and name not in normalized and name.casefold() not in folded
+                  normalized.add(name); folded.add(name.casefold())
+                  file_type=stat.S_IFMT(entry.external_attr>>16)
+                  assert file_type in (0,stat.S_IFDIR if entry.is_dir() else stat.S_IFREG)
+                  if not entry.is_dir(): files.add(name)
+              assert sum(x.file_size for x in z.infolist() if not x.is_dir())<=256*1024*1024
+              assert required<=files, sorted(required-files)
+              assert len(files)==count('ARCHIVE_FILE_COUNT') and paths_digest(files)==get('ARCHIVE_PATHS_SHA256')
+              assert z.testzip() is None
+              return files
+          def exact_binding_provenance(record,inventory,before):
+              source_commit=get('BUILD_SOURCE_COMMIT')
+              expected_digest=get('BINDING_INPUT_SHA256')
+              inherited_digest=get('INHERITED_BINDING_INPUT_SHA256')
+              assert expected_digest!=inherited_digest
+              assert record['schema']=='tria-build-input-binding-v1' and record['kind']=='web' and record['mode']=='fresh_build'
+              assert record['inputs']['sha256']==expected_digest and len(record['inputs']['files'])==count('BINDING_INPUT_COUNT')
+              canonical=json.dumps(record['inputs']['files'],sort_keys=True,separators=(',',':')).encode('utf8')
+              assert digest(canonical)==expected_digest
+              assert before['expected_input_count']==count('BINDING_INPUT_COUNT') and before['inherited_binding_sha256']==inherited_digest
+              assert before['source_snapshot']==record['inputs']
+              assert inventory['mode']=='fresh_build' and inventory['verified_exact_source']==source_commit
+              assert inventory['bound_input_sha256']==expected_digest and inventory['inputs']==count('BINDING_INPUT_COUNT') and inventory['outputs']==count('BINDING_OUTPUT_COUNT')
+              assert inventory['verified_all_input_output_sha256'] is True
+          assert source.stat().st_size==count('BUILD_ARTIFACT_BYTES') and digest(source.read_bytes())==get('BUILD_ARTIFACT_SHA256')
+          with zipfile.ZipFile(source) as z:
+              names=exact_zip_inventory(z)
+              assert digest(z.read('SHA256SUMS'))==get('BUILD_ARCHIVE_MANIFEST_SHA256')
+              manifest={}
+              for line in z.read('SHA256SUMS').decode().splitlines():
+                  m=re.fullmatch(r'([0-9a-f]{64})  (?:\./)?(.+)',line)
+                  assert m and path_ok(m[2]) and m[2] not in manifest
+                  manifest[m[2]]=m[1]
+              assert len(manifest)==count('ARCHIVE_MANIFEST_COUNT')==count('ARCHIVE_FILE_COUNT')-1 and set(manifest)==names-{'SHA256SUMS'}
+              assert all(digest(z.read(n))==h for n,h in manifest.items())
+              assert z.read('source-commit.txt').decode().strip()==get('BUILD_SOURCE_COMMIT')
+              build_source=load((e/'build-source-object.json').read_bytes())
+              build_helper=load((e/'build-helper-object.json').read_bytes())
+              assert z.read('evidence/source.txt').decode().splitlines()[:4]==[
+                  get('BUILD_RUN_HEAD'),build_helper['tree']['sha'],get('BUILD_SOURCE_COMMIT'),build_source['tree']['sha']]
+              helper_paths=z.read('evidence/helper-paths.txt').decode().splitlines()
+              assert len(helper_paths)==len(set(helper_paths)) and all(path_ok(n) for n in helper_paths)
+              assert paths_digest(helper_paths)==get('BUILD_HELPER_PATHS_SHA256')
+              assert all(n.startswith('.github/workflows/') for n in helper_paths)
+              inventory=load(z.read('evidence/web-binding-inventory.json'))
+              assert inventory['mode']=='fresh_build' and inventory['verified_exact_source']==get('BUILD_SOURCE_COMMIT')
+              assert inventory['bound_input_sha256']==get('BINDING_INPUT_SHA256') and inventory['inputs']==int(get('BINDING_INPUT_COUNT'))
+              assert inventory['outputs']==count('BINDING_OUTPUT_COUNT')
+              record=load(z.read('wasm/BUILD_BINDING.json'))
+              exact_binding_provenance(record,inventory,load(z.read('evidence/web-inputs-before.json')))
+              assert record['schema']=='tria-build-input-binding-v1' and record['kind']=='web' and record['mode']=='fresh_build'
+              assert record['inputs']['sha256']==get('BINDING_INPUT_SHA256')
+              assert len(record['inputs']['files'])==int(get('BINDING_INPUT_COUNT')) and len(record['outputs'])==count('BINDING_OUTPUT_COUNT')
+              assert digest(z.read('wasm/BUILD_BINDING.json'))==get('BINDING_SHA256')
+              assert record['options']['contract']['modules']==[
+                  {'name':'tria_wasm','profile':'release','features':[]},
+                  {'name':'tria_wasm_gpu','profile':'gpu','features':['gpu','assets']}]
+              modules={n+s for n in ('tria_wasm','tria_wasm_gpu') for s in ('.js','.d.ts','_bg.wasm','_bg.wasm.d.ts')}
+              generated={'wasm/'+n for n in modules|{'BUILD_BINDING.json','SOURCES.sha256'}}
+              generated|={'LICENSE-MIT','LICENSE-APACHE','THIRD_PARTY.txt'}
+              assert {n for n in names if n.startswith('wasm/')}=={n for n in generated if n.startswith('wasm/')}
+              assert set(record['outputs'])=={'packages/tria-web/'+n for n in generated-{'wasm/BUILD_BINDING.json','wasm/SOURCES.sha256'}}
+              changed=set(inventory['changed_generated_paths'])
+              assert changed<={'packages/tria-web/'+n for n in generated}
+              stamped={}
+              for row in z.read('wasm/SOURCES.sha256').decode().splitlines():
+                  m=re.fullmatch(r'([0-9a-f]{64})  (.+)',row)
+                  assert m and path_ok(m[2]) and m[2] not in stamped
+                  stamped[m[2]]=m[1]
+              assert len(stamped)==count('BINDING_INPUT_COUNT')+count('BINDING_OUTPUT_COUNT') and stamped=={**record['inputs']['files'],**record['outputs']}
+              for name in sorted(generated):
+                  actual=z.read(name)
+                  assert (package/name).read_bytes()==actual, f'Final candidate/hosted bytes mismatch: {name}'
+                  if 'packages/tria-web/'+name in record['outputs']:
+                      assert digest(actual)==record['outputs']['packages/tria-web/'+name]
+              for file,key,size in [('tria_wasm_bg.wasm','CPU_WASM_SHA256','CPU_WASM_BYTES'),('tria_wasm_gpu_bg.wasm','GPU_WASM_SHA256','GPU_WASM_BYTES')]:
+                  raw=z.read('wasm/'+file)
+                  assert raw.startswith(b'\0asm\x01\0\0\0') and digest(raw)==get(key) and len(raw)==count(size)
+              npm=load(z.read('npm/web-package-report.json'))
+              archive_name=npm['archive']
+              assert archive_name=='tria-rs-web-'+get('PACKAGE_VERSION')+'.tgz'
+              assert npm['name']=='@tria-rs/web' and npm['version']==get('PACKAGE_VERSION')
+              npm_bytes=z.read('npm/'+archive_name)
+              assert digest(npm_bytes)==get('NPM_ARCHIVE_SHA256')==npm['archiveSha256']
+              assert len(npm_bytes)==npm['archiveBytes']==count('NPM_ARCHIVE_BYTES')
+              assert npm['toolchain']['typescript']==get('TYPESCRIPT_VERSION')
+              rows={}
+              for row in npm['files']:
+                  name=row['path']
+                  assert path_ok(name) and name not in rows
+                  rows[name]=row
+              assert len(rows)==count('NPM_FILE_COUNT') and len({n.casefold() for n in rows})==len(rows) and generated<=rows.keys()
+              assert paths_digest(rows)==get('NPM_PATHS_SHA256')
+              assert {'dist/gpu.js','dist/index.js','dist/engine.js','package.json','check-wasm-binding.mjs'}<=rows.keys()
+              assert sum(r['bytes'] for r in rows.values())==npm['unpackedBytes']<=256*1024*1024
+              assert not target.exists()
+              with tarfile.open(fileobj=io.BytesIO(npm_bytes),mode='r:gz') as t:
+                  members=t.getmembers()
+                  entries=[m for m in members if not m.isdir()]
+                  assert all(path_ok(m.name) and PurePosixPath(m.name).parts[0]=='package' for m in members)
+                  names=[m.name.removeprefix('package/') for m in entries]
+                  assert len(set(names))==len(names) and set(names)==rows.keys()
+                  assert all(m.isfile() for m in entries)
+                  assert sum(m.size for m in entries)==npm['unpackedBytes']
+                  for member,name in zip(entries,names):
+                      raw=t.extractfile(member).read()
+                      assert len(raw)==rows[name]['bytes'] and digest(raw)==rows[name]['sha256']
+                      # Non-generated TS/metadata/examples must be the exact bound checkout.
+                      if not name.startswith('dist/'):
+                          assert (package/name).read_bytes()==raw, f'Final candidate/npm bytes mismatch: {name}'
+                      destination=target/name
+                      destination.parent.mkdir(parents=True,exist_ok=True)
+                      destination.write_bytes(raw)
+              assert load((target/'package.json').read_bytes())['name']=='@tria-rs/web'
+              assert load((target/'package.json').read_bytes())['version']==get('PACKAGE_VERSION')
+              for name in ('tria_wasm','tria_wasm_gpu'):
+                  declaration=(target/'wasm'/(name+'.d.ts')).read_text()
+                  assert 'load_splats_ply(' in declaration and 'splat_sh_degree(' in declaration
+              declaration=(target/'dist/engine.d.ts').read_text()
+              assert 'loadPly(data: FileData, maxSplats?: number): number' in declaration
+              assert 'shDegree(): number' in declaration
+              assert (target/'wasm/BUILD_BINDING.json').read_bytes()==z.read('wasm/BUILD_BINDING.json')
+              assert (target/'wasm/SOURCES.sha256').read_bytes()==z.read('wasm/SOURCES.sha256')
+              for n in generated:
+                  assert (target/n).read_bytes()==z.read(n)
+              for n,out in [('wasm/BUILD_BINDING.json','BUILD_BINDING.json'),('wasm/SOURCES.sha256','SOURCES.sha256'),
+                            ('npm/web-package-report.json','npm-package-report.json'),('SHA256SUMS','fresh-archive-SHA256SUMS'),
+                            ('source-commit.txt','build-source-commit.txt'),('evidence/web-binding-inventory.json','web-binding-inventory.json'),
+                            ('evidence/web-inputs-before.json','web-inputs-before.json'),('evidence/ply-declarations.log','ply-declarations.log')]:
+                  (e/out).write_bytes(z.read(n))
+              receipt={'schema':1,'boundCommit':get('BOUND_COMMIT'),'boundTree':get('BOUND_TREE'),
+                  'buildSourceCommit':get('BUILD_SOURCE_COMMIT'),'buildSourceTree':build_source['tree']['sha'],
+                  'buildRunHead':get('BUILD_RUN_HEAD'),'buildHelperTree':build_helper['tree']['sha'],
+                  'buildRunId':int(get('BUILD_RUN_ID')),'buildJobId':int(get('BUILD_JOB_ID')),
+                  'artifactId':int(get('BUILD_ARTIFACT_ID')),'artifactSha256':get('BUILD_ARTIFACT_SHA256'),
+                  'archiveManifestFiles':len(manifest),'npmArchiveSha256':get('NPM_ARCHIVE_SHA256'),
+                  'npmFiles':len(rows),'bindingSha256':get('BINDING_SHA256'),'bindingInputSha256':get('BINDING_INPUT_SHA256'),
+                  'boundParentCommit':get('BOUND_PARENT_COMMIT'),'boundParentTree':get('BOUND_PARENT_TREE'),'buildToParentDiffSha256':get('BUILD_TO_PARENT_DIFF_SHA256'),'originalArchiveManifestSha256':get('BUILD_ARCHIVE_MANIFEST_SHA256'), 'buildEvidenceV2Commit':get('BUILD_EVIDENCE_V2_COMMIT'),'buildEvidenceV2Tree':get('BUILD_EVIDENCE_V2_TREE'),'buildEvidenceV2DiffSha256':get('BUILD_EVIDENCE_V2_DIFF_SHA256'),'buildEvidenceV2DiffCount':get('BUILD_EVIDENCE_V2_DIFF_COUNT'),'buildEvidenceV3Commit':get('BUILD_EVIDENCE_V3_COMMIT'),'buildEvidenceV3Tree':get('BUILD_EVIDENCE_V3_TREE'),'buildEvidenceV3DiffSha256':get('BUILD_EVIDENCE_V3_DIFF_SHA256'),'buildEvidenceV3DiffCount':get('BUILD_EVIDENCE_V3_DIFF_COUNT'),
+                  'bindingInputs':len(record['inputs']['files']),'bindingOutputs':len(record['outputs']),
+                  'modules':{n:{'sha256':digest((target/'wasm'/n).read_bytes()),'bytes':(target/'wasm'/n).stat().st_size} for n in sorted(modules)},
+                  'dist':{n:rows[n]['sha256'] for n in sorted(rows) if n.startswith('dist/')},
+                  'verifierBlob':get('VERIFIER_BLOB'),'recoveryVerifierBlob':get('RECOVERY_VERIFIER_BLOB'),'recoveryDocBlob':get('RECOVERY_DOC_BLOB'),
+                  'firstResizeVerifierBlob':get('FIRST_RESIZE_VERIFIER_BLOB'),'firstResizeDocBlob':get('FIRST_RESIZE_DOC_BLOB'),
+                  'launchBlob':get('LAUNCH_BLOB'),'fenceBlob':get('FENCE_BLOB'),
+                  'workerVerifierBlob':get('WORKER_VERIFIER_BLOB'),'workerFixtureBlob':get('WORKER_FIXTURE_BLOB'),'workerDocBlob':get('WORKER_DOC_BLOB'),'boundaryCodeSha256':get('BOUNDARY_CODE_SHA256'),
+                  'canvasVerifierBlob':get('CANVAS_VERIFIER_BLOB'),'canvasDocBlob':get('CANVAS_DOC_BLOB'),'orbitVerifierBlob':get('ORBIT_VERIFIER_BLOB'),'orbitDocBlob':get('ORBIT_DOC_BLOB'),'orbitControlsBlob':get('ORBIT_CONTROLS_BLOB'),
+                  'gl2LateVerifierBlob':get('GL2_LATE_VERIFIER_BLOB'),'gl2LateDocBlob':get('GL2_LATE_DOC_BLOB'),
+                  'offscreenHelperBlob':get('OFFSCREEN_HELPER_BLOB'),'offscreenVerifierBlob':get('OFFSCREEN_VERIFIER_BLOB'),'offscreenFixtureBlob':get('OFFSCREEN_FIXTURE_BLOB'),
+                  'offscreenEngineBlob':get('OFFSCREEN_FINAL_ENGINE_BLOB'),'offscreenReferenceSha256':get('OFFSCREEN_FINAL_REFERENCE_SHA256'),'offscreenMemberPinsSha256':get('OFFSCREEN_FINAL_FILES_SHA256'),
+                  'fixedOptionsVerifierBlob':get('FIXED_OPTIONS_VERIFIER_BLOB'),'fixedOptionsDocBlob':get('FIXED_OPTIONS_DOC_BLOB'),'fixedOptionsGuardSha256':get('FIXED_OPTIONS_GUARD_SHA256'),
+                  'cssContentVerifierBlob':get('CSS_CONTENT_VERIFIER_BLOB'),'cssContentFixtureBlob':get('CSS_CONTENT_FIXTURE_BLOB'),'cssContentDocBlob':get('CSS_CONTENT_DOC_BLOB'),'cssContentGuardSha256':get('CSS_CONTENT_GUARD_SHA256'),
+                  'dualReferencePinSha256':get('FINAL_DUAL_REFERENCE_PIN_SHA256'),'dualReferenceAdapterSha256':get('FINAL_DUAL_REFERENCE_ADAPTER_SHA256'),
+                  'gpuSourceBlob':get('FINAL_GPU_SOURCE_BLOB'),'typesSourceBlob':get('FINAL_TYPES_SOURCE_BLOB'),
+                  'r38LossResizeVerifierBlob':get('R38_LOSS_RESIZE_VERIFIER_BLOB'),'r38LossResizeGuardBlob':get('R38_LOSS_RESIZE_GUARD_BLOB'),'r38LossResizeDocBlob':get('R38_LOSS_RESIZE_DOC_BLOB'),
+                  'r38LossResizeVerifierSha256':get('R38_LOSS_RESIZE_VERIFIER_SHA256'),'r38LossResizeGuardSha256':get('R38_LOSS_RESIZE_GUARD_SHA256'),
+                  'r38LossResizeAdapterSha256':get('R38_LOSS_RESIZE_ADAPTER_SHA256'),'r38LossResizeReferenceSha256':get('R38_LOSS_RESIZE_REFERENCE_SHA256'),
+                  'r39LostRenderVerifierBlob':get('R39_LOST_RENDER_VERIFIER_BLOB'),'r39LostRenderGuardBlob':get('R39_LOST_RENDER_GUARD_BLOB'),'r39LostRenderDocBlob':get('R39_LOST_RENDER_DOC_BLOB'),
+                  'r39LostRenderVerifierSha256':get('R39_LOST_RENDER_VERIFIER_SHA256'),'r39LostRenderGuardSha256':get('R39_LOST_RENDER_GUARD_SHA256'),
+                  'r39LostRenderAdapterSha256':get('R39_LOST_RENDER_ADAPTER_SHA256'),'r39LostRenderReferenceSha256':get('R39_LOST_RENDER_REFERENCE_SHA256'),
+                  'r39WasmGpuSourceSha256':get('R39_WASM_GPU_SOURCE_SHA256'),'r39WgpuGpuSourceSha256':get('R39_WGPU_GPU_SOURCE_SHA256'),
+                  'buildRunAttempt':count('BUILD_RUN_ATTEMPT'),'archiveFiles':count('ARCHIVE_FILE_COUNT'),
+                  'archivePathsSha256':get('ARCHIVE_PATHS_SHA256'),'npmPathsSha256':get('NPM_PATHS_SHA256'),
+                  'npmToolchain':npm['toolchain'],'freshBuildReceipt':True,'recompiledInThisJob':False}
+              (e/'input-receipt.json').write_text(json.dumps(receipt,indent=2)+'\n')
+              print(json.dumps(receipt))
+          PY
+          # Standalone npm binding verifies the complete generated output inventory, not only two WASMs.
+          node "$TRIA_PACKAGE_DIR/check-wasm-binding.mjs" 2>&1 | tee -a "$EVIDENCE/artifact-binding.log"
+          chmod -R a-w "$TRIA_PACKAGE_DIR"
+          test -z "$(git status --porcelain --untracked-files=normal)"
+      - name: Install only pinned browser test dependencies, not Tria build tools
+        id: install
+        run: |
+          set -euo pipefail
+          {
+            export XDG_RUNTIME_DIR="$RUNNER_TEMP/tria-ply-xdg"
+            mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+            echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+            sudo apt-get update
+            sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+            npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund "playwright@$PLAYWRIGHT_VERSION" typescript@6.0.2
+            test "$(node -p "require('playwright/package.json').version")" = "$PLAYWRIGHT_VERSION"
+            node node_modules/playwright/cli.js install --with-deps chromium
+            node --version
+            npm --version
+            node node_modules/playwright/cli.js --version
+            cp node_modules/playwright-core/browsers.json "$EVIDENCE/playwright-browsers.json"
+            chromium="$(node -e 'console.log(require("playwright").chromium.executablePath())')"
+            test -x "$chromium"
+            "$chromium" --version
+            sha256sum "$chromium"
+            dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri xvfb
+            icd="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print -quit)"
+            test -f "$icd"
+            sha256sum "$icd"
+            cat "$icd"
+            echo "PLY_LVP_ICD=$icd" >> "$GITHUB_ENV"
+            test -z "$(git status --porcelain --untracked-files=normal)"
+          } 2>&1 | tee "$EVIDENCE/launch-profile.log"
+      - name: Select exact verified test-only source after installing reference package tools
+        id: test_source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git checkout --detach "d0555936863adf454fa232f2e0ae8fb04f06af80"
+          test "$(git rev-parse HEAD^{tree})" = "acb109a1fde682b0c29e6d585cf1ccf61b9ec34d"
+          test "$(git rev-parse HEAD^)" = "$BOUND_COMMIT"
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          while IFS=$'\t' read -r mode blob sha bytes path; do
+            test "$(sha256sum "$path" | cut -d' ' -f1)" = "$sha"
+            test "$(git hash-object "$path")" = "$blob"
+            test "$(wc -c < "$path")" = "$bytes"
+          done < "$EVIDENCE/r40-test-pins.tsv"
+          test "$(node -p "require('typescript/package.json').version")" = 6.0.2
+      - name: Install exact accepted package once offline for all test-only owners
+        id: reference_install
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/r40-browser-consumer"
+          mkdir -p "$consumer"
+          printf '%s\n' '{"name":"r40-baseline-consumer","private":true,"type":"module"}' > "$consumer/package.json"
+          python3 - "$RUNNER_TEMP/r34-fresh-web.zip" "$RUNNER_TEMP/r40-exact-prior-web.tgz" <<'PY'
+          import hashlib,pathlib,sys,zipfile
+          z=zipfile.ZipFile(sys.argv[1]);b=z.read('npm/tria-rs-web-1.0.0.tgz')
+          assert len(b)==2426951 and hashlib.sha256(b).hexdigest()=='9ad289284523729e57b30fb07013977c1c0d55e1a532ce80170411d36e75b7e7'
+          pathlib.Path(sys.argv[2]).write_bytes(b)
+          PY
+          npm install --offline --ignore-scripts --no-audit --no-fund --package-lock=false --prefix "$consumer" "$RUNNER_TEMP/r40-exact-prior-web.tgz" 2>&1 | tee "$EVIDENCE/r40-offline-install.log"
+          export TRIA_PACKAGE_DIR="$consumer/node_modules/@tria-rs/web"
+          export TRIA_R40_PACKAGE_REPORT="$EVIDENCE/npm-package-report.json"
+          printf 'TRIA_PACKAGE_DIR=%s\nTRIA_R40_PACKAGE_REPORT=%s\nTRIA_R40_TYPE_PROJECT=%s\nTRIA_R40_TSC=%s\n' "$TRIA_PACKAGE_DIR" "$TRIA_R40_PACKAGE_REPORT" "$consumer" "$(node -p "require.resolve('typescript/bin/tsc')")" >> "$GITHUB_ENV"
+          python3 - "$TRIA_PACKAGE_DIR" "$TRIA_R40_PACKAGE_REPORT" <<'PY'
+          import hashlib,json,pathlib,sys
+          p=pathlib.Path(sys.argv[1]);r=json.loads(pathlib.Path(sys.argv[2]).read_text())
+          names={x.relative_to(p).as_posix() for x in p.rglob('*') if x.is_file()};assert len(names)==65
+          assert names=={x['path'] for x in r['files']} and not any(x.is_symlink() for x in p.rglob('*'))
+          for x in r['files']:
+              b=(p/x['path']).read_bytes();assert len(b)==x['bytes'] and hashlib.sha256(b).hexdigest()==x['sha256'],x['path']
+          print('Exact all65 installed files match the accepted R39 npm report, before every owner baseline.')
+          PY
+      - name: Actual genuine VideoFrame browser and installed type diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/verify-r40-videoframe-receipt.py --self-test > "$EVIDENCE/videoframe-parser-self-test.log"
+          export TRIA_R40_VIDEOFRAME_EVIDENCE_DIR="$EVIDENCE/videoframe-browser"
+          export TRIA_R40_TYPE_EVIDENCE_DIR="$EVIDENCE/videoframe-types"
+          set +e
+          node scripts/verify-videoframe-textures.cjs > "$EVIDENCE/videoframe-browser.log" 2>&1
+          browser_rc=$?
+          node scripts/verify-videoframe-types.cjs > "$EVIDENCE/videoframe-types.log" 2>&1
+          types_rc=$?
+          set -e
+          printf '%s\n' "$browser_rc" > "$EVIDENCE/videoframe-browser.exit"
+          printf '%s\n' "$types_rc" > "$EVIDENCE/videoframe-types.exit"
+          cat "$EVIDENCE/videoframe-browser.log" "$EVIDENCE/videoframe-types.log"
+      - name: Independent strict VideoFrame browser and installed compiler raw guards
+        if: always() && steps.test_source.outcome == 'success' && steps.reference_install.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          python3 -B scripts/verify-r40-videoframe-receipt.py browser "$EVIDENCE/videoframe-browser" "$EVIDENCE/videoframe-browser.log" "$EVIDENCE/videoframe-browser.exit" "$TRIA_R40_PACKAGE_REPORT" "$EVIDENCE/videoframe-browser-receipt.json"
+          browser_guard_rc=$?
+          python3 -B scripts/verify-r40-videoframe-receipt.py types "$EVIDENCE/videoframe-types" "$EVIDENCE/videoframe-types.log" "$EVIDENCE/videoframe-types.exit" "$TRIA_R40_PACKAGE_REPORT" "$EVIDENCE/videoframe-types-receipt.json"
+          types_guard_rc=$?
+          set -e
+          printf '%s\n' "$browser_guard_rc" > "$EVIDENCE/videoframe-browser-guard.exit"
+          printf '%s\n' "$types_guard_rc" > "$EVIDENCE/videoframe-types-guard.exit"
+          test "$browser_guard_rc" = 0
+          test "$types_guard_rc" = 0
+      - name: Actual separate genuine WebGPU and GL2 temporal-owner diagnostic
+        if: always() && steps.test_source.outcome == 'success' && steps.reference_install.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/verify-webgpu-temporal-owner.cjs --self-test > "$EVIDENCE/temporal-js-self-test.log"
+          python3 -B scripts/verify-webgpu-temporal-owner-receipt.py --self-test > "$EVIDENCE/temporal-py-self-test.log"
+          set +e
+          TRIA_R40_TEMPORAL_BACKEND=webgpu TRIA_SDK_FEATURE_BACKEND=webgpu TRIA_SDK_FEATURE_WEBGPU_PROFILE=software-vulkan-headful TRIA_EXPECT_BACKEND=WebGPU TRIA_VULKAN_ICD="$PLY_LVP_ICD" TRIA_R40_TEMPORAL_EVIDENCE_DIR="$EVIDENCE/temporal-webgpu" xvfb-run -a node scripts/verify-webgpu-temporal-owner.cjs > "$EVIDENCE/temporal-webgpu.log" 2>&1
+          gpu_rc=$?
+          env -u TRIA_SDK_FEATURE_WEBGPU_PROFILE -u TRIA_VULKAN_ICD TRIA_R40_TEMPORAL_BACKEND=webgl2 TRIA_SDK_FEATURE_BACKEND=webgl2 TRIA_EXPECT_BACKEND=WebGL2 TRIA_R40_TEMPORAL_EVIDENCE_DIR="$EVIDENCE/temporal-webgl2" node scripts/verify-webgpu-temporal-owner.cjs > "$EVIDENCE/temporal-webgl2.log" 2>&1
+          gl2_rc=$?
+          set -e
+          printf '%s\n' "$gpu_rc" > "$EVIDENCE/temporal-webgpu.exit"
+          printf '%s\n' "$gl2_rc" > "$EVIDENCE/temporal-webgl2.exit"
+          cat "$EVIDENCE/temporal-webgpu.log" "$EVIDENCE/temporal-webgl2.log"
+      - name: Independent strict actual native temporal receipts and immutable package final replay
+        if: always() && steps.test_source.outcome == 'success' && steps.reference_install.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +e
+          python3 -B scripts/verify-webgpu-temporal-owner-receipt.py "$EVIDENCE/temporal-webgpu" "$EVIDENCE/temporal-webgpu.exit" "$EVIDENCE/temporal-webgpu-receipt.json" "$TRIA_R40_PACKAGE_REPORT" "$TRIA_PACKAGE_DIR"
+          gpu_guard_rc=$?
+          python3 -B scripts/verify-webgpu-temporal-owner-receipt.py "$EVIDENCE/temporal-webgl2" "$EVIDENCE/temporal-webgl2.exit" "$EVIDENCE/temporal-webgl2-receipt.json" "$TRIA_R40_PACKAGE_REPORT" "$TRIA_PACKAGE_DIR"
+          gl2_guard_rc=$?
+          set -e
+          printf '%s\n' "$gpu_guard_rc" > "$EVIDENCE/temporal-webgpu-guard.exit"
+          printf '%s\n' "$gl2_guard_rc" > "$EVIDENCE/temporal-webgl2-guard.exit"
+          python3 - "$TRIA_PACKAGE_DIR" "$TRIA_R40_PACKAGE_REPORT" <<'PY'
+          import hashlib,json,pathlib,sys
+          p=pathlib.Path(sys.argv[1]);r=json.loads(pathlib.Path(sys.argv[2]).read_text())
+          names={x.relative_to(p).as_posix() for x in p.rglob('*') if x.is_file()};assert len(names)==65
+          assert names=={x['path'] for x in r['files']} and not any(x.is_symlink() for x in p.rglob('*'))
+          for x in r['files']:
+              b=(p/x['path']).read_bytes();assert len(b)==x['bytes'] and hashlib.sha256(b).hexdigest()==x['sha256'],x['path']
+          print('All65 installed files unchanged after actual R40 baseline lanes.')
+          PY
+          test "$gpu_guard_rc" = 0
+          test "$gl2_guard_rc" = 0
+          python3 - "$EVIDENCE/temporal-webgpu-receipt.json" "$EVIDENCE/temporal-webgl2-receipt.json" <<'PY'
+          import json,sys
+          g,l=[json.load(open(p)) for p in sys.argv[1:]]
+          assert g['classificationVerified'] and l['classificationVerified']
+          assert g['backend']=='webgpu' and g['classification'] in ('confirmed_guarded_red','no_gap_observed')
+          assert l['backend']=='webgl2' and l['classification']=='healthy_control'
+          keys=('cases','frames','png','rgba','uniforms','rawFiles')
+          assert tuple(g[k] for k in keys)==(5,19,19,19,19,63)
+          assert tuple(l[k] for k in keys)==(1,4,4,4,0,10)
+          PY
+      - name: Exact test-only source unchanged
+        if: always() && steps.test_source.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "d0555936863adf454fa232f2e0ae8fb04f06af80"
+          test "$(git rev-parse HEAD^{tree})" = "acb109a1fde682b0c29e6d585cf1ccf61b9ec34d"
+          test -z "$(git status --porcelain --untracked-files=normal)"
+      - name: Complete raw file manifest
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$EVIDENCE"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r40-joint-browser-baseline-evidence
+          path: ${{ runner.temp }}/r40-joint-browser-baseline-evidence/
+          if-no-files-found: error
+          retention-days: 14
