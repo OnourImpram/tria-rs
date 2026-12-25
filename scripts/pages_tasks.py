@@ -22,6 +22,11 @@ MESH_SNAPSHOT_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "inspect-and-edit-mesh.mjs"
 MESH_SNAPSHOT_BYTES = 7098
 MESH_SNAPSHOT_SHA256 = "a9538c152e43d39fd9388bd4d4b1924325911848bc5b909e7b06d7e4eb5408b1"
 
+ATOMIC_GROUPING_SOURCE = "scripts/pages-tasks/hierarchy/group-selection-atomically.mjs"
+ATOMIC_GROUPING_DOWNLOAD = RECIPE_DOWNLOAD_PREFIX + "group-selection-atomically.mjs"
+ATOMIC_GROUPING_BYTES = 9316
+ATOMIC_GROUPING_SHA256 = "9bda419c2db9b7a0414a3a340d1678f2c4184c2cc5c92a2f27ff3a4db5de5123"
+
 RECIPE_IDS = (
     "render-and-pick", "derive-mesh-edges", "parent-and-place",
     "batch-node-transforms", "share-and-release", "sample-a-model-clip",
@@ -76,6 +81,16 @@ def render_section(root=ROOT):
           <p class="sdk-task-command" id="mesh-snapshot-command"><code>node inspect-and-edit-mesh.mjs</code></p>
           <a id="mesh-snapshot-download" class="sdk-task-export-download" href="{MESH_SNAPSHOT_DOWNLOAD}" download="inspect-and-edit-mesh.mjs">Download mesh inspector .mjs</a>
           <p>The lesson checks a 72-byte combined array budget, unchanged pixels before the update, an independent CPU reference after it, and a retained original snapshot. No assets or output files.</p>
+        </section>'''
+        if slug == "parent-and-place":
+            follow_on = f'''
+        <section id="atomic-grouping-lesson" aria-labelledby="atomic-grouping-title">
+          <h4 id="atomic-grouping-title">Next: group a selection without partial edits</h4>
+          <p><code>scene.reparentManyPreservingWorld</code> moves an ordered selection in one transaction, preserving representable world poses. Reparenting to a different ancestor can change inherited visibility.</p>
+          <p>Download the asset-free Node CPU lesson. It moves two colored tiles under a shared parent, verifies stable identities and child order against an independent full-frame reference, and promotes them back to roots.</p>
+          <p class="sdk-task-command" id="atomic-grouping-command"><code>node group-selection-atomically.mjs</code></p>
+          <a id="atomic-grouping-download" class="sdk-task-export-download" href="{ATOMIC_GROUPING_DOWNLOAD}" download="group-selection-atomically.mjs">Download atomic grouping .mjs</a>
+          <p>A deliberate nonuniform destination makes one selected transform unrepresentable as TRS: a sequential scalar loop partially edits the hierarchy, while the atomic batch rejects every move. Duplicate or overlapping selections also fail without edits. This is not an undo stack or a Studio selection tool. No assets or output files.</p>
         </section>'''
         tags = "".join(f"<li><code>{e(method)}</code></li>" for method in card["methods"])
         fixture = (

@@ -298,6 +298,18 @@ export class Geometries {
   }
 
   /**
+   * Creates an independent static geometry ID with all stored mesh attributes.
+   * The immutable data may initially be shared, but later updates or removal of
+   * either geometry do not alter the other. No nodes, materials, skin or morph
+   * animation bindings are copied; geometry containing skin or morph streams
+   * is rejected. This is a local mesh resource, not a posed instance.
+   */
+  clone(id: GeometryId): GeometryId {
+    assertEngineLive(this.raw);
+    return this.raw.clone_geometry(checkId("geometryId", id));
+  }
+
+  /**
    * Derives a new line geometry from the stored local triangle mesh. Open borders and
    * creases sharper than `angleRadians` (default 0.02 radians) are retained. The finite
    * angle must be between 0 and Math.PI, inclusive. This is an independent snapshot,

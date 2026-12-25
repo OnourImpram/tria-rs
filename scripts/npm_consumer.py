@@ -32,7 +32,7 @@ def check_packed_types(stage, consumer):
               "r52-post-process-structural.types.ts","r53-export-glb.types.ts",
               "r54-hdr-environment.types.ts","r55-subtree-copy.types.ts",
               "r56-geometry-readback.types.ts","r57-material-variants.types.ts",
-              "r58-batch-reparent.types.ts")
+              "r58-batch-reparent.types.ts","r59-geometry-clone.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -661,6 +661,46 @@ def check_packed_atomic_reparent(stage, consumer):
             "invalidRawCalls":0,"preservedResources":True}
 
 
+def check_packed_geometry_clone(stage, consumer):
+    witness, lines = check_packed_node_fixture(stage, consumer, "r59-geometry-clone.test.mjs", 8,
+                                               PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R59_GEOMETRY_CLONE ")) for line in lines
+            if line.startswith("# R59_GEOMETRY_CLONE ")]
+    # These reference hashes were independently rendered using authored meshes
+    # on the exact prior actual R58 base and asset-capable CPU modules.
+    original = "8d8a901716d7a650fc9e956b8ae3e961780694c9e5502fb5e5b1f5ed91917e34"
+    raw = "fe00c7afce24616ad47aa7077bca679ac744dfa0ee77143b2096d93883efcdaa"
+    imported = "a77d8ecb964ce1a67522b986e808a1d748653bc98388c885e4bb037423fb93d5"
+    retired = "f8b47f108f65696d1733a4b00542527bb701172aea749f675fad9cee7dbdbdc1"
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        expected.extend([
+            {"entry":entry,"case":"legacy-control","original":original,
+             "lossy":"2128e2b21b3bd7f89534634923561a061752bcc4aaed228c5f38da79f4e3c122",
+             "sharedEdit":"7098a9a9e6da034e7e5936cd0d8c343e7d742ecb0423dea46e06451d820c9484",
+             "sharedBefore":True,"partialReadbackLosesStreams":True},
+            {"entry":entry,"case":"editable","prior":original,
+             "cloneEdited":"c9f01d954505a95a52bc1851758f0cc982a31de5413c136d84f379cd689c58ec",
+             "sourceEdited":"39dfaa993267f83afd9ee0db271bf28ed94d2f423da5294991955e6ad6c77d99",
+             "retiredSource":retired,"independentIds":True,"sourceRemovedCloneAlive":True,
+             "bothReferenceProtected":True,"wholeReferenceExact":True},
+            {"entry":entry,"case":"raw","prior":raw,"topologies":["lines","points","lines"],
+             "invalidLists":10,"invalidJsRawCalls":0,"staleNativeCalls":1,"healthyRawCalls":1,
+             "rawCloneAfterSourceRemoval":True,"cachedPrimitiveUnchanged":True},
+        ])
+    expected.extend([
+        {"entry":"GPU-capable CPU","case":"imported-static","prior":imported,
+         "afterModelRemoval":"4569357a0094764f0ddaceae1f01345a3e8118bf761d48f0118564f0dcc8ec22",
+         "edited":retired,"sourceRetired":True,"materialRetainedWhileUsed":True,"referenceExact":True},
+        {"entry":"GPU-capable CPU","case":"deformation","prior":imported,
+         "declined":True,"unchanged":True,"healthyClone":True},
+    ])
+    assert rows == expected
+    return {**witness,"cases":rows,"independentGeometryIds":True,
+            "legacySharingUnchanged":True,"allStoredStreams":True,
+            "invalidRawCalls":0,"deformationRejected":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -736,6 +776,8 @@ def main():
         package_report["materialVariantsWitness"]["types"]=packed_types["r57-material-variants.types.ts"]
         package_report["atomicReparentWitness"]=check_packed_atomic_reparent(stage,consumer)
         package_report["atomicReparentWitness"]["types"]=packed_types["r58-batch-reparent.types.ts"]
+        package_report["geometryCloneWitness"]=check_packed_geometry_clone(stage,consumer)
+        package_report["geometryCloneWitness"]["types"]=packed_types["r59-geometry-clone.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
@@ -822,6 +864,9 @@ for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tri
                         str(consumer),str(task_report)],cwd=consumer,check=True)
         # Separate original authored colorway lesson; not an SDK unit test.
         subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-material-variant-lesson.py"),
+                        str(consumer),str(task_report)],cwd=consumer,check=True)
+        # Separate atomic-grouping lesson on the same exact installed package.
+        subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-atomic-grouping.py"),
                         str(consumer),str(task_report)],cwd=consumer,check=True)
         report_path.write_text(report_text)
         print(f"Verified packed consumer: {archive.name} ({package_report['archiveBytes']} compressed bytes, "

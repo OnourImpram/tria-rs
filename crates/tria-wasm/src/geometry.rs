@@ -335,6 +335,30 @@ impl TriaEngine {
         Ok(id)
     }
 
+    /// Creates an independent static geometry ID with the same stored mesh.
+    /// Initially shares the immutable allocation; later stream updates replace
+    /// only the chosen handle. Skin and morph streams are not cloned.
+    pub fn clone_geometry(&mut self, id: u32) -> Result<u32> {
+        let geometry = self.geometries.get(id)?;
+        let source = self
+            .stage
+            .meshes
+            .get(geometry.handle)
+            .ok_or("missing mesh")?;
+        if source.joints().is_some()
+            || source.weights().is_some()
+            || !source.morph_targets().is_empty()
+        {
+            return Err(Failure(
+                "cannot clone geometry with skin or morph streams".into(),
+            ));
+        }
+        let smooth = geometry.smooth;
+        let allocation = std::sync::Arc::clone(source);
+        let handle = self.stage.meshes.share(allocation);
+        Ok(self.geometries.insert(Geometry { handle, smooth }))
+    }
+
     /// Derives independent local-space border and crease lines from a triangle mesh.
     /// Uses its stored base positions, not a posed instance. The angle is in radians.
     pub fn geometry_edges(&mut self, id: u32, angle_radians: f64) -> Result<u32> {
@@ -448,6 +472,9 @@ pub(crate) fn in_use(what: &str, id: u32, users: usize, user: &str) -> Failure {
 
 #[cfg(test)]
 mod r56_readback_tests;
+
+#[cfg(test)]
+mod r59_clone_tests;
 
 #[cfg(test)]
 mod tests {

@@ -4,7 +4,7 @@
 
 The GPU cache now indexes exact WGSL text with a nested state map (`transparent`, `double_sided`, `sample_count`, and HDR `format`). A hash-table lookup checks the full string for equality. The caller's public hash remains an initialized compatibility fingerprint, not a correctness condition. Both preparation and opaque/transparent draw encoding use the same identity. A borrowed `&str` lookup does not clone source on cache hits or on insertion of another state for existing text; the cache owns one text per distinct source. Labels and independently uploaded uniform params are not pipeline identity. A genuine text change can compile another pipeline without discarding old snapshots. `clear_cache()` still removes all custom pipelines; the public count sums pipeline states, not unique source strings.
 
-Tradeoff: exact string hashing/equality and retained source text replace a caller-supplied `u64` lookup, and each distinct text has an inner state map. The existing custom-pipeline cache lifetime is unchanged; this is not a new eviction policy. The measured source-key payload below excludes map overhead, shader compiler/driver allocations and other resource owners. No throughput, hardware GPU memory, or arbitrary-WGSL browser API claim is made.
+Tradeoff: exact string hashing/equality and retained source text replace a caller-supplied `u64` lookup, and each distinct text has an inner state map. R23 did not change the custom-pipeline cache lifetime; the subsequent R59 retention policy is described below. The measured source-key payload below excludes map overhead, shader compiler/driver allocations and other resource owners. No throughput, hardware GPU memory, or arbitrary-WGSL browser API claim is made.
 
 ## Actual evidence
 
@@ -44,3 +44,19 @@ Archived reproduction source and raw logs are in [`docs/evidence`](evidence/):
 - `native_gpu_custom_shader_cache_r23_before.rs` (run as `crates/tria-wgpu/tests/r23_custom_shader_cache_probe.rs` on the pinned baseline only) and `native_gpu_custom_shader_cache_r23_before.log`.
 - `native_gpu_custom_shader_cache_r23_red.log` (corrected regression against unmodified baseline; expected fail).
 - `native_gpu_custom_shader_cache_r23_after.log`, `native_gpu_custom_shader_cache_r23_residency.log`, `native_gpu_custom_shader_cache_r23_presets.log`, `native_gpu_custom_shader_cache_r23_lib.log`, and `native_gpu_custom_shader_cache_r23_clippy.log` (repair verification).
+
+## Bounded inactive variants (R59)
+
+After a submission passes the renderer's existing backend-error trust check, the native GPU cache marks all exact custom shader text/state variants in the prepared draw stream as current. It retains those variants without a per-frame cap and at most 32 previously submitted inactive variants in deterministic last-use order. Repeated draws of the same variant use their last draw order. An inactive source's exact text is released when its final cached variant is removed. The map still shares one source text across blend, cull, sample-count and HDR-format variants; labels, parameter values and public hash hints do not affect identity.
+
+A rejected frame does not commit new recency or retire previously cached variants. A failed attempt may have compiled new, unsubmitted entries; the next trustworthy submission discards any such entry that is not current. The limit is on cache entries after trustworthy submissions, not pending commands, driver/GPU memory, or the total number of shaders a scene can use. An old immutable frame can recreate a retired pipeline using its exact source, and `clear_cache()` remains a complete explicit reset. The public count remains the number of current cache entries.
+
+The independent native fixture exercises 80 source replacements, over-limit simultaneous active variants, current-handle reuse, old immutable-frame replay, four blend/cull states, rejected inputs and cache clear in both native full and forced downlevel Vulkan capability modes. It compares every RGBA byte against an independent parameter-only shader reference and checks analytic nonzero colors. To run the fixture on a selected native Vulkan adapter:
+
+```sh
+cargo test --locked --offline --manifest-path crates/tria-wgpu/Cargo.toml --lib \\
+  gpu::r59_custom_pipeline_retention_tests::r59_actual_custom_pipeline_inactive_history_is_bounded \\
+  -- --ignored --exact --nocapture --test-threads=1
+```
+
+Set `TRIA_R59_CUSTOM_RAW` to a fresh directory to retain the complete pair readbacks. This fixture is a cache-residency and rendering-correctness check, not a physical device-memory or latency benchmark.

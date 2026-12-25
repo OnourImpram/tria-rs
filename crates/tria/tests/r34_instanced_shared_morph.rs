@@ -189,16 +189,53 @@ fn r33_control_shared_instance_morph_declared_budget_and_known_override_boundary
         AssetError::Limit("decoded resource bytes")
     );
 
-    // Separate, known unsupported explicit EXT node-weight override is
-    // intentionally not enabled by repairing the admitted shared animation.
+    // R34 preserved the authored shared animation but rejected an explicit
+    // node-wide rest override. R59 also preserves that initial weight without
+    // changing the mesh default, original animation channel, or ordinary peer.
     let marker = r#""name":"Two shared morph instances","mesh":0,"extensions":"#;
     let override_marker =
         r#""name":"Two shared morph instances","mesh":0,"weights":[0.75],"extensions":"#;
     assert_eq!(FIXTURE.matches(marker).count(), 1);
     let override_document = FIXTURE.replacen(marker, override_marker, 1);
+    let override_asset = load_gltf(override_document.as_bytes()).unwrap();
+    assert_eq!(override_asset.meshes[0].weights, [0.25]);
+    assert!(override_asset.nodes[0].weights.is_none());
+    for child in [2, 3] {
+        assert_eq!(
+            override_asset.nodes[child].weights.as_deref(),
+            Some(&[0.75][..])
+        );
+    }
+    assert_ordinary_channel(&override_asset, 0);
+    let model = Imported::from_asset(&override_asset).unwrap();
+    assert_eq!(child_tips(&model), [1.75, 1.75]);
+    assert_tip(&model, 1, 1.4);
+
+    // A targetless ordinary EXT mesh remains valid with no override, but
+    // an explicit empty node.weights is not valid and must stay rejected.
+    let (prefix, _) = FIXTURE.rsplit_once(",\"animations\":").unwrap();
+    let mut targetless = format!("{prefix}}}");
+    for field in [
+        r#""weights":[0.25],"#,
+        r#""extras":{"targetNames":["lift"]},"#,
+        r#","targets":[{"POSITION":2}]"#,
+        r#","weights":[0.4]"#,
+    ] {
+        assert_eq!(targetless.matches(field).count(), 1);
+        targetless = targetless.replacen(field, "", 1);
+    }
+    let without_override = load_gltf(targetless.as_bytes()).unwrap();
+    assert!(without_override.meshes[0].weights.is_empty());
+    assert_eq!(without_override.nodes[0].children, [2, 3]);
+    let malformed = targetless.replacen(
+        marker,
+        r#""name":"Two shared morph instances","mesh":0,"weights":[],"extensions":"#,
+        1,
+    );
+    assert_ne!(targetless, malformed);
     assert_eq!(
-        load_gltf(override_document.as_bytes()).unwrap_err(),
-        AssetError::Unsupported("per-instance skin or morph weights".into())
+        load_gltf(malformed.as_bytes()).unwrap_err(),
+        AssetError::Invalid("node morph weight count or value")
     );
 }
 

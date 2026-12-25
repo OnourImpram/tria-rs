@@ -26,6 +26,7 @@ from pages_tasks import (
     RIBBON_FIXTURE_SHA256, ANIMATION_EXPORT_SOURCE, ANIMATION_EXPORT_DOWNLOAD,
     ANIMATION_EXPORT_BYTES, ANIMATION_EXPORT_SHA256,
     MESH_SNAPSHOT_SOURCE, MESH_SNAPSHOT_DOWNLOAD, MESH_SNAPSHOT_BYTES, MESH_SNAPSHOT_SHA256,
+    ATOMIC_GROUPING_SOURCE, ATOMIC_GROUPING_DOWNLOAD, ATOMIC_GROUPING_BYTES, ATOMIC_GROUPING_SHA256,
 )
 
 SITE_PREFIX = "apps/site/"
@@ -213,6 +214,26 @@ def collect_mesh_snapshot_download(root, source_names):
     return {MESH_SNAPSHOT_DOWNLOAD: raw}
 
 
+def collect_atomic_grouping_download(root, source_names):
+    """Only the single exact tracked atomic grouping exercise, never a directory copy."""
+    root = lexical(root)
+    directory_name = str(Path(ATOMIC_GROUPING_SOURCE).parent).replace(os.sep, "/") + "/"
+    tracked = {name for name in source_names if name.startswith(directory_name)}
+    if tracked != {ATOMIC_GROUPING_SOURCE}:
+        raise ValueError("Tracked atomic grouping exercise inventory differs from the exact single source")
+    directory = lexical(root / directory_name)
+    if not directory.is_dir():
+        raise ValueError("Missing atomic grouping exercise directory")
+    source = regular(root / ATOMIC_GROUPING_SOURCE)
+    actual = {regular(p).name for p in directory.iterdir()}
+    if actual != {source.name}:
+        raise ValueError("Atomic grouping exercise directory differs from the single source")
+    raw = source.read_bytes()
+    if len(raw) != ATOMIC_GROUPING_BYTES or digest(raw) != ATOMIC_GROUPING_SHA256:
+        raise ValueError("Pages atomic grouping exercise differs from exact source")
+    return {ATOMIC_GROUPING_DOWNLOAD: raw}
+
+
 def collect_material_variant_download(root, source_names):
     """Only the single exact tracked authored material choice exercise, never a directory copy."""
     root = lexical(root)
@@ -323,8 +344,9 @@ def collect_pages_static(root, source_names):
     animation_export = collect_animation_export_download(root, source_names)
     mesh_snapshot = collect_mesh_snapshot_download(root, source_names)
     material_variant = collect_material_variant_download(root, source_names)
+    atomic_grouping = collect_atomic_grouping_download(root, source_names)
     validate_material_variant_lesson(files["index.html"])
-    for added in (downloads, fixture, migration, animation_export, mesh_snapshot, material_variant):
+    for added in (downloads, fixture, migration, animation_export, mesh_snapshot, material_variant, atomic_grouping):
         if files.keys() & added.keys():
             raise ValueError("Generated recipe downloads overlap Pages source")
         files.update(added)

@@ -696,7 +696,7 @@ try {
           <p>The lesson checks a 72-byte combined array budget, unchanged pixels before the update, an independent CPU reference after it, and a retained original snapshot. No assets or output files.</p>
         </section>
       </article>
-      <article class="sdk-task" data-sdk-task="parent-and-place" data-sdk-topic="scene" data-sdk-terms="hierarchy group nodeoptions transform position scale parent child tree translation" id="sdk-task-parent-and-place">
+      <article class="sdk-task" data-sdk-task="parent-and-place" data-sdk-topic="scene" data-sdk-terms="hierarchy group nodeoptions transform position scale parent child tree translation reparentManyPreservingWorld atomic grouping" id="sdk-task-parent-and-place">
         <p class="eyebrow">Scene &amp; resources · Node CPU</p>
         <h3>Place a primitive under a movable parent</h3><p>Use local NodeOptions for the child and move the parent. Observe world, not local, position.</p>
         <ul class="sdk-task-methods" aria-label="Public methods"><li><code>scene.addGroup</code></li><li><code>scene.addPrimitive</code></li><li><code>scene.getParent</code></li><li><code>scene.setPosition</code></li><li><code>scene.worldPosition</code></li></ul>
@@ -731,6 +731,14 @@ try {
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> Child world position [6, 2, 3] after moving the group.</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/test/r43-primitive-placement.test.mjs#L24-L71">Pinned example/test source <span aria-hidden="true">→</span></a></div>
+        <section id="atomic-grouping-lesson" aria-labelledby="atomic-grouping-title">
+          <h4 id="atomic-grouping-title">Next: group a selection without partial edits</h4>
+          <p><code>scene.reparentManyPreservingWorld</code> moves an ordered selection in one transaction, preserving representable world poses. Reparenting to a different ancestor can change inherited visibility.</p>
+          <p>Download the asset-free Node CPU lesson. It moves two colored tiles under a shared parent, verifies stable identities and child order against an independent full-frame reference, and promotes them back to roots.</p>
+          <p class="sdk-task-command" id="atomic-grouping-command"><code>node group-selection-atomically.mjs</code></p>
+          <a id="atomic-grouping-download" class="sdk-task-export-download" href="recipes/group-selection-atomically.mjs" download="group-selection-atomically.mjs">Download atomic grouping .mjs</a>
+          <p>A deliberate nonuniform destination makes one selected transform unrepresentable as TRS: a sequential scalar loop partially edits the hierarchy, while the atomic batch rejects every move. Duplicate or overlapping selections also fail without edits. This is not an undo stack or a Studio selection tool. No assets or output files.</p>
+        </section>
       </article>
       <article class="sdk-task" data-sdk-task="batch-node-transforms" data-sdk-topic="scene" data-sdk-terms="batch transforms packed typed array quaternion animation editor multiple position translate" id="sdk-task-batch-node-transforms">
         <p class="eyebrow">Scene &amp; resources · Node CPU</p>

@@ -161,7 +161,7 @@ class PagesRecipeDownloadTests(unittest.TestCase):
         files = collect_pages_static(ROOT, set(dict(project())))
         recipe_paths = {RECIPE_DOWNLOAD_PREFIX + slug + ".mjs" for slug in RECIPE_IDS}
         self.assertEqual({name for name in files if name.startswith(RECIPE_DOWNLOAD_PREFIX)},
-                         recipe_paths | {"recipes/ribbon.glb", "recipes/export-model-clip.mjs", "recipes/inspect-and-edit-mesh.mjs","recipes/select-material-variant.mjs"})
+                         recipe_paths | {"recipes/ribbon.glb", "recipes/export-model-clip.mjs", "recipes/inspect-and-edit-mesh.mjs","recipes/select-material-variant.mjs","recipes/group-selection-atomically.mjs"})
         for slug in RECIPE_IDS:
             self.assertEqual(files[RECIPE_DOWNLOAD_PREFIX + slug + ".mjs"],
                              (ROOT / (RECIPE_SOURCE_PREFIX + slug + ".mjs")).read_bytes())
@@ -257,6 +257,7 @@ class PagesRibbonFixtureTests(unittest.TestCase):
         names.add("scripts/pages-tasks/advanced/export-model-clip.mjs")
         names.add("scripts/pages-tasks/geometry/inspect-and-edit-mesh.mjs")
         names.add("scripts/pages-tasks/materials/select-material-variant.mjs")
+        names.add("scripts/pages-tasks/hierarchy/group-selection-atomically.mjs")
         with tempfile.TemporaryDirectory(prefix="tria-ribbon-fixture-") as tmp:
             root = Path(tmp)
             for name in names:
@@ -266,11 +267,11 @@ class PagesRibbonFixtureTests(unittest.TestCase):
             files = collect_pages_static(root, names)
             self.assertEqual(files.get(public), original,
                              "R53_NATIVE_RIBBON_FIXTURE_REQUIRED: exact output-only fixture")
-            self.assertEqual(len(files), 30)
+            self.assertEqual(len(files), 31)
             expected = validate_landing(files)
-            self.assertEqual(len(expected), 32)
+            self.assertEqual(len(expected), 33)
             self.assertEqual({p for p in files if p.startswith("recipes/")},
-                             {"recipes/" + slug + ".mjs" for slug in RECIPE_IDS} | {public,"recipes/export-model-clip.mjs","recipes/inspect-and-edit-mesh.mjs","recipes/select-material-variant.mjs"})
+                             {"recipes/" + slug + ".mjs" for slug in RECIPE_IDS} | {public,"recipes/export-model-clip.mjs","recipes/inspect-and-edit-mesh.mjs","recipes/select-material-variant.mjs","recipes/group-selection-atomically.mjs"})
             path = root / fixture
             with self.assertRaisesRegex(ValueError, "Missing tracked ribbon fixture"):
                 collect_pages_static(root, names - {fixture})
@@ -404,6 +405,7 @@ class PagesThreeMigrationTests(unittest.TestCase):
         names.add("scripts/pages-tasks/advanced/export-model-clip.mjs")
         names.add("scripts/pages-tasks/geometry/inspect-and-edit-mesh.mjs")
         names.add("scripts/pages-tasks/materials/select-material-variant.mjs")
+        names.add("scripts/pages-tasks/hierarchy/group-selection-atomically.mjs")
         with tempfile.TemporaryDirectory(prefix="tria-migration-") as tmp:
             root = Path(tmp)
             for name in names:
@@ -413,9 +415,9 @@ class PagesThreeMigrationTests(unittest.TestCase):
             files = collect_pages_static(root, names)
             self.assertEqual({n: b for n, b in files.items() if n.startswith("migration/")},
                              expected, "R54_EXACT_MIGRATION_OUTPUTS_REQUIRED")
-            self.assertEqual(len(files), 30)
+            self.assertEqual(len(files), 31)
             output_names = validate_landing(files)
-            self.assertEqual(len(output_names), 32)
+            self.assertEqual(len(output_names), 33)
             for name, (source, _, _) in exact.items():
                 path = root / source
                 original = path.read_bytes()
@@ -933,8 +935,8 @@ class PagesAnimationExportLessonTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(source).hexdigest(), ANIMATION_EXPORT_SHA256)
         files = collect_pages_static(ROOT, set(dict(project())))
         self.assertEqual(files[ANIMATION_EXPORT_DOWNLOAD], source)
-        self.assertEqual(len(files), 30)
-        self.assertEqual(len(validate_landing(files)), 32)
+        self.assertEqual(len(files), 31)
+        self.assertEqual(len(validate_landing(files)), 33)
         names = {ANIMATION_EXPORT_SOURCE}
         with tempfile.TemporaryDirectory(prefix="tria-animation-lesson-") as tmp:
             root = Path(tmp)
@@ -1037,8 +1039,8 @@ class PagesMeshSnapshotLessonTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(source).hexdigest(), MESH_SNAPSHOT_SHA256)
         files = collect_pages_static(ROOT, set(dict(project())))
         self.assertEqual(files[MESH_SNAPSHOT_DOWNLOAD], source)
-        self.assertEqual(len(files), 30)
-        self.assertEqual(len(validate_landing(files)), 32)
+        self.assertEqual(len(files), 31)
+        self.assertEqual(len(validate_landing(files)), 33)
         names = {MESH_SNAPSHOT_SOURCE}
         with tempfile.TemporaryDirectory(prefix="tria-mesh-snapshot-lesson-") as tmp:
             root = Path(tmp)
@@ -1124,8 +1126,8 @@ class PagesMaterialVariantLessonTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(source).hexdigest(), MATERIAL_VARIANT_SHA256)
         files = collect_pages_static(ROOT, set(dict(project())))
         self.assertEqual(files[MATERIAL_VARIANT_DOWNLOAD], source)
-        self.assertEqual(len(files), 30)
-        self.assertEqual(len(validate_landing(files)), 32)
+        self.assertEqual(len(files), 31)
+        self.assertEqual(len(validate_landing(files)), 33)
         names = {MATERIAL_VARIANT_SOURCE}
         with tempfile.TemporaryDirectory(prefix="tria-material-choice-lesson-") as tmp:
             root = Path(tmp)
@@ -1169,6 +1171,110 @@ class PagesMaterialVariantLessonTests(unittest.TestCase):
         patterns = re.findall(r"(?m)^      - '([^']+)'$",paths.group(1))
         for name in (MATERIAL_VARIANT_SOURCE, "scripts/pages-tasks/material-variant-browser.cjs",
                      "scripts/pages-tasks/verify-material-variant-lesson.py"):
+            self.assertTrue(any(fnmatchcase(name, pattern) for pattern in patterns), name)
+
+class PagesAtomicGroupingLessonTests(unittest.TestCase):
+    def test_atomic_grouping_lesson_is_native_and_exact(self):
+        from html.parser import HTMLParser
+        from pages_tasks import ROOT
+        page = (ROOT / "apps/site/index.html").read_text(encoding="utf8")
+        class Links(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.card = None
+                self.rows = []
+            def handle_starttag(self, tag, attrs):
+                a = dict(attrs)
+                if tag == "article":
+                    self.card = a.get("data-sdk-task")
+                if tag == "a" and a.get("id") == "atomic-grouping-download":
+                    self.rows.append((self.card, a.get("href"), a.get("download")))
+            def handle_endtag(self, tag):
+                if tag == "article":
+                    self.card = None
+        h = Links()
+        h.feed(page)
+        h.close()
+        self.assertEqual(h.rows, [("parent-and-place", "recipes/group-selection-atomically.mjs",
+                                  "group-selection-atomically.mjs")],
+                         "R59_ATOMIC_GROUPING_LESSON_REQUIRED: one native follow-on inside the existing parent card")
+        self.assertEqual(page.count("<code>node group-selection-atomically.mjs</code>"), 1)
+
+        # The canonical generator rejects route, filename or command drift.
+        from pages_tasks import check_section
+        self.assertTrue(check_section(page))
+        good = 'href="recipes/group-selection-atomically.mjs" download="group-selection-atomically.mjs"'
+        self.assertEqual(page.count(good), 1)
+        for wrong in (
+            'href="recipes/other.mjs" download="group-selection-atomically.mjs"',
+            'href="recipes/group-selection-atomically.mjs" download="renamed.mjs"',
+            'href="recipes/group-selection-atomically.mjs"',
+        ):
+            with self.subTest(wrong=wrong), self.assertRaisesRegex(ValueError, "differs from exact"):
+                check_section(page.replace(good, wrong, 1))
+        with self.assertRaisesRegex(ValueError, "differs from exact"):
+            check_section(page.replace("node group-selection-atomically.mjs</code>", "node other.mjs</code>", 1))
+
+    def test_atomic_grouping_output_exact_and_admission_denials(self):
+        import hashlib
+        from build_pages import collect_atomic_grouping_download, collect_pages_static
+        from package import project
+        from pages_tasks import (ROOT, ATOMIC_GROUPING_SOURCE, ATOMIC_GROUPING_DOWNLOAD,
+                                 ATOMIC_GROUPING_BYTES, ATOMIC_GROUPING_SHA256)
+        from fnmatch import fnmatchcase
+        import re
+        source = (ROOT / ATOMIC_GROUPING_SOURCE).read_bytes()
+        self.assertEqual((len(source), hashlib.sha256(source).hexdigest()),
+                         (9316, "9bda419c2db9b7a0414a3a340d1678f2c4184c2cc5c92a2f27ff3a4db5de5123"))
+        self.assertEqual(len(source), ATOMIC_GROUPING_BYTES)
+        self.assertEqual(hashlib.sha256(source).hexdigest(), ATOMIC_GROUPING_SHA256)
+        files = collect_pages_static(ROOT, set(dict(project())))
+        self.assertEqual(files[ATOMIC_GROUPING_DOWNLOAD], source)
+        self.assertEqual(len(files), 31)
+        self.assertEqual(len(validate_landing(files)), 33)
+        names = {ATOMIC_GROUPING_SOURCE}
+        with tempfile.TemporaryDirectory(prefix="tria-atomic-grouping-lesson-") as tmp:
+            root = Path(tmp)
+            entry = root / ATOMIC_GROUPING_SOURCE
+            entry.parent.mkdir(parents=True)
+            entry.write_bytes(source)
+            expected = {ATOMIC_GROUPING_DOWNLOAD: source}
+            self.assertEqual(collect_atomic_grouping_download(root, names), expected)
+            with self.assertRaisesRegex(ValueError, "Tracked atomic grouping"):
+                collect_atomic_grouping_download(root, set())
+            extra = entry.with_name("unknown.mjs")
+            extra.write_bytes(source)
+            with self.assertRaisesRegex(ValueError, "Tracked atomic grouping"):
+                collect_atomic_grouping_download(root, names | {extra.relative_to(root).as_posix()})
+            with self.assertRaisesRegex(ValueError, "directory differs"):
+                collect_atomic_grouping_download(root, names)
+            extra.unlink()
+            entry.unlink()
+            with self.assertRaisesRegex(ValueError, "Missing or nonregular"):
+                collect_atomic_grouping_download(root, names)
+            entry.write_bytes(source[:-1] + bytes([source[-1] ^ 1]))
+            with self.assertRaisesRegex(ValueError, "differs from exact source"):
+                collect_atomic_grouping_download(root, names)
+            entry.unlink()
+            sentinel = root / "sentinel.mjs"
+            sentinel.write_bytes(source)
+            entry.symlink_to(sentinel)
+            with self.assertRaisesRegex(ValueError, "Symlinked"):
+                collect_atomic_grouping_download(root, names)
+            self.assertEqual(sentinel.read_bytes(), source)
+            entry.unlink()
+            entry.mkdir()
+            with self.assertRaisesRegex(ValueError, "Missing or nonregular"):
+                collect_atomic_grouping_download(root, names)
+            entry.rmdir()
+            entry.write_bytes(source)
+            self.assertEqual(collect_atomic_grouping_download(root, names), expected)
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        paths = re.search(r"(?m)^  pull_request:\n(?:    #[^\n]*\n)*    paths:\n((?:      - '[^'\n]+'\n)+)",workflow)
+        self.assertIsNotNone(paths)
+        patterns = re.findall(r"(?m)^      - '([^']+)'$",paths.group(1))
+        for name in (ATOMIC_GROUPING_SOURCE, "scripts/pages-tasks/atomic-grouping-browser.cjs",
+                     "scripts/pages-tasks/verify-atomic-grouping.py"):
             self.assertTrue(any(fnmatchcase(name, pattern) for pattern in patterns), name)
 
 if __name__ == "__main__":

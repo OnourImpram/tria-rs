@@ -6,7 +6,8 @@ For repeated hover and selection queries against one snapshot, build a
 `picker.pick_pixel([x, y])`. Coordinates are integer pixels, origin top left.
 The picker borrows the frame; camera, pose, layer mask, geometry, or viewport
 edits require a new picker. It has the same geometric (not alpha-composited)
-semantics as the one-off query.
+semantics as the one-off query. It excludes unstyled points; for separate
+one-off native unstyled PointList selection, see [raw point pixel picking](RAW_POINT_PICKING.md).
 
 Preparation validates, deforms, projects, clips, snaps, and culls geometry
 once. The adaptive tile grid has at most 16,384 cells; each indexed clipped

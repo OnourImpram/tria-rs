@@ -2511,6 +2511,8 @@ impl Renderer {
         // their invalidation marker for the next frame boundary.
         if self.check_frame_errors()? {
             self.static_opaque_bundle = next_bundle;
+            self.cache
+                .retain_submitted_custom_pipelines(&self.pipelines, &data);
         } else if screen.is_some() {
             // An already-consumed asynchronous backend error still invalidates
             // the trustworthiness of this submission. Never report Applied.
@@ -4848,3 +4850,7 @@ mod r51_empty_shadow_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r54_static_bundle_tests.rs"]
 mod r54_static_bundle_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r59_custom_pipeline_retention_tests.rs"]
+mod r59_custom_pipeline_retention_tests;

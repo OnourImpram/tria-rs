@@ -55,8 +55,8 @@ pub struct Limits {
     /// Maximum indices in all primitives combined, after topology conversion.
     pub max_indices: usize,
     /// Combined animation input/output elements, declared inverse-bind matrices,
-    /// morph vertex samples, additional UV vertex samples and recognized
-    /// instance color samples.
+    /// morph vertex samples, additional UV vertex samples, recognized
+    /// instance color samples and generated instance morph-weight override elements.
     pub max_samples: usize,
     /// JSON structural tokens, camera and material-variant metadata, instance expansion entries,
     /// or OBJ metadata entries.
