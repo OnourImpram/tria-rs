@@ -1,0 +1,193 @@
+{
+  "status": "official public source/CC0 binary read-only pins; all Git SHA1 rehash and SHA256 verified in memory; no runtime",
+  "pins": [
+    {
+      "path": "extensions/2.0/Khronos/KHR_meshopt_compression/README.md",
+      "ref": "748284ce8a88a147e7369ac404963d561a80b44f",
+      "bytes": 49091,
+      "sha256": "3814be706fd8185feba3adec95893090d23e15db35e6dd1c42c176ad353c2cc5",
+      "blob": "78bc55e3dc2e1e08a73eefd76aa55206e662040e",
+      "gitVerified": true
+    },
+    {
+      "path": "extensions/2.0/Khronos/KHR_meshopt_compression/schema/bufferView.KHR_meshopt_compression.schema.json",
+      "ref": "748284ce8a88a147e7369ac404963d561a80b44f",
+      "bytes": 1643,
+      "sha256": "76ce4f1d4cc2be31cec4c6d518d12e02f9e5e170f9d9a9bb760d693110121cc1",
+      "blob": "7f4fc117a9084c93ffd35d7d29292fcaa3b7f3c9",
+      "gitVerified": true
+    },
+    {
+      "path": "extensions/2.0/Khronos/KHR_meshopt_compression/schema/buffer.KHR_meshopt_compression.schema.json",
+      "ref": "748284ce8a88a147e7369ac404963d561a80b44f",
+      "bytes": 606,
+      "sha256": "95060ce152fcd09134a48a9c96ce12e49b177f5b485aa1ee6d55e8ac1d7c350f",
+      "blob": "1afcc64aacec0f68cc2cde9e48ac190fed7d9f1f",
+      "gitVerified": true
+    },
+    {
+      "path": "Models/MeshoptCubeTest/README.md",
+      "ref": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+      "bytes": 4901,
+      "sha256": "aa663e778261339301f36e8b08be8f538e073b32475f9bbf66e761547e9f9bdb",
+      "blob": "002335d8a838cae0bbd928e54908e28d0c405ae9",
+      "gitVerified": true
+    },
+    {
+      "path": "Models/MeshoptCubeTest/glTF/MeshoptCubeTest.gltf",
+      "ref": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+      "bytes": 68047,
+      "sha256": "8721150e3409425acf83aa21986e55880360ab084c17e96409c25fac53477f72",
+      "blob": "3cc250b07355fa2166269beb2cd8454f0405eb3a",
+      "gitVerified": true
+    },
+    {
+      "path": "Models/MeshoptCubeTest/glTF/MeshoptCubeTest.bin",
+      "ref": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+      "bytes": 10528,
+      "sha256": "6578c1d82c5cc2b228e9513e37f348ca89cdb24b5985aa0567efef8d3c014360",
+      "blob": "661a41e611f9ebc4a171ded82bc088c849f8273d",
+      "gitVerified": true
+    },
+    {
+      "path": "Models/MeshoptCubeTest/glTF/MeshoptCubeTestFallback.bin",
+      "ref": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+      "bytes": 9984,
+      "sha256": "8d3d779653780e85a75eda988110ab235ea85cd3d174361ffb318c6b657dee07",
+      "blob": "1b9951665ffe90787a8c86e7fa6c12882e2e4bd0",
+      "gitVerified": true
+    },
+    {
+      "path": "Models/MeshoptCubeTest/glTF-Meshopt/MeshoptCubeTest.gltf",
+      "ref": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+      "bytes": 68034,
+      "sha256": "b5947609f3d8aba58de3d43101df3b635ffaaab5849431f8518af6a98a040433",
+      "blob": "3a2fcb14619f7ee82859e86d2f65d8f995e6eaf7",
+      "gitVerified": true
+    },
+    {
+      "path": "Models/MeshoptCubeTest/glTF-Meshopt/MeshoptCubeTest.bin",
+      "ref": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+      "bytes": 10528,
+      "sha256": "6578c1d82c5cc2b228e9513e37f348ca89cdb24b5985aa0567efef8d3c014360",
+      "blob": "661a41e611f9ebc4a171ded82bc088c849f8273d",
+      "gitVerified": true
+    },
+    {
+      "path": "examples/jsm/loaders/GLTFLoader.js",
+      "ref": "ef8cc6431ec0caea30aa9326dcf5d55d83f77391",
+      "bytes": 119952,
+      "sha256": "717f702725ebd3b22b5af22f89695b6389b4e0d9c8b5c30ac2a1031f1ed4a671",
+      "blob": "bff9db13e5ced104dab15f7799cccb8dc17848a3",
+      "gitVerified": true
+    },
+    {
+      "path": "examples/jsm/libs/meshopt_decoder.module.js",
+      "ref": "ef8cc6431ec0caea30aa9326dcf5d55d83f77391",
+      "bytes": 28989,
+      "sha256": "09052bd8176290a56cc8fadae456c8a42b62d4d686f3d470aa78b368cf986e47",
+      "blob": "0bb1624f2e9b8a72ee2f4fa4261cdfc0d9d15efd",
+      "gitVerified": true
+    }
+  ],
+  "images": [
+    {
+      "name": "row0.png",
+      "bytes": 1568,
+      "sha256": "a26715d56e91e83b19e336174494bd3e39cfc3a5f1b6f1166951a9ec38bf6baa",
+      "blob": "51e1b2117ec4bcbca40ecdc577e3892456c42854",
+      "bothVariantsIdentical": true,
+      "gitVerified": true
+    },
+    {
+      "name": "row1.png",
+      "bytes": 3268,
+      "sha256": "8b005615419b1efb98d3cce2fd9529fc53bd34337a317aece8cd4a7558053ec4",
+      "blob": "ee47dc78087c0a0b4bc3f48510e15bf36586f60a",
+      "bothVariantsIdentical": true,
+      "gitVerified": true
+    },
+    {
+      "name": "row2.png",
+      "bytes": 3324,
+      "sha256": "b4e1d53d2a5492adc2d148b19b421733fb23edf1a0aded6fea1ec11c710f11b0",
+      "blob": "96b8a543653bf35fcddd3306513ac1011cb26398",
+      "bothVariantsIdentical": true,
+      "gitVerified": true
+    },
+    {
+      "name": "row3.png",
+      "bytes": 3026,
+      "sha256": "ae96accde34a0a35ffe63a2fa4f777eaeacf6d3157e6ef69ba5da285949d7f77",
+      "blob": "390cfa059da4a6d021843e38015baaea998c4dfb",
+      "bothVariantsIdentical": true,
+      "gitVerified": true
+    },
+    {
+      "name": "row4.png",
+      "bytes": 2884,
+      "sha256": "689cf0ae16c22125a4a1ad44e0431aed1a92a101def096161d133ec56906bca3",
+      "blob": "79ea564c95c3308ca8deb2fb78a48230e2111806",
+      "bothVariantsIdentical": true,
+      "gitVerified": true
+    },
+    {
+      "name": "col0.png",
+      "bytes": 1511,
+      "sha256": "250410286de74c532ee877b51b039228742a2e4d7fd611dce29230e841ab75f7",
+      "blob": "95c9c727727bec49c73a04c34f962c7dfff4b78e",
+      "bothVariantsIdentical": true,
+      "gitVerified": true
+    },
+    {
+      "name": "col1.png",
+      "bytes": 1563,
+      "sha256": "10a6db3432385dceaacb15a66f94ce79c6c2460d9b1ef1f25c3399bd2d0ee521",
+      "blob": "bcb1d147b871402111dbf478aa1d952e1a655c6b",
+      "bothVariantsIdentical": true,
+      "gitVerified": true
+    },
+    {
+      "name": "col2.png",
+      "bytes": 1458,
+      "sha256": "28f15b21a88b213315e13cdcb7914007934e69f3ed8b8dc9495f469d865d57e7",
+      "blob": "f3f4ef4a8eb0b14d5911df1210336eccc668666f",
+      "bothVariantsIdentical": true,
+      "gitVerified": true
+    },
+    {
+      "name": "col3.png",
+      "bytes": 1586,
+      "sha256": "d518c528b85d9c2c5915c5822b152ac8c162da1bc11a9581e5486d53ebaeb11a",
+      "blob": "f07777dfa4581e75a855730920414ce8841468de",
+      "bothVariantsIdentical": true,
+      "gitVerified": true
+    },
+    {
+      "name": "col4.png",
+      "bytes": 1062,
+      "sha256": "8f5659a0451392c567217b432a6c83f65a6c22eb3a225e853daa45ec847abdb3",
+      "blob": "dc6884b7db63d5e909cf4e458124ccc7572e3fcc",
+      "bothVariantsIdentical": true,
+      "gitVerified": true
+    }
+  ],
+  "imageBytes": 21250,
+  "spec_status": "Release Candidate, not ratified",
+  "three_commit": "ef8cc6431ec0caea30aa9326dcf5d55d83f77391",
+  "sample_commit": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+  "spec_commit": "748284ce8a88a147e7369ac404963d561a80b44f",
+  "sample": {
+    "compressed_source_bytes": 10528,
+    "decoded_views": 60,
+    "decoded_bytes": 9984,
+    "images_bytes": 21250,
+    "logical_compressed_total_bytes": 41762,
+    "mesh_primitives": 35,
+    "source_vertices": 640,
+    "source_indices": 960,
+    "triangle_count": 320,
+    "animations": 1,
+    "channels": 5
+  }
+}

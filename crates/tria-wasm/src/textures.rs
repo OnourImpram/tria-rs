@@ -326,3 +326,6 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+mod r60_readback_tests;

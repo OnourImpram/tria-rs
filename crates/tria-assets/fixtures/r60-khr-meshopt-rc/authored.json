@@ -1,0 +1,1253 @@
+{
+  "binaryHex": {
+    "dual": "a00000000300ff7d00000000000000000000000000000000030000ff00000000000000000000000000000000000000000000000000000000000000000000000000000000bf000000bf0000803e000000c86428ff28a0c8807864c843000001000200",
+    "fallback": "000000bf000000bf0000803e0000003f000000bf0000803e000000000000003f0000803ec86428ff28a0c8807864c843000001000200",
+    "indices": "d100040400000000",
+    "mixed": "a00000000300ff7d00000000000000000000000000000000030000ff00000000000000000000000000000000000000000000000000000000000000000000000000000000bf000000bf0000803e000000a1ff003c1300c050003c63007d3d000000000000000000000000000000000000006e50f6ff000000d100040400000000",
+    "source": "a1ffffff00000000000000000000ff7d0000000000000000000000ff000000000000000000000000000000000000000000000000bf000000bf0000803e000000a1ff003c1300c050003c63007d3d000000000000000000000000000000000000006e50f6ff000000d100040400000000",
+    "v0": "a00000000300ff7d00000000000000000000000000000000030000ff00000000000000000000000000000000000000000000000000000000000000000000000000000000bf000000bf0000803e",
+    "v1Color": "a1ff003c1300c050003c63007d3d000000000000000000000000000000000000006e50f6ff00",
+    "v1Position": "a1ffffff00000000000000000000ff7d0000000000000000000000ff000000000000000000000000000000000000000000000000bf000000bf0000803e000000"
+  },
+  "caseSources": {
+    "dualBuffer": "dual",
+    "dualView": "dual",
+    "extPrior": "dual",
+    "mixedTagged": "mixed",
+    "mixedUntagged": "mixed",
+    "optional": "source+fallback",
+    "plain": "fallback",
+    "required": "source"
+  },
+  "cases": {
+    "dualBuffer": {
+      "accessors": [
+        {
+          "bufferView": 0,
+          "componentType": 5126,
+          "count": 3,
+          "max": [
+            0.5,
+            0.5,
+            0.25
+          ],
+          "min": [
+            -0.5,
+            -0.5,
+            0.25
+          ],
+          "type": "VEC3"
+        },
+        {
+          "bufferView": 1,
+          "componentType": 5121,
+          "count": 3,
+          "normalized": true,
+          "type": "VEC4"
+        },
+        {
+          "bufferView": 2,
+          "componentType": 5123,
+          "count": 3,
+          "type": "SCALAR"
+        }
+      ],
+      "asset": {
+        "version": "2.0"
+      },
+      "bufferViews": [
+        {
+          "buffer": 1,
+          "byteLength": 36,
+          "byteOffset": 0,
+          "byteStride": 12,
+          "extensions": {
+            "EXT_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 77,
+              "byteOffset": 0,
+              "byteStride": 12,
+              "count": 3,
+              "mode": "ATTRIBUTES"
+            }
+          },
+          "target": 34962
+        },
+        {
+          "buffer": 0,
+          "byteLength": 12,
+          "byteOffset": 80,
+          "byteStride": 4,
+          "target": 34962
+        },
+        {
+          "buffer": 0,
+          "byteLength": 6,
+          "byteOffset": 92,
+          "target": 34963
+        }
+      ],
+      "buffers": [
+        {
+          "byteLength": 98,
+          "uri": "./meshopt%20wire.bin"
+        },
+        {
+          "byteLength": 36,
+          "extensions": {
+            "EXT_meshopt_compression": {
+              "fallback": true
+            },
+            "KHR_meshopt_compression": {
+              "fallback": true
+            }
+          }
+        }
+      ],
+      "extensionsRequired": [
+        "EXT_meshopt_compression"
+      ],
+      "extensionsUsed": [
+        "EXT_meshopt_compression",
+        "KHR_meshopt_compression",
+        "KHR_materials_unlit"
+      ],
+      "materials": [
+        {
+          "extensions": {
+            "KHR_materials_unlit": {}
+          },
+          "pbrMetallicRoughness": {
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 1
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "primitives": [
+            {
+              "attributes": {
+                "COLOR_0": 1,
+                "POSITION": 0
+              },
+              "indices": 2,
+              "material": 0,
+              "mode": 4
+            }
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "mesh": 0
+        }
+      ],
+      "scene": 0,
+      "scenes": [
+        {
+          "nodes": [
+            0
+          ]
+        }
+      ]
+    },
+    "dualView": {
+      "accessors": [
+        {
+          "bufferView": 0,
+          "componentType": 5126,
+          "count": 3,
+          "max": [
+            0.5,
+            0.5,
+            0.25
+          ],
+          "min": [
+            -0.5,
+            -0.5,
+            0.25
+          ],
+          "type": "VEC3"
+        },
+        {
+          "bufferView": 1,
+          "componentType": 5121,
+          "count": 3,
+          "normalized": true,
+          "type": "VEC4"
+        },
+        {
+          "bufferView": 2,
+          "componentType": 5123,
+          "count": 3,
+          "type": "SCALAR"
+        }
+      ],
+      "asset": {
+        "version": "2.0"
+      },
+      "bufferViews": [
+        {
+          "buffer": 1,
+          "byteLength": 36,
+          "byteOffset": 0,
+          "byteStride": 12,
+          "extensions": {
+            "EXT_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 77,
+              "byteOffset": 0,
+              "byteStride": 12,
+              "count": 3,
+              "mode": "ATTRIBUTES"
+            },
+            "KHR_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 77,
+              "byteOffset": 0,
+              "byteStride": 12,
+              "count": 3,
+              "mode": "ATTRIBUTES"
+            }
+          },
+          "target": 34962
+        },
+        {
+          "buffer": 0,
+          "byteLength": 12,
+          "byteOffset": 80,
+          "byteStride": 4,
+          "target": 34962
+        },
+        {
+          "buffer": 0,
+          "byteLength": 6,
+          "byteOffset": 92,
+          "target": 34963
+        }
+      ],
+      "buffers": [
+        {
+          "byteLength": 98,
+          "uri": "./meshopt%20wire.bin"
+        },
+        {
+          "byteLength": 36,
+          "extensions": {
+            "EXT_meshopt_compression": {
+              "fallback": true
+            }
+          }
+        }
+      ],
+      "extensionsRequired": [
+        "EXT_meshopt_compression"
+      ],
+      "extensionsUsed": [
+        "EXT_meshopt_compression",
+        "KHR_meshopt_compression",
+        "KHR_materials_unlit"
+      ],
+      "materials": [
+        {
+          "extensions": {
+            "KHR_materials_unlit": {}
+          },
+          "pbrMetallicRoughness": {
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 1
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "primitives": [
+            {
+              "attributes": {
+                "COLOR_0": 1,
+                "POSITION": 0
+              },
+              "indices": 2,
+              "material": 0,
+              "mode": 4
+            }
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "mesh": 0
+        }
+      ],
+      "scene": 0,
+      "scenes": [
+        {
+          "nodes": [
+            0
+          ]
+        }
+      ]
+    },
+    "extPrior": {
+      "accessors": [
+        {
+          "bufferView": 0,
+          "componentType": 5126,
+          "count": 3,
+          "max": [
+            0.5,
+            0.5,
+            0.25
+          ],
+          "min": [
+            -0.5,
+            -0.5,
+            0.25
+          ],
+          "type": "VEC3"
+        },
+        {
+          "bufferView": 1,
+          "componentType": 5121,
+          "count": 3,
+          "normalized": true,
+          "type": "VEC4"
+        },
+        {
+          "bufferView": 2,
+          "componentType": 5123,
+          "count": 3,
+          "type": "SCALAR"
+        }
+      ],
+      "asset": {
+        "version": "2.0"
+      },
+      "bufferViews": [
+        {
+          "buffer": 1,
+          "byteLength": 36,
+          "byteOffset": 0,
+          "byteStride": 12,
+          "extensions": {
+            "EXT_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 77,
+              "byteOffset": 0,
+              "byteStride": 12,
+              "count": 3,
+              "mode": "ATTRIBUTES"
+            }
+          },
+          "target": 34962
+        },
+        {
+          "buffer": 0,
+          "byteLength": 12,
+          "byteOffset": 80,
+          "byteStride": 4,
+          "target": 34962
+        },
+        {
+          "buffer": 0,
+          "byteLength": 6,
+          "byteOffset": 92,
+          "target": 34963
+        }
+      ],
+      "buffers": [
+        {
+          "byteLength": 98,
+          "uri": "./meshopt%20wire.bin"
+        },
+        {
+          "byteLength": 36,
+          "extensions": {
+            "EXT_meshopt_compression": {
+              "fallback": true
+            }
+          }
+        }
+      ],
+      "extensionsRequired": [
+        "EXT_meshopt_compression"
+      ],
+      "extensionsUsed": [
+        "EXT_meshopt_compression",
+        "KHR_materials_unlit"
+      ],
+      "materials": [
+        {
+          "extensions": {
+            "KHR_materials_unlit": {}
+          },
+          "pbrMetallicRoughness": {
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 1
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "primitives": [
+            {
+              "attributes": {
+                "COLOR_0": 1,
+                "POSITION": 0
+              },
+              "indices": 2,
+              "material": 0,
+              "mode": 4
+            }
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "mesh": 0
+        }
+      ],
+      "scene": 0,
+      "scenes": [
+        {
+          "nodes": [
+            0
+          ]
+        }
+      ]
+    },
+    "mixedTagged": {
+      "accessors": [
+        {
+          "bufferView": 0,
+          "componentType": 5126,
+          "count": 3,
+          "max": [
+            0.5,
+            0.5,
+            0.25
+          ],
+          "min": [
+            -0.5,
+            -0.5,
+            0.25
+          ],
+          "type": "VEC3"
+        },
+        {
+          "bufferView": 1,
+          "componentType": 5121,
+          "count": 3,
+          "normalized": true,
+          "type": "VEC4"
+        },
+        {
+          "bufferView": 2,
+          "componentType": 5123,
+          "count": 3,
+          "type": "SCALAR"
+        }
+      ],
+      "asset": {
+        "version": "2.0"
+      },
+      "bufferViews": [
+        {
+          "buffer": 1,
+          "byteLength": 36,
+          "byteOffset": 0,
+          "byteStride": 12,
+          "extensions": {
+            "EXT_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 77,
+              "byteOffset": 0,
+              "byteStride": 12,
+              "count": 3,
+              "mode": "ATTRIBUTES"
+            }
+          },
+          "target": 34962
+        },
+        {
+          "buffer": 2,
+          "byteLength": 12,
+          "byteOffset": 0,
+          "byteStride": 4,
+          "extensions": {
+            "KHR_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 38,
+              "byteOffset": 80,
+              "byteStride": 4,
+              "count": 3,
+              "filter": "COLOR",
+              "mode": "ATTRIBUTES"
+            }
+          },
+          "target": 34962
+        },
+        {
+          "buffer": 2,
+          "byteLength": 6,
+          "byteOffset": 12,
+          "extensions": {
+            "KHR_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 8,
+              "byteOffset": 120,
+              "byteStride": 2,
+              "count": 3,
+              "mode": "INDICES"
+            }
+          },
+          "target": 34963
+        }
+      ],
+      "buffers": [
+        {
+          "byteLength": 128,
+          "uri": "./meshopt%20wire.bin"
+        },
+        {
+          "byteLength": 36,
+          "extensions": {
+            "EXT_meshopt_compression": {
+              "fallback": true
+            }
+          }
+        },
+        {
+          "byteLength": 18,
+          "extensions": {
+            "KHR_meshopt_compression": {
+              "fallback": true
+            }
+          }
+        }
+      ],
+      "extensionsRequired": [
+        "EXT_meshopt_compression",
+        "KHR_meshopt_compression"
+      ],
+      "extensionsUsed": [
+        "EXT_meshopt_compression",
+        "KHR_meshopt_compression",
+        "KHR_materials_unlit"
+      ],
+      "materials": [
+        {
+          "extensions": {
+            "KHR_materials_unlit": {}
+          },
+          "pbrMetallicRoughness": {
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 1
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "primitives": [
+            {
+              "attributes": {
+                "COLOR_0": 1,
+                "POSITION": 0
+              },
+              "indices": 2,
+              "material": 0,
+              "mode": 4
+            }
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "mesh": 0
+        }
+      ],
+      "scene": 0,
+      "scenes": [
+        {
+          "nodes": [
+            0
+          ]
+        }
+      ]
+    },
+    "mixedUntagged": {
+      "accessors": [
+        {
+          "bufferView": 0,
+          "componentType": 5126,
+          "count": 3,
+          "max": [
+            0.5,
+            0.5,
+            0.25
+          ],
+          "min": [
+            -0.5,
+            -0.5,
+            0.25
+          ],
+          "type": "VEC3"
+        },
+        {
+          "bufferView": 1,
+          "componentType": 5121,
+          "count": 3,
+          "normalized": true,
+          "type": "VEC4"
+        },
+        {
+          "bufferView": 2,
+          "componentType": 5123,
+          "count": 3,
+          "type": "SCALAR"
+        }
+      ],
+      "asset": {
+        "version": "2.0"
+      },
+      "bufferViews": [
+        {
+          "buffer": 1,
+          "byteLength": 36,
+          "byteOffset": 0,
+          "byteStride": 12,
+          "extensions": {
+            "EXT_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 77,
+              "byteOffset": 0,
+              "byteStride": 12,
+              "count": 3,
+              "mode": "ATTRIBUTES"
+            }
+          },
+          "target": 34962
+        },
+        {
+          "buffer": 1,
+          "byteLength": 12,
+          "byteOffset": 36,
+          "byteStride": 4,
+          "extensions": {
+            "KHR_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 38,
+              "byteOffset": 80,
+              "byteStride": 4,
+              "count": 3,
+              "filter": "COLOR",
+              "mode": "ATTRIBUTES"
+            }
+          },
+          "target": 34962
+        },
+        {
+          "buffer": 1,
+          "byteLength": 6,
+          "byteOffset": 48,
+          "extensions": {
+            "KHR_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 8,
+              "byteOffset": 120,
+              "byteStride": 2,
+              "count": 3,
+              "mode": "INDICES"
+            }
+          },
+          "target": 34963
+        }
+      ],
+      "buffers": [
+        {
+          "byteLength": 128,
+          "uri": "./meshopt%20wire.bin"
+        },
+        {
+          "byteLength": 54
+        }
+      ],
+      "extensionsRequired": [
+        "EXT_meshopt_compression",
+        "KHR_meshopt_compression"
+      ],
+      "extensionsUsed": [
+        "EXT_meshopt_compression",
+        "KHR_meshopt_compression",
+        "KHR_materials_unlit"
+      ],
+      "materials": [
+        {
+          "extensions": {
+            "KHR_materials_unlit": {}
+          },
+          "pbrMetallicRoughness": {
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 1
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "primitives": [
+            {
+              "attributes": {
+                "COLOR_0": 1,
+                "POSITION": 0
+              },
+              "indices": 2,
+              "material": 0,
+              "mode": 4
+            }
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "mesh": 0
+        }
+      ],
+      "scene": 0,
+      "scenes": [
+        {
+          "nodes": [
+            0
+          ]
+        }
+      ]
+    },
+    "optional": {
+      "accessors": [
+        {
+          "bufferView": 0,
+          "componentType": 5126,
+          "count": 3,
+          "max": [
+            0.5,
+            0.5,
+            0.25
+          ],
+          "min": [
+            -0.5,
+            -0.5,
+            0.25
+          ],
+          "type": "VEC3"
+        },
+        {
+          "bufferView": 1,
+          "componentType": 5121,
+          "count": 3,
+          "normalized": true,
+          "type": "VEC4"
+        },
+        {
+          "bufferView": 2,
+          "componentType": 5123,
+          "count": 3,
+          "type": "SCALAR"
+        }
+      ],
+      "asset": {
+        "version": "2.0"
+      },
+      "bufferViews": [
+        {
+          "buffer": 1,
+          "byteLength": 36,
+          "byteOffset": 0,
+          "byteStride": 12,
+          "extensions": {
+            "KHR_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 64,
+              "byteOffset": 0,
+              "byteStride": 12,
+              "count": 3,
+              "mode": "ATTRIBUTES"
+            }
+          },
+          "target": 34962
+        },
+        {
+          "buffer": 1,
+          "byteLength": 12,
+          "byteOffset": 36,
+          "byteStride": 4,
+          "extensions": {
+            "KHR_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 38,
+              "byteOffset": 64,
+              "byteStride": 4,
+              "count": 3,
+              "filter": "COLOR",
+              "mode": "ATTRIBUTES"
+            }
+          },
+          "target": 34962
+        },
+        {
+          "buffer": 1,
+          "byteLength": 6,
+          "byteOffset": 48,
+          "extensions": {
+            "KHR_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 8,
+              "byteOffset": 104,
+              "byteStride": 2,
+              "count": 3,
+              "mode": "INDICES"
+            }
+          },
+          "target": 34963
+        }
+      ],
+      "buffers": [
+        {
+          "byteLength": 112,
+          "uri": "./meshopt%20wire.bin"
+        },
+        {
+          "byteLength": 54,
+          "extensions": {
+            "KHR_meshopt_compression": {
+              "fallback": true
+            }
+          },
+          "uri": "./meshopt%20fallback.bin"
+        }
+      ],
+      "extensionsUsed": [
+        "KHR_meshopt_compression",
+        "KHR_materials_unlit"
+      ],
+      "materials": [
+        {
+          "extensions": {
+            "KHR_materials_unlit": {}
+          },
+          "pbrMetallicRoughness": {
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 1
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "primitives": [
+            {
+              "attributes": {
+                "COLOR_0": 1,
+                "POSITION": 0
+              },
+              "indices": 2,
+              "material": 0,
+              "mode": 4
+            }
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "mesh": 0
+        }
+      ],
+      "scene": 0,
+      "scenes": [
+        {
+          "nodes": [
+            0
+          ]
+        }
+      ]
+    },
+    "plain": {
+      "accessors": [
+        {
+          "bufferView": 0,
+          "componentType": 5126,
+          "count": 3,
+          "max": [
+            0.5,
+            0.5,
+            0.25
+          ],
+          "min": [
+            -0.5,
+            -0.5,
+            0.25
+          ],
+          "type": "VEC3"
+        },
+        {
+          "bufferView": 1,
+          "componentType": 5121,
+          "count": 3,
+          "normalized": true,
+          "type": "VEC4"
+        },
+        {
+          "bufferView": 2,
+          "componentType": 5123,
+          "count": 3,
+          "type": "SCALAR"
+        }
+      ],
+      "asset": {
+        "version": "2.0"
+      },
+      "bufferViews": [
+        {
+          "buffer": 0,
+          "byteLength": 36,
+          "byteOffset": 0,
+          "byteStride": 12,
+          "target": 34962
+        },
+        {
+          "buffer": 0,
+          "byteLength": 12,
+          "byteOffset": 36,
+          "byteStride": 4,
+          "target": 34962
+        },
+        {
+          "buffer": 0,
+          "byteLength": 6,
+          "byteOffset": 48,
+          "target": 34963
+        }
+      ],
+      "buffers": [
+        {
+          "byteLength": 54,
+          "uri": "./meshopt%20fallback.bin"
+        }
+      ],
+      "extensionsUsed": [
+        "KHR_materials_unlit"
+      ],
+      "materials": [
+        {
+          "extensions": {
+            "KHR_materials_unlit": {}
+          },
+          "pbrMetallicRoughness": {
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 1
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "primitives": [
+            {
+              "attributes": {
+                "COLOR_0": 1,
+                "POSITION": 0
+              },
+              "indices": 2,
+              "material": 0,
+              "mode": 4
+            }
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "mesh": 0
+        }
+      ],
+      "scene": 0,
+      "scenes": [
+        {
+          "nodes": [
+            0
+          ]
+        }
+      ]
+    },
+    "required": {
+      "accessors": [
+        {
+          "bufferView": 0,
+          "componentType": 5126,
+          "count": 3,
+          "max": [
+            0.5,
+            0.5,
+            0.25
+          ],
+          "min": [
+            -0.5,
+            -0.5,
+            0.25
+          ],
+          "type": "VEC3"
+        },
+        {
+          "bufferView": 1,
+          "componentType": 5121,
+          "count": 3,
+          "normalized": true,
+          "type": "VEC4"
+        },
+        {
+          "bufferView": 2,
+          "componentType": 5123,
+          "count": 3,
+          "type": "SCALAR"
+        }
+      ],
+      "asset": {
+        "version": "2.0"
+      },
+      "bufferViews": [
+        {
+          "buffer": 1,
+          "byteLength": 36,
+          "byteOffset": 0,
+          "byteStride": 12,
+          "extensions": {
+            "KHR_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 64,
+              "byteOffset": 0,
+              "byteStride": 12,
+              "count": 3,
+              "mode": "ATTRIBUTES"
+            }
+          },
+          "target": 34962
+        },
+        {
+          "buffer": 1,
+          "byteLength": 12,
+          "byteOffset": 36,
+          "byteStride": 4,
+          "extensions": {
+            "KHR_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 38,
+              "byteOffset": 64,
+              "byteStride": 4,
+              "count": 3,
+              "filter": "COLOR",
+              "mode": "ATTRIBUTES"
+            }
+          },
+          "target": 34962
+        },
+        {
+          "buffer": 1,
+          "byteLength": 6,
+          "byteOffset": 48,
+          "extensions": {
+            "KHR_meshopt_compression": {
+              "buffer": 0,
+              "byteLength": 8,
+              "byteOffset": 104,
+              "byteStride": 2,
+              "count": 3,
+              "mode": "INDICES"
+            }
+          },
+          "target": 34963
+        }
+      ],
+      "buffers": [
+        {
+          "byteLength": 112,
+          "uri": "./meshopt%20wire.bin"
+        },
+        {
+          "byteLength": 54,
+          "extensions": {
+            "KHR_meshopt_compression": {
+              "fallback": true
+            }
+          }
+        }
+      ],
+      "extensionsRequired": [
+        "KHR_meshopt_compression"
+      ],
+      "extensionsUsed": [
+        "KHR_meshopt_compression",
+        "KHR_materials_unlit"
+      ],
+      "materials": [
+        {
+          "extensions": {
+            "KHR_materials_unlit": {}
+          },
+          "pbrMetallicRoughness": {
+            "baseColorFactor": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "metallicFactor": 0,
+            "roughnessFactor": 1
+          }
+        }
+      ],
+      "meshes": [
+        {
+          "primitives": [
+            {
+              "attributes": {
+                "COLOR_0": 1,
+                "POSITION": 0
+              },
+              "indices": 2,
+              "material": 0,
+              "mode": 4
+            }
+          ]
+        }
+      ],
+      "nodes": [
+        {
+          "mesh": 0
+        }
+      ],
+      "scene": 0,
+      "scenes": [
+        {
+          "nodes": [
+            0
+          ]
+        }
+      ]
+    }
+  },
+  "exactStructuralChecks": "all parent range and compressed count\u00d7stride/source range arithmetic checked in V8",
+  "hashes": {
+    "fallback": "5350e9aed404ee7b6fc44b0a6e95985eba8610c71f8849d3cdd21749d98c0024",
+    "indices": "7c025d7f67226b74dccd2e582a419f3544b584fbf3ab08124a2cfc937d81b9aa",
+    "source": "f26dc6dd24e6592831a3d3ede8375770df378fcbc1417874c9cb510e5b6bee82",
+    "v1Color": "0af40d8874400a5f689fa155fd81de53408bc3aa565d9ad5aa15190c584d5ea8",
+    "v1Position": "6b6a26e2d50ee9383e95832c5b8bce8584c8f0937ae92c19c2b08718b3c25a0e"
+  },
+  "records": {
+    "colors": [
+      [
+        200,
+        100,
+        40,
+        255
+      ],
+      [
+        40,
+        160,
+        200,
+        128
+      ],
+      [
+        120,
+        100,
+        200,
+        67
+      ]
+    ],
+    "extPriorLogical": 134,
+    "indices": [
+      0,
+      1,
+      2
+    ],
+    "mixedLogical": 182,
+    "normals": [
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "positions": [
+      [
+        -0.5,
+        -0.5,
+        0.25
+      ],
+      [
+        0.5,
+        -0.5,
+        0.25
+      ],
+      [
+        0,
+        0.5,
+        0.25
+      ]
+    ],
+    "requiredLogical": 166
+  },
+  "status": "frozen read-only R60 test fixture plan; independent arithmetic only, no native/Three decoder execution, no product files",
+  "uris": {
+    "fallback": "./meshopt%20fallback.bin",
+    "source": "./meshopt%20wire.bin"
+  }
+}
