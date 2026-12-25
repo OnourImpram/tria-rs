@@ -81,6 +81,28 @@ async function cpuWitness(page, frame, scene, name, label) {
       document.getElementById('backend')?.textContent.includes('CPU') &&
       document.getElementById('name')?.textContent===name;
   },{scene,name},{timeout:60000});
+  // Existing graphics smoke briefly isolates the canvas using visibility:hidden.
+  // Reduced motion must not introduce a visibility transition on nonanimated HUD text.
+  const hudIsolation=await frame.evaluate(async()=>{
+    const hud=document.getElementById('backend');
+    const before={text:hud.innerText,visibility:getComputedStyle(hud).visibility,
+      transition:getComputedStyle(hud).transitionDuration};
+    const style=document.createElement('style');
+    style.textContent='body *:not(canvas):not(:has(canvas)) {visibility:hidden !important;}';
+    document.head.append(style);
+    try {
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      const isolated=getComputedStyle(hud).visibility;
+      style.remove();
+      const after={text:hud.innerText,visibility:getComputedStyle(hud).visibility};
+      return {before,isolated,after};
+    } finally {style.remove();}
+  });
+  assert.match(hudIsolation.before.text,/CPU/);
+  assert.equal(hudIsolation.before.transition,'0s');
+  assert.equal(hudIsolation.before.visibility,'visible');
+  assert.equal(hudIsolation.isolated,'hidden');
+  assert.deepEqual(hudIsolation.after,{text:hudIsolation.before.text,visibility:'visible'});
   const cpu=frame.locator('#cpu');
   await cpu.scrollIntoViewIfNeeded();
   const raw=await cpu.evaluate(c=>{
@@ -106,7 +128,7 @@ async function cpuWitness(page, frame, scene, name, label) {
   },png.toString('base64'));
   const visibleScore=score(visible.rgba,visible.w,visible.h);
   assertPicture(visibleScore,'studio');
-  return {scene,name,backend:await frame.locator('#backend').innerText(),serial:raw.serial,
+  return {scene,name,hudIsolation,backend:await frame.locator('#backend').innerText(),serial:raw.serial,
     canvasWidth:raw.sourceWidth,canvasHeight:raw.sourceHeight,rawPixels:{...rawScore,sha256:sha(Buffer.from(raw.rgba))},
     visiblePixels:{...visibleScore,width:visible.width,height:visible.height},
     screenshot:{name:path.basename(file),sha256:sha(png),bytes:png.length}};

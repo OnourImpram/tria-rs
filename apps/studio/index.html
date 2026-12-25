@@ -171,7 +171,9 @@ details.lic pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;ove
   .brand .ver{display:none}
 }
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+  /* Disable transitions outright: a universal nonzero duration implicitly
+     enables transition-property:all on HUD elements, including visibility. */
+  *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
 @media (forced-colors:active){
   #viewport,.card,.stat,.hud-pill,.hud-metrics,.transport{border:1px solid CanvasText;box-shadow:none}
