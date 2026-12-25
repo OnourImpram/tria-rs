@@ -1,0 +1,510 @@
+{
+  "version": "1.0.0",
+  "browser": "webkit",
+  "browserVersion": "26.5",
+  "mobile": false,
+  "deviceEvidence": "desktop browser",
+  "browserProfile": "default",
+  "browserMode": "headless",
+  "headless": true,
+  "browserArgs": [],
+  "sceneEvidence": [
+    {
+      "index": 0,
+      "name": "glTF PBR Gallery",
+      "backend": "WebGL2 · GLES HDR",
+      "pixels": {
+        "colors": 2770,
+        "coverage": 0.2650553385416667,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.24365234375,
+        "occupiedCells": 11,
+        "width": 993,
+        "height": 784,
+        "sha256": "aa1dd34bc1096b1b47db269157deb422009432cedd442c97180394a9ed6f45f0",
+        "renderSerial": 2,
+        "gpuFence": {
+          "kind": "webgl2",
+          "serial": 2,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGL2 · GLES HDR",
+          "scene": "0",
+          "serial": 2,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      }
+    },
+    {
+      "index": 1,
+      "name": "Physical PBR Matrix",
+      "backend": "WebGL2 · GLES HDR",
+      "pixels": {
+        "colors": 4776,
+        "coverage": 0.6361490885416666,
+        "dominantRgb": [
+          9,
+          13,
+          23
+        ],
+        "dominantRgbCoverage": 0.15364583333333334,
+        "occupiedCells": 16,
+        "width": 993,
+        "height": 784,
+        "sha256": "09f5c77d0bad9715958fc79f813e8b106e94a780c5a09457bd0db37dd69af6ea",
+        "renderSerial": 4,
+        "gpuFence": {
+          "kind": "webgl2",
+          "serial": 4,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGL2 · GLES HDR",
+          "scene": "1",
+          "serial": 4,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      }
+    },
+    {
+      "index": 2,
+      "name": "4-Cascade CSM Shadows",
+      "backend": "WebGL2 · GLES HDR",
+      "pixels": {
+        "colors": 2393,
+        "coverage": 0.8875325520833334,
+        "dominantRgb": [
+          9,
+          13,
+          23
+        ],
+        "dominantRgbCoverage": 0.030924479166666668,
+        "occupiedCells": 16,
+        "width": 993,
+        "height": 784,
+        "sha256": "c6c50700d5c34a563162dfbcddf448107c75cf4f581c092c5ed9cb64b6ee9560",
+        "renderSerial": 6,
+        "gpuFence": {
+          "kind": "webgl2",
+          "serial": 6,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGL2 · GLES HDR",
+          "scene": "2",
+          "serial": 6,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      }
+    },
+    {
+      "index": 3,
+      "name": "Clustered Forward+ (64 Lights)",
+      "backend": "WebGL2 · GLES HDR",
+      "pixels": {
+        "colors": 8199,
+        "coverage": 0.7093098958333334,
+        "dominantRgb": [
+          4,
+          6,
+          14
+        ],
+        "dominantRgbCoverage": 0.164794921875,
+        "occupiedCells": 16,
+        "width": 993,
+        "height": 784,
+        "sha256": "c052c62fcac275c7abbbe107525d962fc06ffc6604df29dc4ed43388e5776ffa",
+        "renderSerial": 8,
+        "gpuFence": {
+          "kind": "webgl2",
+          "serial": 8,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGL2 · GLES HDR",
+          "scene": "3",
+          "serial": 8,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      }
+    },
+    {
+      "index": 4,
+      "name": "GPU Skinning, Morph & IK",
+      "backend": "WebGL2 · GLES HDR",
+      "pixels": {
+        "colors": 836,
+        "coverage": 0.5252278645833334,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.14583333333333334,
+        "occupiedCells": 12,
+        "width": 993,
+        "height": 784,
+        "sha256": "ca378260508d8ff1a6a94e31f1ef59c4610ffe438b4455235584bae5c4212d59",
+        "renderSerial": 10,
+        "gpuFence": {
+          "kind": "webgl2",
+          "serial": 10,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGL2 · GLES HDR",
+          "scene": "4",
+          "serial": 10,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      }
+    },
+    {
+      "index": 5,
+      "name": "6-DOF Physics Sandbox",
+      "backend": "WebGL2 · GLES HDR",
+      "pixels": {
+        "colors": 1407,
+        "coverage": 0.630859375,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.11027018229166667,
+        "occupiedCells": 14,
+        "width": 993,
+        "height": 784,
+        "sha256": "23f2fe82aa825f6d12475b7979fddd28a92801c24fdbc2b11ad99445a154d522",
+        "renderSerial": 14,
+        "gpuFence": {
+          "kind": "webgl2",
+          "serial": 14,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGL2 · GLES HDR",
+          "scene": "5",
+          "serial": 14,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      }
+    },
+    {
+      "index": 6,
+      "name": "3D Gaussian Splatting",
+      "backend": "WebGL2 · GLES HDR",
+      "pixels": {
+        "colors": 1365,
+        "coverage": 0.232666015625,
+        "dominantRgb": [
+          6,
+          9,
+          18
+        ],
+        "dominantRgbCoverage": 0.3953450520833333,
+        "occupiedCells": 8,
+        "width": 993,
+        "height": 784,
+        "sha256": "b48912acbb4f4a03b0830e2d8eb60f12ddf21370695b8e290f075f17f00924bd",
+        "splatBackground": {
+          "expected": [
+            6,
+            9,
+            18
+          ],
+          "tolerance": 2,
+          "minimum": 0.9,
+          "regions": [
+            {
+              "total": 24,
+              "matching": 24,
+              "fraction": 1
+            },
+            {
+              "total": 24,
+              "matching": 24,
+              "fraction": 1
+            }
+          ]
+        },
+        "renderSerial": 16,
+        "gpuFence": {
+          "kind": "webgl2",
+          "serial": 16,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGL2 · GLES HDR",
+          "scene": "6",
+          "serial": 16,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      }
+    },
+    {
+      "index": 7,
+      "name": "Live Shader Graph",
+      "backend": "WebGL2 · GLES HDR",
+      "pixels": {
+        "colors": 2324,
+        "coverage": 0.4283854166666667,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.21891276041666666,
+        "occupiedCells": 13,
+        "width": 993,
+        "height": 784,
+        "sha256": "1790f83a21febed6d01492e3dfcf129cf9939d4c8b7924465b05450e93431741",
+        "renderSerial": 19,
+        "gpuFence": {
+          "kind": "webgl2",
+          "serial": 19,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGL2 · GLES HDR",
+          "scene": "7",
+          "serial": 19,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      }
+    },
+    {
+      "index": 8,
+      "name": "Deterministic Particles",
+      "backend": "WebGL2 · GLES HDR",
+      "pixels": {
+        "colors": 2112,
+        "coverage": 0.7413736979166666,
+        "dominantRgb": [
+          5,
+          7,
+          15
+        ],
+        "dominantRgbCoverage": 0.19002278645833334,
+        "occupiedCells": 16,
+        "width": 993,
+        "height": 784,
+        "sha256": "29a3c6bd7314cc7d7e7ebdd0379088c93a8d8a08099285143ff9b225745ae537",
+        "renderSerial": 22,
+        "gpuFence": {
+          "kind": "webgl2",
+          "serial": 22,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGL2 · GLES HDR",
+          "scene": "8",
+          "serial": 22,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      }
+    },
+    {
+      "index": 9,
+      "name": "SDF/fBm Terrain + QEM LOD + Octree",
+      "backend": "WebGL2 · GLES HDR",
+      "pixels": {
+        "colors": 3619,
+        "coverage": 0.7161458333333334,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.10677083333333333,
+        "occupiedCells": 16,
+        "width": 993,
+        "height": 784,
+        "sha256": "608f2985f08bccf0633fd45ece29f8f56604d2f6902dee547a4816456c87b1ae",
+        "renderSerial": 25,
+        "gpuFence": {
+          "kind": "webgl2",
+          "serial": 25,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGL2 · GLES HDR",
+          "scene": "9",
+          "serial": 25,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      }
+    }
+  ],
+  "platform": "darwin-arm64",
+  "backend": "WebGL2 · GLES HDR",
+  "sha256": "e0288046e3be4c52984cb1824b23bff4a3639ab92d2e07304ffba20afdec35fc",
+  "pixelTest": null,
+  "gallery": [
+    "WebGL2 · GLES HDR",
+    "16",
+    "16",
+    "36,552"
+  ],
+  "hit": "skipped",
+  "scenesPassed": 10,
+  "scenesVerified": 10,
+  "errors": [],
+  "external_requests": [],
+  "external": []
+}

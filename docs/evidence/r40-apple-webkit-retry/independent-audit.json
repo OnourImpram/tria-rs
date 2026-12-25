@@ -1,0 +1,569 @@
+{
+  "provider": {
+    "run": 51718368212,
+    "attempt": 2,
+    "job": 159887200621,
+    "artifact": 17822793532,
+    "bytes": 20260721,
+    "sha256": "ff080a53690ef89032da6b9efadfdc485cfd5be13d25a1cec84231f8f18507bf"
+  },
+  "source": "f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9",
+  "tree": "aebc9276aad0ab4cf0e75bda904a1238936015f0",
+  "studio": {
+    "mode": "fresh_build",
+    "inputs": 188,
+    "allInputHashesExact": true,
+    "sameFirstAttemptInputManifest": true,
+    "inputAggregate": "3e037f07ee550b5adfe557c208962f780ec9138000a3a5559054db62f67cda5b",
+    "htmlSha256": "e0288046e3be4c52984cb1824b23bff4a3639ab92d2e07304ffba20afdec35fc",
+    "firstAttemptHtmlSha256": "30d5126ac50bf386289f822a9cc521fc1bac65d043731ef8170050e9f92fd95b",
+    "bindingSha256": "7d2e87c390b2bc366fe09af8350ff7ca6f05748ff363829ca06fa13799c5db30",
+    "compiledWasmSha256": "f73cd5da76d9e447505754d9506679393c9b4258370dbf8a2c45850795837b89",
+    "firstAttemptCompiledWasmSha256": "f73cd5da76d9e447505754d9506679393c9b4258370dbf8a2c45850795837b89",
+    "embeddedWasmSha256": "d1e7a3d2c77f88b8402b293c10730188ffbcb7bacf170e09c61a24806451927c"
+  },
+  "nativeMetalReadback": {
+    "passed": 12,
+    "failed": 0,
+    "status": "PASS"
+  },
+  "profiles": [
+    {
+      "folder": "test-macos-webkit",
+      "backend": "WebGPU · 4× MSAA",
+      "reportSha256": "b34816f71e1c1c226b7873572f75ec028cf3603307963008a45496d150bad835",
+      "scenes": 10,
+      "uniqueCanvasHashes": 10,
+      "lastSerial": 31,
+      "rejectedCaptures": [
+        {
+          "scene": 0,
+          "attempt": 1,
+          "sha256": "63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40",
+          "reason": "Empty or localized canvas: {\"colors\":1,\"coverage\":0,\"dominantRgb\":[0,0,0],\"dominantRgbCoverage\":1,\"occupiedCells\":0,\"width\":993,\"height\":784,\"sha256\":\"63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40\"}"
+        },
+        {
+          "scene": 1,
+          "attempt": 1,
+          "sha256": "63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40",
+          "reason": "Empty or localized canvas: {\"colors\":1,\"coverage\":0,\"dominantRgb\":[0,0,0],\"dominantRgbCoverage\":1,\"occupiedCells\":0,\"width\":993,\"height\":784,\"sha256\":\"63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40\"}"
+        },
+        {
+          "scene": 2,
+          "attempt": 1,
+          "sha256": "146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808",
+          "reason": "Identical canvas across distinct scenes: 2 (sha256=146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808)"
+        },
+        {
+          "scene": 3,
+          "attempt": 1,
+          "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+          "reason": "Identical canvas across distinct scenes: 3 (sha256=28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1)"
+        },
+        {
+          "scene": 4,
+          "attempt": 1,
+          "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1",
+          "reason": "Identical canvas across distinct scenes: 4 (sha256=28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1)"
+        },
+        {
+          "scene": 6,
+          "attempt": 1,
+          "sha256": "852a276847226b2e802aa377ae20b58c2d6fd2c2bfe2beb7feb3d36b438a4fdb",
+          "reason": "Wrong Gaussian-splat showcase background (possible stale physics canvas): {\"expected\":[6,9,18],\"tolerance\":2,\"minimum\":0.9,\"regions\":[{\"total\":24,\"matching\":0,\"fraction\":0},{\"total\":24,\"matching\":0,\"fraction\":0}]}"
+        }
+      ],
+      "scene7": {
+        "colors": 1540,
+        "coverage": 0.4012044270833333,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.4166666666666667,
+        "occupiedCells": 13,
+        "width": 993,
+        "height": 784,
+        "sha256": "c9e41b28dbc2dc94a2dbc0e3aaa7264b0886e5e3c907ec7b7bba428cfcaa3c44",
+        "renderSerial": 25,
+        "gpuFence": {
+          "kind": "webgpu",
+          "serial": 25,
+          "ms": 5
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGPU · 4× MSAA",
+          "scene": "7",
+          "serial": 25,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      },
+      "splat": {
+        "expected": [
+          6,
+          9,
+          18
+        ],
+        "tolerance": 2,
+        "minimum": 0.9,
+        "regions": [
+          {
+            "total": 24,
+            "matching": 24,
+            "fraction": 1
+          },
+          {
+            "total": 24,
+            "matching": 24,
+            "fraction": 1
+          }
+        ]
+      },
+      "errors": [],
+      "external": []
+    },
+    {
+      "folder": "test-macos-webkit-webgl2",
+      "backend": "WebGL2 · GLES HDR",
+      "reportSha256": "de00293efd18d1deb2c6df4902232e2a2fcbce364092059246bdcd509f0428db",
+      "scenes": 10,
+      "uniqueCanvasHashes": 10,
+      "lastSerial": 25,
+      "rejectedCaptures": [],
+      "scene7": {
+        "colors": 2324,
+        "coverage": 0.4283854166666667,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.21891276041666666,
+        "occupiedCells": 13,
+        "width": 993,
+        "height": 784,
+        "sha256": "1790f83a21febed6d01492e3dfcf129cf9939d4c8b7924465b05450e93431741",
+        "renderSerial": 19,
+        "gpuFence": {
+          "kind": "webgl2",
+          "serial": 19,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "gpu",
+          "backend": "WebGL2 · GLES HDR",
+          "scene": "7",
+          "serial": 19,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            992.8125,
+            783.984375
+          ],
+          "physical": [
+            993,
+            784
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      },
+      "splat": {
+        "expected": [
+          6,
+          9,
+          18
+        ],
+        "tolerance": 2,
+        "minimum": 0.9,
+        "regions": [
+          {
+            "total": 24,
+            "matching": 24,
+            "fraction": 1
+          },
+          {
+            "total": 24,
+            "matching": 24,
+            "fraction": 1
+          }
+        ]
+      },
+      "errors": [],
+      "external": []
+    },
+    {
+      "folder": "test-ios-webkit",
+      "backend": "CPU · Rust/WASM",
+      "reportSha256": "9e59d8d328baa47d6ae8d667196205b32b6ea1c5cc163eaf5b85770946a86f94",
+      "scenes": 10,
+      "uniqueCanvasHashes": 10,
+      "lastSerial": 25,
+      "rejectedCaptures": [],
+      "scene7": {
+        "colors": 1837,
+        "coverage": 0.4066569010416667,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.3942057291666667,
+        "occupiedCells": 12,
+        "width": 390,
+        "height": 457,
+        "sha256": "fc51283a4a85edf335446d6a85946f8af9425a0676996afc412745ffdce0d379",
+        "renderSerial": 19,
+        "gpuFence": {
+          "kind": "cpu",
+          "serial": 19,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "cpu",
+          "backend": "CPU · Rust/WASM",
+          "scene": "7",
+          "serial": 19,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            390,
+            455.75
+          ],
+          "physical": [
+            390,
+            456
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      },
+      "splat": null,
+      "errors": [],
+      "external": []
+    }
+  ],
+  "firstAttemptCompare": {
+    "firstSevenWebGpuCanonicalCanvasShaExact": 7,
+    "rejectedSameHashes": 6,
+    "scene7WebGpuAcceptedSerial": 25,
+    "scene7FirstLossSerial": 23
+  },
+  "members": [
+    {
+      "path": "Tria-Studio.html",
+      "bytes": 3183140,
+      "sha256": "e0288046e3be4c52984cb1824b23bff4a3639ab92d2e07304ffba20afdec35fc"
+    },
+    {
+      "path": "Tria-Studio.html.build.json",
+      "bytes": 22212,
+      "sha256": "7d2e87c390b2bc366fe09af8350ff7ca6f05748ff363829ca06fa13799c5db30"
+    },
+    {
+      "path": "macos-metal-readback.log",
+      "bytes": 2645,
+      "sha256": "77757985de987e081863adce7b5d448264e785ff3402740023803b816ea75557"
+    },
+    {
+      "path": "macos-metal-status.txt",
+      "bytes": 19,
+      "sha256": "0b69bf7841d047a96ad7072adad5a57fd077eb5ed2300b62927dcaca1c556b71"
+    },
+    {
+      "path": "test-ios-webkit/canvas-01.png",
+      "bytes": 150917,
+      "sha256": "b7ad6ca4d8858b013bd79ad555f04fe450a63c29f8469bd9b8c8633e4b9ab154"
+    },
+    {
+      "path": "test-ios-webkit/canvas-03.png",
+      "bytes": 167616,
+      "sha256": "aff64a21f440f7265228a0d59e1ea1b97c6422aba9b6c314ac2ecce753d3a9c4"
+    },
+    {
+      "path": "test-ios-webkit/canvas-02.png",
+      "bytes": 158593,
+      "sha256": "582b4c9454f977776717e2d44189fc14472361910fbff168352cae989d3a01ec"
+    },
+    {
+      "path": "test-ios-webkit/canvas-04.png",
+      "bytes": 192769,
+      "sha256": "0c83c212d3744e1a5961663bbcbd2b12e9152637a8ebc6c198e3e6cd208dea02"
+    },
+    {
+      "path": "test-ios-webkit/canvas-05.png",
+      "bytes": 75492,
+      "sha256": "f4bb76b5822e62c858f7d6e7fe55210978dc7dea27695129aae0ac63a2c43699"
+    },
+    {
+      "path": "test-ios-webkit/canvas-06.png",
+      "bytes": 113074,
+      "sha256": "9ea6a8667b6c1d95f6457cf1926cc4549db6c454a4d13c3d8e9b1568c99fb653"
+    },
+    {
+      "path": "test-ios-webkit/canvas-07.png",
+      "bytes": 71944,
+      "sha256": "8861afde3aa770feb4021d50795e41bb63d0ccddf62037a96c1dfb2a52f3b881"
+    },
+    {
+      "path": "test-ios-webkit/canvas-08.png",
+      "bytes": 82611,
+      "sha256": "fc51283a4a85edf335446d6a85946f8af9425a0676996afc412745ffdce0d379"
+    },
+    {
+      "path": "test-ios-webkit/canvas-09.png",
+      "bytes": 110227,
+      "sha256": "661ae758ace93d92219e108e9437b3dfd24465bde637c6ba2766ed323c619dbd"
+    },
+    {
+      "path": "test-ios-webkit/canvas-10.png",
+      "bytes": 231030,
+      "sha256": "03605e05c1f227fb9b0f7c89e9afd29dc138e7c00f852fab3e4949f1da98fe15"
+    },
+    {
+      "path": "test-ios-webkit/smoke-report.json",
+      "bytes": 12781,
+      "sha256": "9e59d8d328baa47d6ae8d667196205b32b6ea1c5cc163eaf5b85770946a86f94"
+    },
+    {
+      "path": "test-ios-webkit/studio-01-gallery.png",
+      "bytes": 238501,
+      "sha256": "6756774daeb8c68e0e57845a0d1b2e86a41af443248e72cb270505034efafe25"
+    },
+    {
+      "path": "test-ios-webkit/studio-mobile.png",
+      "bytes": 338730,
+      "sha256": "68e532df1931fb957ae5ac8b928274cea5f19e1bea47fff6a3c64f917a647e22"
+    },
+    {
+      "path": "test-macos-webkit/canvas-01-attempt1.png",
+      "bytes": 15377,
+      "sha256": "63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40"
+    },
+    {
+      "path": "test-macos-webkit/canvas-01.png",
+      "bytes": 467166,
+      "sha256": "7d7b6b7844cef7f6f7cc4a201cea5e08751ee37fc67fd9ea5507bab2fe17d5ee"
+    },
+    {
+      "path": "test-macos-webkit/canvas-02-attempt1.png",
+      "bytes": 15377,
+      "sha256": "63d5eaa06be45fa8bd67c14ffaca09a946bd68bec6c02293c601880cc78c0a40"
+    },
+    {
+      "path": "test-macos-webkit/canvas-02.png",
+      "bytes": 522036,
+      "sha256": "146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808"
+    },
+    {
+      "path": "test-macos-webkit/canvas-03-attempt1.png",
+      "bytes": 522036,
+      "sha256": "146b5a54e4fe52ef8e967818c62be4e3422d99f9056be32171d808197fbed808"
+    },
+    {
+      "path": "test-macos-webkit/canvas-03.png",
+      "bytes": 513112,
+      "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1"
+    },
+    {
+      "path": "test-macos-webkit/canvas-04-attempt1.png",
+      "bytes": 513112,
+      "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1"
+    },
+    {
+      "path": "test-macos-webkit/canvas-04.png",
+      "bytes": 648039,
+      "sha256": "f222925ab4bcdc588ae1d47ffd3b14b82130f87f1dbe3d283172788e7793c178"
+    },
+    {
+      "path": "test-macos-webkit/canvas-05-attempt1.png",
+      "bytes": 513112,
+      "sha256": "28e9d2009aee78b575ac31590c984ffb5fcc3edaf0116d6b5bf8cee62d35c1e1"
+    },
+    {
+      "path": "test-macos-webkit/canvas-05.png",
+      "bytes": 213754,
+      "sha256": "d8fe496582702ac9dfde7237771bdd62c96cbe8c1bbccc07a97d3e48b6292eb5"
+    },
+    {
+      "path": "test-macos-webkit/canvas-06.png",
+      "bytes": 297992,
+      "sha256": "9556b558675f6fe2f828fef6d5b7cf62111351b33346d7e88c2dc933c5b3d173"
+    },
+    {
+      "path": "test-macos-webkit/canvas-07-attempt1.png",
+      "bytes": 296680,
+      "sha256": "852a276847226b2e802aa377ae20b58c2d6fd2c2bfe2beb7feb3d36b438a4fdb"
+    },
+    {
+      "path": "test-macos-webkit/canvas-07.png",
+      "bytes": 216625,
+      "sha256": "3421d63632dc3369addabe4f24a41f03b2fccfcb354094816e7faf72ac1831fa"
+    },
+    {
+      "path": "test-macos-webkit/canvas-08.png",
+      "bytes": 253122,
+      "sha256": "c9e41b28dbc2dc94a2dbc0e3aaa7264b0886e5e3c907ec7b7bba428cfcaa3c44"
+    },
+    {
+      "path": "test-macos-webkit/canvas-09.png",
+      "bytes": 229595,
+      "sha256": "63346707e24585b41b297dab671ca90bf42256e04c3cd9377d82c57bbef4193f"
+    },
+    {
+      "path": "test-macos-webkit/canvas-10.png",
+      "bytes": 766604,
+      "sha256": "be4d7c380edd76351fa67707948b6ac776636eeda6a9812360e69275a2b91fa9"
+    },
+    {
+      "path": "test-macos-webkit/smoke-report.json",
+      "bytes": 20671,
+      "sha256": "b34816f71e1c1c226b7873572f75ec028cf3603307963008a45496d150bad835"
+    },
+    {
+      "path": "test-macos-webkit/studio-01-gallery.png",
+      "bytes": 123127,
+      "sha256": "dd761edb66b30b1f0b67e7abbce2723943e92cb789a3c64a59155823b19b57cb"
+    },
+    {
+      "path": "test-macos-webkit/studio-04.png",
+      "bytes": 634853,
+      "sha256": "d3be2b364ee9cd038973c4eab90dc5c45e916e3a6b4e05b2f441cc17e8105926"
+    },
+    {
+      "path": "test-macos-webkit/studio-06.png",
+      "bytes": 425679,
+      "sha256": "4ef07777eae5819b617f7e0de36ae4b4380cf81c591ccb2e56e050c87e46f1bd"
+    },
+    {
+      "path": "test-macos-webkit/studio-07.png",
+      "bytes": 419235,
+      "sha256": "a75e1463449b0c6078f8a3184803d3d64568f7146f694765a948ff2e6b3ae775"
+    },
+    {
+      "path": "test-macos-webkit/studio-08.png",
+      "bytes": 444014,
+      "sha256": "77d1e435ae541d5c07078ebcb7b4284fe45e667d465815027ef19c7b0c2dd432"
+    },
+    {
+      "path": "test-macos-webkit/studio-10.png",
+      "bytes": 895242,
+      "sha256": "d35ed39c47e437c34679559ad360c81cbf6853792bca47f089bf24206d2954f6"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/canvas-01.png",
+      "bytes": 460974,
+      "sha256": "aa1dd34bc1096b1b47db269157deb422009432cedd442c97180394a9ed6f45f0"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/canvas-02.png",
+      "bytes": 515729,
+      "sha256": "09f5c77d0bad9715958fc79f813e8b106e94a780c5a09457bd0db37dd69af6ea"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/canvas-03.png",
+      "bytes": 476846,
+      "sha256": "c6c50700d5c34a563162dfbcddf448107c75cf4f581c092c5ed9cb64b6ee9560"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/canvas-04.png",
+      "bytes": 642871,
+      "sha256": "c052c62fcac275c7abbbe107525d962fc06ffc6604df29dc4ed43388e5776ffa"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/canvas-05.png",
+      "bytes": 193326,
+      "sha256": "ca378260508d8ff1a6a94e31f1ef59c4610ffe438b4455235584bae5c4212d59"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/canvas-06.png",
+      "bytes": 265486,
+      "sha256": "23f2fe82aa825f6d12475b7979fddd28a92801c24fdbc2b11ad99445a154d522"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/canvas-07.png",
+      "bytes": 202590,
+      "sha256": "b48912acbb4f4a03b0830e2d8eb60f12ddf21370695b8e290f075f17f00924bd"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/canvas-08.png",
+      "bytes": 322067,
+      "sha256": "1790f83a21febed6d01492e3dfcf129cf9939d4c8b7924465b05450e93431741"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/canvas-09.png",
+      "bytes": 316194,
+      "sha256": "29a3c6bd7314cc7d7e7ebdd0379088c93a8d8a08099285143ff9b225745ae537"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/canvas-10.png",
+      "bytes": 665448,
+      "sha256": "608f2985f08bccf0633fd45ece29f8f56604d2f6902dee547a4816456c87b1ae"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/smoke-report.json",
+      "bytes": 12335,
+      "sha256": "de00293efd18d1deb2c6df4902232e2a2fcbce364092059246bdcd509f0428db"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/studio-01-gallery.png",
+      "bytes": 573029,
+      "sha256": "e90d111ff269c71f37e6bf62047bdcca86b8493d3e6e11cfb1ae6072e0fc7e72"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/studio-04.png",
+      "bytes": 755795,
+      "sha256": "9b78e14a53e9131333862482519c6db402bf0195dffd06a7543e7f8125792b1f"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/studio-06.png",
+      "bytes": 390945,
+      "sha256": "cf60181f3888f1dca43643a47337cbcd8aa13c4f61caa7a3ed84038d614cdcd7"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/studio-07.png",
+      "bytes": 326808,
+      "sha256": "615afa6dace593ae3d8f9c83b0f5c4b6b0ffb644b5b7a8e1ab29010d0d45ee5d"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/studio-08.png",
+      "bytes": 439664,
+      "sha256": "d3d192e836bad2fbbe747018d478ec4766e654450496b88792bcea6a4a6fa134"
+    },
+    {
+      "path": "test-macos-webkit-webgl2/studio-10.png",
+      "bytes": 792365,
+      "sha256": "0beac2b9d40973196c00b615145d438b2b76b7e75bdfe9c09be6be8cbef73497"
+    }
+  ],
+  "summary": {
+    "members": 57,
+    "crcValid": true,
+    "canonicalCanvases": 30,
+    "rejectedCanvases": 6,
+    "bodySha256": "ff080a53690ef89032da6b9efadfdc485cfd5be13d25a1cec84231f8f18507bf",
+    "scope": "actual same-source retry passed strict three profiles; different fresh-built Studio bytes; no causal diagnosis, no physical iOS claim"
+  }
+}

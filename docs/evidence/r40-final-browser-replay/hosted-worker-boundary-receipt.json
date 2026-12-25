@@ -1,0 +1,298 @@
+{
+  "schema": 1,
+  "pass": true,
+  "node": {
+    "pass": true,
+    "cases": [
+      {
+        "name": "node-no-base",
+        "error": {
+          "name": "TypeError",
+          "message": "Invalid URL",
+          "code": "ERR_INVALID_URL"
+        },
+        "before": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 1
+        },
+        "after": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 2
+        },
+        "progress": [],
+        "requests": []
+      },
+      {
+        "name": "node-polyfill-dot",
+        "error": {
+          "name": "TypeError",
+          "message": "Invalid URL",
+          "code": "ERR_INVALID_URL"
+        },
+        "before": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 3
+        },
+        "after": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 4
+        },
+        "progress": [],
+        "requests": []
+      },
+      {
+        "name": "node-polyfill-root",
+        "error": {
+          "name": "TypeError",
+          "message": "Invalid URL",
+          "code": "ERR_INVALID_URL"
+        },
+        "before": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 5
+        },
+        "after": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 6
+        },
+        "progress": [],
+        "requests": []
+      },
+      {
+        "name": "absolute-object",
+        "error": {
+          "name": "Error",
+          "message": "http://127.0.0.1:45057/node/absolute-object.gltf answered 404 Not Found",
+          "code": null
+        },
+        "before": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 7
+        },
+        "after": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 8
+        },
+        "progress": [],
+        "requests": [
+          {
+            "method": "GET",
+            "url": "/node/absolute-object.gltf"
+          }
+        ]
+      },
+      {
+        "name": "absolute-string",
+        "error": {
+          "name": "Error",
+          "message": "http://127.0.0.1:45057/node/absolute-string.gltf answered 404 Not Found",
+          "code": null
+        },
+        "before": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 9
+        },
+        "after": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 10
+        },
+        "progress": [],
+        "requests": [
+          {
+            "method": "GET",
+            "url": "/node/absolute-string.gltf"
+          }
+        ]
+      }
+    ]
+  },
+  "opaqueWorker": {
+    "pass": true,
+    "cases": [
+      {
+        "name": "native-dot",
+        "error": {
+          "name": "TypeError",
+          "code": null,
+          "message": "Failed to construct 'Request': Failed to parse URL from ./relative.gltf"
+        },
+        "requests": []
+      },
+      {
+        "name": "native-root",
+        "error": {
+          "name": "TypeError",
+          "code": null,
+          "message": "Failed to construct 'Request': Failed to parse URL from /relative.gltf"
+        },
+        "requests": []
+      },
+      {
+        "name": "native-absolute",
+        "status": 404,
+        "requests": [
+          {
+            "method": "GET",
+            "url": "/opaque/native-absolute.gltf"
+          }
+        ]
+      },
+      {
+        "name": "sdk-dot",
+        "error": {
+          "name": "TypeError",
+          "code": null,
+          "message": "Failed to construct 'URL': Invalid URL"
+        },
+        "before": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 1
+        },
+        "after": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 2
+        },
+        "requests": [],
+        "progress": []
+      },
+      {
+        "name": "sdk-root",
+        "error": {
+          "name": "TypeError",
+          "code": null,
+          "message": "Failed to construct 'URL': Invalid URL"
+        },
+        "before": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 1
+        },
+        "after": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 2
+        },
+        "requests": [],
+        "progress": []
+      },
+      {
+        "name": "sdk-absolute-object",
+        "error": {
+          "name": "Error",
+          "code": null,
+          "message": "http://127.0.0.1:45057/opaque/sdk-absolute-object.gltf answered 404 Not Found"
+        },
+        "before": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 1
+        },
+        "after": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 2
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "/opaque/sdk-absolute-object.gltf"
+          }
+        ],
+        "progress": []
+      },
+      {
+        "name": "sdk-absolute-string",
+        "error": {
+          "name": "Error",
+          "code": null,
+          "message": "http://127.0.0.1:45057/opaque/sdk-absolute-string.gltf answered 404 Not Found"
+        },
+        "before": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 1
+        },
+        "after": {
+          "pixels": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+          "scene": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frame": 2
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "/opaque/sdk-absolute-string.gltf"
+          }
+        ],
+        "progress": []
+      }
+    ],
+    "browser": "151.0.7922.34",
+    "scope": {
+      "href": "blob:http://127.0.0.1:45057/023f919f-4322-490d-9167-cd6e6e51a313",
+      "windowType": "undefined",
+      "documentType": "undefined",
+      "workerScope": true,
+      "moduleVersion": "1.0.0",
+      "baseURI": null,
+      "hasOffscreenCanvas": true,
+      "hasNavigatorGpu": true,
+      "secureContext": true
+    },
+    "workerErrors": [],
+    "pageErrors": []
+  },
+  "qualification": "Actual Node without worker ambient base and actual opaque Blob module Worker. Absolute 404 controls validate native retrieval, not model adoption; full HTTP-worker model import is the separate strict replay. No GPU renderer.",
+  "origin": "http://127.0.0.1:45057",
+  "requests": [
+    {
+      "method": "GET",
+      "url": "/node/absolute-object.gltf"
+    },
+    {
+      "method": "GET",
+      "url": "/node/absolute-string.gltf"
+    },
+    {
+      "method": "GET",
+      "url": "/opaque/native-absolute.gltf"
+    },
+    {
+      "method": "GET",
+      "url": "/opaque/sdk-absolute-object.gltf"
+    },
+    {
+      "method": "GET",
+      "url": "/opaque/sdk-absolute-string.gltf"
+    }
+  ]
+}

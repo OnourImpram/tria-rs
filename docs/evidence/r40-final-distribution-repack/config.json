@@ -1,0 +1,51 @@
+{
+  "schema": "tria-r40-final-distribution-audit-v1",
+  "ready": true,
+  "freshSource": "42b72ee86f9f196d18907980d4de66056026e03c",
+  "freshTree": "f959b0595333e811af9968dfc07052afda35e2da",
+  "final": "f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9",
+  "tree": "aebc9276aad0ab4cf0e75bda904a1238936015f0",
+  "parent": "e64ab0592e6b49aa00ae48e16ab2e315c30fbbb8",
+  "sourceRows": 3730,
+  "sourceDigest": "2a52398b38ccf3385331901ac55e5e97e9c91f35f5e4c825480a2f0b42779e6e",
+  "checkoutManifestSha256": "0608300a54002814b1afe371b6fea4d35726de1ce3cac7d88a8bf5e29735ab9d",
+  "checkoutBundleSha256": "6f343a695c860662150793b4fa4e51a954aec98191eb0de0f5a27139e67e2cac",
+  "checkoutProjectBytes": 57019201,
+  "rustCounters": [
+    364,
+    153392,
+    5678450
+  ],
+  "closures": {
+    "web": {
+      "count": 208,
+      "sha256": "c29567d1746da38da5e914ddbe5d3b65a2e1049768c15f15dfab1077d077fd63"
+    },
+    "studio": {
+      "count": 188,
+      "sha256": "3e037f07ee550b5adfe557c208962f780ec9138000a3a5559054db62f67cda5b"
+    },
+    "crates": {
+      "count": 419,
+      "sha256": "57474a4523b55a176590c466716f069abcc74c6ce1255ecc5f7c188fead25e39"
+    }
+  },
+  "stagePlan": {
+    "local": 30,
+    "external": 26,
+    "copies": 13,
+    "rewrites": 14,
+    "ordinary": 386,
+    "crateCount": 19,
+    "generated": 75
+  },
+  "generatedRowsSha256": "deb7da4f05092fb7a15edfaa5e5e056160aeaf56e759f4bfa1446fb58b59d8c6",
+  "bindingSha256": "a9dd24518d1feab25468dffc14f1019b7d805fb1a970456cdc9a7419aaac3977",
+  "stampSha256": "59eb803f892b894056c0a86e300e0ab9bf324a2b1e6510afd3d56a46831dc390",
+  "outerBytes": 27365516,
+  "outerSha256": "3fb5fee203f386401bf71ab95cab47ee085d26bcb63fc14e21d0e8e7caeaa845",
+  "artifact": 17822942224,
+  "run": 51718368212,
+  "job": 159878774967,
+  "scope": "Actual successful Linux graphics distribution producer for exact final candidate; overall mandatory workflow still separately evaluated."
+}

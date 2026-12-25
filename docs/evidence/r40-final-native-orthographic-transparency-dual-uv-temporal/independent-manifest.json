@@ -1,0 +1,873 @@
+{
+  "schema": "tria-final-native-evidence-audit-v1",
+  "scope": "Actual final28 named native controls on exact bound R40; independent replay of original provider ZIP, not a new renderer run or general physical GPU/browser/performance claim.",
+  "provider": {
+    "runId": 51718614556,
+    "jobId": 159879600517,
+    "artifactId": 17823045108,
+    "artifactName": "tria-r40-native-named-final",
+    "conclusion": "success",
+    "zipBytes": 108184,
+    "zipSha256": "54cff88e12e0d4f1b4a702286290005b63b826b6d70bd52c27ef87d5297fbf07",
+    "zipGitBlob": "6b64e6f08f6afc92b3789df1c63bf3f28ae238be"
+  },
+  "workflow": {
+    "path": ".github/workflows/r40-native-named-final.yml",
+    "sha256": "3c18fd9a877d73bacc1a88668fd2b47527092c50790c420191f591f86a4bee22",
+    "gitBlob": "6fd0ca10d9db00286dcadd792949d2128e5d92da",
+    "bytes": 146212
+  },
+  "independentAuditScript": {
+    "sha256": "92745c9ea95002824d6a679346f81822876c2fba420fce3db9987d2b6c896881",
+    "bytes": 9949,
+    "originalReceiptSha256": "7d82fa446b124b994ccd7f623790f676103315dadefd08c8d7adb9f5b16514d8",
+    "originalReceiptBytes": 31251
+  },
+  "hostedStdoutComparison": {
+    "rawRuntime": 1059,
+    "hostedRuntime": 1059,
+    "exact": true,
+    "rawWrapper": 18,
+    "hostedWrapper": 18,
+    "wrapperExact": true,
+    "runtimeRowsSha256": "7f01f5be0b124ec9953135e075c2d51def683bff72e2f02a41392db098c0f445",
+    "wrapperRowsSha256": "744030ea7b8f63caacb20b334cc9ed05ff22fc896d792df7ed48966a929df492",
+    "hostedLogSha256": "9e52a7458e95aec83878d854062c7f3d087b8c2c3a7a630228bf475a17a2046c"
+  },
+  "bytes": 108184,
+  "sha256": "54cff88e12e0d4f1b4a702286290005b63b826b6d70bd52c27ef87d5297fbf07",
+  "members": 95,
+  "manifestEntries": 94,
+  "manifestSha256": "6b8db932b51bd6dc71a95f7f7f632212419c1e7779b0e2d490dd35e50d9ae459",
+  "crcVerified": true,
+  "helper": "723e0fb67c3507f14d8af20e12cf408cb2f3d6c4",
+  "helperTree": "893f4bf71ecce36bfd93ca63cbda7b3c1c084293",
+  "source": "f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9",
+  "sourceTree": "aebc9276aad0ab4cf0e75bda904a1238936015f0",
+  "promotionParent": "e64ab0592e6b49aa00ae48e16ab2e315c30fbbb8",
+  "promotionTree": "909c840b00c7a1ebca2322c3c8d339deb8bf8172",
+  "pins": [
+    {
+      "path": "crates/tria-render/src/frame.rs",
+      "sha256": "7bc334ca56f72149194bacfaad2a0929d15f093445857ae658fbcc3c6db546b0",
+      "blob": "5c1bacc725ddd1dd1844d6d1a81319f443020e95",
+      "bytes": 172026,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-render/src/raster.rs",
+      "sha256": "c8e460ff72cf4213dc69162327112c6eb7abb62fbfb163c184fa8d705ce6278e",
+      "blob": "7afd5ae5e212bbc336d004471dbc467c2d1753a1",
+      "bytes": 157482,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/src/scene.rs",
+      "sha256": "a7eeb81dd7b444e9230b53812ee804a29b3c054e2f823fe984dfe22664bd9e0f",
+      "blob": "1ddc0becaf90bc5db778140fc435bd3251e09f9b",
+      "bytes": 99645,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r34_raw_splat_orthographic_boundaries.rs",
+      "sha256": "a2332bc997cb37f50b206160935050d2788947c41ece3385408bed546a9800b7",
+      "blob": "79cd1d5ebfd8ca9a901a03edce4ee1c0a3921540",
+      "bytes": 8659,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs",
+      "sha256": "4aa8ceb2df7b93ef6729b06aeb922a64d515142bacf78d5c7fc04317e30364b1",
+      "blob": "854576db34f57c2c4d489894dc9926f2e31d3970",
+      "bytes": 14158,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs",
+      "sha256": "823776ba339aab0fbdad32074a9e8df1518a0a0065518235c907f3ff268949a3",
+      "blob": "9662696ab2a6135495d57af08996b4dda8c595ec",
+      "bytes": 13670,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/src/gpu.rs",
+      "sha256": "dfe87af49cebf621adc32819d6eac332384c3e9d9b7d9c28e647b568ddcd5d6e",
+      "blob": "709eedcbeec43a04063aa0079bb777d103dbe83c",
+      "bytes": 164839,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/src/pipeline.rs",
+      "sha256": "5bd319d9461b790084a2c9600489c2c9feebce6446a888ed179d61515acb8752",
+      "blob": "3033d468be1998905951351462addf30d60a389e",
+      "bytes": 64253,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-splats/src/lib.rs",
+      "sha256": "dee8149955842e7e1a738b88064833cb5d5d194ee6a85b434e5251187211d2b4",
+      "blob": "8bc042997ba3eb5c3bd7a830c487766906d7fa02",
+      "bytes": 25228,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl",
+      "sha256": "313a92512a3c38ff53235ffc644ef48aef5dfaa86a387f9eb499b52f69470de5",
+      "blob": "101366a64d9c93bb2cdbde28da8b7ab3bec23eca",
+      "bytes": 1611,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-render/tests/r35_particle_pixel_center_coverage.rs",
+      "sha256": "f31574812a9acd7a601132cce4c7d1ff5f3df587f31c2963450488db24c43d4f",
+      "blob": "9fadc90873b793ee41bc290718b8029fa0346558",
+      "bytes": 19121,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-render/src/software.rs",
+      "sha256": "e83f4d25d86c95edb4e23080487d34129860c68a385f3cfcee1b755d506e87e0",
+      "blob": "e3101af649c59c7a2b67c2eabe77b274957ba542",
+      "bytes": 15432,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-render/Cargo.toml",
+      "sha256": "fee674d47406c3d3fbc1e17d5ebaeb6ac95ac14d7c7e106a31d08378a5796417",
+      "blob": "307f894c0f2deabbc69387ef57717b21e70f2c21",
+      "bytes": 434,
+      "mode": "100644"
+    },
+    {
+      "path": "Cargo.lock",
+      "sha256": "b20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90",
+      "blob": "37d8ea46bd04722b3434788a4f4f0ecd7fb4065d",
+      "bytes": 17092,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/Cargo.toml",
+      "sha256": "c6f6e40845abd6a455d6b502c1560e0d3233538cf376eb5ab4911f85a114c348",
+      "blob": "be412807a24d3e250d0d7bca5e400c9822af7ec8",
+      "bytes": 1572,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/Cargo.lock",
+      "sha256": "29d4e15656a17500f46ab128143ee09322c689378b7df6da1e198136079eaf29",
+      "blob": "66625b6c2c38baaaad6b7d8ad09fb74d5a9210bc",
+      "bytes": 68352,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-render/src/surface.rs",
+      "sha256": "3af3d9078b73e5880bf380f480a5bc21a4f8fc5db40521db6e438ebba2cdc994",
+      "blob": "90282c18a5ab6c9535eb0ef5c6e145681bceb807",
+      "bytes": 16008,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl",
+      "sha256": "0521ad5c6206c6cacd410207bd62d5f29b431e10b868f1e6fc4f4071753ef289",
+      "blob": "ce5c6fc456e2658e795aee3e2b1d0df85715c507",
+      "bytes": 39966,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/src/shader_compose.rs",
+      "sha256": "4c5e50f50c4747c822e824fe8b8bd9089128a65cfdb9ff1315fe359182b1337b",
+      "blob": "3bea72aac73cd2b488c3d142bc7a884f8ebe6f5e",
+      "bytes": 13681,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs",
+      "sha256": "cb7dbe79a90b1438df98b5f42a5c31c6546895882433906e2243297d40390690",
+      "blob": "d3a2fd9bcb9a11f66fbf6a1d9a1984e5e4174b53",
+      "bytes": 20230,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r36_mirrored_tangent_zero_hand.rs",
+      "sha256": "cce282a8ea44dce8312b7882bab81e4ea2c32c507da6b0a72579ceb75fecfb88",
+      "blob": "e5c44f9bb73547c8177b332cbd252d462c2b173c",
+      "bytes": 7137,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/src/gpu_types_v5.rs",
+      "sha256": "1a765ad961aad7ae81bfabc56857942d479752981b67bb23cb36e26cec6ea3c6",
+      "blob": "b8decfca95ce05a7c5d0c8adcbf42038898ee71e",
+      "bytes": 10055,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs",
+      "sha256": "c46e03b58eea4155d98fe75e9411ba178518ed26d57daf9c09eaf46f7bf4f985",
+      "blob": "cc7137cbf9e10499f2d7d6065d5aa5f62bd0523a",
+      "bytes": 22062,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-math/src/mat4.rs",
+      "sha256": "e517ff52b4aa664b7c8f0e74dbd45b4b0fe5298cf7716b3edcbb2feb5a805296",
+      "blob": "e2037cb87a10d2315274b68c1aab62f5b3aa0f9c",
+      "bytes": 17034,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-geometry/src/primitives.rs",
+      "sha256": "6fbc538cc140978ef19915da3b6d32117a14b8a10982875f5681eeff7d52fde3",
+      "blob": "2a736d92a0c8c6dac693c4c2fc1556b87965b437",
+      "bytes": 20985,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-render/src/lighting.rs",
+      "sha256": "be336c99de0a70543e56874aa7054458bdaa70f894f81b5a63424d048e6b2efd",
+      "blob": "0a115e38673ca2ac7bfdf3f03ad08743ea9f20e5",
+      "bytes": 19248,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r38_static_small_tangent.rs",
+      "sha256": "7ab22a5e6b115f1dd6334c38f079b7ce580bd645f036655f2750953cc1cd3db7",
+      "blob": "9a19abc89207c8f30ce8681b2cc22b220dcf4580",
+      "bytes": 22479,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r38_static_small_tangent_compat.rs",
+      "sha256": "56a66cacfbd2dacff2d7b765ff41fcbdc3b067064bf76b4e0461772a40d6761c",
+      "blob": "c509f6bc4e470083df2b72e8df43af3008977182",
+      "bytes": 9165,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/wave0_webgl2_spike.rs",
+      "sha256": "0bca4f4e8028ce386b91a0ba9d65ebc55c3663714066aa06849093944719957f",
+      "blob": "7982557f73b890936f6508226b848f44b8fae335",
+      "bytes": 19198,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/materials.rs",
+      "sha256": "263d1e7892e4f222e22c9910d714d068ff7ac73a0e83bd6b5e579144a512df15",
+      "blob": "a7538aef79edca0b9d0b532c1f8ec70c66b3a63e",
+      "bytes": 16066,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/shaders/local_lights_v5.wgsl",
+      "sha256": "9ab527b89243c52faff100530447bee837cd4b9532274b1fe011a5daf742c784",
+      "blob": "3a7c52d90099e1243a7d674252f41e09d421d529",
+      "bytes": 9735,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/shaders/particles_v4.wgsl",
+      "sha256": "446fce43549e9cb433dfa94ed560cd9ae4a7a62059c40494fd7b0885dfb7a2e4",
+      "blob": "91f9a3464614b35df5b5cf8e256a1d55aba21e78",
+      "bytes": 1755,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r39_particle_low_opacity.rs",
+      "sha256": "4d750b89223c2bbaa364f44f9d138daf7ecc9054a6fe4f2b1f2767664b6bb945",
+      "blob": "86d186d08d9e9be6983345a2408ad59e1eb0d70a",
+      "bytes": 16779,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r40_orthographic_transparency_order.rs",
+      "sha256": "88058a65f1fc68d43e911eac813cfca8fe7802f2e7f4c9ec32b48b8882b7cd95",
+      "blob": "74ac97acee3c56f217d7153242a3ddeb97b33ac3",
+      "bytes": 25692,
+      "mode": "100644"
+    },
+    {
+      "path": "scripts/verify-r40-orthographic-transparency.py",
+      "sha256": "bb8fa658675b318d6724e72a5f2e9a79d7666d67369ed8c416d706bc21247b1e",
+      "blob": "0cb5c641f9fd2e44397fcef0d1c748979b6f86fd",
+      "bytes": 11507,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/tests/r40_dual_uv_sampling.rs",
+      "sha256": "163ee77df7d418e60789ccfa28a94e2c8b01094192ff2b48695cc713845b2d62",
+      "blob": "6cad722a1a5c32a78c8416b2cf3109f12ff8ef59",
+      "bytes": 9818,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-geometry/src/mesh.rs",
+      "sha256": "4fa36ad8c31266bd9680cd9fd172f42164fc73dc3289880e99b0780601fec91f",
+      "blob": "158095f7e1fac630519362bf8acdc738731d63d8",
+      "bytes": 27982,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/src/cache.rs",
+      "sha256": "6965bc7990f6d8ca6f9d03edb3b038925799ad514bf641bd51a41e8e3e15df83",
+      "blob": "59f908ff7cd6ae96cba21812797a2118e92e8e79",
+      "bytes": 85864,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/src/presenter.rs",
+      "sha256": "830ccd286ccf8eca1abf00570bc31d97c2979feb6d6d7eab1027416de8f3d61e",
+      "blob": "20bab2a6311e34593b52c4c97ffca81675676abf",
+      "bytes": 16270,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/src/gpu_types_v6.rs",
+      "sha256": "b03058692003917bcbafd17ebb4bfda304cabd3925882367466f8d750c1f8223",
+      "blob": "da8cb2604a41fe0293362b7c22b89db62581649c",
+      "bytes": 2959,
+      "mode": "100644"
+    },
+    {
+      "path": "crates/tria-wgpu/shaders/advanced_v6.wgsl",
+      "sha256": "909042ecc39afebdea79002ebe076439fc5ac3e84dc054e8823fda5e92200768",
+      "blob": "bab40f55151510163445790b197517b58491b160",
+      "bytes": 16224,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/evidence/r40-native-render-assets-corrected-v2/cpu/classification.json",
+      "sha256": "65d11dd9799f94b6d0b3ac761b3a6249231b89104db6aadd399f7c4f302065fa",
+      "blob": "c83bef70221eb93a42f3f741830aef80db61458a",
+      "bytes": 9577,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/evidence/r40-native-render-assets-corrected-v2/cpu/full-render-regression.json",
+      "sha256": "f914e083649d0e14fc8d1e14cb97a31999bd2c02a88526128305edc41525afc5",
+      "blob": "825582079c938491f5d24e0e882c2e12d566acf7",
+      "bytes": 289,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/evidence/r40-native-render-assets-corrected-v2/cpu/all-lib.log.raw.json",
+      "sha256": "642156780efdbf9a70c11dcfec6bfc1458e3dcf907c80dd936ef84adb5ee3f01",
+      "blob": "a615aadb60daf674ab4db8b4ca71364276ee3c0b",
+      "bytes": 9769,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/evidence/r40-native-render-assets-corrected-v2/gpu/classification.json",
+      "sha256": "cdf539d56f4bfd6b0defd40101c0743c8e694782d6eda0a96aa5c52f765d96f9",
+      "blob": "98b780119e10599b663805d2273ce507d35fdf58",
+      "bytes": 23415,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/evidence/r40-native-render-assets-corrected-v2/gpu/full-render-regression.json",
+      "sha256": "c74e822b7c4cfb1b7f30c272c90f21a0caf8b0f9dea66230acc0fa7ff245adde",
+      "blob": "942e277d599a861295ab818d5d5a355949585c71",
+      "bytes": 631,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/evidence/r40-native-render-assets-corrected-v2/gpu/all-lib.log.raw.json",
+      "sha256": "c662a3b18e27497fb2dc78c7d749e76bd2fbea6408a9bd4e6fb672359e75084a",
+      "blob": "aecc9b6eebbbc4cb1f660dbc98b2bb90fe389563",
+      "bytes": 6764,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/evidence/r40-native-render-assets-corrected-v2/gpu/dual-uv-gpu.log.raw.json",
+      "sha256": "66bdc60d7460436a14c1aa716f952d4f8547ad67e31736e6e393f5bb7d0986a5",
+      "blob": "b5a83e0483fc11dae294b49f2c431090af1252ce",
+      "bytes": 3694,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/evidence/r40-native-render-assets-corrected-v2/gpu/temporal-native.log.raw.json",
+      "sha256": "1cb3ff493c7131742214bb6e8987fd4bcbc6fd067246f10b3090027d96c5cd1b",
+      "blob": "8fd8012b83cf214379bd2acb4c224ab4268f0cfd",
+      "bytes": 573,
+      "mode": "100644"
+    },
+    {
+      "path": "docs/evidence/r40-native-render-assets-corrected-v2/gpu/shader-es300.log.raw.json",
+      "sha256": "b3e4299ea9c324cad42ab3c3b2ab4a2a0ce8b7d5016c409e59cca5fe31da291d",
+      "blob": "f61d4e660237a4b76927720fa500b6d57c42241a",
+      "bytes": 5891,
+      "mode": "100644"
+    }
+  ],
+  "commands": [
+    "zoom-cpu",
+    "zoom-gpu",
+    "boundary-math",
+    "boundary-cpu",
+    "boundary-gpu",
+    "old-cpu-lib",
+    "old-gpu-lib",
+    "old-cross-cpu",
+    "old-cross-gpu",
+    "particle",
+    "tangent-cpu",
+    "tangent-gpu",
+    "zero-cpu",
+    "zero-gpu",
+    "view-cpu",
+    "view-gpu",
+    "primary-cpu",
+    "primary-gpu",
+    "compat-cpu",
+    "compat-gpu",
+    "stylized",
+    "shader-es300",
+    "low-opacity-cpu",
+    "low-opacity-gpu",
+    "ortho-cpu",
+    "ortho-gpu",
+    "dual-uv-gpu",
+    "temporal-native"
+  ],
+  "allExitsZero": true,
+  "ownerReplays": {
+    "particle": {
+      "receiptSha256": "17d21fec7bfde7c23ef9a9ec54ffd561023b955abb6422ccd9f98141d50150b4",
+      "guardSha256": "522b772d5cf2f00c331c328bdf8ac4c04b2c66e18d53813d0cf24a66597457bd",
+      "status": "confirmed_no_gap",
+      "exact": true
+    },
+    "tangent-cpu": {
+      "receiptSha256": "378d2c405d8602f21052477ca20e741b3387b8cc194822cdb51d6aab64d65455",
+      "guardSha256": "c7adb8c9c3a7760766cdd88ae2ab7dac1e71d51b5adce9d499d8936f6834a78f",
+      "status": "confirmed_no_gap",
+      "exact": true
+    },
+    "tangent-gpu": {
+      "receiptSha256": "e01ff11c8f73a7beb3796cac4f697b872f9f601a6849d62528c0acd8b18552c7",
+      "guardSha256": "c7adb8c9c3a7760766cdd88ae2ab7dac1e71d51b5adce9d499d8936f6834a78f",
+      "status": "confirmed_no_gap",
+      "exact": true
+    },
+    "view-cpu": {
+      "receiptSha256": "6134cf2352a7a01ec846e9e4a275381ec912fdba026899b14b0f506ada18ba55",
+      "guardSha256": "8dc5736ed74f056580e2b15b84e7220f47738ef31eaeca85b0fe8b6478da72f6",
+      "status": "confirmed_no_gap",
+      "exact": true
+    },
+    "view-gpu": {
+      "receiptSha256": "ab6d9b80aa0ed83d9327402b3497a7d52a270ba9ffa915f3e869d374efa1766b",
+      "guardSha256": "8dc5736ed74f056580e2b15b84e7220f47738ef31eaeca85b0fe8b6478da72f6",
+      "status": "confirmed_no_gap",
+      "exact": true
+    },
+    "primary-cpu": {
+      "receiptSha256": "2eaa817f2398484f81122ea9f77e450b2ecabc1273043fe67efd7c1df66bcf00",
+      "guardSha256": "9d1a0e24b2bd0d1ec87934ed2c97e85c5ec0192f8d2c4047c4fff160775d7d30",
+      "status": "confirmed_no_gap",
+      "exact": true
+    },
+    "primary-gpu": {
+      "receiptSha256": "9ce644d8a06b04726a9d8b31c41b6dff91fe04a017dff9d8990d89085d20bb68",
+      "guardSha256": "9d1a0e24b2bd0d1ec87934ed2c97e85c5ec0192f8d2c4047c4fff160775d7d30",
+      "status": "confirmed_no_gap",
+      "exact": true
+    },
+    "low-opacity-cpu": {
+      "receiptSha256": "976594885eb8bfa54886cfabd87a22ee0efdf7d141dfc542dfbbfb6628a9aa94",
+      "guardSha256": "ad26e864d3f3882bae802919a9d945f8d782ecdf03d45f120ae54c8c9dff16bb",
+      "status": "confirmed_no_gap",
+      "exact": true
+    },
+    "low-opacity-gpu": {
+      "receiptSha256": "eec81817114ae277618ec831fb39bebceff5dff50429dc154d8df58e31ebe3d4",
+      "guardSha256": "ad26e864d3f3882bae802919a9d945f8d782ecdf03d45f120ae54c8c9dff16bb",
+      "status": "confirmed_no_gap",
+      "exact": true
+    },
+    "ortho-cpu": {
+      "receiptSha256": "65d11dd9799f94b6d0b3ac761b3a6249231b89104db6aadd399f7c4f302065fa",
+      "guardSha256": "bb8fa658675b318d6724e72a5f2e9a79d7666d67369ed8c416d706bc21247b1e",
+      "status": "confirmed_no_gap",
+      "exact": true
+    },
+    "ortho-gpu": {
+      "receiptSha256": "cdf539d56f4bfd6b0defd40101c0743c8e694782d6eda0a96aa5c52f765d96f9",
+      "guardSha256": "bb8fa658675b318d6724e72a5f2e9a79d7666d67369ed8c416d706bc21247b1e",
+      "status": "confirmed_no_gap",
+      "exact": true
+    }
+  },
+  "wrapperSha256": "6289a0c8672b33ebcca9fc395ddeba06a956c81f22183344dfb5287f884a6499",
+  "wholeWrapperExact": true,
+  "wrapperReceiptSha256": "b4c8319534e856e9f85eacdd107db0c2e8494ef21eea4ceb4e4b733a2732d2a3",
+  "zoomReceiptSha256": "1a6125859613a267b871a4a7e9516d2008b0c19d2d77af0f4aec335293e0ee25",
+  "wrapperMarkers": [
+    "R40_FINAL_PRIOR_ORTHO_SPLAT_EXACT cpu_witnesses=3 cpu_controls=9 gpu_witnesses=9 gpu_controls=27 references=4",
+    "R40_FINAL_PRIOR_ORTHO_BOUNDARIES_EXACT math=1 cpu=2 gpu=6",
+    "R40_FINAL_PRIOR_PROJECTED_CONTROLS_EXACT cpu_lib=99 gpu_lib=46 ignored=16 cross_cpu=2 cross_gpu=6",
+    "R40_FINAL_PARTICLE_EXACT witnesses=26 textured_controls=14 procedural=2 zero_size=2 exterior_pixel_diff_sum=0",
+    "R40_FINAL_RENDER_LIB_EXACT cpu_tests=99 cpu_named=11 gpu_tests=46 gpu_named=6 gpu_temporal_ignored_named=1",
+    "R40_FINAL_TANGENT_EXACT cpu_witnesses=8 cpu_controls=18 gpu_witnesses=24 gpu_controls=54 adapters=3",
+    "R40_FINAL_ZERO_HAND_EXACT cpu_controls=6 gpu_controls=18 adapters=3",
+    "R40_FINAL_VIEW_RAY_EXACT cpu_witnesses=15 cpu_controls=43 cpu_refs=3 gpu_witnesses=45 gpu_controls=129 gpu_refs=9 adapters=3",
+    "R40_FINAL_STATIC_TANGENT_EXACT cpu_witnesses=15 cpu_controls=36 gpu_witnesses=45 gpu_controls=108 adapters=3",
+    "R40_FINAL_STATIC_COMPAT_EXACT cpu_controls=9 gpu_controls=27 adapters=3",
+    "R40_FINAL_SHADER_EXACT wgsl=6 es300_entries=19 tests=7 private_locations=9 private_components=25",
+    "R40_FINAL_PERSPECTIVE_MATERIAL_CONTROLS_EXACT modes=2 cases=10",
+    "R40_FINAL_PARTICLE_OPACITY_EXACT cpu_witnesses=5 cpu_controls=34 gpu_witnesses=15 gpu_controls=102 adapters=3",
+    "R40_FINAL_ORTHOGRAPHIC_TRANSPARENCY_EXACT cpu_witnesses=6 cpu_controls=16 gpu_witnesses=12 gpu_controls=42 adapters=3",
+    "R40_FINAL_DUAL_UV_EXACT constant=18 clipped=6 adapters=3",
+    "R40_FINAL_TEMPORAL_OWNER_EXACT passed=1 filtered=61",
+    "R40_FINAL_V2_COMPARISON {\"cpu\":{\"adapterRowsExact\":true,\"classificationActualSha256\":\"65d11dd9799f94b6d0b3ac761b3a6249231b89104db6aadd399f7c4f302065fa\",\"classificationReceiptExact\":true,\"classificationV2Sha256\":\"65d11dd9799f94b6d0b3ac761b3a6249231b89104db6aadd399f7c4f302065fa\",\"controlRowsExact\":true,\"libraryNamesExact\":true,\"names\":99,\"scopedV2RawBlendReceipt\":[{\"adapterRowsExact\":true,\"label\":\"r32-cpu\",\"rows\":14,\"semanticRowsExact\":true}],\"semanticRowsExact\":true,\"witnessRowsExact\":true},\"dualUv\":{\"allConstantAndClippedDiffZero\":true,\"markers\":28,\"rowsExact\":true},\"gpu\":{\"adapterRowsExact\":true,\"classificationActualSha256\":\"cdf539d56f4bfd6b0defd40101c0743c8e694782d6eda0a96aa5c52f765d96f9\",\"classificationReceiptExact\":true,\"classificationV2Sha256\":\"cdf539d56f4bfd6b0defd40101c0743c8e694782d6eda0a96aa5c52f765d96f9\",\"controlRowsExact\":true,\"libraryNamesExact\":true,\"names\":62,\"scopedV2RawBlendReceipt\":[{\"adapterRowsExact\":true,\"label\":\"r32-gpu\",\"rows\":45,\"semanticRowsExact\":true},{\"adapterRowsExact\":true,\"label\":\"r32-cache\",\"rows\":6,\"semanticRowsExact\":true}],\"semanticRowsExact\":true,\"witnessRowsExact\":true},\"shader\":{\"components\":25,\"locations\":9,\"markers\":26,\"rowsExact\":true},\"temporal\":{\"filtered\":61,\"markers\":1,\"name\":\"gpu::post_residency_tests::temporal_owner_mask_preserves_history_on_portable_rejection\",\"rowsExact\":true}}",
+    "R40_FINAL_NAMED_GATES_GREEN"
+  ],
+  "v2Comparison": {
+    "cpu": {
+      "classificationReceiptExact": true,
+      "classificationActualSha256": "65d11dd9799f94b6d0b3ac761b3a6249231b89104db6aadd399f7c4f302065fa",
+      "classificationV2Sha256": "65d11dd9799f94b6d0b3ac761b3a6249231b89104db6aadd399f7c4f302065fa",
+      "semanticRowsExact": true,
+      "witnessRowsExact": true,
+      "controlRowsExact": true,
+      "adapterRowsExact": true,
+      "libraryNamesExact": true,
+      "names": 99,
+      "scopedV2RawBlendReceipt": [
+        {
+          "label": "r32-cpu",
+          "rows": 14,
+          "semanticRowsExact": true,
+          "adapterRowsExact": true
+        }
+      ]
+    },
+    "gpu": {
+      "classificationReceiptExact": true,
+      "classificationActualSha256": "cdf539d56f4bfd6b0defd40101c0743c8e694782d6eda0a96aa5c52f765d96f9",
+      "classificationV2Sha256": "cdf539d56f4bfd6b0defd40101c0743c8e694782d6eda0a96aa5c52f765d96f9",
+      "semanticRowsExact": true,
+      "witnessRowsExact": true,
+      "controlRowsExact": true,
+      "adapterRowsExact": true,
+      "libraryNamesExact": true,
+      "names": 62,
+      "scopedV2RawBlendReceipt": [
+        {
+          "label": "r32-gpu",
+          "rows": 45,
+          "semanticRowsExact": true,
+          "adapterRowsExact": true
+        },
+        {
+          "label": "r32-cache",
+          "rows": 6,
+          "semanticRowsExact": true,
+          "adapterRowsExact": true
+        }
+      ]
+    },
+    "dualUv": {
+      "markers": 28,
+      "rowsExact": true,
+      "allConstantAndClippedDiffZero": true
+    },
+    "temporal": {
+      "markers": 1,
+      "rowsExact": true,
+      "name": "gpu::post_residency_tests::temporal_owner_mask_preserves_history_on_portable_rejection",
+      "filtered": 61
+    },
+    "shader": {
+      "markers": 26,
+      "rowsExact": true,
+      "locations": 9,
+      "components": 25
+    }
+  },
+  "priorR39Rows": {
+    "zoom-cpu": {
+      "rows": 14,
+      "exact": 14,
+      "differences": []
+    },
+    "zoom-gpu": {
+      "rows": 43,
+      "exact": 43,
+      "differences": []
+    },
+    "boundary-math": {
+      "rows": 1,
+      "exact": 1,
+      "differences": []
+    },
+    "boundary-cpu": {
+      "rows": 2,
+      "exact": 2,
+      "differences": []
+    },
+    "boundary-gpu": {
+      "rows": 9,
+      "exact": 9,
+      "differences": []
+    },
+    "old-cpu-lib": {
+      "rows": 0,
+      "exact": 0,
+      "differences": []
+    },
+    "old-gpu-lib": {
+      "rows": 0,
+      "exact": 0,
+      "differences": []
+    },
+    "old-cross-cpu": {
+      "rows": 2,
+      "exact": 2,
+      "differences": []
+    },
+    "old-cross-gpu": {
+      "rows": 9,
+      "exact": 9,
+      "differences": []
+    },
+    "particle": {
+      "rows": 45,
+      "exact": 45,
+      "differences": []
+    },
+    "tangent-cpu": {
+      "rows": 27,
+      "exact": 27,
+      "differences": []
+    },
+    "tangent-gpu": {
+      "rows": 82,
+      "exact": 82,
+      "differences": []
+    },
+    "zero-cpu": {
+      "rows": 7,
+      "exact": 7,
+      "differences": []
+    },
+    "zero-gpu": {
+      "rows": 22,
+      "exact": 22,
+      "differences": []
+    },
+    "view-cpu": {
+      "rows": 62,
+      "exact": 62,
+      "differences": []
+    },
+    "view-gpu": {
+      "rows": 187,
+      "exact": 187,
+      "differences": []
+    },
+    "primary-cpu": {
+      "rows": 52,
+      "exact": 52,
+      "differences": []
+    },
+    "primary-gpu": {
+      "rows": 157,
+      "exact": 157,
+      "differences": []
+    },
+    "compat-cpu": {
+      "rows": 10,
+      "exact": 10,
+      "differences": []
+    },
+    "compat-gpu": {
+      "rows": 31,
+      "exact": 31,
+      "differences": []
+    },
+    "stylized": {
+      "rows": 0,
+      "exact": 0,
+      "differences": []
+    },
+    "shader-es300": {
+      "rows": 1,
+      "exact": 0,
+      "differences": [
+        {
+          "index": 0,
+          "before": "R38_TANGENT_INTERFACE locations=9 components=23 perspective_center=true es300=4",
+          "after": "R38_TANGENT_INTERFACE locations=9 components=25 perspective_center=true es300=4"
+        }
+      ]
+    },
+    "low-opacity-cpu": {
+      "rows": 40,
+      "exact": 40,
+      "differences": []
+    },
+    "low-opacity-gpu": {
+      "rows": 121,
+      "exact": 121,
+      "differences": []
+    }
+  },
+  "v2RawComparison": {
+    "ortho-cpu": {
+      "rows": 23,
+      "exact": 23,
+      "differences": []
+    },
+    "ortho-gpu": {
+      "rows": 58,
+      "exact": 58,
+      "differences": []
+    },
+    "dual-uv-gpu": {
+      "rows": 28,
+      "exact": 28,
+      "differences": []
+    },
+    "temporal-native": {
+      "rows": 1,
+      "exact": 1,
+      "differences": []
+    },
+    "shader-es300": {
+      "rows": 26,
+      "exact": 26,
+      "differences": []
+    }
+  },
+  "priorR39ExactRows": 923,
+  "v2ExactRows": 136,
+  "environment": "VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json\nVK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json\nXDG_RUNTIME_DIR=/home/runner/work/_temp/tria-r37-final-xdg\nLinux runnervmdxvd2 7.0.0-1020-azure #21~24.04.2-Ubuntu SMP PREEMPT Tue Nov 10 01:36:36 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux\nlibgl1-mesa-dri:amd64\t25.2.8-0ubuntu0.24.04.5\nmesa-vulkan-drivers:amd64\t25.2.8-0ubuntu0.24.04.5\n70d49f7fd41a7593a4e283543ed4855c139c700e5c1b31792f56e9576ede2398  /usr/share/vulkan/icd.d/lvp_icd.json\n",
+  "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\n",
+  "rawLogSha256": {
+    "zoom-cpu": "08ff9fb8a735876700f2dc91a5888efb099e0159b0dcf7ac89172e51369aaf78",
+    "zoom-gpu": "3b1048a9263915ca43957e1c4dee397e94a391415832dd7601e10de350cabdcf",
+    "boundary-math": "877ca05f35ef418b75214bb90850e8455716488dc2a9e5ad404b396715985825",
+    "boundary-cpu": "07d94d39ca72dcba52bd5640ddf37f0b5540202a8002028bdb5d9566d8cdd14a",
+    "boundary-gpu": "b73866962a2be78c35c447bfbb6d8a76734f1d963c6dfa5c3eb9bcf79e651da5",
+    "old-cpu-lib": "00422e5003b08360cf7500182675abedcf15e292f2b0db3143b387d05e3f25b2",
+    "old-gpu-lib": "4946c11b0b476101a75bfb378f7cbf0ea4fe9374b2ac494ba333e04402c55098",
+    "old-cross-cpu": "225eb6e1e5f5df1588c24df73c78fe091a2d189b7a05e1761004be9034119cee",
+    "old-cross-gpu": "cb17318a22542978fcc9cea3487d367254babfe17231de55a6738b341fac060d",
+    "particle": "c74df02ce1a25dec87477895954038907e4b4a999a7797d489ef9ec5090af9cc",
+    "tangent-cpu": "f1e2ef6f4660cd9216eefe86f051c92817be3a527e7abc37b7ba6e3c2c9ff6bc",
+    "tangent-gpu": "2649481c253734e4c4b7490bdd93b14adbfc0e323be7f667d4195a05d56db47f",
+    "zero-cpu": "34d3b4e9fd321c209f540db94fed33992944b5766b897c926aaa58e3340e954b",
+    "zero-gpu": "88009e408a43bede6b128f2ecf5ed10744c5816b447a8096403e10643b9f3653",
+    "view-cpu": "db0ad5ac316c400bf8c302ddba42afd893aed8b20fca1d3fa255d4ff508e6730",
+    "view-gpu": "023ace51ed64f433df041b2551831e02864a359e0cf18199b764244037233657",
+    "primary-cpu": "2404e423b33aabee5b726ae1aa74a7d0b6b7a1ac2d2b763552a0beb9c2d6012d",
+    "primary-gpu": "733b8ff2dfbc9e42cf40ea353e77b7cbe862c6affc54401719d21ee4aa6d9f12",
+    "compat-cpu": "eed45543cc1eef923f08db50df91075e074c132dd4c81c6494d9a81cc0b3039e",
+    "compat-gpu": "10756d299342cd5140b42a2e33ec4f6bcfb9634bae62c865e8619cb38690aeb8",
+    "stylized": "9904b4684132b6c09b00de3cd3319d0c826a0b9c707633a671af153e82ae0c17",
+    "shader-es300": "6841863f2adb0ac4c923569f9e4c1f9241150a534a77efb07bd4272329b48b71",
+    "low-opacity-cpu": "c2825c063e93349fee7c22007c11a31b565c07157b3c8c0fe46f3fccd3d681fe",
+    "low-opacity-gpu": "0dd19cba29b5458d65bac61aa37764a3eb352de405614e7dc57947b3b8fe560d",
+    "ortho-cpu": "62b18141e9252b3334de376072c4985df4ab7b91efebee3bcaa915428a141094",
+    "ortho-gpu": "0daa5e3ff9320ed537e61501dc43f34fb9c3f410348cb0eadc8ac48821ed360c",
+    "dual-uv-gpu": "1c9c511af9da74df0e226dd3d877b15d32ca02ec5563db93d1408158b94f8afd",
+    "temporal-native": "4cc7535bc0a2fa22038089db7000e1d6166fe0fe6838c82b24e3a26416a1882c"
+  },
+  "archiveMembers": [
+    "SHA256SUMS",
+    "boundary-cpu.exit",
+    "boundary-cpu.log",
+    "boundary-gpu.exit",
+    "boundary-gpu.log",
+    "boundary-math.exit",
+    "boundary-math.log",
+    "compat-cpu.exit",
+    "compat-cpu.log",
+    "compat-gpu.exit",
+    "compat-gpu.log",
+    "correction-receipt.json",
+    "dual-uv-gpu.exit",
+    "dual-uv-gpu.log",
+    "environment.txt",
+    "guard.log",
+    "helper-paths.txt",
+    "low-opacity-cpu-classification.json",
+    "low-opacity-cpu-guard.log",
+    "low-opacity-cpu.exit",
+    "low-opacity-cpu.log",
+    "low-opacity-gpu-classification.json",
+    "low-opacity-gpu-guard.log",
+    "low-opacity-gpu.exit",
+    "low-opacity-gpu.log",
+    "old-cpu-lib.exit",
+    "old-cpu-lib.log",
+    "old-cross-cpu.exit",
+    "old-cross-cpu.log",
+    "old-cross-gpu.exit",
+    "old-cross-gpu.log",
+    "old-gpu-lib.exit",
+    "old-gpu-lib.log",
+    "ortho-cpu-classification.json",
+    "ortho-cpu-guard.log",
+    "ortho-cpu.exit",
+    "ortho-cpu.log",
+    "ortho-gpu-classification.json",
+    "ortho-gpu-guard.log",
+    "ortho-gpu.exit",
+    "ortho-gpu.log",
+    "particle-classification.json",
+    "particle-guard.log",
+    "particle-guard.py",
+    "particle.exit",
+    "particle.log",
+    "primary-cpu-classification.json",
+    "primary-cpu-guard.log",
+    "primary-cpu.exit",
+    "primary-cpu.log",
+    "primary-gpu-classification.json",
+    "primary-gpu-guard.log",
+    "primary-gpu.exit",
+    "primary-gpu.log",
+    "r37-guard.py",
+    "r38-guard.py",
+    "r39-particle-guard.py",
+    "r40-orthographic-guard.py",
+    "rc.txt",
+    "renderer-guard.py",
+    "shader-es300.exit",
+    "shader-es300.log",
+    "source-fixtures.git-tree.txt",
+    "source-fixtures.sha256",
+    "source.txt",
+    "stylized.exit",
+    "stylized.log",
+    "tangent-cpu-classification.json",
+    "tangent-cpu-guard.log",
+    "tangent-cpu.exit",
+    "tangent-cpu.log",
+    "tangent-gpu-classification.json",
+    "tangent-gpu-guard.log",
+    "tangent-gpu.exit",
+    "tangent-gpu.log",
+    "temporal-native.exit",
+    "temporal-native.log",
+    "toolchain.txt",
+    "view-cpu-classification.json",
+    "view-cpu-guard.log",
+    "view-cpu.exit",
+    "view-cpu.log",
+    "view-gpu-classification.json",
+    "view-gpu-guard.log",
+    "view-gpu.exit",
+    "view-gpu.log",
+    "zero-cpu.exit",
+    "zero-cpu.log",
+    "zero-gpu.exit",
+    "zero-gpu.log",
+    "zoom-classification.json",
+    "zoom-cpu.exit",
+    "zoom-cpu.log",
+    "zoom-gpu.exit",
+    "zoom-gpu.log"
+  ]
+}

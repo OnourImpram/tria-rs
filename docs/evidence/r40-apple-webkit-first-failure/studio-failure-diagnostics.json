@@ -1,0 +1,895 @@
+{
+  "schema": 1,
+  "phase": "before-browser-cleanup",
+  "requestedScene": 7,
+  "expectedName": "Live Shader Graph",
+  "artifactSha256": "30d5126ac50bf386289f822a9cc521fc1bac65d043731ef8170050e9f92fd95b",
+  "failure": "Backend changed while capturing scene 7: CPU · Rust/WASM",
+  "deviceCount": 1,
+  "contextCount": 1,
+  "eventCount": 23,
+  "dropped": 0,
+  "hooks": {
+    "deviceDestroy": "installed",
+    "canvasConfigure": "installed",
+    "canvasUnconfigure": "installed",
+    "studioFree": "installed",
+    "gpuCanvasFree": "installed"
+  },
+  "firstCalls": {
+    "canvas-configure-call": {
+      "index": 2,
+      "ms": 7840,
+      "kind": "canvas-configure-call",
+      "context": 1,
+      "previousDevice": null,
+      "stack": "callStack@web-inspector://bootstrap.js:103:32 @web-inspector://bootstrap.js:132:65 value@web-inspector://bootstrap.js:116:23 @http://127.0.0.1:49211/Tria-Studio.html:4547:38 handleError@http://127.0.0.1:49211/Tria-Studio.html:3189:27 @http://127.0.0.1:49211/Tria-Studio.html:4546:87 @wasm-function[11200] @wasm-function[2696] @wasm-function[5000] @wasm-function[760] @wasm-function[646] @wasm-function[2387] @wasm-function[2123] @wasm-function[2853] @wasm-function[15403] __wasm_bindgen_func_elem_3223@http://127.0.0.1:49211/Tria-Studio.html:3361:43 real@http://127.0.0.1:49211/Tria-Studio.html:3257:25",
+      "state": {
+        "scene": "SCENE 01 / 10",
+        "name": "glTF PBR Gallery",
+        "backend": "Loading Rust/WASM…",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": false,
+          "width": 800,
+          "height": 600
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    "studio-free-call": {
+      "index": 6,
+      "ms": 10901,
+      "kind": "studio-free-call",
+      "stack": "callStack@web-inspector://bootstrap.js:103:32 @web-inspector://bootstrap.js:150:55 value@web-inspector://bootstrap.js:116:23 selectScene@http://127.0.0.1:49211/Tria-Studio.html:7028:16",
+      "state": {
+        "scene": "SCENE 01 / 10",
+        "name": "glTF PBR Gallery",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "0",
+          "serial": 3,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    "gpu-canvas-free-call": {
+      "index": 21,
+      "ms": 18585,
+      "kind": "gpu-canvas-free-call",
+      "stack": "callStack@web-inspector://bootstrap.js:103:32 @web-inspector://bootstrap.js:153:59 value@web-inspector://bootstrap.js:116:23 renderFrame@http://127.0.0.1:49211/Tria-Studio.html:7186:32 tick@http://127.0.0.1:49211/Tria-Studio.html:7234:18",
+      "state": {
+        "scene": "SCENE 08 / 10",
+        "name": "Live Shader Graph",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "6",
+        "shaderStage": "VERT + FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "7",
+          "serial": 23,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    }
+  },
+  "callCounts": {
+    "canvas-configure-call": 2,
+    "studio-free-call": 7,
+    "gpu-canvas-free-call": 1
+  },
+  "firstError": null,
+  "firstLoss": {
+    "index": 20,
+    "ms": 18504,
+    "kind": "device-lost",
+    "device": 1,
+    "reason": "destroyed",
+    "message": "",
+    "state": {
+      "scene": "SCENE 08 / 10",
+      "name": "Live Shader Graph",
+      "backend": "WebGPU · 4× MSAA",
+      "engine": "auto",
+      "preset": "0",
+      "shaderStage": "FRAG",
+      "notice": "",
+      "noticeHidden": true,
+      "documentHidden": false,
+      "gpu": {
+        "scene": "7",
+        "serial": 23,
+        "hidden": false,
+        "width": 993,
+        "height": 784
+      },
+      "cpu": {
+        "scene": null,
+        "serial": 0,
+        "hidden": true,
+        "width": 300,
+        "height": 150
+      }
+    }
+  },
+  "events": [
+    {
+      "index": 1,
+      "ms": 835,
+      "kind": "notice",
+      "state": {
+        "scene": "SCENE 01 / 10",
+        "name": "glTF PBR Gallery",
+        "backend": "Loading Rust/WASM…",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": false,
+          "width": 800,
+          "height": 600
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 2,
+      "ms": 7840,
+      "kind": "canvas-configure-call",
+      "context": 1,
+      "previousDevice": null,
+      "stack": "callStack@web-inspector://bootstrap.js:103:32 @web-inspector://bootstrap.js:132:65 value@web-inspector://bootstrap.js:116:23 @http://127.0.0.1:49211/Tria-Studio.html:4547:38 handleError@http://127.0.0.1:49211/Tria-Studio.html:3189:27 @http://127.0.0.1:49211/Tria-Studio.html:4546:87 @wasm-function[11200] @wasm-function[2696] @wasm-function[5000] @wasm-function[760] @wasm-function[646] @wasm-function[2387] @wasm-function[2123] @wasm-function[2853] @wasm-function[15403] __wasm_bindgen_func_elem_3223@http://127.0.0.1:49211/Tria-Studio.html:3361:43 real@http://127.0.0.1:49211/Tria-Studio.html:3257:25",
+      "state": {
+        "scene": "SCENE 01 / 10",
+        "name": "glTF PBR Gallery",
+        "backend": "Loading Rust/WASM…",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": false,
+          "width": 800,
+          "height": 600
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 3,
+      "ms": 7841,
+      "kind": "configured",
+      "context": 1,
+      "device": 1,
+      "format": "bgra8unorm",
+      "state": {
+        "scene": "SCENE 01 / 10",
+        "name": "glTF PBR Gallery",
+        "backend": "Loading Rust/WASM…",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": false,
+          "width": 800,
+          "height": 600
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 4,
+      "ms": 8018,
+      "kind": "canvas-configure-call",
+      "context": 1,
+      "previousDevice": 1,
+      "stack": "callStack@web-inspector://bootstrap.js:103:32 @web-inspector://bootstrap.js:132:65 value@web-inspector://bootstrap.js:116:23 @http://127.0.0.1:49211/Tria-Studio.html:4547:38 handleError@http://127.0.0.1:49211/Tria-Studio.html:3189:27 @http://127.0.0.1:49211/Tria-Studio.html:4546:87 @wasm-function[11200] @wasm-function[2696] @wasm-function[5000] @wasm-function[760] @wasm-function[2780] @wasm-function[7024] draw@http://127.0.0.1:49211/Tria-Studio.html:3508:36 renderFrame@http://127.0.0.1:49211/Tria-Studio.html:7179:20 tick@http://127.0.0.1:49211/Tria-Studio.html:7234:18",
+      "state": {
+        "scene": "SCENE 01 / 10",
+        "name": "glTF PBR Gallery",
+        "backend": "Loading Rust/WASM…",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 5,
+      "ms": 8021,
+      "kind": "configured",
+      "context": 1,
+      "device": 1,
+      "format": "bgra8unorm",
+      "state": {
+        "scene": "SCENE 01 / 10",
+        "name": "glTF PBR Gallery",
+        "backend": "Loading Rust/WASM…",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 6,
+      "ms": 10901,
+      "kind": "studio-free-call",
+      "stack": "callStack@web-inspector://bootstrap.js:103:32 @web-inspector://bootstrap.js:150:55 value@web-inspector://bootstrap.js:116:23 selectScene@http://127.0.0.1:49211/Tria-Studio.html:7028:16",
+      "state": {
+        "scene": "SCENE 01 / 10",
+        "name": "glTF PBR Gallery",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "0",
+          "serial": 3,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 7,
+      "ms": 10902,
+      "kind": "studio-free-returned",
+      "state": {
+        "scene": "SCENE 01 / 10",
+        "name": "glTF PBR Gallery",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "0",
+          "serial": 3,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 8,
+      "ms": 12465,
+      "kind": "studio-free-call",
+      "stack": "callStack@web-inspector://bootstrap.js:103:32 @web-inspector://bootstrap.js:150:55 value@web-inspector://bootstrap.js:116:23 selectScene@http://127.0.0.1:49211/Tria-Studio.html:7028:16",
+      "state": {
+        "scene": "SCENE 02 / 10",
+        "name": "Physical PBR Matrix",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "1",
+          "serial": 6,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 9,
+      "ms": 12466,
+      "kind": "studio-free-returned",
+      "state": {
+        "scene": "SCENE 02 / 10",
+        "name": "Physical PBR Matrix",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "1",
+          "serial": 6,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 10,
+      "ms": 13496,
+      "kind": "studio-free-call",
+      "stack": "callStack@web-inspector://bootstrap.js:103:32 @web-inspector://bootstrap.js:150:55 value@web-inspector://bootstrap.js:116:23 selectScene@http://127.0.0.1:49211/Tria-Studio.html:7028:16",
+      "state": {
+        "scene": "SCENE 03 / 10",
+        "name": "4-Cascade CSM Shadows",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "2",
+          "serial": 9,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 11,
+      "ms": 13497,
+      "kind": "studio-free-returned",
+      "state": {
+        "scene": "SCENE 03 / 10",
+        "name": "4-Cascade CSM Shadows",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "2",
+          "serial": 9,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 12,
+      "ms": 14877,
+      "kind": "studio-free-call",
+      "stack": "callStack@web-inspector://bootstrap.js:103:32 @web-inspector://bootstrap.js:150:55 value@web-inspector://bootstrap.js:116:23 selectScene@http://127.0.0.1:49211/Tria-Studio.html:7028:16",
+      "state": {
+        "scene": "SCENE 04 / 10",
+        "name": "Clustered Forward+ (64 Lights)",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "3",
+          "serial": 12,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 13,
+      "ms": 14878,
+      "kind": "studio-free-returned",
+      "state": {
+        "scene": "SCENE 04 / 10",
+        "name": "Clustered Forward+ (64 Lights)",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "3",
+          "serial": 12,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 14,
+      "ms": 16169,
+      "kind": "studio-free-call",
+      "stack": "callStack@web-inspector://bootstrap.js:103:32 @web-inspector://bootstrap.js:150:55 value@web-inspector://bootstrap.js:116:23 selectScene@http://127.0.0.1:49211/Tria-Studio.html:7028:16",
+      "state": {
+        "scene": "SCENE 05 / 10",
+        "name": "GPU Skinning, Morph & IK",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "4",
+          "serial": 15,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 15,
+      "ms": 16170,
+      "kind": "studio-free-returned",
+      "state": {
+        "scene": "SCENE 05 / 10",
+        "name": "GPU Skinning, Morph & IK",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "4",
+          "serial": 15,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 16,
+      "ms": 17160,
+      "kind": "studio-free-call",
+      "stack": "callStack@web-inspector://bootstrap.js:103:32 @web-inspector://bootstrap.js:150:55 value@web-inspector://bootstrap.js:116:23 selectScene@http://127.0.0.1:49211/Tria-Studio.html:7028:16",
+      "state": {
+        "scene": "SCENE 06 / 10",
+        "name": "6-DOF Physics Sandbox",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "5",
+          "serial": 19,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 17,
+      "ms": 17160,
+      "kind": "studio-free-returned",
+      "state": {
+        "scene": "SCENE 06 / 10",
+        "name": "6-DOF Physics Sandbox",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "5",
+          "serial": 19,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 18,
+      "ms": 18245,
+      "kind": "studio-free-call",
+      "stack": "callStack@web-inspector://bootstrap.js:103:32 @web-inspector://bootstrap.js:150:55 value@web-inspector://bootstrap.js:116:23 selectScene@http://127.0.0.1:49211/Tria-Studio.html:7028:16",
+      "state": {
+        "scene": "SCENE 07 / 10",
+        "name": "3D Gaussian Splatting",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "6",
+          "serial": 22,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 19,
+      "ms": 18245,
+      "kind": "studio-free-returned",
+      "state": {
+        "scene": "SCENE 07 / 10",
+        "name": "3D Gaussian Splatting",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "6",
+          "serial": 22,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 20,
+      "ms": 18504,
+      "kind": "device-lost",
+      "device": 1,
+      "reason": "destroyed",
+      "message": "",
+      "state": {
+        "scene": "SCENE 08 / 10",
+        "name": "Live Shader Graph",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "0",
+        "shaderStage": "FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "7",
+          "serial": 23,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 21,
+      "ms": 18585,
+      "kind": "gpu-canvas-free-call",
+      "stack": "callStack@web-inspector://bootstrap.js:103:32 @web-inspector://bootstrap.js:153:59 value@web-inspector://bootstrap.js:116:23 renderFrame@http://127.0.0.1:49211/Tria-Studio.html:7186:32 tick@http://127.0.0.1:49211/Tria-Studio.html:7234:18",
+      "state": {
+        "scene": "SCENE 08 / 10",
+        "name": "Live Shader Graph",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "6",
+        "shaderStage": "VERT + FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "7",
+          "serial": 23,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 22,
+      "ms": 18585,
+      "kind": "gpu-canvas-free-returned",
+      "state": {
+        "scene": "SCENE 08 / 10",
+        "name": "Live Shader Graph",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "auto",
+        "preset": "6",
+        "shaderStage": "VERT + FRAG",
+        "notice": "",
+        "noticeHidden": true,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "7",
+          "serial": 23,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    },
+    {
+      "index": 23,
+      "ms": 18585,
+      "kind": "notice",
+      "state": {
+        "scene": "SCENE 08 / 10",
+        "name": "Live Shader Graph",
+        "backend": "WebGPU · 4× MSAA",
+        "engine": "cpu",
+        "preset": "6",
+        "shaderStage": "VERT + FRAG",
+        "notice": "GPU frame error; switched to CPU/WASM fallback (re-select GPU to retry). graphics device lost: browser WebGPU device unavailable",
+        "noticeHidden": false,
+        "documentHidden": false,
+        "gpu": {
+          "scene": "7",
+          "serial": 23,
+          "hidden": false,
+          "width": 993,
+          "height": 784
+        },
+        "cpu": {
+          "scene": null,
+          "serial": 0,
+          "hidden": true,
+          "width": 300,
+          "height": 150
+        }
+      }
+    }
+  ],
+  "state": {
+    "scene": "SCENE 08 / 10",
+    "name": "Live Shader Graph",
+    "backend": "CPU · Rust/WASM",
+    "engine": "cpu",
+    "preset": "6",
+    "shaderStage": "VERT + FRAG",
+    "notice": "GPU frame error; switched to CPU/WASM fallback (re-select GPU to retry). graphics device lost: browser WebGPU device unavailable",
+    "noticeHidden": false,
+    "documentHidden": false,
+    "gpu": {
+      "scene": "7",
+      "serial": 23,
+      "hidden": true,
+      "width": 993,
+      "height": 784
+    },
+    "cpu": {
+      "scene": "7",
+      "serial": 24,
+      "hidden": false,
+      "width": 720,
+      "height": 569
+    }
+  }
+}

@@ -1,0 +1,539 @@
+{
+  "version": "1.0.0",
+  "browser": "webkit",
+  "browserVersion": "26.5",
+  "mobile": true,
+  "deviceEvidence": "desktop-browser mobile viewport emulation; not physical iOS/Android",
+  "browserProfile": "default",
+  "browserMode": "headless",
+  "headless": true,
+  "browserArgs": [],
+  "sceneEvidence": [
+    {
+      "index": 0,
+      "name": "glTF PBR Gallery",
+      "backend": "CPU · Rust/WASM",
+      "pixels": {
+        "colors": 3066,
+        "coverage": 0.3162434895833333,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.3860677083333333,
+        "occupiedCells": 12,
+        "width": 390,
+        "height": 457,
+        "sha256": "b7ad6ca4d8858b013bd79ad555f04fe450a63c29f8469bd9b8c8633e4b9ab154",
+        "renderSerial": 2,
+        "gpuFence": {
+          "kind": "cpu",
+          "serial": 2,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "cpu",
+          "backend": "CPU · Rust/WASM",
+          "scene": "0",
+          "serial": 2,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            390,
+            455.75
+          ],
+          "physical": [
+            390,
+            456
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      },
+      "layout": {
+        "expected": 390,
+        "document": 390,
+        "viewport": 390
+      }
+    },
+    {
+      "index": 1,
+      "name": "Physical PBR Matrix",
+      "backend": "CPU · Rust/WASM",
+      "pixels": {
+        "colors": 5400,
+        "coverage": 0.658203125,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.20027669270833334,
+        "occupiedCells": 16,
+        "width": 390,
+        "height": 457,
+        "sha256": "582b4c9454f977776717e2d44189fc14472361910fbff168352cae989d3a01ec",
+        "renderSerial": 4,
+        "gpuFence": {
+          "kind": "cpu",
+          "serial": 4,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "cpu",
+          "backend": "CPU · Rust/WASM",
+          "scene": "1",
+          "serial": 4,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            390,
+            455.75
+          ],
+          "physical": [
+            390,
+            456
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      },
+      "layout": {
+        "expected": 390,
+        "document": 390,
+        "viewport": 390
+      }
+    },
+    {
+      "index": 2,
+      "name": "4-Cascade CSM Shadows",
+      "backend": "CPU · Rust/WASM",
+      "pixels": {
+        "colors": 2987,
+        "coverage": 0.877197265625,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.03662109375,
+        "occupiedCells": 16,
+        "width": 390,
+        "height": 457,
+        "sha256": "aff64a21f440f7265228a0d59e1ea1b97c6422aba9b6c314ac2ecce753d3a9c4",
+        "renderSerial": 6,
+        "gpuFence": {
+          "kind": "cpu",
+          "serial": 6,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "cpu",
+          "backend": "CPU · Rust/WASM",
+          "scene": "2",
+          "serial": 6,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            390,
+            455.75
+          ],
+          "physical": [
+            390,
+            456
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      },
+      "layout": {
+        "expected": 390,
+        "document": 390,
+        "viewport": 390
+      }
+    },
+    {
+      "index": 3,
+      "name": "Clustered Forward+ (64 Lights)",
+      "backend": "CPU · Rust/WASM",
+      "pixels": {
+        "colors": 8491,
+        "coverage": 0.73974609375,
+        "dominantRgb": [
+          4,
+          6,
+          14
+        ],
+        "dominantRgbCoverage": 0.14217122395833334,
+        "occupiedCells": 15,
+        "width": 390,
+        "height": 457,
+        "sha256": "0c83c212d3744e1a5961663bbcbd2b12e9152637a8ebc6c198e3e6cd208dea02",
+        "renderSerial": 8,
+        "gpuFence": {
+          "kind": "cpu",
+          "serial": 8,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "cpu",
+          "backend": "CPU · Rust/WASM",
+          "scene": "3",
+          "serial": 8,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            390,
+            455.75
+          ],
+          "physical": [
+            390,
+            456
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      },
+      "layout": {
+        "expected": 390,
+        "document": 390,
+        "viewport": 390
+      }
+    },
+    {
+      "index": 4,
+      "name": "GPU Skinning, Morph & IK",
+      "backend": "CPU · Rust/WASM",
+      "pixels": {
+        "colors": 1002,
+        "coverage": 0.6156412760416666,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.23234049479166666,
+        "occupiedCells": 13,
+        "width": 390,
+        "height": 457,
+        "sha256": "f4bb76b5822e62c858f7d6e7fe55210978dc7dea27695129aae0ac63a2c43699",
+        "renderSerial": 10,
+        "gpuFence": {
+          "kind": "cpu",
+          "serial": 10,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "cpu",
+          "backend": "CPU · Rust/WASM",
+          "scene": "4",
+          "serial": 10,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            390,
+            455.75
+          ],
+          "physical": [
+            390,
+            456
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      },
+      "layout": {
+        "expected": 390,
+        "document": 390,
+        "viewport": 390
+      }
+    },
+    {
+      "index": 5,
+      "name": "6-DOF Physics Sandbox",
+      "backend": "CPU · Rust/WASM",
+      "pixels": {
+        "colors": 1972,
+        "coverage": 0.7102864583333334,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.14640299479166666,
+        "occupiedCells": 14,
+        "width": 390,
+        "height": 457,
+        "sha256": "9ea6a8667b6c1d95f6457cf1926cc4549db6c454a4d13c3d8e9b1568c99fb653",
+        "renderSerial": 14,
+        "gpuFence": {
+          "kind": "cpu",
+          "serial": 14,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "cpu",
+          "backend": "CPU · Rust/WASM",
+          "scene": "5",
+          "serial": 14,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            390,
+            455.75
+          ],
+          "physical": [
+            390,
+            456
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      },
+      "layout": {
+        "expected": 390,
+        "document": 390,
+        "viewport": 390
+      }
+    },
+    {
+      "index": 6,
+      "name": "3D Gaussian Splatting",
+      "backend": "CPU · Rust/WASM",
+      "pixels": {
+        "colors": 1532,
+        "coverage": 0.2500813802083333,
+        "dominantRgb": [
+          6,
+          9,
+          18
+        ],
+        "dominantRgbCoverage": 0.4453125,
+        "occupiedCells": 10,
+        "width": 390,
+        "height": 457,
+        "sha256": "8861afde3aa770feb4021d50795e41bb63d0ccddf62037a96c1dfb2a52f3b881",
+        "renderSerial": 16,
+        "gpuFence": {
+          "kind": "cpu",
+          "serial": 16,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "cpu",
+          "backend": "CPU · Rust/WASM",
+          "scene": "6",
+          "serial": 16,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            390,
+            455.75
+          ],
+          "physical": [
+            390,
+            456
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      },
+      "layout": {
+        "expected": 390,
+        "document": 390,
+        "viewport": 390
+      }
+    },
+    {
+      "index": 7,
+      "name": "Live Shader Graph",
+      "backend": "CPU · Rust/WASM",
+      "pixels": {
+        "colors": 1837,
+        "coverage": 0.4066569010416667,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.3942057291666667,
+        "occupiedCells": 12,
+        "width": 390,
+        "height": 457,
+        "sha256": "fc51283a4a85edf335446d6a85946f8af9425a0676996afc412745ffdce0d379",
+        "renderSerial": 19,
+        "gpuFence": {
+          "kind": "cpu",
+          "serial": 19,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "cpu",
+          "backend": "CPU · Rust/WASM",
+          "scene": "7",
+          "serial": 19,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            390,
+            455.75
+          ],
+          "physical": [
+            390,
+            456
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      },
+      "layout": {
+        "expected": 390,
+        "document": 390,
+        "viewport": 390
+      }
+    },
+    {
+      "index": 8,
+      "name": "Deterministic Particles",
+      "backend": "CPU · Rust/WASM",
+      "pixels": {
+        "colors": 2438,
+        "coverage": 0.7456868489583334,
+        "dominantRgb": [
+          5,
+          8,
+          16
+        ],
+        "dominantRgbCoverage": 0.18522135416666666,
+        "occupiedCells": 16,
+        "width": 390,
+        "height": 457,
+        "sha256": "661ae758ace93d92219e108e9437b3dfd24465bde637c6ba2766ed323c619dbd",
+        "renderSerial": 22,
+        "gpuFence": {
+          "kind": "cpu",
+          "serial": 22,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "cpu",
+          "backend": "CPU · Rust/WASM",
+          "scene": "8",
+          "serial": 22,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            390,
+            455.75
+          ],
+          "physical": [
+            390,
+            456
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      },
+      "layout": {
+        "expected": 390,
+        "document": 390,
+        "viewport": 390
+      }
+    },
+    {
+      "index": 9,
+      "name": "SDF/fBm Terrain + QEM LOD + Octree",
+      "backend": "CPU · Rust/WASM",
+      "pixels": {
+        "colors": 4717,
+        "coverage": 0.7757161458333334,
+        "dominantRgb": [
+          9,
+          14,
+          24
+        ],
+        "dominantRgbCoverage": 0.129638671875,
+        "occupiedCells": 16,
+        "width": 390,
+        "height": 457,
+        "sha256": "03605e05c1f227fb9b0f7c89e9afd29dc138e7c00f852fab3e4949f1da98fe15",
+        "renderSerial": 25,
+        "gpuFence": {
+          "kind": "cpu",
+          "serial": 25,
+          "ms": 0
+        },
+        "canvasState": {
+          "id": "cpu",
+          "backend": "CPU · Rust/WASM",
+          "scene": "9",
+          "serial": 25,
+          "hidden": false,
+          "documentHidden": false,
+          "opacity": "1",
+          "display": "block",
+          "visibility": "visible",
+          "rect": [
+            390,
+            455.75
+          ],
+          "physical": [
+            390,
+            456
+          ]
+        },
+        "captureAttempts": 1,
+        "rejectedCaptures": []
+      },
+      "layout": {
+        "expected": 390,
+        "document": 390,
+        "viewport": 390
+      }
+    }
+  ],
+  "platform": "darwin-arm64",
+  "backend": "CPU · Rust/WASM",
+  "sha256": "e0288046e3be4c52984cb1824b23bff4a3639ab92d2e07304ffba20afdec35fc",
+  "pixelTest": null,
+  "gallery": [
+    "CPU · Rust/WASM",
+    "16",
+    "16",
+    "36,552"
+  ],
+  "hit": "skipped",
+  "scenesPassed": 10,
+  "scenesVerified": 10,
+  "errors": [],
+  "external_requests": [],
+  "external": []
+}
