@@ -277,3 +277,106 @@
   });
   window.addEventListener("popstate", () => choose(urlRoute(), false));
 })();
+
+// R47 unified developer index. Results reuse the site's existing destinations;
+// this is an authored link index, not a crawl or a complete API search.
+(() => {
+  const section = document.getElementById("developer-index");
+  if (!section) return;
+  const tools = section.querySelector("#developer-index-tools");
+  const form = section.querySelector("#developer-index-form");
+  const search = section.querySelector("#developer-index-search");
+  const kind = section.querySelector("#developer-index-kind");
+  const reset = section.querySelector("#developer-index-reset");
+  const status = section.querySelector("#developer-index-status");
+  const results = section.querySelector("#developer-index-results");
+  if (![tools, form, search, kind, reset, status, results].every(Boolean)) return;
+  const labels = new Map([["scene","Live scene"],["recipe","Runnable Web recipe"],["route","Backend route"],["doc","Documentation"]]);
+  const normal = text => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  const words = text => normal(text).split(/\s+/).filter(Boolean);
+  const entries = [];
+  const record = (type, title, extra, href) => {
+    if (!title || !href) return;
+    entries.push({type,title,search:normal([title,labels.get(type),extra].join(" ")),href});
+  };
+  const currentLink = (hash, change) => {
+    const url = new URL(location.href);
+    change(url.searchParams);
+    url.hash = hash;
+    return url.href;
+  };
+  for (const card of document.querySelectorAll("#gallery-grid .scene-card")) {
+    const title = card.querySelector("h3")?.textContent;
+    const link = card.querySelector(".scene-link")?.getAttribute("href");
+    if (!/^studio\/\?scene=[a-z0-9-]+$/.test(link || "")) continue;
+    record("scene",title,[card.dataset.search,card.dataset.topics,card.querySelector(".scene-meta > p")?.textContent].join(" "),()=>link);
+  }
+  for (const card of document.querySelectorAll("#sdk-task-grid .sdk-task")) {
+    if (!/^sdk-task-[a-z0-9-]+$/.test(card.id)) continue;
+    record("recipe",card.querySelector("h3")?.textContent,[card.dataset.sdkTerms,card.querySelector(".sdk-task-methods")?.textContent].join(" "),
+      ()=>currentLink(card.id, params => { params.delete("task-search"); params.delete("task-topic"); }));
+  }
+  for (const label of document.querySelectorAll("#backend-guide .backend-guide-option")) {
+    const route = label.querySelector("input")?.value;
+    if (!["cpu","asset-cpu","webgpu","webgl2"].includes(route)) continue;
+    record("route",label.querySelector("strong")?.textContent,label.querySelector("small")?.textContent,
+      ()=>currentLink("backend-guide", params => params.set("backend-profile",route)));
+  }
+  for (const link of document.querySelectorAll("#resources .resource-group a")) {
+    const href = link.getAttribute("href");
+    if (!/^https:\/\/github\.com\/OnourImpram\/tria-rs(?:[\/#]|$)/.test(href || "")) continue;
+    record("doc",link.textContent,link.closest("li")?.dataset.indexTerms || "",()=>href);
+  }
+  if (!entries.length || [...labels.keys()].some(type => !entries.some(entry => entry.type === type))) return;
+
+  const unique = (params,key) => {
+    const values = params.getAll(key);
+    return values.length === 1 ? values[0] : "";
+  };
+  const validKind = value => labels.has(value) ? value : "all";
+  function fromUrl() {
+    const params = new URL(location.href).searchParams;
+    search.value = unique(params,"developer-search").slice(0,120);
+    kind.value = validKind(unique(params,"developer-kind"));
+  }
+  function render(persist = true) {
+    search.value = search.value.slice(0,120);
+    const query = words(search.value);
+    const selected = validKind(kind.value);
+    const active = query.length > 0 || selected !== "all";
+    reset.disabled = !search.value && selected === "all";
+    if (persist) {
+      const url = new URL(location.href);
+      if (search.value) url.searchParams.set("developer-search",search.value); else url.searchParams.delete("developer-search");
+      if (selected !== "all") url.searchParams.set("developer-kind",selected); else url.searchParams.delete("developer-kind");
+      if (url.href !== location.href) history.replaceState(history.state,"",url.href);
+    }
+    results.replaceChildren();
+    const matching = active ? entries.filter(entry => (selected === "all" || entry.type === selected) && query.every(term => entry.search.includes(term))) : [];
+    for (const entry of matching) {
+      const item = document.createElement("li");
+      item.dataset.indexKind = entry.type;
+      const link = document.createElement("a");
+      link.href = entry.href();
+      const badge = document.createElement("small");
+      badge.textContent = labels.get(entry.type);
+      const title = document.createElement("strong");
+      title.textContent = entry.title;
+      link.append(badge,title);
+      item.append(link);
+      results.append(item);
+    }
+    results.hidden = !matching.length;
+    status.textContent = !active ? entries.length + " indexed destinations. Enter a search or choose a result type." :
+      (matching.length ? matching.length + " of " + entries.length + " destinations." :
+      "No matching destinations. Try another term or clear the search.");
+  }
+  fromUrl();
+  render();
+  tools.hidden = false;
+  search.addEventListener("input",()=>render());
+  kind.addEventListener("change",()=>render());
+  form.addEventListener("submit",event=>{event.preventDefault();render();});
+  reset.addEventListener("click",()=>{search.value="";kind.value="all";render();search.focus();});
+  addEventListener("popstate",()=>{fromUrl();render(false);});
+})();

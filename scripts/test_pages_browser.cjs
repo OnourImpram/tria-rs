@@ -9,6 +9,7 @@ const {chromium} = require('playwright');
 const {score, assertPicture} = require('./browser-evidence.cjs');
 const {verifySdkTaskFinder} = require('./pages-tasks/browser.cjs');
 const {verifyBackendGuide} = require('./pages-backend-guide-browser.cjs');
+const {verifyDeveloperIndex} = require('./pages-developer-index-browser.cjs');
 
 const root = fs.realpathSync(path.resolve(process.argv[2] || 'pages'));
 const evidence = path.resolve(process.argv[3] || 'dist/pages-browser-evidence');
@@ -299,7 +300,7 @@ async function galleryFilters(page,width,label) {
   assert.equal(cleared.searchParams.has('scene-topic'),false);
   assert.equal(cleared.searchParams.get('preview'),'cpu');
   const resourceLinks=await page.locator('#resources .resource-grid a').count();
-  assert.equal(resourceLinks,17);
+  assert.equal(resourceLinks,21);
   assert(await page.locator('#resources').isVisible());
   const dimensions=await widthCheck(page,width,label+' gallery reset');
   return {originalScenes:SCENE_SLUGS,topicMotion:motion,combinedSearch:['physics-sandbox'],
@@ -417,6 +418,7 @@ async function landing(page,base,width,label) {
     await noJs.close();
     report.sdkTaskFinder = await verifySdkTaskFinder({browser,base,origin,captureSignals,screenshot});
     report.backendGuide = await verifyBackendGuide({browser,base,origin,captureSignals,evidence});
+    report.developerIndex = await verifyDeveloperIndex({browser,base,origin,captureSignals,screenshot});
     assert.deepEqual(report.errors,[]);
     assert.deepEqual(report.externalRequests,[]);
     assert.deepEqual(report.httpFailures,[]);

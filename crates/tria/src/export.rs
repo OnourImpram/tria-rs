@@ -587,7 +587,7 @@ struct Writer {
     zero_morph_accessors: HashMap<usize, usize>,
     seen_materials: HashMap<(usize, bool), usize>,
     seen_textures: HashMap<(usize, ColorSpace), usize>,
-    seen_samplers: HashMap<([u32; 2], TextureFilter), usize>,
+    seen_samplers: HashMap<([u32; 2], TextureFilter, bool), usize>,
 }
 
 impl Writer {
@@ -947,11 +947,12 @@ impl Writer {
         });
         let sampler = *self
             .seen_samplers
-            .entry((wrap, texture.filter()))
+            .entry((wrap, texture.filter(), texture.linear_level_zero()))
             .or_insert_with(|| {
                 let [s, t] = wrap;
                 // glTF NEAREST for both filters specifies level-zero nearest-point sampling.
                 let (mag, min) = match texture.filter() {
+                    TextureFilter::Linear if texture.linear_level_zero() => (9729, 9729),
                     TextureFilter::Linear => (9729, 9987),
                     TextureFilter::Nearest => (9728, 9728),
                 };

@@ -1373,6 +1373,23 @@ export class Scene {
     return this;
   }
 
+  /**
+   * Replaces one material at the zero-based index returned by getMaterials() and
+   * getGeometries(). Other parts, geometry, skin/morph animation and render layers
+   * stay. No material or texture is freed; release unused resources separately.
+   * Throws without changing the node for an invalid index, ID or incompatible
+   * complementary-UV material.
+   */
+  setMaterialAt(nodeId: NodeId, partIndex: number, materialId: MaterialId): this {
+    assertEngineLive(this.raw);
+    const node = checkId("nodeId", nodeId), material = checkId("materialId", materialId);
+    if (!Number.isInteger(partIndex) || partIndex < 0 || partIndex > 0xffffffff) {
+      throw new TypeError("`partIndex` must be an integer from 0 to 4294967295");
+    }
+    this.raw.set_node_material_at(node, partIndex, material);
+    return this;
+  }
+
   /** Geometries of a node, one for each part. Empty for a group. */
   getGeometries(nodeId: NodeId): GeometryId[] {
     return [...this.raw.node_geometries(checkId("nodeId", nodeId))];

@@ -114,12 +114,15 @@ impl TriaEngine {
             .with_color_space(old.color_space())
             .with_address_modes(u, v)
             .with_filter(old.filter())
+            .with_linear_level_zero(old.linear_level_zero())
             .with_secondary_uv(old.uses_secondary_uv());
         self.replace_texture(id, &old, Arc::new(new))
     }
 
     /// Changes the wrapping and filter of an existing texture. Omitted settings
-    /// retain their current values. Pixel data and resource IDs stay unchanged.
+    /// retain their current values, including an authored level-zero linear
+    /// policy. Explicitly choosing a filter selects the ordinary native
+    /// filter policy. Pixel data and resource IDs stay unchanged.
     pub fn set_texture_sampling(
         &mut self,
         id: u32,
@@ -145,16 +148,19 @@ impl TriaEngine {
             .map(filter)
             .transpose()?
             .unwrap_or(old_filter);
+        let level_zero = sampling.is_none() && old.linear_level_zero();
         // Validation is complete before allocating or replacing any resource.
-        // A no-op keeps the old Arc and native GPU cache identity.
-        if [u, v] == [old_u, old_v] && mode == old_filter {
+        // A no-op keeps the old Arc and native GPU cache identity. An explicit
+        // linear selection on a level-zero view is not a no-op.
+        if [u, v] == [old_u, old_v] && mode == old_filter && level_zero == old.linear_level_zero() {
             return Ok(());
         }
         let new = old
             .as_ref()
             .clone()
             .with_address_modes(u, v)
-            .with_filter(mode);
+            .with_filter(mode)
+            .with_linear_level_zero(level_zero);
         self.replace_texture(id, &old, Arc::new(new))
     }
 
@@ -218,4 +224,105 @@ fn shows(material: &Material, texture: &Arc<Texture>) -> bool {
         .into_iter()
         .flatten()
         .any(|image| Arc::ptr_eq(image, texture))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn r47_sampler_level_zero_survives_pixels_and_wrap_but_explicit_filter_replaces() {
+        let mut engine = TriaEngine::new(16, 16).unwrap();
+        let pixels = vec![255, 0, 0, 255, 0, 0, 255, 255];
+        let texture = Texture::new(2, 1, pixels.clone())
+            .unwrap()
+            .with_color_space(ColorSpace::Linear)
+            .with_linear_level_zero(true)
+            .with_secondary_uv(true);
+        let shared = engine.textures.insert(Arc::new(texture.clone()));
+        let peer = engine
+            .textures
+            .insert(Arc::new(texture.with_filter(TextureFilter::Linear)));
+        let original = engine.textures.get(shared).unwrap().clone();
+        let independent = engine.textures.get(peer).unwrap().clone();
+        assert!(original.linear_level_zero());
+        assert!(!independent.linear_level_zero());
+        assert!(std::ptr::eq(
+            original.rgba().as_ptr(),
+            independent.rgba().as_ptr()
+        ));
+        let material = engine
+            .set_material(
+                None,
+                "normalTexture,occlusionTexture",
+                &[f64::from(shared); 2],
+            )
+            .unwrap();
+        let handle = *engine.materials.get(material).unwrap();
+        let assert_bound = |engine: &TriaEngine, view: &Arc<Texture>| {
+            let mat = engine.stage.materials.get(handle).unwrap();
+            assert!(Arc::ptr_eq(mat.normal_texture.as_ref().unwrap(), view));
+            assert!(Arc::ptr_eq(mat.occlusion_texture.as_ref().unwrap(), view));
+            assert!(Arc::ptr_eq(
+                engine.textures.get(peer).unwrap(),
+                &independent
+            ));
+            assert_eq!(engine.texture_users(shared).unwrap(), 1);
+            assert!(view.uses_secondary_uv());
+            assert_eq!(view.color_space(), ColorSpace::Linear);
+        };
+        engine
+            .set_texture_sampling(shared, None, None, None)
+            .unwrap();
+        assert!(Arc::ptr_eq(engine.textures.get(shared).unwrap(), &original));
+        engine
+            .set_texture_sampling(shared, Some("mirror".into()), None, None)
+            .unwrap();
+        let wrapped = engine.textures.get(shared).unwrap().clone();
+        assert!(wrapped.linear_level_zero());
+        assert!(!Arc::ptr_eq(&wrapped, &original));
+        assert!(std::ptr::eq(
+            wrapped.rgba().as_ptr(),
+            original.rgba().as_ptr()
+        ));
+        assert_eq!(
+            wrapped.address_modes(),
+            [AddressMode::MirrorRepeat, AddressMode::Repeat]
+        );
+        assert_bound(&engine, &wrapped);
+        engine
+            .update_texture(shared, 2, 1, vec![0, 255, 0, 255, 255, 255, 0, 255])
+            .unwrap();
+        let updated = engine.textures.get(shared).unwrap().clone();
+        assert!(updated.linear_level_zero());
+        assert_eq!(updated.address_modes(), wrapped.address_modes());
+        assert_bound(&engine, &updated);
+        assert_eq!(independent.rgba(), pixels);
+        assert!(
+            engine
+                .set_texture_sampling(shared, Some("clamp".into()), None, Some("invalid".into()))
+                .is_err()
+        );
+        assert!(Arc::ptr_eq(engine.textures.get(shared).unwrap(), &updated));
+        engine
+            .set_texture_sampling(shared, None, None, Some("linear".into()))
+            .unwrap();
+        let ordinary = engine.textures.get(shared).unwrap().clone();
+        assert!(!ordinary.linear_level_zero());
+        assert_eq!(ordinary.filter(), TextureFilter::Linear);
+        assert!(!Arc::ptr_eq(&ordinary, &updated));
+        assert!(std::ptr::eq(
+            ordinary.rgba().as_ptr(),
+            updated.rgba().as_ptr()
+        ));
+        assert_bound(&engine, &ordinary);
+        engine
+            .set_texture_sampling(shared, None, None, Some("linear".into()))
+            .unwrap();
+        assert!(Arc::ptr_eq(engine.textures.get(shared).unwrap(), &ordinary));
+        assert!(engine.remove_texture(shared).is_err());
+        println!(
+            "R47_LINEAR_SDK wrap_preserved=true update_preserved=true invalid_atomic=true explicit_override=true rebind_two_slots=true peer_unchanged=true"
+        );
+    }
 }

@@ -3366,3 +3366,198 @@ fn r46_sampler_edit_retains_complementary_mr_alias_and_geometry_rejection() {
     e.remove_texture(shared).unwrap();
     assert!(Arc::ptr_eq(e.textures.get(peer).unwrap(), &peer_view));
 }
+
+#[test]
+fn r47_attachment_material_edit_preserves_deformation_metadata_and_ownership() {
+    use tria::geometry::MorphTarget;
+    use tria::render::{ColorSpace, SkinPalette, ToneMapMode};
+
+    let mut e = engine();
+    e.stage.post_process.tone_map = ToneMapMode::Linear;
+    let make = |e: &mut TriaEngine, x: f32| {
+        e.create_geometry(
+            vec![x - 0.4, -0.35, 0., x + 0.4, -0.35, 0., x, 0.45, 0.],
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap()
+    };
+    let left = make(&mut e, -0.65);
+    let right = make(&mut e, 0.65);
+    let left_handle = e.geometries.get(left).unwrap().handle;
+    let right_handle = e.geometries.get(right).unwrap().handle;
+    let mut deformed = e.stage.meshes.get(right_handle).unwrap().as_ref().clone();
+    deformed.set_joints(Some(vec![[0; 4]; 3])).unwrap();
+    deformed
+        .set_weights(Some(vec![[1., 0., 0., 0.]; 3]))
+        .unwrap();
+    deformed
+        .set_morph_targets(vec![MorphTarget {
+            position_deltas: vec![[0., 0.2, 0.]; 3],
+            ..Default::default()
+        }])
+        .unwrap();
+    e.stage.meshes.replace(right_handle, deformed);
+    let texture = e
+        .create_texture(1, 1, vec![255; 4], "srgb", "repeat", "repeat")
+        .unwrap();
+    let red = unlit(&mut e, [1., 0., 0.]);
+    let green = unlit(&mut e, [0., 1., 0.]);
+    let blue = unlit(&mut e, [0., 0., 1.]);
+    for id in [green, blue] {
+        e.set_material(Some(id), "texture", &[f64::from(texture)])
+            .unwrap();
+    }
+    let green_handle = *e.materials.get(green).unwrap();
+    let blue_handle = *e.materials.get(blue).unwrap();
+    let a = e
+        .add_node("multipart", None, Some(left), Some(red), &STILL, true)
+        .unwrap();
+    let an = *e.nodes.get(a).unwrap();
+    e.stage
+        .attach_skinned(an, right_handle, green_handle, Some(0))
+        .unwrap();
+    let mut bindings = e.stage.node_bindings(an).to_vec();
+    assert_eq!(bindings[0].mesh, left_handle);
+    assert_eq!(bindings[1].mesh, right_handle);
+    bindings[0].layer_mask = 1;
+    bindings[1].layer_mask = 2;
+    e.stage.restore_node_bindings(an, bindings.clone()).unwrap();
+    e.stage
+        .skin_palettes
+        .push(SkinPalette::new(vec![Mat4::from_translation(Vec3::new(
+            0., 0.2, 0.,
+        ))]));
+    e.stage.set_node_morph_weights(an, vec![0.5]);
+    let peer = e
+        .add_node(
+            "shared",
+            None,
+            Some(left),
+            Some(green),
+            &at([0., 0.9, 0.]),
+            true,
+        )
+        .unwrap();
+    let pn = *e.nodes.get(peer).unwrap();
+    let peer_bindings = e.stage.node_bindings(pn).to_vec();
+    let group = e.add_node("group", None, None, None, &STILL, true).unwrap();
+    let retired = unlit(&mut e, [1., 1., 0.]);
+    e.remove_material(retired).unwrap();
+
+    // Existing validators know when an imported complementary view cannot
+    // be sampled on a triangle mesh, independent of the proposed setter.
+    let secondary = e.textures.insert(Arc::new(
+        Texture::new(1, 1, vec![255; 4])
+            .unwrap()
+            .with_color_space(ColorSpace::Linear)
+            .with_secondary_uv(true),
+    ));
+    let incompatible = e
+        .set_material(None, "occlusionTexture", &[f64::from(secondary)])
+        .unwrap();
+    let incompatible_handle = *e.materials.get(incompatible).unwrap();
+    assert!(
+        e.stage
+            .materials
+            .get(incompatible_handle)
+            .unwrap()
+            .validate_secondary_uv(e.stage.meshes.get(right_handle).unwrap())
+            .is_err()
+    );
+
+    let sample = |pixels: &[u8], x: usize, y: usize| {
+        let offset = (y * 64 + x) * 4;
+        <[u8; 4]>::try_from(&pixels[offset..offset + 4]).unwrap()
+    };
+    let before = e.render_cpu().unwrap();
+    assert_eq!(sample(&before, 21, 32), [255, 0, 0, 255]);
+    assert_eq!(sample(&before, 42, 27), [0, 255, 0, 255]);
+    assert_eq!(sample(&before, 21, 17), [0, 255, 0, 255]);
+    let mesh = e.stage.meshes.get(right_handle).unwrap().clone();
+    let tex = e.textures.get(texture).unwrap().clone();
+    let green_arc = e.stage.materials.get(green_handle).unwrap().clone();
+    let blue_arc = e.stage.materials.get(blue_handle).unwrap().clone();
+    let palette = e.stage.skin_palettes.clone();
+    let bounds = e.world_bounds(Some(a)).unwrap();
+    assert!((bounds[4] - 0.75).abs() < 1e-5, "{bounds:?}");
+
+    // Independent already-supported native stage binding restoration gives
+    // the desired full image, including preserved actual skin and morph.
+    let mut desired_bindings = bindings.clone();
+    desired_bindings[1].material = blue_handle;
+    e.stage
+        .restore_node_bindings(an, desired_bindings.clone())
+        .unwrap();
+    let desired = e.render_cpu().unwrap();
+    assert_eq!(sample(&desired, 21, 32), [255, 0, 0, 255]);
+    assert_eq!(sample(&desired, 42, 27), [0, 0, 255, 255]);
+    assert_eq!(sample(&desired, 21, 17), [0, 255, 0, 255]);
+    assert_ne!(before, desired);
+    e.stage.restore_node_bindings(an, bindings.clone()).unwrap();
+
+    let old_telemetry = e.telemetry_json();
+    for (node, part, material, message) in [
+        (a, 2, blue, "partIndex"),
+        (a, u32::MAX, blue, "partIndex"),
+        (group, 0, blue, "partIndex"),
+        (u32::MAX, 0, blue, "nodeId"),
+        (a, 1, retired, "materialId"),
+        (a, 1, incompatible, "secondary_uv"),
+    ] {
+        let err = e.set_node_material_at(node, part, material).unwrap_err();
+        assert!(err.0.contains(message), "{err:?}");
+        assert_eq!(e.stage.node_bindings(an), bindings);
+        assert_eq!(e.stage.node_bindings(pn), peer_bindings);
+        assert_eq!(e.telemetry_json(), old_telemetry);
+    }
+    e.set_node_material_at(a, 1, green).unwrap();
+    assert_eq!(e.stage.node_bindings(an), bindings);
+    assert_eq!(e.render_cpu().unwrap(), before);
+    let frame = e.telemetry_json();
+    e.set_node_material_at(a, 1, blue).unwrap();
+    assert_eq!(e.telemetry_json(), frame);
+    assert_eq!(e.stage.node_bindings(an), desired_bindings);
+    assert_eq!(e.stage.node_bindings(pn), peer_bindings);
+    assert_eq!(e.node_geometries(a).unwrap(), [left, right]);
+    assert_eq!(e.node_materials(a).unwrap(), [red, blue]);
+    assert_eq!(e.node_materials(peer).unwrap(), [green]);
+    assert_eq!(e.stage.node_morph_weights(an), Some([0.5].as_slice()));
+    assert_eq!(e.stage.skin_palettes, palette);
+    assert_eq!(e.world_bounds(Some(a)).unwrap(), bounds);
+    assert!(Arc::ptr_eq(
+        e.stage.meshes.get(right_handle).unwrap(),
+        &mesh
+    ));
+    assert!(Arc::ptr_eq(
+        e.stage.materials.get(green_handle).unwrap(),
+        &green_arc
+    ));
+    assert!(Arc::ptr_eq(
+        e.stage.materials.get(blue_handle).unwrap(),
+        &blue_arc
+    ));
+    assert!(Arc::ptr_eq(e.textures.get(texture).unwrap(), &tex));
+    assert_eq!(e.render_cpu().unwrap(), desired);
+    assert_eq!(e.texture_users(texture).unwrap(), 2);
+    assert!(e.remove_texture(texture).is_err());
+    assert!(e.remove_material(green).is_err());
+
+    // Existing whole-node operation continues changing both parts, not
+    // indexed semantics, and never detaches skin/morph/layer metadata.
+    e.set_node_material(a, red).unwrap();
+    assert_eq!(e.node_materials(a).unwrap(), [red, red]);
+    assert_eq!(e.stage.node_bindings(an)[1].skin_index, Some(0));
+    assert_eq!(e.stage.node_bindings(an)[1].layer_mask, 2);
+    assert_eq!(e.stage.node_morph_weights(an), Some([0.5].as_slice()));
+    e.remove_node(peer).unwrap();
+    e.remove_material(green).unwrap();
+    e.remove_material(blue).unwrap();
+    e.remove_texture(texture).unwrap();
+    assert_eq!(e.node_geometries(a).unwrap(), [left, right]);
+}

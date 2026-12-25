@@ -410,9 +410,10 @@ fn turned(body: &RigidBody, v: Vec3) -> Vec3 {
 /// Turns a body to where a joint holds. It keeps the axis in itself around which it spins, so
 /// that the correction does not change its energy.
 fn correct(body: &mut RigidBody, turn: Vec3) {
-    // A fixed pose has no position-solver turn. Do not round-trip its
-    // retained script through local/world rotation while it is disabled.
-    if body.fixed_pose() {
+    // A zero-inverse-mass endpoint has no position-solver turn, whether
+    // static or live kinematic. Do not round-trip its retained/prescribed
+    // angular velocity through local/world rotation for a zero response.
+    if body.inv_mass == 0.0 {
         return;
     }
     let angle = turn.length();
