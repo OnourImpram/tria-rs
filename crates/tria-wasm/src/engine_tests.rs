@@ -2934,8 +2934,15 @@ fn r40_secondary_uv_view_survives_raw_texture_and_geometry_updates() {
     let mut mesh = e.stage.meshes.get(handle).unwrap().as_ref().clone();
     mesh.set_source_uv0(Some(other_uv.clone())).unwrap();
     e.stage.meshes.replace(handle, mesh);
-    e.add_node("secondary", None, Some(geometry), Some(material), &STILL, true)
-        .unwrap();
+    e.add_node(
+        "secondary",
+        None,
+        Some(geometry),
+        Some(material),
+        &STILL,
+        true,
+    )
+    .unwrap();
     assert_eq!(center(&mut e), [0, 255, 0]);
 
     // Invalid pixel updates cannot retire the old view or its users.
@@ -2949,43 +2956,65 @@ fn r40_secondary_uv_view_survives_raw_texture_and_geometry_updates() {
     assert!(updated.uses_secondary_uv());
     assert_eq!(updated.filter(), TextureFilter::Nearest);
     assert_eq!(updated.color_space(), ColorSpace::Srgb);
-    assert_eq!(updated.address_modes(), [AddressMode::ClampToEdge, AddressMode::MirrorRepeat]);
+    assert_eq!(
+        updated.address_modes(),
+        [AddressMode::ClampToEdge, AddressMode::MirrorRepeat]
+    );
     assert_eq!(e.textures.get(ordinary).unwrap().rgba(), primary.as_slice());
     for id in [material, peer] {
-        let m = e.stage.materials.get(*e.materials.get(id).unwrap()).unwrap();
+        let m = e
+            .stage
+            .materials
+            .get(*e.materials.get(id).unwrap())
+            .unwrap();
         assert!(Arc::ptr_eq(m.emissive_texture.as_ref().unwrap(), updated));
     }
     assert_eq!(center(&mut e), [0, 0, 255]);
 
     // Same-cardinality geometry reconstruction preserves hidden source UV0.
     e.update_geometry(
-        geometry, Some(positions), None, None, None, None, None, None, None,
-    ).unwrap();
+        geometry,
+        Some(positions),
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+    )
+    .unwrap();
     let snapshot = e.stage.meshes.get(handle).unwrap().clone();
     assert_eq!(snapshot.source_uv0(), Some(other_uv.as_slice()));
     assert_eq!(center(&mut e), [0, 0, 255]);
 
     // Every public stream is supplied for a different vertex count. There is
     // no way to supply the hidden UV0; rejecting must preserve the live mesh.
-    let err = e.update_geometry(
-        geometry,
-        Some(vec![-1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 0.0, 1.0, 0.0]),
-        Some(vec![0, 1, 2]),
-        Some([0.0, 0.0, 1.0].repeat(3)),
-        Some([0.25, 0.5].repeat(3)),
-        Some([0.25, 0.5].repeat(3)),
-        None,
-        None,
-        None,
-    ).unwrap_err();
-    assert!(err.0.starts_with("invalid material: `secondary_uv`"), "{err:?}");
+    let err = e
+        .update_geometry(
+            geometry,
+            Some(vec![-1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 0.0, 1.0, 0.0]),
+            Some(vec![0, 1, 2]),
+            Some([0.0, 0.0, 1.0].repeat(3)),
+            Some([0.25, 0.5].repeat(3)),
+            Some([0.25, 0.5].repeat(3)),
+            None,
+            None,
+            None,
+        )
+        .unwrap_err();
+    assert!(
+        err.0.starts_with("invalid material: `secondary_uv`"),
+        "{err:?}"
+    );
     assert!(Arc::ptr_eq(e.stage.meshes.get(handle).unwrap(), &snapshot));
     assert_eq!(e.texture_users(alternate).unwrap(), 2);
     assert_eq!(center(&mut e), [0, 0, 255]);
 
     // The same legacy cardinality update after unbinding the flagged view is
     // admitted as before; the hidden source UV0 is no longer meaningful.
-    e.set_material(Some(material), "emissiveTexture", &[-1.0]).unwrap();
+    e.set_material(Some(material), "emissiveTexture", &[-1.0])
+        .unwrap();
     e.update_geometry(
         geometry,
         Some(vec![-1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 0.0, 1.0, 0.0]),
@@ -2996,7 +3025,8 @@ fn r40_secondary_uv_view_survives_raw_texture_and_geometry_updates() {
         None,
         None,
         None,
-    ).unwrap();
+    )
+    .unwrap();
     assert_eq!(e.stage.meshes.get(handle).unwrap().vertices().len(), 3);
     assert!(e.stage.meshes.get(handle).unwrap().source_uv0().is_none());
 }

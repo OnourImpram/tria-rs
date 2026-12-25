@@ -57,19 +57,13 @@ fn filtered_controller_self_exclusion_returns_support() {
                     let top = if overlap { 5.0 / 16.0 } else { 0.25 };
                     let mover = match shape {
                         "sphere" => RigidBody::dynamic_sphere(origin, 0.75, 1.0),
-                        "box" => RigidBody::dynamic_box(
-                            origin,
-                            Vec3::new(0.25, 0.75, 0.25),
-                            1.0,
-                        ),
+                        "box" => RigidBody::dynamic_box(origin, Vec3::new(0.25, 0.75, 0.25), 1.0),
                         "capsule" => RigidBody::dynamic_capsule(origin, 0.25, 0.5, 1.0),
                         _ => unreachable!(),
                     }
                     .with_kinematic(kinematic);
-                    let platform = RigidBody::static_box(
-                        Vec3::Y * (top - 0.125),
-                        Vec3::new(1.0, 0.125, 1.0),
-                    );
+                    let platform =
+                        RigidBody::static_box(Vec3::Y * (top - 0.125), Vec3::new(1.0, 0.125, 1.0));
                     let sensor = RigidBody::sensor_sphere(Vec3::Y * 0.875, 0.0625);
                     let plane = RigidBody::static_plane(Vec3::Y, 0.0);
                     let mut world = PhysicsWorld::new(Vec3::ZERO);
@@ -96,14 +90,11 @@ fn filtered_controller_self_exclusion_returns_support() {
                         query(&world, origin, direction, 2.0, |_, _| true),
                     );
                     let distance = 1.0 - top;
-                    let hit = query(&world, origin, direction, distance, |id, _| id != own)
-                        .unwrap();
+                    let hit =
+                        query(&world, origin, direction, distance, |id, _| id != own).unwrap();
                     assert_surface(hit, deck, distance, Vec3::Y * top, Vec3::Y);
                     let shorter = f32::from_bits(distance.to_bits() - 1);
-                    assert!(
-                        query(&world, origin, direction, shorter, |id, _| id != own)
-                            .is_none()
-                    );
+                    assert!(query(&world, origin, direction, shorter, |id, _| id != own).is_none());
                     let hit = query(&world, origin, direction, 1.0, |id, _| {
                         id != own && id != deck
                     })
@@ -155,9 +146,7 @@ fn filtered_body_ties_sensor_and_predicate_roles() {
     })
     .unwrap();
     assert_surface(hit, high, 1.75, Vec3::X * 1.75, -Vec3::X);
-    assert!(
-        query(&world, Vec3::ZERO, Vec3::X, 3.0, |id, _| id == sensor).is_none()
-    );
+    assert!(query(&world, Vec3::ZERO, Vec3::X, 3.0, |id, _| id == sensor).is_none());
     assert_eq!(world.bodies(), before.as_slice());
     println!(
         "R40_FILTER_TIE own={} sensor={} low={} high={} visited=0,2,3 selected_low={} selected_high={} sensor_ignored=true",
@@ -302,8 +291,7 @@ fn filtered_rotated_mesh_and_two_sided_plane_keep_exact_hit() {
         let id = world.add_static_mesh(&mesh, center, turn).unwrap();
         world.add_body(RigidBody::sensor_sphere(origin, 0.25));
         assert_eq!(world.raycast(origin, direction, limit).unwrap().body, own);
-        let hit = query(&world, origin, direction, limit, |body, _| body != own)
-            .unwrap();
+        let hit = query(&world, origin, direction, limit, |body, _| body != own).unwrap();
         assert_eq!(hit.body, id);
         assert_eq!(hit_bits(hit), hit_bits(expected));
         println!("R40_FILTER_SURFACE mesh=true side={side} reference_bits_exact=true");

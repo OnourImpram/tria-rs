@@ -21,19 +21,13 @@ fn legacy_controller_self_hit_and_support_geometry() {
                     let top = if overlap { 5.0 / 16.0 } else { 0.25 };
                     let mover = match shape {
                         "sphere" => RigidBody::dynamic_sphere(origin, 0.75, 1.0),
-                        "box" => RigidBody::dynamic_box(
-                            origin,
-                            Vec3::new(0.25, 0.75, 0.25),
-                            1.0,
-                        ),
+                        "box" => RigidBody::dynamic_box(origin, Vec3::new(0.25, 0.75, 0.25), 1.0),
                         "capsule" => RigidBody::dynamic_capsule(origin, 0.25, 0.5, 1.0),
                         _ => unreachable!(),
                     }
                     .with_kinematic(kinematic);
-                    let platform = RigidBody::static_box(
-                        Vec3::Y * (top - 0.125),
-                        Vec3::new(1.0, 0.125, 1.0),
-                    );
+                    let platform =
+                        RigidBody::static_box(Vec3::Y * (top - 0.125), Vec3::new(1.0, 0.125, 1.0));
                     let sensor = RigidBody::sensor_sphere(Vec3::Y * 0.875, 0.0625);
                     let plane = RigidBody::static_plane(Vec3::Y, 0.0);
                     let mut world = PhysicsWorld::new(Vec3::ZERO);
@@ -147,11 +141,7 @@ fn legacy_two_sided_surface_and_invalid_queries() {
             println!("R40_LEGACY_SURFACE mesh={mesh} side={side} distance=2");
         }
         assert!(world.raycast(Vec3::ZERO, Vec3::ZERO, 1.0).is_none());
-        assert!(
-            world
-                .raycast(Vec3::ZERO, Vec3::X, f32::INFINITY)
-                .is_none()
-        );
+        assert!(world.raycast(Vec3::ZERO, Vec3::X, f32::INFINITY).is_none());
         assert!(
             world
                 .raycast(Vec3::new(f32::NAN, 0.0, 0.0), Vec3::X, 1.0)

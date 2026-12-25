@@ -933,8 +933,7 @@ impl Material {
     #[doc(hidden)]
     pub fn validate_secondary_uv(&self, mesh: &MeshData) -> Result<(), FrameError> {
         if self.uses_secondary_pbr_uv()
-            && (mesh.topology() != Topology::TriangleList
-                || mesh.secondary_sampling_uv().is_none())
+            && (mesh.topology() != Topology::TriangleList || mesh.secondary_sampling_uv().is_none())
         {
             return Err(FrameError::InvalidMaterial(FieldIssue {
                 field: "secondary_uv",
@@ -1759,7 +1758,13 @@ impl Draw {
         parallel_view_z: Option<[f32; 4]>,
     ) -> u64 {
         let center = sort_center(&self.mesh, self.model, posed_center);
-        sort_key(center, self.material.transparent(), eye, index, parallel_view_z)
+        sort_key(
+            center,
+            self.material.transparent(),
+            eye,
+            index,
+            parallel_view_z,
+        )
     }
 }
 /// Whether shadow maps draw this mesh. Blended/fully masked surfaces, lines and points let light through.
@@ -1783,7 +1788,10 @@ fn sort_center(mesh: &MeshData, model: Mat4, posed_center: Option<Vec3>) -> Vec3
 
 fn custom_transparent(material: &Material) -> bool {
     material.transparent()
-        && matches!(material.effective_shading_model(), ShadingModel::CustomShader(_))
+        && matches!(
+            material.effective_shading_model(),
+            ShadingModel::CustomShader(_)
+        )
 }
 
 // Parallel rays share the represented view Z depth coordinate; a
@@ -1827,7 +1835,9 @@ fn sort_key(
     parallel_view_z: Option<[f32; 4]>,
 ) -> u64 {
     let depth = match (transparent, parallel_view_z) {
-        (true, Some(view_z)) => descending_signed_depth_key(parallel_transparency_depth(center, view_z)),
+        (true, Some(view_z)) => {
+            descending_signed_depth_key(parallel_transparency_depth(center, view_z))
+        }
         (transparent, _) => {
             let distance = (center - eye).length_squared().to_bits() & 0x7FFF_FFFF;
             if transparent {
@@ -3617,7 +3627,10 @@ mod tests {
         );
         let diagonal = Vec3::ONE.try_normalize().unwrap();
         assert_eq!(
-            parallel_transparency_depth(Vec3::ONE * f32::MAX, [diagonal.x, diagonal.y, diagonal.z, 0.0]),
+            parallel_transparency_depth(
+                Vec3::ONE * f32::MAX,
+                [diagonal.x, diagonal.y, diagonal.z, 0.0]
+            ),
             -f32::MAX
         );
         assert_eq!(
@@ -3673,12 +3686,24 @@ mod tests {
             // An inactive custom draw still in a directly constructed Frame
             // does not turn off the conventional visible group depth order.
             frame.layer_mask = 1;
-            frame.draws.iter_mut().find(|draw| draw.node == custom).unwrap().layer_mask = 2;
-            assert_eq!(frame.orthographic_transparency_sort_view_z(), Some([0.0, 0.0, 1.0, 0.0]));
+            frame
+                .draws
+                .iter_mut()
+                .find(|draw| draw.node == custom)
+                .unwrap()
+                .layer_mask = 2;
+            assert_eq!(
+                frame.orthographic_transparency_sort_view_z(),
+                Some([0.0, 0.0, 1.0, 0.0])
+            );
             frame.sort();
             assert_eq!(
-                frame.draws.iter().filter(|draw| draw.layer_mask & frame.layer_mask != 0)
-                    .map(|draw| draw.node).collect::<Vec<_>>(),
+                frame
+                    .draws
+                    .iter()
+                    .filter(|draw| draw.layer_mask & frame.layer_mask != 0)
+                    .map(|draw| draw.node)
+                    .collect::<Vec<_>>(),
                 [far, near]
             );
         }
@@ -3688,7 +3713,10 @@ mod tests {
             let frame = stage
                 .extract_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO, cull)
                 .unwrap();
-            assert_eq!(frame.orthographic_transparency_sort_view_z(), Some([0.0, 0.0, 1.0, 0.0]));
+            assert_eq!(
+                frame.orthographic_transparency_sort_view_z(),
+                Some([0.0, 0.0, 1.0, 0.0])
+            );
             assert_eq!(order(&frame), [far, near]);
         }
     }

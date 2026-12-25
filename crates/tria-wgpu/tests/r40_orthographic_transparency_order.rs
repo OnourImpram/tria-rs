@@ -51,8 +51,8 @@ impl Rect {
             (1.0 - (top + bottom) * 0.5 * unit) * span,
             -depth,
         );
-        let mesh = MeshData::plane((right - left) * unit * span, (bottom - top) * unit * span)
-            .unwrap();
+        let mesh =
+            MeshData::plane((right - left) * unit * span, (bottom - top) * unit * span).unwrap();
         (mesh, center)
     }
 }
@@ -78,12 +78,10 @@ impl Orientation {
                 // Camera rows right=-Z, up=Y, back=X; exact 90 degree
                 // right-handed rotation, not approximate trig coefficients.
                 let view = Mat4::from_cols([
-                    0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0,
-                    0.0, 0.0, 0.0, 1.0,
+                    0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
                 ]);
                 let inverse = Mat4::from_cols([
-                    0.0, 0.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0,
-                    0.0, 0.0, 0.0, 1.0,
+                    0.0, 0.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0,
                 ]);
                 assert_eq!(view.mul_mat4(inverse), Mat4::IDENTITY);
                 (view, inverse, Vec3::X)
@@ -111,15 +109,8 @@ impl Camera {
             .transform_point(Vec3::new(shift, 0.0, 0.0))
             .unwrap();
         let view = Mat4::from_translation(Vec3::new(-shift, 0.0, 0.0)).mul_mat4(view);
-        let projection = Mat4::orthographic_rh_zo(
-            -4.0 - shift,
-            4.0 - shift,
-            -4.0,
-            4.0,
-            0.0,
-            4.0,
-        )
-        .unwrap();
+        let projection =
+            Mat4::orthographic_rh_zo(-4.0 - shift, 4.0 - shift, -4.0, 4.0, 0.0, 4.0).unwrap();
         Self {
             view,
             projection,
@@ -242,7 +233,9 @@ fn subject_parts(camera: Camera, subject: Subject) -> [(Rect, f32, [f32; 4]); 2]
 
 fn draw(node: NodeId, camera: Camera, rect: Rect, depth: f32, color: [f32; 4]) -> Draw {
     let (mesh, center) = rect.mesh_and_center(camera, depth);
-    let model = camera.world_from_camera.mul_mat4(Mat4::from_translation(center));
+    let model = camera
+        .world_from_camera
+        .mul_mat4(Mat4::from_translation(center));
     Draw::new(node, Arc::new(mesh), Arc::new(material(color)), model).unwrap()
 }
 
@@ -277,7 +270,11 @@ enum Reference {
 
 impl Reference {
     fn panels(self) -> [Rect; 3] {
-        if matches!(self, Self::Tie(_)) { TIE_PARTS } else { PARTS }
+        if matches!(self, Self::Tie(_)) {
+            TIE_PARTS
+        } else {
+            PARTS
+        }
     }
 
     fn colors(self) -> [[f32; 4]; 3] {
@@ -288,18 +285,30 @@ impl Reference {
             [0.25, 0.0, 0.5, 1.0]
         };
         if matches!(self, Self::Opaque) {
-            [[0.0, 0.0, 1.0, 1.0], [1.0, 0.0, 0.0, 1.0], [1.0, 0.0, 0.0, 1.0]]
+            [
+                [0.0, 0.0, 1.0, 1.0],
+                [1.0, 0.0, 0.0, 1.0],
+                [1.0, 0.0, 0.0, 1.0],
+            ]
         } else {
             [[0.0, 0.0, 0.5, 1.0], overlap, [0.5, 0.0, 0.0, 1.0]]
         }
     }
 
     fn coverage(self) -> usize {
-        if matches!(self, Self::Tie(_)) { 384 } else { 512 }
+        if matches!(self, Self::Tie(_)) {
+            384
+        } else {
+            512
+        }
     }
 
     fn probe(self) -> (u32, u32) {
-        if matches!(self, Self::Tie(_)) { (32, 32) } else { (40, 32) }
+        if matches!(self, Self::Tie(_)) {
+            (32, 32)
+        } else {
+            (40, 32)
+        }
     }
 }
 
@@ -325,7 +334,12 @@ impl Capture {
 
     fn coverage(&self) -> usize {
         assert_eq!(self.rgba.len(), (SIZE * SIZE * 4) as usize);
-        self.rgba.as_chunks::<4>().0.iter().filter(|p| **p != BLACK).count()
+        self.rgba
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| **p != BLACK)
+            .count()
     }
 
     fn diff(&self, other: &Self) -> usize {
@@ -365,7 +379,13 @@ impl Capture {
 fn analytic_code(v: f32) -> u8 {
     // Independent exact chosen display-code approximations; allow one code
     // of rounding on this analytic control only, never image comparisons.
-    if v == 0.0 { 0 } else if v == 0.25 { 137 } else if v == 0.5 { 188 } else {
+    if v == 0.0 {
+        0
+    } else if v == 0.25 {
+        137
+    } else if v == 0.5 {
+        188
+    } else {
         assert_eq!(v, 1.0);
         255
     }
@@ -458,7 +478,11 @@ fn witness(
     for y in 0..SIZE {
         for x in 0..SIZE {
             if !PARTS[1].contains(x, y) {
-                assert_eq!(subject.pixel((x, y)), desired.pixel((x, y)), "exclusive/exterior");
+                assert_eq!(
+                    subject.pixel((x, y)),
+                    desired.pixel((x, y)),
+                    "exclusive/exterior"
+                );
             }
         }
     }
@@ -468,11 +492,27 @@ fn witness(
     let probe = Reference::Desired.probe();
     println!(
         "R40_ORTHO_TRANSPARENCY_WITNESS {} path={} camera={} order={} repeats={} pair_diff={} diff={diff} legacy_diff={old} separation={separation} coverage={} actual={:?} desired={:?} legacy={:?} sorting={sorting} depth={} worker={}",
-        row.mode, row.path, row.camera, row.order.name(), row.repeats, row.pair_diff, subject.coverage(),
-        subject.pixel(probe), desired.pixel(probe), legacy.pixel(probe), subject.geometry(), subject.geometry()
+        row.mode,
+        row.path,
+        row.camera,
+        row.order.name(),
+        row.repeats,
+        row.pair_diff,
+        subject.coverage(),
+        subject.pixel(probe),
+        desired.pixel(probe),
+        legacy.pixel(probe),
+        subject.geometry(),
+        subject.geometry()
     );
     if diff != 0 {
-        failures.push(format!("{} {} {} {}", row.mode, row.path, row.camera, row.order.name()));
+        failures.push(format!(
+            "{} {} {} {}",
+            row.mode,
+            row.path,
+            row.camera,
+            row.order.name()
+        ));
     }
 }
 
@@ -498,8 +538,15 @@ fn control(
     };
     println!(
         "R40_ORTHO_TRANSPARENCY_CONTROL {} path={} camera={} order={} repeats={} reference={name} diff={diff} coverage={} center={:?} sorting={sorting} depth={} worker={}",
-        row.mode, row.path, row.camera, row.order.name(), row.repeats, actual.coverage(),
-        actual.pixel(kind.probe()), actual.geometry(), actual.geometry()
+        row.mode,
+        row.path,
+        row.camera,
+        row.order.name(),
+        row.repeats,
+        actual.coverage(),
+        actual.pixel(kind.probe()),
+        actual.geometry(),
+        actual.geometry()
     );
 }
 
@@ -537,7 +584,8 @@ fn direct_cases(
         let shifted = Camera::canonical(orientation, true);
         assert_eq!(base.vp(), shifted.vp(), "compensated exact VP");
         for order in [Order::BlueRed, Order::RedBlue] {
-            let (a, a_sorting) = direct_capture(base, order, Subject::Transparent, nodes, cpu, render);
+            let (a, a_sorting) =
+                direct_capture(base, order, Subject::Transparent, nodes, cpu, render);
             let (b, b_sorting) =
                 direct_capture(shifted, order, Subject::Transparent, nodes, cpu, render);
             assert_eq!(a.depth, b.depth, "same VP subject depth");
@@ -555,8 +603,19 @@ fn direct_cases(
             } else {
                 "rotated_shift"
             };
-            let row = Row { camera: camera_name, ..row };
-            control(&row, shifted, &b, b_sorting, Reference::Desired, nodes, render);
+            let row = Row {
+                camera: camera_name,
+                ..row
+            };
+            control(
+                &row,
+                shifted,
+                &b,
+                b_sorting,
+                Reference::Desired,
+                nodes,
+                render,
+            );
         }
     }
 
@@ -579,7 +638,15 @@ fn direct_cases(
                 repeats: 1,
                 pair_diff: 0,
             };
-            control(&row, camera, &actual, sorting, Reference::Legacy, nodes, render);
+            control(
+                &row,
+                camera,
+                &actual,
+                sorting,
+                Reference::Legacy,
+                nodes,
+                render,
+            );
         }
     }
 
@@ -594,7 +661,15 @@ fn direct_cases(
             pair_diff: 0,
         };
         // Equal both eye distances and parallel depths: original input tie.
-        control(&row, original, &actual, sorting, Reference::Tie(order), nodes, render);
+        control(
+            &row,
+            original,
+            &actual,
+            sorting,
+            Reference::Tie(order),
+            nodes,
+            render,
+        );
     }
     for (name, camera) in [
         ("opaque_axis", original),
@@ -610,7 +685,15 @@ fn direct_cases(
             repeats: 1,
             pair_diff: 0,
         };
-        control(&row, camera, &actual, "na", Reference::Opaque, nodes, render);
+        control(
+            &row,
+            camera,
+            &actual,
+            "na",
+            Reference::Opaque,
+            nodes,
+            render,
+        );
     }
 }
 
@@ -635,7 +718,9 @@ fn stage_capture(camera: Camera, order: Order) -> (Capture, &'static str) {
     // Cold extraction, then settled/reuse; also exercise both cull settings.
     // Do not re-sort the Stage output: Stage has its own internal key path.
     for cull in [false, true, true] {
-        let mut frame = stage.extract_with_camera(camera.view, camera.projection, camera.eye, cull).unwrap();
+        let mut frame = stage
+            .extract_with_camera(camera.view, camera.projection, camera.eye, cull)
+            .unwrap();
         assert_eq!(frame.view_projection, camera.vp());
         assert_eq!(frame.orthographic_mesh_view_direction(), camera.parallel);
         neutral(&mut frame);
@@ -669,8 +754,19 @@ fn stage_cases(failures: &mut Vec<String>) {
             pair_diff: a.diff(&b),
         };
         witness(&row, base, &a, a_sorting, nodes, &mut capture_cpu, failures);
-        let row = Row { camera: "axis_shift", ..row };
-        control(&row, shifted, &b, b_sorting, Reference::Desired, nodes, &mut capture_cpu);
+        let row = Row {
+            camera: "axis_shift",
+            ..row
+        };
+        control(
+            &row,
+            shifted,
+            &b,
+            b_sorting,
+            Reference::Desired,
+            nodes,
+            &mut capture_cpu,
+        );
     }
 }
 
@@ -683,7 +779,11 @@ fn cpu_canonical_orthographic_transparency_is_view_depth_ordered() {
         "R40_ORTHO_TRANSPARENCY_SUMMARY CPU witnesses=6 controls=16 differing={}",
         failures.len()
     );
-    assert_eq!(failures.len(), 0, "R40 orthographic transparent camera pan changed depth order {failures:#?}");
+    assert_eq!(
+        failures.len(),
+        0,
+        "R40 orthographic transparent camera pan changed depth order {failures:#?}"
+    );
 }
 
 #[test]
@@ -708,7 +808,8 @@ fn gpu_canonical_orthographic_transparency_is_view_depth_ordered() {
         }
         println!(
             "R40_ORTHO_TRANSPARENCY_ADAPTER {tier:?} samples={samples} hdr={:?} {:?}",
-            gpu.hdr_format(), gpu.adapter_info()
+            gpu.hdr_format(),
+            gpu.adapter_info()
         );
         let mode = format!("GPU {tier:?} samples={samples}");
         let mut render = |frame: &Frame| Capture {
@@ -722,5 +823,9 @@ fn gpu_canonical_orthographic_transparency_is_view_depth_ordered() {
         "R40_ORTHO_TRANSPARENCY_SUMMARY GPU witnesses=12 controls=42 differing={}",
         failures.len()
     );
-    assert_eq!(failures.len(), 0, "R40 orthographic transparent camera pan changed depth order {failures:#?}");
+    assert_eq!(
+        failures.len(),
+        0,
+        "R40 orthographic transparent camera pan changed depth order {failures:#?}"
+    );
 }

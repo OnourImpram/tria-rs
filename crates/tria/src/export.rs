@@ -989,8 +989,8 @@ impl Writer {
             "\"{name}\":{{\"index\":{}{more}",
             self.texture(texture, space, node)?
         );
-        let alternate = matches!(name, "occlusionTexture" | "emissiveTexture")
-            && texture.uses_secondary_uv();
+        let alternate =
+            matches!(name, "occlusionTexture" | "emissiveTexture") && texture.uses_secondary_uv();
         if sample_uv1 ^ alternate {
             json.push_str(",\"texCoord\":1");
         }

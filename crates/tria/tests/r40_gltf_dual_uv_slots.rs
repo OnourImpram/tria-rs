@@ -130,7 +130,12 @@ impl Fixture {
     fn geometry(&self) -> Vec<u8> {
         let mut out = Vec::new();
         out.extend(POS.into_iter().flatten().flat_map(f32::to_le_bytes));
-        out.extend([[0.0_f32, 0.0, 1.0]; 8].into_iter().flatten().flat_map(f32::to_le_bytes));
+        out.extend(
+            [[0.0_f32, 0.0, 1.0]; 8]
+                .into_iter()
+                .flatten()
+                .flat_map(f32::to_le_bytes),
+        );
         for uv in self.uv {
             out.extend(uv.into_iter().flatten().flat_map(f32::to_le_bytes));
         }
@@ -140,19 +145,30 @@ impl Fixture {
     }
 
     fn images(&self) -> [Vec<u8>; 3] {
-        self.rgba.map(|rgba| tria::render::encode_png(2, 1, &rgba).unwrap())
+        self.rgba
+            .map(|rgba| tria::render::encode_png(2, 1, &rgba).unwrap())
     }
 
     fn material_json(&self) -> String {
         let primary = self.primary;
         let secondary = self.secondary;
-        let metallic = if self.maps == Maps::NormalMr { "0.5" } else { "0" };
+        let metallic = if self.maps == Maps::NormalMr {
+            "0.5"
+        } else {
+            "0"
+        };
         let mut pbr = format!(
             r#"{{"metallicFactor":{metallic},"roughnessFactor":1,"baseColorTexture":{{"index":0,"texCoord":{primary}}}"#
         );
         if matches!(self.maps, Maps::NormalMr | Maps::SharedMrAo) {
-            let coord = if self.maps == Maps::NormalMr { secondary } else { primary };
-            pbr.push_str(&format!(r#","metallicRoughnessTexture":{{"index":1,"texCoord":{coord}}}"#));
+            let coord = if self.maps == Maps::NormalMr {
+                secondary
+            } else {
+                primary
+            };
+            pbr.push_str(&format!(
+                r#","metallicRoughnessTexture":{{"index":1,"texCoord":{coord}}}"#
+            ));
         }
         pbr.push('}');
         let mut material = format!(r#"{{"name":"Dual","pbrMetallicRoughness":{pbr}"#);
@@ -177,7 +193,9 @@ impl Fixture {
             ));
         }
         if self.maps == Maps::NormalMr {
-            material.push_str(&format!(r#","normalTexture":{{"index":1,"texCoord":{secondary}}}"#));
+            material.push_str(&format!(
+                r#","normalTexture":{{"index":1,"texCoord":{secondary}}}"#
+            ));
         }
         material.push('}');
         material
@@ -186,7 +204,9 @@ impl Fixture {
     fn document(&self, buffer: &str, image_views: &str, images: &str) -> String {
         let attributes = match self.layout {
             Layout::Missing => r#"{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2}"#,
-            Layout::Third => r#"{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2,"TEXCOORD_1":3,"TEXCOORD_2":3}"#,
+            Layout::Third => {
+                r#"{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2,"TEXCOORD_1":3,"TEXCOORD_2":3}"#
+            }
             _ => r#"{"POSITION":0,"NORMAL":1,"TEXCOORD_0":2,"TEXCOORD_1":3}"#,
         };
         JSON_TEMPLATE
@@ -203,7 +223,14 @@ impl Fixture {
             .replace("@IMAGES@", images)
             .replace("@MATERIAL@", &self.material_json())
             .replace("@ATTRIBUTES@", attributes)
-            .replace("@PEER@", if self.instances { r#",{"mesh":0,"name":"Peer","translation":[100,0,0]}"# } else { "" })
+            .replace(
+                "@PEER@",
+                if self.instances {
+                    r#",{"mesh":0,"name":"Peer","translation":[100,0,0]}"#
+                } else {
+                    ""
+                },
+            )
             .replace("@ROOTS@", if self.instances { "0,1" } else { "0" })
     }
 
@@ -224,17 +251,14 @@ impl Fixture {
         let json = self.json();
         let resources = self.resources();
         let mut calls = Vec::new();
-        let parsed = assets::load_gltf_with_sampler_filters(
-            json.as_bytes(),
-            Limits::default(),
-            |uri| {
+        let parsed =
+            assets::load_gltf_with_sampler_filters(json.as_bytes(), Limits::default(), |uri| {
                 calls.push(uri.to_owned());
                 URIS.iter()
                     .position(|&name| name == uri)
                     .map(|i| resources[i].as_slice().into())
-            },
-        )
-        .expect("valid self-authored source asset");
+            })
+            .expect("valid self-authored source asset");
         assert_eq!(calls, URIS);
         assert_eq!(parsed.texture_filters(), &[GltfTextureFilter::Nearest; 3]);
         parsed.asset().clone()
@@ -246,7 +270,9 @@ impl Fixture {
         let mut calls = Vec::new();
         let result = Imported::gltf_with_limits(&json, Limits::default(), budget, |uri| {
             calls.push(uri.to_owned());
-            URIS.iter().position(|&name| name == uri).map(|i| resources[i].clone())
+            URIS.iter()
+                .position(|&name| name == uri)
+                .map(|i| resources[i].clone())
         });
         assert_eq!(calls, URIS);
         result
@@ -299,7 +325,10 @@ impl Fixture {
         assert_eq!(p.uv_sets.get(&0).unwrap().as_slice(), self.uv[0].as_slice());
         assert_eq!(p.uv_sets.get(&1).unwrap().as_slice(), self.uv[1].as_slice());
         assert_eq!(p.mesh.uv1(), Some(self.uv[1].as_slice()));
-        assert_eq!(p.mesh.source_uv0(), (self.primary == 1).then_some(self.uv[0].as_slice()));
+        assert_eq!(
+            p.mesh.source_uv0(),
+            (self.primary == 1).then_some(self.uv[0].as_slice())
+        );
     }
 }
 
@@ -330,7 +359,10 @@ fn assert_bound_geometry(fixture: &Fixture, model: &Imported) {
         assert_eq!(v.uv, fixture.uv[fixture.primary][i]);
     }
     assert_eq!(mesh.uv1(), Some(fixture.uv[1].as_slice()));
-    assert_eq!(mesh.source_uv0(), (fixture.primary == 1).then_some(fixture.uv[0].as_slice()));
+    assert_eq!(
+        mesh.source_uv0(),
+        (fixture.primary == 1).then_some(fixture.uv[0].as_slice())
+    );
     let t = m.texture.as_ref().unwrap();
     assert_eq!(t.rgba(), fixture.rgba[0].as_slice());
     assert_eq!(t.filter(), TextureFilter::Nearest);
@@ -395,7 +427,11 @@ fn centers(image: &SoftwareFramebuffer) -> [[u8; 4]; 2] {
 }
 
 fn count_pixels(a: &SoftwareFramebuffer, b: &SoftwareFramebuffer) -> usize {
-    a.pixels().iter().zip(b.pixels()).filter(|(x, y)| x != y).count()
+    a.pixels()
+        .iter()
+        .zip(b.pixels())
+        .filter(|(x, y)| x != y)
+        .count()
 }
 
 fn coverage(image: &SoftwareFramebuffer) -> usize {
@@ -441,14 +477,22 @@ fn baked(fixture: &Fixture, keep_maps: bool) -> Stage {
         .unwrap();
         let u = fixture.uv[fixture.secondary][start][0];
         let ao_u = if fixture.transforms { 1.0 - u } else { u };
-        let emissive_u = if fixture.transforms { 0.125 + 0.75 * u } else { u };
+        let emissive_u = if fixture.transforms {
+            0.125 + 0.75 * u
+        } else {
+            u
+        };
         let ao_column = usize::from(ao_u > 0.5);
         let emissive_column = usize::from(emissive_u > 0.5);
         let material = Material {
             texture: Some(base.clone()),
             metallic: 0.0,
             roughness: 1.0,
-            emissive: if keep_maps && fixture.maps.emissive() { GLOW } else { [0.0; 3] },
+            emissive: if keep_maps && fixture.maps.emissive() {
+                GLOW
+            } else {
+                [0.0; 3]
+            },
             occlusion_texture: (keep_maps && fixture.maps.ao())
                 .then(|| texture(1, texel(fixture.rgba[1], ao_column), ColorSpace::Linear)),
             emissive_texture: (keep_maps && fixture.maps.emissive())
@@ -465,9 +509,15 @@ fn baked(fixture: &Fixture, keep_maps: bool) -> Stage {
 
 fn source_slot_coords(material: &assets::Material) -> [i32; 3] {
     [
-        material.base_color_texture.map_or(-1, |_| material.uv.base_color.set as i32),
-        material.occlusion_texture.map_or(-1, |_| material.uv.occlusion.set as i32),
-        material.emissive_texture.map_or(-1, |_| material.uv.emissive.set as i32),
+        material
+            .base_color_texture
+            .map_or(-1, |_| material.uv.base_color.set as i32),
+        material
+            .occlusion_texture
+            .map_or(-1, |_| material.uv.occlusion.set as i32),
+        material
+            .emissive_texture
+            .map_or(-1, |_| material.uv.emissive.set as i32),
     ]
 }
 
@@ -491,7 +541,10 @@ fn r40_dual_uv_source_json_and_glb_keep_both_uvs_and_maps() {
             assert_eq!(material.occlusion_texture, Some(1));
             assert_eq!(material.emissive_texture, Some(2));
             assert_eq!(material.emissive, GLOW);
-            assert_eq!(source_slot_coords(material), [primary as i32, (1 - primary) as i32, (1 - primary) as i32]);
+            assert_eq!(
+                source_slot_coords(material),
+                [primary as i32, (1 - primary) as i32, (1 - primary) as i32]
+            );
             for (i, rgba) in fixture.rgba.iter().enumerate() {
                 let px = asset.decode_texture(i).unwrap();
                 assert_eq!((px.width, px.height), (2, 1));
@@ -548,7 +601,10 @@ fn r40_dual_uv_missing_third_set_and_public_asset_mismatch_keep_fallback() {
         let model = fixture.import(24).unwrap();
         assert_eq!(material_maps(binding(&model).1), [true, false, false]);
         assert_eq!(binding(&model).1.emissive, [0.0; 3]);
-        assert_eq!(model.warnings, old_warnings(0, fixture.secondary, &["occlusion", "emissive"]));
+        assert_eq!(
+            model.warnings,
+            old_warnings(0, fixture.secondary, &["occlusion", "emissive"])
+        );
     }
     let fixture = Fixture::new(0, Layout::Opposite, Maps::Both);
     let mut asset = fixture.source();
@@ -560,7 +616,10 @@ fn r40_dual_uv_missing_third_set_and_public_asset_mismatch_keep_fallback() {
     // must not admit an alternate stream merely because its UV metadata exists.
     let model = Imported::from_asset(&asset).unwrap();
     assert_eq!(material_maps(binding(&model).1), [true, false, false]);
-    assert_eq!(model.warnings, old_warnings(0, 1, &["occlusion", "emissive"]));
+    assert_eq!(
+        model.warnings,
+        old_warnings(0, 1, &["occlusion", "emissive"])
+    );
 }
 
 #[test]
@@ -576,7 +635,10 @@ fn r40_dual_uv_secondary_normal_and_metallic_roughness_remain_unsupported() {
         let m = binding(&model).1;
         assert!(m.normal_texture.is_none() && m.metallic_roughness_texture.is_none());
         assert_eq!(m.metallic, 0.0);
-        assert_eq!(model.warnings, old_warnings(primary, 1 - primary, &["normal", "metallic-roughness"]));
+        assert_eq!(
+            model.warnings,
+            old_warnings(primary, 1 - primary, &["normal", "metallic-roughness"])
+        );
     }
 }
 
@@ -598,7 +660,9 @@ fn r40_dual_uv_same_view_budget_and_shared_instance_control() {
     assert!(model.warnings.is_empty());
     assert!(matches!(
         fixture.import(15),
-        Err(ImportError::Asset(AssetError::Limit("decoded stage textures")))
+        Err(ImportError::Asset(AssetError::Limit(
+            "decoded stage textures"
+        )))
     ));
 }
 
@@ -647,7 +711,10 @@ fn desired_cpu(primary: usize) {
     let mut covered = [0; 3];
     let mut actual_centers = [[[0; 4]; 2]; 3];
     let mut reference_centers = [[[0; 4]; 2]; 3];
-    for (i, maps) in [Maps::Ao, Maps::Emissive, Maps::Both].into_iter().enumerate() {
+    for (i, maps) in [Maps::Ao, Maps::Emissive, Maps::Both]
+        .into_iter()
+        .enumerate()
+    {
         let fixture = Fixture::new(primary, Layout::Opposite, maps);
         let model = fixture.import(24).unwrap();
         assert_bound_geometry(&fixture, &model);
@@ -657,7 +724,12 @@ fn desired_cpu(primary: usize) {
             let hit = frame.pick(ray).unwrap();
             assert_eq!(hit.node, model.nodes[0].unwrap());
             let want = if x < 0.0 { [0.25, 0.5] } else { [0.75, 0.5] };
-            assert!(hit.uv.into_iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-6));
+            assert!(
+                hit.uv
+                    .into_iter()
+                    .zip(want)
+                    .all(|(a, b)| (a - b).abs() < 1e-6)
+            );
         }
         let actual = render(&model.stage, Mat4::IDENTITY);
         let old = render(&baked(&fixture, false), Mat4::IDENTITY);
@@ -666,7 +738,11 @@ fn desired_cpu(primary: usize) {
         assert_eq!(old.depth(), desired.depth());
         covered[i] = coverage(&actual);
         assert!(covered[i] > 500);
-        assert_ne!(centers(&old), centers(&desired), "independent nontrivial slot reference");
+        assert_ne!(
+            centers(&old),
+            centers(&desired),
+            "independent nontrivial slot reference"
+        );
         old_equal[i] = actual.pixels() == old.pixels();
         differing[i] = count_pixels(&actual, &desired);
         baked_equal[i] = differing[i] == 0;
@@ -704,8 +780,8 @@ fn desired_roundtrip(primary: usize) {
     let mut fixture = Fixture::new(primary, Layout::Opposite, Maps::Both);
     fixture.transforms = true;
     let original = fixture.glb();
-    let source = assets::load_gltf_with_sampler_filters(&original, Limits::default(), |_| None)
-        .unwrap();
+    let source =
+        assets::load_gltf_with_sampler_filters(&original, Limits::default(), |_| None).unwrap();
     fixture.assert_source_geometry(source.asset());
     assert!(source.asset().warnings.is_empty());
     let authored = source_material(source.asset());
@@ -732,7 +808,10 @@ fn desired_roundtrip(primary: usize) {
         m.emissive,
     );
     assert_eq!(maps, [true; 3]);
-    assert_eq!(coords, [primary as i32, (1 - primary) as i32, (1 - primary) as i32]);
+    assert_eq!(
+        coords,
+        [primary as i32, (1 - primary) as i32, (1 - primary) as i32]
+    );
     assert_eq!(m.emissive, GLOW);
     assert_transforms(m);
     for (slot, i) in [
@@ -820,10 +899,7 @@ fn r40_dual_uv_desired_perspective_clipped_alternate_matches_single_uv_reference
     // This tests real clipping and unequal perspective weights, not just
     // constant UV sampling. A white base map isolates the alternate slots.
     let vp = Mat4::from_cols([
-        1.0, 0.0, 0.0, 0.5,
-        0.0, 1.0, 0.0, 0.0,
-        0.0, 0.0, 1.0, 0.0,
-        0.0, 0.0, 0.0, 1.0,
+        1.0, 0.0, 0.0, 0.5, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
     ]);
     let model = fixture.import(24).unwrap();
     let desired_model = reference.import(24).unwrap();

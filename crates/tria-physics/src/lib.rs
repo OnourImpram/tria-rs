@@ -2163,7 +2163,8 @@ impl PhysicsWorld {
                 continue;
             }
             let limit = best.map_or(f64::from(max_dist), |h| h.0);
-            if let Some(hit) = collision::raycast_body(id, body, &self.meshes, origin, unit_dir, limit)
+            if let Some(hit) =
+                collision::raycast_body(id, body, &self.meshes, origin, unit_dir, limit)
                 && best.is_none_or(|b| hit.0 < b.0)
             {
                 best = Some(hit);

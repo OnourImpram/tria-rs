@@ -1639,11 +1639,16 @@ mod tests {
         // shader rendering or any custom/standard interleaving assertion.
         for full in [true, false] {
             let order = |prepared: &Prepared| {
-                prepared.batches.iter().filter(|batch| batch.transparent).map(|batch| {
-                    assert!(!batch.flat);
-                    assert_eq!(batch.range.end - batch.range.start, 1);
-                    prepared.draw_records[batch.range.start as usize].model[3][2]
-                }).collect::<Vec<_>>()
+                prepared
+                    .batches
+                    .iter()
+                    .filter(|batch| batch.transparent)
+                    .map(|batch| {
+                        assert!(!batch.flat);
+                        assert_eq!(batch.range.end - batch.range.start, 1);
+                        prepared.draw_records[batch.range.start as usize].model[3][2]
+                    })
+                    .collect::<Vec<_>>()
             };
             assert_eq!(frame.orthographic_transparency_sort_view_z(), None);
             let mixed = Prepared::new(&frame, 0, 64, 64, true, full, false).unwrap();
@@ -1652,7 +1657,10 @@ mod tests {
 
             frame.layer_mask = 1;
             frame.draws[2].layer_mask = 2;
-            assert_eq!(frame.orthographic_transparency_sort_view_z(), Some([0.0, 0.0, 1.0, 0.0]));
+            assert_eq!(
+                frame.orthographic_transparency_sort_view_z(),
+                Some([0.0, 0.0, 1.0, 0.0])
+            );
             let ordinary = Prepared::new(&frame, 0, 64, 64, true, full, false).unwrap();
             assert!(ordinary.custom_draws.is_empty());
             assert_eq!(order(&ordinary), [-2.25, -2.0]);

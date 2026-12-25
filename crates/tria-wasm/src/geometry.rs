@@ -292,7 +292,8 @@ impl TriaEngine {
         // cardinality policy. A live secondary sampling view cannot do so.
         let lost_source_uv0 = old.source_uv0().is_some() && mesh.source_uv0().is_none();
         let lost_secondary = old.secondary_sampling_uv().is_some()
-            && (mesh.topology() != Topology::TriangleList || mesh.secondary_sampling_uv().is_none());
+            && (mesh.topology() != Topology::TriangleList
+                || mesh.secondary_sampling_uv().is_none());
         if (lost_source_uv0 || lost_secondary)
             && self.nodes_where(|binding| {
                 binding.mesh == handle

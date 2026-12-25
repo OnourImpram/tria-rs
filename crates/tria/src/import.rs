@@ -180,7 +180,15 @@ impl DroppedMaps {
 /// while still rejecting hostile oversized texture sets.
 pub const DEFAULT_MAX_STAGE_TEXTURE_BYTES: usize = 512 << 20;
 
-type TextureCacheKey = (usize, WrapMode, WrapMode, ColorSpace, bool, TextureFilter, bool);
+type TextureCacheKey = (
+    usize,
+    WrapMode,
+    WrapMode,
+    ColorSpace,
+    bool,
+    TextureFilter,
+    bool,
+);
 
 struct TextureDecoder<'a, 'b> {
     asset: &'a Asset,

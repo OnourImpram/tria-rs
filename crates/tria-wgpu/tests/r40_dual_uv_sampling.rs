@@ -100,8 +100,14 @@ fn primary_uv() -> [[f32; 2]; 8] {
 fn other_uv(varying: bool) -> [[f32; 2]; 8] {
     if varying {
         [
-            [0.125, 0.5], [0.875, 0.5], [0.875, 0.5], [0.125, 0.5],
-            [0.875, 0.5], [0.125, 0.5], [0.125, 0.5], [0.875, 0.5],
+            [0.125, 0.5],
+            [0.875, 0.5],
+            [0.875, 0.5],
+            [0.125, 0.5],
+            [0.875, 0.5],
+            [0.125, 0.5],
+            [0.125, 0.5],
+            [0.875, 0.5],
         ]
     } else {
         std::array::from_fn(|i| if i < 4 { [0.75, 0.5] } else { [0.25, 0.5] })
@@ -135,7 +141,11 @@ fn target(primary: usize, flags: [bool; 2], varying: bool) -> Stage {
         geometry.set_uv1(Some(other.to_vec())).unwrap();
     }
     let mut material = material(
-        texture(if varying { &[255; 8] } else { &BASE }, ColorSpace::Srgb, false),
+        texture(
+            if varying { &[255; 8] } else { &BASE },
+            ColorSpace::Srgb,
+            false,
+        ),
         texture(&AO, ColorSpace::Linear, flags[0]),
         texture(&EMISSION, ColorSpace::Srgb, flags[1]),
     );
@@ -152,8 +162,16 @@ fn baked(flags: [bool; 2]) -> Stage {
     let other = other_uv(false);
     let mut stage = Stage::default();
     for start in [0, 4] {
-        let ao_u = if flags[0] { other[start][0] } else { primary[start][0] };
-        let em_u = if flags[1] { other[start][0] } else { primary[start][0] };
+        let ao_u = if flags[0] {
+            other[start][0]
+        } else {
+            primary[start][0]
+        };
+        let em_u = if flags[1] {
+            other[start][0]
+        } else {
+            primary[start][0]
+        };
         let ao_start = 4 * usize::from(1.0 - ao_u > 0.5);
         let em_start = 4 * usize::from(0.125 + 0.75 * em_u > 0.5);
         let material = material(
@@ -212,11 +230,13 @@ fn gpu_dual_uv_slot_views_match_independent_baked_and_clipped_references() {
         }
         println!(
             "R40_DUAL_UV_GPU_ADAPTER {tier:?} samples={samples} hdr={:?} {:?}",
-            gpu.hdr_format(), gpu.adapter_info()
+            gpu.hdr_format(),
+            gpu.adapter_info()
         );
         let mut render = |stage: &Stage, vp| {
             gpu.render_to_rgba(&frame(stage, vp), SIZE[0], SIZE[1])
-                .unwrap().rgba
+                .unwrap()
+                .rgba
         };
         let legacy = render(&baked([false, false]), Mat4::IDENTITY);
         for primary in [0, 1] {
@@ -235,10 +255,7 @@ fn gpu_dual_uv_slot_views_match_independent_baked_and_clipped_references() {
                 assert!(separation > 500);
             }
             let vp = Mat4::from_cols([
-                1.0, 0.0, 0.0, 0.5,
-                0.0, 1.0, 0.0, 0.0,
-                0.0, 0.0, 1.0, 0.0,
-                0.0, 0.0, 0.0, 1.0,
+                1.0, 0.0, 0.0, 0.5, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
             ]);
             let expected = render(&varying_reference(), vp);
             let actual = render(&target(primary, [true, true], true), vp);

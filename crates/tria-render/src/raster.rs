@@ -2671,7 +2671,8 @@ impl Band<'_> {
                     std::array::from_fn(|k| tri[0].uv[k] * a + tri[1].uv[k] * b + tri[2].uv[k] * c);
                 let secondary_uv = if secondary {
                     std::array::from_fn(|k| {
-                        tri[0].secondary_uv[k] * a + tri[1].secondary_uv[k] * b
+                        tri[0].secondary_uv[k] * a
+                            + tri[1].secondary_uv[k] * b
                             + tri[2].secondary_uv[k] * c
                     })
                 } else {

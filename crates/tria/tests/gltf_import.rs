@@ -172,8 +172,20 @@ fn a_map_never_reads_the_wrong_uv_set() {
     let binding = back.stage.node_bindings(back.nodes[0].unwrap())[0];
     let material = back.stage.materials.get(binding.material).unwrap();
     assert!(material.texture.is_some() && material.metallic_roughness_texture.is_some());
-    assert!(material.occlusion_texture.as_ref().unwrap().uses_secondary_uv());
-    assert!(material.emissive_texture.as_ref().unwrap().uses_secondary_uv());
+    assert!(
+        material
+            .occlusion_texture
+            .as_ref()
+            .unwrap()
+            .uses_secondary_uv()
+    );
+    assert!(
+        material
+            .emissive_texture
+            .as_ref()
+            .unwrap()
+            .uses_secondary_uv()
+    );
     assert_eq!(material.emissive, [1.0; 3]);
     assert!(back.warnings.is_empty(), "{:?}", back.warnings);
 }
@@ -183,11 +195,8 @@ fn incompatible_uvs_only_affect_the_primitive_that_uses_them() {
     let slots = [("baseColorTexture", 0), ("emissiveTexture", 1)];
     // One source material. Mesh 0 stores identical UV sets, mesh 1 distinct sets,
     // mesh 2 duplicates mesh 0's layout, and mesh 3 lacks UV1. Mesh 1 is instanced twice.
-    let scene = striped_scene(
-        &slots,
-        &[Some(1), Some(2), Some(1), None],
-        &[0, 1, 2, 1, 3],
-    ).unwrap();
+    let scene =
+        striped_scene(&slots, &[Some(1), Some(2), Some(1), None], &[0, 1, 2, 1, 3]).unwrap();
     let mat_at = |i: usize| scene.stage.node_bindings(scene.nodes[i].unwrap())[0].material;
     let compatible = scene.stage.materials.get(mat_at(0)).unwrap();
     let different = scene.stage.materials.get(mat_at(1)).unwrap();
@@ -195,8 +204,20 @@ fn incompatible_uvs_only_affect_the_primitive_that_uses_them() {
         compatible.emissive_texture.is_some(),
         "an unrelated mesh disabled this map"
     );
-    assert!(!compatible.emissive_texture.as_ref().unwrap().uses_secondary_uv());
-    assert!(different.emissive_texture.as_ref().unwrap().uses_secondary_uv());
+    assert!(
+        !compatible
+            .emissive_texture
+            .as_ref()
+            .unwrap()
+            .uses_secondary_uv()
+    );
+    assert!(
+        different
+            .emissive_texture
+            .as_ref()
+            .unwrap()
+            .uses_secondary_uv()
+    );
     assert_ne!(mat_at(0), mat_at(1));
     assert_eq!(
         mat_at(0),
