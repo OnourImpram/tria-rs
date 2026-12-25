@@ -1,0 +1,263 @@
+name: R59 exact combined native and strict evidence
+on:
+  push:
+    branches: ['work/r59-combined-build']
+permissions:
+  contents: read
+jobs:
+  native-full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+      RUST_TEST_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact product tree and immutable source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r59-native/r56-cpu-raw dist/r59-native/r57-cpu-raw dist/r59-native/r59-raw-point
+          bash scripts/verify-r59-product-tree.sh | tee dist/r59-native/source-pin.txt
+          git rev-parse HEAD HEAD^{tree} > dist/r59-native/checkout.txt
+      - name: Actual locked native workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup default 1.101.0
+          rustc -Vv | tee dist/r59-native/rustc.txt
+          cargo -V | tee dist/r59-native/cargo.txt
+          export TRIA_R56_CPU_EVIDENCE="$PWD/dist/r59-native/r56-cpu-raw"
+          export TRIA_R57_CPU_EVIDENCE="$PWD/dist/r59-native/r57-cpu-raw"
+          set +e
+          cargo test --locked --workspace --all-features -- --nocapture --test-threads=1 > dist/r59-native/actual.log 2>&1
+          rc=$?
+          echo "$rc" > dist/r59-native/actual.exit
+          tail -40 dist/r59-native/actual.log
+          exit "$rc"
+      - name: Strict retained and new named marker proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/verify-r59-native-combined.py dist/r59-native/actual.log dist/r59-native/actual.exit --profile debug-full --extract dist/r59-native/targets --cpu-raw-root dist/r59-native | tee dist/r59-native/guard.json
+      - name: Exact independent raw point result
+        shell: bash
+        run: |
+          set -euo pipefail
+          export TRIA_R59_RAW_DIR="$PWD/dist/r59-native/r59-raw-point"
+          set +e
+          cargo test --locked -p tria-render --test r59_raw_point_picking_legacy -- --nocapture --test-threads=1 > dist/r59-native/r59-raw-point.log 2>&1
+          rc=$?
+          set -e
+          echo "$rc" > dist/r59-native/r59-raw-point.exit
+          python3 scripts/verify-r59-raw-point-corrected.py dist/r59-native/r59-raw-point.log dist/r59-native/r59-raw-point.exit dist/r59-native/r59-raw-point dist/r59-native/r59-raw-point-receipt.json
+          test "$rc" -eq 0
+      - name: Release geometry and unchanged expanded-corner controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          E=dist/r59-native
+          set +e
+          cargo test --locked --release --all-features -p tria-animation -p tria-camera -p tria-geometry -p tria-physics -p tria-render -p tria-scene -- --nocapture --test-threads=1 > "$E/release-six.log" 2>&1
+          rc=$?
+          set -e
+          echo "$rc" > "$E/release-six.exit"
+          python3 scripts/verify-r59-native-combined.py "$E/release-six.log" "$E/release-six.exit" --profile release-six --extract "$E/targets" | tee "$E/release-six-guard.json"
+          test "$rc" -eq 0
+          python3 - <<'PY_CHECK'
+          import json
+          from pathlib import Path
+          e=Path("dist/r59-native")
+          a=json.loads((e/"guard.json").read_text())
+          b=json.loads((e/"release-six-guard.json").read_text())
+          assert a["new_raw_points"]["sha_no_lf"]==b["new_raw_points"]["sha_no_lf"]
+          PY_CHECK
+      - name: Genuine official Three.js r188 indexed corner comparisons
+        shell: bash
+        run: |
+          set -euo pipefail
+          E=dist/r59-native
+          REF="$RUNNER_TEMP/three-r188"
+          mkdir -p "$REF"
+          curl --fail --silent --show-error --location 'https://registry.npmjs.org/three/-/three-0.188.0.tgz' -o "$REF/three.tgz"
+          test "$(wc -c < "$REF/three.tgz")" -eq 4490394
+          printf '%s  %s\n' 6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9 "$REF/three.tgz" | sha256sum -c -
+          tar -xzf "$REF/three.tgz" -C "$REF" package/build/three.module.js package/build/three.core.js package/package.json
+          for mode in debug release; do
+            set +e
+            node scripts/verify-r59-corner-r188.mjs "$REF/three.tgz" "$REF/package/build/three.module.js" "$E/targets/$mode-geometry-desired.log" > "$E/$mode-three-r188.json" 2> "$E/$mode-three-r188.err"
+            rc=$?
+            set -e
+            echo "$rc" > "$E/$mode-three-r188.exit"
+            test "$rc" -eq 0
+          done
+      - name: Asset release exact target and historical controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          E=dist/r59-native
+          for test in r59_instanced_node_weights r34_instanced_shared_morph; do
+            set +e
+            cargo test --locked --release -p tria --all-features --test "$test" -- --nocapture --test-threads=1 > "$E/release-$test.log" 2>&1
+            rc=$?
+            set -e
+            echo "$rc" > "$E/release-$test.exit"
+            test "$rc" -eq 0
+          done
+          python3 scripts/verify-r59-instanced-node-weights.py corrected "$E/release-r59_instanced_node_weights.log" "$E/release-r59_instanced_node_weights.exit" > "$E/release-asset-guard.json"
+          grep -Eq '^test result: ok\. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in ' "$E/release-r34_instanced_shared_morph.log"
+      - name: Actual retained CPU HDR raw inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(find dist/r59-native/r56-cpu-raw -maxdepth 1 -type f -name '*.rgba' | wc -l)" -eq 61
+          (cd dist/r59-native/r56-cpu-raw && sha256sum *.rgba) > dist/r59-native/r56-cpu-raw.sha256
+          test "$(find dist/r59-native/r57-cpu-raw -maxdepth 1 -type f -name '*.rgba' | wc -l)" -eq 87
+          (cd dist/r59-native/r57-cpu-raw && sha256sum *.rgba) > dist/r59-native/r57-cpu-raw.sha256
+      - name: Original raw member hashes, including failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r59-native
+          (cd dist/r59-native && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r59-native/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r59-native-combined
+          path: dist/r59-native/
+          if-no-files-found: error
+  strict-wasm-and-studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 3
+      - name: Exact product tree and immutable source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r59-strict
+          bash scripts/verify-r59-product-tree.sh | tee dist/r59-strict/source-pin.txt
+          git rev-parse HEAD HEAD^{tree} > dist/r59-strict/checkout.txt
+      - name: Exact strict toolchain and required system packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.101.0 --profile minimal --component clippy --component rustfmt --target wasm32-unknown-unknown
+          rustup default 1.101.0
+          rustc -Vv | tee dist/r59-strict/rustc.txt
+          cargo -V | tee dist/r59-strict/cargo.txt
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+      - name: Combined strict host and WASM profiles
+        shell: bash
+        run: |
+          set -uo pipefail
+          result=0
+          record() {
+            name="$1"; shift
+            "$@" > "dist/r59-strict/$name.log" 2>&1
+            rc=$?
+            printf '%s\t%s\n' "$name" "$rc" | tee -a dist/r59-strict/exit.tsv
+            if ((rc != 0)); then result=1; tail -60 "dist/r59-strict/$name.log"; fi
+          }
+          record studio-host cargo test --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features
+          record core-wasm cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record gpu-wasm cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record gpu-webgl cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --features webgl --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-all cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record studio-wasm cargo clippy --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-base cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-assets cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --features assets --lib --target wasm32-unknown-unknown -- -D warnings
+          record core-native cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --all-targets -- -D warnings
+          record core-fmt cargo fmt --all --check
+          record wasm-host-assets cargo test --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --features assets -- --nocapture
+          record wasm-host-base cargo test --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features -- --nocapture
+          record wasm-native-clippy cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --all-features --all-targets -- -D warnings
+          record wasm-native-base-clippy cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --all-targets -- -D warnings
+          record wasm-fmt cargo fmt --manifest-path crates/tria-wasm/Cargo.toml --all --check
+          test "$(wc -l < dist/r59-strict/exit.tsv)" -eq 15 || result=1
+          exit "$result"
+      - name: Original raw member hashes, including failures
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r59-strict
+          (cd dist/r59-strict && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum) > dist/r59-strict/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r59-strict-combined
+          path: dist/r59-strict/
+          if-no-files-found: error
+  gpu-actual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact product source, install native software Vulkan
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r59-native-gpu
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bash scripts/verify-r59-product-tree.sh | tee dist/r59-native-gpu/source-pin.txt
+          rustup toolchain install 1.101.0 --profile minimal --component rustfmt --component clippy
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri
+          dpkg-query -W mesa-vulkan-drivers libvulkan1 libgl1-mesa-dri > dist/r59-native-gpu/mesa-packages.txt
+          printf '%s  %s\n' '80adc1594a7d7eee903ecdfec9ca8b13391a03d327ca4b08e10ffc1b652581aa' scripts/verify-r58-full4-native-v2.py '8e8937b4c10d25f1f8325cd5d3b2ca33f150c390e8be4c5b4c4e244bc783a8fb' scripts/verify-r58-orthographic-ssr.py 'b8889e2b7de6254a923727b8b45a819c335aa83b76a5c9d91ed37296f6053c0a' scripts/verify-r59-custom-pipeline-retention.py | sha256sum -c -
+          git status --porcelain --untracked-files=no | tee dist/r59-native-gpu/checkout-status-before.txt
+          test ! -s dist/r59-native-gpu/checkout-status-before.txt
+      - name: Actual Full1/Full4/downlevel Vulkan and strict raw receipts
+        run: bash scripts/run-r59-combined-gpu.sh dist/r59-native-gpu
+      - name: Preserve exact complete or partial actual evidence manifest
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p dist/r59-native-gpu
+          git status --porcelain --untracked-files=no > dist/r59-native-gpu/checkout-status-after.txt
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          root=pathlib.Path('dist/r59-native-gpu');out=root/'manifest.json'
+          assert not out.exists()
+          rows={}
+          for p in sorted(root.rglob('*')):
+              assert not p.is_symlink()
+              if p.is_file():
+                  b=p.read_bytes();rows[p.relative_to(root).as_posix()]={'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}
+          out.write_text(json.dumps({'files':rows,'scope':'complete or partial exact current native GPU evidence'},indent=2,sort_keys=True)+'\n')
+          print('R59_GPU_ARTIFACT_FILES',len(rows)+1)
+          PY
+          test ! -s dist/r59-native-gpu/checkout-status-after.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r59-native-gpu-combined
+          path: dist/r59-native-gpu/
+          if-no-files-found: error

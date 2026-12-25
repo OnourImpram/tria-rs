@@ -1,6 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore: ['work/r59-combined-build']
   pull_request:
   workflow_dispatch:
 permissions:
