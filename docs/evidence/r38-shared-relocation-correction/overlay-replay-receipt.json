@@ -1,0 +1,14 @@
+{
+  "scope": "Only exact candidate package.py code executed in memory against unchanged accepted R37 source/artifact bytes, exact original guard. No regenerated binding, no rebuild, no original mutation.",
+  "codeOverlay": {
+    "originalHash": "1515f0aa74ef24087855a3570e19b110b94c4987a618f950e31f2db11248084c",
+    "candidateHash": "b8623cca8707e8629b8c79889dec292a967e60feddd5cb1ffab70286cdbd5c29",
+    "originalPackageSourceFileUnchanged": true
+  },
+  "classification": "no_gap_observed",
+  "originalGateAccepted": true,
+  "exactOriginalAndMutantReportBytesEqualToBaseline": true,
+  "mutationRejected": "Shared include receipt mismatch: missing tria / examples/atlas.rs / crates/tria-assets/fixtures/gallery.glb / fixtures/gallery.glb (count 1); unexpected ",
+  "receiptSha256": "fd9d49f44b7381f4440b2a6eb69c9791dbc88298f966dbd29a9183a8fd142a57",
+  "originalArchiveUnchanged": true
+}

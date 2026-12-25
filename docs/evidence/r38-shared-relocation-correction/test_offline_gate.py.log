@@ -1,0 +1,20 @@
+E
+======================================================================
+ERROR: test_five_real_workspaces_and_missing_standalone_vendor_dependency (__main__.ColdCargoControl.test_five_real_workspaces_and_missing_standalone_vendor_dependency)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tria-r38-release-python-v_0p00fh/tria-rs/scripts/test_offline_gate.py", line 34, in test_five_real_workspaces_and_missing_standalone_vendor_dependency
+    subprocess.run(['cargo','generate-lockfile','--offline','--manifest-path',str(workspace/'Cargo.toml')],
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1955, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'cargo'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+FAILED (errors=1)

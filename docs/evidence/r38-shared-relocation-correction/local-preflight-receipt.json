@@ -1,0 +1,47 @@
+{
+  "scope": "Exact candidate two Python files, synthetic tests in disposable copied accepted R37 source only; no actual Rust/WASM build, no original modifications.",
+  "files": {
+    "scripts/package.py": {
+      "sha256": "b8623cca8707e8629b8c79889dec292a967e60feddd5cb1ffab70286cdbd5c29",
+      "bytes": 20508,
+      "gitBlob": "4b11926c2a588a762ec311b744f2ab463181b676"
+    },
+    "scripts/test_package_inventory.py": {
+      "sha256": "4b500ead0edc77521fef94d04088bd35293cd89ae4ac34a344f554428224be83",
+      "bytes": 18602,
+      "gitBlob": "fd2c9c6a29426ab44c7450c8f699bd60ce05d446"
+    }
+  },
+  "runs": [
+    {
+      "script": "test_package_inventory.py",
+      "exit": 0,
+      "logSha256": "8ecbc66ea308152018da96106229fd6db4f2aba1024237634ded536fdf7e484d"
+    },
+    {
+      "script": "test_release_quality.py",
+      "exit": 1,
+      "logSha256": "0d8cdda7b145a16dd751a1227f470b4fe37883b75ff85132b56b743d3bbbe9d5"
+    },
+    {
+      "script": "test_web_sources.py",
+      "exit": 0,
+      "logSha256": "21f5e27fcdb7bd06707c22928f63bf0b8409a08921373613cda49d8df658b7bf"
+    },
+    {
+      "script": "test_dependency_inventory.py",
+      "exit": 0,
+      "logSha256": "d8788fb668ab485288228ba408880db88f6bc1e91fecb5466716ec0bebc051a5"
+    },
+    {
+      "script": "test_native_readback_evidence.py",
+      "exit": 0,
+      "logSha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6"
+    },
+    {
+      "script": "test_offline_gate.py",
+      "exit": 1,
+      "logSha256": "6fa0828ae2f631d67d86acfb86c9e3c43629736dac5625bc1c6cdb3467aeafc7"
+    }
+  ]
+}

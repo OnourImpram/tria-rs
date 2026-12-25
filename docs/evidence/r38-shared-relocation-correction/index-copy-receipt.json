@@ -1,0 +1,6 @@
+{
+  "scope": "Actual release quality tests in disposable exact tracked Git-index copy of R38 common plus two candidate Python scripts, not extracted stale manifest and no build/network.",
+  "sourceEntries": 2511,
+  "exit": 0,
+  "logSha256": "8cd0f4913b8c0c72fa3f32aa224c1378baba44359a8e0b176c1a37e3fe723f0b"
+}
