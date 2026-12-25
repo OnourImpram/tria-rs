@@ -264,7 +264,14 @@ for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tri
             check_png(output,pose,192,144)
         package_report["ribbonWitness"]=report
         print("Packed ribbon example: CPU PNGs, all three pose bounds and geometric picks passed")
-        report_path.write_text(json.dumps(package_report,indent=2)+"\n")
+        # The task finder runs its six public learning recipes on this same
+        # immutable offline consumer, without packing or installing again.
+        report_text=json.dumps(package_report,indent=2)+"\n"
+        task_report=Path(folder) / "task-package-report.json"
+        task_report.write_text(report_text)
+        subprocess.run(["node",str(ROOT / "scripts/pages-tasks/run-snippets.mjs"),
+                        str(consumer),str(task_report)],cwd=consumer,check=True)
+        report_path.write_text(report_text)
         print(f"Verified packed consumer: {archive.name} ({package_report['archiveBytes']} compressed bytes, "
               f"{package_report['unpackedBytes']} unpacked, {len(package_report['files'])} files)")
         print("Byte-derived package/WASM report:",report_path)

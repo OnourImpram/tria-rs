@@ -13,7 +13,8 @@ assert.equal(args.length,2,"Usage: run-snippets.mjs INSTALLED_CONSUMER PACKAGE_R
 const consumer=fs.realpathSync(args[0]);
 const report=JSON.parse(fs.readFileSync(args[1],"utf8"));
 assert.equal(report.name,"@tria-rs/web");
-assert.equal(report.files.length,65,"Expected current published-package member inventory");
+// Current R45 release includes five additional dynamic example files.
+assert.equal(report.files.length,70,"Expected current R45 packed-package member inventory");
 const packageDir=path.join(consumer,"node_modules","@tria-rs","web");
 assert.equal(fs.realpathSync(packageDir),packageDir,"Installed package must be a regular local directory");
 const sha=b=>createHash("sha256").update(b).digest("hex");

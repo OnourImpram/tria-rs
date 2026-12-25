@@ -216,6 +216,7 @@ def main(argv):
                     v.same(v.pair(cpu[p],rgb),row["pairedCpu"])
                 if stage in ("pre","post"):draw_guard(side,route,row)
         assert refs["gpu"]["adapter"]==refs["three"]["adapter"] and refs["gpu"]["format"]==refs["three"]["format"]
+        assert item["routes"]["three"]["setup"]["canvasFormat"]==refs["three"]["format"]
         for route in ROUTES:assert len({v.digest(images[route,p]) for p in CYCLE})==4
         for p,row in zip(CYCLE,item["prePair"]):assert row["phase"]==p;v.same(v.pair(images["gpu",p],images["three",p]),{k:x for k,x in row.items() if k!="phase"})
         summary=summaries(item["measuredTimings"]);summary["blocks"]=[{"block":i,**summaries([r for r in item["measuredTimings"] if r["block"]==i])} for i in range(2)]

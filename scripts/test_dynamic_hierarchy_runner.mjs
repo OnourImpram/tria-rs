@@ -68,3 +68,39 @@ test('dynamic observer independently admits exactly bounded 65 native draws and 
  const bad=scope.sameSceneEndSamples();assert.equal(bad.draws.length,65);assert.equal(bad.unknown,1);
  scope.sameSceneRestoreObservers();assert.deepEqual([Device.prototype.createRenderPipeline,Pass.prototype.setPipeline,Pass.prototype.draw,Pass.prototype.drawIndexed],old);
 });
+
+// r188 lazily configures its canvas on first access to Renderer.getContext.
+// Reproduce the first-frame targetId-null evidence without a real renderer.
+test('prepare the actual reference canvas before the first native observation, without rendering',async()=>{
+ const {prepareReferenceContext}=await import('../packages/tria-web/examples/dynamic-hierarchy-state.mjs');
+ class Device{constructor(){this.lost=new Promise(()=>{});}addEventListener(){}createRenderPipeline(){return{};}}
+ class Adapter{get info(){return {vendor:'test',architecture:'test'};}async requestDevice(){return new Device();}}
+ class Context{constructor(){this.cfg=null;this.configures=0;}configure(c){this.cfg=c;this.configures++;}getConfiguration(){return this.cfg;}}
+ class Pass{setPipeline(){}drawIndexed(){}draw(){}}
+ const old=new Context(),fresh=new Context(),canvas=c=>({getContext:kind=>kind==='webgpu'?c:null});
+ let target=old;
+ const scope={GPUDevice:Device,GPUAdapter:Adapter,GPUCanvasContext:Context,GPURenderPassEncoder:Pass,document:{getElementById:()=>canvas(target)}};
+ installDynamicHierarchyObservers(scope);
+ try{
+  const d=await new Adapter().requestDevice(),foreign=await new Adapter().requestDevice(),spec=hierarchyWorkload(16);
+  const renderContext=c=>({backend:{device:d,isWebGPUBackend:true},getContext(){if(!c.getConfiguration())c.configure({device:d,format:'rgba8unorm'});return c;},render(){throw Error('no added render permitted');}});
+  const scene=d.createRenderPipeline({multisample:{count:1}}),output=d.createRenderPipeline({multisample:{count:1}}),four=d.createRenderPipeline({multisample:{count:4}});
+  const draw=(renderer,p=scene)=>{const a=new Pass(),b=new Pass();a.setPipeline(p);for(let i=0;i<16;i++)a.drawIndexed(12,16,0,0,0);renderer.getContext();b.setPipeline(output);b.draw(3,1,0,0);};
+  scope.sameSceneBeginSamples('three',true,false,17);draw(renderContext(old));
+  assert.deepEqual(scope.sameSceneEndSamples(),{counts:[],calls:2,unknown:20,draws:[]});
+  target=fresh;const renderer=renderContext(fresh);
+  assert.equal(fresh.getConfiguration(),null);
+  assert.equal(prepareReferenceContext(renderer,canvas(fresh)),'rgba8unorm');
+  assert.equal(fresh.configures,1);
+  scope.sameSceneBeginSamples('three',true,false,17);draw(renderer);
+  const actual=scope.sameSceneEndSamples();assert.equal(actual.calls,2);
+  assert.doesNotThrow(()=>assertHierarchyDraws(spec,'three',refStats(spec),actual,1));
+  assert.equal(fresh.configures,1);
+  assert.throws(()=>prepareReferenceContext(renderer,canvas(old)),/actual reference canvas configuration/);
+  const alien=new Context();alien.configure({device:foreign,format:'rgba8unorm'});
+  assert.throws(()=>prepareReferenceContext(renderContext(alien),canvas(alien)),/actual reference canvas configuration/);
+  const empty=new Context();assert.throws(()=>prepareReferenceContext({backend:{device:d,isWebGPUBackend:true},getContext:()=>empty},canvas(empty)),/actual reference canvas configuration/);
+  scope.sameSceneBeginSamples('three',true,false,17);draw(renderer,four);
+  const bad=scope.sameSceneEndSamples();assert.deepEqual(bad.counts,[1,4]);assert.throws(()=>assertHierarchyDraws(spec,'three',refStats(spec),bad,1));
+ }finally{scope.sameSceneRestoreObservers();}
+});

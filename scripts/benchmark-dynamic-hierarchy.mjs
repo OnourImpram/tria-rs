@@ -175,6 +175,7 @@ async function workload(browser,hosted,snap,official,spec,out,profile,item){
       if(row.updated!==spec.groups.length||row.tokenAfter!==row.tokenBefore+(route==='gpu'?1:2)||
         (tokens[route]!==undefined&&row.tokenBefore!==tokens[route]))throw Error('actual native frame/update continuity failed');
       tokens[route]=row.tokenAfter;
+      if(route==='three'&&row.device.format!==item.routes.three.setup.canvasFormat)throw Error('actual configured reference canvas format changed');
       if(devices[route])assertStableDevice(devices[route],row.device,expected);else devices[route]=row.device;
       const stateBytes=Buffer.from(JSON.stringify(row.state)+'\n'),stateSha256=sha(stateBytes);
       const rec={route,phase,block,position,updated:row.updated,stats:row.stats,tokenBefore:row.tokenBefore,tokenAfter:row.tokenAfter,device:row.device,stateSha256};

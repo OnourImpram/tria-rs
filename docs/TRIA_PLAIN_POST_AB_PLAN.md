@@ -1,5 +1,5 @@
 # Plain linear output pass: post-only paired comparison
-**Accepted R44 main baseline pinned; pending a separately freshly bound post-only candidate and actual benchmark.** Baseline is exact accepted R44 main `a64fd6cbff30736834f962eb561f031b357f71bb`, tree `3bead7eb36b97967c0676df468a9dc19aac11283`. The runner, independent verifier and workflow use the accepted exact main baseline and the three explicit acceptance stoppers are true. No new browser run or optimization speed result is implied by these pure controls.
+**Accepted R44 main baseline pinned; isolated post-only experiment completed.** Baseline is exact accepted R44 main `a64fd6cbff30736834f962eb561f031b357f71bb`, tree `3bead7eb36b97967c0676df468a9dc19aac11283`. The runner, independent verifier and workflow use the accepted exact main baseline and the three explicit acceptance stoppers are true. The pure controls alone imply no speed result; the actual isolated run and independent receipt are recorded below.
 
 Use the same strict R44 256/1,024 cube workloads and fixed 800×600 1× DPR1 perspective, identical authored scene files, opaque unlit no texture maps, linear tone mapping/exposure1, all authored post effects disabled. No new empty/full-coverage workloads or dynamic hierarchy in this causal comparison. Both actual revisions must be freshly source-bound, with exact clean checkout SHA and actual dual WASM outputs, and compiled into isolated private TypeScript dist roots with the same pinned compiler. No native rebuild in the comparison process. Source delta must be reviewed as **post renderer correction plus its test/docs, this comparator, exact fresh outputs and required metadata only**; combined future features would invalidate single-treatment attribution.
 
@@ -18,3 +18,14 @@ xvfb-run -a -s '-screen 0 1600x1000x24' node scripts/benchmark-tria-post-ab.mjs 
 python3 -B scripts/verify-tria-post-ab.py dist/tria-post-ab/paired /exact/r44-main . "$(git rev-parse HEAD)" dist/tria-post-ab/independent-receipt.json
 ```
 The result is a same-run controlled software-browser difference between exact revisions. If the post-only candidate is not better, report that result without rewriting thresholds. If strict control fails, preserve the raw diagnostic and withhold steady timings. No comparison against a previous host run is valid as a paired treatment measurement.
+
+## Actual isolated browser result (25 December 2026)
+
+The [measurement-only PR #8](https://github.com/OnourImpram/tria-rs/pull/8) compared the accepted R44 baseline directly against candidate `dd28296ca490f9f19ad08b3c04a6c1cf0ac0345b` (tree `4180cda1743642b51325602f76b235b9b422d200`). [Hosted run 51773796916](https://github.com/OnourImpram/tria-rs/actions/runs/51773796916) passed the exact source, native pipeline, raw-pixel, balanced timing and independent receipt gates; the original artifact 17844215598 has SHA-256 `5536c7b7138001d0a773223aac743435038310d26fd902044b745c252550d3bb`. Independent clean-source replay reproduced the receipt SHA-256 `0520fb0daf2fdd627c7a2035ad2fa3a75beff03ca94b4c34eeeab7f71716a0df`.
+
+| Cubes | R44 median completion | Post-only candidate | Ratio R44 / candidate | R44 / candidate p95 |
+|---:|---:|---:|---:|---:|
+| 256 | 65.35 ms | 25.05 ms | 2.609× | 82.30 / 39.70 ms |
+| 1,024 | 58.25 ms | 28.80 ms | 2.023× | 69.10 / 38.10 ms |
+
+Each row uses 12 measured passes per variant. The observed scene entry remained `fs_unlit_opaque_untextured`; the actual post entry changed from `fs_main` to `fs_post_linear_plain_encode`, with identical HDR rgba16float and output rgba8unorm attachments. CPU/GPU variant raw captures remained byte-identical. The actual configured browser adapter reported Google SwiftShader fallback=true on shared AMD EPYC 9V45, Chromium 151.0.7922.34, software Vulkan WebGPU, 800 × 600 single sample. This is isolated paired queue-completion latency, not FPS, physical GPU execution, universal speedup, or a comparison across hosts. Combined candidate measurements are distinct and not causal.

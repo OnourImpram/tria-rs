@@ -1,7 +1,7 @@
 /** Actual browser route, no RAF render loop; only runner-requested updates/frames. */
 import {WIDTH,HEIGHT,referenceCounters} from './same-scene.mjs';
 import {hierarchyWorkload,groupPose,phaseTransforms} from './dynamic-hierarchy.mjs';
-import {assertHierarchyState,assertHierarchyCounters} from './dynamic-hierarchy-state.mjs';
+import {assertHierarchyState,assertHierarchyCounters,prepareReferenceContext} from './dynamic-hierarchy-state.mjs';
 import {buildTriaHierarchy,updateTriaHierarchy,readTriaHierarchy,checkTriaFrame} from './dynamic-hierarchy-tria.mjs';
 const el=id=>document.getElementById(id);
 let triaModule,tria,renderer,three,reference,spec;
@@ -46,7 +46,8 @@ async function prepareThree(){
   await gpu.init();
   if(!gpu.backend?.isWebGPUBackend)throw Error('official reference did not obtain actual WebGPU');
   gpu.setPixelRatio(1);gpu.setSize(WIDTH,HEIGHT,false);gpu.setClearColor(0,1);gpu.toneMapping=three.NoToneMapping;gpu.outputColorSpace=three.SRGBColorSpace;
-  return {sceneBuildMs,rendererInitMs:performance.now()-t,backend:'webgpu'};
+  const canvasFormat=prepareReferenceContext(gpu,el('three'));
+  return {sceneBuildMs,rendererInitMs:performance.now()-t,backend:'webgpu',canvasFormat};
 }
 function readThree(){
   const r=reference,geometry=r.geometry;

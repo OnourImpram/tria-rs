@@ -5,6 +5,15 @@ const fail=(why,detail)=>{throw Error('dynamic hierarchy '+why+': '+JSON.stringi
 const vector=(actual,expected)=>Array.isArray(actual)&&actual.length===expected.length&&actual.every((x,i)=>Number.isFinite(x)&&Math.abs(x-expected[i])<=TOL);
 const names=(actual,expected)=>Array.isArray(actual)&&actual.length===expected.length&&new Set(actual).size===expected.length&&expected.every(n=>actual.includes(n));
 export const dynamicCycle=()=>[1,2,3,0];
+// r188's public getContext() performs the backend's lazy native configure.
+// Complete that setup before observing the first phase, not by drawing it twice.
+export function prepareReferenceContext(renderer,canvas){
+  const context=renderer.getContext(),actual=canvas.getContext('webgpu'),configuration=context?.getConfiguration?.();
+  if(!renderer.backend?.isWebGPUBackend||!renderer.backend.device||!context||context!==actual||
+    configuration?.device!==renderer.backend.device||!['rgba8unorm','bgra8unorm','rgba8unorm-srgb','bgra8unorm-srgb'].includes(configuration?.format))
+    throw Error('actual reference canvas configuration is missing or mismatched');
+  return configuration.format;
+}
 export function groupWorldMatrix(spec,g,phase){
   const p=groupPose(spec,g,phase), k=p.quarterTurn;
   const [xx,xy,yx,yy]=[[1,0,0,1],[0,1,-1,0],[-1,0,0,-1],[0,-1,1,0]][k];

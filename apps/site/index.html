@@ -202,20 +202,21 @@
 </section>
 
   <section class="section scoped-comparison" id="comparison" aria-labelledby="comparison-title">
-    <div class="section-heading"><p class="eyebrow">Measured comparison / R44 renderer candidate</p><h2 id="comparison-title">Same scene. Honest numbers.</h2><p>Official Three.js r188 and the isolated R44 Tria renderer candidate passed the same authored cube-field visual and native queue-completion controls. Three.js was faster in both tested workloads.</p></div>
+    <div class="section-heading"><p class="eyebrow">Measured comparison / R45 integrated candidate</p><h2 id="comparison-title">Same scene. Honest numbers.</h2><p>Official Three.js r188 and the initial R45 integrated Tria candidate passed the same authored cube-field visual and native queue-completion controls. Three.js retained a small median advantage in both tested workloads (about 8% and 17% in Tria completion latency).</p></div>
     <div class="comparison-table">
       <table aria-describedby="comparison-scope">
         <caption>Serialized render-to-native-fence completion latency, milliseconds (lower is better)</caption>
         <thead><tr><th scope="col">Authored cubes</th><th scope="col">Tria WebGPU<br>p50 / p95</th><th scope="col">Three.js r188<br>p50 / p95</th></tr></thead>
         <tbody>
-          <tr><th scope="row">256 <small>3,072 triangles</small></th><td>66.55 / 78.70</td><td><strong>22.05 / 22.30</strong></td></tr>
-          <tr><th scope="row">1,024 <small>12,288 triangles</small></th><td>77.20 / 79.60</td><td><strong>32.10 / 34.70</strong></td></tr>
+          <tr><th scope="row">256 <small>3,072 triangles</small></th><td>18.30 / 21.90</td><td><strong>17.00 / 18.20</strong></td></tr>
+          <tr><th scope="row">1,024 <small>12,288 triangles</small></th><td>29.20 / 32.50</td><td><strong>25.00 / 26.10</strong></td></tr>
         </tbody>
       </table>
     </div>
     <p id="comparison-scope" class="section-note">Actual Linux hosted Chromium 151.0.7922.34, both configured devices report Google SwiftShader fallback; 800 × 600, one sample, six measured passes per path and workload. Both browser pairs had foreground IoU 1 and RGB MAE 0 in the untimed pre/post captures. This is software-adapter queue-completion latency, not physical GPU execution time, interactive FPS, feature parity, or a universal speed ranking.</p>
-    <div class="comparison-links"><a href="https://github.com/OnourImpram/tria-rs/actions/runs/51767812335">Actual hosted run and artifact →</a><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/R44_SCOPED_COMPARISON.md">Full timings and methodology →</a></div>
+    <div class="comparison-links"><a href="https://github.com/OnourImpram/tria-rs/actions/runs/51773981096">Actual hosted run and artifact →</a><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/R45_SCOPED_COMPARISON.md">Full timings and methodology →</a></div>
     <aside class="asset-proof" aria-labelledby="ab-proof-title"><p class="eyebrow">Separate same-host Tria A/B</p><h3 id="ab-proof-title">4.25× / 4.89× faster completion</h3><p>On the fixed 256 / 1,024 cube workloads, the isolated fragment specialization reduced median completion from 385.75 to 90.85 ms and from 391.90 to 80.20 ms. Both CPU and GPU capture pairs remained byte-identical, with 12 measured passes per variant and workload. This is a distinct software-adapter run, not a comparison of medians across different hosts or a claim about all scenes.</p><a href="https://github.com/OnourImpram/tria-rs/actions/runs/51767812460">Actual balanced A/B and artifact →</a></aside>
+    <aside class="asset-proof" aria-labelledby="post-proof-title"><p class="eyebrow">R45 separate post-only Tria A/B</p><h3 id="post-proof-title">2.61× / 2.02× faster completion</h3><p>With the R44 unlit scene pipeline unchanged, the isolated plain-linear final composite reduced median completion from 65.35 to 25.05 ms (256 cubes) and from 58.25 to 28.80 ms (1,024 cubes). All paired CPU and GPU RGBA captures were unchanged; 12 measured passes per variant and workload, actual software Vulkan WebGPU with SwiftShader. This is a separate controlled experiment, not cumulative multiplication of speedups, physical GPU execution, interactive FPS, or a cross-engine ranking.</p><a href="https://github.com/OnourImpram/tria-rs/actions/runs/51773796916">Actual post-only A/B and artifact →</a></aside>
     <aside class="asset-proof" aria-labelledby="alpha-proof-title"><p class="eyebrow">Separate asset interoperability diagnostic</p><h3 id="alpha-proof-title">20 / 20 alpha probes</h3><p>The official Khronos AlphaBlendModeTest asset passed 20 isolated OPAQUE, BLEND and MASK alpha probes in the installed Tria CPU/WASM route; the maximum BLEND error was one byte, and both isolated unlit RGB controls matched exactly. This is a CPU-only diagnostic using a procedural environment, not a Khronos renderer certification or comparison with Three.js.</p><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/evidence/r43-khronos-alpha-cpu/README.md">Actual asset, attribution and independent replay →</a></aside>
   </section>
 

@@ -65,7 +65,20 @@ totals. They were exercised against the exact local R44 fresh package tar
 (2,457,395 bytes, SHA-256
 `ae292b469ea0a9a95f38405eeccbf7b851f7988e1a84f4b0b6863bf12b46c173`),
 all 65 members. The fresh package's 212 input / 11 output binding matched
-the referenced R44 commit. Browser checks independently compare every
+the referenced R44 commit.
+
+The R45 candidate adds five dynamic example members. Its local canonical tar
+(2,473,970 bytes, SHA-256
+`797f863a6fd247bcf87568dff37bbf10108d5d6e449060b1e1bd975dc88ca66f`)
+has 70 members and a 213 input / 11 output build binding. The six recipes
+also passed on that exact offline-installed package, with all 70 member
+hashes identical before and after. The recipe runner deliberately pins the
+current 70-member inventory; update that count only with a verified change
+to the packed package inventory. The existing npm consumer gate runs these
+six recipes on its same isolated installed package and exact report before
+writing the final report, without repacking or reinstalling.
+
+Browser checks independently compare every
 displayed code byte and actual clipboard contents with these same canonical
 snippet files on desktop and mobile. They also check method/topic search,
 shareable state, no-JavaScript disclosure, keyboard navigation, reduced motion

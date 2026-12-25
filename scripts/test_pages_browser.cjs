@@ -182,8 +182,8 @@ async function recipeDiscovery(page,width,label,{staticOnly=false}={}) {
   assert.match(await comparison.innerText(),/Three.js was faster in both tested workloads/);
   const tableRows=await comparison.locator('tbody tr').evaluateAll(rows=>rows.map(row=>
     [...row.querySelectorAll('th,td')].map(cell=>cell.textContent.trim().replace(/\s+/g,' '))));
-  assert.deepEqual(tableRows,[['256 3,072 triangles','66.55 / 78.70','22.05 / 22.30'],
-    ['1,024 12,288 triangles','77.20 / 79.60','32.10 / 34.70']]);
+  assert.deepEqual(tableRows,[['256 3,072 triangles','18.30 / 21.90','17.00 / 18.20'],
+    ['1,024 12,288 triangles','29.20 / 32.50','25.00 / 26.10']]);
   assert.match(await comparison.locator('#comparison-scope').innerText(),/Google SwiftShader fallback/);
   assert.match(await comparison.locator('#alpha-proof-title').innerText(),/20 \/ 20 alpha probes/);
   assert.match(await comparison.locator('#ab-proof-title').innerText(),/4\.25× \/ 4\.89× faster completion/);
