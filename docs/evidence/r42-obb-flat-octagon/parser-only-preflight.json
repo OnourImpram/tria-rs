@@ -1,0 +1,42 @@
+{
+  "scope": "synthetic parser-only preflight; hypothetical responses, not native results",
+  "rows": 96,
+  "controls": 84,
+  "candidates": 12,
+  "positive": 2,
+  "negative": 22,
+  "negative_cases": {
+    "missing_row": "missing/extra/malformed row",
+    "duplicate_row": "missing/extra/malformed row",
+    "duplicate_field": "duplicate JSON key",
+    "wrong_exit": "partial or unrelated red",
+    "wrong_test": "exact named test",
+    "wrong_terminal": "exact terminal fault list",
+    "unknown_panic": "exact terminal fault list",
+    "wrong_summary": "exact summary",
+    "wrong_body_role": "body ordering",
+    "wrong_geometry": "exact coplanar normal/depth and projected midpoint",
+    "wrong_depth": "exact coplanar normal/depth and projected midpoint",
+    "wrong_normal": "exact coplanar normal/depth and projected midpoint",
+    "wrong_margin": "independent convex hull and half-space metrics",
+    "artificial_response_absent": "one-sided support and significant actual spurious response",
+    "wrong_rotation": "authored yaw/tilt quaternion",
+    "control_response": "balanced center support and converged vertical/angular response",
+    "sensor_trigger_missing": "actual contact/trigger/polygon inventory",
+    "tilted_depth_priority": "tilted fixed face recovered witness",
+    "nonfinite_state": "finite vector",
+    "false_green_marker": "balanced center support and converged vertical/angular response",
+    "wrong_green_response": "balanced center support and converged vertical/angular response",
+    "green_wrong_exit": "exact complete no-gap runtime"
+  },
+  "synthetic_control_sha256": "01fc987f92e335d04d630568e8cf0097f0015f92692f185ec4f1eddced5aa359",
+  "synthetic_stable_sha256": "7ba5439f2a1d6aa6e8ae9d26e741e8f1748957a7e880665b2e1d13ff1f7d6747",
+  "synthetic_red_margin": [
+    -0.4142136573791504,
+    -0.4142135679721832
+  ],
+  "synthetic_green_margin": [
+    0.7653668662452818,
+    0.7653668904386354
+  ]
+}

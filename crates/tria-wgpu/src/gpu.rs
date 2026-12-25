@@ -3760,3 +3760,358 @@ mod constrained_limit_tests {
         }
     }
 }
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod r42_hiz_tests {
+    use super::*;
+
+    struct Case {
+        name: &'static str,
+        width: u32,
+        height: u32,
+        markers: &'static [(u32, u32, f32)],
+    }
+
+    const CASES: &[Case] = &[
+        Case {
+            name: "even-control",
+            width: 96,
+            height: 72,
+            markers: &[
+                (0, 0, 0.625),
+                (1, 0, 0.375),
+                (50, 36, 0.375),
+                (51, 37, 0.625),
+                (95, 71, 0.25),
+            ],
+        },
+        Case {
+            name: "odd-clear-control",
+            width: 97,
+            height: 73,
+            markers: &[],
+        },
+        Case {
+            name: "odd-x-interior",
+            width: 97,
+            height: 72,
+            markers: &[(4, 4, 0.625), (50, 36, 0.375)],
+        },
+        Case {
+            name: "odd-y-interior",
+            width: 96,
+            height: 73,
+            markers: &[(4, 4, 0.625), (48, 38, 0.375)],
+        },
+        Case {
+            name: "odd-xy-terminal",
+            width: 97,
+            height: 73,
+            markers: &[(4, 4, 0.625), (96, 72, 0.25)],
+        },
+        Case {
+            name: "tiny-three",
+            width: 3,
+            height: 3,
+            markers: &[(0, 0, 0.625), (2, 2, 0.375)],
+        },
+        Case {
+            name: "thin-vertical",
+            width: 1,
+            height: 7,
+            markers: &[(0, 4, 0.625), (0, 6, 0.25)],
+        },
+        Case {
+            name: "thin-horizontal",
+            width: 7,
+            height: 1,
+            markers: &[(4, 0, 0.625), (6, 0, 0.25)],
+        },
+        Case {
+            name: "even-then-odd",
+            width: 98,
+            height: 74,
+            markers: &[(4, 4, 0.625), (52, 40, 0.375), (97, 73, 0.25)],
+        },
+    ];
+
+    fn index(x: u32, y: u32, width: u32) -> usize {
+        (y * width + x) as usize
+    }
+
+    // Independent rational interval-overlap predicate, not the implementation
+    // rounding formula. Each source texel and normalized destination bin are
+    // half-open intervals. Strict positive overlap contributes to the minimum.
+    fn overlaps(src: u32, src_n: u32, dst: u32, dst_n: u32) -> bool {
+        src * dst_n < (dst + 1) * src_n && (src + 1) * dst_n > dst * src_n
+    }
+
+    fn normalized_min(source: &[f32], width: u32, height: u32) -> Vec<f32> {
+        let out_w = (width / 2).max(1);
+        let out_h = (height / 2).max(1);
+        let mut out = vec![1.0_f32; (out_w * out_h) as usize];
+        for y in 0..out_h {
+            for x in 0..out_w {
+                let mut min_depth = 1.0_f32;
+                for sy in 0..height {
+                    if !overlaps(sy, height, y, out_h) {
+                        continue;
+                    }
+                    for sx in 0..width {
+                        if overlaps(sx, width, x, out_w) {
+                            min_depth = min_depth.min(source[index(sx, sy, width)]);
+                        }
+                    }
+                }
+                out[index(x, y, out_w)] = min_depth;
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn normalized_footprints_cover_every_fine_center() {
+        // The integer rational form avoids a floating-point oracle for bins.
+        // For each fine-center lookup, its selected normalized coarse bin must
+        // include that source cell, and no bin needs more than three cells.
+        for n in 1_u32..=256 {
+            let coarse = (n / 2).max(1);
+            for p in 0..n {
+                let bin = ((2 * p + 1) * coarse) / (2 * n);
+                assert!(overlaps(p, n, bin, coarse));
+            }
+            for bin in 0..coarse {
+                let width = (0..n).filter(|&p| overlaps(p, n, bin, coarse)).count();
+                assert!((1..=3).contains(&width));
+                if n > 1 && n.is_multiple_of(2) {
+                    assert_eq!(width, 2);
+                }
+            }
+        }
+    }
+
+    fn readback(
+        gpu: &Renderer,
+        buffer: &wgpu::Buffer,
+        width: u32,
+        height: u32,
+        stride: u32,
+    ) -> (Vec<u8>, Vec<f32>) {
+        let slice = buffer.slice(..);
+        let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+        slice.map_async(wgpu::MapMode::Read, move |result| {
+            let _ = sender.send(result);
+        });
+        let _ = gpu.device().poll(wgpu::Maintain::Wait);
+        gpu.check_errors().unwrap();
+        receiver.try_recv().unwrap().unwrap();
+        let mut raw = Vec::with_capacity((width * height * 4) as usize);
+        {
+            let mapped = slice.get_mapped_range();
+            assert_eq!(mapped.len(), (stride * height) as usize);
+            for row in mapped.chunks_exact(stride as usize) {
+                raw.extend_from_slice(&row[..(width * 4) as usize]);
+            }
+        }
+        buffer.unmap();
+        assert_eq!(raw.len(), (width * height * 4) as usize);
+        let values = raw
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|&b| f32::from_le_bytes(b))
+            .collect();
+        (raw, values)
+    }
+
+    #[test]
+    #[ignore = "requires an actual full HDR Vulkan adapter for product Hi-Z readback"]
+    fn actual_product_hiz_normalized_conservative_mips() {
+        let gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+        assert_eq!(gpu.adapter_info().backend, wgpu::Backend::Vulkan);
+        assert_eq!(gpu.tier(), RenderTier::WebGpuFull);
+        assert_eq!(gpu.hdr_format(), wgpu::TextureFormat::Rgba16Float);
+        assert_eq!(gpu.sample_count(), 1);
+        let adv = gpu
+            .pipelines
+            .advanced
+            .as_ref()
+            .expect("actual product Hi-Z pipeline");
+        let info = gpu.adapter_info();
+        assert!(!info.name.contains(['\t', '\r', '\n']));
+        assert!(!info.driver_info.contains(['\t', '\r', '\n']));
+        println!(
+            "R42_HIZ_ADAPTER\t{:?}\t{:?}\t{:?}\t{:?}\t{}\t{}\t{}",
+            info.backend,
+            info.device_type,
+            gpu.tier(),
+            gpu.hdr_format(),
+            gpu.sample_count(),
+            info.name,
+            info.driver_info
+        );
+        let evidence = std::env::var_os("TRIA_R42_HIZ_EVIDENCE_DIR").map(std::path::PathBuf::from);
+        if let Some(path) = &evidence {
+            std::fs::create_dir(path).expect("fresh optional Hi-Z evidence directory");
+        }
+        let mut total_mips = 0_usize;
+        let mut total_mismatches = 0_usize;
+        for case in CASES {
+            let (w, h) = (case.width, case.height);
+            let levels = (w.max(h).ilog2() + 1).min(4);
+            let mut source = vec![1.0_f32; (w * h) as usize];
+            for &(x, y, depth) in case.markers {
+                source[index(x, y, w)] = depth;
+            }
+            let upload: Vec<u8> = source.iter().flat_map(|v| v.to_le_bytes()).collect();
+            // The test owns this mipped attachment solely to add an explicit
+            // readback usage. Do not change the live transient attachment pool.
+            let texture = gpu.device().create_texture(&wgpu::TextureDescriptor {
+                label: Some("R42 test-owned Hi-Z attachment"),
+                size: extent(w, h),
+                mip_level_count: levels,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: wgpu::TextureFormat::R32Float,
+                usage: wgpu::TextureUsages::COPY_DST
+                    | wgpu::TextureUsages::COPY_SRC
+                    | wgpu::TextureUsages::TEXTURE_BINDING
+                    | wgpu::TextureUsages::RENDER_ATTACHMENT,
+                view_formats: &[],
+            });
+            gpu.queue().write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &texture,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d::ZERO,
+                    aspect: wgpu::TextureAspect::All,
+                },
+                &upload,
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(w * 4),
+                    rows_per_image: Some(h),
+                },
+                extent(w, h),
+            );
+            let views: Vec<_> = (0..levels)
+                .map(|mip| {
+                    texture.create_view(&wgpu::TextureViewDescriptor {
+                        base_mip_level: mip,
+                        mip_level_count: Some(1),
+                        ..Default::default()
+                    })
+                })
+                .collect();
+            let mut encoder = gpu
+                .device()
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("R42 actual Hi-Z product passes and readback"),
+                });
+            // Use the actual already compiled product pipeline and the same
+            // previous-mip view, layout, clear, group and draw convention as
+            // Renderer::draw_view. No substitute shader or GPU computation.
+            for mip in 1..levels as usize {
+                let bg = gpu.device().create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: Some("R42 product Hi-Z downsample input"),
+                    layout: &adv.hiz_down_layout,
+                    entries: &[wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: wgpu::BindingResource::TextureView(&views[mip - 1]),
+                    }],
+                });
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("R42 actual product Hi-Z downsample"),
+                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                        view: &views[mip],
+                        resolve_target: None,
+                        ops: wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(wgpu::Color::WHITE),
+                            store: wgpu::StoreOp::Store,
+                        },
+                    })],
+                    ..Default::default()
+                });
+                pass.set_pipeline(&adv.hiz_downsample);
+                pass.set_bind_group(0, &adv.common_group, &[]);
+                pass.set_bind_group(1, &bg, &[]);
+                pass.draw(0..3, 0..1);
+            }
+            let mut reads = Vec::new();
+            for mip in 0..levels {
+                let mw = (w >> mip).max(1);
+                let mh = (h >> mip).max(1);
+                let stride = (mw * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
+                let buffer = gpu.device().create_buffer(&wgpu::BufferDescriptor {
+                    label: Some("R42 Hi-Z exact staging"),
+                    size: u64::from(stride) * u64::from(mh),
+                    usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                    mapped_at_creation: false,
+                });
+                encoder.copy_texture_to_buffer(
+                    wgpu::TexelCopyTextureInfo {
+                        texture: &texture,
+                        mip_level: mip,
+                        origin: wgpu::Origin3d::ZERO,
+                        aspect: wgpu::TextureAspect::All,
+                    },
+                    wgpu::TexelCopyBufferInfo {
+                        buffer: &buffer,
+                        layout: wgpu::TexelCopyBufferLayout {
+                            offset: 0,
+                            bytes_per_row: Some(stride),
+                            rows_per_image: Some(mh),
+                        },
+                    },
+                    extent(mw, mh),
+                );
+                reads.push((mip, mw, mh, stride, buffer));
+            }
+            gpu.queue().submit([encoder.finish()]);
+            let _ = gpu.device().poll(wgpu::Maintain::Wait);
+            gpu.check_errors().unwrap();
+            let mut expected = source;
+            let (mut prev_w, mut prev_h) = (w, h);
+            for (mip, mw, mh, stride, buffer) in reads {
+                if mip > 0 {
+                    expected = normalized_min(&expected, prev_w, prev_h);
+                }
+                let (raw, values) = readback(&gpu, &buffer, mw, mh, stride);
+                assert_eq!(values.len(), expected.len());
+                // The authored values are finite and binary-exact R32Float.
+                assert!(
+                    values
+                        .iter()
+                        .all(|v| v.is_finite() && (0.0..=1.0).contains(v))
+                );
+                let bad = values
+                    .iter()
+                    .zip(&expected)
+                    .filter(|(a, b)| a.to_bits() != b.to_bits())
+                    .count();
+                if let Some(path) = &evidence {
+                    std::fs::write(path.join(format!("{}-mip{mip}.f32le", case.name)), raw)
+                        .unwrap();
+                }
+                total_mips += 1;
+                total_mismatches += bad;
+                println!(
+                    "R42_HIZ_MIP\t{}\t{mip}\t{mw}\t{mh}\t{}\t{bad}",
+                    case.name,
+                    values.len()
+                );
+                prev_w = mw;
+                prev_h = mh;
+            }
+            gpu.check_errors().unwrap();
+        }
+        println!(
+            "R42_HIZ_FINISHED\t{}\t{total_mips}\t{total_mismatches}",
+            CASES.len()
+        );
+        assert_eq!(
+            total_mismatches, 0,
+            "R42_HIZ_NONCONSERVATIVE normalized footprint omitted or misaddressed depth"
+        );
+    }
+}
