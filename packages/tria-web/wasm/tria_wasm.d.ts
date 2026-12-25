@@ -517,6 +517,14 @@ export class TriaEngine {
    */
   splat_sh_degree(): number;
   /**
+   * Exports the visible authoring scene as an embedded binary glTF 2.0 snapshot.
+   * Unlike scene JSON, includes supported image textures, morph weights and live skin
+   * bindings. Current world-resolved punctual lights and an optional perspective camera
+   * are saved without drawing or modifying the stage. Running animation clips, physics,
+   * particles, splats, shadows, environment and post effects are not exported.
+   */
+  export_scene_glb(camera: boolean): Uint8Array;
+  /**
    * Enables procedural studio Image-Based Lighting.
    */
   enable_studio_ibl(intensity: number): void;
@@ -650,6 +658,7 @@ export interface InitOutput {
   readonly triaengine_enable_studio_ibl: (a: number, b: number) => [number, number];
   readonly triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
   readonly triaengine_export_png: (a: number) => [number, number, number, number];
+  readonly triaengine_export_scene_glb: (a: number, b: number) => [number, number, number, number];
   readonly triaengine_export_scene_json: (a: number) => [number, number, number, number];
   readonly triaengine_find_nodes: (a: number, b: number, c: number, d: number) => [number, number, number, number];
   readonly triaengine_fit_camera: (a: number, b: number, c: number) => [number, number, number];

@@ -36,6 +36,7 @@ export const triaengine_create_texture_with_filter: (a: number, b: number, c: nu
 export const triaengine_enable_studio_ibl: (a: number, b: number) => [number, number];
 export const triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const triaengine_export_png: (a: number) => [number, number, number, number];
+export const triaengine_export_scene_glb: (a: number, b: number) => [number, number, number, number];
 export const triaengine_export_scene_json: (a: number) => [number, number, number, number];
 export const triaengine_find_nodes: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const triaengine_fit_camera: (a: number, b: number, c: number) => [number, number, number];

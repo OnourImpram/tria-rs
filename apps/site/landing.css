@@ -1314,7 +1314,7 @@ details.section-note p { max-width: 72ch; margin-top: 11px; }
 .sdk-task-tools input { display:block; width:min(100%,690px); min-height:48px; background:transparent; border:1px solid var(--muted); border-radius:3px; padding:11px 14px; color:var(--ink); font:inherit; }
 .sdk-task-tools input::placeholder { color:var(--muted); }
 .sdk-task-topics { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-.sdk-task-topics button, #sdk-task-reset, .sdk-task-copy, .sdk-task-download { min-height:44px; color:var(--ink); background:transparent; border:1px solid var(--muted); border-radius:3px; padding:8px 14px; font:620 .87rem/1.4 var(--sans); cursor:pointer; }
+.sdk-task-topics button, #sdk-task-reset, .sdk-task-copy, .sdk-task-download, .sdk-task-fixture-download { min-height:44px; color:var(--ink); background:transparent; border:1px solid var(--muted); border-radius:3px; padding:8px 14px; font:620 .87rem/1.4 var(--sans); cursor:pointer; }
 .sdk-task-topics button[aria-pressed=true], .sdk-task-copy { color:#fff; background:var(--ink); border-color:var(--ink); }
 .sdk-task-tools-foot { display:flex; align-items:center; justify-content:space-between; gap:14px; }
 #sdk-task-status { margin:0; color:var(--muted); font:.83rem/1.5 var(--mono); }
@@ -1331,7 +1331,7 @@ details.section-note p { max-width: 72ch; margin-top: 11px; }
 .sdk-task-command { overflow-wrap:anywhere; font:.83rem/1.5 var(--mono); }
 .sdk-task-disclosure pre, .sdk-task-setup pre { margin:0 0 12px; padding:14px; color:#fff; background:var(--ink); border-radius:3px; white-space:pre-wrap; overflow-wrap:anywhere; font:.82rem/1.55 var(--mono); }
 .sdk-task-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:16px; }
-.sdk-task-download { display:inline-flex; align-items:center; text-decoration:none; }
+.sdk-task-download, .sdk-task-fixture-download { display:inline-flex; align-items:center; text-decoration:none; }
 .sdk-task-manual-copy { flex-basis:100%; width:100%; min-height:132px; background:#fff; border:1px solid var(--muted); color:var(--ink); font:.82rem/1.5 var(--mono); padding:10px; }
 .sdk-task-copy-status { color:var(--muted); min-height:1.4em; font-size:.82rem; }
 .sdk-task-expected { font-size:.91rem; }

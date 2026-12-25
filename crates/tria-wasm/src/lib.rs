@@ -761,6 +761,20 @@ impl TriaEngine {
         Ok(doc.to_json()?)
     }
 
+    /// Exports the visible authoring scene as an embedded binary glTF 2.0 snapshot.
+    /// Unlike scene JSON, includes supported image textures, morph weights and live skin
+    /// bindings. Current world-resolved punctual lights and an optional perspective camera
+    /// are saved without drawing or modifying the stage. Running animation clips, physics,
+    /// particles, splats, shadows, environment and post effects are not exported.
+    pub fn export_scene_glb(&self, camera: bool) -> Result<Vec<u8>> {
+        let rig = self.resolved_export_lights()?;
+        let glb = tria::export::GlbExport::new(&self.stage).lighting_rig(&rig);
+        let glb = if camera { glb.camera(self.camera) } else { glb };
+        #[cfg(feature = "assets")]
+        let glb = self.export_model_skins(glb);
+        Ok(glb.to_bytes()?)
+    }
+
     /// Replaces the current stage and camera from a canonical `tria::serialize` JSON document.
     /// The camera keeps the aspect ratio of this viewport. Runtime-only
     /// particle emitters and splat clouds from the previous scene are discarded.
@@ -864,6 +878,8 @@ const MAX_PIXELS: u64 = 16_777_216;
 
 #[cfg(test)]
 mod engine_tests;
+#[cfg(test)]
+mod r53_export_glb_tests;
 
 #[cfg(test)]
 mod tests {

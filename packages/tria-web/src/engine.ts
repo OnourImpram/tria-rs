@@ -33,6 +33,7 @@ import type {
   GeometryId,
   GeometryInfo,
   GeometryOptions,
+  GlbExportOptions,
   HemisphereLightOptions,
   ImageSource,
   LightId,
@@ -1974,6 +1975,23 @@ export abstract class EngineBase {
    */
   exportSceneJson(): string {
     return this.raw.export_scene_json();
+  }
+
+  /**
+   * Returns an owned binary glTF 2.0 snapshot of the visible authoring scene.
+   * Includes supported mesh/material streams, embedded RGBA images, current morph weights,
+   * live skin bindings, world-resolved punctual lights and optionally the perspective camera.
+   * It neither draws nor changes the scene. Clips/playback, hidden nodes, runtime physics,
+   * particles/splats, shadows, environment, post effects and renderer-specific features are
+   * not exported. Unsupported compressed textures or unrepresentable glTF values throw.
+   */
+  exportGlb(options: GlbExportOptions = {}): Uint8Array {
+    assertEngineLive(this.raw);
+    checkOptions("GLB export", options, { camera: true } satisfies Keys<GlbExportOptions>);
+    const { camera = true } = options;
+    if (typeof camera !== "boolean") throw new TypeError("`camera` must be a boolean");
+    assertEngineLive(this.raw);
+    return this.raw.export_scene_glb(camera);
   }
 
   /**

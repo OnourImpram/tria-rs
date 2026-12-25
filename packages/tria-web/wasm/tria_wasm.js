@@ -1760,6 +1760,24 @@ export class TriaEngine {
         return ret;
     }
     /**
+     * Exports the visible authoring scene as an embedded binary glTF 2.0 snapshot.
+     * Unlike scene JSON, includes supported image textures, morph weights and live skin
+     * bindings. Current world-resolved punctual lights and an optional perspective camera
+     * are saved without drawing or modifying the stage. Running animation clips, physics,
+     * particles, splats, shadows, environment and post effects are not exported.
+     * @param {boolean} camera
+     * @returns {Uint8Array}
+     */
+    export_scene_glb(camera) {
+        const ret = wasm.triaengine_export_scene_glb(this.__wbg_ptr, camera);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
+    }
+    /**
      * Enables procedural studio Image-Based Lighting.
      * @param {number} intensity
      */

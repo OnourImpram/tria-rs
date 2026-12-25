@@ -695,6 +695,23 @@ impl TriaEngine {
         )
     }
 
+    /// Copies the current world-resolved lights without advancing the live rig.
+    pub(crate) fn resolved_export_lights(&self) -> Result<LightingRig> {
+        let mut rig = self.stage.lights.clone();
+        self.lights.resolve_regular_poses(
+            &self.stage.scene,
+            &mut rig.directionals,
+            &mut rig.points,
+            &mut rig.spots,
+            &mut rig.rects,
+        )?;
+        #[cfg(feature = "assets")]
+        if let Some(sun) = self.current_model_sun() {
+            rig.sun = Some(sun);
+        }
+        Ok(rig)
+    }
+
     /// Puts every light that follows a node where the node is now.
     pub(crate) fn move_lights(&mut self) -> Result<()> {
         if !self.lights.moves() {

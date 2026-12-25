@@ -621,6 +621,14 @@ export class TriaEngine {
    */
   splat_sh_degree(): number;
   /**
+   * Exports the visible authoring scene as an embedded binary glTF 2.0 snapshot.
+   * Unlike scene JSON, includes supported image textures, morph weights and live skin
+   * bindings. Current world-resolved punctual lights and an optional perspective camera
+   * are saved without drawing or modifying the stage. Running animation clips, physics,
+   * particles, splats, shadows, environment and post effects are not exported.
+   */
+  export_scene_glb(camera: boolean): Uint8Array;
+  /**
    * Enables procedural studio Image-Based Lighting.
    */
   enable_studio_ibl(intensity: number): void;
@@ -765,6 +773,7 @@ export interface InitOutput {
   readonly triaengine_enable_studio_ibl: (a: number, b: number, c: number) => void;
   readonly triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
   readonly triaengine_export_png: (a: number, b: number) => void;
+  readonly triaengine_export_scene_glb: (a: number, b: number, c: number) => void;
   readonly triaengine_export_scene_json: (a: number, b: number) => void;
   readonly triaengine_find_nodes: (a: number, b: number, c: number, d: number, e: number) => void;
   readonly triaengine_fit_camera: (a: number, b: number, c: number, d: number) => void;
@@ -873,13 +882,13 @@ export interface InitOutput {
   readonly wasm_memory: () => number;
   readonly traverse_flat_10k: () => number;
   readonly traverse_hier_10k: () => number;
-  readonly __wasm_bindgen_func_elem_2015: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1929: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1675: (a: number, b: number, c: number, d: number) => void;
-  readonly __wasm_bindgen_func_elem_1583: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2890: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2881: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8379: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_2896: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2887: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_1681: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1589: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2021: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_1935: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8385: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

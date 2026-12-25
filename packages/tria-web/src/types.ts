@@ -616,6 +616,12 @@ export interface NodeValues {
   readonly materials: readonly MaterialId[];
 }
 
+/** Choices for exporting the current visible authoring scene as a GLB snapshot. */
+export interface GlbExportOptions {
+  /** Include the engine's active perspective camera. Default true. */
+  camera?: boolean;
+}
+
 /** Place and choices of a loaded model. The node options go to its root. */
 export interface ModelOptions extends NodeOptions {
   /** Name of the root node. Default `"model"`, or the file name after `load()`. */

@@ -674,3 +674,349 @@ fn r47_material_memo_same_device_depth_ties_and_coverage() {
         }
     }
 }
+
+// R53 measures the actual peak retained items in the existing opaque group
+// vectors, not allocator RSS or the final GPU record-buffer allocation.
+// Reuse this fixture's R47 hierarchy and independently packed record controls.
+fn r53_storage(frame: &Frame) -> (usize, usize, usize) {
+    let (size, count, capacity) = R53_OPAQUE_STORAGE.get();
+    let expected = frame
+        .draws
+        .iter()
+        .filter(|d| {
+            d.layer_mask & frame.layer_mask != 0
+                && !d.mesh.indices().is_empty()
+                && !d.material.fully_masked()
+                && d.mesh.topology() == Topology::TriangleList
+                && !d.material.transparent()
+        })
+        .count();
+    assert_eq!(count, expected);
+    assert!(capacity >= count);
+    (size, count, capacity)
+}
+
+fn r53_write(name: &str, data: &[u8]) {
+    if let Some(dir) = std::env::var_os("TRIA_R53_DEFERRED_EVIDENCE") {
+        let dir = std::path::PathBuf::from(dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(name), data).unwrap();
+    }
+}
+
+fn r53_prepared_bytes(p: &Prepared) -> Vec<u8> {
+    let mut raw = Vec::<u8>::new();
+    let mut field = |bytes: &[u8]| {
+        raw.extend_from_slice(&(bytes.len() as u64).to_le_bytes());
+        raw.extend_from_slice(bytes);
+    };
+    for bytes in [
+        bytemuck::cast_slice(&p.draw_records),
+        bytemuck::cast_slice(&p.materials),
+        bytemuck::cast_slice(&p.skin_matrices),
+        bytemuck::cast_slice(&p.morph_weights),
+        bytemuck::cast_slice(&p.flat_vertices),
+        bytemuck::cast_slice(&p.lights),
+        bytemuck::cast_slice(&p.cluster_cells),
+        bytemuck::cast_slice(&p.cluster_indices),
+        bytemuck::bytes_of(&p.globals),
+        bytemuck::bytes_of(&p.csm),
+    ] {
+        field(bytes);
+    }
+    // Pointer addresses differ by process, but canonical first-seen identities
+    // and every original group/range/eligibility bit must agree.
+    let mut meshes = HashMap::<usize, usize>::new();
+    let mut textures = HashMap::<usize, usize>::new();
+    let mut batch_desc = String::new();
+    for (lane, batches) in [
+        ("opaque_blend", &p.batches),
+        ("lines", &p.line_batches),
+        ("points", &p.point_batches),
+        ("flat", &p.flat_batches),
+        ("caster", &p.caster_batches),
+        ("selected", &p.selected_batches),
+    ] {
+        use std::fmt::Write as _;
+        writeln!(&mut batch_desc, "{lane} {}", batches.len()).unwrap();
+        for b in batches {
+            let next = meshes.len() + 1;
+            let mesh = *meshes.entry(b.key.mesh).or_insert(next);
+            let tex = b.key.textures.map(|key| {
+                let next = textures.len() + 1;
+                if key == 0 {
+                    0
+                } else {
+                    *textures.entry(key).or_insert(next)
+                }
+            });
+            writeln!(
+                &mut batch_desc,
+                "{mesh} {tex:?} {:?} {} {} {:?} {} {} {} {}",
+                b.key.topology,
+                b.key.double_sided,
+                b.key.casts,
+                b.range,
+                b.transparent,
+                b.flat,
+                b.untextured_unlit_opaque,
+                b.static_unlit_opaque
+            )
+            .unwrap();
+        }
+    }
+    field(batch_desc.as_bytes());
+    field(format!("{:?}", p.stats).as_bytes());
+    raw
+}
+
+fn r53_mixed_pose_caster(frame: &Frame) -> Frame {
+    use tria_geometry::MorphTarget;
+    use tria_render::{CsmSettings, SkinPalette};
+    let mut f = mixed(frame);
+    let geom = f.draws[0].mesh.as_ref().clone();
+    let n = geom.vertices().len();
+    let posed = Arc::new(
+        geom.with_skinning(vec![[0; 4]; n], vec![[1.0, 0.0, 0.0, 0.0]; n])
+            .unwrap()
+            .with_morph_targets(vec![
+                MorphTarget {
+                    position_deltas: vec![[0.125, 0.0, 0.0]; n],
+                    ..Default::default()
+                },
+                MorphTarget {
+                    position_deltas: vec![[0.0, 0.125, 0.0]; n],
+                    ..Default::default()
+                },
+            ])
+            .unwrap(),
+    );
+    f.skin_palettes
+        .push(SkinPalette::new(vec![Mat4::IDENTITY; 2]));
+    f.skin_palettes
+        .push(SkinPalette::new(vec![Mat4::from_translation(Vec3::new(
+            0.125, 0.0, 0.0,
+        ))]));
+    for (i, weights) in [vec![0.25, 0.5], vec![0.75, 0.125]].into_iter().enumerate() {
+        f.draws[i].mesh = posed.clone();
+        f.draws[i].skin_index = Some(1);
+        f.draws[i].morph_weights = weights;
+        f.draws[i].selected = true;
+    }
+    f.draws[2].mesh = posed;
+    f.draws[3].material = Arc::new(Material {
+        alpha_cutoff: Some(2.0),
+        ..(*f.draws[3].material).clone()
+    });
+    f.layer_mask = 1;
+    f.draws[4].layer_mask = 2;
+    f.draws[5].shadows.cast = true;
+    let mut caster = f.draws.pop().unwrap();
+    caster.material = Arc::new(material([0.5, 0.5, 0.5, 1.0]));
+    caster.model = Mat4::from_translation(Vec3::new(9.0, 0.0, 0.0));
+    caster.normal = caster.model.inverse_transpose_affine().unwrap();
+    caster.prev_model = caster.model;
+    caster.shadows.cast = true;
+    f.shadow_casters.push(caster);
+    f.csm = Some(CsmSettings {
+        resolution: 128,
+        ..Default::default()
+    });
+    f
+}
+
+#[test]
+fn r53_deferred_opaque_records_exact_storage() {
+    let mut red = 0;
+    let mut rows = 0;
+    let mut total_live = 0;
+    let mut total_reserved = 0;
+    let mut check = |name: &str, frame: &Frame, full: bool, ordinary: bool| {
+        let (actual, _) = prepare(frame, full, false);
+        let (size, count, capacity) = r53_storage(frame);
+        let (reference, _) = prepare(frame, full, true);
+        prepared_exact(&actual, &reference);
+        if ordinary {
+            exact_hierarchy(frame, &actual);
+        }
+        let raw = r53_prepared_bytes(&actual);
+        assert_eq!(raw, r53_prepared_bytes(&reference));
+        r53_write(&format!("{name}-{full}.prepared"), &raw);
+        if name.starts_with("pose") {
+            assert!(
+                actual
+                    .draw_records
+                    .iter()
+                    .any(|r| r.meta[1..3] == [2, 1] && r.morph_meta[0] == 2)
+            );
+            assert_eq!(actual.morph_weights, [0.25, 0.5, 0.75, 0.125]);
+            assert!(!actual.selected_batches.is_empty());
+            assert!(!actual.caster_batches.is_empty());
+            assert!(actual.batches.iter().any(|b| b.transparent));
+            assert!(actual.stats.shadow_draws > 0);
+        }
+        rows += 1;
+        total_live += size * count;
+        total_reserved += size * capacity;
+        red += usize::from(count > 0 && size > 64);
+        println!(
+            "R53_DEFERRED_PREP {name} full={full} size={size} count={count} capacity={capacity} live={} reserved={} exact=true",
+            size * count,
+            size * capacity
+        );
+    };
+    for side in [16, 32] {
+        let mut hierarchy = Hierarchy::new(side);
+        for phase in 0..4 {
+            let frame = hierarchy.frame(phase);
+            for full in [true, false] {
+                check(&format!("hierarchy-{side}-{phase}"), &frame, full, true);
+            }
+        }
+        if side == 16 {
+            let original = hierarchy.frame(0);
+            let mixed = mixed(&original);
+            let mut reverse = mixed.clone();
+            reverse.draws.reverse();
+            let pose = r53_mixed_pose_caster(&original);
+            let mut tiny = original.clone();
+            tiny.draws.truncate(1);
+            let mut empty = original.clone();
+            empty.draws.clear();
+            for full in [true, false] {
+                for (name, f) in [
+                    ("mixed", &mixed),
+                    ("reverse", &reverse),
+                    ("pose", &pose),
+                    ("tiny", &tiny),
+                    ("empty", &empty),
+                ] {
+                    check(name, f, full, false);
+                }
+            }
+        }
+    }
+    assert_eq!(rows, 26);
+    println!(
+        "R53_DEFERRED_TOTAL rows={rows} logical={total_live} reserved={total_reserved} target_red={red}"
+    );
+    assert_eq!(
+        red, 0,
+        "temporary opaque vector should retain metadata, not full matrices"
+    );
+}
+
+#[test]
+#[ignore = "actual software Vulkan adapter required; use explicit Vulkan ICD in native gate"]
+fn r53_deferred_opaque_same_backend_images() {
+    let mut red = 0;
+    let mut rows = 0;
+    for (mode, (force_tier1, samples, tier)) in [
+        (false, 1, RenderTier::WebGpuFull),
+        (false, 4, RenderTier::WebGpuFull),
+        (true, 1, RenderTier::WebGl2Downlevel),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            force_fallback_adapter: true,
+            force_tier1,
+            sample_count: samples,
+            ..Default::default()
+        }))
+        .expect("actual software Vulkan adapter");
+        assert_eq!(gpu.tier(), tier);
+        assert_eq!(gpu.adapter_info().backend, wgpu::Backend::Vulkan);
+        assert_eq!(gpu.adapter_info().device_type, wgpu::DeviceType::Cpu);
+        assert_eq!(gpu.sample_count(), samples);
+        assert_eq!(gpu.hdr_format(), wgpu::TextureFormat::Rgba16Float);
+        println!(
+            "R53_DEFERRED_ADAPTER mode={mode} {tier:?} samples={samples} {:?}",
+            gpu.adapter_info()
+        );
+        let mut run = |name: &str, frame: &Frame, ordinary: bool| {
+            let a = gpu.render_to_rgba(frame, W, H).unwrap();
+            let (size, count, capacity) = r53_storage(frame);
+            let b = gpu.render_to_rgba(frame, W, H).unwrap();
+            assert_eq!(a.rgba, b.rgba);
+            assert_eq!(b.rgba.len(), (W * H * 4) as usize);
+            assert_eq!(b.stats.mesh_uploads + b.stats.texture_uploads, 0);
+            if ordinary {
+                image_control(&b.rgba);
+                assert_eq!(b.stats.instances, count as u32);
+                assert_eq!(b.stats.triangles, count as u64 * 4);
+                assert_eq!(b.stats.color_draws, 1);
+                assert_eq!(b.stats.shadow_draws, 0);
+            } else {
+                assert!(
+                    b.rgba
+                        .as_chunks::<4>()
+                        .0
+                        .iter()
+                        .filter(|p| p[..3] != [0, 0, 0])
+                        .count()
+                        > 24
+                );
+                assert!(b.stats.color_draws > 1);
+                if name == "pose" {
+                    assert!(b.stats.shadow_draws > 0);
+                }
+            }
+            r53_write(&format!("gpu-{mode}-{name}.rgba"), &b.rgba);
+            r53_write(
+                &format!("gpu-{mode}-{name}.stats"),
+                format!("{:?}\n", b.stats).as_bytes(),
+            );
+            gpu.check_errors().unwrap();
+            red += usize::from(count > 0 && size > 64);
+            rows += 1;
+            println!(
+                "R53_DEFERRED_GPU mode={mode} {name} size={size} count={count} capacity={capacity} instances={} draws={} shadows={} exact=true",
+                b.stats.instances, b.stats.color_draws, b.stats.shadow_draws
+            );
+        };
+        for side in [16, 32] {
+            let mut hierarchy = Hierarchy::new(side);
+            for phase in 0..4 {
+                let f = hierarchy.frame(phase);
+                run(&format!("hierarchy-{side}-{phase}"), &f, true);
+            }
+            if side == 16 {
+                let original = hierarchy.frame(0);
+                let mixed = mixed(&original);
+                let pose = r53_mixed_pose_caster(&original);
+                run("mixed", &mixed, false);
+                run("pose", &pose, false);
+            }
+        }
+    }
+    assert_eq!(rows, 30);
+    println!("R53_DEFERRED_GPU_TOTAL rows={rows} target_red={red}");
+    assert_eq!(red, 0, "temporary opaque vector retains full matrices");
+}
+
+#[test]
+#[ignore = "observational native host preparation timing, not a performance threshold"]
+fn r53_deferred_opaque_host_preparation_samples() {
+    use std::{hint::black_box, time::Instant};
+    for side in [16, 32] {
+        let mut hierarchy = Hierarchy::new(side);
+        let frame = hierarchy.frame(1);
+        for _ in 0..4 {
+            black_box(Prepared::new(black_box(&frame), 0, W, H, true, true, false).unwrap());
+        }
+        let mut raw = Vec::new();
+        for _ in 0..15 {
+            let start = Instant::now();
+            for _ in 0..16 {
+                black_box(Prepared::new(black_box(&frame), 0, W, H, true, true, false).unwrap());
+            }
+            raw.push(start.elapsed().as_nanos() / 16);
+        }
+        println!(
+            "R53_DEFERRED_TIME side={side} 15x16 ns_per_prepare={raw:?} storage={:?}",
+            R53_OPAQUE_STORAGE.get()
+        );
+    }
+}

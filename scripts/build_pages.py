@@ -20,7 +20,11 @@ from artifact_inputs import verify_binding
 from package import ROOT, STUDIO, project, validate_studio
 from verify_bundle import safe, validate_inventory
 from pages_material_lab import PUBLIC_PATH, build_material_lab
-from pages_tasks import RECIPE_SOURCE_PREFIX, RECIPE_DOWNLOAD_PREFIX, RECIPE_IDS, check_section
+from pages_tasks import (
+    RECIPE_SOURCE_PREFIX, RECIPE_DOWNLOAD_PREFIX, RECIPE_IDS, check_section,
+    RIBBON_FIXTURE_SOURCE, RIBBON_FIXTURE_DOWNLOAD, RIBBON_FIXTURE_BYTES,
+    RIBBON_FIXTURE_SHA256,
+)
 
 SITE_PREFIX = "apps/site/"
 LANDING = {"index.html", "landing.css", "landing.js"}
@@ -144,12 +148,24 @@ def collect_recipe_downloads(root, source_names, landing):
     return downloads
 
 
+def collect_ribbon_fixture(root, source_names):
+    """Expose exactly one already-tracked, synthetic, self-contained GLB."""
+    root = lexical(root)
+    if RIBBON_FIXTURE_SOURCE not in source_names:
+        raise ValueError("Missing tracked ribbon fixture")
+    data = regular(root / RIBBON_FIXTURE_SOURCE).read_bytes()
+    if len(data) != RIBBON_FIXTURE_BYTES or digest(data) != RIBBON_FIXTURE_SHA256:
+        raise ValueError("Pages recipe differs from the exact ribbon fixture")
+    return {RIBBON_FIXTURE_DOWNLOAD: data}
+
+
 def collect_pages_static(root, source_names):
     files = collect_site(root, source_names)
     downloads = collect_recipe_downloads(root, source_names, files["index.html"])
-    if files.keys() & downloads.keys():
+    fixture = collect_ribbon_fixture(root, source_names)
+    if files.keys() & downloads.keys() or (files.keys() | downloads.keys()) & fixture.keys():
         raise ValueError("Generated recipe downloads overlap Pages source")
-    return {**files, **downloads}
+    return {**files, **downloads, **fixture}
 
 
 class LandingHTML(HTMLParser):
