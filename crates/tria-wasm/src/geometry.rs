@@ -366,6 +366,57 @@ impl TriaEngine {
         Ok(())
     }
 
+    /// Copies a stored mesh's local position and index streams in one native read.
+    /// The little-endian packet starts with topology, vertex count and index count (u32),
+    /// followed by xyz f32 values and u32 indices. `max_bytes` bounds their combined payload
+    /// (excluding the header) to at most 64 MiB before allocation.
+    pub fn geometry_mesh_snapshot(&self, id: u32, max_bytes: u32) -> Result<Vec<u8>> {
+        const MAX_BYTES: u32 = 64 * 1024 * 1024;
+        const HEADER: usize = 12;
+        if max_bytes > MAX_BYTES {
+            return Err(Failure("`maxBytes` must be at most 64 MiB".into()));
+        }
+        let handle = self.geometries.get(id)?.handle;
+        let mesh = self.stage.meshes.get(handle).ok_or("missing mesh")?;
+        let vertices = mesh.vertices();
+        let indices = mesh.indices();
+        let payload = vertices
+            .len()
+            .checked_mul(12)
+            .and_then(|positions| {
+                indices
+                    .len()
+                    .checked_mul(4)
+                    .and_then(|connectivity| positions.checked_add(connectivity))
+            })
+            .filter(|&bytes| bytes <= max_bytes as usize)
+            .ok_or_else(|| Failure(format!("geometry snapshot exceeds maxBytes ({max_bytes})")))?;
+        // Counts fit u32 because their checked combined payload is <= 64 MiB.
+        // Reserve only after both streams have been admitted.
+        let total = HEADER
+            .checked_add(payload)
+            .ok_or("geometry snapshot length overflow")?;
+        let mut packet = Vec::new();
+        packet.try_reserve_exact(total)?;
+        let topology: u32 = match mesh.topology() {
+            Topology::TriangleList => 0,
+            Topology::LineList => 1,
+            Topology::PointList => 2,
+        };
+        for value in [topology, vertices.len() as u32, indices.len() as u32] {
+            packet.extend_from_slice(&value.to_le_bytes());
+        }
+        for vertex in vertices {
+            for value in vertex.position.to_array() {
+                packet.extend_from_slice(&value.to_le_bytes());
+            }
+        }
+        for &value in indices {
+            packet.extend_from_slice(&value.to_le_bytes());
+        }
+        Ok(packet)
+    }
+
     /// `[vertices, indices, min x, y, z, max x, y, z]` of a mesh. The box is missing when it
     /// has no vertices.
     pub fn geometry_info(&self, id: u32) -> Result<Vec<f64>> {
@@ -394,6 +445,9 @@ pub(crate) fn in_use(what: &str, id: u32, users: usize, user: &str) -> Failure {
         "{what} {id} is still used by {users} {user}{plural}, so remove or change those first"
     ))
 }
+
+#[cfg(test)]
+mod r56_readback_tests;
 
 #[cfg(test)]
 mod tests {

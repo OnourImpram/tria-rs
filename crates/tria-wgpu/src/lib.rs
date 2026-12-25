@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+mod background;
 mod cache;
 mod draw_upload;
 mod effects;
@@ -20,6 +21,9 @@ pub mod demo;
 #[cfg(all(target_arch = "wasm32", feature = "demo"))]
 mod web;
 
+pub use background::{
+    GpuEnvironmentBackgroundFallback, GpuEnvironmentBackgroundStatus, GpuNativeRenderProfileStatus,
+};
 pub use gpu::{GpuError, Options, Renderer, Stats};
 pub use screen_refraction::{GpuScreenRefractionFallback, GpuScreenRefractionStatus};
 #[cfg(not(target_arch = "wasm32"))]

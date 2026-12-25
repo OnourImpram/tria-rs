@@ -52,6 +52,43 @@ renderer is created.
 | [share-and-release](../scripts/pages-tasks/snippets/share-and-release.mjs) | Referenced geometry denied, both geometry and material released after last node |
 | [sample-a-model-clip](../scripts/pages-tasks/snippets/sample-a-model-clip.mjs) | Lift and billow fixture joint height 0→1 and different CPU render bytes |
 
+## Follow the model clip into an exported GLB
+
+After sampling the original ribbon, download the separate
+[export-model-clip.mjs](../scripts/pages-tasks/advanced/export-model-clip.mjs)
+verifier beside the same 2,664-byte ribbon in the installed consumer:
+
+```sh
+node export-model-clip.mjs ./ribbon.glb ./ribbon-animated.glb
+```
+
+The verifier intentionally compares the default static export with
+`engine.exportGlb({camera:false, animations:true})`. It inspects the output
+GLB 2.0 JSON/BIN and the original fixture's named LINEAR
+`Lift.translation` and `Ribbon.weights` channels at times 0 and 1. It then
+loads the export in an independent CPU engine and compares exact full RGBA
+and world bounds at times 0, 0.5, and 1 seconds. The expected lift heights
+are 0, 0.5, and 1; the expected extents are [2,1,0], [2,1.5,0.5], and [2,2,1].
+Only after these checks does it write a new GLB using an exclusive file
+create. Existing outputs and the input are not overwritten.
+
+This is one optional follow-on, not another task card, public API or SDK
+unit test. It tests the exact original ribbon fixture, not arbitrary
+import/export, a byte-for-byte GLB converter, or an exporter in Studio.
+No GPU is initialized, the downloaded verifier and GLB are local, and
+the existing tarball installation is sufficient. The accepted R55 package
+was exercised offline with socket creation denied; the resulting GLB was
+3,432 bytes, SHA-256
+`7de34de74a233222e2f22c44251d7087fd61a104cf76dac900747831c2dea5d9`,
+with identical source/reopened RGBA at all three times. A second run with a
+new output name reproduced the output exactly. Missing input, an occupied
+output, input-as-output and a previously exported filename all failed
+without modifying the input or existing output. This is a historical
+actual CPU fixture witness, not a guarantee about other renderers.
+The package-consumer gate runs the separate verifier on the same
+verified installed package and rechecks every package member before and
+after, without building or packing again.
+
 ## Maintenance and verification
 
 The canonical code lives in `scripts/pages-tasks/snippets/`, outside the
@@ -63,7 +100,10 @@ section and source inventory. For the one asset-backed recipe it also copies
 the exact existing tracked `crates/tria-assets/fixtures/ribbon.glb` to the
 output-only `recipes/ribbon.glb` path, requiring 2,664 bytes and SHA-256
 `c142cc4b0112792ed5278516504d102ffe0d2b42089a681681bca1824c127cc0`.
-No other fixture is included. Neither the scripts nor the fixture are
+The additional advanced verifier is admitted from exactly one tracked
+regular source under `scripts/pages-tasks/advanced/`, with a pinned length
+and digest, and emitted to `recipes/export-model-clip.mjs`. No other
+fixture or advanced file is included. Neither the scripts nor the fixture are
 automatically executed, fetched by the landing, or added to the npm package.
 There are no duplicated tracked recipe files or fixtures under
 `apps/site`. Retain the exact source links when the examples remain unchanged. Re-pin only
@@ -77,6 +117,7 @@ and verifies the named results independently:
 ```sh
 python3 scripts/pages_tasks.py --check
 node scripts/pages-tasks/run-snippets.mjs /path/to/consumer /path/to/web-package-report.json
+python3 scripts/pages-tasks/verify-animation-export.py /path/to/consumer /path/to/web-package-report.json
 ```
 
 These are six checked learning recipes, **separate from** the SDK unit-test

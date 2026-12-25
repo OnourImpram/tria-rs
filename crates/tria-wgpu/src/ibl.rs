@@ -8,7 +8,7 @@ const BRDF_LUT_SIZE: u32 = 128;
 pub(crate) const ENV_MIP_COUNT: u32 = EnvironmentCube::LEVELS as u32;
 
 /// Converts an `f32` to IEEE-754 binary16 (half-float) bits without external dependencies.
-fn f32_to_f16(value: f32) -> u16 {
+pub(crate) fn f32_to_f16(value: f32) -> u16 {
     let bits = value.to_bits();
     let sign = ((bits >> 16) & 0x8000) as u16;
     let exp = ((bits >> 23) & 0xff) as i32;
