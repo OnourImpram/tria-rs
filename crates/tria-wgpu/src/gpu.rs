@@ -183,10 +183,15 @@ struct Faults {
 }
 
 impl Faults {
-    fn take_error(&mut self) -> Result<(), GpuError> {
+    fn check_device_loss(&self) -> Result<(), GpuError> {
         if let Some(message) = &self.lost {
             return Err(GpuError::DeviceLost(message.clone()));
         }
+        Ok(())
+    }
+
+    fn take_error(&mut self) -> Result<(), GpuError> {
+        self.check_device_loss()?;
         if let Some(message) = self.backend.take() {
             return Err(GpuError::Backend(message));
         }
@@ -609,6 +614,16 @@ impl Renderer {
         self.csm_global_group = None;
         self.pbr_global_group = None;
         self.pbr_draw_group = None;
+    }
+
+    /// Report an already observed sticky device loss without consuming a one-shot
+    /// backend diagnostic or its temporal safety marker. This does not poll the
+    /// device or certify that a later frame will succeed.
+    pub fn check_device_loss(&self) -> Result<(), GpuError> {
+        self.faults
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .check_device_loss()
     }
 
     /// Report the first asynchronous error observed so far. A lost device remains lost.
@@ -2070,6 +2085,42 @@ fn clear_color([r, g, b, a]: [f32; 4]) -> wgpu::Color {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn known_device_loss_preflight_preserves_one_shot_fault_and_temporal_marker() {
+        let mut faults = Faults {
+            lost: None,
+            backend: Some("previous backend fault".into()),
+            temporal_backend_fault: true,
+        };
+        // A loss-only admission check must not take a pending diagnostic.
+        assert!(faults.check_device_loss().is_ok());
+        assert_eq!(faults.backend.as_deref(), Some("previous backend fault"));
+        assert!(faults.temporal_backend_fault);
+        assert!(matches!(
+            faults.take_error(),
+            Err(GpuError::Backend(message)) if message == "previous backend fault"
+        ));
+        assert!(faults.take_error().is_ok());
+        assert!(faults.temporal_backend_fault);
+
+        faults.backend = Some("pending backend diagnostic".into());
+        faults.lost = Some("known device loss".into());
+        // A known loss stays sticky and takes precedence, without consuming
+        // either the pending backend diagnostic or the temporal safety marker.
+        for _ in 0..2 {
+            assert!(matches!(
+                faults.check_device_loss(),
+                Err(GpuError::DeviceLost(message)) if message == "known device loss"
+            ));
+            assert!(matches!(
+                faults.take_error(),
+                Err(GpuError::DeviceLost(message)) if message == "known device loss"
+            ));
+        }
+        assert_eq!(faults.backend.as_deref(), Some("pending backend diagnostic"));
+        assert!(faults.temporal_backend_fault);
+    }
 
     #[test]
     fn legacy_shadow_size_uses_physical_minimum_for_prepared_texel_math() {

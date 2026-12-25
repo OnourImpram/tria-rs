@@ -131,6 +131,15 @@ impl GpuRenderer {
         if width == 0 || height == 0 {
             return Ok(Vec::new());
         }
+        // Reject an already observed WebGPU loss before changing this live
+        // engine's viewport or taking its snapshot. Keep one-shot backend
+        // diagnostics at the existing presenter/frame admission boundary.
+        if self.webgl.is_none() {
+            self.presenter
+                .renderer()
+                .check_device_loss()
+                .map_err(gpu_err)?;
+        }
         engine.set_viewport(width, height)?;
         let frame = engine.snapshot()?;
         let Some(stats) = self.presenter.render(&frame).map_err(gpu_err)? else {

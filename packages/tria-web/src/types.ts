@@ -572,7 +572,12 @@ export interface ModelOptions extends NodeOptions {
 /** Bytes of a file. */
 export type FileData = ArrayBuffer | Uint8Array;
 
-/** Finds the files that a `.gltf` names. `null` omits bytes; required resources fail in the native importer. */
+/**
+ * Finds the files that a `.gltf` names. `null` omits bytes; required resources fail in the native importer.
+ * Admitted bytes are copied before dependency progress is reported. Keep the returned byte range
+ * unchanged until that dependency is reported complete (or the load settles without progress).
+ * The completed dependency's scratch storage may then be reused.
+ */
 export type FileResolver = (uri: string) => FileData | null | Promise<FileData | null>;
 
 /** Actual transport bytes and completed unique external dependencies, before native adoption. */

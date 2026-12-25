@@ -280,6 +280,50 @@ fn sphere_sphere(
     )
 }
 
+// The f32 plane projection may lose an overlap or create one during
+// tangential translation. Only override an opposite legacy predicate
+// when both the represented unit-normal convention and geometric
+// radius cutoff have the same proven side. Retain ambiguous cases.
+fn sphere_plane_disagreement(
+    center: Vec3,
+    normal: Vec3,
+    offset: f32,
+    radius: f32,
+    legacy: f32,
+) -> Option<f64> {
+    if !(center.is_finite()
+        && normal.is_finite()
+        && offset.is_finite()
+        && radius.is_finite()
+        && radius > 0.0
+        && legacy.is_finite())
+    {
+        return None;
+    }
+    // Every product of two represented finite f32 values is exact in
+    // f64. The subsequent sums/differences may still lose precision.
+    let p = center.to_array().map(f64::from);
+    let n = normal.to_array().map(f64::from);
+    let terms = [p[0] * n[0], p[1] * n[1], p[2] * n[2]];
+    let offset = f64::from(offset);
+    let r = f64::from(radius);
+    let projected = terms[0] + terms[1] + terms[2] - offset;
+    if !projected.is_finite() || (projected < r) == (legacy < radius) {
+        return None;
+    }
+    // The plane contract supplies a unit normal, rounded to f32.
+    // An authored nonunit normal lies outside this narrow correction.
+    // Include its residual length error in the cutoff uncertainty so
+    // a rounding-only difference near exact tangency cannot flip it.
+    let length_error = (Wide(n).length() - 1.0).abs();
+    if !length_error.is_finite() || length_error > 8.0 * f64::from(f32::EPSILON) {
+        return None;
+    }
+    let scale = terms.into_iter().map(f64::abs).sum::<f64>() + offset.abs() + r;
+    let uncertainty = 16.0 * f64::EPSILON * scale + r * length_error;
+    ((projected - r).abs() > uncertainty).then_some(projected)
+}
+
 fn sphere_plane(
     a: BodyId,
     pa: Vec3,
@@ -289,6 +333,23 @@ fn sphere_plane(
     offset: f32,
 ) -> Option<ContactManifold> {
     let dist = pa.dot(normal) - offset;
+    if let Some(projected) = sphere_plane_disagreement(pa, normal, offset, radius, dist) {
+        let r = f64::from(radius);
+        if projected >= r {
+            return None;
+        }
+        let penetration = (r - projected) as f32;
+        let point = (Wide::from(pa) - Wide::from(normal) * projected).narrow();
+        return (penetration > 0.0 && penetration.is_finite() && point.is_finite()).then_some(
+            ContactManifold {
+                body_a: a,
+                body_b: b,
+                normal: -normal,
+                penetration,
+                point,
+            },
+        );
+    }
     if dist < radius {
         Some(ContactManifold {
             body_a: a,
@@ -1342,6 +1403,91 @@ fn ray_capsule(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spherical_plane_disagreements_use_only_proven_wide_predicates() {
+        let n = f32::from_bits(0x3f35_04f3);
+        let normal = Vec3::new(n, n, 0.0);
+        let radius = 0.125;
+        for (delta, offset, overlaps) in [
+            (51.0 / 64.0, 897.0 / 2048.0, false),
+            (59.0 / 32.0, 2415.0 / 2048.0, true),
+        ] {
+            let projected = f64::from(delta) * f64::from(n) - f64::from(offset);
+            for t in [0.0, 32768.0, -32768.0] {
+                let center = Vec3::new(t, -t + delta, 0.0);
+                let legacy = center.dot(normal) - offset;
+                let precise =
+                    sphere_plane_disagreement(center, normal, offset, radius, legacy);
+                assert_eq!(precise, (t != 0.0).then_some(projected));
+                let contact = sphere_plane(BodyId(0), center, radius, BodyId(1), normal, offset);
+                assert_eq!(contact.is_some(), overlaps);
+                if let Some(c) = contact {
+                    if t == 0.0 {
+                        // The old retained contact must be unchanged.
+                        assert_eq!(c.penetration.to_bits(), (radius - legacy).to_bits());
+                        assert_eq!(c.point, center - normal * legacy);
+                    } else {
+                        assert_eq!(c.penetration, (f64::from(radius) - projected) as f32);
+                        assert_eq!(
+                            c.point,
+                            (Wide::from(center) - Wide::from(normal) * projected).narrow()
+                        );
+                    }
+                    assert_eq!(c.normal, -normal);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn spherical_plane_disagreement_keeps_ambiguous_and_invalid_cases() {
+        let n = f32::from_bits(0x3f35_04f3);
+        let normal = Vec3::new(n, n, 0.0);
+        let radius = 0.125;
+        // The widened unnormalized projection lies just inside, but
+        // the represented plane's geometric cutoff lies outside.
+        let center = Vec3::new(f32::from_bits(0x3e35_042a), f32::from_bits(0x3649_539c), 0.0);
+        let legacy = center.dot(normal);
+        let wide_n = Wide::from(normal);
+        let projected = Wide::from(center).dot(wide_n);
+        assert_eq!(legacy, radius);
+        assert!(projected < f64::from(radius));
+        assert!(projected >= f64::from(radius) * wide_n.length());
+        assert!(sphere_plane_disagreement(center, normal, 0.0, radius, legacy).is_none());
+
+        // A small apparent discrepancy after very large cancelling
+        // products is within the conservative f64 accumulation bound.
+        let h = 2.0_f32.powi(56);
+        let center = Vec3::new(h, -h, 51.0 / 64.0);
+        let large_n = Vec3::new(0.5, 0.5, n);
+        let offset = center.dot(large_n) - radius;
+        let legacy = center.dot(large_n) - offset;
+        assert_eq!(legacy, radius);
+        assert!(Wide::from(center).dot(Wide::from(large_n)) - f64::from(offset) < f64::from(radius));
+        assert!(sphere_plane_disagreement(center, large_n, offset, radius, legacy).is_none());
+
+        // This same finite disagreement with an authored nonunit normal
+        // is outside the supported unit-normal contract.
+        let center = Vec3::new(32768.0, -32768.0 + 59.0 / 32.0, 0.0);
+        let nonunit = normal * 2.0;
+        let offset = 2.0 * (2415.0 / 2048.0) + radius;
+        let legacy = center.dot(nonunit) - offset;
+        assert!(legacy > radius);
+        assert!(Wide::from(center).dot(Wide::from(nonunit)) - f64::from(offset) < f64::from(radius));
+        assert!(sphere_plane_disagreement(center, nonunit, offset, radius, legacy).is_none());
+
+        for (p, n, offset, r, legacy) in [
+            (Vec3::splat(f32::NAN), normal, 0.0, radius, 0.0),
+            (center, Vec3::splat(f32::INFINITY), 0.0, radius, 0.0),
+            (center, normal, f32::NAN, radius, 0.0),
+            (center, normal, 0.0, 0.0, 0.0),
+            (center, normal, 0.0, f32::INFINITY, 0.0),
+            (center, normal, 0.0, radius, f32::NAN),
+        ] {
+            assert!(sphere_plane_disagreement(p, n, offset, r, legacy).is_none());
+        }
+    }
 
     #[test]
     fn external_flat_box_witness_centers_full_clipped_and_two_slab_intervals() {

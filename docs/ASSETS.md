@@ -78,7 +78,7 @@ with a reusable mesh index. If the scene has moved into a stage, use
 
 | Input | What is preserved | Boundary |
 |---|---|---|
-| Wavefront OBJ | Objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit normals and smoothing groups | Polygon faces only. Each `o` or `g` starts a mesh and each `usemtl` starts a primitive. Smoothing spans UV seams within a batch. The fourth position weight is ignored. No continuation lines or free-form geometry. |
+| Wavefront OBJ | Objects/groups, material batches, positive and relative position/UV/normal indices, optional RGB(A), UV seams, explicit normals and smoothing groups | Polygon faces only. Each `o` or `g` starts a mesh and each `usemtl` starts a primitive. Generated smoothing spans UV seams and material batches inside the same mesh (`o` or `g` boundary). The fourth position weight is ignored. No continuation lines or free-form geometry. |
 | OBJ polygons | Dominant-plane ear clipping for simple concave polygons. Face winding is preserved. Normals are generated when absent | Author planar, non-self-intersecting faces with at most 256 corners. Degenerate triangles can have a zero normal. |
 | MTL | `newmtl`, `Kd`, `Ke`, `d`, `Tr`, `Pr`, `Pm` and unadorned `map_Kd` | Whitespace separates library names. Texture option strings, spectral colors and alternate lighting models are ignored. Map names are resolved verbatim. |
 | glTF 2.0 / GLB 2 | JSON, BIN chunks, base64 data URIs and caller-supplied sidecars. Float, allowed normalized-integer and sparse accessors, packed or interleaved vertex data. Unsigned 8/16/32-bit indices | Triangle lists, strips and fans, line lists/loops/strips and points. Triangles without normals expand to per-face vertices, including aligned color, UV, skin and morph streams. Missing POSITION bounds are tolerated. |
@@ -206,6 +206,15 @@ retained in both `primitive.colors` (the legacy asset sidecar) and
 `primitive.mesh.colors()` (the native rendering and export stream). Entirely
 uncolored material batches retain no color stream. GLB export preserves the
 retained linear RGBA as `COLOR_0`; the existing native OBJ writer remains RGB-only.
+
+For generated OBJ normals, the existing area-weighted smoothing convention now
+accumulates face areas in source order across material batches of the same mesh.
+A `usemtl` change (including a repeated name) keeps its distinct primitive and
+material binding without hardening a shared source-position normal in the same
+smoothing group. Explicit `vn`, `s off`, different smoothing-group IDs and the
+importer's existing `o`/`g` mesh boundaries remain independent. Output vertices,
+UV seams, color streams and the per-batch/index/vertex budgets are unchanged;
+material batches are finalized once the current mesh's face areas are known.
 
 Tria uses a right-handed, Y-up scene, column vectors and local translation × rotation × scale.
 The importer converts glTF XYZW rotations to scalar-first quaternions. UVs start at the top

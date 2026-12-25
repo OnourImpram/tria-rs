@@ -46,12 +46,12 @@ fn fs_main(in: ParticleOut) -> @location(0) vec4<f32> {
     let proc_alpha = falloff * falloff * in.color.a;
     if (u_cam.has_texture != 0u) {
         let a = sprite.a * in.color.a;
-        if (a < 0.002) {
+        if (a <= 1e-4) {
             discard;
         }
         return vec4<f32>(in.color.rgb * sprite.rgb * a, a);
     }
-    if (proc_alpha < 0.002) {
+    if (proc_alpha <= 1e-4) {
         discard;
     }
     return vec4<f32>(in.color.rgb * proc_alpha, proc_alpha);

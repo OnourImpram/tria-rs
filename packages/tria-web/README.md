@@ -186,9 +186,13 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   a model change; a caller signal rejects with `AbortError`. Custom resolvers
   still receive exactly one literal URI argument and own their transport;
   `null` omits the bytes, leaving the native importer to decide whether a
-  resource is required. Returned byte views and queued invocations are bounded,
-  and late results after cancellation are ignored, but the resolver's own I/O
-  may require a separate cooperative abort. Independent model loads are not automatically
+  resource is required. Returned byte views and queued invocations are bounded.
+  Admitted custom resolver bytes are copied before dependency progress is
+  reported. Keep the returned byte range unchanged until that dependency is
+  reported complete (or the load settles without progress); its scratch
+  storage can then be reused. Late results after cancellation are ignored, but
+  the resolver's own I/O may require a separate cooperative abort.
+  Independent model loads are not automatically
   latest-wins; abort your own pending requests before replacing a scene if
   desired. A disposed owner is rejected before final adoption; use your own
   signal for prompt cancellation of outstanding reads on disposal. Standalone

@@ -8,6 +8,7 @@ import gzip
 import hashlib
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -175,6 +176,7 @@ def expected_shared_relocations(root, source_names):
     """
     occurrences = Counter()
     copies = defaultdict(dict)
+    rewritten = defaultdict(dict)
     for name in sorted(source_names):
         p = PurePosixPath(name)
         if len(p.parts) < 3 or p.parts[0] != 'crates' or p.suffix != '.rs':
@@ -189,6 +191,7 @@ def expected_shared_relocations(root, source_names):
             raise ValueError('Unsupported nonliteral shared include: ' + name)
         references = [(m, False) for m in literals]
         references.extend((m, True) for m in PATH_ATTR.finditer(text))
+        edits = []
         for match, module in references:
             target_name = tracked_path(root, source_names, source.parent / match[1])
             canonical = regular(root, target_name)
@@ -207,8 +210,65 @@ def expected_shared_relocations(root, source_names):
                 raise ValueError('Conflicting shared include destination: ' + local_name)
             copies[crate][local] = canonical
             occurrences[(crate, local_file, target_name, local)] += 1
+            start, end = match.span(1)
+            relative = posixpath.relpath(local, posixpath.dirname(local_file) or '.')
+            edits.append((start, end, relative))
+        if edits:
+            # The staging builder only rewrites the approved literal target
+            # spans. All other Rust text must remain exactly the source text.
+            result = text
+            previous_start = len(text)
+            for start, end, relative in sorted(edits, reverse=True):
+                if end > previous_start:
+                    raise ValueError('Overlapping shared include source rewrites: ' + name)
+                result = result[:start] + relative + result[end:]
+                previous_start = start
+            rewritten[crate][local_file] = result.encode('utf8')
     validate_inventory(source_names | {f'crates/{crate}/{local}' for crate, entries in copies.items() for local in entries})
-    return occurrences, copies
+    return occurrences, copies, rewritten
+
+
+def expected_tracked_crate_members(root, source_names, expected, rewritten):
+    """Exact ordinary source bytes, with only the sanctioned literal relocations.
+
+    Cargo's normalized/original manifest and absent lockfile are generated
+    differently; staging copies the root licenses and generates a README only
+    when no crate README is tracked. These are not ordinary tracked members.
+    A tracked README, all ordinary binary files, and every Rust byte outside
+    the approved literal rewrites retain their exact bytes.
+    """
+    workspace = tomllib.loads(regular(root, 'Cargo.toml').read_text(encoding='utf8'))['workspace']['package']
+    result = {}
+    generated = {'Cargo.toml', 'Cargo.toml.orig', 'Cargo.lock', 'LICENSE-MIT', 'LICENSE-APACHE'}
+    for name in sorted(source_names):
+        p = PurePosixPath(name)
+        if len(p.parts) != 3 or p.parts[0] != 'crates' or p.name != 'Cargo.toml':
+            continue
+        pkg = tomllib.loads(regular(root, name).read_text(encoding='utf8'))['package']
+        version = pkg['version']
+        if isinstance(version, dict) and version.get('workspace') is True:
+            version = workspace['version']
+        archive = CRATES + safe(pkg['name'] + '-' + version) + '.crate'
+        if archive not in expected or archive in result:
+            raise ValueError('Unexpected tracked crate source inventory: ' + archive)
+        crate = p.parts[1]
+        prefix = p.parent.as_posix() + '/'
+        ordinary = {}
+        for member in sorted(source_names):
+            if not member.startswith(prefix):
+                continue
+            local = member.removeprefix(prefix)
+            if local in generated:
+                continue
+            source = regular(root, member)
+            overrides = rewritten.get(crate, {})
+            ordinary[local] = overrides[local] if local in overrides else source.read_bytes()
+        if set(rewritten.get(crate, {})) - set(ordinary):
+            raise ValueError('Untracked rewritten crate source: ' + archive)
+        result[archive] = ordinary
+    if set(result) != set(expected):
+        raise ValueError('Tracked crate source inventory does not match generated archives')
+    return result
 
 
 def validate_shared_receipt(table, expected):
@@ -236,8 +296,8 @@ def validate_shared_receipt(table, expected):
                          '; unexpected ' + describe(extra))
 
 
-def validate_crate(path, expected, shared):
-    """Check the tar inventory, manifest identity and exact canonical shared copies."""
+def validate_crate(path, expected, shared, ordinary):
+    """Check inventory/canonical copies and report ordinary member byte drift."""
     stem, name, version, required = expected
     names = set()
     try:
@@ -267,6 +327,10 @@ def validate_crate(path, expected, shared):
             for local, canonical in sorted(shared.items()):
                 if archive.extractfile(stem + '/' + local).read() != canonical.read_bytes():
                     raise ValueError('Shared include canonical bytes differ in ' + path.name + ': ' + local)
+            # Record drift here but report it after the existing binding and
+            # relocation receipt gates; stale bindings keep their own errors.
+            return [local for local, data in sorted(ordinary.items())
+                    if archive.extractfile(stem + '/' + local).read() != data]
     except (tarfile.TarError, OSError, KeyError, UnicodeError, tomllib.TOMLDecodeError) as exc:
         raise ValueError('Invalid .crate archive: ' + path.name) from exc
 
@@ -279,15 +343,18 @@ def artifacts(root, source_names):
     if actual != set(expected):
         difference = sorted(actual ^ set(expected))
         raise ValueError('Generated crate inventory mismatch: ' + ', '.join(difference[:8]))
-    shared_occurrences, shared_copies = expected_shared_relocations(root, source_names)
+    shared_occurrences, shared_copies, rewritten = expected_shared_relocations(root, source_names)
+    ordinary = expected_tracked_crate_members(root, source_names, expected, rewritten)
     if set(shared_copies) - {identity[1] for identity in expected.values()}:
         raise ValueError('Shared include crate has no expected archive')
     studio = regular(root, STUDIO)
     embedded_wasm_sha = validate_studio(studio)
     crates = {}
+    byte_drift = []
     for name, identity in sorted(expected.items()):
         path = regular(root, name)
-        validate_crate(path, identity, shared_copies.get(identity[1], {}))
+        mismatches = validate_crate(path, identity, shared_copies.get(identity[1], {}), ordinary[name])
+        byte_drift.extend((path.name, member) for member in mismatches)
         crates[name] = path
     studio_report = regular(root, STUDIO_REPORT)
     studio_binding = json.loads(studio_report.read_text(encoding='utf8'))
@@ -305,6 +372,9 @@ def artifacts(root, source_names):
     if report.get('sha256') != declared:
         raise ValueError('Crate validation hashes differ from build binding')
     validate_shared_receipt(report.get('shared_includes'), shared_occurrences)
+    if byte_drift:
+        archive, member = byte_drift[0]
+        raise ValueError('Tracked crate member bytes differ in ' + archive + ': ' + member)
     yield STUDIO, studio
     yield STUDIO_REPORT, studio_report
     yield CRATE_REPORT, crate_report

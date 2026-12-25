@@ -330,6 +330,73 @@ class DistributionInventoryTests(unittest.TestCase):
         report.write_bytes(before)
         self.assertEqual(len(list(artifacts(self.root,names))),4)
 
+    def test_report_rebound_ordinary_member_bytes_must_match_source(self):
+        names = self.ready()
+        self.assertEqual(len(list(artifacts(self.root, names))), 4)
+        cases = [
+            ({}, b'pub fn changed() {}', 'src/lib.rs'),
+            ({'fixtures/model.bin': b'changed model'}, b'pub fn example() {}', 'fixtures/model.bin'),
+        ]
+        for extras, lib, member in cases:
+            with self.subTest(member=member):
+                self.synthetic_crate(extras=extras, lib=lib)
+                # A same-version, structurally valid archive with a new
+                # output digest is not evidence of byte-consistent source.
+                self.synthetic_bindings(names)
+                with self.assertRaisesRegex(ValueError, 'Tracked crate member bytes differ.*'+member):
+                    list(artifacts(self.root, names))
+        self.synthetic_crate()
+        self.synthetic_bindings(names)
+        self.assertEqual(len(list(artifacts(self.root, names))), 4)
+
+    def test_report_rebound_relocated_consumer_only_exact_rewrites_allowed(self):
+        names, lib, canonical, row = self.ready_shared()
+        cases = [lib.replace(b'../AGENTS.md', b'../../AGENTS.md', 1),
+                 lib + b'// extra non-relocation content\n']
+        for changed in cases:
+            with self.subTest(changed=changed):
+                self.synthetic_crate(extras={'AGENTS.md': canonical}, lib=changed)
+                self.synthetic_bindings(names, shared={'tria': [row, row]})
+                with self.assertRaisesRegex(ValueError, 'Tracked crate member bytes differ.*src/lib.rs'):
+                    list(artifacts(self.root, names))
+        self.synthetic_crate(extras={'AGENTS.md': canonical}, lib=lib)
+        self.synthetic_bindings(names, shared={'tria': [row, row]})
+        self.assertEqual(len(list(artifacts(self.root, names))), 4)
+
+    def test_tracked_readme_is_ordinary_but_generated_files_remain_supported(self):
+        readme = b'Exact tracked crate README\n'
+        self.put('crates/tria/README.md', readme)
+        self.git_setup()
+        names = {name for name, _ in project(self.root)}
+        self.synthetic_studio()
+        self.synthetic_crate(extras={'README.md': readme})
+        self.synthetic_bindings(names)
+        self.assertEqual(len(list(artifacts(self.root, names))), 4)
+        self.synthetic_crate(extras={'README.md': readme + b'changed'})
+        self.synthetic_bindings(names)
+        with self.assertRaisesRegex(ValueError, 'Tracked crate member bytes differ.*README.md'):
+            list(artifacts(self.root, names))
+
+    def test_report_rebound_path_module_only_exact_rewrite_allowed(self):
+        canonical_path = 'crates/tria-render/tests/support/r28_point_shadow_seam.rs'
+        canonical = b'pub fn reference() {}\n'
+        self.put(canonical_path, canonical)
+        source = b'#[path = "../../tria-render/tests/support/r28_point_shadow_seam.rs"]\nmod seam;\n'
+        self.put('crates/tria/src/lib.rs', source)
+        self.git_setup()
+        names = {name for name, _ in project(self.root)}
+        self.synthetic_studio()
+        local = 'tests/support/r28_point_shadow_seam.rs'
+        rewritten = source.replace(b'../../tria-render/tests/support/', b'../tests/support/')
+        row = {'file': 'src/lib.rs', 'source': canonical_path, 'local': local}
+        self.synthetic_crate(extras={local: canonical}, lib=rewritten)
+        self.synthetic_bindings(names, shared={'tria': [row]})
+        self.assertEqual(len(list(artifacts(self.root, names))), 4)
+        self.synthetic_crate(extras={local: canonical}, lib=source)
+        self.synthetic_bindings(names, shared={'tria': [row]})
+        with self.assertRaisesRegex(ValueError, 'Tracked crate member bytes differ.*src/lib.rs'):
+            list(artifacts(self.root, names))
+
     def test_html_placeholder_and_wrong_payload_rejected(self):
         self.git_setup()
         names = {name for name, _ in project(self.root)}

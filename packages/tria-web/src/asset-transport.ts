@@ -322,11 +322,13 @@ export class AssetTransfer {
       // the native importer; an unused external image can remain unresolved.
       if (data === null) return null;
       const bytes = fileBytes(data);
-      // A caller-owned resolver controls its own read/cancellation; charge the
-      // actual returned view before retaining it for the native import.
+      // A caller-owned resolver controls its own read/cancellation. Admit the
+      // actual view before copying it; later progress/resolver calls may reuse
+      // the caller's scratch storage while the native import is still pending.
       this.chargeDependency(bytes.byteLength, bytes.byteLength);
+      const snapshot = new Uint8Array(bytes);
       this.emit("dependencies", uri);
-      return bytes;
+      return snapshot;
     } catch (error) { this.fail(error); throw this.#failure; }
   }
 

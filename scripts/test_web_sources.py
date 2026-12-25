@@ -182,7 +182,9 @@ class WebBindingTests(unittest.TestCase):
         manifest=b'[package]\nname="tria-wasm"\nversion="1.0.0"'
         with tarfile.open(self.root/name,'w:gz') as archive:
             entries={'Cargo.toml':manifest,'Cargo.toml.orig':manifest,'LICENSE-MIT':b'MIT',
-                     'LICENSE-APACHE':b'Apache','README.md':b'guide','src/lib.rs':b'fixture'}
+                     'LICENSE-APACHE':b'Apache',
+                     'README.md':(self.root/'crates/tria-wasm/README.md').read_bytes(),
+                     'src/lib.rs':(self.root/'crates/tria-wasm/src/lib.rs').read_bytes()}
             for key,data in entries.items():
                 member=tarfile.TarInfo(stem+key)
                 member.size=len(data)
