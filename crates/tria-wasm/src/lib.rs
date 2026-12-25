@@ -150,10 +150,36 @@ pub fn transform_point_identity(x: f32, y: f32, z: f32) -> Box<[f32]> {
     Box::new([p.x, p.y, p.z])
 }
 
+// A renderer's temporal textures belong to the engine that last submitted a
+// frame. Keep only a weak identity, not an engine/scene reference. A retired
+// allocation stays distinguishable from a newly created engine until replaced.
+#[cfg(any(test, all(target_arch = "wasm32", feature = "gpu")))]
+#[derive(Default)]
+struct SubmittedTemporalOwner {
+    last: Option<std::sync::Weak<()>>,
+}
+
+#[cfg(any(test, all(target_arch = "wasm32", feature = "gpu")))]
+impl SubmittedTemporalOwner {
+    fn reuses(&self, engine: &Arc<()>) -> bool {
+        self.last
+            .as_ref()
+            .is_some_and(|last| std::ptr::eq(last.as_ptr(), Arc::as_ptr(engine)))
+    }
+
+    fn submitted(&mut self, engine: &Arc<()>) {
+        if !self.reuses(engine) {
+            self.last = Some(Arc::downgrade(engine));
+        }
+    }
+}
+
 /// Stateful Rust/WASM 3D engine instance keeping all scene, physics, particle,
 /// splat, shader, and software rasterizer state inside WASM linear memory.
 #[wasm_bindgen]
 pub struct TriaEngine {
+    #[cfg(all(target_arch = "wasm32", feature = "gpu"))]
+    temporal_identity: Arc<()>,
     stage: Stage,
     camera: PerspectiveCamera,
     width: u32,
@@ -207,6 +233,8 @@ impl TriaEngine {
         )?;
 
         Ok(Self {
+            #[cfg(all(target_arch = "wasm32", feature = "gpu"))]
+            temporal_identity: Arc::new(()),
             stage: Stage::default(),
             camera,
             width,
@@ -841,6 +869,51 @@ mod engine_tests;
 mod tests {
     use super::*;
     use tria::shader::{PbrSurfaceOutput, ShaderGraph, ShaderNode};
+
+    #[test]
+    fn temporal_owner_only_commits_submitted_engines() {
+        let a = Arc::new(());
+        let b = Arc::new(());
+        let mut owner = SubmittedTemporalOwner::default();
+        assert!(!owner.reuses(&a));
+        assert!(!owner.reuses(&b));
+        owner.submitted(&a);
+        assert!(owner.reuses(&a));
+        assert!(!owner.reuses(&b));
+        // Merely deciding whether to use prior history must not commit a
+        // skipped or rejected candidate. A can still use its submitted history.
+        for _ in 0..2 {
+            assert!(!owner.reuses(&b));
+            assert!(owner.reuses(&a));
+        }
+        owner.submitted(&b);
+        assert!(owner.reuses(&b));
+        assert!(!owner.reuses(&a));
+        owner.submitted(&a);
+        assert!(owner.reuses(&a));
+        assert!(!owner.reuses(&b));
+    }
+
+    #[test]
+    fn temporal_owner_is_move_stable_and_does_not_keep_engine_alive() {
+        let a = Arc::new(());
+        let mut owner = SubmittedTemporalOwner::default();
+        owner.submitted(&a);
+        assert_eq!(Arc::strong_count(&a), 1);
+        assert_eq!(Arc::weak_count(&a), 1);
+        let moved = a;
+        assert!(owner.reuses(&moved));
+        owner.submitted(&moved);
+        assert_eq!(Arc::weak_count(&moved), 1);
+        drop(moved);
+        assert!(owner.last.as_ref().unwrap().upgrade().is_none());
+        let b = Arc::new(());
+        assert!(!owner.reuses(&b));
+        owner.submitted(&b);
+        assert!(owner.reuses(&b));
+        assert_eq!(Arc::strong_count(&b), 1);
+        assert_eq!(Arc::weak_count(&b), 1);
+    }
 
     fn validate_wgsl_naga(label: &str, wgsl: &str) {
         let module = naga::front::wgsl::parse_str(wgsl).unwrap_or_else(|e| {

@@ -51,6 +51,7 @@ pub struct GpuRenderer {
     /// The canvas context, only on WebGL2. WebGPU reports a loss through the presenter.
     webgl: Option<WebGl2RenderingContext>,
     size: (u32, u32),
+    temporal_owner: crate::SubmittedTemporalOwner,
 }
 
 #[wasm_bindgen]
@@ -109,6 +110,7 @@ impl GpuRenderer {
             presenter,
             webgl,
             size: (width, height),
+            temporal_owner: crate::SubmittedTemporalOwner::default(),
         })
     }
 
@@ -142,9 +144,22 @@ impl GpuRenderer {
         }
         engine.set_viewport(width, height)?;
         let frame = engine.snapshot()?;
-        let Some(stats) = self.presenter.render(&frame).map_err(gpu_err)? else {
+        let rendered = if self.webgl.is_some() {
+            self.presenter.render(&frame)
+        } else {
+            self.presenter.render_with_temporal_history(
+                &frame,
+                self.temporal_owner.reuses(&engine.temporal_identity),
+            )
+        };
+        let Some(stats) = rendered.map_err(gpu_err)? else {
             return Ok(Vec::new());
         };
+        // Only a submitted/presented frame owns the resulting history. A
+        // portable failure, busy surface or zero-size draw does not replace it.
+        if self.webgl.is_none() {
+            self.temporal_owner.submitted(&engine.temporal_identity);
+        }
         engine.frame_count += 1;
         Ok(vec![
             f64::from(stats.instances),

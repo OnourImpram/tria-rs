@@ -670,7 +670,7 @@ impl Renderer {
             mip_level_count: Some(1),
             ..Default::default()
         });
-        self.draw_view(frame, &view, target.width(), target.height())
+        self.draw_view(frame, &view, target.width(), target.height(), true)
     }
 
     pub(crate) fn draw_view(
@@ -679,6 +679,7 @@ impl Renderer {
         target: &wgpu::TextureView,
         width: u32,
         height: u32,
+        reuse_previous_history: bool,
     ) -> Result<Stats, GpuError> {
         self.check_frame_errors()?;
         check_extent(&self.device, width, height)?;
@@ -861,8 +862,11 @@ impl Renderer {
             ];
             let taa_valid = self.taa_history.as_ref().is_some_and(|h| h.is_valid());
             let froxel_valid = self.froxel_history.as_ref().is_some_and(|h| h.is_valid());
+            // Mask only this draw's read eligibility. The ping-pong resources
+            // and valid read indices survive a rejected portable frame; the
+            // existing successful-submit swap commits new history.
             data.advanced_uniform.history_flags =
-                [u32::from(taa_valid), u32::from(froxel_valid), 0, 0];
+                temporal_history_flags(reuse_previous_history, taa_valid, froxel_valid);
             self.queue.write_buffer(
                 &adv.uniform_buf,
                 0,
@@ -2082,9 +2086,33 @@ fn clear_color([r, g, b, a]: [f32; 4]) -> wgpu::Color {
     }
 }
 
+// A prior scene's temporal textures are not valid input to a different
+// engine, even when their physical descriptors and enabled effects match.
+fn temporal_history_flags(reuse_previous: bool, taa_valid: bool, froxel_valid: bool) -> [u32; 4] {
+    [
+        u32::from(reuse_previous && taa_valid),
+        u32::from(reuse_previous && froxel_valid),
+        0,
+        0,
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn temporal_owner_mask_respects_each_effect_validity() {
+        for taa in [false, true] {
+            for froxel in [false, true] {
+                assert_eq!(temporal_history_flags(false, taa, froxel), [0, 0, 0, 0]);
+                assert_eq!(
+                    temporal_history_flags(true, taa, froxel),
+                    [u32::from(taa), u32::from(froxel), 0, 0]
+                );
+            }
+        }
+    }
 
     #[test]
     fn known_device_loss_preflight_preserves_one_shot_fault_and_temporal_marker() {
@@ -2294,6 +2322,68 @@ mod post_residency_tests {
     use tria_math::{Mat4, Vec3};
     use tria_render::{Draw, Material, PostProcessConfig};
     use tria_scene::{Node, Scene};
+
+    #[test]
+    #[ignore = "requires actual full HDR WebGPU adapter"]
+    fn temporal_owner_mask_preserves_history_on_portable_rejection() {
+        const W: u32 = 80;
+        const H: u32 = 64;
+        let mut gpu = pollster::block_on(Renderer::headless(Options::default())).unwrap();
+        assert_eq!(gpu.tier(), RenderTier::WebGpuFull);
+        assert!(gpu.pipelines.advanced.is_some());
+        let eye = Vec3::Z * 3.0;
+        let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+        let projection = Mat4::perspective_rh_zo(0.8, W as f32 / H as f32, 0.1, 20.0).unwrap();
+        let mut frame = Frame::new_with_camera(view, projection, eye);
+        frame.clear = [0.03, 0.08, 0.16, 1.0];
+        frame.post_process = PostProcessConfig {
+            taa_enabled: true,
+            volumetric_fog_enabled: true,
+            ..Default::default()
+        };
+        let target = gpu.device().create_texture(&wgpu::TextureDescriptor {
+            label: Some("Temporal owner mask test target"),
+            size: extent(W, H),
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: gpu.format(),
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+        });
+        let target_view = target.create_view(&wgpu::TextureViewDescriptor::default());
+        gpu.draw_view(&frame, &target_view, W, H, true).unwrap();
+        let _ = gpu.device().poll(wgpu::Maintain::Wait);
+        gpu.check_errors().unwrap();
+        let taa = gpu.taa_history.as_ref().unwrap();
+        let froxel = gpu.froxel_history.as_ref().unwrap();
+        assert!(taa.is_valid() && froxel.is_valid());
+        let old_views = (taa.read_view().clone(), froxel.read_view().clone());
+
+        let mut invalid = frame.clone();
+        invalid.eye.x = f32::NAN;
+        assert!(matches!(
+            gpu.draw_view(&invalid, &target_view, W, H, false),
+            Err(GpuError::Frame(_))
+        ));
+        let taa = gpu.taa_history.as_ref().unwrap();
+        let froxel = gpu.froxel_history.as_ref().unwrap();
+        assert!(taa.is_valid() && froxel.is_valid());
+        assert_eq!(taa.read_view(), &old_views.0);
+        assert_eq!(froxel.read_view(), &old_views.1);
+
+        gpu.draw_view(&frame, &target_view, W, H, false).unwrap();
+        let _ = gpu.device().poll(wgpu::Maintain::Wait);
+        gpu.check_errors().unwrap();
+        let taa = gpu.taa_history.as_ref().unwrap();
+        let froxel = gpu.froxel_history.as_ref().unwrap();
+        assert!(taa.is_valid() && froxel.is_valid());
+        assert_ne!(taa.read_view(), &old_views.0);
+        assert_ne!(froxel.read_view(), &old_views.1);
+        println!(
+            "temporal owner mask: portable rejection retained valid TAA/froxel read views; successful masked submission advanced both"
+        );
+    }
 
     #[test]
     #[ignore = "requires actual full HDR WebGPU adapter"]

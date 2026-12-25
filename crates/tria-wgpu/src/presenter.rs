@@ -185,6 +185,18 @@ impl<'window> Presenter<'window> {
     /// Acquire, submit and present. A timeout or minimized window skips the frame.
     /// Lost and outdated surfaces are reconfigured and retried once.
     pub fn render(&mut self, frame: &Frame) -> Result<Option<Stats>, GpuError> {
+        self.render_with_temporal_history(frame, true)
+    }
+
+    /// Internal bridge for the browser engine owner: do not sample the prior
+    /// temporal textures for this submission when it belongs to another engine.
+    /// Skipped or rejected portable frames do not eagerly discard valid history.
+    #[doc(hidden)]
+    pub fn render_with_temporal_history(
+        &mut self,
+        frame: &Frame,
+        reuse_previous_history: bool,
+    ) -> Result<Option<Stats>, GpuError> {
         self.renderer.check_errors()?;
         if self.suspended {
             return Ok(None);
@@ -205,9 +217,13 @@ impl<'window> Presenter<'window> {
             format: Some(self.renderer.format()),
             ..Default::default()
         });
-        let stats = self
-            .renderer
-            .draw_view(frame, &view, self.config.width, self.config.height)?;
+        let stats = self.renderer.draw_view(
+            frame,
+            &view,
+            self.config.width,
+            self.config.height,
+            reuse_previous_history,
+        )?;
         let suboptimal = image.suboptimal;
         image.present();
         if suboptimal {
