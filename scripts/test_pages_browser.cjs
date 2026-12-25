@@ -12,6 +12,7 @@ const {verifyBackendGuide} = require('./pages-backend-guide-browser.cjs');
 const {verifyDeveloperIndex} = require('./pages-developer-index-browser.cjs');
 const {verifyStudioPreset} = require('./pages-studio-preset-browser.cjs');
 const {verifyMaterialLab} = require('./pages-material-lab-browser.cjs');
+const {verifyMigration} = require('./pages-migration-browser.cjs');
 
 const root = fs.realpathSync(path.resolve(process.argv[2] || 'pages'));
 const evidence = path.resolve(process.argv[3] || 'dist/pages-browser-evidence');
@@ -19,7 +20,7 @@ fs.mkdirSync(evidence, {recursive:true});
 const prefix = '/tria-rs/';
 const MIME = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
   '.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg',
-  '.jpeg':'image/jpeg','.webp':'image/webp','.avif':'image/avif','.svg':'image/svg+xml','.glb':'model/gltf-binary'};
+  '.jpeg':'image/jpeg','.webp':'image/webp','.avif':'image/avif','.svg':'image/svg+xml','.glb':'model/gltf-binary','.txt':'text/plain; charset=utf-8'};
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const report = {scope:'Actual local HTTP built Pages preview and CPU/WASM canvas; not a live GPU or deployed-site claim',
   status:'running',views:[],errors:[],externalRequests:[],httpFailures:[]};
@@ -302,7 +303,7 @@ async function galleryFilters(page,width,label) {
   assert.equal(cleared.searchParams.has('scene-topic'),false);
   assert.equal(cleared.searchParams.get('preview'),'cpu');
   const resourceLinks=await page.locator('#resources .resource-grid a').count();
-  assert.equal(resourceLinks,21);
+  assert.equal(resourceLinks,22);
   assert(await page.locator('#resources').isVisible());
   const dimensions=await widthCheck(page,width,label+' gallery reset');
   return {originalScenes:SCENE_SLUGS,topicMotion:motion,combinedSearch:['physics-sandbox'],
@@ -423,6 +424,7 @@ async function landing(page,base,width,label) {
     report.developerIndex = await verifyDeveloperIndex({browser,base,origin,captureSignals,screenshot});
     report.studioPreset = await verifyStudioPreset({browser,base,origin,captureSignals,screenshot,root});
     report.materialLab = await verifyMaterialLab({browser,base,origin,captureSignals,screenshot,evidence});
+    report.migration = await verifyMigration({browser,base,origin,captureSignals});
     assert.deepEqual(report.errors,[]);
     assert.deepEqual(report.externalRequests,[]);
     assert.deepEqual(report.httpFailures,[]);

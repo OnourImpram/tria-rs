@@ -34,6 +34,8 @@ import type {
   GeometryInfo,
   GeometryOptions,
   GlbExportOptions,
+  HdrEnvironmentOptions,
+  HdrEnvironmentPixels,
   HemisphereLightOptions,
   ImageSource,
   LightId,
@@ -1050,6 +1052,46 @@ export class Lights {
     return this;
   }
 
+  /**
+   * Lights PBR surfaces with caller-provided Radiance RGBE (.hdr) file bytes or
+   * packed equirectangular linear RGB float pixels. Native diffuse and glossy IBL
+   * is prepared synchronously and the image is copied; the caller may reuse its
+   * buffer afterwards. This is lighting, not a background image or texture ID.
+   * The per-map bound is 4 Mi pixels (dimensions up to 4096, encoded size up to
+   * 32 MiB). Invalid inputs leave the previous environment intact.
+   */
+  setHdrEnvironment(source: FileData | HdrEnvironmentPixels, options: HdrEnvironmentOptions = {}): this {
+    assertEngineLive(this.raw);
+    checkOptions("HDR environment", options, { intensity: true } satisfies Keys<HdrEnvironmentOptions>);
+    const { intensity = 1 } = options;
+    if (typeof intensity !== "number" || intensity < 0 || !Number.isFinite(Math.fround(intensity))) {
+      throw new TypeError("HDR environment intensity must be a finite nonnegative f32 number");
+    }
+    assertEngineLive(this.raw);
+    const bytes = localTypedView(source, "Uint8Array") ?? arrayBufferBytes(source);
+    if (bytes) {
+      if (bytes.byteLength > 32 * 1024 * 1024) throw new RangeError("HDR environment encoded byte limit exceeded");
+      assertEngineLive(this.raw);
+      this.raw.set_hdr_environment(bytes, intensity);
+    } else {
+      if (typeof source !== "object" || source === null || ArrayBuffer.isView(source)) {
+        throw new TypeError("HDR environment expects RGBE bytes or HDR RGB pixels");
+      }
+      const { width, height, data } = source as HdrEnvironmentPixels;
+      if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
+          width > 4096 || height > 4096 || width * height > 4 * 1024 * 1024) {
+        throw new RangeError("HDR environment requires positive whole dimensions at most 4096 and 4 Mi pixels");
+      }
+      const rgb = requiredTypedView("HDR environment data", data, "Float32Array");
+      if (rgb.length !== width * height * 3) {
+        throw new RangeError("HDR environment expects exactly width * height * 3 RGB values");
+      }
+      assertEngineLive(this.raw);
+      this.raw.set_hdr_environment_pixels(width, height, rgb, intensity);
+    }
+    return this;
+  }
+
   /** Turns image based lighting off. */
   clearIbl(): this {
     this.raw.clear_ibl();
@@ -1981,17 +2023,20 @@ export abstract class EngineBase {
    * Returns an owned binary glTF 2.0 snapshot of the visible authoring scene.
    * Includes supported mesh/material streams, embedded RGBA images, current morph weights,
    * live skin bindings, world-resolved punctual lights and optionally the perspective camera.
-   * It neither draws nor changes the scene. Clips/playback, hidden nodes, runtime physics,
-   * particles/splats, shadows, environment, post effects and renderer-specific features are
-   * not exported. Unsupported compressed textures or unrepresentable glTF values throw.
+   * It neither draws nor changes the scene. Opt in to retained imported ordinary glTF
+   * clips with animations:true on the asset-capable entry; playback/mixer state, hidden
+   * nodes, runtime physics, particles/splats, shadows, environment, post effects and
+   * renderer-specific features are not exported. Unsupported compressed textures,
+   * shared instanced morph clips or unrepresentable glTF values throw.
    */
   exportGlb(options: GlbExportOptions = {}): Uint8Array {
     assertEngineLive(this.raw);
-    checkOptions("GLB export", options, { camera: true } satisfies Keys<GlbExportOptions>);
-    const { camera = true } = options;
+    checkOptions("GLB export", options, { camera: true, animations: true } satisfies Keys<GlbExportOptions>);
+    const { camera = true, animations = false } = options;
     if (typeof camera !== "boolean") throw new TypeError("`camera` must be a boolean");
+    if (typeof animations !== "boolean") throw new TypeError("`animations` must be a boolean");
     assertEngineLive(this.raw);
-    return this.raw.export_scene_glb(camera);
+    return animations ? this.raw.export_scene_glb_with_animations(camera) : this.raw.export_scene_glb(camera);
   }
 
   /**

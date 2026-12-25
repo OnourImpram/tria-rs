@@ -28,7 +28,8 @@ def check_packed_types(stage, consumer):
     fixtures=("r43-primitive-placement.types.ts","r44-light-inspection.types.ts",
               "r45-node-inspection.types.ts","r46-texture-sampling.types.ts",
               "r47-material-attachment.types.ts","r49-structural-material-options.types.ts",
-              "r52-post-process-structural.types.ts","r53-export-glb.types.ts")
+              "r52-post-process-structural.types.ts","r53-export-glb.types.ts",
+              "r54-hdr-environment.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -437,6 +438,93 @@ def check_packed_glb_export(stage, consumer):
     return {**witness,"cases":rows,"staleRawCalls":0,"embeddedRoundtrip":True}
 
 
+def check_packed_imported_animation_export(stage, consumer):
+    witness, lines = check_packed_node_fixture(
+        stage, consumer, "r54-imported-animation-export.test.mjs", 5, PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R54_ANIMATION ")) for line in lines
+            if line.startswith("# R54_ANIMATION ")]
+    assert [row["case"] for row in rows] == [
+        "prior", "desired-preflight", "roundtrip", "replacement-preflight",
+        "replacement", "instanced-preflight", "instanced-rejected",
+        "base-preflight", "base-rejected",
+    ]
+    prior, preflight, exported, replacement_preflight, replacement, instanced, rejected, base, owner = rows
+    digest = lambda value: isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value)
+    assert type(prior["coverage"]) is int and 0 < prior["coverage"] < 65*65
+    assert digest(prior["rgba"]) and digest(prior["snapshot"])
+    assert preflight["clip"] == {"name":"Move","duration":3} and preflight["retired"] is True
+    assert digest(preflight["rgba"]) and digest(preflight["static"])
+    assert type(exported["bytes"]) is int and exported["bytes"] > 20 and digest(exported["glb"])
+    assert exported["channels"] == [3,5] and exported["ordered"] is True
+    assert len(exported["frames"]) == 8 and all(digest(frame) for frame in exported["frames"])
+    assert len(set(exported["frames"])) > 1
+    assert replacement_preflight["translation"] == 0.25 and replacement_preflight["morphRetired"] is True
+    assert digest(replacement_preflight["static"])
+    assert replacement == {"case":"replacement","morphRetired":True,"duration":3,"channels":2}
+    assert digest(instanced["rgba"]) and digest(instanced["static"])
+    assert rejected == {"case":"instanced-rejected","priorUnchanged":True}
+    assert digest(base["static"])
+    # Actual R53 accepted-module baseline of this independently authored
+    # fixture. Opting in must not change the legacy static output.
+    assert [prior["snapshot"],preflight["static"],replacement_preflight["static"],
+            instanced["static"],base["static"]] == [
+        "44a37e5b2b094cfe2777f39a48c786605506d2bef1e3da2422ddbdc119802f0c",
+        "55ff0eebb594906e160263e338aa75fa1e75132d338d00c31433044fa7ab8421",
+        "dad0dd84892c80b9af6fba6db1ae925a8943a9060bed30ee9ed436146f80beb2",
+        "2701284ab2f1b0b108b6d791e4ef27ffdc9752fb149fa9efcd59f8cf65d1c80e",
+        "622f5a47a54d22ea788470b11c549a4bb5eddca0f6f065e6d42e9c62b8fc46df",
+    ]
+    assert owner == {"case":"base-rejected","priorUnchanged":True,"staleCalls":0,"getterReads":1}
+    return {**witness,"cases":rows,"staleRawCalls":0,"importedClipRoundtrip":True}
+
+
+def check_packed_hdr_environment(stage, consumer):
+    witness, lines = check_packed_node_fixture(stage, consumer, "r54-hdr-environment.test.mjs", 8,
+                                               PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R54_HDR_ENVIRONMENT ")) for line in lines
+            if line.startswith("# R54_HDR_ENVIRONMENT ")]
+    assert len(rows) == 14
+
+    def image(row):
+        assert set(row) == {"sha256", "left", "right"}
+        assert re.fullmatch(r"[0-9a-f]{64}", row["sha256"])
+        for pixel in (row["left"], row["right"]):
+            assert len(pixel) == 4 and all(type(v) is int and 0 <= v <= 255 for v in pixel)
+            assert pixel[3] == 255
+
+    dark = {"sha256":"dab91f0a4d5db08898dadfe7ae42c6061812a6622404488290a9ba9b41528b24",
+            "left":[0,0,0,255],"right":[0,0,0,255]}
+    studio = {"sha256":"4e04e0d808e2d7fe32ecbb8f6c26dfc0eea1419fe84444134647f4912f7b7c06",
+              "left":[43,44,45,255],"right":[78,80,85,255]}
+    for offset, entry in ((0,"CPU"),(7,"GPU-capable CPU")):
+        control, preflight, hdr, atomic_preflight, atomic, owner_preflight, owner = rows[offset:offset+7]
+        for row, kind in ((control,"control"),(preflight,"hdrPreflight"),
+                          (atomic_preflight,"atomicPreflight"),(owner_preflight,"ownerPreflight")):
+            assert row == {"entry":entry,"kind":kind,"dark":dark,"studio":studio}
+        a, low, b = hdr["a"], hdr["clipped"], hdr["b"]
+        for row in (a,low,b,atomic["orientation"],owner["hdr"]):
+            image(row)
+        assert len({a["sha256"],low["sha256"],b["sha256"],dark["sha256"]}) == 4
+        for p in (a["left"],a["right"]):
+            assert p[0] > p[1] > p[2]
+        for p in (b["left"],b["right"]):
+            assert p[1] > p[2] > p[0]
+        separation = a["left"][0] - low["left"][0]
+        assert separation >= 8 and a["left"][0] < 250
+        assert hdr == {"entry":entry,"kind":"hdr","a":a,"clipped":low,"b":b,
+                       "exactDirect":True,"actualHdrSeparation":separation,
+                       "restoredDark":True,"restoredStudio":True}
+        assert atomic == {"entry":entry,"kind":"atomic","orientation":atomic["orientation"],
+                          "rejects":20,"preCopyNativeCalls":0,"viewCopied":True,"detachedSafe":True,"unchanged":True}
+        assert owner == {"entry":entry,"kind":"owner","hdr":a,"reads":[1,1,1,1],
+                         "ownerReads":2,"staleRawCalls":0,"zeroDark":True,
+                         "failedImportUnchanged":True,"successfulImportCleared":True}
+    # Same Rust CPU backend in the two public module builds, not a cross-GPU claim.
+    assert [{k:v for k,v in row.items() if k != "entry"} for row in rows[:7]] == [
+           {k:v for k,v in row.items() if k != "entry"} for row in rows[7:]]
+    return {**witness,"cases":rows,"staleRawCalls":0,"exactHdrReference":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -499,6 +587,11 @@ def main():
         package_report["postProcessStructuralWitness"]["types"]=packed_types["r52-post-process-structural.types.ts"]
         package_report["glbExportWitness"]=check_packed_glb_export(stage,consumer)
         package_report["glbExportWitness"]["types"]=packed_types["r53-export-glb.types.ts"]
+        package_report["importedAnimationExportWitness"]=check_packed_imported_animation_export(stage,consumer)
+
+
+        package_report["hdrEnvironmentWitness"]=check_packed_hdr_environment(stage,consumer)
+        package_report["hdrEnvironmentWitness"]["types"]=packed_types["r54-hdr-environment.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

@@ -1476,3 +1476,20 @@ details.section-note p { max-width: 72ch; margin-top: 11px; }
 .material-lab li { color:var(--body); font-size:.92rem; padding-inline-start:4px; margin-bottom:10px; }
 .material-lab .material-lab-scope { color:var(--muted); font-size:.85rem; }
 @media(max-width:680px) { .material-lab { grid-template-columns:minmax(0,1fr); } }
+
+/* Original Three.js GLB interchange lesson; native files, no runtime fetch. */
+.migration-lab { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:clamp(22px,4vw,48px); padding-block:24px; margin-top:24px; border-block-end:1px solid var(--rule-dark); }
+.migration-lab h3 { font-size:clamp(1.25rem,2.4vw,1.75rem); margin-block:7px 10px; }
+.migration-lab p:not(.eyebrow), .migration-lab li { color:var(--body); font-size:.92rem; }
+.migration-actions { display:flex; flex-wrap:wrap; gap:8px; margin-block:16px 8px; }
+.migration-actions a { display:inline-flex; align-items:center; min-height:44px; padding:8px 14px; border:1px solid var(--muted);
+  border-radius:3px; color:var(--ink); background:transparent; font:620 .87rem/1.4 var(--sans); text-decoration:none; }
+.migration-lab a:focus-visible, .migration-lab pre:focus-visible { outline:3px solid var(--copper-dark); outline-offset:3px; }
+.migration-source a { display:inline-flex; align-items:center; min-height:44px; font-size:.85rem; }
+.migration-lab ol { margin:0 0 14px; padding-inline-start:1.4em; }
+.migration-lab li { padding-inline-start:4px; margin-bottom:10px; }
+.migration-lab pre { padding:14px; margin:0 0 12px; background:var(--ink); color:#fff; border-radius:3px;
+  white-space:pre-wrap; overflow-wrap:anywhere; font:.82rem/1.55 var(--mono); }
+.migration-lab .migration-scope, .migration-lab .migration-source { color:var(--muted); font-size:.85rem; }
+@media(max-width:680px) { .migration-lab { grid-template-columns:minmax(0,1fr); } }

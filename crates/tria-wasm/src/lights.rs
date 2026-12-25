@@ -1,9 +1,10 @@
 //! Lights with ids, shadows of their own and an optional node to follow.
+use tria::assets::{Limits, decode_hdr};
 use tria::math::{Quat, Vec3};
 #[cfg(feature = "assets")]
 use tria::render::Sun;
 use tria::render::{
-    CsmSettings, DirectionalLight, HemisphereLight, LightShadow, LightingRig, PointLight,
+    CsmSettings, DirectionalLight, HemisphereLight, IblData, LightShadow, LightingRig, PointLight,
     RectAreaLight, SpotLight,
 };
 use tria::scene::{NodeId, Scene};
@@ -11,6 +12,75 @@ use tria::serialize::SceneDocument;
 use wasm_bindgen::prelude::*;
 
 use crate::{Failure, Result, TriaEngine, direction, finite, nonnegative, positive};
+
+// The Web entry keeps a lower decoded-image ceiling than native asset import:
+// an IBL map owns RGB f32 texels and the CPU may retain recent maps in its cube cache.
+const HDR_MAX_DIMENSION: u32 = 4096;
+const HDR_MAX_PIXELS: u64 = 4 * 1024 * 1024;
+const HDR_MAX_ENCODED_BYTES: usize = 32 * 1024 * 1024;
+// The existing GPU IBL texture can store binary16 radiance. Reject nonfinite or
+// unrepresentable input instead of introducing an infinite specular texel.
+const HDR_MAX_RADIANCE: f32 = 65_504.0;
+
+fn prepare_hdr_environment(
+    width: u32,
+    height: u32,
+    data: Vec<f32>,
+    intensity: f32,
+) -> Result<IblData> {
+    nonnegative("HDR environment intensity", &[intensity])?;
+    let pixels = u64::from(width) * u64::from(height);
+    if width == 0
+        || height == 0
+        || width > HDR_MAX_DIMENSION
+        || height > HDR_MAX_DIMENSION
+        || pixels > HDR_MAX_PIXELS
+    {
+        return Err(Failure(
+            "HDR environment requires positive dimensions at most 4096 and 4 Mi pixels".into(),
+        ));
+    }
+    if data.len() as u64 != pixels * 3 {
+        return Err(Failure(
+            "HDR environment expects exactly width * height * 3 RGB values".into(),
+        ));
+    }
+    let mut peak = 0.0_f32;
+    for &value in &data {
+        if !(0.0..=HDR_MAX_RADIANCE).contains(&value) {
+            return Err(Failure(
+                "HDR environment radiance must be finite and in 0..=65504".into(),
+            ));
+        }
+        peak = peak.max(value);
+    }
+    let max_product = f64::from(f32::MAX);
+    let intensity64 = f64::from(intensity);
+    if f64::from(peak) * intensity64 > max_product {
+        return Err(Failure(
+            "HDR environment intensity would overflow radiance".into(),
+        ));
+    }
+    let ibl = IblData::from_equirectangular_hdr(width, height, data, intensity)?;
+    ibl.validate()?;
+    // Bound the absolute SH evaluation before multiplying by intensity. Each
+    // unit-normal basis term is at most 1.1 in magnitude. This is not a promise
+    // against clipping or saturation from other lights and surface effects.
+    for channel in 0..3 {
+        let sum: f64 = ibl
+            .sh9
+            .sh_coefficients
+            .iter()
+            .map(|band| f64::from(band[channel]).abs())
+            .sum();
+        if sum * 1.1 * intensity64 > max_product {
+            return Err(Failure(
+                "HDR environment intensity would overflow irradiance".into(),
+            ));
+        }
+    }
+    Ok(ibl)
+}
 
 /// Which light of the rig an id belongs to, and the node it follows.
 struct Lamp {
@@ -574,6 +644,39 @@ impl TriaEngine {
         Ok(())
     }
 
+    /// Adopts a Radiance RGBE HDR environment, with bounded native decoding and
+    /// spherical harmonic preparation. Invalid input leaves the previous IBL intact.
+    /// No frame is drawn. The encoded data is not retained.
+    pub fn set_hdr_environment(&mut self, bytes: &[u8], intensity: f32) -> Result<()> {
+        nonnegative("HDR environment intensity", &[intensity])?;
+        let image = decode_hdr(
+            bytes,
+            Limits {
+                max_buffer_bytes: HDR_MAX_ENCODED_BYTES,
+                max_image_dimension: HDR_MAX_DIMENSION,
+                max_image_pixels: HDR_MAX_PIXELS as usize,
+                ..Limits::default()
+            },
+        )?;
+        self.set_hdr_environment_pixels(image.width, image.height, image.data, intensity)
+    }
+
+    /// Adopts owned equirectangular linear RGB f32 pixels as the environment.
+    /// Positive dimensions up to 4096, at most 4 Mi pixels, and exactly three
+    /// finite nonnegative values up to 65504 per pixel are required. Failed
+    /// validation or preparation leaves the previous IBL intact.
+    pub fn set_hdr_environment_pixels(
+        &mut self,
+        width: u32,
+        height: u32,
+        data: Vec<f32>,
+        intensity: f32,
+    ) -> Result<()> {
+        let ibl = prepare_hdr_environment(width, height, data, intensity)?;
+        self.stage.environment = Some(ibl);
+        Ok(())
+    }
+
     /// Turns image based lighting off.
     pub fn clear_ibl(&mut self) {
         self.stage.environment = None;
@@ -731,3 +834,6 @@ impl TriaEngine {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod r54_hdr_environment_tests;

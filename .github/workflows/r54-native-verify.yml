@@ -1,0 +1,87 @@
+name: R54 exact combined native and strict evidence
+on:
+  push:
+    branches: ['work/r54-native-verify']
+permissions:
+  contents: read
+jobs:
+  native-full:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      RUST_TEST_THREADS: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          rustup toolchain install 1.101.0 --profile minimal
+          rustup default 1.101.0
+          rustc -Vv
+          mkdir -p dist/r54-native
+          git rev-parse HEAD > dist/r54-native/checkout.txt
+          set +e
+          cargo test --locked --workspace --all-features -- --nocapture > dist/r54-native/actual.log 2>&1
+          rc=$?
+          echo "$rc" > dist/r54-native/actual.exit
+          tail -40 dist/r54-native/actual.log
+          exit "$rc"
+      - name: Strict retained and new marker proof
+        run: python3 scripts/verify-r54-native-combined.py dist/r54-native/actual.log dist/r54-native/actual.exit | tee dist/r54-native/guard.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r54-native-combined
+          path: dist/r54-native/
+          if-no-files-found: error
+  strict-wasm-and-studio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          rustup toolchain install 1.101.0 --profile minimal --component clippy --target wasm32-unknown-unknown
+          rustup default 1.101.0
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          mkdir -p dist/r54-strict
+          git rev-parse HEAD > dist/r54-strict/checkout.txt
+          rustc -Vv
+      - name: Eight interrupted strict profiles
+        shell: bash
+        run: |
+          set +e
+          result=0
+          record() {
+            name="$1"; shift
+            "$@" > "dist/r54-strict/$name.log" 2>&1
+            rc=$?
+            printf '%s\t%s\n' "$name" "$rc" | tee -a dist/r54-strict/exit.tsv
+            if ((rc != 0)); then result=1; tail -60 "dist/r54-strict/$name.log"; fi
+          }
+          record studio-host cargo test --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features
+          record core-wasm cargo clippy --manifest-path Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record gpu-wasm cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record gpu-webgl cargo clippy --manifest-path crates/tria-wgpu/Cargo.toml --locked --features webgl --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-all cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record studio-wasm cargo clippy --manifest-path apps/studio/Cargo.toml --locked --workspace --all-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-base cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --lib --target wasm32-unknown-unknown -- -D warnings
+          record wasm-assets cargo clippy --manifest-path crates/tria-wasm/Cargo.toml --locked --no-default-features --features assets --lib --target wasm32-unknown-unknown -- -D warnings
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r54-strict-combined
+          path: dist/r54-strict/
+          if-no-files-found: error

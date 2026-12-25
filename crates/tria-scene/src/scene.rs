@@ -73,6 +73,20 @@ pub struct Scene {
     revision: SceneRevision,
 }
 
+// Only uniqueness needs synchronization. Each scene owns its own nodes.
+static NEXT_NODE_ID: AtomicU64 = AtomicU64::new(0);
+
+fn reserve_ids(counter: &AtomicU64, count: u64) -> Result<u64, SceneError> {
+    let mut current = counter.load(Ordering::Relaxed);
+    loop {
+        let next = current.checked_add(count).ok_or(SceneError::IdExhausted)?;
+        match counter.compare_exchange_weak(current, next, Ordering::Relaxed, Ordering::Relaxed) {
+            Ok(_) => return Ok(current),
+            Err(observed) => current = observed,
+        }
+    }
+}
+
 impl Scene {
     /// Creates an empty scene.
     #[must_use]
@@ -100,22 +114,91 @@ impl Scene {
         self.insert(node, Some(parent))
     }
 
-    fn insert(&mut self, mut node: Node, parent: Option<NodeId>) -> Result<NodeId, SceneError> {
-        // Only uniqueness needs synchronization. Each scene owns its own nodes.
-        static NEXT: AtomicU64 = AtomicU64::new(0);
-        let mut current = NEXT.load(Ordering::Relaxed);
-        let number = loop {
-            let next = current.checked_add(1).ok_or(SceneError::IdExhausted)?;
-            match NEXT.compare_exchange_weak(current, next, Ordering::Relaxed, Ordering::Relaxed) {
-                Ok(_) => break current,
-                Err(observed) => current = observed,
-            }
-        };
-        let id = NodeId(number);
+    fn insert(&mut self, node: Node, parent: Option<NodeId>) -> Result<NodeId, SceneError> {
+        let id = NodeId(reserve_ids(&NEXT_NODE_ID, 1)?);
+        self.insert_reserved(id, node, parent);
+        Ok(id)
+    }
+
+    fn insert_reserved(&mut self, id: NodeId, mut node: Node, parent: Option<NodeId>) {
         node.attach(id, parent);
         self.nodes.insert(id, node);
         self.link(id, parent);
-        Ok(id)
+    }
+
+    /// Duplicate an authored subtree under `destination_parent`, or as a new root for `None`.
+    ///
+    /// Returns the original-to-new IDs in depth-first preorder (the first pair is the root).
+    /// Nodes receive fresh process-local IDs and keep their authored name, local TRS, own
+    /// visibility, and child order; the new root is appended to the destination's children.
+    /// Local transforms are copied, not decomposed or adjusted to preserve world transforms
+    /// under a different parent. Cloning into the original subtree is allowed and copies
+    /// the original nodes exactly once. No external NodeId-keyed data is copied.
+    ///
+    /// Missing nodes/parents, nonrepresentable destination world transforms and exhausted IDs
+    /// are rejected before mutation; a typed failure leaves hierarchy and revision unchanged.
+    /// The traversal is iterative. Like insertion, allocation failure is not a recoverable error.
+    pub fn duplicate_subtree(
+        &mut self,
+        source: NodeId,
+        destination_parent: Option<NodeId>,
+    ) -> Result<Vec<(NodeId, NodeId)>, SceneError> {
+        struct CopyNode {
+            source: NodeId,
+            parent: Option<usize>,
+            world: Mat4,
+            node: Node,
+        }
+        self.node(source).ok_or(SceneError::MissingNode)?;
+        let parent_world = destination_parent
+            .map(|parent| {
+                self.node(parent).ok_or(SceneError::MissingParent)?;
+                self.world_matrix(parent)
+            })
+            .transpose()?;
+        let mut pending = vec![(source, None::<usize>)];
+        let mut copies: Vec<CopyNode> = Vec::new();
+        while let Some((id, parent)) = pending.pop() {
+            let node = self.node(id).ok_or(SceneError::MissingNode)?;
+            let local = node
+                .transform()
+                .matrix()
+                .ok_or(SceneError::InvalidTransform)?;
+            let base = parent.map(|i| copies[i].world).or(parent_world);
+            let world = base.map_or(local, |base| base.mul_mat4(local));
+            if !world.is_finite() {
+                return Err(SceneError::InvalidTransform);
+            }
+            let index = copies.len();
+            pending.extend(
+                node.children()
+                    .iter()
+                    .rev()
+                    .map(|&child| (child, Some(index))),
+            );
+            copies.push(CopyNode {
+                source: id,
+                parent,
+                world,
+                node: node.clone(),
+            });
+        }
+
+        // Reserve the entire range before linking a single node. Use the same process-wide
+        // allocator as ordinary insertion so exhausted IDs cannot leave a partial subtree.
+        let count = u64::try_from(copies.len()).map_err(|_| SceneError::IdExhausted)?;
+        let first = reserve_ids(&NEXT_NODE_ID, count)?;
+        let mut mapping = Vec::with_capacity(copies.len());
+        for (index, copy) in copies.into_iter().enumerate() {
+            let id = NodeId(first + index as u64);
+            let parent = copy
+                .parent
+                .map(|p| NodeId(first + p as u64))
+                .or(destination_parent);
+            self.insert_reserved(id, copy.node, parent);
+            mapping.push((copy.source, id));
+        }
+        Ok(mapping)
     }
 
     fn link(&mut self, id: NodeId, parent: Option<NodeId>) {
@@ -325,6 +408,25 @@ fn compose(parent_world: Mat4, node: &Node) -> Result<Mat4, SceneError> {
 #[cfg(test)]
 mod tests {
     use super::{Node, Scene, SceneError};
+
+    #[test]
+    fn id_ranges_reserve_atomically_with_single_insert_and_exhaustion_controls() {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        let counter = AtomicU64::new(u64::MAX - 3);
+        assert_eq!(
+            super::reserve_ids(&counter, 4),
+            Err(SceneError::IdExhausted)
+        );
+        assert_eq!(counter.load(Ordering::Relaxed), u64::MAX - 3);
+        assert_eq!(super::reserve_ids(&counter, 1), Ok(u64::MAX - 3));
+        assert_eq!(super::reserve_ids(&counter, 2), Ok(u64::MAX - 2));
+        assert_eq!(counter.load(Ordering::Relaxed), u64::MAX);
+        assert_eq!(
+            super::reserve_ids(&counter, 1),
+            Err(SceneError::IdExhausted)
+        );
+        assert_eq!(counter.load(Ordering::Relaxed), u64::MAX);
+    }
 
     #[test]
     fn inserts_root_and_child_with_stable_relationships() {

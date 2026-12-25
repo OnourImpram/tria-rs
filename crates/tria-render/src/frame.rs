@@ -2,7 +2,7 @@
 use crate::error::{Span, check};
 use crate::{
     EnvironmentLighting, FieldIssue, FrameError, Handle, LightingRig, SharedBuffer, Store,
-    TextureTransform, ToneMapMode, WorldExtractError,
+    SubtreeCloneError, TextureTransform, ToneMapMode, WorldExtractError,
 };
 use std::{
     collections::{HashMap, HashSet},
@@ -10,7 +10,7 @@ use std::{
 };
 use tria_geometry::{Aabb, BoundsBvh, MeshBvh, MeshData, MeshHit, Ray, Topology};
 use tria_math::{Mat4, Vec3};
-use tria_scene::{NodeId, NodeMap, Scene, SceneRevision, WorldNode};
+use tria_scene::{NodeId, NodeMap, Scene, SceneError, SceneRevision, WorldNode};
 
 use crate::culling::{
     CasterVolume, ViewVolume, WorldBounds, fitted_slack, posed_bounds,
@@ -2981,6 +2981,96 @@ impl Stage {
         });
         Ok(())
     }
+    /// Duplicate an unskinned authoring subtree with fresh node IDs and shared resources.
+    ///
+    /// The returned original-to-new IDs (root first) follow [`Scene::duplicate_subtree`].
+    /// Copies local transforms, names, visibility, ordered primitive bindings (including
+    /// per-binding layers), morph weights and node-shadow settings. Mesh, material and
+    /// effective custom shader handles are reused, not cloned: replacing a shared resource
+    /// affects both subtrees in future snapshots. Morph-weight vectors are independent.
+    ///
+    /// A skin-palette binding anywhere in the source, even on a hidden node, is unsupported.
+    /// This method does **not** duplicate rigs, tracks/mixers, physics, cameras, lights, audio,
+    /// external node metadata or other NodeId-keyed attachments. Use the returned map to
+    /// manage data owned outside Stage. Explicit selection and temporal history are not
+    /// copied; destination ancestors can still supply inherited selection and visibility.
+    /// New nodes start with their current transforms as their previous models.
+    ///
+    /// Typed failures (including stale resources, nonfinite weights and invalid scene
+    /// transforms) leave the hierarchy, resource stores and per-node state unchanged.
+    /// This checks the copied authoring state, not validity of every unrelated frame setting.
+    pub fn duplicate_unskinned_subtree(
+        &mut self,
+        source: NodeId,
+        destination_parent: Option<NodeId>,
+    ) -> Result<Vec<(NodeId, NodeId)>, SubtreeCloneError> {
+        struct CopyState {
+            source: NodeId,
+            bindings: Vec<NodeBinding>,
+            weights: Option<Vec<f32>>,
+            shadows: Option<NodeShadows>,
+        }
+        let mut pending = vec![source];
+        let mut states = Vec::new();
+        // Read all relevant Stage state before any mutation, including invisible nodes.
+        // The Scene copy below does an independent transform/ID preflight and emits the
+        // same original preorder. No fallible Stage attachments follow its successful commit.
+        while let Some(id) = pending.pop() {
+            let node = self
+                .scene
+                .node(id)
+                .ok_or(SubtreeCloneError::Scene(SceneError::MissingNode))?;
+            pending.extend(node.children().iter().rev().copied());
+            let bindings = self.node_bindings(id);
+            for binding in bindings {
+                if binding.skin_index.is_some() {
+                    return Err(SubtreeCloneError::SkinnedBinding(id));
+                }
+                if self.meshes.get(binding.mesh).is_none() {
+                    return Err(SubtreeCloneError::StaleResource(id));
+                }
+                let material = self
+                    .materials
+                    .get(binding.material)
+                    .ok_or(SubtreeCloneError::StaleResource(id))?;
+                if let ShadingModel::CustomShader(handle) = material.effective_shading_model()
+                    && self.custom_shaders.get(handle).is_none()
+                {
+                    return Err(SubtreeCloneError::StaleResource(id));
+                }
+            }
+            let weights = self.morph_weights.get(&id);
+            if weights.is_some_and(|w| !w.iter().all(|v| v.is_finite())) {
+                return Err(SubtreeCloneError::InvalidMorphWeights(id));
+            }
+            states.push(CopyState {
+                source: id,
+                bindings: bindings.to_vec(),
+                weights: weights.cloned(),
+                shadows: self.shadows.get(&id).copied(),
+            });
+        }
+        let mapping = self
+            .scene
+            .duplicate_subtree(source, destination_parent)
+            .map_err(SubtreeCloneError::Scene)?;
+        debug_assert_eq!(mapping.len(), states.len());
+        for (&(original, copied), state) in mapping.iter().zip(states) {
+            debug_assert_eq!(original, state.source);
+            if !state.bindings.is_empty() {
+                self.bindings.insert(copied, state.bindings);
+            }
+            if let Some(weights) = state.weights {
+                self.morph_weights.insert(copied, weights);
+            }
+            if let Some(shadows) = state.shadows {
+                self.shadows.insert(copied, shadows);
+            }
+        }
+        self.edits += 1;
+        Ok(mapping)
+    }
+
     /// Returns all primitive bindings currently attached to `node`.
     #[must_use]
     pub fn node_bindings(&self, node: NodeId) -> &[NodeBinding] {
@@ -3741,6 +3831,102 @@ struct Placed {
 mod tests {
     use super::*;
     use tria_scene::Node;
+
+    #[test]
+    fn duplicate_unskinned_subtree_preserves_private_state_on_failure_and_resource_revisions() {
+        let mut stage = Stage::default();
+        let root = stage.scene.add_root(Node::new("source")).unwrap();
+        let child = stage
+            .scene
+            .add_child(root, Node::new("hidden skin"))
+            .unwrap();
+        stage.scene.node_mut(child).unwrap().set_visible(false);
+        let mesh = stage.meshes.insert(MeshData::plane(1.0, 1.0).unwrap());
+        let material = stage.materials.insert(Material::default());
+        stage.attach(root, mesh, material).unwrap();
+        stage
+            .skin_palettes
+            .push(SkinPalette::new(vec![Mat4::IDENTITY]));
+        stage
+            .attach_skinned(child, mesh, material, Some(0))
+            .unwrap();
+        stage.set_node_morph_weights(root, vec![0.25]);
+        stage.set_node_selected(root, true).unwrap();
+        stage
+            .set_node_shadows(
+                child,
+                NodeShadows {
+                    cast: false,
+                    receive: false,
+                },
+            )
+            .unwrap();
+        stage.record_temporal_history(Mat4::IDENTITY).unwrap();
+        stage.extract(Mat4::IDENTITY, Vec3::Z, false).unwrap();
+        stage.extract(Mat4::IDENTITY, Vec3::Z, false).unwrap();
+        let (settled_state, settled_list) = {
+            let settled = stage.settled.lock().unwrap();
+            (settled.state, settled.list.clone().unwrap())
+        };
+        let edits = stage.edits;
+        let scene_revision = stage.scene.revision();
+        let revisions = (
+            stage.meshes.revision(),
+            stage.materials.revision(),
+            stage.textures.revision(),
+            stage.custom_shaders.revision(),
+        );
+        let bindings = stage.bindings.clone();
+        let weights = stage.morph_weights.clone();
+        let selected = stage.selected.clone();
+        let shadows = stage.shadows.clone();
+        let previous = stage.prev_world_matrices.clone();
+        let vp = stage.prev_view_projection;
+        assert_eq!(
+            stage.duplicate_unskinned_subtree(root, None),
+            Err(SubtreeCloneError::SkinnedBinding(child))
+        );
+        assert_eq!(stage.edits, edits);
+        assert_eq!(stage.scene.revision(), scene_revision);
+        assert_eq!(stage.bindings, bindings);
+        assert_eq!(stage.morph_weights, weights);
+        assert_eq!(stage.selected, selected);
+        assert_eq!(stage.shadows, shadows);
+        assert_eq!(stage.prev_world_matrices, previous);
+        assert_eq!(stage.prev_view_projection, vp);
+        {
+            let settled = stage.settled.lock().unwrap();
+            assert_eq!(settled.state, settled_state);
+            assert!(Arc::ptr_eq(settled.list.as_ref().unwrap(), &settled_list));
+        }
+        stage.detach(child);
+        let now = stage.edits;
+        let mapping = stage.duplicate_unskinned_subtree(root, None).unwrap();
+        assert_eq!(stage.edits, now + 1);
+        assert_ne!(stage.scene.revision(), scene_revision);
+        assert_eq!(stage.scene.len(), 4);
+        assert_eq!(stage.node_bindings(root), &bindings[&root]);
+        assert_eq!(stage.node_bindings(mapping[0].1), &bindings[&root]);
+        assert_eq!(stage.morph_weights.get(&mapping[0].1), weights.get(&root));
+        assert_eq!(stage.selected, selected);
+        assert_eq!(stage.prev_world_matrices, previous);
+        assert_eq!(stage.prev_view_projection, vp);
+        assert_eq!(stage.node_shadows(mapping[1].1), shadows[&child]);
+        assert_eq!(
+            revisions,
+            (
+                stage.meshes.revision(),
+                stage.materials.revision(),
+                stage.textures.revision(),
+                stage.custom_shaders.revision()
+            )
+        );
+        let frame = stage.extract(Mat4::IDENTITY, Vec3::Z, false).unwrap();
+        assert!(frame.draws.iter().any(|draw| draw.node == mapping[0].1));
+        println!(
+            "R54_STAGE_PRIVATE failed_revision_exact=true failed_cache_exact=true history_exact=true resource_revisions_exact=true success_edit=1"
+        );
+    }
 
     #[test]
     fn signed_parallel_depth_keys_are_stable_and_do_not_overflow() {

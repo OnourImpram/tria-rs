@@ -141,7 +141,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine.geometries` | `create` from flat lists, `update`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `update`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
-| `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setFogExp2` |
+| `engine.lights` | `setSun`, `setSunShadow`, `addDirectional`, `addPoint`, `addSpot`, `addRect`, `get`, `updatePoint` and so on, `remove`, `setHemisphere`, `setAmbient`, `enableStudioIbl`, `setHdrEnvironment`, `clearIbl`, `setFogExp2` |
 | `engine.models` | `load`, `loadGlb`, `loadGltf`, then `model.play`, `model.stop`, `model.find`, `model.material`, `model.remove` |
 | `engine.physics` | `addGround`, `addSphere`, `addBox`, `addCapsule`, `addStaticMesh`, `raycast`, `joinBall`, `joinHinge`, `joinDistance`, `removeJoint`, `step` |
 | `engine.camera` | `lookAt`, `orbit`, `fit`, `toScreen`, `get`, `getUp`, `ray`, `rayAt` |
@@ -288,9 +288,36 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   an invalid composed transform may throw. Inspecting one light does not
   resolve other lights. The snapshot does not include attachment IDs, shadow
   ownership or special sun/hemisphere/ambient settings.
-- While `enableStudioIbl()` is on, ambient and hemisphere light have no effect.
+- While studio or HDR image-based lighting is on, ambient and hemisphere light have no effect.
 - `engine.animate()` advances model clips and camera controls. With a loop of your own, call
   `engine.update(dt)` for that. It returns false when nothing moves, so you can stop drawing.
+
+### HDR environment lighting
+
+Both SDK entries can use a Radiance RGBE (`.hdr`) file or packed linear RGB
+float pixels to light PBR surfaces:
+
+```ts
+async function lightFromHdr(file: File) {
+  if (file.size > 32 * 1024 * 1024) throw new RangeError("HDR file is too large");
+  engine.lights.setHdrEnvironment(await file.arrayBuffer(), { intensity: 0.8 });
+}
+```
+
+Alternatively pass `{width, height, data: Float32Array}` with three linear RGB
+samples per pixel in row-major equirectangular order (top toward +Y, longitude
+from +X toward +Z). Dimensions must be positive and at most 4096, with at most
+4 Mi pixels; encoded bytes are limited to 32 MiB. Radiance values must be finite
+and within 0 to 65504 (the binary16 representable range); nonnegative finite
+intensity defaults to 1. The setter prepares native diffuse and specular
+lighting synchronously, copies the data, and retains the previous IBL if
+validation or preparation fails. The caller manages file transfer.
+`clearIbl()` removes active IBL; `enableStudioIbl()` replaces it with studio
+lighting. Recent maps can remain in the renderer's bounded cache; clearing
+IBL does not promise immediate WebAssembly memory shrinkage. On a GPU without
+filterable half-float textures, the existing specular environment uses an
+8-bit fallback that clips radiance above 1. This is lighting, not an HDR
+background, rotation control, texture ID, or lossless scene-file export.
 
 ### Resource ownership
 
@@ -595,10 +622,30 @@ mesh and material streams, embedded RGBA textures (PNG), current morph
 weights, live skin bindings and resolved punctual lights. Taking it does
 not require rendering a frame or change the scene. Node-following light
 positions/directions are resolved at the current world pose; their live
-attachments are not preserved. Imported animation clips/playback, hidden
-nodes, runtime physics, particles, splats, debug geometry, rectangular
-lights, environment, shadows and post effects are not exported.
-Renderer-specific materials may become standard glTF materials; line and
+attachments are not preserved. Imported clips are omitted by default; the
+asset-capable entry can explicitly include retained ordinary glTF clips:
+
+```ts
+const animatedGlb = engine.exportGlb({ camera: false, animations: true });
+```
+
+This preserves original selected TRS and morph-weight channels, names,
+interpolation and duration, using the native writer's ordinary key
+normalization and terminal holds. Hidden/retired targets and replaced
+mesh-specific morph drivers are omitted; their remaining transform
+channels stay intact. Clips are ordered by model ID and source clip order;
+the current scene state is the file's default pose before playback. This is not
+animation rebasing, mixer/playback/crossfade baking, arbitrary authoring
+of new clips, or shared instanced morph export. The latter is rejected
+explicitly, as is animation export on the base module without assets.
+A conservative aggregate limit of 3 million accessor elements (including
+terminal holds), 500,000 animation/map/visibility entries and 64 MiB of
+retained clip-name bytes is checked before additional key cloning. It is
+an animation-specific limit, not an overall memory limit.
+
+Runtime playback state, hidden nodes, runtime physics, particles, splats,
+debug geometry, rectangular lights, environment, shadows and post effects
+are not exported. Renderer-specific materials may become standard glTF materials; line and
 point sizes are not carried over. GPU-only compressed textures and
 unrepresentable glTF values cause an error. Keep source assets for a
 lossless editing workflow.
