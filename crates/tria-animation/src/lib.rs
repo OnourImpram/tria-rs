@@ -32,7 +32,8 @@ pub enum AnimationError {
     MissingTarget(NodeId),
     /// The evaluated transform is not representable.
     InvalidPose,
-    /// A blend weight is negative or non-finite.
+    /// A blend weight is negative or non-finite, or exceeds one for an
+    /// additive layer.
     InvalidWeight,
     /// The mixer has no captured rest value for this property.
     UnknownChannel,

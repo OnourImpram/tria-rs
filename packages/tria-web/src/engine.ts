@@ -67,6 +67,7 @@ import type {
   SunShadowOptions,
   TextureId,
   TextureOptions,
+  TextureSamplingOptions,
   TextureTransportOptions,
   UvTransform,
   Vec3Tuple,
@@ -320,6 +321,7 @@ export class Geometries {
 }
 
 const TEXTURE_KEYS: Keys<TextureOptions> = { colorSpace: true, wrapU: true, wrapV: true, filter: true };
+const TEXTURE_SAMPLING_KEYS: Keys<TextureSamplingOptions> = { wrapU: true, wrapV: true, filter: true };
 const TEXTURE_TRANSPORT_KEYS: Keys<TextureTransportOptions> = { signal: true, maxSourceBytes: true };
 
 function textureFilter(options: TextureOptions): "linear" | "nearest" {
@@ -391,6 +393,31 @@ export class Textures {
   update(id: TextureId, source: ImageSource): this {
     const { width, height, data } = readPixels(source);
     this.raw.update_texture(checkId("textureId", id), width, height, data);
+    return this;
+  }
+
+  /**
+   * Changes a texture's wrapping or filter without replacing its pixels or ID.
+   * All materials showing it use the new sampler. Omitted settings stay.
+   * Invalid options change nothing; color space and other sampling-view
+   * metadata stay. Other texture IDs are unaffected.
+   */
+  setSampling(id: TextureId, options: TextureSamplingOptions): this {
+    assertEngineLive(this.raw);
+    const texture = checkId("textureId", id);
+    checkOptions("texture sampling", options, TEXTURE_SAMPLING_KEYS);
+    const { wrapU, wrapV, filter } = options;
+    const admit = (name: string, value: unknown, allowed: readonly string[]): void => {
+      if (value !== undefined && (typeof value !== "string" || !allowed.includes(value))) {
+        throw new TypeError(`\`${name}\` is ${String(value)}, use ${allowed.join(", ")}`);
+      }
+    };
+    admit("wrapU", wrapU, ["repeat", "mirror", "clamp"]);
+    admit("wrapV", wrapV, ["repeat", "mirror", "clamp"]);
+    admit("filter", filter, ["linear", "nearest"]);
+    // Structural option getters may synchronously dispose the owner.
+    assertEngineLive(this.raw);
+    this.raw.set_texture_sampling(texture, wrapU, wrapV, filter);
     return this;
   }
 

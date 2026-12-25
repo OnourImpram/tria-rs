@@ -25,7 +25,8 @@ def check_png(output, witness, width, height):
 
 def check_packed_types(stage, consumer):
     shutil.copy2(ROOT / "scripts/npm_consumer_types.ts", consumer / "type-smoke.ts")
-    fixtures=("r43-primitive-placement.types.ts","r44-light-inspection.types.ts","r45-node-inspection.types.ts")
+    fixtures=("r43-primitive-placement.types.ts","r44-light-inspection.types.ts",
+              "r45-node-inspection.types.ts","r46-texture-sampling.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -147,6 +148,23 @@ def check_packed_mr_texture_ownership(stage, consumer):
     return mr_texture_ownership_witness(witness,lines)
 
 
+def check_packed_texture_sampling(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,"r46-texture-sampling.test.mjs",10,
+                                           PACKED_RAW_IMPORTS)
+    rows=[re.fullmatch(
+        r"# R46_SAMPLER_CONTROL (CPU|GPU-capable CPU) function function "
+        r"([0-9a-f]{64}) ([0-9a-f]{64}) ([0-9a-f]{64}) ([0-9a-f]{64})",line)
+        for line in lines if line.startswith("# R46_SAMPLER_CONTROL ")]
+    assert len(rows)==2 and all(rows)
+    assert [row[1] for row in rows]==["CPU","GPU-capable CPU"]
+    assert all(len(set(row.groups()[1:]))==4 for row in rows)
+    imported=[re.fullmatch(r"# R46_IMPORTED_CONTROL ([0-9a-f]{64})",line)
+              for line in lines if line.startswith("# R46_IMPORTED_CONTROL ")]
+    assert len(imported)==1 and imported[0]
+    return {**witness,"entries":[{"entry":row[1],"priorRgbaSha256":[row[i] for i in range(2,6)]}
+                                for row in rows],"importedPriorRgbaSha256":imported[0][1]}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -195,6 +213,8 @@ def main():
         package_report["nodeInspectionWitness"]=check_packed_node_inspection(stage,consumer)
         package_report["nodeInspectionWitness"]["types"]=packed_types["r45-node-inspection.types.ts"]
         package_report["mrTextureOwnershipWitness"]=check_packed_mr_texture_ownership(stage,consumer)
+        package_report["textureSamplingWitness"]=check_packed_texture_sampling(stage,consumer)
+        package_report["textureSamplingWitness"]["types"]=packed_types["r46-texture-sampling.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

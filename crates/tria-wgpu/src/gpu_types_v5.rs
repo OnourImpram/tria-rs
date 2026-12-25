@@ -64,7 +64,8 @@ pub struct PhysicalMaterialUniformV5 {
     /// `x`: bit0=unlit, bit1=physical_eon, bit2=has_normal_map, bit3=has_sheen, bit4=double_sided,
     /// bit5=matcap, bit6=normal view, bit7=depth view, bit8=has_matcap_texture (in the emissive
     /// slot), bit9=receives no shadows, bit10=occlusion uses the complementary
-    /// UV stream, bit11=emissive uses it, bit12=metallic-roughness uses it.
+    /// UV stream, bit11=emissive uses it, bit12=metallic-roughness uses it,
+    /// bit13=normal uses it (sampling and the derivative tangent frame).
     /// `y`: bands of toon shading, 0 for every other model.
     /// `z`: exact constant decoded texture alpha proof for an explicit MASK (0/1).
     /// `w`: raw color MASK mode, 0=off, 1=constant line, 2=exact line segment bounds,

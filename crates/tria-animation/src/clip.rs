@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use tria_math::Quat;
 use tria_scene::{NodeId, Scene};
 
 use crate::{AnimationError, Property, Sample, Track};
@@ -173,11 +174,12 @@ pub struct Layer<'a> {
     pub time: f32,
     /// Time mapping mode.
     pub playback: Playback,
-    /// Finite non-negative weight.
+    /// Finite non-negative override weight; additive overlays require [0, 1].
     pub weight: f32,
 }
 
-/// Weighted blend of override layers with a fixed captured rest pose.
+/// Weighted blend of override layers and optional rest-relative additive layers.
+/// A fixed captured rest pose is shared by both modes.
 /// Untracked properties use their captured rest values in each layer.
 /// If the weight total is below one, the remainder goes to rest. Totals
 /// above one are normalized. Rotations use a normalized quaternion mean
@@ -274,9 +276,228 @@ impl Mixer {
         Ok(result)
     }
 
+    /// Evaluates the existing override blend, then overlays sparse local TRS
+    /// deltas relative to the pose captured by [`Self::new`].
+    ///
+    /// Each additive weight must be finite and in [0, 1]; additive weights
+    /// are not normalized together. Zero weight ignores the layer entirely.
+    /// Capture the channels of both kinds of clip when constructing the mixer.
+    /// An additive layer changes only channels tracked by its clip, with no
+    /// residual rest contribution. Translation and scale add component
+    /// differences from rest, including signed and zero scale components.
+    /// Rotation adds the shortest local rotation from rest to the sampled
+    /// orientation, weighted from identity and right-composed onto the
+    /// override rotation in additive list order. Exact half-turns choose the
+    /// sign whose first nonzero relative axis component is positive.
+    ///
+    /// Empty or exactly neutral additive layers leave the override result
+    /// unchanged. No scene state is read or mutated during this evaluation.
+    /// Uncaptured channels, invalid weights/time, or a nonfinite narrowed
+    /// vector result return an error.
+    pub fn sample_with_additive(
+        &self,
+        override_layers: &[Layer<'_>],
+        additive_layers: &[Layer<'_>],
+    ) -> Result<Pose, AnimationError> {
+        let mut result = self.sample(override_layers)?;
+        let mut vectors = BTreeMap::<_, [AdditiveSum; 3]>::new();
+        for layer in additive_layers {
+            if !(0.0..=1.0).contains(&layer.weight) {
+                return Err(AnimationError::InvalidWeight);
+            }
+            if layer.weight == 0.0 {
+                continue;
+            }
+            let pose = layer.clip.sample(layer.time, layer.playback)?;
+            for (key, value) in pose.channels {
+                let rest = *self
+                    .rest
+                    .channels
+                    .get(&key)
+                    .ok_or(AnimationError::UnknownChannel)?;
+                let current = result
+                    .channels
+                    .get_mut(&key)
+                    .expect("override result includes captured rest channels");
+                match (rest, value) {
+                    (Sample::Rotation(rest), Sample::Rotation(value)) => {
+                        let Some(delta) = weighted_local_delta(rest, value, layer.weight)? else {
+                            continue;
+                        };
+                        let Sample::Rotation(base) = *current else {
+                            unreachable!("captured channel property matches result");
+                        };
+                        *current = Sample::Rotation(
+                            (base * delta)
+                                .try_normalize()
+                                .ok_or(AnimationError::InvalidPose)?,
+                        );
+                    }
+                    _ => {
+                        if rest == value {
+                            continue;
+                        }
+                        let base = current.components();
+                        let sums = vectors
+                            .entry(key)
+                            .or_insert_with(|| core::array::from_fn(|i| AdditiveSum::new(base[i])));
+                        let rest = rest.components();
+                        let value = value.components();
+                        let weight = f64::from(layer.weight);
+                        for i in 0..3 {
+                            if rest[i] != value[i] {
+                                // Each product of represented f32 inputs is
+                                // exact in f64. Accumulate them separately so
+                                // the difference cannot erase a small sample
+                                // before cancellation against the base.
+                                sums[i].add(weight * f64::from(value[i]));
+                                sums[i].add(-weight * f64::from(rest[i]));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Do not narrow intermediary vector layers. A later overlay can
+        // cancel a sum that would not itself be representable as f32.
+        for (key, sums) in vectors {
+            let current = result
+                .channels
+                .get_mut(&key)
+                .expect("vector sums address captured channels");
+            let components = [sums[0].finish(), sums[1].finish(), sums[2].finish(), 0.0];
+            let value = Sample::from_components(key.1, components)?;
+            if value != *current {
+                *current = value;
+            }
+        }
+        Ok(result)
+    }
+
+    /// Evaluates the override and additive layers, then transactionally
+    /// applies the complete pose. An error leaves the scene untouched.
+    pub fn apply_with_additive(
+        &self,
+        scene: &mut Scene,
+        override_layers: &[Layer<'_>],
+        additive_layers: &[Layer<'_>],
+    ) -> Result<(), AnimationError> {
+        self.sample_with_additive(override_layers, additive_layers)?
+            .apply(scene)
+    }
+
     /// Blends and transactionally commits the resulting pose. An empty layer
     /// list restores all captured channels.
     pub fn apply(&self, scene: &mut Scene, layers: &[Layer<'_>]) -> Result<(), AnimationError> {
         self.sample(layers)?.apply(scene)
     }
+}
+
+// Compensated f64 sum for one vector component. Finite f32 weights/values
+// and any in-memory number of layers cannot overflow f64. Separating
+// weighted sample/rest products also preserves small residuals when the
+// large represented terms cancel. This is not an exact-arithmetic sum.
+#[derive(Clone, Copy)]
+struct AdditiveSum {
+    sum: f64,
+    error: f64,
+}
+
+impl AdditiveSum {
+    fn new(base: f32) -> Self {
+        Self {
+            sum: f64::from(base),
+            error: 0.0,
+        }
+    }
+
+    fn add(&mut self, term: f64) {
+        let next = self.sum + term;
+        self.error += if self.sum.abs() >= term.abs() {
+            (self.sum - next) + term
+        } else {
+            (term - next) + self.sum
+        };
+        self.sum = next;
+    }
+
+    fn finish(self) -> f32 {
+        (self.sum + self.error) as f32
+    }
+}
+
+// Every term is an exact binary64 product of represented f32 quaternion
+// components. Preserve the ordinary grouped sum unless its sign (including
+// zero) can be affected by cancellation. In that case grow a four-term
+// nonoverlapping expansion with error-free TwoSum. Summing the expansion
+// from least to greatest significance retains the represented sign, even
+// when a tiny residual was lost between two large cancelling products.
+// Products in this domain are far from f64 overflow and underflow.
+fn relative_component(terms: [f64; 4], paired: bool) -> f64 {
+    let [a, b, c, d] = terms;
+    let estimate = if paired {
+        (a + b) + (c + d)
+    } else {
+        a + b + c + d
+    };
+    let magnitude = terms.iter().map(|term| term.abs()).sum::<f64>();
+    if magnitude == 0.0 || estimate.abs() > 8.0 * f64::EPSILON * magnitude {
+        return estimate;
+    }
+    let mut expansion = [0.0; 4];
+    let mut count = 0;
+    for mut carry in terms {
+        let previous = expansion;
+        let mut written = 0;
+        for &term in &previous[..count] {
+            let sum = carry + term;
+            let virtual_term = sum - carry;
+            let residual = (carry - (sum - virtual_term)) + (term - virtual_term);
+            if residual != 0.0 {
+                expansion[written] = residual;
+                written += 1;
+            }
+            carry = sum;
+        }
+        if carry != 0.0 {
+            expansion[written] = carry;
+            written += 1;
+        }
+        count = written;
+    }
+    expansion[..count].iter().sum()
+}
+
+// Local relative rotation = conjugate(rest) * sampled rotation. The
+// captured/sample quaternions are already validated unit orientations.
+// Opposite quaternion representations produce opposite relative products;
+// canonicalize the exact half-turn as well as the ordinary shortest arc.
+fn weighted_local_delta(
+    rest: Quat,
+    sampled: Quat,
+    weight: f32,
+) -> Result<Option<Quat>, AnimationError> {
+    let [rw, rx, ry, rz] = [rest.w, rest.x, rest.y, rest.z].map(f64::from);
+    let [sw, sx, sy, sz] = [sampled.w, sampled.x, sampled.y, sampled.z].map(f64::from);
+    let mut relative = [
+        relative_component([rw * sw, rx * sx, ry * sy, rz * sz], false),
+        relative_component([rw * sx, -rx * sw, rz * sy, -ry * sz], true),
+        relative_component([rw * sy, -ry * sw, rx * sz, -rz * sx], true),
+        relative_component([rw * sz, -rz * sw, ry * sx, -rx * sy], true),
+    ];
+    let Some(axis_sign) = relative[1..].iter().copied().find(|&v| v != 0.0) else {
+        // Exact parallel or antiparallel orientations are neutral. Avoid
+        // renormalizing the override quaternion in this path.
+        return Ok(None);
+    };
+    if relative[0] < 0.0 || (relative[0] == 0.0 && axis_sign < 0.0) {
+        relative = relative.map(|v| -v);
+    }
+    let [w, x, y, z] = relative.map(|v| v as f32);
+    let delta = Quat::IDENTITY
+        .slerp(Quat::new(w, x, y, z), weight)
+        .ok_or(AnimationError::InvalidPose)?;
+    // A very small weighted delta can round to identity.
+    Ok((delta.x != 0.0 || delta.y != 0.0 || delta.z != 0.0).then_some(delta))
 }

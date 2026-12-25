@@ -271,13 +271,25 @@ fn wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets() {
     let splats = fs::read_to_string(dir.join("gaussian_splat_v5.wgsl")).expect("read splats");
     let primitives = fs::read_to_string(dir.join("primitives.wgsl")).expect("read primitives");
 
-    let cases: [(&str, &str, &str, naga::ShaderStage); 22] = [
+    let cases: [(&str, &str, &str, naga::ShaderStage); 24] = [
         ("pbr_tier1", &pbr_t1, "vs_main", naga::ShaderStage::Vertex),
         ("pbr_tier1", &pbr_t1, "fs_main", naga::ShaderStage::Fragment),
         (
             "pbr_tier1",
             &pbr_t1,
             "fs_unlit_opaque_untextured",
+            naga::ShaderStage::Fragment,
+        ),
+        (
+            "pbr_tier1",
+            &pbr_t1,
+            "vs_unlit_opaque_untextured_static",
+            naga::ShaderStage::Vertex,
+        ),
+        (
+            "pbr_tier1",
+            &pbr_t1,
+            "fs_unlit_opaque_untextured_static",
             naga::ShaderStage::Fragment,
         ),
         (
@@ -445,11 +457,20 @@ fn wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets() {
             glsl.contains("#version 300 es"),
             "{name}::{entry} did not emit GLSL ES 3.00"
         );
-        if name == "pbr_tier1" || (name == "csm_tier1" && stage == naga::ShaderStage::Vertex) {
+        if name == "pbr_tier1" && entry == "fs_unlit_opaque_untextured_static" {
+            // The dedicated flat-tint fragment intentionally uses no data
+            // texture (or other resource). Every previous PBR entry still
+            // requires texelFetch, including the new static vertex stage.
+            assert_eq!((uniform_count, texture_count, storage_count), (0, 0, 0));
+        } else if name == "pbr_tier1" || (name == "csm_tier1" && stage == naga::ShaderStage::Vertex)
+        {
             assert!(
                 glsl.contains("texelFetch"),
                 "{name}::{entry} must fetch Tier 1 data textures via texelFetch"
             );
+            if entry == "vs_unlit_opaque_untextured_static" {
+                assert_eq!((uniform_count, texture_count, storage_count), (1, 2, 0));
+            }
         }
         println!(
             "[TIER1 ES300 OK] {name}::{entry} (ubos={uniform_count}, tex={texture_count}, storage={storage_count}, glsl={} B)",
@@ -780,5 +801,214 @@ fn r45_plain_post_fragments_have_only_source_texture_and_sampler() {
     assert_eq!(
         differences, 0,
         "R45 no dedicated plain-linear post resource closure"
+    );
+}
+
+fn r46_entry_io(
+    module: &naga::Module,
+    ty: naga::Handle<naga::Type>,
+    binding: Option<&naga::Binding>,
+    out: &mut Vec<(naga::Handle<naga::Type>, naga::Binding)>,
+) {
+    if let Some(binding) = binding {
+        out.push((ty, binding.clone()));
+    } else if let naga::TypeInner::Struct { members, .. } = &module.types[ty].inner {
+        for member in members {
+            r46_entry_io(module, member.ty, member.binding.as_ref(), out);
+        }
+    } else {
+        panic!("entry IO needs bindings");
+    }
+}
+
+fn r46_static_interface(module: &naga::Module, entry: &naga::EntryPoint) {
+    use naga::{
+        Binding, BuiltIn, Interpolation, Sampling, Scalar, ScalarKind, ShaderStage, TypeInner,
+        VectorSize,
+    };
+    let mut input = Vec::new();
+    for arg in &entry.function.arguments {
+        r46_entry_io(module, arg.ty, arg.binding.as_ref(), &mut input);
+    }
+    let mut output = Vec::new();
+    let result = entry.function.result.as_ref().unwrap();
+    r46_entry_io(module, result.ty, result.binding.as_ref(), &mut output);
+    let vec_f32 = |ty, size| matches!(module.types[ty].inner,TypeInner::Vector{size:s,scalar:Scalar{kind:ScalarKind::Float,width:4}} if s==size);
+    let varying = |lanes: &[(naga::Handle<naga::Type>, Binding)], require_position: bool| {
+        let (mut locations, mut position) = (Vec::new(), false);
+        for (ty, bind) in lanes {
+            match bind {
+                Binding::BuiltIn(BuiltIn::Position { .. }) => {
+                    assert!(vec_f32(*ty, VectorSize::Quad));
+                    assert!(!position);
+                    position = true;
+                }
+                Binding::Location {
+                    location,
+                    interpolation,
+                    sampling,
+                    ..
+                } => {
+                    assert!(vec_f32(*ty, VectorSize::Quad));
+                    match location {
+                        4 => {
+                            assert_eq!(*interpolation, Some(Interpolation::Perspective));
+                            assert_eq!(*sampling, Some(Sampling::Center));
+                        }
+                        6 => assert_eq!(*interpolation, Some(Interpolation::Flat)),
+                        _ => panic!("unexpected extra interstage location {location}"),
+                    }
+                    locations.push(*location);
+                }
+                _ => panic!("unexpected interstage builtin"),
+            }
+        }
+        locations.sort_unstable();
+        assert_eq!(locations, [4, 6]);
+        if require_position {
+            assert!(position);
+        }
+    };
+    if entry.stage == ShaderStage::Vertex {
+        let mut locations = Vec::new();
+        for (ty, bind) in input {
+            let Binding::Location { location, .. } = bind else {
+                panic!("static VS needs only position/color/draw ID inputs");
+            };
+            match location {
+                0 => assert!(vec_f32(ty, VectorSize::Tri)),
+                4 => assert!(vec_f32(ty, VectorSize::Quad)),
+                8 => assert!(matches!(
+                    module.types[ty].inner,
+                    TypeInner::Scalar(Scalar {
+                        kind: ScalarKind::Uint,
+                        width: 4
+                    })
+                )),
+                _ => panic!("unexpected static VS input location {location}"),
+            }
+            locations.push(location);
+        }
+        locations.sort_unstable();
+        assert_eq!(locations, [0, 4, 8]);
+        varying(&output, true);
+    } else {
+        assert_eq!(entry.stage, ShaderStage::Fragment);
+        varying(&input, false);
+        assert_eq!(output.len(), 1);
+        let (ty, bind) = &output[0];
+        assert!(matches!(bind, Binding::Location { location: 0, .. }));
+        assert!(vec_f32(*ty, VectorSize::Quad));
+    }
+}
+
+#[test]
+fn r46_static_unlit_vertex_flat_tint_entries_have_exact_private_resource_closure() {
+    use naga::ShaderStage;
+    use tria_wgpu::{RenderTier, compose_pbr_wgsl};
+    let mut differences = 0;
+    for (tier, vs_old_resources, vs_static_resources, base_resource) in [
+        (
+            RenderTier::WebGpuFull,
+            [
+                "draw_records",
+                "morph_deltas",
+                "morph_weights",
+                "skin_matrices",
+                "u_globals",
+            ],
+            ["draw_records", "materials", "u_globals"],
+            "materials",
+        ),
+        (
+            RenderTier::WebGl2Downlevel,
+            [
+                "t_draw_records",
+                "t_morph_deltas",
+                "t_morph_weights",
+                "t_skin_matrices",
+                "u_globals",
+            ],
+            ["t_draw_records", "t_materials", "u_globals"],
+            "t_materials",
+        ),
+    ] {
+        let t1 = tier == RenderTier::WebGl2Downlevel;
+        let source = compose_pbr_wgsl(tier);
+        let module = wgsl::parse_str(&source).unwrap();
+        let info = Validator::new(ValidationFlags::all(), Capabilities::empty())
+            .validate(&module)
+            .unwrap();
+        let metrics = |name: &str, stage: ShaderStage| {
+            let index = module
+                .entry_points
+                .iter()
+                .position(|e| e.name == name && e.stage == stage)
+                .unwrap();
+            let entry = &module.entry_points[index];
+            let ep = info.get_entry_point(index);
+            let mut resources: Vec<_> = module
+                .global_variables
+                .iter()
+                .filter_map(|(h, v)| (!ep[h].is_empty()).then_some(v.name.as_deref().unwrap()))
+                .collect();
+            resources.sort_unstable();
+            (
+                resources,
+                r44_reachable_texture_ops(&module, &entry.function),
+            )
+        };
+        let (v_old, v_old_ops) = metrics("vs_main", ShaderStage::Vertex);
+        let (f_old, f_old_ops) = metrics("fs_unlit_opaque_untextured", ShaderStage::Fragment);
+        assert_eq!(v_old, vs_old_resources);
+        assert_eq!(v_old_ops, [0, 0, if t1 { 16 } else { 0 }]);
+        assert_eq!(f_old, [base_resource]);
+        assert_eq!(f_old_ops, [0, 0, usize::from(t1)]);
+        for (stage, old, fast) in [
+            (
+                ShaderStage::Vertex,
+                "vs_main",
+                "vs_unlit_opaque_untextured_static",
+            ),
+            (
+                ShaderStage::Fragment,
+                "fs_unlit_opaque_untextured",
+                "fs_unlit_opaque_untextured_static",
+            ),
+        ] {
+            let found = module
+                .entry_points
+                .iter()
+                .find(|e| e.name == fast && e.stage == stage);
+            let selected = found.map_or(old, |e| e.name.as_str());
+            let (resources, ops) = metrics(selected, stage);
+            if let Some(entry) = found {
+                r46_static_interface(&module, entry);
+            }
+            let exact = found.is_some()
+                && if stage == ShaderStage::Vertex {
+                    resources == vs_static_resources && ops == [0, 0, if t1 { 6 } else { 0 }]
+                } else {
+                    resources.is_empty() && ops == [0, 0, 0]
+                };
+            if t1 {
+                compile_wgsl_to_glsl_es300(&source, selected, stage).unwrap();
+            }
+            let (legacy, legacy_ops) = if stage == ShaderStage::Vertex {
+                (&v_old, v_old_ops)
+            } else {
+                (&f_old, f_old_ops)
+            };
+            println!(
+                "R46_STATIC_SHADER {tier:?} stage={stage:?} selected={selected} expected={fast} legacy_resources={} actual_resources={} legacy_ops={legacy_ops:?} actual_ops={ops:?} exact={exact}",
+                legacy.len(),
+                resources.len()
+            );
+            differences += usize::from(!exact);
+        }
+    }
+    assert_eq!(
+        differences, 0,
+        "R46 missing static unlit shader resource/interface closure"
     );
 }
