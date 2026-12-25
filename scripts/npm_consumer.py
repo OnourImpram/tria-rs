@@ -26,7 +26,8 @@ def check_png(output, witness, width, height):
 def check_packed_types(stage, consumer):
     shutil.copy2(ROOT / "scripts/npm_consumer_types.ts", consumer / "type-smoke.ts")
     fixtures=("r43-primitive-placement.types.ts","r44-light-inspection.types.ts",
-              "r45-node-inspection.types.ts","r46-texture-sampling.types.ts")
+              "r45-node-inspection.types.ts","r46-texture-sampling.types.ts",
+              "r47-material-attachment.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -165,6 +166,37 @@ def check_packed_texture_sampling(stage, consumer):
                                 for row in rows],"importedPriorRgbaSha256":imported[0][1]}
 
 
+def material_attachment_witness(witness, lines):
+    digest=r"([0-9a-f]{64})"
+    owners=r"(CPU|GPU-capable CPU)"
+    def rows(prefix, pattern, count):
+        matches=[re.fullmatch(prefix+" "+pattern,line) for line in lines if line.startswith(prefix+" ")]
+        assert len(matches)==count and all(matches)
+        return [match.groups() for match in matches]
+    controls=rows("# R47_SINGLE_CONTROL",owners+" function function "+digest+" "+digest,2)
+    edited=rows("# R47_SINGLE_EDIT",owners+" "+digest+" "+digest+r" (0)",2)
+    assert [row[0] for row in controls]==["CPU","GPU-capable CPU"]==[row[0] for row in edited]
+    assert all(a==b[:3] and a[1]!=a[2] and b[3]=="0" for a,b in zip(controls,edited))
+    old,desired,whole,deformed=rows("# R47_MULTIPART_CONTROL",
+                                    "function function "+(" ".join([digest]*4)),1)[0]
+    actual=rows("# R47_MULTIPART_EDIT"," ".join([digest]*3),1)[0]
+    atomic=rows("# R47_MULTIPART_ATOMIC",digest+" "+digest,1)[0]
+    assert len({old,desired,whole,deformed})==4
+    assert actual[:2]==(old,desired) and actual[2] not in {old,desired,deformed}
+    assert atomic==(old,whole)
+    return {**witness,"single":[{"entry":row[0],"beforeRgbaSha256":row[1],
+                                "editedRgbaSha256":row[2],"staleNativeCalls":0} for row in controls],
+            "multipart":{"originalRgbaSha256":old,"selectiveRgbaSha256":desired,
+                         "wholeRgbaSha256":whole,"originalDeformedRgbaSha256":deformed,
+                         "selectiveDeformedRgbaSha256":actual[2]}}
+
+
+def check_packed_material_attachment(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,"r47-material-attachment.test.mjs",7,
+                                           PACKED_RAW_IMPORTS)
+    return material_attachment_witness(witness,lines)
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -215,6 +247,8 @@ def main():
         package_report["mrTextureOwnershipWitness"]=check_packed_mr_texture_ownership(stage,consumer)
         package_report["textureSamplingWitness"]=check_packed_texture_sampling(stage,consumer)
         package_report["textureSamplingWitness"]["types"]=packed_types["r46-texture-sampling.types.ts"]
+        package_report["materialAttachmentWitness"]=check_packed_material_attachment(stage,consumer)
+        package_report["materialAttachmentWitness"]["types"]=packed_types["r47-material-attachment.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

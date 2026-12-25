@@ -48,7 +48,7 @@ jobs:
           git rev-parse HEAD | tee dist/official-r188/checkout.txt
           python3 scripts/web_sources.py
           node packages/tria-web/check-wasm-binding.mjs
-          node --test scripts/test_same_scene_gate.mjs scripts/test_same_scene_official_release.mjs | tee dist/official-r188/gate-tests.log
+          node --test scripts/test_same_scene_gate.mjs scripts/test_same_scene_official_release.mjs scripts/test_same_scene_hardware_profile.mjs | tee dist/official-r188/gate-tests.log
           python3 -B -m unittest discover -s scripts -p test_three_release_renderer_input.py -v 2>&1 | tee dist/official-r188/input-tests.log
       - name: Install exact browser and TypeScript controls (no reference installation)
         run: |

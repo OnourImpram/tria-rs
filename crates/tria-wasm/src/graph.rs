@@ -324,6 +324,37 @@ impl TriaEngine {
         Ok(())
     }
 
+    /// Gives one zero-based attachment of a mesh node another material.
+    ///
+    /// Leaves every other attachment, skin palette, morph driver, layer,
+    /// geometry and owned resource in place.
+    pub fn set_node_material_at(&mut self, id: u32, part_index: u32, material: u32) -> Result<()> {
+        let node = *self.nodes.get(id)?;
+        let material = *self.materials.get(material)?;
+        let parts = self.stage.node_bindings(node);
+        let index = part_index as usize;
+        let part = parts.get(index).ok_or_else(|| {
+            Failure(format!(
+                "`partIndex` is {part_index}, node {id} has {} mesh parts",
+                parts.len()
+            ))
+        })?;
+        let mesh = self.stage.meshes.get(part.mesh).ok_or("missing mesh")?;
+        self.stage
+            .materials
+            .get(material)
+            .ok_or("missing material")?
+            .validate_secondary_uv(mesh)?;
+
+        if part.material == material {
+            return Ok(());
+        }
+        let mut replacement = parts.to_vec();
+        replacement[index].material = material;
+        self.stage.restore_node_bindings(node, replacement)?;
+        Ok(())
+    }
+
     /// Shows one mesh at a node in place of what it showed, detaching the old
     /// mesh's skin and morph animation bindings (not the node's transform).
     pub fn set_node_mesh(&mut self, id: u32, geometry: u32, material: u32) -> Result<()> {

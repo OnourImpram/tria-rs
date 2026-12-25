@@ -137,7 +137,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setMaterial`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `updateInstancesBatch`, `updateTransformsBatch` |
+| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setMaterial`, `setMaterialAt`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `updateInstancesBatch`, `updateTransformsBatch` |
 | `engine.geometries` | `create` from flat lists, `update`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `update`, `setSampling`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
@@ -515,7 +515,24 @@ that count throws before changing the mesh. To choose a different vertex count, 
 geometry and call `scene.setMesh(node, geometry, material)`: this replaces the
 mesh binding and detaches its old skin/morph drivers, while leaving the
 model's node transform animation intact. To change only a material and keep
-the deformation, use `scene.setMaterial()`.
+the deformation, use `scene.setMaterial()` for every part, or
+`scene.setMaterialAt(node, partIndex, material)` to change only the zero-based
+attachment listed by `scene.getMaterials(node)` and `scene.getGeometries(node)`.
+
+```ts
+const parts = engine.scene.getMaterials(mesh);
+if (parts.length > 1) {
+  const replacement = engine.materials.create({ baseColor: [0.2, 0.5, 0.9] });
+  engine.scene.setMaterialAt(mesh, 1, replacement);
+}
+```
+
+This does not clone a shared material or change another node's bindings,
+geometry, render layers or animation. The replacement must be compatible
+with the selected mesh's complementary UV stream. An invalid part or ID
+throws without rebinding anything. Materials and textures retain their
+existing ownership: explicitly release any unused user-owned resources,
+or let an imported model retire its own unreferenced resources.
 
 A file material name refers to its original imported material while it
 remains live. If all its users have been replaced or removed and you free it

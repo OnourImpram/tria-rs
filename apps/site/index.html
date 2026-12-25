@@ -38,6 +38,20 @@
     </figure>
   </section>
   <div class="platform-strip" aria-label="Supported rendering targets"><span>ONE FRAME, MULTIPLE TARGETS</span><ul><li><b>CPU</b> Headless / Node.js</li><li><b>Native</b> Vulkan / Metal / DX12</li><li><b>Web</b> WebGPU / WebGL2</li></ul></div>
+  <section class="section developer-index" id="developer-index" aria-labelledby="developer-index-title">
+    <div class="developer-index-intro"><div><p class="eyebrow">Developer index</p><h2 id="developer-index-title">Find it in Tria.</h2></div><p>One index of the existing live scenes, runnable Web recipes, backend routes and repository documentation. Search their names, supported tasks and public methods, not the full API.</p></div>
+    <div id="developer-index-tools" hidden>
+      <form id="developer-index-form" role="search" aria-label="Search Tria learning and documentation links">
+        <div><label for="developer-index-search">Search the index</label><input type="search" id="developer-index-search" name="developer-search" placeholder="Try pickPixel, glTF or WebGL2" maxlength="120" autocomplete="off" aria-controls="developer-index-results" aria-describedby="developer-index-status"></div>
+        <div><label for="developer-index-kind">Result type</label><select id="developer-index-kind" name="developer-kind" aria-controls="developer-index-results"><option value="all">All destinations</option><option value="scene">Live scenes</option><option value="recipe">Runnable Web recipes</option><option value="route">Backend routes</option><option value="doc">Documentation</option></select></div>
+        <button type="button" id="developer-index-reset">Clear search</button>
+      </form>
+      <p id="developer-index-status" role="status"></p>
+      <ul id="developer-index-results" aria-label="Matching Tria destinations" hidden></ul>
+    </div>
+    <nav class="developer-index-browse" aria-label="Browse all Tria learning resources"><a href="#showcase">Browse scenes →</a><a href="#sdk-task-finder">Browse Web recipes →</a><a href="#backend-guide">Browse backend routes →</a><a href="#resources">Browse documentation →</a></nav>
+  </section>
+
   <section class="section" id="showcase" aria-labelledby="showcase-title">
     <div class="section-intro"><p class="eyebrow">01 / INTERACTIVE SHOWCASE</p><h2 id="showcase-title">See the engine<br>at work.</h2><p>Real scenes, not animated mockups. Explore the material pipeline, shadow cascades, Gaussian splats, physics, animation and more in the actual Rust/Wasm Studio.</p></div>
     <div class="demo-shell" id="live-demo"><div class="demo-top"><div><span class="status-dot" aria-hidden="true"></span> <strong>Tria Studio</strong><small> / In-browser renderer</small></div><a href="studio/">Full workspace →</a></div><div class="demo-stage" id="demo-stage"><img src="assets/studio.webp" alt="Screenshot of the working Tria Studio interface with rendered scene and engine controls" loading="lazy" width="1440" height="900"><div class="demo-action"><button class="button button-primary" id="load-studio" type="button">Start live Studio <span aria-hidden="true">›</span></button><p>Loads the actual WebAssembly engine. Your browser chooses the available backend.</p></div></div><div class="demo-bottom"><span>Orbit · Pick · Inspect · Import · Export</span><span id="demo-status" role="status">Updated Studio · actual CPU capture · click to initialize</span></div></div>
@@ -365,6 +379,30 @@ const renderer = await GpuRenderer.create(canvas, {
     <p id="dynamic-comparison-scope" class="section-note">Exact historical R45 source <code>d726a864</code>. Shared AMD EPYC 9V45, four logical CPUs; headed Chromium 151.0.7922.34, both configured devices report Google SwiftShader fallback. Fixed 800 × 600, DPR 1, one sample, 16 measured passes per route and workload. Four independent phase image pairs per size were byte-identical, foreground IoU 1 and RGB MAE 0. The 256-leaf median ratio was 0.961 (mixed blocks, 0.886 and 1.033); the 1,024-leaf ratio was 1.062 (blocks 1.076 and 1.049).</p>
     <p class="section-note">Actual native scene draws: one indexed Tria draw versus 16 / 64 Three.js draws, plus one fullscreen triangle in both routes. Median parent-update duration quantized to zero, not zero update cost. These timings include native queue completion, not GPU execution time, interactive FPS, a physical device comparison, or a cumulative speedup with the separate experiments above.</p>
     <div class="comparison-links"><a href="https://github.com/OnourImpram/tria-rs/actions/runs/51774887903/job/160060643317">Actual historical dynamic run and artifact →</a><a href="https://github.com/OnourImpram/tria-rs/blob/d726a8644b2efef3544d9582a1376e3e3d945a1b/docs/DYNAMIC_HIERARCHY_RUNNER.md">Fixture and measurement contract →</a></div>
+  </section>
+
+  <section class="section scoped-comparison r46-comparison" id="r46-comparison" aria-labelledby="r46-comparison-title">
+    <div class="section-heading"><p class="eyebrow">Historical R46 / two independent hosted experiments</p><h2 id="r46-comparison-title">Fixed scene. Moving scene. Different hosts.</h2><p>The same R46 source revision <code>3d06dca9</code> was compared with the official Three.js r188 release on two separate software-adapter hosts. Results are mixed: the static 256-cube medians were almost equal, Three.js had the lower 1,024-cube median, and the moving hierarchy changed direction between sizes. Each table belongs to its own experiment.</p></div>
+    <div class="r46-comparison-pair">
+      <article id="r46-static-comparison" aria-labelledby="r46-static-title">
+        <p class="eyebrow">01 / Fixed cube field</p><h3 id="r46-static-title">Serialized render to native fence</h3>
+        <table aria-describedby="r46-static-scope"><caption>Static completion, milliseconds (lower is better)</caption><thead><tr><th scope="col">Authored cubes</th><th scope="col">Tria WebGPU<br>p50 / p95</th><th scope="col">Three.js r188<br>p50 / p95</th></tr></thead><tbody>
+          <tr><th scope="row">256 <small>3,072 triangles</small></th><td>29.35 / 35.70</td><td>29.30 / 30.30</td></tr>
+          <tr><th scope="row">1,024 <small>12,288 triangles</small></th><td>34.90 / 42.50</td><td>31.45 / 34.50</td></tr>
+        </tbody></table>
+        <p id="r46-static-scope">AMD EPYC 9V74, four shared logical CPUs; six measured passes per route and size. Tria and Three.js GPU RGBA pairs were byte-identical in both workloads (foreground IoU 1; RGB MAE 0). Each scene used one indexed draw and one output triangle.</p><a data-r46-run href="https://github.com/OnourImpram/tria-rs/actions/runs/51780916535/job/160079927784">Actual fixed-scene run and artifact →</a>
+      </article>
+      <article id="r46-moving-comparison" aria-labelledby="r46-moving-title">
+        <p class="eyebrow">02 / Moving parent hierarchy</p><h3 id="r46-moving-title">Parent update to native fence</h3>
+        <table aria-describedby="r46-moving-scope"><caption>Moving completion, milliseconds (lower is better)</caption><thead><tr><th scope="col">Authored leaves</th><th scope="col">Tria WebGPU<br>p50 / p95</th><th scope="col">Three.js r188<br>p50 / p95</th></tr></thead><tbody>
+          <tr><th scope="row">256 <small>16 moving parents · 1,024 triangles</small></th><td>17.25 / 22.10</td><td>18.00 / 22.10</td></tr>
+          <tr><th scope="row">1,024 <small>64 moving parents · 4,096 triangles</small></th><td>20.60 / 22.90</td><td>19.85 / 20.60</td></tr>
+        </tbody></table>
+        <p id="r46-moving-scope">AMD EPYC 9V45, four shared logical CPUs; 16 measured passes per route and size over four phases. All four phase RGBA pairs per size were byte-identical (foreground IoU 1; RGB MAE 0). Tria used one indexed scene draw versus 16 / 64 Three.js draws, plus one fullscreen triangle in both routes. Although the pooled 256-leaf median favored Tria, both 256-leaf block medians favored Three.js (Tria/Three ratios 1.064 and 1.027).</p><a data-r46-run href="https://github.com/OnourImpram/tria-rs/actions/runs/51780916529/job/160079927975">Actual moving-scene run and artifact →</a>
+      </article>
+    </div>
+    <p class="section-note">Both experiments used Chromium 151.0.7922.34, headed X11 software Vulkan WebGPU, configured Google SwiftShader fallback adapters, 800 × 600, DPR 1 and one sample. Hosts were shared, without CPU/load isolation. The metrics are elapsed queue-completion latency, not physical GPU execution time, interactive FPS or universal feature/performance rankings. Do not compare or multiply timings across hosts or infer R47 performance from these historical results.</p>
+    <div class="comparison-links"><a href="https://github.com/OnourImpram/tria-rs/blob/3d06dca9f63ed78f51eb3fd28b615a129a2cf44b/docs/SAME_SCENE.md">Fixed-scene measurement contract →</a><a href="https://github.com/OnourImpram/tria-rs/blob/3d06dca9f63ed78f51eb3fd28b615a129a2cf44b/docs/DYNAMIC_HIERARCHY_RUNNER.md">Moving-scene measurement contract →</a></div>
   </section>
 
   <section class="section quickstart" id="quickstart" aria-labelledby="quickstart-title">
@@ -781,29 +819,33 @@ try {
     <div class="section-heading"><p class="eyebrow">Developer resources</p><h2 id="resources-title">Find your next step.</h2><p>Jump from an example to the implementation, a validation recipe, or a contribution. These links point to the maintained repository; Tria is not a substitute for the Three.js API.</p></div>
     <nav class="resource-grid" aria-label="Developer documentation and project resources">
       <div class="resource-group"><h3>Build &amp; integrate</h3><ul>
-        <li><a href="https://github.com/OnourImpram/tria-rs#use-it-from-rust">Rust quickstart</a></li>
-        <li><a href="https://github.com/OnourImpram/tria-rs/tree/main/packages/tria-web">Web SDK and local package</a></li>
-        <li><a href="https://github.com/OnourImpram/tria-rs#run-it">Headless CLI</a></li>
-        <li><a href="https://github.com/OnourImpram/tria-rs/blob/main/AGENTS.md">MCP and agent guide</a></li>
+        <li data-index-terms="cargo rust build native install first frame"><a href="https://github.com/OnourImpram/tria-rs#use-it-from-rust">Rust quickstart</a></li>
+        <li data-index-terms="typescript node browser npm tarball package local offline wasm WebAssembly"><a href="https://github.com/OnourImpram/tria-rs/tree/main/packages/tria-web">Web SDK and local package</a></li>
+        <li data-index-terms="setMaterialAt material binding specific part per attachment imported model"><a href="https://github.com/OnourImpram/tria-rs/blob/main/packages/tria-web/README.md#editing-imported-model-resources">Per-attachment materials</a></li>
+        <li data-index-terms="command line server offscreen screenshot render"><a href="https://github.com/OnourImpram/tria-rs#run-it">Headless CLI</a></li>
+        <li data-index-terms="model context protocol tooling automation"><a href="https://github.com/OnourImpram/tria-rs/blob/main/AGENTS.md">MCP and agent guide</a></li>
       </ul></div>
       <div class="resource-group"><h3>Understand the engine</h3><ul>
-        <li><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/ARCHITECTURE.md">Scene and frame architecture</a></li>
-        <li><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/SCENE_AND_ANIMATION.md">Animation and picking</a></li>
-        <li><a href="https://github.com/OnourImpram/tria-rs/blob/main/crates/tria-wgpu/README.md">Render tiers and limits</a></li>
-        <li><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/ASSETS.md">Asset format coverage</a></li>
+        <li data-index-terms="stage frame extraction scene graph hierarchy transforms"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/ARCHITECTURE.md">Scene and frame architecture</a></li>
+        <li data-index-terms="skin skeleton morph keyframe clip selection raycast picking pose"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/SCENE_AND_ANIMATION.md">Animation and picking</a></li>
+        <li data-index-terms="GPU WebGPU WebGL2 CPU MSAA temporal shadows backend"><a href="https://github.com/OnourImpram/tria-rs/blob/main/crates/tria-wgpu/README.md">Render tiers and limits</a></li>
+        <li data-index-terms="glTF GLB OBJ PLY SPZ material image texture loader import export format"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/ASSETS.md">Asset format coverage</a></li>
+        <li data-index-terms="level-zero bilinear texture sampling minFilter magFilter nearest linear mip policy"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/ASSETS.md#exact-gltf-level-zero-sampling">glTF level-zero sampling</a></li>
+        <li data-index-terms="opaque material packing row memo canonical operation counts cache not timing"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/OPAQUE_MATERIAL_PREPARATION.md">Opaque material preparation (operation counts)</a></li>
       </ul></div>
       <div class="resource-group"><h3>Reproduce &amp; compare</h3><ul>
-        <li><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/RELEASE_VALIDATION.md">Release validation</a></li>
-        <li><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/SAME_SCENE.md">Same-scene render recipe</a></li>
-        <li><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/THREEJS_REFERENCE.md">Three.js feature reference</a></li>
-        <li><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/R43_COMPETITIVE_SCORECARD.md">Comparison scorecard and next targets</a></li>
-        <li><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/WEB_BENCHMARK.md">Benchmark methodology</a></li>
+        <li data-index-terms="CI tests crate offline package manifest checksum"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/RELEASE_VALIDATION.md">Release validation</a></li>
+        <li data-index-terms="benchmark cube field reference pixel evidence"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/SAME_SCENE.md">Same-scene render recipe</a></li>
+        <li data-index-terms="comparison API compatibility inventory"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/THREEJS_REFERENCE.md">Three.js feature reference</a></li>
+        <li data-index-terms="priorities gaps roadmap capability evidence"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/R43_COMPETITIVE_SCORECARD.md">Comparison scorecard and next targets</a></li>
+        <li data-index-terms="timing measurement performance fence latency scope"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/WEB_BENCHMARK.md">Benchmark methodology</a></li>
+        <li data-index-terms="RTX 5080 NVIDIA optional hardware diagnostic unrun hardware not measured Windows"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/LOCAL_NVIDIA_WEBGPU_COMPARISON.md">RTX 5080 (unrun hardware diagnostic)</a></li>
       </ul></div>
       <div class="resource-group"><h3>Contribute</h3><ul>
-        <li><a href="https://github.com/OnourImpram/tria-rs/blob/main/CONTRIBUTING.md">Contributor guide</a></li>
-        <li><a href="https://github.com/OnourImpram/tria-rs/issues">Issues and questions</a></li>
-        <li><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/ROADMAP.md">Open development plans</a></li>
-        <li><a href="https://github.com/OnourImpram/tria-rs/blob/main/SECURITY.md">Security reporting</a></li>
+        <li data-index-terms="contribution development testing formatting pull requests"><a href="https://github.com/OnourImpram/tria-rs/blob/main/CONTRIBUTING.md">Contributor guide</a></li>
+        <li data-index-terms="bug report feedback discussion"><a href="https://github.com/OnourImpram/tria-rs/issues">Issues and questions</a></li>
+        <li data-index-terms="roadmap planned work"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/ROADMAP.md">Open development plans</a></li>
+        <li data-index-terms="vulnerability disclosure security report"><a href="https://github.com/OnourImpram/tria-rs/blob/main/SECURITY.md">Security reporting</a></li>
       </ul></div>
     </nav>
   </section>

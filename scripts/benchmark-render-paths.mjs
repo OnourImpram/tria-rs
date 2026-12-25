@@ -8,6 +8,7 @@ import {execFileSync} from 'node:child_process';
 import os from 'node:os';
 import {performance} from 'node:perf_hooks';
 import {loadOfficialRelease} from './same-scene-reference-release.mjs';
+import {assertHardwareComparisonRequest,nvidiaHardwareLaunchOptions} from './same-scene-gate.mjs';
 import {workload,populate,inspectPicture,checkTelemetry,WIDTH,HEIGHT,SIDES,VISUAL_CONTRACT} from '../packages/tria-web/examples/same-scene.mjs';
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..'),PACKAGE=join(ROOT,'packages/tria-web');
 const PIN=JSON.parse(readFileSync(join(ROOT,'docs/evidence/three.json'),'utf8'));
@@ -18,6 +19,10 @@ async function verifiedArchive(path){if(!path)return {...notRun('No trusted pinn
 export function summarize(samples){const s=samples.flat().slice().sort((a,b)=>a-b);if(!s.length||s.some(v=>!Number.isFinite(v)||v<0))throw Error('invalid timing samples');const p50=s.length%2?s[(s.length-1)/2]:(s[s.length/2-1]+s[s.length/2])/2;return {samples:s.length,p50Ms:p50,p95Ms:s[Math.ceil(.95*s.length)-1],minMs:s[0],maxMs:s.at(-1)};}
 function hashes(){const files=['scripts/benchmark-render-paths.mjs','scripts/same-scene-browser.mjs','scripts/same-scene-gate.mjs','scripts/same-scene-observers.mjs','scripts/same-scene-reference-release.mjs','scripts/three_release_renderer_input.py','scripts/browser-launch.cjs','packages/tria-web/examples/same-scene.mjs','packages/tria-web/examples/same-scene.html','packages/tria-web/examples/same-scene-page.mjs','packages/tria-web/wasm/BUILD_BINDING.json','packages/tria-web/wasm/tria_wasm.js','packages/tria-web/wasm/tria_wasm_bg.wasm','packages/tria-web/wasm/tria_wasm_gpu.js','packages/tria-web/wasm/tria_wasm_gpu_bg.wasm',...readdirSync(join(PACKAGE,'dist')).filter(s=>s.endsWith('.js')).sort().map(s=>'packages/tria-web/dist/'+s)];return Object.fromEntries(files.map(p=>[p,sha(readFileSync(join(ROOT,p)))]));}
 async function main(options){
+ assertHardwareComparisonRequest(process.env,options);
+ // Reject invalid local launch settings before loading reference assets or
+ // running CPU timings. For every legacy profile this is a pure no-op.
+ nvidiaHardwareLaunchOptions('chromium',process.platform,process.env);
  const officialReference=options.threeReleaseArchive?loadOfficialRelease(ROOT,options.threeReleaseArchive):null;
  const comparator=officialReference?officialReference.report:await verifiedArchive(options.threeArchive);
  const config=options.quick?{warmup:2,trials:2,passes:3}:{warmup:20,trials:5,passes:60};mkdirSync(options.out,{recursive:true});

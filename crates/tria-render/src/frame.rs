@@ -192,6 +192,9 @@ pub struct Texture {
     modes: [AddressMode; 2],
     color_space: ColorSpace,
     filter: TextureFilter,
+    // Explicit glTF LINEAR/LINEAR view, distinct from ordinary mipmapped
+    // linear GPU sampling. CPU level-zero is the default in both cases.
+    linear_level_zero: bool,
     // Explicit CPU surface minification policy; default and direct coordinate
     // sampling remain level zero, independent of whether mips are stored.
     cpu_mip_sampling: bool,
@@ -225,6 +228,7 @@ impl Texture {
             modes: [AddressMode::Repeat; 2],
             color_space: ColorSpace::Srgb,
             filter: TextureFilter::Linear,
+            linear_level_zero: false,
             cpu_mip_sampling: false,
             secondary_uv: false,
             mipmaps: Vec::new(),
@@ -285,6 +289,7 @@ impl Texture {
                 ColorSpace::Linear
             },
             filter: TextureFilter::Linear,
+            linear_level_zero: false,
             cpu_mip_sampling: false,
             secondary_uv: false,
             mipmaps: Vec::new(),
@@ -314,17 +319,34 @@ impl Texture {
     /// A clone shares immutable RGBA base data without sharing filter changes.
     /// The Rust and TypeScript APIs expose this option. Scene-file schema and
     /// wrapping-only asset loading use the default filter; filter-aware glTF
-    /// imports also preserve an explicit NEAREST/NEAREST pair.
+    /// imports also preserve explicit NEAREST/NEAREST and LINEAR/LINEAR
+    /// level-zero pairs. An explicit filter change selects the ordinary policy.
     /// GLB export writes the chosen sampler.
     /// GPU-only compressed textures remain undecoded on CPU.
     #[must_use]
     pub fn with_filter(mut self, filter: TextureFilter) -> Self {
         self.filter = filter;
+        self.linear_level_zero = false;
         self
     }
     /// Return the sampling filter.
     pub const fn filter(&self) -> TextureFilter {
         self.filter
+    }
+    /// Preserve an explicitly authored level-zero bilinear GPU sampler.
+    /// Internal glTF sampling-view metadata; the CPU-only mip opt-in remains
+    /// independent and direct coordinate sampling is unchanged.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_linear_level_zero(mut self, enabled: bool) -> Self {
+        self.linear_level_zero = enabled && self.filter == TextureFilter::Linear;
+        self
+    }
+    /// Whether this view uses explicit level-zero bilinear GPU sampling.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn linear_level_zero(&self) -> bool {
+        self.linear_level_zero
     }
     /// Select the complementary mesh UV stream for normal, metallic-roughness,
     /// occlusion or emissive PBR sampling. Internal asset-view metadata;
