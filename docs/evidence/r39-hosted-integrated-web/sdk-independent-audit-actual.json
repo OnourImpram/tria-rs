@@ -1,0 +1,1375 @@
+{
+  "verified": true,
+  "schema": 1,
+  "scope": "Independent actual fresh producer archive-only SDK, installed output, corrected resolver ownership, prior controls and strict declaration audit. No browser or product rerun.",
+  "run": 51703811442,
+  "job": 159831301524,
+  "artifact": 17816762699,
+  "bytes": 4969057,
+  "sha256": "59a7960afd5a57898a195c2312485d2008894ef3150b674ffab524e273b8ab9d",
+  "archiveEntries": 227,
+  "sourceCommit": "04ffe8631f285cbea4fd8d1aba6966dad6e6412f",
+  "sourceTree": "4acee80649a232c4eacc0783bcbe9b39323d15ea",
+  "helperCommit": "d1b3d5ac2f95aa2b04ffbba5c185bc3d7886f723",
+  "helperTree": "196aeb786fc6dcc491025e85399e47ec02269450",
+  "webInputSha256": "acab25971ba495884e6113e27c6d2a209d420861bf252f2f75e8dfa752c6d10c",
+  "npmSha256": "9ad289284523729e57b30fb07013977c1c0d55e1a532ce80170411d36e75b7e7",
+  "npmReportSha256": "b2eb234194b975df7cbbc8670175408045f4b5dd3dff0e6605d1692e0e755655",
+  "bindingSha256": "33b2e64ab255a4f1cfddc446cc244ddb567593a18fa52658729fbf1cda78c092",
+  "manifestRows": 226,
+  "archiveSha256": "59a7960afd5a57898a195c2312485d2008894ef3150b674ffab524e273b8ab9d",
+  "npmMembers": 65,
+  "bindingInputs": 208,
+  "bindingOutputs": 11,
+  "distDelta": {
+    "dist/asset-transport.js": [
+      17042,
+      "81148d9f68b58537eddd5ea48dab4292afc1def0231e630278efe097c5507c45"
+    ],
+    "dist/asset-transport.js.map": [
+      14271,
+      "582fcd1acf7304f29a41758f7df43944ddd031094189746e309bbe1742437a43"
+    ],
+    "dist/types.d.ts": [
+      30356,
+      "6129f2d1dca6997d1f69e1c758b46f18e7af7611a225e26729f05bc878fd8ad1"
+    ]
+  },
+  "allPackageDelta": {
+    "README.md": [
+      41887,
+      "2d012fd2373e3ba4fdb6ea202e41dc0949ee0eecf09efa8e8c3e66a8666bc20e"
+    ],
+    "dist/asset-transport.js": [
+      17042,
+      "81148d9f68b58537eddd5ea48dab4292afc1def0231e630278efe097c5507c45"
+    ],
+    "dist/asset-transport.js.map": [
+      14271,
+      "582fcd1acf7304f29a41758f7df43944ddd031094189746e309bbe1742437a43"
+    ],
+    "dist/types.d.ts": [
+      30356,
+      "6129f2d1dca6997d1f69e1c758b46f18e7af7611a225e26729f05bc878fd8ad1"
+    ],
+    "src/asset-transport.ts": [
+      16040,
+      "4001ad987463297f301f57a7be51069ae3515109183fb40974fdeef4c807a4c4"
+    ],
+    "src/types.ts": [
+      29543,
+      "156194b27f7561f554c2adfe45afcf4d8ff39e1cde2b16c56ee7014d967e6e13"
+    ],
+    "wasm/BUILD_BINDING.json": [
+      25912,
+      "33b2e64ab255a4f1cfddc446cc244ddb567593a18fa52658729fbf1cda78c092"
+    ],
+    "wasm/SOURCES.sha256": [
+      21736,
+      "f6807eceb8d997250f321e62255912bf668a025d7ee7d009394688734a7bbf1f"
+    ],
+    "wasm/tria_wasm_bg.wasm": [
+      1538838,
+      "53558547f5fa7703bd9942abb3492cd430c6f990449b13bf9817e9187556185c"
+    ],
+    "wasm/tria_wasm_gpu.d.ts": [
+      43771,
+      "f549dd375c5294269cf9ffe588ecc98f264099cf070de307bd970179aaf16acc"
+    ],
+    "wasm/tria_wasm_gpu.js": [
+      251010,
+      "bd70e80dc0e46275c03dfcc46e8ce764ddb0d0b31b7c0e85faa1e35d9cf3f897"
+    ],
+    "wasm/tria_wasm_gpu_bg.wasm": [
+      4697673,
+      "b8ddec1339a747f54088311d371a25c4be2164aa0336ed753f850efa398fa5ee"
+    ],
+    "wasm/tria_wasm_gpu_bg.wasm.d.ts": [
+      15572,
+      "aacb3259cca744a4f3197e986dee3c2dbdd7208c46d2ef51c4311f2f70be3f2b"
+    ]
+  },
+  "retainedSemanticReceipts": [
+    "evidence/focused-r38-guard-receipt.json",
+    "evidence/focused-r38-legacy-owner-receipt.json",
+    "evidence/installed-r37-animation-receipt.json",
+    "evidence/installed-r37-corrected-classification.json",
+    "evidence/installed-r37-sun-shadow-receipt.json",
+    "evidence/installed-r38-corrected-classification.json",
+    "evidence/installed-r38-legacy-owner-receipt.json"
+  ],
+  "source350PlusFour": 354,
+  "prior84PlusFourInstalled": {
+    "transport": 14,
+    "r32-disposed": 2,
+    "r32-glb": 7,
+    "r32-glb-abi": 2,
+    "r33-texture": 14,
+    "r34-canvas": 2,
+    "r34-orbit": 2,
+    "r35-gl2-late": 3,
+    "r35-nearest": 3,
+    "r36-css": 2,
+    "r36-gpu": 2,
+    "r37-animation": 7,
+    "r37-sun-shadow": 10,
+    "r38-legacy-owner": 8,
+    "r38-default-material": 4,
+    "r38-reentrant-loss-resize": 2,
+    "r39-resolver-buffer": 4
+  },
+  "priorInstalledFixtureHashes": {
+    "evidence/installed-asset-transport.test.mjs": "3d7e1a67769f3d5f3e111e1dcd312fa89fc741b5371ee736aacac936a401a87e",
+    "evidence/installed-r32-glb-external-sidecars.test.mjs": "6095d6088247fd1f8929ad56a5e6aded9e6205b3cf4cae164a3edb43823988fc",
+    "evidence/installed-r32-glb-manifest-abi.test.mjs": "7a366c61783b4ca908e7a94b9858484014b83a07e10055b6a078f22375efeb6b",
+    "evidence/installed-r32-render-disposed-engine.test.mjs": "0b2f8f6a7e3a27a550584097c469a909d183352d4ff96cfb5b125792de9a8e64",
+    "evidence/installed-r33-texture-transport.test.mjs": "d11d17f2b4f13969430a35451fbd15333d25152c3456aa4106195564a74ed74d",
+    "evidence/installed-r34-cpu-canvas-admission.test.mjs": "420ce3129f1494104260f8512e714ca896c2478394e909c503a867e1f7718d04",
+    "evidence/installed-r34-orbit-capture-cleanup.test.mjs": "4cec7fc69a5f1977e1724bffcf4d235b0ab637c923bf5fabdc688c05a08e9c4b",
+    "evidence/installed-r34-shared.mjs": "2a47f948998c2c0eab993068c21dd2b86dac47cfdb089edc58e1f7711049e8df",
+    "evidence/installed-r35-exact-nearest-sampler.test.mjs": "34eb3e3c9e090bfb9d2784ffd88147e6ad4c4b19e3bd008732f3251c21193492",
+    "evidence/installed-r35-gl2-late-restore-resize.test.mjs": "73fe2d197731e7ff7bdc8f0e82b3dd808e45ef8a932396ee8d4c629c1d27b214",
+    "evidence/installed-r36-content-box-queries.test.mjs": "25f38a8222abb4e9bc763f4668df593fecf2eba565a57e888503c24dd911de7a",
+    "evidence/installed-r36-renderer-options-snapshot.test.mjs": "cfc0288fad3fd315e84b17fa163a5d4f210cc1b2c7c89b1a04e52c206042eaac",
+    "evidence/installed-r37-animation-admission.test.mjs": "f2812c17efe1afab8dec0bd077ba55b69113baff9e7247ec61cae8bd21c0492f",
+    "evidence/installed-r37-sun-shadow-integers.test.mjs": "2280d37edec95c2f833e15638980003af878abf7b30d09bc06c6835a5517c7b7",
+    "evidence/installed-r38-default-material-raw.test.mjs": "c2f2311f024a89ecbfeeafa95a3d5e7daae0240e1343ba945a81a6f6e0891a5f",
+    "evidence/installed-r38-legacy-texture-owner.test.mjs": "35a16a54f8fc89343761bfc5704a3207b3ad3e73d713fc4783e6786ba1d319f3",
+    "evidence/installed-r38-reentrant-loss-resize.test.mjs": "c11f8b3203df984cec9ed3c13533101783c1aabcd369b541c304d35521f07f61"
+  },
+  "correctedSourceAndInstalledExact": true,
+  "actualR39Witnesses": [
+    {
+      "case": "independent",
+      "value": {
+        "mode": "independent",
+        "sourceBytes": 862,
+        "returnedHashes": [
+          "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+          "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"
+        ],
+        "returned": [
+          {
+            "uri": "left.bin",
+            "bytes": 36,
+            "sha256": "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+            "offset": 0
+          },
+          {
+            "uri": "right.bin",
+            "bytes": 36,
+            "sha256": "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7",
+            "offset": 0
+          }
+        ],
+        "calls": [
+          "left.bin",
+          "right.bin"
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 862,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 36,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2,
+            "uri": "left.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 36,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "left.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "right.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2,
+            "uri": "right.bin"
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2
+          }
+        ],
+        "raw": {
+          "hashes": [
+            "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+            "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"
+          ],
+          "lengths": [
+            36,
+            36
+          ],
+          "offsets": [
+            0,
+            0
+          ],
+          "sameBacking": false
+        },
+        "ids": [
+          1,
+          2
+        ],
+        "bounds": [
+          {
+            "min": [
+              -1.25,
+              -0.5,
+              0
+            ],
+            "max": [
+              -0.25,
+              0.5,
+              0
+            ],
+            "center": [
+              -0.75,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "min": [
+              0.25,
+              -0.5,
+              0
+            ],
+            "max": [
+              1.25,
+              0.5,
+              0
+            ],
+            "center": [
+              0.75,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "observed": {
+          "rgba": "2907c675e42b76f8b7c3ee0898ecb6a4e00909aac3000ed71be1b375cd5f1fe6",
+          "scene": "75112384971908f00ad50390f9bb8aaeea0145045b5377abcd8a777b64c76374",
+          "frame": 1,
+          "nodes": [
+            0,
+            1,
+            2
+          ],
+          "picks": [
+            1,
+            2
+          ],
+          "pixels": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              255,
+              0,
+              0,
+              255
+            ]
+          ],
+          "centerPixel": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "corner": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "rgbaBytes": 24576,
+          "nonblank": 256
+        },
+        "guardBytesIntact": true
+      }
+    },
+    {
+      "case": "scratch",
+      "reference": {
+        "mode": "independent",
+        "sourceBytes": 862,
+        "returnedHashes": [
+          "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+          "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"
+        ],
+        "returned": [
+          {
+            "uri": "left.bin",
+            "bytes": 36,
+            "sha256": "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+            "offset": 0
+          },
+          {
+            "uri": "right.bin",
+            "bytes": 36,
+            "sha256": "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7",
+            "offset": 0
+          }
+        ],
+        "calls": [
+          "left.bin",
+          "right.bin"
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 862,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 36,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2,
+            "uri": "left.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 36,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "left.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "right.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2,
+            "uri": "right.bin"
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2
+          }
+        ],
+        "raw": {
+          "hashes": [
+            "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+            "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"
+          ],
+          "lengths": [
+            36,
+            36
+          ],
+          "offsets": [
+            0,
+            0
+          ],
+          "sameBacking": false
+        },
+        "ids": [
+          1,
+          2
+        ],
+        "bounds": [
+          {
+            "min": [
+              -1.25,
+              -0.5,
+              0
+            ],
+            "max": [
+              -0.25,
+              0.5,
+              0
+            ],
+            "center": [
+              -0.75,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "min": [
+              0.25,
+              -0.5,
+              0
+            ],
+            "max": [
+              1.25,
+              0.5,
+              0
+            ],
+            "center": [
+              0.75,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "observed": {
+          "rgba": "2907c675e42b76f8b7c3ee0898ecb6a4e00909aac3000ed71be1b375cd5f1fe6",
+          "scene": "75112384971908f00ad50390f9bb8aaeea0145045b5377abcd8a777b64c76374",
+          "frame": 1,
+          "nodes": [
+            0,
+            1,
+            2
+          ],
+          "picks": [
+            1,
+            2
+          ],
+          "pixels": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              255,
+              0,
+              0,
+              255
+            ]
+          ],
+          "centerPixel": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "corner": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "rgbaBytes": 24576,
+          "nonblank": 256
+        },
+        "guardBytesIntact": true
+      },
+      "target": {
+        "mode": "scratch",
+        "sourceBytes": 862,
+        "returnedHashes": [
+          "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+          "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"
+        ],
+        "returned": [
+          {
+            "uri": "left.bin",
+            "bytes": 36,
+            "sha256": "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+            "offset": 4
+          },
+          {
+            "uri": "right.bin",
+            "bytes": 36,
+            "sha256": "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7",
+            "offset": 4
+          }
+        ],
+        "calls": [
+          "left.bin",
+          "right.bin"
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 862,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 36,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2,
+            "uri": "left.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 36,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "left.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "right.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2,
+            "uri": "right.bin"
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2
+          }
+        ],
+        "raw": {
+          "hashes": [
+            "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+            "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"
+          ],
+          "lengths": [
+            36,
+            36
+          ],
+          "offsets": [
+            0,
+            0
+          ],
+          "sameBacking": false
+        },
+        "ids": [
+          1,
+          2
+        ],
+        "bounds": [
+          {
+            "min": [
+              -1.25,
+              -0.5,
+              0
+            ],
+            "max": [
+              -0.25,
+              0.5,
+              0
+            ],
+            "center": [
+              -0.75,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "min": [
+              0.25,
+              -0.5,
+              0
+            ],
+            "max": [
+              1.25,
+              0.5,
+              0
+            ],
+            "center": [
+              0.75,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "observed": {
+          "rgba": "2907c675e42b76f8b7c3ee0898ecb6a4e00909aac3000ed71be1b375cd5f1fe6",
+          "scene": "75112384971908f00ad50390f9bb8aaeea0145045b5377abcd8a777b64c76374",
+          "frame": 1,
+          "nodes": [
+            0,
+            1,
+            2
+          ],
+          "picks": [
+            1,
+            2
+          ],
+          "pixels": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              255,
+              0,
+              0,
+              255
+            ]
+          ],
+          "centerPixel": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "corner": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "rgbaBytes": 24576,
+          "nonblank": 256
+        },
+        "guardBytesIntact": true
+      }
+    },
+    {
+      "case": "disjoint",
+      "reference": {
+        "mode": "independent",
+        "sourceBytes": 862,
+        "returnedHashes": [
+          "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+          "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"
+        ],
+        "returned": [
+          {
+            "uri": "left.bin",
+            "bytes": 36,
+            "sha256": "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+            "offset": 0
+          },
+          {
+            "uri": "right.bin",
+            "bytes": 36,
+            "sha256": "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7",
+            "offset": 0
+          }
+        ],
+        "calls": [
+          "left.bin",
+          "right.bin"
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 862,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 36,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2,
+            "uri": "left.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 36,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "left.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "right.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2,
+            "uri": "right.bin"
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2
+          }
+        ],
+        "raw": {
+          "hashes": [
+            "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+            "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"
+          ],
+          "lengths": [
+            36,
+            36
+          ],
+          "offsets": [
+            0,
+            0
+          ],
+          "sameBacking": false
+        },
+        "ids": [
+          1,
+          2
+        ],
+        "bounds": [
+          {
+            "min": [
+              -1.25,
+              -0.5,
+              0
+            ],
+            "max": [
+              -0.25,
+              0.5,
+              0
+            ],
+            "center": [
+              -0.75,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "min": [
+              0.25,
+              -0.5,
+              0
+            ],
+            "max": [
+              1.25,
+              0.5,
+              0
+            ],
+            "center": [
+              0.75,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "observed": {
+          "rgba": "2907c675e42b76f8b7c3ee0898ecb6a4e00909aac3000ed71be1b375cd5f1fe6",
+          "scene": "75112384971908f00ad50390f9bb8aaeea0145045b5377abcd8a777b64c76374",
+          "frame": 1,
+          "nodes": [
+            0,
+            1,
+            2
+          ],
+          "picks": [
+            1,
+            2
+          ],
+          "pixels": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              255,
+              0,
+              0,
+              255
+            ]
+          ],
+          "centerPixel": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "corner": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "rgbaBytes": 24576,
+          "nonblank": 256
+        },
+        "guardBytesIntact": true
+      },
+      "target": {
+        "mode": "disjoint",
+        "sourceBytes": 862,
+        "returnedHashes": [
+          "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+          "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"
+        ],
+        "returned": [
+          {
+            "uri": "left.bin",
+            "bytes": 36,
+            "sha256": "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+            "offset": 4
+          },
+          {
+            "uri": "right.bin",
+            "bytes": 36,
+            "sha256": "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7",
+            "offset": 44
+          }
+        ],
+        "calls": [
+          "left.bin",
+          "right.bin"
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 862,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 36,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2,
+            "uri": "left.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 36,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "left.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "right.bin"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2,
+            "uri": "right.bin"
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 862,
+            "dependencyBytes": 72,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2
+          }
+        ],
+        "raw": {
+          "hashes": [
+            "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+            "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7"
+          ],
+          "lengths": [
+            36,
+            36
+          ],
+          "offsets": [
+            0,
+            0
+          ],
+          "sameBacking": false
+        },
+        "ids": [
+          1,
+          2
+        ],
+        "bounds": [
+          {
+            "min": [
+              -1.25,
+              -0.5,
+              0
+            ],
+            "max": [
+              -0.25,
+              0.5,
+              0
+            ],
+            "center": [
+              -0.75,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          },
+          {
+            "min": [
+              0.25,
+              -0.5,
+              0
+            ],
+            "max": [
+              1.25,
+              0.5,
+              0
+            ],
+            "center": [
+              0.75,
+              0,
+              0
+            ],
+            "size": [
+              1,
+              1,
+              0
+            ]
+          }
+        ],
+        "observed": {
+          "rgba": "2907c675e42b76f8b7c3ee0898ecb6a4e00909aac3000ed71be1b375cd5f1fe6",
+          "scene": "75112384971908f00ad50390f9bb8aaeea0145045b5377abcd8a777b64c76374",
+          "frame": 1,
+          "nodes": [
+            0,
+            1,
+            2
+          ],
+          "picks": [
+            1,
+            2
+          ],
+          "pixels": [
+            [
+              255,
+              0,
+              0,
+              255
+            ],
+            [
+              255,
+              0,
+              0,
+              255
+            ]
+          ],
+          "centerPixel": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "corner": [
+            0,
+            0,
+            0,
+            255
+          ],
+          "rgbaBytes": 24576,
+          "nonblank": 256
+        },
+        "guardBytesIntact": true
+      }
+    },
+    {
+      "case": "budget",
+      "calls": [
+        "left.bin",
+        "right.bin"
+      ],
+      "returned": [
+        {
+          "uri": "left.bin",
+          "bytes": 36,
+          "sha256": "916b56ccae8c5fb1d487f04ce5b615e9e2548347c900307ac75d7553d031efed",
+          "offset": 4
+        },
+        {
+          "uri": "right.bin",
+          "bytes": 36,
+          "sha256": "d641a8eb392fc8779894f486f63c6081e4357c51849d37290f83247e9e794bc7",
+          "offset": 4
+        }
+      ],
+      "progress": [
+        {
+          "phase": "source",
+          "sourceBytes": 862,
+          "dependencyBytes": 0,
+          "resourcesCompleted": 0,
+          "resourcesTotal": 0
+        },
+        {
+          "phase": "dependencies",
+          "sourceBytes": 862,
+          "dependencyBytes": 0,
+          "resourcesCompleted": 0,
+          "resourcesTotal": 2
+        },
+        {
+          "phase": "dependencies",
+          "sourceBytes": 862,
+          "dependencyBytes": 36,
+          "resourcesCompleted": 0,
+          "resourcesTotal": 2,
+          "uri": "left.bin"
+        },
+        {
+          "phase": "dependencies",
+          "sourceBytes": 862,
+          "dependencyBytes": 36,
+          "resourcesCompleted": 1,
+          "resourcesTotal": 2,
+          "uri": "left.bin"
+        }
+      ],
+      "rawAttempts": 0,
+      "error": {
+        "name": "RangeError",
+        "message": "asset dependency byte limit exceeded"
+      },
+      "before": {
+        "rgba": "b86cdfc6dbfa3b9344ccf675a8ba0f075db192d2a9eea9647268b1d779d38700",
+        "scene": "0d807d457d7edd1c285cdcef76286b03bb9371d3e5aa96fc7d9218af478b0653",
+        "frame": 1,
+        "nodes": [
+          0
+        ],
+        "picks": [
+          null,
+          null
+        ],
+        "pixels": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "centerPixel": [
+          0,
+          255,
+          0,
+          255
+        ],
+        "corner": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "rgbaBytes": 24576,
+        "nonblank": 80
+      },
+      "after": {
+        "rgba": "b86cdfc6dbfa3b9344ccf675a8ba0f075db192d2a9eea9647268b1d779d38700",
+        "scene": "0d807d457d7edd1c285cdcef76286b03bb9371d3e5aa96fc7d9218af478b0653",
+        "frame": 2,
+        "nodes": [
+          0
+        ],
+        "picks": [
+          null,
+          null
+        ],
+        "pixels": [
+          [
+            0,
+            0,
+            0,
+            255
+          ],
+          [
+            0,
+            0,
+            0,
+            255
+          ]
+        ],
+        "centerPixel": [
+          0,
+          255,
+          0,
+          255
+        ],
+        "corner": [
+          0,
+          0,
+          0,
+          255
+        ],
+        "rgbaBytes": 24576,
+        "nonblank": 80
+      },
+      "center": [
+        0,
+        0
+      ],
+      "guardBytesIntact": true
+    }
+  ],
+  "retainedBudget71NoAdoption": true,
+  "exactOriginalGuardReplay": true,
+  "typeSmokeModes": [
+    "Bundler",
+    "NodeNext"
+  ],
+  "sixActualStrictTypeCases": [
+    {
+      "mode": "bundler",
+      "kind": "html",
+      "exit": 0,
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ],
+      "diagnostics": []
+    },
+    {
+      "mode": "bundler",
+      "kind": "offscreen",
+      "exit": 0,
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ],
+      "diagnostics": []
+    },
+    {
+      "mode": "bundler",
+      "kind": "invalid",
+      "exit": 2,
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ],
+      "diagnostics": [
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 4,
+          "column": 38,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        },
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 5,
+          "column": 40,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        }
+      ]
+    },
+    {
+      "mode": "nodenext",
+      "kind": "html",
+      "exit": 0,
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ],
+      "diagnostics": []
+    },
+    {
+      "mode": "nodenext",
+      "kind": "offscreen",
+      "exit": 0,
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ],
+      "diagnostics": []
+    },
+    {
+      "mode": "nodenext",
+      "kind": "invalid",
+      "exit": 2,
+      "resolutions": [
+        {
+          "specifier": "@tria-rs/web",
+          "member": "dist/index.d.ts"
+        },
+        {
+          "specifier": "@tria-rs/web/gpu",
+          "member": "dist/gpu.d.ts"
+        }
+      ],
+      "diagnostics": [
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 4,
+          "column": 38,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        },
+        {
+          "file": "r35-offscreen-type-invalid.ts",
+          "line": 5,
+          "column": 40,
+          "code": 2345,
+          "message": "Argument of type '{ width: number; height: number; }' is not assignable to parameter of type 'HTMLCanvasElement | OffscreenCanvas'."
+        }
+      ]
+    }
+  ],
+  "postInstalledExact65": true
+}

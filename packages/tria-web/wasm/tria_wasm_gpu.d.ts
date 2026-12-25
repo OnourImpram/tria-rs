@@ -853,11 +853,11 @@ export interface InitOutput {
   readonly traverse_hier_10k: () => number;
   readonly __wasm_bindgen_func_elem_1653: (a: number, b: number, c: number, d: number) => void;
   readonly __wasm_bindgen_func_elem_1560: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_2860: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_2851: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_1985: (a: number, b: number, c: number) => void;
-  readonly __wasm_bindgen_func_elem_1899: (a: number, b: number) => void;
-  readonly __wasm_bindgen_func_elem_8349: (a: number, b: number, c: number, d: number) => void;
+  readonly __wasm_bindgen_func_elem_1986: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_1900: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_2861: (a: number, b: number, c: number) => void;
+  readonly __wasm_bindgen_func_elem_2852: (a: number, b: number) => void;
+  readonly __wasm_bindgen_func_elem_8350: (a: number, b: number, c: number, d: number) => void;
   readonly __wbindgen_export: (a: number, b: number) => number;
   readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
   readonly __wbindgen_export3: (a: number) => void;

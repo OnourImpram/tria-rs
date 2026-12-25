@@ -1,0 +1,22 @@
+TAP version 13
+# Subtest: GPU creation choices snapshot inherited reads before pending open and independent owner reuse
+ok 1 - GPU creation choices snapshot inherited reads before pending open and independent owner reuse
+  ---
+  duration_ms: 3.278389
+  type: 'test'
+  ...
+# Subtest: GPU default choices and callbacks snapshot before asynchronous automatic backend fallback
+ok 2 - GPU default choices and callbacks snapshot before asynchronous automatic backend fallback
+  ---
+  duration_ms: 0.638675
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 75.929417
