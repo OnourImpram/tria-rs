@@ -23,7 +23,8 @@ from pages_material_lab import PUBLIC_PATH, build_material_lab
 from pages_tasks import (
     RECIPE_SOURCE_PREFIX, RECIPE_DOWNLOAD_PREFIX, RECIPE_IDS, check_section,
     RIBBON_FIXTURE_SOURCE, RIBBON_FIXTURE_DOWNLOAD, RIBBON_FIXTURE_BYTES,
-    RIBBON_FIXTURE_SHA256,
+    RIBBON_FIXTURE_SHA256, ANIMATION_EXPORT_SOURCE, ANIMATION_EXPORT_DOWNLOAD,
+    ANIMATION_EXPORT_BYTES, ANIMATION_EXPORT_SHA256,
 )
 
 SITE_PREFIX = "apps/site/"
@@ -167,6 +168,26 @@ def collect_ribbon_fixture(root, source_names):
     return {RIBBON_FIXTURE_DOWNLOAD: data}
 
 
+def collect_animation_export_download(root, source_names):
+    """Only the single exact tracked advanced clip exercise, never a directory copy."""
+    root = lexical(root)
+    directory_name = str(Path(ANIMATION_EXPORT_SOURCE).parent).replace(os.sep, "/") + "/"
+    tracked = {name for name in source_names if name.startswith(directory_name)}
+    if tracked != {ANIMATION_EXPORT_SOURCE}:
+        raise ValueError("Tracked animation export exercise inventory differs from the exact single source")
+    directory = lexical(root / directory_name)
+    if not directory.is_dir():
+        raise ValueError("Missing animation export exercise directory")
+    source = regular(root / ANIMATION_EXPORT_SOURCE)
+    actual = {regular(p).name for p in directory.iterdir()}
+    if actual != {source.name}:
+        raise ValueError("Animation export exercise directory differs from the single source")
+    raw = source.read_bytes()
+    if len(raw) != ANIMATION_EXPORT_BYTES or digest(raw) != ANIMATION_EXPORT_SHA256:
+        raise ValueError("Pages animation export exercise differs from exact source")
+    return {ANIMATION_EXPORT_DOWNLOAD: raw}
+
+
 def collect_migration_downloads(root, source_names, landing):
     """Only the original historical fixture, exact verifier and project MIT."""
     root = lexical(root)
@@ -212,7 +233,8 @@ def collect_pages_static(root, source_names):
     downloads = collect_recipe_downloads(root, source_names, files["index.html"])
     fixture = collect_ribbon_fixture(root, source_names)
     migration = collect_migration_downloads(root, source_names, files["index.html"])
-    for added in (downloads, fixture, migration):
+    animation_export = collect_animation_export_download(root, source_names)
+    for added in (downloads, fixture, migration, animation_export):
         if files.keys() & added.keys():
             raise ValueError("Generated recipe downloads overlap Pages source")
         files.update(added)

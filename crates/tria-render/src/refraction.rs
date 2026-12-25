@@ -53,7 +53,8 @@ pub enum ScreenRefractionStatus {
     },
     /// No submitted optical draw, so no snapshot was needed.
     NoOpticalDraw,
-    /// The frame was rendered with the exact prior path.
+    /// The previous optical approximation was retained. An independently
+    /// requested background may still be applied.
     LegacyFallback(ScreenRefractionFallback),
 }
 
@@ -76,7 +77,7 @@ fn visible(frame: &Frame, draw: &Draw) -> bool {
         && !draw.material.fully_masked()
 }
 
-fn canonical_camera(frame: &Frame) -> bool {
+pub(crate) fn canonical_camera(frame: &Frame) -> bool {
     if frame.jitter_offset != [0.; 2] || frame.view_projection != frame.unjittered_view_projection()
     {
         return false;
@@ -132,7 +133,7 @@ fn canonical_camera(frame: &Frame) -> bool {
             .all(|v| v == 0.)
 }
 
-fn supported_post(frame: &Frame) -> bool {
+pub(crate) fn supported_post(frame: &Frame) -> bool {
     let p = &frame.post_process;
     p.tone_map == ToneMapMode::Linear
         && p.exposure == 1.

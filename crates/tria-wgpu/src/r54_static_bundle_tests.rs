@@ -954,3 +954,280 @@ fn r55_screen_refraction_unsupported_modes_allocate_no_snapshot() {
         );
     }
 }
+
+// R56 explicitly owns one panorama source cache; it does not inherit the
+// ordinary material/IBL cache or turn a sky into a draw in the Frame.
+fn r56_camera() -> Frame {
+    let eye = Vec3::Z * 4.;
+    let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
+    let proj = Mat4::perspective_rh_zo(std::f32::consts::FRAC_PI_2, W as f32 / H as f32, 0.1, 20.)
+        .unwrap();
+    let mut frame = Frame::new_with_camera(view, proj, eye);
+    frame.clear = [0., 0., 0., 1.];
+    frame.ambient = [0.; 3];
+    frame.lights.sun = None;
+    frame.lights.hemisphere = None;
+    frame.lights.environment = None;
+    frame.post_process.tone_map = ToneMapMode::Linear;
+    frame
+}
+fn r56_profile(
+    map: &tria_render::EnvironmentMap,
+    intensity: f32,
+) -> tria_render::NativeRenderProfile<'_> {
+    tria_render::NativeRenderProfile {
+        environment_background: Some(tria_render::EnvironmentBackground {
+            source: map,
+            intensity,
+        }),
+        ..Default::default()
+    }
+}
+fn r56_color(map: &tria_render::EnvironmentMap) -> [f32; 4] {
+    let tria_render::EnvironmentMap::EquirectangularHdr { data, .. } = map else {
+        unreachable!()
+    };
+    [data[0], data[1], data[2], 1.]
+}
+
+#[test]
+#[ignore = "requires real native Full1 Vulkan background and R55 stored depth"]
+fn r56_background_bundle_source_cache_depth_and_lifecycle() {
+    use crate::{GpuEnvironmentBackgroundStatus as S, GpuScreenRefractionStatus};
+    use tria_render::EnvironmentMap;
+    let mut p = Pair::new(0);
+    let mut frame = r56_camera();
+    frame.draws = grid(128, false).draws;
+    let ordinary = p.gpu.render_to_rgba(&frame, W, H).unwrap();
+    let warmed = p.gpu.render_to_rgba(&frame, W, H).unwrap();
+    assert_eq!(ordinary.rgba, warmed.rgba);
+    assert_eq!(p.gpu.r54_trace.executed, 1);
+    let token = p.gpu.r54_trace.serial;
+    let old = EnvironmentMap::EquirectangularHdr {
+        width: 2,
+        height: 2,
+        data: [1., 0., 0.].repeat(4).into(),
+    };
+    let mut changed = old.clone();
+    let EnvironmentMap::EquirectangularHdr { data, .. } = &mut changed else {
+        unreachable!()
+    };
+    for rgb in data.to_mut().as_chunks_mut::<3>().0 {
+        *rgb = [0., 0., 1.];
+    }
+    let mut uploads = 0;
+    for (map, intensity, expected_upload) in [
+        (&old, 1., 1),
+        (&old, 0.5, 0),
+        (&old, 1., 0),
+        (&changed, 1., 1),
+        (&old, 1., 1),
+    ] {
+        let mut solid = frame.clone();
+        let [r, g, b, _] = r56_color(map);
+        solid.clear = [r * intensity, g * intensity, b * intensity, 1.];
+        let reference = p.direct.render_to_rgba(&solid, W, H).unwrap();
+        let (actual, status) = p
+            .gpu
+            .render_to_rgba_with_profile(&frame, W, H, r56_profile(map, intensity))
+            .unwrap();
+        assert_eq!(
+            status.environment_background,
+            Some(S::Applied { texture_bytes: 32 })
+        );
+        assert_eq!(status.screen_refraction, None);
+        assert_eq!(p.gpu.r56_background_trace, (expected_upload, 1));
+        assert_eq!(p.gpu.r54_trace.executed, 0);
+        assert!(!p.gpu.r54_cache_state().1);
+        assert_eq!(actual.rgba, reference.rgba);
+        assert_eq!(
+            (
+                actual.stats.color_draws,
+                actual.stats.instances,
+                actual.stats.triangles
+            ),
+            (
+                ordinary.stats.color_draws,
+                ordinary.stats.instances,
+                ordinary.stats.triangles
+            )
+        );
+        uploads += expected_upload;
+    }
+    // A viewport resize preserves the independently cached source, while
+    // rebuilding the ordinary graph's attachments and updating ray uniforms.
+    let mut solid = frame.clone();
+    solid.clear = r56_color(&old);
+    let reference = p.direct.render_to_rgba(&solid, W + 7, H + 5).unwrap();
+    let (actual, _) = p
+        .gpu
+        .render_to_rgba_with_profile(&frame, W + 7, H + 5, r56_profile(&old, 1.))
+        .unwrap();
+    assert_eq!(actual.rgba, reference.rgba);
+    assert_eq!(p.gpu.r56_background_trace, (0, 1));
+    // An authored invalid profile falls back and retires the optional source.
+    let (actual, status) = p
+        .gpu
+        .render_to_rgba_with_profile(&frame, W, H, r56_profile(&old, -1.))
+        .unwrap();
+    assert!(matches!(
+        status.environment_background,
+        Some(S::LegacyFallback(_))
+    ));
+    assert_eq!(actual.rgba, ordinary.rgba);
+    assert!(p.gpu.background_pipeline.is_none());
+    assert_eq!(p.gpu.r56_background_trace, (0, 0));
+    let (actual, _) = p
+        .gpu
+        .render_to_rgba_with_profile(&frame, W, H, r56_profile(&old, 1.))
+        .unwrap();
+    let reference = p.direct.render_to_rgba(&solid, W, H).unwrap();
+    assert_eq!(actual.rgba, reference.rgba);
+    assert_eq!(p.gpu.r56_background_trace, (1, 1));
+    // Existing consumed-fault marker is a controlled lifetime boundary, not
+    // an injected hardware failure claim.
+    p.gpu.faults.lock().unwrap().temporal_backend_fault = true;
+    let (actual, _) = p
+        .gpu
+        .render_to_rgba_with_profile(&frame, W, H, r56_profile(&old, 1.))
+        .unwrap();
+    assert_eq!(actual.rgba, reference.rgba);
+    assert_eq!(p.gpu.r56_background_trace, (1, 1));
+    p.gpu.clear_cache();
+    assert!(p.gpu.background_pipeline.is_none());
+    let (actual, _) = p
+        .gpu
+        .render_to_rgba_with_profile(&frame, W, H, r56_profile(&old, 1.))
+        .unwrap();
+    assert_eq!(actual.rgba, reference.rgba);
+    assert_eq!(p.gpu.r56_background_trace, (1, 1));
+
+    // Existing R55 copied depth allows actual depth readback, without adding
+    // a depth COPY_SRC usage or a test-only pass to ordinary background-only rendering.
+    let mut optical = r56_camera();
+    optical.draws.push(r55_sheet(
+        [-0.12, 0.12],
+        [-0.12, 0.12],
+        1.,
+        0.,
+        Material {
+            unlit: true,
+            base_color: [0., 1., 0., 1.],
+            ..Default::default()
+        },
+    ));
+    optical.draws.push(r55_sheet(
+        [-0.65, 0.65],
+        [-0.65, 0.65],
+        0.,
+        0.75,
+        r55_glass([1.; 4]),
+    ));
+    let mut optical_solid = optical.clone();
+    optical_solid.clear = r56_color(&old);
+    let settings = tria_render::ScreenRefractionSettings { ray_length: 2. };
+    let (reference, ref_status) = p
+        .direct
+        .render_to_rgba_with_screen_refraction(&optical_solid, W, H, settings)
+        .unwrap();
+    let depth = r55_depth(&p.direct, W, H);
+    let (actual, status) = p
+        .gpu
+        .render_to_rgba_with_profile(
+            &optical,
+            W,
+            H,
+            tria_render::NativeRenderProfile {
+                screen_refraction: Some(settings),
+                ..r56_profile(&old, 1.)
+            },
+        )
+        .unwrap();
+    assert_eq!(status.screen_refraction, Some(ref_status));
+    assert!(matches!(
+        status.screen_refraction,
+        Some(GpuScreenRefractionStatus::Applied { .. })
+    ));
+    assert_eq!(
+        status.environment_background,
+        Some(S::Applied { texture_bytes: 32 })
+    );
+    assert_eq!(actual.rgba, reference.rgba);
+    assert_eq!(r55_depth(&p.gpu, W, H), depth);
+    assert_eq!(p.gpu.r55_trace, (2, 1));
+    assert_eq!(p.gpu.r56_background_trace, (0, 1));
+    let nonclear = depth
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .filter(|&&bytes| f32::from_le_bytes(bytes) < 1.)
+        .count();
+    assert!(nonclear > 0 && nonclear < (W * H) as usize);
+    assert_eq!(f32::from_le_bytes(depth[..4].try_into().unwrap()), 1.);
+    let at = ((H / 2 * W + W / 2) * 4) as usize;
+    assert_eq!(&actual.rgba[at..at + 4], &[0, 255, 0, 255]);
+    assert_eq!(&actual.rgba[..4], &[255, 0, 0, 255]);
+    // An ordinary return retires the sky and records/reuses the native bundle
+    // afresh, keeping the authored clear and full original image.
+    let cold = p.gpu.render_to_rgba(&frame, W, H).unwrap();
+    assert_eq!(cold.rgba, ordinary.rgba);
+    assert!(p.gpu.background_pipeline.is_none());
+    assert_eq!(p.gpu.r56_background_trace, (0, 0));
+    assert_eq!(p.gpu.r54_trace.executed, 0);
+    let record = p.gpu.render_to_rgba(&frame, W, H).unwrap();
+    assert_eq!(record.rgba, ordinary.rgba);
+    assert_eq!(p.gpu.r54_trace.executed, 1);
+    let new_token = p.gpu.r54_trace.serial;
+    assert!(new_token > token);
+    let replay = p.gpu.render_to_rgba(&frame, W, H).unwrap();
+    assert_eq!(replay.rgba, ordinary.rgba);
+    assert_eq!(p.gpu.r54_trace.serial, new_token);
+    println!(
+        "R56_GPU_LIFECYCLE source_sequence_uploads={uploads} reuse_and_resize_exact=true fault_recreated=true clear_recreated=true ordinary_bundle_retired_recreated=true old_bundle={token} new_bundle={new_token} depth_bytes={} nonclear={nonclear} depth_exact=true glass_copies=2 sky_draws=1",
+        depth.len()
+    );
+}
+
+#[test]
+#[ignore = "requires genuine Full4 and downlevel1 software Vulkan fallback"]
+fn r56_background_modes_allocate_no_private_source() {
+    use crate::{GpuEnvironmentBackgroundFallback as F, GpuEnvironmentBackgroundStatus as S};
+    let frame = r56_camera();
+    let map = tria_render::EnvironmentMap::EquirectangularHdr {
+        width: 1,
+        height: 1,
+        data: vec![1., 0., 0.].into(),
+    };
+    for (force_tier1, sample_count, reason) in [
+        (false, 4, F::UnsupportedSamples),
+        (true, 1, F::UnsupportedTier),
+    ] {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            force_fallback_adapter: true,
+            force_tier1,
+            sample_count,
+            ..Default::default()
+        }))
+        .unwrap();
+        assert_eq!(gpu.adapter_info().backend, wgpu::Backend::Vulkan);
+        assert_eq!(gpu.adapter_info().device_type, wgpu::DeviceType::Cpu);
+        assert_eq!(gpu.sample_count(), sample_count);
+        let old = gpu.render_to_rgba(&frame, W, H).unwrap();
+        let (actual, status) = gpu
+            .render_to_rgba_with_profile(&frame, W, H, r56_profile(&map, 1.))
+            .unwrap();
+        assert_eq!(
+            status.environment_background,
+            Some(S::LegacyFallback(reason))
+        );
+        assert_eq!(actual.rgba, old.rgba);
+        assert!(gpu.background_pipeline.is_none());
+        assert_eq!(gpu.r56_background_trace, (0, 0));
+        assert!(!gpu.pool.as_ref().unwrap().plan.key.screen_refraction);
+        println!(
+            "R56_GPU_ZERO_ALLOC tier={:?} samples={} uploads=0 draws=0 pipeline=false exact=true",
+            gpu.tier(),
+            gpu.sample_count()
+        );
+    }
+}

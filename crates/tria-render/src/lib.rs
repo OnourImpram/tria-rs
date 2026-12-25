@@ -38,6 +38,13 @@ mod effects;
 mod post;
 mod raster;
 pub use raster::FramePixelPicker;
+mod background;
+#[doc(hidden)]
+pub use background::{BackgroundAdmission, BackgroundSourceInfo, background_admission};
+pub use background::{
+    ENVIRONMENT_BACKGROUND_MAX_TEXTURE_BYTES, EnvironmentBackground, EnvironmentBackgroundFallback,
+    EnvironmentBackgroundStatus, NativeRenderProfile, NativeRenderProfileStatus,
+};
 mod refraction;
 pub use refraction::{
     SCREEN_REFRACTION_MAX_SNAPSHOT_BYTES, ScreenRefractionFallback, ScreenRefractionSettings,

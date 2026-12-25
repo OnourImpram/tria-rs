@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 from package import project
 from web_sources import verify_current
@@ -29,7 +30,8 @@ def check_packed_types(stage, consumer):
               "r45-node-inspection.types.ts","r46-texture-sampling.types.ts",
               "r47-material-attachment.types.ts","r49-structural-material-options.types.ts",
               "r52-post-process-structural.types.ts","r53-export-glb.types.ts",
-              "r54-hdr-environment.types.ts","r55-subtree-copy.types.ts")
+              "r54-hdr-environment.types.ts","r55-subtree-copy.types.ts",
+              "r56-geometry-readback.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -564,6 +566,32 @@ def check_packed_subtree_copy(stage, consumer):
     return {**witness,"cases":rows,"staleRawCalls":0,"sharedResources":True,"importedSkinRejected":True}
 
 
+def check_packed_geometry_readback(stage, consumer):
+    witness, lines = check_packed_node_fixture(stage, consumer, "r56-geometry-readback.test.mjs", 8,
+                                               PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R56_READ_MESH ")) for line in lines
+            if line.startswith("# R56_READ_MESH ")]
+    assert len(rows) == 10
+    initial = "42fd0fdb73c2b1539ac1cc430f66401bfea47dbfdef1f333297ee1c15a6bd067"
+    moved = "8aec4972a263ee70ed8e4effe645e227096a15d1b59b78704ed2baa29d4ace2d"
+    packet = "bbd629049ed0fd4760cd3ca18fe061148febc2344c06c2c77564aa64aeea4f71"
+    for offset, entry in ((0,"CPU"),(3,"GPU-capable CPU")):
+        assert rows[offset] == {"entry":entry,"case":"control","initial":initial,"moved":moved,
+                                "vertices":3,"indices":3}
+        assert rows[offset+1] == {"entry":entry,"case":"snapshot","initial":initial,"moved":moved,
+                                  "bytes":48,"rawCalls":2,"detached":True,"retired":True}
+        assert rows[offset+2] == {"entry":entry,"case":"validation","initial":initial,"packet":packet,
+                                  "topologies":5,"invalidIds":7,"invalidCaps":8,"rawCalls":0}
+    rest = "72c6c4a37b89db982954a9efeab3efbf830988d5078a7cc3b82cab1e06757ade"
+    posed = "197b24b1a85f6b5511ec8178c08c81f27123ecec37b60b6b7bbe92b5d8a4e0eb"
+    for offset, kind in ((6,"morph"),(8,"skin")):
+        assert rows[offset] == {"entry":"GPU-capable CPU","case":kind+"-preflight","rest":rest,"posed":posed}
+        assert rows[offset+1] == {"entry":"GPU-capable CPU","case":kind,"rest":rest,"posed":posed,
+                                  "stored":True,"clockUnchanged":True,"retained":True}
+    return {**witness,"cases":rows,"combinedBudgetBytes":48,"independentArrays":True,
+            "storedNotPosed":True,"invalidRawCalls":0}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -633,6 +661,8 @@ def main():
         package_report["hdrEnvironmentWitness"]["types"]=packed_types["r54-hdr-environment.types.ts"]
         package_report["subtreeCopyWitness"]=check_packed_subtree_copy(stage,consumer)
         package_report["subtreeCopyWitness"]["types"]=packed_types["r55-subtree-copy.types.ts"]
+        package_report["geometryReadbackWitness"]=check_packed_geometry_readback(stage,consumer)
+        package_report["geometryReadbackWitness"]["types"]=packed_types["r56-geometry-readback.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
@@ -708,6 +738,10 @@ for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tri
         task_report=Path(folder) / "task-package-report.json"
         task_report.write_text(report_text)
         subprocess.run(["node",str(ROOT / "scripts/pages-tasks/run-snippets.mjs"),
+                        str(consumer),str(task_report)],cwd=consumer,check=True)
+        # The existing clip card's optional follow-on is one separate actual
+        # local learning exercise, not a seventh task-card or SDK unit test.
+        subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-animation-export.py"),
                         str(consumer),str(task_report)],cwd=consumer,check=True)
         report_path.write_text(report_text)
         print(f"Verified packed consumer: {archive.name} ({package_report['archiveBytes']} compressed bytes, "

@@ -161,7 +161,7 @@ class PagesRecipeDownloadTests(unittest.TestCase):
         files = collect_pages_static(ROOT, set(dict(project())))
         recipe_paths = {RECIPE_DOWNLOAD_PREFIX + slug + ".mjs" for slug in RECIPE_IDS}
         self.assertEqual({name for name in files if name.startswith(RECIPE_DOWNLOAD_PREFIX)},
-                         recipe_paths | {"recipes/ribbon.glb"})
+                         recipe_paths | {"recipes/ribbon.glb", "recipes/export-model-clip.mjs"})
         for slug in RECIPE_IDS:
             self.assertEqual(files[RECIPE_DOWNLOAD_PREFIX + slug + ".mjs"],
                              (ROOT / (RECIPE_SOURCE_PREFIX + slug + ".mjs")).read_bytes())
@@ -254,6 +254,7 @@ class PagesRibbonFixtureTests(unittest.TestCase):
         names.update(RECIPE_SOURCE_PREFIX + slug + ".mjs" for slug in RECIPE_IDS)
         names.update({"scripts/pages-tasks/catalog.json", fixture})
         names.update(row[0] for row in MIGRATION_DOWNLOADS.values())
+        names.add("scripts/pages-tasks/advanced/export-model-clip.mjs")
         with tempfile.TemporaryDirectory(prefix="tria-ribbon-fixture-") as tmp:
             root = Path(tmp)
             for name in names:
@@ -263,11 +264,11 @@ class PagesRibbonFixtureTests(unittest.TestCase):
             files = collect_pages_static(root, names)
             self.assertEqual(files.get(public), original,
                              "R53_NATIVE_RIBBON_FIXTURE_REQUIRED: exact output-only fixture")
-            self.assertEqual(len(files), 27)
+            self.assertEqual(len(files), 28)
             expected = validate_landing(files)
-            self.assertEqual(len(expected), 29)
+            self.assertEqual(len(expected), 30)
             self.assertEqual({p for p in files if p.startswith("recipes/")},
-                             {"recipes/" + slug + ".mjs" for slug in RECIPE_IDS} | {public})
+                             {"recipes/" + slug + ".mjs" for slug in RECIPE_IDS} | {public,"recipes/export-model-clip.mjs"})
             path = root / fixture
             with self.assertRaisesRegex(ValueError, "Missing tracked ribbon fixture"):
                 collect_pages_static(root, names - {fixture})
@@ -398,6 +399,7 @@ class PagesThreeMigrationTests(unittest.TestCase):
         names.update(RECIPE_SOURCE_PREFIX + slug + ".mjs" for slug in RECIPE_IDS)
         names.update({"scripts/pages-tasks/catalog.json", "crates/tria-assets/fixtures/ribbon.glb"})
         names.update(row[0] for row in exact.values())
+        names.add("scripts/pages-tasks/advanced/export-model-clip.mjs")
         with tempfile.TemporaryDirectory(prefix="tria-migration-") as tmp:
             root = Path(tmp)
             for name in names:
@@ -407,9 +409,9 @@ class PagesThreeMigrationTests(unittest.TestCase):
             files = collect_pages_static(root, names)
             self.assertEqual({n: b for n, b in files.items() if n.startswith("migration/")},
                              expected, "R54_EXACT_MIGRATION_OUTPUTS_REQUIRED")
-            self.assertEqual(len(files), 27)
+            self.assertEqual(len(files), 28)
             output_names = validate_landing(files)
-            self.assertEqual(len(output_names), 29)
+            self.assertEqual(len(output_names), 30)
             for name, (source, _, _) in exact.items():
                 path = root / source
                 original = path.read_bytes()
@@ -869,6 +871,110 @@ class PagesAssemblyTests(unittest.TestCase):
             check_destinations(self.root / "pages", report, set())
         self.assertEqual(other.read_bytes(), b"unchanged")
 
+
+class PagesAnimationExportLessonTests(unittest.TestCase):
+    def test_explicit_export_lesson_is_native_and_exact(self):
+        from html.parser import HTMLParser
+        from pages_tasks import ROOT
+        page = (ROOT / "apps/site/index.html").read_text(encoding="utf8")
+        class Links(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.card = None
+                self.rows = []
+            def handle_starttag(self, tag, attrs):
+                a = dict(attrs)
+                if tag == "article":
+                    self.card = a.get("data-sdk-task")
+                if tag == "a" and a.get("id") == "animation-export-download":
+                    self.rows.append((self.card, a.get("href"), a.get("download")))
+            def handle_endtag(self, tag):
+                if tag == "article":
+                    self.card = None
+        h = Links()
+        h.feed(page)
+        h.close()
+        self.assertEqual(h.rows, [("sample-a-model-clip", "recipes/export-model-clip.mjs",
+                                  "export-model-clip.mjs")],
+                         "R56_EXPORT_LESSON_REQUIRED: one native follow-on inside the existing clip card")
+        self.assertEqual(page.count("<code>node export-model-clip.mjs ./ribbon.glb ./ribbon-animated.glb</code>"), 1)
+
+        # The canonical generator rejects route, filename or command drift.
+        from pages_tasks import check_section
+        self.assertTrue(check_section(page))
+        good = 'href="recipes/export-model-clip.mjs" download="export-model-clip.mjs"'
+        self.assertEqual(page.count(good), 1)
+        for wrong in (
+            'href="recipes/other.mjs" download="export-model-clip.mjs"',
+            'href="recipes/export-model-clip.mjs" download="renamed.mjs"',
+            'href="recipes/export-model-clip.mjs"',
+        ):
+            with self.subTest(wrong=wrong), self.assertRaisesRegex(ValueError, "differs from exact"):
+                check_section(page.replace(good, wrong, 1))
+        with self.assertRaisesRegex(ValueError, "differs from exact"):
+            check_section(page.replace("./ribbon-animated.glb</code>", "./ribbon.glb</code>", 1))
+
+    def test_animation_export_output_exact_and_admission_denials(self):
+        import hashlib
+        from build_pages import collect_animation_export_download, collect_pages_static
+        from package import project
+        from pages_tasks import (ROOT, ANIMATION_EXPORT_SOURCE, ANIMATION_EXPORT_DOWNLOAD,
+                                 ANIMATION_EXPORT_BYTES, ANIMATION_EXPORT_SHA256)
+        from fnmatch import fnmatchcase
+        import re
+        source = (ROOT / ANIMATION_EXPORT_SOURCE).read_bytes()
+        self.assertEqual((len(source), hashlib.sha256(source).hexdigest()),
+                         (6463, "e297c0aadf0f432dfda6f992e1959ef3c44bc3e3f5b2610acf5a1699acc0ad6b"))
+        self.assertEqual(len(source), ANIMATION_EXPORT_BYTES)
+        self.assertEqual(hashlib.sha256(source).hexdigest(), ANIMATION_EXPORT_SHA256)
+        files = collect_pages_static(ROOT, set(dict(project())))
+        self.assertEqual(files[ANIMATION_EXPORT_DOWNLOAD], source)
+        self.assertEqual(len(files), 28)
+        self.assertEqual(len(validate_landing(files)), 30)
+        names = {ANIMATION_EXPORT_SOURCE}
+        with tempfile.TemporaryDirectory(prefix="tria-animation-lesson-") as tmp:
+            root = Path(tmp)
+            entry = root / ANIMATION_EXPORT_SOURCE
+            entry.parent.mkdir(parents=True)
+            entry.write_bytes(source)
+            expected = {ANIMATION_EXPORT_DOWNLOAD: source}
+            self.assertEqual(collect_animation_export_download(root, names), expected)
+            with self.assertRaisesRegex(ValueError, "Tracked animation export"):
+                collect_animation_export_download(root, set())
+            extra = entry.with_name("unknown.mjs")
+            extra.write_bytes(source)
+            with self.assertRaisesRegex(ValueError, "Tracked animation export"):
+                collect_animation_export_download(root, names | {extra.relative_to(root).as_posix()})
+            with self.assertRaisesRegex(ValueError, "directory differs"):
+                collect_animation_export_download(root, names)
+            extra.unlink()
+            entry.unlink()
+            with self.assertRaisesRegex(ValueError, "Missing or nonregular"):
+                collect_animation_export_download(root, names)
+            entry.write_bytes(source[:-1] + bytes([source[-1] ^ 1]))
+            with self.assertRaisesRegex(ValueError, "differs from exact source"):
+                collect_animation_export_download(root, names)
+            entry.unlink()
+            sentinel = root / "sentinel.mjs"
+            sentinel.write_bytes(source)
+            entry.symlink_to(sentinel)
+            with self.assertRaisesRegex(ValueError, "Symlinked"):
+                collect_animation_export_download(root, names)
+            self.assertEqual(sentinel.read_bytes(), source)
+            entry.unlink()
+            entry.mkdir()
+            with self.assertRaisesRegex(ValueError, "Missing or nonregular"):
+                collect_animation_export_download(root, names)
+            entry.rmdir()
+            entry.write_bytes(source)
+            self.assertEqual(collect_animation_export_download(root, names), expected)
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        paths = re.search(r"(?m)^  pull_request:\n(?:    #[^\n]*\n)*    paths:\n((?:      - '[^'\n]+'\n)+)",workflow)
+        self.assertIsNotNone(paths)
+        patterns = re.findall(r"(?m)^      - '([^']+)'$",paths.group(1))
+        for name in (ANIMATION_EXPORT_SOURCE, "scripts/pages-tasks/animation-export-browser.cjs",
+                     "scripts/pages-tasks/verify-animation-export.py"):
+            self.assertTrue(any(fnmatchcase(name, pattern) for pattern in patterns), name)
 
 if __name__ == "__main__":
     unittest.main()

@@ -792,7 +792,7 @@ try {
         <p class="sdk-task-expected"><strong>Expected:</strong> Early removal denied while one node uses it; both resources released after the last user.</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/test/readme.test.mjs#L182-L198">Pinned example/test source <span aria-hidden="true">→</span></a></div>
       </article>
-      <article class="sdk-task" data-sdk-task="sample-a-model-clip" data-sdk-topic="assets" data-sdk-terms="gltf glb model import clips skin morph skeletal animation ribbon sample file" id="sdk-task-sample-a-model-clip">
+      <article class="sdk-task" data-sdk-task="sample-a-model-clip" data-sdk-topic="assets" data-sdk-terms="gltf glb model import clips skin morph skeletal animation ribbon sample file exportGlb retained animation export reopen roundtrip" id="sdk-task-sample-a-model-clip">
         <p class="eyebrow">Assets &amp; animation · Node CPU</p>
         <h3>Load a GLB and sample an animation clip</h3><p>Use the GPU-capable SDK entry for GLB loading, but render on the CPU in Node. Requires the repository&#x27;s own ribbon.glb fixture.</p>
         <ul class="sdk-task-methods" aria-label="Public methods"><li><code>models.loadGlb</code></li><li><code>model.play</code></li><li><code>model.time</code></li><li><code>camera.fit</code></li><li><code>renderCpu</code></li></ul>
@@ -833,6 +833,14 @@ try {
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> Lift and billow clip: joint height 0 → 1 with distinct CPU images.</p>
         <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/examples/ribbon.mjs#L16-L61">Pinned example/test source <span aria-hidden="true">→</span></a><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/crates/tria-assets/fixtures/ribbon.glb">Repository fixture <span aria-hidden="true">→</span></a></div>
+        <section id="animation-export-lesson" aria-labelledby="animation-export-title">
+          <h4 id="animation-export-title">Next: export the retained animation</h4>
+          <p>Use the same original ribbon.glb and installed asset-capable module. The default GLB export is static; deliberately request <code>exportGlb({camera:false, animations:true})</code> to retain this imported clip.</p>
+          <p>Download the verifier below into your local consumer and run it with a new output filename:</p>
+          <p class="sdk-task-command" id="animation-export-command"><code>node export-model-clip.mjs ./ribbon.glb ./ribbon-animated.glb</code></p>
+          <a id="animation-export-download" class="sdk-task-export-download" href="recipes/export-model-clip.mjs" download="export-model-clip.mjs">Download export verifier .mjs</a>
+          <p>The verifier reopens the generated GLB in a second CPU engine, checks the two animation channels and three matching poses (0, 0.5, 1 seconds), and does not overwrite existing files. This is a local fixture exercise, not a lossless converter or a Studio GLB export.</p>
+        </section>
       </article>
     </div>
     <p class="section-note">These source hyperlinks are pinned to the R44 source revision. <a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/WEB_SDK_TASK_RECIPES.md">Full recipe and verification guide →</a>.</p>

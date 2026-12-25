@@ -5,10 +5,14 @@ use std::{
 };
 
 use tria_geometry::Topology;
-use tria_render::{CompiledGraph, Frame, FrameError, RenderGraphError, ScreenRefractionSettings};
+use tria_render::{
+    CompiledGraph, Frame, FrameError, NativeRenderProfile, RenderGraphError,
+    ScreenRefractionSettings,
+};
 use wgpu::{Device, Queue, TextureFormat};
 
 use crate::{
+    background::{self, GpuEnvironmentBackgroundStatus, GpuNativeRenderProfileStatus},
     cache::{Cache, CustomPipelineState, FrameDataStore},
     effects::{EffectInputs, EffectKey, Effects},
     gpu_types_v4::PostUniformV4,
@@ -276,6 +280,9 @@ pub struct Renderer {
     static_unlit_draw_group: Option<wgpu::BindGroup>,
     static_opaque_bundle: static_opaque_bundle::State,
     screen_refraction_pipeline: Option<screen_refraction::Pipeline>,
+    background_pipeline: Option<background::Pipeline>,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r56_background_trace: (u32, u32),
     #[cfg(all(test, not(target_arch = "wasm32")))]
     r55_trace: (u32, u32),
     faults: Arc<Mutex<Faults>>,
@@ -538,6 +545,9 @@ impl Renderer {
             static_unlit_draw_group: None,
             static_opaque_bundle: static_opaque_bundle::State::default(),
             screen_refraction_pipeline: None,
+            background_pipeline: None,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r56_background_trace: (0, 0),
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r55_trace: (0, 0),
             faults,
@@ -715,6 +725,7 @@ impl Renderer {
     pub fn clear_cache(&mut self) {
         self.static_opaque_bundle = static_opaque_bundle::State::default();
         self.screen_refraction_pipeline = None;
+        self.background_pipeline = None;
         self.cache.clear();
         self.post_groups.clear();
         self.pool = None;
@@ -771,6 +782,7 @@ impl Renderer {
             // or active snapshot allocation. Release only the opt-in pool here,
             // together with groups that could keep its invalid resources alive.
             self.screen_refraction_pipeline = None;
+            self.background_pipeline = None;
             if self
                 .pool
                 .as_ref()
@@ -786,7 +798,7 @@ impl Renderer {
 
     /// Submit a frame into a caller-owned 2D color texture from this device.
     pub fn render(&mut self, frame: &Frame, target: &wgpu::Texture) -> Result<Stats, GpuError> {
-        self.render_inner(frame, target, None)
+        self.render_inner(frame, target, NativeRenderProfile::default())
             .map(|(stats, _)| stats)
     }
 
@@ -801,16 +813,43 @@ impl Renderer {
         target: &wgpu::Texture,
         settings: ScreenRefractionSettings,
     ) -> Result<(Stats, GpuScreenRefractionStatus), GpuError> {
-        self.render_inner(frame, target, Some(settings))
-            .map(|(stats, status)| (stats, status.expect("explicit screen refraction request")))
+        self.render_inner(
+            frame,
+            target,
+            NativeRenderProfile {
+                screen_refraction: Some(settings),
+                ..Default::default()
+            },
+        )
+        .map(|(stats, status)| {
+            (
+                stats,
+                status
+                    .screen_refraction
+                    .expect("explicit screen refraction request"),
+            )
+        })
+    }
+
+    /// Submit explicit native rendering options independently. A supplied
+    /// background is distinct from IBL and never alters the requested device
+    /// mode, authored scene, or depth/pick geometry. Individual unsupported
+    /// options report typed legacy fallback without suppressing another.
+    pub fn render_with_profile(
+        &mut self,
+        frame: &Frame,
+        target: &wgpu::Texture,
+        profile: NativeRenderProfile<'_>,
+    ) -> Result<(Stats, GpuNativeRenderProfileStatus), GpuError> {
+        self.render_inner(frame, target, profile)
     }
 
     fn render_inner(
         &mut self,
         frame: &Frame,
         target: &wgpu::Texture,
-        settings: Option<ScreenRefractionSettings>,
-    ) -> Result<(Stats, Option<GpuScreenRefractionStatus>), GpuError> {
+        profile: NativeRenderProfile<'_>,
+    ) -> Result<(Stats, GpuNativeRenderProfileStatus), GpuError> {
         if target.format() != self.format
             || target.sample_count() != 1
             || target.dimension() != wgpu::TextureDimension::D2
@@ -825,14 +864,7 @@ impl Renderer {
             mip_level_count: Some(1),
             ..Default::default()
         });
-        self.draw_view_inner(
-            frame,
-            &view,
-            target.width(),
-            target.height(),
-            true,
-            settings,
-        )
+        self.draw_view_inner(frame, &view, target.width(), target.height(), true, profile)
     }
 
     pub(crate) fn draw_view(
@@ -843,8 +875,15 @@ impl Renderer {
         height: u32,
         reuse_previous_history: bool,
     ) -> Result<Stats, GpuError> {
-        self.draw_view_inner(frame, target, width, height, reuse_previous_history, None)
-            .map(|(stats, _)| stats)
+        self.draw_view_inner(
+            frame,
+            target,
+            width,
+            height,
+            reuse_previous_history,
+            NativeRenderProfile::default(),
+        )
+        .map(|(stats, _)| stats)
     }
 
     fn draw_view_inner(
@@ -854,8 +893,8 @@ impl Renderer {
         width: u32,
         height: u32,
         reuse_previous_history: bool,
-        settings: Option<ScreenRefractionSettings>,
-    ) -> Result<(Stats, Option<GpuScreenRefractionStatus>), GpuError> {
+        profile: NativeRenderProfile<'_>,
+    ) -> Result<(Stats, GpuNativeRenderProfileStatus), GpuError> {
         self.check_frame_errors()?;
         #[cfg(all(test, not(target_arch = "wasm32")))]
         {
@@ -866,6 +905,7 @@ impl Renderer {
             self.r51_shadow_passes = 0;
             self.r54_trace = R54BundleTrace::default();
             self.r55_trace = (0, 0);
+            self.r56_background_trace = (0, 0);
         }
         check_extent(&self.device, width, height)?;
 
@@ -889,7 +929,7 @@ impl Renderer {
 
         // The common profile and exact prepared draw stream must both agree
         // before active graph allocation or a split pass can occur.
-        let (screen, screen_status) = if let Some(settings) = settings {
+        let (screen, screen_status) = if let Some(settings) = profile.screen_refraction {
             match screen_refraction::admit(
                 frame,
                 &data,
@@ -914,6 +954,32 @@ impl Renderer {
         } else {
             (None, None)
         };
+
+        // A visual background has no IBL or graph attachment dependencies.
+        // Check its complete profile before any private allocation.
+        let (background, mut background_status) = match profile.environment_background {
+            Some(request) => match background::admit(
+                frame,
+                request,
+                background::Capabilities {
+                    adapter: &self._adapter,
+                    device: &self.device,
+                    tier: self.tier,
+                    samples: self.effective_samples,
+                    hdr: self.hdr_format,
+                },
+                self.background_pipeline
+                    .as_ref()
+                    .map(background::Pipeline::info),
+            ) {
+                Ok(active) => (Some(active), None),
+                Err(status) => (None, Some(status)),
+            },
+            None => (None, None),
+        };
+        if background.is_none() {
+            self.background_pipeline = None;
+        }
 
         // Update prefiltered IBL environment map when changed
         self.ibl.update(&self.queue, frame.environment.as_ref());
@@ -1161,6 +1227,34 @@ impl Renderer {
                 bytemuck::bytes_of(&[active.ray_length, 0.0_f32, 0.0, 0.0]),
             );
         }
+        let background_active = if let Some(active) = background {
+            match background::Pipeline::prepare(
+                &mut self.background_pipeline,
+                &self.device,
+                &self.queue,
+                active,
+                width,
+                height,
+            ) {
+                Ok(_uploaded) => {
+                    background_status = Some(GpuEnvironmentBackgroundStatus::Applied {
+                        texture_bytes: active.source_info().texture_bytes(),
+                    });
+                    #[cfg(all(test, not(target_arch = "wasm32")))]
+                    {
+                        self.r56_background_trace.0 += u32::from(_uploaded);
+                    }
+                    true
+                }
+                Err(status) => {
+                    self.background_pipeline = None;
+                    background_status = Some(status);
+                    false
+                }
+            }
+        } else {
+            false
+        };
         let pipe = &self.pipelines;
         let pool = self.pool.as_ref().unwrap();
         let plan = &pool.plan;
@@ -1172,13 +1266,16 @@ impl Renderer {
         // Only a matching, previously submitted pure scene stream can reuse
         // native commands. Hold tentative cache state locally until submit and
         // backend checks succeed; an error drops it without a stale admission.
-        let bundle_eligible = static_opaque_bundle::eligible(
-            frame,
-            &data,
-            graph_key,
-            self.tier,
-            self.supports_first_instance,
-        );
+        // An active sky requires its HDR scene pass and cannot use the
+        // exclusive ordinary render bundle (nor a direct-output route).
+        let bundle_eligible = !background_active
+            && static_opaque_bundle::eligible(
+                frame,
+                &data,
+                graph_key,
+                self.tier,
+                self.supports_first_instance,
+            );
         #[cfg(all(test, not(target_arch = "wasm32")))]
         let bundle_eligible = bundle_eligible
             && !self.r54_force_direct
@@ -1441,6 +1538,16 @@ impl Renderer {
                         self.r46_static_unlit_draws += data.batches.len() as u32;
                     }
                     continue;
+                }
+
+                // Draw before all ordinary geometry, so the R55 immutable
+                // snapshot also includes the valid visible backdrop.
+                if background_active {
+                    self.background_pipeline.as_ref().unwrap().draw(&mut pass);
+                    #[cfg(all(test, not(target_arch = "wasm32")))]
+                    {
+                        self.r56_background_trace.1 += 1;
+                    }
                 }
 
                 // 3a. Opaque PBR Triangle draws
@@ -2409,6 +2516,12 @@ impl Renderer {
             return Err(GpuError::Backend(
                 "unreliable screen-refraction submission".to_owned(),
             ));
+        } else if background_active {
+            // The same observed asynchronous fault that invalidated the
+            // optional resources must not certify the profile as Applied.
+            return Err(GpuError::Backend(
+                "unreliable HDR background submission".to_owned(),
+            ));
         }
         if volumetric_fog_enabled && let Some(h) = &mut self.froxel_history {
             h.swap();
@@ -2418,7 +2531,13 @@ impl Renderer {
             h.swap();
             h.mark_valid();
         }
-        Ok((data.stats, screen_status))
+        Ok((
+            data.stats,
+            GpuNativeRenderProfileStatus {
+                environment_background: background_status,
+                screen_refraction: screen_status,
+            },
+        ))
     }
 
     fn rebuild_frame_bind_groups(&mut self) {
