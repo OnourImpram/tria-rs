@@ -98,12 +98,24 @@ def target(v,entry,ref):
     error(v["occupied"],r"geometry \d+ is still used by 1 node")
     error(v["removedDerived"],r"geometryId.*no such object")
     return "green"
+def unescape_tap_payload(raw):
+    # Node TAP doubles stdout comment backslashes. The actual corrected
+    # numeric-string error includes two JSON-escaped quotes, so a physical
+    # line can be two bytes longer than its 65536-byte stdout payload.
+    # Accept only the observed round-trippable escape form; never infer or
+    # insert bytes. The witness JSON and full RGBA oracle still run below.
+    need(all(len(run)%2==0 for run in re.findall(r"\\+",raw)),
+         "invalid TAP backslash escape")
+    decoded=raw.replace("\\\\","\\")
+    need(decoded.replace("\\","\\\\")==raw,"exact TAP comment escape round trip")
+    return decoded
+
 def parse_witnesses(lines):
-    # Node's TAP reporter can emit each stdout chunk as its own "# " line.
-    # The actual baseline split two JSON records inside full RGBA base64 at
-    # exact 65536-byte stdout payload boundaries. Reassemble only this
-    # observed framing, without deleting/tolerating any JSON or raw bytes.
-    # Already complete witness lines remain unchanged.
+    # Node TAP emits each stdout chunk as a separate "# " comment. The
+    # baseline and corrected actual records are split inside full RGBA
+    # base64 at exact 65536-byte *decoded* stdout payload boundaries.
+    # Undo only the observed reporter escape/framing. Keep every original
+    # JSON/byte/pixel/ownership predicate unchanged.
     witnesses=[];i=0
     while i<len(lines):
         line=lines[i];i+=1
@@ -113,7 +125,7 @@ def parse_witnesses(lines):
                     r"# (?:tests|suites|pass|fail|cancelled|skipped|todo|duration_ms) [0-9]+(?:\.[0-9]+)?",line),
                     "unexpected/orphan TAP comment continuation")
             continue
-        fragment=line[2:];payload=line[len(PREFIX):];chunks=1
+        fragment=unescape_tap_payload(line[2:]);payload=fragment[len(PREFIX)-2:];chunks=1
         while True:
             try:
                 row=json.loads(payload)
@@ -129,7 +141,7 @@ def parse_witnesses(lines):
                 need(i<len(lines) and lines[i].startswith("# ")
                      and not lines[i].startswith(PREFIX) and re.match(r"# [A-Za-z0-9+/=]",lines[i]),
                      "missing/extraneous or truncated TAP continuation")
-                fragment=lines[i][2:];i+=1;chunks+=1
+                fragment=unescape_tap_payload(lines[i][2:]);i+=1;chunks+=1
                 need(0<len(fragment.encode("utf-8"))<=65536,"bounded exact continuation payload")
                 payload+=fragment
         witnesses.append(row)
@@ -287,7 +299,7 @@ def self_test():
                 "screen":{"x":32,"y":32+8*3**.5,"depth":.97,"visible":True},"infos":[info(8,8),info(10,10),info(4,6)],"occupied":occupied,"retired":retired,"ids":[0,1]}
             b={"entry":entry,"case":"target","method":"function"if green else"undefined","source":1,"sourceNode":1,"sourceInfo":info(4,6),"sourceWorld":WORLD,"before":cap("outline",0,[0,1])}
             if green:
-                errs=[er("triangle required"),er("triangle required"),retired,er("geometryId is invalid"),er("geometryId is invalid")]+[er("angle invalid","RangeError")]*6
+                errs=[er("triangle required"),er("triangle required"),retired,er("geometryId is invalid"),er("geometryId is invalid")]+[er("angle invalid","RangeError")]*5+[er('angleRadians is ".02", expected a number',"TypeError")]
                 b.update(derived=2,derivedInfo=info(8,8),actual=cap("outline",1,[0]),counts=[info(10,10,bbox([0,0,0],[1,1,1])),info(8,8,bbox([0,0,0],[1,1,1])),info(24,24,bbox([-.5,-.5,-.5],[.5,.5,.5])),info(0,0,None)],
                     ids=list(range(3,12)),errors=[{"label":n,**v}for n,v in zip(LABELS,errs)],beforeReject=st(2),afterReject=st(2),
                     unchanged=cap("outline",2,[0]),moved=info(4,6,MOVED),removedSource=retired,snapshot=cap("outline",3,[0]),occupied=occupied,removedDerived=retired,remaining=info(8,8))
@@ -295,7 +307,7 @@ def self_test():
             out.extend([a,b])
         return out
     def tap(w,green,marker=True):
-        out=["TAP version 13",*[PREFIX+json.dumps(v,separators=(",",":"))for v in w]]
+        out=["TAP version 13",*[PREFIX+json.dumps(v,separators=(",",":")).replace("\\","\\\\")for v in w]]
         for i,name in enumerate(TESTS,1):
             out.extend(["# Subtest: "+name,("ok"if green or i%2 else"not ok")+f" {i} - "+name])
             if not green and i%2==0:
@@ -315,8 +327,8 @@ def self_test():
         out=[]
         for line in log.splitlines():
             if line.startswith(PREFIX):
-                payload=line[2:]
-                out.extend("# "+payload[i:i+65536] for i in range(0,len(payload),65536))
+                payload=unescape_tap_payload(line[2:])
+                out.extend("# "+payload[i:i+65536].replace("\\","\\\\") for i in range(0,len(payload),65536))
             else:out.append(line)
         return "\n".join(out)+"\n"
     for w,rc,green in ((g,0,True),(r,1,False)):
@@ -338,6 +350,18 @@ def self_test():
     orphan=parts.copy();orphan.insert(begin+2,"# AAA=")
     reject(lambda:runtime("\n".join(orphan)+"\n",1),"orphan continuation after complete witness")
     reject(lambda:runtime(change(begin+1,"# Subtest: unexpected"),1),"non-witness TAP metadata cannot concatenate")
+    escaped=wrapped(tap(g,True));rows=escaped.splitlines()
+    escaped_lines=[i for i,l in enumerate(rows)if l.startswith(PREFIX)and "numeric-string"in l and len(l.encode())==65540]
+    need(len(escaped_lines)==2,"synthetic corrected physical +2 bytes in two target chunks")
+    for i in escaped_lines:
+        need(len(unescape_tap_payload(rows[i][2:]).encode())==65536,"decoded target exact original chunk size")
+    i=escaped_lines[0]
+    def corrupt_target(row):
+        changed=rows.copy();changed[i]=row;return "\n".join(changed)+"\n"
+    reject(lambda:runtime(corrupt_target(rows[i].replace("\\\\","\\",1)),0),"odd TAP backslash run")
+    reject(lambda:runtime(corrupt_target(rows[i].replace("\\\\","",1)),0),"missing original JSON quote escape")
+    reject(lambda:runtime(corrupt_target(rows[i].replace("\\\\","\\\\\\\\",1)),0),"extra escaped backslash")
+    reject(lambda:runtime(corrupt_target(rows[i][:-1]),0),"wrong decoded target chunk length")
     reject(lambda:runtime(tap(r,False),0),"wrong process exit")
     reject(lambda:runtime(tap(r,False,False),1),"unrelated target assertion")
     reject(lambda:runtime(tap(r[:-1],False),1),"missing witness")
