@@ -36,7 +36,7 @@ fn replace(e: &mut TriaEngine, id: u32, mesh: MeshData) {
 
 fn tilt(e: &mut TriaEngine, id: u32) {
     let mut p = P;
-    for v in p.chunks_exact_mut(3) {
+    for v in p.as_chunks_mut::<3>().0 {
         v[2] = v[0];
     }
     e.update_geometry(
