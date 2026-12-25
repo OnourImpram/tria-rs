@@ -1,9 +1,7 @@
-//! TEST-FIRST CONTRACT ONLY: this module is not an automatic Cargo test target.
-//! After approval and implementation, add an explicit tests/r41_spz_v3_decode.rs
-//! with #[path = "support/r41_spz_v3_decode_contract.rs"] mod contract;
-//! This proposed additive interface does not exist at R40:
-//! SplatCloud::parse_spz_v3(&[u8], usize) -> Result<DecodedSpz, &'static str>,
-//! with cloud(), version(), antialiased() accessors. Missing API is not runtime red.
+//! Native SPZ v3 test-first contract, activated by tests/r41_spz_v3_decode.rs.
+//! The R40 baseline intentionally lacked this additive data-only API.
+//! The actual corrected runtime verifies the separate decoded cloud and source
+//! metadata; no renderer or Web/SPZ loading behavior is tested here.
 
 #[path = "r41_spz_v3.rs"]
 mod fixture;
