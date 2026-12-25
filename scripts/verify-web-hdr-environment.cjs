@@ -91,6 +91,14 @@ async function setup({backend,size}) {
   const right=make("metal",{baseColor:[1,1,1],metallic:1,roughness:.2},[.65,0,0]);
   const green=make("independent unlit",{baseColor:[0,1,0],unlit:true},[0,.9,0],.55);
   const scene=e.exportSceneJson(),W=16,H=8,A=[96,32,16,129],B=[16,96,32,129];
+  // SceneDocument serializes the procedural sky (but not the HDR image).
+  // Require the exact canonical insertion observed from the native studio
+  // constants; all other authored fields and every non-studio byte stay exact.
+  require(!Object.hasOwn(JSON.parse(scene),"sky")&&scene.split(',"fog":').length===2,"unexpected baseline scene");
+  const studioSky={zenith:[.18,.24,.34],horizon:[.34,.36,.4],ground:[.08,.075,.07],intensity:.25,
+    sh9:{sh_coefficients:[.24,.25,.27,.08,.09,.11,.03,.03,.03,.05,.04,.03,.01,.01,.01,0,0,0,.02,.02,.02,0,0,0,.01,.01,.01],intensity:.25}};
+  const studioScene=scene.replace(',"fog":',',"sky":'+JSON.stringify(studioSky)+',"fog":');
+  require(studioScene!==scene,"studio scene must contain the expected sky");
   // Subunit radiance avoids claiming filterable-HDR texture support on all GPUs.
   // The installed CPU witness independently checks actual >1.0 radiance.
   const flat=color=>{
@@ -126,9 +134,10 @@ async function setup({backend,size}) {
       case "zero":e.lights.setHdrEnvironment(flat(A),{intensity:0});break;
       default:throw Error("unknown stage "+stage);
     }
-    require(e.exportSceneJson()===scene,"HDR adoption changed scene topology");
+    const sceneJson=e.exportSceneJson(), expectedScene=stage==="studio"||stage==="studio-again"?studioScene:scene;
+    require(sceneJson===expectedScene,"HDR adoption changed scene outside the exact expected studio sky");
     require(JSON.stringify(e.telemetry())===JSON.stringify(before)&&before.nodes===3,"HDR adoption changed frame/node state");
-    return before;
+    return {before,sceneJson};
   }
   async function draw(){
     checkLive();const before=e.telemetry().frame_count;
@@ -210,7 +219,7 @@ async function main(){
     await page.goto("http://127.0.0.1:"+server.address().port);
     await bounded(page.evaluate(setup,{backend,size:SIZE}),60000,"initialization timeout");
     for(const stage of stages){
-      const applied=await bounded(page.evaluate(s=>hdrFixture.apply(s),stage),30000,"application timeout");
+      const {before:applied,sceneJson}=await bounded(page.evaluate(s=>hdrFixture.apply(s),stage),30000,"application timeout");
       const draw=await bounded(page.evaluate(()=>hdrFixture.draw()),65000,"draw timeout");
       assert.equal(draw.before,applied.frame_count);assert.equal(draw.after,draw.before+2);assert.equal(draw.backend,backend);
       const png=await page.locator("canvas").screenshot({timeout:30000});
@@ -225,7 +234,7 @@ async function main(){
       const cpu=Buffer.from(draw.cpu),gpu=Buffer.from(decoded.rgba);
       const stem=join(evidence,backend+"-"+stage);
       await writeFile(stem+".png",png);await writeFile(stem+"-cpu.rgba",cpu);await writeFile(stem+"-gpu.rgba",gpu);
-      const row={stage,applied,backend:draw.backend,label:draw.label,before:draw.before,after:draw.after,stats:draw.stats,fence:draw.fence,
+      const row={stage,applied,sceneJson,backend:draw.backend,label:draw.label,before:draw.before,after:draw.after,stats:draw.stats,fence:draw.fence,
         cpu:image(cpu),gpu:{...image(gpu),pngSha256:sha(png)}};
       result.stages.push(row);console.log("HDR_ENVIRONMENT_FRAME "+JSON.stringify(row));
     }
