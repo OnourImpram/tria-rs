@@ -31,7 +31,8 @@ def check_packed_types(stage, consumer):
               "r47-material-attachment.types.ts","r49-structural-material-options.types.ts",
               "r52-post-process-structural.types.ts","r53-export-glb.types.ts",
               "r54-hdr-environment.types.ts","r55-subtree-copy.types.ts",
-              "r56-geometry-readback.types.ts","r57-material-variants.types.ts")
+              "r56-geometry-readback.types.ts","r57-material-variants.types.ts",
+              "r58-batch-reparent.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -635,6 +636,31 @@ def check_packed_material_variants(stage, consumer):
             "invalidResolverCalls":0,"invalidRawCalls":0,"baseAssetFree":True}
 
 
+def check_packed_atomic_reparent(stage, consumer):
+    witness, lines = check_packed_node_fixture(stage, consumer, "r58-batch-reparent.test.mjs", 8,
+                                               PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R58_ATOMIC_REPARENT ")) for line in lines
+            if line.startswith("# R58_ATOMIC_REPARENT ")]
+    shear = "081c908e74e55c19f3081c603c2edc469cbcddbf630416274d37fbaf8130943e"
+    ordinary = "a36d9e7d61cb62444065f06c49610d685cf9fb6adca3cca13efa66ad1366b9fd"
+    expected = []
+    for entry in ("CPU", "GPU-capable CPU"):
+        expected.extend([
+            {"entry":entry,"case":"legacy-control","results":[
+                {"reverse":False,"partial":True,"normalizedShear":0.6,"rgba":shear,"worldAndPixelsStable":True},
+                {"reverse":True,"partial":False,"normalizedShear":0.6,"rgba":shear,"worldAndPixelsStable":True}]},
+            {"entry":entry,"case":"valid","prior":ordinary,"grouped":ordinary,"promoted":ordinary,
+             "stableIds":12,"callerOrder":True,"noOpExact":True,"sharedResources":True},
+            {"entry":entry,"case":"atomic","prior":shear,"after":shear,"failed":9,
+             "emptyNoOp":True,"unchanged":True,"normalizedShear":0.6},
+            {"entry":entry,"case":"raw","prior":ordinary,"deniedRaw":0,"healthyRaw":1,
+             "invalidLists":11,"invalidParents":7,"actualCrossRealm":True,"rawAtomic":True,"rawPromotion":True},
+        ])
+    assert rows == expected
+    return {**witness,"cases":rows,"transaction":True,"legacySingleMoveUnchanged":True,
+            "invalidRawCalls":0,"preservedResources":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -708,6 +734,8 @@ def main():
         package_report["geometryReadbackWitness"]["types"]=packed_types["r56-geometry-readback.types.ts"]
         package_report["materialVariantsWitness"]=check_packed_material_variants(stage,consumer)
         package_report["materialVariantsWitness"]["types"]=packed_types["r57-material-variants.types.ts"]
+        package_report["atomicReparentWitness"]=check_packed_atomic_reparent(stage,consumer)
+        package_report["atomicReparentWitness"]["types"]=packed_types["r58-batch-reparent.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
@@ -791,6 +819,9 @@ for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tri
         # One separate stored-mesh lesson on the same immutable consumer,
         # not another SDK test or canonical task card.
         subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-mesh-snapshot.py"),
+                        str(consumer),str(task_report)],cwd=consumer,check=True)
+        # Separate original authored colorway lesson; not an SDK unit test.
+        subprocess.run([sys.executable,str(ROOT / "scripts/pages-tasks/verify-material-variant-lesson.py"),
                         str(consumer),str(task_report)],cwd=consumer,check=True)
         report_path.write_text(report_text)
         print(f"Verified packed consumer: {archive.name} ({package_report['archiveBytes']} compressed bytes, "

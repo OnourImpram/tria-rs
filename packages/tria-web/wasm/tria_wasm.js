@@ -324,16 +324,16 @@ function getArrayU32FromWasm0(ptr, len) {
     return getUint32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
 }
 
-function passArrayF32ToWasm0(arg, malloc) {
+function passArray32ToWasm0(arg, malloc) {
     const ptr = malloc(arg.length * 4, 4) >>> 0;
-    getFloat32ArrayMemory0().set(arg, ptr / 4);
+    getUint32ArrayMemory0().set(arg, ptr / 4);
     WASM_VECTOR_LEN = arg.length;
     return ptr;
 }
 
-function passArray32ToWasm0(arg, malloc) {
+function passArrayF32ToWasm0(arg, malloc) {
     const ptr = malloc(arg.length * 4, 4) >>> 0;
-    getUint32ArrayMemory0().set(arg, ptr / 4);
+    getFloat32ArrayMemory0().set(arg, ptr / 4);
     WASM_VECTOR_LEN = arg.length;
     return ptr;
 }
@@ -784,6 +784,22 @@ export class TriaEngine {
         var v1 = getArrayU32FromWasm0(ret[0], ret[1]).slice();
         wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
         return v1;
+    }
+    /**
+     * Atomically moves disjoint selected subtrees beneath one existing parent
+     * (or to roots), preserving their current world transforms within the
+     * native represented-matrix tolerance. Empty selections are no-ops.
+     * Native validation happens before any graph edit or transform change.
+     * @param {Uint32Array} ids
+     * @param {number | null} [parent]
+     */
+    reparent_many_preserving_world(ids, parent) {
+        const ptr0 = passArray32ToWasm0(ids, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_reparent_many_preserving_world(this.__wbg_ptr, ptr0, len0, isLikeNone(parent) ? 0x100000001 : (parent) >>> 0);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * Adds a node below `parent`, or at the top, and returns its id.

@@ -337,6 +337,38 @@ impl TriaEngine {
         Ok(())
     }
 
+    /// Atomically moves disjoint selected subtrees beneath one existing parent
+    /// (or to roots), preserving their current world transforms within the
+    /// native represented-matrix tolerance. Empty selections are no-ops.
+    /// Native validation happens before any graph edit or transform change.
+    pub fn reparent_many_preserving_world(
+        &mut self,
+        ids: &[u32],
+        parent: Option<u32>,
+    ) -> Result<()> {
+        if ids.is_empty() {
+            return Ok(());
+        }
+        // Resolve every public number, including the destination, to a
+        // consistently registered native node before the one transaction.
+        let resolve = |id| {
+            let node = *self.nodes.get(id)?;
+            if self.node_numbers.get(&node) != Some(&id) {
+                return Err(Failure("node has no consistent registered ID".into()));
+            }
+            Ok(node)
+        };
+        let roots = ids
+            .iter()
+            .map(|&id| resolve(id))
+            .collect::<Result<Vec<_>>>()?;
+        let destination = parent.map(resolve).transpose()?;
+        self.stage
+            .scene
+            .reparent_many_preserving_world(&roots, destination)?;
+        Ok(())
+    }
+
     /// `id` and all nodes below it, or all nodes, each before its children.
     fn subtree(&self, id: Option<u32>) -> Result<Vec<NodeId>> {
         let mut pending: Vec<NodeId> = match id {

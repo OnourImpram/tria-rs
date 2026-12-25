@@ -161,7 +161,7 @@ class PagesRecipeDownloadTests(unittest.TestCase):
         files = collect_pages_static(ROOT, set(dict(project())))
         recipe_paths = {RECIPE_DOWNLOAD_PREFIX + slug + ".mjs" for slug in RECIPE_IDS}
         self.assertEqual({name for name in files if name.startswith(RECIPE_DOWNLOAD_PREFIX)},
-                         recipe_paths | {"recipes/ribbon.glb", "recipes/export-model-clip.mjs", "recipes/inspect-and-edit-mesh.mjs"})
+                         recipe_paths | {"recipes/ribbon.glb", "recipes/export-model-clip.mjs", "recipes/inspect-and-edit-mesh.mjs","recipes/select-material-variant.mjs"})
         for slug in RECIPE_IDS:
             self.assertEqual(files[RECIPE_DOWNLOAD_PREFIX + slug + ".mjs"],
                              (ROOT / (RECIPE_SOURCE_PREFIX + slug + ".mjs")).read_bytes())
@@ -256,6 +256,7 @@ class PagesRibbonFixtureTests(unittest.TestCase):
         names.update(row[0] for row in MIGRATION_DOWNLOADS.values())
         names.add("scripts/pages-tasks/advanced/export-model-clip.mjs")
         names.add("scripts/pages-tasks/geometry/inspect-and-edit-mesh.mjs")
+        names.add("scripts/pages-tasks/materials/select-material-variant.mjs")
         with tempfile.TemporaryDirectory(prefix="tria-ribbon-fixture-") as tmp:
             root = Path(tmp)
             for name in names:
@@ -265,11 +266,11 @@ class PagesRibbonFixtureTests(unittest.TestCase):
             files = collect_pages_static(root, names)
             self.assertEqual(files.get(public), original,
                              "R53_NATIVE_RIBBON_FIXTURE_REQUIRED: exact output-only fixture")
-            self.assertEqual(len(files), 29)
+            self.assertEqual(len(files), 30)
             expected = validate_landing(files)
-            self.assertEqual(len(expected), 31)
+            self.assertEqual(len(expected), 32)
             self.assertEqual({p for p in files if p.startswith("recipes/")},
-                             {"recipes/" + slug + ".mjs" for slug in RECIPE_IDS} | {public,"recipes/export-model-clip.mjs","recipes/inspect-and-edit-mesh.mjs"})
+                             {"recipes/" + slug + ".mjs" for slug in RECIPE_IDS} | {public,"recipes/export-model-clip.mjs","recipes/inspect-and-edit-mesh.mjs","recipes/select-material-variant.mjs"})
             path = root / fixture
             with self.assertRaisesRegex(ValueError, "Missing tracked ribbon fixture"):
                 collect_pages_static(root, names - {fixture})
@@ -402,6 +403,7 @@ class PagesThreeMigrationTests(unittest.TestCase):
         names.update(row[0] for row in exact.values())
         names.add("scripts/pages-tasks/advanced/export-model-clip.mjs")
         names.add("scripts/pages-tasks/geometry/inspect-and-edit-mesh.mjs")
+        names.add("scripts/pages-tasks/materials/select-material-variant.mjs")
         with tempfile.TemporaryDirectory(prefix="tria-migration-") as tmp:
             root = Path(tmp)
             for name in names:
@@ -411,9 +413,9 @@ class PagesThreeMigrationTests(unittest.TestCase):
             files = collect_pages_static(root, names)
             self.assertEqual({n: b for n, b in files.items() if n.startswith("migration/")},
                              expected, "R54_EXACT_MIGRATION_OUTPUTS_REQUIRED")
-            self.assertEqual(len(files), 29)
+            self.assertEqual(len(files), 30)
             output_names = validate_landing(files)
-            self.assertEqual(len(output_names), 31)
+            self.assertEqual(len(output_names), 32)
             for name, (source, _, _) in exact.items():
                 path = root / source
                 original = path.read_bytes()
@@ -931,8 +933,8 @@ class PagesAnimationExportLessonTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(source).hexdigest(), ANIMATION_EXPORT_SHA256)
         files = collect_pages_static(ROOT, set(dict(project())))
         self.assertEqual(files[ANIMATION_EXPORT_DOWNLOAD], source)
-        self.assertEqual(len(files), 29)
-        self.assertEqual(len(validate_landing(files)), 31)
+        self.assertEqual(len(files), 30)
+        self.assertEqual(len(validate_landing(files)), 32)
         names = {ANIMATION_EXPORT_SOURCE}
         with tempfile.TemporaryDirectory(prefix="tria-animation-lesson-") as tmp:
             root = Path(tmp)
@@ -1035,8 +1037,8 @@ class PagesMeshSnapshotLessonTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(source).hexdigest(), MESH_SNAPSHOT_SHA256)
         files = collect_pages_static(ROOT, set(dict(project())))
         self.assertEqual(files[MESH_SNAPSHOT_DOWNLOAD], source)
-        self.assertEqual(len(files), 29)
-        self.assertEqual(len(validate_landing(files)), 31)
+        self.assertEqual(len(files), 30)
+        self.assertEqual(len(validate_landing(files)), 32)
         names = {MESH_SNAPSHOT_SOURCE}
         with tempfile.TemporaryDirectory(prefix="tria-mesh-snapshot-lesson-") as tmp:
             root = Path(tmp)
@@ -1080,6 +1082,93 @@ class PagesMeshSnapshotLessonTests(unittest.TestCase):
         patterns = re.findall(r"(?m)^      - '([^']+)'$",paths.group(1))
         for name in (MESH_SNAPSHOT_SOURCE, "scripts/pages-tasks/mesh-snapshot-browser.cjs",
                      "scripts/pages-tasks/verify-mesh-snapshot.py"):
+            self.assertTrue(any(fnmatchcase(name, pattern) for pattern in patterns), name)
+
+class PagesMaterialVariantLessonTests(unittest.TestCase):
+    def test_material_variant_lesson_is_native_and_exact(self):
+        from html.parser import HTMLParser
+        from pages_tasks import ROOT
+        text = (ROOT / "apps/site/index.html").read_text(encoding="utf8")
+        self.assertIn('id="material-lab-download"', text)
+        self.assertIn('id="material-lab-open"', text)
+        self.assertEqual(text.count('id="material-variant-lesson"'), 1,
+                         "R58_MATERIAL_VARIANT_LESSON_REQUIRED: native Local material lab retained but ordinal lesson missing")
+        self.assertEqual(text.count('href="recipes/select-material-variant.mjs" download="select-material-variant.mjs"'),1)
+        self.assertEqual(text.count('<code>node select-material-variant.mjs</code>'),1)
+        from build_pages import validate_material_variant_lesson
+        self.assertTrue(validate_material_variant_lesson(text.encode("utf8")))
+        for old,new in [
+            ('href="recipes/select-material-variant.mjs"','href="recipes/other.mjs"'),
+            ('download="select-material-variant.mjs"','download="renamed.mjs"'),
+            (' download="select-material-variant.mjs"',''),
+            ('node select-material-variant.mjs</code>','node other.mjs</code>'),
+            ('id="material-variant-lesson"','id="unrelated-lesson"'),
+            ('<p class="sdk-task-command" id="material-variant-command">','<p class="sdk-task-command" id="unrelated-command">'),
+        ]:
+            with self.subTest(new=new), self.assertRaisesRegex(ValueError, "exact material variant lesson"):
+                validate_material_variant_lesson(text.replace(old,new,1).encode("utf8"))
+
+    def test_material_variant_output_exact_and_admission_denials(self):
+        import hashlib
+        from build_pages import collect_material_variant_download, collect_pages_static
+        from package import project
+        from build_pages import (MATERIAL_VARIANT_SOURCE, MATERIAL_VARIANT_DOWNLOAD,
+                                 MATERIAL_VARIANT_BYTES, MATERIAL_VARIANT_SHA256)
+        from pages_tasks import ROOT
+        from fnmatch import fnmatchcase
+        import re
+        source = (ROOT / MATERIAL_VARIANT_SOURCE).read_bytes()
+        self.assertEqual((len(source), hashlib.sha256(source).hexdigest()),
+                         (7235, "e442b813dfb7baccce8ba626e85142298f72410decdf74510781c6ff3187f369"))
+        self.assertEqual(len(source), MATERIAL_VARIANT_BYTES)
+        self.assertEqual(hashlib.sha256(source).hexdigest(), MATERIAL_VARIANT_SHA256)
+        files = collect_pages_static(ROOT, set(dict(project())))
+        self.assertEqual(files[MATERIAL_VARIANT_DOWNLOAD], source)
+        self.assertEqual(len(files), 30)
+        self.assertEqual(len(validate_landing(files)), 32)
+        names = {MATERIAL_VARIANT_SOURCE}
+        with tempfile.TemporaryDirectory(prefix="tria-material-choice-lesson-") as tmp:
+            root = Path(tmp)
+            entry = root / MATERIAL_VARIANT_SOURCE
+            entry.parent.mkdir(parents=True)
+            entry.write_bytes(source)
+            expected = {MATERIAL_VARIANT_DOWNLOAD: source}
+            self.assertEqual(collect_material_variant_download(root, names), expected)
+            with self.assertRaisesRegex(ValueError, "Tracked material variant"):
+                collect_material_variant_download(root, set())
+            extra = entry.with_name("unknown.mjs")
+            extra.write_bytes(source)
+            with self.assertRaisesRegex(ValueError, "Tracked material variant"):
+                collect_material_variant_download(root, names | {extra.relative_to(root).as_posix()})
+            with self.assertRaisesRegex(ValueError, "directory differs"):
+                collect_material_variant_download(root, names)
+            extra.unlink()
+            entry.unlink()
+            with self.assertRaisesRegex(ValueError, "Missing or nonregular"):
+                collect_material_variant_download(root, names)
+            entry.write_bytes(source[:-1] + bytes([source[-1] ^ 1]))
+            with self.assertRaisesRegex(ValueError, "differs from exact source"):
+                collect_material_variant_download(root, names)
+            entry.unlink()
+            sentinel = root / "sentinel.mjs"
+            sentinel.write_bytes(source)
+            entry.symlink_to(sentinel)
+            with self.assertRaisesRegex(ValueError, "Symlinked"):
+                collect_material_variant_download(root, names)
+            self.assertEqual(sentinel.read_bytes(), source)
+            entry.unlink()
+            entry.mkdir()
+            with self.assertRaisesRegex(ValueError, "Missing or nonregular"):
+                collect_material_variant_download(root, names)
+            entry.rmdir()
+            entry.write_bytes(source)
+            self.assertEqual(collect_material_variant_download(root, names), expected)
+        workflow = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf8")
+        paths = re.search(r"(?m)^  pull_request:\n(?:    #[^\n]*\n)*    paths:\n((?:      - '[^'\n]+'\n)+)",workflow)
+        self.assertIsNotNone(paths)
+        patterns = re.findall(r"(?m)^      - '([^']+)'$",paths.group(1))
+        for name in (MATERIAL_VARIANT_SOURCE, "scripts/pages-tasks/material-variant-browser.cjs",
+                     "scripts/pages-tasks/verify-material-variant-lesson.py"):
             self.assertTrue(any(fnmatchcase(name, pattern) for pattern in patterns), name)
 
 if __name__ == "__main__":

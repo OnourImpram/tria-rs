@@ -32,6 +32,10 @@ SITE_PREFIX = "apps/site/"
 LANDING = {"index.html", "landing.css", "landing.js"}
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".avif", ".svg"}
 STUDIO_PAGE = "studio/index.html"
+MATERIAL_VARIANT_SOURCE = "scripts/pages-tasks/materials/select-material-variant.mjs"
+MATERIAL_VARIANT_DOWNLOAD = "recipes/select-material-variant.mjs"
+MATERIAL_VARIANT_BYTES = 7235
+MATERIAL_VARIANT_SHA256 = "e442b813dfb7baccce8ba626e85142298f72410decdf74510781c6ff3187f369"
 MIGRATION_DOWNLOADS = {
     "migration/bridge.glb": ("docs/evidence/three-glb-bridge/bridge.glb", 1228,
         "61fe03bc0e2e1c2eb8ffba19ca88da71079175c234980015c7c779d80c0f1579"),
@@ -209,6 +213,68 @@ def collect_mesh_snapshot_download(root, source_names):
     return {MESH_SNAPSHOT_DOWNLOAD: raw}
 
 
+def collect_material_variant_download(root, source_names):
+    """Only the single exact tracked authored material choice exercise, never a directory copy."""
+    root = lexical(root)
+    directory_name = str(Path(MATERIAL_VARIANT_SOURCE).parent).replace(os.sep, "/") + "/"
+    tracked = {name for name in source_names if name.startswith(directory_name)}
+    if tracked != {MATERIAL_VARIANT_SOURCE}:
+        raise ValueError("Tracked material variant exercise inventory differs from the exact single source")
+    directory = lexical(root / directory_name)
+    if not directory.is_dir():
+        raise ValueError("Missing material variant exercise directory")
+    source = regular(root / MATERIAL_VARIANT_SOURCE)
+    actual = {regular(p).name for p in directory.iterdir()}
+    if actual != {source.name}:
+        raise ValueError("Material variant exercise directory differs from the single source")
+    raw = source.read_bytes()
+    if len(raw) != MATERIAL_VARIANT_BYTES or digest(raw) != MATERIAL_VARIANT_SHA256:
+        raise ValueError("Pages material variant exercise differs from exact source")
+    return {MATERIAL_VARIANT_DOWNLOAD: raw}
+
+
+def validate_material_variant_lesson(landing):
+    """Require one exact native follow-on link within the existing material lab."""
+    class Lesson(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.sections = []
+            self.rows = []
+            self.commands = 0
+            self.lesson = 0
+
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag == "section":
+                self.sections.append(a.get("id"))
+                if a.get("id") == "material-variant-lesson":
+                    self.lesson += 1
+                    if self.sections[-2:] != ["local-material-lab", "material-variant-lesson"]:
+                        raise ValueError("Landing differs from exact material variant lesson")
+            if a.get("id") == "material-variant-download":
+                self.rows.append((tag, tuple(self.sections[-2:]), a.get("href"), a.get("download")))
+            if a.get("id") == "material-variant-command":
+                if tag != "p" or self.sections[-2:] != ["local-material-lab", "material-variant-lesson"]:
+                    raise ValueError("Landing differs from exact material variant lesson")
+                self.commands += 1
+
+        def handle_endtag(self, tag):
+            if tag == "section":
+                if not self.sections:
+                    raise ValueError("Landing differs from exact material variant lesson")
+                self.sections.pop()
+
+    parser = Lesson()
+    parser.feed(landing.decode("utf8"))
+    parser.close()
+    if (parser.sections or parser.lesson != 1 or parser.commands != 1 or parser.rows != [
+        ("a", ("local-material-lab", "material-variant-lesson"), MATERIAL_VARIANT_DOWNLOAD,
+         "select-material-variant.mjs"),
+    ] or landing.count(b"<code>node select-material-variant.mjs</code>") != 1):
+        raise ValueError("Landing differs from exact material variant lesson")
+    return True
+
+
 def collect_migration_downloads(root, source_names, landing):
     """Only the original historical fixture, exact verifier and project MIT."""
     root = lexical(root)
@@ -256,7 +322,9 @@ def collect_pages_static(root, source_names):
     migration = collect_migration_downloads(root, source_names, files["index.html"])
     animation_export = collect_animation_export_download(root, source_names)
     mesh_snapshot = collect_mesh_snapshot_download(root, source_names)
-    for added in (downloads, fixture, migration, animation_export, mesh_snapshot):
+    material_variant = collect_material_variant_download(root, source_names)
+    validate_material_variant_lesson(files["index.html"])
+    for added in (downloads, fixture, migration, animation_export, mesh_snapshot, material_variant):
         if files.keys() & added.keys():
             raise ValueError("Generated recipe downloads overlap Pages source")
         files.update(added)

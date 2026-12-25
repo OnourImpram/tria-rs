@@ -226,6 +226,13 @@ export class TriaEngine {
    */
   duplicate_unskinned_subtree(source: number, parent?: number | null): Uint32Array;
   /**
+   * Atomically moves disjoint selected subtrees beneath one existing parent
+   * (or to roots), preserving their current world transforms within the
+   * native represented-matrix tolerance. Empty selections are no-ops.
+   * Native validation happens before any graph edit or transform change.
+   */
+  reparent_many_preserving_world(ids: Uint32Array, parent?: number | null): void;
+  /**
    * Adds a node below `parent`, or at the top, and returns its id.
    *
    * Without a geometry it is a group. `trs` holds position, rotation as `[x, y, z, w]` and
@@ -743,6 +750,7 @@ export interface InitOutput {
   readonly triaengine_remove_texture: (a: number, b: number) => [number, number];
   readonly triaengine_render_cpu: (a: number) => [number, number, number, number];
   readonly triaengine_render_cpu_ptr: (a: number) => [number, number, number];
+  readonly triaengine_reparent_many_preserving_world: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_resize: (a: number, b: number, c: number) => [number, number];
   readonly triaengine_rotate_controls: (a: number, b: number, c: number, d: number) => [number, number];
   readonly triaengine_set_ambient: (a: number, b: number, c: number, d: number) => [number, number];

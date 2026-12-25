@@ -38,7 +38,7 @@ pub struct AdvancedPassUniformV6 {
     pub fog_color_aniso: [f32; 4],
     /// `[width, height, 1.0 / width, 1.0 / height]`.
     pub screen_params: [f32; 4],
-    /// `[taa_blend, ssr_intensity, ssr_max_distance, 0.0]`.
+    /// `[taa_blend, ssr_intensity, ssr_max_distance, ssr_parallel_view]` (canonical orthographic SSR flag).
     pub pass_params: [f32; 4],
     /// `[froxel_x, froxel_y, froxel_z, hiz_mip_count]`.
     pub froxel_dims: [u32; 4],

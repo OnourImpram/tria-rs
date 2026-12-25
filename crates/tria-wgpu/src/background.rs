@@ -24,7 +24,7 @@ pub enum GpuEnvironmentBackgroundFallback {
     Profile(EnvironmentBackgroundFallback),
     /// Initial implementation requires Full tier.
     UnsupportedTier,
-    /// Initial implementation requires the effective single-sample path.
+    /// Effective sample count is neither one nor four.
     UnsupportedSamples,
     /// Required filterable HDR16 format usages are unavailable.
     UnsupportedFormat,
@@ -77,7 +77,7 @@ pub(crate) fn admit<'a>(
     if caps.tier != RenderTier::WebGpuFull {
         return Err(fallback(Fallback::UnsupportedTier));
     }
-    if caps.samples != 1 {
+    if !matches!(caps.samples, 1 | 4) {
         return Err(fallback(Fallback::UnsupportedSamples));
     }
     let usage = TextureUsages::COPY_DST | TextureUsages::TEXTURE_BINDING;
@@ -91,6 +91,36 @@ pub(crate) fn admit<'a>(
                 || !f
                     .flags
                     .contains(wgpu::TextureFormatFeatureFlags::FILTERABLE)
+        })
+    {
+        return Err(fallback(Fallback::UnsupportedFormat));
+    }
+    // The private backdrop is drawn in the existing scene pass, not a
+    // separate resolved image. Require the same legal multisampled HDR
+    // attachment, resolve and depth capabilities before source allocation.
+    if caps.samples == 4
+        && [
+            (
+                HDR_FORMAT,
+                wgpu::TextureFormatFeatureFlags::MULTISAMPLE_X4
+                    | wgpu::TextureFormatFeatureFlags::MULTISAMPLE_RESOLVE,
+            ),
+            (
+                DEPTH_FORMAT,
+                wgpu::TextureFormatFeatureFlags::MULTISAMPLE_X4,
+            ),
+        ]
+        .into_iter()
+        .any(|(format, flags)| {
+            [
+                caps.adapter.get_texture_format_features(format),
+                format.guaranteed_format_features(caps.device.features()),
+            ]
+            .into_iter()
+            .any(|f| {
+                !f.allowed_usages.contains(TextureUsages::RENDER_ATTACHMENT)
+                    || !f.flags.contains(flags)
+            })
         })
     {
         return Err(fallback(Fallback::UnsupportedFormat));
@@ -142,6 +172,7 @@ impl Pipeline {
         device: &Device,
         queue: &Queue,
         active: BackgroundAdmission<'_>,
+        samples: u32,
         width: u32,
         height: u32,
     ) -> Result<bool, Status> {
@@ -169,7 +200,7 @@ impl Pipeline {
                     &state.sampler,
                 );
             } else {
-                *slot = Some(Self::new(device, queue, info, &bytes));
+                *slot = Some(Self::new(device, queue, info, &bytes, samples));
             }
         }
         let state = slot.as_ref().expect("admitted background pipeline");
@@ -237,7 +268,15 @@ impl Pipeline {
         }
     }
 
-    fn new(device: &Device, queue: &Queue, info: BackgroundSourceInfo, bytes: &[u8]) -> Self {
+    // Effective samples are immutable within a Renderer. The cached source
+    // remains a single-sample texture in either admitted scene mode.
+    fn new(
+        device: &Device,
+        queue: &Queue,
+        info: BackgroundSourceInfo,
+        bytes: &[u8],
+        samples: u32,
+    ) -> Self {
         let f = wgpu::ShaderStages::FRAGMENT;
         let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("Tria HDR background layout"),
@@ -275,7 +314,10 @@ impl Pipeline {
                 stencil: Default::default(),
                 bias: Default::default(),
             }),
-            multisample: wgpu::MultisampleState::default(),
+            multisample: wgpu::MultisampleState {
+                count: samples,
+                ..Default::default()
+            },
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
                 entry_point: Some("fs_environment_background"),
@@ -306,6 +348,11 @@ impl Pipeline {
             uniform,
             source,
         }
+    }
+
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    pub(crate) fn r58_handles(&self) -> (&wgpu::RenderPipeline, &wgpu::Texture) {
+        (&self.pipeline, &self.source._texture)
     }
 
     pub fn draw(&self, pass: &mut wgpu::RenderPass<'_>) {

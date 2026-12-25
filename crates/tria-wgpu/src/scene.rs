@@ -1402,7 +1402,18 @@ impl Prepared {
                 1.0 / width.max(1) as f32,
                 1.0 / height.max(1) as f32,
             ],
-            pass_params: [pp.taa_blend, pp.ssr_intensity, pp.ssr_max_distance, 0.0],
+            pass_params: [
+                pp.taa_blend,
+                pp.ssr_intensity,
+                pp.ssr_max_distance,
+                // Reuse the validated standard orthographic camera flag;
+                // unsupported or disabled SSR retains its zero-filled slot.
+                if allow_advanced && pp.ssr_enabled && globals.light_counts[3] != 0 {
+                    1.0
+                } else {
+                    0.0
+                },
+            ],
             froxel_dims: [FROXEL_GRID_X, FROXEL_GRID_Y, FROXEL_GRID_Z, 1],
             history_flags: [0, 0, 0, 0],
         };
@@ -2231,6 +2242,48 @@ mod tests {
                 assert_eq!(prepared.globals.view, mat4_cols(frame.view));
                 assert_eq!(prepared.custom_frame.camera_pos, eye.to_array());
                 assert_eq!(prepared.custom_frame.time, 1.25);
+            }
+        }
+    }
+
+    #[test]
+    fn orthographic_ssr_view_flag_is_canonical_and_only_on_the_supported_pass() {
+        let eye = Vec3::new(4.0, 3.0, 0.0);
+        let view = Mat4::look_at_rh(eye, eye - Vec3::X, Vec3::Y).unwrap();
+        let ortho = Mat4::orthographic_rh_zo(-1.0, 1.0, -4.0, -2.0, 0.0, 8.0).unwrap();
+        let perspective = Mat4::perspective_rh_zo(1.0, 1.0, 0.1, 8.0).unwrap();
+        for (mut frame, canonical) in [
+            (Frame::new_with_camera(view, ortho, eye), true),
+            (Frame::new(ortho.mul_mat4(view), eye), false),
+            (Frame::new_with_camera(view, perspective, eye), false),
+        ] {
+            for (enabled, full, ldr) in [
+                (false, true, false),
+                (true, true, false),
+                (true, false, false),
+                (true, true, true),
+            ] {
+                frame.post_process.ssr_enabled = enabled;
+                for jitter in [[0.0, 0.0], [0.02, -0.03], [0.0, 0.0]] {
+                    frame.apply_subpixel_jitter(jitter).unwrap();
+                    let prepared = Prepared::new(&frame, 64, 64, 48, true, full, ldr).unwrap();
+                    let expected = if canonical && enabled && full && !ldr {
+                        1.0
+                    } else {
+                        0.0
+                    };
+                    assert_eq!(
+                        prepared.advanced_uniform.pass_params,
+                        [
+                            frame.post_process.taa_blend,
+                            frame.post_process.ssr_intensity,
+                            frame.post_process.ssr_max_distance,
+                            expected,
+                        ]
+                    );
+                    assert_eq!(prepared.globals.light_counts[3] != 0, canonical);
+                    assert_eq!(prepared.custom_frame.camera_pos, eye.to_array());
+                }
             }
         }
     }

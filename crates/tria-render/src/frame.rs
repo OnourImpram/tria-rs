@@ -1978,7 +1978,7 @@ impl CheckedMaterials {
         Ok(())
     }
 }
-/// Nearest visible triangle in a frame.
+/// Geometric triangle hit in a frame.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Pick {
     /// Source node.
@@ -2812,7 +2812,8 @@ struct PickPoseKey {
     weight_bits: Vec<u32>,
 }
 
-/// Allocation-free repeated geometry queries over an immutable frame.
+/// Repeated geometry queries over an immutable frame.
+/// Nearest-only queries are allocation-free.
 ///
 /// The top-level BVH partitions world-space instance bounds. Each distinct
 /// shared mesh has one object-space triangle BVH per palette/weight combination.
@@ -2921,6 +2922,65 @@ impl<'a> FramePicker<'a> {
             Some((hit.distance, Pick::from_hit(draw.node, index, hit)))
         })?;
         Some(hit)
+    }
+
+    /// One nearest double-sided geometric triangle hit per retained draw.
+    ///
+    /// Hits are ordered by increasing finite, nonnegative world-ray distance.
+    /// Equal distances (including signed zero) prefer the original draw index.
+    /// Each draw contributes at most one [`Pick`], using its original triangle
+    /// tie rule. Different primitives of the same node are not merged.
+    /// Like [`Self::pick`], this query ignores material alpha and does not
+    /// recover draws omitted during frame extraction.
+    #[must_use]
+    pub fn pick_draw_hits(&self, ray: Ray) -> Vec<Pick> {
+        self.pick_draw_hits_filtered(ray, |_, _| true)
+    }
+
+    /// Ordered per-draw hits restricted by an original draw index and borrowed
+    /// draw. As with [`Self::pick_filtered`], the predicate is a pure selection
+    /// rule; its call count and order are unspecified. Use it to select layers
+    /// or nodes explicitly.
+    ///
+    /// Traverses the retained world-bound index once, reuses the existing
+    /// per-pose triangle trees, and skips rejected draws before triangle
+    /// intersection. Allocates a result list, unlike the nearest-only query.
+    /// This is geometric selection, not a list of every intersected triangle
+    /// or fragment.
+    #[must_use]
+    pub fn pick_draw_hits_filtered(
+        &self,
+        ray: Ray,
+        include: impl Fn(usize, &Draw) -> bool,
+    ) -> Vec<Pick> {
+        let mut hits = Vec::new();
+        self.instances.search(
+            |bounds| ray.intersect_aabb(bounds).is_some(),
+            |index| {
+                let draw = &self.frame.draws[index];
+                if include(index, draw) {
+                    let mesh = &self.meshes[self.mesh_for_draw[index]];
+                    if let Some(hit) =
+                        mesh.intersect_with_world_inverse(ray, draw.model, draw.normal.transpose())
+                        && hit.distance.is_finite()
+                        && hit.distance >= 0.0
+                    {
+                        hits.push(Pick::from_hit(draw.node, index, hit));
+                    }
+                }
+                true
+            },
+        );
+        // Finite distances have numeric ordering, so -0 and +0 compare equal.
+        // Original draw indices are unique within this list, independent of
+        // the BVH's visitation order.
+        hits.sort_unstable_by(|a, b| {
+            a.distance
+                .partial_cmp(&b.distance)
+                .expect("finite hit distances")
+                .then_with(|| a.draw.cmp(&b.draw))
+        });
+        hits
     }
 }
 

@@ -734,14 +734,16 @@ fn r56_gpu_profile_fallbacks_and_independent_statuses() {
             "R56_GPU_INDEPENDENT_STATUS background_fallback_exact=true glass_fallback_exact=true zero_intensity_exact=true limit_fallback_exact=true"
         );
     }
-    for (tier1, samples, reason) in [
-        (false, 4, G::UnsupportedSamples),
-        (true, 1, G::UnsupportedTier),
+    // R58 admits valid Full4 backdrops. Keep an explicit same-mode invalid
+    // profile and the unchanged downlevel exclusion as legacy controls.
+    for (tier1, samples, intensity, reason) in [
+        (false, 4, -1., G::Profile(F::InvalidIntensity)),
+        (true, 1, 1., G::UnsupportedTier),
     ] {
         let mut renderer = gpu(tier1, samples);
         let old = legacy(&mut renderer, &base, SIZE);
         let (image, status) = renderer
-            .render_to_rgba_with_profile(&base, SIZE[0], SIZE[1], request(&valid, 1.))
+            .render_to_rgba_with_profile(&base, SIZE[0], SIZE[1], request(&valid, intensity))
             .unwrap();
         assert_eq!(
             status.environment_background,
@@ -1277,4 +1279,504 @@ fn r57_gpu_exposure_guards_and_independent_glass() {
     println!(
         "R57_GPU_INDEPENDENT zero_hdr_exact=true background_applied=true glass_unsupported_post_exact=true"
     );
+}
+
+// R58 native Full4 test-first admission/resolve witness. All previous
+// Full1 and fallback tests above remain unchanged on the old renderer.
+fn r58_record(name: &str, image: &RenderedImage) {
+    if let Some(dir) = std::env::var_os("TRIA_R58_GPU_EVIDENCE") {
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            std::path::PathBuf::from(dir).join(format!("{name}.rgba")),
+            &image.rgba,
+        )
+        .unwrap();
+    }
+}
+
+fn r58_diff(a: &RenderedImage, b: &RenderedImage) -> usize {
+    assert_eq!([a.width, a.height], [b.width, b.height]);
+    assert_eq!(a.rgba.len(), b.rgba.len());
+    a.rgba
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(b.rgba.as_chunks::<4>().0)
+        .filter(|(x, y)| x != y)
+        .count()
+}
+
+fn r58_partial_edges(image: &RenderedImage) -> usize {
+    let colors = [0.25, 0.5, 0.75].map(|f| srgb([1. - f, f, 0.]));
+    let mut count = 0;
+    for &p in image.rgba.as_chunks::<4>().0 {
+        if p == [255, 0, 0, 255] || p == [0, 255, 0, 255] {
+            continue;
+        }
+        assert!(
+            colors.iter().any(|c| {
+                p[0].abs_diff(c[0]) <= 1 && p[1].abs_diff(c[1]) <= 1 && p[2] == 0 && p[3] == 255
+            }),
+            "opaque subpixel resolve is not a represented 1/4, 2/4, or 3/4 linear coverage: {p:?}"
+        );
+        count += 1;
+    }
+    count
+}
+
+fn r58_slanted(z: f32) -> MeshData {
+    MeshData::from_vertices(
+        [[-0.8, -0.6, z], [0.81, -0.5, z], [-0.09, 0.91, z]]
+            .map(|[x, y, z]| Vertex {
+                position: Vec3::new(x, y, z),
+                normal: Vec3::Z,
+                uv: [0.; 2],
+            })
+            .to_vec(),
+        vec![0, 1, 2],
+    )
+    .unwrap()
+}
+
+fn r58_solid(frame: &Frame, rgb: [f32; 3]) -> Frame {
+    let mut out = frame.clone();
+    out.clear = [rgb[0], rgb[1], rgb[2], 1.];
+    out
+}
+
+struct R58Witness {
+    name: String,
+    kind: &'static str,
+    frame: Frame,
+    reference: Frame,
+    map: EnvironmentMap,
+    intensity: f32,
+    size: [u32; 2],
+    probe: [u32; 2],
+    ideal: [u8; 4],
+    center_ideal: Option<[u8; 4]>,
+    // A uniform source/reference demands all pixels match; a nonuniform
+    // source uses only its independently derived, footprint-safe probe.
+    whole: bool,
+    // Opaque and MASK-pass red/green solid backgrounds must show real 4x
+    // sample resolves, while the separate Full1 control has no mixed edge.
+    edges: bool,
+    glass: bool,
+}
+
+fn r58_row(one: &mut Renderer, four: &mut Renderer, w: R58Witness) -> bool {
+    use tria_wgpu::{GpuEnvironmentBackgroundFallback as G, GpuScreenRefractionFallback};
+
+    let old4 = legacy(four, &w.frame, w.size);
+    let reference4 = legacy(four, &w.reference, w.size);
+    let old1 = legacy(one, &w.frame, w.size);
+    let reference1 = legacy(one, &w.reference, w.size);
+    let target1 = opted(one, &w.frame, &w.map, w.intensity, w.size, None);
+    stats_eq(&target1, &old1);
+    let expected4 = pixel(&reference4, w.probe);
+    let expected1 = pixel(&reference1, w.probe);
+    assert_transfer(expected4, w.ideal);
+    assert_transfer(expected1, w.ideal);
+    if w.kind == "direction" {
+        for (old, reference, expected) in [
+            (&old4, &reference4, expected4),
+            (&old1, &reference1, expected1),
+        ] {
+            assert!(old.rgba.as_chunks::<4>().0.iter().all(|&p| p == BLACK));
+            assert!(
+                reference
+                    .rgba
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .all(|&p| p == expected)
+            );
+            assert!(w.frame.pick_pixel(w.probe, w.size).unwrap().is_none());
+        }
+    }
+    if let Some(center) = w.center_ideal {
+        assert_transfer(pixel(&reference4, CENTER), center);
+        assert_transfer(pixel(&reference1, CENTER), center);
+    }
+    if w.kind == "depth" {
+        // At (78,39), projection places the far quad interior blue and
+        // the slanted near green triangle outside by >5 pixels.
+        for image in [&reference4, &reference1] {
+            assert_eq!(pixel(image, [78, 39]), [0, 0, 255, 255]);
+        }
+    }
+    assert_ne!(pixel(&old4, w.probe), expected4);
+    assert_ne!(pixel(&old1, w.probe), expected1);
+    let diff1 = r58_diff(&target1, &reference1);
+    if w.whole {
+        assert_eq!(diff1, 0, "healthy Full1 whole oracle {}", w.name);
+    }
+    assert_eq!(
+        pixel(&target1, w.probe),
+        expected1,
+        "healthy Full1 probe {}",
+        w.name
+    );
+    let (mixed4, mixed1) = if w.edges {
+        let m4 = r58_partial_edges(&reference4);
+        let m1 = r58_partial_edges(&reference1);
+        assert!(m4 > 0 && m1 == 0, "true 4x edge positive control");
+        assert_ne!(reference4.rgba, reference1.rgba);
+        (m4, m1)
+    } else {
+        (0, 0)
+    };
+    let (target4, status) = four
+        .render_to_rgba_with_profile(
+            &w.frame,
+            w.size[0],
+            w.size[1],
+            NativeRenderProfile {
+                environment_background: Some(EnvironmentBackground {
+                    source: &w.map,
+                    intensity: w.intensity,
+                }),
+                screen_refraction: w
+                    .glass
+                    .then_some(ScreenRefractionSettings { ray_length: 2. }),
+            },
+        )
+        .unwrap();
+    assert_eq!(four.sample_count(), 4);
+    assert_eq!(one.sample_count(), 1);
+    stats_eq(&target4, &old4);
+    if w.kind == "glass" {
+        assert!(old4.stats.triangles > 0 && old4.stats.color_draws > 0);
+    }
+    assert_eq!(
+        status.screen_refraction,
+        w.glass.then_some(GpuScreenRefractionStatus::LegacyFallback(
+            GpuScreenRefractionFallback::UnsupportedSamples
+        ))
+    );
+    let EnvironmentMap::EquirectangularHdr { width, height, .. } = &w.map else {
+        panic!("raw panorama fixture");
+    };
+    let bytes = *width as usize * *height as usize * 8;
+    let applied = match status.environment_background {
+        Some(GpuEnvironmentBackgroundStatus::Applied { texture_bytes }) => {
+            assert_eq!(texture_bytes, bytes);
+            true
+        }
+        Some(GpuEnvironmentBackgroundStatus::LegacyFallback(G::UnsupportedSamples)) => {
+            assert_eq!(target4.rgba, old4.rgba, "typed legacy fallback");
+            false
+        }
+        other => panic!("unexpected R58 background status {other:?}"),
+    };
+    let diff4 = r58_diff(&target4, &reference4);
+    let actual4 = pixel(&target4, w.probe);
+    let correct = applied && actual4 == expected4 && (!w.whole || diff4 == 0);
+    println!(
+        "R58_GPU_ROW name={} kind={} size={:?} probe={:?} whole={} edges={} glass={} applied={applied} bytes={bytes} old4={:?} actual4={actual4:?} expected4={expected4:?} expected1={expected1:?} actual1={:?} ideal={:?} diff4={diff4} diff1={diff1} old_exact={} mixed4={mixed4} mixed1={mixed1} stats_exact=true correct={correct}",
+        w.name,
+        w.kind,
+        w.size,
+        w.probe,
+        w.whole,
+        w.edges,
+        w.glass,
+        pixel(&old4, w.probe),
+        pixel(&target1, w.probe),
+        w.ideal,
+        target4.rgba == old4.rgba
+    );
+    for (label, image) in [
+        ("old4", &old4),
+        ("reference4", &reference4),
+        ("target4", &target4),
+        ("old1", &old1),
+        ("reference1", &reference1),
+        ("target1", &target1),
+    ] {
+        r58_record(&format!("{}-{label}", w.name), image);
+    }
+    correct
+}
+
+#[test]
+#[ignore = "requires genuine native software Vulkan Full4 and separate Full1 control"]
+fn r58_gpu_full4_independent_hdr_background() {
+    let mut four = gpu(false, 4);
+    let mut one = gpu(false, 1);
+    let mut count = 0;
+    let mut failed = 0;
+    let mut run = |w| {
+        count += 1;
+        failed += usize::from(!r58_row(&mut one, &mut four, w));
+    };
+    // At the center of this odd viewport, cardinal directions hit the
+    // middle of equal neighboring longitude columns or a uniform pole
+    // row. The entire central pixel is within 0.015 radians of its center
+    // ray, far inside each constant-color region, independent of MSAA
+    // sample locations. No cross-sample nonuniform-pole byte claim.
+    let names = [
+        "plus-x",
+        "plus-z",
+        "minus-x",
+        "minus-z",
+        "zenith",
+        "ground",
+        "translated",
+        "seam-negative",
+        "seam-positive",
+        "hdr-before-scale",
+        "independent-ibl",
+    ];
+    for w in witnesses().into_iter().filter(|w| names.contains(&w.name)) {
+        assert_eq!(w.probe, CENTER);
+        let p = w.frame.projection.elements.map(f64::from);
+        let dx = 1. / (f64::from(SIZE[0]) * p[0]);
+        let dy = 1. / (f64::from(SIZE[1]) * p[5]);
+        assert!(dx.hypot(dy).atan() < 0.015);
+        // The two ±5 degree seam cameras retain a large margin inside the
+        // +/-22.5 degree constant-color two-column region.
+        assert!(5_f64.to_radians() + dx.hypot(dy).atan() < std::f64::consts::PI / 8.);
+        let expected = analytic_source(&w.frame, &w.map, w.intensity, SIZE, CENTER);
+        assert!(
+            expected
+                .iter()
+                .zip(w.expected)
+                .all(|(&a, b)| (a - f64::from(b)).abs() < 1e-6)
+        );
+        let reference = r58_solid(&w.frame, w.expected);
+        run(R58Witness {
+            name: w.name.to_owned(),
+            kind: "direction",
+            frame: w.frame,
+            reference,
+            map: w.map,
+            intensity: w.intensity,
+            size: SIZE,
+            probe: CENTER,
+            ideal: srgb(w.expected),
+            center_ideal: None,
+            whole: w.name == "hdr-before-scale",
+            edges: false,
+            glass: false,
+        });
+    }
+    // Independent ordinary emissive reference from R57, without the
+    // background sampling function, same isolated Full4 backend.
+    for w in r57_tone_witnesses() {
+        let (frame, reference) = r57_tone_frames(&w);
+        let name = format!("tone-{}", w.name);
+        run(R58Witness {
+            name,
+            kind: "tone",
+            frame,
+            reference,
+            map: source(2, 2, |_, _| w.hdr),
+            intensity: w.intensity,
+            size: SIZE,
+            probe: [0, 0],
+            ideal: w.ideal,
+            center_ideal: Some(w.center_ideal),
+            whole: true,
+            edges: false,
+            glass: false,
+        });
+    }
+    // Slanted silhouette extends away from integer pixel boundaries.
+    // Opaque and passing MASK have only pure endpoints on Full1; the
+    // Full4 independent reference must physically resolve mixed coverage.
+    for (name, alpha, cutoff, blend, edges) in [
+        ("edge-opaque", 1., None, false, true),
+        ("edge-mask-pass", 0.75, Some(0.5), false, true),
+        ("edge-mask-discard", 0.25, Some(0.5), false, false),
+        ("edge-blend", 0.5, None, true, false),
+    ] {
+        let mut frame = default_camera(-Vec3::Z, Vec3::Y);
+        draw(
+            &mut frame,
+            r58_slanted(-2.),
+            Material {
+                base_color: [0., 1., 0., alpha],
+                alpha_cutoff: cutoff,
+                blend,
+                unlit: true,
+                ..Default::default()
+            },
+        );
+        let reference = r58_solid(&frame, [1., 0., 0.]);
+        // At the exterior probe, changing the sky always distinguishes
+        // old/reference. The whole oracle includes every coverage pixel.
+        run(R58Witness {
+            name: name.to_owned(),
+            kind: "foreground",
+            frame,
+            reference,
+            map: source(2, 2, |_, _| [1., 0., 0.]),
+            intensity: 1.,
+            size: SIZE,
+            probe: [0, 0],
+            ideal: [255, 0, 0, 255],
+            center_ideal: Some(if blend {
+                srgb([0.5, 0.5, 0.])
+            } else if alpha < 0.5 {
+                [255, 0, 0, 255]
+            } else {
+                [0, 255, 0, 255]
+            }),
+            whole: true,
+            edges,
+            glass: false,
+        });
+    }
+    for reversed in [false, true] {
+        let mut frame = default_camera(-Vec3::Z, Vec3::Y);
+        let foreground = [
+            (r58_slanted(-1.75), [0., 1., 0., 1.]),
+            (sheet([-1., 1.], [-1., 1.], -3., 0.), [0., 0., 1., 1.]),
+        ];
+        let mut entries = foreground;
+        if reversed {
+            entries.reverse();
+        }
+        for (mesh, color) in entries {
+            draw(
+                &mut frame,
+                mesh,
+                Material {
+                    base_color: color,
+                    unlit: true,
+                    ..Default::default()
+                },
+            );
+        }
+        let reference = r58_solid(&frame, [1., 0., 0.]);
+        run(R58Witness {
+            name: if reversed {
+                "depth-reversed"
+            } else {
+                "depth-ordinary"
+            }
+            .to_owned(),
+            kind: "depth",
+            frame,
+            reference,
+            map: source(2, 2, |_, _| [1., 0., 0.]),
+            intensity: 1.,
+            size: SIZE,
+            probe: [0, 0],
+            ideal: [255, 0, 0, 255],
+            center_ideal: Some([0, 255, 0, 255]),
+            whole: true,
+            edges: false,
+            glass: false,
+        });
+    }
+    let (frame, _, size, _) = glass_case(1.5);
+    let reference = r58_solid(&frame, [1., 0., 0.]);
+    run(R58Witness {
+        name: "glass-independent-fallback".to_owned(),
+        kind: "glass",
+        frame,
+        reference,
+        map: source(2, 2, |_, _| [1., 0., 0.]),
+        intensity: 1.,
+        size,
+        probe: [0, 0],
+        ideal: [255, 0, 0, 255],
+        center_ideal: None,
+        whole: true,
+        edges: false,
+        glass: true,
+    });
+    assert_eq!(count, 40, "complete R58 actual row inventory");
+    println!("R58_GPU_TERMINAL rows={count} failed={failed} controls_complete=true");
+    assert_eq!(failed, 0, "R58 Full4 HDR panorama visual witnesses");
+}
+
+#[test]
+#[ignore = "requires real Full4 software Vulkan and exact retained panorama fallbacks"]
+fn r58_gpu_full4_retains_profile_fallbacks() {
+    use tria_render::EnvironmentBackgroundFallback as F;
+    use tria_wgpu::GpuEnvironmentBackgroundFallback as G;
+    let mut renderer = gpu(false, 4);
+    let base = default_camera(-Vec3::Z, Vec3::Y);
+    let valid = source(2, 2, |_, _| [1., 0., 0.]);
+    let mut jitter = base.clone();
+    jitter.apply_subpixel_jitter([0.01, 0.]).unwrap();
+    let mut post = base.clone();
+    post.post_process.bloom_enabled = true;
+    let combined = Frame::new(base.view_projection, base.eye);
+    let ortho = Frame::new_with_camera(
+        base.view,
+        Mat4::orthographic_rh_zo(-1., 1., -1., 1., 0.1, 20.).unwrap(),
+        base.eye,
+    );
+    let mut cases = r57_guard_frames();
+    cases.extend([
+        (
+            "invalid-intensity",
+            base.clone(),
+            valid.clone(),
+            -1.,
+            F::InvalidIntensity,
+        ),
+        (
+            "malformed",
+            base.clone(),
+            EnvironmentMap::EquirectangularHdr {
+                width: 2,
+                height: 2,
+                data: vec![1.].into(),
+            },
+            1.,
+            F::UnsupportedSource,
+        ),
+        ("jitter", jitter, valid.clone(), 1., F::UnsupportedCamera),
+        (
+            "combined",
+            combined,
+            valid.clone(),
+            1.,
+            F::UnsupportedCamera,
+        ),
+        ("ortho", ortho, valid.clone(), 1., F::UnsupportedCamera),
+        ("bloom", post, valid.clone(), 1., F::UnsupportedPost),
+    ]);
+    assert_eq!(cases.len(), 11);
+    for (name, frame, map, intensity, reason) in cases {
+        let old = legacy(&mut renderer, &frame, SIZE);
+        let (actual, status) = renderer
+            .render_to_rgba_with_profile(
+                &frame,
+                SIZE[0],
+                SIZE[1],
+                NativeRenderProfile {
+                    environment_background: Some(EnvironmentBackground {
+                        source: &map,
+                        intensity,
+                    }),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(
+            status.environment_background,
+            Some(GpuEnvironmentBackgroundStatus::LegacyFallback(G::Profile(
+                reason
+            )))
+        );
+        assert_eq!(status.screen_refraction, None);
+        assert_eq!(actual.rgba, old.rgba, "{name}");
+        stats_eq(&actual, &old);
+        assert_eq!(renderer.sample_count(), 4);
+        println!("R58_GPU_GUARD name={name} reason={reason:?} exact=true samples=4");
+    }
+    let mut exposed = base;
+    exposed.post_process.exposure = 2.;
+    let black = source(1, 1, |_, _| [0.; 3]);
+    let old = legacy(&mut renderer, &exposed, SIZE);
+    let actual = opted(&mut renderer, &exposed, &black, f32::MAX, SIZE, None);
+    assert_eq!(actual.rgba, old.rgba);
+    stats_eq(&actual, &old);
+    println!("R58_GPU_GUARD_ZERO applied=true exact=true samples=4");
 }
