@@ -168,6 +168,47 @@ fn apply_uv_xform(uv: vec2<f32>, off_scale: vec4<f32>, rot: f32) -> vec2<f32> {
     return vec2<f32>(sx * c - sy * s + off_scale.x, sx * s + sy * c + off_scale.y);
 }
 
+// Same represented affine linear-block test and cofactor inverse transpose
+// as the CPU renderer. Keep the old weighted forward vector for similarities,
+// reflections and degenerate/unsafe inputs; no vertex or draw layout change.
+fn skin_affine_source(m: mat4x4<f32>) -> bool {
+    return m[0].w == 0.0 && m[1].w == 0.0 && m[2].w == 0.0 && m[3].w == 1.0;
+}
+
+fn skin_inverse_transpose(m: mat3x3<f32>, normal: vec3<f32>, legacy: vec3<f32>) -> vec3<f32> {
+    let magnitude = max(max(abs(m[0]), abs(m[1])), abs(m[2]));
+    let scale = max(max(magnitude.x, magnitude.y), magnitude.z);
+    if (!(scale > 0.0 && bitcast<u32>(scale) < 0x7f800000u)) {
+        return legacy;
+    }
+    let a = m[0] / scale;
+    let b = m[1] / scale;
+    let c = m[2] / scale;
+    let aa = dot(a, a);
+    let bb = dot(b, b);
+    let cc = dot(c, c);
+    let relative = 32.0 * 1.1920928955078125e-7;
+    let tolerance = relative * max(max(aa, bb), cc);
+    if (abs(aa - bb) <= tolerance && abs(aa - cc) <= tolerance && abs(bb - cc) <= tolerance
+        && abs(dot(a, b)) <= tolerance && abs(dot(a, c)) <= tolerance && abs(dot(b, c)) <= tolerance) {
+        return legacy;
+    }
+    let cofactor_a = cross(b, c);
+    let cofactor_b = cross(c, a);
+    let cofactor_c = cross(a, b);
+    let det = dot(a, cofactor_a);
+    let volume = sqrt(aa * bb * cc);
+    if (!(volume > 0.0 && det > relative * volume)) {
+        return legacy;
+    }
+    let candidate = ((cofactor_a * normal.x + cofactor_b * normal.y + cofactor_c * normal.z) / det) / scale;
+    let squared = dot(candidate, candidate);
+    if (squared >= 1e-20 && bitcast<u32>(squared) < 0x7f800000u) {
+        return candidate;
+    }
+    return legacy;
+}
+
 @vertex
 fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     let rec = fetch_draw_record(v.draw_id);
@@ -218,7 +259,19 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
                 + (m1 * vec4<f32>(norm, 0.0)).xyz * nw.y
                 + (m2 * vec4<f32>(norm, 0.0)).xyz * nw.z
                 + (m3 * vec4<f32>(norm, 0.0)).xyz * nw.w;
-            norm = n_skin;
+            // Check source affine rows, ignoring zero-weight slots.
+            // Rounded normalized weights may not add to exactly one.
+            if ((nw.x == 0.0 || skin_affine_source(m0)) && (nw.y == 0.0 || skin_affine_source(m1))
+                && (nw.z == 0.0 || skin_affine_source(m2)) && (nw.w == 0.0 || skin_affine_source(m3))) {
+                let linear_blend = mat3x3<f32>(
+                    m0[0].xyz * nw.x + m1[0].xyz * nw.y + m2[0].xyz * nw.z + m3[0].xyz * nw.w,
+                    m0[1].xyz * nw.x + m1[1].xyz * nw.y + m2[1].xyz * nw.z + m3[1].xyz * nw.w,
+                    m0[2].xyz * nw.x + m1[2].xyz * nw.y + m2[2].xyz * nw.z + m3[2].xyz * nw.w
+                );
+                norm = skin_inverse_transpose(linear_blend, norm, n_skin);
+            } else {
+                norm = n_skin;
+            }
             if (dot(tang.xyz, tang.xyz) > 0.25) {
                 let t_skin = (m0 * vec4<f32>(tang.xyz, 0.0)).xyz * nw.x
                     + (m1 * vec4<f32>(tang.xyz, 0.0)).xyz * nw.y

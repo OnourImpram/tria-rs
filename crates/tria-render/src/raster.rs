@@ -582,6 +582,60 @@ impl CpuCsm {
     }
 }
 
+// Inverse transpose of the represented blended linear block, not the
+// blend of per-joint inverses. Keep the old forward transform for
+// similarity, unsupported or numerically unsafe cases. The caller checks
+// the active source affine rows, since the represented normalized weight
+// sum need not be exactly one and is not a projective transformation.
+fn skin_inverse_transpose(matrix: Mat4, normal: Vec3) -> Option<Vec3> {
+    let e = matrix.elements;
+    let [a, b, c] = [0, 4, 8].map(|i| Vec3::new(e[i], e[i + 1], e[i + 2]));
+    if !a.is_finite() || !b.is_finite() || !c.is_finite() {
+        return None;
+    }
+    let scale = [a, b, c]
+        .into_iter()
+        .flat_map(Vec3::to_array)
+        .map(f32::abs)
+        .fold(0.0_f32, f32::max);
+    if scale == 0.0 {
+        return None;
+    }
+    let (a, b, c) = (a / scale, b / scale, c / scale);
+    let aa = a.dot(a);
+    let bb = b.dot(b);
+    let cc = c.dot(c);
+    let relative = 32.0 * f32::EPSILON;
+    let tolerance = relative * aa.max(bb).max(cc);
+    // Preserve ordinary rotations, translations and uniform scales
+    // without introducing a new per-vertex length or rounding change.
+    if (aa - bb).abs() <= tolerance
+        && (aa - cc).abs() <= tolerance
+        && (bb - cc).abs() <= tolerance
+        && a.dot(b).abs() <= tolerance
+        && a.dot(c).abs() <= tolerance
+        && b.dot(c).abs() <= tolerance
+    {
+        return None;
+    }
+    let cofactor_a = b.cross(c);
+    let cofactor_b = c.cross(a);
+    let cofactor_c = a.cross(b);
+    let determinant = a.dot(cofactor_a);
+    let volume = (aa * bb * cc).sqrt();
+    // Reflected and nearly singular blends retain legacy behavior.
+    if volume == 0.0 || determinant <= relative * volume {
+        return None;
+    }
+    let candidate =
+        ((cofactor_a * normal.x + cofactor_b * normal.y + cofactor_c * normal.z) / determinant)
+            / scale;
+    let squared = candidate.length_squared();
+    // Match the GPU's existing normalizable range, falling back rather
+    // than introducing an underflowed or non-finite normal.
+    (squared >= 1e-20 && squared.is_finite()).then_some(candidate)
+}
+
 pub(crate) fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f32; 4])> {
     let verts = draw.mesh.vertices();
     let tangents = draw.mesh.tangents();
@@ -628,6 +682,7 @@ pub(crate) fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f
             let w_sum = w[0] + w[1] + w[2] + w[3];
             if w_sum > 1e-5 {
                 let mut m = [0.0_f32; 16];
+                let mut source_affine = true;
                 let max_j = pal.matrices.len() - 1;
                 for k in 0..4 {
                     let wk = w[k] / w_sum;
@@ -635,13 +690,19 @@ pub(crate) fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f
                         continue;
                     }
                     let jm = pal.matrices[(j[k] as usize).min(max_j)].elements;
+                    source_affine &= jm[3] == 0.0 && jm[7] == 0.0 && jm[11] == 0.0 && jm[15] == 1.0;
                     for e in 0..16 {
                         m[e] += jm[e] * wk;
                     }
                 }
                 let skin_mat = Mat4::from_cols(m);
                 pos = skin_mat.transform_point(pos).unwrap_or(pos);
-                norm = skin_mat.transform_vector(norm);
+                let legacy = skin_mat.transform_vector(norm);
+                norm = if source_affine {
+                    skin_inverse_transpose(skin_mat, norm).unwrap_or(legacy)
+                } else {
+                    legacy
+                };
                 let tv = Vec3::new(tang[0], tang[1], tang[2]);
                 if tv.length_squared() > 0.25 {
                     let st = skin_mat.transform_vector(tv);
@@ -3122,6 +3183,100 @@ mod tests {
     use std::sync::Arc;
     use tria_geometry::{MeshData, Vertex};
     use tria_scene::{Node, Scene};
+
+    #[test]
+    fn skinned_inverse_transpose_bounds_and_similarity_fallback() {
+        let normal = Vec3::new(1.0, 2.0, 3.0);
+        let diagonal = Mat4::from_scale(Vec3::new(2.0, 1.0, 0.5));
+        assert_eq!(
+            skin_inverse_transpose(diagonal, normal),
+            Some(Vec3::new(0.5, 2.0, 6.0))
+        );
+        // Independent triangular linear block: A^T n' = n.
+        let mut shear = diagonal;
+        shear.elements[4] = 1.0;
+        assert_eq!(
+            skin_inverse_transpose(shear, normal),
+            Some(Vec3::new(0.5, 1.5, 6.0))
+        );
+        let rotation = Mat4::from_cols([
+            0.6, 0.8, 0.0, 0.0, -0.8, 0.6, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ]);
+        let mut near_singular = Mat4::IDENTITY;
+        near_singular.elements[4] = 1.0;
+        near_singular.elements[5] = f32::EPSILON;
+        for matrix in [
+            Mat4::IDENTITY,
+            Mat4::from_scale(Vec3::splat(2.0)),
+            Mat4::from_scale(Vec3::new(1.0 + f32::EPSILON, 1.0, 1.0)),
+            Mat4::from_translation(Vec3::new(2.0, 3.0, 4.0)),
+            rotation,
+            Mat4::from_scale(Vec3::new(-2.0, 1.0, 0.5)),
+            Mat4::from_scale(Vec3::new(2.0, 1.0, 0.0)),
+            near_singular,
+            Mat4::from_scale(Vec3::new(f32::INFINITY, 1.0, 0.5)),
+            Mat4::from_scale(Vec3::new(f32::MIN_POSITIVE, 2.0, 1.0)),
+            Mat4::from_scale(Vec3::new(1e20, 2e20, 4e20)),
+        ] {
+            assert_eq!(skin_inverse_transpose(matrix, normal), None);
+        }
+        assert_eq!(skin_inverse_transpose(diagonal, Vec3::ZERO), None);
+    }
+
+    #[test]
+    fn skinned_inverse_transpose_uses_active_source_affine_rows() {
+        let node = Scene::new().add_root(Node::new("skin affine source")).unwrap();
+        let mesh = MeshData::plane(1.0, 1.0).unwrap();
+        let count = mesh.vertices().len();
+        let mesh = Arc::new(
+            mesh.with_tangents(vec![[1.0, 0.0, 0.0, -1.0]; count])
+                .unwrap()
+                .with_skinning(vec![[0, 1, 2, 3]; count], vec![[2.0, 4.0, 1.0, 0.0]; count])
+                .unwrap(),
+        );
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        let affine = Mat4::from_scale(Vec3::new(2.0, 1.0, 0.5));
+        let mut projective = affine;
+        projective.elements[3] = 0.25;
+        let draw = Draw::new(
+            node,
+            mesh.clone(),
+            Arc::new(Material::default()),
+            Mat4::IDENTITY,
+        )
+        .unwrap()
+        .with_skin(0);
+        let sum = (2.0_f32 / 7.0 + 4.0_f32 / 7.0) + 1.0_f32 / 7.0;
+        assert_ne!(sum, 1.0);
+        for (matrix, corrected) in [(affine, true), (projective, false)] {
+            // The fourth projective slot is inactive. The valid active
+            // affine blend must not fail an exact blended-W==1 test.
+            frame.skin_palettes = vec![crate::SkinPalette::new(vec![
+                matrix, matrix, matrix, projective,
+            ])];
+            let blended = Mat4::from_cols(matrix.elements.map(|x| x * sum));
+            for ((position, normal, tangent), source) in
+                deform_vertices(&frame, &draw).into_iter().zip(mesh.vertices())
+            {
+                assert_eq!(
+                    position,
+                    blended.transform_point(source.position).unwrap_or(source.position)
+                );
+                assert_eq!(tangent, [2.0 * sum, 0.0, 0.0, -1.0]);
+                if corrected {
+                    let expected = Vec3::new(
+                        source.normal.x / (2.0 * sum),
+                        source.normal.y / sum,
+                        source.normal.z / (0.5 * sum),
+                    );
+                    assert!((normal - expected).length() <= 4.0 * f32::EPSILON);
+                    assert_ne!(normal, blended.transform_vector(source.normal));
+                } else {
+                    assert_eq!(normal, blended.transform_vector(source.normal));
+                }
+            }
+        }
+    }
 
     #[test]
     fn mirrored_model_flips_nonzero_tangent_hand_and_preserves_zero_bits() {
