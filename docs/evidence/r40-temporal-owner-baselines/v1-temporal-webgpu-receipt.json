@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "classification": "inconclusive",
+  "classificationVerified": false,
+  "targetPass": false,
+  "error": "[Errno 2] No such file or directory: '/home/runner/work/_temp/r40-joint-browser-baseline-evidence/temporal-webgpu/report.json'"
+}
