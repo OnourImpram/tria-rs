@@ -123,14 +123,59 @@ pub fn apply_fabrik_to_scene(
     Ok(positions)
 }
 
+// The f32 dot can round to +/-1 even for distinct represented directions.
+// Resolve only the exceptional near-parallel/near-opposite branches in f64,
+// using the original vectors so a small nonzero cross product is retained.
+// Exact collinearity returns None and keeps the historical identity/half-turn
+// choice, including the arbitrary axis of an exact half-turn.
+fn near_collinear_delta(from: Vec3, to: Vec3) -> Option<Quat> {
+    if !from.is_finite() || !to.is_finite() {
+        return None;
+    }
+    let a = from.to_array().map(f64::from);
+    let b = to.to_array().map(f64::from);
+    let dot = |a: [f64; 3], b: [f64; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let cross = [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    ];
+    let cross_length = dot(cross, cross).sqrt();
+    let length_product = dot(a, a).sqrt() * dot(b, b).sqrt();
+    if cross_length == 0.0
+        || !cross_length.is_finite()
+        || length_product == 0.0
+        || !length_product.is_finite()
+    {
+        return None;
+    }
+    let cosine = (dot(a, b) / length_product).clamp(-1.0, 1.0);
+    let sine = cross_length / length_product;
+    // Use the well-conditioned half-angle component on each side. The
+    // other component follows from sin(angle) = 2*sin(half)*cos(half), so
+    // a rounded cosine of +/-1 cannot discard a nonzero cross product.
+    let (w, s) = if cosine >= 0.0 {
+        let w = ((1.0 + cosine) * 0.5).sqrt();
+        (w, sine / (2.0 * w))
+    } else {
+        let s = ((1.0 - cosine) * 0.5).sqrt();
+        (sine / (2.0 * s), s)
+    };
+    let [x, y, z] = cross.map(|v| (v / cross_length * s) as f32);
+    Quat::new(w as f32, x, y, z).try_normalize()
+}
+
 fn quat_from_to(from: Vec3, to: Vec3) -> Quat {
     let f = from.try_normalize().unwrap_or(Vec3::Y);
     let t = to.try_normalize().unwrap_or(Vec3::Y);
     let dot = f.dot(t).clamp(-1.0, 1.0);
     if dot > 0.999_999 {
-        return Quat::IDENTITY;
+        return near_collinear_delta(from, to).unwrap_or(Quat::IDENTITY);
     }
     if dot < -0.999_999 {
+        if let Some(delta) = near_collinear_delta(from, to) {
+            return delta;
+        }
         let ortho = if f.x.abs() < 0.9 { Vec3::X } else { Vec3::Z };
         let axis = f.cross(ortho).try_normalize().unwrap_or(Vec3::X);
         return Quat::from_axis_angle(axis, std::f32::consts::PI).unwrap_or(Quat::IDENTITY);
@@ -524,6 +569,47 @@ impl SpringDamper3 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn near_collinear_delta_keeps_nonzero_cross_even_when_dot_rounds_to_unit() {
+        let tiny = 2.0_f32.powi(-40);
+        for sign in [-1.0_f32, 1.0] {
+            for forward in [-1.0_f32, 1.0] {
+                let to = Vec3::new(forward, sign * tiny, 0.0);
+                let q = quat_from_to(Vec3::X, to);
+                let rotated = q.rotate_vec3(Vec3::X).unwrap();
+                assert_eq!(rotated.x, forward);
+                assert_eq!(rotated.y, sign * tiny);
+                assert_eq!(rotated.z, 0.0);
+            }
+        }
+        // Distinct represented near-collinear directions that are not axis
+        // aligned, and an anisotropic finite magnitude, retain their turn.
+        let a = Vec3::new(1.0, 1.0, 1.0);
+        let b = Vec3::new(1.0, 1.000_1, 1.0);
+        let q = quat_from_to(a, b);
+        assert_ne!(q, Quat::IDENTITY);
+        assert!(
+            (q.rotate_vec3(a.try_normalize().unwrap()).unwrap() - b.try_normalize().unwrap())
+                .length()
+                < 1e-6
+        );
+        let large = Vec3::new(-f32::MAX, f32::MAX * 0.000_1, 0.0);
+        let rotated = quat_from_to(Vec3::X * f32::MAX, large)
+            .rotate_vec3(Vec3::X)
+            .unwrap();
+        assert!((rotated - large.try_normalize().unwrap()).length() < 1e-6);
+
+        // Preserve the exact parallel and antiparallel legacy choices, not
+        // just approximate equivalence of their resulting view directions.
+        assert_eq!(quat_from_to(Vec3::X, Vec3::X * 2.0), Quat::IDENTITY);
+        assert_eq!(
+            quat_from_to(Vec3::X, -Vec3::X),
+            Quat::from_axis_angle(-Vec3::Y, std::f32::consts::PI).unwrap(),
+        );
+        assert!(near_collinear_delta(Vec3::ZERO, Vec3::X).is_none());
+        assert!(near_collinear_delta(Vec3::X, Vec3::splat(f32::NAN)).is_none());
+    }
 
     #[test]
     fn two_bone_ik_preserves_bone_lengths_and_reaches_target() {

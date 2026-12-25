@@ -345,9 +345,16 @@ export class Textures {
    * `ImageBitmap`, a loaded `<img>`, a canvas or a video frame.
    */
   create(source: ImageSource, options: TextureOptions = {}): TextureId {
+    return this.upload(source, options);
+  }
+
+  private upload(source: ImageSource, options: TextureOptions, beforeUpload?: () => void): TextureId {
     const filter = textureFilter(options);
     const { colorSpace = "srgb", wrapU = "repeat", wrapV = "repeat" } = options;
     const { width, height, data } = readPixels(source);
+    // A decoded load may be cancelled or lose its owner during option reads
+    // or image readback. Admission must be checked before native allocation.
+    beforeUpload?.();
     return this.raw.create_texture_with_filter(width, height, data, colorSpace, wrapU, wrapV, filter);
   }
 
@@ -367,7 +374,7 @@ export class Textures {
       const transfer = new AssetTransfer(transport, () => assertEngineLive(this.raw));
       return transfer.run(async () => {
         const { bytes } = await transfer.fetchSource(url);
-        return transfer.withImageBitmap(bytes, image => this.create(image, options));
+        return transfer.withImageBitmap(bytes, image => this.upload(image, options, () => transfer.check()));
       });
     }
     assertEngineLive(this.raw);
@@ -380,7 +387,7 @@ export class Textures {
     });
     try {
       assertEngineLive(this.raw);
-      return this.create(image, options);
+      return this.upload(image, options, () => assertEngineLive(this.raw));
     } finally {
       image.close();
     }
