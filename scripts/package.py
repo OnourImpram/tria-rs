@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Package the exact tracked source inventory and validated build artifacts; optional Cargo vendor."""
 from pathlib import Path, PurePosixPath
+from collections import Counter, defaultdict
 import argparse
 import base64
 import gzip
@@ -15,7 +16,8 @@ import tempfile
 import zipfile
 import tomllib
 from verify_bundle import CONFIG as CONFIG_NAME, MANIFEST, META, parse_manifest, safe, validate_inventory, verify_archive
-from artifact_inputs import STUDIO_REPORT, CRATE_REPORT, verify_binding, CRATE_CONTRACT, WEB_REBUILD_FILES
+from artifact_inputs import (STUDIO_REPORT, CRATE_REPORT, verify_binding, CRATE_CONTRACT, WEB_REBUILD_FILES,
+                             INCLUDE_ANY, INCLUDE_LITERAL, PATH_ATTR, tracked_path)
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = b'[source.crates-io]\nreplace-with = "vendored-sources"\n\n[source.vendored-sources]\ndirectory = "vendor"\n'
@@ -165,8 +167,77 @@ def validate_studio(path):
     return hashlib.sha256(wasm).hexdigest()
 
 
-def validate_crate(path, expected):
-    """Check actual gzip tar content and its normalized cargo manifest identity."""
+def expected_shared_relocations(root, source_names):
+    """Derive the exact occurrence multiset and per-crate canonical destinations.
+
+    As with archive staging, repeated literal references remain separate receipt
+    occurrences. The allowlist alone does not grant an unrelated crate a copy.
+    """
+    occurrences = Counter()
+    copies = defaultdict(dict)
+    for name in sorted(source_names):
+        p = PurePosixPath(name)
+        if len(p.parts) < 3 or p.parts[0] != 'crates' or p.suffix != '.rs':
+            continue
+        crate = p.parts[1]
+        crate_root = root / 'crates' / crate
+        source = regular(root, name)
+        local_file = source.relative_to(crate_root).as_posix()
+        text = source.read_text(encoding='utf8')
+        literals = list(INCLUDE_LITERAL.finditer(text))
+        if len(literals) != len(list(INCLUDE_ANY.finditer(text))):
+            raise ValueError('Unsupported nonliteral shared include: ' + name)
+        references = [(m, False) for m in literals]
+        references.extend((m, True) for m in PATH_ATTR.finditer(text))
+        for match, module in references:
+            target_name = tracked_path(root, source_names, source.parent / match[1])
+            canonical = regular(root, target_name)
+            if canonical.is_relative_to(crate_root):
+                continue
+            if target_name not in SHARED:
+                raise ValueError('Undeclared shared include: ' + target_name + ' (used by ' + name + ')')
+            local = SHARED[target_name]
+            if module and not (PurePosixPath(target_name).suffix == PurePosixPath(local).suffix == '.rs'):
+                raise ValueError('External shared include #[path] must map a Rust module: ' + target_name)
+            prior = copies[crate].get(local)
+            if prior is not None and prior != canonical:
+                raise ValueError('Conflicting shared include destination: ' + crate + '/' + local)
+            local_name = (PurePosixPath('crates') / crate / local).as_posix()
+            if local_name in source_names and regular(root, local_name).read_bytes() != canonical.read_bytes():
+                raise ValueError('Conflicting shared include destination: ' + local_name)
+            copies[crate][local] = canonical
+            occurrences[(crate, local_file, target_name, local)] += 1
+    validate_inventory(source_names | {f'crates/{crate}/{local}' for crate, entries in copies.items() for local in entries})
+    return occurrences, copies
+
+
+def validate_shared_receipt(table, expected):
+    """Require every actual literal relocation occurrence, including duplicates."""
+    actual = Counter()
+    if not isinstance(table, dict):
+        raise ValueError('Missing shared include receipt mapping')
+    for crate, rows in table.items():
+        if not isinstance(crate, str) or not isinstance(rows, list) or not rows:
+            raise ValueError('Malformed shared include receipt for crate: ' + str(crate))
+        for row in rows:
+            if (not isinstance(row, dict) or set(row) != {'file', 'source', 'local'}
+                    or not all(isinstance(row[key], str) for key in ('file', 'source', 'local'))):
+                raise ValueError('Malformed shared include receipt row in ' + crate)
+            fields = (crate, row['file'], row['source'], row['local'])
+            for field in fields:
+                safe(field)
+            actual[fields] += 1
+    def describe(rows):
+        return '; '.join(' / '.join(key) + f' (count {count})'
+                         for key, count in sorted(rows.items()))
+    missing, extra = expected - actual, actual - expected
+    if missing or extra:
+        raise ValueError('Shared include receipt mismatch: missing ' + describe(missing) +
+                         '; unexpected ' + describe(extra))
+
+
+def validate_crate(path, expected, shared):
+    """Check the tar inventory, manifest identity and exact canonical shared copies."""
     stem, name, version, required = expected
     names = set()
     try:
@@ -187,11 +258,15 @@ def validate_crate(path, expected):
             missing = required - present
             if missing:
                 raise ValueError('Missing tracked crate members in ' + path.name + ': ' + ', '.join(sorted(missing)[:8]))
-            # R6 archives additionally carry deterministic copies of their external
-            # guide/fixtures. No unrelated generated file is part of a local crate.
-            extra = present - required - set(SHARED.values())
+            missing_shared = set(shared) - present
+            if missing_shared:
+                raise ValueError('Missing shared include members in ' + path.name + ': ' + ', '.join(sorted(missing_shared)[:8]))
+            extra = present - required - set(shared)
             if extra:
                 raise ValueError('Unexpected crate members in ' + path.name + ': ' + ', '.join(sorted(extra)[:8]))
+            for local, canonical in sorted(shared.items()):
+                if archive.extractfile(stem + '/' + local).read() != canonical.read_bytes():
+                    raise ValueError('Shared include canonical bytes differ in ' + path.name + ': ' + local)
     except (tarfile.TarError, OSError, KeyError, UnicodeError, tomllib.TOMLDecodeError) as exc:
         raise ValueError('Invalid .crate archive: ' + path.name) from exc
 
@@ -204,12 +279,15 @@ def artifacts(root, source_names):
     if actual != set(expected):
         difference = sorted(actual ^ set(expected))
         raise ValueError('Generated crate inventory mismatch: ' + ', '.join(difference[:8]))
+    shared_occurrences, shared_copies = expected_shared_relocations(root, source_names)
+    if set(shared_copies) - {identity[1] for identity in expected.values()}:
+        raise ValueError('Shared include crate has no expected archive')
     studio = regular(root, STUDIO)
     embedded_wasm_sha = validate_studio(studio)
     crates = {}
     for name, identity in sorted(expected.items()):
         path = regular(root, name)
-        validate_crate(path, identity)
+        validate_crate(path, identity, shared_copies.get(identity[1], {}))
         crates[name] = path
     studio_report = regular(root, STUDIO_REPORT)
     studio_binding = json.loads(studio_report.read_text(encoding='utf8'))
@@ -226,6 +304,7 @@ def artifacts(root, source_names):
     declared = {identity[1]: report['binding']['outputs'][name] for name, identity in expected.items()}
     if report.get('sha256') != declared:
         raise ValueError('Crate validation hashes differ from build binding')
+    validate_shared_receipt(report.get('shared_includes'), shared_occurrences)
     yield STUDIO, studio
     yield STUDIO_REPORT, studio_report
     yield CRATE_REPORT, crate_report

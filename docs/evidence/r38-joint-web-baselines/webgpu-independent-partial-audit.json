@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "classification": "inconclusive",
+  "classificationVerified": false,
+  "targetPass": false,
+  "actualOriginalExit": 2,
+  "run": "51689154057",
+  "job": 159783046540,
+  "artifact": 17809318397,
+  "originalBytes": 80841,
+  "originalSha256": "d48150c4b20994ee725b2dc4f2acd0d1769d85a5746bba637fb8cbae40e200fe",
+  "manifestRows": 70,
+  "manifestSha256": "4e7ddcbabf11932631fa8013c28a44a32892a79d056017e0002aeac482422565",
+  "originalReceiptSha256": "df3bc51b3a07ac923c84a1dd984de14d29c5a891e9d93e6430562f5ba23de3db",
+  "originalGuardReplayByteExact": true,
+  "verifiedOriginalPackageMembers": 65,
+  "actualBrowser": "151.0.7922.34",
+  "completeActualFrames": [
+    {
+      "name": "initial",
+      "extent": [
+        65,
+        65
+      ],
+      "pngSha256": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+      "rgbaSha256": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+      "sceneSha256": "cb1908865cd3c74f83f95f07a868694988551aded32031f39978b00c075f1b93"
+    },
+    {
+      "name": "ordinary-outer",
+      "extent": [
+        97,
+        65
+      ],
+      "pngSha256": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+      "rgbaSha256": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+      "sceneSha256": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23"
+    },
+    {
+      "name": "ordinary-return",
+      "extent": [
+        65,
+        65
+      ],
+      "pngSha256": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+      "rgbaSha256": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+      "sceneSha256": "cb1908865cd3c74f83f95f07a868694988551aded32031f39978b00c075f1b93"
+    },
+    {
+      "name": "restored",
+      "extent": [
+        97,
+        65
+      ],
+      "pngSha256": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+      "rgbaSha256": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+      "sceneSha256": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23"
+    }
+  ],
+  "partialTargetObservation": {
+    "case": "nested-on-lost",
+    "controlsPass": true,
+    "actualLossBarrier": true,
+    "innerReturn": [
+      81,
+      49
+    ],
+    "outerReturn": [
+      97,
+      65
+    ],
+    "callbackEntry": [
+      65,
+      65
+    ],
+    "finalDesired": [
+      97,
+      65
+    ],
+    "restoredExtent": [
+      97,
+      65
+    ],
+    "sequence": [
+      "outer-start",
+      "lost-enter",
+      "inner-return",
+      "outer-return",
+      "restored"
+    ]
+  },
+  "nativeDeviceCount": 3,
+  "nativeLoss": {
+    "index": 9,
+    "ms": 4172,
+    "kind": "device-lost",
+    "device": 1,
+    "reason": "destroyed",
+    "message": "Device was destroyed.",
+    "state": {
+      "scene": null,
+      "name": null,
+      "backend": null,
+      "engine": null,
+      "preset": null,
+      "shaderStage": null,
+      "notice": null,
+      "noticeHidden": null,
+      "documentHidden": false,
+      "gpu": {
+        "scene": null,
+        "serial": 0,
+        "hidden": false,
+        "width": 65,
+        "height": 65
+      },
+      "cpu": null
+    }
+  },
+  "referenceRejected": {
+    "actualNativeExtent": [
+      81,
+      49
+    ],
+    "actualScreenshotExtent": [
+      81,
+      65
+    ],
+    "cpuBytes": 15876,
+    "decodedGpuBytes": 21060,
+    "pngSha256": "bafffc60b46ea7b26e03c4c52badf4006bfe2d549589cffd063eda90feb236cb",
+    "cpuSha256": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+    "gpuSha256": "ba1f564758bfb345ea8675a3e4ecd112f5aaeafea61abca642b80776203f8f0c",
+    "error": "Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n    81,\n+   65\n-   49\n  ]\n"
+  },
+  "fixtureCause": "Original flex container lacked explicit cross-axis alignment: default stretch affected reference screenshot height, not actual native canvas extent. No underlying device failure or complete guarded target pass/red inferred. Proposed CSS align-items:flex-start; independent guard and actual target unchanged."
+}

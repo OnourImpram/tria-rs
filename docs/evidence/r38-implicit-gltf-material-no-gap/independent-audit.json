@@ -1,0 +1,187 @@
+{
+  "scope": "R38 implicit glTF default material no-gap audit; no production modification or renderer execution by this replay.",
+  "nativeV1": {
+    "bytes": 8214,
+    "sha256": "4f3e93190b2d5b4eacee1a23dbe3fe354f86a73c978059972d57230b833571f7",
+    "members": 12,
+    "memberDigests": 11,
+    "crcClean": true,
+    "strictReceiptSha256": "4a5f1a7eb36fc36966db32d5a47aa423873a89b8e84692ec99d3542a948eab9d",
+    "originalExit": 101,
+    "classification": {
+      "status": "inconclusive",
+      "exit": 101,
+      "reason": "three positive native controls"
+    },
+    "rows": [
+      [
+        "r38_gltf_default_material_explicit_empty_and_nondefault_controls",
+        "ok"
+      ],
+      [
+        "r38_gltf_default_material_explicit_pbr_frame_and_export_control",
+        "ok"
+      ],
+      [
+        "r38_gltf_default_material_glb_omission_matches_empty",
+        "ok"
+      ],
+      [
+        "r38_gltf_default_material_json_omission_matches_empty",
+        "ok"
+      ],
+      [
+        "r38_gltf_default_material_legacy_asset_and_obj_defaults_unchanged",
+        "FAILED"
+      ],
+      [
+        "r38_gltf_default_material_omitted_export_matches_empty",
+        "ok"
+      ],
+      [
+        "r38_gltf_default_material_omitted_pbr_frame_matches_empty",
+        "ok"
+      ],
+      [
+        "r38_gltf_default_material_parsed_omission_matches_empty",
+        "ok"
+      ]
+    ],
+    "allFivePredictedGapTestsPassed": true,
+    "qualification": "One incorrect test oracle, no production defect demonstrated."
+  },
+  "nativeV2": {
+    "bytes": 8141,
+    "sha256": "d8d634f3cd23a8a61c2bd047678dcc902109b19582ce06f2f78c0fff70ce06ce",
+    "members": 12,
+    "memberDigests": 11,
+    "crcClean": true,
+    "strictReceiptSha256": "507222cb9c78781238916834f23a1da155b5092884ef6c071b6ebab3cfa3ff94",
+    "originalExit": 0,
+    "classification": {
+      "status": "observed_no_gap",
+      "exit": 0,
+      "rows": [
+        [
+          "r38_gltf_default_material_explicit_empty_and_nondefault_controls",
+          "ok"
+        ],
+        [
+          "r38_gltf_default_material_explicit_pbr_frame_and_export_control",
+          "ok"
+        ],
+        [
+          "r38_gltf_default_material_glb_omission_matches_empty",
+          "ok"
+        ],
+        [
+          "r38_gltf_default_material_json_omission_matches_empty",
+          "ok"
+        ],
+        [
+          "r38_gltf_default_material_legacy_asset_and_obj_defaults_unchanged",
+          "ok"
+        ],
+        [
+          "r38_gltf_default_material_omitted_export_matches_empty",
+          "ok"
+        ],
+        [
+          "r38_gltf_default_material_omitted_pbr_frame_matches_empty",
+          "ok"
+        ],
+        [
+          "r38_gltf_default_material_parsed_omission_matches_empty",
+          "ok"
+        ]
+      ]
+    },
+    "qualification": "Only existing test oracle changed; no product correction."
+  },
+  "installedRaw": {
+    "bytes": 80841,
+    "sha256": "d48150c4b20994ee725b2dc4f2acd0d1769d85a5746bba637fb8cbae40e200fe",
+    "members": 71,
+    "memberDigests": 70,
+    "crcClean": true,
+    "strictReceiptSha256": "1ad4da6a80ede6c6cc41d8a8b8df63501747a0cc7070b33e4750320d199585d9",
+    "originalExit": 0,
+    "guardExit": 0,
+    "classification": {
+      "status": "observed_no_gap",
+      "exit": 0,
+      "rows": [
+        [
+          "R38 base CPU raw entry still has no asset-model ABI",
+          "ok",
+          1
+        ],
+        [
+          "R38 raw asset entry explicit empty and nondefault material controls",
+          "ok",
+          2
+        ],
+        [
+          "R38 raw asset entry JSON omitted material matches explicit empty",
+          "ok",
+          3
+        ],
+        [
+          "R38 raw asset entry GLB omitted material matches explicit empty",
+          "ok",
+          4
+        ]
+      ],
+      "witness": [
+        {
+          "route": "JSON",
+          "actual": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ]
+        },
+        {
+          "route": "GLB",
+          "actual": [
+            1,
+            1
+          ],
+          "reference": [
+            1,
+            1
+          ]
+        }
+      ]
+    },
+    "rawOriginalSourceSha256": "144080a0dd006be0a700474c4bfd0e9f126e31e01eb5f2463c3062789c2ebf0d",
+    "rawAdaptedSourceSha256": "c2f2311f024a89ecbfeeafa95a3d5e7daae0240e1343ba945a81a6f6e0891a5f",
+    "changedLines": [
+      6,
+      7,
+      8,
+      9,
+      67,
+      68
+    ],
+    "inverseExact": true,
+    "packageMemberCount": 65,
+    "jointBrowserGuardExit": 1,
+    "qualification": "Installed raw asset CPU-only no gap; unrelated joint browser failure retained."
+  },
+  "priorFreshArchiveIndependentComparison": {
+    "bytes": 4916364,
+    "sha256": "61b700f92a1ae23603ed693e09e5bcc7349f36059adbf0b010e187eea5f266a5",
+    "members": 178,
+    "memberDigests": 177,
+    "crcClean": true,
+    "npmTarBytes": 2424756,
+    "npmTarSha256": "f9d87a9b4f9ad3603427730bc4a7f260a1a1690e01fb970a8ac0363fd67dceae",
+    "exactInstalledMembers": 65,
+    "wasmCpuSha256": "a9c20d7aff576db1136fd2c4c7e50a8d820d2989a72a702121887d522f992b6b",
+    "wasmGpuSha256": "ca595b7f53195c27a80097debdaeeb29e4d7c56e3bb5f51030516119f216a568"
+  }
+}

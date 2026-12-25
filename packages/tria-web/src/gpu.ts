@@ -301,7 +301,11 @@ export class GpuRenderer {
       } catch (error) {
         const known = toGpuError(error);
         if (known.code !== "device_lost") throw known;
+        // Commit this accepted request before the loss callback. A resize
+        // made inside onLost is newer and must not be overwritten on return.
+        this.#size = [width, height];
         this.#lose(known);
+        return this;
       }
     }
     this.#size = [width, height];

@@ -137,6 +137,9 @@ struct VertexOut {
     // per-segment alpha extrema of a marked raw MASK line. The center
     // vertex color remains independent.
     @location(7) @interpolate(flat) mask_vertex_alpha: vec2<f32>,
+    // Private built-in interstage value, not a vertex/draw/material
+    // buffer field. Keep source interpolation for static tangent axes.
+    @location(8) @interpolate(perspective, center) static_source_tangent: vec3<f32>,
 };
 
 fn safe_unit(v: vec3<f32>) -> vec3<f32> {
@@ -242,6 +245,10 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     out.world_pos = world.xyz;
     out.world_normal = normal_mat * norm;
     out.world_tangent = vec4<f32>(model3 * tang.xyz, tangent_w);
+    out.static_source_tangent = vec3<f32>(0.0);
+    if (skin_count == 0u && morph_count == 0u) {
+        out.static_source_tangent = v.tangent.xyz;
+    }
     out.uv = v.uv;
     out.vertex_color = v.color;
     out.view_depth = max(-view_pos.z, 0.0);
@@ -405,6 +412,7 @@ fn grazing_reflectance(mat: PhysicalMaterial, metallic: f32) -> f32 {
 fn surface_tangents(
     n: vec3<f32>,
     tangent: vec4<f32>,
+    static_source_tangent: vec3<f32>,
     dp1: vec3<f32>,
     dp2: vec3<f32>,
     duv1: vec2<f32>,
@@ -414,6 +422,20 @@ fn surface_tangents(
         let t_vec = safe_unit(tangent.xyz - n * dot(n, tangent.xyz));
         let sign_w = select(1.0, -1.0, tangent.w < 0.0);
         return mat2x3<f32>(t_vec, cross(n, t_vec) * sign_w);
+    }
+    // Retain the old world threshold for high axes and all deformed
+    // draws. A static low axis can still carry a meaningful local
+    // interpolated direction. Do not promote cancelling source axes or
+    // a degenerate orthogonalized vector below safe_unit's existing floor.
+    let source_sq = dot(static_source_tangent, static_source_tangent);
+    if (source_sq > 0.25 && bitcast<u32>(source_sq) < 0x7f800000u) {
+        let orthogonal = tangent.xyz - n * dot(n, tangent.xyz);
+        let orthogonal_sq = dot(orthogonal, orthogonal);
+        if (orthogonal_sq >= 1e-20 && bitcast<u32>(orthogonal_sq) < 0x7f800000u) {
+            let t_vec = safe_unit(orthogonal);
+            let sign_w = select(1.0, -1.0, tangent.w < 0.0);
+            return mat2x3<f32>(t_vec, cross(n, t_vec) * sign_w);
+        }
     }
     let dp2perp = cross(dp2, n);
     let dp1perp = cross(n, dp1);
@@ -683,7 +705,7 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
             (tex_norm.y * 2.0 - 1.0) * mat.pbr_params.z,
             tex_norm.z * 2.0 - 1.0,
         );
-        let axes = surface_tangents(n, p.world_tangent, dp1, dp2, duv1, duv2);
+        let axes = surface_tangents(n, p.world_tangent, p.static_source_tangent, dp1, dp2, duv1, duv2);
         n = safe_unit(axes * map_n.xy + n * map_n.z);
     }
 
@@ -707,7 +729,7 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
     var mirror_n = n;
     let stretch = mat.anisotropy.x;
     if (stretch > 0.0) {
-        let axes = surface_tangents(n, p.world_tangent, dp1, dp2, duv1, duv2);
+        let axes = surface_tangents(n, p.world_tangent, p.static_source_tangent, dp1, dp2, duv1, duv2);
         let turn = mat.anisotropy.yz;
         aniso_along = safe_unit(safe_unit(axes[0]) * turn.x + safe_unit(axes[1]) * turn.y);
         aniso_across = cross(n, aniso_along);

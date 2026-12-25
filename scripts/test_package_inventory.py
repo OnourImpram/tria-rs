@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 import unittest
 
-from package import artifacts, expected_crates, project, SHARED
+from package import artifacts, expected_crates, project
 from verify_bundle import manifests
 from artifact_inputs import (input_snapshot, make_binding, file_sha, sha, CONTRACTS,
                              STUDIO_REPORT, CRATE_REPORT, CRATE_CONTRACT)
@@ -103,14 +103,14 @@ class DistributionInventoryTests(unittest.TestCase):
         with tarfile.open(p, 'w:gz') as archive:
             entries = {member: manifest, 'Cargo.toml.orig':manifest, 'LICENSE-MIT':b' ',
                        'LICENSE-APACHE':b' ', 'README.md':b' ', 'src/lib.rs':lib, 'fixtures/model.bin':b'fixture model'}
-            entries.update({name:b"shared fixture" for name in extras})
+            entries.update(dict(extras))
             for name, data in entries.items():
                 info = tarfile.TarInfo('tria-1.0.0/' + name)
                 info.size = len(data)
                 archive.addfile(info, io.BytesIO(data))
         return p
 
-    def synthetic_bindings(self, names, mode='fresh_build'):
+    def synthetic_bindings(self, names, mode='fresh_build', shared=None):
         # Explicitly synthetic records to exercise validators, not production
         # attestations or a substitute for a real Rust/WASM build.
         def record(kind,outputs):
@@ -125,7 +125,8 @@ class DistributionInventoryTests(unittest.TestCase):
         crate_record=record('crates',{crate:file_sha(self.root/crate)})
         report={'binding':crate_record,'sha256':{'tria':crate_record['outputs'][crate]},
                 'archive_includes':'passed','extracted_consumer':'passed',
-                'archive_gates':dict.fromkeys(CRATE_CONTRACT['validation'][2:],'passed')}
+                'archive_gates':dict.fromkeys(CRATE_CONTRACT['validation'][2:],'passed'),
+                'shared_includes':{} if shared is None else shared}
         self.put(CRATE_REPORT,json.dumps(report,sort_keys=True).encode())
 
     def ready(self):
@@ -266,16 +267,68 @@ class DistributionInventoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unsafe path'):
             list(artifacts(self.root, names))
 
-    def test_only_declared_shared_includes_are_accepted(self):
+    def ready_shared(self):
+        # Two real literal occurrences in the same file need two receipt rows,
+        # but only one shared destination with exact canonical bytes.
+        source=b'pub const A: &str = include_str!("../../../AGENTS.md");\n' \
+               b'pub const B: &str = include_str!("../../../AGENTS.md");\n'
+        self.put('crates/tria/src/lib.rs', source)
         self.git_setup()
         names = {name for name, _ in project(self.root)}
         self.synthetic_studio()
-        self.synthetic_crate(extras=SHARED.values())
-        self.synthetic_bindings(names)
+        lib=source.replace(b'../../../AGENTS.md', b'../AGENTS.md')
+        canonical=(self.root/'AGENTS.md').read_bytes()
+        row={'file':'src/lib.rs','source':'AGENTS.md','local':'AGENTS.md'}
+        self.synthetic_crate(extras={'AGENTS.md':canonical},lib=lib)
+        self.synthetic_bindings(names,shared={'tria':[row,row]})
         self.assertEqual(len(list(artifacts(self.root, names))), 4)
-        self.synthetic_crate(extras=[*SHARED.values(), 'fixtures/unapproved.glb'])
-        with self.assertRaisesRegex(ValueError, 'Unexpected crate members'):
+        return names, lib, canonical, row
+
+    def test_only_declared_shared_includes_are_accepted(self):
+        names, lib, canonical, row = self.ready_shared()
+        # A globally approved fixture not referenced by this crate is not
+        # allowed as an extra member, nor is an unknown fixture.
+        for extra in ('fixtures/gallery.glb', 'fixtures/unapproved.glb'):
+            with self.subTest(extra=extra):
+                self.synthetic_crate(extras={'AGENTS.md':canonical, extra:b'shared fixture'},lib=lib)
+                self.synthetic_bindings(names,shared={'tria':[row,row]})
+                with self.assertRaisesRegex(ValueError, 'Unexpected crate members.*'+extra):
+                    list(artifacts(self.root, names))
+
+    def test_shared_include_members_and_canonical_bytes_required(self):
+        names, lib, canonical, row = self.ready_shared()
+        self.synthetic_crate(lib=lib)
+        self.synthetic_bindings(names,shared={'tria':[row,row]})
+        with self.assertRaisesRegex(ValueError, 'Missing shared include members.*AGENTS.md'):
             list(artifacts(self.root, names))
+        self.synthetic_crate(extras={'AGENTS.md':canonical+b' altered'},lib=lib)
+        self.synthetic_bindings(names,shared={'tria':[row,row]})
+        with self.assertRaisesRegex(ValueError, 'Shared include canonical bytes differ.*AGENTS.md'):
+            list(artifacts(self.root, names))
+
+    def test_shared_include_occurrence_receipt_is_exact_multiset(self):
+        names, lib, canonical, row = self.ready_shared()
+        report=self.root/CRATE_REPORT
+        record=json.loads(report.read_bytes())
+        before=report.read_bytes()
+        cases=[
+            ({'tria':[row]}, 'Shared include receipt mismatch.*AGENTS.md'),
+            ({'tria':[row,row,row]}, 'Shared include receipt mismatch.*AGENTS.md'),
+            ({'tria':[row,{**row,'local':'fixtures/gallery.glb'}]}, 'Shared include receipt mismatch.*AGENTS.md'),
+            ({'tria':[row,row], 'tria-other':[row]}, 'Shared include receipt mismatch.*tria-other'),
+            ({'tria':[]}, 'Malformed shared include receipt'),
+            ({'tria':[{'file':'src/lib.rs'}]}, 'Malformed shared include receipt row'),
+            (None, 'Missing shared include receipt mapping'),
+        ]
+        for value, message in cases:
+            with self.subTest(value=value):
+                report.write_text(json.dumps({**record,'shared_includes':value}))
+                with self.assertRaisesRegex(ValueError, message):
+                    list(artifacts(self.root, names))
+        # Report-only mutations are rejected even when nested output digests
+        # and completed gates remain untouched. Original remains accepted.
+        report.write_bytes(before)
+        self.assertEqual(len(list(artifacts(self.root,names))),4)
 
     def test_html_placeholder_and_wrong_payload_rejected(self):
         self.git_setup()

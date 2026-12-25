@@ -1,0 +1,267 @@
+{
+  "members": 65,
+  "exactAllBytes": true,
+  "archiveSha256": "f9d87a9b4f9ad3603427730bc4a7f260a1a1690e01fb970a8ac0363fd67dceae",
+  "packageMembers": {
+    "LICENSE-APACHE": [
+      11358,
+      "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    ],
+    "LICENSE-MIT": [
+      1077,
+      "ce0b3dcc5df905217e8b20e903ee0f817e824da5b3d532b145a68571ef4f9227"
+    ],
+    "README.md": [
+      41639,
+      "8afa432f97c45d935d4cb82ca86a363e4132e6d99bdb252155850c30a2363cb8"
+    ],
+    "THIRD_PARTY.txt": [
+      195824,
+      "e5086056e265f24a36828bde26fba798727fe70befb58d3e9bda284e5fa1cd6a"
+    ],
+    "bench_runner.mjs": [
+      2986,
+      "01462f5ccd4df6348c40588e220b1316a3a44dd6b6d893bb8e092fdbd44e9584"
+    ],
+    "check-wasm-binding.mjs": [
+      3536,
+      "9c1c35f2bb9eac663aaf09dc3ed2b40f1f7971365ada260bedf88255334aad19"
+    ],
+    "dist/asset-transport.d.ts": [
+      3362,
+      "055b9cba1ede7183d5dc96fd5f3a8e08b5bfa9c6a0a10827b64ef4e94525493e"
+    ],
+    "dist/asset-transport.js": [
+      16895,
+      "ee738841308b0195f941a5623a10eba402a005746b934b5e88f3baf0cf804eac"
+    ],
+    "dist/asset-transport.js.map": [
+      14206,
+      "5ffbf4e2681b44725339a74ec46c7060f6dbd5573ac33c6a51e55818368b93d1"
+    ],
+    "dist/controls.d.ts": [
+      1927,
+      "bb3563580ef24d957d25dcab8c46897ac677a51e989db92f415677146ab5c8cb"
+    ],
+    "dist/controls.js": [
+      12079,
+      "87d86283baa30f57a645d35089563a062da920da96b8d24f17f6b6d89f8f1deb"
+    ],
+    "dist/controls.js.map": [
+      11114,
+      "a4e65659c814e7c47c0a993448fdc322ae31f8574a84b7900ed6d4b561b19d23"
+    ],
+    "dist/engine.d.ts": [
+      26049,
+      "8785eab223850cf98f1daf71a392e19c0c850e98d14c8b1abc2a81a07e50f2c2"
+    ],
+    "dist/engine.js": [
+      64488,
+      "fe90a785aee325f4631d143ce8559e5f4078fbfed8791ab20ecc66253d72078f"
+    ],
+    "dist/engine.js.map": [
+      57165,
+      "c31f40a36610c808d044491aed82c38b1e32e00c936f5ab8964edc5e0927fd01"
+    ],
+    "dist/gpu.d.ts": [
+      5038,
+      "58fc57c53ad9648703bd666f386ab4e92f2a848925a72491a655f0316a50559b"
+    ],
+    "dist/gpu.js": [
+      17003,
+      "57511ed5fd3b2f8a2c6c723009272e64d8828540c3898c3beba0064b52cd4824"
+    ],
+    "dist/gpu.js.map": [
+      12377,
+      "ec6325ded6afeeee1a816d21c92f69e7113432d015c16fc5dbe3418b27f2473f"
+    ],
+    "dist/images.d.ts": [
+      778,
+      "433e8d6bc5dd5ca7d4c04927593a9a0d2d0f8b714b11f85574a82e5ec780180f"
+    ],
+    "dist/images.js": [
+      4980,
+      "3a73f80126e942dfaed2431bbfbd964ffa1b509b10dbc333f2a70d0757f45917"
+    ],
+    "dist/images.js.map": [
+      4354,
+      "cc1c266a452b3703f8d31b24f488bd7208b78a5f31dc62f2c5f3d70e04850976"
+    ],
+    "dist/index.d.ts": [
+      3078,
+      "4ad11101342b82dfa8b566e3a713ebb730bb22dcbaed96a6fe5ee184c650022a"
+    ],
+    "dist/index.js": [
+      6330,
+      "cd94d5ce8d3df85d4ca290e903635651459d07a5a7f2cb41a64e4a75fa9fc04c"
+    ],
+    "dist/index.js.map": [
+      4195,
+      "17ed30f75163d7688924f4a3272f643fb53d94d2a0cdf16656435aaaf1850930"
+    ],
+    "dist/models.d.ts": [
+      3547,
+      "a05db41469de863586851b3b954f3fc21a46325fd24796a24c6bb8a38eca8a84"
+    ],
+    "dist/models.js": [
+      10038,
+      "605a346f3045da0b3cf0e6a9d6a7eb267c7716633e19c52f6bf17efd057370ef"
+    ],
+    "dist/models.js.map": [
+      8570,
+      "08fe201a37d04de3e87b17bbb0eae1c853a79488a0f8c32e5d8fdfcb13795db1"
+    ],
+    "dist/options.d.ts": [
+      1886,
+      "c844294bfdf0a185dbf369faa8dba144c372f22cd063216efc1d315c3a391891"
+    ],
+    "dist/options.js": [
+      6825,
+      "b0827a12603c450ab14ed45a1b86dc51a853e5b304361c7e94c867e7af30499e"
+    ],
+    "dist/options.js.map": [
+      6936,
+      "973b43b9b034bb1c564ec68a0678782848a3e5631e8c9a63a4f02e0e5d26a28b"
+    ],
+    "dist/types.d.ts": [
+      30092,
+      "13647f610cef54e01cb1e5871730c013063d27936d991827c1f2e6029d566c19"
+    ],
+    "dist/types.js": [
+      44,
+      "01ae2a5b120382f9a648ced7ee8507493a134f216d100fc61600c6c9738235d2"
+    ],
+    "dist/types.js.map": [
+      102,
+      "a7de897b48fe57bf54d6f84169135ff2e89e2fc95ea0a0a815761cc29a41efee"
+    ],
+    "dist/views.d.ts": [
+      1162,
+      "640933f28a8a8dc098c4044523b53343dd280df41594b7011291303fe640a6f1"
+    ],
+    "dist/views.js": [
+      2077,
+      "2399786cb9d6bbccbce2764491fc48a73332dd267d088a343238610e2d73985b"
+    ],
+    "dist/views.js.map": [
+      1532,
+      "ebfbffc5259acf4439167fc2eebc3f2dba78ab780863f6d2ea662c5f326be800"
+    ],
+    "examples/first.mjs": [
+      2473,
+      "9c90182209a29b77732354eeda46b596729e740509c6e35b3fc416371ee71213"
+    ],
+    "examples/gpu.html": [
+      3463,
+      "6edb9c0742dcafdacc57bfc62bca8131573de04995e046cbcce0f2cdc8854e84"
+    ],
+    "examples/ribbon.html": [
+      4217,
+      "c35c325386d31d7b026d574f0297d198d267ae07c1f43da399d7f72fa76b6504"
+    ],
+    "examples/ribbon.mjs": [
+      3306,
+      "ea413862c1b52dbca198429c588f559ee9a8985c5177cb39d7f1bf3e11847440"
+    ],
+    "examples/same-scene-page.mjs": [
+      6209,
+      "66adf0e15cd6e1214aed416dc62fe1ae39d9a9ae2a8eb256632f5a2257dcfc43"
+    ],
+    "examples/same-scene.html": [
+      3081,
+      "f0874ae7760e30cb797fbd91b6f6fe1b4ae27d2f5f15d4186e01de2444aa00b1"
+    ],
+    "examples/same-scene.mjs": [
+      4918,
+      "44052e3ac23eeeb9168d29eae40d5c4ae5ee370ace9cd154f2be6c74c53e4f27"
+    ],
+    "examples/wasm-size.mjs": [
+      725,
+      "2886542fac98b82fef73b41212a8b2a7e70e86bdb717f8b4d58e1283d27bfeea"
+    ],
+    "package.json": [
+      1455,
+      "ee70a9263f30865086032fca5387c11d495056e04201f24f0cc18492aa5b5840"
+    ],
+    "src/asset-transport.ts": [
+      15905,
+      "54eb609288548bede97bd1261a6b4c8072d3490392ec76c62c2078952cc9df8f"
+    ],
+    "src/controls.ts": [
+      11997,
+      "056288abad7c1a680fcc79683518612a51153fc4844373bcb46a3c49c2d5f98d"
+    ],
+    "src/engine.ts": [
+      68356,
+      "84c2e6d88b5804a832a637cbadf4496e03b6750dec358523479f0acd531dd45a"
+    ],
+    "src/gpu.ts": [
+      17214,
+      "bd3085b089a026536029d79a33e62f653fe462edbf94d9ecf275c6070dd0f2be"
+    ],
+    "src/images.ts": [
+      5243,
+      "966cac52799ae701735a1b6b679efebe99f6c807ef2561ada7a273f615076c43"
+    ],
+    "src/index.ts": [
+      6652,
+      "3c8645f1924576d8cc49ffacde2566dc368841b99a217f3dc737e5d51aa47551"
+    ],
+    "src/models.ts": [
+      10516,
+      "b45f80d4e4496fb2c0e82e4094ff6a3219ac58f772695f523a2e55d0b4c0e05a"
+    ],
+    "src/options.ts": [
+      7157,
+      "365dcd21915d1e73d310556167be6a6ca8d1c781cda295a1ab82b7efd9c41772"
+    ],
+    "src/types.ts": [
+      29279,
+      "0d7f68ba8269c3dbe103c504b908f70016ee7a2e20de1eb6386f2d63a31a9a1e"
+    ],
+    "src/views.ts": [
+      2510,
+      "1514ee009f63c9411de32be47012679f3bd399ea9c6491b679e2fb7d4010652f"
+    ],
+    "wasm/BUILD_BINDING.json": [
+      25912,
+      "ed71c6dd20b1fb5a2e983e9853bdb2e2e08978de0d37d445b762e0449fab58b4"
+    ],
+    "wasm/SOURCES.sha256": [
+      21736,
+      "98b73a0963508303149fe9e9b8e90206e5a4624fed9830eea05dad56a31092d7"
+    ],
+    "wasm/tria_wasm.d.ts": [
+      37929,
+      "e83a541113528118a75df389c44e24f29a83f51c0a67940e5b1c036ddb9b7a9e"
+    ],
+    "wasm/tria_wasm.js": [
+      74730,
+      "40ffdfd499f22586b2088a3028cee028ffccdcbdc07a38c0d02e217b3d2d4ad9"
+    ],
+    "wasm/tria_wasm_bg.wasm": [
+      1536848,
+      "a9c20d7aff576db1136fd2c4c7e50a8d820d2989a72a702121887d522f992b6b"
+    ],
+    "wasm/tria_wasm_bg.wasm.d.ts": [
+      13609,
+      "e67a3fa07f2269569a64203b334b45a4193e8ef41222295baf2cb7c47bdac0e6"
+    ],
+    "wasm/tria_wasm_gpu.d.ts": [
+      43771,
+      "da9044772b901e55363dde41d33a77a195238e9dc8f729431754acb001d264c6"
+    ],
+    "wasm/tria_wasm_gpu.js": [
+      251010,
+      "bc8c8f255254fb5612c536e8a9fec15dfec28442b711ad7d03e7d50e6513cbcb"
+    ],
+    "wasm/tria_wasm_gpu_bg.wasm": [
+      4693881,
+      "ca595b7f53195c27a80097debdaeeb29e4d7c56e3bb5f51030516119f216a568"
+    ],
+    "wasm/tria_wasm_gpu_bg.wasm.d.ts": [
+      15572,
+      "f40443f3a83dd4a198837cf50bcd19956d2a2c454103d468051b91c4ae707b3c"
+    ]
+  }
+}

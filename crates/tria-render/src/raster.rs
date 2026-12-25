@@ -651,14 +651,36 @@ pub(crate) fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f
     out
 }
 
+// A bound palette or a represented morph slot keeps the existing
+// deformation path. Rest geometry and unbound streams are static, as
+// in the GPU draw record's skin/morph counts.
+fn static_tangent_inverse_transpose<'a>(frame: &Frame, draw: &'a Draw) -> Option<&'a Mat4> {
+    if draw.mesh.tangents().is_none()
+        || (!draw.morph_weights.is_empty() && !draw.mesh.morph_targets().is_empty())
+    {
+        return None;
+    }
+    let has_skin = draw.mesh.joints().is_some()
+        && draw.mesh.weights().is_some()
+        && draw
+            .skin_index
+            .and_then(|index| frame.skin_palettes.get(index as usize))
+            .is_some_and(|palette| !palette.matrices.is_empty());
+    // Recover the pre-model tangent from the cached inverse-transpose,
+    // only in the low-world-magnitude branch. No extra per-vertex
+    // storage, transformed high-branch interpolation or pick data.
+    (!has_skin).then_some(&draw.normal)
+}
+
 /// Texture coordinates of a triangle against its edges `a` and `b`. Nothing is unit length.
 #[derive(Clone, Copy)]
-struct UvSlope {
+struct UvSlope<'a> {
     // `b * du(a) - a * du(b)`, a quarter turn from the direction in which U grows.
     u: Vec3,
     v: Vec3,
     // `a cross b`.
     winding: Vec3,
+    static_tangent_inverse_transpose: Option<&'a Mat4>,
 }
 
 /// Axes of a surface for a normal map: growing U and falling V, across `n`.
@@ -666,12 +688,35 @@ struct UvSlope {
 /// A mesh tangent gives unit axes. Without one they follow the texture coordinates of the
 /// triangle, and one factor scales both so that the longer has unit length, as in three.js.
 /// Bumps are then weaker along the axis that stretches the texture more.
-fn surface_tangents(n: Vec3, tangent: [f32; 4], slope: &UvSlope) -> Option<[Vec3; 2]> {
+fn surface_tangents(n: Vec3, tangent: [f32; 4], slope: &UvSlope<'_>) -> Option<[Vec3; 2]> {
     let authored = Vec3::new(tangent[0], tangent[1], tangent[2]);
     if authored.length_squared() > 0.25 {
         let along = (authored - n * n.dot(authored)).try_normalize()?;
         let across = n.cross(along);
         return Some([along, if tangent[3] < 0.0 { -across } else { across }]);
+    }
+    // Model contraction must not turn a meaningful static authored
+    // tangent into the derivative-only basis. Recover its interpolated
+    // source units through the existing linear inverse, not by globally
+    // lowering the world threshold or normalizing each vertex. Real
+    // source cancellation and degenerate projected axes still fall back.
+    if authored != Vec3::ZERO
+        && let Some(inverse_transpose) = slope.static_tangent_inverse_transpose
+        && inverse_transpose.elements.iter().all(|v| v.is_finite())
+    {
+        let source = inverse_transpose.transpose().transform_vector(authored);
+        let source_sq = source.length_squared();
+        let orthogonal = authored - n * n.dot(authored);
+        let orthogonal_sq = orthogonal.length_squared();
+        if source_sq.is_finite()
+            && source_sq > 0.25
+            && orthogonal_sq.is_finite()
+            && orthogonal_sq >= 1e-20
+            && let Some(along) = orthogonal.try_normalize()
+        {
+            let across = n.cross(along);
+            return Some([along, if tangent[3] < 0.0 { -across } else { across }]);
+        }
     }
     let (along, up) = (slope.u.cross(n), n.cross(slope.v));
     let longest = along.length_squared().max(up.length_squared());
@@ -691,7 +736,7 @@ fn shade(
     pos: Vec3,
     normal: Vec3,
     tangent: [f32; 4],
-    slope: &UvSlope,
+    slope: &UvSlope<'_>,
     uv: [f32; 2],
     vertex_color: [f32; 4],
 ) -> Option<[f32; 4]> {
@@ -2550,6 +2595,7 @@ impl Band<'_> {
             u: e2 * du1 - e1 * du2,
             v: e2 * dv1 - e1 * dv2,
             winding: e1.cross(e2),
+            static_tangent_inverse_transpose: static_tangent_inverse_transpose(light.frame, draw),
         };
 
         // One less on an edge whose pixels belong to the neighbour, so the sign decides.
@@ -3846,6 +3892,7 @@ mod tests {
             u: b * du[0] - a * du[1],
             v: b * dv[0] - a * dv[1],
             winding: a.cross(b),
+            static_tangent_inverse_transpose: None,
         };
         let close = |axes: Option<[Vec3; 2]>, expected: [Vec3; 2]| {
             let axes = axes.unwrap();
@@ -3877,6 +3924,61 @@ mod tests {
             surface_tangents(Vec3::Z, [3.0, 0.0, 0.0, -1.0], &stretched),
             [Vec3::X, -Vec3::Y],
         );
+    }
+
+    #[test]
+    fn contracted_static_tangent_restoration_preserves_cancellation_and_degeneracy() {
+        let inverse = Mat4::from_scale(Vec3::new(4.0, 0.5, 4.0));
+        let legacy = UvSlope {
+            u: Vec3::Y * 0.25,
+            v: -Vec3::X,
+            winding: Vec3::Z,
+            static_tangent_inverse_transpose: None,
+        };
+        let restored = UvSlope {
+            static_tangent_inverse_transpose: Some(&inverse),
+            ..legacy
+        };
+        let fallback = surface_tangents(Vec3::Z, [0.0; 4], &legacy).unwrap();
+        assert_eq!(fallback, [Vec3::X * 0.25, -Vec3::Y]);
+        assert_eq!(
+            surface_tangents(Vec3::Z, [0.25, 0.0, 0.0, 1.0], &restored),
+            Some([Vec3::X, Vec3::Y])
+        );
+        assert_eq!(
+            surface_tangents(Vec3::Z, [0.25, 0.0, 0.0, -1.0], &restored),
+            Some([Vec3::X, -Vec3::Y])
+        );
+        // Local cancellation at/below the existing strict threshold,
+        // an explicit zero tangent and a parallel-to-normal axis.
+        for tangent in [
+            [0.125, 0.0, 0.0, 1.0],
+            [0.0625, 0.0, 0.0, 1.0],
+            [0.0, 0.0, 0.0, 1.0],
+            [0.0, 0.4, 0.0, 1.0],
+            [0.0, 0.0, 0.25, 1.0],
+        ] {
+            assert_eq!(surface_tangents(Vec3::Z, tangent, &restored), Some(fallback));
+        }
+        // Previously accepted high-world branch remains exact even
+        // when its source magnitude is smaller than the old threshold.
+        let high = [0.0, 0.75, 0.0, -1.0];
+        assert_eq!(
+            surface_tangents(Vec3::Z, high, &restored),
+            surface_tangents(Vec3::Z, high, &legacy)
+        );
+        let invalid = Mat4::from_scale(Vec3::new(f32::NAN, 1.0, 1.0));
+        let huge_inverse = Mat4::from_scale(Vec3::new(1e12, 1.0, 1.0));
+        for (matrix, tangent) in [
+            (&invalid, [0.25, 0.0, 0.0, 1.0]),
+            (&huge_inverse, [1e-11, 0.0, 0.0, 1.0]),
+        ] {
+            let slope = UvSlope {
+                static_tangent_inverse_transpose: Some(matrix),
+                ..legacy
+            };
+            assert_eq!(surface_tangents(Vec3::Z, tangent, &slope), Some(fallback));
+        }
     }
 
     #[test]

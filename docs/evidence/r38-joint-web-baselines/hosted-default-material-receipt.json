@@ -1,0 +1,50 @@
+{
+  "status": "observed_no_gap",
+  "exit": 0,
+  "rows": [
+    [
+      "R38 base CPU raw entry still has no asset-model ABI",
+      "ok",
+      1
+    ],
+    [
+      "R38 raw asset entry explicit empty and nondefault material controls",
+      "ok",
+      2
+    ],
+    [
+      "R38 raw asset entry JSON omitted material matches explicit empty",
+      "ok",
+      3
+    ],
+    [
+      "R38 raw asset entry GLB omitted material matches explicit empty",
+      "ok",
+      4
+    ]
+  ],
+  "witness": [
+    {
+      "route": "JSON",
+      "actual": [
+        1,
+        1
+      ],
+      "reference": [
+        1,
+        1
+      ]
+    },
+    {
+      "route": "GLB",
+      "actual": [
+        1,
+        1
+      ],
+      "reference": [
+        1,
+        1
+      ]
+    }
+  ]
+}
