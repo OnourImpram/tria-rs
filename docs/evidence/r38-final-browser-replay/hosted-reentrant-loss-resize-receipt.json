@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "classification": "no_gap_observed",
+  "classificationVerified": true,
+  "targetPass": true,
+  "originalExit": 0,
+  "actualCases": 3,
+  "healthyControls": 2,
+  "actualIntentionalNativeLosses": 3,
+  "actualPngFiles": 18,
+  "actualRgbaFiles": 36,
+  "actualSceneFiles": 18,
+  "browser": "151.0.7922.34",
+  "node": "v24.22.3",
+  "cases": [
+    {
+      "case": "nested-on-lost",
+      "classification": "no_gap_observed",
+      "target": {
+        "case": "nested-on-lost",
+        "controlsPass": true,
+        "actualLossBarrier": true,
+        "innerReturn": [
+          81,
+          49
+        ],
+        "outerReturn": [
+          81,
+          49
+        ],
+        "callbackEntry": [
+          97,
+          65
+        ],
+        "finalDesired": [
+          81,
+          49
+        ],
+        "restoredExtent": [
+          81,
+          49
+        ],
+        "sequence": [
+          "outer-start",
+          "lost-enter",
+          "inner-return",
+          "outer-return",
+          "restored"
+        ]
+      },
+      "nativeDevices": [
+        1,
+        2,
+        3
+      ],
+      "rawSha256": {
+        "case-report.json": "56f918e81d832624827946fc85903ba32f64af72563310e4c5eba56c603cb7aa",
+        "initial-cpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+        "initial-gpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+        "initial.png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+        "initial.scene.json": "cb1908865cd3c74f83f95f07a868694988551aded32031f39978b00c075f1b93",
+        "ordinary-outer-cpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "ordinary-outer-gpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "ordinary-outer.png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+        "ordinary-outer.scene.json": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23",
+        "ordinary-return-cpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+        "ordinary-return-gpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+        "ordinary-return.png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+        "ordinary-return.scene.json": "cb1908865cd3c74f83f95f07a868694988551aded32031f39978b00c075f1b93",
+        "reference-inner-cpu.rgba": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+        "reference-inner-gpu.rgba": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+        "reference-inner.png": "5ddd6e4a100ac9ab88f9357aeaff9514903420908f76363c9806c4dba65077ae",
+        "reference-inner.scene.json": "1e173997271c887911fc39e093d9be971cadc6590ba38e88cfefa4e3dcfa2869",
+        "reference-outer-cpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "reference-outer-gpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "reference-outer.png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+        "reference-outer.scene.json": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23",
+        "restored-cpu.rgba": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+        "restored-gpu.rgba": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+        "restored.png": "5ddd6e4a100ac9ab88f9357aeaff9514903420908f76363c9806c4dba65077ae",
+        "restored.scene.json": "1e173997271c887911fc39e093d9be971cadc6590ba38e88cfefa4e3dcfa2869"
+      }
+    },
+    {
+      "case": "no-nested",
+      "classification": "healthy_control",
+      "target": {
+        "case": "no-nested",
+        "controlsPass": true,
+        "actualLossBarrier": true,
+        "innerReturn": null,
+        "outerReturn": [
+          97,
+          65
+        ],
+        "callbackEntry": [
+          97,
+          65
+        ],
+        "finalDesired": [
+          97,
+          65
+        ],
+        "restoredExtent": [
+          97,
+          65
+        ],
+        "sequence": [
+          "outer-start",
+          "lost-enter",
+          "outer-return",
+          "restored"
+        ]
+      },
+      "nativeDevices": [
+        1,
+        2,
+        3
+      ],
+      "rawSha256": {
+        "case-report.json": "34a6a7d27dbdf6e49e80f11d5b0de3f76304ae2819823d8f7215c60c9444f5eb",
+        "initial-cpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+        "initial-gpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+        "initial.png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+        "initial.scene.json": "cb1908865cd3c74f83f95f07a868694988551aded32031f39978b00c075f1b93",
+        "ordinary-outer-cpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "ordinary-outer-gpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "ordinary-outer.png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+        "ordinary-outer.scene.json": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23",
+        "ordinary-return-cpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+        "ordinary-return-gpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+        "ordinary-return.png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+        "ordinary-return.scene.json": "cb1908865cd3c74f83f95f07a868694988551aded32031f39978b00c075f1b93",
+        "reference-inner-cpu.rgba": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+        "reference-inner-gpu.rgba": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+        "reference-inner.png": "5ddd6e4a100ac9ab88f9357aeaff9514903420908f76363c9806c4dba65077ae",
+        "reference-inner.scene.json": "1e173997271c887911fc39e093d9be971cadc6590ba38e88cfefa4e3dcfa2869",
+        "reference-outer-cpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "reference-outer-gpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "reference-outer.png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+        "reference-outer.scene.json": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23",
+        "restored-cpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "restored-gpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "restored.png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+        "restored.scene.json": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23"
+      }
+    },
+    {
+      "case": "post-return",
+      "classification": "healthy_control",
+      "target": {
+        "case": "post-return",
+        "controlsPass": true,
+        "actualLossBarrier": true,
+        "innerReturn": null,
+        "outerReturn": [
+          97,
+          65
+        ],
+        "callbackEntry": [
+          97,
+          65
+        ],
+        "finalDesired": [
+          81,
+          49
+        ],
+        "restoredExtent": [
+          81,
+          49
+        ],
+        "sequence": [
+          "outer-start",
+          "lost-enter",
+          "outer-return",
+          "post-return-resize",
+          "restored"
+        ]
+      },
+      "nativeDevices": [
+        1,
+        2,
+        3
+      ],
+      "rawSha256": {
+        "case-report.json": "9a8814a831fedcf99ef687b649facf6171e75e6c023fbe1ac580e585f1acb4a8",
+        "initial-cpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+        "initial-gpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+        "initial.png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+        "initial.scene.json": "cb1908865cd3c74f83f95f07a868694988551aded32031f39978b00c075f1b93",
+        "ordinary-outer-cpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "ordinary-outer-gpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "ordinary-outer.png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+        "ordinary-outer.scene.json": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23",
+        "ordinary-return-cpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+        "ordinary-return-gpu.rgba": "9bfe1e891acb1dee0adf2870090f1d9288b7cb76ae3bc48d5f1631e99ab529dd",
+        "ordinary-return.png": "426c2d8d80dce99e265fea9c41b87e9c5999985ba42d7741422169bbbd80a976",
+        "ordinary-return.scene.json": "cb1908865cd3c74f83f95f07a868694988551aded32031f39978b00c075f1b93",
+        "reference-inner-cpu.rgba": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+        "reference-inner-gpu.rgba": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+        "reference-inner.png": "5ddd6e4a100ac9ab88f9357aeaff9514903420908f76363c9806c4dba65077ae",
+        "reference-inner.scene.json": "1e173997271c887911fc39e093d9be971cadc6590ba38e88cfefa4e3dcfa2869",
+        "reference-outer-cpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "reference-outer-gpu.rgba": "bad94cb4bc24d6110b40dce61219c1a1ec33f4a534a1153601b068dc7b7abd08",
+        "reference-outer.png": "efa321ae8ea2afbf1173638b3a563d3ac548bfa2ca7703b51c18454ea17aa291",
+        "reference-outer.scene.json": "f1fef45fcaa020fca2308941f13bbf3ff86c163edcda33b4b0fc266a03fd6f23",
+        "restored-cpu.rgba": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+        "restored-gpu.rgba": "7a108611a20231e057f4fe07f99deca94413776f230cceb2e7d67978f8047e88",
+        "restored.png": "5ddd6e4a100ac9ab88f9357aeaff9514903420908f76363c9806c4dba65077ae",
+        "restored.scene.json": "1e173997271c887911fc39e093d9be971cadc6590ba38e88cfefa4e3dcfa2869"
+      }
+    }
+  ],
+  "reportSha256": "781619c84b928eb54e1afde343fbc78720ce83ba6cff649a0ba616ce803ddaf8",
+  "logSha256": "ccf9306efc87d2a770cc196ac965c77f7036dc449c2ccdb916d4fe8d059cbfbd"
+}
