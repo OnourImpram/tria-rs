@@ -2,7 +2,7 @@ use std::sync::Arc;
 use tria_geometry::{MeshData, Ray, Vertex};
 use tria_math::{Mat4, Vec3};
 use tria_render::{Draw, Frame, Material, ShadingModel, SoftwareFramebuffer};
-use tria_scene::{Node, Scene};
+use tria_scene::{Node, NodeId, Scene};
 
 pub fn authored() -> MeshData {
     let p=[
@@ -33,10 +33,9 @@ pub fn manual(src:&MeshData) -> MeshData {
     ).unwrap().with_colors(src.colors().unwrap().to_vec()).unwrap()
 }
 
-fn frame(mesh:MeshData)->Frame {
+fn frame(mesh:MeshData,node:NodeId)->Frame {
     let mut f=Frame::new(Mat4::IDENTITY,Vec3::Z);
     f.clear=[0.,0.,0.,1.];
-    let mut s=Scene::new();let node=s.add_root(Node::new("normal rebuild")).unwrap();
     f.draws.push(Draw::new(node,Arc::new(mesh),Arc::new(Material{
         shading_model:ShadingModel::Normal,
         ..Default::default()
@@ -56,9 +55,11 @@ fn fnv(bytes:impl IntoIterator<Item=u8>)->u64 {
 pub fn assert_render(src:&MeshData,candidate:MeshData) {
     let before=src.clone();
     let reference=manual(src);
-    let source_frame=frame(src.clone());
-    let reference_frame=frame(reference);
-    let candidate_frame=frame(candidate);
+    // Independent frame contents represent the same logical node.
+    let mut s=Scene::new();let node=s.add_root(Node::new("normal rebuild")).unwrap();
+    let source_frame=frame(src.clone(),node);
+    let reference_frame=frame(reference,node);
+    let candidate_frame=frame(candidate,node);
     let source=image(&source_frame,1);
     let a=image(&candidate_frame,1);
     let b=image(&reference_frame,1);

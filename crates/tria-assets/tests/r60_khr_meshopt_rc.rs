@@ -516,8 +516,15 @@ fn official_equivalent(a: &Asset, b: &Asset) {
     let ca = a.animations[0].clip(&ia).unwrap().unwrap();
     let cb = b.animations[0].clip(&ib).unwrap().unwrap();
     assert_eq!(ca.tracks().len(), cb.tracks().len());
-    for (ta, tb) in ca.tracks().iter().zip(cb.tracks()) {
-        assert_eq!(ta.target(), tb.target());
+    // Live NodeId values are process-local and never shared across scenes.
+    // Compare each target through its own instance's authored source ordinal.
+    let expected_sources = [14_usize, 19, 24, 29, 34];
+    assert_eq!(ca.tracks().len(), expected_sources.len());
+    for ((ta, tb), source_node) in ca.tracks().iter().zip(cb.tracks()).zip(expected_sources) {
+        let source_a = ia.nodes.iter().position(|id| *id == Some(ta.target()));
+        let source_b = ib.nodes.iter().position(|id| *id == Some(tb.target()));
+        assert_eq!(source_a, Some(source_node));
+        assert_eq!(source_b, Some(source_node));
         assert_eq!(ta.property(), tb.property());
         assert_eq!(ta.interpolation(), tb.interpolation());
         assert_eq!(ta.times(), tb.times());
