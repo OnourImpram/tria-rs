@@ -1,0 +1,1987 @@
+name: R42 exact final native named retained 28 renderer controls
+on:
+  push:
+    branches: ["hezarfen/r42-native-named-final"]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_TARGET_DIR: target
+      CARGO_TERM_COLOR: never
+      WGPU_BACKEND: vulkan
+      TRIA_R34_REQUIRE_SOFTWARE_VULKAN: "1"
+      TRIA_EWA_REQUIRE_SOFTWARE_VULKAN: "1"
+      TRIA_R36_REQUIRE_SOFTWARE_VULKAN: "1"
+      TRIA_R37_REQUIRE_SOFTWARE_VULKAN: "1"
+      TRIA_R38_REQUIRE_SOFTWARE_VULKAN: "1"
+      TRIA_R39_REQUIRE_SOFTWARE_VULKAN: "1"
+      TRIA_R40_REQUIRE_SOFTWARE_VULKAN: "1"
+    steps:
+      - name: Initialize original evidence
+        shell: bash
+        run: mkdir -p "$RUNNER_TEMP/r42-native-named-final"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.101.0
+      - name: Verify helper-only ancestry and detach exact final bound source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r42-native-named-final"
+          [[ "9213df093dbcc71a7ceb78932ed828a48999d370" =~ ^[0-9a-f]{40}$ && "b36e729107e826ee3e6fe204427ec18389f8061c" =~ ^[0-9a-f]{40}$ && "3889c0b8b04f5d14943dd76f9442ad62673d2034" =~ ^[0-9a-f]{40}$ && "c0996b3ac5fc375d5541f36add83b71ef290155a" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "9213df093dbcc71a7ceb78932ed828a48999d370"
+          test "$(git rev-parse 'HEAD^1^{tree}')" = "b36e729107e826ee3e6fe204427ec18389f8061c"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r42-native-named-final.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git switch --detach "9213df093dbcc71a7ceb78932ed828a48999d370"
+          test "$(git rev-parse HEAD)" = "9213df093dbcc71a7ceb78932ed828a48999d370"
+          test "$(git rev-parse HEAD^{tree})" = "b36e729107e826ee3e6fe204427ec18389f8061c"
+          test "$(git rev-parse HEAD^)" = "3889c0b8b04f5d14943dd76f9442ad62673d2034"
+          test "$(git rev-parse HEAD^1^{tree})" = "c0996b3ac5fc375d5541f36add83b71ef290155a"
+          git diff --quiet
+          git diff --cached --quiet
+          test -z "$(git status --porcelain --untracked-files=no)"
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "tracked_worktree_clean=true" "$(git rev-parse HEAD^)" "$(git rev-parse HEAD^1^{tree})" >> "$e/source.txt"
+          cat <<'HASHES' > "$e/source-fixtures.sha256"
+          7bc334ca56f72149194bacfaad2a0929d15f093445857ae658fbcc3c6db546b0  crates/tria-render/src/frame.rs
+          6a664e0bb6772cafee23368aae63e7b80227e81917142ea07fcf18a8edd8a5a1  crates/tria-render/src/raster.rs
+          a7eeb81dd7b444e9230b53812ee804a29b3c054e2f823fe984dfe22664bd9e0f  crates/tria-wgpu/src/scene.rs
+          a2332bc997cb37f50b206160935050d2788947c41ece3385408bed546a9800b7  crates/tria-wgpu/tests/r34_raw_splat_orthographic_boundaries.rs
+          4aa8ceb2df7b93ef6729b06aeb922a64d515142bacf78d5c7fc04317e30364b1  crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs
+          823776ba339aab0fbdad32074a9e8df1518a0a0065518235c907f3ff268949a3  crates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs
+          dc59ee29b6971f21df418ef63817a42fff025186ce2fcf00debce2b3ebdfa3a9  crates/tria-wgpu/src/gpu.rs
+          5bd319d9461b790084a2c9600489c2c9feebce6446a888ed179d61515acb8752  crates/tria-wgpu/src/pipeline.rs
+          548cd5b55bf786bc243d725b10ca169b965d57a202310944d863f90052376e2d  crates/tria-splats/src/lib.rs
+          313a92512a3c38ff53235ffc644ef48aef5dfaa86a387f9eb499b52f69470de5  crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl
+          f31574812a9acd7a601132cce4c7d1ff5f3df587f31c2963450488db24c43d4f  crates/tria-render/tests/r35_particle_pixel_center_coverage.rs
+          e83f4d25d86c95edb4e23080487d34129860c68a385f3cfcee1b755d506e87e0  crates/tria-render/src/software.rs
+          fee674d47406c3d3fbc1e17d5ebaeb6ac95ac14d7c7e106a31d08378a5796417  crates/tria-render/Cargo.toml
+          593944c9e1b037bc7d32510d94cb721e4a6ccd524083fb1f27b31407c152e422  Cargo.lock
+          c6f6e40845abd6a455d6b502c1560e0d3233538cf376eb5ab4911f85a114c348  crates/tria-wgpu/Cargo.toml
+          30ef49952d97e9de8e4d00e965ce1b7ba4752d10c17a3097150bf108498eb79d  crates/tria-wgpu/Cargo.lock
+          3af3d9078b73e5880bf380f480a5bc21a4f8fc5db40521db6e438ebba2cdc994  crates/tria-render/src/surface.rs
+          a117ef4b7977f8d732e0ceacf1c8083ee9ad2fe807a424d1af703825f1186ef9  crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl
+          4c5e50f50c4747c822e824fe8b8bd9089128a65cfdb9ff1315fe359182b1337b  crates/tria-wgpu/src/shader_compose.rs
+          cb7dbe79a90b1438df98b5f42a5c31c6546895882433906e2243297d40390690  crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs
+          cce282a8ea44dce8312b7882bab81e4ea2c32c507da6b0a72579ceb75fecfb88  crates/tria-wgpu/tests/r36_mirrored_tangent_zero_hand.rs
+          1a765ad961aad7ae81bfabc56857942d479752981b67bb23cb36e26cec6ea3c6  crates/tria-wgpu/src/gpu_types_v5.rs
+          c46e03b58eea4155d98fe75e9411ba178518ed26d57daf9c09eaf46f7bf4f985  crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs
+          e517ff52b4aa664b7c8f0e74dbd45b4b0fe5298cf7716b3edcbb2feb5a805296  crates/tria-math/src/mat4.rs
+          6fbc538cc140978ef19915da3b6d32117a14b8a10982875f5681eeff7d52fde3  crates/tria-geometry/src/primitives.rs
+          be336c99de0a70543e56874aa7054458bdaa70f894f81b5a63424d048e6b2efd  crates/tria-render/src/lighting.rs
+          7ab22a5e6b115f1dd6334c38f079b7ce580bd645f036655f2750953cc1cd3db7  crates/tria-wgpu/tests/r38_static_small_tangent.rs
+          56a66cacfbd2dacff2d7b765ff41fcbdc3b067064bf76b4e0461772a40d6761c  crates/tria-wgpu/tests/r38_static_small_tangent_compat.rs
+          0bca4f4e8028ce386b91a0ba9d65ebc55c3663714066aa06849093944719957f  crates/tria-wgpu/tests/wave0_webgl2_spike.rs
+          263d1e7892e4f222e22c9910d714d068ff7ac73a0e83bd6b5e579144a512df15  crates/tria-wgpu/tests/materials.rs
+          9ab527b89243c52faff100530447bee837cd4b9532274b1fe011a5daf742c784  crates/tria-wgpu/shaders/local_lights_v5.wgsl
+          446fce43549e9cb433dfa94ed560cd9ae4a7a62059c40494fd7b0885dfb7a2e4  crates/tria-wgpu/shaders/particles_v4.wgsl
+          4d750b89223c2bbaa364f44f9d138daf7ecc9054a6fe4f2b1f2767664b6bb945  crates/tria-wgpu/tests/r39_particle_low_opacity.rs
+          88058a65f1fc68d43e911eac813cfca8fe7802f2e7f4c9ec32b48b8882b7cd95  crates/tria-wgpu/tests/r40_orthographic_transparency_order.rs
+          bb8fa658675b318d6724e72a5f2e9a79d7666d67369ed8c416d706bc21247b1e  scripts/verify-r40-orthographic-transparency.py
+          163ee77df7d418e60789ccfa28a94e2c8b01094192ff2b48695cc713845b2d62  crates/tria-wgpu/tests/r40_dual_uv_sampling.rs
+          4fa36ad8c31266bd9680cd9fd172f42164fc73dc3289880e99b0780601fec91f  crates/tria-geometry/src/mesh.rs
+          6965bc7990f6d8ca6f9d03edb3b038925799ad514bf641bd51a41e8e3e15df83  crates/tria-wgpu/src/cache.rs
+          830ccd286ccf8eca1abf00570bc31d97c2979feb6d6d7eab1027416de8f3d61e  crates/tria-wgpu/src/presenter.rs
+          b03058692003917bcbafd17ebb4bfda304cabd3925882367466f8d750c1f8223  crates/tria-wgpu/src/gpu_types_v6.rs
+          f22834b1098107e35f58aa6a9c1dfef05c3d94d8a5ae1dc471b5b35eb710013e  crates/tria-wgpu/shaders/advanced_v6.wgsl
+          65d11dd9799f94b6d0b3ac761b3a6249231b89104db6aadd399f7c4f302065fa  docs/evidence/r40-native-render-assets-corrected-v2/cpu/classification.json
+          f914e083649d0e14fc8d1e14cb97a31999bd2c02a88526128305edc41525afc5  docs/evidence/r40-native-render-assets-corrected-v2/cpu/full-render-regression.json
+          642156780efdbf9a70c11dcfec6bfc1458e3dcf907c80dd936ef84adb5ee3f01  docs/evidence/r40-native-render-assets-corrected-v2/cpu/all-lib.log.raw.json
+          cdf539d56f4bfd6b0defd40101c0743c8e694782d6eda0a96aa5c52f765d96f9  docs/evidence/r40-native-render-assets-corrected-v2/gpu/classification.json
+          c74e822b7c4cfb1b7f30c272c90f21a0caf8b0f9dea66230acc0fa7ff245adde  docs/evidence/r40-native-render-assets-corrected-v2/gpu/full-render-regression.json
+          c662a3b18e27497fb2dc78c7d749e76bd2fbea6408a9bd4e6fb672359e75084a  docs/evidence/r40-native-render-assets-corrected-v2/gpu/all-lib.log.raw.json
+          66bdc60d7460436a14c1aa716f952d4f8547ad67e31736e6e393f5bb7d0986a5  docs/evidence/r40-native-render-assets-corrected-v2/gpu/dual-uv-gpu.log.raw.json
+          1cb3ff493c7131742214bb6e8987fd4bcbc6fd067246f10b3090027d96c5cd1b  docs/evidence/r40-native-render-assets-corrected-v2/gpu/temporal-native.log.raw.json
+          b3e4299ea9c324cad42ab3c3b2ab4a2a0ce8b7d5016c409e59cca5fe31da291d  docs/evidence/r40-native-render-assets-corrected-v2/gpu/shader-es300.log.raw.json
+          cacfa7225fcab73c2b0e94938a684915a304f2c7327f7fb72cf1df0f10e62cc8  crates/tria-splats/Cargo.toml
+          4dde781b5180c034a691c215e98eb94b709bbd54fb9fce9e9ffc4063a1ee7e72  crates/tria-splats/src/spz.rs
+          dfe15bda50d396ee6a5c0195acf7d7672797b88b37668ca79f5ba64beceab42a  crates/tria-wgpu/tests/r41_skin_normal_transform.rs
+          ff35b9e1c35fa86cc314a573faa7ce13c995fc76ac02f52976577387e9c95a2a  scripts/verify-r41-skin-normal-transform.py
+          b4269e83d764ad8d512eabae78180fcc5f83dfcdca5dedd44f4361a404270a8f  docs/SCENE_AND_ANIMATION.md
+          a4f56b4671129b8d0c40fc3980b5d6f8ca42831157ddff2a39101a449ee1e577  docs/R41_SKIN_NORMAL_TRANSFORM_DESIGN.md
+          aa8900cfa761864eabfaeed0a8a93f393e78eee34dac7be4ba862ef839629f5e  docs/evidence/r41-skin-normal-native-corrected/README.md
+          45a1c292fbcebe9b9b809a36b3c1da554c6654b11e6d7df6863c044333871ae0  docs/evidence/r41-skin-normal-native-corrected/audit.py
+          0cdd3e17eba53dca9f6cb1319b8fa606c006a7c510654d53e90b42859766cde6  docs/evidence/r41-skin-normal-native-corrected/renderer-validation.sh
+          a19260443787fbcb2c93b3104ec7b0a5070cf446d92d3c001bee3f935231bee7  docs/evidence/r41-skin-normal-native-corrected/independent-cpu.json
+          ff2e3e906811514ffac14a5e04760390ed428e02083ab856745b7d300a41e4a9  docs/evidence/r41-skin-normal-native-corrected/independent-gpu.json
+          338a8841082ebe6e5d5dba79cd403e8602232271e0112a7191799e9a66ef6544  docs/evidence/r41-skin-normal-native-corrected/tria-r41-render-cpu-corrected.zip
+          1177934bba23276540c9518e9dd5ff624b2cae346ad9433ffa9bb9c2fe7f18e7  docs/evidence/r41-skin-normal-native-corrected/tria-r41-render-gpu-corrected.zip
+          3064f2bc06691a413231b441ba34382f05b31e73bf8b819317b4b58b656ce15d  docs/evidence/r41-skin-normal-native-corrected/SHA256SUMS
+          82f8fe386eeb52feab3a0c99cd85816b999cd7ec7ae4366f266f9909d424d0cc  crates/tria-wgpu/tests/r42_skin_tangent_handedness.rs
+          a54213c6bc62f77836d1c6df1517b5cc388e635d3fda2e26e26418f9858c0b28  scripts/verify-r42-skin-tangent-handedness.py
+          c8c049d996392efcceb0c0f0630d99f1c5651d743986e9935e2c9483b2d02ad7  docs/R42_SKIN_TANGENT_HANDEDNESS_DESIGN.md
+          692725413ecea700421ac30a8fdec0df017050f144a77e6e7eb9d753883253d3  scripts/verify-r42-hiz-native.py
+          a617bda4c1410a233f4fc73c53ea188d78cf182992f1ab1a5c03455cbe222462  docs/R42_HIZ_NORMALIZED_CONSERVATIVE.md
+          HASHES
+          sha256sum -c "$e/source-fixtures.sha256"
+          test "$(git rev-parse HEAD:crates/tria-render/src/frame.rs)" = "5c1bacc725ddd1dd1844d6d1a81319f443020e95"
+          test "$(git rev-parse HEAD:crates/tria-render/src/raster.rs)" = "3fccb870279791201b67cc1886bb8ea00a070b91"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/scene.rs)" = "1ddc0becaf90bc5db778140fc435bd3251e09f9b"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r34_raw_splat_orthographic_boundaries.rs)" = "79cd1d5ebfd8ca9a901a03edce4ee1c0a3921540"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs)" = "854576db34f57c2c4d489894dc9926f2e31d3970"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs)" = "9662696ab2a6135495d57af08996b4dda8c595ec"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/gpu.rs)" = "ada75fa8028794c8c2378d8f7591734db0e1350d"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/pipeline.rs)" = "3033d468be1998905951351462addf30d60a389e"
+          test "$(git rev-parse HEAD:crates/tria-splats/src/lib.rs)" = "cb427619e7bf0bc1e7a51bea7b7922c9f71c4d07"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl)" = "101366a64d9c93bb2cdbde28da8b7ab3bec23eca"
+          test "$(git rev-parse HEAD:crates/tria-render/tests/r35_particle_pixel_center_coverage.rs)" = "9fadc90873b793ee41bc290718b8029fa0346558"
+          test "$(git rev-parse HEAD:crates/tria-render/src/software.rs)" = "e3101af649c59c7a2b67c2eabe77b274957ba542"
+          test "$(git rev-parse HEAD:crates/tria-render/Cargo.toml)" = "307f894c0f2deabbc69387ef57717b21e70f2c21"
+          test "$(git rev-parse HEAD:Cargo.lock)" = "ecb4a66cbb1ae4138acc9175e62bf8e5a34a8c71"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/Cargo.toml)" = "be412807a24d3e250d0d7bca5e400c9822af7ec8"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/Cargo.lock)" = "f255f49167cadfecd6e27b3b5dbca99a41b45a20"
+          test "$(git rev-parse HEAD:crates/tria-render/src/surface.rs)" = "90282c18a5ab6c9535eb0ef5c6e145681bceb807"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl)" = "77a428c3e5111bd39985ca4b9725bc9492b22773"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/shader_compose.rs)" = "3bea72aac73cd2b488c3d142bc7a884f8ebe6f5e"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs)" = "d3a2fd9bcb9a11f66fbf6a1d9a1984e5e4174b53"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r36_mirrored_tangent_zero_hand.rs)" = "e5c44f9bb73547c8177b332cbd252d462c2b173c"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/gpu_types_v5.rs)" = "b8decfca95ce05a7c5d0c8adcbf42038898ee71e"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs)" = "cc7137cbf9e10499f2d7d6065d5aa5f62bd0523a"
+          test "$(git rev-parse HEAD:crates/tria-math/src/mat4.rs)" = "e2037cb87a10d2315274b68c1aab62f5b3aa0f9c"
+          test "$(git rev-parse HEAD:crates/tria-geometry/src/primitives.rs)" = "2a736d92a0c8c6dac693c4c2fc1556b87965b437"
+          test "$(git rev-parse HEAD:crates/tria-render/src/lighting.rs)" = "0a115e38673ca2ac7bfdf3f03ad08743ea9f20e5"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r38_static_small_tangent.rs)" = "9a19abc89207c8f30ce8681b2cc22b220dcf4580"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r38_static_small_tangent_compat.rs)" = "c509f6bc4e470083df2b72e8df43af3008977182"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/wave0_webgl2_spike.rs)" = "7982557f73b890936f6508226b848f44b8fae335"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/materials.rs)" = "a7538aef79edca0b9d0b532c1f8ec70c66b3a63e"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/shaders/local_lights_v5.wgsl)" = "3a7c52d90099e1243a7d674252f41e09d421d529"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/shaders/particles_v4.wgsl)" = "91f9a3464614b35df5b5cf8e256a1d55aba21e78"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r39_particle_low_opacity.rs)" = "86d186d08d9e9be6983345a2408ad59e1eb0d70a"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r40_orthographic_transparency_order.rs)" = "74ac97acee3c56f217d7153242a3ddeb97b33ac3"
+          test "$(git rev-parse HEAD:scripts/verify-r40-orthographic-transparency.py)" = "0cb5c641f9fd2e44397fcef0d1c748979b6f86fd"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r40_dual_uv_sampling.rs)" = "6cad722a1a5c32a78c8416b2cf3109f12ff8ef59"
+          test "$(git rev-parse HEAD:crates/tria-geometry/src/mesh.rs)" = "158095f7e1fac630519362bf8acdc738731d63d8"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/cache.rs)" = "59f908ff7cd6ae96cba21812797a2118e92e8e79"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/presenter.rs)" = "20bab2a6311e34593b52c4c97ffca81675676abf"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/src/gpu_types_v6.rs)" = "da8cb2604a41fe0293362b7c22b89db62581649c"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/shaders/advanced_v6.wgsl)" = "c091201eb612374b14f656bc87e112e70e116edf"
+          test "$(git rev-parse HEAD:docs/evidence/r40-native-render-assets-corrected-v2/cpu/classification.json)" = "c83bef70221eb93a42f3f741830aef80db61458a"
+          test "$(git rev-parse HEAD:docs/evidence/r40-native-render-assets-corrected-v2/cpu/full-render-regression.json)" = "825582079c938491f5d24e0e882c2e12d566acf7"
+          test "$(git rev-parse HEAD:docs/evidence/r40-native-render-assets-corrected-v2/cpu/all-lib.log.raw.json)" = "a615aadb60daf674ab4db8b4ca71364276ee3c0b"
+          test "$(git rev-parse HEAD:docs/evidence/r40-native-render-assets-corrected-v2/gpu/classification.json)" = "98b780119e10599b663805d2273ce507d35fdf58"
+          test "$(git rev-parse HEAD:docs/evidence/r40-native-render-assets-corrected-v2/gpu/full-render-regression.json)" = "942e277d599a861295ab818d5d5a355949585c71"
+          test "$(git rev-parse HEAD:docs/evidence/r40-native-render-assets-corrected-v2/gpu/all-lib.log.raw.json)" = "aecc9b6eebbbc4cb1f660dbc98b2bb90fe389563"
+          test "$(git rev-parse HEAD:docs/evidence/r40-native-render-assets-corrected-v2/gpu/dual-uv-gpu.log.raw.json)" = "b5a83e0483fc11dae294b49f2c431090af1252ce"
+          test "$(git rev-parse HEAD:docs/evidence/r40-native-render-assets-corrected-v2/gpu/temporal-native.log.raw.json)" = "8fd8012b83cf214379bd2acb4c224ab4268f0cfd"
+          test "$(git rev-parse HEAD:docs/evidence/r40-native-render-assets-corrected-v2/gpu/shader-es300.log.raw.json)" = "f61d4e660237a4b76927720fa500b6d57c42241a"
+          test "$(git rev-parse HEAD:crates/tria-splats/Cargo.toml)" = "808876ae5e2442bf4a9d90dd276b1d592060bcaa"
+          test "$(git rev-parse HEAD:crates/tria-splats/src/spz.rs)" = "4bf44a126e9a11d6d78520d7cc56387c5eeee795"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r41_skin_normal_transform.rs)" = "d660cc9d451b033fff6b6b6979477736eed352a1"
+          test "$(git rev-parse HEAD:scripts/verify-r41-skin-normal-transform.py)" = "37c209d43a84ef53ad5dd270580d7682b1175b6a"
+          test "$(git rev-parse HEAD:docs/SCENE_AND_ANIMATION.md)" = "d5f3dd4db404513b9c2efd6042367ebdf7498cde"
+          test "$(git rev-parse HEAD:docs/R41_SKIN_NORMAL_TRANSFORM_DESIGN.md)" = "b813adfa269e0c889d5f74dbe4f0782cc3daee2a"
+          test "$(git rev-parse HEAD:docs/evidence/r41-skin-normal-native-corrected/README.md)" = "e561f9d504c395554cc640c8e2a74dfb8f56f337"
+          test "$(git rev-parse HEAD:docs/evidence/r41-skin-normal-native-corrected/audit.py)" = "100a6166eda7222b7adf428c0d3b84de9b9d3058"
+          test "$(git rev-parse HEAD:docs/evidence/r41-skin-normal-native-corrected/renderer-validation.sh)" = "66e6ee61f3b9d2d8af6d1d3440df9b1cc6e3c333"
+          test "$(git rev-parse HEAD:docs/evidence/r41-skin-normal-native-corrected/independent-cpu.json)" = "10374ef1b6ad694e1c912a1f2ced141103de7b86"
+          test "$(git rev-parse HEAD:docs/evidence/r41-skin-normal-native-corrected/independent-gpu.json)" = "444907c1844470547f74466c2d1818b9f74eef68"
+          test "$(git rev-parse HEAD:docs/evidence/r41-skin-normal-native-corrected/tria-r41-render-cpu-corrected.zip)" = "631fd1ca41d5abcbdf11cc7c3916f2ef4ad5bfba"
+          test "$(git rev-parse HEAD:docs/evidence/r41-skin-normal-native-corrected/tria-r41-render-gpu-corrected.zip)" = "d459b3510871af46426c9c0dab5cfe5dd2358fb4"
+          test "$(git rev-parse HEAD:docs/evidence/r41-skin-normal-native-corrected/SHA256SUMS)" = "a5e11da3f0231cf792623cb526707229d749881a"
+          test "$(git rev-parse HEAD:crates/tria-wgpu/tests/r42_skin_tangent_handedness.rs)" = "74f97310466e6de7af44ac86997e486de2e27391"
+          test "$(git rev-parse HEAD:scripts/verify-r42-skin-tangent-handedness.py)" = "c9041138799e8cce8a3cd6b4fda7b7fd8750bd18"
+          test "$(git rev-parse HEAD:docs/R42_SKIN_TANGENT_HANDEDNESS_DESIGN.md)" = "e48bf5d32434b91de4e3debeaf1f4a3a525eed53"
+          test "$(git rev-parse HEAD:scripts/verify-r42-hiz-native.py)" = "e9098c5e7c877ea7af7c4106b53d70159eb1f670"
+          test "$(git rev-parse HEAD:docs/R42_HIZ_NORMALIZED_CONSERVATIVE.md)" = "0f33fa054dd19928e646416846627e0dd08184e4"
+          git ls-tree HEAD -- 'crates/tria-render/src/frame.rs' 'crates/tria-render/src/raster.rs' 'crates/tria-wgpu/src/scene.rs' 'crates/tria-wgpu/tests/r34_raw_splat_orthographic_boundaries.rs' 'crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs' 'crates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs' 'crates/tria-wgpu/src/gpu.rs' 'crates/tria-wgpu/src/pipeline.rs' 'crates/tria-splats/src/lib.rs' 'crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl' 'crates/tria-render/tests/r35_particle_pixel_center_coverage.rs' 'crates/tria-render/src/software.rs' 'crates/tria-render/Cargo.toml' 'Cargo.lock' 'crates/tria-wgpu/Cargo.toml' 'crates/tria-wgpu/Cargo.lock' 'crates/tria-render/src/surface.rs' 'crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl' 'crates/tria-wgpu/src/shader_compose.rs' 'crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs' 'crates/tria-wgpu/tests/r36_mirrored_tangent_zero_hand.rs' 'crates/tria-wgpu/src/gpu_types_v5.rs' 'crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs' 'crates/tria-math/src/mat4.rs' 'crates/tria-geometry/src/primitives.rs' 'crates/tria-render/src/lighting.rs' 'crates/tria-wgpu/tests/r38_static_small_tangent.rs' 'crates/tria-wgpu/tests/r38_static_small_tangent_compat.rs' 'crates/tria-wgpu/tests/wave0_webgl2_spike.rs' 'crates/tria-wgpu/tests/materials.rs' 'crates/tria-wgpu/shaders/local_lights_v5.wgsl' 'crates/tria-wgpu/shaders/particles_v4.wgsl' 'crates/tria-wgpu/tests/r39_particle_low_opacity.rs' 'crates/tria-wgpu/tests/r40_orthographic_transparency_order.rs' 'scripts/verify-r40-orthographic-transparency.py' 'crates/tria-wgpu/tests/r40_dual_uv_sampling.rs' 'crates/tria-geometry/src/mesh.rs' 'crates/tria-wgpu/src/cache.rs' 'crates/tria-wgpu/src/presenter.rs' 'crates/tria-wgpu/src/gpu_types_v6.rs' 'crates/tria-wgpu/shaders/advanced_v6.wgsl' 'docs/evidence/r40-native-render-assets-corrected-v2/cpu/classification.json' 'docs/evidence/r40-native-render-assets-corrected-v2/cpu/full-render-regression.json' 'docs/evidence/r40-native-render-assets-corrected-v2/cpu/all-lib.log.raw.json' 'docs/evidence/r40-native-render-assets-corrected-v2/gpu/classification.json' 'docs/evidence/r40-native-render-assets-corrected-v2/gpu/full-render-regression.json' 'docs/evidence/r40-native-render-assets-corrected-v2/gpu/all-lib.log.raw.json' 'docs/evidence/r40-native-render-assets-corrected-v2/gpu/dual-uv-gpu.log.raw.json' 'docs/evidence/r40-native-render-assets-corrected-v2/gpu/temporal-native.log.raw.json' 'docs/evidence/r40-native-render-assets-corrected-v2/gpu/shader-es300.log.raw.json' 'crates/tria-splats/Cargo.toml' 'crates/tria-splats/src/spz.rs' 'crates/tria-wgpu/tests/r41_skin_normal_transform.rs' 'scripts/verify-r41-skin-normal-transform.py' 'docs/SCENE_AND_ANIMATION.md' 'docs/R41_SKIN_NORMAL_TRANSFORM_DESIGN.md' 'docs/evidence/r41-skin-normal-native-corrected/README.md' 'docs/evidence/r41-skin-normal-native-corrected/audit.py' 'docs/evidence/r41-skin-normal-native-corrected/renderer-validation.sh' 'docs/evidence/r41-skin-normal-native-corrected/independent-cpu.json' 'docs/evidence/r41-skin-normal-native-corrected/independent-gpu.json' 'docs/evidence/r41-skin-normal-native-corrected/tria-r41-render-cpu-corrected.zip' 'docs/evidence/r41-skin-normal-native-corrected/tria-r41-render-gpu-corrected.zip' 'docs/evidence/r41-skin-normal-native-corrected/SHA256SUMS' 'crates/tria-wgpu/tests/r42_skin_tangent_handedness.rs' 'scripts/verify-r42-skin-tangent-handedness.py' 'docs/R42_SKIN_TANGENT_HANDEDNESS_DESIGN.md' 'scripts/verify-r42-hiz-native.py' 'docs/R42_HIZ_NORMALIZED_CONSERVATIVE.md' > "$e/source-fixtures.git-tree.txt"
+          test "$(wc -l < "$e/source-fixtures.git-tree.txt")" -eq 69
+          grep -Fx '100644 blob 5c1bacc725ddd1dd1844d6d1a81319f443020e95	crates/tria-render/src/frame.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 3fccb870279791201b67cc1886bb8ea00a070b91	crates/tria-render/src/raster.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 1ddc0becaf90bc5db778140fc435bd3251e09f9b	crates/tria-wgpu/src/scene.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 79cd1d5ebfd8ca9a901a03edce4ee1c0a3921540	crates/tria-wgpu/tests/r34_raw_splat_orthographic_boundaries.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 854576db34f57c2c4d489894dc9926f2e31d3970	crates/tria-wgpu/tests/r34_raw_splat_orthographic_zoom.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 9662696ab2a6135495d57af08996b4dda8c595ec	crates/tria-wgpu/tests/r30_splat_raw_mask_interaction.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob ada75fa8028794c8c2378d8f7591734db0e1350d	crates/tria-wgpu/src/gpu.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 3033d468be1998905951351462addf30d60a389e	crates/tria-wgpu/src/pipeline.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob cb427619e7bf0bc1e7a51bea7b7922c9f71c4d07	crates/tria-splats/src/lib.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 101366a64d9c93bb2cdbde28da8b7ab3bec23eca	crates/tria-wgpu/shaders/gaussian_splat_v5.wgsl' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 9fadc90873b793ee41bc290718b8029fa0346558	crates/tria-render/tests/r35_particle_pixel_center_coverage.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob e3101af649c59c7a2b67c2eabe77b274957ba542	crates/tria-render/src/software.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 307f894c0f2deabbc69387ef57717b21e70f2c21	crates/tria-render/Cargo.toml' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob ecb4a66cbb1ae4138acc9175e62bf8e5a34a8c71	Cargo.lock' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob be412807a24d3e250d0d7bca5e400c9822af7ec8	crates/tria-wgpu/Cargo.toml' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob f255f49167cadfecd6e27b3b5dbca99a41b45a20	crates/tria-wgpu/Cargo.lock' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 90282c18a5ab6c9535eb0ef5c6e145681bceb807	crates/tria-render/src/surface.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 77a428c3e5111bd39985ca4b9725bc9492b22773	crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 3bea72aac73cd2b488c3d142bc7a884f8ebe6f5e	crates/tria-wgpu/src/shader_compose.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob d3a2fd9bcb9a11f66fbf6a1d9a1984e5e4174b53	crates/tria-wgpu/tests/r36_mirrored_tangent_frame.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob e5c44f9bb73547c8177b332cbd252d462c2b173c	crates/tria-wgpu/tests/r36_mirrored_tangent_zero_hand.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob b8decfca95ce05a7c5d0c8adcbf42038898ee71e	crates/tria-wgpu/src/gpu_types_v5.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob cc7137cbf9e10499f2d7d6065d5aa5f62bd0523a	crates/tria-wgpu/tests/r37_orthographic_mesh_view_ray.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob e2037cb87a10d2315274b68c1aab62f5b3aa0f9c	crates/tria-math/src/mat4.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 2a736d92a0c8c6dac693c4c2fc1556b87965b437	crates/tria-geometry/src/primitives.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 0a115e38673ca2ac7bfdf3f03ad08743ea9f20e5	crates/tria-render/src/lighting.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 9a19abc89207c8f30ce8681b2cc22b220dcf4580	crates/tria-wgpu/tests/r38_static_small_tangent.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob c509f6bc4e470083df2b72e8df43af3008977182	crates/tria-wgpu/tests/r38_static_small_tangent_compat.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 7982557f73b890936f6508226b848f44b8fae335	crates/tria-wgpu/tests/wave0_webgl2_spike.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob a7538aef79edca0b9d0b532c1f8ec70c66b3a63e	crates/tria-wgpu/tests/materials.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 3a7c52d90099e1243a7d674252f41e09d421d529	crates/tria-wgpu/shaders/local_lights_v5.wgsl' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 91f9a3464614b35df5b5cf8e256a1d55aba21e78	crates/tria-wgpu/shaders/particles_v4.wgsl' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 86d186d08d9e9be6983345a2408ad59e1eb0d70a	crates/tria-wgpu/tests/r39_particle_low_opacity.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 74ac97acee3c56f217d7153242a3ddeb97b33ac3	crates/tria-wgpu/tests/r40_orthographic_transparency_order.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 0cb5c641f9fd2e44397fcef0d1c748979b6f86fd	scripts/verify-r40-orthographic-transparency.py' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 6cad722a1a5c32a78c8416b2cf3109f12ff8ef59	crates/tria-wgpu/tests/r40_dual_uv_sampling.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 158095f7e1fac630519362bf8acdc738731d63d8	crates/tria-geometry/src/mesh.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 59f908ff7cd6ae96cba21812797a2118e92e8e79	crates/tria-wgpu/src/cache.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 20bab2a6311e34593b52c4c97ffca81675676abf	crates/tria-wgpu/src/presenter.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob da8cb2604a41fe0293362b7c22b89db62581649c	crates/tria-wgpu/src/gpu_types_v6.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob c091201eb612374b14f656bc87e112e70e116edf	crates/tria-wgpu/shaders/advanced_v6.wgsl' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob c83bef70221eb93a42f3f741830aef80db61458a	docs/evidence/r40-native-render-assets-corrected-v2/cpu/classification.json' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 825582079c938491f5d24e0e882c2e12d566acf7	docs/evidence/r40-native-render-assets-corrected-v2/cpu/full-render-regression.json' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob a615aadb60daf674ab4db8b4ca71364276ee3c0b	docs/evidence/r40-native-render-assets-corrected-v2/cpu/all-lib.log.raw.json' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 98b780119e10599b663805d2273ce507d35fdf58	docs/evidence/r40-native-render-assets-corrected-v2/gpu/classification.json' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 942e277d599a861295ab818d5d5a355949585c71	docs/evidence/r40-native-render-assets-corrected-v2/gpu/full-render-regression.json' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob aecc9b6eebbbc4cb1f660dbc98b2bb90fe389563	docs/evidence/r40-native-render-assets-corrected-v2/gpu/all-lib.log.raw.json' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob b5a83e0483fc11dae294b49f2c431090af1252ce	docs/evidence/r40-native-render-assets-corrected-v2/gpu/dual-uv-gpu.log.raw.json' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 8fd8012b83cf214379bd2acb4c224ab4268f0cfd	docs/evidence/r40-native-render-assets-corrected-v2/gpu/temporal-native.log.raw.json' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob f61d4e660237a4b76927720fa500b6d57c42241a	docs/evidence/r40-native-render-assets-corrected-v2/gpu/shader-es300.log.raw.json' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 808876ae5e2442bf4a9d90dd276b1d592060bcaa	crates/tria-splats/Cargo.toml' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 4bf44a126e9a11d6d78520d7cc56387c5eeee795	crates/tria-splats/src/spz.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob d660cc9d451b033fff6b6b6979477736eed352a1	crates/tria-wgpu/tests/r41_skin_normal_transform.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 37c209d43a84ef53ad5dd270580d7682b1175b6a	scripts/verify-r41-skin-normal-transform.py' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob d5f3dd4db404513b9c2efd6042367ebdf7498cde	docs/SCENE_AND_ANIMATION.md' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob b813adfa269e0c889d5f74dbe4f0782cc3daee2a	docs/R41_SKIN_NORMAL_TRANSFORM_DESIGN.md' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob e561f9d504c395554cc640c8e2a74dfb8f56f337	docs/evidence/r41-skin-normal-native-corrected/README.md' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 100a6166eda7222b7adf428c0d3b84de9b9d3058	docs/evidence/r41-skin-normal-native-corrected/audit.py' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 66e6ee61f3b9d2d8af6d1d3440df9b1cc6e3c333	docs/evidence/r41-skin-normal-native-corrected/renderer-validation.sh' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 10374ef1b6ad694e1c912a1f2ced141103de7b86	docs/evidence/r41-skin-normal-native-corrected/independent-cpu.json' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 444907c1844470547f74466c2d1818b9f74eef68	docs/evidence/r41-skin-normal-native-corrected/independent-gpu.json' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 631fd1ca41d5abcbdf11cc7c3916f2ef4ad5bfba	docs/evidence/r41-skin-normal-native-corrected/tria-r41-render-cpu-corrected.zip' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob d459b3510871af46426c9c0dab5cfe5dd2358fb4	docs/evidence/r41-skin-normal-native-corrected/tria-r41-render-gpu-corrected.zip' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob a5e11da3f0231cf792623cb526707229d749881a	docs/evidence/r41-skin-normal-native-corrected/SHA256SUMS' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 74f97310466e6de7af44ac86997e486de2e27391	crates/tria-wgpu/tests/r42_skin_tangent_handedness.rs' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob c9041138799e8cce8a3cd6b4fda7b7fd8750bd18	scripts/verify-r42-skin-tangent-handedness.py' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob e48bf5d32434b91de4e3debeaf1f4a3a525eed53	docs/R42_SKIN_TANGENT_HANDEDNESS_DESIGN.md' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob e9098c5e7c877ea7af7c4106b53d70159eb1f670	scripts/verify-r42-hiz-native.py' "$e/source-fixtures.git-tree.txt"
+          grep -Fx '100644 blob 0f33fa054dd19928e646416846627e0dd08184e4	docs/R42_HIZ_NORMALIZED_CONSERVATIVE.md' "$e/source-fixtures.git-tree.txt"
+          cat "$e/source.txt" "$e/source-fixtures.git-tree.txt"
+          { rustc -Vv; cargo -V; } | tee "$e/toolchain.txt"
+      - name: Pin actual software Vulkan adapter and build dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+          e="$RUNNER_TEMP/r42-native-named-final"
+          icd=$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' | sort)
+          test "$(printf '%s\n' "$icd" | sed '/^$/d' | wc -l)" -eq 1
+          mkdir -p -m 700 "$RUNNER_TEMP/tria-r37-final-xdg"
+          {
+            echo "VK_DRIVER_FILES=$icd"
+            echo "VK_ICD_FILENAMES=$icd"
+            echo "XDG_RUNTIME_DIR=$RUNNER_TEMP/tria-r37-final-xdg"
+          } | tee -a "$GITHUB_ENV" "$e/environment.txt"
+          { uname -a; dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri; sha256sum "$icd"; } >> "$e/environment.txt"
+      - name: Preserve exact original particle baseline classifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r42-native-named-final"
+          cat <<'PARTICLE_GUARD' > "$e/particle-guard.py"
+          """Strict guarded R35 CPU particle coverage baseline classifier.
+          
+          Source-only parser. Pure Python standard library; no runtime/model claims.
+          Invocation: python3 guard.py <raw-log> <cargo-exit-integer> <receipt-json>.
+          Return 0 ONLY for confirmed_guarded_red or confirmed_no_gap. Caller must
+          check status explicitly for the intended baseline/fixed activity.
+          """
+          import json
+          import pathlib
+          import re
+          import sys
+          
+          TEST = "cpu_textured_billboards_cover_only_pixel_centers_inside_their_quad"
+          TERMINAL = "R35 textured particle quad has exterior pixels outside pixel-center geometry"
+          BLENDS = ("Alpha", "Additive")
+          G = {
+              "integer": (16, 16),
+              "quarter": (16, 25),
+              "opposite_quarter": (16, 25),
+              "half_edge": (16, 25),
+              "left_clipped": (8, 15),
+              "right_clipped": (8, 15),
+              "larger": (256, 289),
+              "perspective_integer": (16, 16),
+              "perspective_quarter": (16, 25),
+              "orthographic_quarter": (16, 25),
+          }
+          ROW = re.compile(
+              r"R35_PARTICLE_(WITNESS|CONTROL) case=(\w+) blend=(Alpha|Additive)"
+              r" sprite=(Solid|Quadrants\(ClampToEdge\)|Quadrants\(Repeat\))"
+              r" alpha_bits=(3f800000|3f000000|00000000) copies=(1|2)"
+              r" blocker=(None|Front|Equal|Behind) expected_coverage=(\d+)"
+              r" actual_coverage=(\d+) pixel_diff=(\d+) old_extra=(\d+)"
+              r" depth_diff=0 reference_exact=true inside_exact=true worker_exact=true"
+          )
+          PROCEDURAL = re.compile(
+              r"R35_PARTICLE_PROCEDURAL blend=(Alpha|Additive) coverage=9"
+              r" pixel_diff=0 depth_diff=0 worker_exact=true"
+          )
+          ZERO_SIZE = re.compile(
+              r"R35_PARTICLE_ZERO_SIZE blend=(Alpha|Additive) coverage=0"
+              r" pixel_diff=0 depth_diff=0 worker_exact=true"
+          )
+          END = re.compile(
+              r"R35_PARTICLE_GUARDS_OK witnesses=26 controls=14 procedural=2 zero_size=2"
+              r" failures=(0|26) exterior_pixel_diff_sum=(0|274)"
+          )
+          
+          def require(condition, label):
+              if not condition:
+                  raise ValueError(label)
+          
+          def expected_rows():
+              rows = {}
+              def add(case, blend, sprite, alpha, copies, blocker, expected, old):
+                  key = (case, blend, sprite, alpha, str(copies), blocker)
+                  require(key not in rows, "duplicate expected inventory")
+                  rows[key] = (expected, old)
+              for blend in BLENDS:
+                  for case, (expected, old) in G.items():
+                      add(case, blend, "Solid", "3f800000", 1, "None", expected, old)
+                  for sprite in ("Quadrants(ClampToEdge)", "Quadrants(Repeat)"):
+                      add("quarter", blend, sprite, "3f800000", 1, "None", 16, 25)
+                  for copies in (1, 2):
+                      add("integer", blend, "Solid", "3f000000", copies, "None", 16, 16)
+                      add("quarter", blend, "Solid", "3f000000", copies, "None", 16, 25)
+                  add("quarter", blend, "Solid", "00000000", 1, "None", 0, 0)
+                  for blocker, expected, old in (("Front", 0, 0), ("Equal", 0, 0), ("Behind", 16, 25)):
+                      add("quarter", blend, "Solid", "3f800000", 1, blocker, expected, old)
+              require(len(rows) == 40, "internal expected row inventory")
+              require(sum(a != b for a, b in rows.values()) == 26, "internal witness inventory")
+              require(sum(b - a for a, b in rows.values()) == 274, "internal exterior sum")
+              return rows
+          
+          def classify(log, rc):
+              """Only validated complete old-red or complete no-gap, never partial."""
+              try:
+                  return _classify(log, rc)
+              except Exception as error:
+                  return {"status": "inconclusive", "cargo_exit": rc, "reason": str(error)}
+          
+          def _classify(log, rc):
+              require(rc in (0, 101), "unexpected cargo exit")
+              require("NOT RUN" not in log, "explicit NOT RUN")
+              require(not re.search(r"(?m)^error: (?:could not compile|aborting|failed to)", log),
+                      "compile/infrastructure failure")
+              require(re.findall(r"(?m)^running (\d+) tests?\s*$", log) == ["1"],
+                      "one actually executed test")
+              require(re.findall(r"(?m)^test (\w+) \.\.\.", log) == [TEST],
+                      "exact named test inventory")
+          
+              # First actual marker can share the Rust test-name prefix on nocapture.
+              # All marker suffixes must completely match their schema; unknown or
+              # malformed R35_PARTICLE_ lines, missing rows, duplicates all fail.
+              markers = [line[line.index("R35_PARTICLE_"):].strip()
+                         for line in log.splitlines() if "R35_PARTICLE_" in line]
+              require(len(markers) == 45, "44 proof rows plus one terminal marker")
+              rows, procedural, zero, ends = {}, [], [], []
+              expected = expected_rows()
+              for marker in markers:
+                  m = ROW.fullmatch(marker)
+                  if m:
+                      label, case, blend, sprite, alpha, copies, blocker, count, actual, diff, extra = m.groups()
+                      key = (case, blend, sprite, alpha, copies, blocker)
+                      require(key in expected and key not in rows, "unexpected or duplicate textured key: " + repr(key))
+                      target, old = expected[key]
+                      target_extra = old - target
+                      require(label == ("WITNESS" if target_extra else "CONTROL"),
+                              "witness/control label mismatch: " + repr(key))
+                      require(int(count) == target and int(extra) == target_extra,
+                              "expected coverage/exterior mismatch: " + repr(key))
+                      desired_actual = old if rc == 101 else target
+                      desired_diff = target_extra if rc == 101 else 0
+                      require((int(actual), int(diff)) == (desired_actual, desired_diff),
+                              "actual coverage/difference mismatch: " + repr(key))
+                      rows[key] = {
+                          "key": list(key), "label": label, "expected_coverage": target,
+                          "actual_coverage": int(actual), "pixel_diff": int(diff),
+                          "old_extra": target_extra, "depth_diff": 0,
+                          "reference_exact": True, "inside_exact": True, "worker_exact": True,
+                      }
+                  elif (m := PROCEDURAL.fullmatch(marker)):
+                      procedural.append(m.group(1))
+                  elif (m := ZERO_SIZE.fullmatch(marker)):
+                      zero.append(m.group(1))
+                  elif (m := END.fullmatch(marker)):
+                      ends.append(tuple(map(int, m.groups())))
+                  else:
+                      raise ValueError("malformed or unknown marker: " + marker[:200])
+              require(len(rows) == 40 and set(rows) == set(expected), "complete textured inventory")
+              require(sorted(procedural) == sorted(BLENDS), "complete procedural inventory")
+              require(sorted(zero) == sorted(BLENDS), "complete zero-size inventory")
+              terminal = (26, 274) if rc == 101 else (0, 0)
+              require(ends == [terminal] and END.fullmatch(markers[-1]) is not None,
+                      "unique final guard marker after all controls")
+              require(sum(row["pixel_diff"] != 0 for row in rows.values()) == terminal[0],
+                      "failure count")
+              require(sum(row["pixel_diff"] for row in rows.values()) == terminal[1],
+                      "exact exterior difference sum")
+          
+              summaries = re.findall(
+                  r"(?m)^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; "
+                  r"(\d+) ignored; (\d+) measured; (\d+) filtered out; finished in [0-9.]+s\s*$", log)
+              result = ("FAILED", "0", "1", "0", "0", "0") if rc == 101 else ("ok", "1", "0", "0", "0", "0")
+              require(summaries == [result], "named Rust summary")
+              panics = re.findall(r"(?m)^thread '[^'\n]+'(?: \(\d+\))? panicked at [^\n]*$", log)
+              if rc == 101:
+                  require(len(panics) == 1 and re.fullmatch(
+                      r"thread '" + TEST + r"'(?: \(\d+\))? panicked at "
+                      r"(?:crates/tria-render/)?tests/r35_particle_pixel_center_coverage\.rs:\d+:\d+:",
+                      panics[0]) is not None, "single exact terminal fixture panic")
+                  require(log.count(TERMINAL) == 1 and
+                          "assertion `left == right` failed: " + TERMINAL in log,
+                          "exact terminal assertion message")
+                  require(re.findall(r"(?m)^\s*left: (\d+)\s*$", log) == ["26"] and
+                          re.findall(r"(?m)^\s*right: (\d+)\s*$", log) == ["0"], "terminal left/right")
+                  require(log.index(markers[-1]) < log.index(panics[0]) < log.index(TERMINAL),
+                          "all actual controls before terminal candidate assertion")
+                  status = "confirmed_guarded_red"
+              else:
+                  require(not panics and TERMINAL not in log and re.search(r"(?m)^ok\s*$", log),
+                          "named successful completion without panic")
+                  status = "confirmed_no_gap"
+              return {
+                  "status": status, "cargo_exit": rc, "test": TEST, "summary": list(summaries[0]),
+                  "witnesses": 26, "textured_controls": 14, "procedural_controls": len(procedural),
+                  "zero_size_controls": len(zero), "failures": terminal[0],
+                  "exterior_pixel_diff_sum": terminal[1], "rows": list(rows.values()),
+                  "procedural": procedural, "zero_size": zero,
+                  "scope": "CPU native same-backend billboard pixel-center geometry only; no GPU or performance claim",
+              }
+          
+          def main(argv):
+              if len(argv) != 4:
+                  raise SystemExit("usage: guard.py <raw-log> <cargo-exit> <receipt-json>")
+              log = pathlib.Path(argv[1]).read_text(errors="replace")
+              receipt = classify(log, int(argv[2]))
+              pathlib.Path(argv[3]).write_text(json.dumps(receipt, indent=2) + "\n")
+              print(json.dumps({k: v for k, v in receipt.items() if k != "rows"}, sort_keys=True))
+              return 0 if receipt["status"] in ("confirmed_guarded_red", "confirmed_no_gap") else 1
+          
+          if __name__ == "__main__":
+              sys.exit(main(sys.argv))
+          PARTICLE_GUARD
+          echo "522b772d5cf2f00c331c328bdf8ac4c04b2c66e18d53813d0cf24a66597457bd  $e/particle-guard.py" | sha256sum -c -
+      - name: Preserve exact original mirrored tangent classifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r42-native-named-final"
+          cat <<'TANGENT_GUARD' > "$e/renderer-guard.py"
+          """R36 static mirrored model authored tangent frame strict native guard.
+          
+          Usage: python3 guard.py cpu|gpu raw.log cargo_exit receipt.json.
+          Return 0 only for all expected-red with exact independent old-sign images,
+          or all no-gap with exact expected baked images. Actual runtime must be
+          checked separately; no GPU substitute or skipped adapter permitted.
+          """
+          import json
+          import pathlib
+          import re
+          import sys
+          
+          MODES = {("WebGpuFull", "1"), ("WebGpuFull", "4"), ("WebGl2Downlevel", "1")}
+          GEOMETRIES = {
+              "identity": (1, 1, 1024),
+              "positive_nonuniform": (1, 1, 1152),
+              "mirror_x": (-1, 1, 1024),
+              "mirror_y": (1, -1, 1024),
+              "double_mirror": (-1, -1, 1024),
+          }
+          REFLECTIONS = {"mirror_x", "mirror_y"}
+          HANDS = ("+1", "-1")
+          MODE = r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+          RGBA = r"\[([0-9, ]+)\]"
+          WITNESS = re.compile(
+              r"R36_TANGENT_WITNESS " + MODE
+              + r" case=(\w+) hand=([+-]1) kind=(Normal|Pbr) coverage=(\d+)"
+              + r" reference_diff=(\d+) legacy_diff=(\d+) separation=(\d+)"
+              + r" depth=(exact|na) pick=(exact|na) worker=(exact|na)"
+              + r" actual=" + RGBA + r" expected=" + RGBA + r" legacy=" + RGBA
+          )
+          CONTROL = re.compile(
+              r"R36_TANGENT_CONTROL " + MODE
+              + r" case=(\w+) hand=([+-]1) kind=(Normal|NoMap|ZeroScale|Fallback)"
+              + r" coverage=(\d+) reference_diff=0 depth=(exact|na) pick=(exact|na) worker=(exact|na)"
+              + r" center=" + RGBA
+          )
+          ADAPTER = re.compile(
+              r"R36_TANGENT_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14])"
+              r" hdr=(\S+) (AdapterInfo \{[^\n]+\})"
+          )
+          SUMMARY = re.compile(
+              r"R36_TANGENT_SUMMARY (CPU|GPU) witnesses=(\d+) controls=(\d+) differing=(\d+)"
+          )
+          TERMINAL = "R36 mirrored model lost authored tangent handedness"
+          
+          def require(condition, label):
+              if not condition:
+                  raise ValueError(label)
+          
+          def rgba(s):
+              p = tuple(int(n.strip()) for n in s.split(","))
+              require(len(p) == 4 and all(0 <= n <= 255 for n in p), "invalid RGBA")
+              require(p[3] == 255, "nonopaque foreground")
+              return p
+          
+          def normal(case, hand, old):
+              sx, sy, _ = GEOMETRIES[case]
+              return (128 if sx > 0 else 127,
+                      230 if (sx if old else sy)*int(hand) > 0 else 25,
+                      204, 255)
+          
+          def normal_guard(mode, p, expected):
+              # CPU full analytic diagnostic and GPU decisive Y oracle. Whole-image
+              # same-backend references remain exact for either mode.
+              require(p == expected if mode == "CPU" else p[1] == expected[1],
+                      "analytic normal display: " + repr((mode, p, expected)))
+          
+          def expected_keys(modes):
+              witnesses, controls = set(), set()
+              for mode in modes:
+                  for case in GEOMETRIES:
+                      for hand in HANDS:
+                          if case in REFLECTIONS:
+                              witnesses.update((mode, case, hand, kind) for kind in ("Normal", "Pbr"))
+                              controls.update((mode, case, hand, kind) for kind in ("NoMap", "ZeroScale", "Fallback"))
+                          else:
+                              controls.add((mode, case, hand, "Normal"))
+              require(len(witnesses) == 8*len(modes) and len(controls) == 18*len(modes),
+                      "internal expected inventory")
+              return witnesses, controls
+          
+          def label(key):
+              mode, case, hand, kind = key
+              return f"{mode} {case} hand={hand} kind={kind}"
+          
+          def classify(log, rc, gpu):
+              try:
+                  return _classify(log, rc, gpu)
+              except Exception as error:
+                  return {"status": "inconclusive", "cargo_exit": rc, "reason": str(error)}
+          
+          def _classify(log, rc, gpu):
+              modes = {f"GPU {tier} samples={s}" for tier, s in MODES} if gpu else {"CPU"}
+              kind = "GPU" if gpu else "CPU"
+              test = ("gpu" if gpu else "cpu") + "_static_mirrored_model_preserves_authored_tangent_frame_handedness"
+              require(rc in (0, 101), "cargo exit not classified")
+              require("NOT RUN" not in log, "explicit NOT RUN")
+              require(not re.search(r"(?m)^error: (could not compile|aborting|failed to)", log),
+                      "compile/infrastructure failure")
+              require(re.findall(r"(?m)^running (\d+) tests?\s*$", log) == ["1"],
+                      "one test actually executed")
+              require(re.findall(r"(?m)^test (\w+) \.\.\.", log) == [test],
+                      "exact named test inventory")
+              expected_w, expected_c = expected_keys(modes)
+              markers = [s[s.index("R36_TANGENT_"):].strip()
+                         for s in log.splitlines() if "R36_TANGENT_" in s]
+              require(len(markers) == len(expected_w)+len(expected_c)+(3 if gpu else 0)+1,
+                      "complete native markers")
+              witnesses, controls, adapters, ends = {}, {}, {}, []
+              for line in markers:
+                  m = WITNESS.fullmatch(line)
+                  if m:
+                      mode, case, hand, appearance, cov, ref_diff, old_diff, sep, depth, pick, worker, actual, expected, legacy = m.groups()
+                      key = (mode, case, hand, appearance)
+                      require(key in expected_w and key not in witnesses, "witness key " + repr(key))
+                      coverage, rd, ld, separation = map(int, (cov, ref_diff, old_diff, sep))
+                      require(coverage == GEOMETRIES[case][2] == 1024 and 0 < separation <= coverage,
+                              "independent witness geometry/separation " + repr(key))
+                      geom = "exact" if mode == "CPU" else "na"
+                      require((depth,pick,worker)==(geom,geom,geom), "geometry invariants " + repr(key))
+                      actual, expected, legacy = map(rgba, (actual, expected, legacy))
+                      good = normal(case, hand, False)
+                      bad = normal(case, hand, True)
+                      if appearance == "Normal":
+                          normal_guard(mode, expected, good)
+                          normal_guard(mode, legacy, bad)
+                          require(separation == coverage, "Normal entire plane separation")
+                      else:
+                          require(expected[0] > legacy[0] if good[1] == 230 else expected[0] < legacy[0],
+                                  "independent PBR directional sign contrast")
+                      if rc == 101:
+                          require((rd, ld)==(separation,0) and actual==legacy, "exact old-sign image")
+                      else:
+                          require((rd, ld)==(0,separation) and actual==expected, "exact corrected image")
+                      witnesses[key] = {"key": list(key), "coverage": coverage, "reference_diff": rd,
+                                        "legacy_diff": ld, "separation": separation, "actual": actual,
+                                        "expected": expected, "legacy": legacy,
+                                        "depth":depth,"pick":pick,"worker":worker}
+                  elif (m := CONTROL.fullmatch(line)):
+                      mode, case, hand, appearance, cov, depth, pick, worker, center = m.groups()
+                      key = (mode,case,hand,appearance)
+                      require(key in expected_c and key not in controls, "control key " + repr(key))
+                      require(int(cov)==GEOMETRIES[case][2], "control exact coverage")
+                      geom = "exact" if mode=="CPU" else "na"
+                      require((depth,pick,worker)==(geom,geom,geom), "control geometry invariants")
+                      center=rgba(center)
+                      if appearance=="Normal":
+                          normal_guard(mode,center,normal(case,hand,False))
+                      elif appearance in ("NoMap","ZeroScale"):
+                          require(center[0]==center[1] and center[1] in (127,128) and center[2]==255,
+                                  "neutral normal control")
+                      else:
+                          require(center[1]<64 or center[1]>192, "positive derivative normal-map control")
+                      controls[key]={"key":list(key),"coverage":int(cov),"reference_diff":0,
+                                     "depth":depth,"pick":pick,"worker":worker,"center":center}
+                  elif (m := ADAPTER.fullmatch(line)):
+                      tier,samples,hdr,adapter=m.groups()
+                      key=(tier,samples)
+                      require(gpu and key in MODES and key not in adapters, "adapter inventory")
+                      require(hdr=="Rgba16Float" and "device_type: Cpu" in adapter
+                              and "backend: Vulkan" in adapter and 'driver: "llvmpipe"' in adapter,
+                              "strict actual Vulkan software adapter")
+                      adapters[key]=(hdr,adapter)
+                  elif (m := SUMMARY.fullmatch(line)):
+                      ends.append((m.group(1), *map(int,m.groups()[1:])))
+                  else:
+                      raise ValueError("malformed/unknown marker: "+line[:180])
+              require(set(witnesses)==expected_w and set(controls)==expected_c, "complete named inventory")
+              require(set(adapters)==(MODES if gpu else set()), "complete actual adapter inventory")
+              differing=len(expected_w) if rc==101 else 0
+              require(ends==[(kind,len(expected_w),len(expected_c),differing)] and SUMMARY.fullmatch(markers[-1]),
+                      "all positive controls and terminal summary")
+              summaries=re.findall(
+                  r"(?m)^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out; finished in [0-9.]+s\s*$", log)
+              expect=("FAILED","0","1","0","0","1") if rc==101 else ("ok","1","0","0","0","1")
+              require(summaries==[expect], "exact Rust named result")
+              panics=re.findall(r"(?m)^thread '[^'\n]+'(?: \(\d+\))? panicked at [^\n]*$", log)
+              if rc==101:
+                  require(len(panics)==1 and re.fullmatch(
+                      r"thread '"+test+r"'(?: \(\d+\))? panicked at (?:crates/tria-wgpu/)?tests/r36_mirrored_tangent_frame\.rs:\d+:\d+:",panics[0]),
+                      "single intended terminal panic")
+                  require(log.count(TERMINAL)==1 and "assertion `left == right` failed: "+TERMINAL in log,
+                          "terminal exact message")
+                  require(re.findall(r"(?m)^\s*left: (\d+)\s*$",log)==[str(differing)]
+                          and re.findall(r"(?m)^\s*right: (\d+)\s*$",log)==["0"], "terminal exact left/right")
+                  errors=re.findall(r'(?m)^\s+"((?:CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14]) \w+ hand=[+-]1 kind=(?:Normal|Pbr))",?\s*$',log)
+                  require(len(errors)==len(expected_w) and len(set(errors))==len(errors)
+                          and set(errors)=={label(k) for k in expected_w}, "terminal exact failure vector")
+                  require(log.index(markers[-1])<log.index(panics[0])<log.index(TERMINAL),"all guards before panic")
+                  status="confirmed_guarded_red"
+              else:
+                  require(not panics and TERMINAL not in log and re.search(r"(?m)^ok\s*$",log),
+                          "named successful completion")
+                  status="confirmed_no_gap"
+              return {"status":status,"cargo_exit":rc,"mode":kind,"test":test,"witnesses":len(expected_w),
+                      "controls":len(expected_c),"differing":differing,"summary":list(summaries[0]),
+                      "witness_rows":list(witnesses.values()),"control_rows":list(controls.values()),
+                      "adapters":[[tier,samples,*value] for (tier,samples),value in adapters.items()],
+                      "scope":"static ordinary authored mirrored tangent frame; CPU and independent actual software Vulkan, no skin/culling/general parity/performance"}
+          
+          def main(argv):
+              if len(argv)!=5 or argv[1] not in ("cpu","gpu"):
+                  raise SystemExit("usage: guard.py cpu|gpu <raw-log> <cargo-exit> <receipt-json>")
+              log=pathlib.Path(argv[2]).read_text(errors="replace")
+              result=classify(log,int(argv[3]),argv[1]=="gpu")
+              pathlib.Path(argv[4]).write_text(json.dumps(result,indent=2)+"\n")
+              print(json.dumps({k:v for k,v in result.items() if k not in ("witness_rows","control_rows")},sort_keys=True))
+              return 0 if result["status"] in ("confirmed_guarded_red","confirmed_no_gap") else 1
+          
+          if __name__=="__main__":
+              sys.exit(main(sys.argv))
+          TANGENT_GUARD
+          echo "c7adb8c9c3a7760766cdd88ae2ab7dac1e71d51b5adce9d499d8936f6834a78f  $e/renderer-guard.py" | sha256sum -c -
+      - name: Preserve exact original R37 orthographic mesh-view baseline classifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r42-native-named-final"
+          cat <<'R37_GUARD' > "$e/r37-guard.py"
+          """Strict guarded R37 orthographic mesh view-ray baseline classifier.
+          
+          Source-only parser, no native execution. Accept only complete expected-red
+          or complete no-gap images with every independent positive guard and adapter.
+          Usage: guard.py cpu|gpu <raw-log> <cargo-exit> <receipt-json>.
+          """
+          import json
+          import pathlib
+          import re
+          import sys
+          
+          CASES = {"z_unit": 576, "z_zoom": 2304, "x_unit": 576}
+          SHIFTS = ("0", "4", "-4")
+          MODES = {("WebGpuFull", "1"), ("WebGpuFull", "4"), ("WebGl2Downlevel", "1")}
+          MODE = r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+          RGBA = r"(\[[0-9, ]+\])"
+          PREFIX = "R37_ORTHO_VIEW_"
+          RED = (255, 0, 0, 255)
+          GREEN = (0, 255, 0, 255)
+          BLUE = (0, 0, 255, 255)
+          GRAY = (153, 153, 153, 255)
+          TERMINAL = "R37_ORTHOGRAPHIC_MESH_VIEW_RAY_RED"
+          WITNESS = re.compile(
+              PREFIX + "WITNESS " + MODE + r" case=(\w+) shift=(-?\d+) kind=(matcap|pbr)"
+              r" coverage=(\d+) same_vp=true reference_diff=(\d+) legacy_diff=(\d+) separation=(\d+)"
+              r" depth=(exact|na) pick=(exact|na) worker=(exact|na) actual=" + RGBA
+              + " expected=" + RGBA + " legacy=" + RGBA
+          )
+          CONTROL = re.compile(
+              PREFIX + "CONTROL " + MODE + r" case=(\w+) shift=(-?\d+) kind=(\w+)"
+              r" coverage=(\d+) same_vp=true oracle=true depth=(exact|na) center=" + RGBA
+          )
+          REFERENCE = re.compile(
+              PREFIX + "REFERENCE " + MODE + r" case=(\w+) coverage=(\d+) matcap=" + RGBA
+              + " pbr=" + RGBA
+          )
+          PERSPECTIVE = re.compile(
+              PREFIX + "PERSPECTIVE " + MODE + r" shift=(-?\d+) kind=(matcap|pbr)"
+              r" coverage=(\d+) legacy_diff=0( reference_diff=0)? center=" + RGBA
+          )
+          ADAPTER = re.compile(
+              PREFIX + r"ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\S+) (AdapterInfo \{[^\n]+\})"
+          )
+          SUMMARY = re.compile(
+              PREFIX + r"SUMMARY (CPU|GPU) witnesses=(\d+) controls=(\d+) differing=(\d+)"
+          )
+          
+          def require(condition, label):
+              if not condition:
+                  raise ValueError(label)
+          
+          def rgba(text):
+              values = tuple(int(v.strip()) for v in text[1:-1].split(","))
+              require(len(values) == 4 and all(0 <= v <= 255 for v in values), "RGBA")
+              return values
+          
+          def gray(p, low, high):
+              return p[3] == 255 and p[0] == p[1] == p[2] and low <= p[0] <= high
+          
+          def older(shift):
+              return GREEN if shift == "0" else BLUE if int(shift) > 0 else RED
+          
+          def classify(log, rc, gpu):
+              try:
+                  return _classify(log, rc, gpu)
+              except (ValueError, AssertionError, KeyError, TypeError) as exc:
+                  return {"status": "inconclusive", "cargo_exit": rc,
+                          "mode": "GPU" if gpu else "CPU", "reason": str(exc)}
+          
+          def _classify(log, rc, gpu):
+              require(rc in (0, 101), "actual named test exit code")
+              require("NOT RUN" not in log, "missing adapter")
+              kind = "GPU" if gpu else "CPU"
+              test = kind.lower() + "_orthographic_mesh_shading_uses_parallel_view_rays"
+              require(re.findall(r"(?m)^test (\w+) \.\.\.", log) == [test],
+                      "single exact named test")
+              modes = {"CPU"} if not gpu else {f"GPU {t} samples={s}" for t, s in MODES}
+              want_w, want_c = set(), set()
+              for mode in modes:
+                  for c in CASES:
+                      for shift in SHIFTS:
+                          want_w.add((mode, c, shift, "pbr"))
+                          for name in ("legacy_matcap", "legacy_pbr"):
+                              want_c.add((mode, c, shift, name))
+                          if shift == "0":
+                              want_c.add((mode, c, shift, "matcap_center"))
+                          else:
+                              want_w.add((mode, c, shift, "matcap"))
+                              for name in ("unlit_shift", "normal_shift", "depth_shift"):
+                                  want_c.add((mode, c, shift, name))
+              want_r = {(m, c) for m in modes for c in CASES}
+              want_p = {(m, s, k) for m in modes for s in ("3", "-3") for k in ("matcap", "pbr")}
+              n = 3 if gpu else 1
+              require((len(want_w), len(want_c), len(want_r), len(want_p)) ==
+                      (15*n, 39*n, 3*n, 4*n), "expected inventory")
+              markers = [line[line.index(PREFIX):].strip() for line in log.splitlines() if PREFIX in line]
+              require(len(markers) == len(want_w) + len(want_c) + len(want_r) + len(want_p)
+                      + (3 if gpu else 0) + 1, "complete marker inventory")
+              refs, controls, witnesses, perspectives, adapters, ends = {}, {}, {}, {}, {}, []
+              geometry = "na" if gpu else "exact"
+              for line in markers:
+                  if (m := REFERENCE.fullmatch(line)):
+                      mode, c, cov, matcap, pbr = m.groups()
+                      key = (mode, c)
+                      require(key in want_r and key not in refs, "reference key")
+                      require(int(cov) == CASES[c] and rgba(matcap) == GREEN and rgba(pbr) == GRAY,
+                              "independent solid reference")
+                      refs[key] = {"key": list(key), "coverage": int(cov), "matcap": list(rgba(matcap)),
+                                   "pbr": list(rgba(pbr))}
+                  elif (m := CONTROL.fullmatch(line)):
+                      mode, c, shift, name, cov, depth, center = m.groups()
+                      key = (mode, c, shift, name)
+                      require(key in want_c and key not in controls, "control key")
+                      require(int(cov) == CASES[c] and depth == geometry, "control coverage and depth")
+                      center = rgba(center)
+                      if name == "legacy_matcap":
+                          require(center == older(shift), "legacy combined-only Matcap")
+                      elif name == "legacy_pbr":
+                          require(gray(center, 152, 154) if shift == "0" else gray(center, 53, 60),
+                                  "combined-only analytic GGX center")
+                      elif name == "matcap_center":
+                          require(center == GREEN, "centered Matcap positive")
+                      elif name == "unlit_shift":
+                          require(center == (255, 0, 255, 255), "unlit positive")
+                      elif name == "normal_shift":
+                          require(center[0] == center[1] and center[0] in (127, 128)
+                                  and center[2:] == (255, 255), "normal positive")
+                      elif name == "depth_shift":
+                          require(gray(center, 127, 128), "depth positive")
+                      else:
+                          raise ValueError("unknown control kind")
+                      controls[key] = {"key": list(key), "coverage": int(cov), "center": list(center),
+                                       "same_vp": True, "oracle": True, "depth": depth}
+                  elif (m := WITNESS.fullmatch(line)):
+                      (mode, c, shift, name, cov, ref_diff, old_diff, sep,
+                       depth, pick, worker, actual, expected, legacy) = m.groups()
+                      key = (mode, c, shift, name)
+                      require(key in want_w and key not in witnesses, "witness key")
+                      cov, ref_diff, old_diff, sep = map(int, (cov, ref_diff, old_diff, sep))
+                      require(cov == CASES[c] and depth == pick == worker == geometry
+                              and 0 < sep <= cov and 0 <= ref_diff <= cov and 0 <= old_diff <= cov,
+                              "witness geometry and separation")
+                      actual, expected, legacy = map(rgba, (actual, expected, legacy))
+                      if name == "matcap":
+                          require(sep == cov and expected == GREEN and legacy == older(shift),
+                                  "exact independent Matcap references")
+                      else:
+                          require(expected == GRAY and
+                                  (gray(legacy, 152, 154) if shift == "0" else gray(legacy, 53, 60)),
+                                  "independent directional GGX reference")
+                      if rc == 101:
+                          require((ref_diff, old_diff) == (sep, 0) and actual == legacy,
+                                  "actual exact old eye-relative image")
+                      else:
+                          require((ref_diff, old_diff) == (0, sep) and actual == expected,
+                                  "actual exact desired parallel-ray image")
+                      witnesses[key] = {
+                          "key": list(key), "coverage": cov, "reference_diff": ref_diff,
+                          "legacy_diff": old_diff, "separation": sep, "same_vp": True,
+                          "depth": depth, "pick": pick, "worker": worker,
+                          "actual": list(actual), "expected": list(expected), "legacy": list(legacy)}
+                  elif (m := PERSPECTIVE.fullmatch(line)):
+                      mode, shift, name, cov, ref_exact, center = m.groups()
+                      key = (mode, shift, name)
+                      require(key in want_p and key not in perspectives, "perspective key")
+                      cov = int(cov)
+                      center = rgba(center)
+                      require(0 < cov <= 4096, "nonempty perspective")
+                      if name == "matcap":
+                          require(ref_exact is not None and center == older(shift),
+                                  "perspective independent pure Matcap")
+                      else:
+                          require(ref_exact is None and gray(center, 65, 73),
+                                  "perspective analytic old GGX")
+                      perspectives[key] = {"key": list(key), "coverage": cov, "center": list(center),
+                                           "legacy_diff": 0, "reference_exact": ref_exact is not None}
+                  elif (m := ADAPTER.fullmatch(line)):
+                      tier, samples, hdr, info = m.groups()
+                      key = (tier, samples)
+                      require(gpu and key in MODES and key not in adapters, "adapter key")
+                      require(hdr == "Rgba16Float" and "device_type: Cpu" in info
+                              and "backend: Vulkan" in info and 'driver: "llvmpipe"' in info,
+                              "strict actual required Vulkan software adapter")
+                      adapters[key] = (hdr, info)
+                  elif (m := SUMMARY.fullmatch(line)):
+                      ends.append((m[1], *map(int, m.groups()[1:])))
+                  else:
+                      raise ValueError("unknown/malformed marker: " + line[:180])
+              require(set(refs) == want_r and set(controls) == want_c and set(witnesses) == want_w
+                      and set(perspectives) == want_p, "complete unique named rows")
+              require(set(adapters) == (MODES if gpu else set()), "complete actual adapter inventory")
+              for key, row in witnesses.items():
+                  mode, c, shift, name = key
+                  legacy_kind = "legacy_" + name
+                  require(row["legacy"] == controls[(mode, c, shift, legacy_kind)]["center"],
+                          "exact witness old reference and control")
+              for mode in modes:
+                  for shift in ("3", "-3"):
+                      require(perspectives[(mode, shift, "matcap")]["coverage"] ==
+                              perspectives[(mode, shift, "pbr")]["coverage"], "perspective geometry")
+              differing = len(want_w) if rc == 101 else 0
+              require(ends == [(kind, len(want_w), len(want_c) + len(want_p), differing)]
+                      and SUMMARY.fullmatch(markers[-1]), "terminal summary after all guards")
+              summaries = re.findall(
+                  r"(?m)^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; "
+                  r"(\d+) measured; (\d+) filtered out; finished in [0-9.]+s\s*$", log)
+              expect = ("FAILED", "0", "1", "0", "0", "1") if rc == 101 else ("ok", "1", "0", "0", "0", "1")
+              require(summaries == [expect], "exact Rust named result")
+              panics = re.findall(r"(?m)^thread '[^'\n]+'(?: \(\d+\))? panicked at [^\n]*$", log)
+              if rc == 101:
+                  require(len(panics) == 1 and re.fullmatch(
+                      r"thread '" + test + r"'(?: \(\d+\))? panicked at "
+                      r"(?:crates/tria-wgpu/)?tests/r37_orthographic_mesh_view_ray\.rs:\d+:\d+:",
+                      panics[0]), "single intended terminal panic")
+                  require(log.count(TERMINAL) == 1 and "assertion \x60left == right\x60 failed: " + TERMINAL in log,
+                          "intended terminal exact message")
+                  require(re.findall(r"(?m)^\s*left: (\d+)\s*$", log) == [str(differing)]
+                          and re.findall(r"(?m)^\s*right: (\d+)\s*$", log) == ["0"], "terminal exact left/right")
+                  want_errors = {
+                      f"{m} case={c} shift={s} kind={k} reference_diff={v['reference_diff']}"
+                      for (m, c, s, k), v in witnesses.items()}
+                  errors = re.findall(
+                      r'(?m)^\s+"((?:CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14]) '
+                      r'case=\w+ shift=-?\d+ kind=(?:matcap|pbr) reference_diff=\d+)",?\s*$', log)
+                  require(len(errors) == len(set(errors)) == len(want_errors)
+                          and set(errors) == want_errors, "terminal exact failure vector")
+                  require(log.index(markers[-1]) < log.index(panics[0]) < log.index(TERMINAL),
+                          "all guards precede terminal panic")
+                  status = "confirmed_guarded_red"
+              else:
+                  require(not panics and TERMINAL not in log and re.search(r"(?m)^ok\s*$", log),
+                          "named successful completion")
+                  status = "confirmed_no_gap"
+              return {
+                  "status": status, "cargo_exit": rc, "mode": kind, "test": test,
+                  "witnesses": len(want_w), "controls": len(want_c)+len(want_p),
+                  "ortho_controls": len(want_c), "perspective_controls": len(want_p),
+                  "references": len(want_r), "differing": differing, "summary": list(summaries[0]),
+                  "witness_rows": list(witnesses.values()), "control_rows": list(controls.values()),
+                  "reference_rows": list(refs.values()), "perspective_rows": list(perspectives.values()),
+                  "adapters": [[tier, samples, *info] for (tier, samples), info in adapters.items()],
+                  "scope": "ordinary explicitly represented standard orthographic Matcap/PBR view direction; same-backend independent image/geometry controls only, no physical GPU, optics/fog, arbitrary projection or performance claim"
+              }
+          
+          def main(argv):
+              if len(argv) != 5 or argv[1] not in ("cpu", "gpu"):
+                  raise SystemExit("usage: guard.py cpu|gpu <raw-log> <cargo-exit> <receipt-json>")
+              log = pathlib.Path(argv[2]).read_text(errors="replace")
+              result = classify(log, int(argv[3]), argv[1] == "gpu")
+              pathlib.Path(argv[4]).write_text(json.dumps(result, indent=2) + "\n")
+              print(json.dumps({k:v for k,v in result.items() if not k.endswith("_rows")}, sort_keys=True))
+              return 0 if result["status"] in ("confirmed_guarded_red", "confirmed_no_gap") else 1
+          
+          if __name__ == "__main__":
+              sys.exit(main(sys.argv))
+          R37_GUARD
+          echo "8dc5736ed74f056580e2b15b84e7220f47738ef31eaeca85b0fe8b6478da72f6  $e/r37-guard.py" | sha256sum -c -
+      - name: Preserve exact original static authored tangent classifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r42-native-named-final"
+          cat <<'R38_GUARD' > "$e/r38-guard.py"
+          """Guarded R38 static authored tangent contraction baseline classifier.
+          
+          Source-only tooling. Accept complete expected-red (actual exactly legacy)
+          or complete no-gap (actual exactly desired), with every named positive
+          guard and strict actual software Vulkan adapter. No mixed result accepted.
+          Usage: guard.py cpu|gpu <raw-log> <cargo-exit> <receipt-json>.
+          """
+          import json
+          import pathlib
+          import re
+          import sys
+          
+          CONSTANT = ("uniform_quarter", "uniform_eighth", "nonuniform_x", "mirror_small_x")
+          CANCEL = ("cancel_uniform", "cancel_nonuniform_x", "mixed_axes")
+          POSITIVE = ("identity", "expansion")
+          HANDS = ("+1.0", "-1.0", "+0.0", "-0.0")
+          MODES = {("WebGpuFull", "1"), ("WebGpuFull", "4"), ("WebGl2Downlevel", "1")}
+          MODE = r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+          RGBA = r"(\[[0-9, ]+\])"
+          HAND = r"([+-][01]\.0)"
+          PREFIX = "R38_TANGENT_"
+          TERMINAL = "R38 static model contraction lost authored tangent direction"
+          WITNESS = re.compile(
+              PREFIX + "WITNESS " + MODE + r" case=(\w+) hand=" + HAND + r" kind=(Normal|Pbr)"
+              r" coverage=(\d+) reference_diff=(\d+) legacy_diff=(\d+) separation=(\d+)"
+              r" depth=(exact|na) pick=(exact|na) worker=(exact|na) actual=" + RGBA
+              + " expected=" + RGBA + " legacy=" + RGBA
+          )
+          CONTROL = re.compile(
+              PREFIX + "CONTROL " + MODE + r" case=(\w+) hand=" + HAND + r" kind=(\w+)"
+              r" coverage=(\d+) reference_diff=0 depth=(exact|na) pick=(exact|na) worker=(exact|na) center=" + RGBA
+          )
+          ADAPTER = re.compile(
+              PREFIX + r"ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\S+) (AdapterInfo \{[^\n]+\})"
+          )
+          SUMMARY = re.compile(PREFIX + r"SUMMARY (CPU|GPU) witnesses=(\d+) controls=(\d+) differing=(\d+)")
+          
+          def require(condition, label):
+              if not condition:
+                  raise ValueError(label)
+          
+          def rgba(text):
+              values = tuple(int(v.strip()) for v in text[1:-1].split(","))
+              require(len(values) == 4 and all(0 <= v <= 255 for v in values) and values[3] == 255, "RGBA")
+              return values
+          
+          def coverage(case):
+              return 1536 if case == "mixed_axes" else 1024
+          
+          def normal_separation(case):
+              return 768 if case == "mixed_axes" else 512 if case in CANCEL else 1024
+          
+          def x_code(pixel, case, authored):
+              expected = (25 if authored else 87) if case == "mirror_small_x" else (230 if authored else 168)
+              require(abs(pixel[0] - expected) <= 1, "independent analytic X probe")
+          
+          def classify(log, rc, gpu):
+              try:
+                  return _classify(log, rc, gpu)
+              except (ValueError, AssertionError, KeyError, TypeError) as exc:
+                  return {"status":"inconclusive", "cargo_exit":rc, "mode":"GPU" if gpu else "CPU", "reason":str(exc)}
+          
+          def _classify(log, rc, gpu):
+              require(rc in (0, 101), "actual named test exit code")
+              require("NOT RUN" not in log, "missing adapter")
+              kind = "GPU" if gpu else "CPU"
+              test = kind.lower() + "_static_small_model_preserves_authored_tangent_direction"
+              require(re.findall(r"(?m)^test (\w+) \.\.\.", log) == [test], "single exact named test")
+              modes = {"CPU"} if not gpu else {f"GPU {t} samples={s}" for t,s in MODES}
+              want_w, want_c = set(), set()
+              for mode in modes:
+                  want_w.update((mode,c,h,"Normal") for c in CONSTANT for h in HANDS[:2])
+                  want_w.update((mode,CONSTANT[0],h,"Normal") for h in HANDS[2:])
+                  want_w.update((mode,c,HANDS[0],"Normal") for c in CANCEL)
+                  want_w.update((mode,c,HANDS[0],"Pbr") for c in (CONSTANT[0],CONSTANT[2]))
+                  want_c.update((mode,c,h,"Normal") for c in POSITIVE for h in HANDS)
+                  want_c.update((mode,c,HANDS[0],k) for c in CONSTANT+CANCEL
+                                for k in ("Absent","ZeroVector","NoMap","ZeroScale"))
+              n = 3 if gpu else 1
+              require((len(want_w), len(want_c)) == (15*n,36*n), "expected inventory")
+              markers = [line[line.index(PREFIX):].strip() for line in log.splitlines() if PREFIX in line]
+              require(len(markers) == len(want_w)+len(want_c)+(3 if gpu else 0)+1, "complete marker inventory")
+              witnesses, controls, adapters, ends = {}, {}, {}, []
+              geometry = "na" if gpu else "exact"
+              for line in markers:
+                  if (m := WITNESS.fullmatch(line)):
+                      (mode,c,hand,name,cov,ref,old,sep,depth,pick,worker,actual,expected,legacy) = m.groups()
+                      key = (mode,c,hand,name)
+                      require(key in want_w and key not in witnesses, "unique witness key")
+                      cov,ref,old,sep = map(int,(cov,ref,old,sep))
+                      require(cov==coverage(c) and depth==pick==worker==geometry and 0<sep<=cov,
+                              "witness geometry/separation")
+                      actual,expected,legacy = map(rgba,(actual,expected,legacy))
+                      if name=="Normal":
+                          require(sep==normal_separation(c), "independent normal/cancellation separation")
+                          x_code(expected,c,True)
+                          x_code(legacy,c,False)
+                      else:
+                          require(expected[0]>legacy[0], "independent PBR directional contrast")
+                      if rc==101:
+                          require(ref==sep and old==0 and actual==legacy and actual!=expected,
+                                  "guarded exact legacy image and probe")
+                      else:
+                          require(ref==0 and old==sep and actual==expected and actual!=legacy,
+                                  "guarded exact desired image and probe")
+                      witnesses[key] = {"key":list(key),"coverage":cov,"reference_diff":ref,
+                                        "legacy_diff":old,"separation":sep,"depth":depth,"pick":pick,
+                                        "worker":worker,"actual":list(actual),"expected":list(expected),
+                                        "legacy":list(legacy)}
+                  elif (m := CONTROL.fullmatch(line)):
+                      mode,c,hand,name,cov,depth,pick,worker,center=m.groups()
+                      key=(mode,c,hand,name)
+                      require(key in want_c and key not in controls, "unique control key")
+                      require(int(cov)==coverage(c) and depth==pick==worker==geometry, "control geometry")
+                      center=rgba(center)
+                      if name=="Normal":
+                          x_code(center,c,True)
+                      elif name in ("Absent","ZeroVector"):
+                          x_code(center,c,False)
+                      else:
+                          require(name in ("NoMap","ZeroScale") and center[0] in (127,128)
+                                  and center[1] in (127,128) and center[2]==255,"neutral normal control")
+                      controls[key]={"key":list(key),"coverage":int(cov),"reference_diff":0,
+                                     "depth":depth,"pick":pick,"worker":worker,"center":list(center)}
+                  elif (m := ADAPTER.fullmatch(line)):
+                      tier,samples,hdr,info=m.groups()
+                      key=(tier,samples)
+                      require(gpu and key in MODES and key not in adapters, "unique adapter key")
+                      require(hdr=="Rgba16Float" and "device_type: Cpu" in info and "backend: Vulkan" in info
+                              and 'driver: "llvmpipe"' in info, "strict actual software Vulkan adapter")
+                      adapters[key]=(hdr,info)
+                  elif (m := SUMMARY.fullmatch(line)):
+                      ends.append((m[1],*map(int,m.groups()[1:])))
+                  else:
+                      raise ValueError("unknown/malformed marker: "+line[:180])
+              require(set(witnesses)==want_w and set(controls)==want_c, "complete unique named rows")
+              require(set(adapters)==(MODES if gpu else set()),"complete actual adapter inventory")
+              differing=len(want_w) if rc==101 else 0
+              require(ends==[(kind,len(want_w),len(want_c),differing)]
+                      and SUMMARY.fullmatch(markers[-1]),"terminal summary after all guards")
+              summaries=re.findall(
+                  r"(?m)^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; "
+                  r"(\d+) measured; (\d+) filtered out; finished in [0-9.]+s\s*$",log)
+              expect=("FAILED","0","1","0","0","1") if rc==101 else ("ok","1","0","0","0","1")
+              require(summaries==[expect],"exact Rust named result")
+              panics=re.findall(r"(?m)^thread '[^'\n]+'(?: \(\d+\))? panicked at [^\n]*$",log)
+              if rc==101:
+                  require(len(panics)==1 and re.fullmatch(
+                      r"thread '"+test+r"'(?: \(\d+\))? panicked at "
+                      r"(?:crates/tria-wgpu/)?tests/r38_static_small_tangent\.rs:\d+:\d+:",
+                      panics[0]),"single intended terminal panic")
+                  require(log.count(TERMINAL)==1 and "assertion \x60left == right\x60 failed: "+TERMINAL in log,
+                          "intended exact terminal assertion")
+                  require(re.findall(r"(?m)^\s*left: (\d+)\s*$",log)==[str(differing)]
+                          and re.findall(r"(?m)^\s*right: (\d+)\s*$",log)==["0"],"exact terminal left/right")
+                  wanted_errors={f"{m} {c} hand={h} kind={k}" for m,c,h,k in want_w}
+                  errors=re.findall(
+                      r'(?m)^\s+"((?:CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14]) '
+                      r'\w+ hand=[+-][01]\.0 kind=(?:Normal|Pbr))",?\s*$',log)
+                  require(len(errors)==len(set(errors))==len(wanted_errors)
+                          and set(errors)==wanted_errors,"terminal exact failure vector")
+                  require(log.index(markers[-1])<log.index(panics[0])<log.index(TERMINAL),"all guards precede panic")
+                  status="confirmed_guarded_red"
+              else:
+                  require(not panics and TERMINAL not in log and re.search(r"(?m)^ok\s*$",log),
+                          "named successful completion")
+                  status="confirmed_no_gap"
+              return {"status":status,"cargo_exit":rc,"mode":kind,"test":test,
+                      "witnesses":len(want_w),"controls":len(want_c),"differing":differing,
+                      "summary":list(summaries[0]),"witness_rows":list(witnesses.values()),
+                      "control_rows":list(controls.values()),
+                      "adapters":[[tier,samples,*info] for (tier,samples),info in adapters.items()],
+                      "scope":"ordinary finite static modeled authored tangent direction, exact baked/absent and preserved true cancellation, same-backend only; no skin/morph, culling/ABI, physical GPU, arbitrary interpolation or extreme-scale claim"}
+          
+          def main(argv):
+              if len(argv)!=5 or argv[1] not in ("cpu","gpu"):
+                  raise SystemExit("usage: guard.py cpu|gpu <raw-log> <cargo-exit> <receipt-json>")
+              log=pathlib.Path(argv[2]).read_text(errors="replace")
+              result=classify(log,int(argv[3]),argv[1]=="gpu")
+              pathlib.Path(argv[4]).write_text(json.dumps(result,indent=2)+"\n")
+              print(json.dumps({k:v for k,v in result.items() if not k.endswith("_rows")},sort_keys=True))
+              return 0 if result["status"] in ("confirmed_guarded_red","confirmed_no_gap") else 1
+          
+          if __name__=="__main__":
+              sys.exit(main(sys.argv))
+          R38_GUARD
+          test "$(sha256sum "$e/r38-guard.py" | cut -d' ' -f1)" = "9d1a0e24b2bd0d1ec87934ed2c97e85c5ec0192f8d2c4047c4fff160775d7d30"
+      - name: Preserve exact original low-opacity particle classifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r42-native-named-final"
+          cat <<'R39_GUARD' > "$e/r39-particle-guard.py"
+          """Strict R39 actual native particle fixture classifier; stdlib only."""
+          import json
+          import pathlib
+          import re
+          import sys
+          
+          TERMINAL = "R39 low-opacity billboard particle loss"
+          PREFIX = "R39_PARTICLE_ALPHA_"
+          TEST = "billboard_particle_low_opacity_respects_shared_floor"
+          MODES = {("WebGpuFull", "1"), ("WebGpuFull", "4"), ("WebGl2Downlevel", "1")}
+          GPU_MODES = {f"GPU {tier} samples={samples}" for tier, samples in MODES}
+          SPRITES = ("Textured", "Procedural")
+          BLENDS = ("Alpha", "Additive")
+          CASES = ("zero", "below", "floor", "above", "ordinary", "front_low", "front_high", "behind_high")
+          BLACK = (0, 0, 0, 255)
+          MODE = r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+          KEY = MODE + r" sprite=(Textured|Procedural) blend=(Alpha|Additive) case=(\w+)"
+          RGBA = r"(\[\d+, \d+, \d+, \d+\])"
+          WITNESS = re.compile(PREFIX + "WITNESS " + KEY
+              + r" compare=(image|center) diff=(\d+) actual_coverage=(\d+) reference_coverage=(\d+) actual="
+              + RGBA + r" reference=" + RGBA + r" depth=(exact|na) worker=(exact|na)")
+          CONTROL = re.compile(PREFIX + "CONTROL " + KEY
+              + r" compare=(black|analytic|ordinary) diff=(0|na) coverage=(\d+) center="
+              + RGBA + r" radial=" + RGBA + r" depth=(exact|na) worker=(exact|na)")
+          ADAPTER = re.compile(PREFIX + r"ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\w+) (AdapterInfo \{.*\})")
+          SUMMARY = re.compile(PREFIX + r"SUMMARY (CPU|GPU) witnesses=(\d+) controls=(\d+) differing=(\d+)")
+          
+          
+          def require(value, reason):
+              if not value:
+                  raise ValueError(reason)
+          
+          
+          def rgba(text):
+              p = tuple(json.loads(text))
+              require(len(p) == 4 and all(0 <= v <= 255 for v in p) and p[1:] == (0, 0, 255),
+                      "red-only opaque RGBA")
+              return p
+          
+          
+          def check_code(pixel, code):
+              require(pixel[0] > 0 and abs(pixel[0] - code) <= 1, "independent analytic display code")
+          
+          
+          def positive_coverage(sprite, coverage):
+              require(coverage == 256 if sprite == "Textured" else 1 < coverage <= 289,
+                      "analytic reference support")
+          
+          
+          def classify(log, rc, gpu):
+              kind = "GPU" if gpu else "CPU"
+              test = kind.lower() + "_" + TEST
+              require(rc in (0, 101), "exact native cargo exit")
+              require(gpu or rc == 0, "CPU expected unchanged positive control")
+              require("NOT RUN" not in log and "could not compile" not in log and "error[E" not in log,
+                      "no missing adapter/compiler red")
+              require(len(re.findall(r"(?m)^running 1 test\s*$", log)) == 1
+                      and re.search(r"(?m)^test " + test + r" \.\.\. ", log),
+                      "exact named test did execute")
+              modes = GPU_MODES if gpu else {"CPU"}
+              want_w = {(m, s, b, "fade") for m in modes for s in SPRITES for b in BLENDS}
+              want_w |= {(m, "Textured", "Alpha", "sprite_factor") for m in modes}
+              want_c = {(m, s, b, c) for m in modes for s in SPRITES for b in BLENDS for c in CASES}
+              want_c |= {(m, "Textured", b, "zero_sprite") for m in modes for b in BLENDS}
+              markers = []
+              for line in log.splitlines():
+                  line = re.sub(r"^test \w+ \.\.\. ", "", line)
+                  if line.startswith(PREFIX):
+                      markers.append(line)
+              witnesses = {}
+              controls = {}
+              adapters = {}
+              summaries = []
+              geometry = "na" if gpu else "exact"
+              for line in markers:
+                  if (m := WITNESS.fullmatch(line)):
+                      mode, sprite, blend, case, comparison, diff, cov, ref_cov, actual, ref, depth, worker = m.groups()
+                      key = (mode, sprite, blend, case)
+                      require(key in want_w and key not in witnesses, "unique exact witness key")
+                      require(depth == worker == geometry, "worker/depth guard")
+                      diff, cov, ref_cov = map(int, (diff, cov, ref_cov))
+                      actual, ref = rgba(actual), rgba(ref)
+                      check_code(ref, 188 if blend == "Additive" else 6)
+                      positive_coverage(sprite, ref_cov)
+                      image = sprite == "Textured"
+                      require(comparison == ("image" if image else "center"), "exact reference comparison scope")
+                      if rc == 101:
+                          require(diff == (256 if image else 1) and cov == 0 and actual == BLACK,
+                                  "exact blank legacy loss")
+                      else:
+                          require(diff == 0 and actual == ref, "exact same-backend desired")
+                          require(cov == 256 if image else 0 < cov <= 289, "positive actual support")
+                      witnesses[key] = {"key": list(key), "comparison": comparison, "diff": diff,
+                          "coverage": cov, "reference_coverage": ref_cov, "actual": list(actual),
+                          "reference": list(ref), "depth": depth, "worker": worker}
+                  elif (m := CONTROL.fullmatch(line)):
+                      mode, sprite, blend, case, comparison, diff, cov, center, radial, depth, worker = m.groups()
+                      key = (mode, sprite, blend, case)
+                      require(key in want_c and key not in controls, "unique exact control key")
+                      require(depth == worker == geometry, "worker/depth guard")
+                      cov = int(cov)
+                      center, radial = rgba(center), rgba(radial)
+                      if case in ("zero", "below", "floor", "front_low", "front_high", "zero_sprite"):
+                          require(comparison == "black" and diff == "0" and cov == 0 and center == radial == BLACK,
+                                  "exact blank, floor or opaque-front control")
+                      else:
+                          positive_coverage(sprite, cov)
+                          if case == "above":
+                              require(comparison == "analytic" and diff == "na", "above-floor positive analytic")
+                              check_code(center, 13)
+                              check_code(radial, 13 if sprite == "Textured" else 7)
+                          else:
+                              require((comparison, diff) == (("analytic", "na") if case == "ordinary"
+                                      else ("ordinary", "0")), "ordinary or behind reference scope")
+                              check_code(center, 188)
+                              check_code(radial, 188 if sprite == "Textured" else 145)
+                          if sprite == "Textured":
+                              require(center == radial, "uniform textured control")
+                      controls[key] = {"key": list(key), "comparison": comparison, "diff": diff,
+                          "coverage": cov, "center": list(center), "radial": list(radial),
+                          "depth": depth, "worker": worker}
+                  elif (m := ADAPTER.fullmatch(line)):
+                      tier, samples, hdr, info = m.groups()
+                      key = (tier, samples)
+                      require(gpu and key in MODES and key not in adapters, "unique actual adapter mode")
+                      require(hdr == "Rgba16Float" and "device_type: Cpu" in info
+                              and "backend: Vulkan" in info and 'driver: "llvmpipe"' in info,
+                              "actual strict software Vulkan HDR adapter")
+                      adapters[key] = (hdr, info)
+                  elif (m := SUMMARY.fullmatch(line)):
+                      summaries.append((m[1], *map(int, m.groups()[1:])))
+                  else:
+                      raise ValueError("unknown/malformed marker: " + line[:160])
+              require(set(witnesses) == want_w and set(controls) == want_c, "complete unique case inventory")
+              require(set(adapters) == (MODES if gpu else set()), "complete software adapter inventory")
+              for mode in modes:
+                  for sprite in SPRITES:
+                      for blend in BLENDS:
+                          a = controls[(mode, sprite, blend, "ordinary")]
+                          b = controls[(mode, sprite, blend, "behind_high")]
+                          require(all(a[k] == b[k] for k in ("coverage", "center", "radial")),
+                                  "behind-blocker ordinary control")
+              differing = len(want_w) if rc == 101 else 0
+              require(summaries == [(kind, len(want_w), len(want_c), differing)]
+                      and SUMMARY.fullmatch(markers[-1]), "all rows precede exact terminal summary")
+              actual_results = re.findall(
+                  r"(?m)^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; "
+                  r"(\d+) measured; (\d+) filtered out; finished in [0-9.]+s\s*$", log)
+              expect = ("FAILED", "0", "1", "0", "0", "1") if rc == 101 else ("ok", "1", "0", "0", "0", "1")
+              require(actual_results == [expect], "exact Rust named result")
+              panics = re.findall(r"(?m)^thread '[^'\n]+'(?: \(\d+\))? panicked at [^\n]*$", log)
+              if rc == 101:
+                  require(len(panics) == 1 and re.fullmatch(
+                      r"thread '" + test + r"'(?: \(\d+\))? panicked at "
+                      r"(?:crates/tria-wgpu/)?tests/r39_particle_low_opacity\.rs:\d+:\d+:",
+                      panics[0]), "single intended terminal panic")
+                  require(log.count(TERMINAL) == 1 and "assertion \x60left == right\x60 failed: " + TERMINAL in log,
+                          "exact intended terminal assertion")
+                  require(re.findall(r"(?m)^\s*left: (\d+)\s*$", log) == [str(differing)]
+                          and re.findall(r"(?m)^\s*right: (\d+)\s*$", log) == ["0"], "exact terminal left/right")
+                  expected_errors = {f"{m} {s} {b} {c}: {256 if s == 'Textured' else 1}" for m, s, b, c in want_w}
+                  errors = re.findall(r'(?m)^\s+"((?:CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14]) '
+                      r'(?:Textured|Procedural) (?:Alpha|Additive) (?:fade|sprite_factor): \d+)",?\s*$', log)
+                  require(len(errors) == len(set(errors)) == len(expected_errors) and set(errors) == expected_errors,
+                          "exact full terminal failure vector")
+                  require(log.index(markers[-1]) < log.index(panics[0]) < log.index(TERMINAL),
+                          "all guards before terminal")
+                  status = "confirmed_guarded_red"
+              else:
+                  require(not panics and TERMINAL not in log and re.search(r"(?m)^ok\s*$", log),
+                          "named successful completion")
+                  status = "confirmed_no_gap"
+              return {"status": status, "cargo_exit": rc, "mode": kind, "test": test,
+                      "witnesses": len(want_w), "controls": len(want_c), "differing": differing,
+                      "summary": list(actual_results[0]), "witness_rows": list(witnesses.values()),
+                      "control_rows": list(controls.values()),
+                      "adapters": [[tier, samples, *info] for (tier, samples), info in adapters.items()],
+                      "scope": "valid finite billboard opacity floor, textured full image and procedural exact center, "
+                               "same-backend only; CPU depth/worker budgets and real software Vulkan modes; no physical GPU "
+                               "or full procedural skirt parity, geometry, sorting or performance claim"}
+          
+          
+          def main(argv):
+              if len(argv) != 5 or argv[1] not in ("cpu", "gpu"):
+                  raise SystemExit("usage: guard.py cpu|gpu <raw-log> <cargo-exit> <receipt-json>")
+              log = pathlib.Path(argv[2]).read_text(errors="replace")
+              result = classify(log, int(argv[3]), argv[1] == "gpu")
+              pathlib.Path(argv[4]).write_text(json.dumps(result, indent=2) + "\n")
+              print(json.dumps({k: v for k, v in result.items() if not k.endswith("_rows")}, sort_keys=True))
+              return 0
+          
+          
+          if __name__ == "__main__":
+              sys.exit(main(sys.argv))
+          R39_GUARD
+          test "$(sha256sum "$e/r39-particle-guard.py" | cut -d' ' -f1)" = "ad26e864d3f3882bae802919a9d945f8d782ecdf03d45f120ae54c8c9dff16bb"
+      - name: Preserve exact original R40 orthographic transparency baseline classifier
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r42-native-named-final"
+          cp scripts/verify-r40-orthographic-transparency.py "$e/r40-orthographic-guard.py"
+          test "$(sha256sum "$e/r40-orthographic-guard.py" | cut -d' ' -f1)" = "bb8fa658675b318d6724e72a5f2e9a79d7666d67369ed8c416d706bc21247b1e"
+      - name: Execute twenty-eight exact final native runtime commands
+        shell: bash
+        run: |
+          set -o pipefail
+          set +e
+          e="$RUNNER_TEMP/r42-native-named-final"
+          : > "$e/rc.txt"
+          run_case() {
+            name=$1
+            shift
+            "$@" 2>&1 | tee "$e/$name.log"
+            rc=$?
+            printf '%s\n' "$rc" > "$e/$name.exit"
+            printf '%s=%s\n' "$name" "$rc" | tee -a "$e/rc.txt"
+          }
+          run_case zoom-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_zoom cpu_raw_isotropic_splat_obeys_orthographic_zoom -- --exact --nocapture --test-threads=1
+          run_case zoom-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_zoom gpu_raw_isotropic_splat_obeys_orthographic_zoom -- --ignored --exact --nocapture --test-threads=1
+          run_case boundary-math cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_boundaries orthographic_raw_splat_scale_and_finite_footprint_boundaries -- --exact --nocapture --test-threads=1
+          run_case boundary-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_boundaries cpu_orthographic_raw_splat_finite_and_flipped_bounds -- --exact --nocapture --test-threads=1
+          run_case boundary-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r34_raw_splat_orthographic_boundaries gpu_orthographic_raw_splat_finite_and_flipped_bounds -- --ignored --exact --nocapture --test-threads=1
+          run_case old-cpu-lib cargo test --locked -p tria-render --all-features --lib -- --nocapture --test-threads=1
+          run_case old-gpu-lib cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib -- --nocapture --test-threads=1
+          run_case old-cross-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r30_splat_raw_mask_interaction cpu_strict_ply_projected_splat_respects_raw_mask_depth -- --exact --nocapture --test-threads=1
+          run_case old-cross-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r30_splat_raw_mask_interaction gpu_strict_ply_projected_splat_respects_raw_mask_depth_and_cache -- --ignored --exact --nocapture --test-threads=1
+          run_case particle cargo test --locked -p tria-render --all-features --test r35_particle_pixel_center_coverage cpu_textured_billboards_cover_only_pixel_centers_inside_their_quad -- --exact --nocapture --test-threads=1
+          run_case tangent-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r36_mirrored_tangent_frame cpu_static_mirrored_model_preserves_authored_tangent_frame_handedness -- --exact --nocapture --test-threads=1
+          run_case tangent-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r36_mirrored_tangent_frame gpu_static_mirrored_model_preserves_authored_tangent_frame_handedness -- --ignored --exact --nocapture --test-threads=1
+          run_case zero-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r36_mirrored_tangent_zero_hand cpu_mirrored_zero_or_absent_tangent_hand_preserves_existing_behavior -- --exact --nocapture --test-threads=1
+          run_case zero-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r36_mirrored_tangent_zero_hand gpu_mirrored_zero_or_absent_tangent_hand_preserves_existing_behavior -- --ignored --exact --nocapture --test-threads=1
+          run_case view-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r37_orthographic_mesh_view_ray cpu_orthographic_mesh_shading_uses_parallel_view_rays -- --exact --nocapture --test-threads=1
+          run_case view-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r37_orthographic_mesh_view_ray gpu_orthographic_mesh_shading_uses_parallel_view_rays -- --ignored --exact --nocapture --test-threads=1
+          run_case primary-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r38_static_small_tangent cpu_static_small_model_preserves_authored_tangent_direction -- --exact --nocapture --test-threads=1
+          run_case primary-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r38_static_small_tangent gpu_static_small_model_preserves_authored_tangent_direction -- --ignored --exact --nocapture --test-threads=1
+          run_case compat-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r38_static_small_tangent_compat cpu_static_tangent_restoration_preserves_degenerate_and_bound_pose_paths -- --exact --nocapture --test-threads=1
+          run_case compat-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r38_static_small_tangent_compat gpu_static_tangent_restoration_preserves_degenerate_and_bound_pose_paths -- --ignored --exact --nocapture --test-threads=1
+          run_case stylized cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test materials stylized_models_agree -- --ignored --exact --nocapture --test-threads=1
+          run_case shader-es300 cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test wave0_webgl2_spike -- --nocapture --test-threads=1
+          run_case low-opacity-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r39_particle_low_opacity cpu_billboard_particle_low_opacity_respects_shared_floor -- --exact --nocapture --test-threads=1
+          run_case low-opacity-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r39_particle_low_opacity gpu_billboard_particle_low_opacity_respects_shared_floor -- --ignored --exact --nocapture --test-threads=1
+          run_case ortho-cpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r40_orthographic_transparency_order cpu_canonical_orthographic_transparency_is_view_depth_ordered -- --exact --nocapture --test-threads=1
+          run_case ortho-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r40_orthographic_transparency_order gpu_canonical_orthographic_transparency_is_view_depth_ordered -- --ignored --exact --nocapture --test-threads=1
+          run_case dual-uv-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r40_dual_uv_sampling gpu_dual_uv_slot_views_match_independent_baked_and_clipped_references -- --ignored --exact --nocapture --test-threads=1
+          run_case temporal-native cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib gpu::post_residency_tests::temporal_owner_mask_preserves_history_on_portable_rejection -- --ignored --exact --nocapture --test-threads=1
+          python3 "$e/particle-guard.py" "$e/particle.log" "$(cat "$e/particle.exit")" "$e/particle-classification.json" 2>&1 | tee "$e/particle-guard.log"
+          for kind in cpu gpu; do
+            python3 "$e/renderer-guard.py" "$kind" "$e/tangent-$kind.log" "$(cat "$e/tangent-$kind.exit")" "$e/tangent-$kind-classification.json" 2>&1 | tee "$e/tangent-$kind-guard.log"
+          done
+          for kind in cpu gpu; do
+            python3 "$e/r37-guard.py" "$kind" "$e/view-$kind.log" "$(cat "$e/view-$kind.exit")" "$e/view-$kind-classification.json" 2>&1 | tee "$e/view-$kind-guard.log"
+          done
+          for kind in cpu gpu; do
+            python3 "$e/r38-guard.py" "$kind" "$e/primary-$kind.log" "$(cat "$e/primary-$kind.exit")" "$e/primary-$kind-classification.json" 2>&1 | tee "$e/primary-$kind-guard.log"
+          done
+          for kind in cpu gpu; do
+            python3 "$e/r39-particle-guard.py" "$kind" "$e/low-opacity-$kind.log" "$(cat "$e/low-opacity-$kind.exit")" "$e/low-opacity-$kind-classification.json" 2>&1 | tee "$e/low-opacity-$kind-guard.log"
+          done
+          for kind in cpu gpu; do
+            python3 "$e/r40-orthographic-guard.py" "$kind" "$e/ortho-$kind.log" "$(cat "$e/ortho-$kind.exit")" "$e/ortho-$kind-classification.json" 2>&1 | tee "$e/ortho-$kind-guard.log"
+          done
+          python3 - "$e" <<'PY' 2>&1 | tee "$e/guard.log"
+          import re
+          
+          MODES = {("WebGpuFull", "1"), ("WebGpuFull", "4"), ("WebGl2Downlevel", "1")}
+          WITNESSES = {"uniform_zoom", "translated_zoom", "asymmetric_x_zoom"}
+          CONTROLS = {
+              "unit_projected", "scaled_projected", "legacy_identity", "translated_unit",
+              "projected_uniform", "projected_asymmetric", "clear_camera", "zero_opacity",
+              "opaque_blocker",
+          }
+          BLACK = (0, 0, 0, 255)
+          MODE = r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+          RGBA = r"\[([0-9, ]+)\]"
+          
+          def require(condition, label):
+              if not condition:
+                  raise ValueError(label)
+          
+          def rgba(s):
+              values = tuple(int(v.strip()) for v in s.split(","))
+              require(len(values) == 4 and all(0 <= v <= 255 for v in values), "malformed RGBA")
+              return values
+          
+          def inventory(keys, expected, label):
+              require(len(keys) == len(set(keys)) == len(expected)
+                      and set(keys) == expected, label + " inventory")
+          
+          def classify_orthographic_splat(log, rc, gpu):
+              """Strict actual named baseline classifier; caller preserves original logs."""
+              try:
+                  return _classify_orthographic_splat(log, rc, gpu)
+              except Exception as err:
+                  return {"status": "inconclusive", "exit": rc, "reason": str(err)}
+          
+          def _classify_orthographic_splat(log, rc, gpu):
+              modes = {"GPU %s samples=%s" % (t, s) for t, s in MODES} if gpu else {"CPU"}
+              test = ("gpu" if gpu else "cpu") + "_raw_isotropic_splat_obeys_orthographic_zoom"
+              require(rc in (0, 101), "unexpected Rust command status")
+              require("NOT RUN:" not in log, "explicit NOT RUN")
+              require(re.findall(r"(?m)^test (\w+) \.\.\.", log) == [test], "exact named test inventory")
+              expected_n = len(modes)
+              controls = re.findall(
+                  r"R34_ORTHO_SPLAT_CONTROL " + MODE
+                  + r" case=(\w+) color_diff=(\d+) depth_diff=(\d+|na)"
+                  + r" coverage=(\d+) reference_coverage=(\d+)", log)
+              refs = re.findall(
+                  r"R34_ORTHO_SPLAT_REFERENCE " + MODE
+                  + r" wide_coverage=(\d+) uniform_coverage=(\d+) x_coverage=(\d+)"
+                  + r" wide_x=" + RGBA + r" wide_y=" + RGBA
+                  + r" uniform_x=" + RGBA + r" uniform_y=" + RGBA
+                  + r" x_x=" + RGBA + r" x_y=" + RGBA, log)
+              witnesses = re.findall(
+                  r"R34_ORTHO_SPLAT_WITNESS " + MODE
+                  + r" case=(\w+) reference_diff=(\d+) old_wide_diff=(\d+)"
+                  + r" depth_diff=(\d+|na) coverage=(\d+) reference_coverage=(\d+) wide_coverage=(\d+)"
+                  + r" actual_x=" + RGBA + r" reference_x=" + RGBA
+                  + r" actual_y=" + RGBA + r" reference_y=" + RGBA, log)
+              adapters = re.findall(
+                  r"R34_ORTHO_SPLAT_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14])"
+                  + r" hdr=(\S+) (AdapterInfo \{[^\n]+\})", log)
+              inventory([x[:2] for x in controls], {(m, c) for m in modes for c in CONTROLS}, "control")
+              inventory([x[0] for x in refs], modes, "positive reference")
+              inventory([x[:2] for x in witnesses], {(m, c) for m in modes for c in WITNESSES}, "witness")
+              inventory([x[:2] for x in adapters], MODES if gpu else set(), "actual adapter")
+              for marker, count in (
+                  ("R34_ORTHO_SPLAT_CONTROL", 9 * expected_n),
+                  ("R34_ORTHO_SPLAT_REFERENCE", expected_n),
+                  ("R34_ORTHO_SPLAT_WITNESS", 3 * expected_n),
+                  ("R34_ORTHO_SPLAT_ADAPTER", len(MODES) if gpu else 0),
+              ):
+                  require(log.count(marker + " ") == count, "malformed or extra " + marker)
+              for tier, samples, hdr, info in adapters:
+                  require(hdr == "Rgba16Float" and "device_type: Cpu" in info
+                          and "backend: Vulkan" in info and 'driver: "llvmpipe"' in info,
+                          "actual required software Vulkan adapter/HDR")
+          
+              reference = {}
+              for mode, w, u, x, wx, wy, ux, uy, xx, xy in refs:
+                  w, u, x = map(int, (w, u, x))
+                  wx, wy, ux, uy, xx, xy = map(rgba, (wx, wy, ux, uy, xx, xy))
+                  require(0 < w < x < u <= 4096, "nonempty and distinct reference footprints")
+                  require(wx == wy == xy == BLACK, "wide and X-only orthogonal black probes")
+                  require(all(p[0] > 0 and p[3] == 255 for p in (ux, uy, xx)),
+                          "expanded positive red probes")
+                  reference[mode] = (w, u, x, wx, wy, ux, uy, xx, xy)
+          
+              expected_depth = "na" if gpu else "0"
+              for mode, case, color, depth, cov, ref_cov in controls:
+                  w, u, x, *_ = reference[mode]
+                  cov, ref_cov = map(int, (cov, ref_cov))
+                  require(color == "0" and depth == expected_depth and cov == ref_cov,
+                          "control exact color/depth/coverage")
+                  expected = {
+                      "unit_projected": w, "legacy_identity": w, "translated_unit": w,
+                      "scaled_projected": u, "projected_uniform": u, "projected_asymmetric": x,
+                      "clear_camera": 0, "zero_opacity": 0,
+                  }
+                  if case == "opaque_blocker":
+                      require(0 < cov <= 4096, "nonempty opaque blocker")
+                  else:
+                      require(cov == expected[case], "control reference coverage " + case)
+          
+              observed_fails = {}
+              for mode, case, ref_diff, old_diff, depth, cov, ref_cov, wide_cov, ax, rx, ay, ry in witnesses:
+                  w, u, x, wx, wy, ux, uy, xx, xy = reference[mode]
+                  ref_diff, old_diff, cov, ref_cov, wide_cov = map(int, (ref_diff, old_diff, cov, ref_cov, wide_cov))
+                  ax, rx, ay, ry = map(rgba, (ax, rx, ay, ry))
+                  expected = (x, xx, xy) if case == "asymmetric_x_zoom" else (u, ux, uy)
+                  require(depth == expected_depth and wide_cov == w and (ref_cov, rx, ry) == expected,
+                          "same-backend exact witness reference/depth")
+                  require(0 <= ref_diff <= 4096 and 0 <= old_diff <= 4096 and 0 < cov <= 4096,
+                          "finite nonempty witness markers")
+                  if rc == 0:
+                      require(ref_diff == 0 and old_diff > 0 and cov == ref_cov
+                              and ax == rx and ay == ry, "observed no-gap mismatch")
+                  else:
+                      require(ref_diff > 0 and old_diff == 0 and cov == w
+                              and ax == wx and ay == wy, "not exact predicted orthographic gap")
+                      observed_fails[(mode, case)] = ref_diff
+          
+              expected_diff = 0 if rc == 0 else 3 * expected_n
+              header = "GPU" if gpu else "CPU"
+              summary = (f"R34_ORTHO_SPLAT_SUMMARY {header} witnesses={3 * expected_n}"
+                         f" controls={9 * expected_n} references={expected_n} differing={expected_diff}")
+              require(log.count("R34_ORTHO_SPLAT_SUMMARY ") == 1 and summary in log, "aggregate diagnostic")
+              marker = "R34_ORTHO_RAW_SPLAT_ZOOM_RED"
+              if rc == 0:
+                  require(re.search(r"test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out", log)
+                          and marker not in log and "panicked at" not in log, "named no-gap completion")
+                  status = "observed_no_gap"
+              else:
+                  require(log.count(marker) == 1 and len(re.findall(r"\bpanicked at\b", log)) == 1
+                          and re.search(r"(?m)^\s*left:\s*" + str(expected_diff) + r"\s*$", log)
+                          and re.search(r"(?m)^\s*right:\s*0\s*$", log), "exact terminal expected assertion")
+                  require(re.search(r"test result: FAILED\. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out", log)
+                          and re.search(r"(?m)^\s+" + test + r"\s*$", log), "exact named failure")
+                  failure_rows = re.findall(
+                      r'(?m)^\s+"'+ MODE + r' (\w+) reference_diff=(\d+)",?\s*$', log)
+                  require(len(failure_rows) == expected_diff
+                          and {(m,c): int(d) for m,c,d in failure_rows} == observed_fails,
+                          "terminal failure vector exact rows")
+                  status = "confirmed_guarded_red"
+              return {"status": status, "exit": rc, "reference": refs, "controls": controls,
+                      "witnesses": witnesses, "adapters": adapters, "summary": summary}
+          import pathlib, json, sys
+          root=pathlib.Path(sys.argv[1])
+          rc_lines=(root/"rc.txt").read_text().splitlines()
+          rc={k:int(v) for k,v in (l.split("=",1)for l in rc_lines)}
+          names=["zoom-cpu","zoom-gpu","boundary-math","boundary-cpu","boundary-gpu","old-cpu-lib","old-gpu-lib","old-cross-cpu","old-cross-gpu","particle","tangent-cpu","tangent-gpu","zero-cpu","zero-gpu","view-cpu","view-gpu","primary-cpu","primary-gpu","compat-cpu","compat-gpu","stylized","shader-es300","low-opacity-cpu","low-opacity-gpu","ortho-cpu","ortho-gpu","dual-uv-gpu","temporal-native"]
+          assert len(rc_lines)==len(names) and set(rc)==set(names),rc
+          def read(name):return (root/(name+".log")).read_text()
+          zooms={kind:classify_orthographic_splat(read("zoom-"+kind),rc["zoom-"+kind],kind=="gpu") for kind in ("cpu","gpu")}
+          (root/"zoom-classification.json").write_text(json.dumps(zooms,indent=2)+"\n")
+          assert all(z["status"]=="observed_no_gap" and z["exit"]==0 for z in zooms.values()),zooms
+          def log(name):
+              s=read(name)
+              assert "NOT RUN:" not in s and "test result: FAILED" not in s,name
+              return s
+          def results(name):
+              return re.findall(r"test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;",log(name))
+          def named(name, test, filtered):
+              s=log(name)
+              assert re.findall(r"(?m)^test (\w+) \.\.\.",s)==[test],(name,"test inventory")
+              assert results(name)==[("1","0","0")],(name,results(name))
+              assert re.search(rf"test result: ok\. 1 passed; 0 failed; 0 ignored; 0 measured; {filtered} filtered out",s),name
+          named("boundary-math","orthographic_raw_splat_scale_and_finite_footprint_boundaries",2)
+          math_marker="R34_ORTHO_BOUNDARY_MATH canonical=true unit=true flipped=true perspective=true custom=true combined=true jitter=true sigma_overflow=true determinant_overflow=true tiny_finite=true"
+          assert log("boundary-math").count(math_marker)==1
+          boundaries={}
+          for kind in ("cpu","gpu"):
+              name="boundary-"+kind
+              named(name,kind+"_orthographic_raw_splat_finite_and_flipped_bounds",2)
+              s=log(name)
+              modes={"CPU"} if kind=="cpu" else {f"GPU {t} samples={a}"for t,a in MODES}
+              rows=re.findall(r"R34_ORTHO_BOUNDARY "+MODE+r" case=(\w+) color_diff=(\d+) depth_diff=(\d+|na) coverage=(\d+) reference_coverage=(\d+)",s)
+              inventory([x[:2]for x in rows],{(m,c)for m in modes for c in ("determinant_overflow","flipped_zoom")},"boundary")
+              assert s.count("R34_ORTHO_BOUNDARY ")==len(rows)
+              refs={v[0]:(int(v[1]),int(v[2]))for v in zooms[kind]["reference"]}
+              for m,c,d,z,cov,ref in rows:
+                  expected=refs[m][0 if c=="determinant_overflow"else 1]
+                  assert d=="0" and z==("0"if kind=="cpu"else"na") and int(cov)==int(ref)==expected>0,(m,c,d,z,cov,ref,expected)
+              adapter=re.findall(r"R34_ORTHO_BOUNDARY_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\S+) (AdapterInfo \{[^\n]+\})",s)
+              inventory([x[:2]for x in adapter],MODES if kind=="gpu"else set(),"boundary adapter")
+              assert s.count("R34_ORTHO_BOUNDARY_ADAPTER ")==len(adapter)
+              assert all(h=="Rgba16Float"and "device_type: Cpu"in a and "backend: Vulkan"in a and 'driver: "llvmpipe"'in a for _,_,h,a in adapter)
+              boundaries[kind]={"rows":rows,"adapters":adapter}
+          # Core perspective mixed raw/projected sort and whole existing native lib.
+          assert results("old-cpu-lib")==[("102","0","0")],results("old-cpu-lib")
+          old_cpu_named = ["frame::tests::orthographic_mesh_view_direction_is_explicit_stable_and_unjittered","raster::tests::contracted_static_tangent_restoration_preserves_cancellation_and_degeneracy","surface::tests::matcap_looks_up_the_normal_on_a_lit_sphere","raster::tests::mirrored_model_flips_nonzero_tangent_hand_and_preserves_zero_bits","raster::tests::textured_particle_center_range_preserves_exact_half_open_edges","raster::tests::textured_particle_center_range_clips_large_finite_bounds","raster::tests::line_color_preserves_equal_w_bits_and_constant_channels","raster::tests::perspective_splat_sort_depth_is_not_the_radius_clamp","software::tests::cpu_reference_renders_multilight_physical_csm_splats_particles_lines_and_tonemap"]
+          old_cpu_named += ['frame::tests::signed_parallel_depth_keys_are_stable_and_do_not_overflow', 'frame::tests::orthographic_transparency_keeps_custom_mixed_group_in_legacy_order']
+          old_cpu_named += ['raster::tests::skinned_inverse_transpose_bounds_and_similarity_fallback', 'raster::tests::skinned_inverse_transpose_uses_active_source_affine_rows']
+          old_cpu_named += ['raster::tests::skinned_tangent_handedness_requires_safe_active_affine_orientation']
+          assert all(log("old-cpu-lib").count("test "+test+" ... ok")==1 for test in old_cpu_named),old_cpu_named
+          # Existing GPU scene/ABI unit controls (adapter-ignored tests intentional;
+          # actual adapter tests run explicitly above and below).
+          assert results("old-gpu-lib")==[("47","0","17")],results("old-gpu-lib")
+          assert "custom_and_splat_vertex_records_match_expected_sizes ... ok" in log("old-gpu-lib")
+          old_gpu_named=["scene::tests::orthographic_mesh_view_flag_preserves_global_eye_and_custom_frame","gpu_types_v5::tests::v5_uniform_structs_satisfy_wgsl_alignment","gpu_types_v5::tests::all_v5_wgpu_shaders_pass_naga_validation","gpu::tests::known_device_loss_preflight_preserves_one_shot_fault_and_temporal_marker"]
+          old_gpu_named += ['scene::tests::orthographic_preparation_keeps_custom_mixed_transparent_order', 'gpu::tests::temporal_owner_mask_respects_each_effect_validity']
+          old_gpu_named += ['gpu::r42_hiz_tests::normalized_footprints_cover_every_fine_center']
+          assert all(log("old-gpu-lib").count("test "+test+" ... ok")==1 for test in old_gpu_named),old_gpu_named
+          assert log("old-gpu-lib").count("test gpu::post_residency_tests::temporal_owner_mask_preserves_history_on_portable_rejection ... ignored")==1
+          assert log("old-gpu-lib").count("test gpu::r42_hiz_tests::actual_product_hiz_normalized_conservative_mips ... ignored")==1
+          assert "custom_and_splat_vertex_records_match_expected_sizes ... ok" in log("old-gpu-lib")
+          named("old-cross-cpu","cpu_strict_ply_projected_splat_respects_raw_mask_depth",1)
+          cross_cpu=re.findall(r"R30_SPLAT_RAW_MASK_CPU angle=([-\d.]+) exact_rgba_depth=true bare_coverage_equal=true",log("old-cross-cpu"))
+          assert len(cross_cpu)==2 and set(cross_cpu)=={"0.7853982","-0.7853982"},cross_cpu
+          named("old-cross-gpu","gpu_strict_ply_projected_splat_respects_raw_mask_depth_and_cache",1)
+          cross_gpu=re.findall(r"R30_SPLAT_RAW_MASK_GPU (WebGpuFull|WebGl2Downlevel) samples=([14]) angle=([-\d.]+) exact_rgba=true bare_coverage_equal=true lazy=1 repeat=0 retired=0",log("old-cross-gpu"))
+          inventory(cross_gpu,{(t,s,a)for t,s in MODES for a in ("0.7853982","-0.7853982")},"old projected EWA cross")
+          cross_adapters=re.findall(r"R30_SPLAT_RAW_MASK_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) (AdapterInfo \{[^\n]+\})",log("old-cross-gpu"))
+          inventory([x[:2]for x in cross_adapters],MODES,"old cross adapter")
+          assert all("device_type: Cpu"in a and "backend: Vulkan"in a and 'driver: "llvmpipe"'in a for _,_,a in cross_adapters)
+          # Exact unchanged R35 40 textured and four extra particle guards.
+          import hashlib
+          particle_guard=(root/"particle-guard.py").read_bytes()
+          assert hashlib.sha256(particle_guard).hexdigest()=="522b772d5cf2f00c331c328bdf8ac4c04b2c66e18d53813d0cf24a66597457bd"
+          particle_ns={"__name__":"strict_final_replay"}
+          exec(compile(particle_guard,"<pinned particle guard>","exec"),particle_ns)
+          particle=particle_ns["classify"](read("particle"),rc["particle"])
+          assert particle==json.loads((root/"particle-classification.json").read_text()),"exact primary parser receipt"
+          assert particle["status"]=="confirmed_no_gap" and rc["particle"]==0,particle
+          assert (particle["witnesses"],particle["textured_controls"],particle["procedural_controls"],particle["zero_size_controls"],particle["failures"],particle["exterior_pixel_diff_sum"])==(26,14,2,2,0,0),particle
+          # R36 exact native static nonzero model-mirror handedness and zero/absent controls.
+          tangent_guard=(root/"renderer-guard.py").read_bytes()
+          assert hashlib.sha256(tangent_guard).hexdigest()=="c7adb8c9c3a7760766cdd88ae2ab7dac1e71d51b5adce9d499d8936f6834a78f"
+          tangent_ns={"__name__":"strict_final_tangent_replay"}
+          exec(compile(tangent_guard,"<pinned renderer guard>","exec"),tangent_ns)
+          tangent={}
+          for kind in ("cpu","gpu"):
+              name="tangent-"+kind
+              actual=tangent_ns["classify"](read(name),rc[name],kind=="gpu")
+              assert json.dumps(actual,indent=2)+"\n"==(root/(name+"-classification.json")).read_text(),name
+              n=1 if kind=="cpu" else 3
+              assert actual["status"]=="confirmed_no_gap" and rc[name]==0,actual
+              assert (actual["witnesses"],actual["controls"],actual["differing"],len(actual["adapters"]))==(8*n,18*n,0,0 if n==1 else 3)
+              assert all(x["reference_diff"]==0 and x["legacy_diff"]==x["separation"]==1024 for x in actual["witness_rows"])
+              tangent[kind]=actual
+          MODES={("WebGpuFull","1"),("WebGpuFull","4"),("WebGl2Downlevel","1")}
+          MODE=r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+          zero={}
+          for kind in ("cpu","gpu"):
+              name="zero-"+kind
+              named(name,kind+"_mirrored_zero_or_absent_tangent_hand_preserves_existing_behavior",1)
+              s=log(name)
+              assert rc[name]==0 and 'NOT RUN' not in s
+              modes={"CPU"} if kind=="cpu" else {f"GPU {t} samples={a}" for t,a in MODES}
+              rows=re.findall(
+                  r"R36_ZERO_HAND_CONTROL "+MODE+r" case=(mirror_x|mirror_y) hand=(plus_zero|minus_zero|absent)"
+                  r" coverage=1024 reference_diff=0 depth=(exact|na) green=(\d+) zero_pair_exact=true",s)
+              expected={(mode,case,hand) for mode in modes for case in ("mirror_x","mirror_y")
+                        for hand in ("plus_zero","minus_zero","absent")}
+              assert len(rows)==len(expected) and {x[:3]for x in rows}==expected,(name,rows)
+              assert s.count("R36_ZERO_HAND_CONTROL ")==len(rows)
+              for mode,case,hand,depth,green in rows:
+                  target=230 if (case=="mirror_x")==(hand=="absent") else 25
+                  assert int(green)==target and depth==("exact" if kind=="cpu" else "na"),(mode,case,hand,green,depth)
+              ad=re.findall(
+                  r"R36_ZERO_HAND_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\S+) (AdapterInfo \{[^\n]+\})",s)
+              assert len(ad)==(3 if kind=="gpu" else 0) and {x[:2]for x in ad}==(MODES if kind=="gpu" else set()),ad
+              assert s.count("R36_ZERO_HAND_ADAPTER ")==len(ad)
+              assert all(h=="Rgba16Float" and "device_type: Cpu"in a and "backend: Vulkan"in a and 'driver: "llvmpipe"'in a for _,_,h,a in ad)
+              assert re.findall(r"R36_ZERO_HAND_SUMMARY (CPU|GPU) controls=(\d+)",s)==[(kind.upper(),str(len(expected)))]
+              zero[kind]={"rows":rows,"adapters":ad}
+          primary_guard=(root/"r37-guard.py").read_bytes()
+          assert hashlib.sha256(primary_guard).hexdigest()=="8dc5736ed74f056580e2b15b84e7220f47738ef31eaeca85b0fe8b6478da72f6"
+          primary_ns={"__name__":"strict_r37_correction_replay"}
+          exec(compile(primary_guard,"<pinned R37 baseline guard>","exec"),primary_ns)
+          primary={}
+          for kind in ("cpu","gpu"):
+              name="view-"+kind
+              actual=primary_ns["classify"](read(name),rc[name],kind=="gpu")
+              assert json.dumps(actual,indent=2)+"\n"==(root/(name+"-classification.json")).read_text(),name
+              n=1 if kind=="cpu" else 3
+              assert actual["status"]=="confirmed_no_gap" and rc[name]==0,actual
+              assert (actual["witnesses"],actual["controls"],actual["references"],actual["differing"],len(actual["adapters"]))==(15*n,43*n,3*n,0,0 if n==1 else 3)
+              assert all(r["reference_diff"]==0 and r["legacy_diff"]==r["separation"]>0 for r in actual["witness_rows"])
+              primary[kind]=actual
+          static_guard=(root/"r38-guard.py").read_bytes()
+          assert hashlib.sha256(static_guard).hexdigest()=="9d1a0e24b2bd0d1ec87934ed2c97e85c5ec0192f8d2c4047c4fff160775d7d30"
+          static_ns={"__name__":"strict_r38_static_replay"}
+          exec(compile(static_guard,"<pinned R38 baseline guard>","exec"),static_ns)
+          static_primary={}
+          for kind in ("cpu","gpu"):
+              name="primary-"+kind
+              actual=static_ns["classify"](read(name),rc[name],kind=="gpu")
+              assert json.dumps(actual,indent=2)+"\n"==(root/(name+"-classification.json")).read_text(),name
+              n=1 if kind=="cpu" else 3
+              assert actual["status"]=="confirmed_no_gap" and rc[name]==0,actual
+              assert (actual["witnesses"],actual["controls"],actual["differing"],len(actual["adapters"]))==(15*n,36*n,0,0 if n==1 else 3)
+              assert all(r["reference_diff"]==0 and r["legacy_diff"]==r["separation"]>0 for r in actual["witness_rows"])
+              static_primary[kind]=actual
+          compat={}
+          cases={"LowSource","Parallel","ZeroVector","MorphActive","MorphZero","MorphUnbound","SkinBound","SkinZeroWeights","SkinUnpaired"}
+          restored={"MorphUnbound","SkinUnpaired"}
+          for kind in ("cpu","gpu"):
+              name="compat-"+kind
+              named(name,kind+"_static_tangent_restoration_preserves_degenerate_and_bound_pose_paths",1)
+              s=log(name)
+              modes={"CPU"} if kind=="cpu" else {f"GPU {t} samples={a}" for t,a in MODES}
+              rows=re.findall(r"R38_TANGENT_COMPAT_CONTROL "+MODE+r" case=(\w+) restored=(true|false)"
+                              r" coverage=1024 reference_diff=0 depth=(exact|na) pick=(exact|na) worker=(exact|na)"
+                              r" center=(\[[0-9, ]+\])",s)
+              want={(m,c) for m in modes for c in cases}
+              assert len(rows)==len(want) and {r[:2] for r in rows}==want,(name,rows)
+              assert s.count("R38_TANGENT_COMPAT_CONTROL ")==len(rows)
+              geo="exact" if kind=="cpu" else "na"
+              for mode,case,used,depth,pick,worker,center in rows:
+                  assert (used=="true")== (case in restored) and depth==pick==worker==geo
+                  p=json.loads(center)
+                  assert len(p)==4 and all(type(x) is int and 0<=x<=255 for x in p) and p[3]==255
+                  assert abs(p[0]-(230 if case in restored else 168))<=1,(case,p)
+              adapters=re.findall(r"R38_TANGENT_COMPAT_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\S+) (AdapterInfo \{[^\n]+\})",s)
+              assert len(adapters)==(3 if kind=="gpu" else 0) and {r[:2]for r in adapters}==(MODES if kind=="gpu" else set())
+              assert s.count("R38_TANGENT_COMPAT_ADAPTER ")==len(adapters)
+              assert all(h=="Rgba16Float" and "device_type: Cpu"in a and "backend: Vulkan"in a and 'driver: "llvmpipe"'in a for _,_,h,a in adapters)
+              assert re.findall(r"R38_TANGENT_COMPAT_SUMMARY (CPU|GPU) controls=(\d+)",s)==[(kind.upper(),str(len(want)))]
+              compat[kind]={"rows":rows,"adapters":adapters}
+          named("stylized","stylized_models_agree",5)
+          stylized=re.findall(r"(Vulkan · (?:1×|Tier1))\s+([^\n]+?)\s+image ([0-9.]+) ball ([0-9.]+)",log("stylized"))
+          stylized_names={"toon","toon lamps","toon window","matcap","matcap ramp","normal","normal filmic","normal map","with tangents","depth"}
+          assert len(stylized)==20 and {(m,k)for m,k,_,_ in stylized}=={(m,k)for m in ("Vulkan · 1×","Vulkan · Tier1")for k in stylized_names},stylized
+          # The original actual test enforces strict unrounded image/ball errors <1.5.
+          # Printed rounded 1.500 remains valid only if that unchanged test passed.
+          assert all(0<=float(a)<=1.5 and 0<=float(b)<=1.5 for _,_,a,b in stylized)
+          
+          
+          shader=log("shader-es300")
+          shader_summary=re.findall(r"(?m)^test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out; finished in [0-9.]+s\s*$",shader)
+          assert shader_summary==[("7","0","0","0","0")]
+          shader_tests=re.findall(r"(?m)^test (\w+) \.\.\.",shader)
+          expected_shader={
+           "static_source_tangent_private_interface_lowers_to_es300",
+           "styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback",
+           "validate_all_six_live_wgsl_shaders_with_naga",
+           "probe_a_csm_depth_2d_array_es300_webgl",
+           "probe_b_live_shaders_and_depth_msaa_es300_webgl",
+           "probe_c_data_texture_load_es300_webgl",
+           "wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets",
+          }
+          assert len(shader_tests)==7 and set(shader_tests)==expected_shader
+          assert shader.count("R38_TANGENT_INTERFACE locations=9 components=25 perspective_center=true es300=4")==1
+          wgsl=re.findall(r"\[WGSL OK\] (\w+\.wgsl) \((\d+) bytes\)",shader)
+          assert len(wgsl)==6 and {n for n,_ in wgsl}=={
+           "clustered_pbr_v5.wgsl","csm_shadow_v5.wgsl","gaussian_splat_v5.wgsl",
+           "particles_v4.wgsl","post_v4.wgsl","primitives.wgsl"}
+          assert all(int(b)>0 for _,b in wgsl)
+          es=re.findall(r"\[TIER1 ES300 OK\] (\w+::\w+) \(ubos=(\d+), tex=(\d+), storage=(\d+), glsl=(\d+) B\)",shader)
+          expected_es=[
+           "pbr_tier1::vs_main","pbr_tier1::fs_main","pbr_tier1::fs_selection","pbr_tier1::fs_primitive",
+           "csm_tier1::vs_csm_depth","csm_tier1::fs_csm_depth","post_tier1::vs_fullscreen",
+           "post_tier1::fs_bloom_downsample","post_tier1::fs_bloom_upsample","post_tier1::fs_ssao_blur",
+           "post_tier1::fs_main","post_tier1::fs_fxaa","particles_v4::vs_main","particles_v4::fs_main",
+           "gaussian_splat_v5::vs_splat","gaussian_splat_v5::fs_splat","primitives::vs_debug_line",
+           "primitives::fs_debug_line","primitives::vs_custom"]
+          assert [x[0]for x in es]==expected_es and shader.count("[TIER1 ES300 OK]")==19
+          assert all(int(u)<=11 and int(t)<=16 and int(st)==0 and int(b)>0 for _,u,t,st,b in es)
+          opacity_guard=(root/"r39-particle-guard.py").read_bytes()
+          assert hashlib.sha256(opacity_guard).hexdigest()=="ad26e864d3f3882bae802919a9d945f8d782ecdf03d45f120ae54c8c9dff16bb"
+          opacity_ns={"__name__":"strict_r39_particle_opacity_replay"}
+          exec(compile(opacity_guard,"<pinned R39 low-opacity particle guard>","exec"),opacity_ns)
+          particle_opacity={}
+          for kind in ("cpu","gpu"):
+              name="low-opacity-"+kind
+              actual=opacity_ns["classify"](read(name),rc[name],kind=="gpu")
+              assert json.dumps(actual,indent=2)+"\n"==(root/(name+"-classification.json")).read_text(),name
+              n=1 if kind=="cpu" else 3
+              assert actual["status"]=="confirmed_no_gap" and rc[name]==0,actual
+              assert (actual["witnesses"],actual["controls"],actual["differing"],len(actual["adapters"]))==(5*n,34*n,0,0 if n==1 else 3)
+              assert all(r["diff"]==0 and r["actual"]==r["reference"] for r in actual["witness_rows"]),actual
+              particle_opacity[kind]=actual
+          import collections,itertools
+          v2_refs={'docs/evidence/r40-native-render-assets-corrected-v2/cpu/classification.json': '65d11dd9799f94b6d0b3ac761b3a6249231b89104db6aadd399f7c4f302065fa', 'docs/evidence/r40-native-render-assets-corrected-v2/cpu/full-render-regression.json': 'f914e083649d0e14fc8d1e14cb97a31999bd2c02a88526128305edc41525afc5', 'docs/evidence/r40-native-render-assets-corrected-v2/cpu/all-lib.log.raw.json': '642156780efdbf9a70c11dcfec6bfc1458e3dcf907c80dd936ef84adb5ee3f01', 'docs/evidence/r40-native-render-assets-corrected-v2/gpu/classification.json': 'cdf539d56f4bfd6b0defd40101c0743c8e694782d6eda0a96aa5c52f765d96f9', 'docs/evidence/r40-native-render-assets-corrected-v2/gpu/full-render-regression.json': 'c74e822b7c4cfb1b7f30c272c90f21a0caf8b0f9dea66230acc0fa7ff245adde', 'docs/evidence/r40-native-render-assets-corrected-v2/gpu/all-lib.log.raw.json': 'c662a3b18e27497fb2dc78c7d749e76bd2fbea6408a9bd4e6fb672359e75084a', 'docs/evidence/r40-native-render-assets-corrected-v2/gpu/dual-uv-gpu.log.raw.json': '66bdc60d7460436a14c1aa716f952d4f8547ad67e31736e6e393f5bb7d0986a5', 'docs/evidence/r40-native-render-assets-corrected-v2/gpu/temporal-native.log.raw.json': '1cb3ff493c7131742214bb6e8987fd4bcbc6fd067246f10b3090027d96c5cd1b', 'docs/evidence/r40-native-render-assets-corrected-v2/gpu/shader-es300.log.raw.json': 'b3e4299ea9c324cad42ab3c3b2ab4a2a0ce8b7d5016c409e59cca5fe31da291d'}
+          for path,expected in v2_refs.items():
+              assert hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()==expected,path
+          v2_base=pathlib.Path("docs/evidence/r40-native-render-assets-corrected-v2/")
+          def v2raw(kind,name):
+              b=json.loads((v2_base/kind/(name+".raw.json")).read_bytes())
+              assert set(b)=={"encoding","text"} and b["encoding"]=="utf-8"
+              return b["text"]
+          def named_inventory(s):
+              return collections.Counter(re.findall(r"(?m)^test ([^\n]+?) \.\.\.",s))
+          def res(s):
+              return re.findall(r"(?m)^test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out;",s)
+          v2_comparison={}
+          r40_guard=(root/"r40-orthographic-guard.py").read_bytes()
+          assert hashlib.sha256(r40_guard).hexdigest()=="bb8fa658675b318d6724e72a5f2e9a79d7666d67369ed8c416d706bc21247b1e"
+          r40_ns={"__name__":"strict_r40_orthographic_transparency_replay"}
+          exec(compile(r40_guard,"<pinned R40 orthographic transparency guard>","exec"),r40_ns)
+          r40_ortho={}
+          for kind in ("cpu","gpu"):
+              name="ortho-"+kind
+              actual=r40_ns["classify"](read(name),rc[name],kind=="gpu")
+              raw=(root/(name+"-classification.json")).read_bytes()
+              assert (json.dumps(actual,indent=2)+"\n").encode()==raw,name
+              assert actual["status"]=="confirmed_no_gap" and actual["cargo_exit"]==0 and rc[name]==0
+              assert (actual["witnesses"],actual["controls"],len(actual["adapters"]),actual["differing"])==((6,16,0,0) if kind=="cpu" else (12,42,3,0)),actual
+              expected_raw=(v2_base/kind/"classification.json").read_bytes()
+              expected=json.loads(expected_raw)
+              # Exact stable interaction/order/coverage/depth keys; code values remain
+              # independently judged by the unchanged original classifier.
+              def stable(x):
+                  return {k:v for k,v in x.items() if k not in ("actual","desired","legacy","center")}
+              assert all(actual[k]==expected[k] for k in ("status","cargo_exit","mode","test","witnesses","controls","differing","summary","scope"))
+              for part in ("witness_rows","control_rows"):
+                  assert [stable(row)for row in actual[part]]==[stable(row)for row in expected[part]],(kind,part)
+              r41_additions=['raster::tests::skinned_inverse_transpose_bounds_and_similarity_fallback', 'raster::tests::skinned_inverse_transpose_uses_active_source_affine_rows'] if kind=="cpu" else []
+              r42_additions=['raster::tests::skinned_tangent_handedness_requires_safe_active_affine_orientation'] if kind=="cpu" else ['gpu::r42_hiz_tests::normalized_footprints_cover_every_fine_center', 'gpu::r42_hiz_tests::actual_product_hiz_normalized_conservative_mips']
+              additions=collections.Counter(r41_additions+r42_additions)
+              assert named_inventory(log("old-"+kind+"-lib"))==named_inventory(v2raw(kind,"all-lib.log"))+additions,kind
+              v2full=json.loads((v2_base/kind/"full-render-regression.json").read_text())
+              assert v2full["backend"]==kind and v2full["fullLib"]==[list(r)for r in res(v2raw(kind,"all-lib.log"))]
+              assert v2full["priorNames"]==(97 if kind=="cpu" else 59) and v2full["newNames"]==(99 if kind=="cpu" else 62)
+              assert sum(named_inventory(log("old-"+kind+"-lib")).values())==v2full["newNames"]+sum(additions.values())
+              v2_comparison[kind]={"classificationReceiptExact":raw==expected_raw,"classificationActualSha256":hashlib.sha256(raw).hexdigest(),"classificationV2Sha256":hashlib.sha256(expected_raw).hexdigest(),"semanticRowsExact":True,"witnessRowsExact":actual["witness_rows"]==expected["witness_rows"],"controlRowsExact":actual["control_rows"]==expected["control_rows"],"adapterRowsExact":actual["adapters"]==expected["adapters"],"libraryNamesExactWithR41AndR42Additions":True,"names":v2full["newNames"]+sum(additions.values()),"priorR40Names":v2full["newNames"],"newR41Names":r41_additions,"newR42Names":r42_additions,"scopedV2RawBlendReceipt":v2full["rawBlend"]}
+              r40_ortho[kind]=actual
+          t=log('temporal-native');assert res(t)==[('1','0','0','0','63')]; assert t.count('test gpu::post_residency_tests::temporal_owner_mask_preserves_history_on_portable_rejection ...')==1
+          assert t.count('temporal owner mask: portable rejection retained valid TAA/froxel read views; successful masked submission advanced both')==1
+          raw=log('dual-uv-gpu');assert res(raw)==[('1','0','0','0','0')]
+          adapters=re.findall(r'(?m)R40_DUAL_UV_GPU_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=Rgba16Float (AdapterInfo \{[^\n]+\})$',raw)
+          modes={('WebGpuFull','1'),('WebGpuFull','4'),('WebGl2Downlevel','1')}
+          assert len(adapters)==3 and {(x[0],x[1])for x in adapters}==modes
+          assert all('backend: Vulkan' in q and 'device_type: Cpu' in q and 'driver: "llvmpipe"' in q for _,_,q in adapters)
+          rows=re.findall(r'(?m)R40_DUAL_UV_GPU (WebGpuFull|WebGl2Downlevel) samples=([14]) primary=([01]) ao=(true|false) emissive=(true|false) differing=(\d+) separation=(\d+)$',raw)
+          expected={(a,s,p,ao,em)for (a,s),p,(ao,em)in itertools.product(modes,['0','1'],[('true','false'),('false','true'),('true','true')])}
+          assert len(rows)==18 and {r[:5]for r in rows}==expected and all(int(r[5])==0 and int(r[6])>500 for r in rows)
+          clip=re.findall(r'(?m)R40_DUAL_UV_GPU_CLIP (WebGpuFull|WebGl2Downlevel) samples=([14]) primary=([01]) differing=(\d+) separation=(\d+)$',raw)
+          assert len(clip)==6 and {r[:3]for r in clip}=={(a,s,p)for (a,s),p in itertools.product(modes,['0','1'])} and all(int(r[3])==0 and int(r[4])>100 for r in clip)
+          assert raw.count('R40_DUAL_UV_GPU_SUMMARY modes=3 constant=18 clipped=6')==1
+          
+          assert named_inventory(raw)==collections.Counter({"gpu_dual_uv_slot_views_match_independent_baked_and_clipped_references":1})
+          assert named_inventory(t)==collections.Counter({"gpu::post_residency_tests::temporal_owner_mask_preserves_history_on_portable_rejection":1})
+          assert v2full["nativeTemporal"] is True and v2full["nativeDualUv"]=={"constant":18,"clipped":6,"adapterModes":3}
+          assert v2full["shader"]=={"tests":7,"wgsl":6,"es300":19,"locations":9,"components":25}
+          def marker_rows(s,prefix):
+              return re.findall(r"("+prefix+r"[^\n]+)",s)
+          uv_markers=marker_rows(raw,"R40_DUAL_UV_GPU")
+          v2_uv_markers=marker_rows(v2raw("gpu","dual-uv-gpu.log"),"R40_DUAL_UV_GPU")
+          assert len(uv_markers)==len(v2_uv_markers)==28
+          temporal_marks=marker_rows(t,"temporal owner mask:")
+          assert temporal_marks==marker_rows(v2raw("gpu","temporal-native.log"),"temporal owner mask:") and len(temporal_marks)==1
+          shader_marks=lambda x:re.findall(r"(?:R38_TANGENT_INTERFACE[^\n]+|\[(?:WGSL OK|TIER1 ES300 OK)\][^\n]+)",x)
+          current_shader_marks=shader_marks(shader);prior_shader_marks=shader_marks(v2raw("gpu","shader-es300.log"))
+          assert len(current_shader_marks)==len(prior_shader_marks)==26
+          v2_comparison["dualUv"]={"markers":len(uv_markers),"rowsExact":uv_markers==v2_uv_markers,"allConstantAndClippedDiffZero":True}
+          v2_comparison["temporal"]={"markers":1,"rowsExact":True,"name":"gpu::post_residency_tests::temporal_owner_mask_preserves_history_on_portable_rejection","filtered":63}
+          v2_comparison["shader"]={"markers":26,"rowsExact":current_shader_marks==prior_shader_marks,"locations":9,"components":25}
+          r40_dual_uv={"constantRows":rows,"clippedRows":clip,"adapters":adapters}
+          import zipfile
+          r41_proof={}
+          r41_scope_paths=['crates/tria-render/src/raster.rs', 'crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl', 'crates/tria-wgpu/tests/r41_skin_normal_transform.rs', 'scripts/verify-r41-skin-normal-transform.py', 'docs/SCENE_AND_ANIMATION.md']
+          r41_historical_source_pins={'crates/tria-render/src/raster.rs': ['100644', '645f3acca5da726353f30d601617cd283f349b61', '4a2624c9d25dfbbbf14b4eedd0ef3797988d71522ad0afcf1785cd4c04d1d866', '164080', 'crates/tria-render/src/raster.rs'], 'crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl': ['100644', 'ce633c3147e8c505e539445a750f7fae99832df7', 'c0a644c6c0fa1e337ca183957b28f3f0c3cab82da40c8ded8b23c885edf463e7', '42458', 'crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl'], 'crates/tria-wgpu/tests/r41_skin_normal_transform.rs': ['100644', 'd660cc9d451b033fff6b6b6979477736eed352a1', 'dfe15bda50d396ee6a5c0195acf7d7672797b88b37668ca79f5ba64beceab42a', '18290', 'crates/tria-wgpu/tests/r41_skin_normal_transform.rs'], 'scripts/verify-r41-skin-normal-transform.py': ['100644', '37c209d43a84ef53ad5dd270580d7682b1175b6a', 'ff35b9e1c35fa86cc314a573faa7ce13c995fc76ac02f52976577387e9c95a2a', '11372', 'scripts/verify-r41-skin-normal-transform.py'], 'docs/SCENE_AND_ANIMATION.md': ['100644', 'b5a9d0172a3f1a4947d6137ecc203852c088b5dc', '24ff3a19629c76cda8cf452bf40f9662898130ca8ede1193fa25490a43657cb7', '9578', 'docs/SCENE_AND_ANIMATION.md']}
+          r42_historical_source_changes=['crates/tria-render/src/raster.rs', 'crates/tria-wgpu/shaders/clustered_pbr_v5.wgsl', 'docs/SCENE_AND_ANIMATION.md']
+          r41_dir=pathlib.Path("docs/evidence/r41-skin-normal-native-corrected/")
+          r41_exact={
+              "cpu":("338a8841082ebe6e5d5dba79cd403e8602232271e0112a7191799e9a66ef6544","a19260443787fbcb2c93b3104ec7b0a5070cf446d92d3c001bee3f935231bee7",29660,13,4,18,0),
+              "gpu":("1177934bba23276540c9518e9dd5ff624b2cae346ad9433ffa9bb9c2fe7f18e7","ff2e3e906811514ffac14a5e04760390ed428e02083ab856745b7d300a41e4a9",35096,15,12,54,3),
+          }
+          for kind,(archive_sha,audit_sha,size,exits,witnesses,controls,adapter_count) in r41_exact.items():
+              p=r41_dir/("tria-r41-render-"+kind+"-corrected.zip")
+              b=p.read_bytes();assert len(b)==size and hashlib.sha256(b).hexdigest()==archive_sha,kind
+              a=(r41_dir/("independent-"+kind+".json")).read_bytes()
+              assert hashlib.sha256(a).hexdigest()==audit_sha,kind
+              audit=json.loads(a)
+              assert audit["source"]=="2dc9797f6ab28bcfef9e469e6612320314151ccf" and audit["source_tree"]=="b0c36a6fa728b1f1b294dea8580751c0fc8de442",kind
+              assert audit["actual_new_renders"]==0 and audit["audit"]["all_exits_zero"] is True
+              assert audit["audit"]["actual_exits"]==exits and audit["audit"]["prior_R41_positive_rows_exact"]==controls and audit["audit"]["before_after_witness_rows_exact"]==witnesses
+              assert audit["audit"]["original_guard_replay_exact"] and audit["audit"]["full_regression_guard_replay_exact"]
+              with zipfile.ZipFile(p) as z:
+                  assert z.testzip() is None
+                  primary=json.loads(z.read("classification.json"))
+                  assert primary==audit["audit"]["classification"] and primary["status"]=="confirmed_no_gap" and primary["cargo_exit"]==0 and primary["differing"]==0
+                  assert (primary["witnesses"],primary["controls"],len(primary["adapters"]))==(witnesses,controls,adapter_count)
+                  assert all(r["desired_diff"]==0 and r["legacy_diff"]==r["separation"]==256 and r["actual"]==r["desired"] for r in primary["witness_rows"])
+                  assert len([n for n in z.namelist() if n.endswith(".exit")])==exits
+                  assert all(z.read(n)==b"0\n" for n in z.namelist() if n.endswith(".exit"))
+                  source_rows={row.split("\t")[-1]:row.split("\t") for row in z.read("source-pins.tsv").decode().splitlines()}
+                  for path in r41_scope_paths:
+                      mode,blob,h,bytes_count,pin=source_rows[path]
+                      # The old R41 actual scope remains historical evidence;
+                      # R42 intentionally modifies three old source paths. Outer
+                      # exact current Git/SHA pins still verify every path.
+                      assert [mode,blob,h,bytes_count,pin]==r41_historical_source_pins[path],path
+                      raw_source=pathlib.Path(path).read_bytes()
+                      if path in r42_historical_source_changes:
+                          assert hashlib.sha256(raw_source).hexdigest()!=h,path
+                      else:
+                          assert mode=="100644" and pin==path and len(raw_source)==int(bytes_count) and hashlib.sha256(raw_source).hexdigest()==h,path
+                          assert hashlib.sha1(b"blob "+bytes_count.encode()+b"\0"+raw_source).hexdigest()==blob,path
+                  previous_lib=z.read("all-lib.log").decode()
+                  r42_added=['raster::tests::skinned_tangent_handedness_requires_safe_active_affine_orientation'] if kind=="cpu" else ['gpu::r42_hiz_tests::normalized_footprints_cover_every_fine_center', 'gpu::r42_hiz_tests::actual_product_hiz_normalized_conservative_mips']
+                  assert named_inventory(previous_lib)+collections.Counter(r42_added)==named_inventory(log("old-"+kind+"-lib")),kind
+                  assert res(previous_lib)==([("101","0","0","0","0")] if kind=="cpu" else [("46","0","16","0","0")]),kind
+                  assert res(log("old-"+kind+"-lib"))==([("102","0","0","0","0")] if kind=="cpu" else [("47","0","17","0","0")]),kind
+                  full=json.loads(z.read("full-render-regression.json"))
+                  assert full==audit["audit"]["full_scope"] and full["classification"]=="confirmed_all_exact_native_scope_pass",kind
+                  assert full["fullLib"]==[list(r) for r in res(previous_lib)]
+                  if kind=="gpu": r41_shader_marks=shader_marks(z.read("shader-es300.log").decode())
+              r41_proof[kind]={"artifactSha256":archive_sha,"independentAuditSha256":audit_sha,"historicalSourceBoundScope":r41_scope_paths,"r42ChangedHistoricalPaths":r42_historical_source_changes,"r42UnchangedHistoricalPaths":[p for p in r41_scope_paths if p not in r42_historical_source_changes],"separateCorrectedRun":51725360620,"actualExits":exits,"witnesses":witnesses,"controls":controls,"adapters":adapter_count,"actualSourceTested":"2dc9797f6ab28bcfef9e469e6612320314151ccf","finalPrimaryRuntime":False,"finalLibraryNamesExactWithR42Additions":True,"newR42LibraryNames":r42_added}
+          assert len(r41_shader_marks)==len(current_shader_marks)==26
+          allowed_size_prefixes=("[WGSL OK] clustered_pbr_v5.wgsl ", "[TIER1 ES300 OK] pbr_tier1::")
+          r42_shader_size_changes=[]
+          for historical,current in zip(r41_shader_marks,current_shader_marks):
+              if historical==current:
+                  continue
+              assert historical.startswith(allowed_size_prefixes) and current.startswith(allowed_size_prefixes),(historical,current)
+              # Only byte-size field may vary, never interface/resource counts.
+              if historical.startswith("[WGSL OK] "):
+                  size_field=r"\(\d+ bytes\)$"
+              else:
+                  size_field=r"glsl=\d+ B\)$"
+              assert len(re.findall(size_field,historical))==len(re.findall(size_field,current))==1
+              assert re.sub(size_field,"<size>",historical)==re.sub(size_field,"<size>",current),(historical,current)
+              r42_shader_size_changes.append([historical,current])
+          r41_proof["shader"]={"priorR40RowsEqual":sum(a==b for a,b in zip(prior_shader_marks,r41_shader_marks)),"correctedR41RowsEqual":sum(a==b for a,b in zip(r41_shader_marks,current_shader_marks)),"markers":26,"locations":9,"components":25,"currentRowsMatchHistoricalR41Actual":r41_shader_marks==current_shader_marks,"r42AllowedCodeSizeRows":r42_shader_size_changes,"correctedR41ChangedCodeSizeRows":[[a,b] for a,b in zip(prior_shader_marks,r41_shader_marks) if a!=b]}
+          receipt={"tested_source":"9213df093dbcc71a7ceb78932ed828a48999d370","source_tree":"b36e729107e826ee3e6fe204427ec18389f8061c","rc":rc,"zoom":zooms,"boundary_math":math_marker,"boundary":boundaries,"old_cpu_lib":results("old-cpu-lib"),"old_cpu_named":old_cpu_named,"old_gpu_lib":results("old-gpu-lib"),"old_gpu_named":old_gpu_named,"old_cross_cpu":cross_cpu,"old_cross_gpu":cross_gpu,"old_cross_adapters":cross_adapters,"particle":particle,"particle_classifier_sha256":hashlib.sha256(particle_guard).hexdigest(),"tangent":tangent,"zero":zero,"tangent_classifier_sha256":hashlib.sha256(tangent_guard).hexdigest(),"view_ray":primary,"view_ray_classifier_sha256":hashlib.sha256(primary_guard).hexdigest(),"static_tangent":static_primary,"static_tangent_classifier_sha256":hashlib.sha256(static_guard).hexdigest(),"static_compat":compat,"shader_summary":shader_summary,"shader_tests":shader_tests,"wgsl":wgsl,"es300":es,"stylized":stylized,"particle_opacity":particle_opacity,"particle_opacity_classifier_sha256":hashlib.sha256(opacity_guard).hexdigest(),"r40_orthographic_transparency":r40_ortho,"r40_dual_uv":r40_dual_uv,"r40_temporal_native":v2_comparison["temporal"],"r40_v2_comparison":v2_comparison,"r40_orthographic_classifier_sha256":hashlib.sha256(r40_guard).hexdigest(),"r41_historical_corrected_source_proof":r41_proof,"scope":"exact bound final retained 28 native controls; prior R41 corrected skin normal proof retained as immutable historical source evidence (three R42 paths changed), not re-executed by this helper; current R42 skin tangent, retained skin normal, and Hi-Z scoped runtime proofs are separate required correction lanes; canonical orthographic transparent center order, bounded complementary dual-UV AO/emissive sampling and temporal owner history isolation; retained valid low-opacity billboard textured full-image and procedural center same-backend controls, unchanged exact floor/occlusion, device-loss ordering private unit, prior static low-world authored tangent and true cancellation/pose compatibility, private interface and ES300, prior orthographic view, mirrored tangent hand/zero, CPU billboard pixel centers, orthographic splat and projected EWA/mask controls; actual software Vulkan same-backend only, integrated strict lint/format/distribution separate; no general deformation/optics/fog/culling, physical GPU/browser parity or performance claim"}
+          (root/"correction-receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+          assert rc==dict.fromkeys(names,0),rc
+          print("R42_FINAL_PRIOR_ORTHO_SPLAT_EXACT cpu_witnesses=3 cpu_controls=9 gpu_witnesses=9 gpu_controls=27 references=4")
+          print("R42_FINAL_PRIOR_ORTHO_BOUNDARIES_EXACT math=1 cpu=2 gpu=6")
+          print("R42_FINAL_PRIOR_PROJECTED_CONTROLS_EXACT cpu_lib=102 gpu_lib=47 ignored=17 cross_cpu=2 cross_gpu=6")
+          print("R42_FINAL_PARTICLE_EXACT witnesses=26 textured_controls=14 procedural=2 zero_size=2 exterior_pixel_diff_sum=0")
+          print("R42_FINAL_RENDER_LIB_EXACT cpu_tests=102 cpu_named=14 gpu_tests=47 gpu_named=7 gpu_temporal_ignored_named=1 gpu_hiz_ignored_named=1")
+          print("R42_FINAL_TANGENT_EXACT cpu_witnesses=8 cpu_controls=18 gpu_witnesses=24 gpu_controls=54 adapters=3")
+          print("R42_FINAL_ZERO_HAND_EXACT cpu_controls=6 gpu_controls=18 adapters=3")
+          print("R42_FINAL_VIEW_RAY_EXACT cpu_witnesses=15 cpu_controls=43 cpu_refs=3 gpu_witnesses=45 gpu_controls=129 gpu_refs=9 adapters=3")
+          print("R42_FINAL_STATIC_TANGENT_EXACT cpu_witnesses=15 cpu_controls=36 gpu_witnesses=45 gpu_controls=108 adapters=3")
+          print("R42_FINAL_STATIC_COMPAT_EXACT cpu_controls=9 gpu_controls=27 adapters=3")
+          print("R42_FINAL_SHADER_EXACT wgsl=6 es300_entries=19 tests=7 private_locations=9 private_components=25")
+          print("R42_FINAL_PERSPECTIVE_MATERIAL_CONTROLS_EXACT modes=2 cases=10")
+          print("R42_FINAL_PARTICLE_OPACITY_EXACT cpu_witnesses=5 cpu_controls=34 gpu_witnesses=15 gpu_controls=102 adapters=3")
+          print("R42_FINAL_ORTHOGRAPHIC_TRANSPARENCY_EXACT cpu_witnesses=6 cpu_controls=16 gpu_witnesses=12 gpu_controls=42 adapters=3")
+          print("R42_FINAL_DUAL_UV_EXACT constant=18 clipped=6 adapters=3")
+          print("R42_FINAL_TEMPORAL_OWNER_EXACT passed=1 filtered=63")
+          print("R42_FINAL_V2_COMPARISON "+json.dumps(v2_comparison,sort_keys=True,separators=(",",":")))
+          print("R42_FINAL_HISTORICAL_SKIN_NORMAL_PROOF "+json.dumps(r41_proof,sort_keys=True,separators=(",",":")))
+          print("R42_FINAL_NAMED_GATES_GREEN")
+          PY
+          exit $?
+      - name: Verify exact final tracked source still unchanged
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r42-native-named-final"
+          test "$(git rev-parse HEAD)" = "9213df093dbcc71a7ceb78932ed828a48999d370"
+          test "$(git rev-parse HEAD^{tree})" = "b36e729107e826ee3e6fe204427ec18389f8061c"
+          test "$(git rev-parse HEAD^)" = "3889c0b8b04f5d14943dd76f9442ad62673d2034"
+          sha256sum -c "$e/source-fixtures.sha256"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Hash original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r42-native-named-final"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r42-native-named-final
+          path: ${{ runner.temp }}/r42-native-named-final
+          if-no-files-found: error
+          retention-days: 30
