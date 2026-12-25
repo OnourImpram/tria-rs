@@ -1,0 +1,23 @@
+# R41 dynamic-box / fixed-plane positional group cap
+
+## Actual independent baseline
+
+On exact R40 source `f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9`, the test-only common `cc4b0416584433fa969c2c157b7c2186e0380450` generated both genuine native profiles in run 51723208835, jobs debug 159894582901 and release 159894582755. Each actual exit was 101 with only the intended named assertion, all 240 rows, 168 unchanged positive controls and 72 exact candidate faults. Original artifact IDs: 17823518043 (debug) and 17823907058 (release). Independent reclassification of the original ZIP logs was byte-equivalent to each archived receipt and between profiles. Neither compiler errors nor general solver instability are counted as a fault.
+
+With zero velocity, angular velocity, gravity, forces and torque, the normal-size cube center heights −1, −1.5 and −2 produced persistent positive air gaps in the second quiet step: respectively 0.091999292–0.092000008, 0.391999245–0.392000198 and 0.691999435–0.692000389, for all tested plane directions, translations and body insertion orders. The original depth histograms, normals, projected witnesses, unchanged fixed support and lack of sensor/force responses were independently constrained. At the old first-step depths the next step had zero manifolds and an exactly unchanged position in every candidate row.
+
+## Narrow source correction
+
+The stage-5 positional loop retains the same pair and corner order. Normal-size, finite dynamic nonkinematic solid box contacts against a fixed nonkinematic solid plane use the contiguous depth-descending pair group's first penetration as its normal displacement budget. Only a group with multiple corners takes this route. Its starting represented position is the pose at that group's entry, after any earlier manifold group.
+
+The existing finite atomic position helper is called without changing its arithmetic. If the actual represented projection of the resulting box position from this pair's start stays within the deepest original penetration, its old position bits are kept. Otherwise restore that row's original position, retry with the remaining budget minus the existing slop (using the represented normal norm squared), then verify the actual projected result. If no finite representable non-ejecting displacement can be committed, leave the original position exactly unchanged. The fixed plane's effective weight is zero, so it cannot be partially moved. This only reduces/omits the current row and never deliberately reverses a prior correction.
+
+The original small-body residual path, single-row contacts, other shapes, kinematic bodies, dynamic pairs, sensors, velocity solver, warm starts, contact list and sleeping/joint policies remain unchanged. No additional broadphase query, new manifold, or solver iteration. Pair grouping uses the existing order and no new heap allocation. This is a bound on the current fixed-plane pair's cumulative normal correction, not a global multi-contact, constraint convergence, arbitrary-scale geometry, CCD, stack throughput or exact terminal penetration guarantee.
+
+## Regression gate
+
+The original 240-row fixture and independent `guard.py` remain byte-exact. The amended implementation adds three private tests: ordinary representable row bits (including finite extreme effective weights), oblique normal progress and clipping; prior unrelated manifold translation must not consume the current group's budget; and finite position ULP overshoot must revert instead of committing an invalid partial displacement. The last test also checks an admissible larger budget retains legacy bits.
+
+For each debug/release profile run the exact named original fixture with `--exact --nocapture --test-threads=1`, and the full package with `--nocapture --test-threads=1`. Both must return 0. `guard-corrected.py PROFILE TARGET_LOG TARGET_EXIT FULL_LOG FULL_EXIT PRIOR_R40_ZIP RECEIPT` requires all 240/168/72 roles, zero faults, exact measured original control and geometry hashes, all 747 retained R31–R39 and 306 R40 markers, previous 251 named tests, exactly four new names, matching scoped/full current 241 markers and full aggregate 250 passed / 0 failed / 5 pre-existing ignored. Use the corresponding canonical prior R40 corrected-v2 ZIP, not a newly synthesized log. Debug strict Clippy and formatter are separate mandatory steps; normal source-only changes are not a compiled or formatted runtime claim. Pure parser preflight tests are synthetic only.
+
+No corrected native runtime is claimed by this source proposal. Actual hosted tests and final integration gates must evaluate the exact source.

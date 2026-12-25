@@ -1,0 +1,35 @@
+{
+  "scope": "synthetic corrected parser preflight over retained original measurements; not native correction evidence",
+  "profiles": {
+    "debug": {
+      "accepted": 1,
+      "rejected": 9,
+      "negative_cases": {
+        "original_red": "actual native exits must both be zero",
+        "full_nonzero_exit": "actual native exits must both be zero",
+        "not_run": "unexpected runtime failure",
+        "missing_current_row": "full runtime did not replay exact standalone R41 markers",
+        "changed_old_marker": "changed prior marker set: R(?:3[1-9])(?:_| )[^\\n]+",
+        "changed_control": "changed original measured positive-control rows",
+        "missing_named": "exact old and new named test inventory",
+        "wrong_total": "exact complete native regression totals",
+        "wrong_prior": "exact prior R40 archive"
+      }
+    },
+    "release": {
+      "accepted": 1,
+      "rejected": 9,
+      "negative_cases": {
+        "original_red": "actual native exits must both be zero",
+        "full_nonzero_exit": "actual native exits must both be zero",
+        "not_run": "unexpected runtime failure",
+        "missing_current_row": "full runtime did not replay exact standalone R41 markers",
+        "changed_old_marker": "changed prior marker set: R(?:3[1-9])(?:_| )[^\\n]+",
+        "changed_control": "changed original measured positive-control rows",
+        "missing_named": "exact old and new named test inventory",
+        "wrong_total": "exact complete native regression totals",
+        "wrong_prior": "exact prior R40 archive"
+      }
+    }
+  }
+}

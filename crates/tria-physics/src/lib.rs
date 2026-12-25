@@ -2867,36 +2867,72 @@ impl PhysicsWorld {
         const SMALL: f32 = 0.05;
         const SMALL_SLOP: f32 = 0.05;
         let start: Vec<Vec3> = self.bodies.iter().map(|b| b.position).collect();
-        for c in &self.last_contacts {
-            let inv_a = if self.bodies[c.body_a.0].is_sleeping {
-                0.0
-            } else {
-                self.bodies[c.body_a.0].inv_mass * ease[c.body_a.0].mass
-            };
-            let inv_b = if self.bodies[c.body_b.0].is_sleeping {
-                0.0
-            } else {
-                self.bodies[c.body_b.0].inv_mass * ease[c.body_b.0].mass
-            };
-            if inv_a == 0.0 && inv_b == 0.0 {
-                continue;
-            }
-            let [a, b] = [c.body_a.0, c.body_b.0];
+        // Preserve the existing pair and manifold order. Fixed box-plane
+        // corners form one contiguous depth-descending group. Bound only
+        // that group's own normal displacement; earlier unrelated contact
+        // corrections remain part of the group starting pose.
+        for contacts in self.last_contacts.chunk_by(|a, b| {
+            (a.body_a, a.body_b) == (b.body_a, b.body_b)
+        }) {
+            let first = &contacts[0];
+            let [a, b] = [first.body_a.0, first.body_b.0];
             let thickness = self.bodies[a].thickness().min(self.bodies[b].thickness());
-            let depth = if thickness < SMALL {
-                let moved = |i: usize| self.bodies[i].position - start[i];
-                let left = c.penetration - (moved(b) - moved(a)).dot(c.normal);
-                (left - thickness * SMALL_SLOP).max(0.0)
+            let plane_budget = if thickness >= SMALL
+                && contacts.len() > 1
+                && matches!(self.bodies[a].shape, ColliderShape::Box { .. })
+                && matches!(self.bodies[b].shape, ColliderShape::Plane { .. })
+                && self.bodies[a].inv_mass > 0.0
+                && self.bodies[b].inv_mass == 0.0
+                && !self.bodies[a].is_kinematic
+                && !self.bodies[b].is_kinematic
+                && !self.bodies[a].is_sensor
+                && !self.bodies[b].is_sensor
+            {
+                Some((self.bodies[a].position, first.penetration))
             } else {
-                (c.penetration - SLOP).max(0.0) * PERCENT
+                None
             };
-            contact_impulse::correct_positions(
-                &mut self.bodies,
-                [a, b],
-                [inv_a, inv_b],
-                c.normal,
-                depth,
-            );
+            for c in contacts {
+                let inv_a = if self.bodies[a].is_sleeping {
+                    0.0
+                } else {
+                    self.bodies[a].inv_mass * ease[a].mass
+                };
+                let inv_b = if self.bodies[b].is_sleeping {
+                    0.0
+                } else {
+                    self.bodies[b].inv_mass * ease[b].mass
+                };
+                if inv_a == 0.0 && inv_b == 0.0 {
+                    continue;
+                }
+                let depth = if thickness < SMALL {
+                    let moved = |i: usize| self.bodies[i].position - start[i];
+                    let left = c.penetration - (moved(b) - moved(a)).dot(c.normal);
+                    (left - thickness * SMALL_SLOP).max(0.0)
+                } else {
+                    (c.penetration - SLOP).max(0.0) * PERCENT
+                };
+                if let Some(budget) = plane_budget.filter(|_| inv_a > 0.0 && inv_b == 0.0) {
+                    contact_impulse::correct_fixed_box_plane_position(
+                        &mut self.bodies,
+                        [a, b],
+                        inv_a,
+                        c.normal,
+                        depth,
+                        budget,
+                        SLOP,
+                    );
+                } else {
+                    contact_impulse::correct_positions(
+                        &mut self.bodies,
+                        [a, b],
+                        [inv_a, inv_b],
+                        c.normal,
+                        depth,
+                    );
+                }
+            }
         }
 
         // 6. Sleep evaluation.

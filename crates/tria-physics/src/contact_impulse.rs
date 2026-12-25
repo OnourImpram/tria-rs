@@ -116,9 +116,256 @@ pub(crate) fn correct_positions(
     true
 }
 
+/// A normal-size dynamic box can contribute up to eight fixed-plane corner
+/// corrections from the same original penetration geometry. Keep every
+/// ordinary finite row bit-exact while the actual represented normal
+/// displacement from this pair's starting pose fits its deepest depth.
+/// If adding a row would exceed that budget, retry with the remaining
+/// distance (leaving the usual slop); reject an unrepresentable cap.
+///
+/// The plane has exactly zero effective inverse mass. Only the moving box
+/// position can change, and a rejected attempt restores its original bits.
+/// Other manifold groups and the small-body correction path are unchanged.
+pub(crate) fn correct_fixed_box_plane_position(
+    bodies: &mut [RigidBody],
+    [a, b]: [usize; 2],
+    ma: f32,
+    normal: Vec3,
+    depth: f32,
+    (group_start, deepest): (Vec3, f32),
+    slop: f32,
+) -> bool {
+    let direction = Wide::from(normal);
+    let norm_sq = direction.dot(direction);
+    let previous = bodies[a].position;
+    if !(group_start.is_finite()
+        && deepest.is_finite()
+        && deepest > 0.0
+        && norm_sq.is_finite()
+        && norm_sq > 0.0
+        && slop.is_finite()
+        && slop >= 0.0)
+    {
+        return correct_positions(bodies, [a, b], [ma, 0.0], normal, depth);
+    }
+    let progress = |position| (Wide::from(group_start) - Wide::from(position)).dot(direction);
+    let limit = f64::from(deepest);
+    let before = progress(previous);
+    if !correct_positions(bodies, [a, b], [ma, 0.0], normal, depth) {
+        return false;
+    }
+    if progress(bodies[a].position) <= limit {
+        return true;
+    }
+
+    // The legacy row would eject the box beyond the original deepest
+    // separation. Never pull it backwards: reduce or omit this row instead.
+    bodies[a].position = previous;
+    let remaining = ((limit - before - f64::from(slop)).max(0.0) / norm_sq)
+        .min(f64::from(depth)) as f32;
+    if remaining > 0.0
+        && correct_positions(bodies, [a, b], [ma, 0.0], normal, remaining)
+        && progress(bodies[a].position) <= limit
+    {
+        return true;
+    }
+
+    // At large coordinates even a finite reduced displacement may round
+    // beyond the limit. Leave both positions unchanged in that case.
+    bodies[a].position = previous;
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fixed_box_plane_cap_preserves_represented_ordinary_rows_and_caps_oblique_progress() {
+        let normal = -Vec3::new(0.6, 0.8, 0.0);
+        let start = Vec3::new(-0.2, -0.3, 0.75);
+        let original = [
+            RigidBody::dynamic_box(start, Vec3::splat(0.5), 1.0),
+            RigidBody::static_plane(-normal, 0.0),
+        ];
+        // Include finite effective weights with subnormal quotient rounding.
+        for ma in [0.5, 1.0, f32::MIN_POSITIVE, f32::MAX] {
+            let mut expected = original;
+            let mut actual = original;
+            assert!(correct_positions(
+                &mut expected,
+                [0, 1],
+                [ma, 0.0],
+                normal,
+                0.049
+            ));
+            assert!(correct_fixed_box_plane_position(
+                &mut actual,
+                [0, 1],
+                ma,
+                normal,
+                0.049,
+                (start, 0.5),
+                0.005
+            ));
+            assert_eq!(actual, expected);
+            assert_eq!(
+                actual.map(|b| b.position.to_array().map(f32::to_bits)),
+                expected.map(|b| b.position.to_array().map(f32::to_bits))
+            );
+        }
+
+        let displacement = |p| (Wide::from(start) - Wide::from(p)).dot(Wide::from(normal));
+        let mut bodies = original;
+        // Two old rows fit. The third would exceed the deepest separation.
+        for _ in 0..2 {
+            let mut expected = bodies;
+            assert!(correct_positions(
+                &mut expected,
+                [0, 1],
+                [1.0, 0.0],
+                normal,
+                0.2
+            ));
+            assert!(correct_fixed_box_plane_position(
+                &mut bodies,
+                [0, 1],
+                1.0,
+                normal,
+                0.2,
+                (start, 0.5),
+                0.005
+            ));
+            assert_eq!(bodies, expected);
+        }
+        let previous = displacement(bodies[0].position);
+        assert!(previous > 0.39 && previous < 0.41);
+        let mut uncapped = bodies;
+        assert!(correct_positions(
+            &mut uncapped,
+            [0, 1],
+            [1.0, 0.0],
+            normal,
+            0.2
+        ));
+        assert!(displacement(uncapped[0].position) > 0.59);
+        assert!(correct_fixed_box_plane_position(
+            &mut bodies,
+            [0, 1],
+            1.0,
+            normal,
+            0.2,
+            (start, 0.5),
+            0.005
+        ));
+        let capped = displacement(bodies[0].position);
+        assert!(capped > 0.49 && capped <= 0.5 && capped >= previous);
+        let mut expected = original;
+        expected[0].position = bodies[0].position;
+        assert_eq!(bodies, expected);
+    }
+
+    #[test]
+    fn fixed_box_plane_cap_counts_only_current_pair_after_other_manifold_translation() {
+        let normal = -Vec3::Y;
+        let initial = [
+            RigidBody::dynamic_box(Vec3::ZERO, Vec3::splat(0.5), 1.0),
+            RigidBody::static_plane(Vec3::Y, 0.0),
+            RigidBody::static_plane(Vec3::Y, -1.0),
+        ];
+        let mut bodies = initial;
+        // An earlier unrelated manifold already contributed half a unit.
+        assert!(correct_positions(
+            &mut bodies,
+            [0, 1],
+            [1.0, 0.0],
+            normal,
+            0.5
+        ));
+        let start = bodies[0].position;
+        assert_eq!(start, Vec3::Y * 0.5);
+        let mut expected = bodies;
+        assert!(correct_positions(
+            &mut expected,
+            [0, 2],
+            [1.0, 0.0],
+            normal,
+            0.125
+        ));
+        // This row would exceed a *global* 0.3 budget, but it fits the
+        // new pair's budget, so it must retain the old bits.
+        assert!(correct_fixed_box_plane_position(
+            &mut bodies,
+            [0, 2],
+            1.0,
+            normal,
+            0.125,
+            (start, 0.3),
+            0.005
+        ));
+        assert_eq!(bodies, expected);
+        let before = bodies[0].position.y;
+        assert!(correct_fixed_box_plane_position(
+            &mut bodies,
+            [0, 2],
+            1.0,
+            normal,
+            0.25,
+            (start, 0.3),
+            0.005
+        ));
+        let progress = f64::from(bodies[0].position.y) - f64::from(start.y);
+        assert!(progress > 0.29 && progress <= f64::from(0.3_f32));
+        assert!(bodies[0].position.y >= before);
+        expected[0].position = bodies[0].position;
+        assert_eq!(bodies, expected);
+    }
+
+    #[test]
+    fn fixed_box_plane_cap_rejects_rounding_past_budget_without_partial_commit() {
+        let start = Vec3::X * 16_777_216.0;
+        let normal = -Vec3::X;
+        let initial = [
+            RigidBody::dynamic_box(start, Vec3::splat(0.5), 1.0),
+            RigidBody::static_plane(Vec3::X, 0.0),
+        ];
+        // Spacing is two: the ordinary row and its finite reduced depth
+        // both round up to a displacement of two, exceeding this budget.
+        let mut legacy = initial;
+        assert!(correct_positions(
+            &mut legacy,
+            [0, 1],
+            [1.0, 0.0],
+            normal,
+            1.5
+        ));
+        assert_eq!(legacy[0].position.x - start.x, 2.0);
+        let mut capped = initial;
+        assert!(!correct_fixed_box_plane_position(
+            &mut capped,
+            [0, 1],
+            1.0,
+            normal,
+            1.5,
+            (start, 1.25),
+            0.005
+        ));
+        assert_eq!(capped, initial);
+        assert_eq!(
+            capped.map(|b| b.position.to_array().map(f32::to_bits)),
+            initial.map(|b| b.position.to_array().map(f32::to_bits))
+        );
+        assert!(correct_fixed_box_plane_position(
+            &mut capped,
+            [0, 1],
+            1.0,
+            normal,
+            1.5,
+            (start, 2.5),
+            0.005
+        ));
+        assert_eq!(capped, legacy);
+    }
 
     #[test]
     fn finite_position_correction_keeps_legacy_rounding_and_effective_zero_weights() {
