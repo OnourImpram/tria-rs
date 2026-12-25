@@ -1,0 +1,129 @@
+{
+  "scope": "Exact four hosted rustfmt hunks only after independent raw corrected ZIP verification. Original raw baseline fixture preserved in common and canonical evidence. Optional trailing delimiters are the only non-whitespace token changes, all string/raw literals and test names unchanged. Original corrected actual 10/1/9/9 and strict Clippy passed, wrapper failed fmt; no rerun or ref.",
+  "sha": "b7d8d84d966797bb175e7926c43e71efffe6f779",
+  "tree": "9bf78711798daef8fbd8faceb54f71312a7dfafa",
+  "parent": "8ca60d5a7e43a9c95836d947854c91bd7502d228",
+  "parentTree": "f8707737bd96012dafbcadcb52ab1fd351e33e47",
+  "paths": [
+    {
+      "path": "crates/tria/tests/r39_obj_smoothing_material_seam.rs",
+      "mode": "100644",
+      "before": {
+        "bytes": 11784,
+        "gitBlob": "433f402dc8d7a6d333aac912956c9cc15c00f821",
+        "sha256": "7a1d2e712c918a09f6808f5a85b0622b05b5902a1262f52f4ea4fbf2c76fe499"
+      },
+      "after": {
+        "bytes": 12202,
+        "gitBlob": "7a1af353bdcbea6072e47bb783a079d068152def",
+        "sha256": "859ee6aaaa211160edc85e0d197a885c28ddf57c7f999a78299eca4a3b8987ed"
+      },
+      "hunks": [
+        13,
+        67,
+        286
+      ],
+      "testNames": [
+        "r39_control_obj_same_batch_smoothing_and_material_source",
+        "r39_control_obj_off_and_distinct_smoothing_groups_stay_hard",
+        "r39_control_obj_authored_normals_and_mesh_boundaries",
+        "r39_control_obj_uv_color_and_exact_budget",
+        "r39_control_obj_authored_smooth_stage_and_glb_reference",
+        "r39_desired_obj_smooth_across_material_switch",
+        "r39_desired_obj_smooth_across_repeated_material",
+        "r39_desired_obj_smooth_across_uv_color_material_seam",
+        "r39_desired_obj_smooth_facade_stage",
+        "r39_desired_obj_smooth_exported_glb"
+      ],
+      "literalCount": 64,
+      "tokenEquivExceptOptionalTrailingCommas": true
+    },
+    {
+      "path": "crates/tria/tests/r39_obj_smoothing_unequal_area.rs",
+      "mode": "100644",
+      "before": {
+        "bytes": 2796,
+        "gitBlob": "a0e426fedeff9c42eb389129f5f505512e3e6c4e",
+        "sha256": "2df79bc83ffb649c451c46b35c50fa5b8cfc9d6075b71a0e678a13ecafa68a03"
+      },
+      "after": {
+        "bytes": 2778,
+        "gitBlob": "6a238f56931e6bfc3e91a7c967855f10a164c589",
+        "sha256": "17ce3b1033f9271ce65e76ad4af88406519bfc9c7a74803bb70cdabc46afda4b"
+      },
+      "hunks": [
+        25
+      ],
+      "testNames": [
+        "r39_obj_unequal_area_nonadjacent_smoothing_groups"
+      ],
+      "literalCount": 6,
+      "tokenEquivExceptOptionalTrailingCommas": true
+    }
+  ],
+  "compare": [
+    {
+      "filename": "crates/tria/tests/r39_obj_smoothing_material_seam.rs",
+      "status": "modified",
+      "additions": 42,
+      "deletions": 14,
+      "changes": 56,
+      "previous_filename": null
+    },
+    {
+      "filename": "crates/tria/tests/r39_obj_smoothing_unequal_area.rs",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 3,
+      "changes": 4,
+      "previous_filename": null
+    }
+  ],
+  "actual": {
+    "run": 51701734646,
+    "job": 159824518335,
+    "artifact": 17815077022,
+    "archiveSha256": "4bd01ff0ab848778813a541c0f2c0d77de984ac92cbde57c7f2c847ff4868a22",
+    "exits": {
+      "assets": 0,
+      "facade-glb": 0,
+      "facade-obj": 0,
+      "fmt-assets": 1,
+      "strict-assets": 0,
+      "supplemental-area": 0
+    },
+    "guardReplaySha256": "68ff1da05b2efe1cffee90dc506be9677a166ac2a9cce7bdfd231f35ef4e65fc",
+    "formatLogSha256": "9047978b00fe83b85c8bab28ea816efd3e0541d4bd0bb62d68cddbeecb1cd9f6"
+  },
+  "rawReplayAll53SourcePinBytesAndModes": true,
+  "exactRawHunksEchoHostedLog": true,
+  "allUniqueBeforeContexts": true,
+  "literalTokenListsIdentical": true,
+  "normalizedFixtureHunks": {
+    "crates/tria/tests/r39_obj_smoothing_material_seam.rs": [
+      {
+        "line": 13,
+        "before": "const MTL: &[u8] = b\"newmtl A\\nKd 0.8 0.3 0.2\\nnewmtl B\\nKd 0.2 0.3 0.8\\n\";\nconst A: [f32; 4] = [0.8, 0.3, 0.2, 1.];\nconst B: [f32; 4] = [0.2, 0.3, 0.8, 1.];\nconst HARD: [[f32; 3]; 4] = [\n    [0., 0., 1.],\n    [0., 0., 1.],\n    [0., 1., 0.],\n    [0., 1., 0.],\n];\n\nfn parse(source: &str, limits: Limits) -> (Result<Asset, AssetError>, Vec<String>) {\n    let mut resolved = Vec::new();",
+        "after": "const MTL: &[u8] = b\"newmtl A\\nKd 0.8 0.3 0.2\\nnewmtl B\\nKd 0.2 0.3 0.8\\n\";\nconst A: [f32; 4] = [0.8, 0.3, 0.2, 1.];\nconst B: [f32; 4] = [0.2, 0.3, 0.8, 1.];\nconst HARD: [[f32; 3]; 4] = [[0., 0., 1.], [0., 0., 1.], [0., 1., 0.], [0., 1., 0.]];\n\nfn parse(source: &str, limits: Limits) -> (Result<Asset, AssetError>, Vec<String>) {\n    let mut resolved = Vec::new();"
+      },
+      {
+        "line": 67,
+        "before": "}\n\nfn close(a: [f32; 3], b: [f32; 3]) -> bool {\n    a.into_iter()\n        .zip(b)\n        .all(|(x, y)| (x - y).abs() < 1e-6)\n}\n\nfn reference() -> [[f32; 3]; 4] {",
+        "after": "}\n\nfn close(a: [f32; 3], b: [f32; 3]) -> bool {\n    a.into_iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6)\n}\n\nfn reference() -> [[f32; 3]; 4] {"
+      },
+      {
+        "line": 286,
+        "before": "    assert_face(meshes[0], [Vec3::ZERO, Vec3::X, Vec3::Y]);\n    assert_face(meshes[1], [Vec3::X, Vec3::ZERO, Vec3::Z]);\n    for (limits, error, resolved) in [\n        (Limits { max_vertices: 5, ..exact }, AssetError::Limit(\"vertices\"), true),\n        (Limits { max_indices: 5, ..exact }, AssetError::Limit(\"triangle indices\"), true),\n        (Limits { max_entries: 3, ..exact }, AssetError::Limit(\"OBJ batches\"), true),\n        (Limits { max_file_bytes: SPLIT.len() - 1, ..exact }, AssetError::Limit(\"OBJ bytes\"), false),\n        (Limits { max_buffer_bytes: MTL.len() - 1, ..exact }, AssetError::Limit(\"material library bytes\"), true),\n    ] {\n        let (out, calls) = parse(SPLIT, limits);\n        assert_eq!(out.unwrap_err(), error);",
+        "after": "    assert_face(meshes[0], [Vec3::ZERO, Vec3::X, Vec3::Y]);\n    assert_face(meshes[1], [Vec3::X, Vec3::ZERO, Vec3::Z]);\n    for (limits, error, resolved) in [\n        (\n            Limits {\n                max_vertices: 5,\n                ..exact\n            },\n            AssetError::Limit(\"vertices\"),\n            true,\n        ),\n        (\n            Limits {\n                max_indices: 5,\n                ..exact\n            },\n            AssetError::Limit(\"triangle indices\"),\n            true,\n        ),\n        (\n            Limits {\n                max_entries: 3,\n                ..exact\n            },\n            AssetError::Limit(\"OBJ batches\"),\n            true,\n        ),\n        (\n            Limits {\n                max_file_bytes: SPLIT.len() - 1,\n                ..exact\n            },\n            AssetError::Limit(\"OBJ bytes\"),\n            false,\n        ),\n        (\n            Limits {\n                max_buffer_bytes: MTL.len() - 1,\n                ..exact\n            },\n            AssetError::Limit(\"material library bytes\"),\n            true,\n        ),\n    ] {\n        let (out, calls) = parse(SPLIT, limits);\n        assert_eq!(out.unwrap_err(), error);"
+      }
+    ],
+    "crates/tria/tests/r39_obj_smoothing_unequal_area.rs": [
+      {
+        "line": 25,
+        "before": "}\n\nfn close(a: [f32; 3], b: [f32; 3]) -> bool {\n    a.into_iter()\n        .zip(b)\n        .all(|(x, y)| (x - y).abs() < 1e-6)\n}\n\n#[test]",
+        "after": "}\n\nfn close(a: [f32; 3], b: [f32; 3]) -> bool {\n    a.into_iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6)\n}\n\n#[test]"
+      }
+    ]
+  },
+  "optionalTrailingDelimiterChanges": "Original HARD outer array trailing comma removed on one-line rustfmt; expanded three-element budget tuples add optional commas before closing parens. No single-element tuple, literal or semantic operator changed."
+}
