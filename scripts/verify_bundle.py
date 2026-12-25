@@ -172,6 +172,16 @@ def main():
                 raise ValueError('Missing or non-regular file: ' + name)
             return path.read_bytes()
         if args.write_checkout:
+            # Preflight both output destinations before writing either. Missing
+            # tracked metadata can be regenerated; existing destinations must
+            # be regular files, not links, directories or other special files.
+            for name in (META, MANIFEST):
+                try:
+                    mode = (ROOT / name).lstat().st_mode
+                except FileNotFoundError:
+                    continue
+                if not stat.S_ISREG(mode):
+                    raise ValueError('Invalid checkout metadata destination: ' + name)
             for name, data in manifests(names, read).items():
                 (ROOT / name).write_bytes(data)
         total = verify(names, read)
