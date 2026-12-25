@@ -10,6 +10,8 @@ on:
       - 'scripts/build_pages.py'
       - 'scripts/test_build_pages.py'
       - 'scripts/test_pages_browser.cjs'
+      - 'scripts/pages_tasks.py'
+      - 'scripts/pages-tasks/**'
       - 'scripts/studio.py'
       - 'scripts/package.py'
       - 'scripts/artifact_inputs.py'

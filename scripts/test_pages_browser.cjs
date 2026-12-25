@@ -7,6 +7,7 @@ const http = require('node:http');
 const path = require('node:path');
 const {chromium} = require('playwright');
 const {score, assertPicture} = require('./browser-evidence.cjs');
+const {verifySdkTaskFinder} = require('./pages-tasks/browser.cjs');
 
 const root = fs.realpathSync(path.resolve(process.argv[2] || 'pages'));
 const evidence = path.resolve(process.argv[3] || 'dist/pages-browser-evidence');
@@ -178,14 +179,24 @@ async function recipeDiscovery(page,width,label,{staticOnly=false}={}) {
   const comparison=page.locator('#comparison');
   assert(await comparison.isVisible());
   assert.match(await comparison.locator('h2').innerText(),/Honest numbers/);
-  assert.match(await comparison.innerText(),/Three.js was faster in both tested workloads/);
+  assert.match(await comparison.innerText(),/Three\.js retained a small median advantage in both tested workloads \(about 8% and 17% in Tria completion latency\)\./);
   const tableRows=await comparison.locator('tbody tr').evaluateAll(rows=>rows.map(row=>
     [...row.querySelectorAll('th,td')].map(cell=>cell.textContent.trim().replace(/\s+/g,' '))));
-  assert.deepEqual(tableRows,[['256 3,072 triangles','66.55 / 78.70','22.05 / 22.30'],
-    ['1,024 12,288 triangles','77.20 / 79.60','32.10 / 34.70']]);
+  assert.deepEqual(tableRows,[['256 3,072 triangles','18.30 / 21.90','17.00 / 18.20'],
+    ['1,024 12,288 triangles','29.20 / 32.50','25.00 / 26.10']]);
   assert.match(await comparison.locator('#comparison-scope').innerText(),/Google SwiftShader fallback/);
   assert.match(await comparison.locator('#alpha-proof-title').innerText(),/20 \/ 20 alpha probes/);
   assert.match(await comparison.locator('#ab-proof-title').innerText(),/4\.25× \/ 4\.89× faster completion/);
+  assert.deepEqual(await comparison.locator('.comparison-links a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),[
+    'https://github.com/OnourImpram/tria-rs/actions/runs/51773981096',
+    'https://github.com/OnourImpram/tria-rs/blob/main/docs/R45_SCOPED_COMPARISON.md']);
+  const postProof=comparison.locator('aside[aria-labelledby="post-proof-title"]');
+  assert(await postProof.isVisible());
+  assert.equal(await postProof.locator('h3').innerText(),'2.61× / 2.02× faster completion');
+  assert.match(await postProof.innerText(),/65\.35 to 25\.05 ms \(256 cubes\).*58\.25 to 28\.80 ms \(1,024 cubes\)/);
+  assert.match(await postProof.innerText(),/All paired CPU and GPU RGBA captures were unchanged/);
+  assert.match(await postProof.innerText(),/not cumulative multiplication of speedups, physical GPU execution, interactive FPS, or a cross-engine ranking/);
+  assert.equal(await postProof.locator('a').getAttribute('href'),'https://github.com/OnourImpram/tria-rs/actions/runs/51773796916');
   for(const section of [recipeSection,comparison]) {
     const links=await section.locator('a').evaluateAll(nodes=>nodes.map(n=>({height:n.getBoundingClientRect().height,href:n.getAttribute('href')})));
     assert(links.every(l=>l.height>=44),'Tutorial/evidence link target below 44 CSS pixels');
@@ -403,6 +414,7 @@ async function landing(page,base,width,label) {
     report.noJavaScript={visibleScenes:staticRows.length,originalDeepLinks:true,toolsHidden:true,
       recipes:await recipeDiscovery(staticPage,390,'no-js',{staticOnly:true})};
     await noJs.close();
+    report.sdkTaskFinder = await verifySdkTaskFinder({browser,base,origin,captureSignals,screenshot});
     assert.deepEqual(report.errors,[]);
     assert.deepEqual(report.externalRequests,[]);
     assert.deepEqual(report.httpFailures,[]);

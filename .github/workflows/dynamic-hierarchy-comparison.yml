@@ -1,0 +1,90 @@
+name: Dynamic hierarchy official r188 comparison
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/dynamic-hierarchy-comparison.yml'
+      - 'scripts/benchmark-dynamic-hierarchy.mjs'
+      - 'scripts/verify-dynamic-hierarchy.py'
+      - 'scripts/dynamic-hierarchy-observers.mjs'
+      - 'packages/tria-web/examples/dynamic-hierarchy*'
+permissions:
+  contents: read
+jobs:
+  dynamic-software-webgpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Exact authorized source and bound package
+        env:
+          EXPECTED_CANDIDATE: ${{ github.event.pull_request.head.sha || github.sha }}
+          DYNAMIC_ACCEPTED_BASE: "true"
+        run: |
+          set -euo pipefail
+          test "$DYNAMIC_ACCEPTED_BASE" = true
+          test "$(git rev-parse HEAD)" = "$EXPECTED_CANDIDATE"
+          mkdir -p dist/dynamic-r188
+          git rev-parse HEAD HEAD^{tree} > dist/dynamic-r188/checkout.txt
+          git cat-file -p HEAD | grep '^parent ' > dist/dynamic-r188/parents.txt
+          python3 scripts/web_sources.py
+          node packages/tria-web/check-wasm-binding.mjs
+          node --test scripts/test_dynamic_hierarchy_fixture.mjs scripts/test_dynamic_hierarchy_runner.mjs scripts/test_same_scene_gate.mjs scripts/test_same_scene_official_release.mjs | tee dist/dynamic-r188/pure.log
+          python3 -B scripts/dynamic_hierarchy_oracle.py | cmp - docs/evidence/r45-dynamic-hierarchy-plan/analytic-oracle.json
+      - name: Pinned compiler/browser and exact official input
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.62.1 typescript@6.0.2
+          npx playwright install --with-deps chromium
+          archive="$RUNNER_TEMP/three-0.188.0.tgz"
+          curl --fail --silent --show-error --location --max-time 120 --output "$archive" 'https://registry.npmjs.org/three/-/three-0.188.0.tgz'
+          printf '%s  %s\n' '6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9' "$archive" | sha256sum -c -
+          python3 -B scripts/three_release_renderer_input.py --archive "$archive" > dist/dynamic-r188/verified-input.json
+      - name: Native compositor and actual dynamic hierarchy comparison
+        env:
+          TRIA_EXPECT_BACKEND: WebGPU
+          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
+        run: |
+          set -euo pipefail
+          mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print)
+          test "${#icds[@]}" -eq 1
+          export TRIA_VULKAN_ICD="${icds[0]}" VK_ICD_FILENAMES="${icds[0]}" VK_DRIVER_FILES="${icds[0]}"
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/tria-dynamic-xdg"
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          unset CHROME_BIN
+          raw=0
+          xvfb-run -a -s '-screen 0 1600x1000x24' node scripts/verify-webgpu-compositor.cjs dist/dynamic-r188/raw-compositor 2>&1 | tee dist/dynamic-r188/raw.log || raw=$?
+          bench=125
+          if test "$raw" -eq 0; then
+            bench=0
+            xvfb-run -a -s '-screen 0 1600x1000x24' node scripts/benchmark-dynamic-hierarchy.mjs --candidate-sha "$(git rev-parse HEAD)" --three-release-archive "$RUNNER_TEMP/three-0.188.0.tgz" --out dist/dynamic-r188/paired 2>&1 | tee dist/dynamic-r188/paired.log || bench=$?
+          fi
+          printf '{"raw_exit":%d,"benchmark_exit":%d}\n' "$raw" "$bench" > dist/dynamic-r188/status.json
+          test "$raw" -eq 0 && test "$bench" -eq 0
+      - name: Independently verify actual native state, images and timing
+        run: |
+          set -euo pipefail
+          python3 -B scripts/verify-dynamic-hierarchy.py dist/dynamic-r188/paired . "$(git rev-parse HEAD)" "$RUNNER_TEMP/three-0.188.0.tgz" dist/dynamic-r188/independent-receipt.json
+      - name: Hash all retained evidence
+        if: always()
+        run: |
+          if test -d dist/dynamic-r188; then
+            (cd dist/dynamic-r188 && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-dynamic-hierarchy-r188
+          path: dist/dynamic-r188/
+          if-no-files-found: error

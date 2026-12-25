@@ -288,6 +288,12 @@ fn pack_material(m: &Material) -> PhysicalMaterialUniformV5 {
     {
         flags |= 2048;
     }
+    if m.metallic_roughness_texture
+        .as_ref()
+        .is_some_and(|tex| tex.uses_secondary_uv())
+    {
+        flags |= 4096;
+    }
     // For explicit MASK only, use exact normalized decoded alpha wherever the
     // entire source and generated mips prove it. Compute the f32 on CPU so
     // shader UNORM division/reciprocal and texture filtering cannot round it

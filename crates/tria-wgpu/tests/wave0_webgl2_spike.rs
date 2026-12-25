@@ -271,7 +271,7 @@ fn wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets() {
     let splats = fs::read_to_string(dir.join("gaussian_splat_v5.wgsl")).expect("read splats");
     let primitives = fs::read_to_string(dir.join("primitives.wgsl")).expect("read primitives");
 
-    let cases: [(&str, &str, &str, naga::ShaderStage); 20] = [
+    let cases: [(&str, &str, &str, naga::ShaderStage); 22] = [
         ("pbr_tier1", &pbr_t1, "vs_main", naga::ShaderStage::Vertex),
         ("pbr_tier1", &pbr_t1, "fs_main", naga::ShaderStage::Fragment),
         (
@@ -332,6 +332,18 @@ fn wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets() {
             "post_tier1",
             &post_t1,
             "fs_main",
+            naga::ShaderStage::Fragment,
+        ),
+        (
+            "post_tier1",
+            &post_t1,
+            "fs_post_linear_plain",
+            naga::ShaderStage::Fragment,
+        ),
+        (
+            "post_tier1",
+            &post_t1,
+            "fs_post_linear_plain_encode",
             naga::ShaderStage::Fragment,
         ),
         (
@@ -700,5 +712,73 @@ fn outer(uv: vec2<f32>) -> f32 {
     assert_eq!(
         differences, 0,
         "R44 no dedicated opaque untextured unlit fragment resource closure"
+    );
+}
+
+#[test]
+fn r45_plain_post_fragments_have_only_source_texture_and_sampler() {
+    use tria_wgpu::{RenderTier, compose_post_wgsl};
+    let mut differences = 0;
+    for tier in [RenderTier::WebGpuFull, RenderTier::WebGl2Downlevel] {
+        let source = compose_post_wgsl(tier);
+        let module = wgsl::parse_str(&source).unwrap();
+        let info = Validator::new(ValidationFlags::all(), Capabilities::empty())
+            .validate(&module)
+            .unwrap();
+        let metrics = |name: &str| {
+            let index = module
+                .entry_points
+                .iter()
+                .position(|e| e.name == name && e.stage == naga::ShaderStage::Fragment)
+                .unwrap();
+            let ep = info.get_entry_point(index);
+            let mut resources: Vec<_> = module
+                .global_variables
+                .iter()
+                .filter_map(|(handle, variable)| {
+                    (!ep[handle].is_empty()).then_some(variable.name.as_deref().unwrap())
+                })
+                .collect();
+            resources.sort_unstable();
+            (
+                resources,
+                r44_reachable_texture_ops(&module, &module.entry_points[index].function),
+            )
+        };
+        let (old, old_ops) = metrics("fs_main");
+        assert_eq!(
+            old,
+            [
+                "s_linear",
+                "t_ao",
+                "t_bloom",
+                "t_color",
+                "t_outline",
+                "u_post"
+            ]
+        );
+        assert_eq!(old_ops, [0, 5, 1]);
+        for fast in ["fs_post_linear_plain", "fs_post_linear_plain_encode"] {
+            let selected = if module.entry_points.iter().any(|e| e.name == fast) {
+                fast
+            } else {
+                "fs_main"
+            };
+            let (resources, ops) = metrics(selected);
+            let exact = resources == ["s_linear", "t_color"] && ops == [0, 1, 0];
+            if tier == RenderTier::WebGl2Downlevel {
+                compile_wgsl_to_glsl_es300(&source, selected, naga::ShaderStage::Fragment).unwrap();
+            }
+            println!(
+                "R45_POST_SHADER {tier:?} expected={fast} selected={selected} legacy_resources={} selected_resources={} legacy_ops={old_ops:?} selected_ops={ops:?} exact={exact}",
+                old.len(),
+                resources.len()
+            );
+            differences += usize::from(!exact);
+        }
+    }
+    assert_eq!(
+        differences, 0,
+        "R45 no dedicated plain-linear post resource closure"
     );
 }

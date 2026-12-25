@@ -719,7 +719,8 @@ fn fs_main(p: VertexOut) -> @location(0) vec4<f32> {
 
     let uv_base = apply_uv_xform(p.uv.xy, mat.uv_base, mat.uv_rot0.x);
     let uv_norm = apply_uv_xform(p.uv.xy, mat.uv_normal, mat.uv_rot0.y);
-    let uv_mr = apply_uv_xform(p.uv.xy, mat.uv_mr, mat.uv_rot0.z);
+    let mr_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 4096u) != 0u);
+    let uv_mr = apply_uv_xform(mr_coord, mat.uv_mr, mat.uv_rot0.z);
     let ao_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 1024u) != 0u);
     let em_coord = select(p.uv.xy, p.uv.zw, (mat.flags.x & 2048u) != 0u);
     let uv_ao = apply_uv_xform(ao_coord, mat.uv_ao, mat.uv_rot0.w);

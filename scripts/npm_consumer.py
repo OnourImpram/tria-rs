@@ -25,7 +25,7 @@ def check_png(output, witness, width, height):
 
 def check_packed_types(stage, consumer):
     shutil.copy2(ROOT / "scripts/npm_consumer_types.ts", consumer / "type-smoke.ts")
-    fixtures=("r43-primitive-placement.types.ts","r44-light-inspection.types.ts")
+    fixtures=("r43-primitive-placement.types.ts","r44-light-inspection.types.ts","r45-node-inspection.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -40,16 +40,19 @@ def check_packed_types(stage, consumer):
                   "resolutions":["Bundler","NodeNext"]} for name in fixtures}
 
 
-def check_packed_node_fixture(stage, consumer, name, count, extra_replacements=()):
+def check_packed_node_fixture(stage, consumer, name, count, extra_replacements=(), *, compact_wasm_urls=False):
     # Reuse each actual source regression with only its exact relative
     # import/URL substitutions. A package test must not resolve checkout source.
     original=(stage / "test" / name).read_bytes()
+    # The supplemental MR fixture uses compact URL arguments. Keep each
+    # original spelling explicit, rather than allowing a broad import rewrite.
+    separator=b"," if compact_wasm_urls else b", "
     replacements=(
         (b'"../src/index.ts"',b'"@tria-rs/web"'),
         (b'"../src/gpu.ts"',b'"@tria-rs/web/gpu"'),
-        (b'new URL("../wasm/tria_wasm_bg.wasm", import.meta.url)',
+        (b'new URL("../wasm/tria_wasm_bg.wasm"'+separator+b'import.meta.url)',
          b'new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_bg.wasm"))'),
-        (b'new URL("../wasm/tria_wasm_gpu_bg.wasm", import.meta.url)',
+        (b'new URL("../wasm/tria_wasm_gpu_bg.wasm"'+separator+b'import.meta.url)',
          b'new URL(import.meta.resolve("@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm"))'),
     )+extra_replacements
     installed=original
@@ -88,11 +91,16 @@ def check_packed_primitive_placement(stage, consumer):
     return {**witness,"entries":[{"entry":row[1],"redPixels":int(row[2]),"rgbaSha256":row[3]} for row in markers]}
 
 
+# The safe stale-owner controls need the same packed raw prototypes used by
+# the public entries; never import checkout-local raw wrappers in a consumer.
+PACKED_RAW_IMPORTS=(
+    (b'"../wasm/tria_wasm.js"',b'"@tria-rs/web/wasm"'),
+    (b'"../wasm/tria_wasm_gpu.js"',b'"@tria-rs/web/wasm/tria_wasm_gpu.js"'),
+)
+
+
 def check_packed_light_inspection(stage, consumer):
-    witness,lines=check_packed_node_fixture(stage,consumer,"r44-light-inspection.test.mjs",8,(
-        (b'"../wasm/tria_wasm.js"',b'"@tria-rs/web/wasm"'),
-        (b'"../wasm/tria_wasm_gpu.js"',b'"@tria-rs/web/wasm/tria_wasm_gpu.js"'),
-    ))
+    witness,lines=check_packed_node_fixture(stage,consumer,"r44-light-inspection.test.mjs",8,PACKED_RAW_IMPORTS)
     markers=[re.fullmatch(r"# R44_LIGHT_CONTROL (CPU|GPU-capable CPU) ([0-9]+) ([0-9a-f]{64}) ([0-9a-f]{64})",line)
              for line in lines if line.startswith("# R44_LIGHT_CONTROL ")]
     assert len(markers)==2 and all(markers)
@@ -100,6 +108,43 @@ def check_packed_light_inspection(stage, consumer):
     assert all(100<int(row[2])<=255 and row[3]!=row[4] for row in markers)
     return {**witness,"entries":[{"entry":row[1],"litCenterRed":int(row[2]),
                                 "litRgbaSha256":row[3],"darkRgbaSha256":row[4]} for row in markers]}
+
+
+def check_packed_node_inspection(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,"r45-node-inspection.test.mjs",8,PACKED_RAW_IMPORTS)
+    markers=[re.fullmatch(r"# R45_NODE_CONTROL (CPU|GPU-capable CPU) ([0-9]+) ([0-9a-f]{64}) ([0-9a-f]{64})",line)
+             for line in lines if line.startswith("# R45_NODE_CONTROL ")]
+    assert len(markers)==2 and all(markers)
+    assert [row[1] for row in markers]==["CPU","GPU-capable CPU"]
+    assert all(20<int(row[2])<64*48 and row[3]!=row[4] for row in markers)
+    return {**witness,"entries":[{"entry":row[1],"redPixels":int(row[2]),
+                                "visibleRgbaSha256":row[3],"hiddenRgbaSha256":row[4]} for row in markers]}
+
+
+def mr_texture_ownership_witness(witness, lines):
+    primary=[re.fullmatch(r"# R45_MR_PRIMARY_CONTROL ([0-9a-f]{64}) ([0-9]+)",line)
+             for line in lines if line.startswith("# R45_MR_PRIMARY_CONTROL ")]
+    assert len(primary)==1 and primary[0]
+    assert 500<int(primary[0][2])<81*63
+    rows=[re.fullmatch(
+        r"# R45_MR_OWNERSHIP (alias|split) true id id ([0-9]+) 0 ([0-9]+) "
+        r"([0-9a-f]{64}) ([0-9a-f]{64}) ([0-9a-f]{64})",line)
+        for line in lines if line.startswith("# R45_MR_OWNERSHIP ")]
+    assert len(rows)==2 and all(rows)
+    assert [row[1] for row in rows]==["alias","split"]
+    # The corrected imported image must exactly equal its independent
+    # desired factor reference and measurably differ from the old MR drop.
+    assert all(100<int(row[2])==int(row[3])<=81*63 and row[4]==row[6]!=row[5] for row in rows)
+    return {**witness,"primary":{"coveragePixels":int(primary[0][2]),"rgbaSha256":primary[0][1]},
+            "cases":[{"selector":row[1],"oldDropDiffPixels":int(row[2]),"desiredDiffPixels":0,
+                      "rgbaSha256":row[4],"oldDropRgbaSha256":row[5],"desiredRgbaSha256":row[6]}
+                     for row in rows]}
+
+
+def check_packed_mr_texture_ownership(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,"r45-mr-texture-ownership.test.mjs",4,
+                                           PACKED_RAW_IMPORTS,compact_wasm_urls=True)
+    return mr_texture_ownership_witness(witness,lines)
 
 
 def main():
@@ -147,6 +192,9 @@ def main():
         package_report["primitivePlacementWitness"]["types"]=packed_types["r43-primitive-placement.types.ts"]
         package_report["lightInspectionWitness"]=check_packed_light_inspection(stage,consumer)
         package_report["lightInspectionWitness"]["types"]=packed_types["r44-light-inspection.types.ts"]
+        package_report["nodeInspectionWitness"]=check_packed_node_inspection(stage,consumer)
+        package_report["nodeInspectionWitness"]["types"]=packed_types["r45-node-inspection.types.ts"]
+        package_report["mrTextureOwnershipWitness"]=check_packed_mr_texture_ownership(stage,consumer)
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){
@@ -216,7 +264,14 @@ for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tri
             check_png(output,pose,192,144)
         package_report["ribbonWitness"]=report
         print("Packed ribbon example: CPU PNGs, all three pose bounds and geometric picks passed")
-        report_path.write_text(json.dumps(package_report,indent=2)+"\n")
+        # The task finder runs its six public learning recipes on this same
+        # immutable offline consumer, without packing or installing again.
+        report_text=json.dumps(package_report,indent=2)+"\n"
+        task_report=Path(folder) / "task-package-report.json"
+        task_report.write_text(report_text)
+        subprocess.run(["node",str(ROOT / "scripts/pages-tasks/run-snippets.mjs"),
+                        str(consumer),str(task_report)],cwd=consumer,check=True)
+        report_path.write_text(report_text)
         print(f"Verified packed consumer: {archive.name} ({package_report['archiveBytes']} compressed bytes, "
               f"{package_report['unpackedBytes']} unpacked, {len(package_report['files'])} files)")
         print("Byte-derived package/WASM report:",report_path)

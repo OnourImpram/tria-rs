@@ -202,20 +202,21 @@
 </section>
 
   <section class="section scoped-comparison" id="comparison" aria-labelledby="comparison-title">
-    <div class="section-heading"><p class="eyebrow">Measured comparison / R44 renderer candidate</p><h2 id="comparison-title">Same scene. Honest numbers.</h2><p>Official Three.js r188 and the isolated R44 Tria renderer candidate passed the same authored cube-field visual and native queue-completion controls. Three.js was faster in both tested workloads.</p></div>
+    <div class="section-heading"><p class="eyebrow">Measured comparison / R45 integrated candidate</p><h2 id="comparison-title">Same scene. Honest numbers.</h2><p>Official Three.js r188 and the initial R45 integrated Tria candidate passed the same authored cube-field visual and native queue-completion controls. Three.js retained a small median advantage in both tested workloads (about 8% and 17% in Tria completion latency).</p></div>
     <div class="comparison-table">
       <table aria-describedby="comparison-scope">
         <caption>Serialized render-to-native-fence completion latency, milliseconds (lower is better)</caption>
         <thead><tr><th scope="col">Authored cubes</th><th scope="col">Tria WebGPU<br>p50 / p95</th><th scope="col">Three.js r188<br>p50 / p95</th></tr></thead>
         <tbody>
-          <tr><th scope="row">256 <small>3,072 triangles</small></th><td>66.55 / 78.70</td><td><strong>22.05 / 22.30</strong></td></tr>
-          <tr><th scope="row">1,024 <small>12,288 triangles</small></th><td>77.20 / 79.60</td><td><strong>32.10 / 34.70</strong></td></tr>
+          <tr><th scope="row">256 <small>3,072 triangles</small></th><td>18.30 / 21.90</td><td><strong>17.00 / 18.20</strong></td></tr>
+          <tr><th scope="row">1,024 <small>12,288 triangles</small></th><td>29.20 / 32.50</td><td><strong>25.00 / 26.10</strong></td></tr>
         </tbody>
       </table>
     </div>
     <p id="comparison-scope" class="section-note">Actual Linux hosted Chromium 151.0.7922.34, both configured devices report Google SwiftShader fallback; 800 × 600, one sample, six measured passes per path and workload. Both browser pairs had foreground IoU 1 and RGB MAE 0 in the untimed pre/post captures. This is software-adapter queue-completion latency, not physical GPU execution time, interactive FPS, feature parity, or a universal speed ranking.</p>
-    <div class="comparison-links"><a href="https://github.com/OnourImpram/tria-rs/actions/runs/51767812335">Actual hosted run and artifact →</a><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/R44_SCOPED_COMPARISON.md">Full timings and methodology →</a></div>
+    <div class="comparison-links"><a href="https://github.com/OnourImpram/tria-rs/actions/runs/51773981096">Actual hosted run and artifact →</a><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/R45_SCOPED_COMPARISON.md">Full timings and methodology →</a></div>
     <aside class="asset-proof" aria-labelledby="ab-proof-title"><p class="eyebrow">Separate same-host Tria A/B</p><h3 id="ab-proof-title">4.25× / 4.89× faster completion</h3><p>On the fixed 256 / 1,024 cube workloads, the isolated fragment specialization reduced median completion from 385.75 to 90.85 ms and from 391.90 to 80.20 ms. Both CPU and GPU capture pairs remained byte-identical, with 12 measured passes per variant and workload. This is a distinct software-adapter run, not a comparison of medians across different hosts or a claim about all scenes.</p><a href="https://github.com/OnourImpram/tria-rs/actions/runs/51767812460">Actual balanced A/B and artifact →</a></aside>
+    <aside class="asset-proof" aria-labelledby="post-proof-title"><p class="eyebrow">R45 separate post-only Tria A/B</p><h3 id="post-proof-title">2.61× / 2.02× faster completion</h3><p>With the R44 unlit scene pipeline unchanged, the isolated plain-linear final composite reduced median completion from 65.35 to 25.05 ms (256 cubes) and from 58.25 to 28.80 ms (1,024 cubes). All paired CPU and GPU RGBA captures were unchanged; 12 measured passes per variant and workload, actual software Vulkan WebGPU with SwiftShader. This is a separate controlled experiment, not cumulative multiplication of speedups, physical GPU execution, interactive FPS, or a cross-engine ranking.</p><a href="https://github.com/OnourImpram/tria-rs/actions/runs/51773796916">Actual post-only A/B and artifact →</a></aside>
     <aside class="asset-proof" aria-labelledby="alpha-proof-title"><p class="eyebrow">Separate asset interoperability diagnostic</p><h3 id="alpha-proof-title">20 / 20 alpha probes</h3><p>The official Khronos AlphaBlendModeTest asset passed 20 isolated OPAQUE, BLEND and MASK alpha probes in the installed Tria CPU/WASM route; the maximum BLEND error was one byte, and both isolated unlit RGB controls matched exactly. This is a CPU-only diagnostic using a procedural environment, not a Khronos renderer certification or comparison with Three.js.</p><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/evidence/r43-khronos-alpha-cpu/README.md">Actual asset, attribution and independent replay →</a></aside>
   </section>
 
@@ -367,8 +368,267 @@ window.addEventListener("pagehide", dispose, { once: true });</code></pre>
         <div class="recipe-links"><a href="studio/?scene=physics-sandbox">Open scene in Studio →</a><a href="https://github.com/OnourImpram/tria-rs/blob/main/apps/studio/examples/scene_recipe.rs">Read runnable Rust →</a></div>
       </article>
     </div>
-    <p class="section-note"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/STUDIO_SCENE_RECIPES.md">Read the full recipe guide, exact scene source index and test commands →</a> · CPU-only tutorial images do not claim identical GPU output.</p>
+    <p class="section-note"><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/STUDIO_SCENE_RECIPES.md">Read the full recipe guide, exact scene source index and test commands →</a> · CPU-only tutorial images do not claim identical GPU output. <a href="#sdk-task-finder">Find a Web SDK task →</a></p>
   </section>
+
+<!-- SDK_TASK_FINDER_BEGIN -->
+  <section class="section sdk-task-finder" id="sdk-task-finder" aria-labelledby="sdk-task-finder-title">
+    <div class="section-heading"><p class="eyebrow">Web SDK task finder</p><h2 id="sdk-task-finder-title">Find the next API task.</h2><p>Six small, runnable Node recipes for actual public Tria methods. Search by intention or method, read the source, copy a complete snippet, and verify its expected output.</p></div>
+    <p class="sdk-task-intro">These are CPU recipes, not a complete API reference or a GPU benchmark. Five require no asset; one uses the repository's original ribbon fixture and asset-enabled module. The page does not run entered code or load models.</p>
+    <details class="sdk-task-setup"><summary>Prepare a local consumer</summary>
+      <p>Use Node 22.18 or later, a fresh project directory, and an available Tria package tarball. This is local package use, not a public npm registry availability claim.</p>
+      <pre tabindex="0" aria-label="Local tarball installation command"><code>npm install /path/to/tria-rs-web-1.0.0.tgz</code></pre>
+      <p>Both module variants are included in the tarball. Use the entry point specified by each complete snippet.</p>
+    </details>
+    <div class="sdk-task-tools" id="sdk-task-tools" hidden>
+      <form role="search" aria-label="Find a Web SDK task" id="sdk-task-search-form"><label for="sdk-task-search">Search tasks or methods</label><input type="search" id="sdk-task-search" maxlength="120" autocomplete="off" placeholder="Try pickPixel, hierarchy or ownership" aria-controls="sdk-task-grid" aria-describedby="sdk-task-status"></form>
+      <div class="sdk-task-topics" role="group" aria-label="Filter tasks by topic">
+        <button type="button" aria-pressed="true" data-sdk-topic="all" aria-controls="sdk-task-grid">All tasks</button>
+        <button type="button" aria-pressed="false" data-sdk-topic="render" aria-controls="sdk-task-grid">Render &amp; geometry</button>
+        <button type="button" aria-pressed="false" data-sdk-topic="scene" aria-controls="sdk-task-grid">Scene &amp; resources</button>
+        <button type="button" aria-pressed="false" data-sdk-topic="assets" aria-controls="sdk-task-grid">Assets &amp; animation</button>
+      </div>
+      <div class="sdk-task-tools-foot"><p id="sdk-task-status" role="status">6 of 6 tasks</p><button type="button" id="sdk-task-reset" aria-controls="sdk-task-grid">Reset filters</button></div>
+    </div><p class="sdk-task-empty" id="sdk-task-empty" hidden>No matching task. Try another method or clear the filters.</p>
+    <div class="sdk-task-grid" id="sdk-task-grid">
+      <article class="sdk-task" data-sdk-task="render-and-pick" data-sdk-topic="render" data-sdk-terms="first frame image pixels raycast selection cpu sphere camera rendering" id="sdk-task-render-and-pick">
+        <p class="eyebrow">Render &amp; geometry · Node CPU</p>
+        <h3>Render a first frame and pick an object</h3><p>Draw a generated red sphere on the CPU, then select its center pixel. No assets, canvas or GPU.</p>
+        <ul class="sdk-task-methods" aria-label="Public methods"><li><code>TriaEngine</code></li><li><code>camera.lookAt</code></li><li><code>scene.addPrimitive</code></li><li><code>renderCpu</code></li><li><code>pickPixel</code></li></ul>
+        <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
+          <p>Save as <code>render-and-pick.mjs</code> in your local consumer project, then run:</p>
+          <p class="sdk-task-command"><code>node render-and-pick.mjs</code></p>
+          <pre tabindex="0" aria-label="Render a first frame and pick an object code"><code>import assert from &quot;node:assert/strict&quot;;
+import { readFileSync } from &quot;node:fs&quot;;
+import { initTriaSync, TriaEngine } from &quot;@tria-rs/web&quot;;
+
+initTriaSync(readFileSync(new URL(import.meta.resolve(
+  &quot;@tria-rs/web/wasm/tria_wasm_bg.wasm&quot;
+))));
+const engine = new TriaEngine(96, 72);
+try {
+  engine.camera.lookAt({ eye: [0, 0, 2], target: [0, 0, 0] });
+  const before = Buffer.from(engine.renderCpu());
+  const red = engine.materials.create({
+    unlit: true, baseColor: [1, 0, 0, 1]
+  });
+  const ball = engine.scene.addPrimitive(&quot;Ball&quot;, &quot;sphere&quot;, red);
+  const after = Buffer.from(engine.renderCpu());
+  const hit = engine.pickPixel(48, 36);
+  assert.equal(hit?.nodeId, ball);
+  assert.notDeepEqual(before, after);
+  const i = (36 * 96 + 48) * 4;
+  assert.deepEqual([...after.subarray(i, i + 4)], [255, 0, 0, 255]);
+  console.log(JSON.stringify({
+    hit: engine.scene.getName(hit.nodeId),
+    rgba: [...after.subarray(i, i + 4)],
+    width: engine.width, height: engine.height
+  }));
+} finally {
+  engine.dispose();
+}
+</code></pre>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Render a first frame and pick an object snippet">Copy snippet</button><span class="sdk-task-copy-status" role="status"></span></div>
+        </details>
+        <p class="sdk-task-expected"><strong>Expected:</strong> Ball selected; center pixel [255, 0, 0, 255], 96 × 72.</p>
+        <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/examples/first.mjs#L9-L39">Pinned example/test source <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sdk-task" data-sdk-task="derive-mesh-edges" data-sdk-topic="render" data-sdk-terms="wireframe outline line segments crease normals cube shape geometry debug" id="sdk-task-derive-mesh-edges">
+        <p class="eyebrow">Render &amp; geometry · Node CPU</p>
+        <h3>Extract the hard edges of a box</h3><p>Derive an independent edge geometry from an existing triangle mesh. The original mesh remains unchanged.</p>
+        <ul class="sdk-task-methods" aria-label="Public methods"><li><code>geometries.primitive</code></li><li><code>geometries.edges</code></li><li><code>geometries.info</code></li></ul>
+        <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
+          <p>Save as <code>derive-mesh-edges.mjs</code> in your local consumer project, then run:</p>
+          <p class="sdk-task-command"><code>node derive-mesh-edges.mjs</code></p>
+          <pre tabindex="0" aria-label="Extract the hard edges of a box code"><code>import assert from &quot;node:assert/strict&quot;;
+import { readFileSync } from &quot;node:fs&quot;;
+import { initTriaSync, TriaEngine } from &quot;@tria-rs/web&quot;;
+
+initTriaSync(readFileSync(new URL(import.meta.resolve(
+  &quot;@tria-rs/web/wasm/tria_wasm_bg.wasm&quot;
+))));
+const engine = new TriaEngine(96, 72);
+try {
+  const g = engine.geometries;
+  const cube = g.primitive(&quot;box&quot;);
+  const original = g.info(cube);
+  const outline = g.edges(cube, 0.02);
+  const info = g.info(outline);
+  assert.equal(info.vertices, 24);
+  assert.equal(info.indices, 24);
+  assert.deepEqual(g.info(cube), original);
+  console.log(JSON.stringify({
+    vertices: info.vertices, indices: info.indices,
+    bounds: info.bounds
+  }));
+} finally {
+  engine.dispose();
+}
+</code></pre>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Extract the hard edges of a box snippet">Copy snippet</button><span class="sdk-task-copy-status" role="status"></span></div>
+        </details>
+        <p class="sdk-task-expected"><strong>Expected:</strong> 24 edge vertices and indices; source geometry unchanged.</p>
+        <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/test/r41-geometry-edges.test.mjs#L130-L150">Pinned example/test source <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sdk-task" data-sdk-task="parent-and-place" data-sdk-topic="scene" data-sdk-terms="hierarchy group nodeoptions transform position scale parent child tree translation" id="sdk-task-parent-and-place">
+        <p class="eyebrow">Scene &amp; resources · Node CPU</p>
+        <h3>Place a primitive under a movable parent</h3><p>Use local NodeOptions for the child and move the parent. Observe world, not local, position.</p>
+        <ul class="sdk-task-methods" aria-label="Public methods"><li><code>scene.addGroup</code></li><li><code>scene.addPrimitive</code></li><li><code>scene.getParent</code></li><li><code>scene.setPosition</code></li><li><code>scene.worldPosition</code></li></ul>
+        <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
+          <p>Save as <code>parent-and-place.mjs</code> in your local consumer project, then run:</p>
+          <p class="sdk-task-command"><code>node parent-and-place.mjs</code></p>
+          <pre tabindex="0" aria-label="Place a primitive under a movable parent code"><code>import assert from &quot;node:assert/strict&quot;;
+import { readFileSync } from &quot;node:fs&quot;;
+import { initTriaSync, TriaEngine } from &quot;@tria-rs/web&quot;;
+
+initTriaSync(readFileSync(new URL(import.meta.resolve(
+  &quot;@tria-rs/web/wasm/tria_wasm_bg.wasm&quot;
+))));
+const engine = new TriaEngine(96, 72);
+try {
+  const root = engine.scene.addGroup(&quot;Group&quot;, { position: [2, 0, 0] });
+  const red = engine.materials.create({ unlit: true, baseColor: [1, 0, 0, 1] });
+  const node = engine.scene.addPrimitive(&quot;Child&quot;, &quot;box&quot;, red, {
+    parent: root, position: [1, 2, 3], scale: 0.5,
+  });
+  assert.equal(engine.scene.getParent(node), root);
+  assert.deepEqual(engine.scene.worldPosition(node), [3, 2, 3]);
+  engine.scene.setPosition(root, 5, 0, 0);
+  const world = engine.scene.worldPosition(node);
+  assert.deepEqual(world, [6, 2, 3]);
+  console.log(JSON.stringify({ child: engine.scene.getName(node), world }));
+} finally {
+  engine.dispose();
+}
+</code></pre>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Place a primitive under a movable parent snippet">Copy snippet</button><span class="sdk-task-copy-status" role="status"></span></div>
+        </details>
+        <p class="sdk-task-expected"><strong>Expected:</strong> Child world position [6, 2, 3] after moving the group.</p>
+        <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/test/r43-primitive-placement.test.mjs#L24-L71">Pinned example/test source <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sdk-task" data-sdk-task="batch-node-transforms" data-sdk-topic="scene" data-sdk-terms="batch transforms packed typed array quaternion animation editor multiple position translate" id="sdk-task-batch-node-transforms">
+        <p class="eyebrow">Scene &amp; resources · Node CPU</p>
+        <h3>Move two nodes with a single batch</h3><p>Pack position, quaternion and scale into ten floats per node for a single update call.</p>
+        <ul class="sdk-task-methods" aria-label="Public methods"><li><code>scene.addGroup</code></li><li><code>scene.updateTransformsBatch</code></li><li><code>scene.worldPosition</code></li></ul>
+        <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
+          <p>Save as <code>batch-node-transforms.mjs</code> in your local consumer project, then run:</p>
+          <p class="sdk-task-command"><code>node batch-node-transforms.mjs</code></p>
+          <pre tabindex="0" aria-label="Move two nodes with a single batch code"><code>import assert from &quot;node:assert/strict&quot;;
+import { readFileSync } from &quot;node:fs&quot;;
+import { initTriaSync, TriaEngine } from &quot;@tria-rs/web&quot;;
+
+initTriaSync(readFileSync(new URL(import.meta.resolve(
+  &quot;@tria-rs/web/wasm/tria_wasm_bg.wasm&quot;
+))));
+const engine = new TriaEngine(96, 72);
+try {
+  const left = engine.scene.addGroup(&quot;Left&quot;);
+  const right = engine.scene.addGroup(&quot;Right&quot;);
+  // Ten floats per record: position, quaternion, scale.
+  const ids = new Uint32Array([left, right]);
+  const records = new Float32Array([
+    -2, 1, 0, 0, 0, 0, 1, 1, 1, 1,
+     3, 2, 0, 0, 0, 0, 1, 1, 1, 1,
+  ]);
+  assert.equal(engine.scene.updateTransformsBatch(ids, records), 2);
+  const positions = [left, right].map(n =&gt; engine.scene.worldPosition(n));
+  assert.deepEqual(positions, [[-2, 1, 0], [3, 2, 0]]);
+  console.log(JSON.stringify({ updated: 2, positions }));
+} finally {
+  engine.dispose();
+}
+</code></pre>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Move two nodes with a single batch snippet">Copy snippet</button><span class="sdk-task-copy-status" role="status"></span></div>
+        </details>
+        <p class="sdk-task-expected"><strong>Expected:</strong> 2 updates; world positions [-2, 1, 0] and [3, 2, 0].</p>
+        <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/test/r8-batch.test.mjs#L112-L143">Pinned example/test source <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sdk-task" data-sdk-task="share-and-release" data-sdk-topic="scene" data-sdk-terms="ownership lifecycle cleanup lifetime shared resources geometry memory dispose delete reuse" id="sdk-task-share-and-release">
+        <p class="eyebrow">Scene &amp; resources · Node CPU</p>
+        <h3>Reuse a mesh, then release it safely</h3><p>Share a geometry/material across two nodes, keep the last reference alive, and release both only after the nodes are removed.</p>
+        <ul class="sdk-task-methods" aria-label="Public methods"><li><code>scene.addMesh</code></li><li><code>scene.remove</code></li><li><code>geometries.remove</code></li><li><code>materials.remove</code></li><li><code>dispose</code></li></ul>
+        <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
+          <p>Save as <code>share-and-release.mjs</code> in your local consumer project, then run:</p>
+          <p class="sdk-task-command"><code>node share-and-release.mjs</code></p>
+          <pre tabindex="0" aria-label="Reuse a mesh, then release it safely code"><code>import assert from &quot;node:assert/strict&quot;;
+import { readFileSync } from &quot;node:fs&quot;;
+import { initTriaSync, TriaEngine } from &quot;@tria-rs/web&quot;;
+
+initTriaSync(readFileSync(new URL(import.meta.resolve(
+  &quot;@tria-rs/web/wasm/tria_wasm_bg.wasm&quot;
+))));
+const engine = new TriaEngine(96, 72);
+try {
+  const shape = engine.geometries.create({
+    positions: [0, 0, 0, 1, 0, 0, 0, 1, 0]
+  });
+  const paint = engine.materials.create({ unlit: true });
+  const a = engine.scene.addMesh(&quot;A&quot;, shape, paint);
+  const b = engine.scene.addMesh(&quot;B&quot;, shape, paint);
+  engine.scene.remove(a);
+  assert.throws(() =&gt; engine.geometries.remove(shape), /still used by 1 node/);
+  assert.deepEqual(engine.scene.getGeometries(b), [shape]);
+  engine.scene.remove(b);
+  engine.geometries.remove(shape);
+  engine.materials.remove(paint);
+  assert.throws(() =&gt; engine.geometries.info(shape), /geometryId/);
+  assert.throws(() =&gt; engine.materials.get(paint), /materialId/);
+  console.log(JSON.stringify({ referenceProtected: true, released: true }));
+} finally {
+  engine.dispose();
+}
+</code></pre>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Reuse a mesh, then release it safely snippet">Copy snippet</button><span class="sdk-task-copy-status" role="status"></span></div>
+        </details>
+        <p class="sdk-task-expected"><strong>Expected:</strong> Early removal denied while one node uses it; both resources released after the last user.</p>
+        <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/test/readme.test.mjs#L182-L198">Pinned example/test source <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="sdk-task" data-sdk-task="sample-a-model-clip" data-sdk-topic="assets" data-sdk-terms="gltf glb model import clips skin morph skeletal animation ribbon sample file" id="sdk-task-sample-a-model-clip">
+        <p class="eyebrow">Assets &amp; animation · Node CPU</p>
+        <h3>Load a GLB and sample an animation clip</h3><p>Use the GPU-capable SDK entry for GLB loading, but render on the CPU in Node. Requires the repository&#x27;s own ribbon.glb fixture.</p>
+        <ul class="sdk-task-methods" aria-label="Public methods"><li><code>models.loadGlb</code></li><li><code>model.play</code></li><li><code>model.time</code></li><li><code>camera.fit</code></li><li><code>renderCpu</code></li></ul>
+        <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
+          <p>Save as <code>sample-a-model-clip.mjs</code> in your local consumer project, then run:</p>
+          <p class="sdk-task-command"><code>node sample-a-model-clip.mjs /path/to/ribbon.glb</code></p>
+          <pre tabindex="0" aria-label="Load a GLB and sample an animation clip code"><code>import assert from &quot;node:assert/strict&quot;;
+import { readFileSync } from &quot;node:fs&quot;;
+import { initTriaSync, TriaEngine } from &quot;@tria-rs/web/gpu&quot;;
+
+// Node CPU renderer, even though asset loading needs the /gpu entry point.
+const sourcePath = process.argv[2];
+assert(sourcePath, &quot;Pass the Tria repository&#x27;s ribbon.glb fixture&quot;);
+initTriaSync(readFileSync(new URL(import.meta.resolve(
+  &quot;@tria-rs/web/wasm/tria_wasm_gpu_bg.wasm&quot;
+))));
+const engine = new TriaEngine(96, 72);
+try {
+  const model = engine.models.loadGlb(readFileSync(sourcePath));
+  model.play(&quot;Lift and billow&quot;, { loop: &quot;once&quot;, speed: 0, time: 1 });
+  engine.camera.fit(model.root);
+  const lift = model.find(&quot;Lift&quot;);
+  assert.notEqual(lift, undefined);
+  model.time = 0;
+  const first = Buffer.from(engine.renderCpu());
+  const y0 = engine.scene.worldPosition(lift)[1];
+  model.time = 1;
+  const last = Buffer.from(engine.renderCpu());
+  const y1 = engine.scene.worldPosition(lift)[1];
+  assert.deepEqual([y0, y1], [0, 1]);
+  assert.notDeepEqual(first, last);
+  console.log(JSON.stringify({ clip: &quot;Lift and billow&quot;, heights: [y0, y1] }));
+} finally {
+  engine.dispose();
+}
+</code></pre>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy Load a GLB and sample an animation clip snippet">Copy snippet</button><span class="sdk-task-copy-status" role="status"></span></div>
+        </details>
+        <p class="sdk-task-expected"><strong>Expected:</strong> Lift and billow clip: joint height 0 → 1 with distinct CPU images.</p>
+        <div class="sdk-task-links"><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/packages/tria-web/examples/ribbon.mjs#L16-L61">Pinned example/test source <span aria-hidden="true">→</span></a><a href="https://github.com/OnourImpram/tria-rs/blob/4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799/crates/tria-assets/fixtures/ribbon.glb">Repository fixture <span aria-hidden="true">→</span></a></div>
+      </article>
+    </div>
+    <p class="section-note">These source hyperlinks are pinned to the R44 source revision. <a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/WEB_SDK_TASK_RECIPES.md">Full recipe and verification guide →</a>.</p>
+  </section>
+<!-- SDK_TASK_FINDER_END -->
 
   <section class="section developer-resources" id="resources" aria-labelledby="resources-title">
     <div class="section-heading"><p class="eyebrow">Developer resources</p><h2 id="resources-title">Find your next step.</h2><p>Jump from an example to the implementation, a validation recipe, or a contribution. These links point to the maintained repository; Tria is not a substitute for the Three.js API.</p></div>

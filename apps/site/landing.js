@@ -145,3 +145,91 @@
     });
   }
 })();
+
+// SDK tasks: separately scoped filter and exact public snippet copy.
+(() => {
+  "use strict";
+  const tools = document.getElementById("sdk-task-tools");
+  if (!tools) return;
+  const search = document.getElementById("sdk-task-search");
+  const form = document.getElementById("sdk-task-search-form");
+  const status = document.getElementById("sdk-task-status");
+  const empty = document.getElementById("sdk-task-empty");
+  const reset = document.getElementById("sdk-task-reset");
+  const cards = [...document.querySelectorAll("#sdk-task-grid .sdk-task")];
+  const buttons = [...tools.querySelectorAll("[data-sdk-topic]")];
+  const topics = new Set(buttons.map(button => button.dataset.sdkTopic));
+  const normal = text => text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  const indexed = cards.map(card => ({
+    card,
+    text: normal([
+      card.querySelector("h3").textContent,
+      card.querySelector(".sdk-task-methods").textContent,
+      card.querySelector(".sdk-task-expected").textContent,
+      card.dataset.sdkTerms
+    ].join(" "))
+  }));
+  let selected = "all";
+  function fromUrl() {
+    const params = new URL(location.href).searchParams;
+    search.value = (params.get("task-search") || "").slice(0, 120);
+    selected = topics.has(params.get("task-topic")) ? params.get("task-topic") : "all";
+  }
+  function render({persist = true} = {}) {
+    if (search.value.length > 120) search.value = search.value.slice(0, 120);
+    const words = normal(search.value).split(/\s+/).filter(Boolean);
+    let count = 0;
+    for (const {card, text} of indexed) {
+      const match = (selected === "all" || card.dataset.sdkTopic === selected)
+        && words.every(word => text.includes(word));
+      card.hidden = !match;
+      if (match) count++;
+    }
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.sdkTopic === selected));
+    status.textContent = count + " of " + cards.length + " tasks";
+    empty.hidden = count !== 0;
+    reset.disabled = !search.value && selected === "all";
+    if (persist) {
+      const url = new URL(location.href);
+      if (search.value) url.searchParams.set("task-search", search.value); else url.searchParams.delete("task-search");
+      if (selected !== "all") url.searchParams.set("task-topic", selected); else url.searchParams.delete("task-topic");
+      if (url.href !== location.href) history.replaceState(history.state, "", url.href);
+    }
+  }
+  tools.hidden = false;
+  fromUrl(); render();
+  search.addEventListener("input", () => render());
+  form.addEventListener("submit", event => { event.preventDefault(); render(); });
+  for (const button of buttons) button.addEventListener("click", () => { selected = button.dataset.sdkTopic; render(); });
+  reset.addEventListener("click", () => { search.value = ""; selected = "all"; render(); search.focus(); });
+  addEventListener("popstate", () => { fromUrl(); render({persist:false}); });
+
+  for (const card of cards) {
+    const button = card.querySelector(".sdk-task-copy");
+    const code = card.querySelector("pre code");
+    const copyStatus = card.querySelector(".sdk-task-copy-status");
+    const manual = document.createElement("textarea");
+    manual.readOnly = true;
+    manual.hidden = true;
+    manual.className = "sdk-task-manual-copy";
+    manual.setAttribute("aria-label", "Complete snippet for manual copy");
+    card.querySelector(".sdk-task-actions").append(manual);
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      try {
+        if (!navigator.clipboard?.writeText) throw Error("Clipboard unavailable");
+        await navigator.clipboard.writeText(code.textContent);
+        manual.hidden = true;
+        copyStatus.textContent = "Copied the complete snippet.";
+      } catch {
+        // A text selection across PRE nodes can drop the terminal newline.
+        // Select the exact snippet string in a visible readonly text field instead.
+        manual.value = code.textContent;
+        manual.hidden = false;
+        manual.focus();
+        manual.select();
+        copyStatus.textContent = "Clipboard unavailable; complete snippet selected. Copy it manually.";
+      }
+    });
+  }
+})();

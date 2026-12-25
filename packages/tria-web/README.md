@@ -137,7 +137,7 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 
 | | |
 |---|---|
-| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `remove`, `find`, `setParent`, `setMesh`, `setMaterial`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `updateInstancesBatch`, `updateTransformsBatch` |
+| `engine.scene` | `addMesh`, `addPrimitive`, `addGroup`, `get`, `remove`, `find`, `setParent`, `setMesh`, `setMaterial`, `setPosition`, `setEuler`, `setRotation`, `setScale`, `setVisible`, `setShadows`, `worldBounds`, `worldPosition`, `updateInstancesBatch`, `updateTransformsBatch` |
 | `engine.geometries` | `create` from flat lists, `update`, `info`, `primitive`, `edges`, `remove` |
 | `engine.textures` | `create` from pixels, images, canvases and videos, `load` from an address, `update`, `remove` |
 | `engine.materials` | `create`, `update` and `get` with all options of `MaterialOptions`, `remove` |
@@ -231,6 +231,22 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   limits are not decoded image dimensions or total process-memory limits.
 - An option with a wrong name is an error that names the right one, also for names of three.js:
   ``unknown material option `metalness`, did you mean `metallic`?``
+- Inspect a scene node with `engine.scene.get(id)`. The copied `NodeValues`
+  snapshot contains its name, parent/children, local transform, column-major
+  world matrix, visibility switches, shadow settings and geometry/material IDs.
+  `visibleInHierarchy` checks only the visibility switches of this node and
+  its ancestors; it does not claim the node is visible to a camera or through
+  a material. For example:
+
+  ```ts
+  const inspectedGroup = engine.scene.addGroup("Inspector target");
+  const snapshot = engine.scene.get(inspectedGroup);
+  console.log(snapshot.name, snapshot.transform.position, snapshot.visibleInHierarchy);
+  ```
+
+  The snapshot does not draw or change the scene. Its matrix is a copied
+  `Float32Array`; editing that array cannot move the node. Querying a node
+  whose world transform cannot be represented may throw, like `worldMatrix()`.
 - Nodes and resources have separate lifetimes. Removing an ordinary node removes its descendants,
   attached lights and physics bodies, but not the independent geometries, materials or images
   they used. Explicitly remove unused resources, or dispose the engine. Removing a resource
