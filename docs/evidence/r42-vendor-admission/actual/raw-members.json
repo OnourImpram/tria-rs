@@ -1,0 +1,304 @@
+{
+  "format": "lossless-utf8-content-addressed-v1",
+  "members": [
+    {
+      "path": "baseline/healthy.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "baseline/healthy.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "baseline/healthy.stdout.log",
+      "bytes": 281,
+      "sha256": "e01050240f4615fbf9301deb2bb4434e9600a13f23ce0db6db0e5511ca2c1716"
+    },
+    {
+      "path": "baseline/listed_tamper.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "baseline/listed_tamper.stderr.log",
+      "bytes": 11,
+      "sha256": "69e60dfa93cd96df971be40145a88a8f44dfbd44e373349f13884fbd89effb27"
+    },
+    {
+      "path": "baseline/listed_tamper.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "baseline/receipt.json",
+      "bytes": 7474,
+      "sha256": "463897290c24f2daa6402145ac949d79fe3e98cb3138e0a081a1b9b00ddc9be3"
+    },
+    {
+      "path": "baseline/restored.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "baseline/restored.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "baseline/restored.stdout.log",
+      "bytes": 281,
+      "sha256": "e01050240f4615fbf9301deb2bb4434e9600a13f23ce0db6db0e5511ca2c1716"
+    },
+    {
+      "path": "baseline/unlisted_manifest_absent.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "baseline/unlisted_manifest_absent.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "baseline/unlisted_manifest_absent.stdout.log",
+      "bytes": 281,
+      "sha256": "e628a0eee065474599cbf8e3ec266a5472b2efbdd0431a62aae0e7a05c56a657"
+    },
+    {
+      "path": "baseline/unlisted_manifest_present.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "baseline/unlisted_manifest_present.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "baseline/unlisted_manifest_present.stdout.log",
+      "bytes": 281,
+      "sha256": "e628a0eee065474599cbf8e3ec266a5472b2efbdd0431a62aae0e7a05c56a657"
+    },
+    {
+      "path": "baseline/r42-vendor-admission-baseline-actual.log",
+      "bytes": 7474,
+      "sha256": "463897290c24f2daa6402145ac949d79fe3e98cb3138e0a081a1b9b00ddc9be3"
+    },
+    {
+      "path": "baseline/r42-vendor-admission-baseline-actual.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "corrected/healthy.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "corrected/healthy.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "corrected/healthy.stdout.log",
+      "bytes": 281,
+      "sha256": "706225512946c243e5349726236b5162d4b42ed067fe2d4e5574fb1bed168c0f"
+    },
+    {
+      "path": "corrected/listed_tamper.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "corrected/listed_tamper.stderr.log",
+      "bytes": 67,
+      "sha256": "2c2cb2aada5c1ba8bcc329c1a9c148e85646ce5116e4375188c94208013c5a55"
+    },
+    {
+      "path": "corrected/listed_tamper.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "corrected/receipt.json",
+      "bytes": 6405,
+      "sha256": "a272752489203bea7247be7f8741c39ad08690152ef711b7b52995ea344a976d"
+    },
+    {
+      "path": "corrected/restored.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "corrected/restored.stderr.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "corrected/restored.stdout.log",
+      "bytes": 281,
+      "sha256": "706225512946c243e5349726236b5162d4b42ed067fe2d4e5574fb1bed168c0f"
+    },
+    {
+      "path": "corrected/unlisted_manifest_absent.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "corrected/unlisted_manifest_absent.stderr.log",
+      "bytes": 69,
+      "sha256": "85fcefd5ae1fbff7f4c1cd86a52e4a3052515d3fafd0e3ab969d85ddec28b385"
+    },
+    {
+      "path": "corrected/unlisted_manifest_absent.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "corrected/unlisted_manifest_present.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "path": "corrected/unlisted_manifest_present.stderr.log",
+      "bytes": 69,
+      "sha256": "7955393f954d3184e7daecaf43a15e1280a4f6a9c4af9696c797e093bc32d96e"
+    },
+    {
+      "path": "corrected/unlisted_manifest_present.stdout.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "corrected/r42-vendor-admission-corrected-actual.log",
+      "bytes": 6405,
+      "sha256": "a272752489203bea7247be7f8741c39ad08690152ef711b7b52995ea344a976d"
+    },
+    {
+      "path": "corrected/r42-vendor-admission-corrected-actual.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "pure/dependency_inventory.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "pure/dependency_inventory.log",
+      "bytes": 104,
+      "sha256": "e11bbb630c1a6ea91f4322ac92d7ce2a6c043ad84d3e41ecf0d0f5a73e9c9fd0"
+    },
+    {
+      "path": "pure/native_readback_evidence.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "pure/native_readback_evidence.log",
+      "bytes": 102,
+      "sha256": "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6"
+    },
+    {
+      "path": "pure/npm_package_inventory.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "pure/npm_package_inventory.log",
+      "bytes": 102,
+      "sha256": "256e590ba9183f73cc663d8cfa132c3c8611787f5bb806ea54e951f3d8a7d3ca"
+    },
+    {
+      "path": "pure/package_inventory.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "pure/package_inventory.log",
+      "bytes": 121,
+      "sha256": "2e363cafcc7328eb8e73912da3cf38105b090402ef741b1bdbf40d65d0afdeeb"
+    },
+    {
+      "path": "pure/receipt.json",
+      "bytes": 1768,
+      "sha256": "a940493dabe2e8d74a9f88556e2039bb19983818627573fdf29fd7d6e6091d56"
+    },
+    {
+      "path": "pure/release_quality.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "pure/release_quality.log",
+      "bytes": 123,
+      "sha256": "59bb1a381795c2d4376e07b7e4aad0096b50d95f08ac1aae4bd3f38e2b051655"
+    },
+    {
+      "path": "pure/three_release_renderer_input.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "pure/three_release_renderer_input.log",
+      "bytes": 104,
+      "sha256": "56a6ff8b8331d8ae75d7463bc63042a1edd679ddf9aada6f930346eedbc79c4a"
+    },
+    {
+      "path": "pure/web_sources.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "pure/web_sources.log",
+      "bytes": 107,
+      "sha256": "27ccad68894b407adbc781ea0b4be1d79ac74c5af996f1299ae7cb874756aae1"
+    },
+    {
+      "path": "pure/wiring_gate.exit",
+      "bytes": 2,
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+    },
+    {
+      "path": "pure/wiring_gate.log",
+      "bytes": 375,
+      "sha256": "04776a8f9e74152dcaf9d7eb8c6b56488f994f910b57b695946cc62a70cd0b19"
+    },
+    {
+      "path": "unamended-fixture/r42-vendor-old-positive-fixture-failure.log",
+      "bytes": 1067,
+      "sha256": "cd4443e6c3e9666119f87d17dd79e6addfa44084cb32d11e36af26405f57b08f"
+    },
+    {
+      "path": "unamended-fixture/r42-vendor-old-positive-fixture-failure.exit",
+      "bytes": 2,
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    }
+  ],
+  "payloads": {
+    "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa": "0\n",
+    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": "",
+    "e01050240f4615fbf9301deb2bb4434e9600a13f23ce0db6db0e5511ca2c1716": "{\n  \"project_files\": 32,\n  \"project_bytes\": 84247,\n  \"rust_files\": 2,\n  \"rust_lines\": 2,\n  \"rust_bytes\": 77,\n  \"vendor_files\": 3,\n  \"vendor_bytes\": 337,\n  \"archive_entries\": 38,\n  \"zip_bytes\": 37159,\n  \"sha256\": \"400910b80c6ccef429d0ad56df962692c45996a64e991fa953af1dbe8ee0ffe3\"\n}\n",
+    "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865": "1\n",
+    "69e60dfa93cd96df971be40145a88a8f44dfbd44e373349f13884fbd89effb27": "src/lib.rs\n",
+    "463897290c24f2daa6402145ac949d79fe3e98cb3138e0a081a1b9b00ddc9be3": "{\n  \"scope\": \"Exact package CLI and vendor metadata admission on self-authored synthetic containers; no Cargo compilation, registry access, real release mutation, network or publication\",\n  \"source\": \"af0a66214dbf975bb8ef6104b16689741ac92ee1\",\n  \"pins\": {\n    \"scripts/package.py\": \"b8a3169bc5e0e3c05703fa7d4eac683b6c941cec7b0b43125e9702b881d4eeea\",\n    \"scripts/dependency_inventory.py\": \"80e7cd54f21c9f7b6e506118e092912822026091731580beb29c265ba3426f00\",\n    \"scripts/test_package_inventory.py\": \"82ecc738ca2c9a0260d09691a4a73dcfc440dc58fcc929b3a16b60313695f681\",\n    \"scripts/verify_bundle.py\": \"5a7d325da545b60eac61ec20e69b1b841aba705ece9c751dee493243a7ba9d9d\",\n    \"scripts/artifact_inputs.py\": \"7433ee28888450c97a0ba28b0e4072f4746fe4fc924e12fc17bb428f99a5775a\",\n    \"scripts/studio.py\": \"6ec2d02b3e9169259b2005f8f36a9d3c67f7437fed7a00c0e6497074d5a9703a\",\n    \"scripts/crate_bundle.py\": \"6643c6f130aa7c3ca89f3a5e2bb4a24b8ca9d10cf57b2c8fe63ad8406b2a01bc\"\n  },\n  \"classification\": \"confirmed_guarded_red\",\n  \"originalExit\": 1,\n  \"healthyControls\": 3,\n  \"targetCases\": 2,\n  \"targetPass\": false,\n  \"cases\": {\n    \"healthy\": {\n      \"sourceVendorGate\": {\n        \"accepted\": true,\n        \"receipt\": {\n          \"status\": \"passed\",\n          \"registry_packages\": 1,\n          \"verified_files\": 2,\n          \"verified_bytes\": 83,\n          \"scope\": \"vendor metadata and locked checksums, not a security review\"\n        }\n      },\n      \"sourceVendorMembers\": {\n        \"r42-vendor-fixture-1.0.0/.cargo-checksum.json\": [\n          254,\n          \"1b75df5cb0b60276fb63723d51feec1cd98df27a32007d2cc5d75a4cf919cb04\"\n        ],\n        \"r42-vendor-fixture-1.0.0/Cargo.toml\": [\n          52,\n          \"e50fdc29c76b63a1f41074cb64abaf60db3ccff0174827aa8b09d2902c44b862\"\n        ],\n        \"r42-vendor-fixture-1.0.0/src/lib.rs\": [\n          31,\n          \"d0facf88c87d7eca7edc2c9bcdd1ba17bb1358947abf404ecc400b4b5ba2365d\"\n        ]\n      },\n      \"exit\": 0,\n      \"stderr\": \"\",\n      \"priorOutputRetained\": false,\n      \"archiveDigestCount\": 37,\n      \"vendorMembers\": [\n        \".cargo-checksum.json\",\n        \"Cargo.toml\",\n        \"src/lib.rs\"\n      ],\n      \"cargoManifestIncluded\": true,\n      \"extractedVendorGate\": {\n        \"accepted\": true,\n        \"receipt\": {\n          \"status\": \"passed\",\n          \"registry_packages\": 1,\n          \"verified_files\": 2,\n          \"verified_bytes\": 83,\n          \"scope\": \"vendor metadata and locked checksums, not a security review\"\n        }\n      },\n      \"archiveSha256\": \"400910b80c6ccef429d0ad56df962692c45996a64e991fa953af1dbe8ee0ffe3\"\n    },\n    \"listed_tamper\": {\n      \"sourceVendorGate\": {\n        \"accepted\": false,\n        \"error\": \"Vendor file checksum mismatch: r42-vendor-fixture-1.0.0/src/lib.rs\"\n      },\n      \"sourceVendorMembers\": {\n        \"r42-vendor-fixture-1.0.0/.cargo-checksum.json\": [\n          254,\n          \"1b75df5cb0b60276fb63723d51feec1cd98df27a32007d2cc5d75a4cf919cb04\"\n        ],\n        \"r42-vendor-fixture-1.0.0/Cargo.toml\": [\n          52,\n          \"e50fdc29c76b63a1f41074cb64abaf60db3ccff0174827aa8b09d2902c44b862\"\n        ],\n        \"r42-vendor-fixture-1.0.0/src/lib.rs\": [\n          31,\n          \"08c5538820466ea1749076a69901e0cebee8cfb3dd5e1c78ba2a4d03ae5bbcbb\"\n        ]\n      },\n      \"exit\": 1,\n      \"stderr\": \"src/lib.rs\\n\",\n      \"priorOutputRetained\": true\n    },\n    \"unlisted_manifest_present\": {\n      \"sourceVendorGate\": {\n        \"accepted\": false,\n        \"error\": \"Vendor file inventory mismatch: r42-vendor-fixture-1.0.0: Cargo.toml\"\n      },\n      \"sourceVendorMembers\": {\n        \"r42-vendor-fixture-1.0.0/.cargo-checksum.json\": [\n          172,\n          \"b805d54b22dd1f6a9da74421cf615bc85720633d0972c75d5b9fcff345a75228\"\n        ],\n        \"r42-vendor-fixture-1.0.0/Cargo.toml\": [\n          52,\n          \"e50fdc29c76b63a1f41074cb64abaf60db3ccff0174827aa8b09d2902c44b862\"\n        ],\n        \"r42-vendor-fixture-1.0.0/src/lib.rs\": [\n          31,\n          \"d0facf88c87d7eca7edc2c9bcdd1ba17bb1358947abf404ecc400b4b5ba2365d\"\n        ]\n      },\n      \"exit\": 0,\n      \"stderr\": \"\",\n      \"priorOutputRetained\": false,\n      \"archiveDigestCount\": 36,\n      \"vendorMembers\": [\n        \".cargo-checksum.json\",\n        \"src/lib.rs\"\n      ],\n      \"cargoManifestIncluded\": false,\n      \"extractedVendorGate\": {\n        \"accepted\": true,\n        \"receipt\": {\n          \"status\": \"passed\",\n          \"registry_packages\": 1,\n          \"verified_files\": 1,\n          \"verified_bytes\": 31,\n          \"scope\": \"vendor metadata and locked checksums, not a security review\"\n        }\n      },\n      \"archiveSha256\": \"82282da794c64be24d2db7be20d1a4729c85ed9f124534bf1690dcb83640a4ae\"\n    },\n    \"unlisted_manifest_absent\": {\n      \"sourceVendorGate\": {\n        \"accepted\": true,\n        \"receipt\": {\n          \"status\": \"passed\",\n          \"registry_packages\": 1,\n          \"verified_files\": 1,\n          \"verified_bytes\": 31,\n          \"scope\": \"vendor metadata and locked checksums, not a security review\"\n        }\n      },\n      \"sourceVendorMembers\": {\n        \"r42-vendor-fixture-1.0.0/.cargo-checksum.json\": [\n          172,\n          \"b805d54b22dd1f6a9da74421cf615bc85720633d0972c75d5b9fcff345a75228\"\n        ],\n        \"r42-vendor-fixture-1.0.0/src/lib.rs\": [\n          31,\n          \"d0facf88c87d7eca7edc2c9bcdd1ba17bb1358947abf404ecc400b4b5ba2365d\"\n        ]\n      },\n      \"exit\": 0,\n      \"stderr\": \"\",\n      \"priorOutputRetained\": false,\n      \"archiveDigestCount\": 36,\n      \"vendorMembers\": [\n        \".cargo-checksum.json\",\n        \"src/lib.rs\"\n      ],\n      \"cargoManifestIncluded\": false,\n      \"extractedVendorGate\": {\n        \"accepted\": true,\n        \"receipt\": {\n          \"status\": \"passed\",\n          \"registry_packages\": 1,\n          \"verified_files\": 1,\n          \"verified_bytes\": 31,\n          \"scope\": \"vendor metadata and locked checksums, not a security review\"\n        }\n      },\n      \"archiveSha256\": \"82282da794c64be24d2db7be20d1a4729c85ed9f124534bf1690dcb83640a4ae\"\n    },\n    \"restored\": {\n      \"sourceVendorGate\": {\n        \"accepted\": true,\n        \"receipt\": {\n          \"status\": \"passed\",\n          \"registry_packages\": 1,\n          \"verified_files\": 2,\n          \"verified_bytes\": 83,\n          \"scope\": \"vendor metadata and locked checksums, not a security review\"\n        }\n      },\n      \"sourceVendorMembers\": {\n        \"r42-vendor-fixture-1.0.0/.cargo-checksum.json\": [\n          254,\n          \"1b75df5cb0b60276fb63723d51feec1cd98df27a32007d2cc5d75a4cf919cb04\"\n        ],\n        \"r42-vendor-fixture-1.0.0/Cargo.toml\": [\n          52,\n          \"e50fdc29c76b63a1f41074cb64abaf60db3ccff0174827aa8b09d2902c44b862\"\n        ],\n        \"r42-vendor-fixture-1.0.0/src/lib.rs\": [\n          31,\n          \"d0facf88c87d7eca7edc2c9bcdd1ba17bb1358947abf404ecc400b4b5ba2365d\"\n        ]\n      },\n      \"exit\": 0,\n      \"stderr\": \"\",\n      \"priorOutputRetained\": false,\n      \"archiveDigestCount\": 37,\n      \"vendorMembers\": [\n        \".cargo-checksum.json\",\n        \"Cargo.toml\",\n        \"src/lib.rs\"\n      ],\n      \"cargoManifestIncluded\": true,\n      \"extractedVendorGate\": {\n        \"accepted\": true,\n        \"receipt\": {\n          \"status\": \"passed\",\n          \"registry_packages\": 1,\n          \"verified_files\": 2,\n          \"verified_bytes\": 83,\n          \"scope\": \"vendor metadata and locked checksums, not a security review\"\n        }\n      },\n      \"archiveSha256\": \"400910b80c6ccef429d0ad56df962692c45996a64e991fa953af1dbe8ee0ffe3\"\n    }\n  }\n}\n",
+    "e628a0eee065474599cbf8e3ec266a5472b2efbdd0431a62aae0e7a05c56a657": "{\n  \"project_files\": 32,\n  \"project_bytes\": 84247,\n  \"rust_files\": 2,\n  \"rust_lines\": 2,\n  \"rust_bytes\": 77,\n  \"vendor_files\": 2,\n  \"vendor_bytes\": 203,\n  \"archive_entries\": 37,\n  \"zip_bytes\": 36833,\n  \"sha256\": \"82282da794c64be24d2db7be20d1a4729c85ed9f124534bf1690dcb83640a4ae\"\n}\n",
+    "706225512946c243e5349726236b5162d4b42ed067fe2d4e5574fb1bed168c0f": "{\n  \"project_files\": 32,\n  \"project_bytes\": 84481,\n  \"rust_files\": 2,\n  \"rust_lines\": 2,\n  \"rust_bytes\": 77,\n  \"vendor_files\": 3,\n  \"vendor_bytes\": 337,\n  \"archive_entries\": 38,\n  \"zip_bytes\": 37250,\n  \"sha256\": \"06e9cf5a9f4680d116f8138085967bf57923900908c7d7dfb6417b0aba837771\"\n}\n",
+    "2c2cb2aada5c1ba8bcc329c1a9c148e85646ce5116e4375188c94208013c5a55": "Vendor file checksum mismatch: r42-vendor-fixture-1.0.0/src/lib.rs\n",
+    "a272752489203bea7247be7f8741c39ad08690152ef711b7b52995ea344a976d": "{\n  \"scope\": \"Exact package CLI and vendor metadata admission on self-authored synthetic containers; no Cargo compilation, registry access, real release mutation, network or publication\",\n  \"source\": \"7ce7b5aab808c3edae192a1b9a45c2570bd8d4e7\",\n  \"pins\": {\n    \"scripts/package.py\": \"e8c0f734c337ba0d5dc1edad4b1cfffd11e009ebce9c89f58dd2d150e6a12afa\",\n    \"scripts/dependency_inventory.py\": \"de8ccb657d249d7cc992f763df179f931bc321302aaba0945f85a79dbf272ffe\",\n    \"scripts/test_package_inventory.py\": \"82ecc738ca2c9a0260d09691a4a73dcfc440dc58fcc929b3a16b60313695f681\",\n    \"scripts/verify_bundle.py\": \"5a7d325da545b60eac61ec20e69b1b841aba705ece9c751dee493243a7ba9d9d\",\n    \"scripts/artifact_inputs.py\": \"7433ee28888450c97a0ba28b0e4072f4746fe4fc924e12fc17bb428f99a5775a\",\n    \"scripts/studio.py\": \"6ec2d02b3e9169259b2005f8f36a9d3c67f7437fed7a00c0e6497074d5a9703a\",\n    \"scripts/crate_bundle.py\": \"6643c6f130aa7c3ca89f3a5e2bb4a24b8ca9d10cf57b2c8fe63ad8406b2a01bc\"\n  },\n  \"classification\": \"no_gap_observed\",\n  \"originalExit\": 0,\n  \"healthyControls\": 3,\n  \"targetCases\": 2,\n  \"targetPass\": true,\n  \"cases\": {\n    \"healthy\": {\n      \"sourceVendorGate\": {\n        \"accepted\": true,\n        \"receipt\": {\n          \"status\": \"passed\",\n          \"registry_packages\": 1,\n          \"verified_files\": 2,\n          \"verified_bytes\": 83,\n          \"scope\": \"vendor metadata and locked checksums, not a security review\"\n        }\n      },\n      \"sourceVendorMembers\": {\n        \"r42-vendor-fixture-1.0.0/.cargo-checksum.json\": [\n          254,\n          \"1b75df5cb0b60276fb63723d51feec1cd98df27a32007d2cc5d75a4cf919cb04\"\n        ],\n        \"r42-vendor-fixture-1.0.0/Cargo.toml\": [\n          52,\n          \"e50fdc29c76b63a1f41074cb64abaf60db3ccff0174827aa8b09d2902c44b862\"\n        ],\n        \"r42-vendor-fixture-1.0.0/src/lib.rs\": [\n          31,\n          \"d0facf88c87d7eca7edc2c9bcdd1ba17bb1358947abf404ecc400b4b5ba2365d\"\n        ]\n      },\n      \"exit\": 0,\n      \"stderr\": \"\",\n      \"priorOutputRetained\": false,\n      \"archiveDigestCount\": 37,\n      \"vendorMembers\": [\n        \".cargo-checksum.json\",\n        \"Cargo.toml\",\n        \"src/lib.rs\"\n      ],\n      \"cargoManifestIncluded\": true,\n      \"extractedVendorGate\": {\n        \"accepted\": true,\n        \"receipt\": {\n          \"status\": \"passed\",\n          \"registry_packages\": 1,\n          \"verified_files\": 2,\n          \"verified_bytes\": 83,\n          \"scope\": \"vendor metadata and locked checksums, not a security review\"\n        }\n      },\n      \"archiveSha256\": \"06e9cf5a9f4680d116f8138085967bf57923900908c7d7dfb6417b0aba837771\"\n    },\n    \"listed_tamper\": {\n      \"sourceVendorGate\": {\n        \"accepted\": false,\n        \"error\": \"Vendor file checksum mismatch: r42-vendor-fixture-1.0.0/src/lib.rs\"\n      },\n      \"sourceVendorMembers\": {\n        \"r42-vendor-fixture-1.0.0/.cargo-checksum.json\": [\n          254,\n          \"1b75df5cb0b60276fb63723d51feec1cd98df27a32007d2cc5d75a4cf919cb04\"\n        ],\n        \"r42-vendor-fixture-1.0.0/Cargo.toml\": [\n          52,\n          \"e50fdc29c76b63a1f41074cb64abaf60db3ccff0174827aa8b09d2902c44b862\"\n        ],\n        \"r42-vendor-fixture-1.0.0/src/lib.rs\": [\n          31,\n          \"08c5538820466ea1749076a69901e0cebee8cfb3dd5e1c78ba2a4d03ae5bbcbb\"\n        ]\n      },\n      \"exit\": 1,\n      \"stderr\": \"Vendor file checksum mismatch: r42-vendor-fixture-1.0.0/src/lib.rs\\n\",\n      \"priorOutputRetained\": true\n    },\n    \"unlisted_manifest_present\": {\n      \"sourceVendorGate\": {\n        \"accepted\": false,\n        \"error\": \"Vendor file inventory mismatch: r42-vendor-fixture-1.0.0: Cargo.toml\"\n      },\n      \"sourceVendorMembers\": {\n        \"r42-vendor-fixture-1.0.0/.cargo-checksum.json\": [\n          172,\n          \"b805d54b22dd1f6a9da74421cf615bc85720633d0972c75d5b9fcff345a75228\"\n        ],\n        \"r42-vendor-fixture-1.0.0/Cargo.toml\": [\n          52,\n          \"e50fdc29c76b63a1f41074cb64abaf60db3ccff0174827aa8b09d2902c44b862\"\n        ],\n        \"r42-vendor-fixture-1.0.0/src/lib.rs\": [\n          31,\n          \"d0facf88c87d7eca7edc2c9bcdd1ba17bb1358947abf404ecc400b4b5ba2365d\"\n        ]\n      },\n      \"exit\": 1,\n      \"stderr\": \"Vendor file inventory mismatch: r42-vendor-fixture-1.0.0: Cargo.toml\\n\",\n      \"priorOutputRetained\": true\n    },\n    \"unlisted_manifest_absent\": {\n      \"sourceVendorGate\": {\n        \"accepted\": false,\n        \"error\": \"Missing vendor package manifest: r42-vendor-fixture-1.0.0/Cargo.toml\"\n      },\n      \"sourceVendorMembers\": {\n        \"r42-vendor-fixture-1.0.0/.cargo-checksum.json\": [\n          172,\n          \"b805d54b22dd1f6a9da74421cf615bc85720633d0972c75d5b9fcff345a75228\"\n        ],\n        \"r42-vendor-fixture-1.0.0/src/lib.rs\": [\n          31,\n          \"d0facf88c87d7eca7edc2c9bcdd1ba17bb1358947abf404ecc400b4b5ba2365d\"\n        ]\n      },\n      \"exit\": 1,\n      \"stderr\": \"Missing vendor package manifest: r42-vendor-fixture-1.0.0/Cargo.toml\\n\",\n      \"priorOutputRetained\": true\n    },\n    \"restored\": {\n      \"sourceVendorGate\": {\n        \"accepted\": true,\n        \"receipt\": {\n          \"status\": \"passed\",\n          \"registry_packages\": 1,\n          \"verified_files\": 2,\n          \"verified_bytes\": 83,\n          \"scope\": \"vendor metadata and locked checksums, not a security review\"\n        }\n      },\n      \"sourceVendorMembers\": {\n        \"r42-vendor-fixture-1.0.0/.cargo-checksum.json\": [\n          254,\n          \"1b75df5cb0b60276fb63723d51feec1cd98df27a32007d2cc5d75a4cf919cb04\"\n        ],\n        \"r42-vendor-fixture-1.0.0/Cargo.toml\": [\n          52,\n          \"e50fdc29c76b63a1f41074cb64abaf60db3ccff0174827aa8b09d2902c44b862\"\n        ],\n        \"r42-vendor-fixture-1.0.0/src/lib.rs\": [\n          31,\n          \"d0facf88c87d7eca7edc2c9bcdd1ba17bb1358947abf404ecc400b4b5ba2365d\"\n        ]\n      },\n      \"exit\": 0,\n      \"stderr\": \"\",\n      \"priorOutputRetained\": false,\n      \"archiveDigestCount\": 37,\n      \"vendorMembers\": [\n        \".cargo-checksum.json\",\n        \"Cargo.toml\",\n        \"src/lib.rs\"\n      ],\n      \"cargoManifestIncluded\": true,\n      \"extractedVendorGate\": {\n        \"accepted\": true,\n        \"receipt\": {\n          \"status\": \"passed\",\n          \"registry_packages\": 1,\n          \"verified_files\": 2,\n          \"verified_bytes\": 83,\n          \"scope\": \"vendor metadata and locked checksums, not a security review\"\n        }\n      },\n      \"archiveSha256\": \"06e9cf5a9f4680d116f8138085967bf57923900908c7d7dfb6417b0aba837771\"\n    }\n  }\n}\n",
+    "85fcefd5ae1fbff7f4c1cd86a52e4a3052515d3fafd0e3ab969d85ddec28b385": "Missing vendor package manifest: r42-vendor-fixture-1.0.0/Cargo.toml\n",
+    "7955393f954d3184e7daecaf43a15e1280a4f6a9c4af9696c797e093bc32d96e": "Vendor file inventory mismatch: r42-vendor-fixture-1.0.0: Cargo.toml\n",
+    "e11bbb630c1a6ea91f4322ac92d7ce2a6c043ad84d3e41ecf0d0f5a73e9c9fd0": "......\n----------------------------------------------------------------------\nRan 6 tests in 0.011s\n\nOK\n",
+    "feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.001s\n\nOK\n",
+    "256e590ba9183f73cc663d8cfa132c3c8611787f5bb806ea54e951f3d8a7d3ca": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.028s\n\nOK\n",
+    "2e363cafcc7328eb8e73912da3cf38105b090402ef741b1bdbf40d65d0afdeeb": "......................\n----------------------------------------------------------------------\nRan 22 tests in 0.727s\n\nOK\n",
+    "a940493dabe2e8d74a9f88556e2039bb19983818627573fdf29fd7d6e6091d56": "{\n  \"source\": \"7936f1c3a07a61f15a02a67b82da98bd8412418b\",\n  \"suites\": {\n    \"release_quality\": {\n      \"exit\": 0,\n      \"passed\": 24,\n      \"logSha256\": \"59bb1a381795c2d4376e07b7e4aad0096b50d95f08ac1aae4bd3f38e2b051655\"\n    },\n    \"package_inventory\": {\n      \"exit\": 0,\n      \"passed\": 22,\n      \"logSha256\": \"2e363cafcc7328eb8e73912da3cf38105b090402ef741b1bdbf40d65d0afdeeb\"\n    },\n    \"web_sources\": {\n      \"exit\": 0,\n      \"passed\": 9,\n      \"logSha256\": \"27ccad68894b407adbc781ea0b4be1d79ac74c5af996f1299ae7cb874756aae1\"\n    },\n    \"dependency_inventory\": {\n      \"exit\": 0,\n      \"passed\": 6,\n      \"logSha256\": \"e11bbb630c1a6ea91f4322ac92d7ce2a6c043ad84d3e41ecf0d0f5a73e9c9fd0\"\n    },\n    \"native_readback_evidence\": {\n      \"exit\": 0,\n      \"passed\": 4,\n      \"logSha256\": \"feabb4add9e2ca3374e538560634d1ec97dc4f4ce89aab12f3d726e36ea9b2f6\"\n    },\n    \"npm_package_inventory\": {\n      \"exit\": 0,\n      \"passed\": 4,\n      \"logSha256\": \"256e590ba9183f73cc663d8cfa132c3c8611787f5bb806ea54e951f3d8a7d3ca\"\n    },\n    \"three_release_renderer_input\": {\n      \"exit\": 0,\n      \"passed\": 6,\n      \"logSha256\": \"56a6ff8b8331d8ae75d7463bc63042a1edd679ddf9aada6f930346eedbc79c4a\"\n    }\n  },\n  \"pureUnittestPassed\": 75,\n  \"wiringControls\": 3,\n  \"wiringExit\": 0,\n  \"wiringLogSha256\": \"04776a8f9e74152dcaf9d7eb8c6b56488f994f910b57b695946cc62a70cd0b19\",\n  \"genuineOfflineCargoGate\": {\n    \"run\": false,\n    \"reason\": \"Cargo binary unavailable in local environment; retain actual hosted mandatory gate\"\n  },\n  \"allPurePassed\": true,\n  \"initialAuditWrapperLimitation\": \"All eight actual raw script exits were 0. Initial caller incorrectly treated wiring_gate custom PASS output as unittest. This independent replay classifies exact emitted marker rows; no suite re-executed.\"\n}\n",
+    "59bb1a381795c2d4376e07b7e4aad0096b50d95f08ac1aae4bd3f38e2b051655": "........................\n----------------------------------------------------------------------\nRan 24 tests in 0.262s\n\nOK\n",
+    "56a6ff8b8331d8ae75d7463bc63042a1edd679ddf9aada6f930346eedbc79c4a": "......\n----------------------------------------------------------------------\nRan 6 tests in 0.086s\n\nOK\n",
+    "27ccad68894b407adbc781ea0b4be1d79ac74c5af996f1299ae7cb874756aae1": ".........\n----------------------------------------------------------------------\nRan 9 tests in 1.026s\n\nOK\n",
+    "04776a8f9e74152dcaf9d7eb8c6b56488f994f910b57b695946cc62a70cd0b19": "[PASS] negative_control_unwired_fixture: caught 6 findings ({'fake_canvas2d_renderer': 2, 'unwired_crate': 2, 'unwired_shader': 1, 'unwired_uniform_struct': 1})\n[PASS] positive_control_clean_fixture: 0 findings, exit 0\n[PASS] cfg_test_only_is_rejected: caught 4 findings across ['unwired_crate', 'unwired_shader', 'unwired_uniform_struct']\nAll wiring_gate self-tests passed.\n",
+    "cd4443e6c3e9666119f87d17dd79e6addfa44084cb32d11e36af26405f57b08f": ".....E\n======================================================================\nERROR: test_vendor_missing_extra_tampered_files_and_package_checksum (__main__.OfflineInventoryTests.test_vendor_missing_extra_tampered_files_and_package_checksum)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/workspace/scratch/d5abfbe329c6/tria-evidence/r42-vendor-admission-corrected-overlay/scripts/test_dependency_inventory.py\", line 71, in test_vendor_missing_extra_tampered_files_and_package_checksum\n    result=verify_vendor(vendor,self.inventory)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/d5abfbe329c6/tria-evidence/r42-vendor-admission-corrected-overlay/scripts/dependency_inventory.py\", line 113, in verify_vendor\n    raise ValueError('Missing vendor package manifest: '+identity+'/Cargo.toml')\nValueError: Missing vendor package manifest: common-1.0.0/Cargo.toml\n\n----------------------------------------------------------------------\nRan 6 tests in 0.009s\n\nFAILED (errors=1)\n"
+  }
+}

@@ -636,6 +636,29 @@ fn skin_inverse_transpose(matrix: Mat4, normal: Vec3) -> Option<Vec3> {
     (squared >= 1e-20 && squared.is_finite()).then_some(candidate)
 }
 
+// Orientation of the represented blended affine linear block. Scaling
+// avoids spurious determinant overflow; the relative-volume guard leaves
+// nearly dependent, zero or unsafe blocks on the old handedness path.
+// This does not change the separate positive-determinant normal correction.
+fn skin_reverses_orientation(matrix: Mat4) -> bool {
+    let e = matrix.elements;
+    let [a, b, c] = [0, 4, 8].map(|i| Vec3::new(e[i], e[i + 1], e[i + 2]));
+    if !a.is_finite() || !b.is_finite() || !c.is_finite() {
+        return false;
+    }
+    let scale = [a, b, c]
+        .into_iter()
+        .flat_map(Vec3::to_array)
+        .map(f32::abs)
+        .fold(0.0_f32, f32::max);
+    if scale == 0.0 {
+        return false;
+    }
+    let (a, b, c) = (a / scale, b / scale, c / scale);
+    let volume = (a.dot(a) * b.dot(b) * c.dot(c)).sqrt();
+    volume > 0.0 && a.dot(b.cross(c)) < -(32.0 * f32::EPSILON) * volume
+}
+
 pub(crate) fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f32; 4])> {
     let verts = draw.mesh.vertices();
     let tangents = draw.mesh.tangents();
@@ -706,7 +729,17 @@ pub(crate) fn deform_vertices(frame: &Frame, draw: &Draw) -> Vec<(Vec3, Vec3, [f
                 let tv = Vec3::new(tang[0], tang[1], tang[2]);
                 if tv.length_squared() > 0.25 {
                     let st = skin_mat.transform_vector(tv);
-                    tang = [st.x, st.y, st.z, tang[3]];
+                    let mut hand = tang[3];
+                    if source_affine && hand != 0.0 {
+                        let squared = st.length_squared();
+                        if squared.is_finite()
+                            && squared >= 1e-20
+                            && skin_reverses_orientation(skin_mat)
+                        {
+                            hand = -hand;
+                        }
+                    }
+                    tang = [st.x, st.y, st.z, hand];
                 }
             }
         }
@@ -3221,6 +3254,84 @@ mod tests {
             assert_eq!(skin_inverse_transpose(matrix, normal), None);
         }
         assert_eq!(skin_inverse_transpose(diagonal, Vec3::ZERO), None);
+    }
+
+    #[test]
+    fn skinned_tangent_handedness_requires_safe_active_affine_orientation() {
+        let reflect = Mat4::from_scale(Vec3::new(-1.0, 1.0, 1.0));
+        let mixed_positive = Mat4::from_scale(Vec3::new(-1.0, -1.0, 1.0));
+        let mut near_singular = Mat4::IDENTITY;
+        near_singular.elements[4] = 1.0;
+        near_singular.elements[5] = -f32::EPSILON;
+        let mut nonfinite = reflect;
+        nonfinite.elements[4] = f32::NAN;
+        assert!(skin_reverses_orientation(reflect));
+        assert!(skin_reverses_orientation(Mat4::from_scale(Vec3::new(
+            -2.0, 1.0, 0.5,
+        ))));
+        for matrix in [
+            Mat4::IDENTITY,
+            mixed_positive,
+            Mat4::from_scale(Vec3::new(-1.0, 1.0, 0.0)),
+            Mat4::from_scale(Vec3::ZERO),
+            near_singular,
+            nonfinite,
+            Mat4::from_scale(Vec3::new(f32::NEG_INFINITY, 1.0, 1.0)),
+        ] {
+            assert!(!skin_reverses_orientation(matrix));
+        }
+
+        // The normalized weights deliberately need not sum to exactly one.
+        // The fourth projective source is inactive; activating it must
+        // preserve legacy hand, not just inspect the blended matrix's XYZ.
+        let mut projective = reflect;
+        projective.elements[3] = 0.25;
+        let node = Scene::new()
+            .add_root(Node::new("skin tangent handedness eligibility"))
+            .unwrap();
+        let mesh = MeshData::plane(1.0, 1.0).unwrap();
+        let count = mesh.vertices().len();
+        for (matrix, tangent, expected_hand) in [
+            (reflect, [1.0, 0.0, 0.0, 1.0], -1.0_f32),
+            (reflect, [1.0, 0.0, 0.0, -1.0], 1.0),
+            (reflect, [1.0, 0.0, 0.0, 0.0], 0.0),
+            (reflect, [1.0, 0.0, 0.0, -0.0], -0.0),
+            (reflect, [0.125, 0.0, 0.0, 1.0], 1.0),
+            (projective, [1.0, 0.0, 0.0, 1.0], 1.0),
+            (
+                Mat4::from_scale(Vec3::new(-1e-12, 1e-12, 1e-12)),
+                [1.0, 0.0, 0.0, 1.0],
+                1.0,
+            ),
+            (
+                Mat4::from_scale(Vec3::new(-1e20, 1e20, 1e20)),
+                [1.0, 0.0, 0.0, 1.0],
+                1.0,
+            ),
+        ] {
+            let mesh = Arc::new(
+                mesh.clone()
+                    .with_tangents(vec![tangent; count])
+                    .unwrap()
+                    .with_skinning(vec![[0, 1, 2, 3]; count], vec![[2.0, 4.0, 1.0, 0.0]; count])
+                    .unwrap(),
+            );
+            let draw = Draw::new(
+                node,
+                mesh,
+                Arc::new(Material::default()),
+                Mat4::IDENTITY,
+            )
+            .unwrap()
+            .with_skin(0);
+            let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+            frame.skin_palettes = vec![crate::SkinPalette::new(vec![
+                matrix, matrix, matrix, projective,
+            ])];
+            for (_, _, tangent) in deform_vertices(&frame, &draw) {
+                assert_eq!(tangent[3].to_bits(), expected_hand.to_bits());
+            }
+        }
     }
 
     #[test]

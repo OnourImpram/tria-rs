@@ -1,0 +1,15 @@
+# R42 actual native conservative Hi-Z baseline (guarded red)
+
+The original archive is saved once without extraction of duplicated raw mip images. It is the exact GitHub Actions artifact 17828108392, run 51733787538, job 159928632511, 22,882 bytes, SHA-256 `2d40791e8908f786151c5668ab1b902b52ec5c1ff92804aa5725a1baf0faee5f`. The helper commit is `a11d764a2c85fb0bbb38e00be58eedec52e7baa1` (tree `fc410b29c4ae5a79132c228da13ccb2442aa8f6c`); the verified detached test-only source is `3a8b5d6b5b1d90404e927c8458432b07c508cd1a` (tree `beb35e3a445bb71d76314e043018ab9ed35c9475`). The helper's success means the original fail-closed classifier verified the named actual diagnostic, not that the product passed the target invariant.
+
+The actual adapter was Vulkan/Cpu, WebGpuFull, Rgba16Float, sample count 1, llvmpipe LLVM 20.1.2, Mesa 25.2.8-0ubuntu0.24.04.5. The separate pure synthetic classifier controls 2 positive / 9 rejected negatives and the actual ordinary pure Rust rational-footprint test passed. The actual ignored native test used the already compiled product Hi-Z downsample pipeline, test-owned raw R32Float mip attachments, actual draw/queue/readback. It completed all nine cases, 32 raw mip images and 56,043 exact f32 texels. The unchanged actual old shader matched the entire legacy recurrence (zero mismatches), but had 31 exact mismatching conservative mip texels and 12 normalized fine-center depth violations. All seven independent named target texels matched their legacy values. The even reduction, odd all-clear, mip0 and initially even later-odd controls passed. Original cargo exit 101 has the specific completed target assertion, not a generic compilation, driver or setup failure. Hosted receipt classification is `confirmed_guarded_red`, targetPass=false.
+
+The independent audit verified provider SHA, full 46-file ZIP/45-entry SHA manifest and CRC, exact lineage, 77 Git-mode/blob/size/SHA source pins, the unchanged test/source/shader/guard, actual adapter and pure controls. It replayed the original strict guard on the same immutable archive, obtaining the byte-identical hosted receipt SHA-256 `89c1937313a5ad6679de89a15077734f6a86eaf94a2e8c8043aa71e63703f02f`, then recomputed every actual raw f32 mip using an independent integer floor/ceiling normalized footprint oracle and legacy recurrence. All 32 full raw rows, exact target values, aggregate counts and source pins agreed. The audit source and exact executed JSON are supplied for reproducibility, not a second native render.
+
+To independently recheck these exact bytes with a repository containing the verified source Git object:
+
+```sh
+python3 -B independent-audit.py original.zip /path/to/tria-rs provider.json independent-audit-replay.json
+```
+
+This is an actual intermediate Hi-Z depth hierarchy invariant on a software Vulkan adapter, not an observed full SSR frame, physical GPU performance/portability, or broad renderer correctness claim. The test-only source and original guard are retained. Corrected GPU evidence, if obtained separately, must prove conservative exact values, zero violations and preserve the healthy controls; it is not claimed here.

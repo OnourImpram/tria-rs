@@ -190,7 +190,9 @@ fn polygon(basis: [[f64; 3]; 3], half: f64, center_y: f64) -> Vec<Point> {
                 continue;
             }
             let p = [(d * f - b * g) / determinant, (a * g - d * e) / determinant];
-            if planes.iter().all(|&[x, z, c]| x * p[0] + z * p[1] <= c + 1e-9)
+            if planes
+                .iter()
+                .all(|&[x, z, c]| x * p[0] + z * p[1] <= c + 1e-9)
                 && !vertices.iter().any(|&q| distance(p, q) < 1e-7)
             {
                 vertices.push(p);
@@ -209,7 +211,9 @@ fn penetration(p: Point, normal: [f64; 3], center_y: f64) -> f64 {
 // reported manifold order; points are already verified distinct boundary
 // vertices of a convex polygon.
 fn support_margin(points: &[Point]) -> f64 {
-    let centroid = points.iter().fold([0.0, 0.0], |s, p| [s[0] + p[0], s[1] + p[1]]);
+    let centroid = points
+        .iter()
+        .fold([0.0, 0.0], |s, p| [s[0] + p[0], s[1] + p[1]]);
     let centroid = centroid.map(|x| x / points.len() as f64);
     let mut sorted = points.to_vec();
     let angle = |p: &Point| (p[1] - centroid[1]).atan2(p[0] - centroid[0]);
@@ -228,12 +232,17 @@ fn support_margin(points: &[Point]) -> f64 {
 // center. A sum of nonnegative normal impulses cannot cancel linear impact
 // without transverse angular momentum in this geometry.
 fn half_space_margin(points: &[Point]) -> f64 {
-    let s = points.iter().fold([0.0, 0.0], |s, p| [s[0] + p[0], s[1] + p[1]]);
+    let s = points
+        .iter()
+        .fold([0.0, 0.0], |s, p| [s[0] + p[0], s[1] + p[1]]);
     let n = s[0].hypot(s[1]);
     if n < 1e-12 {
         return 0.0;
     }
-    points.iter().map(|p| (p[0] * s[0] + p[1] * s[1]) / n).fold(f64::INFINITY, f64::min)
+    points
+        .iter()
+        .map(|p| (p[0] * s[0] + p[1] * s[1]) / n)
+        .fold(f64::INFINITY, f64::min)
 }
 
 fn canonical(a: BodyId, b: BodyId) -> (BodyId, BodyId) {
@@ -271,14 +280,16 @@ fn flat_octagon_contact_support_remains_centered() {
                     };
                     assert_eq!(actor.inv_mass, if case.fixed { 0.0 } else { 1.0 });
                     assert!(actor.inv_inertia_local.is_finite());
-                    let mut support =
-                        RigidBody::static_box(Vec3::new(x, 0.0, z), Vec3::splat(1.0))
-                            .with_sensor(case.sensor);
+                    let mut support = RigidBody::static_box(Vec3::new(x, 0.0, z), Vec3::splat(1.0))
+                        .with_sensor(case.sensor);
                     support.material = actor.material;
                     let mut actor_end = actor;
                     actor_end.position = end_pose;
                     assert_eq!(
-                        actor_end.world_aabb().unwrap().touches(support.world_aabb().unwrap()),
+                        actor_end
+                            .world_aabb()
+                            .unwrap()
+                            .touches(support.world_aabb().unwrap()),
                         case.name != "clear",
                         "independent fixture broadphase reach"
                     );
@@ -295,11 +306,12 @@ fn flat_octagon_contact_support_remains_centered() {
                         (body, fixed)
                     };
                     let oracle = polygon(basis, f64::from(case.half_xz), center_y);
-                    let expected_vertices = if matches!(case.name, "aligned" | "half_turn" | "contained") {
-                        4
-                    } else {
-                        8
-                    };
+                    let expected_vertices =
+                        if matches!(case.name, "aligned" | "half_turn" | "contained") {
+                            4
+                        } else {
+                            8
+                        };
                     assert_eq!(oracle.len(), expected_vertices, "oracle polygon");
                     world.step(DT);
                     let contacts = world.last_contacts();
@@ -326,7 +338,11 @@ fn flat_octagon_contact_support_remains_centered() {
                     let mut actual_vertices = Vec::new();
                     for c in contacts {
                         assert_eq!((c.body_a, c.body_b), canonical(body, fixed));
-                        let normal = if c.body_a == body { -c.normal } else { c.normal };
+                        let normal = if c.body_a == body {
+                            -c.normal
+                        } else {
+                            c.normal
+                        };
                         if points.is_empty() {
                             observed_normal = normal;
                         } else {
@@ -358,7 +374,11 @@ fn flat_octagon_contact_support_remains_centered() {
                             p
                         };
                         assert!(oracle.iter().any(|&p| distance(p, local_vertex) < GEOM_TOL));
-                        assert!(!actual_vertices.iter().any(|&p| distance(p, local_vertex) < GEOM_TOL));
+                        assert!(
+                            !actual_vertices
+                                .iter()
+                                .any(|&p| distance(p, local_vertex) < GEOM_TOL)
+                        );
                         actual_vertices.push(local_vertex);
                         points.push(c.point.to_array());
                         depths.push(c.penetration);
@@ -372,8 +392,10 @@ fn flat_octagon_contact_support_remains_centered() {
                         assert_eq!(state.velocity, initial_velocity);
                         assert_eq!(state.angular_velocity, Vec3::ZERO);
                     } else if case.tilt != 0.0 {
-                        let mut expected: Vec<_> =
-                            oracle.iter().map(|&p| penetration(p, basis[1], center_y)).collect();
+                        let mut expected: Vec<_> = oracle
+                            .iter()
+                            .map(|&p| penetration(p, basis[1], center_y))
+                            .collect();
                         expected.sort_by(|a, b| b.total_cmp(a));
                         assert!(expected[0] - expected[3] > 0.05);
                         for (&actual, expected) in depths.iter().zip(expected) {
@@ -433,5 +455,9 @@ fn flat_octagon_contact_support_remains_centered() {
         "R42_BOX_FACE_SUMMARY rows={rows} controls={controls} candidates={candidates} faults={}",
         faults.len()
     );
-    assert!(faults.is_empty(), "R42_BOX_FACE_UNBALANCED {}", faults.join(","));
+    assert!(
+        faults.is_empty(),
+        "R42_BOX_FACE_UNBALANCED {}",
+        faults.join(",")
+    );
 }

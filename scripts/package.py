@@ -35,8 +35,6 @@ SHARED = {"AGENTS.md": "AGENTS.md",
           "crates/tria-assets/fixtures/r13_basis_mixed.glb": "fixtures/r13_basis_mixed.glb",
           "crates/tria-render/tests/support/r28_point_shadow_seam.rs": "tests/support/r28_point_shadow_seam.rs",
           "crates/tria-render/tests/support/r29_raw_mask.rs": "tests/support/r29_raw_mask.rs"}
-LOCKS = ('Cargo.lock', 'apps/studio/Cargo.lock', 'apps/showcase-game/Cargo.lock',
-         'crates/tria-wgpu/Cargo.lock', 'crates/tria-wasm/Cargo.lock')
 
 
 def regular(root, name):
@@ -429,12 +427,13 @@ def artifacts(root, source_names):
 
 
 def external(vendor):
-    targets = set()
-    for name in LOCKS:
-        for pkg in tomllib.loads((ROOT / name).read_text())['package']:
-            if 'source' in pkg:
-                targets.add((pkg['name'] + '-' + pkg['version'], pkg['checksum']))
-    for name, checksum in sorted(targets):
+    # The package path must use the same complete vendor admission as the
+    # standalone offline verifier, not merely the checksum-listed subset.
+    from dependency_inventory import locked_inventory, verify_vendor
+    inventory = locked_inventory(ROOT)
+    verify_vendor(vendor, inventory)
+    for name, row in sorted(inventory['packages'].items()):
+        checksum = row['checksum']
         base = vendor / name
         checks = json.loads((base / '.cargo-checksum.json').read_text())
         if checks['package'] != checksum:
@@ -461,6 +460,8 @@ def main():
         verify_current(ROOT, names, require_tracked=True)
     files = sources + list(artifacts(ROOT, names))
     validate_inventory([META, MANIFEST, *(name for name, _ in files)])
+    # Fully admit the optional vendor inventory before creating the temporary ZIP.
+    vendor_files = list(external(opts.vendor)) if opts.vendor else []
     output = opts.out.resolve()
     if opts.out.is_symlink() or output in {p for _, p in files} or output in (ROOT / META, ROOT / MANIFEST):
         raise ValueError('Archive output overlaps a release input')
@@ -493,7 +494,7 @@ def main():
                     result['rust_bytes'] += len(data)
             if opts.vendor:
                 add(CONFIG_NAME, CONFIG)
-                for name, p in external(opts.vendor):
+                for name, p in vendor_files:
                     data = p.read_bytes()
                     add(name, data, os.access(p, os.X_OK))
                     result['vendor_files'] += 1

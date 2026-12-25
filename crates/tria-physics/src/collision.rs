@@ -1041,6 +1041,105 @@ enum SatAxisKind {
     EdgeEdge(usize, usize),
 }
 
+/// Pick a spatially distributed four-vertex subset only for finite,
+/// equal-positive-depth flat face contacts. The clipped polygon is cyclic
+/// and has at most eight corners. Unequal depths, small manifolds and
+/// questionable represented geometry keep the old depth-priority path.
+///
+/// For a convex polygon, maximizing projected quadrilateral area retains
+/// broad support rather than four consecutive points on one side. Relative
+/// f64 coordinates avoid world-offset cancellation; an exact area tie
+/// retains the first combination in the original cyclic index order.
+fn flat_face_support_subset(
+    clipped: &[(f32, ContactManifold)],
+    normal: Vec3,
+) -> Option<[usize; 4]> {
+    let n = clipped.len();
+    if !(5..=8).contains(&n) {
+        return None;
+    }
+    let depth = clipped[0].0;
+    if !(depth.is_finite()
+        && depth > 0.0
+        && clipped.iter().all(|&(d, _)| d == depth))
+    {
+        return None;
+    }
+
+    let axis = Wide::from(normal);
+    let axis_length = axis.length();
+    if !(axis.finite() && axis_length.is_finite() && axis_length > 0.0) {
+        return None;
+    }
+    let origin = Wide::from(clipped[0].1.point);
+    let mut relative = [Wide([0.0; 3]); 8];
+    let mut extent = 0.0_f64;
+    for (dst, (_, contact)) in relative.iter_mut().zip(clipped) {
+        *dst = Wide::from(contact.point) - origin;
+        if !dst.finite() {
+            return None;
+        }
+        extent = extent.max(dst.length());
+    }
+    let points = &relative[..n];
+    if !(extent.is_finite() && extent > 0.0) {
+        return None;
+    }
+    // Equal represented depths are necessary, not sufficient for a safe
+    // reduction. Keep a conservative local coplanarity guard, allowing
+    // ordinary f32 contact point/normal rounding (not world-scale error).
+    let plane_tolerance = 16.0 * f64::from(f32::EPSILON) * extent * axis_length;
+    if points.iter().any(|p| p.dot(axis).abs() > plane_tolerance) {
+        return None;
+    }
+
+    // The order came from convex face clipping. Require a strictly convex
+    // projected polygon before using its cyclic index order; duplicate,
+    // collinear or uncertain points retain legacy selection.
+    let winding = (points[1] - points[0])
+        .cross(points[2] - points[0])
+        .dot(axis);
+    if !winding.is_finite() || winding == 0.0 {
+        return None;
+    }
+    for (i, &start) in points.iter().enumerate() {
+        let j = (i + 1) % n;
+        let edge = points[j] - start;
+        for (k, &point) in points.iter().enumerate() {
+            if k == i || k == j {
+                continue;
+            }
+            let side = edge.cross(point - start).dot(axis);
+            if !side.is_finite() || side == 0.0 || side.is_sign_positive() != winding.is_sign_positive() {
+                return None;
+            }
+        }
+    }
+
+    // The cyclic order also fixes the quadrilateral triangulation and the
+    // response ordering of the selected contacts. At most C(8,4)=70
+    // combinations, only on the exceptional tied face path, no allocation.
+    let mut best = None;
+    let mut largest = 0.0;
+    for i in 0..n - 3 {
+        for j in i + 1..n - 2 {
+            for k in j + 1..n - 1 {
+                for l in k + 1..n {
+                    let a = points[j] - points[i];
+                    let b = points[k] - points[i];
+                    let c = points[l] - points[i];
+                    let area = (a.cross(b) + b.cross(c)).dot(axis).abs();
+                    if area.is_finite() && area > largest {
+                        largest = area;
+                        best = Some([i, j, k, l]);
+                    }
+                }
+            }
+        }
+    }
+    best
+}
+
 /// Full 15-axis Separating Axis Theorem (SAT) OBB-OBB narrowphase with
 /// Sutherland-Hodgman face clipping for stable flat-face resting and stacking.
 fn obb_obb_sat(
@@ -1223,8 +1322,12 @@ fn obb_obb_sat(
                 });
             } else {
                 clipped.sort_by(|x, y| y.0.total_cmp(&x.0));
-                for (_, m) in clipped.into_iter().take(4) {
-                    out.push(m);
+                if let Some(indices) = flat_face_support_subset(&clipped, best_axis) {
+                    out.extend(indices.map(|i| clipped[i].1));
+                } else {
+                    for (_, m) in clipped.into_iter().take(4) {
+                        out.push(m);
+                    }
                 }
             }
         }
@@ -1403,6 +1506,100 @@ fn ray_capsule(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn octagonal_face_contacts(normal: Vec3, point: impl Fn(f32, f32) -> Vec3) -> Vec<(f32, ContactManifold)> {
+        [
+            (-0.5, -1.0),
+            (-1.0, -0.5),
+            (-1.0, 0.5),
+            (-0.5, 1.0),
+            (0.5, 1.0),
+            (1.0, 0.5),
+            (1.0, -0.5),
+            (0.5, -1.0),
+        ]
+        .map(|(x, z)| {
+            let depth = 0.25;
+            (
+                depth,
+                ContactManifold {
+                    body_a: BodyId(0),
+                    body_b: BodyId(1),
+                    normal,
+                    penetration: depth,
+                    point: point(x, z),
+                },
+            )
+        })
+        .to_vec()
+    }
+
+    #[test]
+    fn flat_face_support_subset_maximizes_area_and_keeps_cyclic_ties() {
+        // This exact binary octagon has two maximum-area alternating
+        // quadrilaterals. Keep the earliest cyclic index combination.
+        // Exercise both windings, a translated origin and an oblique plane.
+        for origin in [Vec3::ZERO, Vec3::new(8192.0, -4096.0, 16384.0)] {
+            for oblique in [false, true] {
+                let normal = if oblique {
+                    Vec3::new(1.0, 1.0, 0.0).try_normalize().unwrap()
+                } else {
+                    Vec3::Y
+                };
+                let mut points = octagonal_face_contacts(normal, |x, z| {
+                    origin + Vec3::new(x, if oblique { -x } else { 0.0 }, z)
+                });
+                for reverse in [false, true] {
+                    if reverse {
+                        points.reverse();
+                    }
+                    for axis in [normal, -normal] {
+                        let picked = flat_face_support_subset(&points, axis).unwrap();
+                        assert_eq!(picked, [0, 2, 4, 6]);
+                        let centered = picked
+                            .into_iter()
+                            .fold(Vec3::ZERO, |sum, i| sum + (points[i].1.point - origin));
+                        assert_eq!(centered, Vec3::ZERO);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn flat_face_support_subset_preserves_unequal_depth_small_and_untrusted_geometry() {
+        let original = octagonal_face_contacts(Vec3::Y, |x, z| Vec3::new(x, 0.0, z));
+        // Four points, unequal depths, and zero-depth ties always keep old
+        // priority. The caller's original sorting/selection is untouched.
+        assert_eq!(flat_face_support_subset(&original[..4], Vec3::Y), None);
+        let mut unequal = original.clone();
+        unequal[0].0 = 0.5;
+        unequal[0].1.penetration = 0.5;
+        assert_eq!(flat_face_support_subset(&unequal, Vec3::Y), None);
+        let mut zero = original.clone();
+        for (depth, contact) in &mut zero {
+            *depth = 0.0;
+            contact.penetration = 0.0;
+        }
+        assert_eq!(flat_face_support_subset(&zero, Vec3::Y), None);
+
+        let mut duplicate = original.clone();
+        duplicate[1].1.point = duplicate[0].1.point;
+        assert_eq!(flat_face_support_subset(&duplicate, Vec3::Y), None);
+        let mut unordered = original.clone();
+        unordered.swap(1, 5);
+        assert_eq!(flat_face_support_subset(&unordered, Vec3::Y), None);
+        let mut out_of_plane = original.clone();
+        out_of_plane[1].1.point.y = 0.125;
+        assert_eq!(flat_face_support_subset(&out_of_plane, Vec3::Y), None);
+        let mut invalid = original.clone();
+        invalid[1].1.point.x = f32::NAN;
+        assert_eq!(flat_face_support_subset(&invalid, Vec3::Y), None);
+        assert_eq!(flat_face_support_subset(&original, Vec3::ZERO), None);
+        let mut oversized = original.clone();
+        oversized.push(original[0]);
+        assert_eq!(flat_face_support_subset(&oversized, Vec3::Y), None);
+    }
 
     #[test]
     fn spherical_plane_disagreements_use_only_proven_wide_predicates() {

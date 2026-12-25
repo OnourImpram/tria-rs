@@ -227,7 +227,14 @@ export class Models {
       const base = new URL(url, modelUrlBase());
       const { response, bytes } = await transfer.fetchSource(base);
       // Keep the caller-visible name based on the originally requested URL.
-      const named = { name: base.pathname.split("/").pop() || "model", ...options };
+      // Read the known options at the same point after fetching, including
+      // structurally typed getters that a spread would silently omit.
+      checkOptions("model", options, MODEL_KEYS);
+      const { name, parent, position, rotation, euler, scale, visible, lights } = options;
+      const named: ModelOptions = {
+        name: name ?? (base.pathname.split("/").pop() || "model"),
+        parent, position, rotation, euler, scale, visible, lights,
+      };
       // RFC 3986 §5.1.3: after redirects the final retrieval URI is the
       // base for relative references. A synthetic Response may have no URL.
       const sidecarBase = response.url || base;

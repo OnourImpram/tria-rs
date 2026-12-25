@@ -109,6 +109,8 @@ def verify_vendor(vendor,inventory):
         if actual_files!=set(listed)|{'.cargo-checksum.json'}:
             delta=sorted(actual_files ^ (set(listed)|{'.cargo-checksum.json'}))
             raise ValueError('Vendor file inventory mismatch: '+identity+': '+', '.join(delta[:8]))
+        if 'Cargo.toml' not in listed:
+            raise ValueError('Missing vendor package manifest: '+identity+'/Cargo.toml')
         for name,value in listed.items():
             file=regular(directory/name)
             if file_sha(file)!=value:

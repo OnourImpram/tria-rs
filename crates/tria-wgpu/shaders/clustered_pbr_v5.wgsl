@@ -209,6 +209,31 @@ fn skin_inverse_transpose(m: mat3x3<f32>, normal: vec3<f32>, legacy: vec3<f32>) 
     return legacy;
 }
 
+// Match the CPU handedness predicate on the represented affine blend.
+// No per-joint sign vote: opposing source orientations can blend to either
+// orientation. Singular/unsafe blocks keep the old hand.
+fn skin_reverses_orientation(m: mat3x3<f32>) -> bool {
+    let ma = abs(m[0]);
+    let mb = abs(m[1]);
+    let mc = abs(m[2]);
+    let inf_bits = vec3<u32>(0x7f800000u);
+    if (any(bitcast<vec3<u32>>(ma) >= inf_bits) || any(bitcast<vec3<u32>>(mb) >= inf_bits)
+        || any(bitcast<vec3<u32>>(mc) >= inf_bits)) {
+        return false;
+    }
+    let magnitude = max(max(ma, mb), mc);
+    let scale = max(max(magnitude.x, magnitude.y), magnitude.z);
+    if (!(scale > 0.0)) {
+        return false;
+    }
+    let a = m[0] / scale;
+    let b = m[1] / scale;
+    let c = m[2] / scale;
+    let volume = sqrt(dot(a, a) * dot(b, b) * dot(c, c));
+    let relative = 32.0 * 1.1920928955078125e-7;
+    return volume > 0.0 && dot(a, cross(b, c)) < -relative * volume;
+}
+
 @vertex
 fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     let rec = fetch_draw_record(v.draw_id);
@@ -259,6 +284,7 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
                 + (m1 * vec4<f32>(norm, 0.0)).xyz * nw.y
                 + (m2 * vec4<f32>(norm, 0.0)).xyz * nw.z
                 + (m3 * vec4<f32>(norm, 0.0)).xyz * nw.w;
+            var skin_reflected = false;
             // Check source affine rows, ignoring zero-weight slots.
             // Rounded normalized weights may not add to exactly one.
             if ((nw.x == 0.0 || skin_affine_source(m0)) && (nw.y == 0.0 || skin_affine_source(m1))
@@ -269,6 +295,9 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
                     m0[2].xyz * nw.x + m1[2].xyz * nw.y + m2[2].xyz * nw.z + m3[2].xyz * nw.w
                 );
                 norm = skin_inverse_transpose(linear_blend, norm, n_skin);
+                if (tang.w != 0.0 && dot(tang.xyz, tang.xyz) > 0.25) {
+                    skin_reflected = skin_reverses_orientation(linear_blend);
+                }
             } else {
                 norm = n_skin;
             }
@@ -277,6 +306,12 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
                     + (m1 * vec4<f32>(tang.xyz, 0.0)).xyz * nw.y
                     + (m2 * vec4<f32>(tang.xyz, 0.0)).xyz * nw.z
                     + (m3 * vec4<f32>(tang.xyz, 0.0)).xyz * nw.w;
+                if (skin_reflected) {
+                    let squared = dot(t_skin, t_skin);
+                    if (squared >= 1e-20 && bitcast<u32>(squared) < 0x7f800000u) {
+                        tang.w = -tang.w;
+                    }
+                }
                 tang = vec4<f32>(t_skin, tang.w);
             }
         }
@@ -287,7 +322,8 @@ fn vs_main(@builtin(vertex_index) vid: u32, v: VertexIn) -> VertexOut {
     let normal_mat = mat3x3<f32>(rec.normal[0].xyz, rec.normal[1].xyz, rec.normal[2].xyz);
     let model3 = mat3x3<f32>(rec.model[0].xyz, rec.model[1].xyz, rec.model[2].xyz);
     // Model reflection changes the handedness of authored tangent frames.
-    // Preserve zero/missing hands and the existing skin/morph deformation.
+    // Compose model reflection with the already evaluated skin hand.
+    // Preserve zero/missing hands and the existing tangent XYZ deformation.
     var tangent_w = tang.w;
     if (tangent_w != 0.0 && determinant(model3) < 0.0) {
         tangent_w = -tangent_w;

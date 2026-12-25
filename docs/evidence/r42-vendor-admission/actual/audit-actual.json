@@ -1,0 +1,18 @@
+{
+  "allExact": true,
+  "rawMembers": 55,
+  "uniquePayloads": 22,
+  "baselineClassification": "confirmed_guarded_red",
+  "baselineReceiptSha256": "463897290c24f2daa6402145ac949d79fe3e98cb3138e0a081a1b9b00ddc9be3",
+  "correctedClassification": "no_gap_observed",
+  "correctedReceiptSha256": "a272752489203bea7247be7f8741c39ad08690152ef711b7b52995ea344a976d",
+  "bothTargetOriginalFalseGreenConfirmed": true,
+  "bothTargetCorrectedExactDenialAndSentinelRetained": true,
+  "allVendorFixtureMemberBytesCrossRunExact": true,
+  "healthyAndRestoredEachByteIdentical": true,
+  "pureUnittestPassed": 75,
+  "wiringControls": 3,
+  "genuineOfflineCargoGateRun": false,
+  "unamendedSyntheticFixtureErrorRetained": true,
+  "scope": "Independent replay of actual captured synthetic package CLI and pure test receipts only; no build, network, runtime or external dependency claim"
+}

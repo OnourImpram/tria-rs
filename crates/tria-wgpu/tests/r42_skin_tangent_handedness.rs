@@ -90,7 +90,10 @@ impl Case {
     fn skin_reflected(self) -> bool {
         matches!(
             self,
-            Self::SingleReflectX | Self::MixedReflectX | Self::SingleReflectY | Self::SkinModelReflectX
+            Self::SingleReflectX
+                | Self::MixedReflectX
+                | Self::SingleReflectY
+                | Self::SkinModelReflectX
         )
     }
 
@@ -102,20 +105,15 @@ impl Case {
         let rx = Mat4::from_scale(Vec3::new(-1.0, 1.0, 1.0));
         match self {
             // Mixed *source* determinants: result is exactly diag(-1,1,1).
-            Self::MixedReflectX => vec![
-                Mat4::IDENTITY,
-                Mat4::from_scale(Vec3::new(-3.0, 1.0, 1.0)),
-            ],
+            Self::MixedReflectX => {
+                vec![Mat4::IDENTITY, Mat4::from_scale(Vec3::new(-3.0, 1.0, 1.0))]
+            }
             // The same source parity mix instead yields exactly identity.
             // This catches "any mirrored joint" rather than blended parity.
-            Self::MixedIdentity => vec![
-                Mat4::from_scale(Vec3::new(3.0, 1.0, 1.0)),
-                rx,
-            ],
+            Self::MixedIdentity => vec![Mat4::from_scale(Vec3::new(3.0, 1.0, 1.0)), rx],
             Self::SingleReflectY => vec![Mat4::from_scale(Vec3::new(1.0, -1.0, 1.0))],
             Self::QuarterTurn => vec![Mat4::from_cols([
-                0.0, 1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0,
-                0.0, 1.0,
+                0.0, 1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
             ])],
             Self::DoubleAxisSkin => vec![Mat4::from_scale(Vec3::new(-1.0, -1.0, 1.0))],
             Self::Identity | Self::ModelOnlyReflectX => vec![Mat4::IDENTITY],
@@ -281,7 +279,11 @@ fn frame(
         roughness: 1.0,
         specular: 0.0,
         normal_texture: (!matches!(appearance, Appearance::NoMap)).then(|| map.clone()),
-        normal_scale: if matches!(appearance, Appearance::ZeroScale) { 0.0 } else { 1.0 },
+        normal_scale: if matches!(appearance, Appearance::ZeroScale) {
+            0.0
+        } else {
+            1.0
+        },
         shading_model: if matches!(appearance, Appearance::Pbr) {
             ShadingModel::Standard
         } else {
@@ -417,7 +419,10 @@ fn normal_code(capture: &Capture, expected: [u8; 4]) {
         // Same-backend full-image comparisons remain exact. Only the
         // independent analytical GPU display-code comparison permits 1 LSB.
         assert!(
-            actual[..3].iter().zip(expected[..3].iter()).all(|(&a, &b)| a.abs_diff(b) <= 1),
+            actual[..3]
+                .iter()
+                .zip(expected[..3].iter())
+                .all(|(&a, &b)| a.abs_diff(b) <= 1),
             "analytic GPU Normal probe {actual:?}, {expected:?}",
         );
         assert_eq!(actual[3], 255);
@@ -461,9 +466,15 @@ fn run_witnesses(
                         let lit = gray(desired.center());
                         let old = gray(legacy.center());
                         if good[1] > bad[1] {
-                            assert!(lit > old && lit - old >= 20, "positive-Y directional contrast");
+                            assert!(
+                                lit > old && lit - old >= 20,
+                                "positive-Y directional contrast"
+                            );
                         } else {
-                            assert!(old > lit && old - lit >= 20, "negative-Y directional contrast");
+                            assert!(
+                                old > lit && old - lit >= 20,
+                                "negative-Y directional contrast"
+                            );
                         }
                     }
                     _ => unreachable!(),
@@ -471,7 +482,10 @@ fn run_witnesses(
                 let diff = actual.diff(&desired);
                 let legacy_diff = actual.diff(&legacy);
                 let separation = desired.diff(&legacy);
-                assert_eq!(separation, COVERAGE, "independent bases differ on every pixel");
+                assert_eq!(
+                    separation, COVERAGE,
+                    "independent bases differ on every pixel"
+                );
                 if diff != 0 {
                     assert_eq!(legacy_diff, 0, "not the independent legacy hand image");
                     assert_eq!(diff, separation);
@@ -483,10 +497,18 @@ fn run_witnesses(
                 } else {
                     assert_eq!(legacy_diff, separation);
                 }
-                let geo = if actual.depth.is_some() { "exact" } else { "na" };
+                let geo = if actual.depth.is_some() {
+                    "exact"
+                } else {
+                    "na"
+                };
                 println!(
                     "R42_SKIN_TANGENT_WITNESS {mode} case={} hand={} appearance={appearance:?} coverage=1024 desired_diff={diff} legacy_diff={legacy_diff} separation={separation} depth={geo} pick={geo} worker={geo} actual={:?} desired={:?} legacy={:?}",
-                    case.label(), hand.label(), actual.center(), desired.center(), legacy.center(),
+                    case.label(),
+                    hand.label(),
+                    actual.center(),
+                    desired.center(),
+                    legacy.center(),
                 );
             }
         }
@@ -507,16 +529,25 @@ fn control(
     let actual = render(&live);
     let desired = render(&desired_frame);
     geometry_controls(&live, &desired_frame, &actual, &desired);
-    assert_eq!(actual.rgba, desired.rgba, "same-backend full positive image");
+    assert_eq!(
+        actual.rgba, desired.rgba,
+        "same-backend full positive image"
+    );
     if matches!(appearance, Appearance::Pbr) {
         gray(desired.center());
     } else {
         normal_code(&desired, analytic_normal(case, hand, appearance, false));
     }
-    let geo = if actual.depth.is_some() { "exact" } else { "na" };
+    let geo = if actual.depth.is_some() {
+        "exact"
+    } else {
+        "na"
+    };
     println!(
         "R42_SKIN_TANGENT_CONTROL {mode} case={} hand={} appearance={appearance:?} coverage=1024 desired_diff=0 depth={geo} pick={geo} worker={geo} center={:?}",
-        case.label(), hand.label(), desired.center(),
+        case.label(),
+        hand.label(),
+        desired.center(),
     );
     actual
 }
@@ -541,14 +572,41 @@ fn run_controls(
         for appearance in [Appearance::NoMap, Appearance::ZeroScale] {
             control(mode, case, Hand::Plus, appearance, render, map, node);
         }
-        let plus = control(mode, case, Hand::PlusZero, Appearance::Normal, render, map, node);
-        let minus = control(mode, case, Hand::MinusZero, Appearance::Normal, render, map, node);
-        let absent = control(mode, case, Hand::Absent, Appearance::Normal, render, map, node);
+        let plus = control(
+            mode,
+            case,
+            Hand::PlusZero,
+            Appearance::Normal,
+            render,
+            map,
+            node,
+        );
+        let minus = control(
+            mode,
+            case,
+            Hand::MinusZero,
+            Appearance::Normal,
+            render,
+            map,
+            node,
+        );
+        let absent = control(
+            mode,
+            case,
+            Hand::Absent,
+            Appearance::Normal,
+            render,
+            map,
+            node,
+        );
         assert_eq!(plus.rgba, minus.rgba, "signed-zero visual compatibility");
         assert_eq!(plus.depth, minus.depth);
         let separation = plus.diff(&absent);
         if matches!(case, Case::SingleReflectX) {
-            assert_eq!(separation, COVERAGE, "distinct absent-tangent derivative control");
+            assert_eq!(
+                separation, COVERAGE,
+                "distinct absent-tangent derivative control"
+            );
         }
         println!(
             "R42_SKIN_TANGENT_COMPAT {mode} case={} zero_pair_exact=true absent_diff={separation}",
@@ -575,7 +633,8 @@ fn cpu_reflected_skin_preserves_authored_tangent_handedness() {
         failures.len(),
     );
     assert_eq!(
-        failures.len(), 0,
+        failures.len(),
+        0,
         "R42 skin tangent handedness gap {failures:#?}",
     );
 }
@@ -602,7 +661,8 @@ fn gpu_reflected_skin_preserves_authored_tangent_handedness() {
         }
         println!(
             "R42_SKIN_TANGENT_ADAPTER {tier:?} samples={samples} hdr={:?} {:?}",
-            gpu.hdr_format(), gpu.adapter_info(),
+            gpu.hdr_format(),
+            gpu.adapter_info(),
         );
         let mode = format!("GPU {tier:?} samples={samples}");
         run_cases(
@@ -620,7 +680,8 @@ fn gpu_reflected_skin_preserves_authored_tangent_handedness() {
         failures.len(),
     );
     assert_eq!(
-        failures.len(), 0,
+        failures.len(),
+        0,
         "R42 skin tangent handedness gap {failures:#?}",
     );
 }

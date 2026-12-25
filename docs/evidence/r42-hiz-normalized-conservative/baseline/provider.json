@@ -1,0 +1,10 @@
+{
+  "artifact": 17828108392,
+  "run": 51733787538,
+  "job": 159928632511,
+  "helper": "a11d764a2c85fb0bbb38e00be58eedec52e7baa1",
+  "bytes": 22882,
+  "sha256": "2d40791e8908f786151c5668ab1b902b52ec5c1ff92804aa5725a1baf0faee5f",
+  "name": "tria-r42-hiz-native-baseline",
+  "conclusion": "success"
+}

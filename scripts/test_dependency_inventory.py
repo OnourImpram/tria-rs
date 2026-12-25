@@ -44,9 +44,12 @@ class OfflineInventoryTests(unittest.TestCase):
     def vendor(self):
         for identity,row in self.inventory['packages'].items():
             body=identity.encode()
+            manifest=(f'[package]\nname="{row["name"]}"\nversion="{row["version"]}"\n').encode()
+            self.put(Path('vendor')/identity/'Cargo.toml',manifest)
             self.put(Path('vendor')/identity/'src/lib.rs',body)
             self.put(Path('vendor')/identity/'.cargo-checksum.json',
-                     json.dumps({'package':row['checksum'],'files':{'src/lib.rs':sha(body)}}).encode())
+                     json.dumps({'package':row['checksum'],'files':{
+                         'Cargo.toml':sha(manifest),'src/lib.rs':sha(body)}}).encode())
         return self.root/'vendor'
 
     def test_unique_union_preserves_all_five_lockfiles(self):
@@ -70,7 +73,7 @@ class OfflineInventoryTests(unittest.TestCase):
         vendor=self.vendor()
         result=verify_vendor(vendor,self.inventory)
         self.assertEqual(result['registry_packages'],3)
-        self.assertEqual(result['verified_files'],3)
+        self.assertEqual(result['verified_files'],6)
         # A package unique to an otherwise uncovered standalone workspace is
         # mandatory, even on the current host.
         hidden=self.root/'hidden'

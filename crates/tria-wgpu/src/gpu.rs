@@ -4003,11 +4003,11 @@ mod r42_hiz_tests {
                     })
                 })
                 .collect();
-            let mut encoder = gpu
-                .device()
-                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                    label: Some("R42 actual Hi-Z product passes and readback"),
-                });
+            let mut encoder =
+                gpu.device()
+                    .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                        label: Some("R42 actual Hi-Z product passes and readback"),
+                    });
             // Use the actual already compiled product pipeline and the same
             // previous-mip view, layout, clear, group and draw convention as
             // Renderer::draw_view. No substitute shader or GPU computation.
