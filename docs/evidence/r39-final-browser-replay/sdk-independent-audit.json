@@ -1,0 +1,1255 @@
+{
+  "schema": 1,
+  "verified": true,
+  "scope": "Independent archive-only final R39 CSS content-box, model worker, Offscreen, orbit and first native lost-render live owner actual raw replay; provenance inverse exact; no compiler, browser or new product runtime.",
+  "boundCommit": "1f5a977e8ba2483683a30eb0477fcaf36140da16",
+  "boundTree": "66008101d278b87d60c81bd4cd431864d75f2cb4",
+  "workflowRun": 51706615901,
+  "job": 159840433696,
+  "artifact": 17816609035,
+  "zipBytes": 895098,
+  "zipSha256": "67257e159c80a3aab4e9c9a25a411f32f9b5224e0bef011bcc8ee16a7a6307e0",
+  "zipFiles": 671,
+  "manifestRows": 670,
+  "freshZipSha256": "59a7960afd5a57898a195c2312485d2008894ef3150b674ffab524e273b8ab9d",
+  "freshZipFiles": 227,
+  "npmSha256": "9ad289284523729e57b30fb07013977c1c0d55e1a532ce80170411d36e75b7e7",
+  "npmMembers": 65,
+  "bindingInputs": 208,
+  "bindingOutputs": 11,
+  "offscreen": {
+    "classification": "actual_final_offscreen_worker_verified",
+    "targetPass": true,
+    "originalExit": 0,
+    "originalGuardSha256": "99e7f94b727eeb8757fdb6b46b396db4cd998908a52887fd411d7094879e9e3f",
+    "originalHelperSha256": "651f212b0738a560ae4f17eda7a8ff04fd324ed6adb413d84697c4034e8ce6d6",
+    "adaptedHelperSha256": "be91a2f2c251af87baeaa9be79aa3919bd2efe7e06a6a64ad3b36370a2d55f7d",
+    "inverseRestoreExact": true,
+    "runnerFixtureUnchanged": {
+      "verify-worker-cpu-offscreen.cjs": "eba6310271ba4c35d500db23c7feb6c8e977e39e36144535f3754d685e9e1225",
+      "worker-cpu-offscreen-fixture.mjs": "e5feec5929d6e164d61cbe8229013939da4242620950e78f01bb74480531daf5"
+    },
+    "adapterReceiptSha256": "8caadb43b14ea05e120fa49ca0f0c1c496509c349f38982bfa6e23bf03443e90",
+    "inputReceiptSha256": "30eb3dbbc30d067ca2839e45c694b625d50051255415b7e9d24038e0f9c4c310",
+    "rawReportSha256": "b179b9b54292af74515cab69cdd6dfc4c7cc15a3235896f5e5556f7c697df770",
+    "workerReceiptSha256": "986e5c695deb1ea18c59e02211812097c192d8f9b7f56bca5d2ae42cc748dcc5",
+    "workerLogSha256": "a3bbcf525851e7d21a33494c737883e8a55f412e9d0f838e8f8e88290585a8c2",
+    "actual": {
+      "status": "actual_worker_runtime_supported",
+      "verified": true,
+      "originalExit": 0,
+      "browser": "151.0.7922.34",
+      "node": "v24.22.3",
+      "workers": 2,
+      "pixelPhases": 8,
+      "rawRgbaFiles": 16,
+      "actualServerRequests": 22,
+      "cases": [
+        {
+          "entry": "cpu",
+          "phases": [
+            {
+              "name": "first-red",
+              "size": [
+                64,
+                48
+              ],
+              "center": [
+                255,
+                0,
+                0,
+                255
+              ],
+              "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+              "frameBefore": 0,
+              "frameAfter": 2
+            },
+            {
+              "name": "repeat-red",
+              "size": [
+                64,
+                48
+              ],
+              "center": [
+                255,
+                0,
+                0,
+                255
+              ],
+              "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+              "frameBefore": 2,
+              "frameAfter": 4
+            },
+            {
+              "name": "same-size-blue",
+              "size": [
+                64,
+                48
+              ],
+              "center": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "sha256": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+              "frameBefore": 4,
+              "frameAfter": 6
+            },
+            {
+              "name": "resized-blue",
+              "size": [
+                72,
+                40
+              ],
+              "center": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "sha256": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+              "frameBefore": 6,
+              "frameAfter": 8
+            }
+          ]
+        },
+        {
+          "entry": "asset-module",
+          "phases": [
+            {
+              "name": "first-red",
+              "size": [
+                64,
+                48
+              ],
+              "center": [
+                255,
+                0,
+                0,
+                255
+              ],
+              "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+              "frameBefore": 0,
+              "frameAfter": 2
+            },
+            {
+              "name": "repeat-red",
+              "size": [
+                64,
+                48
+              ],
+              "center": [
+                255,
+                0,
+                0,
+                255
+              ],
+              "sha256": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+              "frameBefore": 2,
+              "frameAfter": 4
+            },
+            {
+              "name": "same-size-blue",
+              "size": [
+                64,
+                48
+              ],
+              "center": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "sha256": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+              "frameBefore": 4,
+              "frameAfter": 6
+            },
+            {
+              "name": "resized-blue",
+              "size": [
+                72,
+                40
+              ],
+              "center": [
+                0,
+                0,
+                255,
+                255
+              ],
+              "sha256": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+              "frameBefore": 6,
+              "frameAfter": 8
+            }
+          ]
+        }
+      ],
+      "fileSha256": {
+        "asset-module-case.json": "1ec4f6ff7db627d7ca9ff52357e15571c0111edc290d2748b5c60b8dd107ea55",
+        "asset-module-first-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "asset-module-first-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "asset-module-repeat-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "asset-module-repeat-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "asset-module-resized-blue-canvas.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+        "asset-module-resized-blue-reference.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+        "asset-module-same-size-blue-canvas.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+        "asset-module-same-size-blue-reference.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+        "cpu-case.json": "fd1b32609828e44b0635a750df3f6633f3510f1e2199aad3cada449137b6c94c",
+        "cpu-first-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "cpu-first-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "cpu-repeat-red-canvas.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "cpu-repeat-red-reference.rgba": "e409e7ebe893159c49aeaccf5fd17ee8727ddddd2124a2a0f5e3af5368b8da70",
+        "cpu-resized-blue-canvas.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+        "cpu-resized-blue-reference.rgba": "cbdabb96e6f0b8c47e3b898610a7a6d55f6453876a577c566ff6d3e471a163f5",
+        "cpu-same-size-blue-canvas.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+        "cpu-same-size-blue-reference.rgba": "12894e0be7f612f92c68a8276fdc05a85d902de09d5dc9af35b94e891755cd67",
+        "report.json": "b179b9b54292af74515cab69cdd6dfc4c7cc15a3235896f5e5556f7c697df770"
+      }
+    }
+  },
+  "orbit": {
+    "classification": "no_gap_observed",
+    "targetPass": true,
+    "originalExit": 0,
+    "originalRunnerSha256": "bf3b67a3086715ca9e0518107ee7b8d7285ed0d3c5402486afc6039e8d9a9320",
+    "originalParserSha256": "8d3b5b4b360fff7a1f91bf5230b186c542f2568117d3317c587e10d7d15c42d5",
+    "adaptedRunnerSha256": "09f7b8a66840f23f8422a138571a0ddabaf38cb530ecc0e11e4781ee83a8873f",
+    "adaptedParserSha256": "c625c2ad041816279502d0d9035afc9b356fb82675d34967440596a1e7d97009",
+    "inverseRestoreExact": true,
+    "countSubstitutions": 0,
+    "adapterReceiptSha256": "08cd2f9b51fcdd397e197f3f3e0602dbdb33a07193b5f6c144d1fdbf558d42e2",
+    "rawReportSha256": "d14c97141bac561d3dcbfb52b042a234b97c2c3091afc517550f17baa3533c8a",
+    "receiptSha256": "0c6dc719eb3a9243fc20e97389fb32edb2a5a8fac8758b646107ec731f478a21",
+    "logSha256": "e9252e4861f4915e5fb6106c5a21737867ef94603155d0cbfd94c2659d88de21",
+    "browser": "151.0.7922.34",
+    "node": "v24.22.3",
+    "actualServerRequests": 105,
+    "heldTargetsReleased": 8,
+    "healthyControls": 2,
+    "rawFiles": 11,
+    "cases": [
+      {
+        "method": "GET",
+        "path": "/"
+      },
+      {
+        "method": "GET",
+        "path": "/dist/gpu.js"
+      },
+      {
+        "method": "GET",
+        "path": "/wasm/tria_wasm_gpu.js"
+      },
+      {
+        "method": "GET",
+        "path": "/dist/engine.js"
+      },
+      {
+        "method": "GET",
+        "path": "/dist/controls.js"
+      },
+      {
+        "method": "GET",
+        "path": "/dist/options.js"
+      },
+      {
+        "method": "GET",
+        "path": "/dist/models.js"
+      },
+      {
+        "method": "GET",
+        "path": "/dist/views.js"
+      },
+      {
+        "method": "GET",
+        "path": "/dist/asset-transport.js"
+      },
+      {
+        "method": "GET",
+        "path": "/dist/images.js"
+      },
+      {
+        "method": "GET",
+        "path": "/wasm/tria_wasm_gpu_bg.wasm"
+      }
+    ]
+  },
+  "cssContentBox": {
+    "classification": "no_gap_observed",
+    "targetPass": true,
+    "originalExit": 0,
+    "actualEntries": 2,
+    "rawRgba": 14,
+    "baselineExactSha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db",
+    "requests": 23,
+    "browser": "151.0.7922.34",
+    "node": "v24.22.3",
+    "guardSha256": "d9c1baf6ec45492127a4ae9e2135a18eaf367e7c6551e044a66da1bb1e648c5c",
+    "dualAdapterSha256": "6d06c32f98d4c976fe644692ec766d4a7201b1a81ee36c7faf8b870986938ddd",
+    "dualInverseExact": true,
+    "pinSha256": "f10601aaa066845ece9e00be41cbbdb9348afaf896d444209949651308492b9b",
+    "receiptSha256": "2d86c04741f962b3f7208b568d400b29478b68807729dc81f2a50f16fe4ac273",
+    "cases": [
+      {
+        "entry": "cpu",
+        "guard": {
+          "classification": "no_gap_observed",
+          "rows": [
+            {
+              "name": "padded",
+              "old": false,
+              "good": true
+            },
+            {
+              "name": "borderBox",
+              "old": false,
+              "good": true
+            },
+            {
+              "name": "zeroContent",
+              "old": false,
+              "good": true
+            }
+          ],
+          "nonblank": 232,
+          "raw": {
+            "before": {
+              "bytes": 49152,
+              "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+            },
+            "after": {
+              "bytes": 49152,
+              "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+            },
+            "canvas-plain": {
+              "bytes": 49152,
+              "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+            },
+            "canvas-padded": {
+              "bytes": 49152,
+              "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+            },
+            "canvas-borderBox": {
+              "bytes": 49152,
+              "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+            },
+            "canvas-zeroContent": {
+              "bytes": 49152,
+              "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+            },
+            "canvas-zeroPlain": {
+              "bytes": 49152,
+              "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+            }
+          }
+        },
+        "centerRay": {
+          "origin": [
+            0,
+            0,
+            3.9000000953674316
+          ],
+          "direction": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "centerPick": {
+          "nodeId": 0,
+          "primitive": {
+            "kind": "triangle",
+            "index": 0
+          },
+          "depth": 0.9848485589027405,
+          "position": [
+            0.02405625209212303,
+            -0.02405625209212303,
+            0
+          ],
+          "uv": [
+            0,
+            0
+          ]
+        },
+        "rightPick": null,
+        "zeroContent": {
+          "centerRay": null,
+          "centerPick": null,
+          "rightPick": null,
+          "zeroRay": null,
+          "zeroPick": null,
+          "outsideRay": null,
+          "leftOutsidePick": null,
+          "bottomOutsidePick": null
+        },
+        "frames": [
+          1,
+          1,
+          2
+        ]
+      },
+      {
+        "entry": "asset-module",
+        "guard": {
+          "classification": "no_gap_observed",
+          "rows": [
+            {
+              "name": "padded",
+              "old": false,
+              "good": true
+            },
+            {
+              "name": "borderBox",
+              "old": false,
+              "good": true
+            },
+            {
+              "name": "zeroContent",
+              "old": false,
+              "good": true
+            }
+          ],
+          "nonblank": 232,
+          "raw": {
+            "before": {
+              "bytes": 49152,
+              "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+            },
+            "after": {
+              "bytes": 49152,
+              "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+            },
+            "canvas-plain": {
+              "bytes": 49152,
+              "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+            },
+            "canvas-padded": {
+              "bytes": 49152,
+              "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+            },
+            "canvas-borderBox": {
+              "bytes": 49152,
+              "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+            },
+            "canvas-zeroContent": {
+              "bytes": 49152,
+              "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+            },
+            "canvas-zeroPlain": {
+              "bytes": 49152,
+              "sha256": "41e120de5ccccbf16038fef62e15ca8b9699767e5dc1abe06b7bbbb7b68a18db"
+            }
+          }
+        },
+        "centerRay": {
+          "origin": [
+            0,
+            0,
+            3.9000000953674316
+          ],
+          "direction": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "centerPick": {
+          "nodeId": 0,
+          "primitive": {
+            "kind": "triangle",
+            "index": 0
+          },
+          "depth": 0.9848485589027405,
+          "position": [
+            0.02405625209212303,
+            -0.02405625209212303,
+            0
+          ],
+          "uv": [
+            0,
+            0
+          ]
+        },
+        "rightPick": null,
+        "zeroContent": {
+          "centerRay": null,
+          "centerPick": null,
+          "rightPick": null,
+          "zeroRay": null,
+          "zeroPick": null,
+          "outsideRay": null,
+          "leftOutsidePick": null,
+          "bottomOutsidePick": null
+        },
+        "frames": [
+          1,
+          1,
+          2
+        ]
+      }
+    ]
+  },
+  "relativeWorker": {
+    "classification": "OBSERVED_RELATIVE_WORKER_FIXED_ON_FINAL_PACKAGE",
+    "targetPass": true,
+    "actualHttpCaseCount": 9,
+    "actualBoundaryCases": 12,
+    "actualRequests": 26,
+    "boundaryRequests": 5,
+    "rgba": 12,
+    "sceneFiles": 12,
+    "nativeSources": 3,
+    "receiptSha256": "e935213dbff9a3f5ec3c2ccc9d8a5c0bf1a7db3a708f446d17ab1c6370f3112c",
+    "boundaryReceiptSha256": "ea54181f697e221310ce5caf78959bfd544bdad0e74dc102b874ad5b1b95841f",
+    "cases": [
+      {
+        "case": "absolute-object",
+        "ok": true,
+        "before": {
+          "pixels": {
+            "sha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "nonBlank": 52
+          },
+          "sceneSha256": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frameCount": 1,
+          "prior": "prior"
+        },
+        "after": {
+          "pixels": {
+            "sha256": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+            "center": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "nonBlank": 180
+          },
+          "sceneSha256": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+          "nodes": 3,
+          "frameCount": 2,
+          "prior": "prior"
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "/worker/nested/assets/entry.gltf?case=absolute-object"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/absolute-object/model.gltf"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/absolute-object/mesh%20data.bin?rev=1"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/absolute-object/pixel.png?rev=1"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 1045,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 96,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2,
+            "uri": "./mesh%20data.bin?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 96,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "./mesh%20data.bin?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "pixel.png?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2,
+            "uri": "pixel.png?rev=1"
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2
+          }
+        ],
+        "rejection": null
+      },
+      {
+        "case": "absolute-string",
+        "ok": true,
+        "before": {
+          "pixels": {
+            "sha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "nonBlank": 52
+          },
+          "sceneSha256": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frameCount": 1,
+          "prior": "prior"
+        },
+        "after": {
+          "pixels": {
+            "sha256": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+            "center": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "nonBlank": 180
+          },
+          "sceneSha256": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+          "nodes": 3,
+          "frameCount": 2,
+          "prior": "prior"
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "/worker/nested/assets/entry.gltf?case=absolute-string"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/absolute-string/model.gltf"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/absolute-string/mesh%20data.bin?rev=1"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/absolute-string/pixel.png?rev=1"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 1045,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 96,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2,
+            "uri": "./mesh%20data.bin?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 96,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "./mesh%20data.bin?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "pixel.png?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2,
+            "uri": "pixel.png?rev=1"
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2
+          }
+        ],
+        "rejection": null
+      },
+      {
+        "case": "window-base",
+        "ok": true,
+        "before": {
+          "pixels": {
+            "sha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "nonBlank": 52
+          },
+          "sceneSha256": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frameCount": 1,
+          "prior": "prior"
+        },
+        "after": {
+          "pixels": {
+            "sha256": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+            "center": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "nonBlank": 180
+          },
+          "sceneSha256": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+          "nodes": 3,
+          "frameCount": 2,
+          "prior": "prior"
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "/page-base/assets/entry.gltf?case=window-base"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/window-base/model.gltf"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/window-base/mesh%20data.bin?rev=1"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/window-base/pixel.png?rev=1"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 1045,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 96,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2,
+            "uri": "./mesh%20data.bin?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 96,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "./mesh%20data.bin?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "pixel.png?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2,
+            "uri": "pixel.png?rev=1"
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2
+          }
+        ],
+        "rejection": null
+      },
+      {
+        "case": "worker-dot",
+        "ok": true,
+        "before": {
+          "pixels": {
+            "sha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "nonBlank": 52
+          },
+          "sceneSha256": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frameCount": 1,
+          "prior": "prior"
+        },
+        "after": {
+          "pixels": {
+            "sha256": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+            "center": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "nonBlank": 180
+          },
+          "sceneSha256": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+          "nodes": 3,
+          "frameCount": 2,
+          "prior": "prior"
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "/worker/nested/assets/entry.gltf?case=worker-dot"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/worker-dot/model.gltf"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/worker-dot/mesh%20data.bin?rev=1"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/worker-dot/pixel.png?rev=1"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 1045,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 96,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2,
+            "uri": "./mesh%20data.bin?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 96,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "./mesh%20data.bin?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "pixel.png?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2,
+            "uri": "pixel.png?rev=1"
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2
+          }
+        ],
+        "rejection": null
+      },
+      {
+        "case": "worker-root",
+        "ok": true,
+        "before": {
+          "pixels": {
+            "sha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "nonBlank": 52
+          },
+          "sceneSha256": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frameCount": 1,
+          "prior": "prior"
+        },
+        "after": {
+          "pixels": {
+            "sha256": "5badc93b1f68aa4e5aec704b7840955677df535e3cb5fd618a7d7ad3af7dd62f",
+            "center": [
+              0,
+              0,
+              255,
+              255
+            ],
+            "nonBlank": 180
+          },
+          "sceneSha256": "15902760f4f046c457d794192d609e49af0748cfacfc612e3fd434f1a0c25a75",
+          "nodes": 3,
+          "frameCount": 2,
+          "prior": "prior"
+        },
+        "requests": [
+          {
+            "method": "GET",
+            "url": "/worker/nested/assets/entry.gltf?case=worker-root"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/worker-root/model.gltf"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/worker-root/mesh%20data.bin?rev=1"
+          },
+          {
+            "method": "GET",
+            "url": "/resolved/worker-root/pixel.png?rev=1"
+          }
+        ],
+        "progress": [
+          {
+            "phase": "source",
+            "sourceBytes": 1045,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 0
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 0,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 96,
+            "resourcesCompleted": 0,
+            "resourcesTotal": 2,
+            "uri": "./mesh%20data.bin?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 96,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "./mesh%20data.bin?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 1,
+            "resourcesTotal": 2,
+            "uri": "pixel.png?rev=1"
+          },
+          {
+            "phase": "dependencies",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2,
+            "uri": "pixel.png?rev=1"
+          },
+          {
+            "phase": "import",
+            "sourceBytes": 1045,
+            "dependencyBytes": 166,
+            "resourcesCompleted": 2,
+            "resourcesTotal": 2
+          }
+        ],
+        "rejection": null
+      },
+      {
+        "case": "pre-abort",
+        "ok": false,
+        "before": {
+          "pixels": {
+            "sha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "nonBlank": 52
+          },
+          "sceneSha256": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frameCount": 1,
+          "prior": "prior"
+        },
+        "after": {
+          "pixels": {
+            "sha256": "7659e2e535150b1e922c10f0e4196b3b94a6fa14b8aed80734c53f6c7ae95738",
+            "center": [
+              0,
+              0,
+              0,
+              255
+            ],
+            "nonBlank": 52
+          },
+          "sceneSha256": "85ea933f5daa9becbfdb3774922c2127e2296a528f55ed4d12734eddc5f97959",
+          "nodes": 1,
+          "frameCount": 2,
+          "prior": "prior"
+        },
+        "requests": [],
+        "progress": [],
+        "rejection": {
+          "name": "AbortError",
+          "code": 20,
+          "message": "asset transport aborted"
+        }
+      }
+    ]
+  },
+  "firstLostRender": {
+    "webgpu": {
+      "cases": [
+        {
+          "case": "cross-size",
+          "classification": "no_gap_observed",
+          "typedLoss": {
+            "name": "TriaGpuError",
+            "code": "device_lost",
+            "message": "graphics device lost: Device was destroyed."
+          },
+          "actualLossBarrier": true,
+          "viewport": [
+            81,
+            49
+          ],
+          "frame": 1,
+          "ray": {
+            "origin": [
+              0.05644197016954422,
+              -0.01365756243467331,
+              3.9000000953674316
+            ],
+            "direction": [
+              0.48809048533439636,
+              -0.11810583621263504,
+              -0.8647651076316833
+            ]
+          },
+          "sceneSha256": "4da733fde58ea9fa843e5c01dac2127189aadd2008ba6d9449589e4167ba43df",
+          "beforeAfterExact": true,
+          "cpuSha256": "826944d865cc8d7f450969029f33438b158dac5d13fc1b0dfedf2d75d3dff44e",
+          "nativeDevices": [
+            1,
+            2
+          ],
+          "nativeEvents": [],
+          "exactRawFilesReplayed": 21
+        },
+        {
+          "case": "same-size",
+          "classification": "healthy_control",
+          "typedLoss": {
+            "name": "TriaGpuError",
+            "code": "device_lost",
+            "message": "graphics device lost: Device was destroyed."
+          },
+          "actualLossBarrier": true,
+          "viewport": [
+            97,
+            65
+          ],
+          "frame": 1,
+          "ray": {
+            "origin": [
+              0.050953209400177,
+              -0.01365756243467331,
+              3.9000000953674316
+            ],
+            "direction": [
+              0.45067065954208374,
+              -0.12079832702875137,
+              -0.8844794034957886
+            ]
+          },
+          "sceneSha256": "915b49761ad3fcd5747a262ecde447c006e6755a00fbc0ac2bad83f3fc4a68dc",
+          "beforeAfterExact": true,
+          "cpuSha256": "b48d3f5ea567ca856e47799b1f371083388e4400bb6670ba46ca076546decaa9",
+          "nativeDevices": [
+            1,
+            2
+          ],
+          "nativeEvents": [],
+          "exactRawFilesReplayed": 21
+        }
+      ],
+      "rawReceiptsReplayed": true,
+      "inverseReference": true,
+      "classification": "no_gap_observed",
+      "actualCases": 2,
+      "healthyControls": 1,
+      "actualRawRgba": 20,
+      "actualPng": 6,
+      "actualScene": 14,
+      "receiptSha256": "3ee293022b0db17cc09bfcfdcefe9ad4871c712dbf88e0102098e23ba32dce92"
+    },
+    "webgl2": {
+      "cases": [
+        {
+          "case": "cross-size",
+          "classification": "healthy_control",
+          "typedLoss": {
+            "name": "TriaGpuError",
+            "code": "device_lost",
+            "message": "the browser took the WebGL2 context"
+          },
+          "actualLossBarrier": true,
+          "viewport": [
+            81,
+            49
+          ],
+          "frame": 1,
+          "ray": {
+            "origin": [
+              0.05644197016954422,
+              -0.01365756243467331,
+              3.9000000953674316
+            ],
+            "direction": [
+              0.48809048533439636,
+              -0.11810583621263504,
+              -0.8647651076316833
+            ]
+          },
+          "sceneSha256": "4da733fde58ea9fa843e5c01dac2127189aadd2008ba6d9449589e4167ba43df",
+          "beforeAfterExact": true,
+          "cpuSha256": "826944d865cc8d7f450969029f33438b158dac5d13fc1b0dfedf2d75d3dff44e",
+          "nativeDevices": [],
+          "nativeEvents": [
+            {
+              "type": "webglcontextlost",
+              "isTrusted": true,
+              "cancelable": true,
+              "defaultPrevented": true,
+              "nativeLost": true,
+              "sdkState": "lost",
+              "callbacks": 1
+            },
+            {
+              "type": "webglcontextrestored",
+              "isTrusted": true,
+              "cancelable": true,
+              "defaultPrevented": false,
+              "nativeLost": false,
+              "sdkState": "lost",
+              "callbacks": 1
+            }
+          ],
+          "exactRawFilesReplayed": 21
+        }
+      ],
+      "rawReceiptsReplayed": true,
+      "inverseReference": true,
+      "classification": "healthy_control",
+      "actualCases": 1,
+      "healthyControls": 1,
+      "actualRawRgba": 10,
+      "actualPng": 3,
+      "actualScene": 7,
+      "receiptSha256": "901590d5882bc9209d61e6e07117b6bb43fceb9af65ff52658c545293adcfa1c"
+    }
+  },
+  "joinReceiptSha256": "de750812a7b162ee85aaab417e9510c2373094d718b90cbb368010e4cf211b82",
+  "actualInstalledMembersAfterAllLanes": 65
+}

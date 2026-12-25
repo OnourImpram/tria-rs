@@ -1,0 +1,211 @@
+{
+  "schema": 2,
+  "workflowRun": "51706615901",
+  "workflowHead": "2e0db2e724ae91fb29a4338c055183f6deb896db",
+  "boundCommit": "1f5a977e8ba2483683a30eb0477fcaf36140da16",
+  "boundTree": "66008101d278b87d60c81bd4cd431864d75f2cb4",
+  "freshArtifactSha256": "59a7960afd5a57898a195c2312485d2008894ef3150b674ffab524e273b8ab9d",
+  "bindingSha256": "33b2e64ab255a4f1cfddc446cc244ddb567593a18fa52658729fbf1cda78c092",
+  "npmArchiveSha256": "9ad289284523729e57b30fb07013977c1c0d55e1a532ce80170411d36e75b7e7",
+  "outcomes": {
+    "visual": "success",
+    "recovery": "success",
+    "first_resize": "success",
+    "worker": "success",
+    "canvas": "success",
+    "orbit_prepare": "success",
+    "orbit_run": "success",
+    "orbit": "success",
+    "offscreen_prepare": "success",
+    "offscreen_run": "success",
+    "offscreen": "success",
+    "gl2_late_run": "success",
+    "gl2_late": "success",
+    "dual_reference_prepare": "success",
+    "fixed_options_run": "success",
+    "fixed_options": "success",
+    "css_content_run": "success",
+    "css_content": "success",
+    "reentrant_prepare": "success",
+    "reentrant_run": "success",
+    "reentrant": "success",
+    "lost_render_prepare": "success",
+    "lost_render_webgpu_run": "success",
+    "lost_render_webgpu": "success",
+    "lost_render_webgl2_run": "success",
+    "lost_render_webgl2": "success"
+  },
+  "receipts": {
+    "visual": {
+      "sha256": "c1ad33437430841526fa783ee7ba2703cd41e2967afaf3e23daea4c0a2395185",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "webgpu": 22,
+        "webgl2": 22
+      },
+      "pass": true
+    },
+    "recovery": {
+      "sha256": "8d97f3fc75d14906c6e192ba486d32ea51def73b8d27601ca9ad825f5538c9f0",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "webgpu": 5,
+        "webgl2": 4
+      },
+      "pass": true
+    },
+    "first-resize": {
+      "sha256": "b0ab16adc5087796020818f4610225d2509b65bdd1bf539f819a444124a5ce8e",
+      "reportedPass": true,
+      "status": "OBSERVED_NO_HARM",
+      "barrierObserved": true,
+      "verifiedRawStages": {
+        "webgl2": 6
+      },
+      "pass": true
+    },
+    "worker": {
+      "sha256": "e935213dbff9a3f5ec3c2ccc9d8a5c0bf1a7db3a708f446d17ab1c6370f3112c",
+      "status": "OBSERVED_RELATIVE_WORKER_FIXED_ON_FINAL_PACKAGE",
+      "reportedPass": true,
+      "verifiedRawStages": {
+        "httpWorker": 9,
+        "boundaries": 12
+      },
+      "pass": true
+    },
+    "canvas": {
+      "sha256": "3312fc097d65cfceec8b1e9396c872acd31e140b1ea212f4cbb3c7d16e7b5b96",
+      "classification": "OBSERVED_NO_HARM",
+      "targetPass": true,
+      "verifiedRawRgbaFiles": 18,
+      "verifiedScenes": 22,
+      "pass": true
+    },
+    "orbit": {
+      "sha256": "0c6dc719eb3a9243fc20e97389fb32edb2a5a8fac8758b646107ec731f478a21",
+      "adapterSha256": "08cd2f9b51fcdd397e197f3f3e0602dbdb33a07193b5f6c144d1fdbf558d42e2",
+      "classification": "no_gap_observed",
+      "targetPass": true,
+      "verifiedCases": 10,
+      "heldTargetsReleased": 8,
+      "healthyControls": 2,
+      "pass": true
+    },
+    "gl2-late": {
+      "sha256": "87975264e8c03f4d22275f4c0d7a048c3d78a8d1ce7063e0350672e91875687b",
+      "classification": "no_gap_observed",
+      "targetPass": true,
+      "verifiedCases": 3,
+      "healthyControls": 2,
+      "verifiedPng": 12,
+      "verifiedRgba": 24,
+      "verifiedScenes": 12,
+      "pass": true
+    },
+    "offscreen-worker": {
+      "sha256": "986e5c695deb1ea18c59e02211812097c192d8f9b7f56bca5d2ae42cc748dcc5",
+      "classification": "actual_final_offscreen_worker_verified",
+      "targetPass": true,
+      "verifiedWorkers": 2,
+      "verifiedPixelPhases": 8,
+      "verifiedRgba": 16,
+      "pass": true
+    },
+    "fixed-options": {
+      "sha256": "bf11e99eb10ee46553685a6806bab73d4f65510da3990c34ffd8b1709b2bf821",
+      "classification": "no_gap_observed",
+      "targetPass": true,
+      "verifiedPng": 9,
+      "verifiedRgba": 18,
+      "verifiedScenes": 9,
+      "verifiedOwners": 2,
+      "pass": true
+    },
+    "css-content-box": {
+      "sha256": "2d86c04741f962b3f7208b568d400b29478b68807729dc81f2a50f16fe4ac273",
+      "classification": "no_gap_observed",
+      "targetPass": true,
+      "verifiedEntries": 2,
+      "verifiedRgba": 14,
+      "pass": true
+    },
+    "reentrant-loss-resize": {
+      "sha256": "fbff1e50ded92b9ee710d1d5ad115de2bbfa53185143fddf2a7901a57543df4c",
+      "classification": "no_gap_observed",
+      "targetPass": true,
+      "verifiedCases": 3,
+      "healthyControls": 2,
+      "verifiedNativeLosses": 3,
+      "verifiedPng": 18,
+      "verifiedRgba": 36,
+      "verifiedScenes": 18,
+      "newerDesiredRetained": [
+        81,
+        49
+      ],
+      "inverseByteExact": true,
+      "pass": true
+    },
+    "first-lost-render-webgpu": {
+      "sha256": "3ee293022b0db17cc09bfcfdcefe9ad4871c712dbf88e0102098e23ba32dce92",
+      "classification": "no_gap_observed",
+      "targetPass": true,
+      "verifiedCases": 2,
+      "healthyControls": 1,
+      "verifiedNativeLosses": 2,
+      "verifiedPng": 6,
+      "verifiedRgba": 20,
+      "verifiedScenes": 14,
+      "independentEngineViewportPreserved": true,
+      "inverseByteExact": true,
+      "pass": true
+    },
+    "first-lost-render-webgl2": {
+      "sha256": "901590d5882bc9209d61e6e07117b6bb43fceb9af65ff52658c545293adcfa1c",
+      "classification": "healthy_control",
+      "targetPass": true,
+      "verifiedCases": 1,
+      "healthyControls": 1,
+      "verifiedNativeLosses": 1,
+      "verifiedPng": 3,
+      "verifiedRgba": 10,
+      "verifiedScenes": 7,
+      "independentEngineViewportPreserved": true,
+      "inverseByteExact": true,
+      "pass": true
+    }
+  },
+  "expectedVisibleStages": 107,
+  "expectedRawRgbaFiles": 289,
+  "expectedFirstLostRenderCases": 3,
+  "expectedFirstLostRenderPngFiles": 9,
+  "expectedFirstLostRenderRgbaFiles": 30,
+  "expectedFirstLostRenderSceneFiles": 21,
+  "expectedWebGpuReentrantCases": 3,
+  "expectedWebGpuReentrantPngFiles": 18,
+  "expectedWebGpuReentrantRgbaFiles": 36,
+  "expectedWebGpuReentrantSceneFiles": 18,
+  "expectedFixedOptionsPngFiles": 9,
+  "expectedFixedOptionsRgbaFiles": 18,
+  "expectedFixedOptionsSceneFiles": 9,
+  "expectedCssContentRgbaFiles": 14,
+  "expectedLateGl2Captures": 12,
+  "expectedLateGl2RgbaFiles": 24,
+  "expectedLateGl2SceneFiles": 12,
+  "expectedOffscreenWorkerPhases": 8,
+  "expectedOffscreenRgbaFiles": 16,
+  "expectedCanvasRgbaFiles": 18,
+  "expectedCanvasSceneFiles": 22,
+  "expectedOrbitCases": 10,
+  "expectedOrbitHeldTargets": 8,
+  "expectedWorkerSceneFiles": 12,
+  "expectedWorkerNativeSources": 3,
+  "expectedWorkerBoundaryCases": 12,
+  "qualification": "Actual hosted software-browser replay only, not physical GPU, broad parity, performance or BFCache proof. BFCache manual NOT RUN.",
+  "dualReferenceInverseVerified": true,
+  "r39ReferenceInverseVerified": true,
+  "verifiedInstalledMembersAfterAllLanes": 65,
+  "inputReceiptSha256": "30eb3dbbc30d067ca2839e45c694b625d50051255415b7e9d24038e0f9c4c310",
+  "pass": true
+}
