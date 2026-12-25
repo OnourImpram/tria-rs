@@ -6,21 +6,31 @@ import html
 import json
 
 ROOT = Path(__file__).resolve().parent.parent
-TASKS = ROOT / "scripts/pages-tasks"
+RECIPE_SOURCE_PREFIX = "scripts/pages-tasks/snippets/"
+RECIPE_DOWNLOAD_PREFIX = "recipes/"
+RECIPE_IDS = (
+    "render-and-pick", "derive-mesh-edges", "parent-and-place",
+    "batch-node-transforms", "share-and-release", "sample-a-model-clip",
+)
 REVISION = "4c5f6f0bab50547fada38fb4cb25a0ab9bf7e799"
 SOURCE = f"https://github.com/OnourImpram/tria-rs/blob/{REVISION}/"
 START = "<!-- SDK_TASK_FINDER_BEGIN -->"
 END = "<!-- SDK_TASK_FINDER_END -->"
 
 
-def render_section():
+def render_section(root=ROOT):
     """Render exact author-controlled snippets, escaped as text, into the landing."""
-    cards = json.loads((TASKS / "catalog.json").read_text(encoding="utf8"))
+    tasks = Path(root) / "scripts/pages-tasks"
+    cards = json.loads((tasks / "catalog.json").read_text(encoding="utf8"))
+    if tuple(card["id"] for card in cards) != RECIPE_IDS:
+        raise ValueError("Expected exactly the six canonical SDK recipe IDs in order")
     e = html.escape
     rows = []
     for card in cards:
         slug = card["id"]
-        code = (TASKS / "snippets" / f"{slug}.mjs").read_text(encoding="utf8")
+        code = (tasks / "snippets" / f"{slug}.mjs").read_bytes().decode("utf8")
+        if "\r" in code or "\0" in code or not code.endswith("\n"):
+            raise ValueError("Canonical recipe snippets require UTF-8 LF text and a final newline")
         command = f"node {slug}.mjs" + (" /path/to/ribbon.glb" if "fixture" in card else "")
         tags = "".join(f"<li><code>{e(method)}</code></li>" for method in card["methods"])
         fixture = (
@@ -32,16 +42,16 @@ def render_section():
         <h3>{e(card['title'])}</h3><p>{e(card['description'])}</p>
         <ul class="sdk-task-methods" aria-label="Public methods">{tags}</ul>
         <details class="sdk-task-disclosure"><summary>Open runnable snippet</summary>
-          <p>Save as <code>{slug}.mjs</code> in your local consumer project, then run:</p>
+          <p>Download or save as <code>{slug}.mjs</code> in your local consumer project, then run:</p>
           <p class="sdk-task-command"><code>{e(command)}</code></p>
           <pre tabindex="0" aria-label="{e(card['title'], quote=True)} code"><code>{e(code)}</code></pre>
-          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy {e(card['title'], quote=True)} snippet">Copy snippet</button><span class="sdk-task-copy-status" role="status"></span></div>
+          <div class="sdk-task-actions"><button hidden type="button" class="sdk-task-copy" aria-label="Copy {e(card['title'], quote=True)} snippet">Copy snippet</button><a class="sdk-task-download" href="{RECIPE_DOWNLOAD_PREFIX}{slug}.mjs" download="{slug}.mjs" aria-label="Download {e(card['title'], quote=True)} as {slug}.mjs">Download .mjs</a><span class="sdk-task-copy-status" role="status"></span></div>
         </details>
         <p class="sdk-task-expected"><strong>Expected:</strong> {e(card['expected'])}</p>
         <div class="sdk-task-links"><a href="{SOURCE}{card['source']}">Pinned example/test source <span aria-hidden="true">→</span></a>{fixture}</div>
       </article>''')
     header = '''  <section class="section sdk-task-finder" id="sdk-task-finder" aria-labelledby="sdk-task-finder-title">
-    <div class="section-heading"><p class="eyebrow">Web SDK task finder</p><h2 id="sdk-task-finder-title">Find the next API task.</h2><p>Six small, runnable Node recipes for actual public Tria methods. Search by intention or method, read the source, copy a complete snippet, and verify its expected output.</p></div>
+    <div class="section-heading"><p class="eyebrow">Web SDK task finder</p><h2 id="sdk-task-finder-title">Find the next API task.</h2><p>Six small, runnable Node recipes for actual public Tria methods. Search by intention or method, read the source, download or copy a complete snippet, and verify its expected output.</p></div>
     <p class="sdk-task-intro">These are CPU recipes, not a complete API reference or a GPU benchmark. Five require no asset; one uses the repository's original ribbon fixture and asset-enabled module. The page does not run entered code or load models.</p>
     <details class="sdk-task-setup"><summary>Prepare a local consumer</summary>
       <p>Use Node 22.18 or later, a fresh project directory, and an available Tria package tarball. This is local package use, not a public npm registry availability claim.</p>
@@ -67,13 +77,13 @@ def render_section():
     return START + "\n" + header + "\n".join(rows) + footer + "\n" + END
 
 
-def check_section(text=None):
+def check_section(text=None, root=ROOT):
     if text is None:
-        text = (ROOT / "apps/site/index.html").read_text(encoding="utf8")
+        text = (Path(root) / "apps/site/index.html").read_text(encoding="utf8")
     if text.count(START) != 1 or text.count(END) != 1:
         raise ValueError("Expected exactly one SDK task finder block")
     actual = text[text.index(START):text.index(END) + len(END)]
-    if actual != render_section():
+    if actual != render_section(root):
         raise ValueError("Landing SDK task finder differs from exact canonical snippets")
     return True
 

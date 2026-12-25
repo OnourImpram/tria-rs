@@ -209,7 +209,12 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   Optional synchronous `onProgress` receives the phase (source, dependencies,
   import), cumulative actual byte counts and completed/total unique resources
   before native adoption. Throwing or aborting before adoption rejects without
-  a model change; a caller signal rejects with `AbortError`. Custom resolvers
+  a model change; a caller signal rejects with `AbortError`. This and opt-in
+  texture transport follow the caller with native `AbortSignal.any` when
+  available, so another listener on a shared caller signal cannot suppress
+  cancellation. Without it the SDK uses the abort event and checks the
+  caller's actual state before adoption; if another listener stops the event,
+  cancellation may wait until outstanding work returns. Custom resolvers
   still receive exactly one literal URI argument and own their transport;
   `null` omits the bytes, leaving the native importer to decide whether a
   resource is required. Returned byte views and queued invocations are bounded.

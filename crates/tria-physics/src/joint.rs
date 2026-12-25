@@ -18,6 +18,7 @@ pub enum JointKind {
         anchor_b: Vec3,
     },
     /// Both anchors stay in one place and both axes parallel, like the hinge of a door.
+    /// The constraint treats each axis as a line, not an oriented ray.
     Hinge {
         /// Anchor on the first body.
         anchor_a: Vec3,
@@ -749,6 +750,15 @@ fn hidden_ball_gap(centers: [Vec3; 2], arms: [Vec3; 2]) -> Option<Vec3> {
     (narrowed.is_finite() && narrowed != Vec3::ZERO).then_some(narrowed)
 }
 
+// A hinge holds a parallel line, so choose the nearer orientation of the
+// second axis. Otherwise a small perturbation of an antiparallel pose
+// drives a body through a full half-turn. At the exactly perpendicular tie
+// retain the old cross product, and at parallel/antiparallel retain zero.
+fn hinge_axis_error(axis: Vec3, other: Vec3) -> Vec3 {
+    let nearest = if axis.dot(other) < 0.0 { -other } else { other };
+    axis.cross(nearest)
+}
+
 /// Moves the bodies back to where the joint holds, without a change of velocity.
 pub(crate) fn solve_position(bodies: &mut [RigidBody], joint: &Joint, ease: &[Ease]) {
     let Some(mut pair) = Pair::new(bodies, joint, ease) else {
@@ -757,7 +767,7 @@ pub(crate) fn solve_position(bodies: &mut [RigidBody], joint: &Joint, ease: &[Ea
     if let JointKind::Hinge { axis_a, axis_b, .. } = joint.kind {
         let unit = |v: Vec3| v.try_normalize().unwrap_or(Vec3::Y);
         let axis = unit(turned(pair.a, axis_a));
-        let off = axis.cross(unit(turned(pair.b, axis_b)));
+        let off = hinge_axis_error(axis, unit(turned(pair.b, axis_b)));
         if let Some(twist) = pair.twist_for(axis, -off) {
             pair.shift(Vec3::ZERO, twist);
         }
@@ -793,6 +803,21 @@ pub(crate) fn solve_position(bodies: &mut [RigidBody], joint: &Joint, ease: &[Ea
 #[cfg(test)]
 mod numerical_tests {
     use super::*;
+
+    #[test]
+    fn hinge_axis_error_keeps_parallel_zero_and_perpendicular_tie() {
+        assert_eq!(hinge_axis_error(Vec3::Y, Vec3::Y), Vec3::ZERO);
+        assert_eq!(hinge_axis_error(Vec3::Y, -Vec3::Y), Vec3::ZERO);
+        assert_eq!(hinge_axis_error(-Vec3::Y, Vec3::Y), Vec3::ZERO);
+        assert_eq!(hinge_axis_error(Vec3::Y, Vec3::X), -Vec3::Z);
+        assert_eq!(hinge_axis_error(Vec3::Y, -Vec3::X), Vec3::Z);
+        let other = Vec3::new(0.25, 1.0, 0.5).try_normalize().unwrap();
+        let error = Vec3::Y.cross(other);
+        assert_eq!(hinge_axis_error(Vec3::Y, other), error);
+        assert_eq!(hinge_axis_error(Vec3::Y, -other), error);
+        assert_eq!(hinge_axis_error(-Vec3::Y, other), error);
+        assert_eq!(hinge_axis_error(-Vec3::Y, -other), error);
+    }
 
     #[test]
     fn hidden_ball_gap_rejects_exact_zero_local_noise_and_uncertainty() {

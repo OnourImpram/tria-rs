@@ -110,6 +110,51 @@ pub(crate) struct FlatVertexGpu {
     pub uv: [f32; 2],
 }
 
+// Private flat-vertex-only codes. Authored MASK cutoffs are nonnegative;
+// ordinary packed Opaque, BLEND and optical-only values remain 0, -1 and -2.
+const FLAT_MASK_REJECT: f32 = -3.0;
+const FLAT_MASK_PASS: f32 = -4.0;
+
+/// A true constant MASK is a draw-uniform decision, not a floating-point
+/// interpolation or texture-filtering decision at the fragment. Preserve
+/// the exact flat expansion's tint-times-vertex, then decoded texture alpha
+/// arithmetic. The packed fallback is unchanged for all unproven inputs.
+fn flat_mask_cutoff(draw: &Draw, fallback: f32) -> f32 {
+    let m = &draw.material;
+    let Some(cutoff) = m.alpha_cutoff else {
+        return fallback;
+    };
+    if !draw.mesh.has_constant_vertex_alpha() {
+        return fallback;
+    }
+    let vertex_alpha = draw
+        .mesh
+        .colors()
+        .and_then(|colors| colors.first())
+        .map_or(1.0, |color| color[3]);
+    if !vertex_alpha.is_finite() || vertex_alpha < 0.0 {
+        return fallback;
+    }
+    let texture_alpha = match &m.texture {
+        Some(texture) => {
+            let Some(alpha) = texture.constant_alpha_byte() else {
+                return fallback;
+            };
+            f32::from(alpha) / 255.0
+        }
+        None => 1.0,
+    };
+    let exact = (m.base_color[3] * vertex_alpha) * texture_alpha;
+    if !exact.is_finite() || exact < 0.0 {
+        return fallback;
+    }
+    if exact < cutoff {
+        FLAT_MASK_REJECT
+    } else {
+        FLAT_MASK_PASS
+    }
+}
+
 /// A transparent draw that waits for its place in the order.
 struct Blended {
     sort_depth: f32,
@@ -801,10 +846,14 @@ impl Prepared {
             let size = [width, height];
             if let Some(flat) = frame.flat_triangles(draw, frame.view_projection, size) {
                 let start = flat_vertices.len() as u32;
+                // Do not skip a submitted draw or alter its statistics,
+                // batch ordering, material-table row, RGB or vertex layout.
+                let mut emissive_cutoff = mat_gpu.emissive_cutoff;
+                emissive_cutoff[3] = flat_mask_cutoff(draw, emissive_cutoff[3]);
                 flat_vertices.extend(flat.iter().map(|v| FlatVertexGpu {
                     clip: v.clip,
                     color: v.color,
-                    emissive_cutoff: mat_gpu.emissive_cutoff,
+                    emissive_cutoff,
                     uv: v.uv,
                 }));
                 let range = start
@@ -2341,6 +2390,164 @@ mod tests {
             assert_eq!(pack_material(&material).emissive_cutoff[3], packed);
             assert_eq!(material.fully_masked(), cutoff == Some(2.0));
         }
+    }
+
+    #[test]
+    fn flat_mask_proof_is_per_draw_and_preserves_shared_texture_batch_and_layout() {
+        use tria_geometry::{MeshData, Vertex};
+        use tria_render::{CompressedFormat, CompressedMip, LineStyle, Texture};
+        use tria_scene::{Node, Scene};
+
+        let vertex = |x| Vertex {
+            position: Vec3::new(x, 0., 0.5),
+            normal: Vec3::Z,
+            uv: [0.; 2],
+        };
+        let mesh = MeshData::from_lines(vec![vertex(-0.1), vertex(0.1)], vec![0, 1]).unwrap();
+        let mesh_with = |alpha: [f32; 2]| {
+            let mut mesh = mesh.clone();
+            mesh.set_colors(Some(alpha.map(|a| [1., 1., 1., a]).to_vec()))
+                .unwrap();
+            Arc::new(mesh)
+        };
+        let uniform = mesh_with([0.1; 2]);
+        let varied = mesh_with([0.1, 0.2]);
+        let negative = mesh_with([-0.1; 2]);
+        let zero = mesh_with([0.; 2]);
+        let texture = Arc::new(Texture::new(2, 1, vec![255, 64, 0, 17, 64, 255, 0, 17]).unwrap());
+        let varied_tex =
+            Arc::new(Texture::new(2, 1, vec![255, 64, 0, 17, 64, 255, 0, 18]).unwrap());
+        let compressed = Arc::new(
+            Texture::from_compressed(
+                4,
+                4,
+                CompressedFormat::Bc7RgbaUnorm,
+                vec![CompressedMip {
+                    width: 4,
+                    height: 4,
+                    data: vec![0; 16],
+                }],
+            )
+            .unwrap(),
+        );
+        let effective = (0.1_f32 * 0.1) * (17.0_f32 / 255.0);
+        let mat = Material {
+            base_color: [1., 1., 1., 0.1],
+            texture: Some(texture.clone()),
+            line: Some(LineStyle {
+                width: 5.,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let mut scene = Scene::new();
+        let mut add = |mesh: Arc<MeshData>, material: Material, x: f32| {
+            Draw::new(
+                scene.add_root(Node::new("flat mask")).unwrap(),
+                mesh,
+                Arc::new(material),
+                Mat4::from_translation(Vec3::new(x, 0., 0.)),
+            )
+            .unwrap()
+        };
+        let mask = |cutoff| Material {
+            alpha_cutoff: Some(cutoff),
+            ..mat.clone()
+        };
+        let mut frame = Frame::new(Mat4::IDENTITY, Vec3::Z);
+        for (i, (mesh, cutoff, expected)) in [
+            (uniform.clone(), effective, FLAT_MASK_PASS),
+            (uniform.clone(), effective.next_up(), FLAT_MASK_REJECT),
+            (varied.clone(), effective, effective),
+            (zero.clone(), 0., FLAT_MASK_PASS),
+            (zero, 0.01, FLAT_MASK_REJECT),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let d = add(mesh, mask(cutoff), -0.8 + i as f32 * 0.4);
+            assert_eq!(flat_mask_cutoff(&d, cutoff), expected);
+            frame.draws.push(d);
+        }
+        for full in [true, false] {
+            let prepared = Prepared::new(&frame, 64, 64, 64, true, full, false).unwrap();
+            assert_eq!(prepared.flat_batches.len(), 1);
+            assert_eq!(prepared.flat_batches[0].range, 0..30);
+            assert_eq!(prepared.flat_vertices.len(), 30);
+            assert_eq!(prepared.stats.instances, 5);
+            assert_eq!(prepared.stats.triangles, 10);
+            for (vertices, expected) in prepared.flat_vertices.as_chunks::<6>().0.iter().zip([
+                FLAT_MASK_PASS,
+                FLAT_MASK_REJECT,
+                effective,
+                FLAT_MASK_PASS,
+                FLAT_MASK_REJECT,
+            ]) {
+                assert!(vertices.iter().all(|v| v.emissive_cutoff[3] == expected));
+            }
+        }
+        // Unknown texels, compressed data, negative authored alpha, and non-MASK
+        // packing stay on precisely their original shader path.
+        for (mesh, material, fallback) in [
+            (
+                uniform.clone(),
+                Material {
+                    texture: Some(varied_tex),
+                    ..mask(effective)
+                },
+                effective,
+            ),
+            (
+                uniform.clone(),
+                Material {
+                    texture: Some(compressed),
+                    ..mask(effective)
+                },
+                effective,
+            ),
+            (negative, mask(effective), effective),
+            (uniform.clone(), mat.clone(), -1.),
+            (
+                uniform.clone(),
+                Material {
+                    base_color: [1.; 4],
+                    ..mat.clone()
+                },
+                0.,
+            ),
+            (
+                uniform.clone(),
+                Material {
+                    base_color: [1.; 4],
+                    transmission: 0.5,
+                    ..mat.clone()
+                },
+                -2.,
+            ),
+            (
+                uniform.clone(),
+                Material {
+                    texture: None,
+                    alpha_cutoff: Some(0.005),
+                    ..mat.clone()
+                },
+                FLAT_MASK_PASS,
+            ),
+            (
+                Arc::new(mesh),
+                Material {
+                    texture: None,
+                    alpha_cutoff: Some(0.1),
+                    ..mat
+                },
+                FLAT_MASK_PASS,
+            ),
+        ] {
+            let packed = pack_material(&material).emissive_cutoff[3];
+            let d = add(mesh, material, 0.);
+            assert_eq!(flat_mask_cutoff(&d, packed), fallback);
+        }
+        assert_eq!(size_of::<FlatVertexGpu>(), 56);
     }
 
     #[test]

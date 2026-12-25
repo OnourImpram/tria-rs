@@ -199,6 +199,34 @@ impl Faults {
     }
 }
 
+/// Empty shadow depth layers are cleared to 1, with no submitted caster
+/// able to modify them. Keep the authored validation and all light values,
+/// but use the existing unshadowed path instead of allocating/clearing maps.
+fn omit_empty_shadow_maps(data: &mut Prepared) {
+    // The same visible opaque/caster-only streams as the native shadow pass.
+    if !data.caster_batches.is_empty()
+        || data
+            .batches
+            .iter()
+            .take_while(|batch| !batch.transparent)
+            .any(|batch| batch.key.casts)
+    {
+        return;
+    }
+    data.cascade_count = 0;
+    data.local_shadow_count = 0;
+    data.csm.bias_params[3] = 0.0;
+    // Only points and spots encode a local shadow index in spot_angles.z.
+    // Rect lights use these components for their half-axis and must not change.
+    for light in data
+        .lights
+        .iter_mut()
+        .take(data.globals.light_counts[0] as usize)
+    {
+        light.spot_angles[2] = 0.0;
+    }
+}
+
 /// Reusable multi-pass WebGPU renderer with `RenderGraph` physical transient texture aliasing,
 /// 4-cascade CSM, Clustered Forward+, Unified Physical PBR + IBL + GPU Skinning/Morphs,
 /// live `tria-shader` pipeline cache, 3D Gaussian Splatting, Particles, and HDR Post-Processing.
@@ -251,6 +279,9 @@ pub struct Renderer {
     // Record bytes immediately after each actual queue write, only tests.
     #[cfg(all(test, not(target_arch = "wasm32")))]
     r48_optional_uniform_writes: Vec<(u8, Vec<u8>)>,
+    // Test-only observed native render-pass begins.
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r51_shadow_passes: u32,
     // Retain the platform roots for the complete graphics-device lifetime.
     _adapter: wgpu::Adapter,
     _instance: wgpu::Instance,
@@ -496,6 +527,8 @@ impl Renderer {
             r48_force_all_optional_uniforms: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r48_optional_uniform_writes: Vec::new(),
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r51_shadow_passes: 0,
         };
         renderer.check_errors()?;
         Ok(renderer)
@@ -726,6 +759,7 @@ impl Renderer {
             self.r45_plain_post_draws = 0;
             self.r46_static_unlit_draws = 0;
             self.r48_optional_uniform_writes.clear();
+            self.r51_shadow_passes = 0;
         }
         check_extent(&self.device, width, height)?;
 
@@ -741,7 +775,10 @@ impl Renderer {
             hdr_is_ldr,
         )?;
         if data.shadow_layers() > 0 {
+            // Preserve the authored shadow extent admission even when no
+            // submitted caster can write a depth value in this frame.
             check_extent(&self.device, data.shadow_res, data.shadow_res)?;
+            omit_empty_shadow_maps(&mut data);
         }
 
         // Update prefiltered IBL environment map when changed
@@ -1118,6 +1155,10 @@ impl Renderer {
                             timestamp_writes: None,
                             occlusion_query_set: None,
                         });
+                        #[cfg(all(test, not(target_arch = "wasm32")))]
+                        {
+                            self.r51_shadow_passes += 1;
+                        }
                         pass.set_pipeline(&pipe.csm_depth);
                         pass.set_bind_group(
                             0,
@@ -4384,3 +4425,7 @@ mod r46_static_unlit_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r48_uniform_tests.rs"]
 mod r48_uniform_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r51_empty_shadow_tests.rs"]
+mod r51_empty_shadow_tests;

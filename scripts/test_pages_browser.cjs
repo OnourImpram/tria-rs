@@ -18,7 +18,7 @@ const evidence = path.resolve(process.argv[3] || 'dist/pages-browser-evidence');
 fs.mkdirSync(evidence, {recursive:true});
 const prefix = '/tria-rs/';
 const MIME = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8',
-  '.js':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg',
+  '.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.png':'image/png','.jpg':'image/jpeg',
   '.jpeg':'image/jpeg','.webp':'image/webp','.avif':'image/avif','.svg':'image/svg+xml','.glb':'model/gltf-binary'};
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 const report = {scope:'Actual local HTTP built Pages preview and CPU/WASM canvas; not a live GPU or deployed-site claim',
