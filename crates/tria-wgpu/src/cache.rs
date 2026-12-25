@@ -668,6 +668,15 @@ impl Cache {
         self.custom_tex_groups.retain(|key, _| resident(*key));
     }
 
+    // Run once before this frame's uploads. A retained render bundle may
+    // reference the old mesh buffers; release its generation before allocating
+    // replacements when any cached mesh source has retired.
+    pub fn prune_retired_meshes(&mut self) -> bool {
+        let previous = self.meshes.len();
+        self.meshes.retain(|_, m| m.source.strong_count() != 0);
+        self.meshes.len() != previous
+    }
+
     pub fn update(
         &mut self,
         device: &wgpu::Device,
@@ -676,7 +685,6 @@ impl Cache {
         frame: &Frame,
         prepared: &mut Prepared,
     ) -> Result<bool, GpuError> {
-        self.meshes.retain(|_, m| m.source.strong_count() != 0);
         self.retire_textures();
 
         for draw in frame.draws.iter().chain(&frame.shadow_casters) {

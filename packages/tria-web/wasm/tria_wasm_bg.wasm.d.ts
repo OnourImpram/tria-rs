@@ -37,6 +37,7 @@ export const triaengine_enable_studio_ibl: (a: number, b: number) => [number, nu
 export const triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const triaengine_export_png: (a: number) => [number, number, number, number];
 export const triaengine_export_scene_glb: (a: number, b: number) => [number, number, number, number];
+export const triaengine_export_scene_glb_with_animations: (a: number, b: number) => [number, number, number, number];
 export const triaengine_export_scene_json: (a: number) => [number, number, number, number];
 export const triaengine_find_nodes: (a: number, b: number, c: number, d: number) => [number, number, number, number];
 export const triaengine_fit_camera: (a: number, b: number, c: number) => [number, number, number];
@@ -90,6 +91,8 @@ export const triaengine_set_camera_with_up: (a: number, b: number, c: number, d:
 export const triaengine_set_clear_color: (a: number, b: number, c: number, d: number, e: number) => [number, number];
 export const triaengine_set_csm: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
 export const triaengine_set_fog_exp2: (a: number, b: number, c: number, d: number, e: number) => [number, number];
+export const triaengine_set_hdr_environment: (a: number, b: number, c: number, d: number) => [number, number];
+export const triaengine_set_hdr_environment_pixels: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
 export const triaengine_set_hemisphere: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
 export const triaengine_set_light: (a: number, b: number, c: number, d: number) => [number, number];
 export const triaengine_set_light_shadow: (a: number, b: number, c: number, d: number, e: number) => [number, number];

@@ -21,6 +21,9 @@ use crate::{
     transient::{FrameGraphPlan, GraphKey, PersistentPingPong, TextureClassDesc, TransientPool},
 };
 
+#[path = "static_opaque_bundle.rs"]
+mod static_opaque_bundle;
+
 /// Device, pipeline and shadow choices fixed when a renderer is created.
 #[derive(Clone, Copy, Debug)]
 pub struct Options {
@@ -227,6 +230,17 @@ fn omit_empty_shadow_maps(data: &mut Prepared) {
     }
 }
 
+// R54 test-only actual encoder call trace, never a release-path counter.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+struct R54BundleTrace {
+    direct: u32,
+    created: u32,
+    recorded: u32,
+    executed: u32,
+    serial: u64,
+}
+
 /// Reusable multi-pass WebGPU renderer with `RenderGraph` physical transient texture aliasing,
 /// 4-cascade CSM, Clustered Forward+, Unified Physical PBR + IBL + GPU Skinning/Morphs,
 /// live `tria-shader` pipeline cache, 3D Gaussian Splatting, Particles, and HDR Post-Processing.
@@ -259,6 +273,7 @@ pub struct Renderer {
     pbr_global_group: Option<wgpu::BindGroup>,
     pbr_draw_group: Option<wgpu::BindGroup>,
     static_unlit_draw_group: Option<wgpu::BindGroup>,
+    static_opaque_bundle: static_opaque_bundle::State,
     faults: Arc<Mutex<Faults>>,
     // Native test-only observer/selector: never part of the public SDK or
     // production renderer state. The baseline has no specialized pipeline.
@@ -282,6 +297,12 @@ pub struct Renderer {
     // Test-only observed native render-pass begins.
     #[cfg(all(test, not(target_arch = "wasm32")))]
     r51_shadow_passes: u32,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r54_force_direct: bool,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r54_trace: R54BundleTrace,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r54_bundle_generation: u64,
     // Retain the platform roots for the complete graphics-device lifetime.
     _adapter: wgpu::Adapter,
     _instance: wgpu::Instance,
@@ -510,6 +531,7 @@ impl Renderer {
             pbr_global_group: None,
             pbr_draw_group: None,
             static_unlit_draw_group: None,
+            static_opaque_bundle: static_opaque_bundle::State::default(),
             faults,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r44_force_general_unlit: false,
@@ -529,6 +551,12 @@ impl Renderer {
             r48_optional_uniform_writes: Vec::new(),
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r51_shadow_passes: 0,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r54_force_direct: false,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r54_trace: R54BundleTrace::default(),
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r54_bundle_generation: 0,
         };
         renderer.check_errors()?;
         Ok(renderer)
@@ -670,8 +698,14 @@ impl Renderer {
         }
     }
 
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    fn r54_cache_state(&self) -> (usize, bool) {
+        self.static_opaque_bundle.state()
+    }
+
     /// Release all cached mesh, texture, custom pipeline, and transient attachment resources.
     pub fn clear_cache(&mut self) {
+        self.static_opaque_bundle = static_opaque_bundle::State::default();
         self.cache.clear();
         self.post_groups.clear();
         self.pool = None;
@@ -681,6 +715,7 @@ impl Renderer {
     }
 
     fn invalidate_frame_bind_groups(&mut self) {
+        self.static_opaque_bundle = static_opaque_bundle::State::default();
         self.csm_global_group = None;
         self.pbr_global_group = None;
         self.pbr_draw_group = None;
@@ -708,7 +743,7 @@ impl Renderer {
     /// At a mutable frame boundary only, invalidate untrustworthy temporal
     /// history after real backend faults, even if their diagnostic was already
     /// consumed. Portable frame validation errors never set this marker.
-    fn check_frame_errors(&mut self) -> Result<(), GpuError> {
+    fn check_frame_errors(&mut self) -> Result<bool, GpuError> {
         let (backend_fault, result) = {
             let mut faults = self
                 .faults
@@ -719,10 +754,12 @@ impl Renderer {
                 faults.take_error(),
             )
         };
-        if backend_fault || result.is_err() {
+        let trustworthy = !backend_fault && result.is_ok();
+        if !trustworthy {
             self.invalidate_temporal_history();
+            self.static_opaque_bundle = static_opaque_bundle::State::default();
         }
-        result
+        result.map(|()| trustworthy)
     }
 
     /// Submit a frame into a caller-owned 2D color texture from this device.
@@ -760,6 +797,7 @@ impl Renderer {
             self.r46_static_unlit_draws = 0;
             self.r48_optional_uniform_writes.clear();
             self.r51_shadow_passes = 0;
+            self.r54_trace = R54BundleTrace::default();
         }
         check_extent(&self.device, width, height)?;
 
@@ -783,6 +821,13 @@ impl Renderer {
 
         // Update prefiltered IBL environment map when changed
         self.ibl.update(&self.queue, frame.environment.as_ref());
+
+        // Retired geometry must not stay alive solely via an old bundle while
+        // the cache allocates replacement mesh buffers. The original prune
+        // still runs once, before any upload.
+        if self.cache.prune_retired_meshes() {
+            self.static_opaque_bundle = static_opaque_bundle::State::default();
+        }
 
         // Upload meshes, PBR mipmapped textures, storage buffers, and custom shader pipelines
         let uploaded =
@@ -929,6 +974,7 @@ impl Renderer {
         };
         let mut pool_rebuilt = false;
         if self.pool.as_ref().is_none_or(|p| p.plan.key != graph_key) {
+            self.static_opaque_bundle = static_opaque_bundle::State::default();
             // Cached groups keep GPU resource handles live; release the old graph's
             // groups before replacing its transient resources.
             self.post_groups.clear();
@@ -1015,6 +1061,41 @@ impl Renderer {
         let pbr_global_group = self.pbr_global_group.as_ref().unwrap();
         let pbr_draw_group = self.pbr_draw_group.as_ref().unwrap();
         let static_unlit_draw_group = self.static_unlit_draw_group.as_ref().unwrap();
+
+        // Only a matching, previously submitted pure scene stream can reuse
+        // native commands. Hold tentative cache state locally until submit and
+        // backend checks succeed; an error drops it without a stale admission.
+        let bundle_eligible = static_opaque_bundle::eligible(
+            frame,
+            &data,
+            graph_key,
+            self.tier,
+            self.supports_first_instance,
+        );
+        #[cfg(all(test, not(target_arch = "wasm32")))]
+        let bundle_eligible = bundle_eligible
+            && !self.r54_force_direct
+            && !self.r44_force_general_unlit
+            && !self.r46_force_r44_vertex;
+        let previous_bundle = std::mem::take(&mut self.static_opaque_bundle);
+        let next_bundle = if bundle_eligible {
+            previous_bundle.next(
+                &self.device,
+                static_opaque_bundle::Input {
+                    cache: &self.cache,
+                    pipelines: pipe,
+                    batches: &data.batches,
+                    globals: pbr_global_group,
+                    draws: static_unlit_draw_group,
+                    graph: graph_key,
+                },
+                #[cfg(all(test, not(target_arch = "wasm32")))]
+                &mut self.r54_trace,
+            )
+        } else {
+            drop(previous_bundle);
+            static_opaque_bundle::State::default()
+        };
 
         // Populate dynamic post-process uniform ring (up to 16 slots @ 256B stride)
         let mut post_ring = vec![0u8; 256 * 16];
@@ -1238,6 +1319,22 @@ impl Renderer {
                     occlusion_query_set: None,
                 });
 
+                // The exclusive static opaque lane has no later scene draws
+                // depending on pass state (execute_bundles clears that state).
+                // Subsequent graph passes, including post, remain independent.
+                if let Some(bundle) = next_bundle.bundle() {
+                    pass.execute_bundles([bundle]);
+                    #[cfg(all(test, not(target_arch = "wasm32")))]
+                    {
+                        self.r54_bundle_generation += u64::from(self.r54_trace.created);
+                        self.r54_trace.executed += 1;
+                        self.r54_trace.serial = self.r54_bundle_generation;
+                        self.r44_unlit_draws += data.batches.len() as u32;
+                        self.r46_static_unlit_draws += data.batches.len() as u32;
+                    }
+                    continue;
+                }
+
                 // 3a. Opaque PBR Triangle draws
                 pass.set_bind_group(0, pbr_global_group, &[]);
                 pass.set_bind_group(1, pbr_draw_group, &[]);
@@ -1320,6 +1417,10 @@ impl Renderer {
                             0,
                             0..(batch.range.end - batch.range.start),
                         );
+                    }
+                    #[cfg(all(test, not(target_arch = "wasm32")))]
+                    {
+                        self.r54_trace.direct += 1;
                     }
                 }
 
@@ -2116,7 +2217,9 @@ impl Renderer {
         // history targets. Never advance their read indices or mark them
         // valid unless no backend error is observed. Later callbacks retain
         // their invalidation marker for the next frame boundary.
-        self.check_frame_errors()?;
+        if self.check_frame_errors()? {
+            self.static_opaque_bundle = next_bundle;
+        }
         if volumetric_fog_enabled && let Some(h) = &mut self.froxel_history {
             h.swap();
             h.mark_valid();
@@ -4429,3 +4532,7 @@ mod r48_uniform_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r51_empty_shadow_tests.rs"]
 mod r51_empty_shadow_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r54_static_bundle_tests.rs"]
+mod r54_static_bundle_tests;

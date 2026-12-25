@@ -21,7 +21,7 @@ mod png;
 mod shared;
 mod store;
 pub use compare::ImageDiff;
-pub use error::{FieldIssue, FrameError};
+pub use error::{FieldIssue, FrameError, SubtreeCloneError};
 pub use flat::{FlatVertex, LineStyle, PointStyle, SizeUnit};
 pub use frame::{
     AddressMode, ColorSpace, CompressedFormat, CompressedMip, CsmSettings, CustomShaderSource,
@@ -38,6 +38,11 @@ mod effects;
 mod post;
 mod raster;
 pub use raster::FramePixelPicker;
+mod refraction;
+pub use refraction::{
+    SCREEN_REFRACTION_MAX_SNAPSHOT_BYTES, ScreenRefractionFallback, ScreenRefractionSettings,
+    ScreenRefractionStatus,
+};
 mod surface;
 pub use effects::{Effect, EffectChain};
 

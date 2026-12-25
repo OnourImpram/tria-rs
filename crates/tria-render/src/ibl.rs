@@ -434,6 +434,14 @@ impl<'a> Environment<'a> {
     /// Radiance reflected and let through to the eye, the environment part of `fs_main` in
     /// WGSL.
     pub(crate) fn shade(&self, s: &EnvironmentSurface<'_>) -> [f32; 3] {
+        self.shade_impl::<true>(s)
+    }
+
+    pub(crate) fn shade_without_through(&self, s: &EnvironmentSurface<'_>) -> [f32; 3] {
+        self.shade_impl::<false>(s)
+    }
+
+    fn shade_impl<const ENVIRONMENT_THROUGH: bool>(&self, s: &EnvironmentSurface<'_>) -> [f32; 3] {
         let (n, v) = (s.normal, s.view);
         let reflected = |n: Vec3| n * (2.0 * n.dot(v)) - v;
         let nv = n.dot(v).max(0.0001);
@@ -450,7 +458,7 @@ impl<'a> Environment<'a> {
         } else {
             [0.0; 3]
         };
-        let behind = if s.transmission > 0.0 {
+        let behind = if ENVIRONMENT_THROUGH && s.transmission > 0.0 {
             let eta = 1.0 / s.material.effective_ior();
             let cosine = n.dot(v);
             let inner = (1.0 - eta * eta * (1.0 - cosine * cosine)).max(0.0).sqrt();

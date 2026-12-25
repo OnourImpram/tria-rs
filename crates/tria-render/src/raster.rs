@@ -19,6 +19,7 @@ use crate::{
     local_lights::{RectEmitter, RectSurface, rect_light},
     local_shadows::{LocalShadows, Receiver},
     post::{self, Layer, Selection, ambient_occlusion, bloom},
+    refraction::{OpaqueSnapshot, ScreenRefractionSettings, ScreenRefractionStatus},
     surface::{Anisotropy, dielectric_f0, grazing_reflectance, toon_band, view_shading},
 };
 
@@ -980,7 +981,7 @@ fn count_local_light_work<const TRACK: bool>(slot: usize) {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool>(
+fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool, const SCREEN_REFRACTION: bool>(
     light: &Lighting<'_>,
     draw: &Draw,
     pos: Vec3,
@@ -991,6 +992,7 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool>(
     secondary_uv: [f32; 2],
     gradient: Option<SurfaceGradient>,
     vertex_color: [f32; 4],
+    screen: Option<(&OpaqueSnapshot, [usize; 2], f32)>,
 ) -> Option<[f32; 4]> {
     let Lighting {
         frame,
@@ -1150,6 +1152,11 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool>(
         .flatten()
         .map(|axes| Anisotropy::new(m.anisotropy, m.anisotropy_rotation, roughness, n, axes));
     let nv = n.dot(view).max(0.0001);
+    let screen_behind = if SCREEN_REFRACTION {
+        screen.and_then(|(snapshot, pixel, depth)| snapshot.behind(pixel, depth, pos, n, view, ior))
+    } else {
+        None
+    };
     let a2 = roughness.powi(4);
     let k_geom = (roughness + 1.0).powi(2) / 8.0;
     let geom = |x: f32| x / (x * (1.0 - k_geom) + k_geom);
@@ -1158,7 +1165,7 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool>(
 
     // Ambient / IBL term
     if let Some(environment) = environment {
-        let ibl_rgb = environment.shade(&EnvironmentSurface {
+        let surface = EnvironmentSurface {
             material: m,
             normal: n,
             mirror: anisotropy.map_or(n, |a| a.reflection_normal(n, view)),
@@ -1170,24 +1177,44 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool>(
             f90,
             clearcoat,
             transmission,
-        });
+        };
+        let ibl_rgb = if screen_behind.is_some() {
+            environment.shade_without_through(&surface)
+        } else {
+            environment.shade(&surface)
+        };
         for c in 0..3 {
             linear[c] += ibl_rgb[c] * ao;
         }
     } else {
         for c in 0..3 {
-            linear[c] += frame.ambient[c] * albedo[c] * ao;
+            let diffuse = frame.ambient[c] * albedo[c] * ao;
+            linear[c] += if screen_behind.is_some() {
+                diffuse * (1. - transmission)
+            } else {
+                diffuse
+            };
         }
         if let Some(hemi) = hemisphere {
             let h = hemi.evaluate(n);
             for c in 0..3 {
-                linear[c] += h[c] * albedo[c] * (1.0 - metallic * 0.5) * ao;
+                let diffuse = h[c] * albedo[c] * (1.0 - metallic * 0.5) * ao;
+                linear[c] += if screen_behind.is_some() {
+                    diffuse * (1. - transmission)
+                } else {
+                    diffuse
+                };
             }
         }
         if let Some(env) = sky {
             let irr = env.evaluate_irradiance(n);
             for c in 0..3 {
-                linear[c] += irr[c] * albedo[c] * (1.0 - metallic * 0.5) * ao;
+                let diffuse = irr[c] * albedo[c] * (1.0 - metallic * 0.5) * ao;
+                linear[c] += if screen_behind.is_some() {
+                    diffuse * (1. - transmission)
+                } else {
+                    diffuse
+                };
             }
         }
     }
@@ -1366,6 +1393,17 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool>(
         }
     }
 
+    // The opt-in clear dielectric takes transmitted radiance from the
+    // captured scene, not from an additional environment-through term.
+    // Retain the surface reflection and scale only transmitted light.
+    if let Some(behind) = screen_behind {
+        let grazing = (1. - nv.min(1.)).powi(5);
+        for c in 0..3 {
+            let f = (f0[c] + (f90 - f0[c]) * grazing).clamp(0., 1.);
+            linear[c] += behind[c] * albedo[c] * transmission * (1. - f);
+        }
+    }
+
     // Atmospheric fog
     linear = frame.lights.fog.apply(linear, cam_dist);
 
@@ -1375,7 +1413,9 @@ fn shade<const OPT_LOCAL: bool, const TRACK_LOCAL: bool>(
         }
     }
 
-    let out_alpha = if transmission > 0.0 {
+    let out_alpha = if screen_behind.is_some() {
+        1.0
+    } else if transmission > 0.0 {
         // Coverage zero means no surface, regardless of optical transmission.
         // Full coverage retains the same attenuation (at least 0.15).
         (base[3] * (1.0 - transmission * 0.85)).clamp(0.0, 1.0)
@@ -1446,7 +1486,7 @@ fn inclusive(a: Point, b: Point) -> bool {
     a[1] > b[1] || (a[1] == b[1] && a[0] < b[0])
 }
 
-fn upper3_det(m: Mat4) -> f32 {
+pub(crate) fn upper3_det(m: Mat4) -> f32 {
     let e = m.elements;
     e[0] * (e[5] * e[10] - e[9] * e[6]) - e[4] * (e[1] * e[10] - e[9] * e[2])
         + e[8] * (e[1] * e[6] - e[5] * e[2])
@@ -1561,6 +1601,35 @@ impl SoftwareFramebuffer {
         self.render_with_workers_impl::<true>(frame, workers)
     }
 
+    /// Render using the explicitly opted CPU smooth screen-transmission profile.
+    ///
+    /// Supported frames sample one immutable opaque scene color/depth snapshot.
+    /// Other frames, settings, and materials use the unchanged legacy renderer
+    /// and return an explicit fallback status. Existing calls do not opt in.
+    pub fn render_with_screen_refraction(
+        &mut self,
+        frame: &Frame,
+        settings: ScreenRefractionSettings,
+        workers: usize,
+    ) -> Result<ScreenRefractionStatus, FrameError> {
+        frame.validate()?;
+        match OpaqueSnapshot::prepare(
+            frame,
+            [self.width() as usize, self.height() as usize],
+            settings,
+        ) {
+            Ok(snapshot) => {
+                let snapshot_bytes = snapshot.bytes;
+                self.render_frame::<true, true, false>(frame, workers, Some(snapshot))?;
+                Ok(ScreenRefractionStatus::Applied { snapshot_bytes })
+            }
+            Err(status) => {
+                self.render_frame::<true, true, false>(frame, workers, None)?;
+                Ok(status)
+            }
+        }
+    }
+
     fn render_with_workers_impl<const SPECIALIZE_UNLIT: bool>(
         &mut self,
         frame: &Frame,
@@ -1581,6 +1650,19 @@ impl SoftwareFramebuffer {
         workers: usize,
     ) -> Result<(), FrameError> {
         frame.validate()?;
+        self.render_frame::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(frame, workers, None)
+    }
+
+    fn render_frame<
+        const SPECIALIZE_UNLIT: bool,
+        const OPT_LOCAL: bool,
+        const TRACK_LOCAL: bool,
+    >(
+        &mut self,
+        frame: &Frame,
+        workers: usize,
+        mut screen: Option<OpaqueSnapshot>,
+    ) -> Result<(), FrameError> {
         let workers = workers.max(1);
         let (width, height) = (self.width() as usize, self.height() as usize);
         let len = width * height;
@@ -1649,7 +1731,11 @@ impl SoftwareFramebuffer {
                 && !d.mesh.indices().is_empty()
                 && !d.material.fully_masked()
         };
-        let mut draws = frame.draws.iter().filter(visible).peekable();
+        // With an eligible screen-transmission draw, prepare every earlier
+        // visible opaque draw in its original order. The plan proves that
+        // no other visible draw follows the optical surface.
+        let opaque_end = screen.as_ref().map_or(frame.draws.len(), |s| s.draw_index);
+        let mut draws = frame.draws[..opaque_end].iter().filter(visible).peekable();
         while draws.peek().is_some() {
             let mut batch = Vec::new();
             let mut vertices = 0;
@@ -1675,10 +1761,34 @@ impl SoftwareFramebuffer {
             for_each(bands, workers, |mut band| {
                 for (draw, mesh) in &batch {
                     if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
-                        band.draw_mesh::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL>(
-                            &light, draw, mesh,
+                        band.draw_mesh::<SPECIALIZE_UNLIT, OPT_LOCAL, TRACK_LOCAL, false>(
+                            &light, draw, mesh, None,
                         );
                     }
+                }
+            });
+        }
+
+        if let Some(snapshot) = &mut screen {
+            snapshot.capture(&hdr, &self.depth);
+            let draw = &frame.draws[snapshot.draw_index];
+            let mut mesh = ScreenMesh::new(frame, draw, cpu_vp, [width, height])?;
+            mesh.prepare_band_triangles(
+                draw,
+                [width, height],
+                workers,
+                &mut BandIndexBudget::new(),
+            );
+            let bands = split(width, height, workers, &mut self.depth, &mut hdr);
+            let snapshot = &*snapshot;
+            for_each(bands, workers, |mut band| {
+                if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
+                    band.draw_mesh::<false, OPT_LOCAL, TRACK_LOCAL, true>(
+                        &light,
+                        draw,
+                        &mesh,
+                        Some(snapshot),
+                    );
                 }
             });
         }
@@ -1783,7 +1893,7 @@ fn selection_mask<const OPT_LOCAL: bool>(
     for_each(bands, workers, |mut band| {
         for (draw, mesh) in &meshes {
             if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
-                band.draw_mesh::<false, OPT_LOCAL, false>(light, draw, mesh);
+                band.draw_mesh::<false, OPT_LOCAL, false, false>(light, draw, mesh, None);
             }
         }
     });
@@ -2843,11 +2953,17 @@ fn plain_unlit_triangle(draw: &Draw) -> bool {
 }
 
 impl Band<'_> {
-    fn draw_mesh<const SPECIALIZE_UNLIT: bool, const OPT_LOCAL: bool, const TRACK_LOCAL: bool>(
+    fn draw_mesh<
+        const SPECIALIZE_UNLIT: bool,
+        const OPT_LOCAL: bool,
+        const TRACK_LOCAL: bool,
+        const SCREEN_REFRACTION: bool,
+    >(
         &mut self,
         light: &Lighting<'_>,
         draw: &Draw,
         mesh: &ScreenMesh,
+        screen: Option<&OpaqueSnapshot>,
     ) {
         let corners = &mesh.corners;
         let top = self.top;
@@ -2859,13 +2975,16 @@ impl Band<'_> {
         let mut triangle = |tri| {
             visit_clipped_triangle(tri, |t| {
                 if specialize {
-                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL>(light, draw, t, false);
+                    self.raster_triangle::<true, OPT_LOCAL, TRACK_LOCAL, false>(
+                        light, draw, t, false, None,
+                    );
                 } else {
-                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL>(
+                    self.raster_triangle::<false, OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION>(
                         light,
                         draw,
                         t,
                         mip_sampling,
+                        screen,
                     );
                 }
             })
@@ -2971,12 +3090,18 @@ impl Band<'_> {
         }
     }
 
-    fn raster_triangle<const PLAIN_UNLIT: bool, const OPT_LOCAL: bool, const TRACK_LOCAL: bool>(
+    fn raster_triangle<
+        const PLAIN_UNLIT: bool,
+        const OPT_LOCAL: bool,
+        const TRACK_LOCAL: bool,
+        const SCREEN_REFRACTION: bool,
+    >(
         &mut self,
         light: &Lighting<'_>,
         draw: &Draw,
         tri: [Corner; 3],
         mip_sampling: bool,
+        screen: Option<&OpaqueSnapshot>,
     ) {
         let (width, height) = (self.width, self.height);
         let flat = draw.mesh.topology() != Topology::TriangleList;
@@ -3110,7 +3235,7 @@ impl Band<'_> {
                 let color = if flat {
                     flat_color(&draw.material, uv, vcol)
                 } else {
-                    shade::<OPT_LOCAL, TRACK_LOCAL>(
+                    shade::<OPT_LOCAL, TRACK_LOCAL, SCREEN_REFRACTION>(
                         light,
                         draw,
                         pos,
@@ -3125,6 +3250,7 @@ impl Band<'_> {
                             plane.at(std::array::from_fn(|i| here[i] + excluded[i]))
                         }),
                         vcol,
+                        screen.map(|snapshot| (snapshot, [x, y], depth)),
                     )
                 };
                 let Some(mut src) = color else {

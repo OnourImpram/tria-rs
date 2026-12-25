@@ -43,7 +43,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 |---|---|---|---|
 | Metallic-roughness with five maps | yes | yes | `Material` |
 | Clearcoat, sheen, iridescence, specular, anisotropy | yes | partly | Factors only, without maps for them |
-| Transmission | yes | partly | Alpha and light from the environment. No refraction of what is behind, no thickness, no dispersion |
+| Transmission | yes | partly | Default alpha and environment approximation; explicit native CPU [sharp screen-space scene transmission](CPU_SCREEN_REFRACTION.md) for a bounded smooth dielectric profile. No GPU/Web scene-refraction path, authored volume thickness, rough transmission, or dispersion |
 | Toon, matcap, normal, depth, unlit | yes | yes | `ShadingModel` |
 | Phong and Lambert | yes | no | |
 | Light, bump, alpha and displacement maps | yes | no | Displacement only in a shader graph |

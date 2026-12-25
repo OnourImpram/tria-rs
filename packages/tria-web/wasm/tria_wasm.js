@@ -1529,6 +1529,21 @@ export class TriaEngine {
         }
     }
     /**
+     * Adopts a Radiance RGBE HDR environment, with bounded native decoding and
+     * spherical harmonic preparation. Invalid input leaves the previous IBL intact.
+     * No frame is drawn. The encoded data is not retained.
+     * @param {Uint8Array} bytes
+     * @param {number} intensity
+     */
+    set_hdr_environment(bytes, intensity) {
+        const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_hdr_environment(this.__wbg_ptr, ptr0, len0, intensity);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
+    }
+    /**
      * Numbers of one light at its current node-resolved pose, without drawing
      * or changing the live rig. The regular `light_values` remain the stored
      * values for edits and rollback. Only this light's node is resolved.
@@ -1543,6 +1558,24 @@ export class TriaEngine {
         var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
         wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
         return v1;
+    }
+    /**
+     * Adopts owned equirectangular linear RGB f32 pixels as the environment.
+     * Positive dimensions up to 4096, at most 4 Mi pixels, and exactly three
+     * finite nonnegative values up to 65504 per pixel are required. Failed
+     * validation or preparation leaves the previous IBL intact.
+     * @param {number} width
+     * @param {number} height
+     * @param {Float32Array} data
+     * @param {number} intensity
+     */
+    set_hdr_environment_pixels(width, height, data, intensity) {
+        const ptr0 = passArrayF32ToWasm0(data, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.triaengine_set_hdr_environment_pixels(this.__wbg_ptr, width, height, ptr0, len0, intensity);
+        if (ret[1]) {
+            throw takeFromExternrefTable0(ret[0]);
+        }
     }
     /**
      * Turns cascaded shadows of the sun on.
@@ -1988,6 +2021,23 @@ export class TriaEngine {
      */
     set_post_process_cinematic(enabled) {
         wasm.triaengine_set_post_process_cinematic(this.__wbg_ptr, enabled);
+    }
+    /**
+     * Explicitly includes retained imported ordinary glTF clips in the GLB
+     * snapshot. Hidden, retired and replaced morph drivers are omitted; source
+     * duration and keys are retained under the writer's usual normalization.
+     * Requires the asset-capable module. Does not bake the live mixer or clock.
+     * @param {boolean} camera
+     * @returns {Uint8Array}
+     */
+    export_scene_glb_with_animations(camera) {
+        const ret = wasm.triaengine_export_scene_glb_with_animations(this.__wbg_ptr, camera);
+        if (ret[3]) {
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        var v1 = getArrayU8FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 1, 1);
+        return v1;
     }
     /**
      * Creates a new engine with a `width x height` viewport.

@@ -324,6 +324,12 @@
   }
   for (const link of document.querySelectorAll("#resources .resource-group a")) {
     const href = link.getAttribute("href");
+    // Only this authored local lesson may enter the documentation index.
+    if (href === "#threejs-bridge" && document.getElementById("threejs-bridge")) {
+      record("doc",link.textContent,link.closest("li")?.dataset.indexTerms || "",
+        ()=>currentLink("threejs-bridge",()=>{}));
+      continue;
+    }
     if (!/^https:\/\/github\.com\/OnourImpram\/tria-rs(?:[\/#]|$)/.test(href || "")) continue;
     record("doc",link.textContent,link.closest("li")?.dataset.indexTerms || "",()=>href);
   }

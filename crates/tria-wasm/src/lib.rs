@@ -775,6 +775,26 @@ impl TriaEngine {
         Ok(glb.to_bytes()?)
     }
 
+    /// Explicitly includes retained imported ordinary glTF clips in the GLB
+    /// snapshot. Hidden, retired and replaced morph drivers are omitted; source
+    /// duration and keys are retained under the writer's usual normalization.
+    /// Requires the asset-capable module. Does not bake the live mixer or clock.
+    pub fn export_scene_glb_with_animations(&self, camera: bool) -> Result<Vec<u8>> {
+        #[cfg(feature = "assets")]
+        {
+            let rig = self.resolved_export_lights()?;
+            let glb = tria::export::GlbExport::new(&self.stage).lighting_rig(&rig);
+            let glb = if camera { glb.camera(self.camera) } else { glb };
+            let glb = self.export_model_skins(glb);
+            Ok(self.export_model_animations(glb)?.to_bytes()?)
+        }
+        #[cfg(not(feature = "assets"))]
+        {
+            let _ = camera;
+            Err("GLB animation export requires the asset-capable module".into())
+        }
+    }
+
     /// Replaces the current stage and camera from a canonical `tria::serialize` JSON document.
     /// The camera keeps the aspect ratio of this viewport. Runtime-only
     /// particle emitters and splat clouds from the previous scene are discarded.
@@ -880,6 +900,8 @@ const MAX_PIXELS: u64 = 16_777_216;
 mod engine_tests;
 #[cfg(test)]
 mod r53_export_glb_tests;
+#[cfg(test)]
+mod r54_imported_animation_export_tests;
 
 #[cfg(test)]
 mod tests {
