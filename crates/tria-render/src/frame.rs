@@ -325,9 +325,10 @@ impl Texture {
     pub const fn filter(&self) -> TextureFilter {
         self.filter
     }
-    /// Select the complementary mesh UV stream for occlusion/emissive PBR
-    /// sampling. Internal asset-view metadata; direct coordinate sampling,
-    /// other slots, color space, wrapping and texel storage are unchanged.
+    /// Select the complementary mesh UV stream for metallic-roughness,
+    /// occlusion or emissive PBR sampling. Internal asset-view metadata;
+    /// direct coordinate sampling, other slots, color space, wrapping and
+    /// texel storage are unchanged.
     #[doc(hidden)]
     #[must_use]
     pub fn with_secondary_uv(mut self, secondary: bool) -> Self {
@@ -987,13 +988,17 @@ impl Material {
     pub const fn is_unlit(&self) -> bool {
         self.unlit || matches!(self.shading_model, ShadingModel::Unlit)
     }
-    /// Whether either supported PBR slot selects the complementary stream.
+    /// Whether any supported PBR slot selects the complementary stream.
     #[doc(hidden)]
     #[must_use]
     pub fn uses_secondary_pbr_uv(&self) -> bool {
-        [&self.occlusion_texture, &self.emissive_texture]
-            .into_iter()
-            .any(|slot| slot.as_ref().is_some_and(|tex| tex.uses_secondary_uv()))
+        [
+            &self.metallic_roughness_texture,
+            &self.occlusion_texture,
+            &self.emissive_texture,
+        ]
+        .into_iter()
+        .any(|slot| slot.as_ref().is_some_and(|tex| tex.uses_secondary_uv()))
     }
 
     /// Reject a secondary sampling view on a mesh without a complementary

@@ -1,0 +1,109 @@
+{
+  "scope": "Pure independent projected-rectangle oracle; no renderer or timing",
+  "rows": [
+    {
+      "side": 16,
+      "phase": 0,
+      "foreground": 48730,
+      "paletteCounts": [
+        12143,
+        12222,
+        12138,
+        12227
+      ],
+      "idealRgbaSha256": "81d6a7c815dcd5b222b18a475916bbf3cd4080e536daa10ee998f8d47850bc43",
+      "idealMaskSha256": "4aa842d6ac6f6ecf99d897ac13329bb09d67ca032ba4be46314bdac9df4ef933"
+    },
+    {
+      "side": 16,
+      "phase": 1,
+      "foreground": 48730,
+      "paletteCounts": [
+        12226,
+        12140,
+        12221,
+        12143
+      ],
+      "idealRgbaSha256": "2bc90bb6a88d467ae2c840c0c524142af94744a6144c9aa3ac1a90e0946c1bf9",
+      "idealMaskSha256": "ba7be128dc28443693c215f7a71aa9511f16a4b46b33f0c24f5086e4b17dc9c4"
+    },
+    {
+      "side": 16,
+      "phase": 2,
+      "foreground": 48730,
+      "paletteCounts": [
+        12142,
+        12223,
+        12141,
+        12224
+      ],
+      "idealRgbaSha256": "f81fb88816a24e450dda4adb8c4d898c4f3366fb06d38c65d831201c13fdd611",
+      "idealMaskSha256": "2a96a8037b97025ad1f1d875ba9dc31a05b9e2e786fc9ec6a6ae6f40a33b29fd"
+    },
+    {
+      "side": 16,
+      "phase": 3,
+      "foreground": 48730,
+      "paletteCounts": [
+        12225,
+        12137,
+        12224,
+        12144
+      ],
+      "idealRgbaSha256": "e43f4ce5b8a863b2fe07cedecc8a5f691b51a2c5dce90de02a974077a28f1b66",
+      "idealMaskSha256": "f996729b484691300dca338d9d52f617ac8ed7864016064f7389ad01b7b54a8e"
+    },
+    {
+      "side": 32,
+      "phase": 0,
+      "foreground": 48646,
+      "paletteCounts": [
+        12184,
+        12141,
+        12181,
+        12140
+      ],
+      "idealRgbaSha256": "03b10f8ee87d355d91db274b7e89160a83e91507214aaf58480ba4ed070c6999",
+      "idealMaskSha256": "f316d7a69546fa72e30b5e484886cff9f821561c5bb8bb4fd71d732828e77d1c"
+    },
+    {
+      "side": 32,
+      "phase": 1,
+      "foreground": 48646,
+      "paletteCounts": [
+        12142,
+        12183,
+        12139,
+        12182
+      ],
+      "idealRgbaSha256": "9df1280c7c0af66e98781e8ac244e2f472c1a8a5737eedb7b3d7ac7bde8de86d",
+      "idealMaskSha256": "8e38762ba28af43b3d3db26005bb9dadb4b8a27f437ef2242855d8de5e419cdd"
+    },
+    {
+      "side": 32,
+      "phase": 2,
+      "foreground": 48647,
+      "paletteCounts": [
+        12182,
+        12143,
+        12183,
+        12139
+      ],
+      "idealRgbaSha256": "abb2c0e380e4faffb18a13eeb231507eee7a25a617e5079f7874f2d430939df2",
+      "idealMaskSha256": "7fd36a0f6f7981356d035c1de42b9ecc2bdabdb2de5aa5a89258318658eef865"
+    },
+    {
+      "side": 32,
+      "phase": 3,
+      "foreground": 48647,
+      "paletteCounts": [
+        12141,
+        12181,
+        12141,
+        12184
+      ],
+      "idealRgbaSha256": "fbb23cd1005244799e64def86ac88d947cf3b4132a03ae3b3e36733741161330",
+      "idealMaskSha256": "b1965cac6b0dd38dfeab1a50f2aafb260521e2b9ee7456c9196a238d0d454b18"
+    }
+  ]
+}

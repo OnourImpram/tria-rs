@@ -1,6 +1,6 @@
 use tria_math::{Mat4, Vec3};
 
-use crate::{Aabb, MeshData, Ray, Vertex};
+use crate::{Aabb, Frustum, MeshData, Ray, Vertex};
 
 /// Nearest intersection, including attributes interpolated in triangle order.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -494,8 +494,9 @@ impl IndexedMesh<'_> {
 
 /// Balanced, median-split bounding volume hierarchy over an immutable mesh.
 ///
-/// Queries are allocation-free. Rebuild after deformation. An empty mesh
-/// creates an empty tree whose queries always return `None`.
+/// Nearest-ray queries are allocation-free. Frustum region queries allocate
+/// their triangle-index result and traversal storage. Rebuild after deformation.
+/// An empty mesh has no ray hit and no intersecting triangle indices.
 #[derive(Clone, Debug)]
 pub struct MeshBvh<'a> {
     mesh: IndexedMesh<'a>,
@@ -543,6 +544,31 @@ impl<'a> MeshBvh<'a> {
                 self.mesh.get().hit(id, ray).map(|hit| (hit.distance, hit))
             })
             .map(|(_, hit)| hit)
+    }
+
+    /// Returns the original indices of all triangles whose closed geometry
+    /// overlaps a frustum in this mesh's coordinate space, sorted by triangle
+    /// ordinal. Empty and non-triangle meshes return an empty list.
+    ///
+    /// Traverses the existing conservative bounds hierarchy, then tests
+    /// actual triangles using [`Frustum::intersects_triangle`]. Boundary-near
+    /// results share that method's numerical allowance. This is geometric
+    /// selection, not visibility, alpha, back-face or occlusion testing.
+    #[must_use]
+    pub fn triangles_in_frustum(&self, frustum: Frustum) -> Vec<usize> {
+        let mut result = Vec::new();
+        self.tree.search(
+            |bounds| frustum.may_overlap_triangle_bounds(bounds),
+            |id| {
+                let triangle = self.mesh.get().triangle(id).map(|v| v.position);
+                if frustum.intersects_triangle(triangle) {
+                    result.push(id);
+                }
+                true
+            },
+        );
+        result.sort_unstable();
+        result
     }
 
     /// Intersects a transformed mesh in world space. The returned normal uses

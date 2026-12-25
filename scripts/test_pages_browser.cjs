@@ -7,6 +7,7 @@ const http = require('node:http');
 const path = require('node:path');
 const {chromium} = require('playwright');
 const {score, assertPicture} = require('./browser-evidence.cjs');
+const {verifySdkTaskFinder} = require('./pages-tasks/browser.cjs');
 
 const root = fs.realpathSync(path.resolve(process.argv[2] || 'pages'));
 const evidence = path.resolve(process.argv[3] || 'dist/pages-browser-evidence');
@@ -403,6 +404,7 @@ async function landing(page,base,width,label) {
     report.noJavaScript={visibleScenes:staticRows.length,originalDeepLinks:true,toolsHidden:true,
       recipes:await recipeDiscovery(staticPage,390,'no-js',{staticOnly:true})};
     await noJs.close();
+    report.sdkTaskFinder = await verifySdkTaskFinder({browser,base,origin,captureSignals,screenshot});
     assert.deepEqual(report.errors,[]);
     assert.deepEqual(report.externalRequests,[]);
     assert.deepEqual(report.httpFailures,[]);

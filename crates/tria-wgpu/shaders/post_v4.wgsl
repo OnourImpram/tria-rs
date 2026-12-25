@@ -364,6 +364,23 @@ fn fs_main(in: FsIn) -> @location(0) vec4<f32> {
     return vec4<f32>(col, alpha);
 }
 
+// Host-proven final-target linear composite with exact unit exposure,
+// no active or authored post effects, and no shadow/outline/FXAA graph.
+// The original neutral path already applies any lit Reinhard in the scene.
+// Keep the same filter, clamp, transfer function and sampled alpha.
+@fragment
+fn fs_post_linear_plain(in: FsIn) -> @location(0) vec4<f32> {
+    let base = textureSample(t_color, s_linear, in.uv);
+    return vec4<f32>(clamp(base.rgb, vec3<f32>(0.0), vec3<f32>(1.0)), base.a);
+}
+
+@fragment
+fn fs_post_linear_plain_encode(in: FsIn) -> @location(0) vec4<f32> {
+    let base = textureSample(t_color, s_linear, in.uv);
+    let col = clamp(base.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
+    return vec4<f32>(linear_to_srgb(col), base.a);
+}
+
 // --- FXAA 3.11-style Perceptual Luma Edge Smoothing ---
 // `fxaa` in tria-render/src/post.rs is the same code.
 @fragment

@@ -461,3 +461,248 @@ fn r44_unlit_opaque_specialization_preserves_exact_images_and_batches() {
         "R44 missing opaque untextured unlit specialization"
     );
 }
+
+// 16x16 cells, each 16 pixels wide/high; each 8x8 solid square has exact
+// integer screen edges and therefore full MSAA coverage.
+const TABLE_SIZE: u32 = 256;
+const TABLE_GROUPS: usize = 6;
+// Binary-exact linear/HDR values whose IEC sRGB transfer avoids
+// byte-rounding half thresholds by >0.34 byte. The independent oracle
+// remains exact without depending on the backend's approximation at 0.5.
+const TABLE_LINEAR: [f32; 7] = [0.0, 0.125, 0.1875, 0.25, 0.625, 0.6875, 1.0];
+const TABLE_SRGB: [u8; 7] = [0, 99, 120, 137, 207, 216, 255];
+
+struct TableCase {
+    name: &'static str,
+    frame: Frame,
+    expected: Vec<u8>,
+    per_group: usize,
+    reversed: bool,
+    phase: usize,
+}
+
+impl TableCase {
+    fn new(
+        name: &'static str,
+        meshes: &[Arc<MeshData>; TABLE_GROUPS],
+        per_group: usize,
+        reversed: bool,
+        phase: usize,
+    ) -> Self {
+        let (mut s, mut f) = scene();
+        let mut expected = [0, 0, 0, 255].repeat((TABLE_SIZE * TABLE_SIZE) as usize);
+        for g in 0..TABLE_GROUPS {
+            let group = if reversed { TABLE_GROUPS - 1 - g } else { g };
+            // Encounter ineligible MASK only last in every generic group.
+            let eligible = (group + phase).is_multiple_of(2);
+            for j in 0..per_group {
+                let within = if reversed { per_group - 1 - j } else { j };
+                let cell = group * 32 + within;
+                // Unique nonblack RGB in every used row, edited palette.
+                let code = 1 + (cell + phase * 37) % 342;
+                let digits = [code % 7, code / 7 % 7, code / 49];
+                let color = digits.map(|d| TABLE_LINEAR[d]);
+                let srgb = digits.map(|d| TABLE_SRGB[d]);
+                let mut m = plain([color[0], color[1], color[2], 1.0]);
+                m.double_sided = group % 3 == 1;
+                if !eligible && j == per_group - 1 {
+                    m.alpha_cutoff = Some(0.0);
+                }
+                let x = (cell % 16) as u32 * 16 + 8;
+                let y = (cell / 16) as u32 * 16 + 8;
+                let mut model = offset(x as f32 / 128.0 - 1.0, 1.0 - y as f32 / 128.0, 0.25);
+                if group % 3 == 2 {
+                    // Mirrored, identical screen square.
+                    model = model * Mat4::from_scale(Vec3::new(-1.0, 1.0, 1.0));
+                }
+                add(&mut s, &mut f, &meshes[group], m, model);
+                for py in y - 4..y + 4 {
+                    for px in x - 4..x + 4 {
+                        let start = ((py * TABLE_SIZE + px) * 4) as usize;
+                        expected[start..start + 4]
+                            .copy_from_slice(&[srgb[0], srgb[1], srgb[2], 255]);
+                    }
+                }
+            }
+        }
+        Self {
+            name,
+            frame: f,
+            expected,
+            per_group,
+            reversed,
+            phase,
+        }
+    }
+
+    fn check_prepared(&self, gpu: &Renderer) -> usize {
+        let p = Prepared::new(
+            &self.frame,
+            gpu.options.shadow_size,
+            TABLE_SIZE,
+            TABLE_SIZE,
+            gpu.format.is_srgb(),
+            gpu.tier() == RenderTier::WebGpuFull,
+            gpu.hdr_format == TextureFormat::Rgba8Unorm,
+        )
+        .unwrap();
+        let count = TABLE_GROUPS * self.per_group;
+        assert_eq!(p.draw_records.len(), count);
+        assert_eq!(p.materials.len(), count);
+        assert_eq!(p.batches.len(), TABLE_GROUPS);
+        for (g, batch) in p.batches.iter().enumerate() {
+            let group = if self.reversed {
+                TABLE_GROUPS - 1 - g
+            } else {
+                g
+            };
+            let start = (g * self.per_group) as u32;
+            assert_eq!(batch.range, start..start + self.per_group as u32);
+            assert_eq!(batch.key.double_sided, group % 3 != 0);
+            assert_eq!(batch.key.textures, [0; 5]);
+            assert!(!batch.flat && !batch.transparent);
+            assert_eq!(
+                batch.untextured_unlit_opaque,
+                (group + self.phase).is_multiple_of(2)
+            );
+        }
+        for (i, (record, draw)) in p.draw_records.iter().zip(&self.frame.draws).enumerate() {
+            assert_eq!(record.meta[0] as usize, i);
+            assert_eq!(p.materials[i].base_color, draw.material.base_color);
+        }
+        let next_row_materials = (0..count)
+            .filter(|i| i * 15 >= crate::shader_compose::DATA_TEX_WIDTH as usize)
+            .count();
+        assert_eq!(
+            next_row_materials,
+            if self.per_group == 32 { 55 } else { 0 }
+        );
+        next_row_materials
+    }
+}
+
+// Avoid a multi-megabyte test panic: every pixel is still compared, with a concise first-difference report.
+fn table_exact(actual: &[u8], expected: &[u8], label: &str) {
+    assert_eq!(actual.len(), expected.len(), "{label} length");
+    let mut bad = actual
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .zip(expected.as_chunks::<4>().0)
+        .enumerate()
+        .filter(|(_, (a, b))| a != b);
+    if let Some((i, (a, b))) = bad.next() {
+        panic!(
+            "{label}: {} different pixels, first ({}, {}) actual={a:?} expected={b:?}",
+            1 + bad.count(),
+            i % TABLE_SIZE as usize,
+            i / TABLE_SIZE as usize
+        );
+    }
+}
+
+#[test]
+#[ignore = "actual software Vulkan adapter required; use explicit Vulkan ICD in the native gate"]
+fn r44_unlit_material_table_rollover_and_batch_transitions() {
+    // Same live meshes and old Frames across table growth, flips, reorder,
+    // recolor, shrink and replay. Retain old Frame ownership, no cache clear.
+    let meshes = std::array::from_fn(|_| plane(0.0625));
+    let small = TableCase::new("small", &meshes, 4, false, 0);
+    let large = TableCase::new("grow", &meshes, 32, false, 0);
+    let switched = TableCase::new("swap_reorder_recolor", &meshes, 32, true, 1);
+    let shrink = TableCase::new("shrink_mixed", &meshes, 4, true, 1);
+    let sequence = [&small, &large, &switched, &shrink, &large, &switched];
+    for (force_tier1, samples, tier) in MODES {
+        let mut gpu = pollster::block_on(Renderer::headless(Options {
+            force_fallback_adapter: true,
+            force_tier1,
+            sample_count: samples,
+            ..Default::default()
+        }))
+        .expect("real requested GPU adapter");
+        assert_eq!(gpu.tier(), tier);
+        assert_eq!(gpu.effective_samples, samples);
+        assert_eq!(gpu.adapter.backend, wgpu::Backend::Vulkan);
+        assert_eq!(gpu.adapter.device_type, wgpu::DeviceType::Cpu);
+        assert_eq!(gpu.hdr_format, TextureFormat::Rgba16Float);
+        if force_tier1 {
+            assert!(!gpu.supports_first_instance);
+            assert!(matches!(
+                gpu.cache.frame_data,
+                FrameDataStore::DataTextures(_)
+            ));
+        } else {
+            assert!(matches!(
+                gpu.cache.frame_data,
+                FrameDataStore::StorageBuffers(_)
+            ));
+        }
+        println!(
+            "R44_TABLE_ADAPTER {tier:?} samples={samples} first_instance={} {:?}",
+            gpu.supports_first_instance, gpu.adapter
+        );
+        for (step, case) in sequence.iter().enumerate() {
+            let next_row = case.check_prepared(&gpu);
+            let instances = (TABLE_GROUPS * case.per_group) as u32;
+            // Actual normal render immediately after prior frame/reallocation.
+            gpu.r44_force_general_unlit = false;
+            let first = gpu
+                .render_to_rgba(&case.frame, TABLE_SIZE, TABLE_SIZE)
+                .unwrap();
+            assert_eq!(gpu.r44_unlit_draws, 3, "{} first", case.name);
+            assert_eq!(first.stats.instances, instances);
+            assert_eq!(first.stats.color_draws, TABLE_GROUPS as u32);
+            assert_eq!(
+                first.stats.mesh_uploads,
+                if step == 0 { TABLE_GROUPS as u32 } else { 0 }
+            );
+            assert_eq!(first.stats.texture_uploads, 0);
+            gpu.r44_force_general_unlit = true;
+            let reference = gpu
+                .render_to_rgba(&case.frame, TABLE_SIZE, TABLE_SIZE)
+                .unwrap();
+            assert_eq!(gpu.r44_unlit_draws, 0);
+            table_exact(
+                &first.rgba,
+                &reference.rgba,
+                "first/forced generic full RGBA",
+            );
+            println!(
+                "R44_TABLE_DIAGNOSTIC {tier:?} samples={samples} step={step} first_generic_exact=true"
+            );
+            table_exact(&first.rgba, &case.expected, "first full analytical RGBA");
+            table_exact(
+                &reference.rgba,
+                &case.expected,
+                "generic full analytical RGBA",
+            );
+            gpu.r44_force_general_unlit = false;
+            let actual = gpu
+                .render_to_rgba(&case.frame, TABLE_SIZE, TABLE_SIZE)
+                .unwrap();
+            assert_eq!(gpu.r44_unlit_draws, 3, "{} repeated", case.name);
+            table_exact(
+                &actual.rgba,
+                &reference.rgba,
+                "repeat/forced generic full RGBA",
+            );
+            table_exact(&actual.rgba, &first.rgba, "first/repeat full RGBA");
+            assert_eq!(actual.stats, reference.stats);
+            assert_eq!(actual.stats.mesh_uploads + actual.stats.texture_uploads, 0);
+            let colored = actual
+                .rgba
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|p| p[..3] != [0; 3])
+                .count();
+            assert_eq!(colored, instances as usize * 64);
+            gpu.check_errors().unwrap();
+            println!(
+                "R44_TABLE_CASE {tier:?} samples={samples} step={step} name={} materials={instances} next_row={next_row} specialized=3 color_draws={} colored={colored} analytic_exact=true generic_exact=true stats_exact=true first_mesh_uploads={}",
+                case.name, actual.stats.color_draws, first.stats.mesh_uploads
+            );
+        }
+    }
+    println!("R44_TABLE_SUMMARY modes=3 steps=18 actual_renders=54");
+}

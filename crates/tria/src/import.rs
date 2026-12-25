@@ -83,6 +83,7 @@ struct DroppedMaps {
     metallic_roughness: bool,
     emissive: bool,
     secondary_occlusion: bool,
+    secondary_metallic_roughness: bool,
     secondary_emissive: bool,
 }
 
@@ -96,11 +97,13 @@ impl DroppedMaps {
                     (Some(a), Some(b)) if a == b)
         };
         let occlusion = incompatible(m.occlusion_texture, m.uv.occlusion);
+        let metallic_roughness =
+            incompatible(m.metallic_roughness_texture, m.uv.metallic_roughness);
         let emissive = incompatible(m.emissive_texture, m.uv.emissive);
         // A public Asset may be edited independently of its decoded metadata.
         // Admit only an aligned, real complementary 0/1 stream; keep the old
         // warning/omission policy for missing, higher, or mismatched streams.
-        let aligned = (occlusion || emissive)
+        let aligned = (occlusion || metallic_roughness || emissive)
             && main <= 1
             && p.mesh.topology() == Topology::TriangleList
             && p.mesh.source_uv0().is_some() == (main == 1)
@@ -113,13 +116,16 @@ impl DroppedMaps {
                 (Some(authored), Some(stream)) if authored.as_slice() == stream
             );
         let secondary_occlusion = aligned && occlusion && m.uv.occlusion.set == 1 - main;
+        let secondary_metallic_roughness =
+            aligned && metallic_roughness && m.uv.metallic_roughness.set == 1 - main;
         let secondary_emissive = aligned && emissive && m.uv.emissive.set == 1 - main;
         Self {
             normal: incompatible(m.normal_texture, m.uv.normal),
             occlusion: occlusion && !secondary_occlusion,
-            metallic_roughness: incompatible(m.metallic_roughness_texture, m.uv.metallic_roughness),
+            metallic_roughness: metallic_roughness && !secondary_metallic_roughness,
             emissive: emissive && !secondary_emissive,
             secondary_occlusion,
+            secondary_metallic_roughness,
             secondary_emissive,
         }
     }
@@ -647,7 +653,7 @@ impl Imported {
                             m.metallic_roughness_texture,
                             ColorSpace::Linear,
                             false,
-                            false,
+                            dropped.secondary_metallic_roughness,
                         )?;
                         material.occlusion_texture = tex_decoder.decode_slot(
                             m.occlusion_texture,

@@ -237,6 +237,10 @@ pub struct Renderer {
     r44_force_general_unlit: bool,
     #[cfg(all(test, not(target_arch = "wasm32")))]
     r44_unlit_draws: u32,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r45_force_general_post: bool,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r45_plain_post_draws: u32,
     // Retain the platform roots for the complete graphics-device lifetime.
     _adapter: wgpu::Adapter,
     _instance: wgpu::Instance,
@@ -469,6 +473,10 @@ impl Renderer {
             r44_force_general_unlit: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r44_unlit_draws: 0,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r45_force_general_post: false,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r45_plain_post_draws: 0,
         };
         renderer.check_errors()?;
         Ok(renderer)
@@ -695,6 +703,7 @@ impl Renderer {
         #[cfg(all(test, not(target_arch = "wasm32")))]
         {
             self.r44_unlit_draws = 0;
+            self.r45_plain_post_draws = 0;
         }
         check_extent(&self.device, width, height)?;
 
@@ -1854,8 +1863,41 @@ impl Renderer {
                     ao_view,
                     Some(outline_view),
                 );
+                let pp = &frame.post_process;
+                let u = &data.post_uniform;
+                let plain = u.tone_map_mode == 3
+                    && u.exposure == 1.0
+                    && u.chromatic_aberration == 0.0
+                    && u.vignette == 0.0
+                    && u.film_grain == 0.0
+                    && u.flags == u32::from(!self.format.is_srgb())
+                    && !pp.bloom_enabled
+                    && !pp.ssao_enabled
+                    && !pp.fxaa_enabled
+                    && !pp.taa_enabled
+                    && !pp.ssr_enabled
+                    && !pp.volumetric_fog_enabled
+                    && !pp.dof_enabled
+                    && !pp.motion_blur_enabled
+                    && !plan.key.shadows_enabled
+                    && !plan.key.bloom_enabled
+                    && !plan.key.ssao_enabled
+                    && !plan.key.fxaa_enabled
+                    && !plan.key.taa_enabled
+                    && !plan.key.ssr_enabled
+                    && !plan.key.volumetric_fog_enabled
+                    && plan.key.effects == EffectKey::default()
+                    && plan.res_ldr_pre_fxaa.is_none();
+                #[cfg(all(test, not(target_arch = "wasm32")))]
+                let plain = plain && !self.r45_force_general_post;
+                #[cfg(all(test, not(target_arch = "wasm32")))]
+                {
+                    self.r45_plain_post_draws += u32::from(plain);
+                }
                 let (dst_view, pipeline) = if let Some(ldr_res) = plan.res_ldr_pre_fxaa {
                     (pool.view(ldr_res), &pipe.post_to_hdr)
+                } else if plain {
+                    (target, &pipe.plain_post_to_target)
                 } else {
                     (target, &pipe.post_to_target)
                 };
@@ -4141,3 +4183,7 @@ mod r42_hiz_tests {
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r44_unlit_tests.rs"]
 mod r44_unlit_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r45_post_tests.rs"]
+mod r45_post_tests;

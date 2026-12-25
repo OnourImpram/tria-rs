@@ -1060,7 +1060,13 @@ fn shade(
     let mut metallic = m.metallic * lobes;
     let mut roughness = m.roughness;
     if let Some(mr_tex) = &m.metallic_roughness_texture {
-        let mr = sample_surface_texture(mr_tex, m.metallic_roughness_uv, uv, primary_gradient);
+        let (sample_uv, sample_gradient) = if mr_tex.uses_secondary_uv() {
+            (secondary_uv, gradient.map(|g| g.secondary))
+        } else {
+            (uv, primary_gradient)
+        };
+        let mr =
+            sample_surface_texture(mr_tex, m.metallic_roughness_uv, sample_uv, sample_gradient);
         roughness *= mr[1];
         metallic *= mr[2];
     }
