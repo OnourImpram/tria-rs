@@ -1,0 +1,161 @@
+{
+  "scope": "Actual corrected-v2 originals; only independent receipt replay performed here. No new product runtime; actual strict renderer and asset wrappers succeeded.",
+  "archiveCRCAndOuterVerified": false,
+  "source": "42b72ee86f9f196d18907980d4de66056026e03c",
+  "tree": "f959b0595333e811af9968dfc07052afda35e2da",
+  "helper": "b99a58a61ed480d16ed3ede34c529710cc3cd140",
+  "helperWorkflowSha256": "8cf30aae6ea7b60aa73b63a04bc0b8dd5a64ea0c280e98c614d86c3ad6f91766",
+  "run": 51714472164,
+  "sourcePins": 167,
+  "sharedMemberCopies": 6,
+  "lanes": {
+    "cpu": {
+      "provider": {
+        "job": 159866082057,
+        "artifact": 17820402182,
+        "bytes": 25306,
+        "sha256": "f192f0ab8882617c5925fd03e7dc0467e22b8ec6ab3655c8aef71c1df039e52d",
+        "entries": 20,
+        "wrapper": "success",
+        "name": "tria-r40-render-cpu-corrected"
+      },
+      "manifestSha256": "aedac5460b8eb41b9a568ac7a0c480bce7cecc6f52c839e17c9f5f22ca21b557",
+      "members": 20,
+      "replayedGuardSha256": "65d11dd9799f94b6d0b3ac761b3a6249231b89104db6aadd399f7c4f302065fa",
+      "fullRegressionReceiptSha256": "f914e083649d0e14fc8d1e14cb97a31999bd2c02a88526128305edc41525afc5",
+      "observedStatus": "confirmed_no_gap",
+      "actualExits": {
+        "all-lib": 0,
+        "r32-cpu": 0,
+        "renderer": 0,
+        "strict-clippy": 0,
+        "strict-fmt": 0
+      },
+      "nativeSummaries": {
+        "all-lib": {
+          "passed": 99,
+          "ignored": 0,
+          "filtered": 0
+        },
+        "r32-cpu": {
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 2
+        },
+        "renderer": {
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 1
+        }
+      }
+    },
+    "gpu": {
+      "provider": {
+        "job": 159866082046,
+        "artifact": 17820677845,
+        "bytes": 31927,
+        "sha256": "932b2c930397eb8b24ada64866a212f0ef7cba04de48e0a5826fc174c9906cca",
+        "entries": 31,
+        "wrapper": "success",
+        "name": "tria-r40-render-gpu-corrected"
+      },
+      "manifestSha256": "db8faea40eb42c2e2fde61e99cd172a8675f16ce7e39861c87cad21bf7174855",
+      "members": 31,
+      "replayedGuardSha256": "cdf539d56f4bfd6b0defd40101c0743c8e694782d6eda0a96aa5c52f765d96f9",
+      "fullRegressionReceiptSha256": "c74e822b7c4cfb1b7f30c272c90f21a0caf8b0f9dea66230acc0fa7ff245adde",
+      "observedStatus": "confirmed_no_gap",
+      "actualExits": {
+        "all-lib": 0,
+        "dual-uv-gpu": 0,
+        "r32-cache": 0,
+        "r32-gpu": 0,
+        "renderer": 0,
+        "shader-es300": 0,
+        "strict-clippy": 0,
+        "strict-fmt": 0,
+        "temporal-native": 0
+      },
+      "nativeSummaries": {
+        "all-lib": {
+          "passed": 46,
+          "ignored": 16,
+          "filtered": 0
+        },
+        "dual-uv-gpu": {
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 0
+        },
+        "r32-cache": {
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 2
+        },
+        "r32-gpu": {
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 2
+        },
+        "renderer": {
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 1
+        },
+        "shader-es300": {
+          "passed": 7,
+          "ignored": 0,
+          "filtered": 0
+        },
+        "temporal-native": {
+          "passed": 1,
+          "ignored": 0,
+          "filtered": 61
+        }
+      }
+    },
+    "assets": {
+      "provider": {
+        "job": 159866082051,
+        "artifact": 17819434890,
+        "bytes": 27919,
+        "sha256": "4684958e50e69fa365e28ffa90d1dcf308a7283bc08baf5ab237328af2e1db3a",
+        "entries": 19,
+        "wrapper": "success",
+        "name": "tria-r40-assets-corrected"
+      },
+      "manifestSha256": "9194955317fff1b411b23a64e91711f021b21580872a50eeab38692e856a5b91",
+      "members": 19,
+      "replayedGuardSha256": "c80ffdb2ff444d12b0e08ad6e6542cbb4d1cc5aaf730f1682035c15bc25d2e2e",
+      "fullRegressionReceiptSha256": null,
+      "observedStatus": "observed_no_gap",
+      "actualExits": {
+        "assets": 0,
+        "no-assets": 0,
+        "prior-gltf": 0,
+        "raw-host": 0
+      },
+      "nativeSummaries": {
+        "assets": {
+          "passed": 14,
+          "ignored": 0,
+          "filtered": 0
+        },
+        "no-assets": {
+          "passed": 0,
+          "ignored": 0,
+          "filtered": 0
+        },
+        "prior-gltf": {
+          "passed": 6,
+          "ignored": 0,
+          "filtered": 0
+        },
+        "raw-host": {
+          "passed": 70,
+          "ignored": 0,
+          "filtered": 0
+        }
+      }
+    }
+  }
+}

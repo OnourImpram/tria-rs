@@ -1,0 +1,78 @@
+{
+  "scope": "Independent replay of actual normalized V2 corrected hosted native original; not a new native, lint, formatter or GPU run.",
+  "outer_bytes": 27919,
+  "outer_sha256": "4684958e50e69fa365e28ffa90d1dcf308a7283bc08baf5ab237328af2e1db3a",
+  "zip_members": 19,
+  "verified_manifest": 18,
+  "immutable_source_pins": 167,
+  "helper": "b99a58a61ed480d16ed3ede34c529710cc3cd140",
+  "source": "42b72ee86f9f196d18907980d4de66056026e03c",
+  "tree": "f959b0595333e811af9968dfc07052afda35e2da",
+  "normalized_fixture_blob": "22ff8bb9ed9aaef85afd511757c218f56648ecea",
+  "original_fixture_blob": "4258f7ac3979023b3b1515fcf93f7ff175eea69c",
+  "v1_equal_semantic_members": [
+    "asset-guard.py",
+    "guard-self-test.json",
+    "classification.json",
+    "raw-host-regression.json",
+    "assets.exit",
+    "prior-gltf.exit",
+    "no-assets.exit",
+    "raw-host.exit"
+  ],
+  "v1_same_named_rows_different_raw_logs": [
+    "assets.log",
+    "prior-gltf.log",
+    "no-assets.log",
+    "raw-host.log"
+  ],
+  "guard_sha256": "ec3a789e7d8bee38b1184128ee95d0cbb142a81e8bb687e46211ac6dbd71b972",
+  "synthetic_guard_controls": 17,
+  "replay_byte_identical_sha256": "c80ffdb2ff444d12b0e08ad6e6542cbb4d1cc5aaf730f1682035c15bc25d2e2e",
+  "actual_status": "observed_no_gap",
+  "rc": 0,
+  "original_fixture_passed": 14,
+  "original_fixture_names": [
+    "r40_dual_uv_desired_alternate_view_shares_bytes_not_identity_or_budget",
+    "r40_dual_uv_desired_cpu_base0_matches_baked_slot_reference",
+    "r40_dual_uv_desired_cpu_base1_matches_baked_slot_reference",
+    "r40_dual_uv_desired_glb_base0_roundtrip_keeps_slot_coordinate_ids",
+    "r40_dual_uv_desired_glb_base1_roundtrip_keeps_slot_coordinate_ids",
+    "r40_dual_uv_desired_perspective_clipped_alternate_matches_single_uv_reference",
+    "r40_dual_uv_desired_retain_base0_opposite_slots",
+    "r40_dual_uv_desired_retain_base1_opposite_slots",
+    "r40_dual_uv_independent_baked_cpu_reference_has_visible_slot_effects",
+    "r40_dual_uv_missing_third_set_and_public_asset_mismatch_keep_fallback",
+    "r40_dual_uv_same_set_and_equal_array_controls_remain_correct",
+    "r40_dual_uv_same_view_budget_and_shared_instance_control",
+    "r40_dual_uv_secondary_normal_and_metallic_roughness_remain_unsupported",
+    "r40_dual_uv_source_json_and_glb_keep_both_uvs_and_maps"
+  ],
+  "native": {
+    "prior-gltf": {
+      "exit": 0,
+      "passed": 6,
+      "namesSha256": "c0c8fd685f44b7ee2923beb6f9e058771aa71e198c795fa624ab0680c46a7b50",
+      "logSha256": "4bfcf84b57d29fbe3c026dfa11d2fadde6de62db0cde5f543a1f4732f5b7e081"
+    },
+    "no-assets": {
+      "exit": 0,
+      "passed": 0,
+      "namesSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "logSha256": "bd073955a4da88139a3f41ad749c997f6980408425846ee73160b9aa39aa93a3"
+    },
+    "raw-host": {
+      "exit": 0,
+      "passed": 70,
+      "namesSha256": "a04a1e5c2439a337acc6532d473b684e8fee402b6c228625a4763edded73b79e",
+      "logSha256": "762b87a64156c2a71a0d55ed10f490f191d33f022007392c71b495cb984e8ccb"
+    }
+  },
+  "new_raw_exact_names": [
+    "engine_tests::r40_secondary_uv_view_survives_raw_texture_and_geometry_updates",
+    "tests::temporal_owner_is_move_stable_and_does_not_keep_engine_alive",
+    "tests::temporal_owner_only_commits_submitted_engines"
+  ],
+  "raw_host_receipt_sha256": "a504aa8d76b8c17b3bca3bcee11816862d6e4c9cd467d8c8fbf77aa86f800ef7",
+  "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\n"
+}

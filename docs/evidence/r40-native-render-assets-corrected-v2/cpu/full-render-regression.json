@@ -1,0 +1,22 @@
+{
+  "backend": "cpu",
+  "fullLib": [
+    [
+      "99",
+      "0",
+      "0",
+      "0",
+      "0"
+    ]
+  ],
+  "priorNames": 97,
+  "newNames": 99,
+  "rawBlend": [
+    {
+      "label": "r32-cpu",
+      "rows": 14,
+      "semanticRowsExact": true,
+      "adapterRowsExact": true
+    }
+  ]
+}
