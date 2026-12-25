@@ -12,13 +12,12 @@ use tria_splats::SplatCloud;
 
 #[test]
 fn r41_self_authored_wire_has_exact_grouped_streams_and_gzip_framing() {
-    assert_eq!(
-        &WIRE_D3[..16],
-        b"NGSP\x03\0\0\0\x02\0\0\0\x03\x0c\x01\0"
-    );
+    assert_eq!(&WIRE_D3[..16], b"NGSP\x03\0\0\0\x02\0\0\0\x03\x0c\x01\0");
     assert_eq!(
         &WIRE_D3[16..34],
-        &[0, 240, 255, 0, 8, 0, 0, 4, 0, 0, 12, 0, 0, 252, 255, 0, 8, 0]
+        &[
+            0, 240, 255, 0, 8, 0, 0, 4, 0, 0, 12, 0, 0, 252, 255, 0, 8, 0
+        ]
     );
     assert_eq!(&WIRE_D3[34..36], &[128, 255]);
     assert_eq!(&WIRE_D3[36..42], &[100, 128, 160, 0, 255, 64]);

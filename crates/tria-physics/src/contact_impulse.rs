@@ -161,8 +161,8 @@ pub(crate) fn correct_fixed_box_plane_position(
     // The legacy row would eject the box beyond the original deepest
     // separation. Never pull it backwards: reduce or omit this row instead.
     bodies[a].position = previous;
-    let remaining = ((limit - before - f64::from(slop)).max(0.0) / norm_sq)
-        .min(f64::from(depth)) as f32;
+    let remaining =
+        ((limit - before - f64::from(slop)).max(0.0) / norm_sq).min(f64::from(depth)) as f32;
     if remaining > 0.0
         && correct_positions(bodies, [a, b], [ma, 0.0], normal, remaining)
         && progress(bodies[a].position) <= limit

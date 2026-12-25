@@ -2871,9 +2871,10 @@ impl PhysicsWorld {
         // corners form one contiguous depth-descending group. Bound only
         // that group's own normal displacement; earlier unrelated contact
         // corrections remain part of the group starting pose.
-        for contacts in self.last_contacts.chunk_by(|a, b| {
-            (a.body_a, a.body_b) == (b.body_a, b.body_b)
-        }) {
+        for contacts in self
+            .last_contacts
+            .chunk_by(|a, b| (a.body_a, a.body_b) == (b.body_a, b.body_b))
+        {
             let first = &contacts[0];
             let [a, b] = [first.body_a.0, first.body_b.0];
             let thickness = self.bodies[a].thickness().min(self.bodies[b].thickness());

@@ -314,5 +314,9 @@ fn box_plane_position_correction_does_not_eject_finite_box() {
         "R41_BOX_PLANE_SUMMARY rows={rows} controls={controls} candidates={candidates} faults={}",
         faults.len()
     );
-    assert!(faults.is_empty(), "R41_BOX_PLANE_OVERSHOOT {}", faults.join(","));
+    assert!(
+        faults.is_empty(),
+        "R41_BOX_PLANE_OVERSHOOT {}",
+        faults.join(",")
+    );
 }

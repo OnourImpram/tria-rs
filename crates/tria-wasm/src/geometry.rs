@@ -487,7 +487,14 @@ mod tests {
         assert_eq!(engine.geometry_info(outline).unwrap(), expected);
 
         let node = engine
-            .add_node("outline", None, Some(outline), Some(material), &transform, true)
+            .add_node(
+                "outline",
+                None,
+                Some(outline),
+                Some(material),
+                &transform,
+                true,
+            )
             .unwrap();
         assert!(engine.remove_geometry(outline).is_err());
         engine.remove_node(node).unwrap();

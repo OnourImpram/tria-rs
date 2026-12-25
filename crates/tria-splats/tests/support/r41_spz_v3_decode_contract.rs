@@ -59,7 +59,9 @@ fn r41_spz_quantized_cloud_matches_independent_ply_projection() {
         let projection = Mat4::perspective_rh_zo(1.1, 96. / 80., 0.1, 20.).unwrap();
         for eye in [Vec3::Z * 4., -Vec3::Z * 4.] {
             let view = Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y).unwrap();
-            let observed = spz.cloud().project_and_sort(view, projection, 96, 80, 0.001);
+            let observed = spz
+                .cloud()
+                .project_and_sort(view, projection, 96, 80, 0.001);
             let reference = ply.project_and_sort(view, projection, 96, 80, 0.001);
             assert_eq!(observed.len(), 2);
             assert_eq!(reference.len(), 2);
@@ -124,8 +126,16 @@ fn r41_spz_v3_declared_headers_and_budgets_fail_before_large_allocation() {
         SplatCloud::DEFAULT_MAX_SPLATS + 1,
         "spz caller count limit exceeds hard limit",
     );
-    expect_error(&header, 1, "spz vertex count exceeds safety limit or is zero");
-    expect_error(&header, 0, "spz vertex count exceeds safety limit or is zero");
+    expect_error(
+        &header,
+        1,
+        "spz vertex count exceeds safety limit or is zero",
+    );
+    expect_error(
+        &header,
+        0,
+        "spz vertex count exceeds safety limit or is zero",
+    );
     for (offset, value, expected) in [
         (0, b'X', "invalid spz magic"),
         (4, 1, "unsupported spz version"),
@@ -150,8 +160,8 @@ fn r41_spz_v3_declared_headers_and_budgets_fail_before_large_allocation() {
             "spz vertex count exceeds safety limit or is zero",
         );
     }
-    let record_bytes = core::mem::size_of::<GaussianSplat>()
-        + core::mem::size_of::<[[f32; 3]; 15]>();
+    let record_bytes =
+        core::mem::size_of::<GaussianSplat>() + core::mem::size_of::<[[f32; 3]; 15]>();
     let too_many = MAX_3DGS_DECODED_BYTES / record_bytes + 1;
     assert!(too_many < SplatCloud::DEFAULT_MAX_SPLATS);
     header[8..12].copy_from_slice(&u32::try_from(too_many).unwrap().to_le_bytes());

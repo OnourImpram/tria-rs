@@ -83,8 +83,7 @@ impl Case {
             Self::Translation => vec![Mat4::from_translation(Vec3::new(0.25, -0.125, 0.25))],
             Self::UniformScale => vec![Mat4::from_scale(Vec3::new(2.0, 2.0, 2.0))],
             Self::QuarterTurn => vec![Mat4::from_cols([
-                0.0, 1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0,
-                1.0,
+                0.0, 1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
             ])],
             Self::TranslationBlend => vec![
                 Mat4::from_translation(Vec3::new(0.125, 0.0, 0.125)),
@@ -352,7 +351,10 @@ fn capture_cpu(frame: &Frame, workers: usize) -> Capture {
 }
 
 fn geometry_controls(case: Case, live: &Frame, baked: &Frame, actual: &Capture, desired: &Capture) {
-    assert_eq!(actual.depth, desired.depth, "same independently baked depth");
+    assert_eq!(
+        actual.depth, desired.depth,
+        "same independently baked depth"
+    );
     if actual.depth.is_some() {
         let other = capture_cpu(live, 4);
         assert_eq!(other.rgba, actual.rgba);
@@ -394,7 +396,11 @@ fn run_cases(mode: &str, render: &mut impl FnMut(&Frame) -> Capture, failures: &
             let coverage = actual.coverage(case);
             assert_eq!(desired.coverage(case), coverage);
             geometry_controls(case, &live, &desired_frame, &actual, &desired);
-            let geo = if actual.depth.is_some() { "exact" } else { "na" };
+            let geo = if actual.depth.is_some() {
+                "exact"
+            } else {
+                "na"
+            };
             let diff = actual.diff(&desired);
             match appearance {
                 Appearance::Normal => desired.normal_code(case, false),
@@ -434,13 +440,17 @@ fn run_cases(mode: &str, render: &mut impl FnMut(&Frame) -> Capture, failures: &
                 }
                 println!(
                     "R41_SKIN_NORMAL_WITNESS {mode} case={} appearance={appearance:?} coverage={coverage} desired_diff={diff} legacy_diff={old_diff} separation={separation} depth={geo} pick={geo} worker={geo} actual={:?} desired={:?} legacy={:?}",
-                    case.label(), actual.center(case), desired.center(case), legacy.center(case)
+                    case.label(),
+                    actual.center(case),
+                    desired.center(case),
+                    legacy.center(case)
                 );
             } else {
                 assert_eq!(diff, 0, "positive whole-image pose control");
                 println!(
                     "R41_SKIN_NORMAL_CONTROL {mode} case={} appearance={appearance:?} coverage={coverage} desired_diff=0 depth={geo} pick={geo} worker={geo} center={:?}",
-                    case.label(), desired.center(case)
+                    case.label(),
+                    desired.center(case)
                 );
             }
         }

@@ -627,9 +627,9 @@ fn skin_inverse_transpose(matrix: Mat4, normal: Vec3) -> Option<Vec3> {
     if volume == 0.0 || determinant <= relative * volume {
         return None;
     }
-    let candidate =
-        ((cofactor_a * normal.x + cofactor_b * normal.y + cofactor_c * normal.z) / determinant)
-            / scale;
+    let candidate = ((cofactor_a * normal.x + cofactor_b * normal.y + cofactor_c * normal.z)
+        / determinant)
+        / scale;
     let squared = candidate.length_squared();
     // Match the GPU's existing normalizable range, falling back rather
     // than introducing an underflowed or non-finite normal.
@@ -3225,7 +3225,9 @@ mod tests {
 
     #[test]
     fn skinned_inverse_transpose_uses_active_source_affine_rows() {
-        let node = Scene::new().add_root(Node::new("skin affine source")).unwrap();
+        let node = Scene::new()
+            .add_root(Node::new("skin affine source"))
+            .unwrap();
         let mesh = MeshData::plane(1.0, 1.0).unwrap();
         let count = mesh.vertices().len();
         let mesh = Arc::new(
@@ -3255,12 +3257,15 @@ mod tests {
                 matrix, matrix, matrix, projective,
             ])];
             let blended = Mat4::from_cols(matrix.elements.map(|x| x * sum));
-            for ((position, normal, tangent), source) in
-                deform_vertices(&frame, &draw).into_iter().zip(mesh.vertices())
+            for ((position, normal, tangent), source) in deform_vertices(&frame, &draw)
+                .into_iter()
+                .zip(mesh.vertices())
             {
                 assert_eq!(
                     position,
-                    blended.transform_point(source.position).unwrap_or(source.position)
+                    blended
+                        .transform_point(source.position)
+                        .unwrap_or(source.position)
                 );
                 assert_eq!(tangent, [2.0 * sum, 0.0, 0.0, -1.0]);
                 if corrected {
