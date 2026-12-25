@@ -566,6 +566,18 @@ fn aim(direction: Vec3) -> Quat {
     turn.try_normalize().unwrap_or_default()
 }
 
+// Sampling views can share immutable level-zero texels. Keep the exact
+// conversion policy in the key; pointer identity is stable while the writer
+// borrows the stage's owning texture resources.
+#[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
+struct ImageKey {
+    rgba: usize,
+    width: u32,
+    height: u32,
+    source_space: ColorSpace,
+    destination_space: ColorSpace,
+}
+
 #[derive(Default)]
 struct Writer {
     bin: Vec<u8>,
@@ -587,6 +599,7 @@ struct Writer {
     zero_morph_accessors: HashMap<usize, usize>,
     seen_materials: HashMap<(usize, bool), usize>,
     seen_textures: HashMap<(usize, ColorSpace), usize>,
+    seen_images: HashMap<ImageKey, usize>,
     seen_samplers: HashMap<([u32; 2], TextureFilter, bool), usize>,
 }
 
@@ -906,16 +919,28 @@ impl Writer {
         Ok(json)
     }
 
-    /// The index of an image in the color space that glTF gives to its slot.
-    fn texture(
+    /// An embedded image in the exact color space that glTF assigns to a slot.
+    /// Reuse only the same immutable backing and identical conversion policy.
+    fn image(
         &mut self,
-        texture: &Arc<Texture>,
+        texture: &Texture,
         space: ColorSpace,
         node: &str,
     ) -> Result<usize, ExportError> {
-        let key = (Arc::as_ptr(texture) as usize, space);
-        if let Some(at) = self.seen_textures.get(&key) {
-            return Ok(*at);
+        // GPU-only compressed resources never enter the image cache; their
+        // RGBA placeholder is not a decoded image.
+        if texture.compressed_data().is_some() {
+            return Err(ExportError::CompressedTexture(node.to_owned()));
+        }
+        let key = ImageKey {
+            rgba: texture.rgba().as_ptr() as usize,
+            width: texture.width(),
+            height: texture.height(),
+            source_space: texture.color_space(),
+            destination_space: space,
+        };
+        if let Some(&at) = self.seen_images.get(&key) {
+            return Ok(at);
         }
         let mut pixels = Cow::Borrowed(texture.rgba());
         if texture.color_space() != space {
@@ -934,12 +959,28 @@ impl Writer {
             }
         }
         let png = encode_png(texture.width(), texture.height(), &pixels)
-            .filter(|_| texture.compressed_data().is_none())
             .ok_or_else(|| ExportError::CompressedTexture(node.to_owned()))?;
         let view = self.view(png, None);
+        let at = self.images.len();
         self.images.push(format!(
             "{{\"bufferView\":{view},\"mimeType\":\"image/png\"}}"
         ));
+        self.seen_images.insert(key, at);
+        Ok(at)
+    }
+
+    /// A texture sampling view in the color space that glTF assigns to its slot.
+    fn texture(
+        &mut self,
+        texture: &Arc<Texture>,
+        space: ColorSpace,
+        node: &str,
+    ) -> Result<usize, ExportError> {
+        let key = (Arc::as_ptr(texture) as usize, space);
+        if let Some(at) = self.seen_textures.get(&key) {
+            return Ok(*at);
+        }
+        let image = self.image(texture, space, node)?;
         let wrap = texture.address_modes().map(|mode| match mode {
             AddressMode::Repeat => 10497,
             AddressMode::MirrorRepeat => 33648,
@@ -961,10 +1002,8 @@ impl Writer {
                 ));
                 self.samplers.len() - 1
             });
-        self.textures.push(format!(
-            "{{\"source\":{},\"sampler\":{sampler}}}",
-            self.images.len() - 1
-        ));
+        self.textures
+            .push(format!("{{\"source\":{image},\"sampler\":{sampler}}}"));
         self.seen_textures.insert(key, self.textures.len() - 1);
         Ok(self.textures.len() - 1)
     }
@@ -1552,6 +1591,71 @@ mod tests {
             Some(JsonValue::Number(n)) => *n as usize,
             other => panic!("{key}: {other:?}"),
         }
+    }
+
+    #[test]
+    fn r49_shared_image_cache_never_admits_gpu_only_placeholders() {
+        use tria_render::{CompressedFormat, CompressedMip};
+
+        let rgba = Arc::new(Texture::new(1, 1, vec![255; 4]).unwrap());
+        let mut writer = Writer::default();
+        assert_eq!(writer.texture(&rgba, ColorSpace::Srgb, "rgba").unwrap(), 0);
+        let snapshot = writer.bin.clone();
+        let mip = |len| CompressedMip {
+            width: 4,
+            height: 4,
+            data: vec![0; len],
+        };
+        assert!(
+            Texture::from_compressed(4, 4, CompressedFormat::Bc7RgbaUnormSrgb, vec![mip(15)])
+                .is_err()
+        );
+        let compressed = Arc::new(
+            Texture::from_compressed(4, 4, CompressedFormat::Bc7RgbaUnormSrgb, vec![mip(16)])
+                .unwrap(),
+        );
+        assert_eq!(compressed.rgba(), rgba.rgba());
+        for space in [ColorSpace::Srgb, ColorSpace::Linear] {
+            assert_eq!(
+                writer.texture(&compressed, space, "compressed"),
+                Err(ExportError::CompressedTexture("compressed".into()))
+            );
+        }
+        assert_eq!(writer.bin, snapshot);
+        assert_eq!(writer.images.len(), 1);
+        assert_eq!(writer.textures.len(), 1);
+        assert_eq!(writer.samplers.len(), 1);
+        let nearest = Arc::new(rgba.as_ref().clone().with_filter(TextureFilter::Nearest));
+        assert_eq!(
+            writer
+                .texture(&nearest, ColorSpace::Srgb, "nearest")
+                .unwrap(),
+            1
+        );
+        assert_eq!(writer.bin, snapshot);
+        assert_eq!(writer.images.len(), 1);
+        assert_eq!(writer.textures.len(), 2);
+        assert_eq!(writer.samplers.len(), 2);
+
+        // The same non-identity conversion can share an image too. It is a
+        // separate policy from the first image even for a white source.
+        assert_eq!(
+            writer.texture(&rgba, ColorSpace::Linear, "linear").unwrap(),
+            2
+        );
+        let converted = writer.bin.clone();
+        assert!(converted.len() > snapshot.len());
+        assert_eq!(
+            writer
+                .texture(&nearest, ColorSpace::Linear, "linear nearest")
+                .unwrap(),
+            3
+        );
+        assert_eq!(writer.bin, converted);
+        assert_eq!(writer.images.len(), 2);
+        assert_eq!(writer.seen_images.len(), 2);
+        assert_eq!(writer.textures.len(), 4);
+        assert_eq!(writer.samplers.len(), 2);
     }
 
     #[test]

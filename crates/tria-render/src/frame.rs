@@ -2839,8 +2839,10 @@ impl<'a> FramePicker<'a> {
                 return None;
             }
             let mesh = &self.meshes[self.mesh_for_draw[index]];
-            // Frame validation guarantees normal = transpose(inverse(model)).
-            let hit = mesh.intersect_with_inverse(ray, draw.normal.transpose())?;
+            // Reuse the validated inverse linear basis, but subtract the
+            // original model translation before mapping the ray origin.
+            let hit =
+                mesh.intersect_with_world_inverse(ray, draw.model, draw.normal.transpose())?;
             Some((hit.distance, Pick::from_hit(draw.node, index, hit)))
         })?;
         Some(hit)

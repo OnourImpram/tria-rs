@@ -13,6 +13,8 @@ on:
       - 'scripts/pages-backend-guide-browser.cjs'
       - 'scripts/pages-developer-index-browser.cjs'
       - 'scripts/pages-studio-preset-browser.cjs'
+      - 'scripts/pages_material_lab.py'
+      - 'scripts/pages-material-lab-browser.cjs'
       - 'scripts/pages_tasks.py'
       - 'scripts/pages-tasks/**'
       - 'scripts/studio.py'

@@ -164,6 +164,8 @@ impl Exhibit {
     }
 
     /// Open a local binary glTF (`.glb`), JSON glTF (`.gltf`), Wavefront `.obj`, or 3DGS `.ply`.
+    /// Embedded glTF resources retain the renderer-aware supported sampling
+    /// and instance-color metadata. External sidecar resolution is unchanged.
     pub fn load(data: &[u8]) -> Result<Self> {
         if data.len() > 64 * 1024 * 1024 {
             return Err("64 MiB file limit exceeded".into());
@@ -175,13 +177,28 @@ impl Exhibit {
             allow_duplicate_key_times: true,
             ..Default::default()
         };
-        let asset = if data.starts_with(b"glTF")
+        // Keep the renderer-aware wrapper alive across the same low-level
+        // geometry preflight. The wrapping-only Asset conversion intentionally
+        // drops its sampling and optional instance-color metadata.
+        enum LocalAsset {
+            Gltf(tria_assets::ParsedGltf),
+            Obj(tria_assets::Asset),
+        }
+        let source = if data.starts_with(b"glTF")
             || data.iter().find(|v| !v.is_ascii_whitespace()) == Some(&b'{')
         {
-            tria_assets::load_gltf_with(data, limits, |_| None)?
+            LocalAsset::Gltf(tria_assets::load_gltf_with_sampler_filters(
+                data,
+                limits,
+                |_| None,
+            )?)
         } else {
             let text = std::str::from_utf8(data)?;
-            tria_assets::load_obj_with(text, limits, |_| None)?
+            LocalAsset::Obj(tria_assets::load_obj_with(text, limits, |_| None)?)
+        };
+        let asset = match &source {
+            LocalAsset::Gltf(parsed) => parsed.asset(),
+            LocalAsset::Obj(asset) => asset,
         };
         let instance = asset.instantiate()?;
         let mut triangles = 0usize;
@@ -195,7 +212,10 @@ impl Exhibit {
                 }
             }
         }
-        let mut model = Imported::from_asset(&asset)?;
+        let mut model = match &source {
+            LocalAsset::Gltf(parsed) => Imported::from_parsed_gltf(parsed)?,
+            LocalAsset::Obj(asset) => Imported::from_asset(asset)?,
+        };
         model.stage.environment = Some(IblData::procedural_studio(1.05));
         model.stage.post_process = InspectorSettings::default().post;
         if model.motion.clips().next().is_some() {
