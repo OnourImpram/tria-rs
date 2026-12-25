@@ -1417,8 +1417,7 @@ mod tests {
             for t in [0.0, 32768.0, -32768.0] {
                 let center = Vec3::new(t, -t + delta, 0.0);
                 let legacy = center.dot(normal) - offset;
-                let precise =
-                    sphere_plane_disagreement(center, normal, offset, radius, legacy);
+                let precise = sphere_plane_disagreement(center, normal, offset, radius, legacy);
                 assert_eq!(precise, (t != 0.0).then_some(projected));
                 let contact = sphere_plane(BodyId(0), center, radius, BodyId(1), normal, offset);
                 assert_eq!(contact.is_some(), overlaps);
@@ -1447,7 +1446,11 @@ mod tests {
         let radius = 0.125;
         // The widened unnormalized projection lies just inside, but
         // the represented plane's geometric cutoff lies outside.
-        let center = Vec3::new(f32::from_bits(0x3e35_042a), f32::from_bits(0x3649_539c), 0.0);
+        let center = Vec3::new(
+            f32::from_bits(0x3e35_042a),
+            f32::from_bits(0x3649_539c),
+            0.0,
+        );
         let legacy = center.dot(normal);
         let wide_n = Wide::from(normal);
         let projected = Wide::from(center).dot(wide_n);
@@ -1464,7 +1467,9 @@ mod tests {
         let offset = center.dot(large_n) - radius;
         let legacy = center.dot(large_n) - offset;
         assert_eq!(legacy, radius);
-        assert!(Wide::from(center).dot(Wide::from(large_n)) - f64::from(offset) < f64::from(radius));
+        assert!(
+            Wide::from(center).dot(Wide::from(large_n)) - f64::from(offset) < f64::from(radius)
+        );
         assert!(sphere_plane_disagreement(center, large_n, offset, radius, legacy).is_none());
 
         // This same finite disagreement with an authored nonunit normal
@@ -1474,7 +1479,9 @@ mod tests {
         let offset = 2.0 * (2415.0 / 2048.0) + radius;
         let legacy = center.dot(nonunit) - offset;
         assert!(legacy > radius);
-        assert!(Wide::from(center).dot(Wide::from(nonunit)) - f64::from(offset) < f64::from(radius));
+        assert!(
+            Wide::from(center).dot(Wide::from(nonunit)) - f64::from(offset) < f64::from(radius)
+        );
         assert!(sphere_plane_disagreement(center, nonunit, offset, radius, legacy).is_none());
 
         for (p, n, offset, r, legacy) in [

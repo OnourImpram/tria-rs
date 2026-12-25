@@ -54,7 +54,10 @@ impl Case {
     }
 
     fn diagonal(self) -> bool {
-        matches!(self, Self::NearMiss | Self::NearHit | Self::ClearMiss | Self::ClearHit)
+        matches!(
+            self,
+            Self::NearMiss | Self::NearHit | Self::ClearMiss | Self::ClearHit
+        )
     }
 
     fn filtered(self) -> bool {
@@ -165,7 +168,11 @@ fn run_case(
     };
     let mut world = PhysicsWorld::new(Vec3::ZERO);
     world.sleep_enabled = false;
-    let mass = if case == Case::StaticFiltered { 0.0 } else { 1.0 };
+    let mass = if case == Case::StaticFiltered {
+        0.0
+    } else {
+        1.0
+    };
     let actor_sensor = case == Case::DoubleSensorFiltered;
     let mut actor = RigidBody::try_dynamic(center, shape.collider(), mass)
         .expect("finite ordinary spherical primitive");
@@ -201,7 +208,10 @@ fn run_case(
     let n = normal.to_array().map(f64::from);
     let radius = match actor.shape {
         ColliderShape::Sphere { radius } => radius,
-        ColliderShape::Capsule { radius, half_height } => {
+        ColliderShape::Capsule {
+            radius,
+            half_height,
+        } => {
             assert_eq!(half_height, 0.0);
             radius
         }
@@ -221,12 +231,23 @@ fn run_case(
     assert_eq!(projected, analytic, "{label}: represented invariant");
     assert!(projected.is_finite() && distance.is_finite());
     let overlap = distance < f64::from(radius);
-    assert_eq!(overlap, projected < f64::from(radius), "{label}: normal length rounding");
-    assert_eq!(overlap, case.shape_overlap(), "{label}: independent overlap");
+    assert_eq!(
+        overlap,
+        projected < f64::from(radius),
+        "{label}: normal length rounding"
+    );
+    assert_eq!(
+        overlap,
+        case.shape_overlap(),
+        "{label}: independent overlap"
+    );
     if case == Case::AxisTangent {
         assert_eq!(distance, f64::from(radius));
     } else {
-        assert!((distance - f64::from(radius)).abs() > 0.0004, "{label}: guarded non-boundary");
+        assert!(
+            (distance - f64::from(radius)).abs() > 0.0004,
+            "{label}: guarded non-boundary"
+        );
     }
     let candidate = case.candidate(t);
     let expected = overlap && !case.filtered();
@@ -240,9 +261,15 @@ fn run_case(
     let contacts = world.last_contacts();
     let triggers = world.trigger_overlaps();
     let pair = (actor_id, plane_id);
-    assert!(contacts.len() <= 1 && triggers.len() <= 1, "{label}: duplicate");
+    assert!(
+        contacts.len() <= 1 && triggers.len() <= 1,
+        "{label}: duplicate"
+    );
     let actual = if plane_sensor {
-        assert!(contacts.is_empty(), "{label}: trigger cannot have a solid contact");
+        assert!(
+            contacts.is_empty(),
+            "{label}: trigger cannot have a solid contact"
+        );
         if !triggers.is_empty() {
             assert_eq!(triggers, &[pair], "{label}: exact trigger role order");
         }
@@ -254,16 +281,31 @@ fn run_case(
     let observed = if actual == expected {
         "matched"
     } else {
-        assert!(candidate && actual == legacy_expected, "{label}: unexpected mismatch");
+        assert!(
+            candidate && actual == legacy_expected,
+            "{label}: unexpected mismatch"
+        );
         "legacy_fault"
     };
     let (depth, point, contact_normal) = if let Some(c) = contacts.first() {
-        assert_eq!((c.body_a, c.body_b), pair, "{label}: exact contact role order");
+        assert_eq!(
+            (c.body_a, c.body_b),
+            pair,
+            "{label}: exact contact role order"
+        );
         assert_eq!(c.normal, -normal);
         assert!(c.penetration.is_finite() && c.penetration > 0.0 && c.point.is_finite());
         if legacy_overlap {
-            assert_eq!(c.penetration, radius - legacy, "{label}: retained legacy depth");
-            assert_eq!(c.point, center - normal * legacy, "{label}: retained legacy point");
+            assert_eq!(
+                c.penetration,
+                radius - legacy,
+                "{label}: retained legacy depth"
+            );
+            assert_eq!(
+                c.point,
+                center - normal * legacy,
+                "{label}: retained legacy point"
+            );
         } else {
             // Positive widened witness may reconstruct only a rounded
             // world-space point; do not demand unrepresentable coordinates.
@@ -273,7 +315,10 @@ fn run_case(
                 (p[1] - n[1] * projected) as f32,
                 (p[2] - n[2] * projected) as f32,
             );
-            assert!((c.penetration - want_depth).abs() < 1e-7, "{label}: recovered depth");
+            assert!(
+                (c.penetration - want_depth).abs() < 1e-7,
+                "{label}: recovered depth"
+            );
             assert_eq!(c.point, want_point, "{label}: recovered projected point");
         }
         (c.penetration, c.point, c.normal)
@@ -286,7 +331,10 @@ fn run_case(
         want_actor.position.y += depth;
     }
     let after = world.body(actor_id).expect("retained actor");
-    assert_eq!(*after, want_actor, "{label}: exact pose and zero response controls");
+    assert_eq!(
+        *after, want_actor,
+        "{label}: exact pose and zero response controls"
+    );
     println!(
         "R39_PLANE_ROW case={} shape={} placement={placement_name} plane_sensor={plane_sensor} reverse={reverse} actor_sensor={actor_sensor} inv_mass={} actor_id={} plane_id={} radius={radius:.9e} center={:?} normal={:?} offset={offset:.9e} projected={projected:.17e} distance={distance:.17e} legacy={legacy:.9e} overlap={overlap} expected={expected} legacy_expected={legacy_expected} candidate={candidate} actual={actual} observed={observed} contacts={} triggers={} depth={depth:.9e} point={:?} contact_normal={:?} end={:?} velocity={:?} omega={:?} exact_state=true",
         case.label(),
