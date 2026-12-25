@@ -1,0 +1,116 @@
+name: Official Three.js r188 same-scene comparison
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/three-release-comparison.yml'
+      - 'scripts/benchmark-render-paths.mjs'
+      - 'scripts/same-scene-*.mjs'
+      - 'scripts/test_same_scene_*.mjs'
+      - 'scripts/three_release_renderer_input.py'
+      - 'scripts/test_three_release_renderer_input.py'
+      - 'packages/tria-web/examples/same-scene*'
+permissions:
+  contents: read
+jobs:
+  official-release-software-webgpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Pinned source, Web bindings and pure gates
+        run: |
+          set -euo pipefail
+          mkdir -p dist/official-r188
+          git rev-parse HEAD | tee dist/official-r188/checkout.txt
+          python3 scripts/web_sources.py
+          node packages/tria-web/check-wasm-binding.mjs
+          node --test scripts/test_same_scene_gate.mjs scripts/test_same_scene_official_release.mjs | tee dist/official-r188/gate-tests.log
+          python3 -B -m unittest discover -s scripts -p test_three_release_renderer_input.py -v 2>&1 | tee dist/official-r188/input-tests.log
+      - name: Install exact browser and TypeScript controls (no reference installation)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.62.1 typescript@6.0.2
+          npx playwright install --with-deps chromium
+          npx tsc -p packages/tria-web
+          node -p "JSON.stringify({node:process.version,playwright:require('playwright/package.json').version,typescript:require('typescript/package.json').version})" > dist/official-r188/tools.json
+      - name: Retrieve only the exact pinned official r188 npm tarball
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/three-0.188.0.tgz"
+          curl --fail --silent --show-error --location --max-time 120 --output "$archive" 'https://registry.npmjs.org/three/-/three-0.188.0.tgz'
+          printf '%s  %s\n' '6a831e501974e52888e996ef7f02dd6e4d964e469717f3171249a14049d8b8d9' "$archive" | sha256sum -c -
+          python3 -B scripts/three_release_renderer_input.py --archive "$archive" > dist/official-r188/verified-input.json
+          python3 -c 'import json; r=json.load(open("dist/official-r188/verified-input.json")); assert r["status"] == "verified-input" and r["comparisonStatus"] == "NOT RUN"'
+      - name: Genuine native compositor control and strict official comparison
+        env:
+          TRIA_EXPECT_BACKEND: WebGPU
+          TRIA_CHROMIUM_PROFILE: software-vulkan-headful
+        run: |
+          set -euo pipefail
+          mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' -print)
+          test "${#icds[@]}" -eq 1
+          icd="${icds[0]}"
+          export TRIA_VULKAN_ICD="$icd" VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/tria-comparison-xdg"
+          mkdir -p -m 700 "$XDG_RUNTIME_DIR"
+          unset CHROME_BIN
+          printf 'Mesa lavapipe ICD: %s\n' "$icd" | tee dist/official-r188/adapter.txt
+          raw=0
+          xvfb-run -a -s '-screen 0 1600x1000x24' node scripts/verify-webgpu-compositor.cjs dist/official-r188/raw-compositor 2>&1 | tee dist/official-r188/raw-control.log || raw=$?
+          benchmark=0
+          xvfb-run -a -s '-screen 0 1600x1000x24' node scripts/benchmark-render-paths.mjs --quick --sides 16,32 --three-release-archive "$RUNNER_TEMP/three-0.188.0.tgz" --out dist/official-r188/benchmark 2>&1 | tee dist/official-r188/benchmark.log || benchmark=$?
+          printf '{"raw_exit":%d,"benchmark_exit":%d}\n' "$raw" "$benchmark" > dist/official-r188/status.json
+          test "$raw" -eq 0 && test "$benchmark" -eq 0
+      - name: Independently verify retained comparable report and exact evidence
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,pathlib,subprocess
+          root=pathlib.Path('dist/official-r188/benchmark')
+          r=json.loads((root/'same-scene.json').read_text())
+          assert r['checkoutRevision']==subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          assert r['status']=='VERIFIED REQUESTED PATHS' and r['comparator']['status']=='VERIFIED' and r['comparator']['lane']=='official-release-r188'
+          assert r['browser']['requestedProfile']=='software-vulkan-headful' and r['browser']['mode']=='headful-x11'
+          assert r['viewport']=={'width':800,'height':600,'samples':1,'devicePixelRatio':1}
+          assert [w['side'] for w in r['workloads']]==[16,32]
+          for file,digest in r['files'].items(): assert hashlib.sha256(pathlib.Path(file).read_bytes()).hexdigest()==digest
+          for w in r['workloads']:
+              assert w['browserComparison']['status']=='VERIFIED'
+              imp=w['officialReferenceImport']; assert imp['revision']=='188' and imp['external']==[]
+              assert sorted(imp['verifiedModules'])==['three.core.js','three.nodes.js','three.webgpu.js']
+              for route in ('cpu','webgpu','three'):
+                  a=w[route]; assert a['status']=='VERIFIED'
+                  for kind in ('png','rgba'):
+                      f=root/a[kind]['file']; b=f.read_bytes(); assert hashlib.sha256(b).hexdigest()==a[kind]['sha256']
+                      if kind=='rgba': assert len(b)==800*600*4
+                  if route!='cpu':
+                      assert a['completionSummary']['samples']==6 and a['actualDevice']['adapter']['isFallbackAdapter'] is True
+                      assert a['precheck']['rgba']['sha256']==a['postcheck']['rgba']['sha256']==a['rgba']['sha256']
+                      assert a['pairedCpu']['maskIou']>=.97 and a['pairedCpu']['unionRgbMae']<=5
+              assert w['three']['pairedTriaWebGpu']['maskIou']>=.97 and w['three']['pairedTriaWebGpu']['unionRgbMae']<=5
+              assert w['webgpu']['actualDevice']['adapter']==w['three']['actualDevice']['adapter']
+          print('Verified actual scoped paired software-WebGPU controls; no general speed or hardware claim.')
+          PY
+      - name: Hash diagnostic and result files even on failure
+        if: always()
+        run: |
+          if test -d dist/official-r188; then
+            (cd dist/official-r188 && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-official-r188-same-scene
+          path: dist/official-r188/
+          if-no-files-found: error

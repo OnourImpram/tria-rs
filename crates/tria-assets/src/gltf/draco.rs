@@ -180,17 +180,13 @@ impl Attributes<'_, '_> {
 
 pub(super) fn decode_primitive(
     p: &raw::Primitive,
+    target_names: &[String],
     ext: &raw::DracoExt,
     reader: &Reader<'_>,
     limits: &mut Limits,
     uv_set: usize,
     needs_uv: bool,
 ) -> Result<Primitive> {
-    if !p.targets.is_empty() {
-        return Err(AssetError::Unsupported(
-            "morph targets on Draco-compressed primitive".into(),
-        ));
-    }
     let mode = p.mode.unwrap_or(4);
     if mode != 4 {
         return Err(AssetError::Unsupported(format!(
@@ -388,6 +384,15 @@ pub(super) fn decode_primitive(
         _ => return Err(AssetError::Invalid("incomplete Draco skin attributes")),
     };
 
+    let (morph_targets, geo_morphs) = super::geometry::morph_targets(
+        p,
+        target_names,
+        reader,
+        limits,
+        num_points,
+        out_count,
+        order,
+    )?;
     if flat_normals {
         for (i, idx) in indices.iter_mut().enumerate() {
             *idx = i as u32;
@@ -425,13 +430,18 @@ pub(super) fn decode_primitive(
             .map_err(|_| AssetError::Invalid("Draco weights"))?;
     }
 
+    if !geo_morphs.is_empty() {
+        mesh_data
+            .set_morph_targets(geo_morphs)
+            .map_err(|_| AssetError::Invalid("mesh morph targets"))?;
+    }
     Ok(Primitive {
         mesh: mesh_data,
         material: p.material,
         uv_sets,
         colors,
         influences,
-        morph_targets: Vec::new(),
+        morph_targets,
         flat_normals,
     })
 }

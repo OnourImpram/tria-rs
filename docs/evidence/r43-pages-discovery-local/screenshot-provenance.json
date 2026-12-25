@@ -1,0 +1,269 @@
+{
+  "scope": "Local proof, screenshot inventory and provenance only; no actual PNG or reused Studio duplicated into repository, no fresh R43 compilation or integrated release claim.",
+  "base": "3793ab7149d50dbcf3ca07986e700577ff80d0aa",
+  "baseTree": "1cc68b55fdf1850c744e3a3cfe5edd992e240ad9",
+  "sourcePatchSha256": "a0d86d41a511509ce910f1c8ea1b4ee9447327c53be4ddc6a2c79e1ab4686c07",
+  "sourcePaths": [
+    {
+      "path": "apps/site/index.html",
+      "mode": "100644",
+      "oldBlob": "c3a27a30c2f65ac7bfc8236a54b6ebca4d1f8ea3",
+      "oldSha256": "9c499468f3db55b898c6901086126fa3b2c2ca489430f8fcb76e29245706cedd",
+      "oldBytes": 32544,
+      "newBlob": "6c99d7b2a8b0ab6c15f77eb9971e487635564584",
+      "newSha256": "d7c4aa22d9ed3234654eb9916643ce9448f56d250f8f28f554d3631ccf3e8777",
+      "newBytes": 42097
+    },
+    {
+      "path": "apps/site/landing.css",
+      "mode": "100644",
+      "oldBlob": "f5e3e621d68a013c70407e40102ed36aa4e5f238",
+      "oldSha256": "6b8ae2658c52a706014884db6b7a49b345f1022ba8d3436ae88081ca792d9aff",
+      "oldBytes": 39000,
+      "newBlob": "48019849a2b5323eef63b40b85dc667ec27c16da",
+      "newSha256": "c439c582ec87376b3681884e303941e62174ec91727ba523bce55dba36f86b8e",
+      "newBytes": 42673
+    },
+    {
+      "path": "apps/site/landing.js",
+      "mode": "100644",
+      "oldBlob": "10b47f47589f0f2b8a26672dc999b94a73cce608",
+      "oldSha256": "1054708aeeaf0395b8a75be88522ad6ed7be2a2eab3a1b0bbdc463358fed22b8",
+      "oldBytes": 3357,
+      "newBlob": "f4ce8052ca2f8a1ea55ce4592e51f37c5466aeef",
+      "newSha256": "7b7182dc15f76b3c4c11e36cfca036d1b3fd12c4d130e060bb06502135c5c0e0",
+      "newBytes": 7019
+    },
+    {
+      "path": "scripts/test_pages_browser.cjs",
+      "mode": "100644",
+      "oldBlob": "238bcb8a27c6c508bebb4305ff94bf3270f116e8",
+      "oldSha256": "af4746ece2064040012f6a22f8fcf2503e4338b0748bdb49f8a4436f7a552924",
+      "oldBytes": 13438,
+      "newBlob": "4fea3aa2f7a4cf6f116302fd8170e43773b10ffd",
+      "newSha256": "adbd153bfec03d62960aa2280c901caa271ecc43a5a7689bd39acc177ad4faff",
+      "newBytes": 18682
+    }
+  ],
+  "accessibilityIncrement": {
+    "path": "apps/site/landing.css",
+    "mode": "100644",
+    "oldBlob": "48019849a2b5323eef63b40b85dc667ec27c16da",
+    "oldBytes": 42673,
+    "oldSha256": "c439c582ec87376b3681884e303941e62174ec91727ba523bce55dba36f86b8e",
+    "newBlob": "39b59e2a3247076f32876c039860ff55f9cb837d",
+    "newBytes": 42600,
+    "newSha256": "9b7aa16752e8cecd6fbd877047f1a2fe9231836717e4911a926ec42914de7ebf",
+    "patchBytes": 1214,
+    "patchSha256": "bb6bf4930acfff7a7710bb67cd46373d5c8d32dcf8cf2ffa146f62c679e883f7",
+    "scope": "Only reduced-motion no transitions/animations and two gallery boundary color declarations"
+  },
+  "screenCaptures": {
+    "original": {
+      "browserReportSha256": "bb0002c61ed26d8785c31ccf76ca6cf5a79f016f14d29fad6f6554e202e57b28",
+      "captures": [
+        {
+          "name": "desktop-gallery-filter.png",
+          "sha256": "112f2afd5b2ccb496a7cdf02b199c7b5ca4eea40081db457a63d719c8a8c54b7",
+          "bytes": 335459,
+          "width": 1440,
+          "height": 900,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "desktop-landing.png",
+          "sha256": "ad612c2e2424483b8092fd6b98ad90cd91f010337842aefd3727d6010f039a9f",
+          "bytes": 2653041,
+          "width": 1440,
+          "height": 10570,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "desktop-physics-deep-link-cpu-canvas.png",
+          "sha256": "b107ba95f78a472bb239d07929494ee78d50f8edc9774cd0a59b86fb426cd203",
+          "bytes": 215745,
+          "width": 981,
+          "height": 802,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "desktop-physics-studio.png",
+          "sha256": "bce8f97ea13eaf75da94a31f223eb60a3a7e49f85e2ccec2a73bccd61fe132d3",
+          "bytes": 304074,
+          "width": 1440,
+          "height": 900,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "desktop-preview-cpu-canvas.png",
+          "sha256": "9c1e74f672787a84236e115e9e5157b78b0a32486fe646564256233a34e8216e",
+          "bytes": 274814,
+          "width": 890,
+          "height": 663,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "desktop-preview.png",
+          "sha256": "b5f48f81f66522aacc234feea5a08162d99b05b04b9951a67d770acfd6e777ac",
+          "bytes": 362761,
+          "width": 1440,
+          "height": 900,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "mobile-gallery-filter.png",
+          "sha256": "c04711bc1dbcaecc8f5fde8e182f37fdc53ec14c344c62ae2a75fd281df7897e",
+          "bytes": 74551,
+          "width": 390,
+          "height": 844,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "mobile-landing.png",
+          "sha256": "40126a8687865a87c3e1f0e62a71f0352d6310ad4caf5a22974c74dd7ee0bb48",
+          "bytes": 1725528,
+          "width": 390,
+          "height": 15704,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "mobile-legacy-cpu-cpu-canvas.png",
+          "sha256": "08c2c0f01deb3350ccef998b3dd3d244973359491791ce95520f0f6f2d18b909",
+          "bytes": 113292,
+          "width": 372,
+          "height": 457,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "mobile-legacy-studio.png",
+          "sha256": "2e2fb82c4f67cfdf8b9df8d886f8237c7f1457affa8703ed978af9da26ea775a",
+          "bytes": 184726,
+          "width": 390,
+          "height": 1622,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "mobile-preview-cpu-canvas.png",
+          "sha256": "8206bd99f33e476650c5beabf93bd8e75b058a1b799fd1ce268b206da3ddcf8d",
+          "bytes": 89697,
+          "width": 336,
+          "height": 422,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "mobile-preview.png",
+          "sha256": "e0760b03fd6b241b64518737e8cfda4c09e1eda60acfa49d6281999c89919a37",
+          "bytes": 117336,
+          "width": 390,
+          "height": 844,
+          "decodedPngVerified": true
+        }
+      ]
+    },
+    "corrected": {
+      "browserReportSha256": "35bdf9c39f4753e51399e6e2c5ececfa41fb0893c6da9036420b6f5900c6300b",
+      "captures": [
+        {
+          "name": "desktop-gallery-filter.png",
+          "sha256": "bee669a70e41b4c7cc95661854d69e1d15d32163c4d63eba3ca5cc8b9f4713cf",
+          "bytes": 335459,
+          "width": 1440,
+          "height": 900,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "desktop-landing.png",
+          "sha256": "0a5cc1b1f8dd1a53e6dd71e6c78ba893a1c7668204e8017c4037cbe1cd730274",
+          "bytes": 2653047,
+          "width": 1440,
+          "height": 10570,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "desktop-physics-deep-link-cpu-canvas.png",
+          "sha256": "a5817dc87dd906aab1b3d303a1ee03bd98ed696d4b50ed7282f9e169cf6b9294",
+          "bytes": 215645,
+          "width": 981,
+          "height": 802,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "desktop-physics-studio.png",
+          "sha256": "57b8190392f73a8d2a51076cfc44dca50f3b6efd195d3f0425e3a2924b9522ef",
+          "bytes": 303975,
+          "width": 1440,
+          "height": 900,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "desktop-preview-cpu-canvas.png",
+          "sha256": "ebd01de355ee620b1314535c41d6a510b41721191ed863fb31edaa21e49f76ad",
+          "bytes": 274896,
+          "width": 890,
+          "height": 663,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "desktop-preview.png",
+          "sha256": "382fcb2ec48b7fce9cb119d1dc6d342fe5b23f4a57e81694edc4cdd2952a76af",
+          "bytes": 362835,
+          "width": 1440,
+          "height": 900,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "mobile-gallery-filter.png",
+          "sha256": "a7f9800b950a38fd19c3a4783e28dfa019defba7e464aa66b875d8772a6be923",
+          "bytes": 74478,
+          "width": 390,
+          "height": 844,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "mobile-landing.png",
+          "sha256": "0352e824b43caa1c4dabcf28e960a0b7e0940e27a70d6fc5158ab886202da816",
+          "bytes": 1725539,
+          "width": 390,
+          "height": 15704,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "mobile-legacy-cpu-cpu-canvas.png",
+          "sha256": "a340479e83f3e30fcf7d39ca4bc129b1964a305d5ab6567ed9238a8675ee572a",
+          "bytes": 113139,
+          "width": 372,
+          "height": 457,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "mobile-legacy-studio.png",
+          "sha256": "f1a88418133ffba025b3639358fbf518c6dbefd2ff80e67bd00cbe8263c1fa04",
+          "bytes": 184567,
+          "width": 390,
+          "height": 1622,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "mobile-preview-cpu-canvas.png",
+          "sha256": "1da0c617ba5416d8bedbe507c1c73545f5655328be7207b31b17ebf5378f32d4",
+          "bytes": 89782,
+          "width": 336,
+          "height": 422,
+          "decodedPngVerified": true
+        },
+        {
+          "name": "mobile-preview.png",
+          "sha256": "44c54fe44e4858dec44346e03b0a7c0504006400ff85c87a5de5b58b0b2352c1",
+          "bytes": 117408,
+          "width": 390,
+          "height": 844,
+          "decodedPngVerified": true
+        }
+      ]
+    }
+  },
+  "accessibilityAuditSourceSha256": "d48e0f41b410fa0109536cc3f194d5969c10a1ba3c35be0473507eab7227390c",
+  "correctedAccessibilityAuditSourceSha256": "81800a726a607310b189f6827916e90e6064c7d2fddb501ea1df9efe9e9a9a5b",
+  "all24OriginalAndCorrectedPNGsVerified": true,
+  "originalAndCorrectedPreviewOnlyCssChanged": true
+}

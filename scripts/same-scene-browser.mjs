@@ -8,6 +8,7 @@ import {chromium} from 'playwright';
 import {WIDTH,HEIGHT,workload,inspectPicture} from '../packages/tria-web/examples/same-scene.mjs';
 import {NotComparable,assertCapture,assertComparableDevices,assertStableDevice,checkPicture,assertSamePicture,runGatedWorkload} from './same-scene-gate.mjs';
 import {installSameSceneObservers} from './same-scene-observers.mjs';
+import {identifyOfficialBody,verifyOfficialImport} from './same-scene-reference-release.mjs';
 const require=createRequire(import.meta.url),{browserLaunchOptions}=require('./browser-launch.cjs');
 function extractReference(path,dir,pin){
  // Read one open descriptor, verify it before extraction (no TOCTOU), and
@@ -30,7 +31,15 @@ with open(path,'rb') as f:
 if 'three.webgpu.js' not in seen:raise ValueError('Pinned archive has no built WebGPU module; comparator NOT RUN')
 `,path,dir,pin]);
 }
-async function serve(root,reference){const server=createServer((req,res)=>{try{const path=new URL(req.url,'http://localhost').pathname;let local;if(/^\/packages\/tria-web\/examples\/same-scene(?:-page)?\.(?:html|mjs)$/.test(path)||/^\/packages\/tria-web\/dist\/[\w.-]+\.js$/.test(path)||/^\/packages\/tria-web\/wasm\/[\w.-]+\.(?:js|wasm)$/.test(path))local=join(root,path);else if(reference&&/^\/reference\/[\w.-]+\.js$/.test(path))local=join(reference,path.slice(11));if(!local||!statSync(local).isFile())throw Error('route unavailable');res.writeHead(200,{'Content-Type':local.endsWith('.wasm')?'application/wasm':local.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(readFileSync(local));}catch{res.writeHead(404);res.end('Not found');}});await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});return {server,url:`http://127.0.0.1:${server.address().port}`};}
+async function serve(root,reference,officialReference){const server=createServer((req,res)=>{let officialPath;
+ try{const path=new URL(req.url,'http://localhost').pathname;let local;
+ if(officialReference&&path.startsWith('/reference-release/')){
+   officialPath=path;
+   if(req.url!==path||req.method!=='GET')throw Error('unexpected official renderer request');
+   const {body,actual}=identifyOfficialBody(officialReference,path);
+   res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
+   officialReference.served.push(actual);res.end(body);return;
+ }if(/^\/packages\/tria-web\/examples\/same-scene(?:-page)?\.(?:html|mjs)$/.test(path)||/^\/packages\/tria-web\/dist\/[\w.-]+\.js$/.test(path)||/^\/packages\/tria-web\/wasm\/[\w.-]+\.(?:js|wasm)$/.test(path))local=join(root,path);else if(reference&&/^\/reference\/[\w.-]+\.js$/.test(path))local=join(reference,path.slice(11));if(!local||!statSync(local).isFile())throw Error('route unavailable');res.writeHead(200,{'Content-Type':local.endsWith('.wasm')?'application/wasm':local.endsWith('.html')?'text/html; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});res.end(readFileSync(local));}catch{if(officialPath)officialReference.served.push({path:officialPath,status:404});res.writeHead(404);res.end('Not found');}});await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});return {server,url:`http://127.0.0.1:${server.address().port}`};}
 // RAF turnover is not in the timed interval. Queue completion timestamp is
 // taken immediately after the native promise, before metadata/diagnostic reads.
 async function sample(page,route,passes,profile){
@@ -91,15 +100,15 @@ function privateFirst(row){
   return {submitMs:row.submission[0],nativeFenceWaitMs:row.fenceWait[0],submitToFenceCompletionMs:row.completion[0],
     note:'Cold diagnostic; includes possible lazy pipeline creation with setup observer. Not a steady-state comparison.'};
 }
-export async function runBrowser({root,out,options,config,report,summarize,sha,notRun}){
+export async function runBrowser({root,out,options,config,report,summarize,sha,notRun,officialReference=null}){
   let reference,server,browser,nonComparable=0;
   try{
-    if(report.comparator.status==='verified-input'){
+    if(!officialReference&&report.comparator.status==='verified-input'){
       reference=mkdtempSync(join(tmpdir(),'tria-reference-'));
       try{extractReference(options.threeArchive,reference,report.comparator.sha256);}
       catch(error){report.comparator={...report.comparator,...notRun(error.stderr?.toString().trim()||error.message)};throw error;}
     }
-    const hosted=await serve(root,reference);server=hosted.server;
+    const hosted=await serve(root,reference,officialReference);server=hosted.server;
     const launch=browserLaunchOptions('chromium',process.platform,process.env);browser=await chromium.launch(launch.options);
     const profile={browserVersion:browser.version(),requestedProfile:launch.profile,mode:launch.mode,args:launch.options.args??[]};
     report.browser={version:profile.browserVersion,requestedProfile:profile.requestedProfile,mode:profile.mode,args:profile.args,
@@ -109,6 +118,19 @@ export async function runBrowser({root,out,options,config,report,summarize,sha,n
       const page=await browser.newPage({viewport:{width:WIDTH,height:HEIGHT},deviceScaleFactor:1}),errors=[];
       page.on('pageerror',e=>{if(errors.length<16)errors.push(String(e));});
       let active='webgpu',released=false;
+      const servedStart=officialReference?.served.length??0,referenceResponses=[],external=[];
+      if(officialReference)page.on('response',response=>{
+        const url=new URL(response.url());
+        if(url.origin!==hosted.url||!url.pathname.startsWith('/reference-release/'))return;
+        referenceResponses.push(response.body().then(body=>({path:url.pathname,status:response.status(),bytes:body.length,sha256:sha(body)}),()=>({path:url.pathname,status:response.status()})));
+      });
+      const verifyOfficial=async revision=>{
+        const served=officialReference.served.slice(servedStart),responses=await Promise.all(referenceResponses);
+        item.officialReferenceImport={revision,served,responses,external:external.slice()};
+        if(external.length||errors.length)throw Error('Official reference requested external content or page errors: '+JSON.stringify({external,errors}));
+        item.officialReferenceImport.verifiedModules=verifyOfficialImport(officialReference.catalog,served,responses,revision);
+        return served.length;
+      };
       const paths=[];
       const show=route=>page.evaluate(route=>sameSceneBenchmark.show(route),route);
       const clean=()=>page.evaluate(()=>{
@@ -117,7 +139,7 @@ export async function runBrowser({root,out,options,config,report,summarize,sha,n
       });
       try{
         await page.addInitScript(installSameSceneObservers);
-        await page.route('**/*',route=>route.request().url().startsWith(hosted.url+'/')?route.continue():route.abort());
+        await page.route('**/*',route=>{const url=route.request().url();if(url.startsWith(hosted.url+'/'))return route.continue();if(officialReference)external.push(url);return route.abort();});
         await page.goto(hosted.url+'/packages/tria-web/examples/same-scene.html?benchmark=1');
         await page.waitForFunction(()=>!!globalThis.sameSceneBenchmark);
         const prepare=await page.evaluate(side=>sameSceneBenchmark.prepareTria(side),item.side);
@@ -126,9 +148,19 @@ export async function runBrowser({root,out,options,config,report,summarize,sha,n
         if(sha(cpu)!==item.cpu.rgba.sha256)throw Error('CPU evidence hash changed');
         inspectPicture(fixture,cpu);
         paths.push({key:'webgpu',route:'gpu',init:{...prepare,...open}});
-        if(reference){
+        let officialRevision,officialRequestCount;
+        if(reference||officialReference){
           active='three';await show('three');
-          paths.push({key:'three',route:'three',init:await page.evaluate(side=>sameSceneBenchmark.prepareThree(side),item.side)});
+          let init;
+          if(officialReference){
+            const imported=await page.evaluate(()=>sameSceneBenchmark.importThree('official-release-r188'));
+            officialRevision=imported.revision;
+            await verifyOfficial(officialRevision); // before reference scene or renderer setup
+            const prepared=await page.evaluate(side=>sameSceneBenchmark.prepareThree(side,'official-release-r188'),item.side);
+            init={...prepared,...imported};
+            officialRequestCount=await verifyOfficial(officialRevision);
+          }else init=await page.evaluate(side=>sameSceneBenchmark.prepareThree(side),item.side);
+          paths.push({key:'three',route:'three',init});
         }
         // Separate cold first render diagnostic, retained privately until strict
         // pre- and post-checks pass. No steady samples before all prechecks.
@@ -173,6 +205,8 @@ export async function runBrowser({root,out,options,config,report,summarize,sha,n
             try{assertComparableDevices(captured.webgpu.device,captured.three.device,expected);}
             catch(e){if(!(e instanceof NotComparable))throw e;failures.push({route:'browser-pair',...rejected(e)});}
           }
+          if(officialReference&&await verifyOfficial(officialRevision)!==officialRequestCount)
+            failures.push({route:'three',code:'reference_import_changed',reason:'Unexpected reference requests after verified setup'});
           if(errors.length)throw Error('browser page errors: '+JSON.stringify(errors));
           rejectChecks(failures);
           return captured;
@@ -229,7 +263,7 @@ export async function runBrowser({root,out,options,config,report,summarize,sha,n
           const {visual,pairedCpu:paired}=verified[path.key];
           console.log(path.key+' '+item.instances+' cubes: coverage '+(visual.coverage*100).toFixed(2)+'%, CPU IoU='+paired.maskIou.toFixed(5)+', RGB MAE='+paired.unionRgbMae.toFixed(3));
         }
-        item.browserComparison={status:'VERIFIED',scope:reference?'Matching surfaced adapter/configuration and strict paired visuals':'Tria GPU independently verified against CPU; no reference timing'};
+        item.browserComparison={status:'VERIFIED',scope:(reference||officialReference)?'Matching surfaced adapter/configuration and strict paired visuals':'Tria GPU independently verified against CPU; no reference timing'};
         Object.assign(item,verified);
       }catch(error){
         // No steady timing was published by this workload before acceptance.
@@ -240,7 +274,7 @@ export async function runBrowser({root,out,options,config,report,summarize,sha,n
         try{if(!released)await clean().catch(()=>{});}finally{await page.close();}
       }
     }
-    if(reference){
+    if(reference||officialReference){
       if(nonComparable)report.comparator={...report.comparator,status:'NOT COMPARABLE',reason:'One or more requested paired browser workloads failed strict pre/post acceptance'};
       else report.comparator={...report.comparator,status:'VERIFIED'};
     }

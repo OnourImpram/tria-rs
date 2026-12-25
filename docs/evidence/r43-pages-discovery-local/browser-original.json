@@ -1,0 +1,377 @@
+{
+  "scope": "Actual local HTTP built Pages preview and CPU/WASM canvas; not a live GPU or deployed-site claim",
+  "status": "passed",
+  "views": [
+    {
+      "label": "desktop",
+      "dimensions": {
+        "inner": 1440,
+        "client": 1440,
+        "scroll": 1440,
+        "expected": 1440
+      },
+      "imageCount": 14,
+      "gallery": {
+        "originalScenes": [
+          "gltf-pbr-gallery",
+          "physical-pbr-matrix",
+          "csm-shadows",
+          "clustered-64-lights",
+          "gpu-skin-morph-ik",
+          "physics-sandbox",
+          "gaussian-splatting",
+          "live-shader-graph",
+          "deterministic-particles",
+          "terrain-lod-octree"
+        ],
+        "topicMotion": [
+          "gpu-skin-morph-ik",
+          "physics-sandbox",
+          "deterministic-particles"
+        ],
+        "combinedSearch": [
+          "physics-sandbox"
+        ],
+        "emptyCount": 0,
+        "aliasSearch": [
+          "gpu-skin-morph-ik"
+        ],
+        "restoredSearch": [
+          "live-shader-graph"
+        ],
+        "resetCount": 10,
+        "practiceOpened": true,
+        "resourceLinks": 17,
+        "dimensions": {
+          "inner": 1440,
+          "client": 1440,
+          "scroll": 1440,
+          "expected": 1440
+        },
+        "filteredScreenshot": {
+          "name": "desktop-gallery-filter.png",
+          "sha256": "112f2afd5b2ccb496a7cdf02b199c7b5ca4eea40081db457a63d719c8a8c54b7",
+          "bytes": 335459
+        }
+      },
+      "quickstartTabs": [
+        "web",
+        "cli",
+        "rust"
+      ],
+      "deepLink": "studio/?scene=physics-sandbox",
+      "iframe": {
+        "scene": 0,
+        "name": "glTF PBR Gallery",
+        "hudIsolation": {
+          "before": {
+            "text": "CPU · Rust/WASM",
+            "visibility": "visible",
+            "transition": "0s"
+          },
+          "isolated": "hidden",
+          "after": {
+            "text": "CPU · Rust/WASM",
+            "visibility": "visible"
+          }
+        },
+        "backend": "CPU · Rust/WASM",
+        "serial": 1,
+        "canvasWidth": 720,
+        "canvasHeight": 536,
+        "rawPixels": {
+          "colors": 1413,
+          "coverage": 0.2687174479166667,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.46240234375,
+          "occupiedCells": 11,
+          "sha256": "164e5735c988e684c4ec4f8f2d9d91978841b6f0a3c08869370437e0795c74c1"
+        },
+        "visiblePixels": {
+          "colors": 1457,
+          "coverage": 0.3356119791666667,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.43701171875,
+          "occupiedCells": 14,
+          "width": 890,
+          "height": 663
+        },
+        "screenshot": {
+          "name": "desktop-preview-cpu-canvas.png",
+          "sha256": "9c1e74f672787a84236e115e9e5157b78b0a32486fe646564256233a34e8216e",
+          "bytes": 274814
+        },
+        "status": "Studio loaded · backend reported inside the workspace",
+        "url": "http://127.0.0.1:33983/tria-rs/studio/#cpu"
+      },
+      "screenshots": [
+        {
+          "name": "desktop-landing.png",
+          "sha256": "ad612c2e2424483b8092fd6b98ad90cd91f010337842aefd3727d6010f039a9f",
+          "bytes": 2653041
+        },
+        {
+          "name": "desktop-preview.png",
+          "sha256": "b5f48f81f66522aacc234feea5a08162d99b05b04b9951a67d770acfd6e777ac",
+          "bytes": 362761
+        }
+      ],
+      "deepLinkCPU": {
+        "scene": 5,
+        "name": "6-DOF Physics Sandbox",
+        "hudIsolation": {
+          "before": {
+            "text": "CPU · Rust/WASM",
+            "visibility": "visible",
+            "transition": "0s"
+          },
+          "isolated": "hidden",
+          "after": {
+            "text": "CPU · Rust/WASM",
+            "visibility": "visible"
+          }
+        },
+        "backend": "CPU · Rust/WASM",
+        "serial": 1,
+        "canvasWidth": 720,
+        "canvasHeight": 589,
+        "rawPixels": {
+          "colors": 1088,
+          "coverage": 0.64501953125,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.21256510416666666,
+          "occupiedCells": 14,
+          "sha256": "a80faa704c1a2dc280d7c6f7706efda73735b214a90d56798ea38e16bf2ac3ad"
+        },
+        "visiblePixels": {
+          "colors": 1196,
+          "coverage": 0.6608072916666666,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.21142578125,
+          "occupiedCells": 16,
+          "width": 981,
+          "height": 802
+        },
+        "screenshot": {
+          "name": "desktop-physics-deep-link-cpu-canvas.png",
+          "sha256": "b107ba95f78a472bb239d07929494ee78d50f8edc9774cd0a59b86fb426cd203",
+          "bytes": 215745
+        }
+      },
+      "studioScreenshot": {
+        "name": "desktop-physics-studio.png",
+        "sha256": "bce8f97ea13eaf75da94a31f223eb60a3a7e49f85e2ccec2a73bccd61fe132d3",
+        "bytes": 304074
+      }
+    },
+    {
+      "label": "mobile",
+      "dimensions": {
+        "inner": 390,
+        "client": 390,
+        "scroll": 390,
+        "expected": 390
+      },
+      "imageCount": 14,
+      "gallery": {
+        "originalScenes": [
+          "gltf-pbr-gallery",
+          "physical-pbr-matrix",
+          "csm-shadows",
+          "clustered-64-lights",
+          "gpu-skin-morph-ik",
+          "physics-sandbox",
+          "gaussian-splatting",
+          "live-shader-graph",
+          "deterministic-particles",
+          "terrain-lod-octree"
+        ],
+        "topicMotion": [
+          "gpu-skin-morph-ik",
+          "physics-sandbox",
+          "deterministic-particles"
+        ],
+        "combinedSearch": [
+          "physics-sandbox"
+        ],
+        "emptyCount": 0,
+        "aliasSearch": [
+          "gpu-skin-morph-ik"
+        ],
+        "restoredSearch": [
+          "live-shader-graph"
+        ],
+        "resetCount": 10,
+        "practiceOpened": true,
+        "resourceLinks": 17,
+        "dimensions": {
+          "inner": 390,
+          "client": 390,
+          "scroll": 390,
+          "expected": 390
+        },
+        "filteredScreenshot": {
+          "name": "mobile-gallery-filter.png",
+          "sha256": "c04711bc1dbcaecc8f5fde8e182f37fdc53ec14c344c62ae2a75fd281df7897e",
+          "bytes": 74551
+        }
+      },
+      "quickstartTabs": [
+        "web",
+        "cli",
+        "rust"
+      ],
+      "deepLink": "studio/?scene=physics-sandbox",
+      "iframe": {
+        "scene": 0,
+        "name": "glTF PBR Gallery",
+        "hudIsolation": {
+          "before": {
+            "text": "CPU · Rust/WASM",
+            "visibility": "visible",
+            "transition": "0s"
+          },
+          "isolated": "hidden",
+          "after": {
+            "text": "CPU · Rust/WASM",
+            "visibility": "visible"
+          }
+        },
+        "backend": "CPU · Rust/WASM",
+        "serial": 1,
+        "canvasWidth": 336,
+        "canvasHeight": 421,
+        "rawPixels": {
+          "colors": 1509,
+          "coverage": 0.3118489583333333,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.38623046875,
+          "occupiedCells": 12,
+          "sha256": "4dd696fd8e3e2839f103fd67b3319086c0937cfb08e1673b2deefe023b6f6498"
+        },
+        "visiblePixels": {
+          "colors": 1468,
+          "coverage": 0.5681966145833334,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.23209635416666666,
+          "occupiedCells": 16,
+          "width": 336,
+          "height": 422
+        },
+        "screenshot": {
+          "name": "mobile-preview-cpu-canvas.png",
+          "sha256": "8206bd99f33e476650c5beabf93bd8e75b058a1b799fd1ce268b206da3ddcf8d",
+          "bytes": 89697
+        },
+        "status": "Studio loaded · backend reported inside the workspace",
+        "url": "http://127.0.0.1:33983/tria-rs/studio/#cpu"
+      },
+      "screenshots": [
+        {
+          "name": "mobile-landing.png",
+          "sha256": "40126a8687865a87c3e1f0e62a71f0352d6310ad4caf5a22974c74dd7ee0bb48",
+          "bytes": 1725528
+        },
+        {
+          "name": "mobile-preview.png",
+          "sha256": "e0760b03fd6b241b64518737e8cfda4c09e1eda60acfa49d6281999c89919a37",
+          "bytes": 117336
+        }
+      ],
+      "legacyCPU": {
+        "scene": 0,
+        "name": "glTF PBR Gallery",
+        "hudIsolation": {
+          "before": {
+            "text": "CPU · Rust/WASM",
+            "visibility": "visible",
+            "transition": "0s"
+          },
+          "isolated": "hidden",
+          "after": {
+            "text": "CPU · Rust/WASM",
+            "visibility": "visible"
+          }
+        },
+        "backend": "CPU · Rust/WASM",
+        "serial": 1,
+        "canvasWidth": 372,
+        "canvasHeight": 456,
+        "rawPixels": {
+          "colors": 1574,
+          "coverage": 0.3194986979166667,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.3924153645833333,
+          "occupiedCells": 12,
+          "sha256": "0e6bf64f4fa908d26dab2a0f1695aab2f2d9a9b4e6b5a53ff27f2ca84fd6f517"
+        },
+        "visiblePixels": {
+          "colors": 1661,
+          "coverage": 0.4762369791666667,
+          "dominantRgb": [
+            9,
+            14,
+            24
+          ],
+          "dominantRgbCoverage": 0.3089192708333333,
+          "occupiedCells": 16,
+          "width": 372,
+          "height": 457
+        },
+        "screenshot": {
+          "name": "mobile-legacy-cpu-cpu-canvas.png",
+          "sha256": "08c2c0f01deb3350ccef998b3dd3d244973359491791ce95520f0f6f2d18b909",
+          "bytes": 113292
+        }
+      },
+      "legacyLayout": {
+        "inner": 390,
+        "client": 390,
+        "scroll": 390,
+        "expected": 390
+      },
+      "studioScreenshot": {
+        "name": "mobile-legacy-studio.png",
+        "sha256": "2e2fb82c4f67cfdf8b9df8d886f8237c7f1457affa8703ed978af9da26ea775a",
+        "bytes": 184726
+      }
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "httpFailures": [],
+  "browser": "158.0.8127.0",
+  "noJavaScript": {
+    "visibleScenes": 10,
+    "originalDeepLinks": true,
+    "toolsHidden": true
+  }
+}
