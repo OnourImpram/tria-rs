@@ -297,6 +297,37 @@ def check_packed_material_owner(stage, consumer):
     return material_owner_witness(witness,lines)
 
 
+def texture_commit_witness(witness, lines):
+    rows=[json.loads(line.removeprefix("# R50_TEXTURE_COMMIT "))
+          for line in lines if line.startswith("# R50_TEXTURE_COMMIT ")]
+    assert len(rows)==8
+    for start,entry in ((0,"CPU"),(4,"GPU-capable CPU")):
+        legacy,positive,abort,owner=rows[start:start+4]
+        red,blue=legacy["red"],legacy["blue"]
+        assert red!=blue and all(re.fullmatch(r"[0-9a-f]{64}",v) for v in (red,blue))
+        live=["fetch","decode","color-get"]
+        assert legacy=={"entry":entry,"kind":"legacy","events":live+["caller-abort","raw-upload","bitmap-close"],
+                        "readCount":1,"filterReads":2,"closed":1,"uploads":1,"red":red,"blue":blue}
+        assert positive=={"entry":entry,"kind":"positive","events":live+["raw-upload","bitmap-close"],
+                          "readCount":1,"filterReads":2,"closed":1,"uploads":1,
+                          "preAborted":{"name":"AbortError","colorReads":0,"filterReads":1},"red":red,"blue":blue}
+        assert abort=={"entry":entry,"kind":"abort","events":live+["caller-abort","bitmap-close"],
+                       "colorReads":1,"filterReads":2,"closed":1,"rawAttempts":0,"uploads":0,
+                       "ok":False,"error":"AbortError","nextDelta":1,"red":red,"unexpectedBlue":None}
+        assert owner=={"entry":entry,"kind":"owner","healthy":red,"rows":[
+            {"mode":mode,"events":live+["owner-dispose","bitmap-close"],"colorReads":1,
+             "filterReads":2,"closed":1,"rawAttempts":0,"uploads":0,"ok":False,
+             "message":"TriaEngine has been disposed"} for mode in ("legacy","opt-in")]}
+    return {**witness,"cases":rows,"cancelledUploads":0,"staleNativeCalls":0}
+
+
+def check_packed_texture_commit(stage, consumer):
+    witness,lines=check_packed_node_fixture(stage,consumer,
+                                           "r50-decoded-texture-commit-boundary.test.mjs",8,
+                                           PACKED_RAW_IMPORTS)
+    return texture_commit_witness(witness,lines)
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -353,6 +384,7 @@ def main():
         package_report["structuralMaterialWitness"]=check_packed_structural_material(stage,consumer)
         package_report["structuralMaterialWitness"]["types"]=packed_types["r49-structural-material-options.types.ts"]
         package_report["materialOwnerWitness"]=check_packed_material_owner(stage,consumer)
+        package_report["textureCommitWitness"]=check_packed_texture_commit(stage,consumer)
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

@@ -226,7 +226,8 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
   Opt in separately with `textures.load(url, textureOptions, { signal, maxSourceBytes })`:
   actual fetched bytes before image decoding are bounded to 64 MiB by default
   (configurable from 0 to 64 MiB), without trusting Content-Length. A caller
-  signal rejects before upload with `AbortError`. Bitmap decoding itself cannot
+  signal rejects before upload with `AbortError`, including cancellation during
+  decoded texture option reads or pixel readback. Bitmap decoding itself cannot
   be aborted; late bitmaps are closed once and never uploaded. These source-byte
   limits are not decoded image dimensions or total process-memory limits.
 - An option with a wrong name is an error that names the right one, also for names of three.js:

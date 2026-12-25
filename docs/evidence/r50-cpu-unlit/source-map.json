@@ -1,0 +1,51 @@
+{
+  "base_commit": "4109bb3a75190de6febc8be58c1c72c41eab8080",
+  "base_tree": "a4815934fec708fba3e245c3d5f8df5c1f4ed070",
+  "host": {
+    "affinity_logical_cpu": 3,
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "shared_cloud": true,
+    "workers": 1
+  },
+  "measured_local_source_commit": "d526d1eae2fe5d8caa4de4b60098e20a891bb6ec",
+  "measured_source_tree": "eb0ebd8e0b72b68ecb54b1ad161184161bb56a74",
+  "null_source_tree": "89203542086ad2ed54596254efd66774e2428bfa",
+  "prototype_source_tree": "b3c106900f630fe9150f4505cf9436e1dd3296e0",
+  "raw_originals": {
+    "final": {
+      "bytes": 25669,
+      "sha256": "d3429473ba589179d179698f7567ad554dad0173bdd29f3b967a04270482e146"
+    },
+    "null": {
+      "bytes": 9220,
+      "sha256": "d5fb6dfd993b592135871e268e927b829ab98dcb904a5a61d99495c88a0f32b2"
+    }
+  },
+  "release_binaries": {
+    "baseline": "21cbbda603ca5f4c52f35cb456db76032c0e3e96f0cddc590dc9384dd9ffa463",
+    "final": "f4d148312533c10ea9ad761eb3cd251af7d7f9ef4b1f24f1cccf2d55f00394eb"
+  },
+  "scope": "Recovered exact source, fresh actual native runs. Public CSVs are numeric extracts, not the private original archives. Local rehearsal commit is source provenance, not a release ref. No raw RGBA archives or device/GPU claims.",
+  "source_paths": {
+    "crates/tria-render/src/r50_cpu_unlit_tests.rs": {
+      "bytes": 18166,
+      "mode": "100644",
+      "new_blob": "31248c49c90f8f46d140b8dec184a3ae4cca34a5",
+      "old_blob": null,
+      "sha256": "e81c3a7a31210eac112bae56aa0893858cbeb0da820c7f77495c828ca437ea82"
+    },
+    "crates/tria-render/src/raster.rs": {
+      "bytes": 179799,
+      "mode": "100644",
+      "new_blob": "6133fddae7d6ed1a13aaf4471c6cf44157f6fc7e",
+      "old_blob": "f8f0cd452ca7773574373010414913afaa3efda2",
+      "sha256": "c4967be75579f4506a853fb0041ee7ed39c044917c5b6436e333ea4a3685c28a"
+    }
+  },
+  "toolchain": {
+    "cargo": "1.101.0 (6b5fa4792 2026-12-16)",
+    "profile": "release",
+    "rustc": "1.101.0 (4fe83d837 2026-12-22)",
+    "target": "x86_64-unknown-linux-gnu"
+  }
+}

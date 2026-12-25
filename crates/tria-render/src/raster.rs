@@ -1504,6 +1504,14 @@ impl SoftwareFramebuffer {
     /// writes the same bytes. Use one when frames already render in parallel. Zero counts
     /// as one.
     pub fn render_with_workers(&mut self, frame: &Frame, workers: usize) -> Result<(), FrameError> {
+        self.render_with_workers_impl::<true>(frame, workers)
+    }
+
+    fn render_with_workers_impl<const SPECIALIZE_UNLIT: bool>(
+        &mut self,
+        frame: &Frame,
+        workers: usize,
+    ) -> Result<(), FrameError> {
         frame.validate()?;
         let workers = workers.max(1);
         let (width, height) = (self.width() as usize, self.height() as usize);
@@ -1583,7 +1591,7 @@ impl SoftwareFramebuffer {
             for_each(bands, workers, |mut band| {
                 for (draw, mesh) in &batch {
                     if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
-                        band.draw_mesh(&light, draw, mesh);
+                        band.draw_mesh::<SPECIALIZE_UNLIT>(&light, draw, mesh);
                     }
                 }
             });
@@ -1688,7 +1696,7 @@ fn selection_mask(
     for_each(bands, workers, |mut band| {
         for (draw, mesh) in &meshes {
             if mesh.rows.start < band.bottom() && mesh.rows.end > band.top {
-                band.draw_mesh(light, draw, mesh);
+                band.draw_mesh::<false>(light, draw, mesh);
             }
         }
     });
@@ -2728,16 +2736,45 @@ fn line_color(a: Corner, b: Corner, t: f32) -> Option<[f32; 4]> {
     }))
 }
 
+/// Only the opaque, untextured built-in unlit triangle path may skip
+/// shading-only interpolation. Explicit MASK(0), optical transmission,
+/// all texture slots and flat/other geometry retain the generic path.
+fn plain_unlit_triangle(draw: &Draw) -> bool {
+    let m = &draw.material;
+    draw.mesh.topology() == Topology::TriangleList
+        && m.is_unlit()
+        && m.alpha_cutoff.is_none()
+        && !m.transparent()
+        && m.texture.is_none()
+        && m.normal_texture.is_none()
+        && m.metallic_roughness_texture.is_none()
+        && m.occlusion_texture.is_none()
+        && m.emissive_texture.is_none()
+        && m.matcap_texture.is_none()
+}
+
 impl Band<'_> {
-    fn draw_mesh(&mut self, light: &Lighting<'_>, draw: &Draw, mesh: &ScreenMesh) {
+    fn draw_mesh<const SPECIALIZE_UNLIT: bool>(
+        &mut self,
+        light: &Lighting<'_>,
+        draw: &Draw,
+        mesh: &ScreenMesh,
+    ) {
         let corners = &mesh.corners;
         let top = self.top;
         // Look at sampling metadata once per draw/band, not once for
         // every ordinary default-policy triangle.
         let mip_sampling = draw.mesh.topology() == Topology::TriangleList
             && needs_surface_mip_sampling(&draw.material);
+        let specialize = SPECIALIZE_UNLIT && plain_unlit_triangle(draw);
         let mut triangle = |tri| {
-            visit_clipped_triangle(tri, |t| self.raster_triangle(light, draw, t, mip_sampling))
+            visit_clipped_triangle(tri, |t| {
+                if specialize {
+                    self.raster_triangle::<true>(light, draw, t, false);
+                } else {
+                    self.raster_triangle::<false>(light, draw, t, mip_sampling);
+                }
+            })
         };
         if let Some(index) = &mesh.band_triangles {
             index.visit(top, |id| triangle(mesh.triangle(draw, id)));
@@ -2840,7 +2877,7 @@ impl Band<'_> {
         }
     }
 
-    fn raster_triangle(
+    fn raster_triangle<const PLAIN_UNLIT: bool>(
         &mut self,
         light: &Lighting<'_>,
         draw: &Draw,
@@ -2864,34 +2901,41 @@ impl Band<'_> {
         if rows.is_empty() || columns.is_empty() {
             return;
         }
-        let e1 = tri[1].world - tri[0].world;
-        let e2 = tri[2].world - tri[0].world;
-        // The derivative tangent frame must follow the same transformed
-        // UV domain as the normal map, even for a constant normal texel.
-        // Authored tangent axes still take precedence in surface_tangents.
-        let normal_uses_secondary = draw
-            .material
-            .normal_texture
-            .as_ref()
-            .is_some_and(|tex| tex.uses_secondary_uv());
-        let uv = tri.map(|v| {
-            draw.material.normal_uv.apply(if normal_uses_secondary {
-                v.secondary_uv
-            } else {
-                v.uv
-            })
+        let slope = (!PLAIN_UNLIT).then(|| {
+            let e1 = tri[1].world - tri[0].world;
+            let e2 = tri[2].world - tri[0].world;
+            // The derivative tangent frame must follow the same transformed
+            // UV domain as the normal map, even for a constant normal texel.
+            // Authored tangent axes still take precedence in surface_tangents.
+            let normal_uses_secondary = draw
+                .material
+                .normal_texture
+                .as_ref()
+                .is_some_and(|tex| tex.uses_secondary_uv());
+            let uv = tri.map(|v| {
+                draw.material.normal_uv.apply(if normal_uses_secondary {
+                    v.secondary_uv
+                } else {
+                    v.uv
+                })
+            });
+            let [[du1, dv1], [du2, dv2]] =
+                [1, 2].map(|i| [uv[i][0] - uv[0][0], uv[i][1] - uv[0][1]]);
+            UvSlope {
+                u: e2 * du1 - e1 * du2,
+                v: e2 * dv1 - e1 * dv2,
+                winding: e1.cross(e2),
+                static_tangent_inverse_transpose: static_tangent_inverse_transpose(
+                    light.frame,
+                    draw,
+                ),
+            }
         });
-        let [[du1, dv1], [du2, dv2]] = [1, 2].map(|i| [uv[i][0] - uv[0][0], uv[i][1] - uv[0][1]]);
-        let slope = UvSlope {
-            u: e2 * du1 - e1 * du2,
-            v: e2 * dv1 - e1 * dv2,
-            winding: e1.cross(e2),
-            static_tangent_inverse_transpose: static_tangent_inverse_transpose(light.frame, draw),
-        };
 
         // One less on an edge whose pixels belong to the neighbour, so the sign decides.
         let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
-        let mip_plane = mip_sampling.then(|| SurfaceMipPlane::new(tri, pairs, secondary));
+        let mip_plane =
+            (!PLAIN_UNLIT && mip_sampling).then(|| SurfaceMipPlane::new(tri, pairs, secondary));
         let excluded = pairs.map(|(a, b)| i64::from(!inclusive(a, b)));
         let step = pairs.map(|(a, b)| (a[1] - b[1]) * SUBPIXEL);
         let iw = tri.map(|v| 1.0 / v.clip[3]);
@@ -2932,6 +2976,21 @@ impl Band<'_> {
                     continue;
                 }
                 let [a, b, c] = w.map(|v| v / sum);
+                if PLAIN_UNLIT {
+                    // Preserve the original perspective RGB interpolation and
+                    // factor multiplication, including signed finite colors.
+                    // Opaque, unmasked unlit triangles always write alpha one.
+                    let rgb = std::array::from_fn::<_, 3, _>(|k| {
+                        let color = tri[0].color[k] * a + tri[1].color[k] * b + tri[2].color[k] * c;
+                        draw.material.base_color[k] * color
+                    });
+                    self.hdr[i] = [rgb[0], rgb[1], rgb[2], 1.0];
+                    self.depth[i] = depth;
+                    continue;
+                }
+                let slope = slope
+                    .as_ref()
+                    .expect("generic triangle has a shading basis");
                 let pos = tri[0].world * a + tri[1].world * b + tri[2].world * c;
                 let n = tri[0].normal * a + tri[1].normal * b + tri[2].normal * c;
                 let tang = std::array::from_fn(|k| {
@@ -2965,7 +3024,7 @@ impl Band<'_> {
                             .or_else(|| slope.winding.try_normalize())
                             .unwrap_or(Vec3::Y),
                         tang,
-                        &slope,
+                        slope,
                         uv,
                         secondary_uv,
                         mip_plane.as_ref().and_then(|plane| {
@@ -4514,3 +4573,7 @@ mod tests {
         assert_eq!(unit_to_byte(f32::NAN), 0);
     }
 }
+
+#[cfg(test)]
+#[path = "r50_cpu_unlit_tests.rs"]
+mod r50_cpu_unlit_tests;
