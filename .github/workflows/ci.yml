@@ -1,6 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore: [hezarfen/r39-final-browser-replay]
   pull_request:
   workflow_dispatch:
 permissions:
