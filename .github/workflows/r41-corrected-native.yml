@@ -1,0 +1,404 @@
+name: R41 exact corrected native assets validation v2
+'on':
+  push:
+    branches:
+    - hezarfen/r41-corrected-native-assets-v2
+permissions:
+  contents: read
+jobs:
+  assets:
+    name: Corrected native SPZ v3 and packaging closure
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+    - name: Initialize independent actual native evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/r41-native-corrected"
+        printf '%s\n' "$GITHUB_SHA" > "$RUNNER_TEMP/r41-native-corrected/launch-head.txt"
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 32
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Verify source lineage and exact corrected file pins
+      shell: bash
+      run: "set -euo pipefail\ne=\"$RUNNER_TEMP/r41-native-corrected\"\ntest \"$(git rev-parse HEAD)\" = \"$GITHUB_SHA\"\ntest \"$(git rev-parse HEAD^)\" = \"87f1dda81389d229e918d66cf5da1478eabcdc6a\"\nprintf '%s\\n' \"$GITHUB_SHA\" \"$(git rev-parse HEAD^{tree})\" > \"$e/source.txt\"\ngit diff --name-only HEAD^ HEAD | LC_ALL=C sort > \"$e/helper-paths.txt\"\nprintf '%s\\n' '.github/workflows/ci.yml' '.github/workflows/r41-corrected-native.yml' | LC_ALL=C sort | diff -u - \"$e/helper-paths.txt\"\ngit checkout --detach \"87f1dda81389d229e918d66cf5da1478eabcdc6a\"\ntest \"$(git rev-parse HEAD^{tree})\" = \"bad418c76fca45cdcd6e3258a5f8fd7ab288298c\"\ntest \"$(git rev-parse HEAD^)\" = \"2dc9797f6ab28bcfef9e469e6612320314151ccf\"\ngit merge-base --is-ancestor \"cc4b0416584433fa969c2c157b7c2186e0380450\" HEAD\nprintf '%s\\n' \"$(git rev-parse HEAD)\" \"$(git rev-parse HEAD^{tree})\" \"$(git rev-parse HEAD^)\" >> \"$e/source.txt\"\ncat <<'PINS' > \"$e/source-pins.tsv\"\n100644\tecb4a66cbb1ae4138acc9175e62bf8e5a34a8c71\t\
+        593944c9e1b037bc7d32510d94cb721e4a6ccd524083fb1f27b31407c152e422\t17103\tCargo.lock\n100644\ta5a6a520fe45d1fd37fd8001a5c97399178bd543\t024f454b26963c5b2829bc93f1f657ff16f4570c1a98310983f2ab85419df3fe\t16065\tapps/showcase-game/Cargo.lock\n100644\te4a6210e0a9b751ce69f6aa58b319ee8f0a50ce4\ta8195ee4b49bc24267c53d8edee20c3c86ae0216827fcb850a46bad77c9e230c\t43068\tapps/studio/Cargo.lock\n100644\tbc148727cde0f230964b667e1c9c2d21fc543e20\t501a5f30544d179353a24d0c6a825cf8b59b27910b00053279b8e4ebe6e274d6\t18875\tcrates/tria-physics/src/contact_impulse.rs\n100644\t5dbe78b03b83a31e01149d9c0eec5f102574a5b9\t7c0c3cabf5579d8edaba1ac19ee7d8c2b39da65481283a44610c2a788cb4376c\t169924\tcrates/tria-physics/src/lib.rs\n100644\tace05def4ee624348edeb63be1b5983187e32c76\t522c5476f2c270038570b846f9c1ca0c0cc47c5b17c2cc18efe7b59b523a8a3e\t12079\tcrates/tria-physics/tests/r41_box_plane_position_overshoot.rs\n100644\t645f3acca5da726353f30d601617cd283f349b61\t4a2624c9d25dfbbbf14b4eedd0ef3797988d71522ad0afcf1785cd4c04d1d866\t\
+        164080\tcrates/tria-render/src/raster.rs\n100644\t808876ae5e2442bf4a9d90dd276b1d592060bcaa\tcacfa7225fcab73c2b0e94938a684915a304f2c7327f7fb72cf1df0f10e62cc8\t503\tcrates/tria-splats/Cargo.toml\n100644\tcb427619e7bf0bc1e7a51bea7b7922c9f71c4d07\t548cd5b55bf786bc243d725b10ca169b965d57a202310944d863f90052376e2d\t26193\tcrates/tria-splats/src/lib.rs\n100644\t4bf44a126e9a11d6d78520d7cc56387c5eeee795\t4dde781b5180c034a691c215e98eb94b709bbd54fb9fce9e9ffc4063a1ee7e72\t12019\tcrates/tria-splats/src/spz.rs\n100644\ta1eb201a7ec222566ad919f78d168b658d030de1\t48633d510055baf633dcd35836c6fc5f0bd1b95f660597f5fc293313b99c6a3d\t3783\tcrates/tria-splats/tests/r41_spz_v3_baseline.rs\n100644\tf844cb065ad396fc4f3c172b6c9dbc5a46c4ecd1\t8043753d6063b3211a1c4d41dc495210f2614f83edc3d495720cdf107591ff9b\t193\tcrates/tria-splats/tests/r41_spz_v3_decode.rs\n100644\tf64813598329546d905028893275cfacd14772f3\t97c0667ddcad53878a54d45da1bed09b08687b84819f1b57419981ae42fe6f98\t9137\tcrates/tria-splats/tests/support/r41_spz_v3.rs\n\
+        100644\t77c532486d8199009e2ac462868fa2dc7d81df16\t9d4605d9e1607e70625cb87b06ab99551f8dde812fac2d9f8e4e32df2da4a8cc\t10497\tcrates/tria-splats/tests/support/r41_spz_v3_decode_contract.rs\n100644\t51382e6163fa96875df36f5ceb8e34d56710f806\t36256d4d88645833f0e04a5d42f78e5417b765abd29438d139760ccddf45dfe6\t41589\tcrates/tria-wasm/Cargo.lock\n100644\t4bfeb2ed280dfe5b28d44daef2454fc81f9e5fdf\t1608f776f90352f55318ca088226c3ec0cdc4232db9be284219e89bb82d465dd\t22463\tcrates/tria-wasm/src/geometry.rs\n100644\tf255f49167cadfecd6e27b3b5dbca99a41b45a20\t30ef49952d97e9de8e4d00e965ce1b7ba4752d10c17a3097150bf108498eb79d\t68363\tcrates/tria-wgpu/Cargo.lock\n100644\t00fd650e5deede88fa68fdef8b23d08ebee41d9b\tee33bf933f867fd9ed97f1396767005f7eebfd79d2893ad51f3555bb50bb1cc8\t16547\tcrates/tria-wgpu/shaders/advanced_v6.wgsl\n100644\tce633c3147e8c505e539445a750f7fae99832df7\tc0a644c6c0fa1e337ca183957b28f3f0c3cab82da40c8ded8b23c885edf463e7\t42458\tcrates/tria-wgpu/shaders/clustered_pbr_v5.wgsl\n100644\t\
+        d660cc9d451b033fff6b6b6979477736eed352a1\tdfe15bda50d396ee6a5c0195acf7d7672797b88b37668ca79f5ba64beceab42a\t18290\tcrates/tria-wgpu/tests/r41_skin_normal_transform.rs\n100644\tfa4b0f309d803918dd61201e3feda5076de38b23\t169b7819f472b9af7e20ef7f2d40a445fef0cf81e4be59ec0834a330cf549450\t48744\tdocs/ASSETS.md\n100644\t954e6ce0cf672c3107b432d0b288831a4afba06d\t31ddb4f72676551e00466890656d31ec24e77b9c80539a218fc32526f29ed44a\t16497\tdocs/EXTERNAL_ASSET_WORKFLOW.md\n100644\t04d5e77ccccfddf040d701b9dbe4392014fcc5f9\tba5981911ba027479432b94edd41cbef2128e6eeadaae3066242d2da48e9a9fd\t4364\tdocs/R41_CHECKOUT_METADATA_DESTINATIONS.md\n100644\tb813adfa269e0c889d5f74dbe4f0782cc3daee2a\ta4f56b4671129b8d0c40fc3980b5d6f8ca42831157ddff2a39101a449ee1e577\t6889\tdocs/R41_SKIN_NORMAL_TRANSFORM_DESIGN.md\n100644\t1f15d2a2b10a711cfcd00bac463cdf04c17e5fb1\ta179f848267a9295ec796b2a3b7ebbeea4a94503c35bfee0c28789fb445813be\t10008\tdocs/R41_SSR_MAX_DISTANCE.md\n100644\t92e5db638ac86a50aaf4a02e1819975363428fff\t\
+        9a3086e27fc740ed5a4185e74347b3d402dfb6bd4af889a2ee054db5e5a073c0\t8754\tdocs/R41_WEB_GEOMETRY_EDGES.md\n100644\tb5a9d0172a3f1a4947d6137ecc203852c088b5dc\t24ff3a19629c76cda8cf452bf40f9662898130ca8ede1193fa25490a43657cb7\t9578\tdocs/SCENE_AND_ANIMATION.md\n100644\t93e84a6288f4a53a43d3d9f892bb35c966bc2f33\t4ff2d764eebb22d8f6c7b3795eefbdd727ef674499253152a24a3665c515e651\t3151\tdocs/evidence/r40-apple-webkit-first-failure/README.md\n100644\td23fbd14b7531c8a43de29e4a1d6f19ae96ad96b\t48dc848a1d122de393412e27098192d430e447491ccf2afee96f5e64e8f8ab42\t10905\tdocs/evidence/r40-apple-webkit-first-failure/independent-verification.json\n100644\t80f5a2f6754f28972e28822c1020a6fb790c36a7\t9908b20066527f06fe1ead7c314f81664fa660d527999c739c9e663fa89b3fba\t22234\tdocs/evidence/r40-apple-webkit-first-failure/selected-original-job.log\n100644\t2307ebe40e125ddcdf1a5cafc52899562051a109\t45e09b5dd744a819e6471ba15d79e490167d460d2e645948383fe419f6c0d542\t24534\tdocs/evidence/r40-apple-webkit-first-failure/studio-failure-diagnostics.json\n\
+        100644\tdd69cd3b7ae8d263edc80f66ba248e8f5f01108e\t58859f97f43a293adbc74b70eb801d31108813608857aa8d47d21087c26b3d70\t2052\tdocs/evidence/r40-apple-webkit-retry/README.md\n100644\tcd2606f2360ad542c0462d8ceaf69fd5866c4054\td6a26d37ad2ba75a84144fb31c59e0268578580b7f680dfab8dc64f0bc5194bd\t18447\tdocs/evidence/r40-apple-webkit-retry/independent-audit.json\n100644\t0045180b58666eb6f0ede88bf801808cc3838733\tdb53f9974be47c2f0a1960940bdd0de839e6b798c5195c2bec2fdde9b6db5d43\t2406\tdocs/evidence/r40-apple-webkit-retry/selected-original-job.log\n100644\td7a5b1c83cfa808405df49d74bfbc289d79c2fd5\t9e59d8d328baa47d6ae8d667196205b32b6ea1c5cc163eaf5b85770946a86f94\t12781\tdocs/evidence/r40-apple-webkit-retry/test-ios-webkit-report.json\n100644\t02cfb67c09c5a1e0f4271e8b8dd6630ed31c30dd\tb34816f71e1c1c226b7873572f75ec028cf3603307963008a45496d150bad835\t20671\tdocs/evidence/r40-apple-webkit-retry/test-macos-webkit-report.json\n100644\t81634797cbf79afc32cbe53bd1517cdbc8805d5b\tde00293efd18d1deb2c6df4902232e2a2fcbce364092059246bdcd509f0428db\t\
+        12335\tdocs/evidence/r40-apple-webkit-retry/test-macos-webkit-webgl2-report.json\n100644\t83b4d5cb3f863c00ea61bc3866c14ddae8bf5f8f\t39907a71e22534986bb83686dd5efcfc333edd2a106446e2df67ffd3392912b1\t3740\tdocs/evidence/r40-final-browser-replay/FILES.sha256\n100644\t8c5fd9299bff5fdccfe7fef112ab99d32eb60164\t1cdfe640792fa8c76b913e08dae45ccf8dd8c6dfd168456aed81b216973d429a\t5790\tdocs/evidence/r40-final-browser-replay/README.md\n100644\t832f519841cc32ae94e6b50df30869210b36444a\t73213407b9d80e294501d0c230a737f3546834a38cd2ddb6799fcbd48742ecbe\t38894\tdocs/evidence/r40-final-browser-replay/actual-derived-pins.json\n100644\tce802001ac03025e49d651621a6a879a38c2f986\t18d90e8925c6d0032969764f05be15ce7982ed03a8c444933eec217f5f45acdf\t104032\tdocs/evidence/r40-final-browser-replay/hosted-SHA256SUMS\n100644\t205975b15e107acc306d3cabeb70049e2abd8800\t8885bae9e78dc0e6830af0b5e3413ef9b10a0ad1347b1e7222ed5a0492d87750\t1210807\tdocs/evidence/r40-final-browser-replay/hosted-artifact.zip\n100644\t9e93fe6ead433fe3da0838892e85171c729bd127\t\
+        9d0a235295e5ab87e866168c7f4ce3335145431669c6bef35fb795bfe654cead\t12095\tdocs/evidence/r40-final-browser-replay/hosted-canvas-receipt.json\n100644\t7a219db990ed2b469ff8ce0cdd6418a5ea556691\t12a9fa49e41ecffce8edcc9b6a3e350b620bf180a9c71669a1d7e9c6efdd251f\t5072\tdocs/evidence/r40-final-browser-replay/hosted-css-content-box-receipt.json\n100644\t9ba10e682711c2eeab9934210b5101219ac87862\tc07dd66b6b0e7d4a5c21ecbd979213755e10f0868a18138aa7d7c5a65e3525a5\t9688\tdocs/evidence/r40-final-browser-replay/hosted-first-lost-render-webgl2-receipt.json\n100644\t74f2973195741f8aac768f1ad407073579eb6584\t6190366282c8093c7c46d7979b46ae265319806333ea3bebba4f58592f7f8b9e\t17913\tdocs/evidence/r40-final-browser-replay/hosted-first-lost-render-webgpu-receipt.json\n100644\tc3aeda6ab2d11116e16098b528366b1889b53726\tcbe23483ad5725a9a994e87c5fb544edc1d13cf447755189e58c739b3de958bb\t9339\tdocs/evidence/r40-final-browser-replay/hosted-first-resize-receipt.json\n100644\te12d9b2ad4d421724943ceeedd50b5eb06013c07\t\
+        1b37fff6a2660002e0438201517dbb824c60df7c60e710eb8b28efafb3470e33\t8416\tdocs/evidence/r40-final-browser-replay/hosted-fixed-options-receipt.json\n100644\t4dd8f17d65f83f9d825bf67eb1b6db1efb1759cf\tdeddca6f1093a2ad89febdb8b2e2c95312390e75ecd73ff29f6b3c2e11b90526\t16433\tdocs/evidence/r40-final-browser-replay/hosted-gl2-late-receipt.json\n100644\t91975572046d04cf71cef70c886f0d219b8ad75f\t7f6308f38e9d004ec3434863b9bbe1d7104c48ff438443e3f1794b19215b1dc4\t10842\tdocs/evidence/r40-final-browser-replay/hosted-input-receipt.json\n100644\tbeee668190276a3ab3b44b246be92d997be0f6e1\tb14a15f660ad705282fd1d401b4dd0211aefca084cbfd7e1a7c0c18fe7d0c8a9\t3762\tdocs/evidence/r40-final-browser-replay/hosted-offscreen-adapter-receipt.json\n100644\t707b9e57da1c9729cfe9a1c6d682ea6fe9ebad8f\t91f0462874194011cd7fbdd9fe6e3e8a17ab55122e12e3ada30a422138044bef\t10396\tdocs/evidence/r40-final-browser-replay/hosted-offscreen-worker-receipt.json\n100644\ta94cd693861bb200423eb085628fe38d7963643e\t6136b70b20ffd227cbc02f08e0bb31dc812f56a42bb3c51742185c1739f052d8\t\
+        4810\tdocs/evidence/r40-final-browser-replay/hosted-orbit-adapter-receipt.json\n100644\t9e14ad710b816ae25b12cf80cef99bca436cde17\tb4ebc5e35725017b35e094c6858a559dc9679a5783b3ed185f0f10d220db80ac\t5566\tdocs/evidence/r40-final-browser-replay/hosted-orbit-receipt.json\n100644\t5baf3ad7807b172cce21e079526c484b1d5d1764\t33735969e7cc0ab5b90491183ad1159be3e84c12d21d3fa9c4a9ff6345760801\t6484\tdocs/evidence/r40-final-browser-replay/hosted-r36-reference-adapted-receipt.json\n100644\tad97442e35058ec0965dd6614954dfee0e41aefe\t549e64a9a5ac919b1a28b3a1dc78e371752c30b2166922e3fc6b0b4490b53273\t4218\tdocs/evidence/r40-final-browser-replay/hosted-r38-reference-adapted-receipt.json\n100644\t022c3f9bb9936e6020df82e1dc71e90973971c9d\tc864eea2742e56c1a872e5aa5860b214a5eb099ff138dea37b5d74a80cbfe32f\t4927\tdocs/evidence/r40-final-browser-replay/hosted-r39-reference-adapted-receipt.json\n100644\t7745f1fe4bbd8f21e247cdcfe4c9208371a2d256\tac14475d1b2d0b78ced8498c11b0164ff0fe83c56f091dc1e9a29cdd4be6e172\t\
+        3651\tdocs/evidence/r40-final-browser-replay/hosted-r40-temporal-adapted-reference-adapter-proof.json\n100644\td470870176059111d40fe8b574821d24424ca1e1\t1ee4af862bb7af95100260a96e79043c8df3057656afbed7a41989f828f58cd6\t2480\tdocs/evidence/r40-final-browser-replay/hosted-r40-videoframe-adapted-adapter-receipt.json\n100644\t7ab9a65d42dd2539a1dd8c65ef2dabaa573bd12c\t6367de19c46125d44423f725857537e53721a5d09ceaf7945cafab029066e74d\t32287\tdocs/evidence/r40-final-browser-replay/hosted-recovery-receipt.json\n100644\td7820d33bde29eba74ffd0c7113543380c05b5cb\tb64a13269614ac81d15eea0105cab0994ebb4cb1edbf076acc967a146094bf0a\t10304\tdocs/evidence/r40-final-browser-replay/hosted-reentrant-loss-resize-receipt.json\n100644\t1b78c2b9a10f71b88a44508adce54a972dc217b2\t9fdcea8be092bcaf0d879afac4b3d0583cfbc95157a34073f811935b73d52a44\t8913\tdocs/evidence/r40-final-browser-replay/hosted-replay-receipt.json\n100644\tae2276952feaf1917ed777acfc19a090a03eb9cf\t3c8d6e4207fb846930c0cda9530de4e2102030da78a9400246adf548e554eadb\t\
+        4470\tdocs/evidence/r40-final-browser-replay/hosted-temporal-webgl2-receipt.json\n100644\tefa1048d0999901e8f6162fe71c608be564f04d7\t5ef69f2e93ceedf99bb32161b40f522bae39247879d4fcbc6a7cd2a3b5c403ff\t12983\tdocs/evidence/r40-final-browser-replay/hosted-temporal-webgpu-receipt.json\n100644\t68503cc5a61fc036179b0635ff5f2fa188f0b30b\tfb2a27efcd86a1398ac0be61c6776a02f61d80510eadc564dce391be68a80d78\t17111\tdocs/evidence/r40-final-browser-replay/hosted-videoframe-browser-receipt.json\n100644\tfa57c134ca43bffa27b5dca2ff6cce8ee314cd09\tbb18b2e63a3e871ff1c0495ec722ad6bde912998c1acb98b2698a8bf489ef9fd\t6845\tdocs/evidence/r40-final-browser-replay/hosted-videoframe-types-receipt.json\n100644\te90df38048dc3cc2a8a169799742b64f9f194a78\tbe8c5dc43dbc3d382d07e78d8c0a99d08ad7a9b2e30bdbe83e041651911f6d93\t1918\tdocs/evidence/r40-final-browser-replay/hosted-visual-receipt.json\n100644\t7fe3fe09c2cb9f7cd842fd6cf149d47ee7dd1d46\t262841f1e1552a179f06d20899eff36ad8273a85dc7248eb911f25e7a2225075\t9217\t\
+        docs/evidence/r40-final-browser-replay/hosted-worker-boundary-receipt.json\n100644\tbe496d238492c77f46f7872efd5ab2c1276e1ef8\t5d29ab4966743d3f81f8c7806b3aef0dd83571005f749615a90efd3960230f69\t12627\tdocs/evidence/r40-final-browser-replay/hosted-worker-receipt.json\n100644\t322f5bab86885c895f93af689b31c94690af8428\td30f192b75ee7e350c7137182056092aad311d2363db99f9af720e56c51e689a\t368397\tdocs/evidence/r40-final-browser-replay/independent-audit.json\n100644\tf7a422b7d48709df15f9dae970fe2218bf70384d\t84bd1b6a7e9f3971d5a79c702693909f7adfe79cbaa8da1c569cddcac840207d\t22045\tdocs/evidence/r40-final-browser-replay/independent-audit.py\n100644\t32b393b7fbb8f8be6d3b0f2abd48174570cddeb7\t89ec00b8c31303f55384db63d848bf6f3103e7196fcfab0eef08c19efa1ec6b3\t338\tdocs/evidence/r40-final-browser-replay/independent-provider.json\n100644\t3e78dead75806fa587a17028d4bede46fea5b051\t487f7362e07bbcf3776aa9e80348a94f803edc1204a0a7ea45ab825cb3a6e4e6\t33902\tdocs/evidence/r40-final-browser-replay/parser-only-preflight.json\n\
+        100644\t4fd9df9b46d1909e2f4dd9317b1fd33787f4311e\tfcb5978dc80518b572fe4bb2305c01d3f4b1b91dd389da1e2772e284823c30d8\t71754\tdocs/evidence/r40-final-browser-replay/sdk-independent-audit.json\n100644\t7a0e1b4b8b070991a6761e1ba100530bb951714e\tce20d6d9b44a5a175883bd4aa948cbc374b9ef4e139532eb2a831eb9c8a942b5\t51291\tdocs/evidence/r40-final-browser-replay/sdk-independent-audit.py\n100644\tb0036026f5af3a88cc956c43a47a3faa8029e96c\tc08c40cae559f0930e75149fb9353da0d99985f2b66975145f76a4a13ec4a36a\t362\tdocs/evidence/r40-final-browser-replay/sdk-independent-provider.json\n100644\tf1477cd32f6ad543410cd848603b63a4329f1b07\t0a58e897bba672acaf6695ac91a87b39caebe9a788c844de08801dcfea5a9e0f\t4006\tdocs/evidence/r40-final-distribution-repack/README.md\n100644\ta33fd3232bd1e8d4255ff34490938178d4abd29a\tddf023867d28c85d5541857c665c1d569fda075ce15e54b08e3e8b40cf3c16fe\t17227\tdocs/evidence/r40-final-distribution-repack/audit.py\n100644\tff309614d76a3fe1541b8b3b249ef7b87626f811\t79ff8a03d141bf8ba3f72cd951d3c14198eb93bd178c609025cbee4429fbbc17\t\
+        1903\tdocs/evidence/r40-final-distribution-repack/config.json\n100644\t14a68acdabbf49e91a54d7e6c25299ba2d3d8daf\t95c89c5e799604a311e7348d7b6cb7ff54020f922e078dbf5526f52bcddd7de1\t8202\tdocs/evidence/r40-final-distribution-repack/receipt.txt\n100644\tc46e3b7580e743b9e8c853d732fa77cf52da598d\t8fa1466bcd2339c646f309c08cb4b9f8f8b773bb19f631493510b31d65bc5e07\t5809\tdocs/evidence/r40-final-native-orthographic-transparency-dual-uv-temporal/README.md\n100644\t9d9f7d4f4f0e027372873ce53cc6757ac35362a6\t92745c9ea95002824d6a679346f81822876c2fba420fce3db9987d2b6c896881\t9949\tdocs/evidence/r40-final-native-orthographic-transparency-dual-uv-temporal/independent-audit.py\n100644\tb8b13d33e9ba82650f8fbeb7b4ef33487c39a7a7\t48eee17e71289738bdf6f9eeda038a999459fccb555b607a4905d5db82ca9e0b\t32810\tdocs/evidence/r40-final-native-orthographic-transparency-dual-uv-temporal/independent-manifest.json\n100644\t6b64e6f08f6afc92b3789df1c63bf3f28ae238be\t54cff88e12e0d4f1b4a702286290005b63b826b6d70bd52c27ef87d5297fbf07\t\
+        108184\tdocs/evidence/r40-final-native-orthographic-transparency-dual-uv-temporal/tria-r40-native-named-final.zip\n100644\t44f3c7e2698e2dd912f50e84522e1af947b1b74a\t8ee51fba40ac8b11a1ee27580d66f0420d2b14d8c66a08e95e4b41d6f8cf5fad\t4647\tdocs/evidence/r41-box-plane-position/CORRECTION.md\n100644\t2789a3a28bf13c09737e7e2e94475288058f059b\t28de91aec8562cd89cb12ab1c1192bc33ed35ef9b4534a4a428a3bc71ba4a0e6\t6226\tdocs/evidence/r41-box-plane-position/README.md\n100644\tfa3b17c5236cff72cdf8f7d7b98a8c2346d0cc1d\tfb5033f1e20f24a7e5306ddaaae36e8261ebe098ed0c60002ba9a77992300e84\t1580\tdocs/evidence/r41-box-plane-position/corrected-parser-only-preflight.json\n100644\tfc7678aef975a8ac2909009693b850287df32957\teea542c1d03e8611300474680d1b7ac8781519cefc609633bfe3d3f49409f7b2\t5965\tdocs/evidence/r41-box-plane-position/guard-corrected.py\n100644\tf9bd0986a5b0a575a813d97c3d2b4655f6beb2ab\tb873bc78dde3f2da4d3dc269272a79c172048321a716b0239558e3da950255b2\t5444\tdocs/evidence/r41-box-plane-position/guard-self-test.py\n\
+        100644\t6a9769c1ffabc375aaa4b0b3a3ce4a46aad14ee6\t12f706c46c92222dd483490515bfacf065bd4a34c5d31ee25046c1abb899aff0\t10114\tdocs/evidence/r41-box-plane-position/guard.py\n100644\t721018f03eb79009822d7793c559b94fc016d506\td2152e5edd09cc411fdd54b37fff123aad076173dd2c8c2cc545b21bb07de5bd\t1706\tdocs/evidence/r41-box-plane-position/parser-only-preflight.json\n100644\tfce587b448b869342db3c975102351e8b73f707a\ta87d2612cc476b8e0819491d715331273a88e7e5aed7687fa482a46f3a04ae4a\t5313\tdocs/evidence/r41-checkout-metadata-admission/README.md\n100644\t244df1c03f2f59655f05a2be9f2ddf10e622b8ac\t3dfab0bd04e31b0bcd0195afedf4fde6331b102975abbadf304e22ad2d0d4394\t1387\tdocs/evidence/r41-checkout-metadata-admission/audit-actual.json\n100644\t90882884b054ef86400f121c1838c7c7d916585a\t33532f6d431a97177e03fed9c79711255172b9323dd844d6043ed5243402f905\t10079\tdocs/evidence/r41-checkout-metadata-admission/audit.py\n100644\t9f7de97095a661fbd739a209375810eb654a9bdf\t9a482d9fd11b6ecfd761f1da65dc1bb41cd1c553adc3912161bdf136d63d0fe4\t\
+        41959\tdocs/evidence/r41-checkout-metadata-admission/baseline-raw.json\n100644\t700ba6f4e1fd0a633e23688db4c9d6552d3152f8\t7b7310942df0e705d1ec9370b06341b9087738de0dfb836f67a0ab923dc7f4a6\t41580\tdocs/evidence/r41-checkout-metadata-admission/corrected-raw.json\n100644\t48464e6c997c73271351175902649987700c1c33\t1639f098b929ebc93e74de3445d7141b02de983364d8ac59ada3a95b2f76331f\t6766\tdocs/evidence/r41-checkout-metadata-admission/python-raw.json\n100644\t7795cd30778f8240bc6dc3f74ce458f372eade1d\te54f59d7e0a9090f8469730e31447deb4e49c2d6e1be10d5078e0db05134640e\t7101\tdocs/evidence/r41-spz-v3-fixture/README.md\n100644\td800ea66e0d04ff6949802f568e0507db12ccd32\t2ccb4c9ad73446ac27227d91ef5514c019582026055577817802228545155a19\t42489\tpackages/tria-web/README.md\n100644\t17e5d5c58d8efa7d1f8a0b0bf71708ce54a75c5b\tdca30a7771b8bceae4a1d085d4e5b8036a08f1bc0b4375308d5e58dc057b94e5\t69266\tpackages/tria-web/src/engine.ts\n100644\t41c3d523449b4045269c20967deb8effb67d952d\t1563a8500c5d36e37c8988dbaa3406b6de9eba0cde9f41411ba4ed6091cd6a5a\t\
+        29674\tpackages/tria-web/src/types.ts\n100644\t2471d0b4785ad393b0ebcac28927126b3bdbb1c3\tc43dece92ee56d9ff65f3d7456203fdc7f103ec5efeb8c07a8bf5112e5e50f1a\t11464\tpackages/tria-web/test/r41-geometry-edges.test.mjs\n100644\t59d542b89f49162a13e8528b2627606f39bff33a\t394a9e9c772d0d9acdeea5346f847cf0b2a433998bf735346f0465cc8ab015a6\t12775\tscripts/verify-r41-checkout-metadata-destinations.py\n100644\t29205d8402233a5308ca558a9ac3931a13263a32\tcd238856286c471d9845d807bf714a30da07e71a13199d1deae974b80344eabf\t29103\tscripts/verify-r41-geometry-edges.py\n100644\t37c209d43a84ef53ad5dd270580d7682b1175b6a\tff35b9e1c35fa86cc314a573faa7ce13c995fc76ac02f52976577387e9c95a2a\t11372\tscripts/verify-r41-skin-normal-transform.py\n100644\tf4686b03b54562a515365c0f498672669b97e049\t6f9ce72fb52b45fb4c4a5380afb219adcf36078fa737e3635616647900fd07a3\t4977\tscripts/verify-r41-spz-v3-baseline.py\n100644\tdcc440cfec26406102d965b9e3599c88ccf4752e\t49ee5652c4484724c338299af285a6ad33a7465650702634ab446bf5a798813d\t\
+        32355\tscripts/verify-webgpu-ssr-distance-receipt.py\n100644\t4ce5ab9216c8e8d492c54ed25c5c2d7019d138fa\t73f9c1e8098f493a8237117258c1fa01ebd60dd9a418c2ea2092d5b73eba0c65\t30192\tscripts/verify-webgpu-ssr-distance.cjs\n100644\t27eda56c184780cf20f7608aa40826c6cae65574\t5a7d325da545b60eac61ec20e69b1b841aba705ece9c751dee493243a7ba9d9d\t7742\tscripts/verify_bundle.py\nPINS\npython3 - \"$e/source-pins.tsv\" <<'PY41'\nimport hashlib,pathlib,subprocess,sys\nfor line in pathlib.Path(sys.argv[1]).read_text().splitlines():\n    mode,blob,digest,size,p=line.split('\\t');b=pathlib.Path(p).read_bytes()\n    assert len(b)==int(size) and hashlib.sha256(b).hexdigest()==digest,p\n    assert hashlib.sha1(b'blob '+size.encode()+b'\\x00'+b).hexdigest()==blob,p\n    assert subprocess.check_output(['git','ls-tree','HEAD','--',p]).decode().strip()==f'{mode} blob {blob}\\t{p}',p\nPY41\ncut -f5 \"$e/source-pins.tsv\" | LC_ALL=C sort > \"$e/source-paths.txt\"\ngit diff --name-only \"f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9\"\
+        \ HEAD | LC_ALL=C sort | diff -u - \"$e/source-paths.txt\"\ngit diff --exit-code \"f1a6e00d47c88a5ac8b476ac9e2e0ef4707595a9\" HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/wasm\ntest -z \"$(git status --porcelain --untracked-files=no)\"\n{ rustc -Vv; cargo -V; } | tee \"$e/toolchain.txt\"\n"
+    - name: Execute exact SPZ v3 native decoder and original PLY regression
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r41-native-corrected"
+        # R41 asset lane: set e to the existing run's immutable evidence directory.
+        set -euo pipefail
+        : "${e:?e must point to the native asset evidence directory}"
+        mkdir -p "$e"
+        cat <<'R41_SPZ_PREFLIGHT_PY' > "$e/asset-closure-plan.py"
+        #!/usr/bin/env python3
+        """Check exact existing lock graph and tracked package/closure plan, without building."""
+        import hashlib
+        import json
+        import pathlib
+        import sys
+        import tomllib
+        from collections import Counter
+
+        sys.path.insert(0, "scripts")
+        from artifact_inputs import PATH_ATTR, input_snapshot
+        from package import (
+            ROOT,
+            expected_crates,
+            expected_generated_crate_members,
+            expected_shared_relocations,
+            expected_tracked_crate_members,
+            project,
+        )
+
+        sha = lambda b: hashlib.sha256(b).hexdigest()
+        BASE_LOCKS = {
+            "Cargo.lock": "b20b0d1a4ded8b1a4d8106d9983a39ef1d6493ab1b06804d1c0e056495476e90",
+            "apps/showcase-game/Cargo.lock": "37bce6c1e41bfc8b57e189de4c8bb533aba7a75a4dd4c057021954e8435fadb7",
+            "apps/studio/Cargo.lock": "a92c22b73724d55285486cc3e4355d9053f1927f9c5092d0ac726c37365a4cb1",
+            "crates/tria-wasm/Cargo.lock": "d117673a0a184edaf422ee65ebd32ffe74656ce1dabae82da8f4557c82fb0dca",
+            "crates/tria-wgpu/Cargo.lock": "29d4e15656a17500f46ab128143ee09322c689378b7df6da1e198136079eaf29",
+        }
+        EDGE = b'name = "tria-splats"\nversion = "1.0.0"\ndependencies = [\n "flate2",\n'
+        old_edge = EDGE.replace(b' "flate2",\n', b"")
+        locks = {}
+        for path, digest in BASE_LOCKS.items():
+            b = (ROOT / path).read_bytes()
+            assert b.count(EDGE) == 1, path
+            restored = b.replace(EDGE, old_edge, 1)
+            assert sha(restored) == digest and len(b) - len(restored) == 11, path
+            parsed = tomllib.loads(b.decode())
+            splats = [x for x in parsed["package"] if x["name"] == "tria-splats"]
+            codec = [x for x in parsed["package"] if x["name"] == "flate2"]
+            assert len(splats) == len(codec) == 1
+            assert splats[0]["dependencies"] == ["flate2", "tria-geometry", "tria-math"]
+            assert codec[0]["version"] == "1.1.11"
+            assert codec[0]["checksum"] == "626d4928326b646e70f65ed36fc7cf9f206bdb68a0019ee7c6b4709da4e084c4"
+            locks[path] = {"beforeSha256": digest, "afterSha256": sha(b), "exactOldBytesRestoredByRemovingOnlyDirectEdge": True}
+        manifest = tomllib.loads((ROOT / "crates/tria-splats/Cargo.toml").read_text())
+        assert manifest["dependencies"]["flate2"] == {
+            "version": "1.1.11", "default-features": False, "features": ["rust_backend"]
+        }
+        names = {name for name, _ in project()}
+        snapshot = {}
+        for kind, count in (("web", 209), ("studio", 189), ("crates", 426)):
+            s = input_snapshot(ROOT, names, kind)
+            assert len(s["files"]) == count, (kind, len(s["files"]))
+            assert "crates/tria-splats/src/spz.rs" in s["files"]
+            snapshot[kind] = {"inputs": len(s["files"]), "sha256": s["sha256"]}
+        splat_paths = {
+            "crates/tria-splats/tests/r41_spz_v3_baseline.rs": "support/r41_spz_v3.rs",
+            "crates/tria-splats/tests/r41_spz_v3_decode.rs": "support/r41_spz_v3_decode_contract.rs",
+            "crates/tria-splats/tests/support/r41_spz_v3_decode_contract.rs": "r41_spz_v3.rs",
+        }
+        seen = {}
+        for n in sorted(x for x in names if x.startswith("crates/tria-splats/") and x.endswith(".rs")):
+            matches = PATH_ATTR.findall((ROOT / n).read_text())
+            if matches:
+                assert len(matches) == 1 and n in splat_paths and matches[0] == splat_paths[n]
+                target = (ROOT / n).parent / matches[0]
+                assert target.resolve().is_relative_to(ROOT / "crates/tria-splats")
+                assert target.resolve().relative_to(ROOT).as_posix() in names
+                seen[n] = matches[0]
+        assert seen == splat_paths
+        occurrences, copies, rewritten = expected_shared_relocations(ROOT, names)
+        assert sum(occurrences.values()) == 26
+        assert sum(map(len, copies.values())) == 13
+        assert sum(map(len, rewritten.values())) == 14
+        assert not copies.get("tria-splats") and not rewritten.get("tria-splats")
+        expected = expected_crates(ROOT, names)
+        ordinary = expected_tracked_crate_members(ROOT, names, expected, rewritten)
+        generated = expected_generated_crate_members(ROOT, names, expected)
+        assert len(expected) == 19
+        assert sum(map(len, ordinary.values())) == 393
+        assert sum(map(len, generated.values())) == 75
+        archive = "dist/crates/tria-splats-1.0.0.crate"
+        expected_members = {
+            "Cargo.toml", "Cargo.toml.orig", "LICENSE-MIT", "LICENSE-APACHE", "README.md",
+            "src/lib.rs", "src/ply.rs", "src/ply/strict.rs", "src/spz.rs",
+            "tests/r30_strict_ply.rs", "tests/r41_spz_v3_baseline.rs", "tests/r41_spz_v3_decode.rs",
+            "tests/support/r41_spz_v3.rs", "tests/support/r41_spz_v3_decode_contract.rs",
+        }
+        assert expected[archive][3] == expected_members
+        assert set(ordinary[archive]) == expected_members - {
+            "Cargo.toml", "Cargo.toml.orig", "LICENSE-MIT", "LICENSE-APACHE", "README.md"
+        }
+        assert set(generated[archive]) == {"Cargo.toml.orig", "LICENSE-MIT", "LICENSE-APACHE", "README.md"}
+        print(json.dumps({
+            "scope": "exact lock byte reversal and tracked package/closure plan; actual extracted staging/build separate",
+            "locks": locks, "closureInputs": snapshot, "expectedCrates": len(expected),
+            "ordinaryMembers": 393, "generatedMembers": 75,
+            "sharedOccurrences": 26, "sharedCopies": 13, "sharedRewritten": 14,
+            "splatMembers": sorted(expected_members), "splatIntraCratePaths": seen,
+            "splatGeneratedRows": [
+                {"member": name, "bytes": len(data), "sha256": sha(data)}
+                for name, data in sorted(generated[archive].items())
+            ],
+        }, indent=2))
+        R41_SPZ_PREFLIGHT_PY
+        cat <<'R41_SPZ_CORRECTED_GUARD_PY' > "$e/corrected-guard.py"
+        #!/usr/bin/env python3
+        """R41 corrected native asset-lane actual-result classifier, not an SPZ decoder."""
+
+        import collections
+        import json
+        import pathlib
+        import re
+        import sys
+
+
+        def require(condition, message):
+            if not condition:
+                raise ValueError(message)
+
+
+        NEW = {
+            "contract::r41_spz_v3_decodes_all_degrees_and_preserves_metadata_and_data": [
+                f"R41_SPZ_DECODE degree={d} splats=2 antialias_metadata=0,1" for d in range(4)
+            ],
+            "contract::r41_spz_v3_real_fixed_huffman_member_matches_stored_wire": [
+                "R41_SPZ_FIXED_HUFFMAN compressed=94 decoded=146 splats=2"
+            ],
+            "contract::r41_spz_quantized_cloud_matches_independent_ply_projection": [
+                f"R41_SPZ_PROJECT degree={d} eye_z={z} splats=2" for d in range(4) for z in (4, -4)
+            ],
+            "contract::r41_spz_v3_exact_alpha_endpoints_and_signed_24bit_extrema": [
+                "R41_SPZ_ENDPOINTS alpha=0,1 signed24_extrema=exact"
+            ],
+            "contract::r41_spz_v3_smallest_three_all_largest_axes_and_impossible_rotation": [
+                "R41_SPZ_ROTATION largest_axes=4 impossible_sum=rejected"
+            ],
+            "contract::r41_spz_v3_declared_headers_and_budgets_fail_before_large_allocation": [
+                "R41_SPZ_BUDGET preflight_tiny=true count=1137439 record_bytes=236"
+            ],
+            "contract::r41_spz_v3_exact_member_length_crc_and_payload_rejection": [
+                "R41_SPZ_GZIP malformed_cases=18 valid_after_rejections=true"
+            ],
+            "contract::r41_spz_v3_gzip_optional_metadata_is_bounded_and_crc_checked": [
+                "R41_SPZ_GZIP_METADATA valid_optional=true header_crc=rejected oversized=rejected"
+            ],
+        }
+        OLD_NAMES = [
+            "tests::projects_and_sorts_splats_back_to_front",
+            "tests::ewa_covariance_is_truly_anisotropic_and_rotation_covariant",
+            "tests::parses_ascii_ply_cloud_with_bounds",
+            "tests::parses_binary_little_endian_3dgs_ply_with_sh_and_rejects_malformed",
+            "tests::procedural_gallery_cloud_is_deterministic_and_rich",
+            "strict_binary_and_ascii_preserve_degree_0_1_3_and_named_order",
+            "strict_degree_2_xy_is_even_under_antipodal_view",
+            "strict_higher_sh_is_summed_before_clamping_dc",
+            "strict_saturated_opacity_logits_are_valid_and_invalid_records_fail_whole_cloud",
+            "strict_finite_but_overflowing_sh_rejects_before_loading",
+            "strict_schema_and_declared_budgets_fail_before_allocating_or_returning_partial_data",
+            "r41_self_authored_wire_has_exact_grouped_streams_and_gzip_framing",
+            "r41_independent_quantized_classic_ply_oracle_all_degrees",
+            "r41_existing_ply_accepts_opacity_endpoints_and_enforces_count",
+            "r41_prior_strict_and_legacy_ply_intentionally_reject_spz_gzip",
+        ]
+        RC_NAMES = {"guard-self", "baseline", "decode", "full", "clippy", "fmt", "guard-baseline"}
+
+
+        def summaries(log):
+            return [
+                tuple(int(x) for x in r[1:])
+                for r in re.findall(
+                    r"(?m)^test result: (ok)\. (\d+) passed; (\d+) failed; "
+                    r"(\d+) ignored; (\d+) measured; (\d+) filtered out;",
+                    log,
+                )
+            ]
+
+
+        def no_failure(log):
+            require(not re.search(r"panicked at|\bFAILED\b|^error(?:\[|:)", log, re.M), "panic/error")
+
+
+        def classify_decode(log, code):
+            require(code == 0, "decode command exited nonzero")
+            no_failure(log)
+            require(summaries(log) == [(8, 0, 0, 0, 0)], "decode result count")
+            rows = re.findall(r"(?ms)^test ([A-Za-z0-9_:]+) \.\.\. (.*?)(?=^test |^test result:|\Z)", log)
+            require(collections.Counter(n for n, _ in rows) == collections.Counter(NEW.keys()), "decode test names")
+            for name, segment in rows:
+                lines = segment.strip().splitlines()
+                require(lines[-1:] == ["ok"], "decode pass: " + name)
+                require(lines[:-1] == NEW[name], "decode marker rows: " + name)
+            markers = re.findall(r"R41_SPZ_[^\n\r]+", log)
+            require(collections.Counter(markers) == collections.Counter(sum(NEW.values(), [])), "decode marker inventory")
+            return {"tests": 8, "markers": len(markers), "result": "confirmed_data_decoder"}
+
+
+        def classify_full(log, code):
+            require(code == 0, "full crate command exited nonzero")
+            no_failure(log)
+            expected = [(n, 0, 0, 0, 0) for n in (5, 6, 4, 8, 0)]
+            require(summaries(log) == expected, "full crate harness counts")
+            names = re.findall(r"(?m)^test ([A-Za-z0-9_:]+) \.\.\. ok$", log)
+            require(collections.Counter(names) == collections.Counter([*OLD_NAMES, *NEW]), "full crate names")
+            return {"tests": len(names), "harnesses": [5, 6, 4, 8, 0], "failed": 0, "ignored": 0}
+
+
+        def classify(directory):
+            out = {"status": "inconclusive"}
+            try:
+                records = (directory / "rc.txt").read_text().splitlines()
+                require(len(records) == len(set(records)) == len(RC_NAMES), "exit record count")
+                rc = dict((k, int(v)) for k, v in (r.split("=", 1) for r in records))
+                require(set(rc) == RC_NAMES, "exit names")
+                for name, code in rc.items():
+                    require((directory / (name + ".exit")).read_text() == f"{code}\n", "per-command exit " + name)
+                out["rc"] = rc
+                out["decode"] = classify_decode((directory / "decode.log").read_text(), rc["decode"])
+                out["full"] = classify_full((directory / "full.log").read_text(), rc["full"])
+                baseline = json.loads((directory / "baseline-classification.json").read_text())
+                require(
+                    baseline == {
+                        "status": "confirmed_existing_ply_boundary", "cargo_exit": 0, "tests": 4,
+                        "wire_degrees": 4, "classic_ply_degrees": 4,
+                        "classic_ply_endpoint_count_controls": 1, "legacy_and_strict_gzip_rejections": 2,
+                        "markers": 11,
+                        "scope": "existing PLY controls only; additive SPZ decoder does not yet exist",
+                    },
+                    "unchanged R40 boundary guard exact receipt",
+                )
+                require(rc["baseline"] == rc["guard-baseline"] == rc["guard-self"] == 0, "baseline/guard status")
+                require(
+                    (directory / "guard-self.log").read_text() == "R41_SPZ_BASELINE_PURE_GUARD synthetic_controls=11\n",
+                    "baseline guard self-test",
+                )
+                out["baseline"] = baseline
+                out["clippyPassed"] = rc["clippy"] == 0
+                out["fmtPassed"] = rc["fmt"] == 0
+                require(all(v == 0 for v in rc.values()), "strict lint/format/command nonzero")
+                out["status"] = "confirmed_native_spz_v3_data_decoder"
+            except (OSError, ValueError, IndexError, TypeError) as exc:
+                out["reason"] = str(exc)
+            return out
+
+
+        def self_test():
+            pattern = "test result: ok. {} passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n"
+            decode = "running 8 tests\n" + "".join(
+                "test " + name + " ... " + "\n".join(rows) + "\nok\n" for name, rows in NEW.items()
+            ) + "\n" + pattern.format(8)
+            require(classify_decode(decode, 0)["markers"] == 18, "decode positive")
+            full = "".join("test " + name + " ... ok\n" for name in [*OLD_NAMES, *NEW])
+            full += "".join(pattern.format(n) for n in (5, 6, 4, 8, 0))
+            require(classify_full(full, 0)["tests"] == 23, "full positive")
+            negatives = [
+                (classify_decode, decode, 101),
+                (classify_decode, decode.replace("degree=3 eye_z=-4", "degree=3 eye_z=4"), 0),
+                (classify_decode, decode.replace("malformed_cases=18", "malformed_cases=17"), 0),
+                (classify_decode, decode.replace("count=1137439", "count=1137438"), 0),
+                (classify_decode, decode + "R41_SPZ_GZIP malformed_cases=18 valid_after_rejections=true\n", 0),
+                (classify_decode, decode.replace("8 passed", "7 passed"), 0),
+                (classify_decode, decode.replace("\nok\n", "\nFAILED\n", 1), 0),
+                (classify_full, full.replace("6 passed", "5 passed"), 0),
+                (classify_full, full.replace("strict_degree_2_xy_is_even_under_antipodal_view", "wrong_old_name"), 0),
+                (classify_full, full, 101),
+            ]
+            for classify_one, log, code in negatives:
+                try:
+                    classify_one(log, code)
+                except ValueError:
+                    continue
+                raise ValueError("negative classifier control erroneously passed")
+
+
+        if __name__ == "__main__":
+            if sys.argv[1:] == ["--self-test"]:
+                self_test()
+                print("R41_SPZ_CORRECTED_PURE_GUARD synthetic_controls=12")
+            else:
+                if len(sys.argv) != 2:
+                    raise SystemExit("usage: corrected-guard.py EVIDENCE_DIR")
+                directory = pathlib.Path(sys.argv[1])
+                receipt = classify(directory)
+                (directory / "corrected-classification.json").write_text(json.dumps(receipt, indent=2) + "\n")
+                print(json.dumps(receipt, sort_keys=True))
+                raise SystemExit(0 if receipt["status"] == "confirmed_native_spz_v3_data_decoder" else 1)
+        R41_SPZ_CORRECTED_GUARD_PY
+        python3 -B "$e/asset-closure-plan.py" > "$e/asset-closure-plan.json"
+        cat "$e/asset-closure-plan.json"
+        python3 -B "$e/corrected-guard.py" --self-test > "$e/corrected-guard-self-test.log"
+        cat "$e/corrected-guard-self-test.log"
+        : > "$e/rc.txt"
+        run_asset_case() {
+          local name="$1"
+          shift
+          set +e
+          "$@" > "$e/$name.log" 2>&1
+          local rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/$name.exit"
+          printf '%s=%s\n' "$name" "$rc" >> "$e/rc.txt"
+          cat "$e/$name.log"
+        }
+        run_asset_case guard-self python3 -B scripts/verify-r41-spz-v3-baseline.py --self-test
+        run_asset_case baseline cargo test --locked -p tria-splats --test r41_spz_v3_baseline -- --nocapture --test-threads=1
+        run_asset_case decode cargo test --locked -p tria-splats --test r41_spz_v3_decode -- --nocapture --test-threads=1
+        run_asset_case full cargo test --locked -p tria-splats --all-features -- --test-threads=1
+        run_asset_case clippy cargo clippy --locked -p tria-splats --all-targets --all-features -- -D warnings
+        run_asset_case fmt cargo fmt -p tria-splats -- --check
+        run_asset_case guard-baseline python3 -B scripts/verify-r41-spz-v3-baseline.py "$e/baseline.log" "$(cat "$e/baseline.exit")" "$e/baseline-classification.json"
+        python3 -B "$e/corrected-guard.py" "$e"
+        cat "$e/corrected-classification.json"
+    - name: Verify exact corrected source unchanged
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r41-native-corrected"
+        test "$(git rev-parse HEAD)" = "87f1dda81389d229e918d66cf5da1478eabcdc6a"
+        test "$(git rev-parse HEAD^{tree})" = "bad418c76fca45cdcd6e3258a5f8fd7ab288298c"
+        while IFS=$'\t' read -r mode blob sha bytes path; do
+         test "$(sha256sum "$path" | cut -d' ' -f1)" = "$sha"
+         test "$(git hash-object "$path")" = "$blob"
+         test "$(wc -c < "$path")" = "$bytes"
+        done < "$e/source-pins.tsv"
+        test -z "$(git status --porcelain --untracked-files=no)"
+      if: always()
+    - name: Hash actual native raw evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP/r41-native-corrected"
+        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      if: always()
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: tria-r41-assets-corrected-v2
+        path: ${{ runner.temp }}/r41-native-corrected
+        if-no-files-found: error
