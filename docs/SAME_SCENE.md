@@ -119,7 +119,26 @@ responses fail the requested route. The historical ZIP route remains pinned to
 its own revision, archive and `/reference` prefix.
 
 The official reference uses the same unchanged authored cube field, geometry,
-camera, dimensions, sample count and colors. All existing actual device,
+camera, dimensions, sample count and colors. Its required linear-to-sRGB
+presentation adds one internal fullscreen output triangle. In the first actual
+headed run, official r188 reported 3,073 triangles for 3,072 authored ones and
+the original count gate correctly stopped, without publishing GPU timings
+([actual hosted run 51755808820](https://github.com/OnourImpram/tria-rs/actions/runs/51755808820/job/159999178493)).
+The immutable r188 source explains the extra work: the [output pass](https://github.com/mrdoob/three.js/blob/ef8cc6431ec0caea30aa9326dcf5d55d83f77391/src/renderers/common/Renderer.js#L2377),
+[fullscreen primitive](https://github.com/mrdoob/three.js/blob/ef8cc6431ec0caea30aa9326dcf5d55d83f77391/src/renderers/common/QuadMesh.js#L19)
+and [counter semantics](https://github.com/mrdoob/three.js/blob/ef8cc6431ec0caea30aa9326dcf5d55d83f77391/src/renderers/common/Info.js#L228).
+For the exact pinned release, separate per-render counter deltas now require
+one 36-index instanced scene draw and exactly one three-vertex nonindexed
+output draw: 3,072+1 or 12,288+1 triangles, two actual draw calls, with authored
+geometry/instance counts unchanged. The counter check is independently backed
+by actual native WebGPU direct draw arguments on the configured device during
+untimed pre/post captures; unknown, indirect, missing or extra draws fail.
+The native draw observation is removed before steady samples, which retain
+the validated counter deltas without resetting the reference renderer's
+cumulative counters or disabling its output color transform. The historical
+188dev archive counter contract is unchanged.
+
+All existing actual device,
 native fence, independent image and postflight gates remain mandatory. A
 failed match publishes no steady timing for the rejected pair. An unavailable
 WebGPU renderer cannot be replaced by WebGL2/CPU under a WebGPU label. Report

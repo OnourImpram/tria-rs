@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {chromium} from 'playwright';
-import {WIDTH,HEIGHT,workload,inspectPicture} from '../packages/tria-web/examples/same-scene.mjs';
+import {WIDTH,HEIGHT,workload,inspectPicture,inspectOfficialReferenceDraws} from '../packages/tria-web/examples/same-scene.mjs';
 import {NotComparable,assertCapture,assertComparableDevices,assertStableDevice,checkPicture,assertSamePicture,runGatedWorkload} from './same-scene-gate.mjs';
 import {installSameSceneObservers} from './same-scene-observers.mjs';
 import {identifyOfficialBody,verifyOfficialImport} from './same-scene-reference-release.mjs';
@@ -45,7 +45,7 @@ async function serve(root,reference,officialReference){const server=createServer
 async function sample(page,route,passes,profile){
   const state=await page.evaluate(async({route,passes})=>{
     const render=route==='gpu'?sameSceneBenchmark.renderTria:sameSceneBenchmark.renderThree;
-    const submission=[],fenceWait=[],completion=[],devices=[];let stats;
+    const submission=[],fenceWait=[],completion=[],devices=[],referenceDeltas=[];let stats;
     for(let i=0;i<passes;i++){
       let timer;try{
         await Promise.race([new Promise(requestAnimationFrame),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('presentation turnover timed out')),30000);})]);
@@ -57,27 +57,28 @@ async function sample(page,route,passes,profile){
       fenceWait.push(fenced.completedAt-fenced.fenceStartedAt);
       completion.push(fenced.completedAt-start);
       devices.push({...fenced.device,physicalBefore,dprBefore});
+      if(stats.referenceCounters)referenceDeltas.push(stats.referenceCounters.delta);
     }
-    return {submission,fenceWait,completion,stats,devices};
+    return {submission,fenceWait,completion,stats,devices,referenceDeltas};
   },{route,passes});
   return {...state,devices:state.devices.map(device=>({...device,profile}))};
 }
 // Actual fresh, fenced, composited image. Untimed; pipeline-use hook is removed
 // in finally, even if rendering/fencing fails. No alternate GPU readback oracle.
-async function capture(page,route,outPath,profile){
-  const state=await page.evaluate(async route=>{
+async function capture(page,route,outPath,profile,officialDraws=false){
+  const state=await page.evaluate(async ({route,officialDraws})=>{
     const render=route==='gpu'?sameSceneBenchmark.renderTria:sameSceneBenchmark.renderThree;
     const turnover=async()=>{let timer;try{
       await Promise.race([new Promise(requestAnimationFrame),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('presentation turnover timed out')),30000);})]);
     }finally{clearTimeout(timer);}};
-    sameSceneBeginSamples(route);
+    sameSceneBeginSamples(route,officialDraws);
     let fenced,stats,sampleEvidence;
     try{
       await turnover();stats=render();fenced=await sameSceneFence(route);
       await turnover();await turnover();
     }finally{sampleEvidence=sameSceneEndSamples();}
     return {stats,device:fenced.device,sampleEvidence};
-  },route);
+  },{route,officialDraws});
   const canvas=page.locator('#'+route),box=await canvas.boundingBox();
   if(!box||box.width!==WIDTH||box.height!==HEIGHT)return {png:null,rgba:null,screenshotPhysical:null,stats:state.stats,
     sampleEvidence:state.sampleEvidence,device:{...state.device,profile},screenshotNotCaptured:'canvas CSS bounding box is not the fixed viewport'};
@@ -176,7 +177,7 @@ export async function runBrowser({root,out,options,config,report,summarize,sha,n
             active=path.key;await show(path.route);
             const stem=path.key+'-'+item.side+(phase==='pre'?'-pre':'');
             const pngPath=stem+'.png',rgbaPath=stem+'.rgba';
-            const pic=await capture(page,path.route,join(out,pngPath),profile);
+            const pic=await capture(page,path.route,join(out,pngPath),profile,!!officialReference&&path.key==='three');
             if(pic.rgba)writeFileSync(join(out,rgbaPath),pic.rgba);
             const evidence={actualDevice:pic.device,sampleEvidence:pic.sampleEvidence,screenshotPhysical:pic.screenshotPhysical,
               stats:pic.stats,png:pic.png?{file:pngPath,sha256:sha(pic.png)}:null,rgba:pic.rgba?{file:rgbaPath,sha256:sha(pic.rgba)}:null,
@@ -191,6 +192,8 @@ export async function runBrowser({root,out,options,config,report,summarize,sha,n
             const pic=captured[path.key];
             const checks=[
               ()=>assertCapture(pic,expected),
+              ()=>{if(officialReference&&path.key==='three')try{pic.evidence.referenceDrawAccounting=inspectOfficialReferenceDraws(fixture,pic.stats,pic.sampleEvidence,pic.device.deviceId);}
+                catch(error){throw new NotComparable('reference_draw_accounting',error.message);}},
               ()=>{if(pic.rgba)Object.assign(pic.evidence,checkPicture(fixture,cpu,pic.rgba,path.key==='three'?captured.webgpu.rgba:null));},
               ()=>phase==='post'?assertStableDevice(before[path.key].device,pic.device,expected):verifyDevices(pic.device,path.first,expected),
               ()=>{if(phase==='post')assertSamePicture(before[path.key].evidence.rgba?.sha256,pic.evidence.rgba?.sha256);},
@@ -223,14 +226,14 @@ export async function runBrowser({root,out,options,config,report,summarize,sha,n
             // measurements run with native pipeline creation and setPipeline.
             if(!await page.evaluate(()=>sameSceneDisablePipelineObservers()))
               throw new NotComparable('sample_count','Could not restore native pipeline methods before steady trials');
-            const timing=Object.fromEntries(paths.map(path=>[path.key,{submit:[],fenceWait:[],completion:[]}]));
+            const timing=Object.fromEntries(paths.map(path=>[path.key,{submit:[],fenceWait:[],completion:[],referenceDeltas:[]}]));
             for(let trial=0;trial<config.trials;trial++){
               for(const path of trial%2?[...paths].reverse():paths){
                 active=path.key;await show(path.route);
                 const row=await sample(page,path.route,config.passes,profile);
                 verifyDevices(before[path.key].device,row,expected);
                 if(errors.length)throw Error('browser page errors: '+JSON.stringify(errors));
-                const t=timing[path.key];t.submit.push(row.submission);t.fenceWait.push(row.fenceWait);t.completion.push(row.completion);
+                const t=timing[path.key];t.submit.push(row.submission);t.fenceWait.push(row.fenceWait);t.completion.push(row.completion);if(row.referenceDeltas.length)t.referenceDeltas.push(row.referenceDeltas);
               }
             }
             return timing;
@@ -254,7 +257,7 @@ export async function runBrowser({root,out,options,config,report,summarize,sha,n
         for(const path of paths){
           const t=result.timing[path.key],pic=result.after[path.key].evidence;
           verified[path.key]={...item[path.key],status:'VERIFIED',...path.init,actualDevice:pic.actualDevice,stats:pic.stats,
-            firstPass:privateFirst(path.first),rawSubmitMs:t.submit,rawNativeFenceWaitMs:t.fenceWait,rawCompletionMs:t.completion,
+            firstPass:privateFirst(path.first),rawSubmitMs:t.submit,rawNativeFenceWaitMs:t.fenceWait,rawCompletionMs:t.completion,...(t.referenceDeltas.length?{rawReferenceCounterDeltas:t.referenceDeltas}:{}),
             submitSummary:summarize(t.submit),nativeFenceWaitSummary:summarize(t.fenceWait),completionSummary:summarize(t.completion),
             timing:'Synchronous JS render, native GPUQueue promise await, and separate submit-to-fence-completion latency; metadata checks, RAF turnover, screenshot/compositor excluded. Not GPU execution time or interactive FPS.',
             png:pic.png,rgba:pic.rgba,visual:pic.visual,pairedCpu:pic.pairedCpu,pairedTriaWebGpu:pic.pairedTriaWebGpu};

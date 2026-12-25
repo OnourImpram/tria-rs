@@ -98,8 +98,22 @@ jobs:
                       assert a['completionSummary']['samples']==6 and a['actualDevice']['adapter']['isFallbackAdapter'] is True
                       assert a['precheck']['rgba']['sha256']==a['postcheck']['rgba']['sha256']==a['rgba']['sha256']
                       assert a['pairedCpu']['maskIou']>=.97 and a['pairedCpu']['unionRgbMae']<=5
-              assert w['three']['pairedTriaWebGpu']['maskIou']>=.97 and w['three']['pairedTriaWebGpu']['unionRgbMae']<=5
-              assert w['webgpu']['actualDevice']['adapter']==w['three']['actualDevice']['adapter']
+              reference=w['three']; n=w['instances']; scene=w['submittedTriangles']
+              required={'calls':2,'frameCalls':2,'drawCalls':2,'triangles':scene+1,'points':0,'lines':0}
+              assert scene==12*n and reference['stats']['triangles']==scene and reference['stats']['totalTriangles']==scene+1
+              assert len(reference['rawReferenceCounterDeltas'])==2 and all(len(trial)==3 and all(delta==required for delta in trial) for trial in reference['rawReferenceCounterDeltas'])
+              for phase in ('precheck','postcheck'):
+                  capture=reference[phase]; stats=capture['stats']; counters=stats['referenceCounters']; device=capture['actualDevice']['deviceId']
+                  assert stats['geometry']=={'vertices':8,'indices':36} and stats['instances']==n and stats['outputColorTransform'] is True
+                  assert stats['drawCalls']==2 and stats['sceneDrawCalls']==1 and stats['outputDrawCalls']==1 and stats['triangles']==scene and stats['outputTriangles']==1 and stats['totalTriangles']==scene+1
+                  assert counters['delta']==required and all(counters['after'][k]-counters['before'][k]==v for k,v in required.items())
+                  evidence=capture['sampleEvidence']; common={'first':0,'firstInstance':0,'topology':'triangle-list','samples':1,'deviceId':device}
+                  assert evidence['unknown']==0 and evidence['draws']==[{'method':'drawIndexed','count':36,'instances':n,'baseVertex':0,**common},{'method':'draw','count':3,'instances':1,**common}]
+                  assert capture['referenceDrawAccounting']=={'sceneTriangles':scene,'outputTriangles':1,'totalTriangles':scene+1,'sceneDrawCalls':1,'outputDrawCalls':1}
+                  for kind in ('png','rgba'):
+                      assert hashlib.sha256((root/capture[kind]['file']).read_bytes()).hexdigest()==capture[kind]['sha256']
+              assert reference['pairedTriaWebGpu']['maskIou']>=.97 and reference['pairedTriaWebGpu']['unionRgbMae']<=5
+              assert w['webgpu']['actualDevice']['adapter']==reference['actualDevice']['adapter']
           print('Verified actual scoped paired software-WebGPU controls; no general speed or hardware claim.')
           PY
       - name: Hash diagnostic and result files even on failure
