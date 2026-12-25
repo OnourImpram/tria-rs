@@ -77,7 +77,7 @@ path failure exits nonzero. These are serialized fixed-scene latencies, not
 interactive FPS, animation throughput, cross-platform speed or a general
 CPU-vs-GPU speedup. Shared host load and frequency are uncontrolled.
 
-## Optional pinned Three.js reference
+## Optional historical pinned Three.js reference
 
 Only if you have the exact authorized archive from
 [`three.json`](evidence/three.json), specify the local path:
@@ -95,3 +95,48 @@ both actual Tria routes. Missing build modules or an unavailable backend fail th
 requested comparison explicitly. Only a receipt saying `VERIFIED` establishes
 execution. Different command packing/batching/caches remain possible, so even
 this narrow scene is not a general performance or feature parity claim.
+
+## Official released Three.js r188 reference
+
+The official **three@0.188.0** npm release (`REVISION` `188`) is a separate
+explicit local input. It is not the historical `188dev` ZIP. Use the already
+verified official tarball, with the exact npm SRI, SHA-1, SHA-256 and byte count
+listed in [the release input record](R31_OFFICIAL_THREE_RENDERER_LANE.md):
+
+```sh
+node scripts/benchmark-render-paths.mjs --quick --sides 16,32 \
+  --three-release-archive /path/to/three-0.188.0.tgz \
+  --out dist/same-scene/official-r188
+```
+
+The two reference options are mutually exclusive. The runner does not download
+or install Three.js. Before setup or timing, it verifies the selected local
+release archive, serves only its verified flat built modules from loopback,
+checks the browser's runtime revision, and compares actual server response
+bytes with the browser's received module body bytes. The receipt includes all
+actual import paths, sizes and hashes; unexpected or mismatched module
+responses fail the requested route. The historical ZIP route remains pinned to
+its own revision, archive and `/reference` prefix.
+
+The official reference uses the same unchanged authored cube field, geometry,
+camera, dimensions, sample count and colors. All existing actual device,
+native fence, independent image and postflight gates remain mandatory. A
+failed match publishes no steady timing for the rejected pair. An unavailable
+WebGPU renderer cannot be replaced by WebGL2/CPU under a WebGPU label. Report
+only measured scope, including the actual surfaced adapter (software or
+hardware), browser, workloads and sample counts; no general ranking follows.
+
+Pure comparison/provenance regression tests (no browser or competitor code):
+
+```sh
+node --test scripts/test_same_scene_gate.mjs scripts/test_same_scene_official_release.mjs
+python3 -B -m unittest discover -s scripts -p test_three_release_renderer_input.py -v
+```
+
+The [actual R43 local diagnostic](evidence/r43-three-release-local/README.md)
+verified the official module import and both CPU workloads, but the local
+headless SwiftShader device failed before visual preflight. A separate direct
+WebGPU control reproduced the same native error without either engine. That
+run has no comparative GPU timings. Use the separate headed software-Vulkan
+workflow for a supported presentation profile; its results must still pass
+all strict gates.

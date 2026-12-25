@@ -25,6 +25,85 @@
     if (status) status.textContent = 'Loading Studio…';
     frame.focus();
   });
+  // The scene list is static and usable without JS. Enhance only its search
+  // and topic controls; never reorder, recreate, or fetch the real scene cards.
+  const gallery = document.querySelector('#gallery-grid');
+  const galleryTools = document.querySelector('#gallery-tools');
+  const gallerySearch = document.querySelector('#gallery-search');
+  const galleryForm = document.querySelector('#gallery-search-form');
+  const galleryStatus = document.querySelector('#gallery-status');
+  const galleryEmpty = document.querySelector('#gallery-empty');
+  const galleryReset = document.querySelector('#gallery-reset');
+  const topicButtons = Array.from(document.querySelectorAll('[data-gallery-topic]'));
+  const cards = Array.from(gallery?.querySelectorAll('[data-scene]') || []);
+  if (galleryTools && gallerySearch && galleryForm && galleryStatus && galleryEmpty &&
+      galleryReset && cards.length && topicButtons.length) {
+    const topicNames = new Set(topicButtons.map(button => button.dataset.galleryTopic));
+    const normalize = text => text.normalize('NFKD').replace(/\p{Diacritic}/gu, '')
+      .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const entries = cards.map(card => ({
+      card,
+      topics: new Set(card.dataset.topics.split(' ')),
+      text: normalize([card.dataset.scene, card.dataset.search, card.textContent].join(' '))
+    }));
+    let topic = 'all';
+    function readSceneFilters() {
+      const params = new URLSearchParams(location.search);
+      gallerySearch.value = (params.get('scene-search') || '').slice(0, 120);
+      const selected = params.get('scene-topic') || 'all';
+      topic = topicNames.has(selected) ? selected : 'all';
+    }
+    function updateSceneFilters(save) {
+      const query = gallerySearch.value.trim();
+      const terms = normalize(query).split(' ').filter(Boolean);
+      let count = 0;
+      for (const entry of entries) {
+        const visible = (topic === 'all' || entry.topics.has(topic)) &&
+          terms.every(term => entry.text.includes(term));
+        entry.card.hidden = !visible;
+        if (visible) count++;
+      }
+      for (const button of topicButtons) {
+        button.setAttribute('aria-pressed', String(button.dataset.galleryTopic === topic));
+      }
+      galleryStatus.textContent = `${count} of ${cards.length} scenes`;
+      galleryEmpty.hidden = count !== 0;
+      galleryReset.disabled = !query && topic === 'all';
+      if (save) {
+        const url = new URL(location.href);
+        if (query) url.searchParams.set('scene-search', query);
+        else url.searchParams.delete('scene-search');
+        if (topic !== 'all') url.searchParams.set('scene-topic', topic);
+        else url.searchParams.delete('scene-topic');
+        // Keep the deployment subpath, preview flags and current anchor.
+        try { history.replaceState(history.state, '', url); } catch { /* file preview */ }
+      }
+    }
+    galleryForm.addEventListener('submit', event => {
+      event.preventDefault();
+      updateSceneFilters(true);
+    });
+    gallerySearch.addEventListener('input', () => updateSceneFilters(true));
+    for (const button of topicButtons) {
+      button.addEventListener('click', () => {
+        topic = button.dataset.galleryTopic;
+        updateSceneFilters(true);
+      });
+    }
+    galleryReset.addEventListener('click', () => {
+      gallerySearch.value = '';
+      topic = 'all';
+      updateSceneFilters(true);
+      gallerySearch.focus();
+    });
+    addEventListener('popstate', () => {
+      readSceneFilters();
+      updateSceneFilters(false);
+    });
+    readSceneFilters();
+    updateSceneFilters(false);
+    galleryTools.hidden = false;
+  }
   // Tabs are progressive enhancement: without JavaScript all code examples remain visible.
   for (const tabs of document.querySelectorAll('.code-tabs')) {
     const group = tabs.closest('.quickstart') || tabs.parentElement;

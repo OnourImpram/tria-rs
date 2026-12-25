@@ -1,5 +1,7 @@
 // Compile this in an empty consumer containing ONLY the packed Web SDK.
 // No source aliases, module stubs, skipLibCheck or runtime execution.
+// Reuse the exact R43 compile-only fixture copied beside this file.
+import type {} from "./r43-primitive-placement.types.js";
 import { TriaEngine, initTriaSync, type MaterialOptions } from "@tria-rs/web";
 import {
   GpuRenderer, TriaEngine as GpuEngine, type ModelOptions, type PixelPickResult,

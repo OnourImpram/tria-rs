@@ -10,7 +10,7 @@ use crate::bands::{Band, auto_workers, band_rows, for_each, for_rows, split};
 use crate::{
     CsmSettings, DirectionalLight, Draw, EnvironmentLighting, FlatVertex, Frame, FrameError,
     HemisphereLight, LightingRig, Material, PickPrimitive, PixelPick, PostProcessConfig,
-    ShadingModel, SoftwareFramebuffer, ToneMapMode,
+    ShadingModel, SoftwareFramebuffer, Texture, TextureTransform, ToneMapMode,
     clustered::evaluate_eon_diffuse,
     effects::{apply_tone_map, luma},
     frame::casts_shadow,
@@ -827,6 +827,137 @@ fn surface_tangents(n: Vec3, tangent: [f32; 4], slope: &UvSlope<'_>) -> Option<[
     (longest > 0.0 && scale.is_finite()).then(|| [along * scale, up * scale])
 }
 
+// Screen-space derivatives of interpolated (untransformed) UVs: the
+// first row is one pixel in X, the second one pixel in Y.
+type UvGradient = [[f64; 2]; 2];
+
+#[derive(Clone, Copy)]
+struct SurfaceGradient {
+    primary: UvGradient,
+    secondary: UvGradient,
+}
+
+struct UvGradientChannel {
+    // Anchor at vertex zero so large shared UV offsets cancel before
+    // forming the quotient derivative, not after two large sums.
+    delta: [[f64; 2]; 2],
+    numerator_steps: UvGradient,
+}
+
+impl UvGradientChannel {
+    fn new(uv: [[f32; 2]; 3], weighted_steps: [[f64; 3]; 2]) -> Self {
+        let delta =
+            [1, 2].map(|i| std::array::from_fn(|k| f64::from(uv[i][k]) - f64::from(uv[0][k])));
+        let numerator_steps = weighted_steps
+            .map(|step| std::array::from_fn(|k| step[1] * delta[0][k] + step[2] * delta[1][k]));
+        Self {
+            delta,
+            numerator_steps,
+        }
+    }
+
+    fn at(&self, weights: [f64; 3], inv_sum: f64, sum_steps: [f64; 2]) -> UvGradient {
+        let relative: [f64; 2] = std::array::from_fn(|k| {
+            (weights[1] * self.delta[0][k] + weights[2] * self.delta[1][k]) * inv_sum
+        });
+        std::array::from_fn(|axis| {
+            std::array::from_fn(|k| {
+                (self.numerator_steps[axis][k] - relative[k] * sum_steps[axis]) * inv_sum
+            })
+        })
+    }
+}
+
+// Build the two linear numerator/denominator derivative planes once per
+// clipped triangle, only if a material actually requests decoded CPU mips.
+// Use the exact raster edge steps (including the subpixel grid) and the
+// represented homogeneous W. The quotient rule is local at each accepted
+// pixel, not a single affine LOD for a varying-W triangle.
+struct SurfaceMipPlane {
+    inv_w: [f64; 3],
+    sum_steps: [f64; 2],
+    primary: UvGradientChannel,
+    secondary: Option<UvGradientChannel>,
+}
+
+impl SurfaceMipPlane {
+    fn new(tri: [Corner; 3], pairs: [(Point, Point); 3], secondary: bool) -> Self {
+        let inv_w = tri.map(|v| 1.0 / f64::from(v.clip[3]));
+        let x = std::array::from_fn(|i| {
+            let (a, b) = pairs[i];
+            ((a[1] - b[1]) * SUBPIXEL) as f64 * inv_w[i]
+        });
+        let y = std::array::from_fn(|i| {
+            let (a, b) = pairs[i];
+            ((b[0] - a[0]) * SUBPIXEL) as f64 * inv_w[i]
+        });
+        let weighted_steps = [x, y];
+        Self {
+            inv_w,
+            sum_steps: weighted_steps.map(|step| step.iter().sum()),
+            primary: UvGradientChannel::new(tri.map(|v| v.uv), weighted_steps),
+            secondary: secondary
+                .then(|| UvGradientChannel::new(tri.map(|v| v.secondary_uv), weighted_steps)),
+        }
+    }
+
+    fn at(&self, edges: [i64; 3]) -> Option<SurfaceGradient> {
+        let weights = std::array::from_fn(|i| edges[i] as f64 * self.inv_w[i]);
+        let sum = weights.iter().sum::<f64>();
+        if !sum.is_finite() || sum <= 0.0 {
+            return None;
+        }
+        let inv_sum = 1.0 / sum;
+        let primary = self.primary.at(weights, inv_sum, self.sum_steps);
+        let secondary = self.secondary.as_ref().map_or(primary, |channel| {
+            channel.at(weights, inv_sum, self.sum_steps)
+        });
+        Some(SurfaceGradient { primary, secondary })
+    }
+}
+
+fn needs_surface_mip_sampling(m: &Material) -> bool {
+    let requested = |texture: Option<&Texture>| texture.is_some_and(Texture::cpu_mip_sampling);
+    // Leave base alpha masks on the existing main/shadow level-zero path.
+    let base = m.alpha_cutoff.is_none() && requested(m.texture.as_deref());
+    base || (!m.is_unlit()
+        && ((m.normal_scale != 0.0 && requested(m.normal_texture.as_deref()))
+            || requested(m.metallic_roughness_texture.as_deref())
+            || requested(m.occlusion_texture.as_deref())
+            || requested(m.emissive_texture.as_deref())))
+}
+
+fn sample_surface_texture(
+    texture: &Texture,
+    transform: TextureTransform,
+    uv: [f32; 2],
+    gradient: Option<UvGradient>,
+) -> [f32; 4] {
+    let uv = transform.apply(uv);
+    let Some(gradient) = gradient.filter(|_| texture.cpu_mip_sampling()) else {
+        return texture.sample(uv);
+    };
+    // The transform offset does not change a derivative. Apply represented
+    // scale and rotation separately to both UV derivative directions,
+    // convert to texels, and choose isotropic max-axis log2 footprint.
+    let (s, c) = transform.rotation.sin_cos();
+    let (s, c) = (f64::from(s), f64::from(c));
+    let sizes = (f64::from(texture.width()), f64::from(texture.height()));
+    let lengths = gradient.map(|d| {
+        let u = d[0] * f64::from(transform.scale[0]);
+        let v = d[1] * f64::from(transform.scale[1]);
+        ((u * c - v * s) * sizes.0).hypot((u * s + v * c) * sizes.1)
+    });
+    if lengths.iter().any(|v| !v.is_finite()) {
+        return texture.sample(uv);
+    }
+    let rho = lengths[0].max(lengths[1]);
+    if rho <= 1.0 {
+        return texture.sample(uv);
+    }
+    texture.sample_lod(uv, rho.log2() as f32)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn shade(
     light: &Lighting<'_>,
@@ -837,6 +968,7 @@ fn shade(
     slope: &UvSlope<'_>,
     uv: [f32; 2],
     secondary_uv: [f32; 2],
+    gradient: Option<SurfaceGradient>,
     vertex_color: [f32; 4],
 ) -> Option<[f32; 4]> {
     let Lighting {
@@ -855,13 +987,21 @@ fn shade(
     let m = &draw.material;
     let csm = csm.filter(|_| draw.shadows.receive);
     let local = local.as_ref().filter(|_| draw.shadows.receive);
-    let uv_base = m.base_color_uv.apply(uv);
+    let primary_gradient = gradient.map(|g| g.primary);
     let mut base = m.base_color;
     for (c, vc) in base.iter_mut().zip(vertex_color) {
         *c *= vc;
     }
     if let Some(tex) = &m.texture {
-        for (c, t) in base.iter_mut().zip(tex.sample(uv_base)) {
+        let gradient = if m.alpha_cutoff.is_none() {
+            primary_gradient
+        } else {
+            None
+        };
+        for (c, t) in
+            base.iter_mut()
+                .zip(sample_surface_texture(tex, m.base_color_uv, uv, gradient))
+        {
             *c *= t;
         }
     }
@@ -891,8 +1031,7 @@ fn shade(
     if let Some(ntex) = &m.normal_texture
         && m.normal_scale != 0.0
     {
-        let uv_n = m.normal_uv.apply(uv);
-        let ns = ntex.sample(uv_n);
+        let ns = sample_surface_texture(ntex, m.normal_uv, uv, primary_gradient);
         let map_n = Vec3::new(
             (ns[0] * 2.0 - 1.0) * m.normal_scale,
             (ns[1] * 2.0 - 1.0) * m.normal_scale,
@@ -921,7 +1060,7 @@ fn shade(
     let mut metallic = m.metallic * lobes;
     let mut roughness = m.roughness;
     if let Some(mr_tex) = &m.metallic_roughness_texture {
-        let mr = mr_tex.sample(m.metallic_roughness_uv.apply(uv));
+        let mr = sample_surface_texture(mr_tex, m.metallic_roughness_uv, uv, primary_gradient);
         roughness *= mr[1];
         metallic *= mr[2];
     }
@@ -929,12 +1068,12 @@ fn shade(
     roughness = roughness.clamp(0.045, 1.0);
 
     let ao = if let Some(ao_tex) = &m.occlusion_texture {
-        let sample_uv = if ao_tex.uses_secondary_uv() {
-            secondary_uv
+        let (sample_uv, sample_gradient) = if ao_tex.uses_secondary_uv() {
+            (secondary_uv, gradient.map(|g| g.secondary))
         } else {
-            uv
+            (uv, primary_gradient)
         };
-        let r = ao_tex.sample(m.occlusion_uv.apply(sample_uv))[0];
+        let r = sample_surface_texture(ao_tex, m.occlusion_uv, sample_uv, sample_gradient)[0];
         1.0 + m.occlusion_strength * (r - 1.0)
     } else {
         1.0
@@ -946,12 +1085,12 @@ fn shade(
         m.emissive[2] * m.emissive_strength,
     ];
     if let Some(em_tex) = &m.emissive_texture {
-        let sample_uv = if em_tex.uses_secondary_uv() {
-            secondary_uv
+        let (sample_uv, sample_gradient) = if em_tex.uses_secondary_uv() {
+            (secondary_uv, gradient.map(|g| g.secondary))
         } else {
-            uv
+            (uv, primary_gradient)
         };
-        let e = em_tex.sample(m.emissive_uv.apply(sample_uv));
+        let e = sample_surface_texture(em_tex, m.emissive_uv, sample_uv, sample_gradient);
         for k in 0..3 {
             emissive[k] *= e[k];
         }
@@ -2582,8 +2721,13 @@ impl Band<'_> {
     fn draw_mesh(&mut self, light: &Lighting<'_>, draw: &Draw, mesh: &ScreenMesh) {
         let corners = &mesh.corners;
         let top = self.top;
-        let mut triangle =
-            |tri| visit_clipped_triangle(tri, |t| self.raster_triangle(light, draw, t));
+        // Look at sampling metadata once per draw/band, not once for
+        // every ordinary default-policy triangle.
+        let mip_sampling = draw.mesh.topology() == Topology::TriangleList
+            && needs_surface_mip_sampling(&draw.material);
+        let mut triangle = |tri| {
+            visit_clipped_triangle(tri, |t| self.raster_triangle(light, draw, t, mip_sampling))
+        };
         if let Some(index) = &mesh.band_triangles {
             index.visit(top, |id| triangle(mesh.triangle(draw, id)));
             return;
@@ -2685,7 +2829,13 @@ impl Band<'_> {
         }
     }
 
-    fn raster_triangle(&mut self, light: &Lighting<'_>, draw: &Draw, tri: [Corner; 3]) {
+    fn raster_triangle(
+        &mut self,
+        light: &Lighting<'_>,
+        draw: &Draw,
+        tri: [Corner; 3],
+        mip_sampling: bool,
+    ) {
         let (width, height) = (self.width, self.height);
         let flat = draw.mesh.topology() != Topology::TriangleList;
         let secondary = draw.material.uses_secondary_pbr_uv();
@@ -2716,6 +2866,7 @@ impl Band<'_> {
 
         // One less on an edge whose pixels belong to the neighbour, so the sign decides.
         let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
+        let mip_plane = mip_sampling.then(|| SurfaceMipPlane::new(tri, pairs, secondary));
         let excluded = pairs.map(|(a, b)| i64::from(!inclusive(a, b)));
         let step = pairs.map(|(a, b)| (a[1] - b[1]) * SUBPIXEL);
         let iw = tri.map(|v| 1.0 / v.clip[3]);
@@ -2792,6 +2943,9 @@ impl Band<'_> {
                         &slope,
                         uv,
                         secondary_uv,
+                        mip_plane.as_ref().and_then(|plane| {
+                            plane.at(std::array::from_fn(|i| here[i] + excluded[i]))
+                        }),
                         vcol,
                     )
                 };
@@ -3216,6 +3370,49 @@ mod tests {
     use std::sync::Arc;
     use tria_geometry::{MeshData, Vertex};
     use tria_scene::{Node, Scene};
+
+    #[test]
+    fn perspective_mip_gradient_uses_local_quotient_and_relatives() {
+        // Screen triangle (0,0),(32,0),(0,32); at (8,8) barycentric
+        // weights are (1/2,1/4,1/4) and clip W=(1,2,4).
+        // Analytically, denominator 11/16 and dQ/dx=-1/64,
+        // dQ/dy=-3/128 give these four rational quotient derivatives.
+        let p = [[0, 0], [32 * SUBPIXEL, 0], [0, 32 * SUBPIXEL]];
+        let pairs = [(p[1], p[2]), (p[2], p[0]), (p[0], p[1])];
+        let point = [8 * SUBPIXEL; 2];
+        let edges = pairs.map(|(a, b)| edge(a, b, point));
+        let make = |w, uv, secondary_uv| Corner {
+            clip: [0.0, 0.0, 0.0, w],
+            uv,
+            secondary_uv,
+            ..Corner::default()
+        };
+        let tri = [
+            make(1.0, [0.0, 0.0], [1000.0, -500.0]),
+            make(2.0, [1.0, 0.0], [1000.0, -498.0]),
+            make(4.0, [0.0, 1.0], [997.0, -500.0]),
+        ];
+        let actual = SurfaceMipPlane::new(tri, pairs, true).at(edges).unwrap();
+        let expected = [[13.0 / 484.0, 1.0 / 484.0], [3.0 / 484.0, 7.0 / 484.0]];
+        for (g, expected) in actual.primary.into_iter().zip(expected) {
+            for (g, expected) in g.into_iter().zip(expected) {
+                assert!((g - expected).abs() < 1e-14, "{g} != {expected}");
+            }
+        }
+        for (g, [u, v]) in actual.secondary.into_iter().zip(expected) {
+            assert!((g[0] + 3.0 * v).abs() < 1e-14);
+            assert!((g[1] - 2.0 * u).abs() < 1e-14);
+        }
+        let constant = tri.map(|mut v| {
+            v.uv = [1e20, -1e20];
+            v
+        });
+        let actual = SurfaceMipPlane::new(constant, pairs, false)
+            .at(edges)
+            .unwrap();
+        assert_eq!(actual.primary, [[0.0; 2]; 2]);
+        assert_eq!(actual.secondary, actual.primary);
+    }
 
     #[test]
     fn skinned_inverse_transpose_bounds_and_similarity_fallback() {

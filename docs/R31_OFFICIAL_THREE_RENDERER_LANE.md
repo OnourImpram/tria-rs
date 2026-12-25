@@ -1,4 +1,9 @@
-# Separate official Three.js release renderer comparison lane (preparation)
+# Separate official Three.js release renderer comparison lane
+
+> **R43 update:** the local-only official release option is now wired into the
+> same-scene runner. See [the current invocation and gate](SAME_SCENE.md#official-released-threejs-r188-reference).
+> The R31 preparation and historical observations below are preserved as they
+> were at that stage.
 
 The original optional comparator is the historical user-provided ZIP in
 [`docs/evidence/three.json`](evidence/three.json): package version

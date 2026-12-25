@@ -186,12 +186,19 @@ extensions are separate formats, not supported by this PLY loader.
 | `tria-assets --no-default-features --features ktx2` | Disabled | Enabled |
 
 A required Draco/BasisU extension without the relevant feature is rejected before resolving sidecars.
-With Draco enabled, only triangle-list compressed primitives are supported, not Draco triangle strips
-or morph targets on Draco primitives. The compressed attribute map may be a subset of the primitive's
-attributes: additional supported core attributes are read normally, aligned to the **decoded point order**.
-Compressed declarations and core accessors are checked against that point count, and flat-normal
-expansion remaps every retained stream. This is tested with real Blender 4.5.18 compressed geometry,
-UV and color side streams, and additional normal/tangent and skin streams.
+With Draco enabled, only triangle-list compressed primitives are supported, not Draco triangle strips.
+The compressed attribute map may be a subset of the primitive's attributes: additional supported
+core attributes and ordinary POSITION/NORMAL/TANGENT morph target accessors are read normally,
+aligned to the **decoded point order**. This is not compression of morph target streams themselves;
+exporters must align ordinary target deltas to the reconstructed base mesh, not assume the original
+uncompressed vertex order. Compressed declarations and core accessors are checked against that
+point count; flat-normal expansion remaps every retained stream and consumes the same morph-sample
+budget as ordinary geometry. The ordinary target names, defaults, node weights and animation keys
+are retained. Tests use project-authored Blender 4.5.18 compressed geometry, UV/color and
+normal/tangent/skin side streams, plus independently authored ordinary dense and sparse target
+accessors. Optional compression with a complete core fallback also works when Draco is disabled;
+required compressed base data still needs the feature. GLB authoring writes ordinary decompressed
+geometry and named targets; it does not re-encode Draco.
 
 For a texture with an optional AVIF alternative and a core fallback, the asset crate selects the core image.
 AVIF-only texture data is not decoded; even a successfully parsed asset may therefore fail when

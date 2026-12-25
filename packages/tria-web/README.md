@@ -148,6 +148,25 @@ in both modules; only `engine.models` needs `@tria-rs/web/gpu`.
 | `engine` | `animate`, `update`, `pick`, `pickAt`, `pickPixel`, `exportSceneJson`, `importSceneJson`, `dispose` |
 
 - Colors are linear. `rgb("#ff8800")` or `rgb(0xff8800)` converts a CSS color.
+- Built-in shapes accept the same `NodeOptions` as `addMesh`, in addition to the
+  existing positional and scale arguments. For a hierarchy, author the complete
+  local placement before adding the node:
+
+  ```ts
+  const assembly = engine.scene.addGroup("Assembly", { position: [1, 0, 0] });
+  const paint = engine.materials.create({ baseColor: [1, 0, 0, 1], unlit: true });
+  const panel = engine.scene.addPrimitive("Panel", "box", paint, {
+    parent: assembly, position: [0, 1, 0], euler: [0, 0.5, 0],
+    scale: [1, 2, 1], visible: false,
+  });
+  engine.scene.setVisible(panel, true);
+  ```
+
+  The built-in geometry is still shared within the engine. The old
+  `addPrimitive(name, kind, material, position?, scale?)` form is unchanged;
+  when passing options, put scale inside the options instead of using a fifth
+  argument. Options are resolved before looking up or interning the built-in
+  geometry; native node admission still uses the usual cached resource semantics.
 - `engine.geometries.edges(source, angleRadians = 0.02)` derives an independent local
   line mesh containing open borders and creases from a triangle geometry. For example,
   a unit box at the default angle has 12 edges, not its face diagonals. Use a material

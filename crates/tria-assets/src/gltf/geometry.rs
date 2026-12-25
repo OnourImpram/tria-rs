@@ -51,7 +51,13 @@ pub(super) fn load(
             #[cfg(feature = "draco")]
             if let Some(draco) = &p.extensions.draco {
                 primitives.push(super::draco::decode_primitive(
-                    p, draco, reader, limits, uv_set, needs_uv,
+                    p,
+                    &mesh.extras.target_names,
+                    draco,
+                    reader,
+                    limits,
+                    uv_set,
+                    needs_uv,
                 )?);
                 continue;
             }
@@ -179,6 +185,65 @@ fn remap<T: Copy>(source: Vec<T>, order: Option<&[u32]>) -> Vec<T> {
         None => source,
         Some(ids) => ids.iter().map(|&i| source[i as usize]).collect(),
     }
+}
+
+// Morph accessors are always ordinary glTF streams. For compressed base
+// geometry their source count and order are the decoded Draco point order,
+// exactly like other supplemental attributes. Flat-normal expansion duplicates
+// those samples according to the original validated indices, before rewriting
+// the base index stream. Both loaders share the same admission and budgets.
+pub(super) fn morph_targets(
+    p: &raw::Primitive,
+    target_names: &[String],
+    reader: &Reader<'_>,
+    limits: &mut Limits,
+    count: usize,
+    n: usize,
+    order: Option<&[u32]>,
+) -> Result<(Vec<MorphTarget>, Vec<GeoMorphTarget>)> {
+    let mut morph_targets = Vec::with_capacity(p.targets.len());
+    let mut geo_morphs = Vec::with_capacity(p.targets.len());
+    for (ti, target) in p.targets.iter().enumerate() {
+        charge(&mut limits.max_samples, n.max(count), "morph samples")?;
+        let offset = |key: &str| -> Result<Option<Vec<Vec3>>> {
+            target
+                .get(key)
+                .map(|&id| {
+                    let entries = reader.values::<3>(id, Usage::Position, count)?;
+                    Ok(remap(entries.into_iter().map(vec3).collect(), order))
+                })
+                .transpose()
+        };
+        let positions = offset("POSITION")?;
+        let normals = offset("NORMAL")?;
+        let tangent_deltas = offset("TANGENT")?;
+        if !p.attributes.contains_key("TANGENT") && tangent_deltas.is_some() {
+            return Err(AssetError::Invalid("morph tangent without base tangent"));
+        }
+        // The discarded base tangent cannot become active via a morph.
+        // Keep the target slot, its name and all other supported offsets.
+        let tangent_deltas = tangent_deltas.filter(|_| order.is_none());
+        geo_morphs.push(GeoMorphTarget {
+            name: target_names
+                .get(ti)
+                .filter(|name| !name.is_empty())
+                .cloned(),
+            position_deltas: positions
+                .as_ref()
+                .map(|v| v.iter().map(|p| p.to_array()).collect())
+                .unwrap_or_default(),
+            normal_deltas: normals
+                .as_ref()
+                .map(|v| v.iter().map(|p| p.to_array()).collect())
+                .unwrap_or_default(),
+            tangent_deltas: tangent_deltas
+                .as_ref()
+                .map(|v| v.iter().map(|p| p.to_array()).collect())
+                .unwrap_or_default(),
+        });
+        morph_targets.push(MorphTarget { positions, normals });
+    }
+    Ok((morph_targets, geo_morphs))
 }
 
 fn primitive(
@@ -310,48 +375,8 @@ fn primitive(
         .transpose()?
         .filter(|_| !flat_normals)
         .map(|data| remap(data, order));
-    let mut morph_targets = Vec::with_capacity(p.targets.len());
-    let mut geo_morphs = Vec::with_capacity(p.targets.len());
-    for (ti, target) in p.targets.iter().enumerate() {
-        charge(&mut limits.max_samples, n.max(count), "morph samples")?;
-        let offset = |key: &str| -> Result<Option<Vec<Vec3>>> {
-            target
-                .get(key)
-                .map(|&id| {
-                    let entries = reader.values::<3>(id, Usage::Position, count)?;
-                    Ok(remap(entries.into_iter().map(vec3).collect(), order))
-                })
-                .transpose()
-        };
-        let positions = offset("POSITION")?;
-        let normals = offset("NORMAL")?;
-        let tangent_deltas = offset("TANGENT")?;
-        if attr("TANGENT").is_none() && tangent_deltas.is_some() {
-            return Err(AssetError::Invalid("morph tangent without base tangent"));
-        }
-        // The discarded base tangent cannot become active via a morph.
-        // Keep the target slot, its name and all other supported offsets.
-        let tangent_deltas = tangent_deltas.filter(|_| !flat_normals);
-        geo_morphs.push(GeoMorphTarget {
-            name: target_names
-                .get(ti)
-                .filter(|name| !name.is_empty())
-                .cloned(),
-            position_deltas: positions
-                .as_ref()
-                .map(|v| v.iter().map(|p| p.to_array()).collect())
-                .unwrap_or_default(),
-            normal_deltas: normals
-                .as_ref()
-                .map(|v| v.iter().map(|p| p.to_array()).collect())
-                .unwrap_or_default(),
-            tangent_deltas: tangent_deltas
-                .as_ref()
-                .map(|v| v.iter().map(|p| p.to_array()).collect())
-                .unwrap_or_default(),
-        });
-        morph_targets.push(MorphTarget { positions, normals });
-    }
+    let (morph_targets, geo_morphs) =
+        morph_targets(p, target_names, reader, limits, count, n, order)?;
     if flat_normals {
         for (i, index) in indices.iter_mut().enumerate() {
             *index = i as u32;
