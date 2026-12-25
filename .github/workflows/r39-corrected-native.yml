@@ -1,0 +1,1161 @@
+name: R39 corrected native actual test and regression gates (temporary)
+on:
+  push:
+    branches:
+      - hezarfen/r39-corrected-native
+permissions:
+  contents: read
+jobs:
+  physics:
+    name: Physics spherical-plane translation guard (${{ matrix.profile }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [debug, release]
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/r39-native-corrected"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach corrected integrated source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "8ca60d5a7e43a9c95836d947854c91bd7502d228"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r39-corrected-native.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "8ca60d5a7e43a9c95836d947854c91bd7502d228"
+          test "$(git rev-parse HEAD)" = "8ca60d5a7e43a9c95836d947854c91bd7502d228"
+          test "$(git rev-parse HEAD^{tree})" = "f8707737bd96012dafbcadcb52ab1fd351e33e47"
+          test "$(git rev-parse HEAD^)" = "258a56d7ad69765b8b188646ea9910d7703a5a38"
+          git merge-base --is-ancestor 3bfd1795e5d2c843474b5c2f6d169a2cefe3a0e5 HEAD
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          cat <<'PIN_ROWS' > "$e/source-pins.tsv"
+          100644	6eb7c1bb6492e5d84598ce3817b2a797caa57848	79587de58dc56ab81af94af323ab415eaa1b108b7379591d032c70f8346280f8	13059	crates/tria-assets/src/obj/mod.rs
+          100644	7fa9dbc189111324331653a8836afd2e01933a64	31022a69c67a6dffd08c8fb1e4dfd6dedd79a50fa1d4d9a7cd3f802b6f53977f	60323	crates/tria-physics/src/collision.rs
+          100644	7177fdf21bc6e81bcfa1b511f7f89c21725dab4f	c88a22a6a725043d5e5c4c95cd6c3ff2a2d863e7d1c0311a9223b773f26e71c6	12465	crates/tria-physics/tests/r39_spherical_plane_translation.rs
+          100644	97b6d75cefb2ad29c7fbb569ed6333ad6bd6b4f4	a47c024f2ebe24e69d2d2b57a67e2377c136e43be4e6c1d1589278d7bed4aa2e	6368	crates/tria-wasm/src/gpu.rs
+          100644	91f9a3464614b35df5b5cf8e256a1d55aba21e78	446fce43549e9cb433dfa94ed560cd9ae4a7a62059c40494fd7b0885dfb7a2e4	1755	crates/tria-wgpu/shaders/particles_v4.wgsl
+          100644	85957fd4378e1183d884e7f5405120eb4bf6cfc3	654c6a14abe77bcaf566b3a5585473cd63cfecde32a30bc7120866dcaaf47285	160823	crates/tria-wgpu/src/gpu.rs
+          100644	589025f499a6ca8ca45d1b1d6cb85ba6b9620d11	a124c9a7ed3c432e1963c1cbd34300f6d6445f2e28f1bd812b49c0e59c7da424	16819	crates/tria-wgpu/tests/r39_particle_low_opacity.rs
+          100644	433f402dc8d7a6d333aac912956c9cc15c00f821	7a1d2e712c918a09f6808f5a85b0622b05b5902a1262f52f4ea4fbf2c76fe499	11784	crates/tria/tests/r39_obj_smoothing_material_seam.rs
+          100644	a0e426fedeff9c42eb389129f5f505512e3e6c4e	2df79bc83ffb649c451c46b35c50fa5b8cfc9d6075b71a0e678a13ecafa68a03	2796	crates/tria/tests/r39_obj_smoothing_unequal_area.rs
+          100644	c1a9ee37bfac88b577742dbda8b836f96cd84bb8	419752a973dc6e3b40db71ee872e33c44c7c6839297dbe83bbabce86687aa9ae	45336	docs/ASSETS.md
+          100644	e4f1ace9af59850a71a7e06d1696bf1a8536b33a	b063db91a0e9e3d90e1aa1b915b2981a503a17188630af27a757490c20666a47	10701	docs/R39_FIRST_LOST_RENDER_VIEWPORT.md
+          100644	2e8a4ea7472c6a4a25108f12eff8f5b93e4f2a45	800b9bfffcf521b802e5a0579dcb08f9a140f1da46330d744cb3250c73245365	5085	docs/R39_PARTICLE_LOW_OPACITY_DESIGN.md
+          100644	08a9bf388c7ca957429ef5554a2be966d0eba386	f1fd5234f71edc7c67e6e8fea1d8380f41cd61a69fbe7e967413f121285103ee	2479	docs/evidence/r38-final-browser-replay/FILES.sha256
+          100644	39f66c9ed5eb0610512f6b39a9df8aa890cd0c18	3d148ea19069f5c720f89bf08eda2dae28de6cca73c32f074173a7abd759fc05	4277	docs/evidence/r38-final-browser-replay/README.md
+          100644	6fa8ba7c3cdcfdd7352dce06690cc15b800703a7	d8ccefe74e5568514c964d6848ffaa208f3821415b44e749ccf91bba52d33a06	62476	docs/evidence/r38-final-browser-replay/hosted-SHA256SUMS
+          100644	271fe38c8ccff3b075ec6920ee4df0a752c61a76	fc33e30498d77fe8c599eae1e89893c37b17b93c7225e7aa1ba31b765726fc7a	759186	docs/evidence/r38-final-browser-replay/hosted-artifact.zip
+          100644	e3e9bc4145a4ee9d3feef65b7d39535cb6c74b15	5fe9c149c0adae138e952ce9cff63e380431eefcd9aaddc5df813eaaf0749781	9217	docs/evidence/r38-final-browser-replay/hosted-boundary-receipt.json
+          100644	4b9f0af767a2d135cb7d5b2cc3dc7a7e3305efe6	e947fabd1db71e130982e3b6d91ec484da89fe8c1754c9848819ae58a0ccc491	12095	docs/evidence/r38-final-browser-replay/hosted-canvas-receipt.json
+          100644	684001b794be60589ba4476ef6ff9d9dc70c6b88	e7d69d762b24b22b1bd0314982ec56f74db97b8949c32e381ac787b0d4d57297	5072	docs/evidence/r38-final-browser-replay/hosted-css-content-box-receipt.json
+          100644	723549aab79c7ac1ef1bad6f6cdf60bc185aba0f	5607bfd38e6dc369ec08d6f731c54c56df4a39f9a7e13ad309121b73710b69f8	6484	docs/evidence/r38-final-browser-replay/hosted-dual-reference-adapter-receipt.json
+          100644	ccea081c46239e176f076197f0abcee3eda6f4ad	1f1459cded01a7f115f8143973423a8b210c0902a52173999e959b36f7bb2668	9324	docs/evidence/r38-final-browser-replay/hosted-first-resize-receipt.json
+          100644	b66df3325fe2dbe94cb2f2bd941549116d9f3916	c5cd3fff9d9f4a83d224ab5289bdc41ee107a853409690fdfa8ee809869a3b70	8416	docs/evidence/r38-final-browser-replay/hosted-fixed-options-receipt.json
+          100644	6736479acd93d506d4cb1ca7a17325e127109650	37bc4331cd4719c2ce518a0eafdd057ba6982eb9cc8429768aca7999b92af097	16459	docs/evidence/r38-final-browser-replay/hosted-gl2-late-receipt.json
+          100644	5a1f1601d93180d1c6a3ade360d58bb95ba8393f	2b2fdc766a030a2553d597656249a898e741e358f182b2c62d049877564aff8f	9007	docs/evidence/r38-final-browser-replay/hosted-input-receipt.json
+          100644	f95e0c38d2360041494abc9fcc1836bc8e746028	fe7f6af1317ac7e47718e37f00982697ef10f4effaed2340e38f843648f41f61	3762	docs/evidence/r38-final-browser-replay/hosted-offscreen-adapter-receipt.json
+          100644	1cecdbd3c129f56ce01602cea8d6c510d0db4150	34e8fd70342a38c84994d109c6b9efd984456d190018fddee1615d1f684512e1	10396	docs/evidence/r38-final-browser-replay/hosted-offscreen-worker-receipt.json
+          100644	be1af1c6cd67f560beecf17bee9732a6ae5f844b	09082554a2e4ce5a2e1254c7ef93e2ac7104340a3c2de33ff3e071354acb38a7	4810	docs/evidence/r38-final-browser-replay/hosted-orbit-adapter-receipt.json
+          100644	932248320f6395653150305f2877eb204a17a6c4	173061b6c4fe618bfd43b2fd555a017463649140116a7dace3cbd9d17ff742db	5566	docs/evidence/r38-final-browser-replay/hosted-orbit-receipt.json
+          100644	e5c34680bb7be14b22e353279a56016be135b711	101dfb085ced9780068e982090fad6fc97f941465a3f72c2152fd0a4d3cd97f2	32287	docs/evidence/r38-final-browser-replay/hosted-recovery-receipt.json
+          100644	cb95fcf18ef54258d1488a4b4cfb07f836ef2e28	65440af20e75fc388ffc7ba68ce7c6badfbd5fe9f18c59c2f57ad31681b36e2f	10304	docs/evidence/r38-final-browser-replay/hosted-reentrant-loss-resize-receipt.json
+          100644	444248925c34554d93e03c75d08cf491bdb8d263	5b78503041d075913944d7744c1af218b9783b3b46aa3a492b36ed6bcb6eb5f0	4218	docs/evidence/r38-final-browser-replay/hosted-reentrant-reference-adapter-receipt.json
+          100644	a57d835f41d2e45ba06fa8c590d5b232d75a34e7	bb14a0b0dcd7f58712488ecaed2a2c2c360b9045e81748ef586f2cca518b6e75	5691	docs/evidence/r38-final-browser-replay/hosted-replay-receipt.json
+          100644	3791eb06b88b30300aaf877fdc51a80346aad125	f3d1bc3c7d3d1458ec534512e6081db431385124b73155574ad11a9a0a818ce2	1918	docs/evidence/r38-final-browser-replay/hosted-visual-receipt.json
+          100644	647af2dfe55f859eab19b1744838a69cc24fb698	a8cd9e75d18c0de6e5b12428c057325518a4dd0da86f42d0e83164546beaa822	11602	docs/evidence/r38-final-browser-replay/hosted-worker-receipt.json
+          100644	9f61e2c335342966e1a9b014dd6c6357ef6683f4	6217cf8f586ae7539230d57b33232e4488cb6d77d15467e80d616973efe48124	264237	docs/evidence/r38-final-browser-replay/independent-audit.json
+          100644	b654bdd2d3258e4a51f5536eef5d47e2a0d88a4d	fd91772de7164be8cd9e1c7d5d593d0b70f4ae3cce30061f6b0079a8c30e5cdf	33774	docs/evidence/r38-final-browser-replay/independent-audit.py
+          100644	61c655476221a90a8cff2b5f486353c28a1afcab	d96991d6ae751e171f0c5d67d62afa7964151c9d7600fb786dac622735034c9c	21815	docs/evidence/r38-final-browser-replay/parser-only-preflight.json
+          100644	1997ff5f9c73aa5870437afc42a6534c52c3e775	930b557eb87773e1372594e6df0cd94a003148065e5e00955b3252fcf0c844fd	37671	docs/evidence/r38-final-browser-replay/sdk-independent-audit.json
+          100644	469e1aa9e2ccfc276c6d35b16e383c8fbdfa63fd	939763fb29e71119d6b0b0cdd64fce81926e83bba5b7fdd1e97421eaf1c80a9d	34406	docs/evidence/r38-final-browser-replay/sdk-independent-audit.py
+          100644	0a035bb13e71a3b432cd97b4fbdd44d4f9e9fb9e	fff3a6191d57b63d81c4553377ddc540038bb370ec909397e996d77ca42f3c1e	4834	docs/evidence/r38-final-native-static-authored-tangent-rendering/README.md
+          100644	e6a8eef07b1f356a9444239d42662d4e32a86704	f45050d0fd1ea3030d0e52ab1635170a54228872b3086e4be21abde592e03a0a	18298	docs/evidence/r38-final-native-static-authored-tangent-rendering/independent-manifest.json
+          100644	6384b3ffb1a7479647bc5a6df9d3a8adbcb480a5	f76f93921759f2a94f0a5d8650748e2dfe3f87c9e92d0728467a2b0874b7ed47	79088	docs/evidence/r38-final-native-static-authored-tangent-rendering/tria-r38-native-named-final.zip
+          100644	9ea1a9e0d4a025f97fa870d04d3a535b14c74ced	2d012fd2373e3ba4fdb6ea202e41dc0949ee0eecf09efa8e8c3e66a8666bc20e	41887	packages/tria-web/README.md
+          100644	3b9e6b90068c0d32a772a7d161d5536894fa698e	4001ad987463297f301f57a7be51069ae3515109183fb40974fdeef4c807a4c4	16040	packages/tria-web/src/asset-transport.ts
+          100644	bccc6bd6b011e13f48655e0a6fc29bfa6512ea6c	156194b27f7561f554c2adfe45afcf4d8ff39e1cde2b16c56ee7014d967e6e13	29543	packages/tria-web/src/types.ts
+          100644	22eaf6b688f9a933f2bf72ea06e9b2118dcfb5be	fb80146ea4513332d4b4163c0a46217ba6f6a1964b2c775ccf25d8ec30e1e39f	11013	packages/tria-web/test/r39-custom-resolver-buffer-ownership.test.mjs
+          100644	49925bcccfb4d657a71b4f8340aec5aad98f53e4	af6fbb0f429c124f058f911cd13c702b88e524935ab7f2bdf369368b84ba5870	24255	scripts/package.py
+          100644	04dc0d38ff80d044b2a515d9cdb0d1424596b74d	df3b75ee589a7419520949493dfff217dcda210a1700548376d61208620aa6ea	22417	scripts/test_package_inventory.py
+          100644	3890ae42d9b73117816e52843a55fbcb9b52a1e9	2f2f20344bf71c53860375ac55fe2b78f8c5608f4de371a8bffd24b7282ed6ed	11171	scripts/test_web_sources.py
+          100644	7c6469c99dc79b9f8df2e95850f4a4562ca2a01f	431a6f3d9a969f576d89023a0f91b73a4eaef4d5afec42b21c90472a5f5a6494	19709	scripts/verify-r39-crate-source-content.py
+          100644	2c952cb47aba6836298eb2ddaab904348bbd7024	d6949987e464a1a673d180946d33329c6dbfa2186894a4ed397393f95cca009a	14068	scripts/verify-r39-custom-resolver-buffer-ownership.py
+          100644	4eb52ec4aff569c3e91d44bdbb36115837220488	148390f6ea04db3123f2ac5d9370e361811f47162796514f7aa86cc6850badfa	24434	scripts/verify-webgpu-first-lost-render-viewport-receipt.py
+          100644	fc346da0bd6f4760417a0da17982965b3ce68c95	5a3db8a990e7efe3f5c05462dbfdb9b27b04e2f694eb6ca61614741ae335ca0b	31299	scripts/verify-webgpu-first-lost-render-viewport.cjs
+          PIN_ROWS
+          python3 - "$e/source-pins.tsv" <<'PYTHON'
+          import hashlib,pathlib,subprocess,sys
+          for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
+              mode,blob,digest,size,p=line.split('\t');raw=pathlib.Path(p).read_bytes()
+              assert len(raw)==int(size) and hashlib.sha256(raw).hexdigest()==digest,p
+              assert hashlib.sha1(b'blob '+size.encode()+b'\x00'+raw).hexdigest()==blob,p
+              assert subprocess.check_output(['git','ls-tree','HEAD','--',p]).decode().strip()==f'{mode} blob {blob}\t{p}',p
+          PYTHON
+          cut -f5 "$e/source-pins.tsv" | LC_ALL=C sort > "$e/source-paths.txt"
+          git diff --name-only 69b8a755554b7fd90c144fede2c0e7d691866d0d HEAD | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          git diff --exit-code 3bfd1795e5d2c843474b5c2f6d169a2cefe3a0e5 HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/wasm
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Record exact Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r39-native-corrected/toolchain.txt"
+      - name: Execute exact physics profile and preserve actual exit
+        env:
+          PROFILE: ${{ matrix.profile }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          args=()
+          if [[ "$PROFILE" == release ]]; then args+=(--release); else test "$PROFILE" = debug; fi
+          printf '%s\n' "$PROFILE" > "$e/profile.txt"
+          set +e
+          cargo test --locked "${args[@]}" -p tria-physics --test r39_spherical_plane_translation spherical_plane_overlap_is_invariant_under_exact_tangent_translation -- --exact --nocapture > "$e/physics.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/physics.exit"
+          cat "$e/physics.log"
+          printf 'Original cargo exit: %s\n' "$rc"
+      - name: Classify exact physics rows and original exit
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          cat > "$e/physics-guard.py" <<'GUARD'
+          """R39 strict actual native spherical-plane overlap classifier (stdlib only).
+          
+          Run classify_r39_physics(log, rc); no native simulation by this parser.
+          Only complete guarded_red or no_gap receipts classify a runtime outcome.
+          """
+          import hashlib
+          import json
+          import math
+          import re
+          import struct
+          
+          R39_TEST = "spherical_plane_overlap_is_invariant_under_exact_tangent_translation"
+          R39_TERMINAL = "R39 spherical plane overlap changed under exact tangent translation"
+          R39_RADIUS = 0.125
+          R39_N = struct.unpack("<f", struct.pack("<I", 0x3F3504F3))[0]
+          R39_T = {"origin": 0.0, "positive": 32768.0, "negative": -32768.0}
+          R39_SHAPES = ("sphere", "capsule0")
+          # delta, represented offset, diagonal, underlying geometry overlaps
+          R39_CASES = {
+              "near_miss": (51.0 / 64.0, 897.0 / 2048.0, True, False),
+              "near_hit": (59.0 / 32.0, 2415.0 / 2048.0, True, True),
+              "clear_miss": (51.0 / 64.0, 889.0 / 2048.0, True, False),
+              "clear_hit": (59.0 / 32.0, 2423.0 / 2048.0, True, True),
+              "axis_tangent": (R39_RADIUS, 0.0, False, False),
+              "axis_hit": (R39_RADIUS - 1.0 / 256.0, 0.0, False, True),
+              "axis_miss": (R39_RADIUS + 1.0 / 256.0, 0.0, False, False),
+              "axis_back": (-0.25, 0.0, False, True),
+              "static_filtered": (0.0, 0.0, False, True),
+              "double_sensor_filtered": (0.0, 0.0, False, True),
+          }
+          R39_FILTERS = {"static_filtered", "double_sensor_filtered"}
+          R39_CANDIDATES = {"near_miss", "near_hit"}
+          R39_BOOL = r"(?:true|false)"
+          R39_FLOAT = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?"
+          R39_VEC = r"\[" + R39_FLOAT + r"(?:, " + R39_FLOAT + r"){2}\]"
+          R39_FIELDS = [
+              ("case",r"[a-z_]+"),("shape",r"sphere|capsule0"),("placement",r"origin|positive|negative"),
+              ("plane_sensor",R39_BOOL),("reverse",R39_BOOL),("actor_sensor",R39_BOOL),
+              ("inv_mass",R39_FLOAT),("actor_id",r"[01]"),("plane_id",r"[01]"),
+              ("radius",R39_FLOAT),("center",R39_VEC),("normal",R39_VEC),("offset",R39_FLOAT),
+              ("projected",R39_FLOAT),("distance",R39_FLOAT),("legacy",R39_FLOAT),
+              ("overlap",R39_BOOL),("expected",R39_BOOL),("legacy_expected",R39_BOOL),
+              ("candidate",R39_BOOL),("actual",R39_BOOL),("observed",r"matched|legacy_fault"),
+              ("contacts",r"[01]"),("triggers",r"[01]"),("depth",R39_FLOAT),
+              ("point",R39_VEC),("contact_normal",R39_VEC),("end",R39_VEC),
+              ("velocity",R39_VEC),("omega",R39_VEC),("exact_state",r"true"),
+          ]
+          R39_ROW_RE = re.compile("R39_PLANE_ROW " + " ".join(f"{key}=(?P<{key}>{pat})" for key,pat in R39_FIELDS))
+          R39_SUMMARY_RE = re.compile(r"R39_PLANE_SUMMARY rows=216 controls=184 candidates=32 faults=(\d+)")
+          R39_RESULT_RE = re.compile(
+              r"(?m)^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; "
+              r"(\d+) measured; (\d+) filtered out; finished in [0-9.]+s\s*$"
+          )
+          
+          def _r39_require(condition, label):
+              if not condition:
+                  raise ValueError(label)
+          
+          def _r39_f32(v):
+              a=float(v)
+              _r39_require(math.isfinite(a), "nonfinite numeric")
+              result=struct.unpack("<f",struct.pack("<f",a))[0]
+              _r39_require(math.isfinite(result), "unrepresentable f32")
+              return result
+          
+          def _r39_vec(s):
+              v=json.loads(s)
+              _r39_require(type(v)==list and len(v)==3 and all(type(a) in (int,float) for a in v), "vec")
+              return [_r39_f32(x) for x in v]
+          
+          def _r39_b(s):
+              _r39_require(s in ("true","false"),"bool")
+              return s=="true"
+          
+          def _r39_hash(value):
+              return hashlib.sha256((json.dumps(value,indent=2)+"\n").encode()).hexdigest()
+          
+          def _r39_keys():
+              return [
+                  (case,shape,placement,str(sensor).lower(),str(reverse).lower())
+                  for case in R39_CASES
+                  for shape in R39_SHAPES
+                  for placement in R39_T
+                  for sensor in ((True,) if case in R39_FILTERS else (False,True))
+                  for reverse in (False,True)
+              ]
+          
+          def _r39_expected(key):
+              case,shape,placement,plane_sensor,reverse=key
+              delta,offset,diagonal,case_overlap=R39_CASES[case]
+              t=R39_T[placement]
+              n=[R39_N,R39_N,0.0] if diagonal else [0.0,1.0,0.0]
+              p=[t,_r39_f32(-t+delta) if diagonal else delta,0.0]
+              w=p[0]*n[0]+p[1]*n[1]+p[2]*n[2]-offset
+              analytic=delta*n[1]-offset if diagonal else delta
+              distance=w/math.sqrt(sum(a*a for a in n))
+              _r39_require(w==analytic and (distance<R39_RADIUS)==(w<R39_RADIUS)==case_overlap,"analytic invariant")
+              _r39_require(distance==R39_RADIUS if case=="axis_tangent" else abs(distance-R39_RADIUS)>0.0004,"strict analytic margin")
+              # Independent IEEE f32 evaluation of the separate products, adds and offset.
+              terms=[_r39_f32(a*b) for a,b in zip(p,n)]
+              legacy=_r39_f32(_r39_f32(_r39_f32(terms[0]+terms[1])+terms[2])-offset)
+              candidate=case in R39_CANDIDATES and t!=0
+              overlap=distance<R39_RADIUS
+              legacy_overlap=legacy<R39_RADIUS
+              _r39_require(legacy_overlap==(overlap^candidate),"legacy analytic trace")
+              eligible=case not in R39_FILTERS
+              expected=eligible and overlap
+              old_expected=eligible and legacy_overlap
+              mass=0.0 if case=="static_filtered" else 1.0
+              actor_sensor=case=="double_sensor_filtered"
+              actor_id=0 if reverse=="true" else 1
+              end=list(p)
+              if case=="axis_back" and plane_sensor=="false":
+                  depth=_r39_f32(_r39_f32(_r39_f32(R39_RADIUS-delta)-_r39_f32(0.005))*_r39_f32(0.2))
+                  end[1]=_r39_f32(end[1]+depth)
+              return {"p":p,"n":n,"offset":offset,"projected":w,"distance":distance,"legacy":legacy,
+                      "overlap":overlap,"candidate":candidate,"expected":expected,"legacy_expected":old_expected,
+                      "mass":mass,"actor_sensor":actor_sensor,"actor_id":actor_id,"plane_id":1-actor_id,"end":end}
+          
+          def _r39_geometry(e,solid):
+              if not solid:
+                  return 0.0,[0.0]*3,[0.0]*3
+              if e["legacy"]<R39_RADIUS:
+                  depth=_r39_f32(R39_RADIUS-e["legacy"])
+                  point=[_r39_f32(a-_r39_f32(b*e["legacy"])) for a,b in zip(e["p"],e["n"])]
+              else:
+                  depth=_r39_f32(R39_RADIUS-e["projected"])
+                  point=[_r39_f32(a-b*e["projected"]) for a,b in zip(e["p"],e["n"])]
+              return depth,point,[-x for x in e["n"]]
+          
+          def _r39_parse_row(raw):
+              m=R39_ROW_RE.fullmatch(raw)
+              _r39_require(m is not None,"malformed row")
+              g=m.groupdict()
+              key=tuple(g[x] for x in ("case","shape","placement","plane_sensor","reverse"))
+              _r39_require(key in _r39_keys(),"unexpected key")
+              e=_r39_expected(key)
+              for field,expected in (("center",e["p"]),("normal",e["n"]),("end",e["end"]),
+                                     ("velocity",[0.0]*3),("omega",[0.0]*3)):
+                  _r39_require(_r39_vec(g[field])==expected,field)
+              for field,expected in (("inv_mass",e["mass"]),("radius",R39_RADIUS),("offset",e["offset"]),("legacy",e["legacy"])):
+                  _r39_require(_r39_f32(g[field])==expected,field)
+              for field in ("projected","distance"):
+                  v=float(g[field])
+                  _r39_require(math.isfinite(v) and math.isclose(v,e[field],rel_tol=2e-15,abs_tol=1e-15),field)
+              for field in ("actor_id","plane_id"):
+                  _r39_require(int(g[field])==e[field],field)
+              for field in ("actor_sensor","overlap","expected","legacy_expected","candidate"):
+                  _r39_require(_r39_b(g[field])==e[field],field)
+              actual=_r39_b(g["actual"])
+              _r39_require(actual==e["expected"] or (e["candidate"] and actual==e["legacy_expected"]),"unexpected control mismatch")
+              _r39_require(g["observed"]==("matched" if actual==e["expected"] else "legacy_fault"),"outcome")
+              sensor=_r39_b(g["plane_sensor"])
+              solid=actual and not sensor
+              _r39_require(int(g["contacts"])==int(solid) and int(g["triggers"])==int(actual and sensor),"pair count")
+              depth,point,normal=_r39_geometry(e,solid)
+              reported_depth=_r39_f32(g["depth"])
+              if solid and e["legacy"]>=R39_RADIUS:
+                  _r39_require(abs(reported_depth-depth)<1e-7 and reported_depth>0.0,"restored depth")
+              else:
+                  _r39_require(reported_depth==depth,"legacy or empty depth")
+              _r39_require(_r39_vec(g["point"])==point and _r39_vec(g["contact_normal"])==normal,"exact projected contact witness")
+              return key,g
+          
+          def _classify_r39_physics(log,rc):
+              _r39_require(rc in (0,101),"exit is neither normal Rust success nor assertion failure")
+              _r39_require("NOT RUN" not in log,"explicit NOT RUN")
+              _r39_require(re.findall(r"(?m)^test (\w+) \.\.\.",log)==[R39_TEST],"exact named test inventory")
+              rows={}
+              markers=[]
+              ends=[]
+              for line in log.splitlines():
+                  if "R39_PLANE_" in line:
+                      _r39_require(("R39_PLANE_ROW " in line) != ("R39_PLANE_SUMMARY " in line),
+                                   "unknown or conflicting R39 marker")
+                  for tag in ("R39_PLANE_ROW ","R39_PLANE_SUMMARY "):
+                      if tag not in line:
+                          continue
+                      _r39_require(line.count(tag)==1,"repeated marker on one line")
+                      prefix,body=line.split(tag,1)
+                      _r39_require(prefix in ("",f"test {R39_TEST} ... "),"unexpected row prefix")
+                      marker=tag+body
+                      markers.append(marker)
+                      if tag.endswith("ROW "):
+                          key,g=_r39_parse_row(marker)
+                          _r39_require(key not in rows,"duplicate case")
+                          rows[key]=g
+                      else:
+                          m=R39_SUMMARY_RE.fullmatch(marker)
+                          _r39_require(m is not None,"malformed summary")
+                          ends.append(int(m.group(1)))
+              _r39_require(len(rows)==216 and set(rows)==set(_r39_keys()),"complete exact row inventory")
+              _r39_require(len(markers)==217 and R39_SUMMARY_RE.fullmatch(markers[-1]) is not None,"exact terminal summary")
+              ordered=[rows[k] for k in _r39_keys()]
+              controls=[g for g in ordered if not _r39_b(g["candidate"])]
+              candidates=[g for g in ordered if _r39_b(g["candidate"])]
+              faults=[g for g in candidates if g["observed"]=="legacy_fault"]
+              labels=lambda g:"/".join(g[x] for x in ("case","shape","placement","plane_sensor","reverse"))
+              _r39_require(len(controls)==184 and all(g["observed"]=="matched" for g in controls),"all controls")
+              _r39_require(len(candidates)==32 and len(faults) in (0,32),"partial or mixed candidate outcome")
+              _r39_require(ends==[len(faults)],"exact fault summary")
+              _r39_require(log.index(markers[-1])>max(log.index(m) for m in markers[:-1]),"summary after every guard")
+              expected_result=("FAILED","0","1","0","0","0") if rc==101 else ("ok","1","0","0","0","0")
+              _r39_require(R39_RESULT_RE.findall(log)==[expected_result],"exact named Rust result")
+              panics=re.findall(r"(?m)^thread '[^'\n]+'(?: \(\d+\))? panicked at [^\n]*$",log)
+              if faults:
+                  _r39_require(rc==101 and len(panics)==1 and re.fullmatch(
+                      r"thread '"+R39_TEST+r"'(?: \(\d+\))? panicked at (?:crates/tria-physics/)?tests/r39_spherical_plane_translation\.rs:\d+:\d+:",panics[0]
+                  ) is not None,"sole intended terminal panic")
+                  _r39_require(log.count(R39_TERMINAL)==1 and "assertion \x60left == right\x60 failed: "+R39_TERMINAL in log,"exact terminal message")
+                  left=re.findall(r"(?m)^\s*left:\s*(\[[^\n]*\])\s*$",log)
+                  right=re.findall(r"(?m)^\s*right:\s*(\[[^\n]*\])\s*$",log)
+                  _r39_require(len(left)==len(right)==1,"terminal fault vector")
+                  actual=json.loads(left[0])
+                  _r39_require(type(actual)==list and len(actual)==32 and len(set(actual))==32 and set(actual)=={labels(g) for g in faults} and json.loads(right[0])==[],"exact fault inventory")
+                  _r39_require(log.index(markers[-1])<log.index(panics[0])<log.index(R39_TERMINAL),"guards before assertion")
+                  verdict="guarded_red"
+              else:
+                  _r39_require(rc==0 and not panics and R39_TERMINAL not in log and re.search(r"(?m)^ok\s*$",log) is not None,"actual no-gap success")
+                  verdict="no_gap"
+              stable=[{k:v for k,v in g.items() if k not in ("actual","observed","contacts","triggers","depth","point","contact_normal")} for g in ordered]
+              return {"verdict":verdict,"rc":rc,"rows":ordered,"controls":len(controls),
+                      "candidates":len(candidates),"faults":sorted(labels(g) for g in faults),
+                      "control_rows_sha256":_r39_hash(controls),"stable_inputs_sha256":_r39_hash(stable),
+                      "rows_sha256":_r39_hash(ordered)}
+          
+          def classify_r39_physics(log,rc):
+              try:
+                  return _classify_r39_physics(log,rc)
+              except (AssertionError,ValueError,OverflowError,IndexError,KeyError,TypeError,struct.error) as err:
+                  return {"verdict":"inconclusive","rc":rc,"reason":str(err)}
+          GUARD
+          test "$(sha256sum "$e/physics-guard.py" | cut -d' ' -f1)" = "7f229da93b4fd8f0f075817c03f827dcb9135eeaa67da8b0aedac45231212d82"
+          python3 - "$e" <<'PY'
+          import json,runpy,sys
+          from pathlib import Path
+          e=Path(sys.argv[1])
+          ns=runpy.run_path(str(e/'physics-guard.py'))
+          rc=int((e/'physics.exit').read_text())
+          r=ns['classify_r39_physics']((e/'physics.log').read_text(),rc)
+          (e/'physics-classification.json').write_text(json.dumps(r,indent=2)+'\n')
+          print(json.dumps({k:v for k,v in r.items() if k!='rows'},sort_keys=True))
+          assert r['verdict'] in ('guarded_red','no_gap')
+          assert len(r['rows'])==216 and r['controls']==184 and r['candidates']==32
+          assert (r['verdict'],rc,len(r['faults'])) == ('no_gap',0,0)
+          PY
+      - name: Execute same-source retained regressions and strict gates
+        env:
+          PROFILE: ${{ matrix.profile }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          gate_fail=0
+          run_gate() {
+            local n="$1"; shift
+            set +e; "$@" > "$e/$n.log" 2>&1; local rc=$?; set -e
+            printf '%s\n' "$rc" > "$e/$n.exit"
+            cat "$e/$n.log"
+            if [[ "$rc" != 0 ]]; then gate_fail=1; fi
+          }
+          args=(); if [[ "$PROFILE" == release ]]; then args+=(--release); else test "$PROFILE" = debug; fi
+          run_gate all-physics cargo test --locked "${args[@]}" -p tria-physics --no-fail-fast -- --nocapture --test-threads=1
+          if [[ "$PROFILE" == debug ]]; then
+            run_gate strict-physics cargo clippy --locked -p tria-physics --all-features --all-targets -- -D warnings
+            run_gate fmt-physics cargo fmt -p tria-physics -- --check
+          fi
+          python3 - "$e" <<'PY_GATE'
+          import json,pathlib,re,sys
+          e=pathlib.Path(sys.argv[1]);r=json.loads((e/'physics-classification.json').read_text())
+          assert r['control_rows_sha256']=='e7d3c5090a9a9c07a39c6b886006d24d8a575e6f05957744ef0080f8997e7b78'
+          assert r['stable_inputs_sha256']=='9c98e4242e4de08ba133a13617fd5e9c2f20409e7bea53020d9840f7cf46b3be'
+          full=(e/'all-physics.log').read_text();named=(e/'physics.log').read_text()
+          marks=lambda s:re.findall(r'R39_PLANE_(?:ROW|SUMMARY) [^\n]+',s)
+          a,b=marks(full),marks(named);assert len(a)==len(b)==217 and a==b
+          totals=[tuple(map(int,x)) for x in re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;',full)]
+          assert tuple(map(sum,zip(*totals)))==(237,0,5),totals
+          print('Exact full physics 237 passed, 5 ignored; 217 R39 raw markers identical; stable inputs/controls preserved.')
+          PY_GATE
+          test "$gate_fail" = 0
+      - name: Verify exact corrected source unchanged
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          test "$(git rev-parse HEAD)" = "8ca60d5a7e43a9c95836d947854c91bd7502d228"
+          test "$(git rev-parse HEAD^{tree})" = "f8707737bd96012dafbcadcb52ab1fd351e33e47"
+          while IFS=$'\t' read -r mode blob sha bytes path; do
+            test "$(sha256sum "$path" | cut -d' ' -f1)" = "$sha"
+            test "$(git hash-object "$path")" = "$blob"
+            test "$(wc -c < "$path")" = "$bytes"
+          done < "$e/source-pins.tsv"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r39-native-corrected"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r39-corrected-physics-${{ matrix.profile }}
+          path: ${{ runner.temp }}/r39-native-corrected
+          if-no-files-found: error
+  assets:
+    name: Native OBJ smoothing/material seam guard
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/r39-native-corrected"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach corrected integrated source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "8ca60d5a7e43a9c95836d947854c91bd7502d228"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r39-corrected-native.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "8ca60d5a7e43a9c95836d947854c91bd7502d228"
+          test "$(git rev-parse HEAD)" = "8ca60d5a7e43a9c95836d947854c91bd7502d228"
+          test "$(git rev-parse HEAD^{tree})" = "f8707737bd96012dafbcadcb52ab1fd351e33e47"
+          test "$(git rev-parse HEAD^)" = "258a56d7ad69765b8b188646ea9910d7703a5a38"
+          git merge-base --is-ancestor 3bfd1795e5d2c843474b5c2f6d169a2cefe3a0e5 HEAD
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          cat <<'PIN_ROWS' > "$e/source-pins.tsv"
+          100644	6eb7c1bb6492e5d84598ce3817b2a797caa57848	79587de58dc56ab81af94af323ab415eaa1b108b7379591d032c70f8346280f8	13059	crates/tria-assets/src/obj/mod.rs
+          100644	7fa9dbc189111324331653a8836afd2e01933a64	31022a69c67a6dffd08c8fb1e4dfd6dedd79a50fa1d4d9a7cd3f802b6f53977f	60323	crates/tria-physics/src/collision.rs
+          100644	7177fdf21bc6e81bcfa1b511f7f89c21725dab4f	c88a22a6a725043d5e5c4c95cd6c3ff2a2d863e7d1c0311a9223b773f26e71c6	12465	crates/tria-physics/tests/r39_spherical_plane_translation.rs
+          100644	97b6d75cefb2ad29c7fbb569ed6333ad6bd6b4f4	a47c024f2ebe24e69d2d2b57a67e2377c136e43be4e6c1d1589278d7bed4aa2e	6368	crates/tria-wasm/src/gpu.rs
+          100644	91f9a3464614b35df5b5cf8e256a1d55aba21e78	446fce43549e9cb433dfa94ed560cd9ae4a7a62059c40494fd7b0885dfb7a2e4	1755	crates/tria-wgpu/shaders/particles_v4.wgsl
+          100644	85957fd4378e1183d884e7f5405120eb4bf6cfc3	654c6a14abe77bcaf566b3a5585473cd63cfecde32a30bc7120866dcaaf47285	160823	crates/tria-wgpu/src/gpu.rs
+          100644	589025f499a6ca8ca45d1b1d6cb85ba6b9620d11	a124c9a7ed3c432e1963c1cbd34300f6d6445f2e28f1bd812b49c0e59c7da424	16819	crates/tria-wgpu/tests/r39_particle_low_opacity.rs
+          100644	433f402dc8d7a6d333aac912956c9cc15c00f821	7a1d2e712c918a09f6808f5a85b0622b05b5902a1262f52f4ea4fbf2c76fe499	11784	crates/tria/tests/r39_obj_smoothing_material_seam.rs
+          100644	a0e426fedeff9c42eb389129f5f505512e3e6c4e	2df79bc83ffb649c451c46b35c50fa5b8cfc9d6075b71a0e678a13ecafa68a03	2796	crates/tria/tests/r39_obj_smoothing_unequal_area.rs
+          100644	c1a9ee37bfac88b577742dbda8b836f96cd84bb8	419752a973dc6e3b40db71ee872e33c44c7c6839297dbe83bbabce86687aa9ae	45336	docs/ASSETS.md
+          100644	e4f1ace9af59850a71a7e06d1696bf1a8536b33a	b063db91a0e9e3d90e1aa1b915b2981a503a17188630af27a757490c20666a47	10701	docs/R39_FIRST_LOST_RENDER_VIEWPORT.md
+          100644	2e8a4ea7472c6a4a25108f12eff8f5b93e4f2a45	800b9bfffcf521b802e5a0579dcb08f9a140f1da46330d744cb3250c73245365	5085	docs/R39_PARTICLE_LOW_OPACITY_DESIGN.md
+          100644	08a9bf388c7ca957429ef5554a2be966d0eba386	f1fd5234f71edc7c67e6e8fea1d8380f41cd61a69fbe7e967413f121285103ee	2479	docs/evidence/r38-final-browser-replay/FILES.sha256
+          100644	39f66c9ed5eb0610512f6b39a9df8aa890cd0c18	3d148ea19069f5c720f89bf08eda2dae28de6cca73c32f074173a7abd759fc05	4277	docs/evidence/r38-final-browser-replay/README.md
+          100644	6fa8ba7c3cdcfdd7352dce06690cc15b800703a7	d8ccefe74e5568514c964d6848ffaa208f3821415b44e749ccf91bba52d33a06	62476	docs/evidence/r38-final-browser-replay/hosted-SHA256SUMS
+          100644	271fe38c8ccff3b075ec6920ee4df0a752c61a76	fc33e30498d77fe8c599eae1e89893c37b17b93c7225e7aa1ba31b765726fc7a	759186	docs/evidence/r38-final-browser-replay/hosted-artifact.zip
+          100644	e3e9bc4145a4ee9d3feef65b7d39535cb6c74b15	5fe9c149c0adae138e952ce9cff63e380431eefcd9aaddc5df813eaaf0749781	9217	docs/evidence/r38-final-browser-replay/hosted-boundary-receipt.json
+          100644	4b9f0af767a2d135cb7d5b2cc3dc7a7e3305efe6	e947fabd1db71e130982e3b6d91ec484da89fe8c1754c9848819ae58a0ccc491	12095	docs/evidence/r38-final-browser-replay/hosted-canvas-receipt.json
+          100644	684001b794be60589ba4476ef6ff9d9dc70c6b88	e7d69d762b24b22b1bd0314982ec56f74db97b8949c32e381ac787b0d4d57297	5072	docs/evidence/r38-final-browser-replay/hosted-css-content-box-receipt.json
+          100644	723549aab79c7ac1ef1bad6f6cdf60bc185aba0f	5607bfd38e6dc369ec08d6f731c54c56df4a39f9a7e13ad309121b73710b69f8	6484	docs/evidence/r38-final-browser-replay/hosted-dual-reference-adapter-receipt.json
+          100644	ccea081c46239e176f076197f0abcee3eda6f4ad	1f1459cded01a7f115f8143973423a8b210c0902a52173999e959b36f7bb2668	9324	docs/evidence/r38-final-browser-replay/hosted-first-resize-receipt.json
+          100644	b66df3325fe2dbe94cb2f2bd941549116d9f3916	c5cd3fff9d9f4a83d224ab5289bdc41ee107a853409690fdfa8ee809869a3b70	8416	docs/evidence/r38-final-browser-replay/hosted-fixed-options-receipt.json
+          100644	6736479acd93d506d4cb1ca7a17325e127109650	37bc4331cd4719c2ce518a0eafdd057ba6982eb9cc8429768aca7999b92af097	16459	docs/evidence/r38-final-browser-replay/hosted-gl2-late-receipt.json
+          100644	5a1f1601d93180d1c6a3ade360d58bb95ba8393f	2b2fdc766a030a2553d597656249a898e741e358f182b2c62d049877564aff8f	9007	docs/evidence/r38-final-browser-replay/hosted-input-receipt.json
+          100644	f95e0c38d2360041494abc9fcc1836bc8e746028	fe7f6af1317ac7e47718e37f00982697ef10f4effaed2340e38f843648f41f61	3762	docs/evidence/r38-final-browser-replay/hosted-offscreen-adapter-receipt.json
+          100644	1cecdbd3c129f56ce01602cea8d6c510d0db4150	34e8fd70342a38c84994d109c6b9efd984456d190018fddee1615d1f684512e1	10396	docs/evidence/r38-final-browser-replay/hosted-offscreen-worker-receipt.json
+          100644	be1af1c6cd67f560beecf17bee9732a6ae5f844b	09082554a2e4ce5a2e1254c7ef93e2ac7104340a3c2de33ff3e071354acb38a7	4810	docs/evidence/r38-final-browser-replay/hosted-orbit-adapter-receipt.json
+          100644	932248320f6395653150305f2877eb204a17a6c4	173061b6c4fe618bfd43b2fd555a017463649140116a7dace3cbd9d17ff742db	5566	docs/evidence/r38-final-browser-replay/hosted-orbit-receipt.json
+          100644	e5c34680bb7be14b22e353279a56016be135b711	101dfb085ced9780068e982090fad6fc97f941465a3f72c2152fd0a4d3cd97f2	32287	docs/evidence/r38-final-browser-replay/hosted-recovery-receipt.json
+          100644	cb95fcf18ef54258d1488a4b4cfb07f836ef2e28	65440af20e75fc388ffc7ba68ce7c6badfbd5fe9f18c59c2f57ad31681b36e2f	10304	docs/evidence/r38-final-browser-replay/hosted-reentrant-loss-resize-receipt.json
+          100644	444248925c34554d93e03c75d08cf491bdb8d263	5b78503041d075913944d7744c1af218b9783b3b46aa3a492b36ed6bcb6eb5f0	4218	docs/evidence/r38-final-browser-replay/hosted-reentrant-reference-adapter-receipt.json
+          100644	a57d835f41d2e45ba06fa8c590d5b232d75a34e7	bb14a0b0dcd7f58712488ecaed2a2c2c360b9045e81748ef586f2cca518b6e75	5691	docs/evidence/r38-final-browser-replay/hosted-replay-receipt.json
+          100644	3791eb06b88b30300aaf877fdc51a80346aad125	f3d1bc3c7d3d1458ec534512e6081db431385124b73155574ad11a9a0a818ce2	1918	docs/evidence/r38-final-browser-replay/hosted-visual-receipt.json
+          100644	647af2dfe55f859eab19b1744838a69cc24fb698	a8cd9e75d18c0de6e5b12428c057325518a4dd0da86f42d0e83164546beaa822	11602	docs/evidence/r38-final-browser-replay/hosted-worker-receipt.json
+          100644	9f61e2c335342966e1a9b014dd6c6357ef6683f4	6217cf8f586ae7539230d57b33232e4488cb6d77d15467e80d616973efe48124	264237	docs/evidence/r38-final-browser-replay/independent-audit.json
+          100644	b654bdd2d3258e4a51f5536eef5d47e2a0d88a4d	fd91772de7164be8cd9e1c7d5d593d0b70f4ae3cce30061f6b0079a8c30e5cdf	33774	docs/evidence/r38-final-browser-replay/independent-audit.py
+          100644	61c655476221a90a8cff2b5f486353c28a1afcab	d96991d6ae751e171f0c5d67d62afa7964151c9d7600fb786dac622735034c9c	21815	docs/evidence/r38-final-browser-replay/parser-only-preflight.json
+          100644	1997ff5f9c73aa5870437afc42a6534c52c3e775	930b557eb87773e1372594e6df0cd94a003148065e5e00955b3252fcf0c844fd	37671	docs/evidence/r38-final-browser-replay/sdk-independent-audit.json
+          100644	469e1aa9e2ccfc276c6d35b16e383c8fbdfa63fd	939763fb29e71119d6b0b0cdd64fce81926e83bba5b7fdd1e97421eaf1c80a9d	34406	docs/evidence/r38-final-browser-replay/sdk-independent-audit.py
+          100644	0a035bb13e71a3b432cd97b4fbdd44d4f9e9fb9e	fff3a6191d57b63d81c4553377ddc540038bb370ec909397e996d77ca42f3c1e	4834	docs/evidence/r38-final-native-static-authored-tangent-rendering/README.md
+          100644	e6a8eef07b1f356a9444239d42662d4e32a86704	f45050d0fd1ea3030d0e52ab1635170a54228872b3086e4be21abde592e03a0a	18298	docs/evidence/r38-final-native-static-authored-tangent-rendering/independent-manifest.json
+          100644	6384b3ffb1a7479647bc5a6df9d3a8adbcb480a5	f76f93921759f2a94f0a5d8650748e2dfe3f87c9e92d0728467a2b0874b7ed47	79088	docs/evidence/r38-final-native-static-authored-tangent-rendering/tria-r38-native-named-final.zip
+          100644	9ea1a9e0d4a025f97fa870d04d3a535b14c74ced	2d012fd2373e3ba4fdb6ea202e41dc0949ee0eecf09efa8e8c3e66a8666bc20e	41887	packages/tria-web/README.md
+          100644	3b9e6b90068c0d32a772a7d161d5536894fa698e	4001ad987463297f301f57a7be51069ae3515109183fb40974fdeef4c807a4c4	16040	packages/tria-web/src/asset-transport.ts
+          100644	bccc6bd6b011e13f48655e0a6fc29bfa6512ea6c	156194b27f7561f554c2adfe45afcf4d8ff39e1cde2b16c56ee7014d967e6e13	29543	packages/tria-web/src/types.ts
+          100644	22eaf6b688f9a933f2bf72ea06e9b2118dcfb5be	fb80146ea4513332d4b4163c0a46217ba6f6a1964b2c775ccf25d8ec30e1e39f	11013	packages/tria-web/test/r39-custom-resolver-buffer-ownership.test.mjs
+          100644	49925bcccfb4d657a71b4f8340aec5aad98f53e4	af6fbb0f429c124f058f911cd13c702b88e524935ab7f2bdf369368b84ba5870	24255	scripts/package.py
+          100644	04dc0d38ff80d044b2a515d9cdb0d1424596b74d	df3b75ee589a7419520949493dfff217dcda210a1700548376d61208620aa6ea	22417	scripts/test_package_inventory.py
+          100644	3890ae42d9b73117816e52843a55fbcb9b52a1e9	2f2f20344bf71c53860375ac55fe2b78f8c5608f4de371a8bffd24b7282ed6ed	11171	scripts/test_web_sources.py
+          100644	7c6469c99dc79b9f8df2e95850f4a4562ca2a01f	431a6f3d9a969f576d89023a0f91b73a4eaef4d5afec42b21c90472a5f5a6494	19709	scripts/verify-r39-crate-source-content.py
+          100644	2c952cb47aba6836298eb2ddaab904348bbd7024	d6949987e464a1a673d180946d33329c6dbfa2186894a4ed397393f95cca009a	14068	scripts/verify-r39-custom-resolver-buffer-ownership.py
+          100644	4eb52ec4aff569c3e91d44bdbb36115837220488	148390f6ea04db3123f2ac5d9370e361811f47162796514f7aa86cc6850badfa	24434	scripts/verify-webgpu-first-lost-render-viewport-receipt.py
+          100644	fc346da0bd6f4760417a0da17982965b3ce68c95	5a3db8a990e7efe3f5c05462dbfdb9b27b04e2f694eb6ca61614741ae335ca0b	31299	scripts/verify-webgpu-first-lost-render-viewport.cjs
+          PIN_ROWS
+          python3 - "$e/source-pins.tsv" <<'PYTHON'
+          import hashlib,pathlib,subprocess,sys
+          for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
+              mode,blob,digest,size,p=line.split('\t');raw=pathlib.Path(p).read_bytes()
+              assert len(raw)==int(size) and hashlib.sha256(raw).hexdigest()==digest,p
+              assert hashlib.sha1(b'blob '+size.encode()+b'\x00'+raw).hexdigest()==blob,p
+              assert subprocess.check_output(['git','ls-tree','HEAD','--',p]).decode().strip()==f'{mode} blob {blob}\t{p}',p
+          PYTHON
+          cut -f5 "$e/source-pins.tsv" | LC_ALL=C sort > "$e/source-paths.txt"
+          git diff --name-only 69b8a755554b7fd90c144fede2c0e7d691866d0d HEAD | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          git diff --exit-code 3bfd1795e5d2c843474b5c2f6d169a2cefe3a0e5 HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/wasm
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Record exact Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r39-native-corrected/toolchain.txt"
+      - name: Execute exact OBJ fixture and preserve actual exit
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          set +e
+          cargo test --locked -p tria --test r39_obj_smoothing_material_seam -- --test-threads=1 --color never > "$e/assets.log" 2>&1
+          rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/assets.exit"
+          cat "$e/assets.log"
+          printf 'Original cargo exit: %s\n' "$rc"
+      - name: Classify exact native OBJ fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          cat > "$e/assets-guard.py" <<'GUARD'
+          import json,math,re,sys
+          from pathlib import Path
+          
+          TARGET="r39_obj_smoothing_material_seam"
+          POS=["r39_control_obj_same_batch_smoothing_and_material_source","r39_control_obj_off_and_distinct_smoothing_groups_stay_hard","r39_control_obj_authored_normals_and_mesh_boundaries","r39_control_obj_uv_color_and_exact_budget","r39_control_obj_authored_smooth_stage_and_glb_reference"]
+          RED={"r39_desired_obj_smooth_across_material_switch":"material-switch","r39_desired_obj_smooth_across_repeated_material":"repeated-material","r39_desired_obj_smooth_across_uv_color_material_seam":"uv-color-seam","r39_desired_obj_smooth_facade_stage":"facade-stage","r39_desired_obj_smooth_exported_glb":"export-glb"}
+          NAMES=set(POS)|set(RED)
+          HARD=[[0,0,1],[0,0,1],[0,1,0],[0,1,0]]
+          WANT=[0,math.sqrt(.5),math.sqrt(.5)]
+          
+          def require(value,reason):
+              if not value:
+                  raise ValueError(reason)
+          
+          def exact_names(rows,names):
+              n=[row[0] for row in rows]
+              return len(n)==len(names) and len(set(n))==len(names) and set(n)==set(names)
+          
+          def valid_reference(value):
+              return isinstance(value,list) and len(value)==4 and all(
+                  isinstance(v,list) and len(v)==3 and all(
+                      type(x) in (float,int) and math.isfinite(x) and abs(x-y)<1e-6
+                      for x,y in zip(v,WANT)) for v in value)
+          
+          def classify_native(log,rc):
+              try:
+                  require(rc in (0,101),"unexpected native exit")
+                  require(len(re.findall(r"(?m)^\s*Running tests/"+TARGET+r"\.rs \([^\n]+\)\s*$",log))==1,"exact native harness")
+                  require(len(re.findall(r"(?m)^running 10 tests\s*$",log))==1,"ten native tests")
+                  rows=re.findall(r"(?m)^test (\w+) \.\.\. (ok|FAILED|ignored)\s*$",log)
+                  require(exact_names(rows,NAMES),"exact ten distinct native rows")
+                  states=dict(rows)
+                  require(all(states[n]=="ok" for n in POS),"five positive controls")
+                  require("could not compile" not in log and not re.search(r"(?m)^error(?:\[E\d+\])?: (?!test failed, to rerun pass `-p tria --test "+TARGET+r"`\s*$)",log),"no compile/setup error")
+                  require(log.count("test result: ")==1,"one native harness summary")
+                  if rc==0:
+                      require(all(v=="ok" for v in states.values()) and log.count("test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;")==1 and "panicked at " not in log,"exact ten native no-gap")
+                      return {"status":"observed_no_gap","exit":rc,"rows":rows}
+                  require(all(states[n]=="FAILED" for n in RED),"five intended target failures")
+                  require(log.count("test result: FAILED. 5 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out;")==1,"exact red summary")
+                  require(log.count("panicked at ")==5,"five target panics only")
+                  blocks=re.findall(r"(?ms)^---- (r39_desired_obj_\w+) stdout ----\s*\n(.*?)(?=^---- r39_desired_obj_\w+ stdout ----|^failures:\s*$|\Z)",log)
+                  require(exact_names(blocks,RED),"exact five named target failure blocks")
+                  observations=[]
+                  for name,block in blocks:
+                      route=RED[name]
+                      require(len(re.findall(r"(?m)^thread '"+re.escape(name)+r"'[^\r\n]* panicked at crates/tria/tests/"+TARGET+r"\.rs:\d+:\d+:\s*$",block))==1,name+" exact fixture panic site")
+                      pattern=r"(?m)^R39_OBJ_SMOOTHING/"+re.escape(route)+r": actual=(\[[^\n]+\]); reference=(\[[^\n]+\])\s*$"
+                      hits=re.findall(pattern,block)
+                      require(len(hits)==1,name+" exact comparison marker")
+                      actual,reference=map(json.loads,hits[0])
+                      require(isinstance(actual,list) and len(actual)==4 and all(
+                          isinstance(v,list) and len(v)==3 and all(type(x) in (int,float) and math.isfinite(x) for x in v)
+                          for v in actual) and actual==HARD,name+" exact +Z/+Y hard normals")
+                      require(valid_reference(reference),name+" independent analytic same-batch reference")
+                      observations.append({"test":name,"route":route,"actual":actual,"reference":reference})
+                  failures=re.findall(r"(?m)^ {4}(r39_desired_obj_\w+)\s*$",log)
+                  require(len(failures)==5 and set(failures)==set(RED),"exact native target failure list")
+                  require(log.count("error: test failed, to rerun pass `-p tria --test "+TARGET+"`")==1,"exact Cargo failure footer")
+                  return {"status":"confirmed_guarded_red","exit":rc,"rows":rows,"observations":observations}
+              except Exception as error:
+                  return {"status":"inconclusive","exit":rc,"reason":str(error)}
+          
+          def self_test():
+              header=f"    Running tests/{TARGET}.rs (target/debug/deps/{TARGET}-fixture)\n\nrunning 10 tests\n"
+              all_ok=header+"".join(f"test {n} ... ok\n" for n in POS+list(RED))
+              all_ok+="\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\n"
+              red=header+"".join(f"test {n} ... ok\n" for n in POS)+"".join(f"test {n} ... FAILED\n" for n in RED)
+              red+="\nfailures:\n\n"
+              for n,route in RED.items():
+                  red+=f"---- {n} stdout ----\n\nthread '{n}' (1) panicked at crates/tria/tests/{TARGET}.rs:100:5:\n"
+                  red+=f"R39_OBJ_SMOOTHING/{route}: actual={json.dumps(HARD)}; reference={json.dumps([WANT]*4)}\n"
+              red+="\nfailures:\n"+"".join(f"    {n}\n" for n in RED)
+              red+=f"\ntest result: FAILED. 5 passed; 5 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s\nerror: test failed, to rerun pass `-p tria --test {TARGET}`\n"
+              cases=[
+                  ("expected guarded red",red,101,"confirmed_guarded_red"),
+                  ("expected no gap",all_ok,0,"observed_no_gap"),
+                  ("wrong exit",red,1,"inconclusive"),
+                  ("positive failure",red.replace(f"test {POS[0]} ... ok",f"test {POS[0]} ... FAILED"),101,"inconclusive"),
+                  ("unknown error",red+"error: build failed\n",101,"inconclusive"),
+                  ("wrong route",red.replace("R39_OBJ_SMOOTHING/material-switch:", "R39_OBJ_SMOOTHING/other:"),101,"inconclusive"),
+                  ("wrong actual",red.replace(json.dumps(HARD),json.dumps([[0,0,1]]*4),1),101,"inconclusive"),
+                  ("wrong analytic reference",red.replace(json.dumps([WANT]*4),json.dumps(HARD),1),101,"inconclusive"),
+                  ("wrong panic path",red.replace(f"crates/tria/tests/{TARGET}.rs:100:5","crates/tria/src/import.rs:100:5",1),101,"inconclusive"),
+                  ("duplicate row",red.replace(f"test {POS[0]} ... ok",f"test {POS[0]} ... ok\ntest {POS[0]} ... ok"),101,"inconclusive"),
+                  ("unexpected failed no-gap",all_ok.replace(f"test {POS[0]} ... ok",f"test {POS[0]} ... FAILED"),0,"inconclusive"),
+                  ("compile output",f"error[E0308]: mismatched types\nerror: could not compile `tria` (test \"{TARGET}\")\n",101,"inconclusive"),
+              ]
+              for name,log,rc,want in cases:
+                  actual=classify_native(log,rc)
+                  assert actual["status"]==want,(name,actual,want)
+              return {"scope":"pure synthetic classifier controls only; no native test runtime","passed":len(cases),"cases":[c[0] for c in cases]}
+          
+          if __name__=="__main__":
+              if sys.argv[1:]==["--self-test"]:
+                  print(json.dumps(self_test(),indent=2))
+              else:
+                  log=Path(sys.argv[1]).read_text()
+                  rc=int(Path(sys.argv[2]).read_text())
+                  result=classify_native(log,rc)
+                  print(json.dumps(result,indent=2))
+                  sys.exit(0 if result["status"] in ("confirmed_guarded_red","observed_no_gap") else 1)
+          GUARD
+          test "$(sha256sum "$e/assets-guard.py" | cut -d' ' -f1)" = "063ba24557d53f0ab1abd55f16c23c2b87b500ffaec584aeaaa26027c83603bc"
+          python3 -B "$e/assets-guard.py" "$e/assets.log" "$e/assets.exit" > "$e/assets-classification.json"
+          cat "$e/assets-classification.json"
+          python3 - "$e" <<'PY'
+          import json,sys
+          from pathlib import Path
+          e=Path(sys.argv[1]);r=json.loads((e/'assets-classification.json').read_text());rc=int((e/'assets.exit').read_text())
+          assert len(r['rows'])==10 and r['exit']==rc
+          assert (r['status'],rc,sum(x[1]=='ok' for x in r['rows'])) == ('observed_no_gap',0,10)
+          PY
+      - name: Execute same-source retained regressions and strict gates
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          gate_fail=0
+          run_gate() {
+            local n="$1"; shift
+            set +e; "$@" > "$e/$n.log" 2>&1; local rc=$?; set -e
+            printf '%s\n' "$rc" > "$e/$n.exit"
+            cat "$e/$n.log"
+            if [[ "$rc" != 0 ]]; then gate_fail=1; fi
+          }
+          run_gate supplemental-area cargo test --locked -p tria --test r39_obj_smoothing_unequal_area -- --test-threads=1 --color never
+          run_gate facade-obj cargo test --locked -p tria --test r37_obj_vertex_color_fidelity -- --test-threads=1
+          run_gate facade-glb cargo test --locked -p tria --test glb_round_trip -- --test-threads=1
+          run_gate strict-assets cargo clippy --locked -p tria-assets --all-features --all-targets -- -D warnings
+          run_gate fmt-assets cargo fmt -p tria -p tria-assets -- --check
+          python3 - "$e" <<'PY_GATE'
+          import pathlib,re,sys
+          e=pathlib.Path(sys.argv[1])
+          for n,count in [('supplemental-area',1),('facade-obj',9),('facade-glb',9)]:
+              raw=(e/(n+'.log')).read_text();assert re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored;',raw)==[(str(count),'0','0')],n
+          assert 'r39_obj_unequal_area_nonadjacent_smoothing_groups ... ok' in (e/'supplemental-area.log').read_text()
+          print('Exact native supplemental 1, previous OBJ 9 and GLB 9 all pass.')
+          PY_GATE
+          test "$gate_fail" = 0
+      - name: Verify exact corrected source unchanged
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          test "$(git rev-parse HEAD)" = "8ca60d5a7e43a9c95836d947854c91bd7502d228"
+          test "$(git rev-parse HEAD^{tree})" = "f8707737bd96012dafbcadcb52ab1fd351e33e47"
+          while IFS=$'\t' read -r mode blob sha bytes path; do
+            test "$(sha256sum "$path" | cut -d' ' -f1)" = "$sha"
+            test "$(git hash-object "$path")" = "$blob"
+            test "$(wc -c < "$path")" = "$bytes"
+          done < "$e/source-pins.tsv"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r39-native-corrected"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r39-corrected-assets
+          path: ${{ runner.temp }}/r39-native-corrected
+          if-no-files-found: error
+  renderer:
+    name: Billboard low opacity guard (${{ matrix.backend }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [cpu, gpu]
+    steps:
+      - name: Initialize independent diagnostic evidence
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/r39-native-corrected"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify exact helper and detach corrected integrated source
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "8ca60d5a7e43a9c95836d947854c91bd7502d228"
+          printf '%s\n' "$GITHUB_SHA" "$(git rev-parse HEAD^{tree})" > "$e/source.txt"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > "$e/helper-paths.txt"
+          printf '%s\n' '.github/workflows/ci.yml' '.github/workflows/r39-corrected-native.yml' | LC_ALL=C sort | diff -u - "$e/helper-paths.txt"
+          git checkout --detach "8ca60d5a7e43a9c95836d947854c91bd7502d228"
+          test "$(git rev-parse HEAD)" = "8ca60d5a7e43a9c95836d947854c91bd7502d228"
+          test "$(git rev-parse HEAD^{tree})" = "f8707737bd96012dafbcadcb52ab1fd351e33e47"
+          test "$(git rev-parse HEAD^)" = "258a56d7ad69765b8b188646ea9910d7703a5a38"
+          git merge-base --is-ancestor 3bfd1795e5d2c843474b5c2f6d169a2cefe3a0e5 HEAD
+          printf '%s\n' "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" "$(git rev-parse HEAD^)" >> "$e/source.txt"
+          cat <<'PIN_ROWS' > "$e/source-pins.tsv"
+          100644	6eb7c1bb6492e5d84598ce3817b2a797caa57848	79587de58dc56ab81af94af323ab415eaa1b108b7379591d032c70f8346280f8	13059	crates/tria-assets/src/obj/mod.rs
+          100644	7fa9dbc189111324331653a8836afd2e01933a64	31022a69c67a6dffd08c8fb1e4dfd6dedd79a50fa1d4d9a7cd3f802b6f53977f	60323	crates/tria-physics/src/collision.rs
+          100644	7177fdf21bc6e81bcfa1b511f7f89c21725dab4f	c88a22a6a725043d5e5c4c95cd6c3ff2a2d863e7d1c0311a9223b773f26e71c6	12465	crates/tria-physics/tests/r39_spherical_plane_translation.rs
+          100644	97b6d75cefb2ad29c7fbb569ed6333ad6bd6b4f4	a47c024f2ebe24e69d2d2b57a67e2377c136e43be4e6c1d1589278d7bed4aa2e	6368	crates/tria-wasm/src/gpu.rs
+          100644	91f9a3464614b35df5b5cf8e256a1d55aba21e78	446fce43549e9cb433dfa94ed560cd9ae4a7a62059c40494fd7b0885dfb7a2e4	1755	crates/tria-wgpu/shaders/particles_v4.wgsl
+          100644	85957fd4378e1183d884e7f5405120eb4bf6cfc3	654c6a14abe77bcaf566b3a5585473cd63cfecde32a30bc7120866dcaaf47285	160823	crates/tria-wgpu/src/gpu.rs
+          100644	589025f499a6ca8ca45d1b1d6cb85ba6b9620d11	a124c9a7ed3c432e1963c1cbd34300f6d6445f2e28f1bd812b49c0e59c7da424	16819	crates/tria-wgpu/tests/r39_particle_low_opacity.rs
+          100644	433f402dc8d7a6d333aac912956c9cc15c00f821	7a1d2e712c918a09f6808f5a85b0622b05b5902a1262f52f4ea4fbf2c76fe499	11784	crates/tria/tests/r39_obj_smoothing_material_seam.rs
+          100644	a0e426fedeff9c42eb389129f5f505512e3e6c4e	2df79bc83ffb649c451c46b35c50fa5b8cfc9d6075b71a0e678a13ecafa68a03	2796	crates/tria/tests/r39_obj_smoothing_unequal_area.rs
+          100644	c1a9ee37bfac88b577742dbda8b836f96cd84bb8	419752a973dc6e3b40db71ee872e33c44c7c6839297dbe83bbabce86687aa9ae	45336	docs/ASSETS.md
+          100644	e4f1ace9af59850a71a7e06d1696bf1a8536b33a	b063db91a0e9e3d90e1aa1b915b2981a503a17188630af27a757490c20666a47	10701	docs/R39_FIRST_LOST_RENDER_VIEWPORT.md
+          100644	2e8a4ea7472c6a4a25108f12eff8f5b93e4f2a45	800b9bfffcf521b802e5a0579dcb08f9a140f1da46330d744cb3250c73245365	5085	docs/R39_PARTICLE_LOW_OPACITY_DESIGN.md
+          100644	08a9bf388c7ca957429ef5554a2be966d0eba386	f1fd5234f71edc7c67e6e8fea1d8380f41cd61a69fbe7e967413f121285103ee	2479	docs/evidence/r38-final-browser-replay/FILES.sha256
+          100644	39f66c9ed5eb0610512f6b39a9df8aa890cd0c18	3d148ea19069f5c720f89bf08eda2dae28de6cca73c32f074173a7abd759fc05	4277	docs/evidence/r38-final-browser-replay/README.md
+          100644	6fa8ba7c3cdcfdd7352dce06690cc15b800703a7	d8ccefe74e5568514c964d6848ffaa208f3821415b44e749ccf91bba52d33a06	62476	docs/evidence/r38-final-browser-replay/hosted-SHA256SUMS
+          100644	271fe38c8ccff3b075ec6920ee4df0a752c61a76	fc33e30498d77fe8c599eae1e89893c37b17b93c7225e7aa1ba31b765726fc7a	759186	docs/evidence/r38-final-browser-replay/hosted-artifact.zip
+          100644	e3e9bc4145a4ee9d3feef65b7d39535cb6c74b15	5fe9c149c0adae138e952ce9cff63e380431eefcd9aaddc5df813eaaf0749781	9217	docs/evidence/r38-final-browser-replay/hosted-boundary-receipt.json
+          100644	4b9f0af767a2d135cb7d5b2cc3dc7a7e3305efe6	e947fabd1db71e130982e3b6d91ec484da89fe8c1754c9848819ae58a0ccc491	12095	docs/evidence/r38-final-browser-replay/hosted-canvas-receipt.json
+          100644	684001b794be60589ba4476ef6ff9d9dc70c6b88	e7d69d762b24b22b1bd0314982ec56f74db97b8949c32e381ac787b0d4d57297	5072	docs/evidence/r38-final-browser-replay/hosted-css-content-box-receipt.json
+          100644	723549aab79c7ac1ef1bad6f6cdf60bc185aba0f	5607bfd38e6dc369ec08d6f731c54c56df4a39f9a7e13ad309121b73710b69f8	6484	docs/evidence/r38-final-browser-replay/hosted-dual-reference-adapter-receipt.json
+          100644	ccea081c46239e176f076197f0abcee3eda6f4ad	1f1459cded01a7f115f8143973423a8b210c0902a52173999e959b36f7bb2668	9324	docs/evidence/r38-final-browser-replay/hosted-first-resize-receipt.json
+          100644	b66df3325fe2dbe94cb2f2bd941549116d9f3916	c5cd3fff9d9f4a83d224ab5289bdc41ee107a853409690fdfa8ee809869a3b70	8416	docs/evidence/r38-final-browser-replay/hosted-fixed-options-receipt.json
+          100644	6736479acd93d506d4cb1ca7a17325e127109650	37bc4331cd4719c2ce518a0eafdd057ba6982eb9cc8429768aca7999b92af097	16459	docs/evidence/r38-final-browser-replay/hosted-gl2-late-receipt.json
+          100644	5a1f1601d93180d1c6a3ade360d58bb95ba8393f	2b2fdc766a030a2553d597656249a898e741e358f182b2c62d049877564aff8f	9007	docs/evidence/r38-final-browser-replay/hosted-input-receipt.json
+          100644	f95e0c38d2360041494abc9fcc1836bc8e746028	fe7f6af1317ac7e47718e37f00982697ef10f4effaed2340e38f843648f41f61	3762	docs/evidence/r38-final-browser-replay/hosted-offscreen-adapter-receipt.json
+          100644	1cecdbd3c129f56ce01602cea8d6c510d0db4150	34e8fd70342a38c84994d109c6b9efd984456d190018fddee1615d1f684512e1	10396	docs/evidence/r38-final-browser-replay/hosted-offscreen-worker-receipt.json
+          100644	be1af1c6cd67f560beecf17bee9732a6ae5f844b	09082554a2e4ce5a2e1254c7ef93e2ac7104340a3c2de33ff3e071354acb38a7	4810	docs/evidence/r38-final-browser-replay/hosted-orbit-adapter-receipt.json
+          100644	932248320f6395653150305f2877eb204a17a6c4	173061b6c4fe618bfd43b2fd555a017463649140116a7dace3cbd9d17ff742db	5566	docs/evidence/r38-final-browser-replay/hosted-orbit-receipt.json
+          100644	e5c34680bb7be14b22e353279a56016be135b711	101dfb085ced9780068e982090fad6fc97f941465a3f72c2152fd0a4d3cd97f2	32287	docs/evidence/r38-final-browser-replay/hosted-recovery-receipt.json
+          100644	cb95fcf18ef54258d1488a4b4cfb07f836ef2e28	65440af20e75fc388ffc7ba68ce7c6badfbd5fe9f18c59c2f57ad31681b36e2f	10304	docs/evidence/r38-final-browser-replay/hosted-reentrant-loss-resize-receipt.json
+          100644	444248925c34554d93e03c75d08cf491bdb8d263	5b78503041d075913944d7744c1af218b9783b3b46aa3a492b36ed6bcb6eb5f0	4218	docs/evidence/r38-final-browser-replay/hosted-reentrant-reference-adapter-receipt.json
+          100644	a57d835f41d2e45ba06fa8c590d5b232d75a34e7	bb14a0b0dcd7f58712488ecaed2a2c2c360b9045e81748ef586f2cca518b6e75	5691	docs/evidence/r38-final-browser-replay/hosted-replay-receipt.json
+          100644	3791eb06b88b30300aaf877fdc51a80346aad125	f3d1bc3c7d3d1458ec534512e6081db431385124b73155574ad11a9a0a818ce2	1918	docs/evidence/r38-final-browser-replay/hosted-visual-receipt.json
+          100644	647af2dfe55f859eab19b1744838a69cc24fb698	a8cd9e75d18c0de6e5b12428c057325518a4dd0da86f42d0e83164546beaa822	11602	docs/evidence/r38-final-browser-replay/hosted-worker-receipt.json
+          100644	9f61e2c335342966e1a9b014dd6c6357ef6683f4	6217cf8f586ae7539230d57b33232e4488cb6d77d15467e80d616973efe48124	264237	docs/evidence/r38-final-browser-replay/independent-audit.json
+          100644	b654bdd2d3258e4a51f5536eef5d47e2a0d88a4d	fd91772de7164be8cd9e1c7d5d593d0b70f4ae3cce30061f6b0079a8c30e5cdf	33774	docs/evidence/r38-final-browser-replay/independent-audit.py
+          100644	61c655476221a90a8cff2b5f486353c28a1afcab	d96991d6ae751e171f0c5d67d62afa7964151c9d7600fb786dac622735034c9c	21815	docs/evidence/r38-final-browser-replay/parser-only-preflight.json
+          100644	1997ff5f9c73aa5870437afc42a6534c52c3e775	930b557eb87773e1372594e6df0cd94a003148065e5e00955b3252fcf0c844fd	37671	docs/evidence/r38-final-browser-replay/sdk-independent-audit.json
+          100644	469e1aa9e2ccfc276c6d35b16e383c8fbdfa63fd	939763fb29e71119d6b0b0cdd64fce81926e83bba5b7fdd1e97421eaf1c80a9d	34406	docs/evidence/r38-final-browser-replay/sdk-independent-audit.py
+          100644	0a035bb13e71a3b432cd97b4fbdd44d4f9e9fb9e	fff3a6191d57b63d81c4553377ddc540038bb370ec909397e996d77ca42f3c1e	4834	docs/evidence/r38-final-native-static-authored-tangent-rendering/README.md
+          100644	e6a8eef07b1f356a9444239d42662d4e32a86704	f45050d0fd1ea3030d0e52ab1635170a54228872b3086e4be21abde592e03a0a	18298	docs/evidence/r38-final-native-static-authored-tangent-rendering/independent-manifest.json
+          100644	6384b3ffb1a7479647bc5a6df9d3a8adbcb480a5	f76f93921759f2a94f0a5d8650748e2dfe3f87c9e92d0728467a2b0874b7ed47	79088	docs/evidence/r38-final-native-static-authored-tangent-rendering/tria-r38-native-named-final.zip
+          100644	9ea1a9e0d4a025f97fa870d04d3a535b14c74ced	2d012fd2373e3ba4fdb6ea202e41dc0949ee0eecf09efa8e8c3e66a8666bc20e	41887	packages/tria-web/README.md
+          100644	3b9e6b90068c0d32a772a7d161d5536894fa698e	4001ad987463297f301f57a7be51069ae3515109183fb40974fdeef4c807a4c4	16040	packages/tria-web/src/asset-transport.ts
+          100644	bccc6bd6b011e13f48655e0a6fc29bfa6512ea6c	156194b27f7561f554c2adfe45afcf4d8ff39e1cde2b16c56ee7014d967e6e13	29543	packages/tria-web/src/types.ts
+          100644	22eaf6b688f9a933f2bf72ea06e9b2118dcfb5be	fb80146ea4513332d4b4163c0a46217ba6f6a1964b2c775ccf25d8ec30e1e39f	11013	packages/tria-web/test/r39-custom-resolver-buffer-ownership.test.mjs
+          100644	49925bcccfb4d657a71b4f8340aec5aad98f53e4	af6fbb0f429c124f058f911cd13c702b88e524935ab7f2bdf369368b84ba5870	24255	scripts/package.py
+          100644	04dc0d38ff80d044b2a515d9cdb0d1424596b74d	df3b75ee589a7419520949493dfff217dcda210a1700548376d61208620aa6ea	22417	scripts/test_package_inventory.py
+          100644	3890ae42d9b73117816e52843a55fbcb9b52a1e9	2f2f20344bf71c53860375ac55fe2b78f8c5608f4de371a8bffd24b7282ed6ed	11171	scripts/test_web_sources.py
+          100644	7c6469c99dc79b9f8df2e95850f4a4562ca2a01f	431a6f3d9a969f576d89023a0f91b73a4eaef4d5afec42b21c90472a5f5a6494	19709	scripts/verify-r39-crate-source-content.py
+          100644	2c952cb47aba6836298eb2ddaab904348bbd7024	d6949987e464a1a673d180946d33329c6dbfa2186894a4ed397393f95cca009a	14068	scripts/verify-r39-custom-resolver-buffer-ownership.py
+          100644	4eb52ec4aff569c3e91d44bdbb36115837220488	148390f6ea04db3123f2ac5d9370e361811f47162796514f7aa86cc6850badfa	24434	scripts/verify-webgpu-first-lost-render-viewport-receipt.py
+          100644	fc346da0bd6f4760417a0da17982965b3ce68c95	5a3db8a990e7efe3f5c05462dbfdb9b27b04e2f694eb6ca61614741ae335ca0b	31299	scripts/verify-webgpu-first-lost-render-viewport.cjs
+          PIN_ROWS
+          python3 - "$e/source-pins.tsv" <<'PYTHON'
+          import hashlib,pathlib,subprocess,sys
+          for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
+              mode,blob,digest,size,p=line.split('\t');raw=pathlib.Path(p).read_bytes()
+              assert len(raw)==int(size) and hashlib.sha256(raw).hexdigest()==digest,p
+              assert hashlib.sha1(b'blob '+size.encode()+b'\x00'+raw).hexdigest()==blob,p
+              assert subprocess.check_output(['git','ls-tree','HEAD','--',p]).decode().strip()==f'{mode} blob {blob}\t{p}',p
+          PYTHON
+          cut -f5 "$e/source-pins.tsv" | LC_ALL=C sort > "$e/source-paths.txt"
+          git diff --name-only 69b8a755554b7fd90c144fede2c0e7d691866d0d HEAD | LC_ALL=C sort | diff -u - "$e/source-paths.txt"
+          git diff --exit-code 3bfd1795e5d2c843474b5c2f6d169a2cefe3a0e5 HEAD -- BUNDLE.json SHA256SUMS packages/tria-web/wasm
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Record exact Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          { rustc -Vv; cargo -V; } | tee "$RUNNER_TEMP/r39-native-corrected/toolchain.txt"
+      - name: Install exact Linux renderer dependencies and pin software Vulkan for GPU lane
+        env:
+          BACKEND: ${{ matrix.backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          sudo apt-get update 2>&1 | tee "$e/apt-update.log"
+          sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev 2>&1 | tee "$e/apt-install.log"
+          if [[ "$BACKEND" == gpu ]]; then
+            shopt -s nullglob
+            icds=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+            test "${#icds[@]}" = 1
+            mkdir -p "$RUNNER_TEMP/r39-xdg"
+            chmod 700 "$RUNNER_TEMP/r39-xdg"
+            printf 'VK_DRIVER_FILES=%s\nVK_ICD_FILENAMES=%s\nWGPU_BACKEND=vulkan\nTRIA_R39_REQUIRE_SOFTWARE_VULKAN=1\nXDG_RUNTIME_DIR=%s\n' "${icds[0]}" "${icds[0]}" "$RUNNER_TEMP/r39-xdg" | tee -a "$GITHUB_ENV" > "$e/vulkan-env.txt"
+            { cat "${icds[0]}"; dpkg-query -W mesa-vulkan-drivers; } | tee "$e/vulkan-toolchain.txt"
+          else
+            test "$BACKEND" = cpu
+          fi
+      - name: Execute exact selected renderer test and preserve actual exit
+        env:
+          BACKEND: ${{ matrix.backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          printf '%s\n' "$BACKEND" > "$e/renderer-mode.txt"
+          set +e
+          if [[ "$BACKEND" == cpu ]]; then
+            cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r39_particle_low_opacity cpu_billboard_particle_low_opacity_respects_shared_floor -- --exact --nocapture --test-threads=1 > "$e/cpu.log" 2>&1
+            rc=$?
+          elif [[ "$BACKEND" == gpu ]]; then
+            cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r39_particle_low_opacity gpu_billboard_particle_low_opacity_respects_shared_floor -- --ignored --exact --nocapture --test-threads=1 > "$e/gpu.log" 2>&1
+            rc=$?
+          else
+            exit 2
+          fi
+          set -e
+          printf '%s\n' "$rc" > "$e/$BACKEND.exit"
+          cat "$e/$BACKEND.log"
+          printf 'Original cargo exit: %s\n' "$rc"
+      - name: Classify exact renderer guard and controlled GPU adapter
+        env:
+          BACKEND: ${{ matrix.backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          cat > "$e/renderer-guard.py" <<'GUARD'
+          """Strict R39 actual native particle fixture classifier; stdlib only."""
+          import json
+          import pathlib
+          import re
+          import sys
+          
+          TERMINAL = "R39 low-opacity billboard particle loss"
+          PREFIX = "R39_PARTICLE_ALPHA_"
+          TEST = "billboard_particle_low_opacity_respects_shared_floor"
+          MODES = {("WebGpuFull", "1"), ("WebGpuFull", "4"), ("WebGl2Downlevel", "1")}
+          GPU_MODES = {f"GPU {tier} samples={samples}" for tier, samples in MODES}
+          SPRITES = ("Textured", "Procedural")
+          BLENDS = ("Alpha", "Additive")
+          CASES = ("zero", "below", "floor", "above", "ordinary", "front_low", "front_high", "behind_high")
+          BLACK = (0, 0, 0, 255)
+          MODE = r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+          KEY = MODE + r" sprite=(Textured|Procedural) blend=(Alpha|Additive) case=(\w+)"
+          RGBA = r"(\[\d+, \d+, \d+, \d+\])"
+          WITNESS = re.compile(PREFIX + "WITNESS " + KEY
+              + r" compare=(image|center) diff=(\d+) actual_coverage=(\d+) reference_coverage=(\d+) actual="
+              + RGBA + r" reference=" + RGBA + r" depth=(exact|na) worker=(exact|na)")
+          CONTROL = re.compile(PREFIX + "CONTROL " + KEY
+              + r" compare=(black|analytic|ordinary) diff=(0|na) coverage=(\d+) center="
+              + RGBA + r" radial=" + RGBA + r" depth=(exact|na) worker=(exact|na)")
+          ADAPTER = re.compile(PREFIX + r"ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\w+) (AdapterInfo \{.*\})")
+          SUMMARY = re.compile(PREFIX + r"SUMMARY (CPU|GPU) witnesses=(\d+) controls=(\d+) differing=(\d+)")
+          
+          
+          def require(value, reason):
+              if not value:
+                  raise ValueError(reason)
+          
+          
+          def rgba(text):
+              p = tuple(json.loads(text))
+              require(len(p) == 4 and all(0 <= v <= 255 for v in p) and p[1:] == (0, 0, 255),
+                      "red-only opaque RGBA")
+              return p
+          
+          
+          def check_code(pixel, code):
+              require(pixel[0] > 0 and abs(pixel[0] - code) <= 1, "independent analytic display code")
+          
+          
+          def positive_coverage(sprite, coverage):
+              require(coverage == 256 if sprite == "Textured" else 1 < coverage <= 289,
+                      "analytic reference support")
+          
+          
+          def classify(log, rc, gpu):
+              kind = "GPU" if gpu else "CPU"
+              test = kind.lower() + "_" + TEST
+              require(rc in (0, 101), "exact native cargo exit")
+              require(gpu or rc == 0, "CPU expected unchanged positive control")
+              require("NOT RUN" not in log and "could not compile" not in log and "error[E" not in log,
+                      "no missing adapter/compiler red")
+              require(len(re.findall(r"(?m)^running 1 test\s*$", log)) == 1
+                      and re.search(r"(?m)^test " + test + r" \.\.\. ", log),
+                      "exact named test did execute")
+              modes = GPU_MODES if gpu else {"CPU"}
+              want_w = {(m, s, b, "fade") for m in modes for s in SPRITES for b in BLENDS}
+              want_w |= {(m, "Textured", "Alpha", "sprite_factor") for m in modes}
+              want_c = {(m, s, b, c) for m in modes for s in SPRITES for b in BLENDS for c in CASES}
+              want_c |= {(m, "Textured", b, "zero_sprite") for m in modes for b in BLENDS}
+              markers = []
+              for line in log.splitlines():
+                  line = re.sub(r"^test \w+ \.\.\. ", "", line)
+                  if line.startswith(PREFIX):
+                      markers.append(line)
+              witnesses = {}
+              controls = {}
+              adapters = {}
+              summaries = []
+              geometry = "na" if gpu else "exact"
+              for line in markers:
+                  if (m := WITNESS.fullmatch(line)):
+                      mode, sprite, blend, case, comparison, diff, cov, ref_cov, actual, ref, depth, worker = m.groups()
+                      key = (mode, sprite, blend, case)
+                      require(key in want_w and key not in witnesses, "unique exact witness key")
+                      require(depth == worker == geometry, "worker/depth guard")
+                      diff, cov, ref_cov = map(int, (diff, cov, ref_cov))
+                      actual, ref = rgba(actual), rgba(ref)
+                      check_code(ref, 188 if blend == "Additive" else 6)
+                      positive_coverage(sprite, ref_cov)
+                      image = sprite == "Textured"
+                      require(comparison == ("image" if image else "center"), "exact reference comparison scope")
+                      if rc == 101:
+                          require(diff == (256 if image else 1) and cov == 0 and actual == BLACK,
+                                  "exact blank legacy loss")
+                      else:
+                          require(diff == 0 and actual == ref, "exact same-backend desired")
+                          require(cov == 256 if image else 0 < cov <= 289, "positive actual support")
+                      witnesses[key] = {"key": list(key), "comparison": comparison, "diff": diff,
+                          "coverage": cov, "reference_coverage": ref_cov, "actual": list(actual),
+                          "reference": list(ref), "depth": depth, "worker": worker}
+                  elif (m := CONTROL.fullmatch(line)):
+                      mode, sprite, blend, case, comparison, diff, cov, center, radial, depth, worker = m.groups()
+                      key = (mode, sprite, blend, case)
+                      require(key in want_c and key not in controls, "unique exact control key")
+                      require(depth == worker == geometry, "worker/depth guard")
+                      cov = int(cov)
+                      center, radial = rgba(center), rgba(radial)
+                      if case in ("zero", "below", "floor", "front_low", "front_high", "zero_sprite"):
+                          require(comparison == "black" and diff == "0" and cov == 0 and center == radial == BLACK,
+                                  "exact blank, floor or opaque-front control")
+                      else:
+                          positive_coverage(sprite, cov)
+                          if case == "above":
+                              require(comparison == "analytic" and diff == "na", "above-floor positive analytic")
+                              check_code(center, 13)
+                              check_code(radial, 13 if sprite == "Textured" else 7)
+                          else:
+                              require((comparison, diff) == (("analytic", "na") if case == "ordinary"
+                                      else ("ordinary", "0")), "ordinary or behind reference scope")
+                              check_code(center, 188)
+                              check_code(radial, 188 if sprite == "Textured" else 145)
+                          if sprite == "Textured":
+                              require(center == radial, "uniform textured control")
+                      controls[key] = {"key": list(key), "comparison": comparison, "diff": diff,
+                          "coverage": cov, "center": list(center), "radial": list(radial),
+                          "depth": depth, "worker": worker}
+                  elif (m := ADAPTER.fullmatch(line)):
+                      tier, samples, hdr, info = m.groups()
+                      key = (tier, samples)
+                      require(gpu and key in MODES and key not in adapters, "unique actual adapter mode")
+                      require(hdr == "Rgba16Float" and "device_type: Cpu" in info
+                              and "backend: Vulkan" in info and 'driver: "llvmpipe"' in info,
+                              "actual strict software Vulkan HDR adapter")
+                      adapters[key] = (hdr, info)
+                  elif (m := SUMMARY.fullmatch(line)):
+                      summaries.append((m[1], *map(int, m.groups()[1:])))
+                  else:
+                      raise ValueError("unknown/malformed marker: " + line[:160])
+              require(set(witnesses) == want_w and set(controls) == want_c, "complete unique case inventory")
+              require(set(adapters) == (MODES if gpu else set()), "complete software adapter inventory")
+              for mode in modes:
+                  for sprite in SPRITES:
+                      for blend in BLENDS:
+                          a = controls[(mode, sprite, blend, "ordinary")]
+                          b = controls[(mode, sprite, blend, "behind_high")]
+                          require(all(a[k] == b[k] for k in ("coverage", "center", "radial")),
+                                  "behind-blocker ordinary control")
+              differing = len(want_w) if rc == 101 else 0
+              require(summaries == [(kind, len(want_w), len(want_c), differing)]
+                      and SUMMARY.fullmatch(markers[-1]), "all rows precede exact terminal summary")
+              actual_results = re.findall(
+                  r"(?m)^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; "
+                  r"(\d+) measured; (\d+) filtered out; finished in [0-9.]+s\s*$", log)
+              expect = ("FAILED", "0", "1", "0", "0", "1") if rc == 101 else ("ok", "1", "0", "0", "0", "1")
+              require(actual_results == [expect], "exact Rust named result")
+              panics = re.findall(r"(?m)^thread '[^'\n]+'(?: \(\d+\))? panicked at [^\n]*$", log)
+              if rc == 101:
+                  require(len(panics) == 1 and re.fullmatch(
+                      r"thread '" + test + r"'(?: \(\d+\))? panicked at "
+                      r"(?:crates/tria-wgpu/)?tests/r39_particle_low_opacity\.rs:\d+:\d+:",
+                      panics[0]), "single intended terminal panic")
+                  require(log.count(TERMINAL) == 1 and "assertion \x60left == right\x60 failed: " + TERMINAL in log,
+                          "exact intended terminal assertion")
+                  require(re.findall(r"(?m)^\s*left: (\d+)\s*$", log) == [str(differing)]
+                          and re.findall(r"(?m)^\s*right: (\d+)\s*$", log) == ["0"], "exact terminal left/right")
+                  expected_errors = {f"{m} {s} {b} {c}: {256 if s == 'Textured' else 1}" for m, s, b, c in want_w}
+                  errors = re.findall(r'(?m)^\s+"((?:CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14]) '
+                      r'(?:Textured|Procedural) (?:Alpha|Additive) (?:fade|sprite_factor): \d+)",?\s*$', log)
+                  require(len(errors) == len(set(errors)) == len(expected_errors) and set(errors) == expected_errors,
+                          "exact full terminal failure vector")
+                  require(log.index(markers[-1]) < log.index(panics[0]) < log.index(TERMINAL),
+                          "all guards before terminal")
+                  status = "confirmed_guarded_red"
+              else:
+                  require(not panics and TERMINAL not in log and re.search(r"(?m)^ok\s*$", log),
+                          "named successful completion")
+                  status = "confirmed_no_gap"
+              return {"status": status, "cargo_exit": rc, "mode": kind, "test": test,
+                      "witnesses": len(want_w), "controls": len(want_c), "differing": differing,
+                      "summary": list(actual_results[0]), "witness_rows": list(witnesses.values()),
+                      "control_rows": list(controls.values()),
+                      "adapters": [[tier, samples, *info] for (tier, samples), info in adapters.items()],
+                      "scope": "valid finite billboard opacity floor, textured full image and procedural exact center, "
+                               "same-backend only; CPU depth/worker budgets and real software Vulkan modes; no physical GPU "
+                               "or full procedural skirt parity, geometry, sorting or performance claim"}
+          
+          
+          def main(argv):
+              if len(argv) != 5 or argv[1] not in ("cpu", "gpu"):
+                  raise SystemExit("usage: guard.py cpu|gpu <raw-log> <cargo-exit> <receipt-json>")
+              log = pathlib.Path(argv[2]).read_text(errors="replace")
+              result = classify(log, int(argv[3]), argv[1] == "gpu")
+              pathlib.Path(argv[4]).write_text(json.dumps(result, indent=2) + "\n")
+              print(json.dumps({k: v for k, v in result.items() if not k.endswith("_rows")}, sort_keys=True))
+              return 0
+          
+          
+          if __name__ == "__main__":
+              sys.exit(main(sys.argv))
+          GUARD
+          test "$(sha256sum "$e/renderer-guard.py" | cut -d' ' -f1)" = "ad26e864d3f3882bae802919a9d945f8d782ecdf03d45f120ae54c8c9dff16bb"
+          python3 -B "$e/renderer-guard.py" "$BACKEND" "$e/$BACKEND.log" "$(cat "$e/$BACKEND.exit")" "$e/$BACKEND-classification.json"
+          python3 - "$e" "$BACKEND" <<'PY'
+          import json,sys
+          from pathlib import Path
+          e=Path(sys.argv[1]);kind=sys.argv[2];r=json.loads((e/(kind+'-classification.json')).read_text());rc=int((e/(kind+'.exit')).read_text())
+          assert r['cargo_exit']==rc
+          if kind=='cpu':
+              assert r['status']=='confirmed_no_gap' and rc==0 and r['witnesses']==5 and r['controls']==34 and not r['adapters'] and r['differing']==0
+          else:
+              assert kind=='gpu' and r['witnesses']==15 and r['controls']==102 and len(r['adapters'])==3
+              assert (r['status'],rc,r['differing']) == ('confirmed_no_gap',0,0)
+          PY
+      - name: Execute same-source retained regressions and strict gates
+        env:
+          BACKEND: ${{ matrix.backend }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          gate_fail=0
+          run_gate() {
+            local n="$1"; shift
+            set +e; "$@" > "$e/$n.log" 2>&1; local rc=$?; set -e
+            printf '%s\n' "$rc" > "$e/$n.exit"
+            cat "$e/$n.log"
+            if [[ "$rc" != 0 ]]; then gate_fail=1; fi
+          }
+          if [[ "$BACKEND" == cpu ]]; then
+            run_gate cpu-lib cargo test --locked -p tria-render --all-features --lib -- --test-threads=1
+            run_gate r35-particles cargo test --locked -p tria-render --all-features --test r35_particle_pixel_center_coverage cpu_textured_billboards_cover_only_pixel_centers_inside_their_quad -- --exact --nocapture --test-threads=1
+            run_gate strict-render cargo clippy --locked -p tria-render --all-features --all-targets -- -D warnings
+            run_gate fmt-render cargo fmt -p tria-render -- --check
+          else
+            test "$BACKEND" = gpu
+            run_gate gpu-lib cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib -- --test-threads=1
+            run_gate shader-es300 cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test wave0_webgl2_spike -- --nocapture --test-threads=1
+            run_gate strict-gpu cargo clippy --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --all-targets -- -D warnings
+            run_gate fmt-gpu cargo fmt --manifest-path crates/tria-wgpu/Cargo.toml --check
+          fi
+          if [[ "$BACKEND" == cpu ]]; then
+            grep -F 'R35_PARTICLE_GUARDS_OK witnesses=26 controls=14 procedural=2 zero_size=2 failures=0 exterior_pixel_diff_sum=0' "$e/r35-particles.log"
+          else
+            grep -F 'known_device_loss_preflight_preserves_one_shot_fault_and_temporal_marker ... ok' "$e/gpu-lib.log"
+          fi
+          test "$gate_fail" = 0
+      - name: Verify exact corrected source unchanged
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          e="$RUNNER_TEMP/r39-native-corrected"
+          test "$(git rev-parse HEAD)" = "8ca60d5a7e43a9c95836d947854c91bd7502d228"
+          test "$(git rev-parse HEAD^{tree})" = "f8707737bd96012dafbcadcb52ab1fd351e33e47"
+          while IFS=$'\t' read -r mode blob sha bytes path; do
+            test "$(sha256sum "$path" | cut -d' ' -f1)" = "$sha"
+            test "$(git hash-object "$path")" = "$blob"
+            test "$(wc -c < "$path")" = "$bytes"
+          done < "$e/source-pins.tsv"
+          test -z "$(git status --porcelain --untracked-files=no)"
+      - name: Hash all original diagnostics
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/r39-native-corrected"
+          mkdir -p "$d"
+          cd "$d"
+          find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tria-r39-corrected-render-${{ matrix.backend }}
+          path: ${{ runner.temp }}/r39-native-corrected
+          if-no-files-found: error
