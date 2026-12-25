@@ -183,14 +183,21 @@ fn fs_ssr(in: FsIn) -> @location(0) vec4<f32> {
         return base_col;
     }
 
-    let max_dist = max(u_adv.pass_params.z, 0.5);
+    // The validated positive distance is a ceiling, not a minimum reach.
+    let max_dist = u_adv.pass_params.z;
     let step_len = max_dist / 24.0;
+    // A represented zero step cannot produce a positive ray march.
+    if (step_len <= 0.0) {
+        return base_col;
+    }
     var hit_uv = vec2<f32>(-1.0);
     var prev_pos = p0 + view_n * 0.03;
     let max_mip = i32(max(u_adv.froxel_dims.w, 1u)) - 1;
 
     for (var i: i32 = 1; i <= 24; i = i + 1) {
-        let march_pos = p0 + view_n * 0.03 + refl_dir * (f32(i) * step_len);
+        // The last rounded f32 step must not exceed the authored ceiling.
+        let march_distance = min(f32(i) * step_len, max_dist);
+        let march_pos = p0 + view_n * 0.03 + refl_dir * march_distance;
         if (march_pos.z >= -u_adv.camera_pos_near.w) {
             break;
         }
