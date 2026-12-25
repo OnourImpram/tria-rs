@@ -33,6 +33,7 @@ export const triaengine_compile_shader_preset: (a: number, b: number, c: number,
 export const triaengine_create_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number) => [number, number, number];
 export const triaengine_create_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number];
 export const triaengine_create_texture_with_filter: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => [number, number, number];
+export const triaengine_duplicate_unskinned_subtree: (a: number, b: number, c: number) => [number, number, number, number];
 export const triaengine_enable_studio_ibl: (a: number, b: number) => [number, number];
 export const triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
 export const triaengine_export_png: (a: number) => [number, number, number, number];

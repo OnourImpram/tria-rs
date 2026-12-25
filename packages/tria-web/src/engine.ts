@@ -51,6 +51,7 @@ import type {
   NodeShadowOptions,
   NodeTransform,
   NodeValues,
+  SubtreeCopy,
   OrbitOptions,
   ParticlePreset,
   PickResult,
@@ -1248,6 +1249,25 @@ export class Scene {
     }
     return this.add(name, this.raw.primitive_geometry(kind), material,
       { position: positionOrOptions as Vec3Tuple, scale });
+  }
+
+  /**
+   * Appends an unskinned authored copy below `parent`, or at the top with null.
+   * Returns fresh IDs in original depth-first order. Names, local transforms,
+   * visibility, ordered mesh parts, shadows and current morph weights are copied.
+   * Geometry, material and shader resources are shared; edits to shared resources
+   * affect both. No skin, model playback, lights, physics or selection is copied.
+   * Invalid IDs, unrepresentable transforms or any skinned part throw without mutation.
+   * Removing the copy retires its nodes, not the shared resources.
+   */
+  duplicateSubtree(source: NodeId, parent: NodeId | null = null): SubtreeCopy {
+    assertEngineLive(this.raw);
+    const id = checkId("source nodeId", source);
+    const above = parent === null ? undefined : checkId("parent", parent);
+    const pairs = this.raw.duplicate_unskinned_subtree(id, above);
+    const mapping = new Map<NodeId, NodeId>();
+    for (let i = 0; i < pairs.length; i += 2) mapping.set(pairs[i], pairs[i + 1]);
+    return { root: pairs[1], mapping };
   }
 
   /**

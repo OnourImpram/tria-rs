@@ -43,6 +43,8 @@ pub use refraction::{
     SCREEN_REFRACTION_MAX_SNAPSHOT_BYTES, ScreenRefractionFallback, ScreenRefractionSettings,
     ScreenRefractionStatus,
 };
+#[doc(hidden)]
+pub use refraction::{ScreenRefractionAdmission, screen_refraction_admission};
 mod surface;
 pub use effects::{Effect, EffectChain};
 

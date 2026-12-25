@@ -29,7 +29,7 @@ def check_packed_types(stage, consumer):
               "r45-node-inspection.types.ts","r46-texture-sampling.types.ts",
               "r47-material-attachment.types.ts","r49-structural-material-options.types.ts",
               "r52-post-process-structural.types.ts","r53-export-glb.types.ts",
-              "r54-hdr-environment.types.ts")
+              "r54-hdr-environment.types.ts","r55-subtree-copy.types.ts")
     for name in fixtures:
         shutil.copy2(stage / "test" / name, consumer / name)
     compiler=stage / "node_modules/typescript/bin/tsc"
@@ -525,6 +525,45 @@ def check_packed_hdr_environment(stage, consumer):
     return {**witness,"cases":rows,"staleRawCalls":0,"exactHdrReference":True}
 
 
+def check_packed_subtree_copy(stage, consumer):
+    witness, lines = check_packed_node_fixture(stage, consumer, "r55-subtree-copy.test.mjs", 8,
+                                               PACKED_RAW_IMPORTS)
+    rows = [json.loads(line.removeprefix("# R55_SUBTREE_COPY ")) for line in lines
+            if line.startswith("# R55_SUBTREE_COPY ")]
+    assert len(rows) == 14
+    digest = lambda value: isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value)
+    old = "cbf41ac4c4a389da072421bf7dcca1d92b26eef8bc996b56152aff47f00f3d8f"
+    desired = "5fbcdae432c1036300ea2f95e6728d435c3ee77cdfef8d07c6f01ff3912ac9eb"
+    for offset, entry in ((0,"CPU"),(5,"GPU-capable CPU")):
+        control, preflight, copied, atomic_preflight, atomic = rows[offset:offset+5]
+        assert control == {"entry":entry,"case":"control","old":old,"desired":desired,"nodes":11}
+        for row, kind in ((preflight,"copy-preflight"),(atomic_preflight,"atomic-preflight")):
+            assert row == {"entry":entry,"case":kind,"old":old,"desired":desired}
+        assert digest(copied["altered"]) and digest(copied["afterRemoval"])
+        assert len({old,desired,copied["altered"],copied["afterRemoval"]}) == 4
+        assert copied == {"entry":entry,"case":"copy","desired":desired,
+                          "altered":copied["altered"],"afterRemoval":copied["afterRemoval"],"pairs":5,
+                          "registered":True,"shared":True,"independent":True,"retired":True,
+                          "externalOwnersExcluded":True}
+        assert atomic == {"entry":entry,"case":"atomic","rawCalls":0,"malformed":12,"stale":2,
+                          "descendantPairs":3,"rootPairs":5,"unchanged":old}
+    assert [{k:v for k,v in row.items() if k != "entry"} for row in rows[:5]] == [
+           {k:v for k,v in row.items() if k != "entry"} for row in rows[5:10]]
+    entry = "GPU-capable CPU"
+    pre, imported, skin_pre, skin = rows[10:]
+    before = "76079951cfcd5f89984c0fd67d1641627f2a79303183d2cc7a7632a2340c0683"
+    after = "e7f1f4f8903938f437538e340c736bb3ca86cced8f207e65e12a905b5add47ce"
+    hidden = "02e34d2876a7facd5b14bdb531c8cd64ca87f5252cd5d1f61e843516b7df1db0"
+    assert pre == {"entry":entry,"case":"import-preflight","before":before,"after":after,"parts":2,"textureShared":True}
+    assert all(digest(imported[k]) for k in ("both","moved","surviving"))
+    assert len({before,after,hidden,imported["both"],imported["moved"],imported["surviving"]}) == 6
+    assert imported == {"entry":entry,"case":"import","both":imported["both"],"moved":imported["moved"],
+                        "surviving":imported["surviving"],"morphIndependent":True,"parts":2,"resourceLifetime":True}
+    assert skin_pre == {"entry":entry,"case":"skin-preflight","visible":before,"hidden":hidden,"animated":True}
+    assert skin == {"entry":entry,"case":"skin","rejected":True,"priorUnchanged":True,"visible":before,"hidden":hidden}
+    return {**witness,"cases":rows,"staleRawCalls":0,"sharedResources":True,"importedSkinRejected":True}
+
+
 def main():
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--out", type=Path, default=ROOT / "dist/npm")
@@ -592,6 +631,8 @@ def main():
 
         package_report["hdrEnvironmentWitness"]=check_packed_hdr_environment(stage,consumer)
         package_report["hdrEnvironmentWitness"]["types"]=packed_types["r54-hdr-environment.types.ts"]
+        package_report["subtreeCopyWitness"]=check_packed_subtree_copy(stage,consumer)
+        package_report["subtreeCopyWitness"]["types"]=packed_types["r55-subtree-copy.types.ts"]
         (consumer/"run.mjs").write_text("""import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 for(const [entry,wasm] of [['@tria-rs/web','tria_wasm'],['@tria-rs/web/gpu','tria_wasm_gpu']]){

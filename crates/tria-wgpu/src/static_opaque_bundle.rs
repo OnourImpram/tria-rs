@@ -28,6 +28,7 @@ pub(super) fn eligible(
 ) -> bool {
     tier == RenderTier::WebGpuFull
         && first_instance
+        && !graph.screen_refraction
         && (MIN_BATCHES..=MAX_BATCHES).contains(&data.batches.len())
         && frame.environment.is_none()
         && !graph.shadows_enabled

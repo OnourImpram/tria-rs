@@ -43,7 +43,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 |---|---|---|---|
 | Metallic-roughness with five maps | yes | yes | `Material` |
 | Clearcoat, sheen, iridescence, specular, anisotropy | yes | partly | Factors only, without maps for them |
-| Transmission | yes | partly | Default alpha and environment approximation; explicit native CPU [sharp screen-space scene transmission](CPU_SCREEN_REFRACTION.md) for a bounded smooth dielectric profile. No GPU/Web scene-refraction path, authored volume thickness, rough transmission, or dispersion |
+| Transmission | yes | partly | Default alpha and environment approximation; explicit native [CPU](CPU_SCREEN_REFRACTION.md) and [full single-sample HDR GPU](WEBGPU_SCREEN_REFRACTION.md) sharp screen-space transmission for a bounded smooth dielectric profile. No browser SDK scene-refraction path, authored volume thickness, rough transmission, or dispersion |
 | Toon, matcap, normal, depth, unlit | yes | yes | `ShadingModel` |
 | Phong and Lambert | yes | no | |
 | Light, bump, alpha and displacement maps | yes | no | Displacement only in a shader graph |
@@ -102,6 +102,7 @@ Names without a crate are in `tria::prelude` or in the module that the name show
 | Feature | three.js | Tria.rs | Tria API and limits |
 |---|---|---|---|
 | glTF and GLB | addon | partly | `Imported` supports a bounded subset including default Draco triangle-list base compression with aligned ordinary morph targets, optional core fallback, and opt-in native BasisU. Geometry export is ordinary decompressed GLB. See [ASSETS.md](ASSETS.md) for exact import surface and loss cases. |
+| glTF authored material variant selection | external GLTFLoader plugin / application | partly | Native `inspect_gltf_material_variants` and `load_gltf_with_material_variant` select one authored ordinal per load, with ordinary default and unmapped fallback. No runtime switching or Web selector; GLB re-export flattens the chosen ordinary materials. |
 | OBJ, STL, PLY | addon | yes | `Imported::obj`, `parse_stl`, `parse_ply` |
 | Gaussian splats | addon, WebGPU | partly | Native `SplatCloud::parse_3dgs_ply` and Web `splats.loadPly` read bounded standard 3DGS PLY with degree 0–3 SH; explicit camera projection. Legacy native `parse_ply` also accepts simpler clouds. Native standalone data-only SPZ v3 decoder (degree 0–3 SH, bounded profile; not automatic format detection, browser SPZ, SPZ v4 or full visual parity). No `.splat`, `.ksplat` or Gaussian glTF extension importer. Projected PLY splats drawn on every backend |
 | FBX, USD, COLLADA, 3MF, SVG, LDraw, VRML and others | addon | no | |

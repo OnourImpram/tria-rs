@@ -217,6 +217,15 @@ export class TriaEngine {
    */
   set_node_material_at(id: number, part_index: number, material: number): void;
   /**
+   * Duplicates the authored unskinned subtree under `parent`, or at the top.
+   * Returns flattened original/new JS node ID pairs in original preorder.
+   * Mesh/material/shader resources stay shared; local pose and current morph
+   * weights are copied independently. External model playback, physics,
+   * lights, selection and other node-keyed attachments are not duplicated.
+   * The full ID bridge is preflighted before the native scene transaction.
+   */
+  duplicate_unskinned_subtree(source: number, parent?: number | null): Uint32Array;
+  /**
    * Adds a node below `parent`, or at the top, and returns its id.
    *
    * Without a geometry it is a group. `trs` holds position, rotation as `[x, y, z, w]` and
@@ -675,6 +684,7 @@ export interface InitOutput {
   readonly triaengine_create_geometry: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number, n: number, o: number, p: number, q: number) => [number, number, number];
   readonly triaengine_create_texture: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number, number];
   readonly triaengine_create_texture_with_filter: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number, l: number, m: number) => [number, number, number];
+  readonly triaengine_duplicate_unskinned_subtree: (a: number, b: number, c: number) => [number, number, number, number];
   readonly triaengine_enable_studio_ibl: (a: number, b: number) => [number, number];
   readonly triaengine_euler_rotation: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
   readonly triaengine_export_png: (a: number) => [number, number, number, number];

@@ -291,6 +291,17 @@ pub(super) struct PrimitiveExtensions {
     #[cfg_attr(not(feature = "draco"), allow(dead_code))]
     #[serde(rename = "KHR_draco_mesh_compression")]
     pub draco: Option<DracoExt>,
+    // An explicit null is malformed; only an absent field is None.
+    #[serde(
+        default,
+        rename = "KHR_materials_variants",
+        deserialize_with = "present_value"
+    )]
+    pub material_variants: Option<Value>,
+}
+
+fn present_value<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Value>, D::Error> {
+    Value::deserialize(d).map(Some)
 }
 
 #[derive(Deserialize)]

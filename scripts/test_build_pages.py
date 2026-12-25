@@ -640,6 +640,88 @@ class PagesSocialMetadataTests(unittest.TestCase):
                     verify(mutated)
 
 
+
+class PagesStudioPresetSourceTests(unittest.TestCase):
+    def test_current_authored_studio_source_map_and_hidden_defaults(self):
+        from package import ROOT
+        from html.parser import HTMLParser
+        import hashlib
+        import json
+        import re
+
+        ranges = {
+            "gltf-pbr-gallery": "L367-L398",
+            "physical-pbr-matrix": "L400-L529",
+            "csm-shadows": "L531-L703",
+            "clustered-64-lights": "L705-L864",
+            "gpu-skin-morph-ik": "L866-L1017",
+            "physics-sandbox": "L1019-L1189",
+            "gaussian-splatting": "L1191-L1247",
+            "live-shader-graph": "L1390-L1476",
+            "deterministic-particles": "L1506-L1585",
+            "terrain-lod-octree": "L1587-L1790",
+        }
+        source = "https://github.com/OnourImpram/tria-rs/blob/5eb7081541b8d589fe745fd1b38f6885406d786a/apps/studio/src/scenes.rs"
+        # The pinned source file was independently compared byte-for-byte
+        # with this release's actual ten authored scene builders.
+        raw = (ROOT / "apps/studio/src/scenes.rs").read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), "d42c1469fc46b4ce79f98df45a5950ba5cb939ad8539830e1b0e4172abb22766")
+        landing = (ROOT / "apps/site/index.html").read_text(encoding="utf8")
+        self.assertEqual(re.findall(r'class="scene-source" href="([^"]+)"', landing),
+                         [source + "#" + r for r in ranges.values()])
+
+        class LinkHTML(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.sections = []
+                self.links = []
+            def handle_starttag(self, tag, attrs):
+                a = dict(attrs)
+                if a.get("id") == "preset-source":
+                    self.sections.append((tag, a))
+                if a.get("id") == "preset-source-link":
+                    self.links.append((tag, a))
+
+        def check(template):
+            mapping = re.search(r"const PRESET_SOURCE_LINES = Object\.freeze\((\{[^\n]*\n(?:.*\n)*?\})\);", template)
+            self.assertIsNotNone(mapping, "R55_PRESET_SOURCE_REQUIRED: exact authored preset map")
+            pairs = json.loads(mapping.group(1), object_pairs_hook=lambda x: x)
+            self.assertEqual(pairs, list(ranges.items()))
+            self.assertEqual(template.count("const PRESET_SOURCE_ROOT = '" + source + "';"), 1)
+            scenes = re.search(r"const SCENES = \[\n(.*?)\n\];", template, re.S)
+            self.assertIsNotNone(scenes)
+            self.assertEqual(re.findall(r"'([^']+)'\]\s*,?", scenes.group(1)), list(ranges) + ["local-asset"])
+            parser = LinkHTML()
+            parser.feed(template)
+            parser.close()
+            self.assertEqual(len(parser.sections), 1)
+            tag, sec = parser.sections[0]
+            self.assertEqual(tag, "section")
+            self.assertIn("hidden", sec)
+            self.assertEqual(len(parser.links), 1)
+            tag, a = parser.links[0]
+            self.assertEqual(tag, "a")
+            self.assertNotIn("href", a)
+            self.assertEqual(a.get("target"), "_blank")
+            self.assertEqual(set(a.get("rel", "").split()), {"noopener", "noreferrer"})
+            self.assertEqual(a.get("aria-describedby"), "preset-source-help")
+
+        studio = (ROOT / "apps/studio/index.html").read_text(encoding="utf8")
+        check(studio)
+        for changed in (
+            studio.replace('"L367-L398"', '"L400-L529"', 1),
+            studio.replace('"physics-sandbox": "L1019-L1189"', '"local-asset": "L1019-L1189"', 1),
+            studio.replace('"terrain-lod-octree": "L1587-L1790"', '"gltf-pbr-gallery": "L1587-L1790"', 1),
+            studio.replace("const PRESET_SOURCE_ROOT = '" + source, "const PRESET_SOURCE_ROOT = 'https://example.invalid/scene", 1),
+            studio.replace('id="preset-source" hidden', 'id="preset-source"', 1),
+            studio.replace('id="preset-source-link"', 'id="preset-source-link" href="https://example.invalid/scene"', 1),
+            studio.replace('rel="noopener noreferrer" aria-describedby="preset-source-help"', 'rel="noopener" aria-describedby="preset-source-help"', 1),
+        ):
+            self.assertNotEqual(changed, studio)
+            with self.assertRaises(AssertionError):
+                check(changed)
+
+
 class PagesAssemblyTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(prefix="tria-pages-test-")

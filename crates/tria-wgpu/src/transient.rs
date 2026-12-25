@@ -64,6 +64,7 @@ pub(crate) struct GraphKey {
     pub height: u32,
     pub sample_count: u32,
     pub hdr_format: TextureFormat,
+    pub screen_refraction: bool,
     pub shadow_res: u32,
     pub shadows_enabled: bool,
     /// Maps in use: cascades, then point and spot light views.
@@ -86,6 +87,8 @@ pub(crate) struct FrameGraphPlan {
     // Passes
     pub pass_csm: Option<PassId>,
     pub pass_scene: PassId,
+    pub pass_screen_snapshot: Option<PassId>,
+    pub pass_screen_glass: Option<PassId>,
     pub pass_hiz: Option<PassId>,
     pub pass_ssr: Option<PassId>,
     pub pass_froxel_compute: Option<PassId>,
@@ -104,6 +107,8 @@ pub(crate) struct FrameGraphPlan {
     pub res_hdr_msaa: Option<ResourceId>,
     pub res_depth: ResourceId,
     pub res_hdr_color: ResourceId,
+    pub res_screen_color: Option<ResourceId>,
+    pub res_screen_depth: Option<ResourceId>,
     pub res_hiz_depth: Option<ResourceId>,
     pub res_ssr_color: Option<ResourceId>,
     pub res_vol_color: Option<ResourceId>,
@@ -161,18 +166,18 @@ impl FrameGraphPlan {
         let need_hiz = key.ssr_enabled || key.volumetric_fog_enabled;
         let depth_sampled =
             key.ssao_enabled || need_hiz || key.taa_enabled || key.effects.read_depth();
-        let res_depth = add_transient(
-            &mut graph,
-            "scene_depth",
-            TextureClassDesc::d2(
-                key.width,
-                key.height,
-                TextureFormat::Depth32Float,
-                key.sample_count,
-                1,
-                depth_sampled,
-            ),
-        )?;
+        let mut depth_desc = TextureClassDesc::d2(
+            key.width,
+            key.height,
+            TextureFormat::Depth32Float,
+            key.sample_count,
+            1,
+            depth_sampled,
+        );
+        if key.screen_refraction {
+            depth_desc.usage |= TextureUsages::COPY_SRC;
+        }
+        let res_depth = add_transient(&mut graph, "scene_depth", depth_desc)?;
 
         let res_hdr_msaa = if key.sample_count > 1 {
             Some(add_transient(
@@ -191,7 +196,11 @@ impl FrameGraphPlan {
             None
         };
 
-        let full_hdr_desc = TextureClassDesc::d2(key.width, key.height, key.hdr_format, 1, 1, true);
+        let mut full_hdr_desc =
+            TextureClassDesc::d2(key.width, key.height, key.hdr_format, 1, 1, true);
+        if key.screen_refraction {
+            full_hdr_desc.usage |= TextureUsages::COPY_SRC;
+        }
         let res_hdr_color = add_transient(&mut graph, "hdr_color", full_hdr_desc)?;
 
         // Pass 1: 4-Cascade CSM shadow map pass
@@ -213,9 +222,53 @@ impl FrameGraphPlan {
         }
         let pass_scene = graph.add_pass(scene_pass)?;
 
+        // Sole admitted optical draw follows an immutable opaque-only capture.
+        let (pass_screen_snapshot, pass_screen_glass, res_screen_color, res_screen_depth) =
+            if key.screen_refraction {
+                let capture_usage = TextureUsages::COPY_DST | TextureUsages::TEXTURE_BINDING;
+                let color = add_transient(
+                    &mut graph,
+                    "screen_opaque_color",
+                    TextureClassDesc {
+                        usage: capture_usage,
+                        ..full_hdr_desc
+                    },
+                )?;
+                let depth = add_transient(
+                    &mut graph,
+                    "screen_opaque_depth",
+                    TextureClassDesc {
+                        usage: capture_usage,
+                        ..depth_desc
+                    },
+                )?;
+                let snapshot = graph.add_pass(
+                    RenderPass::new("screen_opaque_snapshot")
+                        .after(pass_scene)
+                        .reads(res_hdr_color)
+                        .reads(res_depth)
+                        .writes(color)
+                        .writes(depth),
+                )?;
+                let mut glass = RenderPass::new("screen_glass")
+                    .after(snapshot)
+                    .reads(color)
+                    .reads(depth)
+                    .read_writes(res_hdr_color)
+                    .read_writes(res_depth);
+                // The split optical pass still evaluates the ordinary shadow receiver.
+                if let Some(shadow) = res_shadow_array {
+                    glass = glass.reads(shadow);
+                }
+                let glass = graph.add_pass(glass)?;
+                (Some(snapshot), Some(glass), Some(color), Some(depth))
+            } else {
+                (None, None, None, None)
+            };
+
         // Track the active full-res HDR resource flowing into downstream stages
         let mut active_hdr_res = res_hdr_color;
-        let mut last_hdr_pass = pass_scene;
+        let mut last_hdr_pass = pass_screen_glass.unwrap_or(pass_scene);
 
         // Pass 6.5a: Multi-mip R32Float Hi-Z Depth Pyramid (shared by SSR and Volumetric Fog)
         let max_dim = key.width.max(key.height).max(1);
@@ -456,6 +509,8 @@ impl FrameGraphPlan {
             res_hdr_msaa,
             Some(res_depth),
             Some(res_hdr_color),
+            res_screen_color,
+            res_screen_depth,
             res_hiz_depth,
             res_ssr_color,
             res_vol_color,
@@ -484,6 +539,8 @@ impl FrameGraphPlan {
             hiz_mip_count,
             pass_csm,
             pass_scene,
+            pass_screen_snapshot,
+            pass_screen_glass,
             pass_hiz,
             pass_ssr,
             pass_froxel_compute,
@@ -501,6 +558,8 @@ impl FrameGraphPlan {
             res_hdr_msaa,
             res_depth,
             res_hdr_color,
+            res_screen_color,
+            res_screen_depth,
             res_hiz_depth,
             res_ssr_color,
             res_vol_color,
@@ -713,6 +772,112 @@ mod tests {
     use super::*;
 
     #[test]
+    fn screen_refraction_snapshots_and_shadow_lifetimes_are_distinct() {
+        let key = GraphKey {
+            width: 129,
+            height: 97,
+            sample_count: 1,
+            hdr_format: TextureFormat::Rgba16Float,
+            screen_refraction: true,
+            shadow_res: 128,
+            shadows_enabled: true,
+            shadow_layers: 4,
+            ssao_enabled: false,
+            ssr_enabled: false,
+            volumetric_fog_enabled: false,
+            taa_enabled: false,
+            bloom_enabled: false,
+            fxaa_enabled: false,
+            effects: EffectKey::default(),
+        };
+        let plan = FrameGraphPlan::build(key).unwrap();
+        assert_eq!(
+            plan.compiled.ordered_names().collect::<Vec<_>>(),
+            [
+                "csm_shadow",
+                "scene_hdr",
+                "screen_opaque_snapshot",
+                "screen_glass",
+                "post_composite"
+            ]
+        );
+        let glass_index = plan
+            .compiled
+            .order()
+            .iter()
+            .position(|&p| Some(p) == plan.pass_screen_glass)
+            .unwrap();
+        let resources = [
+            plan.res_hdr_color,
+            plan.res_depth,
+            plan.res_screen_color.unwrap(),
+            plan.res_screen_depth.unwrap(),
+        ];
+        let lifetimes = resources.map(|r| plan.compiled.lifetime(r).unwrap());
+        let slots = lifetimes.map(|l| l.slot);
+        for i in 0..slots.len() {
+            for j in i + 1..slots.len() {
+                assert_ne!(slots[i], slots[j]);
+            }
+        }
+        for (i, slot) in slots.into_iter().enumerate() {
+            let desc = plan.slot_descs[slot];
+            assert_eq!(
+                (
+                    desc.width,
+                    desc.height,
+                    desc.sample_count,
+                    desc.mip_level_count,
+                    desc.array_layers
+                ),
+                (129, 97, 1, 1, 1)
+            );
+            assert_eq!(
+                desc.format,
+                if i % 2 == 0 {
+                    TextureFormat::Rgba16Float
+                } else {
+                    TextureFormat::Depth32Float
+                }
+            );
+            assert!(lifetimes[i].last >= glass_index);
+            if i < 2 {
+                assert!(
+                    desc.usage
+                        .contains(TextureUsages::RENDER_ATTACHMENT | TextureUsages::COPY_SRC)
+                );
+            } else {
+                assert_eq!(
+                    desc.usage,
+                    TextureUsages::COPY_DST | TextureUsages::TEXTURE_BINDING
+                );
+            }
+        }
+        assert!(
+            plan.compiled
+                .lifetime(plan.res_shadow_array.unwrap())
+                .unwrap()
+                .last
+                >= glass_index
+        );
+        let old = FrameGraphPlan::build(GraphKey {
+            screen_refraction: false,
+            ..key
+        })
+        .unwrap();
+        assert_eq!(
+            old.compiled.ordered_names().collect::<Vec<_>>(),
+            ["csm_shadow", "scene_hdr", "post_composite"]
+        );
+        assert!(
+            old.pass_screen_snapshot.is_none()
+                && old.pass_screen_glass.is_none()
+                && old.res_screen_color.is_none()
+                && old.res_screen_depth.is_none()
+        );
+    }
+
+    #[test]
     fn shadow_arrays_never_look_like_cube_maps() {
         assert_eq!([0, 1, 4, 5].map(shadow_array_layers), [4, 4, 4, 5]);
         assert_eq!(
@@ -728,6 +893,7 @@ mod tests {
             height: 512,
             sample_count: 4,
             hdr_format: TextureFormat::Rgba16Float,
+            screen_refraction: false,
             shadow_res: 512,
             shadows_enabled: true,
             shadow_layers: 4,

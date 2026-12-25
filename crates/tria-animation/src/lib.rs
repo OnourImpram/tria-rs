@@ -10,7 +10,7 @@ mod track;
 use tria_geometry::MeshError;
 use tria_scene::{NodeId, SceneError};
 
-pub use clip::{Clip, Layer, Mixer, Playback, Pose};
+pub use clip::{Clip, ClipRemapError, Layer, Mixer, Playback, Pose};
 pub use skin::{Influences, JointPalette, Skin};
 pub use track::{Interpolation, Property, Sample, Track};
 

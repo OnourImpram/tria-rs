@@ -66,6 +66,13 @@ export type NumberList = Float32Array | Uint32Array | Uint16Array | readonly num
 
 /** A node of the scene, returned by {@link Scene}. Ids are never used again after a removal. */
 export type NodeId = number;
+/** A newly authored unskinned subtree and its original-to-copy ID mapping. */
+export interface SubtreeCopy {
+  /** Fresh node ID of the copied root. */
+  readonly root: NodeId;
+  /** Original-to-copy pairs in original depth-first order, independent of engine state. */
+  readonly mapping: ReadonlyMap<NodeId, NodeId>;
+}
 /** A live rigid body in this engine, as returned by `engine.physics.add…`. */
 export type BodyId = number;
 /** Hit returned by the physics world, independent of rendering and visibility. */
