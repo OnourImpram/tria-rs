@@ -1,0 +1,61 @@
+{
+  "scope": "Independent replay of actual corrected hosted native original; not a new native, lint, formatter or GPU run.",
+  "outer_bytes": 26340,
+  "outer_sha256": "5c1c6e9c186acdb427975c4c3a1da0157b67bcf35194716acd47607b5acfa593",
+  "zip_members": 19,
+  "verified_manifest": 18,
+  "immutable_source_pins": 147,
+  "helper": "165f32de07ae485e5b6243abe89110f9707e742a",
+  "source": "3e4497620c6d8baa21d9a3b6942c5156c993fb45",
+  "tree": "eaac6c88f90c4159f94ac5be26b8586b26fe5dde",
+  "original_fixture_blob": "4258f7ac3979023b3b1515fcf93f7ff175eea69c",
+  "guard_sha256": "ec3a789e7d8bee38b1184128ee95d0cbb142a81e8bb687e46211ac6dbd71b972",
+  "synthetic_guard_controls": 17,
+  "replay_byte_identical_sha256": "c80ffdb2ff444d12b0e08ad6e6542cbb4d1cc5aaf730f1682035c15bc25d2e2e",
+  "actual_status": "observed_no_gap",
+  "rc": 0,
+  "original_fixture_passed": 14,
+  "original_fixture_names": [
+    "r40_dual_uv_desired_alternate_view_shares_bytes_not_identity_or_budget",
+    "r40_dual_uv_desired_cpu_base0_matches_baked_slot_reference",
+    "r40_dual_uv_desired_cpu_base1_matches_baked_slot_reference",
+    "r40_dual_uv_desired_glb_base0_roundtrip_keeps_slot_coordinate_ids",
+    "r40_dual_uv_desired_glb_base1_roundtrip_keeps_slot_coordinate_ids",
+    "r40_dual_uv_desired_perspective_clipped_alternate_matches_single_uv_reference",
+    "r40_dual_uv_desired_retain_base0_opposite_slots",
+    "r40_dual_uv_desired_retain_base1_opposite_slots",
+    "r40_dual_uv_independent_baked_cpu_reference_has_visible_slot_effects",
+    "r40_dual_uv_missing_third_set_and_public_asset_mismatch_keep_fallback",
+    "r40_dual_uv_same_set_and_equal_array_controls_remain_correct",
+    "r40_dual_uv_same_view_budget_and_shared_instance_control",
+    "r40_dual_uv_secondary_normal_and_metallic_roughness_remain_unsupported",
+    "r40_dual_uv_source_json_and_glb_keep_both_uvs_and_maps"
+  ],
+  "native": {
+    "prior-gltf": {
+      "exit": 0,
+      "passed": 6,
+      "namesSha256": "c0c8fd685f44b7ee2923beb6f9e058771aa71e198c795fa624ab0680c46a7b50",
+      "logSha256": "12cc2c012f6b37003c3d28ada3e41294f50894f689afcc74bac1960ae79c8a4d"
+    },
+    "no-assets": {
+      "exit": 0,
+      "passed": 0,
+      "namesSha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "logSha256": "6cacbb2accd791728099595e808a3910309fb05dda2fb37c285cbd95911f21ae"
+    },
+    "raw-host": {
+      "exit": 0,
+      "passed": 70,
+      "namesSha256": "a04a1e5c2439a337acc6532d473b684e8fee402b6c228625a4763edded73b79e",
+      "logSha256": "2e9761f82a602963a76f5d15b6255b96f0d5292a71de5ff5eed2e4928e5c398e"
+    }
+  },
+  "new_raw_exact_names": [
+    "engine_tests::r40_secondary_uv_view_survives_raw_texture_and_geometry_updates",
+    "tests::temporal_owner_is_move_stable_and_does_not_keep_engine_alive",
+    "tests::temporal_owner_only_commits_submitted_engines"
+  ],
+  "raw_host_receipt_sha256": "a504aa8d76b8c17b3bca3bcee11816862d6e4c9cd467d8c8fbf77aa86f800ef7",
+  "toolchain": "rustc 1.101.0 (4fe83d837 2026-12-22)\nbinary: rustc\ncommit-hash: 4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25\ncommit-date: 2026-12-22\nhost: x86_64-unknown-linux-gnu\nrelease: 1.101.0\nLLVM version: 23.1.8\ncargo 1.101.0 (6b5fa4792 2026-12-16)\n"
+}

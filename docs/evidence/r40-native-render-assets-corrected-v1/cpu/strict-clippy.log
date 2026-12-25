@@ -1,0 +1,15 @@
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:11:1
+   |
+11 | authors = ["Tria.rs Contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: workspace (manifest) generated 1 warning
+    Checking tria-math v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-math)
+    Checking tria-geometry v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-geometry)
+    Checking tria-scene v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-scene)
+    Checking tria-camera v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-camera)
+    Checking tria-render v1.0.0 (/home/runner/work/tria-rs/tria-rs/crates/tria-render)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.43s
