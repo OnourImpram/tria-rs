@@ -1,0 +1,233 @@
+name: R42 exact test-first native guarded hypotheses (no product implementation)
+'on':
+  push:
+    branches:
+    - hezarfen/r42-native-baseline
+permissions:
+  contents: read
+jobs:
+  physics:
+    name: R42 flat octagon support (${{ matrix.profile }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+    - &id001
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 32
+        persist-credentials: false
+    - &id002
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - &id003
+      name: Verify exact helper-only source and immutable test-only inputs
+      shell: bash
+      run: "set -euo pipefail\ne=\"$RUNNER_TEMP/r42-native-baseline\";mkdir -p \"$e\"\ntest \"$(git rev-parse HEAD)\" = \"$GITHUB_SHA\";test \"$(git rev-parse HEAD^)\" = 3a8b5d6b5b1d90404e927c8458432b07c508cd1a\nprintf '%s\\n' \"$GITHUB_SHA\" \"$(git rev-parse HEAD^{tree})\" > \"$e/source.txt\"\ngit diff --name-only HEAD^ HEAD | LC_ALL=C sort > \"$e/helper-paths.txt\"\nprintf '%s\\n' '.github/workflows/ci.yml' '.github/workflows/r42-native-baseline.yml' | LC_ALL=C sort | diff -u - \"$e/helper-paths.txt\"\ngit checkout --detach 3a8b5d6b5b1d90404e927c8458432b07c508cd1a\ntest \"$(git rev-parse HEAD^{tree})\" = beb35e3a445bb71d76314e043018ab9ed35c9475;test \"$(git rev-parse HEAD^)\" = 8c53f92d245a8897a5bc6bcb58c927fa9e08a864\n[[ $(git rev-parse HEAD^^) == af0a66214dbf975bb8ef6104b16689741ac92ee1 ]]\nprintf '%s\\n' \"$(git rev-parse HEAD)\" \"$(git rev-parse HEAD^{tree})\" \"$(git rev-parse HEAD^)\" >> \"$e/source.txt\"\ncat <<'PINS' > \"$e/source-pins.tsv\"\n100644\tc05bb1a871294d9e3af98469951a21e087b656b7\t\
+        672f258e85aec8e442564c4a138e0432d3362153ad6e3f78e5a1978bc693665c\t17448\tcrates/tria-physics/tests/r42_obb_flat_octagon_support.rs\n100644\t905b00e20f50a66bd8cabf44267128e2344e73d0\td78c4b2b15ca955e8811f12854e4b4b4a7560b74318b6cee6958a42b726e2280\t178535\tcrates/tria-wgpu/src/gpu.rs\n100644\t80fedf4cb028383edbdcea1ee6792f3e2157ffa4\t92bdf331c80bfa0050ef7b7d8c10de626a391af134b9d3fc1dfd6afa9b6934df\t22428\tcrates/tria-wgpu/tests/r42_skin_tangent_handedness.rs\n100644\t0f33fa054dd19928e646416846627e0dd08184e4\ta617bda4c1410a233f4fc73c53ea188d78cf182992f1ab1a5c03455cbe222462\t6387\tdocs/R42_HIZ_NORMALIZED_CONSERVATIVE.md\n100644\t8ec21d21c9ef4a2a5d48bfe6183c2a0b7c8edba4\tb25a4e0de89575106e9f1c07e8ac942d2d68aa0ac4a490a80415d56208a523ba\t9015\tdocs/R42_MODEL_URL_OPTIONS.md\n100644\te48bf5d32434b91de4e3debeaf1f4a3a525eed53\tc8c049d996392efcceb0c0f0630d99f1c5651d743986e9935e2c9483b2d02ad7\t10607\tdocs/R42_SKIN_TANGENT_HANDEDNESS_DESIGN.md\n100644\t0f800dc7a2b03bc0676e19c0f8b56f44ab489673\t\
+        5224f06f21bfd5c601c84d9e088f8b7ea035f1dff229557ddce6a16f82dde9d1\t4252\tdocs/evidence/r41-final-browser-replay/FILES.sha256\n100644\t205d5b1345824643b8fc707b4d03e090c0cba327\td30759061ebf62825c6c28186f5fa8ee8f5fabcb97504f23fd2a08b97e85fb63\t5604\tdocs/evidence/r41-final-browser-replay/README.md\n100644\tf4c5e72a4b3103b4f962744dc4163d1aff8b4109\tf263d899ae7af62e68a03ced89ed3a4866a0937a044bbf335d61c5e0d007782c\t44073\tdocs/evidence/r41-final-browser-replay/actual-derived-pins.json\n100644\td4b3244e2f4a0bc1111f051c8ffe70c01b9f4cf0\t6d81d4a08142f916d064821c816ab26c1b8c9068dfce5e9e0d4581337b3b0d28\t113236\tdocs/evidence/r41-final-browser-replay/hosted-SHA256SUMS\n100644\tee438ee6dcbbc74bb622375ceda2bb4d5f661d0a\t221677b4c79f662c8025ad71673fbfd574a45e25bf58d9dd7f97238d423bf595\t1370919\tdocs/evidence/r41-final-browser-replay/hosted-artifact.zip\n100644\tde5641ad5a0ee72ef941e6edee721a8f11534680\t9bbae6c6a3762d7d45ce3b87f80a8d6a895cf89a41541601ec08f2c93df31cf2\t12095\tdocs/evidence/r41-final-browser-replay/hosted-canvas-receipt.json\n\
+        100644\t2223e0188d65614843070494dda31020b75322bf\tf0c056ae1ecca451025e30517fd6f65b99b83f77da47a9f0b2ee3319630e9095\t5072\tdocs/evidence/r41-final-browser-replay/hosted-css-content-box-receipt.json\n100644\t5e868d1b3bf2e3d4954b2c27d187affb53a6b8ad\t1104572af0bf521845680a97baa955dfa990fc62957ebea69c8d4b2a69d419b6\t9688\tdocs/evidence/r41-final-browser-replay/hosted-first-lost-render-webgl2-receipt.json\n100644\t2cb080f3e70fe31ddbdb5deaa06651606d8b847c\t4c9b39d6fcdeb660a49bdcca5b8b49a01288526a8f58b747e950ffcde34a5275\t17913\tdocs/evidence/r41-final-browser-replay/hosted-first-lost-render-webgpu-receipt.json\n100644\t6fcf1f8efa2dab1cb4b64c00e71d94f954bccd5d\t72584939e7c51a36f9f0692863a5506c2a145eef5a6d306509281069e4ee78db\t9352\tdocs/evidence/r41-final-browser-replay/hosted-first-resize-receipt.json\n100644\ta529be5da9f51cff02b2d5d84d8209def1df7e87\t97328f268daf2ab952d5f1752030bd23ae5ea1d9fa11afffd9b5b8880b60e447\t8416\tdocs/evidence/r41-final-browser-replay/hosted-fixed-options-receipt.json\n\
+        100644\t2f0edd59870e627cee9333c350d146259f82fbbf\t45064755d5959426c1e2d9af06a3b6a3e0d8480d9744bd5567230dfdfa34c092\t16456\tdocs/evidence/r41-final-browser-replay/hosted-gl2-late-receipt.json\n100644\tab8d42b5f2d63cc5527897c96ebf9f0e5e5928f9\t920eea6d07acaf3dd2e19cbb59daedd96004da8ffd1073244363649dcbde6cb6\t10844\tdocs/evidence/r41-final-browser-replay/hosted-input-receipt.json\n100644\t591c3d603bcaef6b10753a60d37a5d72a152d1ed\t36214593da22f97123be569abf46ff42a8a4782cf4e36f8a3d145ada40b2374e\t3762\tdocs/evidence/r41-final-browser-replay/hosted-offscreen-adapter-receipt.json\n100644\t7d16ec2e3ee9412c74adf370055eb6e334e62bb5\ta6124e2095122ade5964074aabe76e8e2482e599847f0b4c3903cf7cbc86de18\t10396\tdocs/evidence/r41-final-browser-replay/hosted-offscreen-worker-receipt.json\n100644\t815df6513bfed7a3367191fe320cbfe59d95e465\te78baf10551a0544183349089c25b5aa4cde67db527abbced468cb741d384bfe\t4810\tdocs/evidence/r41-final-browser-replay/hosted-orbit-adapter-receipt.json\n100644\ta3f9237d19df322399271ababa6d987547bcca81\t\
+        03b65630c8c09d68e24e1190143cc195080d7beb567cf606ab5aa4528b4c2057\t5566\tdocs/evidence/r41-final-browser-replay/hosted-orbit-receipt.json\n100644\te5b977464e9dc4816956a92887bd3e9c46ae01d5\t198bf635438bcd4e9d9bffe93405092ff7cfa0c6f1715270457b4411feedbc33\t6484\tdocs/evidence/r41-final-browser-replay/hosted-r36-reference-adapted-receipt.json\n100644\t497babe3af7d5cda7bad9e73cabb0532bfed25de\te5ae5a393afd18523dc7ddb3997f300944aa5e67fb25e49d454edfb38d9bc4f7\t4218\tdocs/evidence/r41-final-browser-replay/hosted-r38-reference-adapted-receipt.json\n100644\tf30e5d43555b44b9ca0ad30f23be2eb26f7a299d\t7c5f420e9060f586b066bd4bfa63ad2d2422186eee2899919393287d697ae6a3\t4927\tdocs/evidence/r41-final-browser-replay/hosted-r39-reference-adapted-receipt.json\n100644\t064a26c9da57b03f0eb1d447a985e744175eacde\tf5b272c1866ec1fb1d142999a2d833d6f473ffb07a55b764f0f47da916d81ed3\t3651\tdocs/evidence/r41-final-browser-replay/hosted-r40-temporal-adapted-reference-adapter-proof.json\n100644\t887f880b35126a65720ddfd0fa8bb557efaff438\t\
+        8a506f719f1c26e258b50e497448843738b75aa5ef8ec01b96969edbe81df5ab\t2480\tdocs/evidence/r41-final-browser-replay/hosted-r40-videoframe-adapted-adapter-receipt.json\n100644\tf353742f0bfce116ad50f05be870a42384ab2dc7\t5682e7c1badee39bcf40c57ee12723efdcb70feb735190248e85a0b368707fa4\t4233\tdocs/evidence/r41-final-browser-replay/hosted-r41-ssr-adapted-reference-adapter-proof.json\n100644\t244f5332eaa4d4eb9d7dec6eaeb397c015e79b2c\t30333c141bbb1b95e096ed59016b581f14046f969b755d1f2dcfa0bac5f6bafe\t2594\tdocs/evidence/r41-final-browser-replay/hosted-r41-ssr-reference.json\n100644\tf682690cbb1bd715de05c9a814a054306ed5ffef\tb2ad3c6608cf05ed6b6b77277d7fa6410eec9dbd6502d8a7775e2f5aaea90a69\t783\tdocs/evidence/r41-final-browser-replay/hosted-r41-ssr-replay-source-pins.tsv\n100644\t5fb2d4a81d44d3cfaecd86eb233e9e9284b80c24\tced49c94e872deb3de1e487fcdf1a1bde7e9a6e01dc6cb0128042550fd969130\t32290\tdocs/evidence/r41-final-browser-replay/hosted-recovery-receipt.json\n100644\t7fe662b6d99ea60cd52a0c21b3c4c1084e46767e\t\
+        444dabcb16dd4add30e2214a78139404b6f6fac67bae0ea03c32ea1b4d237b46\t10304\tdocs/evidence/r41-final-browser-replay/hosted-reentrant-loss-resize-receipt.json\n100644\ta704d84d06fa2e694a05cb5193efb63606470eb8\tbfdc9b9d7ec2ab56f9e82034246519fe7509f9aeebe0daa455bafb4716a68f75\t10077\tdocs/evidence/r41-final-browser-replay/hosted-replay-receipt.json\n100644\t5f7a57bdf953ca6774f74b975c25276b9f93b4b9\t026973b8595bf2fd2fdeba58ef86e564d0ccbdca17650dd927806a5e1d1df7c9\t10082\tdocs/evidence/r41-final-browser-replay/hosted-ssr-webgl2-receipt.json\n100644\t0662cb77e69cce073155dbcad38de4216c4c48c8\tfb63e1a86be4822bf4f43a5273e62607a390b2550ec324ee5cfc455a03077847\t14313\tdocs/evidence/r41-final-browser-replay/hosted-ssr-webgpu-receipt.json\n100644\t522b5287cf44fd922084a5ea5655b5aa251243fa\t1d3bfa76b67b3201c288a74bc17f985685c9669d1788314a15758d35d0bdacd0\t4470\tdocs/evidence/r41-final-browser-replay/hosted-temporal-webgl2-receipt.json\n100644\t4868c543efe5197d3a645a949671949c1f541744\t1517ce914edd6312126867af8e69483feb55235691cbefb3a66d4240133e9214\t\
+        12983\tdocs/evidence/r41-final-browser-replay/hosted-temporal-webgpu-receipt.json\n100644\tb8d2bd53170050e3aa0517592b2112e8312b491c\t5d8904ff9d713679b8a4c1a56b6ec1fbafb73cf35c11917134c4776d853e5d5d\t17111\tdocs/evidence/r41-final-browser-replay/hosted-videoframe-browser-receipt.json\n100644\tc74cc3bac042a759f329907c7b164755f7fad3cf\t341d6f69de3b2220680509c2a4884ba8aceb2be59414a662c6e182697076a845\t6845\tdocs/evidence/r41-final-browser-replay/hosted-videoframe-types-receipt.json\n100644\t2e0fcf655fb1dcd0e210b4b1e0604e3cb74a7767\t9cd70adc561faf7c608f707d34eb4de833a6608f34ff1f658ac179e19412ba03\t1918\tdocs/evidence/r41-final-browser-replay/hosted-visual-receipt.json\n100644\t8bfee35befcf5f895c23644159ce3ee968632c44\ta97b66dec9a23ded3d3d62393506f7adff20383a9caaf30dd441413d3d8ba802\t9217\tdocs/evidence/r41-final-browser-replay/hosted-worker-boundary-receipt.json\n100644\t658c05b1ea0dc991687b589f64886f9afc3fecbc\t40c6985e9b900edefc4c46894f5f92fd74a350b968e2775fe109d34aaa2823b7\t11906\t\
+        docs/evidence/r41-final-browser-replay/hosted-worker-receipt.json\n100644\t5716966a8df64508d56c4961604553746e08be6f\t36b8a32b9eaa35cfcb1ac314c1feac8dd49808c90bc0bcf6d74e3ad48d48ccb9\t409357\tdocs/evidence/r41-final-browser-replay/independent-audit.json\n100644\tb4b0945882545801230deb099df5f09cd6a4ce5d\t3455ad62a17eee06f48fcd6da13a4c357c22c00dbc488e9eb1208cd60a906832\t30490\tdocs/evidence/r41-final-browser-replay/independent-audit.py\n100644\t3706cd16f1ebb08e30a84dfa38e3203dda7b0a43\t2bff5b9735ce591d16412dff26e5457258a039653f2aa9ea372c6b7ae908e65b\t339\tdocs/evidence/r41-final-browser-replay/independent-provider.json\n100644\tab7c3899879ab3ace9e6bb3353fb6a28946d669d\t88573441abcb01f8509b7728239a567bdf974914ac0250760ea57622b0710266\t38291\tdocs/evidence/r41-final-browser-replay/parser-only-preflight.json\n100644\tc73b3ede426b6c6692b560ec397379124ecf5d5a\tec3b84ce202df2217cd9e59c099cf118d53ffd0b53388079480228066e2e41cf\t71757\tdocs/evidence/r41-final-browser-replay/sdk-independent-audit.json\n\
+        100644\tb5135cce6e41bd48541963d5cc0d6c97b9198da7\t5ad654443823dfd4e80835984ae95db3fcbe4ae7d98980c836cfa89506cf3da1\t51749\tdocs/evidence/r41-final-browser-replay/sdk-independent-audit.py\n100644\tddbac8c3033e446165b5aa4fa5bbe2ec2e740157\td054d8101cf9b69e20db26947395021407dfb98632bb2c2ff0ffb3880fca9308\t363\tdocs/evidence/r41-final-browser-replay/sdk-independent-provider.json\n100644\t2245856367d3f9df6325dd344702d1bd3d61c4a7\t5eccab5d251901fe52d07af09224f4d4c2828d3abf0828245be88f158bd45326\t3898\tdocs/evidence/r41-final-distribution-repack/README.md\n100644\td8c130d2401c81da0c8c24de1a9ab742b232456c\tf7b63a0ce711b6b9a6edfeeb21e1d0556ed9b109b7e06ca8d326b870132ef2f3\t19378\tdocs/evidence/r41-final-distribution-repack/audit.py\n100644\t0c4da4bcc7d25df829b770a544d99f71e11a5e22\tfd9298643f84a0b04094cb3340a0b0b64a430a20884233e672fa51465b3c5711\t2087\tdocs/evidence/r41-final-distribution-repack/config.json\n100644\t0ff5f483aec74e6748d0dc5dd383b09854c7a59e\t3e10f40c1fc5d0dce2beb30abe4d48bdafa40ea08e68617d6376f016d334715d\t\
+        9119\tdocs/evidence/r41-final-distribution-repack/receipt.txt\n100644\td5b03936a376ca170fe1755c4023547dfacc0e5a\t8ecf0d6f4d0d74a6a4ffce878c5562d64c66740802a1545fec04b26ffcd2269e\t5805\tdocs/evidence/r41-final-native-retained-renderer-controls/README.md\n100644\taee6be8df04d88abd3bc445c4bfaa56e237dd108\td49fc32b8f38ca050aabc2c615a1886441eca42485f16e43b9bba5621d997d9b\t433\tdocs/evidence/r41-final-native-retained-renderer-controls/SHA256SUMS\n100644\t2edc242663cfb198f0fd6c227f67efe73a801b73\t80ef6a8f517fff953729abbbc0f3fa438395cecd2ed9e2f0635f6f7eba4b7076\t13665\tdocs/evidence/r41-final-native-retained-renderer-controls/independent-audit.py\n100644\t878f1199c64956a27e0d917c217d341caa5ae4ec\t9d9782631ef8ecf763a59375fcac6da6ad681ec76f5b042e67e8243c4721e1d7\t45797\tdocs/evidence/r41-final-native-retained-renderer-controls/independent-manifest.json\n100644\t36b5bd19ead3668d1ad6b2408fd6c272a3e8fded\t160b9d743336a961225556dd0148ecd3ffe71d0bc01c12141b775ff73e970036\t4085\tdocs/evidence/r41-final-native-retained-renderer-controls/provider.json\n\
+        100644\tf9cc5d81cd0abbb5773f2c0164822cce1055a9a1\tfbdf9422970b6025d713240e25c24b7aaf184b2bb542bde833fa917ea70820f2\t109332\tdocs/evidence/r41-final-native-retained-renderer-controls/tria-r41-native-named-final.zip\n100644\t9c57a9b352a2b280a75e27efe173032357567c3a\t0329c927f0ef905487183e1ee8de1ba59d6469b7cb8778a16c1e7e44f597e76c\t5473\tdocs/evidence/r42-obb-flat-octagon/README.md\n100644\t64b6d132bd955fff72ac872a2627038a4dfd066c\t3f9be4be4350a01c388004af4c7fb95fe12de9d392b217f9a32f3df79123dbd3\t37729\tdocs/evidence/r42-obb-flat-octagon/analytic-source-trace.json\n100644\tcb3ab9e2a7b2822c7471ae22e890fce9b7e5eaf1\tf6013d665b616b16e6a9196a6053d1695a8f5d12527ef1e1fd75beaaa23c38c9\t7043\tdocs/evidence/r42-obb-flat-octagon/guard-self-test.py\n100644\t91e6001f8d04a4c8adacab851e9d3e4c7650d226\t8867894a04fad537378196142a157b9f008dd69bff62c38740ce5a5d1a3cf629\t13038\tdocs/evidence/r42-obb-flat-octagon/guard.py\n100644\ta9b27bd1d55a2ecb972ea4f69ab074b6c0ad2bb6\tfe71aec31d3784566b37c8f77c67f561551d4aff616a8e9d663799a9812a32bf\t\
+        1936\tdocs/evidence/r42-obb-flat-octagon/parser-only-preflight.json\n100644\t1de573642d89dd0085949d34bbc42b0657a4e52c\t01aedadd4266ed4a5853cb59117cef5cbd779a9baf17892988679ed744fb85a6\t7477\tdocs/evidence/r42-pinned-niantic-writer/README.md\n100644\t4b9c519461fb8092b1188b735eefa949a755ddaf\tda56a01f8c0301e53540419e2e073f553ce83d67450859f448356709fc405fa2\t9505\tdocs/evidence/r42-pinned-niantic-writer/r42_pinned_niantic_spz_interop.rs\n100644\td1dce0bc50a885f51113d233bdfcfd8077c76ca2\tb19a148e4e0fabf4982c0b37987cad7e60d92dbd0bc0217be4691ad9a7c346b8\t4413\tdocs/evidence/r42-pinned-niantic-writer/run-authorized.sh\n100644\t6fb33994b762282dd14bbe0478d3856ffa3f8094\t4b48295376020525b9878043e7ddadd67a2fd467d562f5394f2edf89b8d5381a\t15658\tdocs/evidence/r42-pinned-niantic-writer/witness.py\n100644\tbc2415d61dddaa10f19775361b6c0581c6d1025e\tab0b87513acd685d0803783ea724145e314b52cc0fbf4cfbe29c03ffc0b93662\t4909\tdocs/evidence/r42-pinned-niantic-writer/writer.cc\n100644\t7d29a9ccda38a9200ccd3ac87128b67bb5b5fbca\t\
+        bdf477b013395e85d99891ca02259c02b4e07fca2bc5e42d946fda462913e41d\t3854\tdocs/evidence/r42-vendor-admission/README.md\n100644\t584a7844a20a719196991fac98642a494302c99a\tf007ddb24bde18103dd22dae51a13e6c83bc560910d6eb0db93b16eda0fd9a60\t12109\tdocs/evidence/r42-vendor-admission/baseline-draft.py\n100644\t81241d9c1585d66e048d4850dd0bbbe0e962346a\t17ea112d0d74ffa6315e221a5d8ae015aa7146d42e333762caaa6747a0b1415a\t4921\tdocs/evidence/r42-vendor-admission/initial-read-only-receipt.json\n100644\t1aab9a5063c45f9b3551dab9f8108854b2c6bc52\ta8c64c37774fcb57e2f2c03409272142a3a75b6c81855d734b26a18f8c1278b0\t13473\tpackages/tria-web/test/r42-model-url-options.test.mjs\n100644\te9098c5e7c877ea7af7c4106b53d70159eb1f670\t692725413ecea700421ac30a8fdec0df017050f144a77e6e7eb9d753883253d3\t12544\tscripts/verify-r42-hiz-native.py\n100644\t553e7021f5856dbce0083c9cb7f2582af235038d\taf1ad8205e9ac2059110b7e8e5492f8eb32450f594f99b2638acfbed6a0f251b\t18742\tscripts/verify-r42-model-url-options.py\n100644\tc9041138799e8cce8a3cd6b4fda7b7fd8750bd18\t\
+        a54213c6bc62f77836d1c6df1517b5cc388e635d3fda2e26e26418f9858c0b28\t15041\tscripts/verify-r42-skin-tangent-handedness.py\nPINS\npython3 - \"$e/source-pins.tsv\" <<'PY42'\nimport hashlib,pathlib,subprocess,sys\nrows=pathlib.Path(sys.argv[1]).read_text().splitlines();assert len(rows)==77\nfor line in rows:\n mode,blob,sha,size,p=line.split('\\t');b=pathlib.Path(p).read_bytes();assert len(b)==int(size) and hashlib.sha256(b).hexdigest()==sha,p\n assert hashlib.sha1(b'blob '+size.encode()+b'\\0'+b).hexdigest()==blob,p\n assert subprocess.check_output(['git','ls-tree','HEAD','--',p]).decode().strip()==f'{mode} blob {blob}\\t{p}',p\nPY42\ncut -f5 \"$e/source-pins.tsv\" | LC_ALL=C sort > \"$e/source-paths.txt\"\ngit diff --name-only af0a66214dbf975bb8ef6104b16689741ac92ee1 HEAD | LC_ALL=C sort | diff -u - \"$e/source-paths.txt\"\ntest -z \"$(git status --porcelain --untracked-files=no)\"\n{ rustc -Vv; cargo -V; } | tee \"$e/toolchain.txt\"\n"
+    - name: Execute strict guarded flat octagon OBB native baseline
+      shell: bash
+      env:
+        PROFILE: ${{ matrix.profile }}
+      run: "set -euo pipefail\ne=\"$RUNNER_TEMP/r42-native-baseline\"\nmkdir -p \"$e\"\ntest \"$(git rev-parse HEAD)\" = 3a8b5d6b5b1d90404e927c8458432b07c508cd1a\ntest \"$(git rev-parse HEAD^{tree})\" = beb35e3a445bb71d76314e043018ab9ed35c9475\ngit diff --exit-code af0a66214dbf975bb8ef6104b16689741ac92ee1 HEAD -- crates/tria-physics/src crates/tria-math/src\ncat <<'R42_PHYSICS_PINS' > \"$e/physics-source-pins.tsv\"\n100644\tc05bb1a871294d9e3af98469951a21e087b656b7\t672f258e85aec8e442564c4a138e0432d3362153ad6e3f78e5a1978bc693665c\t17448\tcrates/tria-physics/tests/r42_obb_flat_octagon_support.rs\n100644\t9c57a9b352a2b280a75e27efe173032357567c3a\t0329c927f0ef905487183e1ee8de1ba59d6469b7cb8778a16c1e7e44f597e76c\t5473\tdocs/evidence/r42-obb-flat-octagon/README.md\n100644\t91e6001f8d04a4c8adacab851e9d3e4c7650d226\t8867894a04fad537378196142a157b9f008dd69bff62c38740ce5a5d1a3cf629\t13038\tdocs/evidence/r42-obb-flat-octagon/guard.py\n100644\tcb3ab9e2a7b2822c7471ae22e890fce9b7e5eaf1\tf6013d665b616b16e6a9196a6053d1695a8f5d12527ef1e1fd75beaaa23c38c9\t\
+        7043\tdocs/evidence/r42-obb-flat-octagon/guard-self-test.py\n100644\ta9b27bd1d55a2ecb972ea4f69ab074b6c0ad2bb6\tfe71aec31d3784566b37c8f77c67f561551d4aff616a8e9d663799a9812a32bf\t1936\tdocs/evidence/r42-obb-flat-octagon/parser-only-preflight.json\n100644\t64b6d132bd955fff72ac872a2627038a4dfd066c\t3f9be4be4350a01c388004af4c7fb95fe12de9d392b217f9a32f3df79123dbd3\t37729\tdocs/evidence/r42-obb-flat-octagon/analytic-source-trace.json\n100644\t5dbe78b03b83a31e01149d9c0eec5f102574a5b9\t7c0c3cabf5579d8edaba1ac19ee7d8c2b39da65481283a44610c2a788cb4376c\t169924\tcrates/tria-physics/src/lib.rs\n100644\te2ca2dd6be13c5b53a028df730af47511b3c431b\t046a3c70176d38349d230b6b75124c67cdab534869ae413b109251696b8ee6bb\t60394\tcrates/tria-physics/src/collision.rs\n100644\t939494c136ff0cfe700c5212750349db7922cc59\t392c81ad6f2fd5ee3b7bf2a6ac09d955997ddd2547125681c7a59500b772de76\t5252\tcrates/tria-physics/src/normal.rs\n100644\t2d2a04d8f25191445bbbb423fdd8b3fc490104bd\t2fe752c45957c63718c6edc7d49542ac666b769ac3db22b663df122439dc7700\t\
+        8778\tcrates/tria-math/src/mat3.rs\n100644\tc9e994eef65960fed8693dc65abbaa4686e2ab23\td5929c091070495c80bb399a8060d02057e47697b08b1d4dc57bf5c931842629\t5879\tcrates/tria-math/src/vec3.rs\nR42_PHYSICS_PINS\npython3 - \"$e/physics-source-pins.tsv\" <<'PY42'\nimport hashlib,pathlib,subprocess,sys\nlines=pathlib.Path(sys.argv[1]).read_text().splitlines()\nassert len(lines)==11\nfor line in lines:\n    mode,blob,digest,size,p=line.split('\\t')\n    b=pathlib.Path(p).read_bytes()\n    assert len(b)==int(size) and hashlib.sha256(b).hexdigest()==digest,p\n    assert hashlib.sha1(b'blob '+size.encode()+b'\\x00'+b).hexdigest()==blob,p\n    assert subprocess.check_output(['git','ls-tree','HEAD','--',p]).decode().strip()==f'{mode} blob {blob}\\t{p}',p\nPY42\nargs=()\nif [[ \"$PROFILE\" == release ]]; then args+=(--release); else test \"$PROFILE\" = debug; fi\nprintf '%s\\n' \"$PROFILE\" > \"$e/profile.txt\"\nsuite=docs/evidence/r42-obb-flat-octagon\npre_rc=0\npython3 -B \"$suite/guard-self-test.py\"\
+        \ > \"$e/guard-self-test.log\" 2>&1 || pre_rc=$?\nprintf '%s\\n' \"$pre_rc\" > \"$e/guard-self-test.exit\"\ncat \"$e/guard-self-test.log\"\ntest \"$pre_rc\" = 0\ncmp \"$suite/parser-only-preflight.json\" \"$e/guard-self-test.log\"\nset +e\ncargo test --locked \"${args[@]}\" -p tria-physics --test r42_obb_flat_octagon_support flat_octagon_contact_support_remains_centered -- --exact --nocapture --test-threads=1 > \"$e/physics.log\" 2>&1\nrc=$?\nset -e\nprintf '%s\\n' \"$rc\" > \"$e/physics.exit\"\ncat \"$e/physics.log\"\nguard_rc=0\npython3 -B \"$suite/guard.py\" \"$e/physics.log\" \"$rc\" \"$e/classification.json\" > \"$e/guard.log\" 2>&1 || guard_rc=$?\nprintf '%s\\n' \"$guard_rc\" > \"$e/guard.exit\"\ncat \"$e/guard.log\"\nif [[ -s \"$e/classification.json\" ]]; then cat \"$e/classification.json\"; fi\nexit \"$guard_rc\"\n"
+    - name: Verify exact baseline source unchanged
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r42-native-baseline";test "$(git rev-parse HEAD)" = 3a8b5d6b5b1d90404e927c8458432b07c508cd1a;test "$(git rev-parse HEAD^{tree})" = beb35e3a445bb71d76314e043018ab9ed35c9475
+        while IFS=$'\t' read -r mode blob sha size p;do test "$(sha256sum "$p"|cut -d' ' -f1)" = "$sha";test "$(git hash-object "$p")" = "$blob";test "$(wc -c < "$p")" = "$size";done < "$e/source-pins.tsv"
+        test -z "$(git status --porcelain --untracked-files=no)"
+      if: always()
+    - name: Hash original baseline evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP/r42-native-baseline"
+        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      if: always()
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: tria-r42-physics-${{ matrix.profile }}-baseline
+        path: ${{ runner.temp }}/r42-native-baseline
+        if-no-files-found: error
+    strategy:
+      fail-fast: false
+      matrix:
+        profile:
+        - debug
+        - release
+  renderer:
+    name: Mirrored skin tangent handedness oracle (${{ matrix.backend }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    strategy:
+      fail-fast: false
+      matrix:
+        backend:
+        - cpu
+        - gpu
+    steps:
+    - *id001
+    - *id002
+    - *id003
+    - name: Install Linux renderer prerequisites and pin software Vulkan for GPU
+      env:
+        BACKEND: ${{ matrix.backend }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r42-native-baseline"
+        sudo apt-get update
+        sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+        if [[ "$BACKEND" == gpu ]]; then
+          mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' | LC_ALL=C sort)
+          test "${#icds[@]}" = 1
+          icd="${icds[0]}"
+          test -f "$icd"
+          sha256sum "$icd" | tee "$e/vulkan-icd.sha256"
+          cat "$icd" | tee "$e/vulkan-icd.json"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nWGPU_BACKEND=vulkan\nTRIA_R42_REQUIRE_SOFTWARE_VULKAN=1\n' "$icd" "$icd" >> "$GITHUB_ENV"
+          mkdir -m 700 -p "$RUNNER_TEMP/r42-native-xdg"
+          printf 'XDG_RUNTIME_DIR=%s\n' "$RUNNER_TEMP/r42-native-xdg" >> "$GITHUB_ENV"
+          dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri | tee "$e/vulkan-packages.log"
+        else
+          test "$BACKEND" = cpu
+        fi
+    - name: Execute guarded independent live-versus-baked mirrored skin tangent handedness
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r42-native-baseline"
+        test "$BACKEND" = cpu || test "$BACKEND" = gpu
+        args=(); if [[ "$BACKEND" == gpu ]]; then args+=(--ignored); fi
+        set +e
+        cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r42_skin_tangent_handedness "${BACKEND}_reflected_skin_preserves_authored_tangent_handedness" -- "${args[@]}" --exact --nocapture --test-threads=1 > "$e/renderer.log" 2>&1
+        rc=$?
+        set -e
+        printf '%s\n' "$rc" > "$e/renderer.exit"
+        cat "$e/renderer.log"
+        python3 -B scripts/verify-r42-skin-tangent-handedness.py "$BACKEND" "$e/renderer.log" "$rc" "$e/classification.json"
+        cat "$e/classification.json"
+      env:
+        BACKEND: ${{ matrix.backend }}
+    - name: Verify exact baseline source unchanged
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r42-native-baseline";test "$(git rev-parse HEAD)" = 3a8b5d6b5b1d90404e927c8458432b07c508cd1a;test "$(git rev-parse HEAD^{tree})" = beb35e3a445bb71d76314e043018ab9ed35c9475
+        while IFS=$'\t' read -r mode blob sha size p;do test "$(sha256sum "$p"|cut -d' ' -f1)" = "$sha";test "$(git hash-object "$p")" = "$blob";test "$(wc -c < "$p")" = "$size";done < "$e/source-pins.tsv"
+        test -z "$(git status --porcelain --untracked-files=no)"
+      if: always()
+    - name: Hash original baseline evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP/r42-native-baseline"
+        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      if: always()
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: tria-r42-render-${{ matrix.backend }}-baseline
+        path: ${{ runner.temp }}/r42-native-baseline
+        if-no-files-found: error
+  hiz:
+    name: R42 odd-size conservative Hi-Z product pipeline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+    - *id001
+    - *id002
+    - *id003
+    - name: Install Linux renderer prerequisites and pin software Vulkan for GPU
+      env:
+        BACKEND: gpu
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r42-native-baseline"
+        sudo apt-get update
+        sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+        if [[ "$BACKEND" == gpu ]]; then
+          mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' | LC_ALL=C sort)
+          test "${#icds[@]}" = 1
+          icd="${icds[0]}"
+          test -f "$icd"
+          sha256sum "$icd" | tee "$e/vulkan-icd.sha256"
+          cat "$icd" | tee "$e/vulkan-icd.json"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nWGPU_BACKEND=vulkan\nTRIA_R42_REQUIRE_SOFTWARE_VULKAN=1\n' "$icd" "$icd" >> "$GITHUB_ENV"
+          mkdir -m 700 -p "$RUNNER_TEMP/r42-native-xdg"
+          printf 'XDG_RUNTIME_DIR=%s\n' "$RUNNER_TEMP/r42-native-xdg" >> "$GITHUB_ENV"
+          dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri | tee "$e/vulkan-packages.log"
+        else
+          test "$BACKEND" = cpu
+        fi
+    - name: Actual product Hi-Z Vulkan baseline and exact raw mip oracle
+      shell: bash
+      run: |
+        set -euo pipefail
+        EVIDENCE="$RUNNER_TEMP/r42-native-baseline"
+        shopt -s nullglob; icds=(/usr/share/vulkan/icd.d/lvp_icd*.json); test "${#icds[@]}" -eq 1; export WGPU_BACKEND=vulkan VK_ICD_FILENAMES="${icds[0]}" VK_DRIVER_FILES="${icds[0]}"
+        printf '%s  %s\n' 'd78c4b2b15ca955e8811f12854e4b4b4a7560b74318b6cee6958a42b726e2280' crates/tria-wgpu/src/gpu.rs '692725413ecea700421ac30a8fdec0df017050f144a77e6e7eb9d753883253d3' scripts/verify-r42-hiz-native.py | sha256sum --check --strict
+        python3 -B scripts/verify-r42-hiz-native.py --self-test | tee "$EVIDENCE/hiz-pure-classifier.log"
+        cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib gpu::r42_hiz_tests::normalized_footprints_cover_every_fine_center -- --exact --nocapture 2>&1 | tee "$EVIDENCE/hiz-pure-rust.log"
+        grep -F 'test result: ok. 1 passed; 0 failed;' "$EVIDENCE/hiz-pure-rust.log"
+        test ! -e "$EVIDENCE/hiz-native-raw"; export TRIA_R42_HIZ_EVIDENCE_DIR="$EVIDENCE/hiz-native-raw"
+        set +e; cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib gpu::r42_hiz_tests::actual_product_hiz_normalized_conservative_mips -- --ignored --exact --nocapture --test-threads=1 > "$EVIDENCE/hiz-native.log" 2>&1; rc=$?; set -e
+        printf '%s\n' "$rc" > "$EVIDENCE/hiz-native.exit";cat "$EVIDENCE/hiz-native.log"
+        python3 -B scripts/verify-r42-hiz-native.py "$EVIDENCE/hiz-native-raw" "$EVIDENCE/hiz-native.log" "$EVIDENCE/hiz-native.exit" "$EVIDENCE/hiz-native-receipt.json"
+        cat "$EVIDENCE/hiz-native-receipt.json"
+    - name: Verify exact baseline source unchanged
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r42-native-baseline";test "$(git rev-parse HEAD)" = 3a8b5d6b5b1d90404e927c8458432b07c508cd1a;test "$(git rev-parse HEAD^{tree})" = beb35e3a445bb71d76314e043018ab9ed35c9475
+        while IFS=$'\t' read -r mode blob sha size p;do test "$(sha256sum "$p"|cut -d' ' -f1)" = "$sha";test "$(git hash-object "$p")" = "$blob";test "$(wc -c < "$p")" = "$size";done < "$e/source-pins.tsv"
+        test -z "$(git status --porcelain --untracked-files=no)"
+      if: always()
+    - name: Hash original baseline evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP/r42-native-baseline"
+        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      if: always()
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: tria-r42-hiz-native-baseline
+        path: ${{ runner.temp }}/r42-native-baseline
+        if-no-files-found: error
