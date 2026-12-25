@@ -1,0 +1,34 @@
+{
+  "scope": "synthetic parser-only preflight; no Cargo/native invocation or actual result",
+  "positive": 3,
+  "negative": 22,
+  "negative_cases": {
+    "wrong_code": "inconclusive",
+    "wrong_message": "inconclusive",
+    "wrong_span": "inconclusive",
+    "wrong_target": "inconclusive",
+    "duplicate_missing_api": "inconclusive",
+    "unrelated_error": "inconclusive",
+    "compile_success_is_not_absence": "inconclusive",
+    "wrong_compile_exit": "inconclusive",
+    "missing_build_finish": "inconclusive",
+    "missing_legacy_control": "inconclusive",
+    "legacy_exit_failure": "inconclusive",
+    "extra_legacy_control": "inconclusive",
+    "wrong_legacy_result": "inconclusive",
+    "corrected_missing_runtime": "inconclusive",
+    "corrected_runtime_exit": "inconclusive",
+    "wrong_seeded_nearest": "inconclusive",
+    "wrong_seeded_mask": "inconclusive",
+    "duplicate_seeded": "inconclusive",
+    "wrong_numeric_payload": "inconclusive",
+    "wrong_tie_role": "inconclusive",
+    "sensor_controller_wrong": "inconclusive",
+    "missing_compiled_artifact": "inconclusive"
+  },
+  "analytic_seeded_counts": [
+    125,
+    115,
+    32
+  ]
+}
