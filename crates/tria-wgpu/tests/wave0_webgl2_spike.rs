@@ -508,8 +508,7 @@ fn static_source_tangent_private_interface_lowers_to_es300() {
             .find(|point| point.name == entry)
             .unwrap();
         assert_eq!(fragment.function.arguments[0].ty, out_ty);
-        let glsl =
-            compile_wgsl_to_glsl_es300(&source, entry, naga::ShaderStage::Fragment).unwrap();
+        let glsl = compile_wgsl_to_glsl_es300(&source, entry, naga::ShaderStage::Fragment).unwrap();
         assert!(glsl.contains("#version 300 es"));
         if entry == "fs_main" {
             // The finite positive squared-length check uses a scalar
@@ -517,8 +516,7 @@ fn static_source_tangent_private_interface_lowers_to_es300() {
             assert!(glsl.contains("floatBitsToUint"));
         }
     }
-    let glsl =
-        compile_wgsl_to_glsl_es300(&source, "vs_main", naga::ShaderStage::Vertex).unwrap();
+    let glsl = compile_wgsl_to_glsl_es300(&source, "vs_main", naga::ShaderStage::Vertex).unwrap();
     assert!(glsl.contains("#version 300 es"));
     println!("R38_TANGENT_INTERFACE locations=9 components=23 perspective_center=true es300=4");
 }

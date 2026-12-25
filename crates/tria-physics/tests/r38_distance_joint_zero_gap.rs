@@ -5,7 +5,9 @@
 //! does not prescribe recovery for arbitrary underdetermined frames.
 
 use tria_math::{Quat, Vec3};
-use tria_physics::{BodyId, ColliderShape, Joint, JointError, JointId, JointKind, PhysicsWorld, RigidBody};
+use tria_physics::{
+    BodyId, ColliderShape, Joint, JointError, JointId, JointKind, PhysicsWorld, RigidBody,
+};
 
 const DT: f32 = 1.0 / 64.0;
 const LENGTH: f32 = 0.75;
@@ -68,10 +70,7 @@ impl Case {
         if self == Self::AmbiguousCenters {
             [origin; 2]
         } else {
-            [
-                origin - direction * 0.5,
-                origin + direction * (0.5 + gap),
-            ]
+            [origin - direction * 0.5, origin + direction * (0.5 + gap)]
         }
     }
 
@@ -149,12 +148,8 @@ impl Placement {
 }
 
 fn body(position: Vec3, mass: f32) -> RigidBody {
-    let mut b = RigidBody::try_dynamic(
-        position,
-        ColliderShape::Sphere { radius: RADIUS },
-        mass,
-    )
-    .expect("ordinary finite primitive");
+    let mut b = RigidBody::try_dynamic(position, ColliderShape::Sphere { radius: RADIUS }, mass)
+        .expect("ordinary finite primitive");
     b.linear_damping = 0.0;
     b.angular_damping = 0.0;
     b.material.friction = 0.0;
@@ -216,7 +211,11 @@ fn rejected_frames(world: &mut PhysicsWorld, ids: [BodyId; 2], origin: Vec3, loc
             world.add_joint(Joint {
                 body_a: ids[0],
                 body_b: ids[1],
-                kind: JointKind::Distance { anchor_a, anchor_b, length },
+                kind: JointKind::Distance {
+                    anchor_a,
+                    anchor_b,
+                    length
+                },
             }),
             Err(JointError::InvalidFrame)
         );
@@ -281,7 +280,10 @@ impl Reference {
         assert_eq!(world.bodies().len(), 3);
         assert_eq!(world.joint(self.joint_id), Some(&self.joint));
         assert!(world.joint(JointId(1)).is_none());
-        assert!(world.last_contacts().is_empty(), "{label}: no joined pair collision");
+        assert!(
+            world.last_contacts().is_empty(),
+            "{label}: no joined pair collision"
+        );
         assert!(world.trigger_overlaps().is_empty());
         assert_eq!(*world.body(self.unrelated.0).unwrap(), self.unrelated.1);
         let actual = bodies(world, self.ids);
@@ -302,8 +304,19 @@ impl Reference {
     }
 }
 
-fn run_case(case: Case, mode: Mode, placement: Placement, reverse: bool, swapped: bool) -> Option<String> {
-    let label = format!("{}/{}/{}/{reverse}/{swapped}", case.label(), mode.label(), placement.label());
+fn run_case(
+    case: Case,
+    mode: Mode,
+    placement: Placement,
+    reverse: bool,
+    swapped: bool,
+) -> Option<String> {
+    let label = format!(
+        "{}/{}/{}/{reverse}/{swapped}",
+        case.label(),
+        mode.label(),
+        placement.label()
+    );
     let (origin, direction) = placement.frame();
     let local = case.local_anchors(direction);
     let initial_positions = case.centers(origin, direction, case.gap());
@@ -337,15 +350,25 @@ fn run_case(case: Case, mode: Mode, placement: Placement, reverse: bool, swapped
         assert_eq!(at, [origin, origin + direction * LENGTH]);
         assert_eq!(gap(at), direction * LENGTH);
         let [a, b] = if swapped { [1, 0] } else { [0, 1] };
-        world.join_distance(ids[a], ids[b], at[a], at[b]).expect("valid prior rod")
+        world
+            .join_distance(ids[a], ids[b], at[a], at[b])
+            .expect("valid prior rod")
     } else {
-        world.add_joint(joint).expect("accepted finite positive length")
+        world
+            .add_joint(joint)
+            .expect("accepted finite positive length")
     };
     assert_eq!(jid, JointId(0));
     assert_eq!(world.joint(jid), Some(&joint));
     if case == Case::CollapsedReset {
         let initial = bodies(&world, ids);
-        let reference = Reference { ids, joint_id: jid, joint, initial, unrelated: (unrelated_id, unrelated) };
+        let reference = Reference {
+            ids,
+            joint_id: jid,
+            joint,
+            initial,
+            unrelated: (unrelated_id, unrelated),
+        };
         for _ in 0..8 {
             world.step(DT);
             reference.check(&world, new_positions, &label);
@@ -356,7 +379,11 @@ fn run_case(case: Case, mode: Mode, placement: Placement, reverse: bool, swapped
         assert_eq!(world.joint(jid), Some(&joint));
     }
     let initial = bodies(&world, ids);
-    assert_eq!(positions(initial), initial_positions, "{label}: represented initial centers");
+    assert_eq!(
+        positions(initial),
+        initial_positions,
+        "{label}: represented initial centers"
+    );
     assert_eq!(initial.map(|b| f64::from(b.inv_mass)), mode.inverse());
     let start_anchors = anchors(initial, local);
     assert_eq!(start_anchors, [origin, origin + direction * case.gap()]);
@@ -370,9 +397,15 @@ fn run_case(case: Case, mode: Mode, placement: Placement, reverse: bool, swapped
     }
     if case == Case::TinyCrossedGap {
         assert_eq!(gap(start_anchors).length(), TINY);
-        assert!(TINY > 0.0 && TINY < 1e-5);
+        const { assert!(TINY > 0.0 && TINY < 1e-5) };
     }
-    let reference = Reference { ids, joint_id: jid, joint, initial, unrelated: (unrelated_id, unrelated) };
+    let reference = Reference {
+        ids,
+        joint_id: jid,
+        joint,
+        initial,
+        unrelated: (unrelated_id, unrelated),
+    };
     reference.check(&world, initial_positions, &label);
     let moment = center_of_mass_moment(mode, initial_positions);
     world.step(DT);
@@ -384,14 +417,24 @@ fn run_case(case: Case, mode: Mode, placement: Placement, reverse: bool, swapped
         if first_positions == expected_target {
             "restored"
         } else {
-            assert_eq!(first_positions, initial_positions, "{label}: exact collapsed fault");
+            assert_eq!(
+                first_positions, initial_positions,
+                "{label}: exact collapsed fault"
+            );
             "collapsed"
         }
     } else {
-        assert_eq!(first_positions, expected_target, "{label}: compatibility control");
+        assert_eq!(
+            first_positions, expected_target,
+            "{label}: compatibility control"
+        );
         "control"
     };
-    let selected = if observed == "collapsed" { initial_positions } else { expected_target };
+    let selected = if observed == "collapsed" {
+        initial_positions
+    } else {
+        expected_target
+    };
     let want_gap = if observed == "collapsed" || case.unchanged_boundary() {
         Vec3::ZERO
     } else {

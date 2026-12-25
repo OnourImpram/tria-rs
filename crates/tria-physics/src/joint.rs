@@ -746,11 +746,7 @@ mod numerical_tests {
     fn collapsed_distance_axis_uses_ordered_distinct_centers() {
         for (origin, arm, direction) in [
             (Vec3::ZERO, Vec3::X * 0.5, Vec3::X),
-            (
-                Vec3::new(3.0, -2.0, 1.0),
-                -Vec3::Y * 0.5,
-                -Vec3::Y,
-            ),
+            (Vec3::new(3.0, -2.0, 1.0), -Vec3::Y * 0.5, -Vec3::Y),
             (
                 Vec3::new(-2.0, 4.0, 1.0),
                 Vec3::new(1.5, 2.0, 0.0),
@@ -782,8 +778,14 @@ mod numerical_tests {
         );
         // Large opposite center/arm values exactly cancel.
         let axis = Vec3::X * h;
-        assert_eq!(collapsed_distance_axis([-axis, axis], [axis, -axis]), Some(Vec3::X));
-        assert_eq!(collapsed_distance_axis([axis, -axis], [-axis, axis]), Some(-Vec3::X));
+        assert_eq!(
+            collapsed_distance_axis([-axis, axis], [axis, -axis]),
+            Some(Vec3::X)
+        );
+        assert_eq!(
+            collapsed_distance_axis([axis, -axis], [-axis, axis]),
+            Some(-Vec3::X)
+        );
     }
 
     #[test]
@@ -794,8 +796,8 @@ mod numerical_tests {
         let c = [base, base + Vec3::X * 0.25];
         let arms = [Vec3::X * 0.125, -Vec3::X * 0.09375];
         assert_eq!(c[0] + arms[0], c[1] + arms[1]);
-        let relative = (Wide::from(c[1]) - Wide::from(c[0]))
-            + (Wide::from(arms[1]) - Wide::from(arms[0]));
+        let relative =
+            (Wide::from(c[1]) - Wide::from(c[0])) + (Wide::from(arms[1]) - Wide::from(arms[0]));
         assert_eq!(relative.0, [0.03125, 0.0, 0.0]);
         assert!(collapsed_distance_axis(c, arms).is_none());
         assert!(collapsed_distance_axis([c[1], c[0]], [arms[1], arms[0]]).is_none());
@@ -807,8 +809,8 @@ mod numerical_tests {
         let c = [Vec3::X, Vec3::X * h];
         let arms = [Vec3::X * h, Vec3::X * 2.0];
         assert_eq!(c[0] + arms[0], c[1] + arms[1]);
-        let rounded_relative = (Wide::from(c[1]) - Wide::from(c[0]))
-            + (Wide::from(arms[1]) - Wide::from(arms[0]));
+        let rounded_relative =
+            (Wide::from(c[1]) - Wide::from(c[0])) + (Wide::from(arms[1]) - Wide::from(arms[0]));
         assert_eq!(rounded_relative.0, [0.0; 3]);
         assert_eq!(exact_anchor_sum(1.0, h), (f64::from(h), 1.0));
         assert_eq!(exact_anchor_sum(h, 2.0), (f64::from(h), 2.0));

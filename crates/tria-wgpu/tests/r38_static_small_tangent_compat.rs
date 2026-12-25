@@ -81,7 +81,10 @@ fn frame(case: Case, reference: bool, node: NodeId) -> Frame {
     }
 
     let morph = !reference
-        && matches!(case, Case::MorphActive | Case::MorphZero | Case::MorphUnbound);
+        && matches!(
+            case,
+            Case::MorphActive | Case::MorphZero | Case::MorphUnbound
+        );
     if morph {
         mesh.set_morph_targets(vec![MorphTarget {
             name: None,
@@ -93,7 +96,10 @@ fn frame(case: Case, reference: bool, node: NodeId) -> Frame {
     }
 
     let skin = !reference
-        && matches!(case, Case::SkinBound | Case::SkinZeroWeights | Case::SkinUnpaired);
+        && matches!(
+            case,
+            Case::SkinBound | Case::SkinZeroWeights | Case::SkinUnpaired
+        );
     if skin {
         mesh.set_joints(Some(vec![[0; 4]; count])).unwrap();
         if !matches!(case, Case::SkinUnpaired) {
@@ -104,7 +110,9 @@ fn frame(case: Case, reference: bool, node: NodeId) -> Frame {
             };
             mesh.set_weights(Some(vec![weights; count])).unwrap();
         }
-        frame.skin_palettes.push(SkinPalette::new(vec![Mat4::IDENTITY]));
+        frame
+            .skin_palettes
+            .push(SkinPalette::new(vec![Mat4::IDENTITY]));
     }
 
     let texture = Arc::new(
@@ -177,7 +185,9 @@ fn coverage(capture: &Capture) -> usize {
 }
 
 fn run_cases(mode: &str, render: &mut impl FnMut(&Frame) -> Capture) {
-    let node = Scene::new().add_root(Node::new("static tangent compatibility")).unwrap();
+    let node = Scene::new()
+        .add_root(Node::new("static tangent compatibility"))
+        .unwrap();
     for case in CASES {
         let actual_frame = frame(case, false, node);
         let expected_frame = frame(case, true, node);
@@ -200,8 +210,18 @@ fn run_cases(mode: &str, render: &mut impl FnMut(&Frame) -> Capture) {
                     expected_frame.pick_pixel(point, [SIZE; 2]).unwrap()
                 );
             }
-            assert!(actual_frame.pick_pixel([32, 32], [SIZE; 2]).unwrap().is_some());
-            assert!(actual_frame.pick_pixel([0, 0], [SIZE; 2]).unwrap().is_none());
+            assert!(
+                actual_frame
+                    .pick_pixel([32, 32], [SIZE; 2])
+                    .unwrap()
+                    .is_some()
+            );
+            assert!(
+                actual_frame
+                    .pick_pixel([0, 0], [SIZE; 2])
+                    .unwrap()
+                    .is_none()
+            );
             "exact"
         } else {
             "na"

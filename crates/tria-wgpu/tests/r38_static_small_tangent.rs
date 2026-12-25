@@ -158,7 +158,11 @@ fn material(kind: Appearance, map: &Arc<Texture>) -> Arc<Material> {
         metallic: 0.0,
         roughness: 0.8,
         normal_texture: (kind != Appearance::NoMap).then(|| map.clone()),
-        normal_scale: if kind == Appearance::ZeroScale { 0.0 } else { 1.0 },
+        normal_scale: if kind == Appearance::ZeroScale {
+            0.0
+        } else {
+            1.0
+        },
         shading_model: if kind == Appearance::Pbr {
             ShadingModel::Standard
         } else {
@@ -169,7 +173,14 @@ fn material(kind: Appearance, map: &Arc<Texture>) -> Arc<Material> {
     })
 }
 
-fn frame(case: Case, hand: f32, bake: Bake, kind: Appearance, map: &Arc<Texture>, node: NodeId) -> Frame {
+fn frame(
+    case: Case,
+    hand: f32,
+    bake: Bake,
+    kind: Appearance,
+    map: &Arc<Texture>,
+    node: NodeId,
+) -> Frame {
     let projection = Mat4::orthographic_rh_zo(-1.0, 1.0, -1.0, 1.0, 0.0, 4.0).unwrap();
     let mut frame = Frame::new_with_camera(Mat4::IDENTITY, projection, Vec3::ZERO);
     frame.clear = [0.0, 0.0, 0.0, 1.0];
@@ -182,8 +193,8 @@ fn frame(case: Case, hand: f32, bake: Bake, kind: Appearance, map: &Arc<Texture>
     let mut vertices = Vec::new();
     let mut indices = Vec::new();
     let mut tangents = Vec::new();
-    let absent = kind == Appearance::Absent
-        || (bake == Bake::Legacy && case.profile != Profile::MixedAxes);
+    let absent =
+        kind == Appearance::Absent || (bake == Bake::Legacy && case.profile != Profile::MixedAxes);
 
     for (part, &[left, top, right, bottom]) in case.rects().iter().enumerate() {
         // Pixel-rectangle oracle defines the geometry independently:
@@ -408,7 +419,11 @@ fn reference_oracle(case: Case, desired: &Capture, legacy: &Capture) -> usize {
                 }
                 for x in 36..60 {
                     let good = desired.pixel([x, y]);
-                    assert_eq!(good, legacy.pixel([x, y]), "unchanged right patch ({x},{y})");
+                    assert_eq!(
+                        good,
+                        legacy.pixel([x, y]),
+                        "unchanged right patch ({x},{y})"
+                    );
                     if (45..51).contains(&x) {
                         check_code(good, 0, axis_code(true, false));
                     } else {
@@ -451,9 +466,15 @@ fn witness(
     let reference_diff = actual.color_diff(desired);
     let legacy_diff = actual.color_diff(legacy);
     if reference_diff != 0 {
-        assert_eq!(legacy_diff, 0, "only the exact old fallback image is guarded red");
+        assert_eq!(
+            legacy_diff, 0,
+            "only the exact old fallback image is guarded red"
+        );
         assert_eq!(reference_diff, separation);
-        failures.push(format!("{mode} {} hand={hand:+.1} kind={kind:?}", case.name));
+        failures.push(format!(
+            "{mode} {} hand={hand:+.1} kind={kind:?}",
+            case.name
+        ));
     } else {
         assert_eq!(legacy_diff, separation);
     }
@@ -478,7 +499,11 @@ fn control(
 ) {
     let coverage = actual.coverage(case);
     assert_eq!(reference.coverage(case), coverage);
-    assert_eq!(actual.color_diff(reference), 0, "positive whole-image control");
+    assert_eq!(
+        actual.color_diff(reference),
+        0,
+        "positive whole-image control"
+    );
     actual.depth_exact(reference);
     let center = reference.pixel(case.probe());
     match kind {
@@ -501,7 +526,9 @@ fn control(
 }
 
 fn run_cases(mode: &str, render: &mut impl FnMut(&Frame) -> Capture, failures: &mut Vec<String>) {
-    let node = Scene::new().add_root(Node::new("static tangent magnitude")).unwrap();
+    let node = Scene::new()
+        .add_root(Node::new("static tangent magnitude"))
+        .unwrap();
     let map = texture();
 
     // Constant authored witnesses: both hand signs and the pre-existing
@@ -531,7 +558,14 @@ fn run_cases(mode: &str, render: &mut impl FnMut(&Frame) -> Capture, failures: &
         let desired = render(&desired_frame);
         let legacy = render(&legacy_frame);
         geometry_controls(&actual_frame, &desired_frame, &actual);
-        witness(mode, case, hand, kind, [&actual, &desired, &legacy], failures);
+        witness(
+            mode,
+            case,
+            hand,
+            kind,
+            [&actual, &desired, &legacy],
+            failures,
+        );
     }
 
     let mut controls = Vec::new();
@@ -541,7 +575,12 @@ fn run_cases(mode: &str, render: &mut impl FnMut(&Frame) -> Capture, failures: &
         }
     }
     for case in CONSTANT_WITNESSES.into_iter().chain(CANCELLATION_WITNESSES) {
-        for kind in [Appearance::Absent, Appearance::ZeroVector, Appearance::NoMap, Appearance::ZeroScale] {
+        for kind in [
+            Appearance::Absent,
+            Appearance::ZeroVector,
+            Appearance::NoMap,
+            Appearance::ZeroScale,
+        ] {
             controls.push((case, 1.0, kind));
         }
     }
@@ -570,7 +609,11 @@ fn cpu_static_small_model_preserves_authored_tangent_direction() {
         "R38_TANGENT_SUMMARY CPU witnesses=15 controls=36 differing={}",
         failures.len()
     );
-    assert_eq!(failures.len(), 0, "R38 static model contraction lost authored tangent direction {failures:#?}");
+    assert_eq!(
+        failures.len(),
+        0,
+        "R38 static model contraction lost authored tangent direction {failures:#?}"
+    );
 }
 
 #[test]
@@ -610,5 +653,9 @@ fn gpu_static_small_model_preserves_authored_tangent_direction() {
         "R38_TANGENT_SUMMARY GPU witnesses=45 controls=108 differing={}",
         failures.len()
     );
-    assert_eq!(failures.len(), 0, "R38 static model contraction lost authored tangent direction {failures:#?}");
+    assert_eq!(
+        failures.len(),
+        0,
+        "R38 static model contraction lost authored tangent direction {failures:#?}"
+    );
 }

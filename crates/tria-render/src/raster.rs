@@ -3958,7 +3958,10 @@ mod tests {
             [0.0, 0.4, 0.0, 1.0],
             [0.0, 0.0, 0.25, 1.0],
         ] {
-            assert_eq!(surface_tangents(Vec3::Z, tangent, &restored), Some(fallback));
+            assert_eq!(
+                surface_tangents(Vec3::Z, tangent, &restored),
+                Some(fallback)
+            );
         }
         // Previously accepted high-world branch remains exact even
         // when its source magnitude is smaller than the old threshold.
