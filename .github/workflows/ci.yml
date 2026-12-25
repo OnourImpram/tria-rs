@@ -1,6 +1,7 @@
 name: Tria quality and distribution
 on:
   push:
+    branches-ignore: ["hezarfen/r42-product-rustfmt"]
   pull_request:
   workflow_dispatch:
 permissions:
