@@ -230,6 +230,7 @@ pub struct Renderer {
     csm_global_group: Option<wgpu::BindGroup>,
     pbr_global_group: Option<wgpu::BindGroup>,
     pbr_draw_group: Option<wgpu::BindGroup>,
+    static_unlit_draw_group: Option<wgpu::BindGroup>,
     faults: Arc<Mutex<Faults>>,
     // Native test-only observer/selector: never part of the public SDK or
     // production renderer state. The baseline has no specialized pipeline.
@@ -241,6 +242,10 @@ pub struct Renderer {
     r45_force_general_post: bool,
     #[cfg(all(test, not(target_arch = "wasm32")))]
     r45_plain_post_draws: u32,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r46_force_r44_vertex: bool,
+    #[cfg(all(test, not(target_arch = "wasm32")))]
+    r46_static_unlit_draws: u32,
     // Retain the platform roots for the complete graphics-device lifetime.
     _adapter: wgpu::Adapter,
     _instance: wgpu::Instance,
@@ -468,6 +473,7 @@ impl Renderer {
             csm_global_group: None,
             pbr_global_group: None,
             pbr_draw_group: None,
+            static_unlit_draw_group: None,
             faults,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r44_force_general_unlit: false,
@@ -477,6 +483,10 @@ impl Renderer {
             r45_force_general_post: false,
             #[cfg(all(test, not(target_arch = "wasm32")))]
             r45_plain_post_draws: 0,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r46_force_r44_vertex: false,
+            #[cfg(all(test, not(target_arch = "wasm32")))]
+            r46_static_unlit_draws: 0,
         };
         renderer.check_errors()?;
         Ok(renderer)
@@ -632,6 +642,7 @@ impl Renderer {
         self.csm_global_group = None;
         self.pbr_global_group = None;
         self.pbr_draw_group = None;
+        self.static_unlit_draw_group = None;
     }
 
     /// Report an already observed sticky device loss without consuming a one-shot
@@ -704,6 +715,7 @@ impl Renderer {
         {
             self.r44_unlit_draws = 0;
             self.r45_plain_post_draws = 0;
+            self.r46_static_unlit_draws = 0;
         }
         check_extent(&self.device, width, height)?;
 
@@ -903,6 +915,7 @@ impl Renderer {
         let csm_global_group = self.csm_global_group.as_ref().unwrap();
         let pbr_global_group = self.pbr_global_group.as_ref().unwrap();
         let pbr_draw_group = self.pbr_draw_group.as_ref().unwrap();
+        let static_unlit_draw_group = self.static_unlit_draw_group.as_ref().unwrap();
 
         // Populate dynamic post-process uniform ring (up to 16 slots @ 256B stride)
         let mut post_ring = vec![0u8; 256 * 16];
@@ -1128,7 +1141,14 @@ impl Renderer {
                 if self.supports_first_instance {
                     pass.set_vertex_buffer(1, self.cache.draw_ids.slice(..));
                 }
-                let mut cur_pbr_state: Option<(bool, bool)> = None;
+                #[derive(Clone, Copy, PartialEq, Eq)]
+                enum OpaqueLane {
+                    General,
+                    UntexturedUnlit,
+                    StaticUnlit,
+                }
+                let mut cur_pbr_state: Option<(OpaqueLane, bool)> = None;
+                let mut static_group_bound = false;
                 for batch in &data.batches {
                     if batch.transparent {
                         break;
@@ -1136,24 +1156,55 @@ impl Renderer {
                     let specialized = batch.untextured_unlit_opaque;
                     #[cfg(all(test, not(target_arch = "wasm32")))]
                     let specialized = specialized && !self.r44_force_general_unlit;
+                    let static_unlit = specialized && batch.static_unlit_opaque;
+                    #[cfg(all(test, not(target_arch = "wasm32")))]
+                    let static_unlit = static_unlit && !self.r46_force_r44_vertex;
                     #[cfg(all(test, not(target_arch = "wasm32")))]
                     {
                         self.r44_unlit_draws += u32::from(specialized);
+                        self.r46_static_unlit_draws += u32::from(static_unlit);
                     }
-                    let state = (specialized, batch.key.double_sided);
+                    let lane = if static_unlit {
+                        OpaqueLane::StaticUnlit
+                    } else if specialized {
+                        OpaqueLane::UntexturedUnlit
+                    } else {
+                        OpaqueLane::General
+                    };
+                    let state = (lane, batch.key.double_sided);
                     if cur_pbr_state != Some(state) {
                         pass.set_pipeline(match state {
-                            (false, false) => &pipe.pbr_opaque_cull,
-                            (false, true) => &pipe.pbr_opaque_double,
-                            (true, false) => &pipe.untextured_unlit_opaque_cull,
-                            (true, true) => &pipe.untextured_unlit_opaque_double,
+                            (OpaqueLane::General, false) => &pipe.pbr_opaque_cull,
+                            (OpaqueLane::General, true) => &pipe.pbr_opaque_double,
+                            (OpaqueLane::UntexturedUnlit, false) => {
+                                &pipe.untextured_unlit_opaque_cull
+                            }
+                            (OpaqueLane::UntexturedUnlit, true) => {
+                                &pipe.untextured_unlit_opaque_double
+                            }
+                            (OpaqueLane::StaticUnlit, false) => &pipe.static_unlit_opaque_cull,
+                            (OpaqueLane::StaticUnlit, true) => &pipe.static_unlit_opaque_double,
                         });
                         cur_pbr_state = Some(state);
                     }
+                    if static_group_bound != static_unlit {
+                        pass.set_bind_group(
+                            1,
+                            if static_unlit {
+                                static_unlit_draw_group
+                            } else {
+                                pbr_draw_group
+                            },
+                            &[],
+                        );
+                        static_group_bound = static_unlit;
+                    }
                     let mesh = self.cache.mesh(batch.key.mesh);
-                    let mat_bg = self.cache.material_group(batch.key.textures);
-                    pass.set_bind_group(2, mat_bg, &[]);
-                    pass.set_bind_group(3, &mesh.morph_group, &[]);
+                    if !static_unlit {
+                        let mat_bg = self.cache.material_group(batch.key.textures);
+                        pass.set_bind_group(2, mat_bg, &[]);
+                        pass.set_bind_group(3, &mesh.morph_group, &[]);
+                    }
                     pass.set_vertex_buffer(0, mesh.vertices.slice(..));
                     pass.set_index_buffer(mesh.indices.slice(..), wgpu::IndexFormat::Uint32);
                     if self.supports_first_instance {
@@ -1172,6 +1223,13 @@ impl Renderer {
                 // 3b. LineList & PointList mesh draws
                 if !data.line_batches.is_empty() {
                     pass.set_pipeline(&pipe.pbr_lines);
+                    // The raw opaque paths previously relied on the PBR
+                    // group bound before the triangle loop. Restore it if
+                    // the last triangle had the independent static layout.
+                    if static_group_bound {
+                        pass.set_bind_group(1, pbr_draw_group, &[]);
+                        static_group_bound = false;
+                    }
                     for batch in &data.line_batches {
                         let mesh = self.cache.mesh(batch.key.mesh);
                         let mat_bg = self.cache.material_group(batch.key.textures);
@@ -1208,6 +1266,9 @@ impl Renderer {
                 }
                 if !data.point_batches.is_empty() {
                     pass.set_pipeline(&pipe.pbr_points);
+                    if static_group_bound {
+                        pass.set_bind_group(1, pbr_draw_group, &[]);
+                    }
                     for batch in &data.point_batches {
                         let mesh = self.cache.mesh(batch.key.mesh);
                         let mat_bg = self.cache.material_group(batch.key.textures);
@@ -2087,6 +2148,21 @@ impl Renderer {
             ],
         }));
 
+        self.static_unlit_draw_group =
+            Some(self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("Tria static unlit draw+material group"),
+                layout: &pipe.static_unlit_draw_layout,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: r_draw_records.clone(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: r_materials.clone(),
+                    },
+                ],
+            }));
         self.pbr_draw_group = Some(self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("Tria PBR draw group"),
             layout: &pipe.pbr_draw_layout,
@@ -2807,6 +2883,7 @@ mod constrained_limit_tests {
     const BUFFER_LIMIT: u64 = 131_072;
     thread_local! {
         static TEST_LIMITS: Cell<Option<(u32, u64)>> = const { Cell::new(None) };
+        static TEST_STORAGE_STAGE_LIMIT: Cell<Option<u32>> = const { Cell::new(None) };
     }
 
     pub(super) fn constrain(mut limits: wgpu::Limits) -> wgpu::Limits {
@@ -2816,7 +2893,24 @@ mod constrained_limit_tests {
                 limits.max_buffer_size = buffer;
             }
         });
+        TEST_STORAGE_STAGE_LIMIT.with(|test| {
+            if let Some(limit) = test.get() {
+                limits.max_storage_buffers_per_shader_stage = limit;
+            }
+        });
         limits
+    }
+
+    pub(super) fn with_storage_stage_limit<T>(limit: u32, run: impl FnOnce() -> T) -> T {
+        struct Restore(Option<u32>);
+        impl Drop for Restore {
+            fn drop(&mut self) {
+                TEST_STORAGE_STAGE_LIMIT.with(|test| test.set(self.0));
+            }
+        }
+        let old = TEST_STORAGE_STAGE_LIMIT.with(|test| test.replace(Some(limit)));
+        let _restore = Restore(old);
+        run()
     }
 
     fn renderer(force_tier1: bool) -> Renderer {
@@ -3283,6 +3377,8 @@ mod constrained_limit_tests {
         let too_large = frame(400);
         let warm = gpu.render_to_rgba(&small, 64, 64).unwrap();
         assert!(covered(&warm) > 0);
+        assert_eq!(gpu.r46_static_unlit_draws, 1);
+        let warm_static = gpu.static_unlit_draw_group.as_ref().unwrap().clone();
         assert_eq!(draw_buffer_size(&gpu), Some(1024));
         let mut reference = pollster::block_on(Renderer::headless(Options::default())).unwrap();
 
@@ -3291,6 +3387,12 @@ mod constrained_limit_tests {
         let good = gpu.render_to_rgba(&fits, 64, 64).unwrap();
         assert_eq!(draw_buffer_size(&gpu), Some(u64::from(STORAGE_LIMIT)));
         assert_eq!(good.stats.instances, 250);
+        assert_eq!(gpu.r46_static_unlit_draws, 1);
+        let keep_static = gpu.static_unlit_draw_group.as_ref().unwrap().clone();
+        assert_ne!(
+            keep_static, warm_static,
+            "growth must rebind static resources"
+        );
         assert_eq!(
             good.rgba,
             reference.render_to_rgba(&fits, 64, 64).unwrap().rgba
@@ -3307,6 +3409,7 @@ mod constrained_limit_tests {
             Some(&keep),
             "steady success reuses frame groups"
         );
+        assert_eq!(gpu.static_unlit_draw_group.as_ref(), Some(&keep_static));
 
         let error = gpu.render_to_rgba(&too_large, 64, 64).unwrap_err();
         assert!(matches!(
@@ -3322,8 +3425,13 @@ mod constrained_limit_tests {
         );
         assert_eq!(draw_buffer_size(&gpu), Some(u64::from(STORAGE_LIMIT)));
         assert!(gpu.pbr_draw_group.is_none());
+        assert!(gpu.static_unlit_draw_group.is_none());
         assert_eq!(gpu.render_to_rgba(&fits, 64, 64).unwrap().rgba, good.rgba);
+        assert_eq!(gpu.r46_static_unlit_draws, 1);
+        let rebound_static = gpu.static_unlit_draw_group.as_ref().unwrap().clone();
+        assert_ne!(rebound_static, keep_static);
         assert_eq!(gpu.render_to_rgba(&small, 64, 64).unwrap().rgba, warm.rgba);
+        assert_eq!(gpu.static_unlit_draw_group.as_ref(), Some(&rebound_static));
         gpu.check_errors().unwrap();
         println!("same-device valid 250 and 1-draw recovery exact without clear_cache");
 
@@ -3332,6 +3440,8 @@ mod constrained_limit_tests {
         let mut downlevel = renderer(true);
         let image = downlevel.render_to_rgba(&too_large, 64, 64).unwrap();
         assert_eq!(image.stats.instances, 400);
+        assert_eq!(downlevel.r46_static_unlit_draws, 1);
+        assert!(downlevel.static_unlit_draw_group.is_some());
         assert_eq!(
             image.rgba,
             reference.render_to_rgba(&too_large, 64, 64).unwrap().rgba
@@ -3339,6 +3449,9 @@ mod constrained_limit_tests {
         println!(
             "forced downlevel valid 400 draws, exact reference coverage {}",
             covered(&image)
+        );
+        println!(
+            "R46_STATIC_LIFETIME storage_growth=true reject_cleared=true recovered_new=true steady_reused=true downlevel400=true"
         );
     }
 
@@ -3399,6 +3512,8 @@ mod constrained_limit_tests {
             initial.draws.truncate(1);
             let first = gpu.render_to_rgba(&initial, 64, 64).unwrap();
             let old_group = gpu.pbr_draw_group.as_ref().unwrap().clone();
+            assert_eq!(gpu.r46_static_unlit_draws, 1);
+            let old_static_group = gpu.static_unlit_draw_group.as_ref().unwrap().clone();
             let old_capacity = draw_buffer_size(&gpu);
             let mut rejected = valid.clone();
             let mut debug = DebugLineBatch::default();
@@ -3424,8 +3539,12 @@ mod constrained_limit_tests {
             assert!(gpu.csm_global_group.is_none());
             assert!(gpu.pbr_global_group.is_none());
             assert!(gpu.pbr_draw_group.is_none());
+            assert!(gpu.static_unlit_draw_group.is_none());
             let actual = gpu.render_to_rgba(&valid, 64, 64).unwrap();
             let group_reused = gpu.pbr_draw_group.as_ref() == Some(&old_group);
+            assert_eq!(gpu.r46_static_unlit_draws, 1);
+            let new_static_group = gpu.static_unlit_draw_group.as_ref().unwrap().clone();
+            assert_ne!(new_static_group, old_static_group);
             let mut reference = renderer(force_tier1);
             let expected = reference.render_to_rgba(&valid, 64, 64).unwrap();
             println!(
@@ -3447,11 +3566,19 @@ mod constrained_limit_tests {
             let steady = gpu.render_to_rgba(&valid, 64, 64).unwrap();
             assert_eq!(steady.rgba, expected.rgba);
             assert_eq!(
+                gpu.static_unlit_draw_group.as_ref(),
+                Some(&new_static_group)
+            );
+            assert_eq!(
                 gpu.pbr_draw_group.as_ref(),
                 Some(&keep),
                 "steady success keeps rebuilt group"
             );
             gpu.check_errors().unwrap();
+            println!(
+                "R46_STATIC_LIFETIME tier={:?} late_reject_cleared=true recovered_new=true steady_reused=true",
+                gpu.tier()
+            );
             println!(
                 "tier {:?}, same-device automatic rebind coverage {} matches fresh reference, warm group reused on next frame",
                 gpu.tier(),
@@ -4187,3 +4314,7 @@ mod r44_unlit_tests;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[path = "r45_post_tests.rs"]
 mod r45_post_tests;
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "r46_static_unlit_tests.rs"]
+mod r46_static_unlit_tests;

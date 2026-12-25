@@ -196,7 +196,8 @@ pub struct Texture {
     // sampling remain level zero, independent of whether mips are stored.
     cpu_mip_sampling: bool,
     // Sampling-view metadata, relative to the mesh's primary stream.
-    // Only the built-in occlusion and emissive PBR slots consult this bit.
+    // Only the built-in normal, metallic-roughness, occlusion and emissive
+    // PBR slots consult this bit.
     secondary_uv: bool,
     mipmaps: Vec<(u32, u32, Vec<u8>)>,
     compressed: Option<(CompressedFormat, Vec<CompressedMip>)>,
@@ -325,7 +326,7 @@ impl Texture {
     pub const fn filter(&self) -> TextureFilter {
         self.filter
     }
-    /// Select the complementary mesh UV stream for metallic-roughness,
+    /// Select the complementary mesh UV stream for normal, metallic-roughness,
     /// occlusion or emissive PBR sampling. Internal asset-view metadata;
     /// direct coordinate sampling, other slots, color space, wrapping and
     /// texel storage are unchanged.
@@ -993,6 +994,7 @@ impl Material {
     #[must_use]
     pub fn uses_secondary_pbr_uv(&self) -> bool {
         [
+            &self.normal_texture,
             &self.metallic_roughness_texture,
             &self.occlusion_texture,
             &self.emissive_texture,

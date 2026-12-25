@@ -3030,3 +3030,339 @@ fn r40_secondary_uv_view_survives_raw_texture_and_geometry_updates() {
     assert_eq!(e.stage.meshes.get(handle).unwrap().vertices().len(), 3);
     assert!(e.stage.meshes.get(handle).unwrap().source_uv0().is_none());
 }
+
+#[test]
+fn r46_sampler_edit_preserves_texture_data_views_and_all_material_users() {
+    use tria::render::{AddressMode, ColorSpace, TextureFilter, ToneMapMode};
+
+    let mut e = engine();
+    e.stage.post_process.tone_map = ToneMapMode::Linear;
+    let pixels = vec![
+        255, 0, 0, 255, 0, 0, 255, 255, 0, 255, 0, 255, 255, 255, 255, 255,
+    ];
+    let source = Texture::new(2, 2, pixels.clone())
+        .unwrap()
+        .with_address_modes(AddressMode::Repeat, AddressMode::MirrorRepeat)
+        .with_mipmaps()
+        .with_cpu_mip_sampling(true);
+    let peer = e.textures.insert(Arc::new(source.clone()));
+    let id = e.textures.insert(Arc::new(source.with_secondary_uv(true)));
+    let original = e.textures.get(id).unwrap().clone();
+    let independent = e.textures.get(peer).unwrap().clone();
+    assert!(!Arc::ptr_eq(&original, &independent));
+    assert!(std::ptr::eq(original.rgba(), independent.rgba()));
+    assert!(original.uses_secondary_uv());
+    assert!(!independent.uses_secondary_uv());
+    assert!(original.cpu_mip_sampling());
+    assert_eq!(original.mip_levels(), 2);
+    assert_eq!(original.rgba(), pixels.as_slice());
+    let a = e
+        .set_material(None, "unlit,texture", &[1., f64::from(id)])
+        .unwrap();
+    // A second material uses this view in multiple slots. It need not be
+    // attached to a mesh to remain a live texture user.
+    let b = e
+        .set_material(
+            None,
+            "texture,emissiveTexture",
+            &[f64::from(id), f64::from(id)],
+        )
+        .unwrap();
+    let ah = *e.materials.get(a).unwrap();
+    let bh = *e.materials.get(b).unwrap();
+    let ma = e.stage.materials.get(ah).unwrap().clone();
+    let mb = e.stage.materials.get(bh).unwrap().clone();
+    let geom = e
+        .create_geometry(
+            vec![-1., -1., 0., 1., -1., 0., 0., 1., 0.],
+            None,
+            None,
+            Some([0.4, 0.25].repeat(3)),
+            None,
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+    e.add_node("sampler probe", None, Some(geom), Some(a), &STILL, true)
+        .unwrap();
+    let before = e.render_cpu().unwrap();
+    let p = (32 * 64 + 32) * 4;
+    assert!((i32::from(before[p]) - 218).abs() <= 2);
+    assert_eq!(before[p + 1], 0);
+    assert!((i32::from(before[p + 2]) - 149).abs() <= 2);
+    assert_eq!(before[p + 3], 255);
+    assert_eq!(e.texture_users(id).unwrap(), 2);
+
+    // Compound rejection and exact no-op must preserve actual resident
+    // identities (texture, both materials and all rendered pixels).
+    for (u, v, f) in [
+        (Some("clamp"), Some("bad"), None),
+        (Some("mirror"), None, Some("bad")),
+    ] {
+        assert!(
+            e.set_texture_sampling(
+                id,
+                u.map(str::to_string),
+                v.map(str::to_string),
+                f.map(str::to_string),
+            )
+            .is_err()
+        );
+        assert!(Arc::ptr_eq(e.textures.get(id).unwrap(), &original));
+        assert!(Arc::ptr_eq(e.stage.materials.get(ah).unwrap(), &ma));
+        assert!(Arc::ptr_eq(e.stage.materials.get(bh).unwrap(), &mb));
+        assert_eq!(e.render_cpu().unwrap(), before);
+    }
+    for (u, v, f) in [
+        (None, None, None),
+        (Some("repeat"), Some("mirror"), Some("linear")),
+    ] {
+        e.set_texture_sampling(
+            id,
+            u.map(str::to_string),
+            v.map(str::to_string),
+            f.map(str::to_string),
+        )
+        .unwrap();
+        assert!(Arc::ptr_eq(e.textures.get(id).unwrap(), &original));
+        assert!(Arc::ptr_eq(e.stage.materials.get(ah).unwrap(), &ma));
+        assert!(Arc::ptr_eq(e.stage.materials.get(bh).unwrap(), &mb));
+        assert_eq!(e.render_cpu().unwrap(), before);
+    }
+
+    e.set_texture_sampling(
+        id,
+        Some("mirror".into()),
+        Some("clamp".into()),
+        Some("nearest".into()),
+    )
+    .unwrap();
+    let changed = e.textures.get(id).unwrap().clone();
+    assert!(!Arc::ptr_eq(&changed, &original));
+    assert!(Arc::ptr_eq(e.textures.get(peer).unwrap(), &independent));
+    assert!(std::ptr::eq(changed.rgba(), original.rgba()));
+    assert!(std::ptr::eq(changed.rgba(), independent.rgba()));
+    assert_eq!(e.texture_size(id).unwrap(), [2, 2]);
+    assert_eq!(changed.color_space(), ColorSpace::Srgb);
+    assert!(changed.uses_secondary_uv());
+    assert_eq!(changed.filter(), TextureFilter::Nearest);
+    assert_eq!(
+        changed.address_modes(),
+        [AddressMode::MirrorRepeat, AddressMode::ClampToEdge]
+    );
+    assert_eq!(changed.mip_levels(), original.mip_levels());
+    for level in 0..changed.mip_levels() {
+        assert_eq!(
+            changed.mip_level_data(level),
+            original.mip_level_data(level)
+        );
+    }
+    assert!(!changed.cpu_mip_sampling());
+    assert_eq!(changed.sample([1.25, 0.25]), [0., 0., 1., 1.]);
+    assert_eq!(changed.sample([2.25, 0.25]), [1., 0., 0., 1.]);
+    assert_eq!(changed.sample([0.25, 1.25]), [0., 1., 0., 1.]);
+    assert_eq!(changed.sample([0.25, 2.25]), [0., 1., 0., 1.]);
+    let ra = e.stage.materials.get(ah).unwrap();
+    let rb = e.stage.materials.get(bh).unwrap();
+    for view in [&ra.texture, &rb.texture, &rb.emissive_texture] {
+        assert!(Arc::ptr_eq(view.as_ref().unwrap(), &changed));
+    }
+    assert_ne!(e.render_cpu().unwrap(), before);
+    assert_eq!(center(&mut e), [255, 0, 0]);
+    assert_eq!(e.texture_users(id).unwrap(), 2);
+    assert!(e.remove_texture(id).is_err());
+
+    // The latent CPU mip opt-in survives a temporary nearest view.
+    e.set_texture_sampling(id, None, None, Some("linear".into()))
+        .unwrap();
+    assert!(e.textures.get(id).unwrap().cpu_mip_sampling());
+    assert_eq!(
+        e.textures.get(id).unwrap().address_modes(),
+        [AddressMode::MirrorRepeat, AddressMode::ClampToEdge]
+    );
+    e.set_texture_sampling(id, None, None, Some("nearest".into()))
+        .unwrap();
+    e.update_texture(id, 2, 2, pixels).unwrap();
+    let updated = e.textures.get(id).unwrap();
+    assert_eq!(updated.filter(), TextureFilter::Nearest);
+    assert_eq!(updated.color_space(), ColorSpace::Srgb);
+    assert!(updated.uses_secondary_uv());
+    assert_eq!(
+        updated.address_modes(),
+        [AddressMode::MirrorRepeat, AddressMode::ClampToEdge]
+    );
+    assert_eq!(e.texture_users(id).unwrap(), 2);
+    e.set_material(Some(a), "texture", &[-1.]).unwrap();
+    e.set_material(Some(b), "texture,emissiveTexture", &[-1., -1.])
+        .unwrap();
+    e.remove_texture(id).unwrap();
+    assert!(e.set_texture_sampling(id, None, None, None).is_err());
+    assert!(Arc::ptr_eq(e.textures.get(peer).unwrap(), &independent));
+}
+
+#[test]
+fn r46_sampler_edit_preserves_wrapping_oracle_and_linear_data_interpretation() {
+    use tria::render::{AddressMode, ColorSpace, TextureFilter};
+
+    let mut e = engine();
+    let pixels = vec![
+        255, 0, 0, 255, 0, 0, 255, 255, 0, 255, 0, 255, 255, 255, 255, 255,
+    ];
+    let id = e
+        .create_texture_with_filter(2, 2, pixels, "linear", "repeat", "repeat", "nearest")
+        .unwrap();
+    let red = [1., 0., 0., 1.];
+    let blue = [0., 0., 1., 1.];
+    let green = [0., 1., 0., 1.];
+    for (name, mode, u, v) in [
+        ("repeat", AddressMode::Repeat, [red, red], [red, red]),
+        (
+            "mirror",
+            AddressMode::MirrorRepeat,
+            [blue, red],
+            [green, red],
+        ),
+        (
+            "clamp",
+            AddressMode::ClampToEdge,
+            [blue, blue],
+            [green, green],
+        ),
+    ] {
+        e.set_texture_sampling(id, Some(name.into()), Some(name.into()), None)
+            .unwrap();
+        let sampled = e.textures.get(id).unwrap();
+        assert_eq!(sampled.color_space(), ColorSpace::Linear);
+        assert_eq!(sampled.filter(), TextureFilter::Nearest);
+        assert_eq!(sampled.address_modes(), [mode, mode]);
+        assert_eq!(
+            [sampled.sample([1.25, 0.25]), sampled.sample([2.25, 0.25])],
+            u
+        );
+        assert_eq!(
+            [sampled.sample([0.25, 1.25]), sampled.sample([0.25, 2.25])],
+            v
+        );
+    }
+}
+
+#[test]
+fn r46_sampler_edit_retains_complementary_mr_alias_and_geometry_rejection() {
+    use tria::render::{AddressMode, ColorSpace, TextureFilter, ToneMapMode};
+
+    let mut e = engine();
+    e.set_sun(0.2, 0.15, 1.0, 0.8, 0.8, 0.8).unwrap();
+    e.set_ambient(0.18, 0.18, 0.18).unwrap();
+    e.clear_hemisphere();
+    e.clear_ibl();
+    e.stage.post_process.tone_map = ToneMapMode::Linear;
+    let source = Texture::new(2, 1, vec![64, 64, 0, 255, 192, 204, 255, 255])
+        .unwrap()
+        .with_color_space(ColorSpace::Linear)
+        .with_filter(TextureFilter::Nearest);
+    let peer = e.textures.insert(Arc::new(source.clone()));
+    let shared = e.textures.insert(Arc::new(source.with_secondary_uv(true)));
+    let peer_view = e.textures.get(peer).unwrap().clone();
+    let original = e.textures.get(shared).unwrap().clone();
+    let material = e
+        .set_material(
+            None,
+            "baseColor,metallic,roughness,metallicRoughnessTexture,occlusionTexture",
+            &[
+                0.8,
+                0.9,
+                1.,
+                1.,
+                0.75,
+                0.8,
+                f64::from(shared),
+                f64::from(shared),
+            ],
+        )
+        .unwrap();
+    let mh = *e.materials.get(material).unwrap();
+    let geometry = e
+        .create_geometry(
+            vec![-1., -1., 0., 1., -1., 0., 1., 1., 0., -1., 1., 0.],
+            Some(vec![0, 1, 2, 0, 2, 3]),
+            None,
+            Some([0.25, 0.5].repeat(4)),
+            Some([0.25, 0.5].repeat(4)),
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+    let gh = e.geometries.get(geometry).unwrap().handle;
+    // Model the importer's primary-UV1 convention: complementary authored
+    // UV0 is hidden from public GeometryOptions, not another alias for UV1.
+    let mut mesh = e.stage.meshes.get(gh).unwrap().as_ref().clone();
+    mesh.set_source_uv0(Some(vec![[1.25, 0.5]; 4])).unwrap();
+    e.stage.meshes.replace(gh, mesh);
+    e.add_node(
+        "packed ORM",
+        None,
+        Some(geometry),
+        Some(material),
+        &STILL,
+        true,
+    )
+    .unwrap();
+    let before = e.render_cpu().unwrap();
+    e.set_texture_sampling(shared, Some("clamp".into()), None, None)
+        .unwrap();
+    let changed = e.textures.get(shared).unwrap().clone();
+    assert!(changed.uses_secondary_uv());
+    assert_eq!(changed.color_space(), ColorSpace::Linear);
+    assert_eq!(changed.filter(), TextureFilter::Nearest);
+    assert_eq!(
+        changed.address_modes(),
+        [AddressMode::ClampToEdge, AddressMode::Repeat]
+    );
+    assert!(std::ptr::eq(changed.rgba(), original.rgba()));
+    assert!(Arc::ptr_eq(e.textures.get(peer).unwrap(), &peer_view));
+    let bound = e.stage.materials.get(mh).unwrap().clone();
+    assert!(Arc::ptr_eq(
+        bound.metallic_roughness_texture.as_ref().unwrap(),
+        &changed
+    ));
+    assert!(Arc::ptr_eq(
+        bound.occlusion_texture.as_ref().unwrap(),
+        &changed
+    ));
+    assert_eq!(e.texture_users(shared).unwrap(), 1);
+    let after = e.render_cpu().unwrap();
+    assert_ne!(
+        after, before,
+        "complementary UV sampling must actually change"
+    );
+    let old_mesh = e.stage.meshes.get(gh).unwrap().clone();
+    let change = |e: &mut TriaEngine| {
+        e.update_geometry(
+            geometry,
+            Some(vec![-1., -1., 0., 1., -1., 0., 0., 1., 0.]),
+            Some(vec![0, 1, 2]),
+            Some([0., 0., 1.].repeat(3)),
+            Some([0.25, 0.5].repeat(3)),
+            Some([0.25, 0.5].repeat(3)),
+            None,
+            None,
+            None,
+        )
+    };
+    assert!(change(&mut e).unwrap_err().0.contains("secondary_uv"));
+    assert!(Arc::ptr_eq(e.stage.meshes.get(gh).unwrap(), &old_mesh));
+    assert!(Arc::ptr_eq(e.stage.materials.get(mh).unwrap(), &bound));
+    assert!(Arc::ptr_eq(e.textures.get(shared).unwrap(), &changed));
+    assert_eq!(e.render_cpu().unwrap(), after);
+    e.set_material(
+        Some(material),
+        "metallicRoughnessTexture,occlusionTexture",
+        &[-1., -1.],
+    )
+    .unwrap();
+    change(&mut e).unwrap();
+    e.remove_texture(shared).unwrap();
+    assert!(Arc::ptr_eq(e.textures.get(peer).unwrap(), &peer_view));
+}

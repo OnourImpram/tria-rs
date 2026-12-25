@@ -115,24 +115,47 @@ impl TriaEngine {
             .with_address_modes(u, v)
             .with_filter(old.filter())
             .with_secondary_uv(old.uses_secondary_uv());
-        let new = Arc::new(new);
-        for (_, &handle) in self.materials.iter() {
-            let Some(material) = self.stage.materials.get(handle) else {
-                continue;
-            };
-            if !shows(material, &old) {
-                continue;
-            }
-            let mut material = Material::clone(material);
-            for slot in images(&mut material) {
-                if slot.as_ref().is_some_and(|image| Arc::ptr_eq(image, &old)) {
-                    *slot = Some(new.clone());
-                }
-            }
-            self.stage.materials.replace(handle, material);
+        self.replace_texture(id, &old, Arc::new(new))
+    }
+
+    /// Changes the wrapping and filter of an existing texture. Omitted settings
+    /// retain their current values. Pixel data and resource IDs stay unchanged.
+    pub fn set_texture_sampling(
+        &mut self,
+        id: u32,
+        wrap_u: Option<String>,
+        wrap_v: Option<String>,
+        sampling: Option<String>,
+    ) -> Result<()> {
+        let old = self.textures.get(id)?.clone();
+        let [old_u, old_v] = old.address_modes();
+        let old_filter = old.filter();
+        let u = wrap_u
+            .as_deref()
+            .map(|name| wrap("wrapU", name))
+            .transpose()?
+            .unwrap_or(old_u);
+        let v = wrap_v
+            .as_deref()
+            .map(|name| wrap("wrapV", name))
+            .transpose()?
+            .unwrap_or(old_v);
+        let mode = sampling
+            .as_deref()
+            .map(filter)
+            .transpose()?
+            .unwrap_or(old_filter);
+        // Validation is complete before allocating or replacing any resource.
+        // A no-op keeps the old Arc and native GPU cache identity.
+        if [u, v] == [old_u, old_v] && mode == old_filter {
+            return Ok(());
         }
-        *self.textures.get_mut(id)? = new;
-        Ok(())
+        let new = old
+            .as_ref()
+            .clone()
+            .with_address_modes(u, v)
+            .with_filter(mode);
+        self.replace_texture(id, &old, Arc::new(new))
     }
 
     /// `[width, height]` of a texture.
@@ -160,6 +183,33 @@ impl TriaEngine {
             .filter_map(|(_, &handle)| self.stage.materials.get(handle))
             .filter(|material| shows(material, texture));
         Ok(users.count())
+    }
+}
+
+impl TriaEngine {
+    /// Rebind only references to the replaced sampling view. Independent views
+    /// may share immutable texels without sharing the outer Arc or its settings.
+    fn replace_texture(&mut self, id: u32, old: &Arc<Texture>, new: Arc<Texture>) -> Result<()> {
+        // Acquire the live ID before changing any material. There are no
+        // fallible operations after the first replacement.
+        let resident = self.textures.get_mut(id)?;
+        for (_, &handle) in self.materials.iter() {
+            let Some(material) = self.stage.materials.get(handle) else {
+                continue;
+            };
+            if !shows(material, old) {
+                continue;
+            }
+            let mut material = Material::clone(material);
+            for slot in images(&mut material) {
+                if slot.as_ref().is_some_and(|image| Arc::ptr_eq(image, old)) {
+                    *slot = Some(new.clone());
+                }
+            }
+            self.stage.materials.replace(handle, material);
+        }
+        *resident = new;
+        Ok(())
     }
 }
 

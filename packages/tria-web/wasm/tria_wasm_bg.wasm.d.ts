@@ -107,6 +107,7 @@ export const triaengine_set_node_visible: (a: number, b: number, c: number) => [
 export const triaengine_set_post_process: (a: number, b: number, c: number, d: number, e: number) => [number, number];
 export const triaengine_set_post_process_cinematic: (a: number, b: number) => void;
 export const triaengine_set_sun: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => [number, number];
+export const triaengine_set_texture_sampling: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];
 export const triaengine_set_time: (a: number, b: number) => [number, number];
 export const triaengine_splat_sh_degree: (a: number) => number;
 export const triaengine_start_controls: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number];

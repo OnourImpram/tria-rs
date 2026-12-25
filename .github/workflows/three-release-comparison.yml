@@ -10,6 +10,21 @@ on:
       - 'scripts/three_release_renderer_input.py'
       - 'scripts/test_three_release_renderer_input.py'
       - 'packages/tria-web/examples/same-scene*'
+      - 'crates/**'
+      - 'packages/tria-web/src/**'
+      - 'packages/tria-web/wasm/**'
+      - 'packages/tria-web/package.json'
+      - 'packages/tria-web/tsconfig.json'
+      - 'packages/tria-web/check-wasm-binding.mjs'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'rust-toolchain.toml'
+      - 'scripts/browser-launch.cjs'
+      - 'scripts/verify-webgpu-compositor.cjs'
+      - 'scripts/web_sources.py'
+      - 'scripts/artifact_inputs.py'
+      - 'scripts/package.py'
+      - 'scripts/verify_bundle.py'
 permissions:
   contents: read
 jobs:

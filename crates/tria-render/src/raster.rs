@@ -1031,7 +1031,12 @@ fn shade(
     if let Some(ntex) = &m.normal_texture
         && m.normal_scale != 0.0
     {
-        let ns = sample_surface_texture(ntex, m.normal_uv, uv, primary_gradient);
+        let (sample_uv, sample_gradient) = if ntex.uses_secondary_uv() {
+            (secondary_uv, gradient.map(|g| g.secondary))
+        } else {
+            (uv, primary_gradient)
+        };
+        let ns = sample_surface_texture(ntex, m.normal_uv, sample_uv, sample_gradient);
         let map_n = Vec3::new(
             (ns[0] * 2.0 - 1.0) * m.normal_scale,
             (ns[1] * 2.0 - 1.0) * m.normal_scale,
@@ -2861,7 +2866,21 @@ impl Band<'_> {
         }
         let e1 = tri[1].world - tri[0].world;
         let e2 = tri[2].world - tri[0].world;
-        let uv = tri.map(|v| draw.material.normal_uv.apply(v.uv));
+        // The derivative tangent frame must follow the same transformed
+        // UV domain as the normal map, even for a constant normal texel.
+        // Authored tangent axes still take precedence in surface_tangents.
+        let normal_uses_secondary = draw
+            .material
+            .normal_texture
+            .as_ref()
+            .is_some_and(|tex| tex.uses_secondary_uv());
+        let uv = tri.map(|v| {
+            draw.material.normal_uv.apply(if normal_uses_secondary {
+                v.secondary_uv
+            } else {
+                v.uv
+            })
+        });
         let [[du1, dv1], [du2, dv2]] = [1, 2].map(|i| [uv[i][0] - uv[0][0], uv[i][1] - uv[0][1]]);
         let slope = UvSlope {
             u: e2 * du1 - e1 * du2,

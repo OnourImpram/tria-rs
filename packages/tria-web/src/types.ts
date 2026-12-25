@@ -154,6 +154,9 @@ export interface TextureOptions {
   filter?: "linear" | "nearest";
 }
 
+/** Optional edits to the wrapping/filter of an existing texture; omission keeps the current value. */
+export type TextureSamplingOptions = Pick<TextureOptions, "wrapU" | "wrapV" | "filter">;
+
 /** Opt-in transport bounds for standalone textures.load(). */
 export interface TextureTransportOptions {
   /** Cancels before upload; late results of non-abortable bitmap decoding are closed and ignored. */

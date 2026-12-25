@@ -151,7 +151,137 @@
     <p>Most physics contacts and sensors are discrete. The translation sweep covers free dynamic spheres and exact zero-height capsules against fixed solid mesh fronts, exposed edges and corners; boxes and positive-height capsules use center paths. It is not general swept-volume or rotation-only collision detection. Deterministic physics replay refers to the same build, platform and ordered operations.</p>
     <p>Native-only features include filtered physics rays, text geometry, spatial audio mixing and some interaction tools. The Web SDK exposes its own narrower API. WebXR, general scene refraction, full global illumination, arbitrary compute shaders and the full Three.js importer ecosystem are outside the current scope. <a href="https://github.com/OnourImpram/tria-rs/blob/9213df093dbcc71a7ceb78932ed828a48999d370/README.md">Full capability and boundary list</a>.</p>
   </details>
+  <p class="section-note"><a class="backend-guide-jump" href="#backend-guide">Choose a Web module and backend →</a></p>
 </section>
+
+    <section id="backend-guide" class="section backend-guide" aria-labelledby="backend-guide-title">
+      <div class="backend-guide-heading">
+        <div><p class="backend-guide-kicker">Developer guide / route selection</p><h2 id="backend-guide-title">One engine.<br>Four ways to start.</h2></div>
+        <div class="backend-guide-deck"><p>Decide whether you need assets, a browser GPU, or a software render. The module you import is not a device test.</p><p class="backend-guide-small">Source contract pinned to R45 revision <code>52030ff</code>. Evidence below identifies historical, actual measured lanes. Selecting a route is not a device check.</p></div>
+      </div>
+      <div class="backend-guide-prereq"><strong>Before opening a route</strong><p>Use an available built Web tarball and an ES module consumer. Both entry points are in the same tarball. Registry availability is not claimed. <a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/packages/tria-web/README.md#L6-L38">Read the package contract</a>.</p></div>
+      <fieldset class="backend-guide-select" id="backend-guide-select" hidden>
+        <legend>Choose a route</legend>
+        <div class="backend-guide-options">
+          <label class="backend-guide-option" for="backend-cpu"><input type="radio" name="backend-profile" id="backend-cpu" value="cpu" checked><span><span class="backend-guide-num">01 / Node · Web</span><strong>CPU only</strong><small>Procedural geometry, no models</small></span></label>
+          <label class="backend-guide-option" for="backend-asset-cpu"><input type="radio" name="backend-profile" id="backend-asset-cpu" value="asset-cpu"><span><span class="backend-guide-num">02 / Node · Web</span><strong>CPU + assets</strong><small>glTF loading, no GPU needed</small></span></label>
+          <label class="backend-guide-option" for="backend-webgpu"><input type="radio" name="backend-profile" id="backend-webgpu" value="webgpu"><span><span class="backend-guide-num">03 / Browser</span><strong>WebGPU</strong><small>Full-tier renderer, forced</small></span></label>
+          <label class="backend-guide-option" for="backend-webgl2"><input type="radio" name="backend-profile" id="backend-webgl2" value="webgl2"><span><span class="backend-guide-num">04 / Browser</span><strong>WebGL2</strong><small>Downlevel renderer, forced</small></span></label>
+        </div>
+      </fieldset>
+      <p class="backend-guide-status" id="backend-guide-status" role="status" hidden></p>
+      <noscript><p class="backend-guide-small">All four routes are available below without JavaScript. No device capability is probed.</p></noscript>
+      <div class="backend-guide-panels">
+        <article class="backend-guide-panel" id="backend-panel-cpu" data-backend-profile="cpu" aria-labelledby="backend-panel-cpu-title">
+          <div class="backend-guide-copy">
+            <p class="backend-guide-num">01 / Software · no model loader</p>
+            <h3 id="backend-panel-cpu-title">Draw anywhere the CPU entry runs.</h3>
+            <p>Choose this entry for generated geometry, offline images, server-side frame inspection, or a browser canvas that supports a 2D context.</p>
+            <dl class="backend-guide-specs">
+              <div><dt>Import</dt><dd><code>@tria-rs/web</code></dd></div>
+              <div><dt>GPU required</dt><dd>No</dd></div>
+              <div><dt>glTF models</dt><dd><span class="backend-guide-badge backend-guide-no">Unsupported in this entry</span> No <code>engine.models</code>.</dd></div>
+              <div><dt>GPU samples / advanced effects</dt><dd><span class="backend-guide-badge backend-guide-no">Not applicable</span> GPU MSAA; WebGPU-only temporal smoothing, reflections and light shafts are not available here.</dd></div>
+            </dl>
+            <p class="backend-guide-proof"><span class="backend-guide-badge backend-guide-verified">Verified · scoped</span> The prior R42 installed report records the generated sphere CPU PNG and geometric hit. <a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/docs/evidence/r42-hosted-integrated-web/web-package-report.json#L340-L394">Actual CPU witness</a>.</p>
+          </div>
+          <div class="backend-guide-code">
+            <p class="backend-guide-kicker">Start in Node · complete recipe</p>
+            <pre><code>npm install /path/to/tria-rs-web-1.0.0.tgz
+node node_modules/@tria-rs/web/examples/first.mjs tria-first-output</code></pre>
+            <p>Browser contract: initialize the same module, create the engine, then call <code>renderToCanvas(canvas)</code>. For raw pixels use <code>renderCpu()</code>; for a file use <code>exportPng()</code>. Dispose the engine when finished.</p>
+            <p><span class="backend-guide-badge">Documented</span> <a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/packages/tria-web/README.md#L56-L63">Canvas contract</a><br><a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/packages/tria-web/examples/first.mjs">Read the complete first-render recipe</a></p>
+            <p class="backend-guide-small"><span class="backend-guide-badge backend-guide-unknown">Not measured</span> This guide does not test browser canvas, worker support or device performance.</p>
+          </div>
+        </article>
+        <article class="backend-guide-panel" id="backend-panel-asset-cpu" data-backend-profile="asset-cpu" aria-labelledby="backend-panel-asset-cpu-title">
+          <div class="backend-guide-copy">
+            <p class="backend-guide-num">02 / Software · asset-capable entry</p>
+            <h3 id="backend-panel-asset-cpu-title">Load a model. Keep rendering on the CPU.</h3>
+            <p>Use the asset-enabled module for a supported glTF or GLB model, animated pose inspection, picking, and CPU image export. Importing this module does not create a GPU renderer.</p>
+            <dl class="backend-guide-specs">
+              <div><dt>Import</dt><dd><code>@tria-rs/web/gpu</code></dd></div>
+              <div><dt>GPU required</dt><dd>No, for this route</dd></div>
+              <div><dt>glTF models</dt><dd><span class="backend-guide-badge">Documented</span> <code>engine.models</code>, within the documented asset scope.</dd></div>
+              <div><dt>GPU samples / advanced effects</dt><dd><span class="backend-guide-badge backend-guide-no">Not applicable</span> Same software rendering boundary as route 01.</dd></div>
+            </dl>
+            <p class="backend-guide-proof"><span class="backend-guide-badge backend-guide-verified">Verified · scoped</span> Prior R43 installed software diagnostic, one pinned Khronos asset: 20 isolated alpha checks passed. <a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/docs/evidence/r43-khronos-alpha-cpu/README.md">Actual model, scope and attribution</a>.</p>
+          </div>
+          <div class="backend-guide-code">
+            <p class="backend-guide-kicker">Start in Node · complete recipe</p>
+            <pre><code>npm install /path/to/tria-rs-web-1.0.0.tgz
+node node_modules/@tria-rs/web/examples/ribbon.mjs /path/to/ribbon.glb ribbon-output</code></pre>
+            <p>Use the small synthetic ribbon fixture from the source checkout. The Node recipe imports the asset entry, draws three poses with <code>renderCpu()</code>, and writes PNGs and a witness JSON.</p>
+            <p><a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/packages/tria-web/examples/ribbon.mjs">Read the complete animated GLB recipe</a><br><a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/crates/tria-assets/fixtures/ribbon.glb">Get the original synthetic fixture</a> · <a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/docs/evidence/r42-hosted-integrated-web/web-package-report.json#L395-L585">Prior R42 pose witness</a></p>
+            <p class="backend-guide-small"><span class="backend-guide-badge backend-guide-unknown">Not measured</span> The example and alpha diagnostic do not certify general glTF conformance.</p>
+          </div>
+        </article>
+        <article class="backend-guide-panel" id="backend-panel-webgpu" data-backend-profile="webgpu" aria-labelledby="backend-panel-webgpu-title">
+          <div class="backend-guide-copy">
+            <p class="backend-guide-num">03 / Device · full tier</p>
+            <h3 id="backend-panel-webgpu-title">Require WebGPU.</h3>
+            <p>Choose a browser GPU route when you require full-tier rendering, including the documented temporal and screen-space effects. Force the backend to avoid mistaking a fallback for WebGPU evidence.</p>
+            <dl class="backend-guide-specs">
+              <div><dt>Import</dt><dd><code>@tria-rs/web/gpu</code></dd></div>
+              <div><dt>GPU required</dt><dd>Usable browser WebGPU adapter/device</dd></div>
+              <div><dt>glTF models</dt><dd><span class="backend-guide-badge">Documented</span> Asset-enabled entry.</dd></div>
+              <div><dt>Tier / samples</dt><dd><span class="backend-guide-badge">Documented</span> Full tier 1 or 4 samples; temporal smoothing, SSR and volumetric fog.</dd></div>
+            </dl>
+            <p class="backend-guide-proof"><span class="backend-guide-badge backend-guide-verified">Verified · scoped</span> Prior R41 software-browser WebGPU, 22/22 raw stages and a separate authored 1× SSR case. <a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/docs/evidence/r41-final-browser-replay/README.md">Actual lane and limits</a>.</p>
+          </div>
+          <div class="backend-guide-code">
+            <p class="backend-guide-kicker">Browser ESM · renderer opening</p>
+            <pre><code>import { initTria, GpuRenderer } from "@tria-rs/web/gpu";
+await initTria();
+const renderer = await GpuRenderer.create(canvas, {
+  backend: "webgpu", samples: 1
+});
+// Require renderer.backend === "webgpu".
+// Render your separately created engine.
+// renderer.free(); engine.dispose();</code></pre>
+            <p><span class="backend-guide-badge">Documented</span> This is the opening step, not a complete scene. Supply an unused canvas; do not acquire its context yourself. <a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/packages/tria-web/examples/gpu.html">Complete GPU example</a> · <a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/crates/tria-wgpu/README.md#L50-L60">Renderer tier contract</a>.</p>
+            <p class="backend-guide-small"><span class="backend-guide-badge backend-guide-unknown">Not measured</span> Your physical adapter, OS, effects combination and performance are not verified by this guide.</p>
+          </div>
+        </article>
+        <article class="backend-guide-panel" id="backend-panel-webgl2" data-backend-profile="webgl2" aria-labelledby="backend-panel-webgl2-title">
+          <div class="backend-guide-copy">
+            <p class="backend-guide-num">04 / Device · downlevel tier</p>
+            <h3 id="backend-panel-webgl2-title">Target WebGL2 explicitly.</h3>
+            <p>Choose this compatibility route when using a supported WebGL2 canvas without relying on the WebGPU-only passes. It still needs a usable graphics context.</p>
+            <dl class="backend-guide-specs">
+              <div><dt>Import</dt><dd><code>@tria-rs/web/gpu</code></dd></div>
+              <div><dt>GPU required</dt><dd>Usable browser WebGL2 context</dd></div>
+              <div><dt>glTF models</dt><dd><span class="backend-guide-badge">Documented</span> Asset-enabled entry.</dd></div>
+              <div><dt>Tier / samples</dt><dd><span class="backend-guide-badge backend-guide-no">Unsupported</span> Full-tier temporal smoothing/SSR/volumetric fog; use single sample (exponential fog instead, bloom needs a 16-bit float target).</dd></div>
+            </dl>
+            <p class="backend-guide-proof"><span class="backend-guide-badge backend-guide-verified">Verified · scoped</span> Prior R41 forced software-browser WebGL2, 22/22 raw stages. The separate healthy control had no advanced SSR effect. <a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/docs/evidence/r41-final-browser-replay/README.md">Actual lane and limits</a>.</p>
+          </div>
+          <div class="backend-guide-code">
+            <p class="backend-guide-kicker">Browser ESM · renderer opening</p>
+            <pre><code>import { initTria, GpuRenderer } from "@tria-rs/web/gpu";
+await initTria();
+const renderer = await GpuRenderer.create(canvas, {
+  backend: "webgl2", samples: 1
+});
+// Require renderer.backend === "webgl2".
+// Render your separately created engine.
+// renderer.free(); engine.dispose();</code></pre>
+            <p><span class="backend-guide-badge">Documented</span> This is the opening step, not a full scene. The downlevel tier uses textures in place of storage buffers. <a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/crates/tria-wgpu/README.md#L50-L60">Renderer tier contract</a> · <a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/packages/tria-web/src/gpu.ts#L197-L258">Forced backend selection</a>.</p>
+            <p class="backend-guide-small"><span class="backend-guide-badge backend-guide-unknown">Not measured</span> Your browser device, GPU limits and float-target support are not tested here.</p>
+          </div>
+        </article>
+      </div>
+      <aside class="backend-guide-fallback" aria-labelledby="backend-guide-fallback-title">
+        <div><p class="backend-guide-kicker">Default path / explicit ownership</p><h3 id="backend-guide-fallback-title">Auto is not CPU fallback.</h3><p>SDK auto tries WebGPU, then WebGL2. On a genuine <code>no_backend</code> error the caller may choose software on a <em>new</em> CPU canvas. Do not swallow invalid arguments or ownership errors. Studio has a separate CPU fallback policy.</p></div>
+        <ol class="backend-guide-flow"><li>SDK auto <span>Try WebGPU</span></li><li>GPU fallback <span>Try WebGL2</span></li><li>Caller decision <span>New CPU canvas</span></li></ol>
+        <p class="backend-guide-small">Device/context recovery is a separate operation on the same backend, not a renderer switch. <a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/packages/tria-web/README.md#L89-L127">Read fallback and error contract</a> · <a href="https://github.com/OnourImpram/tria-rs/blob/52030ffa162469f3e6af28c33c6acc27470b6224/packages/tria-web/src/gpu.ts#L355-L370">Same-canvas recovery and free</a>.</p>
+      </aside>
+      <div class="backend-guide-qualification">
+        <h3>How to read the evidence</h3>
+        <p><span class="backend-guide-badge backend-guide-verified">Verified · scoped</span> actual recorded prior test; <span class="backend-guide-badge">Documented</span> source contract; <span class="backend-guide-badge backend-guide-no">Unsupported / N/A</span> route boundary; <span class="backend-guide-badge backend-guide-unknown">Not measured</span> no coverage claim. No local hardware probing or remote reporting occurs when choosing a route.</p>
+        <p>Three.js r188 similarly separates a renderer with automatic WebGPU → WebGL2 fallback from dedicated <a href="https://github.com/mrdoob/three.js/blob/r188/examples/jsm/capabilities/WebGPU.js">WebGPU</a> and <a href="https://github.com/mrdoob/three.js/blob/r188/examples/jsm/capabilities/WebGL.js">WebGL</a> capability helpers. See its <a href="https://github.com/mrdoob/three.js/blob/r188/src/renderers/webgpu/WebGPURenderer.js">renderer source</a>. This guide serves a different purpose: explain Tria's import and backend decisions before execution. It claims neither API parity nor comparative performance.</p>
+      </div>
+    </section>
 
 <section class="section" id="validation" aria-labelledby="validation-title">
   <div class="section-heading">
@@ -218,6 +348,23 @@
     <aside class="asset-proof" aria-labelledby="ab-proof-title"><p class="eyebrow">Separate same-host Tria A/B</p><h3 id="ab-proof-title">4.25× / 4.89× faster completion</h3><p>On the fixed 256 / 1,024 cube workloads, the isolated fragment specialization reduced median completion from 385.75 to 90.85 ms and from 391.90 to 80.20 ms. Both CPU and GPU capture pairs remained byte-identical, with 12 measured passes per variant and workload. This is a distinct software-adapter run, not a comparison of medians across different hosts or a claim about all scenes.</p><a href="https://github.com/OnourImpram/tria-rs/actions/runs/51767812460">Actual balanced A/B and artifact →</a></aside>
     <aside class="asset-proof" aria-labelledby="post-proof-title"><p class="eyebrow">R45 separate post-only Tria A/B</p><h3 id="post-proof-title">2.61× / 2.02× faster completion</h3><p>With the R44 unlit scene pipeline unchanged, the isolated plain-linear final composite reduced median completion from 65.35 to 25.05 ms (256 cubes) and from 58.25 to 28.80 ms (1,024 cubes). All paired CPU and GPU RGBA captures were unchanged; 12 measured passes per variant and workload, actual software Vulkan WebGPU with SwiftShader. This is a separate controlled experiment, not cumulative multiplication of speedups, physical GPU execution, interactive FPS, or a cross-engine ranking.</p><a href="https://github.com/OnourImpram/tria-rs/actions/runs/51773796916">Actual post-only A/B and artifact →</a></aside>
     <aside class="asset-proof" aria-labelledby="alpha-proof-title"><p class="eyebrow">Separate asset interoperability diagnostic</p><h3 id="alpha-proof-title">20 / 20 alpha probes</h3><p>The official Khronos AlphaBlendModeTest asset passed 20 isolated OPAQUE, BLEND and MASK alpha probes in the installed Tria CPU/WASM route; the maximum BLEND error was one byte, and both isolated unlit RGB controls matched exactly. This is a CPU-only diagnostic using a procedural environment, not a Khronos renderer certification or comparison with Three.js.</p><a href="https://github.com/OnourImpram/tria-rs/blob/main/docs/evidence/r43-khronos-alpha-cpu/README.md">Actual asset, attribution and independent replay →</a></aside>
+  </section>
+
+  <section class="section scoped-comparison dynamic-comparison" id="dynamic-comparison" aria-labelledby="dynamic-comparison-title">
+    <div class="section-heading"><p class="eyebrow">Measured comparison / moving hierarchy</p><h2 id="dynamic-comparison-title">Moving hierarchy. Mixed timings.</h2><p>One separate R45 historical experiment moved real parent nodes before each frame. The small median differences went in opposite directions; this is not a blanket win for either engine.</p></div>
+    <div class="comparison-table">
+      <table aria-describedby="dynamic-comparison-scope">
+        <caption>Parent update through native queue-fence completion, milliseconds (lower is better)</caption>
+        <thead><tr><th scope="col">Authored leaves</th><th scope="col">Tria WebGPU<br>p50 / p95</th><th scope="col">Three.js r188<br>p50 / p95</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">256 <small>16 moving parents · 1,024 triangles</small></th><td><strong>17.25 / 19.90</strong></td><td>17.95 / 22.60</td></tr>
+          <tr><th scope="row">1,024 <small>64 moving parents · 4,096 triangles</small></th><td>21.30 / 22.70</td><td><strong>20.05 / 22.70</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p id="dynamic-comparison-scope" class="section-note">Exact historical R45 source <code>d726a864</code>. Shared AMD EPYC 9V45, four logical CPUs; headed Chromium 151.0.7922.34, both configured devices report Google SwiftShader fallback. Fixed 800 × 600, DPR 1, one sample, 16 measured passes per route and workload. Four independent phase image pairs per size were byte-identical, foreground IoU 1 and RGB MAE 0. The 256-leaf median ratio was 0.961 (mixed blocks, 0.886 and 1.033); the 1,024-leaf ratio was 1.062 (blocks 1.076 and 1.049).</p>
+    <p class="section-note">Actual native scene draws: one indexed Tria draw versus 16 / 64 Three.js draws, plus one fullscreen triangle in both routes. Median parent-update duration quantized to zero, not zero update cost. These timings include native queue completion, not GPU execution time, interactive FPS, a physical device comparison, or a cumulative speedup with the separate experiments above.</p>
+    <div class="comparison-links"><a href="https://github.com/OnourImpram/tria-rs/actions/runs/51774887903/job/160060643317">Actual historical dynamic run and artifact →</a><a href="https://github.com/OnourImpram/tria-rs/blob/d726a8644b2efef3544d9582a1376e3e3d945a1b/docs/DYNAMIC_HIERARCHY_RUNNER.md">Fixture and measurement contract →</a></div>
   </section>
 
   <section class="section quickstart" id="quickstart" aria-labelledby="quickstart-title">
