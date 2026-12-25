@@ -1,0 +1,557 @@
+name: R42 exact normalized corrected native physics renderer and Hi-Z
+'on':
+  push:
+    branches:
+    - hezarfen/r42-native-corrected
+permissions:
+  contents: read
+jobs:
+  physics:
+    name: R42 corrected flat octagon support (${{ matrix.profile }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+    - &id001
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 32
+        persist-credentials: false
+    - &id002
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - &id003
+      name: Verify exact helper-only source and normalized corrected inputs
+      shell: bash
+      run: "set -euo pipefail\ne=\"$RUNNER_TEMP/r42-native-corrected\";mkdir -p \"$e\"\ntest \"$(git rev-parse HEAD)\" = \"$GITHUB_SHA\";test \"$(git rev-parse HEAD^)\" = b22349b6b7ebc1eccd8b2c56a3c695fff0964f9e\nprintf '%s\\n' \"$GITHUB_SHA\" \"$(git rev-parse HEAD^{tree})\" > \"$e/source.txt\"\ngit diff --name-only HEAD^ HEAD | LC_ALL=C sort > \"$e/helper-paths.txt\"\nprintf '%s\\n' '.github/workflows/ci.yml' '.github/workflows/r42-native-corrected.yml' | LC_ALL=C sort | diff -u - \"$e/helper-paths.txt\"\ngit checkout --detach b22349b6b7ebc1eccd8b2c56a3c695fff0964f9e\ntest \"$(git rev-parse HEAD^{tree})\" = 3eb4b16c448f11515ce714fec7aed9f95cfeda85;test \"$(git rev-parse HEAD^)\" = 4ebf794943e9264361b0d315de9578185a9e42a3\n[[ $(git rev-parse HEAD^^) == 3a8b5d6b5b1d90404e927c8458432b07c508cd1a ]]\nprintf '%s\\n' \"$(git rev-parse HEAD)\" \"$(git rev-parse HEAD^{tree})\" \"$(git rev-parse HEAD^)\" >> \"$e/source.txt\"\ncat <<'PINS' > \"$e/source-pins.tsv\"\n100644\tfe8ccd69fca8b4ec8f957d35855b5f3bd9a60b81\t\
+        98c77634401bfa3da7c8bd8dd59acc16e9da26894afbd072be0612ff78d8d611\t68186\tcrates/tria-physics/src/collision.rs\n100644\t4a27cb027b57655abe3ed2095d0c5e4dc7175284\t599f25e0b6717b107f4c53aa0595768c572ae9d6e612bf0409b43decdc898dd4\t17957\tcrates/tria-physics/tests/r42_obb_flat_octagon_support.rs\n100644\t3fccb870279791201b67cc1886bb8ea00a070b91\t6a664e0bb6772cafee23368aae63e7b80227e81917142ea07fcf18a8edd8a5a1\t168448\tcrates/tria-render/src/raster.rs\n100644\tc091201eb612374b14f656bc87e112e70e116edf\tf22834b1098107e35f58aa6a9c1dfef05c3d94d8a5ae1dc471b5b35eb710013e\t17691\tcrates/tria-wgpu/shaders/advanced_v6.wgsl\n100644\t77a428c3e5111bd39985ca4b9725bc9492b22773\ta117ef4b7977f8d732e0ceacf1c8083ee9ad2fe807a424d1af703825f1186ef9\t43960\tcrates/tria-wgpu/shaders/clustered_pbr_v5.wgsl\n100644\tada75fa8028794c8c2378d8f7591734db0e1350d\tdc59ee29b6971f21df418ef63817a42fff025186ce2fcf00debce2b3ebdfa3a9\t178546\tcrates/tria-wgpu/src/gpu.rs\n100644\t74f97310466e6de7af44ac86997e486de2e27391\t82f8fe386eeb52feab3a0c99cd85816b999cd7ec7ae4366f266f9909d424d0cc\t\
+        23307\tcrates/tria-wgpu/tests/r42_skin_tangent_handedness.rs\n100644\t0f33fa054dd19928e646416846627e0dd08184e4\ta617bda4c1410a233f4fc73c53ea188d78cf182992f1ab1a5c03455cbe222462\t6387\tdocs/R42_HIZ_NORMALIZED_CONSERVATIVE.md\n100644\t8ec21d21c9ef4a2a5d48bfe6183c2a0b7c8edba4\tb25a4e0de89575106e9f1c07e8ac942d2d68aa0ac4a490a80415d56208a523ba\t9015\tdocs/R42_MODEL_URL_OPTIONS.md\n100644\te48bf5d32434b91de4e3debeaf1f4a3a525eed53\tc8c049d996392efcceb0c0f0630d99f1c5651d743986e9935e2c9483b2d02ad7\t10607\tdocs/R42_SKIN_TANGENT_HANDEDNESS_DESIGN.md\n100644\td5f3dd4db404513b9c2efd6042367ebdf7498cde\tb4269e83d764ad8d512eabae78180fcc5f83dfcdca5dedd44f4361a404270a8f\t10269\tdocs/SCENE_AND_ANIMATION.md\n100644\t0f800dc7a2b03bc0676e19c0f8b56f44ab489673\t5224f06f21bfd5c601c84d9e088f8b7ea035f1dff229557ddce6a16f82dde9d1\t4252\tdocs/evidence/r41-final-browser-replay/FILES.sha256\n100644\t205d5b1345824643b8fc707b4d03e090c0cba327\td30759061ebf62825c6c28186f5fa8ee8f5fabcb97504f23fd2a08b97e85fb63\t5604\t\
+        docs/evidence/r41-final-browser-replay/README.md\n100644\tf4c5e72a4b3103b4f962744dc4163d1aff8b4109\tf263d899ae7af62e68a03ced89ed3a4866a0937a044bbf335d61c5e0d007782c\t44073\tdocs/evidence/r41-final-browser-replay/actual-derived-pins.json\n100644\td4b3244e2f4a0bc1111f051c8ffe70c01b9f4cf0\t6d81d4a08142f916d064821c816ab26c1b8c9068dfce5e9e0d4581337b3b0d28\t113236\tdocs/evidence/r41-final-browser-replay/hosted-SHA256SUMS\n100644\tee438ee6dcbbc74bb622375ceda2bb4d5f661d0a\t221677b4c79f662c8025ad71673fbfd574a45e25bf58d9dd7f97238d423bf595\t1370919\tdocs/evidence/r41-final-browser-replay/hosted-artifact.zip\n100644\tde5641ad5a0ee72ef941e6edee721a8f11534680\t9bbae6c6a3762d7d45ce3b87f80a8d6a895cf89a41541601ec08f2c93df31cf2\t12095\tdocs/evidence/r41-final-browser-replay/hosted-canvas-receipt.json\n100644\t2223e0188d65614843070494dda31020b75322bf\tf0c056ae1ecca451025e30517fd6f65b99b83f77da47a9f0b2ee3319630e9095\t5072\tdocs/evidence/r41-final-browser-replay/hosted-css-content-box-receipt.json\n\
+        100644\t5e868d1b3bf2e3d4954b2c27d187affb53a6b8ad\t1104572af0bf521845680a97baa955dfa990fc62957ebea69c8d4b2a69d419b6\t9688\tdocs/evidence/r41-final-browser-replay/hosted-first-lost-render-webgl2-receipt.json\n100644\t2cb080f3e70fe31ddbdb5deaa06651606d8b847c\t4c9b39d6fcdeb660a49bdcca5b8b49a01288526a8f58b747e950ffcde34a5275\t17913\tdocs/evidence/r41-final-browser-replay/hosted-first-lost-render-webgpu-receipt.json\n100644\t6fcf1f8efa2dab1cb4b64c00e71d94f954bccd5d\t72584939e7c51a36f9f0692863a5506c2a145eef5a6d306509281069e4ee78db\t9352\tdocs/evidence/r41-final-browser-replay/hosted-first-resize-receipt.json\n100644\ta529be5da9f51cff02b2d5d84d8209def1df7e87\t97328f268daf2ab952d5f1752030bd23ae5ea1d9fa11afffd9b5b8880b60e447\t8416\tdocs/evidence/r41-final-browser-replay/hosted-fixed-options-receipt.json\n100644\t2f0edd59870e627cee9333c350d146259f82fbbf\t45064755d5959426c1e2d9af06a3b6a3e0d8480d9744bd5567230dfdfa34c092\t16456\tdocs/evidence/r41-final-browser-replay/hosted-gl2-late-receipt.json\n\
+        100644\tab8d42b5f2d63cc5527897c96ebf9f0e5e5928f9\t920eea6d07acaf3dd2e19cbb59daedd96004da8ffd1073244363649dcbde6cb6\t10844\tdocs/evidence/r41-final-browser-replay/hosted-input-receipt.json\n100644\t591c3d603bcaef6b10753a60d37a5d72a152d1ed\t36214593da22f97123be569abf46ff42a8a4782cf4e36f8a3d145ada40b2374e\t3762\tdocs/evidence/r41-final-browser-replay/hosted-offscreen-adapter-receipt.json\n100644\t7d16ec2e3ee9412c74adf370055eb6e334e62bb5\ta6124e2095122ade5964074aabe76e8e2482e599847f0b4c3903cf7cbc86de18\t10396\tdocs/evidence/r41-final-browser-replay/hosted-offscreen-worker-receipt.json\n100644\t815df6513bfed7a3367191fe320cbfe59d95e465\te78baf10551a0544183349089c25b5aa4cde67db527abbced468cb741d384bfe\t4810\tdocs/evidence/r41-final-browser-replay/hosted-orbit-adapter-receipt.json\n100644\ta3f9237d19df322399271ababa6d987547bcca81\t03b65630c8c09d68e24e1190143cc195080d7beb567cf606ab5aa4528b4c2057\t5566\tdocs/evidence/r41-final-browser-replay/hosted-orbit-receipt.json\n100644\te5b977464e9dc4816956a92887bd3e9c46ae01d5\t\
+        198bf635438bcd4e9d9bffe93405092ff7cfa0c6f1715270457b4411feedbc33\t6484\tdocs/evidence/r41-final-browser-replay/hosted-r36-reference-adapted-receipt.json\n100644\t497babe3af7d5cda7bad9e73cabb0532bfed25de\te5ae5a393afd18523dc7ddb3997f300944aa5e67fb25e49d454edfb38d9bc4f7\t4218\tdocs/evidence/r41-final-browser-replay/hosted-r38-reference-adapted-receipt.json\n100644\tf30e5d43555b44b9ca0ad30f23be2eb26f7a299d\t7c5f420e9060f586b066bd4bfa63ad2d2422186eee2899919393287d697ae6a3\t4927\tdocs/evidence/r41-final-browser-replay/hosted-r39-reference-adapted-receipt.json\n100644\t064a26c9da57b03f0eb1d447a985e744175eacde\tf5b272c1866ec1fb1d142999a2d833d6f473ffb07a55b764f0f47da916d81ed3\t3651\tdocs/evidence/r41-final-browser-replay/hosted-r40-temporal-adapted-reference-adapter-proof.json\n100644\t887f880b35126a65720ddfd0fa8bb557efaff438\t8a506f719f1c26e258b50e497448843738b75aa5ef8ec01b96969edbe81df5ab\t2480\tdocs/evidence/r41-final-browser-replay/hosted-r40-videoframe-adapted-adapter-receipt.json\n\
+        100644\tf353742f0bfce116ad50f05be870a42384ab2dc7\t5682e7c1badee39bcf40c57ee12723efdcb70feb735190248e85a0b368707fa4\t4233\tdocs/evidence/r41-final-browser-replay/hosted-r41-ssr-adapted-reference-adapter-proof.json\n100644\t244f5332eaa4d4eb9d7dec6eaeb397c015e79b2c\t30333c141bbb1b95e096ed59016b581f14046f969b755d1f2dcfa0bac5f6bafe\t2594\tdocs/evidence/r41-final-browser-replay/hosted-r41-ssr-reference.json\n100644\tf682690cbb1bd715de05c9a814a054306ed5ffef\tb2ad3c6608cf05ed6b6b77277d7fa6410eec9dbd6502d8a7775e2f5aaea90a69\t783\tdocs/evidence/r41-final-browser-replay/hosted-r41-ssr-replay-source-pins.tsv\n100644\t5fb2d4a81d44d3cfaecd86eb233e9e9284b80c24\tced49c94e872deb3de1e487fcdf1a1bde7e9a6e01dc6cb0128042550fd969130\t32290\tdocs/evidence/r41-final-browser-replay/hosted-recovery-receipt.json\n100644\t7fe662b6d99ea60cd52a0c21b3c4c1084e46767e\t444dabcb16dd4add30e2214a78139404b6f6fac67bae0ea03c32ea1b4d237b46\t10304\tdocs/evidence/r41-final-browser-replay/hosted-reentrant-loss-resize-receipt.json\n\
+        100644\ta704d84d06fa2e694a05cb5193efb63606470eb8\tbfdc9b9d7ec2ab56f9e82034246519fe7509f9aeebe0daa455bafb4716a68f75\t10077\tdocs/evidence/r41-final-browser-replay/hosted-replay-receipt.json\n100644\t5f7a57bdf953ca6774f74b975c25276b9f93b4b9\t026973b8595bf2fd2fdeba58ef86e564d0ccbdca17650dd927806a5e1d1df7c9\t10082\tdocs/evidence/r41-final-browser-replay/hosted-ssr-webgl2-receipt.json\n100644\t0662cb77e69cce073155dbcad38de4216c4c48c8\tfb63e1a86be4822bf4f43a5273e62607a390b2550ec324ee5cfc455a03077847\t14313\tdocs/evidence/r41-final-browser-replay/hosted-ssr-webgpu-receipt.json\n100644\t522b5287cf44fd922084a5ea5655b5aa251243fa\t1d3bfa76b67b3201c288a74bc17f985685c9669d1788314a15758d35d0bdacd0\t4470\tdocs/evidence/r41-final-browser-replay/hosted-temporal-webgl2-receipt.json\n100644\t4868c543efe5197d3a645a949671949c1f541744\t1517ce914edd6312126867af8e69483feb55235691cbefb3a66d4240133e9214\t12983\tdocs/evidence/r41-final-browser-replay/hosted-temporal-webgpu-receipt.json\n100644\tb8d2bd53170050e3aa0517592b2112e8312b491c\t\
+        5d8904ff9d713679b8a4c1a56b6ec1fbafb73cf35c11917134c4776d853e5d5d\t17111\tdocs/evidence/r41-final-browser-replay/hosted-videoframe-browser-receipt.json\n100644\tc74cc3bac042a759f329907c7b164755f7fad3cf\t341d6f69de3b2220680509c2a4884ba8aceb2be59414a662c6e182697076a845\t6845\tdocs/evidence/r41-final-browser-replay/hosted-videoframe-types-receipt.json\n100644\t2e0fcf655fb1dcd0e210b4b1e0604e3cb74a7767\t9cd70adc561faf7c608f707d34eb4de833a6608f34ff1f658ac179e19412ba03\t1918\tdocs/evidence/r41-final-browser-replay/hosted-visual-receipt.json\n100644\t8bfee35befcf5f895c23644159ce3ee968632c44\ta97b66dec9a23ded3d3d62393506f7adff20383a9caaf30dd441413d3d8ba802\t9217\tdocs/evidence/r41-final-browser-replay/hosted-worker-boundary-receipt.json\n100644\t658c05b1ea0dc991687b589f64886f9afc3fecbc\t40c6985e9b900edefc4c46894f5f92fd74a350b968e2775fe109d34aaa2823b7\t11906\tdocs/evidence/r41-final-browser-replay/hosted-worker-receipt.json\n100644\t5716966a8df64508d56c4961604553746e08be6f\t36b8a32b9eaa35cfcb1ac314c1feac8dd49808c90bc0bcf6d74e3ad48d48ccb9\t\
+        409357\tdocs/evidence/r41-final-browser-replay/independent-audit.json\n100644\tb4b0945882545801230deb099df5f09cd6a4ce5d\t3455ad62a17eee06f48fcd6da13a4c357c22c00dbc488e9eb1208cd60a906832\t30490\tdocs/evidence/r41-final-browser-replay/independent-audit.py\n100644\t3706cd16f1ebb08e30a84dfa38e3203dda7b0a43\t2bff5b9735ce591d16412dff26e5457258a039653f2aa9ea372c6b7ae908e65b\t339\tdocs/evidence/r41-final-browser-replay/independent-provider.json\n100644\tab7c3899879ab3ace9e6bb3353fb6a28946d669d\t88573441abcb01f8509b7728239a567bdf974914ac0250760ea57622b0710266\t38291\tdocs/evidence/r41-final-browser-replay/parser-only-preflight.json\n100644\tc73b3ede426b6c6692b560ec397379124ecf5d5a\tec3b84ce202df2217cd9e59c099cf118d53ffd0b53388079480228066e2e41cf\t71757\tdocs/evidence/r41-final-browser-replay/sdk-independent-audit.json\n100644\tb5135cce6e41bd48541963d5cc0d6c97b9198da7\t5ad654443823dfd4e80835984ae95db3fcbe4ae7d98980c836cfa89506cf3da1\t51749\tdocs/evidence/r41-final-browser-replay/sdk-independent-audit.py\n\
+        100644\tddbac8c3033e446165b5aa4fa5bbe2ec2e740157\td054d8101cf9b69e20db26947395021407dfb98632bb2c2ff0ffb3880fca9308\t363\tdocs/evidence/r41-final-browser-replay/sdk-independent-provider.json\n100644\t2245856367d3f9df6325dd344702d1bd3d61c4a7\t5eccab5d251901fe52d07af09224f4d4c2828d3abf0828245be88f158bd45326\t3898\tdocs/evidence/r41-final-distribution-repack/README.md\n100644\td8c130d2401c81da0c8c24de1a9ab742b232456c\tf7b63a0ce711b6b9a6edfeeb21e1d0556ed9b109b7e06ca8d326b870132ef2f3\t19378\tdocs/evidence/r41-final-distribution-repack/audit.py\n100644\t0c4da4bcc7d25df829b770a544d99f71e11a5e22\tfd9298643f84a0b04094cb3340a0b0b64a430a20884233e672fa51465b3c5711\t2087\tdocs/evidence/r41-final-distribution-repack/config.json\n100644\t0ff5f483aec74e6748d0dc5dd383b09854c7a59e\t3e10f40c1fc5d0dce2beb30abe4d48bdafa40ea08e68617d6376f016d334715d\t9119\tdocs/evidence/r41-final-distribution-repack/receipt.txt\n100644\td5b03936a376ca170fe1755c4023547dfacc0e5a\t8ecf0d6f4d0d74a6a4ffce878c5562d64c66740802a1545fec04b26ffcd2269e\t\
+        5805\tdocs/evidence/r41-final-native-retained-renderer-controls/README.md\n100644\taee6be8df04d88abd3bc445c4bfaa56e237dd108\td49fc32b8f38ca050aabc2c615a1886441eca42485f16e43b9bba5621d997d9b\t433\tdocs/evidence/r41-final-native-retained-renderer-controls/SHA256SUMS\n100644\t2edc242663cfb198f0fd6c227f67efe73a801b73\t80ef6a8f517fff953729abbbc0f3fa438395cecd2ed9e2f0635f6f7eba4b7076\t13665\tdocs/evidence/r41-final-native-retained-renderer-controls/independent-audit.py\n100644\t878f1199c64956a27e0d917c217d341caa5ae4ec\t9d9782631ef8ecf763a59375fcac6da6ad681ec76f5b042e67e8243c4721e1d7\t45797\tdocs/evidence/r41-final-native-retained-renderer-controls/independent-manifest.json\n100644\t36b5bd19ead3668d1ad6b2408fd6c272a3e8fded\t160b9d743336a961225556dd0148ecd3ffe71d0bc01c12141b775ff73e970036\t4085\tdocs/evidence/r41-final-native-retained-renderer-controls/provider.json\n100644\tf9cc5d81cd0abbb5773f2c0164822cce1055a9a1\tfbdf9422970b6025d713240e25c24b7aaf184b2bb542bde833fa917ea70820f2\t109332\t\
+        docs/evidence/r41-final-native-retained-renderer-controls/tria-r41-native-named-final.zip\n100644\tf181a8846747e6b06897d5787e854a205b66c26f\t60f8026342a8faf3752e0fc2e5cad50a6fad01a5f35b7febcc8882297ea66204\t1184\tdocs/evidence/r42-actual-rustfmt/README.md\n100644\t0b11776afce07e2d606181fc7f576e0cb5e456c4\te5df099ae5c46b12dcfb0a887c5535e87deabe4201d7b5af13d4526ed178deee\t73519\tdocs/evidence/r42-actual-rustfmt/original.zip\n100644\t454069b9016f74134367df83dac400d418728d38\tb26e7efafa472545f295127c932cc3fe4b597b0ed4e0cb8a07d050b197d51e42\t588\tdocs/evidence/r42-hiz-normalized-conservative/baseline/FILES.sha256\n100644\tc57cabaa6ab404ffca0793fb6b0796ac7bf397a8\t94780d62a4fe27f724c6510069a938c2f54b7befcac35704c8b5a739eb862bd9\t3152\tdocs/evidence/r42-hiz-normalized-conservative/baseline/README.md\n100644\t167388f70d315f2a5f748855212315bc61021190\t7c9a07dee3e974035f2aa7e5573c6c8bb0fcd50b3012524c2d09a27379ffb82f\t4594\tdocs/evidence/r42-hiz-normalized-conservative/baseline/hosted-SHA256SUMS\n\
+        100644\t5c28da25abb07aba2d0a91b29e5487419a36612b\t89c1937313a5ad6679de89a15077734f6a86eaf94a2e8c8043aa71e63703f02f\t15172\tdocs/evidence/r42-hiz-normalized-conservative/baseline/hosted-receipt.json\n100644\t50c32a103c5f22e2caa57c80eadb876083aca4aa\tb01fd6a1fd490db77ee02489e4e66cec9ec1e5d0b8eb30217533491866cf7c5f\t34405\tdocs/evidence/r42-hiz-normalized-conservative/baseline/independent-audit-actual.json\n100644\t13b6eca8e1afc61f644afa3fb8c28c98ffe6af94\tda97006f3954fc4dbc4aa44bdaa6be7a8ceb77b1d834f1ebde231c7f3eb6f928\t9286\tdocs/evidence/r42-hiz-normalized-conservative/baseline/independent-audit.py\n100644\te36e0dfb8af763123f9d8ece11f755249d5a2efc\t2d40791e8908f786151c5668ab1b902b52ec5c1ff92804aa5725a1baf0faee5f\t22882\tdocs/evidence/r42-hiz-normalized-conservative/baseline/original.zip\n100644\tc5518fb49dba0982d3a73cc88f2d818f6eedc417\t2c692f6ccd4f1821b1a3f979c083605c746c80114b6165fdff5f0d4f37613b00\t298\tdocs/evidence/r42-hiz-normalized-conservative/baseline/provider.json\n100644\t\
+        5722fe09d0a6a50db3b2273c77de062127f7dcb9\tba2884e3c792ff500d2608ea63eab59502075be0c83937d1a4125de01d240e8c\t5076\tdocs/evidence/r42-model-url-options-local/README.md\n100644\t8634e01d34a8823570516173ec68e6c40105fbd9\t30df39ee5268cc877dbafb9ed97ae69e4d538d3e505e0527caa1eaa954ac3e2b\t59791\tdocs/evidence/r42-model-url-options-local/baseline-original.zip\n100644\t23a7b96417616d166ee06cad37eb446f6f6e0229\tda53b25748c506e2fa7df98507effb37449e123202c93d26cae3eacbd492aae9\t43445\tdocs/evidence/r42-model-url-options-local/corrected-source-original.zip\n100644\t12d44d17fb29f126903114c1ef9f68f14fd3fb04\t69086cae9f3ef59e3da5102585c8f5f1341583e69b3421cabfecc27d0fe42639\t4673\tdocs/evidence/r42-obb-flat-octagon/CORRECTION.md\n100644\t9c57a9b352a2b280a75e27efe173032357567c3a\t0329c927f0ef905487183e1ee8de1ba59d6469b7cb8778a16c1e7e44f597e76c\t5473\tdocs/evidence/r42-obb-flat-octagon/README.md\n100644\t64b6d132bd955fff72ac872a2627038a4dfd066c\t3f9be4be4350a01c388004af4c7fb95fe12de9d392b217f9a32f3df79123dbd3\t\
+        37729\tdocs/evidence/r42-obb-flat-octagon/analytic-source-trace.json\n100644\t643079b747c88d10f14615f41850777edbbf096f\t2dc3cd4db24b50fd44cf06c2032d87a22d80b50831df69815e8cf02c895b1b5e\t3212\tdocs/evidence/r42-obb-flat-octagon/corrected-analytic-subset-trace.json\n100644\t08518fe018888e69896266f9d462b3e16d7b1db0\t5b24bd91b61f74825cb8cce32171a8f456febe7f12d6370677d72565ece2ba0c\t1856\tdocs/evidence/r42-obb-flat-octagon/corrected-parser-only-preflight.json\n100644\tdf786218a3bf0883cf186722b7babb1965aa017b\t29581cfd7ae92fe7ed101ae007b49cc220a0e7c04670bcea39427c035ce32d55\t5901\tdocs/evidence/r42-obb-flat-octagon/guard-corrected.py\n100644\tcb3ab9e2a7b2822c7471ae22e890fce9b7e5eaf1\tf6013d665b616b16e6a9196a6053d1695a8f5d12527ef1e1fd75beaaa23c38c9\t7043\tdocs/evidence/r42-obb-flat-octagon/guard-self-test.py\n100644\t91e6001f8d04a4c8adacab851e9d3e4c7650d226\t8867894a04fad537378196142a157b9f008dd69bff62c38740ce5a5d1a3cf629\t13038\tdocs/evidence/r42-obb-flat-octagon/guard.py\n100644\ta9b27bd1d55a2ecb972ea4f69ab074b6c0ad2bb6\t\
+        fe71aec31d3784566b37c8f77c67f561551d4aff616a8e9d663799a9812a32bf\t1936\tdocs/evidence/r42-obb-flat-octagon/parser-only-preflight.json\n100644\t1de573642d89dd0085949d34bbc42b0657a4e52c\t01aedadd4266ed4a5853cb59117cef5cbd779a9baf17892988679ed744fb85a6\t7477\tdocs/evidence/r42-pinned-niantic-writer/README.md\n100644\t4b9c519461fb8092b1188b735eefa949a755ddaf\tda56a01f8c0301e53540419e2e073f553ce83d67450859f448356709fc405fa2\t9505\tdocs/evidence/r42-pinned-niantic-writer/r42_pinned_niantic_spz_interop.rs\n100644\td1dce0bc50a885f51113d233bdfcfd8077c76ca2\tb19a148e4e0fabf4982c0b37987cad7e60d92dbd0bc0217be4691ad9a7c346b8\t4413\tdocs/evidence/r42-pinned-niantic-writer/run-authorized.sh\n100644\t6fb33994b762282dd14bbe0478d3856ffa3f8094\t4b48295376020525b9878043e7ddadd67a2fd467d562f5394f2edf89b8d5381a\t15658\tdocs/evidence/r42-pinned-niantic-writer/witness.py\n100644\tbc2415d61dddaa10f19775361b6c0581c6d1025e\tab0b87513acd685d0803783ea724145e314b52cc0fbf4cfbe29c03ffc0b93662\t4909\tdocs/evidence/r42-pinned-niantic-writer/writer.cc\n\
+        100644\t7d29a9ccda38a9200ccd3ac87128b67bb5b5fbca\tbdf477b013395e85d99891ca02259c02b4e07fca2bc5e42d946fda462913e41d\t3854\tdocs/evidence/r42-vendor-admission/README.md\n100644\t7e0e11cbf4d9f169938b0edcd7042cdf958089a7\t87e97c734c51fdc9d9c84fe20a317a5b3535d66c2d28862b4d597957396a2019\t4778\tdocs/evidence/r42-vendor-admission/actual/README.md\n100644\t48a3a21990b828e3b94defbc46bbc07c394c9cbd\t82e117ceffff98b9f1c5487de369200f39f3e27154e14d974e90a0e660876c56\t867\tdocs/evidence/r42-vendor-admission/actual/audit-actual.json\n100644\tbc404e17b39f1aad22437665c9ce1c693e509970\tc2a0c862aa1be5d087eb3b45b2e039ab4196452aef579f98cb7f80b566ec59d9\t7557\tdocs/evidence/r42-vendor-admission/actual/audit.py\n100644\t381c5e679eb66d22637c8a82cb5fdeb9662b72aa\ta1c66e8fcd482d560fb591a62de04c7622fc866e4c01db56515b082bd72e6e1b\t31244\tdocs/evidence/r42-vendor-admission/actual/raw-members.json\n100644\t584a7844a20a719196991fac98642a494302c99a\tf007ddb24bde18103dd22dae51a13e6c83bc560910d6eb0db93b16eda0fd9a60\t\
+        12109\tdocs/evidence/r42-vendor-admission/baseline-draft.py\n100644\t81241d9c1585d66e048d4850dd0bbbe0e962346a\t17ea112d0d74ffa6315e221a5d8ae015aa7146d42e333762caaa6747a0b1415a\t4921\tdocs/evidence/r42-vendor-admission/initial-read-only-receipt.json\n100644\tbe39403d4171f206fce5c91eb3d831544a831ba0\t749c8e76195df78ff2534af12a4fb3bc441329527d3aa46b9eaf5a00a536cb69\t10898\tpackages/tria-web/src/models.ts\n100644\t1aab9a5063c45f9b3551dab9f8108854b2c6bc52\ta8c64c37774fcb57e2f2c03409272142a3a75b6c81855d734b26a18f8c1278b0\t13473\tpackages/tria-web/test/r42-model-url-options.test.mjs\n100644\t2e6023eb1db6e4fb92caff1038ed0032faf9aac7\tde8ccb657d249d7cc992f763df179f931bc321302aaba0945f85a79dbf272ffe\t8108\tscripts/dependency_inventory.py\n100644\tb0ed91593867022cccf621cacad23776b616e82f\te8c0f734c337ba0d5dc1edad4b1cfffd11e009ebce9c89f58dd2d150e6a12afa\t27133\tscripts/package.py\n100644\t637c60565533327a02719d0c742d284f35b0fdcd\t2af8676851189673cc4e6a20c0b31a096a470458bb2240f2a068c3a1c4b0f614\t\
+        6686\tscripts/test_dependency_inventory.py\n100644\te9098c5e7c877ea7af7c4106b53d70159eb1f670\t692725413ecea700421ac30a8fdec0df017050f144a77e6e7eb9d753883253d3\t12544\tscripts/verify-r42-hiz-native.py\n100644\t553e7021f5856dbce0083c9cb7f2582af235038d\taf1ad8205e9ac2059110b7e8e5492f8eb32450f594f99b2638acfbed6a0f251b\t18742\tscripts/verify-r42-model-url-options.py\n100644\tc9041138799e8cce8a3cd6b4fda7b7fd8750bd18\ta54213c6bc62f77836d1c6df1517b5cc388e635d3fda2e26e26418f9858c0b28\t15041\tscripts/verify-r42-skin-tangent-handedness.py\nPINS\npython3 - \"$e/source-pins.tsv\" <<'PY42'\nimport hashlib,pathlib,subprocess,sys\nrows=pathlib.Path(sys.argv[1]).read_text().splitlines();assert len(rows)==107\nfor line in rows:\n mode,blob,sha,size,p=line.split('\\t');b=pathlib.Path(p).read_bytes();assert len(b)==int(size) and hashlib.sha256(b).hexdigest()==sha,p\n assert hashlib.sha1(b'blob '+size.encode()+b'\\0'+b).hexdigest()==blob,p\n assert subprocess.check_output(['git','ls-tree','HEAD','--',p]).decode().strip()==f'{mode}\
+        \ blob {blob}\\t{p}',p\nPY42\ncut -f5 \"$e/source-pins.tsv\" | LC_ALL=C sort > \"$e/source-paths.txt\"\ngit diff --name-only af0a66214dbf975bb8ef6104b16689741ac92ee1 HEAD | LC_ALL=C sort | diff -u - \"$e/source-paths.txt\"\ntest -z \"$(git status --porcelain --untracked-files=no)\"\n{ rustc -Vv; cargo -V; } | tee \"$e/toolchain.txt\"\n"
+    - name: Execute guarded corrected R42 flat face support and full native physics
+      shell: bash
+      env:
+        PROFILE: ${{ matrix.profile }}
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r42-native-corrected"
+        mkdir -p "$e"
+        args=()
+        if [[ "$PROFILE" == release ]]; then
+          args+=(--release)
+          prior_sha=7078e903bd8c2decbd038241174e5a1b133b6ec7710c2d5fe61a1b10e52122e4
+        else
+          test "$PROFILE" = debug
+          prior_sha=5f5b191a4e62e6ded0c318596742e83d4d328c0b021f58dee601f49714afb727
+        fi
+        printf '%s\n' "$PROFILE" > "$e/profile.txt"
+        suite=docs/evidence/r42-obb-flat-octagon
+        prior="docs/evidence/r41-box-plane-position/corrected-native/tria-r41-physics-${PROFILE}-corrected.zip"
+        test -f "$prior"
+        printf '%s  %s\n' "$prior_sha" "$prior" > "$e/prior-r41.sha256"
+        sha256sum -c "$e/prior-r41.sha256"
+        run_logged() {
+          local label="$1" rc=0
+          shift
+          "$@" > "$e/$label.log" 2>&1 || rc=$?
+          printf '%s\n' "$rc" > "$e/$label.exit"
+          printf '\n%s actual exit %s\n' "$label" "$rc"
+          cat "$e/$label.log"
+        }
+        run_logged guard-self-test python3 -B "$suite/guard-self-test.py"
+        run_logged guard-self-test-compare cmp "$suite/parser-only-preflight.json" "$e/guard-self-test.log"
+        run_logged physics cargo test --locked "${args[@]}" -p tria-physics --test r42_obb_flat_octagon_support flat_octagon_contact_support_remains_centered -- --exact --nocapture --test-threads=1
+        rc="$(cat "$e/physics.exit")"
+        run_logged original-guard python3 -B "$suite/guard.py" "$e/physics.log" "$rc" "$e/classification.json"
+        run_logged all-physics cargo test --locked "${args[@]}" -p tria-physics --no-fail-fast -- --nocapture --test-threads=1
+        allrc="$(cat "$e/all-physics.exit")"
+        run_logged corrected-guard python3 -B "$suite/guard-corrected.py" "$PROFILE" "$e/physics.log" "$rc" "$e/all-physics.log" "$allrc" "$prior" "$e/corrected-regression.json"
+        tags=(guard-self-test guard-self-test-compare physics original-guard all-physics corrected-guard)
+        if [[ "$PROFILE" == debug ]]; then
+          run_logged clippy-physics cargo clippy --locked -p tria-physics --all-features --all-targets -- -D warnings
+          run_logged fmt-physics cargo fmt -p tria-physics -- --check
+          tags+=(clippy-physics fmt-physics)
+        fi
+        failed=0
+        for label in "${tags[@]}"; do
+          if [[ "$(cat "$e/$label.exit")" != 0 ]]; then
+            printf 'R42 physics gate failed: %s\n' "$label" >&2
+            failed=1
+          fi
+        done
+        if [[ "$PROFILE" == debug && -s "$e/fmt-physics.log" ]]; then
+          printf 'R42 strict formatter emitted a diff\n' >&2
+          failed=1
+        fi
+        if [[ -s "$e/classification.json" ]]; then cat "$e/classification.json"; else failed=1; fi
+        if [[ -s "$e/corrected-regression.json" ]]; then cat "$e/corrected-regression.json"; else failed=1; fi
+        exit "$failed"
+    - name: Verify exact corrected source unchanged
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r42-native-corrected";test "$(git rev-parse HEAD)" = b22349b6b7ebc1eccd8b2c56a3c695fff0964f9e;test "$(git rev-parse HEAD^{tree})" = 3eb4b16c448f11515ce714fec7aed9f95cfeda85
+        while IFS=$'\t' read -r mode blob sha size p;do test "$(sha256sum "$p"|cut -d' ' -f1)" = "$sha";test "$(git hash-object "$p")" = "$blob";test "$(wc -c < "$p")" = "$size";done < "$e/source-pins.tsv"
+        test -z "$(git status --porcelain --untracked-files=no)"
+      if: always()
+    - name: Hash original corrected evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP/r42-native-corrected"
+        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      if: always()
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: tria-r42-physics-${{ matrix.profile }}-corrected
+        path: ${{ runner.temp }}/r42-native-corrected
+        if-no-files-found: error
+    strategy:
+      fail-fast: false
+      matrix:
+        profile:
+        - debug
+        - release
+  renderer:
+    name: R42 corrected mirrored skin tangent handedness and retained renderer (${{ matrix.backend }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    strategy:
+      fail-fast: false
+      matrix:
+        backend:
+        - cpu
+        - gpu
+    steps:
+    - *id001
+    - *id002
+    - *id003
+    - name: Install Linux renderer prerequisites and pin software Vulkan for GPU
+      env:
+        BACKEND: ${{ matrix.backend }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r42-native-corrected"
+        sudo apt-get update
+        sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+        if [[ "$BACKEND" == gpu ]]; then
+          mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' | LC_ALL=C sort)
+          test "${#icds[@]}" = 1
+          icd="${icds[0]}"
+          test -f "$icd"
+          sha256sum "$icd" | tee "$e/vulkan-icd.sha256"
+          cat "$icd" | tee "$e/vulkan-icd.json"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nWGPU_BACKEND=vulkan\nTRIA_R42_REQUIRE_SOFTWARE_VULKAN=1\n' "$icd" "$icd" >> "$GITHUB_ENV"
+          mkdir -m 700 -p "$RUNNER_TEMP/r42-native-xdg"
+          printf 'XDG_RUNTIME_DIR=%s\n' "$RUNNER_TEMP/r42-native-xdg" >> "$GITHUB_ENV"
+          dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri | tee "$e/vulkan-packages.log"
+        else
+          test "$BACKEND" = cpu
+        fi
+    - name: Execute corrected mirrored skin tangent handedness and retained native renderer validation
+      shell: bash
+      run: |
+        set -euo pipefail
+        # Embed after immutable corrected-source checkout, source pins and Linux
+        # renderer prerequisites. The GPU lane must already have the one lavapipe
+        # ICD in both VK_DRIVER_FILES / VK_ICD_FILENAMES and WGPU_BACKEND=vulkan.
+        e="${R42_EVIDENCE_DIR:-$RUNNER_TEMP/r42-native-corrected}"
+        mkdir -p "$e"
+        test "$BACKEND" = cpu || test "$BACKEND" = gpu
+        printf '%s\n' "$BACKEND" > "$e/backend.txt"
+        bad=0
+        run_case() {
+          local label="$1"; shift
+          set +e
+          "$@" > "$e/$label.log" 2>&1
+          local rc=$?
+          set -e
+          printf '%s\n' "$rc" > "$e/$label.exit"
+          cat "$e/$label.log"
+          if [[ "$rc" != 0 ]]; then bad=1; fi
+        }
+        export CARGO_TERM_COLOR=never
+        if [[ "$BACKEND" == gpu ]]; then
+          test "${WGPU_BACKEND:-}" = vulkan
+          test -n "${VK_DRIVER_FILES:-}" && test "$VK_DRIVER_FILES" = "${VK_ICD_FILENAMES:-}"
+          test -f "$VK_DRIVER_FILES"
+          case "$VK_DRIVER_FILES" in */lvp_icd*.json) ;; *) exit 2;; esac
+          export TRIA_R42_REQUIRE_SOFTWARE_VULKAN=1 TRIA_R36_REQUIRE_SOFTWARE_VULKAN=1 TRIA_R41_REQUIRE_SOFTWARE_VULKAN=1 TRIA_R40_REQUIRE_SOFTWARE_VULKAN=1 TRIA_R38_REQUIRE_SOFTWARE_VULKAN=1
+        fi
+        args=(); if [[ "$BACKEND" == gpu ]]; then args+=(--ignored); fi
+        run_case r41-normal cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r41_skin_normal_transform "${BACKEND}_skinned_nonuniform_normals_match_baked_inverse_transpose" -- "${args[@]}" --exact --nocapture --test-threads=1
+        run_case r41-normal-guard python3 -B scripts/verify-r41-skin-normal-transform.py "$BACKEND" "$e/r41-normal.log" "$(cat "$e/r41-normal.exit")" "$e/r41-classification.json"
+        run_case renderer cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r42_skin_tangent_handedness "${BACKEND}_reflected_skin_preserves_authored_tangent_handedness" -- "${args[@]}" --exact --nocapture --test-threads=1
+        run_case renderer-guard python3 -B scripts/verify-r42-skin-tangent-handedness.py "$BACKEND" "$e/renderer.log" "$(cat "$e/renderer.exit")" "$e/classification.json"
+        # Retrieve the exact existing R36 guard from the already audited R41 final archive.
+        python3 - "$e/r36-owner-guard.py" <<'PYR42_R36'
+        from pathlib import Path
+        import hashlib,sys,zipfile
+        prior=Path("docs/evidence/r41-final-native-retained-renderer-controls/tria-r41-native-named-final.zip")
+        assert hashlib.sha256(prior.read_bytes()).hexdigest()=="fbdf9422970b6025d713240e25c24b7aaf184b2bb542bde833fa917ea70820f2"
+        with zipfile.ZipFile(prior) as z: raw=z.read("renderer-guard.py")
+        assert hashlib.sha256(raw).hexdigest()=="c7adb8c9c3a7760766cdd88ae2ab7dac1e71d51b5adce9d499d8936f6834a78f"
+        Path(sys.argv[1]).write_bytes(raw)
+        PYR42_R36
+        run_case r36-model cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r36_mirrored_tangent_frame "${BACKEND}_static_mirrored_model_preserves_authored_tangent_frame_handedness" -- "${args[@]}" --exact --nocapture --test-threads=1
+        run_case r36-model-guard python3 -B "$e/r36-owner-guard.py" "$BACKEND" "$e/r36-model.log" "$(cat "$e/r36-model.exit")" "$e/r36-classification.json"
+        run_case r36-zero cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r36_mirrored_tangent_zero_hand "${BACKEND}_mirrored_zero_or_absent_tangent_hand_preserves_existing_behavior" -- "${args[@]}" --exact --nocapture --test-threads=1
+        if [[ "$BACKEND" == cpu ]]; then
+          run_case all-lib cargo test --locked -p tria-render --all-features --lib -- --nocapture --test-threads=1
+          run_case r15-skin-cpu cargo test --locked --manifest-path crates/tria-render/Cargo.toml --all-features --test r15_skin_weight_audit -- --nocapture --test-threads=1
+          run_case posed-picking-cpu cargo test --locked --manifest-path crates/tria-render/Cargo.toml --all-features --test posed_picking -- --nocapture --test-threads=1
+          run_case r23-mixed-pose-cpu cargo test --locked --manifest-path crates/tria-render/Cargo.toml --all-features --test r23_camera_mixed_pose -- --nocapture --test-threads=1
+          run_case r9-morph-cpu cargo test --locked --manifest-path crates/tria-render/Cargo.toml --all-features --test r9_morph_weight_audit -- --nocapture --test-threads=1
+        else
+          run_case all-lib cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --lib -- --nocapture --test-threads=1
+          run_case r9-morph-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r9_morph_weight_gpu -- --ignored --nocapture --test-threads=1
+          run_case tangent-morph-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test tangent_morph_gpu -- --ignored --nocapture --test-threads=1
+          run_case r18-unpaired-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r18_unpaired_skin_streams_gpu -- --ignored --nocapture --test-threads=1
+          run_case r16-skin-order-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r16_active_skin_sort_gpu -- --ignored --nocapture --test-threads=1
+        fi
+        run_case r38-compat cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r38_static_small_tangent_compat "${BACKEND}_static_tangent_restoration_preserves_degenerate_and_bound_pose_paths" -- "${args[@]}" --exact --nocapture --test-threads=1
+        run_case r40-order cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r40_orthographic_transparency_order "${BACKEND}_canonical_orthographic_transparency_is_view_depth_ordered" -- "${args[@]}" --exact --nocapture --test-threads=1
+        run_case r40-order-guard python3 -B scripts/verify-r40-orthographic-transparency.py "$BACKEND" "$e/r40-order.log" "$(cat "$e/r40-order.exit")" "$e/r40-classification.json"
+        if [[ "$BACKEND" == cpu ]]; then
+          run_case strict-clippy cargo clippy --locked -p tria-render --all-features --all-targets -- -D warnings
+          run_case strict-fmt cargo fmt -p tria-render -- --check
+        else
+          run_case r40-dual-uv-gpu cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test r40_dual_uv_sampling gpu_dual_uv_slot_views_match_independent_baked_and_clipped_references -- --ignored --exact --nocapture --test-threads=1
+          run_case shader-es300 cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --test wave0_webgl2_spike -- --nocapture --test-threads=1
+          run_case strict-clippy cargo clippy --locked --manifest-path crates/tria-wgpu/Cargo.toml --all-features --all-targets -- -D warnings
+          run_case strict-fmt cargo fmt --manifest-path crates/tria-wgpu/Cargo.toml --all --check
+        fi
+        run_case corrected-regression-guard python3 - "$BACKEND" "$e" <<'PYR42_RENDER'
+        import collections, hashlib, itertools, json, pathlib, re, sys, zipfile
+        backend = sys.argv[1]
+        e = pathlib.Path(sys.argv[2])
+        assert backend in ("cpu", "gpu")
+        gpu = backend == "gpu"
+        modes = {("WebGpuFull", "1"), ("WebGpuFull", "4"), ("WebGl2Downlevel", "1")}
+        old_modes = {"Vulkan · 1×", "Vulkan · Tier1"}
+        log = lambda label: (e / (label + ".log")).read_text()
+        rc = lambda label: int((e / (label + ".exit")).read_text())
+        res = lambda s: re.findall(
+            r"(?m)^test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out;",
+            s,
+        )
+        names = lambda s: collections.Counter(re.findall(r"(?m)^test ([^\n]+?) \.\.\.", s))
+        def exact_summary(label, passed, ignored=0, filtered=0, tests=None):
+            s = log(label)
+            assert rc(label) == 0 and "NOT RUN" not in s and "could not compile" not in s, label
+            assert res(s) == [(str(passed), "0", str(ignored), "0", str(filtered))], (label, res(s))
+            if tests is not None:
+                assert names(s) == collections.Counter(tests), (label, names(s), tests)
+            return s
+        def adapter_ok(info):
+            return all(x in info for x in ("backend: Vulkan", "device_type: Cpu", 'driver: "llvmpipe"'))
+        def receipt(label, scope, witnesses, controls, adapter_count):
+            r = json.loads((e / label).read_text())
+            assert r["status"] == "confirmed_no_gap" and r["cargo_exit"] == 0 and r["differing"] == 0, scope
+            assert (r["witnesses"], r["controls"], len(r["adapters"])) == (witnesses, controls, adapter_count), scope
+            return r
+        # The original owner guards run unchanged as independent CLI commands.
+        primary = receipt("r41-classification.json", "R41 live skin normals", 12 if gpu else 4, 54 if gpu else 18, 3 if gpu else 0)
+        assert rc("r41-normal") == rc("r41-normal-guard") == 0
+        assert all(r["desired_diff"] == 0 and r["legacy_diff"] == r["separation"] == 256 for r in primary["witness_rows"])
+        assert all(r["actual"] == r["desired"] for r in primary["witness_rows"])
+        r40 = receipt("r40-classification.json", "R40 orthographic transparency", 12 if gpu else 6, 42 if gpu else 16, 3 if gpu else 0)
+        assert rc("r40-order") == rc("r40-order-guard") == 0
+        # R42 retains the exact original test + independent strict complete inventory.
+        r42 = receipt("classification.json", "R42 reflected skin tangent authored hand",
+                      48 if gpu else 16, 114 if gpu else 38, 3 if gpu else 0)
+        assert rc("renderer") == rc("renderer-guard") == 0
+        assert r42["compat"] == (6 if gpu else 2)
+        assert all(r["desired_diff"] == 0 and r["legacy_diff"] == r["separation"] == 1024
+                   and r["actual"] == r["desired"] for r in r42["witness_rows"])
+        r36 = receipt("r36-classification.json", "R36 model tangent parity",
+                      24 if gpu else 8, 54 if gpu else 18, 3 if gpu else 0)
+        assert rc("r36-model") == rc("r36-model-guard") == 0
+        assert all(r["reference_diff"] == 0 and r["legacy_diff"] == r["separation"] == 1024
+                   and r["actual"] == r["expected"] for r in r36["witness_rows"])
+
+        # Exact former final artifact (already archived in R41 ancestry) binds every
+        # retained library test name, not just the aggregate result count.
+        prior = pathlib.Path("docs/evidence/r41-final-native-retained-renderer-controls/tria-r41-native-named-final.zip")
+        assert hashlib.sha256(prior.read_bytes()).hexdigest() == "fbdf9422970b6025d713240e25c24b7aaf184b2bb542bde833fa917ea70820f2"
+        with zipfile.ZipFile(prior) as z:
+            former_lib = z.read(f"old-{backend}-lib.log").decode()
+            former_compat = z.read(f"compat-{backend}.log").decode()
+            former_r40 = json.loads(z.read(f"ortho-{backend}-classification.json"))
+            former_r36 = json.loads(z.read(f"tangent-{backend}-classification.json"))
+            former_zero = z.read(f"zero-{backend}.log").decode()
+        extra = [
+            "gpu::r42_hiz_tests::normalized_footprints_cover_every_fine_center",
+            "gpu::r42_hiz_tests::actual_product_hiz_normalized_conservative_mips",
+        ] if gpu else [
+            "raster::tests::skinned_tangent_handedness_requires_safe_active_affine_orientation",
+        ]
+        current_lib = exact_summary("all-lib", 47 if gpu else 102, 17 if gpu else 0)
+        assert names(current_lib) == names(former_lib) + collections.Counter(extra), (
+            names(current_lib) - names(former_lib), names(former_lib) - names(current_lib))
+        for test in extra:
+            state = "ignored" if test.endswith("actual_product_hiz_normalized_conservative_mips") else "ok"
+            assert current_lib.count("test " + test + " ... " + state) == 1, test
+
+        # R36 zero-hand controls remain separate from the reflected skin path.
+        zero = exact_summary("r36-zero", 1, filtered=1,
+                             tests=[backend + "_mirrored_zero_or_absent_tangent_hand_preserves_existing_behavior"])
+        expected_modes = {"CPU"} if not gpu else {f"GPU {tier} samples={samples}" for tier, samples in modes}
+        zero_rows = re.findall(r"R36_ZERO_HAND_CONTROL (CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14]) case=(mirror_[xy]) hand=(plus_zero|minus_zero|absent) coverage=1024 reference_diff=0 depth=(exact|na) green=(\d+) zero_pair_exact=true", zero)
+        want_zero = set(itertools.product(expected_modes, ("mirror_x", "mirror_y"), ("plus_zero", "minus_zero", "absent")))
+        assert len(zero_rows) == len(want_zero) == zero.count("R36_ZERO_HAND_CONTROL ") and {r[:3] for r in zero_rows} == want_zero
+        for _, case, hand, depth, green in zero_rows:
+            want = 230 if ((case == "mirror_x") == (hand == "absent")) else 25
+            assert abs(int(green) - want) <= 1 and depth == ("na" if gpu else "exact")
+        zero_adapter = re.findall(r"R36_ZERO_HAND_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=Rgba16Float (AdapterInfo \{[^\n]+\})", zero)
+        assert len(zero_adapter) == zero.count("R36_ZERO_HAND_ADAPTER ") == (3 if gpu else 0)
+        assert {r[:2] for r in zero_adapter} == (modes if gpu else set()) and all(adapter_ok(a) for _,_,a in zero_adapter)
+        assert re.findall(r"R36_ZERO_HAND_SUMMARY (CPU|GPU) controls=(\d+)", zero) == [(backend.upper(), str(len(want_zero)))]
+
+        # R38 bound/degenerate tangent paths are separate from the corrected live
+        # normal direction. Require the original full-image comparisons and geometry
+        # controls, not cross-run byte identity as a substitute for execution.
+        compat = exact_summary(
+            "r38-compat", 1, filtered=1,
+            tests=[backend + "_static_tangent_restoration_preserves_degenerate_and_bound_pose_paths"],
+        )
+        cases = {"LowSource", "Parallel", "ZeroVector", "MorphActive", "MorphZero", "MorphUnbound",
+                 "SkinBound", "SkinZeroWeights", "SkinUnpaired"}
+        restored = {"MorphUnbound", "SkinUnpaired"}
+        mode_pattern = r"(CPU|GPU (?:WebGpuFull|WebGl2Downlevel) samples=[14])"
+        expected_modes = {"CPU"} if not gpu else {f"GPU {tier} samples={samples}" for tier, samples in modes}
+        rows = re.findall(
+            r"R38_TANGENT_COMPAT_CONTROL " + mode_pattern
+            + r" case=(\w+) restored=(true|false) coverage=1024 reference_diff=0"
+              r" depth=(exact|na) pick=(exact|na) worker=(exact|na) center=(\[[0-9, ]+\])",
+            compat,
+        )
+        want = {(mode, case) for mode in expected_modes for case in cases}
+        assert len(rows) == len(want) == compat.count("R38_TANGENT_COMPAT_CONTROL ") and {r[:2] for r in rows} == want
+        geo = "na" if gpu else "exact"
+        for mode, case, used, depth, pick, worker, center in rows:
+            assert (used == "true") == (case in restored) and depth == pick == worker == geo
+            p = json.loads(center)
+            assert len(p) == 4 and all(type(x) is int and 0 <= x <= 255 for x in p) and p[3] == 255
+            assert abs(p[0] - (230 if case in restored else 168)) <= 1
+        adapters = re.findall(r"R38_TANGENT_COMPAT_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=(\S+) (AdapterInfo \{[^\n]+\})", compat)
+        assert len(adapters) == compat.count("R38_TANGENT_COMPAT_ADAPTER ") == (3 if gpu else 0)
+        assert {r[:2] for r in adapters} == (modes if gpu else set())
+        assert all(h == "Rgba16Float" and adapter_ok(a) for _, _, h, a in adapters)
+        assert re.findall(r"R38_TANGENT_COMPAT_SUMMARY (CPU|GPU) controls=(\d+)", compat) == [(backend.upper(), str(len(want)))]
+        semantic = lambda s, prefix: [x for x in re.findall(prefix + r"[^\n]+", s) if "ADAPTER" not in x]
+        result = {
+            "backend": backend, "primary": {"witnesses": primary["witnesses"], "controls": primary["controls"], "adapters": len(primary["adapters"]), "status": primary["status"]},
+            "r42Tangent": {"witnesses": r42["witnesses"], "controls": r42["controls"], "compat": r42["compat"], "adapters": len(r42["adapters"]), "status": r42["status"]},
+            "r36Model": {"witnesses": r36["witnesses"], "controls": r36["controls"], "adapters": len(r36["adapters"]), "priorOwnerRowsEqual": all(r36[k] == former_r36[k] for k in ("witness_rows", "control_rows"))},
+            "r36Zero": {"controls": len(zero_rows), "adapters": len(zero_adapter), "priorSemanticRowsByteEqual": semantic(zero, "R36_ZERO_HAND_") == semantic(former_zero, "R36_ZERO_HAND_")},
+            "fullLib": res(current_lib), "formerNames": sum(names(former_lib).values()), "newNames": sum(names(current_lib).values()),
+            "newPrivateTests": extra, "r38Compat": {"controls": len(rows), "adapters": len(adapters), "priorSemanticRowsByteEqual": semantic(compat, "R38_TANGENT_COMPAT_") == semantic(former_compat, "R38_TANGENT_COMPAT_")},
+            "r40Orthographic": {"witnesses": r40["witnesses"], "controls": r40["controls"], "adapters": len(r40["adapters"]), "status": r40["status"], "priorOwnerRowsEqual": all(r40[k] == former_r40[k] for k in ("witness_rows", "control_rows"))},
+        }
+        if not gpu:
+            skin = exact_summary("r15-skin-cpu", 2, tests=[
+                "valid_skin_weights_render_and_pick_exactly_like_baked_plane_with_or_without_culling",
+                "nonconvex_or_overflowed_weights_never_reach_a_frame",
+            ])
+            skin_rows = re.findall(r"weights=(\[[^\n]+?\]), joints=(\[[^\n]+?\]), fully_weighted=(true|false), cull=(true|false): exact baked coverage=1024 and picks", skin)
+            assert len(skin_rows) == len(set(skin_rows)) == 10
+            assert collections.Counter(r[3] for r in skin_rows) == {"true": 5, "false": 5}
+            exact_summary("posed-picking-cpu", 3, tests=[
+                "morph_then_skin_changes_the_picked_triangle_and_raster_coverage_together",
+                "different_poses_of_one_shared_mesh_are_not_aliased",
+                "overflow_in_a_pose_is_reported_by_the_index_not_used_as_a_rest_pose_hit",
+            ])
+            mixed = exact_summary("r23-mixed-pose-cpu", 1, tests=[
+                "mixed_morph_siblings_across_cameras_and_live_ancestor_edits_remain_exact",
+            ])
+            mixed_rows = re.findall(r"step=(\d+) camera=([01]): culled/full and shared/unique, combined/separate, cold/warm exact, draws=(\d+)", mixed)
+            assert len(mixed_rows) == 8 and {(int(s), int(c)) for s, c, _ in mixed_rows} == set(itertools.product(range(4), range(2)))
+            assert all(0 < int(n) < 10 for _, _, n in mixed_rows)
+            assert mixed.count("48 exact CPU images and old snapshot preserved") == 1
+            morph = exact_summary("r9-morph-cpu", 2, tests=[
+                "small_finite_morph_weights_have_mathematically_correct_bounds_raster_and_picks",
+                "small_morphs_move_casters_in_the_cpu_shadow_pass",
+            ])
+            morph_rows = re.findall(r"(incoming|outgoing) weight=(\S+) delta=(\S+) shift=(\S+) cull_draws=\d+ colored cull/full/reference=\d+/\d+/\d+ center single/prepared=\[[^\n]+?\]/\[[^\n]+?\] exact=(true|false)", morph)
+            assert len(morph_rows) == 12 and len({(r[0],r[1]) for r in morph_rows}) == 12 and all(r[-1] == "true" for r in morph_rows)
+            result.update({"oldSkinWeightControls": 10, "posedPickingTests": 3, "oldMixedPoseComparisons": 48, "oldSmallMorphControls": 12})
+        else:
+            morph = exact_summary("r9-morph-gpu", 1, tests=["small_nonzero_morphs_match_baked_color_normal_tangent_and_shadow"])
+            assert set(re.findall(r"tiny morph color and shadow exact on (Vulkan · (?:1×|Tier1))", morph)) == old_modes
+            assert morph.count("tiny morph color and shadow exact on ") == 2
+            exact_summary("tangent-morph-gpu", 1, tests=["tangent_only_morph_matches_cpu_baked_reference_on_gpu"])
+            unpaired = exact_summary("r18-unpaired-gpu", 2, tests=[
+                "unpaired_skin_stream_removal_matches_baked_rest_and_culling",
+                "shared_palette_stays_live_for_paired_draws_and_reattachment",
+            ])
+            urows = re.findall(r"(Vulkan · (?:1×|Tier1)) (opaque depth|camera culling) (Paired|RemovedJoints|RemovedWeights|RemovedBoth|RestoredJoints|RestoredWeights) cull=(true|false): CPU=baked; actual (\[[0-9, ]+\]), expected (\[[0-9, ]+\]), differing_pixels=(\d+)", unpaired)
+            wanted = set(itertools.product(old_modes, ("opaque depth", "camera culling"), ("Paired","RemovedJoints","RemovedWeights","RemovedBoth","RestoredJoints","RestoredWeights"), ("true","false")))
+            assert len(urows) == len(wanted) == 48 and {r[:4] for r in urows} == wanted
+            assert all(r[4] == r[5] and r[6] == "0" for r in urows)
+            shared = re.findall(r"(Vulkan · (?:1×|Tier1)) shared live palette offset=([^\n ]+) right_paired=(true|false): exact baked CPU/GPU", unpaired)
+            assert len(shared) == 12 and collections.Counter(r[0] for r in shared) == {m: 6 for m in old_modes}
+            expected_shared = collections.Counter([("0","false"),("0.4","false"),("-0.4","false"),("-0.4","true"),("0.4","true"),("0.4","false")])
+            for m in old_modes:
+                assert collections.Counter(r[1:] for r in shared if r[0] == m) == expected_shared
+            order = exact_summary("r16-skin-order-gpu", 1, tests=["inactive_skin_joints_and_rest_fallback_keep_transparent_gpu_order"])
+            order_rows = re.findall(r"(Vulkan · (?:1×|Tier1)): all inactive/active joint ordering and warm palette edit baked controls exact", order)
+            assert len(order_rows) == 2 and set(order_rows) == old_modes
+            dual = exact_summary("r40-dual-uv-gpu", 1, tests=["gpu_dual_uv_slot_views_match_independent_baked_and_clipped_references"])
+            dual_adapters = re.findall(r"(?m)R40_DUAL_UV_GPU_ADAPTER (WebGpuFull|WebGl2Downlevel) samples=([14]) hdr=Rgba16Float (AdapterInfo \{[^\n]+\})$", dual)
+            assert len(dual_adapters) == 3 and {r[:2] for r in dual_adapters} == modes and all(adapter_ok(a) for _, _, a in dual_adapters)
+            dual_rows = re.findall(r"(?m)R40_DUAL_UV_GPU (WebGpuFull|WebGl2Downlevel) samples=([14]) primary=([01]) ao=(true|false) emissive=(true|false) differing=(\d+) separation=(\d+)$", dual)
+            expected = {(a,s,p,ao,em) for (a,s),p,(ao,em) in itertools.product(modes, ["0","1"], [("true","false"),("false","true"),("true","true")])}
+            assert len(dual_rows) == 18 and {r[:5] for r in dual_rows} == expected and all(int(r[5]) == 0 and int(r[6]) > 500 for r in dual_rows)
+            clip = re.findall(r"(?m)R40_DUAL_UV_GPU_CLIP (WebGpuFull|WebGl2Downlevel) samples=([14]) primary=([01]) differing=(\d+) separation=(\d+)$", dual)
+            assert len(clip) == 6 and {r[:3] for r in clip} == {(a,s,p) for (a,s),p in itertools.product(modes, ["0","1"])} and all(int(r[3]) == 0 and int(r[4]) > 100 for r in clip)
+            assert dual.count("R40_DUAL_UV_GPU_SUMMARY modes=3 constant=18 clipped=6") == 1
+            shader = exact_summary("shader-es300", 7, tests=[
+                "static_source_tangent_private_interface_lowers_to_es300",
+                "styled_line_shader_lowers_to_webgl2_with_constant_uv_fallback",
+                "validate_all_six_live_wgsl_shaders_with_naga",
+                "probe_a_csm_depth_2d_array_es300_webgl",
+                "probe_b_live_shaders_and_depth_msaa_es300_webgl",
+                "probe_c_data_texture_load_es300_webgl",
+                "wave_a_all_tier1_composed_shaders_lower_to_es300_and_meet_webgl2_budgets",
+            ])
+            assert shader.count("R38_TANGENT_INTERFACE locations=9 components=25 perspective_center=true es300=4") == 1
+            wgsl = re.findall(r"\[WGSL OK\] (\w+\.wgsl) \((\d+) bytes\)", shader)
+            assert len(wgsl) == 6 and {n for n,_ in wgsl} == {"clustered_pbr_v5.wgsl","csm_shadow_v5.wgsl","gaussian_splat_v5.wgsl","particles_v4.wgsl","post_v4.wgsl","primitives.wgsl"} and all(int(v) > 0 for _,v in wgsl)
+            es = re.findall(r"\[TIER1 ES300 OK\] (\w+::\w+) \(ubos=(\d+), tex=(\d+), storage=(\d+), glsl=(\d+) B\)", shader)
+            exact = ["pbr_tier1::vs_main","pbr_tier1::fs_main","pbr_tier1::fs_selection","pbr_tier1::fs_primitive","csm_tier1::vs_csm_depth","csm_tier1::fs_csm_depth","post_tier1::vs_fullscreen","post_tier1::fs_bloom_downsample","post_tier1::fs_bloom_upsample","post_tier1::fs_ssao_blur","post_tier1::fs_main","post_tier1::fs_fxaa","particles_v4::vs_main","particles_v4::fs_main","gaussian_splat_v5::vs_splat","gaussian_splat_v5::fs_splat","primitives::vs_debug_line","primitives::fs_debug_line","primitives::vs_custom"]
+            assert [x[0] for x in es] == exact and shader.count("[TIER1 ES300 OK]") == 19
+            assert all(int(u) <= 11 and int(t) <= 16 and int(st) == 0 and int(v) > 0 for _,u,t,st,v in es)
+            result.update({"oldMorphGpuModes":2,"tangentMorphGpuTests":1,"oldUnpairedGpuControls":48,"oldSharedLivePaletteControls":12,"oldTransparentSkinOrderModes":2,"nativeDualUv":{"constant":18,"clipped":6,"adapters":3},"shader":{"tests":7,"wgsl":6,"es300":19,"locations":9,"components":25}})
+        assert rc("strict-clippy") == rc("strict-fmt") == 0
+        result["classification"] = "confirmed_all_exact_native_scope_pass"
+        result["scope"] = "Actual native CPU and strict software Vulkan; original R42, R41, R40 and R36 owner guards, prior retained same-backend controls, no physical GPU, cross-run image byte or benchmark claim"
+        (e / "full-render-regression.json").write_text(json.dumps(result, indent=2) + "\n")
+        print(json.dumps(result, sort_keys=True))
+        PYR42_RENDER
+        test "$bad" = 0
+      env:
+        BACKEND: ${{ matrix.backend }}
+    - name: Verify exact corrected source unchanged
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r42-native-corrected";test "$(git rev-parse HEAD)" = b22349b6b7ebc1eccd8b2c56a3c695fff0964f9e;test "$(git rev-parse HEAD^{tree})" = 3eb4b16c448f11515ce714fec7aed9f95cfeda85
+        while IFS=$'\t' read -r mode blob sha size p;do test "$(sha256sum "$p"|cut -d' ' -f1)" = "$sha";test "$(git hash-object "$p")" = "$blob";test "$(wc -c < "$p")" = "$size";done < "$e/source-pins.tsv"
+        test -z "$(git status --porcelain --untracked-files=no)"
+      if: always()
+    - name: Hash original corrected evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP/r42-native-corrected"
+        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      if: always()
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: tria-r42-render-${{ matrix.backend }}-corrected
+        path: ${{ runner.temp }}/r42-native-corrected
+        if-no-files-found: error
+  hiz:
+    name: R42 odd-size conservative Hi-Z product pipeline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    env:
+      CARGO_BUILD_JOBS: '2'
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+    - *id001
+    - *id002
+    - *id003
+    - name: Install Linux renderer prerequisites and pin software Vulkan for GPU
+      env:
+        BACKEND: gpu
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r42-native-corrected"
+        sudo apt-get update
+        sudo apt-get install -y mesa-vulkan-drivers libgl1-mesa-dri xvfb xauth libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+        if [[ "$BACKEND" == gpu ]]; then
+          mapfile -t icds < <(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp_icd*.json' | LC_ALL=C sort)
+          test "${#icds[@]}" = 1
+          icd="${icds[0]}"
+          test -f "$icd"
+          sha256sum "$icd" | tee "$e/vulkan-icd.sha256"
+          cat "$icd" | tee "$e/vulkan-icd.json"
+          printf 'VK_ICD_FILENAMES=%s\nVK_DRIVER_FILES=%s\nWGPU_BACKEND=vulkan\nTRIA_R42_REQUIRE_SOFTWARE_VULKAN=1\n' "$icd" "$icd" >> "$GITHUB_ENV"
+          mkdir -m 700 -p "$RUNNER_TEMP/r42-native-xdg"
+          printf 'XDG_RUNTIME_DIR=%s\n' "$RUNNER_TEMP/r42-native-xdg" >> "$GITHUB_ENV"
+          dpkg-query -W mesa-vulkan-drivers libgl1-mesa-dri | tee "$e/vulkan-packages.log"
+        else
+          test "$BACKEND" = cpu
+        fi
+    - name: Actual corrected Hi-Z Vulkan and strict normalized raw mip oracle
+      shell: bash
+      run: |
+        set -euo pipefail
+        EVIDENCE="$RUNNER_TEMP/r42-native-corrected"
+        shopt -s nullglob; icds=(/usr/share/vulkan/icd.d/lvp_icd*.json); test "${#icds[@]}" -eq 1; export WGPU_BACKEND=vulkan VK_ICD_FILENAMES="${icds[0]}" VK_DRIVER_FILES="${icds[0]}"
+        printf '%s  %s\n' 'dc59ee29b6971f21df418ef63817a42fff025186ce2fcf00debce2b3ebdfa3a9' crates/tria-wgpu/src/gpu.rs '692725413ecea700421ac30a8fdec0df017050f144a77e6e7eb9d753883253d3' scripts/verify-r42-hiz-native.py | sha256sum --check --strict
+        python3 -B scripts/verify-r42-hiz-native.py --self-test | tee "$EVIDENCE/hiz-pure-classifier.log"
+        cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib gpu::r42_hiz_tests::normalized_footprints_cover_every_fine_center -- --exact --nocapture 2>&1 | tee "$EVIDENCE/hiz-pure-rust.log"
+        grep -F 'test result: ok. 1 passed; 0 failed;' "$EVIDENCE/hiz-pure-rust.log"
+        test ! -e "$EVIDENCE/hiz-native-raw"; export TRIA_R42_HIZ_EVIDENCE_DIR="$EVIDENCE/hiz-native-raw"
+        set +e; cargo test --locked --manifest-path crates/tria-wgpu/Cargo.toml --lib gpu::r42_hiz_tests::actual_product_hiz_normalized_conservative_mips -- --ignored --exact --nocapture --test-threads=1 > "$EVIDENCE/hiz-native.log" 2>&1; rc=$?; set -e
+        printf '%s\n' "$rc" > "$EVIDENCE/hiz-native.exit";cat "$EVIDENCE/hiz-native.log"
+        python3 -B scripts/verify-r42-hiz-native.py "$EVIDENCE/hiz-native-raw" "$EVIDENCE/hiz-native.log" "$EVIDENCE/hiz-native.exit" "$EVIDENCE/hiz-native-receipt.json"
+        cat "$EVIDENCE/hiz-native-receipt.json"
+        python3 -B -c 'import json,sys; r=json.load(open(sys.argv[1])); assert (r["classification"],r["classificationVerified"],r["targetPass"],r["originalExit"],r["cases"],r["mips"],r["rawFiles"],r["oldMismatches"],r["conservativeMismatches"],r["fineCenterViolations"])==("no_gap_observed",True,True,0,9,32,32,31,0,0)' "$EVIDENCE/hiz-native-receipt.json"
+    - name: Verify exact corrected source unchanged
+      shell: bash
+      run: |
+        set -euo pipefail
+        e="$RUNNER_TEMP/r42-native-corrected";test "$(git rev-parse HEAD)" = b22349b6b7ebc1eccd8b2c56a3c695fff0964f9e;test "$(git rev-parse HEAD^{tree})" = 3eb4b16c448f11515ce714fec7aed9f95cfeda85
+        while IFS=$'\t' read -r mode blob sha size p;do test "$(sha256sum "$p"|cut -d' ' -f1)" = "$sha";test "$(git hash-object "$p")" = "$blob";test "$(wc -c < "$p")" = "$size";done < "$e/source-pins.tsv"
+        test -z "$(git status --porcelain --untracked-files=no)"
+      if: always()
+    - name: Hash original corrected evidence
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP/r42-native-corrected"
+        find . -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum > SHA256SUMS
+      if: always()
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: tria-r42-hiz-native-corrected
+        path: ${{ runner.temp }}/r42-native-corrected
+        if-no-files-found: error
