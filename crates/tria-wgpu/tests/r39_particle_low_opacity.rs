@@ -224,11 +224,7 @@ impl Capture {
     }
 
     fn depth_worker(&self) -> &'static str {
-        if self.depth.is_some() {
-            "exact"
-        } else {
-            "na"
-        }
+        if self.depth.is_some() { "exact" } else { "na" }
     }
 }
 

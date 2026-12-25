@@ -2118,7 +2118,10 @@ mod tests {
                 Err(GpuError::DeviceLost(message)) if message == "known device loss"
             ));
         }
-        assert_eq!(faults.backend.as_deref(), Some("pending backend diagnostic"));
+        assert_eq!(
+            faults.backend.as_deref(),
+            Some("pending backend diagnostic")
+        );
         assert!(faults.temporal_backend_fault);
     }
 

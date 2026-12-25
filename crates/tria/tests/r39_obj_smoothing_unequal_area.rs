@@ -25,9 +25,7 @@ fn normal_at(mesh: &MeshData, position: Vec3) -> [f32; 3] {
 }
 
 fn close(a: [f32; 3], b: [f32; 3]) -> bool {
-    a.into_iter()
-        .zip(b)
-        .all(|(x, y)| (x - y).abs() < 1e-6)
+    a.into_iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6)
 }
 
 #[test]

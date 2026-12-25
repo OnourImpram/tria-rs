@@ -13,12 +13,7 @@ const UNSPLIT: &str = "mtllib wedge.mtl\no Wedge\nv 0 0 0\nv 1 0 0\nv 0 1 0\nv 0
 const MTL: &[u8] = b"newmtl A\nKd 0.8 0.3 0.2\nnewmtl B\nKd 0.2 0.3 0.8\n";
 const A: [f32; 4] = [0.8, 0.3, 0.2, 1.];
 const B: [f32; 4] = [0.2, 0.3, 0.8, 1.];
-const HARD: [[f32; 3]; 4] = [
-    [0., 0., 1.],
-    [0., 0., 1.],
-    [0., 1., 0.],
-    [0., 1., 0.],
-];
+const HARD: [[f32; 3]; 4] = [[0., 0., 1.], [0., 0., 1.], [0., 1., 0.], [0., 1., 0.]];
 
 fn parse(source: &str, limits: Limits) -> (Result<Asset, AssetError>, Vec<String>) {
     let mut resolved = Vec::new();
@@ -67,9 +62,7 @@ fn normal_at(mesh: &MeshData, position: Vec3) -> [f32; 3] {
 }
 
 fn close(a: [f32; 3], b: [f32; 3]) -> bool {
-    a.into_iter()
-        .zip(b)
-        .all(|(x, y)| (x - y).abs() < 1e-6)
+    a.into_iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-6)
 }
 
 fn reference() -> [[f32; 3]; 4] {
@@ -286,11 +279,46 @@ fn r39_control_obj_uv_color_and_exact_budget() {
     assert_face(meshes[0], [Vec3::ZERO, Vec3::X, Vec3::Y]);
     assert_face(meshes[1], [Vec3::X, Vec3::ZERO, Vec3::Z]);
     for (limits, error, resolved) in [
-        (Limits { max_vertices: 5, ..exact }, AssetError::Limit("vertices"), true),
-        (Limits { max_indices: 5, ..exact }, AssetError::Limit("triangle indices"), true),
-        (Limits { max_entries: 3, ..exact }, AssetError::Limit("OBJ batches"), true),
-        (Limits { max_file_bytes: SPLIT.len() - 1, ..exact }, AssetError::Limit("OBJ bytes"), false),
-        (Limits { max_buffer_bytes: MTL.len() - 1, ..exact }, AssetError::Limit("material library bytes"), true),
+        (
+            Limits {
+                max_vertices: 5,
+                ..exact
+            },
+            AssetError::Limit("vertices"),
+            true,
+        ),
+        (
+            Limits {
+                max_indices: 5,
+                ..exact
+            },
+            AssetError::Limit("triangle indices"),
+            true,
+        ),
+        (
+            Limits {
+                max_entries: 3,
+                ..exact
+            },
+            AssetError::Limit("OBJ batches"),
+            true,
+        ),
+        (
+            Limits {
+                max_file_bytes: SPLIT.len() - 1,
+                ..exact
+            },
+            AssetError::Limit("OBJ bytes"),
+            false,
+        ),
+        (
+            Limits {
+                max_buffer_bytes: MTL.len() - 1,
+                ..exact
+            },
+            AssetError::Limit("material library bytes"),
+            true,
+        ),
     ] {
         let (out, calls) = parse(SPLIT, limits);
         assert_eq!(out.unwrap_err(), error);
